@@ -108,7 +108,9 @@ the last completed scenario `text/style-sheet`. Thus **18 scenarios never start*
 and **19 scenarios lack completed results** including the aborting scenario.
 Builder owns diagnosis; no scenario is skipped and fixtures remain unchanged.
 
-The manifest uses ordinary haxelib release dependency versions; no supported
+All six CI jobs also check out this full SHA before registering Flight, so CI
+no longer resolves changing upstream HEAD. The manifest uses ordinary haxelib
+release dependency versions; no supported
 Git-SHA manifest convention exists here. Use this exact reproducible installation
 instead (the checkout name is arbitrary):
 

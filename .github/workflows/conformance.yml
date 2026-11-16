@@ -18,7 +18,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          haxelib git flight https://github.com/flighthq/flight-hx.git --quiet
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
+          haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib dev openfl .
 
       - name: Run harness (compare mode)
@@ -37,7 +39,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          haxelib git flight https://github.com/flighthq/flight-hx.git --quiet
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
+          haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib dev openfl .
 
       - name: Build harness (neko)
@@ -60,7 +64,9 @@ jobs:
       - name: Install dependencies
         run: |
           haxelib install hxcpp 4.3.2 --quiet
-          haxelib git flight https://github.com/flighthq/flight-hx.git --quiet
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
+          haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib dev openfl .
           sudo apt-get install -y -qq g++
 
@@ -83,7 +89,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          haxelib git flight https://github.com/flighthq/flight-hx.git --quiet
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
+          haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
           haxelib dev openfl .
 
@@ -103,7 +111,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          haxelib git flight https://github.com/flighthq/flight-hx.git --quiet
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
+          haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
           haxelib dev openfl .
 
@@ -124,7 +134,9 @@ jobs:
       - name: Install dependencies
         run: |
           haxelib install hxcpp 4.3.2 --quiet
-          haxelib git flight https://github.com/flighthq/flight-hx.git --quiet
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
+          haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
           haxelib dev openfl .
           sudo apt-get install -y -qq g++
