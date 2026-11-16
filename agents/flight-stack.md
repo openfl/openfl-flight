@@ -63,3 +63,73 @@ has been added. Before claiming a reproducible tested stack, record a verified f
 Flight SHA here and use that checkout for every target. Never recapture fixtures
 to resolve a Flight-update failure; classify adapter changes or document upstream
 gaps in `flight-gaps.md`.
+
+## Source-only import inventory
+
+This inventory groups explicit Flight imports by first module segment. Wildcard
+`Sdk` imports also expose free functions; import counts are not call counts.
+No upstream semantics or runtime behavior has been verified.
+
+| Module | Adapter files | Example caller |
+| --- | ---: | --- |
+| `Adjustments` | 2 | `src/openfl/display/DisplayObject.hx` |
+| `App` | 3 | `src/openfl/desktop/NativeApplication.hx` |
+| `Application` | 4 | `src/openfl/desktop/NativeApplication.hx` |
+| `Audio` | 1 | `src/openfl/media/Sound.hx` |
+| `Bitmap` | 3 | `src/openfl/display/BitmapData.hx` |
+| `Clip` | 1 | `src/openfl/display/DisplayObject.hx` |
+| `Clipboard` | 2 | `src/openfl/desktop/Clipboard.hx` |
+| `Compression` | 1 | `src/openfl/utils/ByteArray.hx` |
+| `Device` | 1 | `src/openfl/system/Capabilities.hx` |
+| `Dialog` | 3 | `src/openfl/filesystem/File.hx` |
+| `Effects` | 6 | `src/openfl/display/Shader.hx` |
+| `FileSystem` | 4 | `src/openfl/filesystem/File.hx` |
+| `Font` | 1 | `src/openfl/text/Font.hx` |
+| `Geometry` | 7 | `src/openfl/display/DisplayObject.hx` |
+| `HostWeb` | 14 | `src/openfl/desktop/Clipboard.hx` |
+| `Image` | 1 | `src/openfl/display/Loader.hx` |
+| `Input` | 2 | `src/openfl/ui/GameInput.hx` |
+| `Interaction` | 4 | `src/openfl/display/DisplayObject.hx` |
+| `Log` | 1 | `src/openfl/utils/Assets.hx` |
+| `Materials` | 1 | `src/openfl/geom/ColorTransform.hx` |
+| `Media` | 3 | `src/openfl/media/Sound.hx` |
+| `Net` | 2 | `src/openfl/net/URLLoader.hx` |
+| `Node` | 10 | `src/openfl/display/Bitmap.hx` |
+| `Path` | 1 | `src/openfl/display/Graphics.hx` |
+| `Platform` | 1 | `src/openfl/system/Capabilities.hx` |
+| `Power` | 1 | `src/openfl/desktop/NativeApplication.hx` |
+| `Scene2D` | 5 | `src/openfl/display/DisplayObject.hx` |
+| `Screen` | 2 | `src/openfl/display/Screen.hx` |
+| `Sdk` | 2 | `src/openfl/display/BitmapData.hx` |
+| `Sensors` | 1 | `src/openfl/sensors/Accelerometer.hx` |
+| `Shape` | 1 | `src/openfl/display/Graphics.hx` |
+| `Signals` | 13 | `src/openfl/desktop/NativeApplication.hx` |
+| `Socket` | 1 | `src/openfl/net/Socket.hx` |
+| `Storage` | 1 | `src/openfl/net/SharedObject.hx` |
+| `Text` | 3 | `src/openfl/text/StageText.hx` |
+| `TextInput` | 2 | `src/openfl/text/StageText.hx` |
+| `TextLayout` | 1 | `src/openfl/text/TextField.hx` |
+| `Texture` | 9 | `src/openfl/display/Bitmap.hx` |
+| `TextureAtlas` | 2 | `src/openfl/display/Tile.hx` |
+| `Types` | 1 | `src/openfl/utils/ByteArray.hx` |
+| `Video` | 2 | `src/openfl/display3D/textures/VideoTexture.hx` |
+| `_internal` | 8 | `src/openfl/display/BitmapData.hx` |
+| `hostClay` | 14 | `src/openfl/desktop/Clipboard.hx` |
+| `hostLime` | 16 | `src/openfl/desktop/Clipboard.hx` |
+| `types` | 46 | `src/openfl/desktop/Clipboard.hx` |
+
+Prioritize these semantic boundaries once Flight source is available:
+
+- `Window.__createFlightRenderState`: render-state defaults, DPR root transform,
+  resolver host arguments, cache preparation order, and effects target clearing.
+- `BitmapData`: renderer callback variance, color-scale Float fields, bitmap region
+  mutation and return ownership. Compare pixel output without changing fixtures.
+- `geom/Matrix.hx` and other geometry wrappers: clone/return allocation versus
+  shared Flight objects, in-place mutation, null/default transforms.
+- `Signals` users in Application, NativeWindow, sensors and networking: callback
+  ordering, cancellation, listener removal during dispatch, and lazy host creation.
+- `Node`, `Scene2D` and `Interaction` callers: parent/child mutation, coordinate
+  transforms, bounds freshness and input event propagation after scene changes.
+
+These are inspection priorities, not reported defects. Builder and builder2 own
+non-render and render runtime audits respectively; avoid duplicate adapter fixes.
