@@ -343,6 +343,7 @@ typedef Point = flash.geom.Point;
 #if (flight >= "0.6.0")
 // OpenFL value objects keep writable Float fields. Native handles are transient
 // owned marshalling buffers; none is retained or cast from a Haxe object.
+@:unreflective
 private class Geometry
 {
 	public static inline function setVector2(out:Point, x:Float, y:Float):Void
@@ -359,7 +360,7 @@ private class Geometry
 	}
 
 	private static function binary(out:Point, a:Point, b:Point,
-		operation:(FlightVector2, FlightVector2, FlightVector2)->Void):Void
+		operation:Int, factor:Float = 0):Void
 	{
 		NativeScope.run(function(scope) {
 			var ax = a.x;
@@ -369,7 +370,13 @@ private class Geometry
 			var nativeA = scope.vector2(ax, ay);
 			var nativeB = scope.vector2(bx, by);
 			var nativeOut = scope.vector2(0, 0);
-			operation(nativeOut, nativeA, nativeB);
+			switch (operation)
+			{
+				case 0: flightAddVector2(nativeOut, nativeA, nativeB);
+				case 1: flightSubtractVector2(nativeOut, nativeA, nativeB);
+				case 2: flightInterpolateVector2(nativeOut, nativeA, nativeB, factor);
+				default: throw "Invalid native Point operation";
+			}
 			out.x = nativeOut.x;
 			out.y = nativeOut.y;
 			return 0;
@@ -378,17 +385,17 @@ private class Geometry
 
 	public static function addVector2(out:Point, a:Point, b:Point):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightAddVector2(o, x, y));
+		binary(out, a, b, 0);
 	}
 
 	public static function subtractVector2(out:Point, a:Point, b:Point):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightSubtractVector2(o, x, y));
+		binary(out, a, b, 1);
 	}
 
 	public static function interpolateVector2(out:Point, a:Point, b:Point, f:Float):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightInterpolateVector2(o, x, y, f));
+		binary(out, a, b, 2, f);
 	}
 
 	public static function equalsVector2(a:Point, b:Point):Bool

@@ -584,6 +584,7 @@ typedef Vector3D = flash.geom.Vector3D;
 #end
 
 #if (flight >= "0.6.0")
+@:unreflective
 private class Geometry
 {
 	public static inline function setVector3(out:Vector3D, x:Float, y:Float, z:Float):Void
@@ -610,7 +611,7 @@ private class Geometry
 	}
 
 	private static function binary(out:Vector3D, a:Vector3D, b:Vector3D,
-		operation:(FlightVector3, FlightVector3, FlightVector3)->Void):Void
+		operation:Int):Void
 	{
 		NativeScope.run(function(scope) {
 			var ax = a.x; var ay = a.y; var az = a.z;
@@ -618,47 +619,58 @@ private class Geometry
 			var nativeA = scope.vector3(ax, ay, az);
 			var nativeB = scope.vector3(bx, by, bz);
 			var nativeOut = scope.vector3(0, 0, 0);
-			operation(nativeOut, nativeA, nativeB);
+			switch (operation)
+			{
+				case 0: flightAddVector3(nativeOut, nativeA, nativeB);
+				case 1: flightSubtractVector3(nativeOut, nativeA, nativeB);
+				case 2: flightCrossVector3(nativeOut, nativeA, nativeB);
+				default: throw "Invalid native Vector3D operation";
+			}
 			copyTo(out, nativeOut);
 			return 0;
 		});
 	}
 
-	private static function measure(a:Vector3D, b:Vector3D, operation:(FlightVector3, FlightVector3)->Float):Float
+	private static function measure(a:Vector3D, b:Vector3D, operation:Int):Float
 	{
 		return NativeScope.run(function(scope) {
 			var ax = a.x; var ay = a.y; var az = a.z;
 			var bx = b.x; var by = b.y; var bz = b.z;
 			var nativeA = scope.vector3(ax, ay, az);
 			var nativeB = scope.vector3(bx, by, bz);
-			var result = operation(nativeA, nativeB);
+			var result = switch (operation)
+			{
+				case 0: flightGetVector3Distance(nativeA, nativeB);
+				case 1: flightGetVector3Dot(nativeA, nativeB);
+				default: throw "Invalid native Vector3D measurement";
+			};
 			return result;
 		});
 	}
 
 	public static function addVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightAddVector3(o, x, y));
+		binary(out, a, b, 0);
 	}
 
 	public static function subtractVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightSubtractVector3(o, x, y));
+		binary(out, a, b, 1);
 	}
 
 	public static function crossVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightCrossVector3(o, x, y));
+		binary(out, a, b, 2);
 	}
 
 	public static function getVector3Distance(a:Vector3D, b:Vector3D):Float
 	{
-		return measure(a, b, (x, y) -> flightGetVector3Distance(x, y));
+		return measure(a, b, 0);
 	}
 
 	public static function getVector3Dot(a:Vector3D, b:Vector3D):Float
 	{
-		return measure(a, b, (x, y) -> flightGetVector3Dot(x, y));
+		return measure(a, b, 1);
 	}
 
 	public static function nearEqualsVector3(a:Vector3D, b:Vector3D, tolerance:Float):Bool

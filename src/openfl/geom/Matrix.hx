@@ -639,6 +639,7 @@ typedef Matrix = flash.geom.Matrix;
 #end
 
 #if (flight >= "0.6.0")
+@:unreflective
 private class Geometry
 {
 	public static inline function setMatrix(out:Matrix, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
@@ -666,12 +667,19 @@ private class Geometry
 		setMatrix(out, native.a, native.b, native.c, native.d, native.tx, native.ty);
 	}
 
-	private static function update(out:Matrix, source:Matrix, operation:(FlightMatrix, FlightMatrix)->Void):Void
+	private static function update(out:Matrix, source:Matrix, operation:Int, x:Float = 0, y:Float = 0):Void
 	{
 		NativeScope.run(function(scope) {
 			var native = from(scope, source);
 			var nativeOut = from(scope, source);
-			operation(nativeOut, native);
+			switch (operation)
+			{
+				case 0: flightRotateMatrix(nativeOut, native, x);
+				case 1: flightScaleMatrix(nativeOut, native, x, y);
+				case 2: flightTranslateMatrix(nativeOut, native, x, y);
+				case 3: flightTranslateMatrixByVectorXy(nativeOut, native, x, y);
+				default: throw "Invalid native Matrix operation";
+			}
 			copyTo(out, nativeOut);
 			return 0;
 		});
@@ -717,22 +725,22 @@ private class Geometry
 
 	public static function rotateMatrix(out:Matrix, source:Matrix, angle:Float):Void
 	{
-		update(out, source, (o, s) -> flightRotateMatrix(o, s, angle));
+		update(out, source, 0, angle);
 	}
 
 	public static function scaleMatrix(out:Matrix, source:Matrix, x:Float, y:Float):Void
 	{
-		update(out, source, (o, s) -> flightScaleMatrix(o, s, x, y));
+		update(out, source, 1, x, y);
 	}
 
 	public static function translateMatrix(out:Matrix, source:Matrix, x:Float, y:Float):Void
 	{
-		update(out, source, (o, s) -> flightTranslateMatrix(o, s, x, y));
+		update(out, source, 2, x, y);
 	}
 
 	public static function translateMatrixByVectorXY(out:Matrix, source:Matrix, x:Float, y:Float):Void
 	{
-		update(out, source, (o, s) -> flightTranslateMatrixByVectorXy(o, s, x, y));
+		update(out, source, 3, x, y);
 	}
 
 	public static function setTransformMatrix(out:Matrix, sx:Float, sy:Float, angle:Float, x:Float, y:Float):Void
@@ -756,14 +764,20 @@ private class Geometry
 	}
 
 	private static function transform(out:Point, matrix:Matrix, source:Point,
-		operation:(FlightVector2, FlightMatrix, FlightVector2)->Void):Void
+		operation:Int):Void
 	{
 		NativeScope.run(function(scope) {
 			var x = source.x; var y = source.y;
 			var nativeMatrix = from(scope, matrix);
 			var nativePoint = scope.vector2(x, y);
 			var nativeOut = scope.vector2(0, 0);
-			operation(nativeOut, nativeMatrix, nativePoint);
+			switch (operation)
+			{
+				case 0: flightMatrixTransformPoint(nativeOut, nativeMatrix, nativePoint);
+				case 1: flightMatrixTransformVector(nativeOut, nativeMatrix, nativePoint);
+				case 2: flightInverseMatrixTransformPoint(nativeOut, nativeMatrix, nativePoint);
+				default: throw "Invalid native Matrix point operation";
+			}
 			out.x = nativeOut.x;
 			out.y = nativeOut.y;
 			return 0;
@@ -772,39 +786,41 @@ private class Geometry
 
 	public static function matrixTransformPoint(out:Point, matrix:Matrix, source:Point):Void
 	{
-		transform(out, matrix, source, (o, m, p) -> flightMatrixTransformPoint(o, m, p));
+		transform(out, matrix, source, 0);
 	}
 
 	public static function matrixTransformVector(out:Point, matrix:Matrix, source:Point):Void
 	{
-		transform(out, matrix, source, (o, m, p) -> flightMatrixTransformVector(o, m, p));
+		transform(out, matrix, source, 1);
 	}
 
 	public static function inverseMatrixTransformPoint(out:Point, matrix:Matrix, source:Point):Void
 	{
-		transform(out, matrix, source, (o, m, p) -> flightInverseMatrixTransformPoint(o, m, p));
+		transform(out, matrix, source, 2);
 	}
 
 	private static function copyFromVector(matrix:Matrix, index:Int, source:Vector3D,
-		operation:(FlightMatrix, Int, FlightVector3)->Void):Void
+		column:Bool):Void
 	{
 		NativeScope.run(function(scope) {
 			var x = source.x; var y = source.y; var z = source.z;
 			var nativeMatrix = from(scope, matrix);
 			var nativeVector = scope.vector3(x, y, z);
-			operation(nativeMatrix, index, nativeVector);
+			if (column) flightCopyMatrixColumnFromVector3(nativeMatrix, index, nativeVector);
+			else flightCopyMatrixRowFromVector3(nativeMatrix, index, nativeVector);
 			copyTo(matrix, nativeMatrix);
 			return 0;
 		});
 	}
 
 	private static function copyToVector(out:Vector3D, index:Int, source:Matrix,
-		operation:(FlightVector3, Int, FlightMatrix)->Void):Void
+		column:Bool):Void
 	{
 		NativeScope.run(function(scope) {
 			var nativeMatrix = from(scope, source);
 			var nativeVector = scope.vector3(0, 0, 0);
-			operation(nativeVector, index, nativeMatrix);
+			if (column) flightCopyMatrixColumnToVector3(nativeVector, index, nativeMatrix);
+			else flightCopyMatrixRowToVector3(nativeVector, index, nativeMatrix);
 			out.x = nativeVector.x; out.y = nativeVector.y; out.z = nativeVector.z;
 			return 0;
 		});
@@ -812,22 +828,22 @@ private class Geometry
 
 	public static function copyMatrixColumnFromVector3(matrix:Matrix, index:Int, source:Vector3D):Void
 	{
-		copyFromVector(matrix, index, source, (m, i, v) -> flightCopyMatrixColumnFromVector3(m, i, v));
+		copyFromVector(matrix, index, source, true);
 	}
 
 	public static function copyMatrixRowFromVector3(matrix:Matrix, index:Int, source:Vector3D):Void
 	{
-		copyFromVector(matrix, index, source, (m, i, v) -> flightCopyMatrixRowFromVector3(m, i, v));
+		copyFromVector(matrix, index, source, false);
 	}
 
 	public static function copyMatrixColumnToVector3(out:Vector3D, index:Int, matrix:Matrix):Void
 	{
-		copyToVector(out, index, matrix, (v, i, m) -> flightCopyMatrixColumnToVector3(v, i, m));
+		copyToVector(out, index, matrix, true);
 	}
 
 	public static function copyMatrixRowToVector3(out:Vector3D, index:Int, matrix:Matrix):Void
 	{
-		copyToVector(out, index, matrix, (v, i, m) -> flightCopyMatrixRowToVector3(v, i, m));
+		copyToVector(out, index, matrix, false);
 	}
 }
 

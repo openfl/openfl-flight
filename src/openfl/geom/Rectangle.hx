@@ -838,6 +838,7 @@ typedef Rectangle = flash.geom.Rectangle;
 #end
 
 #if (flight >= "0.6.0")
+@:unreflective
 private class Geometry
 {
 	public static inline function setRectangle(out:Rectangle, x:Float, y:Float, width:Float, height:Float):Void
@@ -865,62 +866,94 @@ private class Geometry
 		setRectangle(out, native.x, native.y, native.width, native.height);
 	}
 
-	private static function read(source:Rectangle, operation:FlightRectangle->Float):Float
+	private static function read(source:Rectangle, edge:Int):Float
 	{
 		return NativeScope.run(function(scope) {
 			var native = from(scope, source);
-			var result = operation(native);
+			var result = switch (edge)
+			{
+				case 0: flightGetRectangleBottom(native);
+				case 1: flightGetRectangleLeft(native);
+				case 2: flightGetRectangleRight(native);
+				case 3: flightGetRectangleTop(native);
+				default: throw "Invalid native Rectangle edge";
+			};
 			return result;
 		});
 	}
 
-	private static function write(target:Rectangle, value:Float, operation:(FlightRectangle, Float)->Void):Void
+	private static function write(target:Rectangle, value:Float, edge:Int):Void
 	{
 		NativeScope.run(function(scope) {
 			var native = from(scope, target);
-			operation(native, value);
+			switch (edge)
+			{
+				case 0: flightSetRectangleBottom(native, value);
+				case 1: flightSetRectangleLeft(native, value);
+				case 2: flightSetRectangleRight(native, value);
+				case 3: flightSetRectangleTop(native, value);
+				default: throw "Invalid native Rectangle edge";
+			}
 			copyTo(target, native);
 			return 0;
 		});
 	}
 
-	private static function getPoint(out:Point, source:Rectangle, operation:(FlightVector2, FlightRectangle)->Void):Void
+	private static function getPoint(out:Point, source:Rectangle, corner:Int):Void
 	{
 		NativeScope.run(function(scope) {
 			var native = from(scope, source);
 			var point = scope.vector2(0, 0);
-			operation(point, native);
+			switch (corner)
+			{
+				case 0: flightGetRectangleBottomRight(point, native);
+				case 1: flightGetRectangleSize(point, native);
+				case 2: flightGetRectangleTopLeft(point, native);
+				default: throw "Invalid native Rectangle corner";
+			}
 			out.x = point.x; out.y = point.y;
 			return 0;
 		});
 	}
 
-	private static function setPoint(target:Rectangle, point:Point, operation:(FlightRectangle, FlightVector2)->Void):Void
+	private static function setPoint(target:Rectangle, point:Point, corner:Int):Void
 	{
 		NativeScope.run(function(scope) {
 			var x = point.x; var y = point.y;
 			var native = from(scope, target);
 			var nativePoint = scope.vector2(x, y);
-			operation(native, nativePoint);
+			switch (corner)
+			{
+				case 0: flightSetRectangleBottomRight(native, nativePoint);
+				case 1: flightSetRectangleSize(native, nativePoint);
+				case 2: flightSetRectangleTopLeft(native, nativePoint);
+				default: throw "Invalid native Rectangle corner";
+			}
 			copyTo(target, native);
 			return 0;
 		});
 	}
 
-	private static function query(a:Rectangle, b:Rectangle, operation:(FlightRectangle, FlightRectangle)->Bool):Bool
+	private static function query(a:Rectangle, b:Rectangle, operation:Int):Bool
 	{
 		return NativeScope.run(function(scope) {
 			var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
 			var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
 			var nativeA = scope.rectangle(ax, ay, aw, ah);
 			var nativeB = scope.rectangle(bx, by, bw, bh);
-			var result = operation(nativeA, nativeB);
+			var result = switch (operation)
+			{
+				case 0: flightEnclosesRectangle(nativeA, nativeB);
+				case 1: flightEqualsRectangle(nativeA, nativeB);
+				case 2: flightIntersectsRectangle(nativeA, nativeB);
+				default: throw "Invalid native Rectangle query";
+			};
 			return result;
 		});
 	}
 
 	private static function binary(out:Rectangle, a:Rectangle, b:Rectangle,
-		operation:(FlightRectangle, FlightRectangle, FlightRectangle)->Void):Void
+		operation:Int):Void
 	{
 		NativeScope.run(function(scope) {
 			var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
@@ -928,7 +961,12 @@ private class Geometry
 			var nativeA = scope.rectangle(ax, ay, aw, ah);
 			var nativeB = scope.rectangle(bx, by, bw, bh);
 			var nativeOut = scope.rectangle(0, 0, 0, 0);
-			operation(nativeOut, nativeA, nativeB);
+			switch (operation)
+			{
+				case 0: flightComputeRectangleIntersection(nativeOut, nativeA, nativeB);
+				case 1: flightMergeRectangle(nativeOut, nativeA, nativeB);
+				default: throw "Invalid native Rectangle operation";
+			}
 			copyTo(out, nativeOut);
 			return 0;
 		});
@@ -945,27 +983,27 @@ private class Geometry
 
 	public static function enclosesRectangle(a:Rectangle, b:Rectangle):Bool
 	{
-		return query(a, b, (x, y) -> flightEnclosesRectangle(x, y));
+		return query(a, b, 0);
 	}
 
 	public static function equalsRectangle(a:Rectangle, b:Rectangle):Bool
 	{
-		return query(a, b, (x, y) -> flightEqualsRectangle(x, y));
+		return query(a, b, 1);
 	}
 
 	public static function intersectsRectangle(a:Rectangle, b:Rectangle):Bool
 	{
-		return query(a, b, (x, y) -> flightIntersectsRectangle(x, y));
+		return query(a, b, 2);
 	}
 
 	public static function computeRectangleIntersection(out:Rectangle, a:Rectangle, b:Rectangle):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightComputeRectangleIntersection(o, x, y));
+		binary(out, a, b, 0);
 	}
 
 	public static function mergeRectangle(out:Rectangle, a:Rectangle, b:Rectangle):Void
 	{
-		binary(out, a, b, (o, x, y) -> flightMergeRectangle(o, x, y));
+		binary(out, a, b, 1);
 	}
 
 	public static function inflateRectangle(out:Rectangle, source:Rectangle, x:Float, y:Float):Void
@@ -1018,72 +1056,72 @@ private class Geometry
 
 	public static function getRectangleBottom(source:Rectangle):Float
 	{
-		return read(source, r -> flightGetRectangleBottom(r));
+		return read(source, 0);
 	}
 
 	public static function setRectangleBottom(target:Rectangle, value:Float):Void
 	{
-		write(target, value, (r, v) -> flightSetRectangleBottom(r, v));
+		write(target, value, 0);
 	}
 
 	public static function getRectangleLeft(source:Rectangle):Float
 	{
-		return read(source, r -> flightGetRectangleLeft(r));
+		return read(source, 1);
 	}
 
 	public static function setRectangleLeft(target:Rectangle, value:Float):Void
 	{
-		write(target, value, (r, v) -> flightSetRectangleLeft(r, v));
+		write(target, value, 1);
 	}
 
 	public static function getRectangleRight(source:Rectangle):Float
 	{
-		return read(source, r -> flightGetRectangleRight(r));
+		return read(source, 2);
 	}
 
 	public static function setRectangleRight(target:Rectangle, value:Float):Void
 	{
-		write(target, value, (r, v) -> flightSetRectangleRight(r, v));
+		write(target, value, 2);
 	}
 
 	public static function getRectangleTop(source:Rectangle):Float
 	{
-		return read(source, r -> flightGetRectangleTop(r));
+		return read(source, 3);
 	}
 
 	public static function setRectangleTop(target:Rectangle, value:Float):Void
 	{
-		write(target, value, (r, v) -> flightSetRectangleTop(r, v));
+		write(target, value, 3);
 	}
 
 	public static function getRectangleBottomRight(out:Point, source:Rectangle):Void
 	{
-		getPoint(out, source, (p, r) -> flightGetRectangleBottomRight(p, r));
+		getPoint(out, source, 0);
 	}
 
 	public static function setRectangleBottomRight(target:Rectangle, point:Point):Void
 	{
-		setPoint(target, point, (r, p) -> flightSetRectangleBottomRight(r, p));
+		setPoint(target, point, 0);
 	}
 
 	public static function getRectangleSize(out:Point, source:Rectangle):Void
 	{
-		getPoint(out, source, (p, r) -> flightGetRectangleSize(p, r));
+		getPoint(out, source, 1);
 	}
 
 	public static function setRectangleSize(target:Rectangle, point:Point):Void
 	{
-		setPoint(target, point, (r, p) -> flightSetRectangleSize(r, p));
+		setPoint(target, point, 1);
 	}
 
 	public static function getRectangleTopLeft(out:Point, source:Rectangle):Void
 	{
-		getPoint(out, source, (p, r) -> flightGetRectangleTopLeft(p, r));
+		getPoint(out, source, 2);
 	}
 
 	public static function setRectangleTopLeft(target:Rectangle, point:Point):Void
 	{
-		setPoint(target, point, (r, p) -> flightSetRectangleTopLeft(r, p));
+		setPoint(target, point, 2);
 	}
 }
 
