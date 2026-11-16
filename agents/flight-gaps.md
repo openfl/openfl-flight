@@ -10,6 +10,50 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 
 ## Confirmed Gaps
 
+- **Scene2D renderer registration variance in flight-hx**: The compile migration
+  against Flight `81d74a4f` found that the default Canvas and GL renderers have
+  `Scene2DRenderer` signatures taking `Node2D`, while `registerRenderer` expects
+  a `Renderer` accepting `Renderable`. Haxe correctly rejects passing the
+  narrower callback to that broader callback slot. The failure is in Flight's
+  generated registration contract, independent of OpenFL's public types.
+  The adapter's existing `cast defaultCanvas*Renderer` and
+  `cast defaultGl*Renderer` registrations (landed in `0020a4f`, originally
+  `2b04818`) bridge this mismatch; they do not resolve the upstream type gap.
+
+  Minimal compile-only reproduction, saved as `RendererRegistration.hx`:
+
+  ```haxe
+  import flight.Sdk.*;
+  import flight.types.RenderState;
+
+  class RendererRegistration {
+      static function register(state:RenderState):Void {
+          registerRenderer(state, SpriteKind, defaultCanvasSpriteRenderer);
+          registerRenderer(state, ShapeKind, defaultGlShapeRenderer);
+      }
+      static function main():Void {}
+  }
+  ```
+
+  Run `haxe -cp . -lib flight -main RendererRegistration --interp --no-output`.
+  No render surface, OpenFL dependency, or runtime initialization is needed.
+  Expected: Flight's default Scene2D renderers register without consumer casts.
+  Observed in the prior `81d74a4f` migration: `Node2D`/`Renderable` callback
+  incompatibility. The reduced snippet still needs execution in a provisioned
+  toolchain; this session has no Haxe or Flight checkout and makes no claim
+  that the issue persists at current Flight HEAD.
+
+  **Exact upstream ask:** expose a type-safe Scene2D registration path in the
+  generated Haxe facade, or adapt each default Scene2D renderer to the general
+  registration callback inside Flight with the appropriate node-kind check.
+  Preserve the narrower renderer's `Node2D` requirement; do not simply widen
+  its declaration to `Renderable` without validating/narrowing the node.
+  Acceptance: register Sprite, Shape, TextLabel, and RichText default renderers
+  for both Canvas and GL without consumer casts, and compile on interp, Neko,
+  JavaScript, and C++. Once shipped, remove the matching registration casts
+  from `src/openfl/display/Window.hx` and
+  `src/openfl/display/BitmapData.hx` and rerun Lime and Lime+Cairo builds.
+
 - **Bitmap explicit dispose/release**: OpenFL's `BitmapData.dispose()` explicitly
   frees pixel storage and sets width/height to 0. Flight's `flight.Bitmap` has no
   public explicit release API — disposal relies on GC collecting the handle.
