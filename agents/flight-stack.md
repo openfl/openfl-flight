@@ -392,9 +392,8 @@ Additional unmodified value checks on native HL: `harness_package=errors` passes
 2/2 and `harness_package=utils` with `harness_scenario=utils/object-pool` passes
 1/1. ByteArray is **BLOCKED-ON-GAP** on the native byte-result length/ownership
 contract; the utils/surface scenario also depends on host/display/asset types.
-Dictionary has a separate static-target generic-nullability issue under
-investigation; no unreviewed comparison exception or public signature change
-has been applied.
+Dictionary now passes on HL and C++ after the specifically reviewed generic-Int
+default entry below; no public signature change was applied.
 
 ### Independent integration gate for the Step 2 batch
 
@@ -417,3 +416,43 @@ remains **102/102 PASS** after the approved upstream-asks/Step 4 doc/probe batch
 All 25 relative file/anchor links in the asks document resolve. All 18 coverage
 rows have existing adapter files, valid registered scenario selectors and exact
 matching candidate counts; counts remain conservative and overlapping.
+
+
+
+### Step 2 errors and portable utils continuation
+
+Same native SHA/toolchain and legacy pin as the geometry table above. No errors
+or ObjectPool implementation change was needed. Dictionary's private
+`DictionaryObjectKey` typedef selects `{}` on Flight >=0.6.0 and retains the old
+OpenFL Object constraint on the pin, removing an unrelated display-stack compile
+dependency without changing a public Dictionary signature.
+
+| Selection | Actual HL result | Actual C++ result | Status |
+| --- | --- | --- | --- |
+| errors/error, errors/subclasses | PASS 2/2 | PASS 2/2 | Existing value implementation works |
+| utils/object-pool | PASS 1/1 | PASS 1/1 | Existing value implementation works |
+| utils/dictionary | PASS 1/1 | PASS 1/1 | Guarded key isolation plus one approved static-default path |
+| utils/byte-array | Compile blocked | Not ported | BLOCKED-ON-GAP: native compression byte-result length/ownership contract |
+| utils/assets, utils/surface | Compile blocked by existing imports | Not ported | BLOCKED-ON-GAP: asset/host/display prerequisites; no partial scenario or body edits |
+| utils/timer | Not ported | Not ported | BLOCKED-ON-GAP: EventDispatcher's display/scene dependencies |
+
+Review approved exactly `utils/dictionary` / `fixture.basicUsage.getMissing` /
+`Int` after checking the tagged OpenFL get(key):V declaration and a reduced
+source-faithful primitive/nullability probe. The new rule is in
+`test/harness/static-defaults.json`, outside fixtures; it does not accept missing
+fields, reference-null changes, other paths, nonzero values or Bool substitutes.
+The comparison policy passes 75 checks on interp (disabled) and HL (enabled).
+The DictionaryNullProbe retains `Null<Int>`/String nulls on both hosts, while the
+non-nullable Int instantiation boxes zero on HL and null on interp.
+
+Required backing-map verification was executed, not inferred. On pinned interp
+and native HL, the classes are identical: Dictionary<String,_> uses
+haxe.ds.StringMap; Dictionary<Int,_> uses haxe.ds.IntMap; object keys use
+haxe.ds.ObjectMap; enum keys use haxe.ds.EnumValueMap. The standalone
+DictionaryBackingProbe prints all four and its two JSON outputs were compared.
+Pinned full interp remains **102/102** after the Dictionary source change and
+approved comparison entry. Fixture/scenario bodies remain unchanged.
+
+An additional unchanged value selection, permissions/permission-status, passes
+1/1 on HL. Globalization selection was attempted but loads Capabilities and the
+unported application/host stack, so no globalization runtime pass is claimed.
