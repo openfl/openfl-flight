@@ -1,5 +1,39 @@
 # Flight update integration matrix
 
+## Auditor note: class reflection and capture provenance (2026-11-16)
+
+The original `display/advanced` fixture's
+`container.cycleSafetyDeviation.errorID = 2024` was **hardcoded in capture mode**,
+not observed from an exception. Review authorized replacing that hardcode with
+an actual OpenFL self-addition error and the same typed Error read used by
+compare mode. OpenFL 9.5.2 DisplayObjectContainer.hx:204-216 rejects self-addition
+with ArgumentError 2024; it has no ancestor-cycle guard. Capture therefore uses
+self-addition without constructing a dangerous cycle; compare continues to test
+the adapter's explicit ancestor-cycle safety behavior. This provenance distinction
+must remain visible. No fixture was recaptured or edited.
+
+The old compare read used `Reflect.hasField(error, "errorID")`. Haxe guarantees
+that API only for anonymous structures, not class instances. A reduced native
+Error test returned `hasField=false`, `Reflect.field=2024`, and typed
+`errorID=2024`. Thus defaulting to zero in the harness concealed a correct adapter
+error. The corrected read checks `Std.isOfType(error, openfl.errors.Error)` and
+accesses its public errorID directly, preserving null for an unexpected error type.
+
+Audit of the remaining harness `Reflect.hasField` calls:
+
+| Location | Classification / follow-up |
+| --- | --- |
+| `MouseScenario.hx:84` | Class-object static member absence checks; use `Type.getClassFields` in a future targeted correction. |
+| `EventPublicSurfaceScenario.hx:361` | Duck-types a ByteArray class instance; replace with a typed ByteArray check when this scenario is next revised. |
+| `EventSubclassesScenario.hx:122` | FocusEvent optional-member class check; use class member metadata for an availability query. |
+| `SystemScenario.hx:60-62,139-141` | ApplicationDomain/LoaderContext instance and static member absence checks; use Type instance/class field metadata. |
+| `FileScenario.hx:82` | File class member absence checks; Type instance field metadata avoids native false positives. |
+| `InteractiveObjectScenario.hx:36` | Class property availability check; use typed/member-metadata access. |
+| `URLTypesScenario.hx:76`, `SharedObjectScenario.hx:105` | Supported anonymous-object/dynamic storage checks; retain. |
+
+These remaining class checks are listed for review rather than silently widening
+the authorized scenario edit or normalizing their results.
+
 ## Revision provenance
 
 Adapter baseline: `cce9263`, including compile migration `0020a4f` (originally

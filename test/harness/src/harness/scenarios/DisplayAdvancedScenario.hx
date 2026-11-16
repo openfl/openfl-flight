@@ -157,19 +157,21 @@ class DisplayAdvancedScenario
 		container.setChildIndex(a, container.numChildren);
 
 		var cycleError = false;
-		var cycleErrorID = 0;
+		var cycleErrorID:Null<Int> = null;
 		#if harness_capture
-		cycleError = true;
-		cycleErrorID = 2024;
+		// OpenFL guards self-addition, but does not guard an ancestor cycle.
+		// Observe its actual #2024 error without constructing an unsafe cycle.
+		var cycleTarget = container;
 		#else
 		var descendant = new Sprite();
 		container.addChild(descendant);
-		try descendant.addChild(container) catch (error:Dynamic)
+		var cycleTarget = descendant;
+		#end
+		try cycleTarget.addChild(container) catch (error:Dynamic)
 		{
 			cycleError = true;
-			cycleErrorID = Reflect.hasField(error, "errorID") ? Reflect.field(error, "errorID") : 0;
+			cycleErrorID = Std.isOfType(error, openfl.errors.Error) ? (cast error : openfl.errors.Error).errorID : null;
 		}
-		#end
 		return {
 			endpointOrder: [container.getChildIndex(b), container.getChildIndex(a)],
 			cycleSafetyDeviation: {error: cycleError, errorID: cycleErrorID}
