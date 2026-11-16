@@ -9,7 +9,6 @@ class PinnedCppSemantics {
 		var objectDiffersFromInt:Bool = object != 0;
 		var objectDiffersFromDynamicInt:Bool = object != (0 : Dynamic);
 		check(Std.isOfType(object, PinnedArrayHolder), "Dynamic result retains its class");
-		check(objectDiffersFromDynamicInt, "Dynamic comparison distinguishes an object from zero");
 		var source:String = null;
 		var nullSplit:Dynamic;
 		try {
@@ -19,11 +18,13 @@ class PinnedCppSemantics {
 		}
 		#if cpp
 		check(!objectDiffersFromInt, "native mixed Dynamic/Int comparison coerces the object to zero");
+		check(!objectDiffersFromDynamicInt, "casting the zero literal to Dynamic does not prevent native coercion");
 		check(!dynamicArrayRetained, "native Dynamic-to-typed array conversion changes identity");
 		check(nullSplit.errorClass == null && nullSplit.value.length == 1 && nullSplit.value[0] == "",
 			"native null String.split does not throw with checked pointers");
 		#elseif eval
 		check(objectDiffersFromInt, "interp distinguishes an object from Int zero");
+		check(objectDiffersFromDynamicInt, "interp distinguishes an object from a Dynamic zero literal");
 		check(dynamicArrayRetained, "interp array cast retains identity");
 		check(nullSplit.errorClass == "String", "interp null String.split throws a String");
 		#else
