@@ -160,14 +160,20 @@ binding are `BLOCKED-ON-GAP`, never replaced with defaults to compile.
 HashLink is the planned 0.6 primary host, C++ and JS ESM secondary. The additive
 `compare-hl.hxml` and [runtime bring-up notes](flight-runtime.md) are integrated;
 the notes contain builder3's smoke evidence, not an independent integration run.
-Per-package scenario registration is pending builder3's harness modularity work.
+Per-package registration is integrated: `harness_package=geom` runs seven
+independent geometry scenarios, while the unfiltered pinned default still runs
+and passes all 102. Nine compiler tests verify excluded modules stay untyped,
+invalid selectors fail, and all default fixture names/order are retained.
+Scenario bodies and fixture trees are byte-identical across this plumbing land.
 
 The pinned Neko VM failure is now documented by builder as an upstream generated
 particle-parser stack-budget overflow (124-slot validation boundary), with a
 Flight-only repro and precise ask in [flight-gaps.md](flight-gaps.md). Integration
 observed the module-load failure; it did not independently repeat the bytecode
-analysis. No previous successful Neko scenario run is established. Review
-requests no additional triage; Flight 0.6 removes this backend.
+analysis. Builder's same-toolchain Flight-only particle repro passes at `6de435ab` and
+fails at `d08b4912`, establishing an upstream Neko regression for that facade;
+it does not establish historical full-harness Neko parity. Review requests no
+additional triage; Flight 0.6 removes this backend.
 
 ## Source-only import inventory
 
