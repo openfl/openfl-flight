@@ -8,6 +8,62 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## 2026-11-16: missing-path stat returns fabricated epoch metadata
+
+**Status:** open in the pinned Flight native host implementation; the adapter's
+headless system-host path is corrected. Review requested this contract report in
+`review-5b443b77`. No Flight dependency was patched.
+
+**Versions:** Flight `d08b491294ac3717e908db471686c5155999aefb` (0.4.0),
+Haxe 4.3.7, hxcpp 4.3.2, Linux x64. On interp, stat of a nonexistent path
+throws; on C++, Haxe's
+[`sys.FileSystem.stat`](https://github.com/HaxeFoundation/haxe/blob/4.3.7/std/cpp/_std/sys/FileSystem.hx#L38-L55)
+returns a zeroed structure with epoch dates instead. The pre-fix adapter host
+passed that through Flight as `{size:0, createdTime:0, modifiedTime:0,
+isDirectory:false, isSymlink:false}`. `Date.fromTime(0)` correctly produces a
+non-null Date. Thus the File metadata cache contained fabricated dates before
+the file existed; this was not a Date conversion or cache-dirty bug.
+
+The upstream pinned
+[`LimeFileSystem.statFile`](https://github.com/flighthq/flight-hx/blob/d08b491294ac3717e908db471686c5155999aefb/src/flight/hostLime/LimeFileSystem.hx#L93-L106)
+has the same unconditional `FileSystem.stat(path)` plus catch-to-null pattern,
+without checking existence. This is a source-confirmed upstream host defect;
+the direct runtime reproduction here used the adapter's matching headless host,
+not a claim that the Lime host was independently executed. The Flight facade
+[`statFile`](https://github.com/flighthq/flight-hx/blob/d08b491294ac3717e908db471686c5155999aefb/generated/flight/_FileSystem.hx#L269-L272)
+delegates to the selected host; the host producer, not the pass-through facade,
+must preserve the distinction between a missing entry and valid epoch metadata.
+Its nullable FileStat return already permits a missing result.
+
+**Ask:** native hosts must return null for a missing path under the legacy
+null-on-missing policy, or an explicit not-found error under a future documented
+error policy. Check existence before wrapping Haxe stat, and define the
+disappearance/error race. Never treat all-zero timestamps or size as proof of
+absence: an existing empty file with real epoch timestamps remains valid.
+
+[`PinnedFileStatProbe`](../test/harness/probes/PinnedFileStatProbe.hx) is the
+contract reproduction. It checks the raw native stat result, missing Flight
+stat, initially null cached dates, cache retention after an external write,
+fresh-object metadata, and Date.fromTime for an existing entry. With the pin:
+
+```sh
+haxe -cp test/harness/probes -cp src -lib flight -D openfl -D tools -D desktop -main PinnedFileStatProbe --interp
+HXCPP_COMPILE_THREADS=8 haxe -cp test/harness/probes -cp src -lib flight -D openfl -D tools -D desktop -D HXCPP_CHECK_POINTER -D HXCPP_STACK_TRACE -main PinnedFileStatProbe -cpp build/test/pinned-file-stat
+./build/test/pinned-file-stat/PinnedFileStatProbe
+```
+
+The corrected headless adapter passes; before the existence check, the C++
+missing-Flight-stat assertion fails. The observed before/after native reductions
+are `/tmp/builder-defect-probe/cpp.log` and `cpp-typed.log`. Fixing the adapter
+host does not certify the upstream Lime host fixed.
+
+**0.6.0 check:** at `e2771783be94ae973295d77cd3c178b5df74ca2d`, the public
+FileSystem, FileStat, and old host types are absent from the generated externs;
+the same callable contract cannot be exercised. This is **unavailable**, not
+evidence of a fix or of the same runtime defect on 0.6. The existing
+[FileSystem binding request](#filesystem) must require missing-path versus valid
+epoch/empty-file distinction when the capability returns.
+
 ## 2026-11-16: pinned legacy Neko module stack overflow
 
 **Status:** open; reproduced upstream independently of OpenFL.
@@ -950,6 +1006,8 @@ Flight may keep modern async transport without promising all hosts are synchrono
 Acceptance: real temporary file write/read/stat/list/delete and FileStream seek/
 range read through the public HL/C++ capability; error propagation and stale async
 completion guards are observable without a local sys.FileSystem substitute.
+Stat acceptance must also distinguish a missing path from a valid zero-sized
+file with epoch timestamps; see the dated [native host defect](#2026-11-16-missing-path-stat-returns-fabricated-epoch-metadata).
 
 ### Net
 
