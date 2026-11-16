@@ -392,8 +392,8 @@ class BitmapDataScenario {
 		}
 
 		return {
-			deterministic: first.compare(same) == 0,
-			seedChangesOutput: first.compare(different) != 0,
+			deterministic: isEqualComparison(first.compare(same)),
+			seedChangesOutput: Std.isOfType(first.compare(different), BitmapData),
 			channelsValid: channelsValid,
 			grayValid: grayValid
 		};
@@ -420,12 +420,16 @@ class BitmapDataScenario {
 		}
 
 		return {
-			deterministic: fractal.compare(same) == 0,
-			fractalFlagIgnored: fractal.compare(turbulenceFlag) == 0,
-			seedChangesOutput: fractal.compare(different) != 0,
+			deterministic: isEqualComparison(fractal.compare(same)),
+			fractalFlagIgnored: isEqualComparison(fractal.compare(turbulenceFlag)),
+			seedChangesOutput: Std.isOfType(fractal.compare(different), BitmapData),
 			channelsValid: channelsValid,
 			grayValid: grayValid
 		};
+	}
+
+	private static function isEqualComparison(result:Dynamic):Bool {
+		return Type.typeof(result) == TInt && (result : Int) == 0;
 	}
 
 	private static function testDrawBitmapData():Dynamic {

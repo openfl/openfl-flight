@@ -29,6 +29,17 @@ array. The dependency-free `PinnedCppSemantics` probe confirms that a correctly
 typed array retains identity on interp and C++. The fixture is byte-identical;
 no adapter behavior or true/false comparison rule changed.
 
+The noise/Perlin checks also used a mixed `Dynamic != Int` comparison against
+zero. On hxcpp 4.3.2 this coerces a returned BitmapData object to numeric zero,
+even though direct buffers differ and `compare()` correctly returns a bitmap.
+The noise/Perlin difference checks now test for BitmapData; their equality checks
+require an actual Int zero. This shared capture/compare correction is class (d)
+under review's `review-5b443b77` direction. `PinnedBitmapNoiseProbe` verifies
+generation, buffer isolation, Flight comparison, and the adapter return type;
+`PinnedCppSemantics` reproduces coercion without either library. Casting the zero
+literal to Dynamic is optimized back to the same mixed comparison and is not a
+fix. Fixtures and BitmapData adapter source remain unchanged.
+
 Audit of the remaining harness `Reflect.hasField` calls:
 
 | Location | Classification / follow-up |
