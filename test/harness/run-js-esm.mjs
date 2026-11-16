@@ -87,8 +87,12 @@ const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/e
 const entry = path.join(output, 'consumer.mjs');
 const bundle = path.join(output, 'bundle.mjs');
 const metafile = await bundleFlightJs({ entry, outfile: bundle, platform: 'node' });
-if (!Object.keys(metafile.inputs).some((file) => file.includes('/packages/geometry/src/')))
-  throw new Error('Bundle did not include real Flight geometry sources');
+const flightPackages = [...new Set([...readFileSync(entry, 'utf8').matchAll(/from "@flighthq\/([a-z0-9-]+)(?:\/[^"\n]+)?"/gu)]
+  .map((match) => match[1]))];
+for (const name of flightPackages) {
+  if (!Object.keys(metafile.inputs).some((file) => file.replaceAll('\\', '/').includes(`/packages/${name}/src/`)))
+    throw new Error(`Bundle did not include real Flight ${name} sources`);
+}
 writeFileSync(path.join(output, 'metafile.json'), JSON.stringify(metafile, null, 2) + '\n');
 
 // Execute from the adapter root: fixture paths have exactly the same meaning as native compare.
@@ -100,7 +104,7 @@ const report = {
   flightSource: JSON.parse(readFileSync(path.join(flight, 'dependencies.lock.json'), 'utf8')),
   archiveSha256: createHash('sha256').update(readFileSync(archive)).digest('hex'),
   installedPackage: installed, haxeVersion, nodeVersion: process.version,
-  compilerArgs: args, bundle,
+  compilerArgs: args, bundle, flightPackages,
   scenarios: [...log.matchAll(/^PASS (.+)$/gmu)].map((match) => match[1]),
   pass: (log.match(/^PASS /gmu) ?? []).length,
   fail: (log.match(/^FAIL /gmu) ?? []).length,
