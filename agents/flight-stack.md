@@ -193,6 +193,36 @@ fails at `d08b4912`, establishing an upstream Neko regression for that facade;
 it does not establish historical full-harness Neko parity. Review requests no
 additional triage; Flight 0.6 removes this backend.
 
+## Flight 0.6 Step 3 readiness
+
+Dependency: `e2771783be94ae973295d77cd3c178b5df74ca2d`. The ownership policy,
+native-reference ABI gap and standalone `Step3Bindings` probe are integrated.
+Integration independently reran the pinned legacy full compare: **102/102 pass**.
+No adapters, fixtures or registered scenario bodies changed in this batch.
+
+| Step 3 area | Readiness / evidence |
+| --- | --- |
+| Owned signal scope/timer-state lifecycle | Builder3 reports probe group PASS on HL and C++ |
+| Owned viewport/order-list and scalar layout helpers | Builder3 reports probe group PASS on HL and C++ |
+| Owned Scene2D runtime/SpriteData lifecycle | Builder3 reports probe group PASS on HL and C++ |
+| Published scene/node handles, hierarchy and transforms | BLOCKED-ON-GAP: concrete reference factories and Node carrier ABI disagree; matching ownership/projection/destruction missing |
+| Appearance and full color adjustment | BLOCKED-ON-GAP: safe projections and full authored configuration missing |
+| Listener registration, emit and cancellation | BLOCKED-ON-GAP: generic signal operations have no usable Haxe bindings |
+| Application/Interaction host bootstrap | BLOCKED-ON-GAP: replacement binding absent |
+
+The three native probe groups are builder3's HL/C++ execution evidence, not an
+independent integration runtime check. They do not establish display-list,
+listener or full Step 3 parity. Transform algorithms exist; their present blocker
+is handle representation/lifetime. `getScene2dRoot(node)` returns membership in
+a scene, not a scene's display root. No reinterpret casts were added.
+
+Public OpenFL values stay Haxe-owned. Real Flight operations use transient native
+allocations with exact-once cleanup on success and error, distinct input/output
+handles unless the emitted shim proves aliasing safe, and verified ownership for
+each getter. Pool release cannot substitute for allocation free or be combined
+with it. See [authoritative ownership policy and runtime evidence](flight-runtime.md)
+and [native handle ABI ask](flight-gaps.md#native-reference-handles-and-destruction).
+
 ## Source-only import inventory
 
 This inventory groups explicit Flight imports by first module segment. Wildcard
