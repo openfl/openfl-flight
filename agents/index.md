@@ -17,6 +17,7 @@ each file declares its own state.
 
 ## Compatibility harness
 
+- [Pinned C++ triage](pinned-cpp-triage.md) — complete checked-pointer run and source-qualified failure classification
 - (planned) `harness.md` — capture/compare architecture, fixture format, scenario authoring
 
 ## Package-level records
