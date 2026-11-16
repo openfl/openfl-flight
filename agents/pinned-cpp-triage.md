@@ -6,6 +6,10 @@ separate Flight 0.6.0 native migration gate.
 
 ## Reviewed follow-up: 97 pass / 5 known reference-target failures
 
+Integration independently repeated a clean checked-pointer full build/run and
+confirmed 97/5, all 102 completed, exit 1, no abort, with the same five scenario
+names. See the current matrix and its independent full C++ checkpoint.
+
 Review decisions `review-391f3627` and `review-5b443b77` are implemented. The
 normal checked-pointer C++ harness builds and completes **102 scenarios: 97 pass,
 5 fail, no abort**, runtime exit 1. Full interp remains **102/102 pass**. The

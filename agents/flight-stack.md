@@ -1,5 +1,32 @@
 # Flight update integration matrix
 
+## Current state at parking (2026-11-16)
+
+Legacy pin: `d08b491294ac3717e908db471686c5155999aefb` (0.4.0).
+Port dependency: `e2771783be94ae973295d77cd3c178b5df74ca2d` (0.6.0),
+locked TS `49c510e875461a9235b24ee846015ec1b47acd2a`.
+All results below are independently verified unless identified as historical.
+
+| Stack / gate | Current result | Scope / limit |
+| --- | --- | --- |
+| Legacy full interp | GREEN: 102/102 | All registered scenarios |
+| Legacy full C++ | 97 pass / 5 fail; NOT GREEN | All 102 complete, no abort, exit 1; clean checked-pointer build |
+| Static-default policy | 371 checks per interp/C++/HL | 45 reviewed exact paths; no general Boolean normalization |
+| Reference capture compile | PASS | Actual OpenFL 9.5.2/Lime 8.3.2; bytecode never executed |
+| Legacy HTML5 conformance | Historical 24 pass / 0 fail / 3 xfail / 5 skip | Build baseline before later source fixes, not browser parity |
+| Legacy Neko | BLOCKED | Generated particle-parser VM stack limit; zero scenarios start |
+| 0.6 native HL / C++ | 9/9 each | Four geom, two errors, ObjectPool, Dictionary, permission-status |
+| 0.6 JS default / supplemental permission | 4/4 and 1/1 | Installed extern ZIP, real locked TypeScript, strict comparisons |
+| 0.6 JS expanded eight | 4 pass / 4 fail; BLOCKED-ON-GAP | ObjectMap global/UID and subclass prototype generator defects |
+| 0.6 Step 4 Flight-only probes | Four runtime groups per HL/C++, 10 expected compile failures | Safe primitives only; full Step 4 remains gap-blocked |
+
+The native seven-geometry goal, scene/ref lifecycle, signal bridges, full bitmap/
+texture/font and host integration remain blocked by the filed upstream contracts.
+No fixture is changed or failure hidden. The dated sections below retain the
+recovery history; this table and the latest independent checkpoints supersede
+older attributed or pending rows. Work is parked pending new direction/upstream
+capabilities.
+
 ## Auditor note: class reflection and capture provenance (2026-11-16)
 
 The original `display/advanced` fixture's
@@ -196,7 +223,7 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 | Neko | Yes | 0 scenarios execute | VM module.c(560): Stack check failed for function scope |
 | JS compile-only | No | — | TextUnmappedScenario.hx:198: AutoCapitalize missing; other sys-only types |
 | C++ compile-only | Yes (before latest adapter fixes) | — | --no-output; no native build/runtime claim |
-| C++ startup/runtime | Yes (builder-reported) | 97 pass / 5 fail; all 102 complete | known reference-target differences; no abort; NOT GREEN |
+| C++ startup/runtime | Yes (independent clean build) | 97 pass / 5 fail; all 102 complete | exact five reference-target differences confirmed; no abort; NOT GREEN |
 | Lime compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Lime+Cairo compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Timeline navigation | Yes | 1 pass | targeted harness only |
@@ -208,9 +235,8 @@ The static-default policy and null-filter guard are integrated. Independent
 verification on the pin: full interp **102/102 pass**, policy unit checks
 **371/371 pass on interp** (override disabled), **371/371 on C++**, and
 **371/371 on HL** (override enabled). The C++ policy test builds and executes;
-it is not the full C++ harness. Builder reports the checked-pointer full pinned
-C++ baseline as **97 pass / 5 fail, all 102 completed with no abort**; integration
-has not repeated that full native run. See [complete pinned C++ triage](pinned-cpp-triage.md).
+it is not the full C++ harness. Integration independently confirms the checked-pointer full pinned
+C++ baseline as **97 pass / 5 fail, all 102 completed with no abort**, runtime exit 1. See [complete pinned C++ triage](pinned-cpp-triage.md).
 
 `static-defaults.json` currently enumerates forty-five exact scenario/path entries,
 including the separately approved LoaderInfo.sameDomain and Program3D invalid
@@ -686,8 +712,8 @@ introduced by this assessment.
 Review-approved builder evidence at Flight
 `d08b491294ac3717e908db471686c5155999aefb`: **97 pass / 5 fail**, all 102
 scenarios complete, runtime exit 1 with no abort. **C++ is NOT GREEN.**
-Integration records this full native result as builder-reported; it has not
-independently repeated the complete native run. Earlier 84/18 and 15-entry
+Integration independently confirmed this complete native result with a clean
+checked-pointer build and the exact same five scenario names. Earlier 84/18 and 15-entry
 checkpoints above are historical.
 
 Review classifies the five remaining failures as **KNOWN REFERENCE-TARGET
@@ -711,3 +737,34 @@ Reference OpenFL 9.5.2/Lime 8.3.2 capture-mode compilation also passes after the
 shared scenario edits. Only bytecode was generated; it was never executed.
 See [final native triage and exact difference paths](pinned-cpp-triage.md) for
 source evidence, original reductions and the known-target classifications.
+
+## Independent full pinned C++ confirmation before parking
+
+Flight `d08b491294ac3717e908db471686c5155999aefb`, Haxe 4.3.7, hxcpp 4.3.2,
+GCC/G++ 15.2.0, Linux x86_64. No previous harness Build.xml or native objects
+existed, so this was a cold clean build. The generated Options.txt confirms both
+HXCPP_CHECK_POINTER=1 and HXCPP_STACK_TRACE=1. Build command:
+
+```sh
+HXCPP_COMPILE_THREADS=8 haxe test/harness/compare-cpp.hxml
+./build/test/harness-cpp/Main
+```
+
+The build exits 0. The full run independently confirms **97 pass / 5 fail**,
+**102 completed**, **no abort**, exit **1**. Exact failures match the reviewed
+reference-target difference set:
+
+| Scenario | First reported mismatch |
+| --- | --- |
+| events/event-basics | preventDefault.nonCancelableStaysFalse: false → true |
+| net/datagram-socket | expected constructionError/isSupported; native adds bound/closed/defaults/errors |
+| system/capabilities | system.totalMemoryNumberIsFloat: false → true |
+| ui/keyboard | locks.capsLockIsBool: false → true |
+| utils/byte-array | zeroMemory.allZero: false → true |
+
+The normal comparator stops at the first differing leaf in each scenario; the
+keyboard numLock difference in the exhaustive builder report is not separately
+observed by this normal run. Counts and scenario names are confirmed, not
+normalized away. **C++ is not green.** Build/run logs and parsed results are
+`/tmp/flight-matrix/full-pin-cpp-{build,run}.log` and
+`/tmp/flight-matrix/full-pin-cpp-result.json`. Source and fixtures are unchanged.
