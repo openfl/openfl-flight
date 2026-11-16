@@ -196,7 +196,7 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 | Neko | Yes | 0 scenarios execute | VM module.c(560): Stack check failed for function scope |
 | JS compile-only | No | — | TextUnmappedScenario.hx:198: AutoCapitalize missing; other sys-only types |
 | C++ compile-only | Yes (before latest adapter fixes) | — | --no-output; no native build/runtime claim |
-| C++ startup/runtime | Yes (builder-reported) | 84 pass / 18 fail; all 102 complete | no abort with checked pointers/stack trace; failing compatibility baseline |
+| C++ startup/runtime | Yes (builder-reported) | 97 pass / 5 fail; all 102 complete | known reference-target differences; no abort; NOT GREEN |
 | Lime compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Lime+Cairo compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Timeline navigation | Yes | 1 pass | targeted harness only |
@@ -206,13 +206,13 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 
 The static-default policy and null-filter guard are integrated. Independent
 verification on the pin: full interp **102/102 pass**, policy unit checks
-**131/131 pass on interp** (override disabled), **131/131 on C++**, and
-**131/131 on HL** (override enabled). The C++ policy test builds and executes;
+**371/371 pass on interp** (override disabled), **371/371 on C++**, and
+**371/371 on HL** (override enabled). The C++ policy test builds and executes;
 it is not the full C++ harness. Builder reports the checked-pointer full pinned
-C++ baseline as **84 pass / 18 fail, all 102 completed with no abort**; integration
+C++ baseline as **97 pass / 5 fail, all 102 completed with no abort**; integration
 has not repeated that full native run. See [complete pinned C++ triage](pinned-cpp-triage.md).
 
-`static-defaults.json` currently enumerates fifteen exact scenario/path entries,
+`static-defaults.json` currently enumerates forty-five exact scenario/path entries,
 including the separately approved LoaderInfo.sameDomain and Program3D invalid
 attribute parse-return paths and the reviewed Dictionary<String, Int> missing
 value path. Only `harness_compare` on cpp/hl can accept fixture
@@ -680,3 +680,34 @@ cases. Remaining new value ports retain the filed compression/metadata/Matrix4/
 precision/host prerequisites; candidate counts describe overlapping potential
 reach, not promised new passes. No additional source port or workaround is
 introduced by this assessment.
+
+## Final reviewed pinned C++ checkpoint (2026-11-16)
+
+Review-approved builder evidence at Flight
+`d08b491294ac3717e908db471686c5155999aefb`: **97 pass / 5 fail**, all 102
+scenarios complete, runtime exit 1 with no abort. **C++ is NOT GREEN.**
+Integration records this full native result as builder-reported; it has not
+independently repeated the complete native run. Earlier 84/18 and 15-entry
+checkpoints above are historical.
+
+Review classifies the five remaining failures as **KNOWN REFERENCE-TARGET
+DIFFERENCES**, with no override or fixture change:
+
+- `events/event-basics`: derived `nonCancelableStaysFalse` observes null versus false.
+- `net/datagram-socket`: native UDP capability changes the result shape.
+- `system/capabilities`: `totalMemoryNumberIsFloat` observes the native return type.
+- `ui/keyboard`: capsLock/numLock `*IsBool` observes typed defaults versus interp null.
+- `utils/byte-array`: native zeroMemory behavior differs from the reference eval limitation.
+
+The approved batch contains **45 unique exact default paths**, with source
+citations and no blanket derived-Boolean equivalence. Integration independently
+verifies **371 policy checks on each of interp/C++/HL** and full pinned interp
+**102/102 PASS**. URLVariables clears fields before rejecting null input; File
+checks existence before wrapping stat metadata. The specifically approved typed
+FileList and bitmap comparison observations are documented in the auditor note.
+Their fixture bytes are unchanged; no fixture was recaptured.
+
+Reference OpenFL 9.5.2/Lime 8.3.2 capture-mode compilation also passes after these
+shared scenario edits. Only bytecode was generated; it was never executed.
+See [final native triage and exact difference paths](pinned-cpp-triage.md) for
+source evidence, original reductions and the known-target classifications.
