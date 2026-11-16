@@ -712,8 +712,8 @@ class RenderProbe { static function main() {} }
 **Status: open.** Node hierarchy operations and Scene2D creation/size/root
 accessors have replacements, but node factories return Dynamic native values;
 that is not a documented structural field/mutation contract. Scene2D's native
-abstract exposes dimensions but not the old root/color fields; use of getScene2dRoot
-is adapter work. Native Sprite lacks the old `data.texture` declaration. Native
+abstract exposes dimensions but not the old root/color fields; the new getScene2dRoot takes a node and finds its containing scene, so it
+cannot replace a scene-to-display-root getter. Native Sprite lacks the old `data.texture` declaration. Native
 transforms, alpha/visibility, parented coordinate conversion and full per-node
 color-adjustment arrays are required by DisplayObject/Bitmap/Tile. The old
 convertNodeVector2LocalToGlobal/GlobalToLocal and setNodeColorAdjustments functions
@@ -1073,3 +1073,41 @@ and C++ clients compress arbitrary bytes, obtain actual encoded length, decode
 zlib and raw-deflate with unknown output length, copy back into Haxe Bytes, and
 release every native allocation. ByteArray's position/reset and fixture behavior
 must remain intact. No no-op/stub decode or replacement codec was added.
+
+### HashLink large-arity Single arguments corrupt Matrix4 construction
+
+**Status: open; reproduced runtime binding failure.** Flight
+`e2771783be94ae973295d77cd3c178b5df74ca2d`, Haxe 4.3.7, HL 1.14.0,
+ABI-checked native stage documented above. The independent public-Flight-only
+[Matrix4ArgumentProbe](../test/harness/probes/Matrix4ArgumentProbe.hx) constructs
+16 distinctive values and reads all elements back before freeing the allocation.
+
+```sh
+haxe -lib flight -cp test/harness/probes -main Matrix4ArgumentProbe \
+  -hl /tmp/flight-matrix4/probe.hl
+# Run with the staged HL runtime and matching flight.hdll/libflight_ffi.so:
+/tmp/flight-matrix4/hl /tmp/flight-matrix4/probe.hl
+```
+
+Observed on HL (exit 1):
+
+```text
+expected: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+actual: [1,2,3,4,5,6,6,7,7,8,9,10,11,12,13,14]
+FAIL Matrix4 constructor argument 6
+```
+
+This cannot be a row/column convention difference: input values repeat and the
+last two disappear. The raw HL extern takes 16 Single parameters. A separate
+identity createMatrix4 plus appendScaleMatrix4 probe produces the correct
+2/3/4 diagonal. A scoped Matrix3D port prototype first fails the unchanged fixture
+at append[10] (expected 4, got 0), localizing the constructor prerequisite rather
+than changing matrix ordering to compensate. The unsuccessful prototype is not
+part of the adapter port. Matrix3D and its Utils3D dependents are BLOCKED-ON-GAP.
+
+**Precise ask:** repair the large-arity Single argument marshalling in the HL
+binding/runtime so all 16 values reach Flight unchanged. Verify both HL and C++
+with this probe and the adapter's existing matrix3d fixture, and add producer
+coverage for scalar float parameters beyond the register/stack boundary. Do not
+require compensating arguments, replacement matrix math, or fixture edits in
+openfl-flight. Exact binding-layer cause is not asserted by this reduced repro.
