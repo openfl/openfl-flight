@@ -1,7 +1,22 @@
 package openfl.geom;
 
 #if !flash
+#if (flight >= "0.6.0")
+import flight.Vector2 as FlightVector2;
+import flight.Geometry.createVector2 as flightCreateVector2;
+import flight.Geometry.freeVector2 as flightFreeVector2;
+import flight.Geometry.addVector2 as flightAddVector2;
+import flight.Geometry.subtractVector2 as flightSubtractVector2;
+import flight.Geometry.interpolateVector2 as flightInterpolateVector2;
+import flight.Geometry.equalsVector2 as flightEqualsVector2;
+import flight.Geometry.getVector2Distance as flightGetVector2Distance;
+import flight.Geometry.getVector2Length as flightGetVector2Length;
+import flight.Geometry.scaleVector2ToLength as flightScaleVector2ToLength;
+import flight.Geometry.offsetVector2 as flightOffsetVector2;
+import flight.Geometry.setVector2FromPolar as flightSetVector2FromPolar;
+#else
 import flight.Geometry;
+#end
 
 /**
 	The Point object represents a location in a two-dimensional coordinate
@@ -323,4 +338,121 @@ class Point
 }
 #else
 typedef Point = flash.geom.Point;
+#end
+
+#if (flight >= "0.6.0")
+// OpenFL value objects keep writable Float fields. Native handles are transient
+// owned marshalling buffers; none is retained or cast from a Haxe object.
+private class Geometry
+{
+	public static inline function setVector2(out:Point, x:Float, y:Float):Void
+	{
+		out.x = x;
+		out.y = y;
+	}
+
+	public static inline function copyVector2(out:Point, source:Point):Void
+	{
+		var x = source.x;
+		var y = source.y;
+		setVector2(out, x, y);
+	}
+
+	private static function binary(out:Point, a:Point, b:Point,
+		operation:(FlightVector2, FlightVector2, FlightVector2)->Void):Void
+	{
+		var ax = a.x;
+		var ay = a.y;
+		var bx = b.x;
+		var by = b.y;
+		var nativeA = flightCreateVector2(ax, ay);
+		var nativeB = flightCreateVector2(bx, by);
+		var nativeOut = flightCreateVector2(0, 0);
+		operation(nativeOut, nativeA, nativeB);
+		out.x = nativeOut.x;
+		out.y = nativeOut.y;
+		flightFreeVector2(nativeOut);
+		flightFreeVector2(nativeB);
+		flightFreeVector2(nativeA);
+	}
+
+	public static function addVector2(out:Point, a:Point, b:Point):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightAddVector2(o, x, y));
+	}
+
+	public static function subtractVector2(out:Point, a:Point, b:Point):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightSubtractVector2(o, x, y));
+	}
+
+	public static function interpolateVector2(out:Point, a:Point, b:Point, f:Float):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightInterpolateVector2(o, x, y, f));
+	}
+
+	public static function equalsVector2(a:Point, b:Point):Bool
+	{
+		var ax = a.x;
+		var ay = a.y;
+		var bx = b.x;
+		var by = b.y;
+		var nativeA = flightCreateVector2(ax, ay);
+		var nativeB = flightCreateVector2(bx, by);
+		var result = flightEqualsVector2(nativeA, nativeB);
+		flightFreeVector2(nativeB);
+		flightFreeVector2(nativeA);
+		return result;
+	}
+
+	public static function getVector2Distance(a:Point, b:Point):Float
+	{
+		var ax = a.x;
+		var ay = a.y;
+		var bx = b.x;
+		var by = b.y;
+		var nativeA = flightCreateVector2(ax, ay);
+		var nativeB = flightCreateVector2(bx, by);
+		var result = flightGetVector2Distance(nativeA, nativeB);
+		flightFreeVector2(nativeB);
+		flightFreeVector2(nativeA);
+		return result;
+	}
+
+	public static function getVector2Length(source:Point):Float
+	{
+		var native = flightCreateVector2(source.x, source.y);
+		var result = flightGetVector2Length(native);
+		flightFreeVector2(native);
+		return result;
+	}
+
+	public static function scaleVector2ToLength(out:Point, source:Point, length:Float):Void
+	{
+		var native = flightCreateVector2(source.x, source.y);
+		flightScaleVector2ToLength(native, native, length);
+		copyAndFree(out, native);
+	}
+
+	public static function offsetVector2(out:Point, source:Point, dx:Float, dy:Float):Void
+	{
+		var native = flightCreateVector2(source.x, source.y);
+		flightOffsetVector2(native, native, dx, dy);
+		copyAndFree(out, native);
+	}
+
+	public static function setVector2FromPolar(out:Point, length:Float, angle:Float):Void
+	{
+		var native = flightCreateVector2(0, 0);
+		flightSetVector2FromPolar(native, length, angle);
+		copyAndFree(out, native);
+	}
+
+	private static function copyAndFree(out:Point, native:FlightVector2):Void
+	{
+		out.x = native.x;
+		out.y = native.y;
+		flightFreeVector2(native);
+	}
+}
 #end
