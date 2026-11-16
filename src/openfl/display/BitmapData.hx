@@ -37,12 +37,15 @@ import openfl.utils.Object;
 #if lime
 import lime.graphics.Image;
 import lime.graphics.cairo.CairoImageSurface;
-#else
-private typedef Image = Dynamic;
 #end
 #if (js && html5)
 import js.html.CanvasElement;
-#else
+#end
+
+#if !lime
+private typedef Image = Dynamic;
+#end
+#if !(js && html5)
 private typedef CanvasElement = Dynamic;
 #end
 
