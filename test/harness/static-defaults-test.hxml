@@ -1,0 +1,3 @@
+-cp test/harness/src
+-main harness.tests.StaticDefaultsTest
+-D harness_compare

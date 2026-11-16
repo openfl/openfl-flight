@@ -1,9 +1,10 @@
 package harness;
 
 class JsonAssert {
-	public static function equals(expected:Dynamic, actual:Dynamic, path:String = "fixture"):Void {
+	public static function equals(expected:Dynamic, actual:Dynamic, path:String = "fixture", scenario:String = null):Void {
 		if (expected == null || actual == null) {
 			if (expected != actual) {
+				if (StaticDefaults.permits(scenario, path, expected, actual)) return;
 				fail(path, expected, actual);
 			}
 
@@ -23,7 +24,7 @@ class JsonAssert {
 			}
 
 			for (index in 0...expectedArray.length) {
-				equals(expectedArray[index], actualArray[index], '$path[$index]');
+				equals(expectedArray[index], actualArray[index], '$path[$index]', scenario);
 			}
 
 			return;
@@ -68,7 +69,7 @@ class JsonAssert {
 			}
 
 			for (field in expectedFields) {
-				equals(Reflect.field(expected, field), Reflect.field(actual, field), '$path.$field');
+				equals(Reflect.field(expected, field), Reflect.field(actual, field), '$path.$field', scenario);
 			}
 
 			return;

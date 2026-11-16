@@ -1,5 +1,38 @@
 # Flight 0.6 runtime bring-up
 
+## Cross-target primitive defaults (review policy, 2026-11-16)
+
+Preserve OpenFL 9.5.2's declared types. `Null<T>` and `Dynamic` values must retain
+null across marshalling; non-nullable `Bool`/`Int`/`Float` fields and returns must
+not be changed to nullable types merely to reproduce interp storage on a static
+target. Reflecting a native primitive or passing it through Dynamic boxes its
+existing false/zero value; it does not recover an uninitialized null. Likewise,
+casting null into a native primitive does not create nullable storage.
+
+The four initial cpp mismatches were all uninitialized, **non-nullable** OpenFL
+members: AGALMiniAssembler.verbose (Bool), Event.__preventDefault returned by
+isDefaultPrevented (Bool), non-Lime Window.frameRate (Float), and
+LoaderInfo.parentAllowsChild (Bool). A source-faithful minimal Haxe class with
+uninitialized Bool/Float fields and a Bool getter prints null/null/null on Haxe
+4.3.7 interp, but false/false/0 with hxcpp 4.3.2. Both are observations of the
+same declared API; neither warrants an adapter signature or initialization change.
+
+Review approved an enumerated static-target comparison rule instead. The source
+citations and exact scenario/result paths are in
+`test/harness/static-defaults.json`, outside the fixtures. Only compare mode on
+cpp/hl may accept **fixture null versus that declared primitive's default** at
+those paths. Other values, other paths, other scenarios, non-null fixture values,
+and object-shape differences still fail. There is no wildcard, target-wide null
+normalization, or fixture rewrite. Additional entries need OpenFL member/line
+evidence and review approval. HL port work must use the same mechanism.
+
+For an actually nullable API, keep `Null<T>` through locals, callbacks, collections
+and return signatures until its null check; assigning it to a primitive early
+can erase the distinction before a later Dynamic box. This rule also applies to
+missing Dictionary values: inspect the reference generic signature and preserve
+nullable semantics where the API allows them, rather than adding blanket default
+equivalences to collection results.
+
 Checked 2026-11-16 on Linux x86-64. Flight-hx revision:
 `e2771783be94ae973295d77cd3c178b5df74ca2d`. This is a separate port toolchain;
 the legacy adapter pin remains integration's responsibility.

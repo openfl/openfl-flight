@@ -25,7 +25,7 @@ class Main {
 			try {
 				var expected = FixtureStore.read(scenario.name);
 				var actual = scenario.run();
-				JsonAssert.equals(expected, actual);
+				JsonAssert.equals(expected, actual, "fixture", scenario.name);
 				Sys.println('PASS ${scenario.name}');
 			} catch (error:Dynamic) {
 				failures++;

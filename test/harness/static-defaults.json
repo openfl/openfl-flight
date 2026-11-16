@@ -1,0 +1,37 @@
+[
+  {
+    "scenario": "utils/surface",
+    "path": "fixture.agal.verbose",
+    "type": "Bool",
+    "member": "openfl.utils.AGALMiniAssembler.verbose",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/AGALMiniAssembler.hx#L160"
+  },
+  {
+    "scenario": "events/propagation",
+    "path": "fixture.preventDefault.nonCancelable.isDefaultPrevented",
+    "type": "Bool",
+    "member": "openfl.events.Event.__preventDefault (isDefaultPrevented returns this field at line 859)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L755"
+  },
+  {
+    "scenario": "display/screen-window",
+    "path": "fixture.window.initial.frameRate",
+    "type": "Float",
+    "member": "openfl.display.Window.frameRate (non-Lime)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/Window.hx#L28"
+  },
+  {
+    "scenario": "display/screen-window",
+    "path": "fixture.window.mutated.frameRate",
+    "type": "Float",
+    "member": "openfl.display.Window.frameRate (non-Lime)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/Window.hx#L28"
+  },
+  {
+    "scenario": "display/loader-info",
+    "path": "fixture.defaults.parentAllowsChild",
+    "type": "Bool",
+    "member": "openfl.display.LoaderInfo.parentAllowsChild",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/LoaderInfo.hx#L322"
+  }
+]
