@@ -806,6 +806,40 @@ class BitmapProbe {
 }
 ```
 
+### Native BitmapRegion consuming ownership contract
+
+**Status: open, ABI/ownership defect; Step 4, 2026-11-16.** At Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d`, direct Bitmap create/clone/get/set/free
+passes on HL. That does not establish a safe region/bulk-operation path.
+The producer's `create_bitmap_region(bitmap: Bitmap, ...) -> BitmapRegion` takes
+the bitmap by value; `BitmapRegion` owns that Bitmap, including its pixel buffer.
+The generated shim instead accepts a pointer presented as an ordinary input:
+
+```rust
+// generated ffi_generated.rs, abbreviated only for coordinates:
+flight_create_bitmap_region(bitmap: *const Bitmap, ...) -> *mut BitmapRegion {
+    Box::into_raw(Box::new(create_bitmap_region(std::ptr::read(bitmap), ...)))
+}
+```
+
+`set_bitmap_region` uses the same move-through-`ptr::read` pattern. The original
+boxed Bitmap is not deallocated or reinitialized by this transfer. Freeing both
+handles drops duplicated buffer ownership; freeing only the region leaves the
+original allocation without a safe public cleanup path. Treating the region as
+a borrowed view while continuing to use/free the input Bitmap is therefore not
+a valid adapter implementation. No unsafe consumption/double-free call was run.
+
+**Exact ask:** provide a typed borrowed/shared region-view contract with stable
+write-through pixels and explicit parent/view lifetimes, or a complete consuming
+transfer/recovery API that deallocates moved wrappers safely and lets the adapter
+retain a usable canonical bitmap. Supply the missing metadata/buffer access from
+the parent Bitmap ask above. Acceptance: create a bitmap, mutate/extract a
+sub-region, observe the same backing pixels from the bitmap's other users, and
+release all owned allocations once on HL/C++ without leaks or double frees.
+Do not require consumers to reinterpret the embedded Bitmap or Rust buffer layout.
+The [Step 4 probe](../test/harness/probes/Step4Bindings.hx) deliberately exercises
+only the safe direct pixel path, with no region creation.
+
 ### Effect parameter configuration and native lifetime
 
 **Status: open.** createBlurEffect/createBevelEffect/createConvolutionEffect/

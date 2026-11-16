@@ -420,3 +420,60 @@ shared library/adapter next to the outputs. These counts certify the four
 selected existing fixtures, not all seven geometry cases, Float64 parity, the
 full native harness, scene handles or listener bindings. ColorTransform,
 Matrix3D/Utils3D and the other filed capability/ABI gaps remain blocked.
+
+## Step 4 binding readiness (2026-11-16)
+
+Scope: the same ABI-checked Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d` native stage, Haxe 4.3.7. Standalone
+checks isolate CPU/value capabilities; they do not port BitmapData/Texture/Font
+or execute their OpenFL fixtures.
+
+| Area | Real capability exercised / found | Remaining adapter blocker |
+| --- | --- | --- |
+| CPU Bitmap scalar pixels | Owned create/free; packed RGBA get/set, RGB mutation preserving alpha; clone with independent pixels; invalidation | This subset is real and usable with known dimensions. No claim of a full BitmapData port. Public native metadata for width/height/version/alpha/pixel order remains missing; `.width`, `.height`, `.data`, `.version`, `.alphaType` fail the compile probe. |
+| Bitmap bulk/region operations | Extract/write, copy, threshold and many other CPU operations have bindings, often with caller buffer lengths | **BLOCKED-ON-GAP:** region construction consumes the Bitmap through a shim without a complete transfer/free contract. A raw pointer cast or retaining both owners is invalid. See the new [region ownership ask](flight-gaps.md#native-bitmapregion-consuming-ownership-contract); no region operation was executed. |
+| Bitmap color/readback | ColorScaleBias type and color operations are declared | **BLOCKED-ON-GAP:** native ColorScaleBias has no exposed scale/bias fields or usable configuration factory; host readback/encode capabilities and metadata still need their documented bridge. No default color adjustment or fabricated pointer was substituted. |
+| Sampler values | Owned factory/clone/equality/free; writable anisotropy; pixel-art factory disables mipmaps; clone independence | Sampler values work. Authored min/mag/wrap configuration and attaching a sampler to a texture require supported options/accessors; the probe does not attach one or certify Bitmap smoothing. |
+| Generic empty Texture | `createTexture(null)` uses the producer's explicit optional-options path; clone/free, source-presence/readiness and unbound size queries, UV scale/transform/reset and independent clone state work | **BLOCKED-ON-GAP** for authored sources/options and upload. Native CreateTextureOptions is opaque. An empty/default-only probe is not permission to discard authored options in the adapter. Unbound size is **-1** in this Flight API, not an inferred OpenFL default. |
+| Texture2D | Owned zero-argument allocation/free works | No supported implicit conversion to the generic Texture carrier; the negative probe rejects assigning one to the other. Do not cast a Texture2D struct to the distinct Texture enum. Source/sampler attachment, video and cube-face operations still need bindings. |
+| FontResource | Owned allocation/free works for the default unloaded resource | **BLOCKED-ON-GAP** for family/face configuration, loading and embedded registration. Native family assignment fails the probe. Keeping only Haxe font metadata while giving Flight an unnamed resource would not preserve font selection. |
+
+### Standalone checks
+
+The checked-in [Step4Bindings](../test/harness/probes/Step4Bindings.hx) uses no
+OpenFL adapter and never creates a consuming BitmapRegion, reinterprets a
+Texture2D, or assigns a fabricated native options object. Four runtime groups
+exercise scalar pixels/clone ownership, standalone samplers, empty textures/UV,
+and unloaded font allocation. Inputs use exactly representable values; this
+does not resolve the separate Float32 precision gap.
+
+**All four runtime groups pass on HL 1.14.0 and C++/hxcpp 4.3.2.** These are
+Flight-only probe results, not four passing OpenFL fixture scenarios.
+
+```sh
+haxe -lib flight -cp test/harness/probes -main Step4Bindings \
+  -hl /tmp/flight-step4/probe.hl
+# Copy/chmod the matching Lime HL executable/libhl.so as in Step 3, then:
+/tmp/flight-step4/hl /tmp/flight-step4/probe.hl
+HXCPP_COMPILE_THREADS=2 haxe -lib flight -cp test/harness/probes \
+  -main Step4Bindings -dce full -cpp /tmp/flight-step4-cpp
+/tmp/flight-step4-cpp/Step4Bindings
+```
+
+[Step4MissingFields](../test/harness/probes/Step4MissingFields.hx) contains five
+compile-only negative probes. Select one define: `probe_bitmap_metadata`,
+`probe_texture_options`, `probe_texture_projection`, `probe_font_family`, or
+`probe_color_scale_bias`. Each rejects the missing field/configuration or carrier
+conversion on **both HL and C++**. None of those accesses is executed:
+
+```sh
+haxe -lib flight -cp test/harness/probes -main Step4MissingFields \
+  -D probe_font_family -hl /tmp/font-fields.hl --no-output
+```
+
+The missing family/metadata fields and incompatible option/type assignments are
+binding gaps, not observed rendering or fixture regressions. Step 4's next port
+can use the verified primitives, but region ownership, metadata, texture source/
+options and font registration stay BLOCKED-ON-GAP. The
+[prioritized maintainer list](flight-0.6-asks.md) deduplicates these with the
+earlier handle, buffer, render and text asks rather than requesting parallel APIs.
