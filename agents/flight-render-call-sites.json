@@ -1,0 +1,1557 @@
+{
+  "baselineFlightSha": "6de435ab867777a9945c7400458686ff046df9b9",
+  "flightSha": "e2771783be94ae973295d77cd3c178b5df74ca2d",
+  "adapterCommit": "9e1fae5a0294fd54f217a311fbd98aa6919b50d1",
+  "scope": "Explicit aliased facade calls plus render Sdk calls and generated private renderer helpers in Window/BitmapData. Line numbers identify this adapter snapshot; no runtime parity implied.",
+  "directConsumers": {
+    "src/openfl/desktop/NativeApplication.hx": [
+      "Signals"
+    ],
+    "src/openfl/display/Bitmap.hx": [
+      "Texture",
+      "Node"
+    ],
+    "src/openfl/display/BitmapData.hx": [
+      "Bitmap"
+    ],
+    "src/openfl/display/DisplayObject.hx": [
+      "Scene2D",
+      "Node"
+    ],
+    "src/openfl/display/DisplayObjectContainer.hx": [
+      "Node"
+    ],
+    "src/openfl/display/Graphics.hx": [
+      "Texture",
+      "Node"
+    ],
+    "src/openfl/display/NativeWindow.hx": [
+      "Signals"
+    ],
+    "src/openfl/display/Shader.hx": [
+      "Effects"
+    ],
+    "src/openfl/display/SimpleButton.hx": [
+      "Node",
+      "Signals"
+    ],
+    "src/openfl/display/Stage.hx": [
+      "Scene2D",
+      "Signals"
+    ],
+    "src/openfl/display/Tile.hx": [
+      "Scene2D",
+      "Texture",
+      "Node"
+    ],
+    "src/openfl/display/TileContainer.hx": [
+      "Scene2D",
+      "Node"
+    ],
+    "src/openfl/display/Tilemap.hx": [
+      "Node"
+    ],
+    "src/openfl/display/Tileset.hx": [
+      "Texture"
+    ],
+    "src/openfl/display/Window.hx": [
+      "Bitmap",
+      "Signals"
+    ],
+    "src/openfl/display3D/textures/CubeTexture.hx": [
+      "Texture"
+    ],
+    "src/openfl/display3D/textures/RectangleTexture.hx": [
+      "Texture"
+    ],
+    "src/openfl/display3D/textures/Texture.hx": [
+      "Texture"
+    ],
+    "src/openfl/display3D/textures/VideoTexture.hx": [
+      "Texture"
+    ],
+    "src/openfl/filters/BevelFilter.hx": [
+      "Effects"
+    ],
+    "src/openfl/filters/BlurFilter.hx": [
+      "Effects"
+    ],
+    "src/openfl/filters/ConvolutionFilter.hx": [
+      "Effects"
+    ],
+    "src/openfl/filters/DisplacementMapFilter.hx": [
+      "Bitmap"
+    ],
+    "src/openfl/filters/DropShadowFilter.hx": [
+      "Effects"
+    ],
+    "src/openfl/filters/GlowFilter.hx": [
+      "Effects"
+    ],
+    "src/openfl/media/SoundChannel.hx": [
+      "Signals"
+    ],
+    "src/openfl/media/Video.hx": [
+      "Scene2D",
+      "Texture"
+    ],
+    "src/openfl/net/Socket.hx": [
+      "Signals"
+    ],
+    "src/openfl/net/URLLoader.hx": [
+      "Signals"
+    ],
+    "src/openfl/net/URLStream.hx": [
+      "Signals"
+    ],
+    "src/openfl/sensors/Accelerometer.hx": [
+      "Signals"
+    ],
+    "src/openfl/text/Font.hx": [
+      "Font"
+    ],
+    "src/openfl/text/StageText.hx": [
+      "TextInput",
+      "Node"
+    ],
+    "src/openfl/text/TextField.hx": [
+      "TextLayout",
+      "TextInput",
+      "Node",
+      "Signals"
+    ],
+    "src/openfl/ui/GameInput.hx": [
+      "Signals"
+    ],
+    "src/openfl/ui/Multitouch.hx": [
+      "Signals"
+    ]
+  },
+  "modules": {
+    "Bitmap": {
+      "applyBitmapColorScaleBias": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1280",
+          "src/openfl/display/BitmapData.hx:376"
+        ],
+        "oldDeclaration": "public static function applyBitmapColorScaleBias(dest:BitmapRegion, source:BitmapRegion, ct:ColorScaleBiasLike):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function applyBitmapColorScaleBias(dest:BitmapRegion, source:BitmapRegion, ct:ColorScaleBias):Void"
+        ]
+      },
+      "applyBitmapPaletteMap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:970"
+        ],
+        "oldDeclaration": "public static function applyBitmapPaletteMap(dest:BitmapRegion, source:BitmapRegion, redMap:Null<Array<Float>>, greenMap:Null<Array<Float>>, blueMap:Null<Array<Float>>, alphaMap:Null<Array<Float>>):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function applyBitmapPaletteMap(dest:BitmapRegion, source:BitmapRegion, redMap:Null<Dynamic>, greenMap:Null<Dynamic>, blueMap:Null<Dynamic>, alphaMap:Null<Dynamic>):Void",
+          "extern inline function applyBitmapPaletteMap(dest:BitmapRegion, source:BitmapRegion, redMap:Dynamic, redMapLen:Int, greenMap:Dynamic, greenMapLen:Int, blueMap:Dynamic, blueMapLen:Int, alphaMap:Dynamic, alphaMapLen:Int):Void"
+        ]
+      },
+      "applyBitmapThreshold": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1072"
+        ],
+        "oldDeclaration": "public static function applyBitmapThreshold(dest:BitmapRegion, source:BitmapRegion, operation:ThresholdOperation, thresholdValue:Float, ?color:Float, ?mask:Float, ?copySource:Bool):Float",
+        "newDeclarationsInSameModule": [
+          "extern inline function applyBitmapThreshold(dest:BitmapRegion, source:BitmapRegion, operation:Dynamic, thresholdValue:Int, color:Int, mask:Int, copySource:Bool):Int",
+          "extern inline function applyBitmapThreshold(dest:BitmapRegion, source:BitmapRegion, operation:flight.ThresholdOperation, thresholdValue:Int, color:Int, mask:Int, copySource:Bool):Int"
+        ]
+      },
+      "cloneBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:169",
+          "src/openfl/display/BitmapData.hx:299",
+          "src/openfl/display/BitmapData.hx:353",
+          "src/openfl/display/BitmapData.hx:464",
+          "src/openfl/display/BitmapData.hx:894",
+          "src/openfl/display/BitmapData.hx:987"
+        ],
+        "oldDeclaration": "public static function cloneBitmap(source:flight.types.Bitmap):flight.types.Bitmap",
+        "newDeclarationsInSameModule": [
+          "extern inline function cloneBitmap(source:Bitmap):Bitmap"
+        ]
+      },
+      "compareBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:406"
+        ],
+        "oldDeclaration": "public static function compareBitmap(source:flight.types.Bitmap, other:flight.types.Bitmap):Null<flight.types.Bitmap>",
+        "newDeclarationsInSameModule": [
+          "extern inline function compareBitmap(source:Bitmap, other:Bitmap):Null<Bitmap>",
+          "extern inline function compareBitmap(source:Bitmap, other:Bitmap):Bitmap"
+        ]
+      },
+      "compositeBitmapRegion": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1292",
+          "src/openfl/display/BitmapData.hx:567"
+        ],
+        "oldDeclaration": "public static function compositeBitmapRegion(dest:BitmapRegion, source:BitmapRegion, ?mode:BitmapCompositeMode):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function compositeBitmapRegion(dest:BitmapRegion, source:BitmapRegion, mode:BitmapCompositeMode):Void"
+        ]
+      },
+      "copyBitmapChannel": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:446"
+        ],
+        "oldDeclaration": "public static function copyBitmapChannel(dest:BitmapRegion, destChannel:ImageChannel, source:BitmapRegion, sourceChannel:ImageChannel):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function copyBitmapChannel(dest:BitmapRegion, destChannel:ImageChannel, source:BitmapRegion, sourceChannel:ImageChannel):Void"
+        ]
+      },
+      "copyBitmapPixels": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:467",
+          "src/openfl/display/BitmapData.hx:496",
+          "src/openfl/display/BitmapData.hx:506",
+          "src/openfl/display/BitmapData.hx:602",
+          "src/openfl/display/BitmapData.hx:990"
+        ],
+        "oldDeclaration": "public static function copyBitmapPixels(dest:BitmapRegion, source:BitmapRegion, ?composite:Bool):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function copyBitmapPixels(dest:BitmapRegion, source:BitmapRegion, composite:Bool):Void"
+        ]
+      },
+      "createBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:106",
+          "src/openfl/display/BitmapData.hx:1061",
+          "src/openfl/display/BitmapData.hx:1065",
+          "src/openfl/display/BitmapData.hx:1168",
+          "src/openfl/display/BitmapData.hx:1202",
+          "src/openfl/display/BitmapData.hx:1273",
+          "src/openfl/display/BitmapData.hx:1279",
+          "src/openfl/display/BitmapData.hx:366",
+          "src/openfl/display/BitmapData.hx:367",
+          "src/openfl/display/BitmapData.hx:551",
+          "src/openfl/display/BitmapData.hx:601"
+        ],
+        "oldDeclaration": "public static function createBitmap(width:Float, height:Float, ?color:Float):flight.types.Bitmap",
+        "newDeclarationsInSameModule": [
+          "extern inline function createBitmap(width:Int, height:Int, color:Null<Int>):Bitmap",
+          "extern inline function createBitmap(width:Int, height:Int, color:haxe.Int64):Bitmap"
+        ]
+      },
+      "createBitmapFromCanvas": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:650"
+        ],
+        "oldDeclaration": "public static function createBitmapFromCanvas(canvas:flight._internal.dom.HTMLCanvasElement, ?x:Float, ?y:Float, ?width:Float, ?height:Float):flight.types.Bitmap",
+        "newDeclarationsInSameModule": []
+      },
+      "createBitmapRegion": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1029",
+          "src/openfl/display/BitmapData.hx:1070",
+          "src/openfl/display/BitmapData.hx:1071",
+          "src/openfl/display/BitmapData.hx:1208",
+          "src/openfl/display/BitmapData.hx:1243",
+          "src/openfl/display/BitmapData.hx:1274",
+          "src/openfl/display/BitmapData.hx:1275",
+          "src/openfl/display/BitmapData.hx:1280",
+          "src/openfl/display/BitmapData.hx:1292",
+          "src/openfl/display/BitmapData.hx:305",
+          "src/openfl/display/BitmapData.hx:306",
+          "src/openfl/display/BitmapData.hx:315",
+          "src/openfl/display/BitmapData.hx:376",
+          "src/openfl/display/BitmapData.hx:442",
+          "src/openfl/display/BitmapData.hx:445",
+          "src/openfl/display/BitmapData.hx:465",
+          "src/openfl/display/BitmapData.hx:466",
+          "src/openfl/display/BitmapData.hx:494",
+          "src/openfl/display/BitmapData.hx:495",
+          "src/openfl/display/BitmapData.hx:504",
+          "src/openfl/display/BitmapData.hx:505",
+          "src/openfl/display/BitmapData.hx:552",
+          "src/openfl/display/BitmapData.hx:565",
+          "src/openfl/display/BitmapData.hx:566",
+          "src/openfl/display/BitmapData.hx:602",
+          "src/openfl/display/BitmapData.hx:603",
+          "src/openfl/display/BitmapData.hx:621",
+          "src/openfl/display/BitmapData.hx:681",
+          "src/openfl/display/BitmapData.hx:717",
+          "src/openfl/display/BitmapData.hx:777",
+          "src/openfl/display/BitmapData.hx:810",
+          "src/openfl/display/BitmapData.hx:895",
+          "src/openfl/display/BitmapData.hx:896",
+          "src/openfl/display/BitmapData.hx:968",
+          "src/openfl/display/BitmapData.hx:969",
+          "src/openfl/display/BitmapData.hx:988",
+          "src/openfl/display/BitmapData.hx:989",
+          "src/openfl/filters/DisplacementMapFilter.hx:72"
+        ],
+        "oldDeclaration": "public static function createBitmapRegion(bitmap:flight.types.Bitmap, ?x:Float, ?y:Float, ?width:Float, ?height:Float):BitmapRegion",
+        "newDeclarationsInSameModule": [
+          "extern inline function createBitmapRegion(bitmap:Bitmap, x:Int, y:Int, width:Int, height:Int):BitmapRegion"
+        ]
+      },
+      "displaceBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:305"
+        ],
+        "oldDeclaration": "public static function displaceBitmap(out:flight._internal._UInt8ClampedArray, source:BitmapRegion, options:BitmapDisplacementMapOptions):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function displaceBitmap(out:Dynamic, source:BitmapRegion, options:BitmapDisplacementMapOptions):Void",
+          "extern inline function displaceBitmap(out:Dynamic, outLen:Int, source:BitmapRegion, options:BitmapDisplacementMapOptions):Void"
+        ]
+      },
+      "encodeBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:607"
+        ],
+        "oldDeclaration": "public static function encodeBitmap(source:flight.types.Bitmap, ?format:ImageFormat, ?quality:Float):Null<flight._internal._UInt8Array>",
+        "newDeclarationsInSameModule": [
+          "extern inline function encodeBitmap(hostBitmapEncode:HostBitmapEncodeCapability, source:Bitmap, format:Null<Dynamic>, quality:Null<Float>):Null<Dynamic>",
+          "extern inline function encodeBitmap(hostBitmapEncode:HostBitmapEncodeCapability, source:Bitmap, format:Int, quality:Float):Dynamic"
+        ]
+      },
+      "extractBitmapPixels": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:777"
+        ],
+        "oldDeclaration": "public static function extractBitmapPixels(out:flight._internal._UInt8ClampedArray, source:BitmapRegion):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function extractBitmapPixels(out:Dynamic, source:BitmapRegion):Void",
+          "extern inline function extractBitmapPixels(out:Dynamic, outLen:Int, source:BitmapRegion):Void"
+        ]
+      },
+      "fillBitmapRectangle": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:621"
+        ],
+        "oldDeclaration": "public static function fillBitmapRectangle(dest:BitmapRegion, color:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function fillBitmapRectangle(dest:BitmapRegion, color:Int):Void"
+        ]
+      },
+      "floodFillBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:629"
+        ],
+        "oldDeclaration": "public static function floodFillBitmap(out:flight.types.Bitmap, x:Float, y:Float, color:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function floodFillBitmap(out:Bitmap, x:Int, y:Int, color:Int):Void"
+        ]
+      },
+      "getBitmapColorBoundsRectangle": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:717"
+        ],
+        "oldDeclaration": "public static function getBitmapColorBoundsRectangle(source:BitmapRegion, mask:Float, color:Float, ?findColor:Bool):Null<RectangleLike>",
+        "newDeclarationsInSameModule": []
+      },
+      "getBitmapHistogram": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:810"
+        ],
+        "oldDeclaration": "public static function getBitmapHistogram(source:BitmapRegion):BitmapHistogram",
+        "newDeclarationsInSameModule": [
+          "extern inline function getBitmapHistogram(source:BitmapRegion):BitmapHistogram"
+        ]
+      },
+      "getBitmapPixel": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1079",
+          "src/openfl/display/BitmapData.hx:1188",
+          "src/openfl/display/BitmapData.hx:188",
+          "src/openfl/display/BitmapData.hx:391",
+          "src/openfl/display/BitmapData.hx:760",
+          "src/openfl/display/BitmapData.hx:767",
+          "src/openfl/display/BitmapData.hx:910",
+          "src/openfl/display/BitmapData.hx:911",
+          "src/openfl/display/BitmapData.hx:996"
+        ],
+        "oldDeclaration": "public static function getBitmapPixel(source:flight.types.Bitmap, x:Float, y:Float):Float",
+        "newDeclarationsInSameModule": [
+          "extern inline function getBitmapPixel(source:Bitmap, x:Int, y:Int):Int"
+        ]
+      },
+      "getBitmapPixelRgb": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:759"
+        ],
+        "oldDeclaration": "public static function getBitmapPixelRgb(source:flight.types.Bitmap, x:Float, y:Float):Float",
+        "newDeclarationsInSameModule": [
+          "extern inline function getBitmapPixelRgb(source:Bitmap, x:Int, y:Int):Int"
+        ]
+      },
+      "mergeBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:897"
+        ],
+        "oldDeclaration": "public static function mergeBitmap(dest:BitmapRegion, source:BitmapRegion, redScale:Float, greenScale:Float, blueScale:Float, alphaScale:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function mergeBitmap(dest:BitmapRegion, source:BitmapRegion, redScale:Float, greenScale:Float, blueScale:Float, alphaScale:Float):Void"
+        ]
+      },
+      "premultiplyBitmapPixels": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1206",
+          "src/openfl/display/BitmapData.hx:1241",
+          "src/openfl/display/BitmapData.hx:680"
+        ],
+        "oldDeclaration": "public static function premultiplyBitmapPixels(out:flight._internal._UInt8ClampedArray, source:flight._internal._UInt8ClampedArray, length:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function premultiplyBitmapPixels(out:Dynamic, source:Dynamic, length:Int):Void",
+          "extern inline function premultiplyBitmapPixels(out:Dynamic, outLen:Int, source:Dynamic, sourceLen:Int, length:Int):Void"
+        ]
+      },
+      "setBitmapPixel": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1004",
+          "src/openfl/display/BitmapData.hx:1064",
+          "src/openfl/display/BitmapData.hx:1068",
+          "src/openfl/display/BitmapData.hx:1173",
+          "src/openfl/display/BitmapData.hx:220",
+          "src/openfl/display/BitmapData.hx:372",
+          "src/openfl/display/BitmapData.hx:493",
+          "src/openfl/display/BitmapData.hx:916"
+        ],
+        "oldDeclaration": "public static function setBitmapPixel(out:flight.types.Bitmap, x:Float, y:Float, color:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function setBitmapPixel(out:Bitmap, x:Int, y:Int, color:Int):Void"
+        ]
+      },
+      "setBitmapPixelRgb": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:997"
+        ],
+        "oldDeclaration": "public static function setBitmapPixelRgb(out:flight.types.Bitmap, x:Float, y:Float, color:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function setBitmapPixelRgb(out:Bitmap, x:Int, y:Int, color:Int):Void"
+        ]
+      },
+      "transformBitmap": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1274",
+          "src/openfl/display/BitmapData.hx:552"
+        ],
+        "oldDeclaration": "public static function transformBitmap(dest:BitmapRegion, source:BitmapRegion, matrix:Array<Float>, ?edgeMode:BitmapEdgeMode, ?sampleMode:BitmapResizeMode):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function transformBitmap(dest:BitmapRegion, source:BitmapRegion, matrix:Dynamic, edgeMode:Dynamic, sampleMode:Dynamic):Void",
+          "extern inline function transformBitmap(dest:BitmapRegion, source:BitmapRegion, matrix:Dynamic, edgeMode:flight.BitmapEdgeMode, sampleMode:flight.BitmapResizeMode):Void"
+        ]
+      },
+      "unpremultiplyBitmapPixels": {
+        "sites": [
+          "src/openfl/display/Window.hx:366"
+        ],
+        "oldDeclaration": "public static function unpremultiplyBitmapPixels(out:flight._internal._UInt8ClampedArray, source:flight._internal._UInt8ClampedArray, length:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function unpremultiplyBitmapPixels(out:Dynamic, source:Dynamic, length:Int):Void",
+          "extern inline function unpremultiplyBitmapPixels(out:Dynamic, outLen:Int, source:Dynamic, sourceLen:Int, length:Int):Void"
+        ]
+      },
+      "writeBitmapPixels": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1029",
+          "src/openfl/display/BitmapData.hx:1208",
+          "src/openfl/display/BitmapData.hx:1243",
+          "src/openfl/display/BitmapData.hx:315",
+          "src/openfl/display/BitmapData.hx:681"
+        ],
+        "oldDeclaration": "public static function writeBitmapPixels(dest:BitmapRegion, pixels:flight._internal._UInt8ClampedArray):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function writeBitmapPixels(dest:BitmapRegion, pixels:Dynamic):Void",
+          "extern inline function writeBitmapPixels(dest:BitmapRegion, pixels:Dynamic, pixelsLen:Int):Void"
+        ]
+      }
+    },
+    "Effects": {
+      "createBevelEffect": {
+        "sites": [
+          "src/openfl/filters/BevelFilter.hx:77"
+        ],
+        "oldDeclaration": "public static function createBevelEffect(?options:{ @:optional var angle:Null<Float>; @:optional var bevelType:Null<String>; @:optional var blurX:Null<Float>; @:optional var blurY:Null<Float>; @:optional var distance:Null<Float>; @:optional var highlightAlpha:Null<Float>; @:optional var highlightColor:Null<Float>; @:optional var quality:Null<Float>; @:optional var shadowAlpha:Null<Float>; @:optional var shadowColor:Null<Float>; @:optional var sourceMode:Null<EffectSourceMode>; @:optional var strength:Null<Float>; }):BevelEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createBevelEffect():Dynamic"
+        ]
+      },
+      "createBlurEffect": {
+        "sites": [
+          "src/openfl/filters/BlurFilter.hx:42"
+        ],
+        "oldDeclaration": "public static function createBlurEffect(?options:{ @:optional var blurX:Null<Float>; @:optional var blurY:Null<Float>; }):BlurEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createBlurEffect():Dynamic"
+        ]
+      },
+      "createConvolutionEffect": {
+        "sites": [
+          "src/openfl/filters/ConvolutionFilter.hx:54"
+        ],
+        "oldDeclaration": "public static function createConvolutionEffect(options:{ var matrix:Array<Float>; var matrixX:Float; var matrixY:Float; @:optional var bias:Null<Float>; @:optional var clamp:Null<Bool>; @:optional var color:Null<Float>; @:optional var divisor:Null<Float>; @:optional var preserveAlpha:Null<Bool>; }):ConvolutionEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createConvolutionEffect():Dynamic"
+        ]
+      },
+      "createCustomShaderEffect": {
+        "sites": [
+          "src/openfl/display/Shader.hx:277"
+        ],
+        "oldDeclaration": "public static function createCustomShaderEffect(options:{ var shaderKey:String; @:optional var uniforms:Null<flight._internal._Record<String, flight._internal._Union2<Float, Array<Float>>>>; }):CustomShaderEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createCustomShaderEffect():Dynamic"
+        ]
+      },
+      "createDropShadowEffect": {
+        "sites": [
+          "src/openfl/filters/DropShadowFilter.hx:85"
+        ],
+        "oldDeclaration": "public static function createDropShadowEffect(?options:{ @:optional var alpha:Null<Float>; @:optional var angle:Null<Float>; @:optional var blurX:Null<Float>; @:optional var blurY:Null<Float>; @:optional var color:Null<Float>; @:optional var distance:Null<Float>; @:optional var quality:Null<Float>; @:optional var sourceMode:Null<EffectSourceMode>; @:optional var strength:Null<Float>; }):DropShadowEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createDropShadowEffect():Dynamic"
+        ]
+      },
+      "createInnerGlowEffect": {
+        "sites": [
+          "src/openfl/filters/GlowFilter.hx:69"
+        ],
+        "oldDeclaration": "public static function createInnerGlowEffect(?options:{ @:optional var alpha:Null<Float>; @:optional var blurX:Null<Float>; @:optional var blurY:Null<Float>; @:optional var color:Null<Float>; @:optional var quality:Null<Float>; @:optional var sourceMode:Null<InnerEffectSourceMode>; @:optional var strength:Null<Float>; }):InnerGlowEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createInnerGlowEffect():Dynamic"
+        ]
+      },
+      "createInnerShadowEffect": {
+        "sites": [
+          "src/openfl/filters/DropShadowFilter.hx:83"
+        ],
+        "oldDeclaration": "public static function createInnerShadowEffect(?options:{ @:optional var alpha:Null<Float>; @:optional var angle:Null<Float>; @:optional var blurX:Null<Float>; @:optional var blurY:Null<Float>; @:optional var color:Null<Float>; @:optional var distance:Null<Float>; @:optional var quality:Null<Float>; @:optional var sourceMode:Null<InnerEffectSourceMode>; @:optional var strength:Null<Float>; }):InnerShadowEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createInnerShadowEffect():Dynamic"
+        ]
+      },
+      "createOuterGlowEffect": {
+        "sites": [
+          "src/openfl/filters/GlowFilter.hx:71"
+        ],
+        "oldDeclaration": "public static function createOuterGlowEffect(?options:{ @:optional var alpha:Null<Float>; @:optional var blurX:Null<Float>; @:optional var blurY:Null<Float>; @:optional var color:Null<Float>; @:optional var quality:Null<Float>; @:optional var sourceMode:Null<EffectSourceMode>; @:optional var strength:Null<Float>; }):OuterGlowEffect",
+        "newDeclarationsInSameModule": [
+          "extern inline function createOuterGlowEffect():Dynamic"
+        ]
+      }
+    },
+    "Font": {
+      "createFontResource": {
+        "sites": [
+          "src/openfl/text/Font.hx:291",
+          "src/openfl/text/Font.hx:68"
+        ],
+        "oldDeclaration": "public static function createFontResource(family:String):FontResource",
+        "newDeclarationsInSameModule": [
+          "extern inline function createFontResource():FontResource"
+        ]
+      }
+    },
+    "Node": {
+      "addNodeChild": {
+        "sites": [
+          "src/openfl/display/SimpleButton.hx:384",
+          "src/openfl/display/TileContainer.hx:78",
+          "src/openfl/display/Tilemap.hx:47",
+          "src/openfl/text/StageText.hx:533",
+          "src/openfl/text/TextField.hx:157"
+        ],
+        "oldDeclaration": "public static function addNodeChild<Traits:flight._internal._Object>(target:flight.types.Node<Traits>, child:flight.types.Node<Traits>):NodeOf<Traits>",
+        "newDeclarationsInSameModule": [
+          "extern inline function addNodeChild(target:Dynamic, child:Dynamic):Dynamic"
+        ]
+      },
+      "addNodeChildAt": {
+        "sites": [
+          "src/openfl/display/DisplayObjectContainer.hx:192",
+          "src/openfl/display/Graphics.hx:75",
+          "src/openfl/display/TileContainer.hx:119"
+        ],
+        "oldDeclaration": "public static function addNodeChildAt<Traits:flight._internal._Object>(target:flight.types.Node<Traits>, child:flight.types.Node<Traits>, index:Float):NodeOf<Traits>",
+        "newDeclarationsInSameModule": [
+          "extern inline function addNodeChildAt(target:Dynamic, child:Dynamic, index:Int):Dynamic"
+        ]
+      },
+      "convertNodeVector2GlobalToLocal": {
+        "sites": [
+          "src/openfl/display/DisplayObject.hx:1153"
+        ],
+        "oldDeclaration": "public static function convertNodeVector2GlobalToLocal<Traits:flight._internal._Object>(out:Vector2Like, source:Transform2DNode<Traits>, vector:Vector2Like):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "convertNodeVector2LocalToGlobal": {
+        "sites": [
+          "src/openfl/display/DisplayObject.hx:983"
+        ],
+        "oldDeclaration": "public static function convertNodeVector2LocalToGlobal<Traits:flight._internal._Object>(out:Vector2Like, source:Transform2DNode<Traits>, vector:Vector2Like):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "disposeNode": {
+        "sites": [
+          "src/openfl/text/StageText.hx:706"
+        ],
+        "oldDeclaration": "public static function disposeNode<Traits:flight._internal._Object>(target:flight.types.Node<Traits>):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function disposeNode(target:Dynamic):Void"
+        ]
+      },
+      "getNodeParent": {
+        "sites": [
+          "src/openfl/display/SimpleButton.hx:367",
+          "src/openfl/display/SimpleButton.hx:379",
+          "src/openfl/text/StageText.hx:793"
+        ],
+        "oldDeclaration": "public static function getNodeParent<Traits:flight._internal._Object>(source:flight.types.Node<Traits>):Null<NodeOf<Traits>>",
+        "newDeclarationsInSameModule": [
+          "extern inline function getNodeParent(source:Dynamic):Null<Dynamic>",
+          "extern inline function getNodeParent(source:Dynamic):Dynamic"
+        ]
+      },
+      "getNodeWorldMatrix": {
+        "sites": [
+          "src/openfl/display/DisplayObject.hx:1147"
+        ],
+        "oldDeclaration": "public static function getNodeWorldMatrix<Traits:flight._internal._Object>(target:Transform2DNode<Traits>):Matrix",
+        "newDeclarationsInSameModule": [
+          "extern inline function getNodeWorldMatrix(target:Dynamic):Matrix"
+        ]
+      },
+      "invalidateNodeAppearance": {
+        "sites": [
+          "src/openfl/display/Bitmap.hx:245",
+          "src/openfl/display/DisplayObject.hx:1294",
+          "src/openfl/display/DisplayObject.hx:1407",
+          "src/openfl/display/Graphics.hx:500",
+          "src/openfl/display/Tile.hx:606",
+          "src/openfl/text/StageText.hx:657"
+        ],
+        "oldDeclaration": "public static function invalidateNodeAppearance<Traits:flight._internal._Object>(target:flight.types.Node<Traits>):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function invalidateNodeAppearance(target:Dynamic):Void"
+        ]
+      },
+      "invalidateNodeLocalTransform": {
+        "sites": [
+          "src/openfl/text/StageText.hx:635",
+          "src/openfl/text/TextField.hx:176"
+        ],
+        "oldDeclaration": "public static function invalidateNodeLocalTransform<Traits:flight._internal._Object>(target:flight.types.Node<Traits>):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function invalidateNodeLocalTransform(target:Dynamic):Void"
+        ]
+      },
+      "removeNodeChild": {
+        "sites": [
+          "src/openfl/display/DisplayObjectContainer.hx:363",
+          "src/openfl/display/SimpleButton.hx:369",
+          "src/openfl/display/SimpleButton.hx:382",
+          "src/openfl/display/TileContainer.hx:250",
+          "src/openfl/display/TileContainer.hx:292",
+          "src/openfl/text/StageText.hx:796"
+        ],
+        "oldDeclaration": "public static function removeNodeChild<Traits:flight._internal._Object>(target:flight.types.Node<Traits>, child:flight.types.Node<Traits>):NodeOf<Traits>",
+        "newDeclarationsInSameModule": [
+          "extern inline function removeNodeChild(target:Dynamic, child:Dynamic):Dynamic"
+        ]
+      },
+      "setNodeChildIndex": {
+        "sites": [
+          "src/openfl/display/DisplayObjectContainer.hx:184",
+          "src/openfl/display/DisplayObjectContainer.hx:457",
+          "src/openfl/display/TileContainer.hx:338"
+        ],
+        "oldDeclaration": "public static function setNodeChildIndex<Traits:flight._internal._Object>(target:flight.types.Node<Traits>, child:flight.types.Node<Traits>, index:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function setNodeChildIndex(target:Dynamic, child:Dynamic, index:Int):Void"
+        ]
+      },
+      "setNodeColorAdjustments": {
+        "sites": [
+          "src/openfl/display/DisplayObject.hx:1406"
+        ],
+        "oldDeclaration": "public static function setNodeColorAdjustments<Traits:flight._internal._Object>(source:flight.types.Node<Traits>, value:Null<Array<Adjustment>>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "setNodeLocalMatrix": {
+        "sites": [
+          "src/openfl/display/DisplayObject.hx:1293",
+          "src/openfl/display/Tile.hx:580"
+        ],
+        "oldDeclaration": "public static function setNodeLocalMatrix<Traits:flight._internal._Object>(target:Transform2DNode<Traits>, source:MatrixLike):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function setNodeLocalMatrix(target:Dynamic, source:Matrix):Void"
+        ]
+      },
+      "swapNodeChildren": {
+        "sites": [
+          "src/openfl/display/DisplayObjectContainer.hx:488",
+          "src/openfl/display/TileContainer.hx:384"
+        ],
+        "oldDeclaration": "public static function swapNodeChildren<Traits:flight._internal._Object>(target:flight.types.Node<Traits>, child1:flight.types.Node<Traits>, child2:flight.types.Node<Traits>):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function swapNodeChildren(target:Dynamic, child1:Dynamic, child2:Dynamic):Void"
+        ]
+      },
+      "swapNodeChildrenAt": {
+        "sites": [
+          "src/openfl/display/DisplayObjectContainer.hx:507",
+          "src/openfl/display/TileContainer.hx:405"
+        ],
+        "oldDeclaration": "public static function swapNodeChildrenAt<Traits:flight._internal._Object>(target:flight.types.Node<Traits>, index1:Float, index2:Float):Void",
+        "newDeclarationsInSameModule": [
+          "extern inline function swapNodeChildrenAt(target:Dynamic, index1:Int, index2:Int):Void"
+        ]
+      }
+    },
+    "Scene2D": {
+      "createDisplayObject": {
+        "sites": [
+          "src/openfl/display/TileContainer.hx:50"
+        ],
+        "oldDeclaration": "public static function createDisplayObject(?obj:PartialNode<DisplayObject>):DisplayObject",
+        "newDeclarationsInSameModule": [
+          "extern inline function createDisplayObject():Dynamic"
+        ]
+      },
+      "createScene2D": {
+        "sites": [
+          "src/openfl/display/Stage.hx:751"
+        ],
+        "oldDeclaration": "public static function createScene2D(?obj:flight._internal._Partial<{ var align:ViewportAlign; var color:Null<Float>; var scaleMode:ViewportScaleMode; var scene2dHeight:Float; var scene2dWidth:Float; }>):flight.types.Scene2D",
+        "newDeclarationsInSameModule": []
+      },
+      "createSprite": {
+        "sites": [
+          "src/openfl/display/DisplayObject.hx:757",
+          "src/openfl/display/Tile.hx:326",
+          "src/openfl/media/Video.hx:49"
+        ],
+        "oldDeclaration": "public static function createSprite(?obj:PartialNode<Sprite>):Sprite",
+        "newDeclarationsInSameModule": [
+          "extern inline function createSprite():Dynamic"
+        ]
+      },
+      "setScene2DSize": {
+        "sites": [
+          "src/openfl/display/Stage.hx:1760",
+          "src/openfl/display/Stage.hx:753"
+        ],
+        "oldDeclaration": "public static function setScene2DSize(source:flight.types.Scene2D, width:Float, height:Float):Void",
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "Sdk": {
+      "computeWindowDeviceTransform": {
+        "sites": [
+          "src/openfl/display/Window.hx:307"
+        ],
+        "oldDeclaration": "public static function computeWindowDeviceTransform(win:ApplicationWindow, out:Matrix):Matrix",
+        "newDeclarationsInSameModule": []
+      },
+      "connectCanvasTextureResolverMisses": {
+        "sites": [
+          "src/openfl/display/Window.hx:317"
+        ],
+        "oldDeclaration": "public static function connectCanvasTextureResolverMisses(resolvers:CanvasTextureResolvers, state:RenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "createCanvasRenderState": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1221",
+          "src/openfl/display/Window.hx:279"
+        ],
+        "oldDeclaration": "public static function createCanvasRenderState(surface:CanvasRenderSurface, pipeline:CanvasPipeline, canvasTextureResolvers:CanvasTextureResolvers, ?options:{ @:optional var backgroundColor:Null<Float>; @:optional var imageSmoothingEnabled:Null<Bool>; @:optional var imageSmoothingQuality:Null<flight._internal.dom.ImageSmoothingQuality>; @:optional var pixelRatio:Null<Float>; @:optional var renderTransform:Null<Matrix>; @:optional var roundPixels:Null<Bool>; @:optional var sceneGraphSyncPolicy:Null<Scene3DGraphSyncPolicy>; }):CanvasRenderState",
+        "newDeclarationsInSameModule": []
+      },
+      "createCanvasRenderSurface": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1219",
+          "src/openfl/display/Window.hx:279"
+        ],
+        "oldDeclaration": "public static function createCanvasRenderSurface(creator:CanvasRenderSurfaceCreator, canvas:flight._internal.dom.HTMLCanvasElement, ?options:{ @:optional var contextAttributes:Null<flight._internal.dom.CanvasRenderingContext2DSettings>; @:optional var height:Null<Float>; @:optional var pixelRatio:Null<Float>; @:optional var width:Null<Float>; }):CanvasRenderSurface",
+        "newDeclarationsInSameModule": []
+      },
+      "createCanvasShapeRasterizer": {
+        "sites": [
+          "src/openfl/display/Window.hx:322"
+        ],
+        "oldDeclaration": "public static function createCanvasShapeRasterizer(resolvers:CanvasTextureResolvers):ShapeRasterizer",
+        "newDeclarationsInSameModule": []
+      },
+      "createCanvasTextureResolvers": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1220",
+          "src/openfl/display/Window.hx:280",
+          "src/openfl/display/Window.hx:316"
+        ],
+        "oldDeclaration": "public static function createCanvasTextureResolvers(surfaceCreator:CanvasRenderSurfaceCreator):CanvasTextureResolvers",
+        "newDeclarationsInSameModule": []
+      },
+      "createGlCacheState": {
+        "sites": [
+          "src/openfl/display/Window.hx:333"
+        ],
+        "oldDeclaration": "public static function createGlCacheState(ownerState:GlRenderState, contextState:GlContextState, pipeline:GlPipeline, ?options:GlRenderOptions):GlRenderState",
+        "newDeclarationsInSameModule": []
+      },
+      "createGlContextFromCanvasElement": {
+        "sites": [
+          "src/openfl/display/Window.hx:300"
+        ],
+        "oldDeclaration": "public static function createGlContextFromCanvasElement(canvas:flight._internal.dom.HTMLCanvasElement, ?options:GlContextOptions):GlContext",
+        "newDeclarationsInSameModule": []
+      },
+      "createGlContextState": {
+        "sites": [
+          "src/openfl/display/Window.hx:300"
+        ],
+        "oldDeclaration": "public static function createGlContextState(gl:GlContext):GlContextState",
+        "newDeclarationsInSameModule": []
+      },
+      "createGlRenderState": {
+        "sites": [
+          "src/openfl/display/Window.hx:300"
+        ],
+        "oldDeclaration": "public static function createGlRenderState(contextState:GlContextState, pipeline:GlPipeline, ?options:GlRenderOptions):GlRenderState",
+        "newDeclarationsInSameModule": []
+      },
+      "createGlRenderTarget": {
+        "sites": [
+          "src/openfl/display/Window.hx:523",
+          "src/openfl/display/Window.hx:530"
+        ],
+        "oldDeclaration": "public static function createGlRenderTarget(state:GlRenderState, descriptor:RenderTargetDescriptor, ?formatPolicy:RenderTargetFormatPolicy):Null<GlRenderTarget>",
+        "newDeclarationsInSameModule": []
+      },
+      "createGlRenderTexturePool": {
+        "sites": [
+          "src/openfl/display/Window.hx:336"
+        ],
+        "oldDeclaration": "public static function createGlRenderTexturePool():GlRenderTexturePool",
+        "newDeclarationsInSameModule": []
+      },
+      "createMatrix": {
+        "sites": [
+          "src/openfl/display/Window.hx:307"
+        ],
+        "oldDeclaration": "public static function createMatrix(?a:Float, ?b:Float, ?c:Float, ?d:Float, ?tx:Float, ?ty:Float):Matrix",
+        "newDeclarationsInSameModule": []
+      },
+      "createRenderCache": {
+        "sites": [
+          "src/openfl/display/Window.hx:440"
+        ],
+        "oldDeclaration": "public static function createRenderCache():RenderCache",
+        "newDeclarationsInSameModule": []
+      },
+      "destroyCanvasRenderState": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1244"
+        ],
+        "oldDeclaration": "public static function destroyCanvasRenderState(state:CanvasRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "destroyCanvasRenderSurface": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1245"
+        ],
+        "oldDeclaration": "public static function destroyCanvasRenderSurface(surface:CanvasRenderSurface):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "destroyCanvasTextureResolvers": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1246"
+        ],
+        "oldDeclaration": "public static function destroyCanvasTextureResolvers(resolvers:CanvasTextureResolvers):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "destroyGlRenderTarget": {
+        "sites": [
+          "src/openfl/display/Window.hx:451",
+          "src/openfl/display/Window.hx:456"
+        ],
+        "oldDeclaration": "public static function destroyGlRenderTarget(state:GlRenderState, target:GlRenderTarget):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "enableCanvasBlendMode": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1235",
+          "src/openfl/display/Window.hx:292"
+        ],
+        "oldDeclaration": "public static function enableCanvasBlendMode(state:CanvasRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "enableGlBlendModeSupport": {
+        "sites": [
+          "src/openfl/display/Window.hx:326"
+        ],
+        "oldDeclaration": "public static function enableGlBlendModeSupport(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "enableGlRenderCache": {
+        "sites": [
+          "src/openfl/display/Window.hx:327"
+        ],
+        "oldDeclaration": "public static function enableGlRenderCache(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "getCanvasRenderStateTextureResolvers": {
+        "sites": [
+          "src/openfl/display/Window.hx:290",
+          "src/openfl/display/Window.hx:291"
+        ],
+        "oldDeclaration": "public static function getCanvasRenderStateTextureResolvers(state:CanvasRenderState):CanvasTextureResolvers",
+        "newDeclarationsInSameModule": []
+      },
+      "getTextureSource": {
+        "sites": [
+          "src/openfl/display/Window.hx:353"
+        ],
+        "oldDeclaration": "public static function getTextureSource(texture:TextureLike):Null<TextureSource>",
+        "newDeclarationsInSameModule": []
+      },
+      "prepareScene2DRender": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1236",
+          "src/openfl/display/Window.hx:389"
+        ],
+        "oldDeclaration": "public static function prepareScene2DRender(state:RenderState, source:Renderable):Bool",
+        "newDeclarationsInSameModule": []
+      },
+      "refreshGlRenderCache": {
+        "sites": [
+          "src/openfl/display/Window.hx:493"
+        ],
+        "oldDeclaration": "public static function refreshGlRenderCache(ownerState:GlRenderState, cacheState:GlRenderState, cache:RenderCache, source:Node2D, ?options:RenderCacheRefreshOptions):Bool",
+        "newDeclarationsInSameModule": []
+      },
+      "registerCanvasBitmapTextureResolver": {
+        "sites": [
+          "src/openfl/display/Window.hx:345"
+        ],
+        "oldDeclaration": "public static function registerCanvasBitmapTextureResolver(resolvers:CanvasTextureResolvers):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerCanvasImageTextureResolver": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1233",
+          "src/openfl/display/Window.hx:290",
+          "src/openfl/display/Window.hx:319"
+        ],
+        "oldDeclaration": "public static function registerCanvasImageTextureResolver(resolvers:CanvasTextureResolvers):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerCanvasShapeCommands": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1232",
+          "src/openfl/display/Window.hx:289",
+          "src/openfl/display/Window.hx:320",
+          "src/openfl/display/Window.hx:321"
+        ],
+        "oldDeclaration": "public static function registerCanvasShapeCommands(state:RenderState, commands:Array<CanvasShapeCommand<String>>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerCanvasTextureResolver": {
+        "sites": [
+          "src/openfl/display/Window.hx:343"
+        ],
+        "oldDeclaration": "public static function registerCanvasTextureResolver(resolvers:CanvasTextureResolvers, sourceKind:TextureSourceKind, resolver:Null<CanvasTextureResolver>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlBlurEffect": {
+        "sites": [
+          "src/openfl/display/Window.hx:328"
+        ],
+        "oldDeclaration": "public static function registerGlBlurEffect(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlDropShadowEffect": {
+        "sites": [
+          "src/openfl/display/Window.hx:329"
+        ],
+        "oldDeclaration": "public static function registerGlDropShadowEffect(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlInnerGlowEffect": {
+        "sites": [
+          "src/openfl/display/Window.hx:331"
+        ],
+        "oldDeclaration": "public static function registerGlInnerGlowEffect(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlInnerShadowEffect": {
+        "sites": [
+          "src/openfl/display/Window.hx:332"
+        ],
+        "oldDeclaration": "public static function registerGlInnerShadowEffect(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlOuterGlowEffect": {
+        "sites": [
+          "src/openfl/display/Window.hx:330"
+        ],
+        "oldDeclaration": "public static function registerGlOuterGlowEffect(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlShapeCommands": {
+        "sites": [
+          "src/openfl/display/Window.hx:324",
+          "src/openfl/display/Window.hx:325"
+        ],
+        "oldDeclaration": "public static function registerGlShapeCommands(state:RenderState, commands:Array<CanvasShapeCommand<String>>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlShapeRasterizer": {
+        "sites": [
+          "src/openfl/display/Window.hx:322"
+        ],
+        "oldDeclaration": "public static function registerGlShapeRasterizer(state:GlRenderState, rasterizer:Null<ShapeRasterizer>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerGlStandardMaterial": {
+        "sites": [
+          "src/openfl/display/Window.hx:308"
+        ],
+        "oldDeclaration": "public static function registerGlStandardMaterial(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerRenderer": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1228",
+          "src/openfl/display/BitmapData.hx:1229",
+          "src/openfl/display/BitmapData.hx:1230",
+          "src/openfl/display/BitmapData.hx:1231",
+          "src/openfl/display/Window.hx:285",
+          "src/openfl/display/Window.hx:286",
+          "src/openfl/display/Window.hx:287",
+          "src/openfl/display/Window.hx:288",
+          "src/openfl/display/Window.hx:310",
+          "src/openfl/display/Window.hx:311",
+          "src/openfl/display/Window.hx:312",
+          "src/openfl/display/Window.hx:313"
+        ],
+        "oldDeclaration": "public static function registerRenderer(state:RenderState, kind:Kind, renderer:Renderer):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "registerStandardGlTextureResolvers": {
+        "sites": [
+          "src/openfl/display/Window.hx:309"
+        ],
+        "oldDeclaration": "public static function registerStandardGlTextureResolvers(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "renderCanvasBackground": {
+        "sites": [
+          "src/openfl/display/Window.hx:398"
+        ],
+        "oldDeclaration": "public static function renderCanvasBackground(state:CanvasRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "renderCanvasScene2D": {
+        "sites": [
+          "src/openfl/display/BitmapData.hx:1237",
+          "src/openfl/display/Window.hx:399"
+        ],
+        "oldDeclaration": "public static function renderCanvasScene2D(state:CanvasRenderState, source:Node2D):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "renderGlBackground": {
+        "sites": [
+          "src/openfl/display/Window.hx:404"
+        ],
+        "oldDeclaration": "public static function renderGlBackground(state:GlRenderState):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "renderGlScene2D": {
+        "sites": [
+          "src/openfl/display/Window.hx:405"
+        ],
+        "oldDeclaration": "public static function renderGlScene2D(state:GlRenderState, source:Node2D):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "useRenderCache": {
+        "sites": [
+          "src/openfl/display/Window.hx:441"
+        ],
+        "oldDeclaration": "public static function useRenderCache(state:RenderState, source:Renderable, cache:RenderCache):RenderCacheAdapter",
+        "newDeclarationsInSameModule": []
+      },
+      "withGlRenderState": {
+        "sites": [
+          "src/openfl/display/Window.hx:538"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "Signals": {
+      "cancelSignal": {
+        "sites": [
+          "src/openfl/desktop/NativeApplication.hx:406",
+          "src/openfl/display/NativeWindow.hx:1097"
+        ],
+        "oldDeclaration": "public static function cancelSignal<T>(signal:Signal<T>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "connectSignal": {
+        "sites": [
+          "src/openfl/desktop/NativeApplication.hx:399",
+          "src/openfl/desktop/NativeApplication.hx:400",
+          "src/openfl/desktop/NativeApplication.hx:404",
+          "src/openfl/display/NativeWindow.hx:219",
+          "src/openfl/display/NativeWindow.hx:220",
+          "src/openfl/display/NativeWindow.hx:221",
+          "src/openfl/display/NativeWindow.hx:222",
+          "src/openfl/display/NativeWindow.hx:223",
+          "src/openfl/display/NativeWindow.hx:224",
+          "src/openfl/display/NativeWindow.hx:225",
+          "src/openfl/display/NativeWindow.hx:226",
+          "src/openfl/display/NativeWindow.hx:227",
+          "src/openfl/display/NativeWindow.hx:228",
+          "src/openfl/display/NativeWindow.hx:229",
+          "src/openfl/display/SimpleButton.hx:185",
+          "src/openfl/display/SimpleButton.hx:186",
+          "src/openfl/display/SimpleButton.hx:187",
+          "src/openfl/display/SimpleButton.hx:188",
+          "src/openfl/display/Stage.hx:764",
+          "src/openfl/media/SoundChannel.hx:66",
+          "src/openfl/net/Socket.hx:482",
+          "src/openfl/net/Socket.hx:483",
+          "src/openfl/net/Socket.hx:484",
+          "src/openfl/net/Socket.hx:485",
+          "src/openfl/net/URLLoader.hx:311",
+          "src/openfl/net/URLStream.hx:307",
+          "src/openfl/sensors/Accelerometer.hx:164",
+          "src/openfl/text/TextField.hx:159",
+          "src/openfl/text/TextField.hx:160",
+          "src/openfl/text/TextField.hx:161",
+          "src/openfl/ui/GameInput.hx:180",
+          "src/openfl/ui/GameInput.hx:181",
+          "src/openfl/ui/GameInput.hx:182",
+          "src/openfl/ui/GameInput.hx:183",
+          "src/openfl/ui/GameInput.hx:184",
+          "src/openfl/ui/Multitouch.hx:159",
+          "src/openfl/ui/Multitouch.hx:160",
+          "src/openfl/ui/Multitouch.hx:161",
+          "src/openfl/ui/Multitouch.hx:162"
+        ],
+        "oldDeclaration": "public static function connectSignal<T>(signal:Signal<T>, slot:T, ?options:SignalConnectOptions):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "createSignal": {
+        "sites": [
+          "src/openfl/display/Window.hx:191",
+          "src/openfl/display/Window.hx:192",
+          "src/openfl/display/Window.hx:193",
+          "src/openfl/display/Window.hx:194",
+          "src/openfl/display/Window.hx:195",
+          "src/openfl/display/Window.hx:196",
+          "src/openfl/display/Window.hx:197",
+          "src/openfl/display/Window.hx:198",
+          "src/openfl/display/Window.hx:199",
+          "src/openfl/display/Window.hx:200",
+          "src/openfl/display/Window.hx:201",
+          "src/openfl/display/Window.hx:202",
+          "src/openfl/display/Window.hx:203",
+          "src/openfl/net/URLLoader.hx:310",
+          "src/openfl/net/URLStream.hx:306"
+        ],
+        "oldDeclaration": "public static function createSignal<T>():Signal<T>",
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "TextInput": {
+      "blurTextInput": {
+        "sites": [
+          "src/openfl/text/StageText.hx:209",
+          "src/openfl/text/StageText.hx:704",
+          "src/openfl/text/StageText.hx:857"
+        ],
+        "oldDeclaration": "public static function blurTextInput(manager:TextInputManager):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "createTextInputManager": {
+        "sites": [
+          "src/openfl/text/StageText.hx:780"
+        ],
+        "oldDeclaration": "public static function createTextInputManager():TextInputManager",
+        "newDeclarationsInSameModule": []
+      },
+      "disableTextInput": {
+        "sites": [
+          "src/openfl/text/StageText.hx:705"
+        ],
+        "oldDeclaration": "public static function disableTextInput(node:RichText):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "enableTextInput": {
+        "sites": [
+          "src/openfl/text/StageText.hx:189",
+          "src/openfl/text/StageText.hx:426",
+          "src/openfl/text/StageText.hx:784",
+          "src/openfl/text/TextField.hx:162",
+          "src/openfl/text/TextField.hx:472"
+        ],
+        "oldDeclaration": "public static function enableTextInput(node:RichText, ?options:TextInputOptions):TextInputState",
+        "newDeclarationsInSameModule": []
+      },
+      "focusTextInput": {
+        "sites": [
+          "src/openfl/text/StageText.hx:689",
+          "src/openfl/text/StageText.hx:853"
+        ],
+        "oldDeclaration": "public static function focusTextInput(manager:TextInputManager, target:RichText):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "getTextInputSelectionBeginIndex": {
+        "sites": [
+          "src/openfl/text/StageText.hx:480"
+        ],
+        "oldDeclaration": "public static function getTextInputSelectionBeginIndex(source:RichText):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getTextInputSelectionEndIndex": {
+        "sites": [
+          "src/openfl/text/StageText.hx:462"
+        ],
+        "oldDeclaration": "public static function getTextInputSelectionEndIndex(source:RichText):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getTextInputState": {
+        "sites": [
+          "src/openfl/text/TextField.hx:394"
+        ],
+        "oldDeclaration": "public static function getTextInputState(node:RichText):Null<TextInputState>",
+        "newDeclarationsInSameModule": []
+      },
+      "scrollTextInputCaretIntoView": {
+        "sites": [
+          "src/openfl/text/TextField.hx:352"
+        ],
+        "oldDeclaration": "public static function scrollTextInputCaretIntoView(source:RichText, layout:TextLayoutResult, viewportWidth:Float, viewportHeight:Float):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "setTextInputSelection": {
+        "sites": [
+          "src/openfl/text/StageText.hx:560",
+          "src/openfl/text/StageText.hx:761",
+          "src/openfl/text/StageText.hx:849",
+          "src/openfl/text/TextField.hx:351",
+          "src/openfl/text/TextField.hx:454"
+        ],
+        "oldDeclaration": "public static function setTextInputSelection(source:RichText, beginIndex:Float, endIndex:Float):Void",
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "TextLayout": {
+      "computeRichTextBottomScrollV": {
+        "sites": [
+          "src/openfl/text/TextField.hx:822"
+        ],
+        "oldDeclaration": "public static function computeRichTextBottomScrollV(data:RichTextData, layout:TextLayoutResult):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextCharIndexAtPoint": {
+        "sites": [
+          "src/openfl/text/TextField.hx:224"
+        ],
+        "oldDeclaration": "public static function computeRichTextCharIndexAtPoint(layout:TextLayoutResult, x:Float, y:Float):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextLineCount": {
+        "sites": [
+          "src/openfl/text/TextField.hx:889"
+        ],
+        "oldDeclaration": "public static function computeRichTextLineCount(layout:TextLayoutResult):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextLineMetrics": {
+        "sites": [
+          "src/openfl/text/TextField.hx:261"
+        ],
+        "oldDeclaration": "public static function computeRichTextLineMetrics(layout:TextLayoutResult, lineIndex:Float):Null<TextLineMetrics>",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextMaxScrollH": {
+        "sites": [
+          "src/openfl/text/TextField.hx:869"
+        ],
+        "oldDeclaration": "public static function computeRichTextMaxScrollH(data:RichTextData, layout:TextLayoutResult):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextMaxScrollV": {
+        "sites": [
+          "src/openfl/text/TextField.hx:873"
+        ],
+        "oldDeclaration": "public static function computeRichTextMaxScrollV(data:RichTextData, layout:TextLayoutResult):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextTextHeight": {
+        "sites": [
+          "src/openfl/text/TextField.hx:957"
+        ],
+        "oldDeclaration": "public static function computeRichTextTextHeight(layout:TextLayoutResult):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeRichTextTextWidth": {
+        "sites": [
+          "src/openfl/text/TextField.hx:964"
+        ],
+        "oldDeclaration": "public static function computeRichTextTextWidth(layout:TextLayoutResult):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "computeTextLayout": {
+        "sites": [
+          "src/openfl/text/TextField.hx:522"
+        ],
+        "oldDeclaration": "public static function computeTextLayout(out:TextLayoutResult, params:TextLayoutParams):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "createTextFormatRange": {
+        "sites": [
+          "src/openfl/text/TextField.hx:511",
+          "src/openfl/text/TextField.hx:518"
+        ],
+        "oldDeclaration": "public static function createTextFormatRange(format:TextFormat, start:Float, end:Float):TextFormatRange",
+        "newDeclarationsInSameModule": []
+      },
+      "createTextLayoutResult": {
+        "sites": [
+          "src/openfl/text/TextField.hx:501"
+        ],
+        "oldDeclaration": "public static function createTextLayoutResult():TextLayoutResult",
+        "newDeclarationsInSameModule": []
+      },
+      "getRichTextCharBoundaries": {
+        "sites": [
+          "src/openfl/text/TextField.hx:209"
+        ],
+        "oldDeclaration": "public static function getRichTextCharBoundaries(out:Rectangle, layout:TextLayoutResult, charIndex:Float):Bool",
+        "newDeclarationsInSameModule": []
+      },
+      "getRichTextFirstCharInParagraph": {
+        "sites": [
+          "src/openfl/text/TextField.hx:233"
+        ],
+        "oldDeclaration": "public static function getRichTextFirstCharInParagraph(text:String, charIndex:Float):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getRichTextLineIndexAtPoint": {
+        "sites": [
+          "src/openfl/text/TextField.hx:240"
+        ],
+        "oldDeclaration": "public static function getRichTextLineIndexAtPoint(layout:TextLayoutResult, y:Float):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getRichTextLineIndexOfChar": {
+        "sites": [
+          "src/openfl/text/TextField.hx:210",
+          "src/openfl/text/TextField.hx:246"
+        ],
+        "oldDeclaration": "public static function getRichTextLineIndexOfChar(layout:TextLayoutResult, charIndex:Float):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getRichTextLineOffset": {
+        "sites": [
+          "src/openfl/text/TextField.hx:253",
+          "src/openfl/text/TextField.hx:254",
+          "src/openfl/text/TextField.hx:270",
+          "src/openfl/text/TextField.hx:278",
+          "src/openfl/text/TextField.hx:279"
+        ],
+        "oldDeclaration": "public static function getRichTextLineOffset(layout:TextLayoutResult, lineIndex:Float):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getRichTextParagraphLength": {
+        "sites": [
+          "src/openfl/text/TextField.hx:287"
+        ],
+        "oldDeclaration": "public static function getRichTextParagraphLength(text:String, charIndex:Float):Float",
+        "newDeclarationsInSameModule": []
+      },
+      "getTextLayoutMeasureProvider": {
+        "sites": [
+          "src/openfl/text/TextField.hx:502",
+          "src/openfl/text/TextField.hx:963"
+        ],
+        "oldDeclaration": "public static function getTextLayoutMeasureProvider():Null<TextMeasureFunction>",
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "Texture": {
+      "createClampLinearSampler": {
+        "sites": [
+          "src/openfl/display/Bitmap.hx:240",
+          "src/openfl/display/Tile.hx:600",
+          "src/openfl/display/Tileset.hx:237",
+          "src/openfl/media/Video.hx:99"
+        ],
+        "oldDeclaration": "public static function createClampLinearSampler():Sampler",
+        "newDeclarationsInSameModule": [
+          "extern inline function createClampLinearSampler():Sampler"
+        ]
+      },
+      "createPixelArtSampler": {
+        "sites": [
+          "src/openfl/display/Bitmap.hx:240",
+          "src/openfl/display/Tile.hx:600",
+          "src/openfl/display/Tileset.hx:238",
+          "src/openfl/media/Video.hx:48",
+          "src/openfl/media/Video.hx:99"
+        ],
+        "oldDeclaration": "public static function createPixelArtSampler():Sampler",
+        "newDeclarationsInSameModule": [
+          "extern inline function createPixelArtSampler():Sampler"
+        ]
+      },
+      "createSampler": {
+        "sites": [
+          "src/openfl/display/Graphics.hx:586",
+          "src/openfl/display3D/textures/CubeTexture.hx:35",
+          "src/openfl/display3D/textures/Texture.hx:29"
+        ],
+        "oldDeclaration": "public static function createSampler(?opts:{ @:optional var anisotropy:Null<Float>; @:optional var magFilter:Null<TextureFilter>; @:optional var minFilter:Null<TextureFilter>; @:optional var mipmaps:Null<Bool>; @:optional var wrapU:Null<TextureWrap>; @:optional var wrapV:Null<TextureWrap>; }):Sampler",
+        "newDeclarationsInSameModule": [
+          "extern inline function createSampler():Sampler"
+        ]
+      },
+      "createTexture": {
+        "sites": [
+          "src/openfl/display3D/textures/CubeTexture.hx:33"
+        ],
+        "oldDeclaration": "public static function createTexture(?opts:CreateTextureOptions):flight.types.Texture",
+        "newDeclarationsInSameModule": [
+          "extern inline function createTexture(opts:Null<CreateTextureOptions>):Texture",
+          "extern inline function createTexture(opts:CreateTextureOptions):Texture"
+        ]
+      },
+      "createTexture2D": {
+        "sites": [
+          "src/openfl/display/Bitmap.hx:241",
+          "src/openfl/display/Graphics.hx:593",
+          "src/openfl/display/Tile.hx:598",
+          "src/openfl/display/Tileset.hx:237",
+          "src/openfl/display/Tileset.hx:238",
+          "src/openfl/display3D/textures/RectangleTexture.hx:25",
+          "src/openfl/display3D/textures/Texture.hx:28"
+        ],
+        "oldDeclaration": "public static function createTexture2D(?opts:CreateTexture2DOptions):Texture2D",
+        "newDeclarationsInSameModule": []
+      },
+      "createVideoTexture": {
+        "sites": [
+          "src/openfl/display3D/textures/VideoTexture.hx:31",
+          "src/openfl/media/Video.hx:48"
+        ],
+        "oldDeclaration": "public static function createVideoTexture(source:VideoResource, ?opts:flight._internal._Partial<TextureLike>):Texture2D",
+        "newDeclarationsInSameModule": []
+      },
+      "destroyVideoTexture": {
+        "sites": [
+          "src/openfl/display3D/textures/VideoTexture.hx:56"
+        ],
+        "oldDeclaration": "public static function destroyVideoTexture(texture:Texture2D):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "setCubeTextureFace": {
+        "sites": [
+          "src/openfl/display3D/textures/CubeTexture.hx:50"
+        ],
+        "oldDeclaration": "public static function setCubeTextureFace(cube:CubeTexture, faceIndex:Float, source:Null<TextureSource>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "setTextureSource": {
+        "sites": [
+          "src/openfl/display3D/textures/RectangleTexture.hx:31",
+          "src/openfl/display3D/textures/Texture.hx:53"
+        ],
+        "oldDeclaration": "public static function setTextureSource(texture:TextureLike, source:Null<TextureSource>):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "setTextureUvFromPixelRect": {
+        "sites": [
+          "src/openfl/display/Tile.hx:602"
+        ],
+        "oldDeclaration": "public static function setTextureUvFromPixelRect(texture:TextureLike, x:Float, y:Float, width:Float, height:Float):Void",
+        "newDeclarationsInSameModule": []
+      },
+      "setVideoTextureSource": {
+        "sites": [
+          "src/openfl/display3D/textures/VideoTexture.hx:43",
+          "src/openfl/media/Video.hx:63"
+        ],
+        "oldDeclaration": "public static function setVideoTextureSource(texture:TextureLike, source:VideoResource):Void",
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "_EffectsGl": {
+      "getGlRenderEffectRunner": {
+        "sites": [
+          "src/openfl/display/Window.hx:544"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "_Render": {
+      "setRenderProxyAdapter": {
+        "sites": [
+          "src/openfl/display/Window.hx:446"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "_RenderGl": {
+      "clearGlRenderTarget": {
+        "sites": [
+          "src/openfl/display/Window.hx:547"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      },
+      "resizeGlRenderTarget": {
+        "sites": [
+          "src/openfl/display/Window.hx:525",
+          "src/openfl/display/Window.hx:532"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "_Scene2DCanvas": {
+      "setCanvasCssFilter": {
+        "sites": [
+          "src/openfl/display/Window.hx:416",
+          "src/openfl/display/Window.hx:421"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      }
+    },
+    "_Scene2DGl": {
+      "ensureTargets__glCache": {
+        "sites": [
+          "src/openfl/display/Window.hx:565",
+          "src/openfl/display/Window.hx:577"
+        ],
+        "oldDeclaration": "public static function ensureTargets__glCache(ownerState:GlRenderState):flight._internal._Map<RenderCache, GlRenderTarget>",
+        "newDeclarationsInSameModule": []
+      },
+      "getGlRenderCacheTarget": {
+        "sites": [
+          "src/openfl/display/Window.hx:490",
+          "src/openfl/display/Window.hx:507"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      },
+      "releaseGlRenderCache": {
+        "sites": [
+          "src/openfl/display/Window.hx:447"
+        ],
+        "oldDeclaration": null,
+        "newDeclarationsInSameModule": []
+      }
+    }
+  }
+}

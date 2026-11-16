@@ -588,3 +588,185 @@ misunderstanding of the API.)
 
 - **FileReference cancellation**: File operation cancellation via AbortSignal
   landing in Flight (in progress section).
+
+## 2026-11-16 — Flight 0.6.0 render binding gaps (builder2)
+
+Scope: Flight `e2771783be94ae973295d77cd3c178b5df74ca2d`, compared with
+`6de435ab867777a9945c7400458686ff046df9b9`. Haxe 4.3.7; native probe target
+C++ with `--no-output`. This section describes the new binding contract, not
+runtime regressions in old Flight. HL is the planned primary adapter target;
+C++ probes establish declaration failures only, not HL execution. Module calls,
+renames, integer/array carriers and explicit handle ownership are adapter work.
+Missing public operations/configuration are Flight work. No fallback was added.
+See [render map and size estimate](flight-upstream.md#2026-11-16--flight-060-render-migration-builder2)
+and [exact calls/signatures](flight-render-call-sites.json).
+
+Minimal probes below use `haxe -cp <probe-dir> -main <Probe> -lib flight
+-cpp <output-dir> --no-output`. All six were executed and exit 1 at the SHA above;
+they do not need native runtime artifacts to expose the binding failure.
+
+### Render, generated pipelines and host render integration
+
+**Status: open.** `import flight.Render;` alone fails `Type not found :
+flight.Render`. Scene2DCanvas, Scene2DGl, RenderGl, EffectsGl and the old Cairo
+facades/hostLime helpers are also absent. Render-state data declarations do not
+provide their behavior. Adapter callers: Window render-state setup and frame
+loop, cached/filtered display objects, BitmapData.draw's Canvas capture path.
+
+**Precise ask:** expose a supported HL/C++/JS render lifecycle covering surface
+and state creation/disposal; node-kind renderer registration; prepare/invalidation
+and draw; backgrounds/blending; texture resolvers; offscreen cache capture/resize/
+release; configurable effect execution with explicit source/destination targets;
+transparent clears and state save/restore. Supply a host capability bridge for
+Lime/Canvas/Cairo or document the supported successor. Public APIs should replace
+the adapter's old private target-map/runner access. Acceptance: create a scene,
+draw a textured sprite and text, capture a cache, apply blur, resize and release
+without copying render logic into OpenFL; preserve DPR and padded captures.
+
+Repro:
+
+```haxe
+import flight.Render;
+class RenderProbe { static function main() {} }
+```
+
+### Scene2D / Node native property and color-adjustment contract
+
+**Status: open.** Node hierarchy operations and Scene2D creation/size/root
+accessors have replacements, but node factories return Dynamic native values;
+that is not a documented structural field/mutation contract. Scene2D's native
+abstract exposes dimensions but not the old root/color fields; use of getScene2dRoot
+is adapter work. Native Sprite lacks the old `data.texture` declaration. Native
+transforms, alpha/visibility, parented coordinate conversion and full per-node
+color-adjustment arrays are required by DisplayObject/Bitmap/Tile. The old
+convertNodeVector2LocalToGlobal/GlobalToLocal and setNodeColorAdjustments functions
+are absent; tint-only setNodeColorAdjustmentsTint cannot carry a full color matrix.
+
+**Precise ask:** expose typed native node/sprite handles with getters/setters (or
+an explicitly supported runtime accessor API) for local/world affine transforms,
+alpha/visibility, clip, sprite texture and scene background; provide the two point
+conversion operations and full color-scale/bias/matrix adjustment attachment.
+Specify whether getNodeWorldMatrix and bounds results are borrowed and when they
+become stale. Acceptance: parent/child transform mutation, world/local round trip,
+shared-bitmap sprite update and non-tint ColorTransform survive one scene prepare
+on HL and C++, without relying on casts to Haxe structural objects.
+
+### Bitmap native pixels / color and texture carriers
+
+**Status: open.** Most bitmap CPU operations survive, but the native Bitmap
+abstract exposes neither data nor width/height/version/alphaType. Native buffer
+APIs now require pointer/length carriers. createBitmapRegion requires all Int
+bounds; adapting region defaults and lengths is ours. createBitmapFromCanvas and
+getBitmapColorBoundsRectangle have no same-name generated replacement. Native
+ColorScaleBias and CreateTextureOptions have no usable structural options fields;
+createTexture2d is zero-argument. Texture source refs are opaque and the old video
+texture setters and cube-face upload functions have no direct equivalent.
+
+**Precise ask:** expose bitmap dimensions/pixel storage or a supported bulk pixel
+copy/read/write API, version/dirty state, alpha/pixel-order metadata, Canvas/readback
+and color-bounds operations. Specify native buffer allocation, ownership and byte
+order, and provide typed conversion/configuration for scale/bias and texture
+source/options/sampler/UV/upload, including video and cube-face sources. Do not
+require consumers to fabricate native pointers by casting structural records.
+Acceptance: BitmapData get/set pixels, clone, threshold, alpha conversion and draw
+match fixtures, plus two Bitmap users with different smoothing share pixels but
+retain their sampler policies. Explicit freeBitmap is present at 0.6.0; the older
+"no explicit dispose" entry applies to the old implementation, not this revision.
+
+Executed repro: `flight._cpp.Bitmap has no field data`:
+
+```haxe
+import flight.Bitmap;
+class BitmapProbe {
+    static function main() {
+        var bitmap = createBitmap(2, 2, haxe.Int64.ofInt(0));
+        var pixels = bitmap.data;
+    }
+}
+```
+
+### Effect parameter configuration and native lifetime
+
+**Status: open.** createBlurEffect/createBevelEffect/createConvolutionEffect/
+createCustomShaderEffect/etc. still exist, but their optional/required option
+records have been dropped: factories take zero arguments and return Dynamic.
+Native typed BlurEffect is an opaque pointer without blurX/blurY setters.
+Removing options in the adapter would erase required filter behavior.
+
+**Precise ask:** provide configurable, typed effect constructors/setters for blur,
+inner/outer glow and shadow, bevel, convolution, displacement and custom shaders;
+include colors/alpha, radii, distance/angle, source/knockout mode, kernels and
+uniforms, plus ownership/release and padding queries. Acceptance: construct a
+non-default blur and custom effect through the public HL/C++ binding and read back
+or render their configured values; preserve the corresponding JS options.
+
+Executed repro: `Too many arguments`:
+
+```haxe
+import flight.Effects;
+class EffectsProbe {
+    static function main() {
+        var effect = createBlurEffect({blurX: 4.0, blurY: 4.0});
+    }
+}
+```
+
+### TextLayout, TextInput and font registration
+
+**Status: open.** `import flight.TextLayout;` fails `Type not found`; TextInput
+is also absent. RichText query helpers in Text cover some metrics but not the
+full layout/measure provider, paragraph/character geometry, selection/focus/input
+manager operations. Native FontResource has no family field; createFontResource
+now takes no family argument and the LimeFonts registration bridge is gone.
+Callers: TextField, StageText, StaticText and Font.
+
+**Precise ask:** expose layout construction/measurement and all line/character/
+paragraph queries used by TextField; expose text input manager, enable/options,
+restriction/password, anchor/caret selection, focus, caret scroll and host input
+attachment. Supply native font-family metadata/configuration and embedded font
+registration. Define UTF-16 index and metric/scroll units, query-result ownership,
+and event cancellation/ordering. Acceptance: registered font family survives
+construction, input selection and format ranges round-trip, and cancelled TEXT_INPUT
+prevents CHANGE before unchanged text fixtures run on HL.
+
+Executed repro: `flight._cpp.FontResource has no field family`:
+
+```haxe
+import flight.Font;
+class FontProbe {
+    static function main() {
+        var font = createFontResource();
+        font.family = "Example";
+    }
+}
+```
+
+### Signals listener registration / emission / cancellation
+
+**Status: open.** Connection pause/disconnect and scope/timer controls remain,
+but generic Signal construction, listener connection, emission and cancellation
+are absent. This blocks 13 direct facade consumers, including Stage/Window,
+SimpleButton, TextField and network/media/input completion bridges. Ordinary
+OpenFL EventDispatcher already owns its listener array; the missing seam here is
+Flight host/scene callback ingress, not permission to write another signal backend.
+
+**Precise ask:** bind typed generic signal creation/connection/emission/cancellation
+or an equivalent explicit host/scene event subscription API, with native callback
+fn/context ownership, listener disconnect and lifetime teardown. Specify mutation
+and reentrant-dispatch behavior and how cancellation returns to the producer.
+Acceptance: one connection receives one event, disconnect prevents the next,
+new/removed listeners behave predictably during emit, and callback cancellation
+can suppress a producer action across HL/C++/JS.
+
+Executed repro: `Unknown identifier : createSignal`:
+
+```haxe
+import flight.Signals;
+class SignalsProbe {
+    static function main() { var signal = createSignal(); }
+}
+```
+
+Scene3D has no new facade and the adapter makes no direct Scene3D facade calls;
+its existing raw Context3D draw/texture gaps remain separate. No new Scene3D
+adapter renderer is proposed by this audit.
