@@ -1087,6 +1087,7 @@ private class Geometry
 	}
 }
 
+@:unreflective
 private class NativeScope
 {
 	private var releases:Array<Void->Void> = [];
