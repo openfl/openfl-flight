@@ -177,8 +177,106 @@ The last legacy implementation is
 `d08b491294ac3717e908db471686c5155999aefb`, immediately before the earlier
 bindings restart `108af59f16de562a95cd0243325ec11aa0e71a76`. Its interp run produced
 81 passes, two filesystem failures, then an uncatchable index-out-of-bounds abort
-in `text/text-field-behavior`, immediately after `text/style-sheet`. It is the
-review-selected legacy pin **with known defects**, not a fully green stack.
+in `text/text-field-behavior`, immediately after `text/style-sheet`. Those are
+the initial recovery results, not the current baseline: reviewed adapter fixes
+subsequently restored **102/102** on this pin, including after scenario selection
+landed. See `agents/flight-stack.md` for the current matrix.
 The older `6de435ab867777a9945c7400458686ff046df9b9` cannot compile the current
 adapter's newer audio/bitmap function arguments. The backward search stopped
 when review selected `d08b491`.
+
+## Adapter native handle ownership policy
+
+This policy applies to the guarded `flight >= "0.6.0"` adapter path on HL and
+C++. It is based on Flight-hx `e2771783be94ae973295d77cd3c178b5df74ca2d`, its
+recorded Rust producer plus patches, and the generated FFI bodies. A generated
+`Dynamic`, `hl.Bytes`, or `cpp.Star<cpp.Void>` is an opaque carrier, not a Haxe
+object or permission to cast between native representations. The Haxe GC does
+not automatically destroy these native allocations.
+
+### Public value storage stays in Haxe
+
+`Point`, `Rectangle`, `Matrix`, `Vector3D`, `ColorTransform`, `Matrix3D`, and
+`PerspectiveProjection` retain their ordinary Haxe fields and OpenFL allocation
+semantics. In particular, public Float fields and `Matrix3D.rawData` remain
+Haxe-owned; a native `Single` field or pointer must not become their authoritative
+storage. `clone()`, fresh getters, and methods returning new OpenFL values must
+return independent Haxe objects. `Transform` may refer to its DisplayObject,
+but its returned matrices/rectangles/color transforms are Haxe values, not
+owners of the display object's native node.
+
+Use private marshalling helpers around real Flight calls: create native input
+and output values, perform the operation, copy its specified output back into
+Haxe storage, then free the native allocations. Do not cache a native pointer
+on a public value whose OpenFL API has no disposal contract. This preserves
+Haxe-level field mutation, cloning, and aliasing without inventing a public
+`dispose()` method. It does not authorize reimplementing Flight mathematics:
+native Float32 precision loss is an upstream gap, not a reason to change
+fixtures/tolerances or substitute local calculations.
+
+Likewise, Haxe arrays, vectors, strings and ByteArray's managed storage retain
+their Haxe owner. Pass borrowed buffer views only to verified synchronous
+slice-taking calls, with correct element counts and element types. A pointer
+to a boxed Rust `Vec` is not a pointer to its first element. Returning a pointer
+without length, conversion and matching destruction remains BLOCKED-ON-GAP.
+
+### Classify the FFI result, not the function's name
+
+| Result or argument | Ownership rule at this revision |
+| --- | --- |
+| `createVector2`, `cloneVector2`, other verified geometry value factories | Fresh boxed value owned by the adapter call. Use the matching `freeVector2`, `freeMatrix`, `freeMatrix4`, `freeRectangle`, etc. exactly once. |
+| `getNodeLocalMatrix`, `getNodeWorldMatrix`, `getNodeLocalBoundsRectangle` | The generated shim boxes a **fresh value**. These are owned snapshots despite the `get` prefix; copy out and free them. This does not make their currently unbridged node arguments safe to pass. |
+| `getDisplayObjectRuntime`, `getScene2dRuntime` | The shim returns a borrowed pointer into an existing object. Never call the corresponding `free*Runtime` on this result. Keep the owning object alive; reacquire after operations that can replace/dispose its runtime. The published-ref to inner-struct bridge is currently missing, so these accessors are not yet an adapter-ready path. |
+| Caller-provided `out` handle and ordinary borrowed input parameters | The call borrows them; the caller remains responsible for its allocations. An output parameter is not a new owner. Count unique allocations, not variable names, when the same handle appears more than once. |
+| `createSignalScope`, `createSignalTimerState`, `createViewport`, `createNodeOrderList`, `createScene2dRuntime`, `createSpriteData` | Verified boxed allocations with matching free functions. A logical teardown, when applicable, happens before freeing the allocation. |
+| `createSprite`, `createDisplayObject`, `createScene2d`; node child/parent/root results | The shim allocates a new **box containing a reference-counted handle**. Even a getter/add/remove result can allocate another box referring to the same entity. These are not raw struct addresses or borrowed child pointers. The facade lacks matching ref-handle destruction/conversion; persistent adapter use is BLOCKED-ON-GAP. |
+| Unclassified handle, optional pointer, string, collection or callback result | Inspect the specific Rust signature **and emitted shim** before use. A non-null return or successful typecheck does not establish ownership. Missing release, length or lifetime information is a Flight gap. |
+
+The relevant producer distinction is explicit: `BoxReturn`/`OptionBoxReturn`
+allocate with `Box::into_raw`; `RefReturn` returns an existing address;
+`ArcRefReturn`/`OptionArcRefReturn` allocate a box around the returned `Arc`.
+Native geometry `free*` functions drop `Box::from_raw`. Reference-counted payload
+sharing does not eliminate the separate ownership of each returned box.
+
+### Release points and aliases
+
+- Release every owned temporary on normal return **and** on a Haxe exception.
+  Clean up earlier allocations if a later allocation or operation fails. Copy
+  public results out before cleanup, and never retain a freed pointer in a
+  wrapper, pending callback or returned value.
+- Use distinct input/output allocations unless the specific Flight operation
+  supports aliasing. The native shim can construct simultaneous `&mut` and `&`
+  Rust references; merely passing the same pointer as `out` and input can violate
+  Rust aliasing even if the arithmetic would otherwise work in-place. Copy an
+  OpenFL `matrix.concat(matrix)` or similar self-alias into separate temporaries.
+- For ordinary transient geometry, use `free*`, **not** pool `release*`, and do
+  not call both. At this revision `releaseVector2` reads/moves a value from the
+  pointer into the SDK pool via `std::ptr::read`; it does not free the allocation.
+  Rust considers that value consumed. Treat it as invalid afterward; do not
+  follow it with `freeVector2` or reuse it. Generic consuming parameters require
+  a separately verified transfer/destruction contract before adapter use.
+- Logical teardown and deallocation are distinct. A genuinely owned signal
+  scope is disconnected before `freeSignalScope`; an owned node order list is
+  disposed before `freeNodeOrderList`. `disposeNode` accepts a shared reference
+  and does **not** destroy the FFI reference box. Removing a display child must
+  not destroy an object still held by application code.
+- Borrowed results are never freed or transferred, including through an alias.
+  A callback's borrowed payload may be copied into a Haxe event/value during
+  dispatch; retaining it asynchronously requires an explicit native retain or
+  clone contract. Callback functions/context must remain rooted until native
+  disconnection/cancellation guarantees no further invocation.
+
+Persistent resources need one recorded adapter owner, a matching native
+destructor, and a verified disposal/finalization path. An OpenFL class with an
+explicit disposal API releases its owned resources there; shared/borrowed
+resources must outlive all users. For classes without that API, establish a
+tested internal lifetime bridge before retaining a native allocation. GC of a
+raw pointer, dropping a Haxe field, or guessing that a scene owns every returned
+handle is not that bridge. The present ref-box/type-conversion gaps block this
+for published nodes/scenes; they must be closed upstream rather than leaked or
+freed through an unrelated helper.
+
+On JS, synthetic native `free*` helpers are no-ops because JS objects are
+GC-managed, while SDK `release*` operations still have pool semantics. Keep
+native cleanup behind the verified version/target path; do not use this
+distinction to share pooled results between public OpenFL values.
