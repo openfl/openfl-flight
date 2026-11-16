@@ -625,3 +625,37 @@ unported host/display/scene contracts. The Matrix4 repair is a small independent
 upstream repro with five direct candidates, but does not remove those shared
 prerequisites. No failed Matrix3D prototype or local codec/math replacement was
 adopted.
+
+### Independent tri-target blocked-work audit
+
+Integration repeated the approved runner/audit batch at Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d`, locked TS
+`49c510e875461a9235b24ee846015ec1b47acd2a`, Haxe 4.3.7 and Node 22.23.4:
+
+| Selection | HL | C++ | JS ESM |
+| --- | --- | --- | --- |
+| Supported eight: four geom, two errors, ObjectPool, Dictionary | Previously independently 8/8 | Previously independently 8/8 | 4 pass / 4 fail, exit 1: BLOCKED-ON-GAP |
+| Above eight plus permission-status | Independently 9/9 | Independently 9/9 | Not claimed as a combined run |
+| Permission-status alone | Included in native nine | Included in native nine | Independently 1/1 |
+| Default four geometry scenarios | Included in native nine | Included in native nine | Independently 4/4, exit 0 |
+
+The expanded JS report independently contains all eight names and per-case
+statuses: ObjectPool/Dictionary fail with undefined `$global`; both errors
+scenarios fail subclass `isError` assertions. The four geometry cases pass.
+The audit is not a green JS gate. Actual reports live under ignored
+`build/test/js-{default,eight,permissions}-latest/`.
+
+Both Haxe-only reductions independently pass with the standard JS generator and
+fail with Flight's scoped generator: ObjectMap lacks global/UID scaffolding;
+subclass instances fail their base check. Expected failure reasons were checked,
+not inferred from exit codes alone. No Flight/OpenFL import, injected global,
+prototype patch, adapter fork or comparison exception was used in those probes.
+The pinned `d08b491294ac3717e908db471686c5155999aefb` full compare independently
+remains **102/102 PASS**; adapters, fixtures, registered scenario bodies and policy
+are unchanged in this batch. All 28 asks-document relative links resolve.
+
+The bounded upstream ESM fixes are the immediate gate for the four native-green
+cases. Remaining new value ports retain the filed compression/metadata/Matrix4/
+precision/host prerequisites; candidate counts describe overlapping potential
+reach, not promised new passes. No additional source port or workaround is
+introduced by this assessment.
