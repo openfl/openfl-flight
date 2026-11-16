@@ -475,3 +475,30 @@ on both. No general collection default equivalence or public nullable signature
 change was added. Fixtures and registered scenario bodies are unchanged.
 The matrix documentation append was reconciled with the newer independent
 runtime-build results, preserving both sections.
+
+## Step 4 integration readiness
+
+The approved BitmapRegion ownership gap, asks clarification, runtime scope and
+unregistered probes are integrated. Both runtime documentation sections remain
+intact. Integration independently repeated the probes against its source-built
+Flight `e2771783be94ae973295d77cd3c178b5df74ca2d` runtime:
+
+| Subset | HL | C++ | Limit |
+| --- | --- | --- | --- |
+| Direct Bitmap scalar pixels and clone/free | PASS | PASS | No region or bulk consumption |
+| Standalone sampler clone/configuration | PASS | PASS | Not attached to texture |
+| Empty texture UV/clone and Texture2D allocation | PASS | PASS | No authored source/options or carrier casts |
+| Default unloaded FontResource allocation | PASS | PASS | No family, face or registration |
+| Five missing-field/carrier compile probes | 5 expected failures | 5 expected failures | Bitmap metadata, texture options/projection, font family, ColorScaleBias fields |
+
+These are **4/4 Flight-only runtime groups per target**, not four OpenFL fixture
+passes. Full Step 4 is **BLOCKED-ON-GAP** beyond the supported direct
+pixel/sampler/empty-texture primitives: region transfer/lifetimes, metadata and
+host readback, full color configuration, authored texture sources/options,
+attachment/video/cube faces, and font family/embedded registration. No consuming
+BitmapRegion or unsafe representation path was executed.
+
+The pinned `d08b491294ac3717e908db471686c5155999aefb` full compare remains
+**102/102 PASS** after this docs/probe land. All 31 relative links in the asks and
+runtime documents resolve, including the new region ownership anchor. No adapter,
+fixture or registered scenario body changed in the Step 4 batch.

@@ -477,3 +477,9 @@ can use the verified primitives, but region ownership, metadata, texture source/
 options and font registration stay BLOCKED-ON-GAP. The
 [prioritized maintainer list](flight-0.6-asks.md) deduplicates these with the
 earlier handle, buffer, render and text asks rather than requesting parallel APIs.
+
+Integration independently repeated all four Step 4 runtime groups on HL and C++
+using its source-built runtime, plus all five negative compile checks on each
+backend. The failures were checked to be the intended missing field/options or
+Texture2D-to-Texture conversion diagnostics, not setup failures. Pinned interp
+remains 102/102; the standalone probe evidence does not unblock full Step 4.
