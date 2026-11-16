@@ -58,6 +58,7 @@ abstract URLVariables(Dynamic) from Dynamic to Dynamic
 			Reflect.deleteField(this, f);
 		}
 
+		if (source == null) throw "Null Object Reference";
 		var fields = source.split("&");
 
 		for (f in fields)
