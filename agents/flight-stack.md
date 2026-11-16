@@ -85,7 +85,7 @@ User decision: restore a green pre-0.6 stack first, then plan the 0.6 port with
 HashLink as the primary harness host and C++/JS ESM secondary. No adapter port or
 harness retargeting changes are part of this recovery.
 
-Independent checks against the current adapter:
+Independent recovery checks before the approved TextField/File fixes:
 
 | Flight revision | Interp compare result |
 | --- | --- |
@@ -93,8 +93,8 @@ Independent checks against the current adapter:
 | `6de435ab867777a9945c7400458686ff046df9b9` (historical baseline) | Compile fails: Sound AudioPlayOptions and BitmapData ImageFormat argument mismatch |
 | `d08b491294ac3717e908db471686c5155999aefb` (last legacy implementation) | 81 scenario passes, 2 filesystem scenario failures, then uncaught index-out-of-bounds after text/style-sheet; incomplete suite |
 
-The separate timeline-navigation harness **passes** at `d08b4912`; this does not
-make its incomplete full compare green.
+The separate timeline-navigation harness **passes** at `d08b4912`; the full
+compare results after the adapter fixes are recorded below.
 
 Review selected **`d08b491294ac3717e908db471686c5155999aefb`** as the pinned
 stack: **last-known-good, with known defects**. Stop the compatibility search.
