@@ -99,13 +99,16 @@ writeFileSync(path.join(output, 'metafile.json'), JSON.stringify(metafile, null,
 const execution = spawnSync(process.execPath, [bundle], { cwd: adapter, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 const log = `${execution.stdout ?? ''}${execution.stderr ?? ''}`;
 writeFileSync(path.join(output, 'run.log'), log);
+const scenarioResults = [...log.matchAll(/^(PASS|FAIL) ([^\s:]+)/gmu)]
+  .map((match) => ({ name: match[2], pass: match[1] === 'PASS' }));
 const report = {
   flightHxSha: expectedFlight,
   flightSource: JSON.parse(readFileSync(path.join(flight, 'dependencies.lock.json'), 'utf8')),
   archiveSha256: createHash('sha256').update(readFileSync(archive)).digest('hex'),
   installedPackage: installed, haxeVersion, nodeVersion: process.version,
   compilerArgs: args, bundle, flightPackages,
-  scenarios: [...log.matchAll(/^PASS (.+)$/gmu)].map((match) => match[1]),
+  scenarios: scenarioResults.map((scenario) => scenario.name),
+  scenarioResults,
   pass: (log.match(/^PASS /gmu) ?? []).length,
   fail: (log.match(/^FAIL /gmu) ?? []).length,
   exitCode: execution.status,
