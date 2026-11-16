@@ -1004,3 +1004,72 @@ Acceptance: attach keyboard/pointer/gamepad source, receive one event with corre
 indices/modifiers, detach and verify the next event does not arrive; distinguish
 freeing a native wrapper from releasing the underlying subscription. OpenFL's
 GameInput/Multitouch event ordering stays adapter-owned on top of that seam.
+
+## 2026-11-16 — Step 2 native value precision and byte-result contracts
+
+### Native geometry loses OpenFL Float precision before the adapter can copy results
+
+**Status: open.** Reproduced on Flight
+`e2771783be94ae973295d77cd3c178b5df74ca2d`, Haxe 4.3.7, HashLink 1.14.0,
+using builder3's checked Linux64 native stage (tar SHA-256
+`9ca30c1b80983881ffdc5aa91afaf84e099f2a67357b04478b360ec7f600c277`).
+The native Vector2/Vector3/Vector4/Matrix fields and geometry calls use Single;
+OpenFL exposes Float fields and the existing JsonAssert compares numbers exactly.
+This is separate from allocation, aliasing and lifetime adaptation.
+
+Minimal public-Flight-only reproduction, saved as GeometryPrecisionProbe.hx:
+
+```haxe
+import flight.Geometry;
+class GeometryPrecisionProbe {
+    static function main() {
+        var diagonal = createVector2(1, 1);
+        var length = getVector2Length(diagonal);
+        freeVector2(diagonal);
+        var fractional = createVector2(0.1, 0.2);
+        var x:Float = fractional.x;
+        freeVector2(fractional);
+        Sys.println('length=' + length + ' expected=' + Math.sqrt(2)
+            + ' exact=' + (length == Math.sqrt(2)));
+        Sys.println('x=' + x + ' expected=' + 0.1 + ' exact=' + (x == 0.1));
+    }
+}
+```
+
+Compile `haxe -cp <probe-dir> -main GeometryPrecisionProbe -lib flight
+-hl <output-dir>/precision.hl`, then run the staged HL runtime from its output
+directory with matching flight.hdll/libflight_ffi.so. Actual results:
+
+```text
+length=1.41421353816986 expected=1.4142135623731 exact=false
+x=0.100000001490116 expected=0.1 exact=false
+```
+
+**Precise ask:** expose supported Float64 geometry operations/storage or a
+Float64 value bridge that preserves OpenFL's inputs and computed results. The
+adapter can marshal mutable fields and explicitly free owned handles, but cannot
+recover precision lost inside native operations. Acceptance: the two equalities
+above hold on HL/C++, large/fractional coordinates round-trip, and existing geometry
+fixtures run unchanged. Do not loosen assertions, round additional outputs or
+replace Flight math in the adapter. A Point marshalling prototype passes the
+current point fixture on HL, but that limited fixture success does not resolve
+this broader precision gap.
+
+### Compression native byte results lack a usable length and ownership binding
+
+**Status: open, source-proven contract gap; native decode not executed.** At the
+same SHA, Compression's old inflateDeflate becomes decompressDeflate. Native
+signatures add input lengths and return Dynamic; the HL extern actually returns
+hl.Bytes and the C declaration returns void*. compressDeflate/Zlib also return
+raw pointers. No generated result length/release contract accompanies these
+operations. ByteArray previously received a managed UInt8Array with length and
+index access; guessing a native pointer layout or its output size is unsafe.
+
+**Precise ask:** expose an owned byte-result handle or caller-owned output buffer
+contract with explicit length, allocation/copy/access, null/error semantics and
+release. Define how unknown decompressed length is requested and returned, and
+whether input pointers are borrowed only during the call. Acceptance: public HL
+and C++ clients compress arbitrary bytes, obtain actual encoded length, decode
+zlib and raw-deflate with unknown output length, copy back into Haxe Bytes, and
+release every native allocation. ByteArray's position/reset and fixture behavior
+must remain intact. No no-op/stub decode or replacement codec was added.
