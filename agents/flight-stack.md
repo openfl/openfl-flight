@@ -138,7 +138,26 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 | Lime compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Lime+Cairo compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Timeline navigation | Yes | 1 pass | targeted harness only |
-| HTML5 conformance | Running | — | corrected reporter; results pending |
+| HTML5 conformance | Yes | 24 pass / 0 fail / 3 xfail / 5 skip | corrected reporter; baseline before TextField/File fixes |
+
+### Port integration gate
+
+The approved port keeps both dependency versions working on the same branch.
+Legacy Flight's manifest reports `0.4.0`; the 0.6 checkout reports `0.6.0`.
+Use `#if (flight >= "0.6.0")` around port-specific paths, preserving legacy
+paths until the user retires the pin. Every port land must pass the pinned full
+compare with no regressions. Scenario bodies and fixtures stay unchanged; the
+legacy full suite must retain all 102 registrations. Port files lacking a real
+binding are `BLOCKED-ON-GAP`, never replaced with defaults to compile.
+
+HashLink is the planned 0.6 primary host, C++ and JS ESM secondary. The additive
+`compare-hl.hxml` and [runtime bring-up notes](flight-runtime.md) are integrated;
+the notes contain builder3's smoke evidence, not an independent integration run.
+Per-package scenario registration is pending builder3's harness modularity work.
+
+The pinned Neko VM abort is **unclassified**: available records establish no
+previous successful Neko scenario run. Review requests no further Neko triage;
+Flight 0.6 removes that backend, so it is retired after the port.
 
 ## Source-only import inventory
 
