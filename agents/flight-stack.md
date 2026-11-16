@@ -184,14 +184,16 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 ### Reviewed static-target comparison policy
 
 The static-default policy and null-filter guard are integrated. Independent
-verification on the pin: full interp **102/102 pass**, policy unit checks **64/64
-pass on interp** (override disabled), and **64/64 pass on C++** (override enabled).
+verification on the pin: full interp **102/102 pass**, policy unit checks **75/75
+pass on interp** (override disabled) and **75/75 pass on HL** (override enabled).
+The prior seven-entry policy also passed 64/64 on C++.
 The C++ policy test builds and executes; it is not the full C++ harness.
 Full C++ startup/counts remain pending builder's post-fix native run.
 
-`static-defaults.json` currently enumerates seven exact scenario/path entries,
+`static-defaults.json` currently enumerates eight exact scenario/path entries,
 including the separately approved LoaderInfo.sameDomain and Program3D invalid
-attribute parse-return paths. Only `harness_compare` on cpp/hl can accept fixture
+attribute parse-return paths and the reviewed Dictionary<String, Int> missing
+value path. Only `harness_compare` on cpp/hl can accept fixture
 null against the declared primitive's typed false/zero. Wildcards, type-wide
 rules, other paths, nondefault values, and object-shape changes are disallowed.
 Every new entry needs an OpenFL 9.5.2 blob-line or line-range citation proving
@@ -456,3 +458,20 @@ approved comparison entry. Fixture/scenario bodies remain unchanged.
 An additional unchanged value selection, permissions/permission-status, passes
 1/1 on HL. Globalization selection was attempted but loads Capabilities and the
 unported application/host stack, so no globalization runtime pass is claimed.
+
+### Independent Dictionary continuation gate
+
+Integration verifies the four-commit continuation on native Flight
+`e2771783be94ae973295d77cd3c178b5df74ca2d`: **HL 8/8** and **C++ 8/8**, selecting
+four geometry fixtures, both errors fixtures, ObjectPool and Dictionary together.
+The pinned `d08b491294ac3717e908db471686c5155999aefb` full interp compare remains
+**102/102 PASS**. Policy checks independently pass **75/75 on interp** (disabled)
+and **75/75 on HL** (enabled).
+
+The backing probes' parsed JSON is identical on pin and HL for all four key
+categories: StringMap, IntMap, ObjectMap and EnumValueMap. The null probe observes
+missing Int=null on interp and 0 on HL, with Null<Int> and String remaining null
+on both. No general collection default equivalence or public nullable signature
+change was added. Fixtures and registered scenario bodies are unchanged.
+The matrix documentation append was reconciled with the newer independent
+runtime-build results, preserving both sections.
