@@ -9,6 +9,365 @@ upstream; **resolved** — available in flight-hx.
 
 ---
 
+## 2026-11-16: Flight 0.6.0 non-render migration audit
+
+Compared full-history Flight baseline
+`6de435ab867777a9945c7400458686ff046df9b9` with fetched HEAD
+`e2771783be94ae973295d77cd3c178b5df74ca2d`. HEAD is **past**
+`81d74a4f0bd8b92891929059e70cbc106502ee50`; both historical commits resolve.
+This is the Rust-extern migration, not merely the September API adjustment.
+The generated producer is Flight `49c510e875461a9235b24ee846015ec1b47acd2a`
+plus three producer patches recorded in `generated/externs/provenance.json`.
+The dependency checkout was clean. No fixture was captured or modified.
+
+The user selected **pin first, then port**, with HashLink replacing interp as
+the primary 0.6.0 compare host. Builder3 owns the pre-migration green revision
+and HL bring-up; integration owns the pin; builder2 owns render/Signals mapping
+and the joint port order. This audit does not authorize adapter port commits.
+
+### Facade replacements and adapter consumers
+
+Baseline paths below mean `generated/flight/<module>.hx`; HEAD paths mean
+`generated/externs/flight/<module>.hx`. Counts are public function names, not
+claims of runtime equivalence. Searches covered all generated HEAD modules to
+check whether missing operations had simply moved to another module.
+
+| Old facade | HEAD replacement | Adapter consumers and migration verdict |
+| --- | --- | --- |
+| `FileSystem` (40 functions) | Gone; no public file-I/O/path facade found | `filesystem/File.hx`, `FileStream.hx`, `net/FileReference.hx`, `FileReferenceList.hx`. Upstream capability gap, not an import rename. The `sys.FileSystem` import in `text/Font.hx` is Haxe's standard library, not this facade. |
+| `Net` (1) | Gone; `sendNetRequest` absent throughout generated externs | `net/URLLoader.hx`, `URLStream.hx`. Upstream HTTP transport gap. `Socket.hx` uses the separate old Socket/host APIs, so the Net count does not cover the entire network port. |
+| `Loader` (15) | Gone; resource-queue operations absent | No direct `flight.Loader` call in `src/`. OpenFL `display/Loader.hx` instead uses `flight.Image` resource references and registered `IDisplayObjectLoader`s. Restoring a Flight queue alone will not implement OpenFL image decode/content construction. |
+| `Audio` (34) | Module-level `flight.Audio` functions; 19 same names, 15 missing | `media/Sound.hx`. Metadata/disposal remains; sample construction, MIME sniffing, async load/decode and embedded-reference creation are missing. New buffer/channel-copy helpers are partial building blocks, not a complete load replacement. Old `Media` playback facade is also absent; `SoundChannel`/`SoundMixer` need a separate playback seam. |
+| `Input` (35) | Module-level `flight.Input` functions; 29 same names, 6 missing | `ui/GameInput.hx`, `Multitouch.hx`. Attach calls now require a leading `HostInputIngressCapability`; manager/state results are `Dynamic`. Old manager signal fields and native-host attachment cannot be inferred from these signatures. |
+| `Interaction` (66) | Gone; no replacement for node hit testing/focus/event routing found | `display/DisplayObject.hx`, `Graphics.hx`, `InteractiveObject.hx`, `SimpleButton.hx`. Upstream node interaction/focus/hit-test gap. |
+| `Application` (81) | Gone; no replacement window/application lifecycle facade found | `desktop/NativeApplication.hx`, `display/NativeWindow.hx`, `Window.hx`, `system/System.hx`. Upstream host/window/lifecycle gap, including the old device-transform operation used through `Sdk`. |
+| `Geometry` (380) | Module-level `flight.Geometry`; 355 exact-name survivors, 25 case-renamed functions | `geom/Point.hx`, `Rectangle.hx`, `Matrix.hx`, `Vector3D.hx`, `Matrix3D.hx`, plus rectangle factories in `DisplayObject`/`Graphics`. Most operations have an identifiable replacement, but structural `*Like` inputs become nominal native handles; this requires marshalling and lifetime design, not casts. |
+| `Sdk` | Gone; import individual function modules | Wildcard imports in `display/BitmapData.hx` and `Window.hx`. Deliberate API migration; no need to restore a mega-facade. Missing operations behind those imports still need individual upstream replacements. |
+| `types` / `_internal` | `flight.<Type>` aliases for a subset; `_hl`, `_cpp`, `_js` implementations | Old `flight.types.*`, `_Promise`, `_UInt8Array`, `_Float32Array`, `_Runtime`/entity infrastructure are gone. Some types such as Vector2/Matrix4 have root aliases; FileStat/NetRequest/ApplicationWindow and the old host/async contracts do not. Root type aliases do not preserve structural assignment or Haxe-GC ownership. |
+
+### Meaning changes and checks the compiler cannot supply
+
+- **Lifetime and ownership:** HEAD README explicitly requires a matching release
+  function for native allocations. `freeVector2`, `freeMatrix`, `freeMatrix4`,
+  `freeQuaternion`, etc. are new public operations. Old geometry wrappers pass
+  `this`/ordinary OpenFL objects as structural outputs and rely on Haxe GC;
+  Matrix3D creates temporary handles for many operations. A port must distinguish
+  owned results, borrowed parameters, output aliases, and temporaries. A cast or
+  copying a pointer into a cloned OpenFL object does not establish safe ownership.
+- **Precision:** native `_cpp/Vector2.hx` exposes `Single` fields and native
+  geometry calls use `Single`, whereas old Point/Matrix fields are Haxe `Float`.
+  The root function surface still says `Float`, so narrowing is easy to miss.
+  Run unchanged geometry fixtures on HL and cpp before claiming parity; this
+  source audit does not assert which values differ.
+- **Output aliasing and argument order:** `Point.normalize` and many Matrix and
+  Vector3D methods pass the same value as output and input. `Matrix.concat`
+  deliberately uses `multiplyMatrix(this, m, this)`. Point interpolation uses
+  `(output, pt2, pt1, f)` to preserve OpenFL's endpoint convention. The new
+  signatures retain these same-typed argument positions; extern declarations
+  alone cannot prove in-place alias safety or the producer's multiplication and
+  interpolation semantics. These remain mandatory fixture checks.
+- **Factory defaults are no longer implicit:** old `createMatrix()` supplied
+  identity defaults; HEAD requires all six components. Old `createQuaternion()`
+  supplied `(0,0,0,1)`; HEAD requires all four. Old `createRectangle()` and vector
+  factories similarly accepted omitted coordinates. Explicitly preserve OpenFL
+  defaults in the adapter rather than substituting all-zero values.
+- **Matrix creation split:** old `createMatrix4(optional 16 values)` is now
+  `createMatrix4()` or `createMatrix4FromValues(16 values)`; Matrix3 has the same
+  split. Check Matrix3D rawData ordering and fresh-object behavior. HEAD also
+  makes `compareTranslation`, near-equality tolerance, Euler order, transform
+  defaults, Vector4 `w`, and rotation pivot arguments explicit. A nullable pivot
+  in JS is a native handle argument on HL/cpp, so null representation needs a
+  supported contract.
+- **Collections/callback ABI:** JS keeps logical arrays/options; native
+  declarations sometimes add array lengths or callback function/context pairs.
+  For example, `findAudioResourceReferenceByName` gains `referencesLen` natively;
+  `selectAudioResourceUrl` gains a host capability, decoder registry and native
+  count. Never mechanically shift same-typed integer arguments.
+- **Audio defaults/return values:** `createAudioResource` now requires an explicit
+  buffer; external reference creation accepts only `uri` (old basePath/mimeType/
+  name arguments disappeared). Byte size and channel count return `Int` instead
+  of `Float`. Async loading and decoded channel-data access have no replacement
+  in this facade, so callback order/byte ownership cannot yet be validated.
+- **Input ingress and subscriptions:** `attach*Input` now takes a host capability
+  before manager/source/options. `connectInputStateToInputManager` returns an
+  opaque `InputDisposer`, not `Void->Void`; freeing a handle must not be assumed
+  to detach subscriptions. New `InputManager` wrappers expose `enabled` but no
+  old onPointer/onGamepad signal fields. OpenFL's GameInput/Multitouch ordering
+  needs a documented callback bridge before a port is viable.
+- **Filesystem promise timing:** `File.__resolveFlight` requires `.then` to settle
+  synchronously or throws `IllegalOperationError`. The dynamically assembled
+  headless backend can compile despite renamed fields or changed ownership.
+  `FileStream` uses generation guards and expects range `(offset, length)`, not
+  `(start, end)`. These are concrete compatibility requirements for a future
+  Flight file seam, not evidence of a reproduced regression in HEAD.
+- **Network callback ordering:** URLLoader sends OPEN before requesting, then
+  status events, decoded data and COMPLETE/error; URLStream emits final PROGRESS
+  before COMPLETE. Both guard stale generations and defer callbacks on headless
+  targets. `NetResponse.body` ownership/type and callback scheduling must be
+  specified by the replacement transport; public Dynamic values will not catch
+  such changes at compile time.
+
+### Runtime evidence and historical failures
+
+Installed Haxe 4.3.7, Neko 2.4.1 and Lime 8.3.2, and registered the clean Flight
+checkout with `haxelib dev flight /tmp/builder-flight-hx`. At the exact HEAD above,
+both commands exit 1 before scenario execution:
+
+```sh
+haxe test/harness/compare.hxml
+haxe test/harness/compare-neko.hxml
+```
+
+Both report `Flight has no backend for this target; use cpp, hl, or JS with
+flight_esm.` A dependency-only empty Main reproduces the same error; the rejection
+is in `lib/flight_hx/Package.hx`, independently of any OpenFL source. Runtime rows
+are **BLOCKED**, not zero passing/failing scenarios. The old filesystem mismatches
+and later index-out-of-bounds report at `81d74a4f` remain historical/unreproduced:
+this HEAD removes their backend before they can execute. Do not infer their cause
+from the diagnostic text or re-capture their fixtures. Builder3's Phase A search
+owns historical/pre-migration runtime verification. On 0.6.0 HL is the chosen
+replacement; restoring interp/Neko is not part of the agreed port.
+
+The dated gap section in [flight-gaps.md](flight-gaps.md) specifies the missing
+non-render seams. The symbol inventory below separates removals, case renames and
+retained API changes; absence from Haxe bindings does not prove absence from the
+Rust implementation.
+
+### Non-render symbol inventory
+
+This inventory is the baseline public function surface of the eight modules.
+Case-only Geometry matches are mapped explicitly. All retained operations also
+move from static class methods to imported module functions. New-only APIs are
+listed where relevant above; matching a name does not certify behavior.
+
+#### FileSystem
+
+No same-name replacement in this facade:
+
+- `appendTextFile`, `canAccessFile`, `copyFile`, `createFileSymlink`, `directoryExists`.
+- `fileExists`, `findFiles`, `getFileBaseName`, `getFileDirectoryName`, `getFileExtensionName`.
+- `getFilePermissions`, `getFileRealPath`, `getFileSystemPath`, `getFileSystemUsage`, `isAbsoluteFilePath`.
+- `joinFilePath`, `makeDirectory`, `normalizeFilePath`, `openFileReadStream`, `openFileWriteStream`.
+- `readBinaryFile`, `readBinaryFileRange`, `readDialogHandleBinaryFile`, `readDialogHandleTextFile`, `readDirectory`.
+- `readDirectoryRecursive`, `readFileSymlink`, `readTextFile`, `removeDirectory`, `removeFile`.
+- `renameFile`, `setFilePermissions`, `statFile`, `watchPath`, `writeBinaryFile`.
+- `writeBinaryFileChunks`, `writeDialogHandleBinaryFile`, `writeDialogHandleTextFile`, `writeFileAtomic`, `writeTextFile`.
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `filesystem/File.hx`: `copyFile`, `getFileBaseName`, `getFileDirectoryName`, `getFileExtensionName`, `getFileSystemPath`, `joinFilePath`, `makeDirectory`, `readBinaryFile`, `readDirectory`, `readTextFile`, `removeDirectory`, `removeFile`, `statFile`, `writeBinaryFile`, `writeTextFile`.
+- `filesystem/FileStream.hx`: `makeDirectory`, `readBinaryFile`, `readBinaryFileRange`, `writeBinaryFile`.
+- `net/FileReference.hx`: `readDialogHandleBinaryFile`, `statFile`, `writeDialogHandleBinaryFile`, `writeDialogHandleTextFile`.
+- `net/FileReferenceList.hx`: `statFile`.
+
+#### Net
+
+No same-name replacement in this facade:
+
+- `sendNetRequest`.
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `net/URLLoader.hx`: `sendNetRequest`.
+- `net/URLStream.hx`: `sendNetRequest`.
+
+#### Loader
+
+No same-name replacement in this facade:
+
+- `cancelResourceLoad`, `createResourceLoader`, `disposeResourceLoader`, `enableResourceLoaderItemSignals`, `getResourceLoadBytes`.
+- `getResourceLoadCounts`, `getResourceLoadItemStatus`, `getResourceLoadProgress`, `pauseResourceLoad`, `queueResourceLoad`.
+- `resetResourceLoader`, `resumeResourceLoad`, `setResourceLoaderConcurrency`, `setResourceLoadPriority`, `startResourceLoad`.
+
+No direct adapter call sites.
+
+#### Audio
+
+No same-name replacement in this facade:
+
+- `createAudioResourceFromSamples`, `createEmbeddedAudioResourceReference`, `detectAudioMimeType`, `getAudioDecoder`, `getAudioDecoderMimeTypes`.
+- `getAudioResourceChannelData`, `hasAudioDecoder`, `loadAudioResourceFromBase64`, `loadAudioResourceFromBlob`, `loadAudioResourceFromBytes`.
+- `loadAudioResourceFromUrl`, `loadAudioResourceFromUrls`, `registerAudioDecoder`, `resolveAudioResourceReference`, `unregisterAudioDecoder`.
+
+Same-name operations (JS declaration first; distinct native declaration after `/`):
+
+| Function | Baseline signature | HEAD signature |
+| --- | --- | --- |
+| `canPlayAudioType` | `(mimeType:String):Bool` | `(hostAudioCodec:HostAudioCodecCapability, mimeType:String):Bool` |
+| `cloneAudioResource` | `(resource:AudioResource):AudioResource` | `(resource:Dynamic):Dynamic` |
+| `createAudioResource` | `(?buffer:flight._internal.dom.AudioBuffer):AudioResource` | `(buffer:Null<Dynamic>):Dynamic` / `(buffer:Dynamic):Dynamic` |
+| `createAudioResourceFailure` | `(cause:flight._internal._Any):AudioResourceFailure` | `(cause:Unknown):Dynamic` |
+| `createExternalAudioResourceReference` | `(uri:String, ?basePath:Null<String>, ?mimeType:Null<String>, ?name:Null<String>):ExternalAudioResourceReference` | `(uri:String):Dynamic` |
+| `disposeAudioResource` | `(resource:AudioResource):Void` | `(resource:Dynamic):Void` |
+| `explainAudioResourceReferenceResolution` | `(ref:AudioResourceReference):AudioResourceReferenceResolutionExplanation` | `(reference:AudioResourceReference):AudioResourceReferenceResolutionExplanation` |
+| `findAudioResourceReferenceByName` | `(references:Array<AudioResourceReference>, name:String):Null<AudioResourceReference>` | `(references:Dynamic, name:String):Null<AudioResourceReference>` / `(references:Dynamic, referencesLen:Int, name:String):AudioResourceReference` |
+| `getAudioMimeTypeEssence` | `(mimeType:String):String` | `(mimeType:String):String` |
+| `getAudioMimeTypeParameter` | `(mimeType:String, name:String):Null<String>` | `(mimeType:String, name:String):Null<String>` / `(mimeType:String, name:String):String` |
+| `getAudioResourceByteSize` | `(resource:AudioResource):Float` | `(resource:Dynamic):Int` |
+| `getAudioResourceChannelCount` | `(resource:AudioResource):Float` | `(resource:Dynamic):Int` |
+| `getAudioResourceDuration` | `(resource:AudioResource):Float` | `(resource:Dynamic):Float` |
+| `getAudioResourceSampleRate` | `(resource:AudioResource):Float` | `(resource:Dynamic):Float` |
+| `hasAudioResourceBuffer` | `(resource:AudioResource):Bool` | `(resource:Dynamic):Bool` |
+| `inferAudioMimeType` | `(url:String):Null<String>` | `(url:String):Null<String>` / `(url:String):String` |
+| `isAudioResourceEmpty` | `(resource:AudioResource):Bool` | `(resource:Dynamic):Bool` |
+| `resetFailedAudioResourceReference` | `(ref:AudioResourceReference):Bool` | `(reference:AudioResourceReference):Bool` |
+| `selectAudioResourceUrl` | `(sources:Array<AudioResourceUrl>):Null<String>` | `(hostAudioCodec:HostAudioCodecCapability, sources:Dynamic, decoders:Null<AudioDecoderRegistry>):Null<String>` / `(hostAudioCodec:HostAudioCodecCapability, sources:Dynamic, sourcesLen:Int, decoders:AudioDecoderRegistry):String` |
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `media/Sound.hx`: `createAudioResource`, `createAudioResourceFromSamples`, `createEmbeddedAudioResourceReference`, `createExternalAudioResourceReference`, `detectAudioMimeType`, `disposeAudioResource`, `getAudioResourceByteSize`, `getAudioResourceDuration`, `loadAudioResourceFromBytes`, `loadAudioResourceFromUrl`.
+
+#### Input
+
+No same-name replacement in this facade:
+
+- `getCoalescedInputPointerEvents`, `getKeyCodeFromDomKeyboardEvent`, `getKeyModifierFromDomKeyboardEvent`, `getMouseWheelModeFromDomWheelEvent`, `releaseInputPointerCapture`.
+- `setInputPointerCapture`.
+
+Same-name operations (JS declaration first; distinct native declaration after `/`):
+
+| Function | Baseline signature | HEAD signature |
+| --- | --- | --- |
+| `applyGamepadAxisDeadZone` | `(value:Float, deadZone:Float):Float` | `(value:Float, deadZone:Float):Float` |
+| `applyGamepadStickDeadZone` | `(out:{ var x:Float; var y:Float; }, x:Float, y:Float, deadZone:Float):Void` | `(out:GamepadStickOutput, x:Float, y:Float, deadZone:Float):Void` |
+| `attachGamepadInput` | `(manager:InputManager, source:InputIngressSource, ?options:AttachInputOptions):Void` | `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:Null<AttachInputOptions>):Void` / `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:AttachInputOptions):Void` |
+| `attachKeyboardInput` | `(manager:InputManager, source:InputIngressSource, ?options:AttachInputOptions):Void` | `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:Null<AttachInputOptions>):Void` / `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:AttachInputOptions):Void` |
+| `attachPointerInput` | `(manager:InputManager, source:InputIngressSource, ?options:AttachInputOptions):Void` | `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:Null<AttachInputOptions>):Void` / `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:AttachInputOptions):Void` |
+| `attachRelativePointerInput` | `(manager:InputManager, source:InputIngressSource, ?options:AttachInputOptions):Void` | `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:Null<AttachInputOptions>):Void` / `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:AttachInputOptions):Void` |
+| `attachTextInput` | `(manager:InputManager, source:InputIngressSource, ?options:AttachInputOptions):Void` | `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:Null<AttachInputOptions>):Void` / `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:AttachInputOptions):Void` |
+| `attachWheelInput` | `(manager:InputManager, source:InputIngressSource, ?options:AttachInputOptions):Void` | `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:Null<AttachInputOptions>):Void` / `(hostInputIngress:HostInputIngressCapability, manager:Dynamic, source:InputIngressSource, options:AttachInputOptions):Void` |
+| `connectInputStateToInputManager` | `(state:InputState, manager:InputManager):Void->Void` | `(state:Dynamic, manager:Dynamic):InputDisposer` |
+| `createInputKeyRepeatTimer` | `(options:InputKeyRepeatOptions):InputKeyRepeatTimer` | `(options:InputKeyRepeatOptions):Dynamic` |
+| `createInputManager` | `():InputManager` | `():Dynamic` |
+| `createInputState` | `():InputState` | `():Dynamic` |
+| `detachGamepadInput` | `(manager:InputManager, source:InputIngressSource):Void` | `(manager:Dynamic, source:InputIngressSource):Void` |
+| `detachKeyboardInput` | `(manager:InputManager, source:InputIngressSource):Void` | `(manager:Dynamic, source:InputIngressSource):Void` |
+| `detachPointerInput` | `(manager:InputManager, source:InputIngressSource):Void` | `(manager:Dynamic, source:InputIngressSource):Void` |
+| `detachRelativePointerInput` | `(manager:InputManager, source:InputIngressSource):Void` | `(manager:Dynamic, source:InputIngressSource):Void` |
+| `detachTextInput` | `(manager:InputManager, source:InputIngressSource):Void` | `(manager:Dynamic, source:InputIngressSource):Void` |
+| `detachWheelInput` | `(manager:InputManager, source:InputIngressSource):Void` | `(manager:Dynamic, source:InputIngressSource):Void` |
+| `endInputStateFrame` | `(state:InputState):Void` | `(state:Dynamic):Void` |
+| `getGamepadAxisName` | `(mapping:GamepadMappingKind, index:Float):Null<GamepadAxisKind>` | `(mapping:Dynamic, index:Int):Null<Dynamic>` / `(mapping:flight.GamepadMapping, index:Int):Int` |
+| `getGamepadButtonName` | `(mapping:GamepadMappingKind, index:Float):Null<GamepadButtonKind>` | `(mapping:Dynamic, index:Int):Null<Dynamic>` / `(mapping:flight.GamepadMapping, index:Int):Int` |
+| `getInputGamepadAxis` | `(state:InputState, gamepad:Float, axis:Float):Float` | `(state:Dynamic, gamepad:Int, axis:Int):Float` |
+| `isInputGamepadButtonDown` | `(state:InputState, gamepad:Float, button:Float):Bool` | `(state:Dynamic, gamepad:Int, button:Int):Bool` |
+| `isInputKeyDown` | `(state:InputState, keyCode:Float):Bool` | `(state:Dynamic, keyCode:Int):Bool` |
+| `isInputPointerButtonDown` | `(state:InputState, pointerId:Float, button:Float):Bool` | `(state:Dynamic, pointerId:Int, button:Int):Bool` |
+| `wasInputGamepadButtonPressed` | `(state:InputState, gamepad:Float, button:Float):Bool` | `(state:Dynamic, gamepad:Int, button:Int):Bool` |
+| `wasInputGamepadButtonReleased` | `(state:InputState, gamepad:Float, button:Float):Bool` | `(state:Dynamic, gamepad:Int, button:Int):Bool` |
+| `wasInputKeyPressed` | `(state:InputState, keyCode:Float):Bool` | `(state:Dynamic, keyCode:Int):Bool` |
+| `wasInputKeyReleased` | `(state:InputState, keyCode:Float):Bool` | `(state:Dynamic, keyCode:Int):Bool` |
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `ui/GameInput.hx`: `attachGamepadInput`, `createInputManager`.
+- `ui/Multitouch.hx`: `attachPointerInput`, `createInputManager`.
+
+#### Interaction
+
+No same-name replacement in this facade:
+
+- `captureInteractionPointer`, `clearFocus`, `connectFocusNavigation`, `connectInputToInteraction`, `connectInteractionSignal`.
+- `containsNode2D`, `createFocusManager`, `createInteractionManager`, `createNodeInteractionState`, `describeGraphHit`.
+- `disableInteractionGuards`, `disconnectInteractionSignal`, `dispatchInteractionContextMenu`, `dispatchInteractionKeyDown`, `dispatchInteractionKeyUp`.
+- `dispatchInteractionPointerCancel`, `dispatchInteractionPointerDown`, `dispatchInteractionPointerMove`, `dispatchInteractionPointerUp`, `dispatchInteractionWheel`.
+- `enableInteractionGuards`, `enableInteractionSignals`, `enableNodeInteractionState`, `explainInteractionHitEligibility`, `findGraphHitTarget`.
+- `findGraphHitTargetPrecise`, `findGraphHitTargets`, `findGraphHitTargetsPrecise`, `findSpatialInteractionTarget`, `focusNextNode`.
+- `focusNodeInDirection`, `focusPreviousNode`, `getFocusedNode`, `getFocusOrder`, `getInteractionSignals`.
+- `getNode2DOverlapRectangle`, `getNodeCursor`, `getNodeHitArea`, `getNodeInteractionState`, `getNodeTabIndex`.
+- `hitTestAreaQuery`, `hitTestAreaQueryCircle`, `hitTestGraphLocalBounds`, `hitTestGraphPoint`, `hitTestGraphPointPrecise`.
+- `hitTestNode2Ds`, `hitTestNode2DsShape`, `hitTestNodeRegion`, `isNodeFocusable`, `isNodeFocused`.
+- `isNodeHitTestEnabled`, `refreshInteractionSpatialIndex`, `registerDefaultHitTests`, `registerHitTest`, `registerHitTestPrecise`.
+- `registerShapeHitTest`, `registerSpriteHitTest`, `registerTextHitTest`, `releaseInteractionPointer`, `setFocusedNode`.
+- `setInteractionConnectGuard`, `setNodeCursor`, `setNodeFocusable`, `setNodeHitArea`, `setNodeHitTestEnabled`.
+- `setNodeTabIndex`.
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `display/DisplayObject.hx`: `getNode2DOverlapRectangle`.
+- `display/Graphics.hx`: `hitTestNodeRegion`, `registerDefaultHitTests`, `registerShapeHitTest`.
+- `display/InteractiveObject.hx`: `setNodeFocusable`, `setNodeHitTestEnabled`, `setNodeTabIndex`.
+- `display/SimpleButton.hx`: `enableInteractionSignals`, `setNodeCursor`, `setNodeFocusable`, `setNodeHitArea`.
+
+#### Application
+
+No same-name replacement in this facade:
+
+- `attachApplicationExit`, `attachApplicationLifecycle`, `attachApplicationRenderView`, `attachWindow`, `attachWindowClose`.
+- `attachWindowDropFile`, `attachWindowFocus`, `attachWindowFullscreen`, `attachWindowMove`, `attachWindowOrientation`.
+- `attachWindowRenderContext`, `attachWindowRenderState`, `attachWindowResize`, `attachWindowVisibility`, `centerWindow`.
+- `closeWindow`, `computeWindowDeviceTransform`, `createApplication`, `createApplicationRenderView`, `createApplicationWindow`.
+- `detachApplicationExit`, `detachApplicationRenderView`, `detachWindowClose`, `detachWindowDropFile`, `detachWindowFocus`.
+- `detachWindowFullscreen`, `detachWindowMove`, `detachWindowOrientation`, `detachWindowRenderContext`, `detachWindowRenderState`.
+- `detachWindowResize`, `detachWindowVisibility`, `disposeApplication`, `disposeApplicationWindow`, `enableApplicationLifecycleSignals`.
+- `exitApplicationFullscreen`, `exitApplicationPointerLock`, `flashWindowFrame`, `focusWindow`, `forEachApplicationWindow`.
+- `getApplicationFrameRate`, `getApplicationMainWindow`, `getApplicationWindows`, `getWindowBounds`, `hideWindow`.
+- `isApplicationRunning`, `lockApplicationPointer`, `maximizeWindow`, `minimizeWindow`, `openWindow`.
+- `pauseApplicationLoop`, `prepareElementForInput`, `registerApplicationWindow`, `requestApplicationFullscreen`, `requestWindowAttention`.
+- `requestWindowClose`, `restoreWindow`, `resumeApplicationLoop`, `setApplicationMainWindow`, `setWindowAlwaysOnTop`.
+- `setWindowContentProtection`, `setWindowFullscreen`, `setWindowHasShadow`, `setWindowIcon`, `setWindowMaximumSize`.
+- `setWindowMenuBarVisible`, `setWindowMinimumSize`, `setWindowOpacity`, `setWindowParent`, `setWindowPosition`.
+- `setWindowProgress`, `setWindowResizable`, `setWindowSize`, `setWindowSkipTaskbar`, `setWindowTitle`.
+- `showWindow`, `startApplicationLoop`, `stepApplicationLoop`, `stopApplicationLoop`, `synchronizeApplicationRenderView`.
+- `unregisterApplicationWindow`.
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `desktop/NativeApplication.hx`: `createApplication`, `enableApplicationLifecycleSignals`.
+- `display/NativeWindow.hx`: `closeWindow`, `createApplicationWindow`, `disposeApplicationWindow`, `focusWindow`, `hideWindow`, `maximizeWindow`, `minimizeWindow`, `openWindow`, `registerApplicationWindow`, `restoreWindow`, `setApplicationMainWindow`, `setWindowMaximumSize`, `setWindowMinimumSize`, `setWindowParent`, `setWindowPosition`, `setWindowSize`, `setWindowTitle`, `showWindow`, `unregisterApplicationWindow`.
+- `display/Window.hx`: `attachWindow`, `closeWindow`, `createApplicationWindow`, `disposeApplicationWindow`, `focusWindow`, `hideWindow`, `maximizeWindow`, `minimizeWindow`, `openWindow`, `restoreWindow`, `setWindowFullscreen`, `setWindowPosition`, `setWindowSize`, `setWindowTitle`, `showWindow`.
+- `system/System.hx`: `pauseApplicationLoop`, `resumeApplicationLoop`.
+
+#### Geometry
+
+| Baseline name | HEAD name |
+| --- | --- |
+| `composeMatrix4FromTransform3D` | `composeMatrix4FromTransform3d` |
+| `containsRectanglePointXY` | `containsRectanglePointXy` |
+| `createMatrix4From2D` | `createMatrix4From2d` |
+| `createRay3D` | `createRay3d` |
+| `createTransform2D` | `createTransform2d` |
+| `createTransform3D` | `createTransform3d` |
+| `decomposeMatrix4ToTransform3D` | `decomposeMatrix4ToTransform3d` |
+| `decomposeMatrixToTransform2D` | `decomposeMatrixToTransform2d` |
+| `getClosestPointBetweenRay3Ds` | `getClosestPointBetweenRay3ds` |
+| `getClosestPointOnRay3D` | `getClosestPointOnRay3d` |
+| `getRay3DPointAt` | `getRay3dPointAt` |
+| `intersectRay3DAabb` | `intersectRay3dAabb` |
+| `intersectRay3DCapsule` | `intersectRay3dCapsule` |
+| `intersectRay3DObb` | `intersectRay3dObb` |
+| `intersectRay3DPlane` | `intersectRay3dPlane` |
+| `intersectRay3DSphere` | `intersectRay3dSphere` |
+| `intersectRay3DTriangle` | `intersectRay3dTriangle` |
+| `inverseMatrixTransformPointXY` | `inverseMatrixTransformPointXy` |
+| `inverseMatrixTransformVectorXY` | `inverseMatrixTransformVectorXy` |
+| `matrixTransformPointXY` | `matrixTransformPointXy` |
+| `matrixTransformVectorXY` | `matrixTransformVectorXy` |
+| `setMatrix4From2D` | `setMatrix4From2d` |
+| `setRay3D` | `setRay3d` |
+| `transformRay3DByMatrix4` | `transformRay3dByMatrix4` |
+| `translateMatrixByVectorXY` | `translateMatrixByVectorXy` |
+
+Adapter call sites (paths relative to `src/openfl/`; grep each function name
+for every occurrence):
+
+- `display/DisplayObject.hx`: `createRectangle`.
+- `display/Graphics.hx`: `createRectangle`.
+- `geom/Matrix.hx`: `copyMatrix`, `copyMatrixColumnFromVector3`, `copyMatrixColumnToVector3`, `copyMatrixRowFromVector3`, `copyMatrixRowToVector3`, `equalsMatrix`, `inverseMatrix`, `inverseMatrixTransformPoint`, `matrixTransformPoint`, `matrixTransformVector`, `multiplyMatrix`, `rotateMatrix`, `scaleMatrix`, `setGradientTransformMatrix`, `setMatrix`, `setMatrixIdentity`, `setTransformMatrix`, `translateMatrix`, `translateMatrixByVectorXY`.
+- `geom/Matrix3D.hx`: `appendMatrix4`, `appendRotationMatrix4`, `appendScaleMatrix4`, `appendTranslationMatrix4`, `composeMatrix4`, `copyMatrix4ColumnFromVector4`, `copyMatrix4ColumnToVector4`, `copyMatrix4RowFromVector4`, `copyMatrix4RowToVector4`, `createMatrix4`, `createMatrix4From2D`, `createQuaternion`, `decomposeMatrix4`, `getMatrix4Determinant`, `getMatrix4Element`, `getMatrix4Position`, `interpolateMatrix4`, `inverseMatrix4`, `matrix4TransformPoint`, `matrix4TransformVector`, `prependMatrix4`, `prependRotationMatrix4`, `prependScaleMatrix4`, `prependTranslationMatrix4`, `rotateMatrix4`, `setMatrix4Element`, `setMatrix4Position`, `setOrthographicMatrix4`, `setQuaternion`, `setQuaternionFromAxisAngle`, `setQuaternionFromEuler`, `transposeMatrix4`.
+- `geom/Point.hx`: `addVector2`, `copyVector2`, `equalsVector2`, `getVector2Distance`, `getVector2Length`, `interpolateVector2`, `offsetVector2`, `scaleVector2ToLength`, `setVector2`, `setVector2FromPolar`, `subtractVector2`.
+- `geom/Rectangle.hx`: `computeRectangleIntersection`, `containsRectanglePointXY`, `copyRectangle`, `enclosesRectangle`, `equalsRectangle`, `getRectangleBottom`, `getRectangleBottomRight`, `getRectangleLeft`, `getRectangleRight`, `getRectangleSize`, `getRectangleTop`, `getRectangleTopLeft`, `inflateRectangle`, `intersectsRectangle`, `matrixTransformRectangle`, `mergeRectangle`, `offsetRectangle`, `offsetRectangleByPoint`, `setEmptyRectangle`, `setRectangle`, `setRectangleBottom`, `setRectangleBottomRight`, `setRectangleLeft`, `setRectangleRight`, `setRectangleSize`, `setRectangleTop`, `setRectangleTopLeft`.
+- `geom/Vector3D.hx`: `addVector3`, `copyVector3`, `copyVector4`, `crossVector3`, `getVector3Distance`, `getVector3Dot`, `getVector3Length`, `getVector3LengthSquared`, `nearEqualsVector3`, `negateVector3`, `normalizeVector3`, `projectVector4`, `scaleVector3`, `setVector3`, `setVector4`, `subtractVector3`.
+
+
+---
+
 ## Signals: mutation-safe iteration during emit
 
 **Status:** open
