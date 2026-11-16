@@ -8,6 +8,75 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## 2026-11-16: pinned legacy Neko module stack overflow
+
+**Status:** open; reproduced upstream independently of OpenFL.
+
+**Dependency:** Flight `d08b491294ac3717e908db471686c5155999aefb`
+(haxelib version 0.4.0), Haxe 4.3.7, Neko 2.4.1, Linux x64. Current upstream
+HEAD during this audit is `e2771783be94ae973295d77cd3c178b5df74ca2d`, beyond
+`81d74a4f`. HEAD 0.6.0 intentionally has no Neko backend; this report concerns
+the pinned legacy implementation, not a request to restore Neko in 0.6.0.
+
+The full Neko compare compiles, but loading the bytecode exits 1 with
+`Uncaught exception - module.c(560) : Stack check failed for function scope`.
+No scenario starts. A minimal program without any OpenFL import reproduces it:
+
+```haxe
+class Main {
+    static function main() {
+        trace(flight.ParticlesFormats);
+    }
+}
+```
+
+With the exact legacy checkout registered as `flight`, run:
+
+```sh
+haxe -cp /path/to/repro -lib flight -main Main -neko /tmp/flight-particles.n
+neko /tmp/flight-particles.n
+```
+
+Compilation succeeds; Neko rejects the module before the trace executes. The
+default Haxe DCE setting is intentional here: the regular harness must be able
+to retain this facade without creating invalid bytecode.
+
+**Root cause:** the first rejected function in the original full-harness Neko
+dump is generated `flight._ParticlesFormats.sectionsToDocument__libgdxParse`
+(`generated/flight/_ParticlesFormats.hx:487`). The emitter's generated locals
+and expression temporaries exceed Neko's per-function stack budget. Walking the
+dump using Neko's opcode stack effects reaches stack depth 124 at a `Push`.
+Neko defines `MAX_STACK_PER_FUNCTION` as 128 and its module validator rejects
+depths at or above `128 - 4` to reserve call-info slots. In that specific dump,
+the function is global 23285, starts at instruction 2409405 with one argument,
+and first crosses the limit at instruction 2416447. These dump indices are
+diagnostic evidence, not stable identifiers across recompilation.
+
+The relevant VM rules are in upstream Neko `vm/vm.h` and
+`vm/module.c::neko_check_stack`. The rejection is a loader validation failure,
+not a thrown OpenFL exception or a recursive GameInput initializer. A pure
+Flight Scene2D sprite program runs on Neko. An OpenFL Sprite program fails
+with default DCE and runs with `-dce full`, consistent with unreachable retained
+Flight functions exposing the problem. Full DCE was a diagnostic only; no
+harness flag, skip, target replacement or dependency source patch was applied.
+
+**Precise ask:** if the pinned legacy backend is maintained, make the generated
+particle parser stack-safe under the default supported Neko compilation flags:
+split the large parser/build expression into helpers or limit simultaneous
+generated temporaries, then regenerate. Add a Neko module-load test retaining
+the ParticlesFormats facade and the default full compatibility harness. Passing
+only with full DCE is insufficient, since a consumer can legitimately retain or
+call the parser. The acceptance condition is successful module loading followed
+by scenario execution; fixture differences must still be reported normally.
+
+**Adapter classification:** the former character-bounds eval abort was our cast
+from OpenFL Rectangle to a nominal Flight Rectangle; the two filesystem failures
+were our obsolete headless-backend callback arities after Flight added AbortSignal
+parameters. Those are fixed in the adapter, not upstream gaps. The newly exposed
+optional text-format and lazy GameInput issues are adapter fixes too. All 102
+unchanged interp scenarios now pass at this Flight pin; that does not establish
+a Neko pass or certify cpp.
+
 ## Confirmed Gaps
 
 - **Scene2D renderer registration variance in flight-hx**: The compile migration
