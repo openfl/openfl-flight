@@ -1848,14 +1848,19 @@ class File extends FileReference
 		backend.statFile = function(path:String):FlightPromise<Null<FlightFileStat>>
 			return __flightDone(try
 			{
-				var stat = SysFileSystem.stat(path);
-				({
-					size: (stat.size : Float),
-					isDirectory: SysFileSystem.isDirectory(path),
-					modifiedTime: stat.mtime.getTime(),
-					createdTime: stat.ctime.getTime(),
-					isSymlink: false
-				} : FlightFileStat);
+				// hxcpp returns zeroed metadata for a missing path instead of throwing.
+				if (!SysFileSystem.exists(path)) null;
+				else
+				{
+					var stat = SysFileSystem.stat(path);
+					({
+						size: (stat.size : Float),
+						isDirectory: SysFileSystem.isDirectory(path),
+						modifiedTime: stat.mtime.getTime(),
+						createdTime: stat.ctime.getTime(),
+						isSymlink: false
+					} : FlightFileStat);
+				}
 			}
 			catch (_) null);
 		backend.rename = function(from:String, to:String):FlightPromise<Bool>
