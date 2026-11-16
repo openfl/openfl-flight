@@ -395,3 +395,20 @@ contract; the utils/surface scenario also depends on host/display/asset types.
 Dictionary has a separate static-target generic-nullability issue under
 investigation; no unreviewed comparison exception or public signature change
 has been applied.
+
+### Independent integration gate for the Step 2 batch
+
+All ten builder2 commits are integrated. Integration independently verifies the
+pinned Flight `d08b491294ac3717e908db471686c5155999aefb` full interp compare:
+**102/102 PASS**. Fixture and scenario-body trees are unchanged across the batch.
+The four ports are version-guarded and retain the legacy implementation.
+
+Native dependency remains `e2771783be94ae973295d77cd3c178b5df74ca2d`. The native
+HL/C++ 4/4 results in the Step 2 table above are builder2's execution evidence.
+Integration's independent runtime check is **PENDING-RUNTIME-PACKAGE**: local
+attempts reach Flight's Linux64 artifact validation and fail because matching
+binaries/manifests are absent. Builder3 reports queuing the checked stage tar
+(`9ca30c1b80983881ffdc5aa91afaf84e099f2a67357b04478b360ec7f600c277`), but its file
+parcel has not arrived. Resend requested and review notified. Do not equate this
+setup failure with a geometry fixture failure or claim independent native passes.
+The full seven-geometry target remains BLOCKED-ON-GAP as documented above.
