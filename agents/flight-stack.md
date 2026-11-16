@@ -130,11 +130,11 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 | Target | Compiles? | Results | First failure / limit |
 | --- | --- | --- | --- |
 | Interp compare | Yes | 81 pass / 2 fail; 83 of 102 complete | filesystem/file, then abort in scenario84 |
-| Neko | Not yet verified | — | pending pinned run |
-| JS compile-only | Not yet verified | — | pending pinned run |
-| C++ | Not yet verified | — | pending pinned run |
-| Lime | Not yet verified | — | pending pinned run |
-| Lime+Cairo | Not yet verified | — | pending pinned run |
+| Neko | Yes | 0 scenarios execute | VM module.c(560): Stack check failed for function scope |
+| JS compile-only | No | — | TextUnmappedScenario.hx:198: AutoCapitalize missing; other sys-only types |
+| C++ compile-only | Yes | — | --no-output; no native build/runtime claim |
+| Lime compile-only | Yes | — | --no-output interp harness; no runtime claim |
+| Lime+Cairo compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Timeline navigation | Yes | 1 pass | targeted harness only |
 | HTML5 conformance | Running | — | corrected reporter; results pending |
 
