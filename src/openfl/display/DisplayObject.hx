@@ -1350,7 +1350,11 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function set_filters(value:Array<BitmapFilter>):Array<BitmapFilter>
 	{
-		__filters = value == null || value.length == 0 ? null : [for (filter in value) filter.clone()];
+		__filters = value == null || value.length == 0 ? null : [for (filter in value)
+		{
+			if (filter == null) throw new TypeError("Parameter filter must be non-null.");
+			filter.clone();
+		}];
 		if (__filters != null)
 		{
 			for (filter in __filters)
