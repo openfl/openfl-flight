@@ -184,20 +184,30 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 ### Reviewed static-target comparison policy
 
 The static-default policy and null-filter guard are integrated. Independent
-verification on the pin: full interp **102/102 pass**, policy unit checks **48/48
-pass on interp** (override disabled), and **48/48 pass on C++** (override enabled).
+verification on the pin: full interp **102/102 pass**, policy unit checks **64/64
+pass on interp** (override disabled), and **64/64 pass on C++** (override enabled).
 The C++ policy test builds and executes; it is not the full C++ harness.
 Full C++ startup/counts remain pending builder's post-fix native run.
 
-`static-defaults.json` currently enumerates five exact scenario/path entries for
-four reviewed OpenFL members. Only `harness_compare` on cpp/hl can accept fixture
+`static-defaults.json` currently enumerates seven exact scenario/path entries,
+including the separately approved LoaderInfo.sameDomain and Program3D invalid
+attribute parse-return paths. Only `harness_compare` on cpp/hl can accept fixture
 null against the declared primitive's typed false/zero. Wildcards, type-wide
 rules, other paths, nondefault values, and object-shape changes are disallowed.
-Every new entry needs an OpenFL 9.5.2 blob-line citation and review approval.
+Every new entry needs an OpenFL 9.5.2 blob-line or line-range citation proving
+both the primitive declaration and null source, plus review approval. A nullable
+expression crossing a non-nullable return is eligible only at its reviewed exact
+path; this grants no type-wide equivalence.
 Fixtures remain untouched; see [runtime policy](flight-runtime.md).
 
 The null-filter guard throws TypeError before native clone dispatch, preserving
 the fixture's throw behavior and leaving stored filters unassigned on failure.
+The Sprite null-timeline guard also preserves allocation-before-throw ordering.
+After all four review-approved follow-up commits, integration independently
+verified **102/102 interp** and **64/64 policy checks on each of interp/C++**.
+DisplayAdvancedScenario's typed error access and capture observation are the
+explicitly approved scenario edit described in the auditor note above; fixtures
+are byte-identical. No capture-mode run was used to rewrite them.
 
 ### Port integration gate
 
