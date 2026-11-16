@@ -1,7 +1,35 @@
 package openfl.geom;
 
 #if !flash
+#if (flight >= "0.6.0")
+import flight.Matrix as FlightMatrix;
+import flight.Vector2 as FlightVector2;
+import flight.Vector3 as FlightVector3;
+import flight.Geometry.copyMatrixColumnFromVector3 as flightCopyMatrixColumnFromVector3;
+import flight.Geometry.copyMatrixColumnToVector3 as flightCopyMatrixColumnToVector3;
+import flight.Geometry.copyMatrixRowFromVector3 as flightCopyMatrixRowFromVector3;
+import flight.Geometry.copyMatrixRowToVector3 as flightCopyMatrixRowToVector3;
+import flight.Geometry.createMatrix as flightCreateMatrix;
+import flight.Geometry.createVector2 as flightCreateVector2;
+import flight.Geometry.createVector3 as flightCreateVector3;
+import flight.Geometry.equalsMatrix as flightEqualsMatrix;
+import flight.Geometry.freeMatrix as flightFreeMatrix;
+import flight.Geometry.freeVector2 as flightFreeVector2;
+import flight.Geometry.freeVector3 as flightFreeVector3;
+import flight.Geometry.inverseMatrix as flightInverseMatrix;
+import flight.Geometry.inverseMatrixTransformPoint as flightInverseMatrixTransformPoint;
+import flight.Geometry.matrixTransformPoint as flightMatrixTransformPoint;
+import flight.Geometry.matrixTransformVector as flightMatrixTransformVector;
+import flight.Geometry.multiplyMatrix as flightMultiplyMatrix;
+import flight.Geometry.rotateMatrix as flightRotateMatrix;
+import flight.Geometry.scaleMatrix as flightScaleMatrix;
+import flight.Geometry.setGradientTransformMatrix as flightSetGradientTransformMatrix;
+import flight.Geometry.setTransformMatrix as flightSetTransformMatrix;
+import flight.Geometry.translateMatrix as flightTranslateMatrix;
+import flight.Geometry.translateMatrixByVectorXy as flightTranslateMatrixByVectorXy;
+#else
 import flight.Geometry;
+#end
 
 /**
 	The Matrix class represents a transformation matrix that determines how to
@@ -608,4 +636,182 @@ class Matrix
 }
 #else
 typedef Matrix = flash.geom.Matrix;
+#end
+
+#if (flight >= "0.6.0")
+private class Geometry
+{
+	public static inline function setMatrix(out:Matrix, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
+	{
+		out.a = a; out.b = b; out.c = c; out.d = d; out.tx = tx; out.ty = ty;
+	}
+
+	public static inline function copyMatrix(out:Matrix, source:Matrix):Void
+	{
+		setMatrix(out, source.a, source.b, source.c, source.d, source.tx, source.ty);
+	}
+
+	public static inline function setMatrixIdentity(out:Matrix):Void
+	{
+		setMatrix(out, 1, 0, 0, 1, 0, 0);
+	}
+
+	private static function from(source:Matrix):FlightMatrix
+	{
+		return flightCreateMatrix(source.a, source.b, source.c, source.d, source.tx, source.ty);
+	}
+
+	private static function copyAndFree(out:Matrix, native:FlightMatrix):Void
+	{
+		setMatrix(out, native.a, native.b, native.c, native.d, native.tx, native.ty);
+		flightFreeMatrix(native);
+	}
+
+	private static function update(out:Matrix, source:Matrix, operation:(FlightMatrix, FlightMatrix)->Void):Void
+	{
+		var native = from(source);
+		operation(native, native);
+		copyAndFree(out, native);
+	}
+
+	public static function multiplyMatrix(out:Matrix, a:Matrix, b:Matrix):Void
+	{
+		// Snapshot both Haxe operands before allocating or mutating the output.
+		var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
+		var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
+		var nativeA = flightCreateMatrix(aa, ab, ac, ad, atx, aty);
+		var nativeB = flightCreateMatrix(ba, bb, bc, bd, btx, bty);
+		var nativeOut = flightCreateMatrix(1, 0, 0, 1, 0, 0);
+		flightMultiplyMatrix(nativeOut, nativeA, nativeB);
+		copyAndFree(out, nativeOut);
+		flightFreeMatrix(nativeB);
+		flightFreeMatrix(nativeA);
+	}
+
+	public static function equalsMatrix(a:Matrix, b:Matrix):Bool
+	{
+		var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
+		var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
+		var nativeA = flightCreateMatrix(aa, ab, ac, ad, atx, aty);
+		var nativeB = flightCreateMatrix(ba, bb, bc, bd, btx, bty);
+		var result = flightEqualsMatrix(nativeA, nativeB, true);
+		flightFreeMatrix(nativeB);
+		flightFreeMatrix(nativeA);
+		return result;
+	}
+
+	public static function inverseMatrix(out:Matrix, source:Matrix):Bool
+	{
+		var native = from(source);
+		var result = flightInverseMatrix(native, native);
+		copyAndFree(out, native);
+		return result;
+	}
+
+	public static function rotateMatrix(out:Matrix, source:Matrix, angle:Float):Void
+	{
+		update(out, source, (o, s) -> flightRotateMatrix(o, s, angle));
+	}
+
+	public static function scaleMatrix(out:Matrix, source:Matrix, x:Float, y:Float):Void
+	{
+		update(out, source, (o, s) -> flightScaleMatrix(o, s, x, y));
+	}
+
+	public static function translateMatrix(out:Matrix, source:Matrix, x:Float, y:Float):Void
+	{
+		update(out, source, (o, s) -> flightTranslateMatrix(o, s, x, y));
+	}
+
+	public static function translateMatrixByVectorXY(out:Matrix, source:Matrix, x:Float, y:Float):Void
+	{
+		update(out, source, (o, s) -> flightTranslateMatrixByVectorXy(o, s, x, y));
+	}
+
+	public static function setTransformMatrix(out:Matrix, sx:Float, sy:Float, angle:Float, x:Float, y:Float):Void
+	{
+		var native = flightCreateMatrix(1, 0, 0, 1, 0, 0);
+		flightSetTransformMatrix(native, sx, sy, angle, x, y);
+		copyAndFree(out, native);
+	}
+
+	public static function setGradientTransformMatrix(out:Matrix, width:Float, height:Float, angle:Float, x:Float, y:Float):Void
+	{
+		var native = flightCreateMatrix(1, 0, 0, 1, 0, 0);
+		flightSetGradientTransformMatrix(native, width, height, angle, x, y);
+		copyAndFree(out, native);
+	}
+
+	private static function transform(out:Point, matrix:Matrix, source:Point,
+		operation:(FlightVector2, FlightMatrix, FlightVector2)->Void):Void
+	{
+		var x = source.x; var y = source.y;
+		var nativeMatrix = from(matrix);
+		var nativePoint = flightCreateVector2(x, y);
+		var nativeOut = flightCreateVector2(0, 0);
+		operation(nativeOut, nativeMatrix, nativePoint);
+		out.x = nativeOut.x;
+		out.y = nativeOut.y;
+		flightFreeVector2(nativeOut);
+		flightFreeVector2(nativePoint);
+		flightFreeMatrix(nativeMatrix);
+	}
+
+	public static function matrixTransformPoint(out:Point, matrix:Matrix, source:Point):Void
+	{
+		transform(out, matrix, source, (o, m, p) -> flightMatrixTransformPoint(o, m, p));
+	}
+
+	public static function matrixTransformVector(out:Point, matrix:Matrix, source:Point):Void
+	{
+		transform(out, matrix, source, (o, m, p) -> flightMatrixTransformVector(o, m, p));
+	}
+
+	public static function inverseMatrixTransformPoint(out:Point, matrix:Matrix, source:Point):Void
+	{
+		transform(out, matrix, source, (o, m, p) -> flightInverseMatrixTransformPoint(o, m, p));
+	}
+
+	private static function copyFromVector(matrix:Matrix, index:Int, source:Vector3D,
+		operation:(FlightMatrix, Int, FlightVector3)->Void):Void
+	{
+		var x = source.x; var y = source.y; var z = source.z;
+		var nativeMatrix = from(matrix);
+		var nativeVector = flightCreateVector3(x, y, z);
+		operation(nativeMatrix, index, nativeVector);
+		copyAndFree(matrix, nativeMatrix);
+		flightFreeVector3(nativeVector);
+	}
+
+	private static function copyToVector(out:Vector3D, index:Int, source:Matrix,
+		operation:(FlightVector3, Int, FlightMatrix)->Void):Void
+	{
+		var nativeMatrix = from(source);
+		var nativeVector = flightCreateVector3(0, 0, 0);
+		operation(nativeVector, index, nativeMatrix);
+		out.x = nativeVector.x; out.y = nativeVector.y; out.z = nativeVector.z;
+		flightFreeVector3(nativeVector);
+		flightFreeMatrix(nativeMatrix);
+	}
+
+	public static function copyMatrixColumnFromVector3(matrix:Matrix, index:Int, source:Vector3D):Void
+	{
+		copyFromVector(matrix, index, source, (m, i, v) -> flightCopyMatrixColumnFromVector3(m, i, v));
+	}
+
+	public static function copyMatrixRowFromVector3(matrix:Matrix, index:Int, source:Vector3D):Void
+	{
+		copyFromVector(matrix, index, source, (m, i, v) -> flightCopyMatrixRowFromVector3(m, i, v));
+	}
+
+	public static function copyMatrixColumnToVector3(out:Vector3D, index:Int, matrix:Matrix):Void
+	{
+		copyToVector(out, index, matrix, (v, i, m) -> flightCopyMatrixColumnToVector3(v, i, m));
+	}
+
+	public static function copyMatrixRowToVector3(out:Vector3D, index:Int, matrix:Matrix):Void
+	{
+		copyToVector(out, index, matrix, (v, i, m) -> flightCopyMatrixRowToVector3(v, i, m));
+	}
+}
 #end
