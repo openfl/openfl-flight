@@ -336,3 +336,62 @@ Prioritize these semantic boundaries once Flight source is available:
 
 These are inspection priorities, not reported defects. Builder and builder2 own
 non-render and render runtime audits respectively; avoid duplicate adapter fixes.
+
+## Flight 0.6 Step 2 values (builder2, 2026-11-16)
+
+Native dependency `e2771783be94ae973295d77cd3c178b5df74ca2d`, Haxe 4.3.7,
+HL 1.14.0 and hxcpp 4.3.2, using builder3's checked Linux64 native stage.
+Legacy dependency `d08b491294ac3717e908db471686c5155999aefb` is isolated in a
+separate HAXELIB_PATH. Both manifests/actual compiler branches were verified:
+0.6.0 selects the new path; 0.4.0 keeps the original path.
+
+Four value classes have version-guarded ports. Public Float fields stay Haxe-owned;
+private native scopes marshal inputs, allocate distinct outputs, copy results back,
+and free each owned native value on success or exception. Native pointers are not
+passed through Dynamic operation callbacks. These follow the published ownership
+policy and preserve public fresh-object/output alias semantics. No scenario body
+or fixture changed. Exact selection preserves the default registry's 102 entries.
+
+| Existing scenario | HL result | C++ result | Remaining limitation |
+| --- | --- | --- | --- |
+| geom/point | PASS | PASS | Wider Float64 parity is BLOCKED-ON-GAP on native Single precision |
+| geom/rectangle | PASS | PASS | Same precision limitation |
+| geom/matrix | PASS | PASS | Same precision limitation; explicit source/output copies retain concat ordering |
+| geom/vector3d | PASS | PASS | Same precision limitation; existing fixture rounding is unchanged, w preservation tested |
+| geom/color-transform | BLOCKED-ON-GAP (compile) | Not ported | Materials facade and configurable/accessor ColorScaleBias binding absent |
+| geom/matrix3d | BLOCKED-ON-GAP (runtime prerequisite) | Not ported | HL corrupts createMatrix4FromValues arguments; direct 16-value Flight-only probe fails on HL, passes on C++ |
+| geom/utils3d | BLOCKED-ON-GAP (dependency) | Not ported | Depends on the blocked Matrix3D port |
+
+Thus `compare-hl.hxml` with its default seven-geom selection still does **not**
+compile, first at ColorTransform's missing Materials/ColorScaleBias imports.
+The four-scenario selection actually executes and passes 4/4 on both HL and C++.
+A Matrix3D port prototype was tested but not landed: its first unchanged fixture
+failure was append[10], expected 4 versus 0, reduced to the upstream constructor
+probe. There is no compensating initializer, guessed native layout or local math
+fallback. See the Step 2 asks in flight-gaps.md.
+
+Validation commands, run from the repository root with the respective isolated
+haxelib environments:
+
+```sh
+haxe test/harness/compare-hl.hxml \
+  -D harness_scenario=geom/point,geom/rectangle,geom/matrix,geom/vector3d
+# Execute build/test/harness-hl.hl with the matched staged HL runtime.
+haxe test/harness/compare-cpp.hxml \
+  -D harness_scenario=geom/point,geom/rectangle,geom/matrix,geom/vector3d
+./build/test/harness-cpp/Main
+# Switch HAXELIB_PATH to the d08b491 pin:
+haxe test/harness/compare.hxml
+```
+
+The pinned full interp gate passes **102/102** after the guarded class ports and
+ownership refinements. This is the dual-stack acceptance result; native 4/4 is
+not a claim that all geometry behavior or all seven scenarios have passed.
+
+Additional unmodified value checks on native HL: `harness_package=errors` passes
+2/2 and `harness_package=utils` with `harness_scenario=utils/object-pool` passes
+1/1. ByteArray is **BLOCKED-ON-GAP** on the native byte-result length/ownership
+contract; the utils/surface scenario also depends on host/display/asset types.
+Dictionary has a separate static-target generic-nullability issue under
+investigation; no unreviewed comparison exception or public signature change
+has been applied.

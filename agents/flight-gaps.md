@@ -1089,16 +1089,18 @@ haxe -lib flight -cp test/harness/probes -main Matrix4ArgumentProbe \
 /tmp/flight-matrix4/hl /tmp/flight-matrix4/probe.hl
 ```
 
-Observed on HL (exit 1):
+Observed with the committed probe on HL (exit 1; the corrupt repeated values
+can depend on the caller, but the first mismatch remains element 6):
 
 ```text
 expected: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
-actual: [1,2,3,4,5,6,6,7,7,8,9,10,11,12,13,14]
+actual: [1,2,3,4,5,6,3,4,7,8,9,10,11,12,13,14]
 FAIL Matrix4 constructor argument 6
 ```
 
 This cannot be a row/column convention difference: input values repeat and the
-last two disappear. The raw HL extern takes 16 Single parameters. A separate
+last two disappear. The same committed probe passes on C++/hxcpp 4.3.2 with all
+16 values intact, so this reproduction isolates an HL-specific bridge issue. The raw HL extern takes 16 Single parameters. A separate
 identity createMatrix4 plus appendScaleMatrix4 probe produces the correct
 2/3/4 diagonal. A scoped Matrix3D port prototype first fails the unchanged fixture
 at append[10] (expected 4, got 0), localizing the constructor prerequisite rather
