@@ -33,5 +33,12 @@
     "type": "Bool",
     "member": "openfl.display.LoaderInfo.parentAllowsChild",
     "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/LoaderInfo.hx#L322"
+  },
+  {
+    "scenario": "display/loader-info",
+    "path": "fixture.defaults.sameDomain",
+    "type": "Bool",
+    "member": "openfl.display.LoaderInfo.sameDomain",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/LoaderInfo.hx#L334"
   }
 ]
