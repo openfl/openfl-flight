@@ -93,6 +93,9 @@ Independent checks against the current adapter:
 | `6de435ab867777a9945c7400458686ff046df9b9` (historical baseline) | Compile fails: Sound AudioPlayOptions and BitmapData ImageFormat argument mismatch |
 | `d08b491294ac3717e908db471686c5155999aefb` (last legacy implementation) | 81 scenario passes, 2 filesystem scenario failures, then uncaught index-out-of-bounds after text/style-sheet; incomplete suite |
 
+The separate timeline-navigation harness **passes** at `d08b4912`; this does not
+make its incomplete full compare green.
+
 **No new green SHA has been established.** Historical 102/102 cannot be reused
 against the current adapter. Builder3 is locating the newest compatible revision;
 integration will independently verify it before labeling any stack pinned/green.
