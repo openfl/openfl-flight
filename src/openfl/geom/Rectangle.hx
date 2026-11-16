@@ -1,7 +1,42 @@
 package openfl.geom;
 
 #if !flash
+#if (flight >= "0.6.0")
+import flight.Rectangle as FlightRectangle;
+import flight.Vector2 as FlightVector2;
+import flight.Geometry.computeRectangleIntersection as flightComputeRectangleIntersection;
+import flight.Geometry.containsRectanglePointXy as flightContainsRectanglePointXy;
+import flight.Geometry.createMatrix as flightCreateMatrix;
+import flight.Geometry.createRectangle as flightCreateRectangle;
+import flight.Geometry.createVector2 as flightCreateVector2;
+import flight.Geometry.enclosesRectangle as flightEnclosesRectangle;
+import flight.Geometry.equalsRectangle as flightEqualsRectangle;
+import flight.Geometry.freeMatrix as flightFreeMatrix;
+import flight.Geometry.freeRectangle as flightFreeRectangle;
+import flight.Geometry.freeVector2 as flightFreeVector2;
+import flight.Geometry.getRectangleBottom as flightGetRectangleBottom;
+import flight.Geometry.getRectangleBottomRight as flightGetRectangleBottomRight;
+import flight.Geometry.getRectangleLeft as flightGetRectangleLeft;
+import flight.Geometry.getRectangleRight as flightGetRectangleRight;
+import flight.Geometry.getRectangleSize as flightGetRectangleSize;
+import flight.Geometry.getRectangleTop as flightGetRectangleTop;
+import flight.Geometry.getRectangleTopLeft as flightGetRectangleTopLeft;
+import flight.Geometry.inflateRectangle as flightInflateRectangle;
+import flight.Geometry.intersectsRectangle as flightIntersectsRectangle;
+import flight.Geometry.matrixTransformRectangle as flightMatrixTransformRectangle;
+import flight.Geometry.mergeRectangle as flightMergeRectangle;
+import flight.Geometry.offsetRectangle as flightOffsetRectangle;
+import flight.Geometry.offsetRectangleByPoint as flightOffsetRectangleByPoint;
+import flight.Geometry.setRectangleBottom as flightSetRectangleBottom;
+import flight.Geometry.setRectangleBottomRight as flightSetRectangleBottomRight;
+import flight.Geometry.setRectangleLeft as flightSetRectangleLeft;
+import flight.Geometry.setRectangleRight as flightSetRectangleRight;
+import flight.Geometry.setRectangleSize as flightSetRectangleSize;
+import flight.Geometry.setRectangleTop as flightSetRectangleTop;
+import flight.Geometry.setRectangleTopLeft as flightSetRectangleTopLeft;
+#else
 import flight.Geometry;
+#end
 
 /**
 	A Rectangle object is an area defined by its position, as indicated by its
@@ -799,4 +834,233 @@ class Rectangle
 }
 #else
 typedef Rectangle = flash.geom.Rectangle;
+#end
+
+#if (flight >= "0.6.0")
+private class Geometry
+{
+	public static inline function setRectangle(out:Rectangle, x:Float, y:Float, width:Float, height:Float):Void
+	{
+		out.x = x; out.y = y; out.width = width; out.height = height;
+	}
+
+	public static inline function copyRectangle(out:Rectangle, source:Rectangle):Void
+	{
+		setRectangle(out, source.x, source.y, source.width, source.height);
+	}
+
+	public static inline function setEmptyRectangle(out:Rectangle):Void
+	{
+		setRectangle(out, 0, 0, 0, 0);
+	}
+
+	private static function from(source:Rectangle):FlightRectangle
+	{
+		return flightCreateRectangle(source.x, source.y, source.width, source.height);
+	}
+
+	private static function copyAndFree(out:Rectangle, native:FlightRectangle):Void
+	{
+		setRectangle(out, native.x, native.y, native.width, native.height);
+		flightFreeRectangle(native);
+	}
+
+	private static function read(source:Rectangle, operation:FlightRectangle->Float):Float
+	{
+		var native = from(source);
+		var result = operation(native);
+		flightFreeRectangle(native);
+		return result;
+	}
+
+	private static function write(target:Rectangle, value:Float, operation:(FlightRectangle, Float)->Void):Void
+	{
+		var native = from(target);
+		operation(native, value);
+		copyAndFree(target, native);
+	}
+
+	private static function getPoint(out:Point, source:Rectangle, operation:(FlightVector2, FlightRectangle)->Void):Void
+	{
+		var native = from(source);
+		var point = flightCreateVector2(0, 0);
+		operation(point, native);
+		out.x = point.x; out.y = point.y;
+		flightFreeVector2(point);
+		flightFreeRectangle(native);
+	}
+
+	private static function setPoint(target:Rectangle, point:Point, operation:(FlightRectangle, FlightVector2)->Void):Void
+	{
+		var x = point.x; var y = point.y;
+		var native = from(target);
+		var nativePoint = flightCreateVector2(x, y);
+		operation(native, nativePoint);
+		copyAndFree(target, native);
+		flightFreeVector2(nativePoint);
+	}
+
+	private static function query(a:Rectangle, b:Rectangle, operation:(FlightRectangle, FlightRectangle)->Bool):Bool
+	{
+		var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
+		var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
+		var nativeA = flightCreateRectangle(ax, ay, aw, ah);
+		var nativeB = flightCreateRectangle(bx, by, bw, bh);
+		var result = operation(nativeA, nativeB);
+		flightFreeRectangle(nativeB);
+		flightFreeRectangle(nativeA);
+		return result;
+	}
+
+	private static function binary(out:Rectangle, a:Rectangle, b:Rectangle,
+		operation:(FlightRectangle, FlightRectangle, FlightRectangle)->Void):Void
+	{
+		var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
+		var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
+		var nativeA = flightCreateRectangle(ax, ay, aw, ah);
+		var nativeB = flightCreateRectangle(bx, by, bw, bh);
+		var nativeOut = flightCreateRectangle(0, 0, 0, 0);
+		operation(nativeOut, nativeA, nativeB);
+		copyAndFree(out, nativeOut);
+		flightFreeRectangle(nativeB);
+		flightFreeRectangle(nativeA);
+	}
+
+	public static function containsRectanglePointXY(source:Rectangle, x:Float, y:Float):Bool
+	{
+		var native = from(source);
+		var result = flightContainsRectanglePointXy(native, x, y);
+		flightFreeRectangle(native);
+		return result;
+	}
+
+	public static function enclosesRectangle(a:Rectangle, b:Rectangle):Bool
+	{
+		return query(a, b, (x, y) -> flightEnclosesRectangle(x, y));
+	}
+
+	public static function equalsRectangle(a:Rectangle, b:Rectangle):Bool
+	{
+		return query(a, b, (x, y) -> flightEqualsRectangle(x, y));
+	}
+
+	public static function intersectsRectangle(a:Rectangle, b:Rectangle):Bool
+	{
+		return query(a, b, (x, y) -> flightIntersectsRectangle(x, y));
+	}
+
+	public static function computeRectangleIntersection(out:Rectangle, a:Rectangle, b:Rectangle):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightComputeRectangleIntersection(o, x, y));
+	}
+
+	public static function mergeRectangle(out:Rectangle, a:Rectangle, b:Rectangle):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightMergeRectangle(o, x, y));
+	}
+
+	public static function inflateRectangle(out:Rectangle, source:Rectangle, x:Float, y:Float):Void
+	{
+		var native = from(source);
+		flightInflateRectangle(native, native, x, y);
+		copyAndFree(out, native);
+	}
+
+	public static function offsetRectangle(out:Rectangle, source:Rectangle, x:Float, y:Float):Void
+	{
+		var native = from(source);
+		flightOffsetRectangle(native, native, x, y);
+		copyAndFree(out, native);
+	}
+
+	public static function offsetRectangleByPoint(out:Rectangle, source:Rectangle, point:Point):Void
+	{
+		var x = point.x; var y = point.y;
+		var native = from(source);
+		var nativePoint = flightCreateVector2(x, y);
+		flightOffsetRectangleByPoint(native, native, nativePoint);
+		copyAndFree(out, native);
+		flightFreeVector2(nativePoint);
+	}
+
+	public static function matrixTransformRectangle(out:Rectangle, matrix:Matrix, source:Rectangle):Void
+	{
+		var a = matrix.a; var b = matrix.b; var c = matrix.c; var d = matrix.d; var tx = matrix.tx; var ty = matrix.ty;
+		var native = from(source);
+		var nativeMatrix = flightCreateMatrix(a, b, c, d, tx, ty);
+		flightMatrixTransformRectangle(native, nativeMatrix, native);
+		copyAndFree(out, native);
+		flightFreeMatrix(nativeMatrix);
+	}
+
+	public static function getRectangleBottom(source:Rectangle):Float
+	{
+		return read(source, r -> flightGetRectangleBottom(r));
+	}
+
+	public static function setRectangleBottom(target:Rectangle, value:Float):Void
+	{
+		write(target, value, (r, v) -> flightSetRectangleBottom(r, v));
+	}
+
+	public static function getRectangleLeft(source:Rectangle):Float
+	{
+		return read(source, r -> flightGetRectangleLeft(r));
+	}
+
+	public static function setRectangleLeft(target:Rectangle, value:Float):Void
+	{
+		write(target, value, (r, v) -> flightSetRectangleLeft(r, v));
+	}
+
+	public static function getRectangleRight(source:Rectangle):Float
+	{
+		return read(source, r -> flightGetRectangleRight(r));
+	}
+
+	public static function setRectangleRight(target:Rectangle, value:Float):Void
+	{
+		write(target, value, (r, v) -> flightSetRectangleRight(r, v));
+	}
+
+	public static function getRectangleTop(source:Rectangle):Float
+	{
+		return read(source, r -> flightGetRectangleTop(r));
+	}
+
+	public static function setRectangleTop(target:Rectangle, value:Float):Void
+	{
+		write(target, value, (r, v) -> flightSetRectangleTop(r, v));
+	}
+
+	public static function getRectangleBottomRight(out:Point, source:Rectangle):Void
+	{
+		getPoint(out, source, (p, r) -> flightGetRectangleBottomRight(p, r));
+	}
+
+	public static function setRectangleBottomRight(target:Rectangle, point:Point):Void
+	{
+		setPoint(target, point, (r, p) -> flightSetRectangleBottomRight(r, p));
+	}
+
+	public static function getRectangleSize(out:Point, source:Rectangle):Void
+	{
+		getPoint(out, source, (p, r) -> flightGetRectangleSize(p, r));
+	}
+
+	public static function setRectangleSize(target:Rectangle, point:Point):Void
+	{
+		setPoint(target, point, (r, p) -> flightSetRectangleSize(r, p));
+	}
+
+	public static function getRectangleTopLeft(out:Point, source:Rectangle):Void
+	{
+		getPoint(out, source, (p, r) -> flightGetRectangleTopLeft(p, r));
+	}
+
+	public static function setRectangleTopLeft(target:Rectangle, point:Point):Void
+	{
+		setPoint(target, point, (r, p) -> flightSetRectangleTopLeft(r, p));
+	}
+}
 #end
