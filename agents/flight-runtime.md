@@ -345,3 +345,65 @@ references; `flight-node/src/types.rs` defines `NodeRef = Ref<dyn Node>`;
 `flight-scene2d/src/scene2d.rs` distinguishes scene creation, membership lookup,
 raw runtime borrows and reference-taking size mutation. These are different
 native representations even when Haxe declarations call all of them `Dynamic`.
+
+## Independent integration reproduction (2026-11-16)
+
+Integration independently built Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d` from source, without the transferred
+runtime tar. The documented npm/setup/rehydrate/locked-fetch/build sequence
+succeeded unchanged, with Rust/Cargo 1.96.0, Haxe 4.3.7, Neko 2.4.1,
+GCC/G++ 15.2.0, Node 22.23.4, npm 10.9.9, Lime 8.3.2 and hxcpp 4.3.2.
+The cold build took **352 seconds**: FFI compilation reported 3m58s, followed by
+layout/artifact validation. Fetching the clean locked producer workspace before
+building avoided the earlier offline-cache failure; no retry was needed.
+
+Actual checkout: `/home/agent/flight-hx`. Its installed Lime root was
+`/home/agent/flight-hx/.haxelib/lime/8,3,2`, supplied as FLIGHT_LIME_ROOT.
+The ignored manifest has `hashLink: true`, three staged files and extern
+provenance SHA-256
+`1969a2aff87d09afe595ec07c66cbe2ee658aafc857299d3f2de0d7c97b215f6`.
+The dependency Git tree remained clean: no generated bindings or validation
+checks were modified. No binaries enter the adapter repository.
+
+### Clarification: local haxelib registry precedence
+
+A repository-local `.haxelib` can override the global registration and
+HAXELIB_PATH. Merely changing a global `haxelib dev` is insufficient when the
+adapter compile runs under its local legacy registry. Verify `haxelib config`
+and `haxelib path flight` **from the actual compile directory**: the native
+compile must report `flight=0.6.0`, and the pinned compile `flight=0.4.0`.
+
+Integration preserved the adapter's local pin, registered 0.6 and hxcpp in the
+external registry, and compiled from `/tmp` using absolute classpaths. For this
+layout, from the adapter repository root:
+
+```bash
+ADAPTER_ROOT="$PWD"
+FLIGHT_ROOT=/home/agent/flight-hx
+HXCPP_ROOT="$(haxelib libpath hxcpp)"
+NATIVE_OUTPUT=/tmp/flight-native-geom
+(cd /tmp && haxelib dev flight "$FLIGHT_ROOT")
+(cd /tmp && haxelib dev hxcpp "$HXCPP_ROOT")
+(cd /tmp && haxelib path flight)
+haxelib path flight
+mkdir -p "$NATIVE_OUTPUT/hl" "$NATIVE_OUTPUT/cpp"
+common=(-cp "$ADAPTER_ROOT/src" -cp "$ADAPTER_ROOT/test/harness/src"
+  -lib flight -D tools -D desktop -D openfl -D harness_compare
+  -D harness_scenario=geom/point,geom/rectangle,geom/matrix,geom/vector3d
+  -main harness.Main)
+(cd /tmp && haxe "${common[@]}" -hl "$NATIVE_OUTPUT/hl/geom.hl")
+(cd /tmp && HXCPP_COMPILE_THREADS=2 haxe "${common[@]}" -cpp "$NATIVE_OUTPUT/cpp")
+cp "$FLIGHT_ROOT/.haxelib/lime/8,3,2/templates/bin/hl/Linux64/hl"   "$FLIGHT_ROOT/.haxelib/lime/8,3,2/templates/bin/hl/Linux64/libhl.so" "$NATIVE_OUTPUT/hl/"
+chmod +x "$NATIVE_OUTPUT/hl/hl"
+# Execute from the adapter root so fixture and policy JSON paths resolve.
+"$NATIVE_OUTPUT/hl/hl" "$NATIVE_OUTPUT/hl/geom.hl"
+"$NATIVE_OUTPUT/cpp/Main"
+haxe test/harness/compare.hxml
+```
+
+Independent executions returned **HL 4/4**, **C++ 4/4**, and pinned legacy
+**102/102**. No loader-path override was needed; Flight deployed its matching
+shared library/adapter next to the outputs. These counts certify the four
+selected existing fixtures, not all seven geometry cases, Float64 parity, the
+full native harness, scene handles or listener bindings. ColorTransform,
+Matrix3D/Utils3D and the other filed capability/ABI gaps remain blocked.
