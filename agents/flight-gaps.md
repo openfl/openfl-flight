@@ -1147,3 +1147,60 @@ with this probe and the adapter's existing matrix3d fixture, and add producer
 coverage for scalar float parameters beyond the register/stack boundary. Do not
 require compensating arguments, replacement matrix math, or fixture edits in
 openfl-flight. Exact binding-layer cause is not asserted by this reduced repro.
+
+## 2026-11-16 — ESM generator value-runtime defects
+
+**Status: open, reproduced generator defects.** Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d`, Haxe 4.3.7, Node 22.23.4.
+The installed-extern ZIP pipeline executes the four geometry cases successfully,
+but expanding to the eight supported Step 2 scenarios gives **4 PASS / 4 FAIL**:
+
+| Existing unchanged scenarios | Actual JS failure | Reduced cause |
+| --- | --- | --- |
+| `utils/object-pool`, `utils/dictionary` | `ReferenceError: $global is not defined` | Haxe ObjectMap emits `$global.$haxeUID++`; the scoped generator emits neither the global binding nor UID initialization. |
+| `errors/error`, `errors/subclasses` | `isError: expected true, got false` for ArgumentError | The generator copies superclass prototype members but does not establish a prototype chain. A subclass consequently fails `instanceof` its base. |
+
+Both failures reproduce in the Haxe-only
+[EsmValueRuntimeProbe](../test/harness/probes/EsmValueRuntimeProbe.hx), with no
+Flight or OpenFL imports, fixture I/O, adapter or native ABI. Select
+`probe_esm_object_map` for two distinct ObjectMap keys or
+`probe_esm_inheritance` for a subclass/base check. For either selector, Haxe's
+standard JS generator produces a Node program that passes (exit 0); Flight's
+scoped ESM generator compiles but its Node program fails (exit 1) at the stated
+cause. This isolates the generator from the TypeScript SDK and adapter guards.
+
+From the adapter root, with the clean pinned Flight-hx checkout above:
+
+```sh
+FLIGHT_HX_ROOT=/absolute/path/to/flight-hx
+PROBE_OUTPUT=/tmp/openfl-esm-value-probes
+mkdir -p "$PROBE_OUTPUT"
+# Repeat with probe_esm_inheritance:
+PROBE=probe_esm_object_map
+haxe -cp test/harness/probes -main EsmValueRuntimeProbe -D "$PROBE" \
+  -dce full -js "$PROBE_OUTPUT/$PROBE.cjs"
+node "$PROBE_OUTPUT/$PROBE.cjs" # PASS, exit 0
+haxe -cp test/harness/probes -cp "$FLIGHT_HX_ROOT/tools/esm" \
+  -main EsmValueRuntimeProbe -D "$PROBE" -dce full \
+  --macro 'EsmGenerator.use()' -js "$PROBE_OUTPUT/$PROBE.mjs"
+node "$PROBE_OUTPUT/$PROBE.mjs" # Expected failure, exit 1
+```
+
+The standard ObjectMap output binds `$global` and initializes
+`$global.$haxeUID |= 0`; Flight's output references the undefined binding.
+For inheritance, the standard output assigns the child prototype using
+`$extend(Base.prototype, ...)`; Flight's `genClass` emits a `for` loop copying
+properties onto an unrelated prototype. Setting `__super__` alone is metadata,
+not JavaScript inheritance. These differences are visible in the emitted files.
+
+**Precise ask:** make Flight's ESM generator preserve the Haxe runtime features
+it emits, starting with the global/unique-ID scaffolding needed by ObjectMap
+and proper subclass prototype chains (including native Error inheritance).
+Add both reduced probes to the producer gate. Acceptance: both selectors pass
+under Node with both generators; distinct object keys retain independent values;
+subclass instances satisfy their base checks; and the unchanged eight-case
+installed-ZIP adapter selection passes JS while retaining HL/C++ results.
+The observed four-case failure is the current acceptance gate, not a promise
+that no further generator issue will appear after these first failures clear.
+No adapter-specific map, injected global, prototype patch, guard fork or fixture
+equivalence was added to hide these failures.

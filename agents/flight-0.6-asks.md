@@ -1,7 +1,7 @@
 # Flight 0.6: prioritized adapter asks
 
 For Flight-hx **`e2771783be94ae973295d77cd3c178b5df74ca2d`**, HL primary,
-C++ secondary, JS/ESM preserved. The legacy `d08b491` interp pin is green
+C++ and JS/ESM secondary targets. The legacy `d08b491` interp pin is green
 102/102; this list concerns the separate 0.6 port. No fixture changes requested.
 
 **Reading the counts:** these are conservative *direct compilation candidates*,
@@ -52,3 +52,22 @@ The [dated Neko stack overflow](flight-gaps.md#2026-11-16-pinned-legacy-neko-mod
 is a **proven legacy regression**, tracked separately against 0.4; it is not a
 request to reinstate interp/Neko on 0.6. Missing 0.6 bindings and ABI defects above
 must not be described as measured fixture regressions when no scenario executed.
+
+## Immediate JS acceptance gate added after the inventory
+
+The wider Step 2 run now executes on JS: four geometry cases pass, while
+`utils/object-pool`, `utils/dictionary`, `errors/error` and `errors/subclasses`
+fail on two reduced **ESM generator defects** (missing global/UID scaffolding
+and missing superclass prototype chains). The same eight cases pass HL/C++.
+This is a bounded producer fix with four concrete failing acceptance cases;
+prioritize it before another adapter workaround. The
+[Haxe-only probes and precise ask](flight-gaps.md#2026-11-16--esm-generator-value-runtime-defects)
+isolate it from Flight SDK bindings. These measured failures are separate from
+the earlier 18-row direct-candidate inventory and do not change its counts.
+
+Builder2 and builder3 found no further unblocked geom/errors/utils source port.
+For the next new Step 2 port, the bounded **bytes** result contract above is the
+largest direct candidate set among the remaining utility-specific contracts
+(18 potential fixtures, not promised new passes). See the
+[tri-target audit](flight-stack.md#step-2-tri-target-audit-and-remaining-work-builder3-2026-11-16)
+for all per-target results and the remaining geometry prerequisites.

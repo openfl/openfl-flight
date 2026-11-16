@@ -558,3 +558,70 @@ No adapter, registered scenario body, old compile-only `compare-js.hxml`, or
 comparison-policy changes are in this batch. Node fixture I/O is harness-only.
 HTML5 on 0.6 remains **build integration scope only**: no pipeline/template change,
 browser startup observation or rendering parity is claimed.
+
+### Step 2 tri-target audit and remaining work (builder3, 2026-11-16)
+
+Builder2 confirmed no active source-file claims or unmerged work before this
+audit. Its supported geom/errors/utils batches are landed; **no further unblocked
+Step 2 source port remains** at Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d`. No adapter, fixture, registered
+scenario body or comparison-policy change was made for this audit.
+
+Haxe 4.3.7, HL 1.14.0, hxcpp 4.3.2, Node 22.23.4; native uses the checked runtime,
+and JS uses the installed extern ZIP plus real locked Flight TypeScript source
+`49c510e875461a9235b24ee846015ec1b47acd2a`:
+
+| Unchanged selection | HL | C++ | Actual JS/ESM |
+| --- | --- | --- | --- |
+| `geom/point,geom/rectangle,geom/matrix,geom/vector3d` | PASS 4/4 | PASS 4/4 | PASS 4/4 |
+| `errors/error,errors/subclasses` | PASS 2/2 | PASS 2/2 | FAIL 2/2: subclass base check |
+| `utils/object-pool` | PASS 1/1 | PASS 1/1 | FAIL: undefined `$global` |
+| `utils/dictionary` | PASS 1/1 | PASS 1/1 | FAIL: undefined `$global` |
+| Supplemental `permissions/permission-status` | PASS 1/1 | PASS 1/1 | PASS 1/1 |
+
+The original Step 2 selection independently executes **HL 8/8**, **C++ 8/8**,
+and **JS 4/8** (exit 1). Adding the supplemental permission case gives native
+**9/9** on both targets; its separate JS execution passes **1/1**. PermissionStatus
+already worked and needed no port. These are per-target results, not a claim of
+an all-green tri-target Step 2 gate. The legacy d08b491 full interp remains
+**102/102**.
+
+The four JS failures reduce to two upstream generator defects, confirmed with
+Haxe-only probes that pass using the standard JS generator. See the
+[exact ESM runtime ask and reproduction](flight-gaps.md#2026-11-16--esm-generator-value-runtime-defects).
+The runner now verifies the pinned sources for every Flight package actually
+imported; pure value selections with no Flight imports are allowed instead of
+requiring an unrelated geometry import. The four-geometry default gate and
+strict JS comparison are retained.
+
+Repeat the Step 2 JS audit with:
+
+```sh
+node test/harness/run-js-esm.mjs --flight-root /absolute/path/to/flight-hx \
+  --scenario geom/point,geom/rectangle,geom/matrix,geom/vector3d,errors/error,errors/subclasses,utils/object-pool,utils/dictionary \
+  --out-dir build/test/step2-js-audit
+```
+
+For native, use that same `harness_scenario` value with `compare-hl.hxml`
+(also `-D harness_package=all`) or `compare-cpp.hxml`, then execute as documented
+in the [runtime setup](flight-runtime.md). Preserve registry isolation. The JS
+result JSON records four passes, four failures, exit 1 and exact provenance.
+
+**Priority recommendation:** first repair the bounded ESM runtime scaffolding
+and inheritance defects: they are the immediate gate for four scenarios already
+passing on both native targets. This is the smallest verified cross-target
+repair identified here; it does not require a new adapter API or native runtime.
+For the next *new* Step 2 source port, request the
+[native compression byte-result length/copy/free contract](flight-gaps.md#compression-native-byte-results-lack-a-usable-length-and-ownership-binding).
+It directly blocks ByteArray and has 18 conservative direct candidate fixtures
+in the existing asks inventory; that count is potential reach, not 18 promised
+passes. Its narrow acceptance is round-trip zlib/raw deflate with unknown decoded
+length and exactly one release of each owned result.
+
+Other remaining work stays blocked: ColorTransform needs configurable native
+ColorScaleBias access; Matrix3D/Utils3D need the HL 16-Single constructor fix
+and retain the wider Float64 parity concern; assets/surface/timer require the
+unported host/display/scene contracts. The Matrix4 repair is a small independent
+upstream repro with five direct candidates, but does not remove those shared
+prerequisites. No failed Matrix3D prototype or local codec/math replacement was
+adopted.
