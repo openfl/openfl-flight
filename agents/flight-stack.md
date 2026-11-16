@@ -20,7 +20,7 @@ requires `flight_esm` for JS. Its old class facades and `flight.types` handles a
 absent or changed. This is a deliberate upstream migration, not evidence that
 fixtures should change. Native runtime libraries are not supplied by the Git clone.
 
-## Current local matrix
+## Flight 0.6 HEAD matrix (migration baseline)
 
 Every harness command below exited 1 before scenario execution. Scenario pass/fail
 counts are unavailable (zero executed); compile failures are not scenario failures.
@@ -79,7 +79,7 @@ Historical review reports: 102/102 compare on Flight `6de435ab`; HTML5 conforman
 24 pass / 0 fail / 3 xfail / 5 skip at adapter `cce9263` without a stated Flight
 SHA. Neither is a current HEAD result.
 
-## Pin-first recovery (in progress)
+## Pinned legacy stack: last-known-good, with known defects
 
 User decision: restore a green pre-0.6 stack first, then plan the 0.6 port with
 HashLink as the primary harness host and C++/JS ESM secondary. No adapter port or
@@ -96,21 +96,47 @@ Independent checks against the current adapter:
 The separate timeline-navigation harness **passes** at `d08b4912`; this does not
 make its incomplete full compare green.
 
-**No new green SHA has been established.** Historical 102/102 cannot be reused
-against the current adapter. Builder3 is locating the newest compatible revision;
-integration will independently verify it before labeling any stack pinned/green.
-No manifest pin, fixture changes, API workaround, or fallback backend was added.
+Review selected **`d08b491294ac3717e908db471686c5155999aefb`** as the pinned
+stack: **last-known-good, with known defects**. Stop the compatibility search.
+This reproduces the adapter's prior known failures; it is not a fully green
+harness. Historical 102/102 belonged to an older adapter/Flight pair.
 
-Local recovery checkout (currently the failing legacy tip, not a recommended pin):
+There are **102 registered scenarios**. The full interp run completes **83**
+(81 pass, 2 filesystem failures). Scenario **84**, `text/text-field-behavior`,
+starts but aborts with uncaught `Invalid_argument("index out of bounds")`, after
+the last completed scenario `text/style-sheet`. Thus **18 scenarios never start**,
+and **19 scenarios lack completed results** including the aborting scenario.
+Builder owns diagnosis; no scenario is skipped and fixtures remain unchanged.
+
+The manifest uses ordinary haxelib release dependency versions; no supported
+Git-SHA manifest convention exists here. Use this exact reproducible installation
+instead (the checkout name is arbitrary):
 
 ```sh
-git -C /home/agent/flight-hx worktree add --detach /home/agent/flight-pre-migration d08b491294ac3717e908db471686c5155999aefb
-haxelib dev flight /home/agent/flight-pre-migration
+git clone https://github.com/flighthq/flight-hx.git flight-hx-pinned
+git -C flight-hx-pinned checkout --detach d08b491294ac3717e908db471686c5155999aefb
+haxelib dev flight "$PWD/flight-hx-pinned"
+git -C flight-hx-pinned rev-parse HEAD
 haxe test/harness/compare.hxml
 ```
 
-The checkout is separate from `/home/agent/flight-hx`, which remains at the tested
-0.6 HEAD. Do not mistake haxelib's active recovery checkout for the 0.6 matrix.
+Run the clone/registration commands from the adapter repository root, then run
+all harness commands there. This session uses `/home/agent/flight-pre-migration`
+at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
+0.6 HEAD; changing the active haxelib checkout changes which matrix is applicable.
+
+### Pinned target matrix
+
+| Target | Compiles? | Results | First failure / limit |
+| --- | --- | --- | --- |
+| Interp compare | Yes | 81 pass / 2 fail; 83 of 102 complete | filesystem/file, then abort in scenario84 |
+| Neko | Not yet verified | — | pending pinned run |
+| JS compile-only | Not yet verified | — | pending pinned run |
+| C++ | Not yet verified | — | pending pinned run |
+| Lime | Not yet verified | — | pending pinned run |
+| Lime+Cairo | Not yet verified | — | pending pinned run |
+| Timeline navigation | Yes | 1 pass | targeted harness only |
+| HTML5 conformance | Running | — | corrected reporter; results pending |
 
 ## Source-only import inventory
 
