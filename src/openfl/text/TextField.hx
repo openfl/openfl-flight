@@ -578,7 +578,7 @@ class TextField extends InteractiveObject
 	{
 		var result = new TextFormat();
 		var value:Dynamic = format;
-		if (Reflect.hasField(value, "align"))
+		if (Reflect.field(value, "align") != null)
 		{
 			result.align = switch (Reflect.field(value, "align"))
 			{
@@ -590,24 +590,24 @@ class TextField extends InteractiveObject
 				default: TextFormatAlign.LEFT;
 			};
 		}
-		if (Reflect.hasField(value, "blockIndent")) result.blockIndent = Std.int(Reflect.field(value, "blockIndent"));
-		if (Reflect.hasField(value, "bold")) result.bold = Reflect.field(value, "bold");
-		if (Reflect.hasField(value, "bullet")) result.bullet = Reflect.field(value, "bullet");
-		if (Reflect.hasField(value, "color")) result.color = Std.int(Reflect.field(value, "color") / 256) & 0xFFFFFF;
-		if (Reflect.hasField(value, "font")) result.font = Reflect.field(value, "font");
-		if (Reflect.hasField(value, "indent")) result.indent = Std.int(Reflect.field(value, "indent"));
-		if (Reflect.hasField(value, "italic")) result.italic = Reflect.field(value, "italic");
-		if (Reflect.hasField(value, "kerning")) result.kerning = Reflect.field(value, "kerning");
-		if (Reflect.hasField(value, "leading")) result.leading = Std.int(Reflect.field(value, "leading"));
-		if (Reflect.hasField(value, "leftMargin")) result.leftMargin = Std.int(Reflect.field(value, "leftMargin"));
-		if (Reflect.hasField(value, "letterSpacing")) result.letterSpacing = Reflect.field(value, "letterSpacing");
-		if (Reflect.hasField(value, "rightMargin")) result.rightMargin = Std.int(Reflect.field(value, "rightMargin"));
-		if (Reflect.hasField(value, "size")) result.size = Std.int(Reflect.field(value, "size"));
-		if (Reflect.hasField(value, "strikethrough")) result.strikethrough = Reflect.field(value, "strikethrough");
-		if (Reflect.hasField(value, "tabStops")) result.tabStops = [for (stop in (cast Reflect.field(value, "tabStops") : Array<Float>)) Std.int(stop)];
-		if (Reflect.hasField(value, "target")) result.target = Reflect.field(value, "target");
-		if (Reflect.hasField(value, "underline")) result.underline = Reflect.field(value, "underline");
-		if (Reflect.hasField(value, "url")) result.url = Reflect.field(value, "url");
+		if (Reflect.field(value, "blockIndent") != null) result.blockIndent = Std.int(Reflect.field(value, "blockIndent"));
+		if (Reflect.field(value, "bold") != null) result.bold = Reflect.field(value, "bold");
+		if (Reflect.field(value, "bullet") != null) result.bullet = Reflect.field(value, "bullet");
+		if (Reflect.field(value, "color") != null) result.color = Std.int(Reflect.field(value, "color") / 256) & 0xFFFFFF;
+		if (Reflect.field(value, "font") != null) result.font = Reflect.field(value, "font");
+		if (Reflect.field(value, "indent") != null) result.indent = Std.int(Reflect.field(value, "indent"));
+		if (Reflect.field(value, "italic") != null) result.italic = Reflect.field(value, "italic");
+		if (Reflect.field(value, "kerning") != null) result.kerning = Reflect.field(value, "kerning");
+		if (Reflect.field(value, "leading") != null) result.leading = Std.int(Reflect.field(value, "leading"));
+		if (Reflect.field(value, "leftMargin") != null) result.leftMargin = Std.int(Reflect.field(value, "leftMargin"));
+		if (Reflect.field(value, "letterSpacing") != null) result.letterSpacing = Reflect.field(value, "letterSpacing");
+		if (Reflect.field(value, "rightMargin") != null) result.rightMargin = Std.int(Reflect.field(value, "rightMargin"));
+		if (Reflect.field(value, "size") != null) result.size = Std.int(Reflect.field(value, "size"));
+		if (Reflect.field(value, "strikethrough") != null) result.strikethrough = Reflect.field(value, "strikethrough");
+		if (Reflect.field(value, "tabStops") != null) result.tabStops = [for (stop in (cast Reflect.field(value, "tabStops") : Array<Float>)) Std.int(stop)];
+		if (Reflect.field(value, "target") != null) result.target = Reflect.field(value, "target");
+		if (Reflect.field(value, "underline") != null) result.underline = Reflect.field(value, "underline");
+		if (Reflect.field(value, "url") != null) result.url = Reflect.field(value, "url");
 		return result;
 	}
 
