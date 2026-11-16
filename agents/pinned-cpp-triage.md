@@ -4,26 +4,102 @@ Flight **d08b491294ac3717e908db471686c5155999aefb (0.4.0)**,
 Haxe 4.3.7, hxcpp 4.3.2, Linux x86_64. This is the legacy pin, not the
 separate Flight 0.6.0 native migration gate.
 
-## Complete run and scope
+## Reviewed follow-up: 97 pass / 5 known reference-target failures
+
+Review decisions `review-391f3627` and `review-5b443b77` are implemented. The
+normal checked-pointer C++ harness builds and completes **102 scenarios: 97 pass,
+5 fail, no abort**, runtime exit 1. Full interp remains **102/102 pass**. The
+policy now has **45 approved exact paths**; all **371 checks** pass separately
+on interp (disabled), C++, and HL 1.14 (enabled). This is still a failing full
+C++ compatibility gate; known differences remain visible as failures.
+
+The twelve initially approved paths exposed further mismatches previously hidden
+by the first-mismatch comparator. A diagnostic using Haxe JsonAssert recursively
+collected all leaves, and review approved eighteen additional exact null/default
+paths. The policy retains only Bool/Int/Float; UInt and ObjectEncoding are named
+as Int-backed abstracts in their entries. No derived Boolean is normalized.
+
+This batch also corrects URLVariables.decode(null) after existing fields are
+cleared, uses Array<File> from creation in the FileListEvent observation, checks
+missing-path existence in the headless filesystem host, and checks bitmap result
+types in the noise/Perlin observations. Public signatures/default initializers
+and all fixture bytes are unchanged. BitmapData adapter source is unchanged.
+
+### The complete remaining difference set
+
+An exhaustive JsonAssert diagnostic found **six differing leaves in five
+scenarios**, matching the normal harness's five failed scenarios:
+
+| Scenario / exact path under `fixture` | Captured → C++ | Known reference-target difference |
+| --- | --- | --- |
+| `events/event-basics` / `preventDefault.nonCancelableStaysFalse` | false → true | Scenario evaluates `nonCancelableAfter == false`. Interp's [unset Bool](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L755-L776) is null; C++ returns false through [isDefaultPrevented](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L859-L861). This derived Boolean is outside null/default equivalence. |
+| `net/datagram-socket` / root shape | two fields → six fields | Interp fixture records a construction String; C++ supports native UDP. [Reference constructor](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/DatagramSocket.hx#L109-L116) and adapter both instantiate UdpSocket. |
+| `system/capabilities` / `system.totalMemoryNumberIsFloat` | false → true | [Reference getter](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/system/System.hx#L277-L302) returns totalMemory Int zero on interp and Float GC.memInfo64 on C++; the scenario tests Type.typeof. |
+| `ui/keyboard` / `locks.capsLockIsBool`, `locks.numLockIsBool` | false → true (both) | Type.typeof observes interp null versus native Bool for [the two uninitialized fields](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/ui/Keyboard.hx#L548-L554). |
+| `utils/byte-array` / `zeroMemory.allZero` | false → true | [Reference resize](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/ByteArray.hx#L1804-L1822) zeroes native storage, while [eval's incomplete __setData branch](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/ByteArray.hx#L1830-L1842) retains the interp limitation. |
+
+Review explicitly classified the four derived Boolean leaves alongside UDP and
+ByteArray as known reference-target differences. They have no comparison override,
+fixture edit, scenario correction, or adapter change in this batch.
+
+### File and bitmap reductions
+
+**File:** cpp stat for a missing path produces a zero/epoch structure rather than
+throwing. The previous adapter host wrapped it as real Flight metadata, producing
+Date(0). Checking existence before stat fixes both cached dates. The reduced
+[File probe](../test/harness/probes/PinnedFileStatProbe.hx) passes on interp and
+C++: missing stat is null; a cached File retains null dates after an external
+write; a fresh File receives real timestamps and size. The same unchecked pattern
+exists in pinned Flight's Lime host. The [filed host gap](flight-gaps.md#2026-11-16-missing-path-stat-returns-fabricated-epoch-metadata)
+qualifies source proof versus runtime proof and records that 0.6.0 has no
+FileSystem/FileStat binding to test; it does not claim a 0.6 fix.
+
+**Bitmap noise:** the two seeds differ in all 32 pixels and 64 stored/straight
+RGBA bytes. Creating the second bitmap leaves the first unchanged. Direct Flight
+comparison returns a difference bitmap, and the adapter returns BitmapData as
+specified. The scenario's `Dynamic != Int` check coerced that object to numeric
+zero on hxcpp 4.3.2. This is **class (d), a harness bug**, not a Flight or adapter
+pixel defect. The corrected noise/Perlin checks require BitmapData for a difference
+and actual Int zero for equality. The [bitmap probe](../test/harness/probes/PinnedBitmapNoiseProbe.hx)
+and dependency-free [coercion probe](../test/harness/probes/PinnedCppSemantics.hx)
+pass on both targets. Casting the zero literal to Dynamic is optimized into the
+same mixed comparison; explicit result-type checks avoid that coercion.
+
+An early diagnostic local also inferred Int from a subsequent numeric comparison;
+explicitly declaring its result Dynamic revealed the correct BitmapData class.
+Final conclusions use typed observations and direct buffers. A JSON serialization
+artifact involving a surrogate-pair string was discarded: Haxe JsonAssert and
+the normal harness both pass text/surface. No text defect is claimed.
+
+Full run: code revision `5ff2c4a` (report-only commits follow), logs
+`/tmp/builder-complete-batch-cpp-{build,run}.log` and
+`/tmp/builder-complete-batch-interp.log`. The exhaustive native diagnostic and
+both committed probe bodies ran together in
+`/tmp/builder-defect-probe/cpp-final.log`; the probe files were copied unchanged
+into that runner's classpath. The auditor note in flight-stack.md records both
+shared capture/compare corrections. No fixtures were recaptured.
+
+## Initial complete-run checkpoint (historical)
 
 With `HXCPP_CHECK_POINTER` and `HXCPP_STACK_TRACE`, the full C++ harness builds,
 starts, and completes **all 102 scenarios without a process abort**. The first
 complete run was **83 pass / 19 fail**. Reconciliation then preserved builder2's
 independently reviewed Dictionary entry alongside builder's fourteen approved
-entries. A fresh build/run of that combined tree is **84 pass / 18 fail**
-(runtime exit 1). The same combined tree passes **102/102 on interp**.
+entries. A fresh build/run of that combined tree was **84 pass / 18 fail**
+(runtime exit 1). The same combined tree passed **102/102 on interp**.
 The combined-tree full run tested code revision `0efe150`; later report/probe-only
 commits do not change the full harness. No fixtures were recaptured or edited.
 
-The policy now has fifteen exact scenario/path entries. The additional
+At this checkpoint the policy had fifteen exact scenario/path entries. The additional
 Dictionary entry was approved separately by review (`review-33f681b1`) and
-landed through builder2; it was not inferred from this failure list. None of
-the twelve new default candidates below has been added to the policy.
+landed through builder2; it was not inferred from this failure list. The twelve
+default candidates below were not yet approved at that checkpoint; subsequent
+approvals and the current result are recorded above.
 
 The comparator reports the first mismatch per failed scenario. These counts
 do not mean that each failed scenario contains only one differing path.
 
-## Classification of all eighteen remaining failures
+## Initial classification of eighteen failures
 
 Categories follow review's requested breakdown:
 
@@ -80,8 +156,9 @@ a `cpp::VirtualArray`, passes it to a constructor accepting `Array<Dynamic>`,
 then compares the original virtual-array pointer to the converted typed array.
 The constructor itself assigns `this->files = files`.
 
-This report does not change that scenario, add a true/false equivalence, or add a
-URLVariables guard. The earlier authorized DisplayAdvancedScenario typed Error
+At this initial checkpoint the scenario and URLVariables were unchanged. The
+subsequent authorized corrections are recorded above; no true/false equivalence
+was added. The earlier authorized DisplayAdvancedScenario typed Error
 read and actual self-add capture observation remain in place. Other class
 reflection uses are listed in [the auditor note](flight-stack.md#auditor-note-class-reflection-and-capture-provenance-2026-11-16).
 No new reflection defect was needed to explain the remaining eighteen failures.
@@ -105,8 +182,8 @@ HXCPP_COMPILE_THREADS=8 haxe -cp test/harness/probes -main PinnedCppSemantics -D
 ```
 
 The HL runner above is a local HL 1.14 runtime. Policy checks do not import Flight
-and do not establish full legacy-pin HL parity. With fifteen entries, there are
-131 policy checks per target (interp equivalence disabled; C++/HL enabled).
+and do not establish full legacy-pin HL parity. With the current forty-five entries, there are
+371 policy checks per target (interp equivalence disabled; C++/HL enabled).
 
 When enabling stack traces over an older native build, run the generated
 project's clean target first, as documented in the harness README. An initial
@@ -116,7 +193,7 @@ a clean native rebuild. No hxcpp or Flight dependency was patched.
 
 Local full-run logs: `/tmp/builder-pointer-clean-cpp-{build,run}.log` (83/19),
 `/tmp/builder-post-rebase-cpp-{build,run}.log` (84/18),
-`/tmp/builder-post-rebase-interp.log` (102/102). The full C++ run remains a failing
-compatibility gate. Existing null-filter, null-timeline, and null-dispatch guards
+`/tmp/builder-post-rebase-interp.log` (102/102). These historical counts were superseded by the 97/5 run above; full C++ remains a
+failing compatibility gate. Existing null-filter, null-timeline, and null-dispatch guards
 are retained; pointer checks allow the other scenarios to complete without
 additional site-specific guards.
