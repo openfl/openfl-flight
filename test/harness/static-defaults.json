@@ -201,5 +201,148 @@
     "member": "openfl.ui.GameInputDevice.enabled:Bool (constructor leaves it uninitialized)",
     "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/ui/GameInputDevice.hx#L26",
     "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/ui/GameInputDevice.hx#L64-L84"
+  },
+  {
+    "scenario": "events/event-basics",
+    "path": "fixture.preventDefault.nonCancelableBefore",
+    "type": "Bool",
+    "member": "openfl.events.Event.isDefaultPrevented():Bool returns uninitialized __preventDefault",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L755-L776",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L859-L861"
+  },
+  {
+    "scenario": "events/construction",
+    "path": "fixture.preventDefault.notCancelable.beforePrevent",
+    "type": "Bool",
+    "member": "openfl.events.Event.isDefaultPrevented():Bool returns uninitialized __preventDefault",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L755-L776",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L859-L861"
+  },
+  {
+    "scenario": "net/file-reference",
+    "path": "fixture.referenceAfterOperations.size",
+    "type": "Float",
+    "member": "openfl.net.FileReference.size:Float returns its uninitialized backing field",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/FileReference.hx#L440",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/FileReference.hx#L1607-L1610"
+  },
+  {
+    "scenario": "net/socket-basics",
+    "path": "fixture.defaults.secure",
+    "type": "Bool",
+    "member": "openfl.net.Socket.secure:Bool (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/Socket.hx#L205",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/Socket.hx#L291-L304"
+  },
+  {
+    "scenario": "net/xml-socket",
+    "path": "fixture.defaults.timeout",
+    "type": "Int",
+    "member": "openfl.net.XMLSocket.timeout:Int (constructor without host leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/XMLSocket.hx#L104",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/XMLSocket.hx#L138-L150"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.netStream.defaults.bytesLoaded",
+    "type": "Int",
+    "member": "openfl.net.NetStream.bytesLoaded:Int (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L717",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1188-L1201"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.netStream.defaults.bytesTotal",
+    "type": "Int",
+    "member": "openfl.net.NetStream.bytesTotal:Int (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L722",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1188-L1201"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.netStream.defaults.checkPolicyFile",
+    "type": "Bool",
+    "member": "openfl.net.NetStream.checkPolicyFile:Bool (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L785",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1188-L1201"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.netStream.defaults.objectEncoding",
+    "type": "Int",
+    "member": "openfl.net.NetStream.objectEncoding:ObjectEncoding (Int-backed) (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1056",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1188-L1201"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.netStream.timeAfterClose",
+    "type": "Float",
+    "member": "openfl.net.NetStream.time:Float (native close leaves the field uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1094",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/NetStream.hx#L1421-L1433"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.serverSocketSurface.localPort",
+    "type": "Int",
+    "member": "openfl.net.ServerSocket.localPort:Int (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/ServerSocket.hx#L93",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/ServerSocket.hx#L104-L115"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.xmlSocketSurface.connected",
+    "type": "Bool",
+    "member": "openfl.net.XMLSocket.connected:Bool (constructor without host leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/XMLSocket.hx#L97",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/XMLSocket.hx#L138-L150"
+  },
+  {
+    "scenario": "net/surface",
+    "path": "fixture.xmlSocketSurface.timeout",
+    "type": "Int",
+    "member": "openfl.net.XMLSocket.timeout:Int (constructor without host leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/XMLSocket.hx#L104",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/net/XMLSocket.hx#L138-L150"
+  },
+  {
+    "scenario": "printing/print-job",
+    "path": "fixture.defaults.pageWidth",
+    "type": "Int",
+    "member": "openfl.printing.PrintJob.pageWidth:Int (empty constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/printing/PrintJob.hx#L107",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/printing/PrintJob.hx#L180"
+  },
+  {
+    "scenario": "printing/print-job",
+    "path": "fixture.defaults.paperHeight",
+    "type": "Int",
+    "member": "openfl.printing.PrintJob.paperHeight:Int (empty constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/printing/PrintJob.hx#L116",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/printing/PrintJob.hx#L180"
+  },
+  {
+    "scenario": "printing/print-job",
+    "path": "fixture.defaults.paperWidth",
+    "type": "Int",
+    "member": "openfl.printing.PrintJob.paperWidth:Int (empty constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/printing/PrintJob.hx#L125",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/printing/PrintJob.hx#L180"
+  },
+  {
+    "scenario": "ui/game-input",
+    "path": "fixture.device.sampleIntervalBefore",
+    "type": "Int",
+    "member": "openfl.ui.GameInputDevice.sampleInterval:Int (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/ui/GameInputDevice.hx#L46",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/ui/GameInputDevice.hx#L64-L84"
+  },
+  {
+    "scenario": "ui/keyboard",
+    "path": "fixture.locks.numLock",
+    "type": "Bool",
+    "member": "openfl.ui.Keyboard.numLock:Bool (uninitialized static field)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/ui/Keyboard.hx#L554"
   }
 ]
