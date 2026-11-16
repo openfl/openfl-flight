@@ -1,7 +1,27 @@
 package openfl.geom;
 
 #if !flash
+#if (flight >= "0.6.0")
+import flight.Vector3 as FlightVector3;
+import flight.Geometry.createVector3 as flightCreateVector3;
+import flight.Geometry.createVector4 as flightCreateVector4;
+import flight.Geometry.freeVector3 as flightFreeVector3;
+import flight.Geometry.freeVector4 as flightFreeVector4;
+import flight.Geometry.addVector3 as flightAddVector3;
+import flight.Geometry.subtractVector3 as flightSubtractVector3;
+import flight.Geometry.crossVector3 as flightCrossVector3;
+import flight.Geometry.getVector3Distance as flightGetVector3Distance;
+import flight.Geometry.getVector3Dot as flightGetVector3Dot;
+import flight.Geometry.nearEqualsVector3 as flightNearEqualsVector3;
+import flight.Geometry.getVector3Length as flightGetVector3Length;
+import flight.Geometry.getVector3LengthSquared as flightGetVector3LengthSquared;
+import flight.Geometry.normalizeVector3 as flightNormalizeVector3;
+import flight.Geometry.negateVector3 as flightNegateVector3;
+import flight.Geometry.scaleVector3 as flightScaleVector3;
+import flight.Geometry.projectVector4 as flightProjectVector4;
+#else
 import flight.Geometry;
+#end
 
 /**
 	The Vector3D class represents a point or a location in the three-dimensional space using
@@ -560,4 +580,150 @@ class Vector3D
 }
 #else
 typedef Vector3D = flash.geom.Vector3D;
+#end
+
+#if (flight >= "0.6.0")
+private class Geometry
+{
+	public static inline function setVector3(out:Vector3D, x:Float, y:Float, z:Float):Void
+	{
+		out.x = x;
+		out.y = y;
+		out.z = z;
+	}
+
+	public static inline function setVector4(out:Vector3D, x:Float, y:Float, z:Float, w:Float):Void
+	{
+		setVector3(out, x, y, z);
+		out.w = w;
+	}
+
+	public static inline function copyVector3(out:Vector3D, source:Vector3D):Void
+	{
+		setVector3(out, source.x, source.y, source.z);
+	}
+
+	public static inline function copyVector4(out:Vector3D, source:Vector3D):Void
+	{
+		setVector4(out, source.x, source.y, source.z, source.w);
+	}
+
+	private static function binary(out:Vector3D, a:Vector3D, b:Vector3D,
+		operation:(FlightVector3, FlightVector3, FlightVector3)->Void):Void
+	{
+		var ax = a.x; var ay = a.y; var az = a.z;
+		var bx = b.x; var by = b.y; var bz = b.z;
+		var nativeA = flightCreateVector3(ax, ay, az);
+		var nativeB = flightCreateVector3(bx, by, bz);
+		var nativeOut = flightCreateVector3(0, 0, 0);
+		operation(nativeOut, nativeA, nativeB);
+		copyAndFree(out, nativeOut);
+		flightFreeVector3(nativeB);
+		flightFreeVector3(nativeA);
+	}
+
+	private static function measure(a:Vector3D, b:Vector3D, operation:(FlightVector3, FlightVector3)->Float):Float
+	{
+		var ax = a.x; var ay = a.y; var az = a.z;
+		var bx = b.x; var by = b.y; var bz = b.z;
+		var nativeA = flightCreateVector3(ax, ay, az);
+		var nativeB = flightCreateVector3(bx, by, bz);
+		var result = operation(nativeA, nativeB);
+		flightFreeVector3(nativeB);
+		flightFreeVector3(nativeA);
+		return result;
+	}
+
+	public static function addVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightAddVector3(o, x, y));
+	}
+
+	public static function subtractVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightSubtractVector3(o, x, y));
+	}
+
+	public static function crossVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
+	{
+		binary(out, a, b, (o, x, y) -> flightCrossVector3(o, x, y));
+	}
+
+	public static function getVector3Distance(a:Vector3D, b:Vector3D):Float
+	{
+		return measure(a, b, (x, y) -> flightGetVector3Distance(x, y));
+	}
+
+	public static function getVector3Dot(a:Vector3D, b:Vector3D):Float
+	{
+		return measure(a, b, (x, y) -> flightGetVector3Dot(x, y));
+	}
+
+	public static function nearEqualsVector3(a:Vector3D, b:Vector3D, tolerance:Float):Bool
+	{
+		var ax = a.x; var ay = a.y; var az = a.z;
+		var bx = b.x; var by = b.y; var bz = b.z;
+		var nativeA = flightCreateVector3(ax, ay, az);
+		var nativeB = flightCreateVector3(bx, by, bz);
+		var result = flightNearEqualsVector3(nativeA, nativeB, tolerance);
+		flightFreeVector3(nativeB);
+		flightFreeVector3(nativeA);
+		return result;
+	}
+
+	public static function getVector3Length(source:Vector3D):Float
+	{
+		var native = flightCreateVector3(source.x, source.y, source.z);
+		var result = flightGetVector3Length(native);
+		flightFreeVector3(native);
+		return result;
+	}
+
+	public static function getVector3LengthSquared(source:Vector3D):Float
+	{
+		var native = flightCreateVector3(source.x, source.y, source.z);
+		var result = flightGetVector3LengthSquared(native);
+		flightFreeVector3(native);
+		return result;
+	}
+
+	public static function normalizeVector3(out:Vector3D, source:Vector3D):Float
+	{
+		var native = flightCreateVector3(source.x, source.y, source.z);
+		var result = flightNormalizeVector3(native, native);
+		copyAndFree(out, native);
+		return result;
+	}
+
+	public static function negateVector3(out:Vector3D, source:Vector3D):Void
+	{
+		var native = flightCreateVector3(source.x, source.y, source.z);
+		flightNegateVector3(native, native);
+		copyAndFree(out, native);
+	}
+
+	public static function scaleVector3(out:Vector3D, source:Vector3D, scale:Float):Void
+	{
+		var native = flightCreateVector3(source.x, source.y, source.z);
+		flightScaleVector3(native, native, scale);
+		copyAndFree(out, native);
+	}
+
+	public static function projectVector4(out:Vector3D, source:Vector3D):Void
+	{
+		var nativeSource = flightCreateVector4(source.x, source.y, source.z, source.w);
+		var nativeOut = flightCreateVector3(0, 0, 0);
+		flightProjectVector4(nativeOut, nativeSource);
+		copyAndFree(out, nativeOut);
+		flightFreeVector4(nativeSource);
+	}
+
+	private static function copyAndFree(out:Vector3D, native:FlightVector3):Void
+	{
+		out.x = native.x;
+		out.y = native.y;
+		out.z = native.z;
+		flightFreeVector3(native);
+	}
+}
 #end
