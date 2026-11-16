@@ -175,7 +175,7 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 | Neko | Yes | 0 scenarios execute | VM module.c(560): Stack check failed for function scope |
 | JS compile-only | No | — | TextUnmappedScenario.hx:198: AutoCapitalize missing; other sys-only types |
 | C++ compile-only | Yes (before latest adapter fixes) | — | --no-output; no native build/runtime claim |
-| C++ startup/runtime | Pending | — | awaiting builder report |
+| C++ startup/runtime | Yes (builder-reported) | 84 pass / 18 fail; all 102 complete | no abort with checked pointers/stack trace; failing compatibility baseline |
 | Lime compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Lime+Cairo compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Timeline navigation | Yes | 1 pass | targeted harness only |
@@ -184,13 +184,14 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 ### Reviewed static-target comparison policy
 
 The static-default policy and null-filter guard are integrated. Independent
-verification on the pin: full interp **102/102 pass**, policy unit checks **75/75
-pass on interp** (override disabled) and **75/75 pass on HL** (override enabled).
-The prior seven-entry policy also passed 64/64 on C++.
-The C++ policy test builds and executes; it is not the full C++ harness.
-Full C++ startup/counts remain pending builder's post-fix native run.
+verification on the pin: full interp **102/102 pass**, policy unit checks
+**131/131 pass on interp** (override disabled), **131/131 on C++**, and
+**131/131 on HL** (override enabled). The C++ policy test builds and executes;
+it is not the full C++ harness. Builder reports the checked-pointer full pinned
+C++ baseline as **84 pass / 18 fail, all 102 completed with no abort**; integration
+has not repeated that full native run. See [complete pinned C++ triage](pinned-cpp-triage.md).
 
-`static-defaults.json` currently enumerates eight exact scenario/path entries,
+`static-defaults.json` currently enumerates fifteen exact scenario/path entries,
 including the separately approved LoaderInfo.sameDomain and Program3D invalid
 attribute parse-return paths and the reviewed Dictionary<String, Int> missing
 value path. Only `harness_compare` on cpp/hl can accept fixture
@@ -502,3 +503,25 @@ The pinned `d08b491294ac3717e908db471686c5155999aefb` full compare remains
 **102/102 PASS** after this docs/probe land. All 31 relative links in the asks and
 runtime documents resolve, including the new region ownership anchor. No adapter,
 fixture or registered scenario body changed in the Step 4 batch.
+
+## Pinned C++ complete-run baseline (2026-11-16)
+
+Review-approved builder evidence at legacy Flight
+`d08b491294ac3717e908db471686c5155999aefb`: with `HXCPP_CHECK_POINTER` and
+`HXCPP_STACK_TRACE`, the full native harness completes **102/102 scenarios**,
+**84 pass / 18 fail**, runtime exit 1 and no process abort. This is an attributed
+baseline, not an independently repeated full C++ run or a green target.
+The detailed [triage](pinned-cpp-triage.md) distinguishes twelve proposed default
+paths, one null-argument difference, four non-default differences, and one typed
+array-identity harness assumption. Those twelve proposed entries are not approved
+or added by this integration.
+
+The approved null-dispatch String guards, seven additional exact defaults,
+checked-pointer flags, native clean-build guidance and standalone semantics probe
+are integrated. The separately approved Dictionary entry is preserved, for
+**15 unique policy entries**. Integration independently verifies full pinned
+interp **102/102**, policy **131 checks each on interp/C++/HL**, and the reduced
+PinnedCppSemantics probe on interp/C++. The latter confirms dynamic-to-typed array
+conversion changes identity only on C++, correctly typed arrays retain identity
+on both, and null String.split throws on interp but returns [""] on C++ despite
+pointer checks. No fixture/scenario body changed in this batch.
