@@ -5,6 +5,11 @@ class PinnedCppSemantics {
 		var typedValues:Array<PinnedArrayItem> = [];
 		var dynamicArrayRetained = new PinnedArrayHolder(cast dynamicValues).values == dynamicValues;
 		var typedArrayRetained = new PinnedArrayHolder(typedValues).values == typedValues;
+		var object:Dynamic = objectResult();
+		var objectDiffersFromInt:Bool = object != 0;
+		var objectDiffersFromDynamicInt:Bool = object != (0 : Dynamic);
+		check(Std.isOfType(object, PinnedArrayHolder), "Dynamic result retains its class");
+		check(objectDiffersFromDynamicInt, "Dynamic comparison distinguishes an object from zero");
 		var source:String = null;
 		var nullSplit:Dynamic;
 		try {
@@ -13,10 +18,12 @@ class PinnedCppSemantics {
 			nullSplit = {errorClass: Type.getClassName(Type.getClass(error))};
 		}
 		#if cpp
+		check(!objectDiffersFromInt, "native mixed Dynamic/Int comparison coerces the object to zero");
 		check(!dynamicArrayRetained, "native Dynamic-to-typed array conversion changes identity");
 		check(nullSplit.errorClass == null && nullSplit.value.length == 1 && nullSplit.value[0] == "",
 			"native null String.split does not throw with checked pointers");
 		#elseif eval
+		check(objectDiffersFromInt, "interp distinguishes an object from Int zero");
 		check(dynamicArrayRetained, "interp array cast retains identity");
 		check(nullSplit.errorClass == "String", "interp null String.split throws a String");
 		#else
@@ -26,8 +33,14 @@ class PinnedCppSemantics {
 		Sys.println(haxe.Json.stringify({
 			dynamicArrayRetained: dynamicArrayRetained,
 			typedArrayRetained: typedArrayRetained,
+			objectDiffersFromInt: objectDiffersFromInt,
+			objectDiffersFromDynamicInt: objectDiffersFromDynamicInt,
 			nullSplit: nullSplit
 		}));
+	}
+
+	static function objectResult():Dynamic {
+		return new PinnedArrayHolder([]);
 	}
 
 	static function check(ok:Bool, message:String):Void {
