@@ -159,12 +159,13 @@ the existing interp, Neko, C++, or JS targets:
 haxe test/harness/compare-hl.hxml
 ```
 
-On this Flight revision it **fails before scenario execution** at removed
-adapter imports (`flight.Sdk`, `flight.types.Bitmap`, and others). HashLink is
-accepted by Flight's package selector; the remaining failure requires the
-planned adapter facade/type migration. No adapter port or fixture changes were
-made as part of adding this target. Runtime libraries alone cannot make the
-current OpenFL harness compile.
+With per-package registration, this target starts at the seven independent
+geometry scenarios. The initial unported geometry adapters fail before scenario
+execution on the old Geometry facade/type calls; they no longer eagerly load
+display/media/text adapters. The approved value port is now proceeding under
+the version guard. HashLink is accepted by Flight's package selector; runtime
+libraries alone do not implement the adapter facade/type migration. See
+`agents/flight-stack.md` for subsequently verified per-scenario port results.
 
 ## Legacy boundary evidence
 
@@ -244,8 +245,8 @@ sharing does not eliminate the separate ownership of each returned box.
   Clean up earlier allocations if a later allocation or operation fails. Copy
   public results out before cleanup, and never retain a freed pointer in a
   wrapper, pending callback or returned value.
-- Use distinct input/output allocations unless the specific Flight operation
-  supports aliasing. The native shim can construct simultaneous `&mut` and `&`
+- Use distinct input/output allocations unless the emitted native entry point
+  explicitly handles aliasing safely. The native shim can construct simultaneous `&mut` and `&`
   Rust references; merely passing the same pointer as `out` and input can violate
   Rust aliasing even if the arithmetic would otherwise work in-place. Copy an
   OpenFL `matrix.concat(matrix)` or similar self-alias into separate temporaries.
@@ -280,3 +281,59 @@ On JS, synthetic native `free*` helpers are no-ops because JS objects are
 GC-managed, while SDK `release*` operations still have pool semantics. Keep
 native cleanup behind the verified version/target path; do not use this
 distinction to share pooled results between public OpenFL values.
+
+## Step 3 binding readiness (2026-11-16)
+
+This scope uses the same Flight-hx `e2771783be94ae973295d77cd3c178b5df74ca2d`
+and the staged, ABI-checked Linux64 runtime. The HL function modules contain
+14 Signals, 110 Node, and 54 Scene2D declarations. Counts establish emitted
+surface, not that those functions compose into a usable scene or callback ABI.
+
+| Area | Real bindings today | Adapter readiness |
+| --- | --- | --- |
+| Signals lifecycle | Scope/timer-state creation and frees, scope disconnect; existing connection pause/resume/disconnect/query; timer functions with raw callback/context carriers | Empty scope/timer-state lifecycle executes on HL. Generic signal creation, listener registration, emit/cancel and generic payload types are absent from the generated facade, although implemented generically in Rust. Connection controls alone cannot subscribe. **BLOCKED-ON-GAP** for Stage/Window/text/service signal bridges. |
+| Node passive helpers | Viewport create/fields/aspect/free; order-list create/clear/dispose/free; scalar fit/fill helpers | These execute on HL with independently owned boxed values. Useful primitives, but they do not create a display tree or translate host events. |
+| Node hierarchy | Add/remove/reparent, child/parent/root/index/contains queries, ordering, invalidation/revision functions | Actual native functions exist. Their arguments expect specific Rust reference carriers that do not match the concrete Scene2D factory results by a Haxe cast. Returned references allocate boxes without matching destruction. **BLOCKED-ON-GAP** for DisplayObjectContainer/Tile hierarchy until the handle ABI is fixed. |
+| Node transforms/bounds | `getNodeLocalMatrix`, `getNodeWorldMatrix`, `setNodeLocalMatrix`, `getNodeTransform2d(out, node)`, `setNodeTransform2d`, bounds getters/ensure and width/height setters | The algorithms are bound; it is inaccurate to call the entire transform surface absent. Matrix/bounds getters allocate owned snapshots. `Transform2D` construction, fields and free also exist in Geometry. Use after the node carrier is valid. Missing old local/global conversion names can then be adapted by composing Flight's world-matrix and Geometry point-transform functions, subject to exact numeric parity. **BLOCKED-ON-GAP** now on node carriers/lifetime, not on reimplementing the transform algorithm. |
+| Appearance/color | Appearance trait fields and initializer declarations, enabled setter, tint-only adjustment setter | No valid projection from a published node reference to those raw trait struct fields; opaque initializer options do not supply a full authored configuration path. Tint does not represent OpenFL's full color transform/adjustment stack. **BLOCKED-ON-GAP** for DisplayObject appearance/color and filter coupling. |
+| Scene2D allocation/size | `createScene2d`, `createSprite`, `createDisplayObject`, `setScene2dSize`; typed runtime/data factories and frees | Runtime/data factory lifecycles execute on HL. Published entity factories return boxed `Ref` handles, not the raw structs expected by several generated fields/accessors. No matching ref-box destruction is exposed. **BLOCKED-ON-GAP** for retaining a Stage/Sprite or accessing its fields safely. |
+| Scene membership/root | `getScene2dRoot(node)` and runtime/signal queries | The producer takes `Node2DRef` and returns the **Scene2D containing that node**, not the display root of a Scene2D. Do not replace `scene.root` with this function. A supported scene-to-display-root getter, consistent reference access, and configuration for color/alignment/scale mode remain needed. |
+| Application/host ingress | No replacement `Application`, hostLime window/bootstrap or Interaction facade in the exposed set | A headless owned-value probe is possible; constructing a working Stage/application or receiving native events remains **BLOCKED-ON-GAP**. Do not install a substitute adapter scene, signal implementation, or host backend. |
+
+The ordinary OpenFL `EventDispatcher` already implements its listener iteration
+in Haxe; preserve its propagation/cancellation behavior. That does not supply
+Flight host ingress. Its DisplayObject dependency also means that merely
+selecting an events package does not remove the scene prerequisites.
+
+### Executed subset and limits
+
+`test/harness/probes/Step3Bindings.hx` is a standalone Flight probe. It checks
+owned scope/timer-state cleanup, viewport mutation/aspect, empty order-list
+cleanup, scalar fit/fill, and owned Scene2D runtime/SpriteData cleanup:
+
+```sh
+haxe -lib flight -cp test/harness/probes -main Step3Bindings \
+  -hl /tmp/flight-step3/probe.hl
+cp /home/agent/deps/haxelib/lime/8,3,2/templates/bin/hl/Linux64/hl \
+  /home/agent/deps/haxelib/lime/8,3,2/templates/bin/hl/Linux64/libhl.so /tmp/flight-step3/
+chmod +x /tmp/flight-step3/hl
+/tmp/flight-step3/hl /tmp/flight-step3/probe.hl
+HXCPP_COMPILE_THREADS=2 haxe -lib flight -cp test/harness/probes \
+  -main Step3Bindings -cpp /tmp/flight-step3-cpp
+/tmp/flight-step3-cpp/Step3Bindings
+```
+
+All three probe groups passed on HL 1.14.0 and C++/hxcpp 4.3.2. No published scene/node reference,
+listener callback, parent/child mutation, borrowed runtime getter or appearance
+projection was exercised. Passing these passive helpers is not evidence that
+the blocked Step 3 adapters can be ported today. The
+[native handle ABI ask](flight-gaps.md#native-reference-handles-and-destruction)
+and the existing Signals, Node property/color, and Application asks gate that work.
+
+Producer evidence for the scope: `flight-ffi/build.rs` and its generated
+`ffi_generated.rs` distinguish boxed values, borrowed addresses and boxed `Arc`
+references; `flight-node/src/types.rs` defines `NodeRef = Ref<dyn Node>`;
+`flight-scene2d/src/sprite.rs` returns `Ref<Sprite>`;
+`flight-scene2d/src/scene2d.rs` distinguishes scene creation, membership lookup,
+raw runtime borrows and reference-taking size mutation. These are different
+native representations even when Haxe declarations call all of them `Dynamic`.

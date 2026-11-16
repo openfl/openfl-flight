@@ -728,6 +728,50 @@ become stale. Acceptance: parent/child transform mutation, world/local round tri
 shared-bitmap sprite update and non-tint ColorTransform survive one scene prepare
 on HL and C++, without relying on casts to Haxe structural objects.
 
+### Native reference handles and destruction
+
+**Status: open, BLOCKED-ON-GAP for Step 3.** Producer/FFI inspection at Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d` establishes a representation/lifetime
+gap beyond the missing property setters above:
+
+- `flight_create_sprite` allocates `Box<Ref<Sprite>>`, and
+  `flight_create_display_object` allocates `Box<Ref<DisplayObject>>`. Hierarchy
+  and transform shims interpret their opaque argument as `Ref<dyn Node>`;
+  `asNode2dRef` also first requires a valid `NodeRef`. Haxe `Dynamic`/pointer
+  casts cannot perform the Rust reference upcast or establish its vtable.
+- `flight_create_scene2d` returns `Box<Ref<Scene2D>>`, while generated
+  `flight._hl.Scene2D.scene2dWidth/Height` use offsets into a raw Scene2D struct
+  and `getScene2dRuntime` takes a raw struct pointer. These are not compatible
+  views of the same returned address. `setScene2dSize` instead correctly expects
+  `Ref<Scene2D>`; the public facade needs a consistent entity access contract.
+- Reference-valued getters and hierarchy results also allocate fresh reference
+  boxes. No matching free/retain/projection API for these node/scene/sprite
+  reference carriers is exposed. `disposeNode` borrows a reference and does not
+  free the outer box; `freeSpriteData`/`freeScene2Druntime` destroy different
+  allocations and cannot substitute.
+- `getScene2dRoot` takes `Node2DRef` and returns the scene containing that node.
+  It is not a getter for `Scene2D.root`; the raw root field has no supported
+  reference-handle accessor in the generated HL type.
+
+**Exact ask:** emit consistent, typed opaque entity/ref handles with safe
+concrete-to-Node/Node2D projections and accessors that unwrap/lock the handle
+before touching struct fields. Supply matching retain/release functions for
+every returned reference carrier, stable entity identity across aliases, and
+ownership annotations distinguishing owned values, owned reference boxes,
+borrowed runtimes, and caller-provided outputs. Expose scene-to-display-root
+access independently of node-to-scene membership lookup. Regenerate both native
+backends against the same contract; do not make Haxe consumers reinterpret Rust
+`Arc` or trait-object memory.
+
+Acceptance: from public Haxe APIs on HL and C++, create a scene plus two sprite
+nodes, safely project/access their properties, mutate/query hierarchy and world
+transforms, retain/get/release aliases without freeing borrowed data, and free
+all owned handles once with no leaked reference boxes. No unsafe runtime
+reinterpretation was executed to reproduce this gap; the emitted allocation and
+argument types above already disagree. The independent safe runtime/data
+factory probes in `test/harness/probes/Step3Bindings.hx` pass, and do not prove
+this published-reference path.
+
 ### Bitmap native pixels / color and texture carriers
 
 **Status: open.** Most bitmap CPU operations survive, but the native Bitmap
