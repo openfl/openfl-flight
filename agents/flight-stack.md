@@ -79,6 +79,36 @@ Historical review reports: 102/102 compare on Flight `6de435ab`; HTML5 conforman
 24 pass / 0 fail / 3 xfail / 5 skip at adapter `cce9263` without a stated Flight
 SHA. Neither is a current HEAD result.
 
+## Pin-first recovery (in progress)
+
+User decision: restore a green pre-0.6 stack first, then plan the 0.6 port with
+HashLink as the primary harness host and C++/JS ESM secondary. No adapter port or
+harness retargeting changes are part of this recovery.
+
+Independent checks against the current adapter:
+
+| Flight revision | Interp compare result |
+| --- | --- |
+| `784896110310f426bddb2066c8a649d4e50c0f64` (parent of Rust replacement) | Compile fails: flight.Bitmap/Sdk missing; transpiled UInt8ClampedArray requires JS runtime |
+| `6de435ab867777a9945c7400458686ff046df9b9` (historical baseline) | Compile fails: Sound AudioPlayOptions and BitmapData ImageFormat argument mismatch |
+| `d08b491294ac3717e908db471686c5155999aefb` (last legacy implementation) | 81 scenario passes, 2 filesystem scenario failures, then uncaught index-out-of-bounds after text/style-sheet; incomplete suite |
+
+**No new green SHA has been established.** Historical 102/102 cannot be reused
+against the current adapter. Builder3 is locating the newest compatible revision;
+integration will independently verify it before labeling any stack pinned/green.
+No manifest pin, fixture changes, API workaround, or fallback backend was added.
+
+Local recovery checkout (currently the failing legacy tip, not a recommended pin):
+
+```sh
+git -C /home/agent/flight-hx worktree add --detach /home/agent/flight-pre-migration d08b491294ac3717e908db471686c5155999aefb
+haxelib dev flight /home/agent/flight-pre-migration
+haxe test/harness/compare.hxml
+```
+
+The checkout is separate from `/home/agent/flight-hx`, which remains at the tested
+0.6 HEAD. Do not mistake haxelib's active recovery checkout for the 0.6 matrix.
+
 ## Source-only import inventory
 
 This inventory groups explicit Flight imports by first module segment. Wildcard
