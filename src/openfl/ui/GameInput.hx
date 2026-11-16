@@ -93,7 +93,8 @@ import lime.app.Application as LimeApplication;
 	@:noCompletion private static var __deviceList:Array<GameInputDevice> = new Array();
 	@:noCompletion private static var __instances:Array<GameInput> = [];
 	@:noCompletion private static var __devices:Map<Int, GameInputDevice> = new Map();
-	@:noCompletion private static var __flightInputManager:FlightInputManager;
+	@:noCompletion private static var __flightInputManager(get, never):FlightInputManager;
+	@:noCompletion private static var __flightInputManagerValue:FlightInputManager;
 	@:noCompletion private static var __flightInputRelease:Void->Void;
 	@:noCompletion private static var __flightInputSource:FlightInputSource;
 	@:noCompletion private static var __flightInputSourceResolved:Bool;
@@ -172,22 +173,29 @@ import lime.app.Application as LimeApplication;
 		return device;
 	}
 
+	@:noCompletion private static function get___flightInputManager():FlightInputManager
+	{
+		__initializeFlightInput();
+		return __flightInputManagerValue;
+	}
+
 	@:noCompletion private static function __initializeFlightInput():Void
 	{
-		if (__flightInputManager != null) return;
+		if (__flightInputManagerValue != null) return;
 
-		__flightInputManager = FlightInput.createInputManager();
-		FlightSignals.connectSignal(__flightInputManager.onGamepadAxisMove, __onGamepadAxisMove);
-		FlightSignals.connectSignal(__flightInputManager.onGamepadButtonDown, __onGamepadButtonDown);
-		FlightSignals.connectSignal(__flightInputManager.onGamepadButtonUp, __onGamepadButtonUp);
-		FlightSignals.connectSignal(__flightInputManager.onGamepadConnect, __onGamepadConnect);
-		FlightSignals.connectSignal(__flightInputManager.onGamepadDisconnect, __onGamepadDisconnect);
+		var manager = FlightInput.createInputManager();
+		__flightInputManagerValue = manager;
+		FlightSignals.connectSignal(manager.onGamepadAxisMove, __onGamepadAxisMove);
+		FlightSignals.connectSignal(manager.onGamepadButtonDown, __onGamepadButtonDown);
+		FlightSignals.connectSignal(manager.onGamepadButtonUp, __onGamepadButtonUp);
+		FlightSignals.connectSignal(manager.onGamepadConnect, __onGamepadConnect);
+		FlightSignals.connectSignal(manager.onGamepadDisconnect, __onGamepadDisconnect);
 
 		#if (lime && !(js && html5))
-		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(__flightInputManager);
+		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(manager);
 		#else
 		var source = __getFlightInputSource();
-		if (source != null) FlightInput.attachGamepadInput(__flightInputManager, source);
+		if (source != null) FlightInput.attachGamepadInput(manager, source);
 		#end
 	}
 
