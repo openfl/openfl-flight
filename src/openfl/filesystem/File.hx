@@ -6,6 +6,7 @@ import flight.Dialog as FlightDialog;
 import flight.FileSystem as FlightFileSystem;
 import flight._internal._Promise as FlightPromise;
 import flight._internal._UInt8Array as FlightUInt8Array;
+import flight._internal.dom.AbortSignal as FlightAbortSignal;
 import flight.types.FileDialogFilter as FlightFileDialogFilter;
 import flight.types.FileDialogHandle as FlightFileDialogHandle;
 import flight.types.FileEntry as FlightFileEntry;
@@ -1789,19 +1790,19 @@ class File extends FileReference
 
 	@:noCompletion private static function __createSystemFileSystemBackend():FlightFileSystemHostBackend
 	{
-		var backend:Dynamic = {};
-		backend.readTextFile = function(path:String):FlightPromise<Dynamic>
+		var backend:FlightFileSystemHostBackend = {};
+		backend.readTextFile = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try SysFile.getContent(path) catch (_) null);
-		backend.writeTextFile = function(path:String, data:String):FlightPromise<Dynamic>
+		backend.writeTextFile = function(path:String, data:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try
 			{
 				SysFile.saveContent(path, data);
 				true;
 			}
 			catch (_) false);
-		backend.readBinaryFile = function(path:String):FlightPromise<Dynamic>
+		backend.readBinaryFile = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try (new FlightUInt8Array(SysFile.getBytes(path)) : Dynamic) catch (_) null);
-		backend.readBinaryFileRange = function(path:String, offset:Float, length:Float):FlightPromise<Dynamic>
+		backend.readBinaryFileRange = function(path:String, offset:Float, length:Float, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try
 			{
 				var bytes = SysFile.getBytes(path);
@@ -1810,7 +1811,7 @@ class File extends FileReference
 				(new FlightUInt8Array(bytes.sub(start, count)) : Dynamic);
 			}
 			catch (_) null);
-		backend.writeBinaryFile = function(path:String, data:FlightUInt8Array):FlightPromise<Dynamic>
+		backend.writeBinaryFile = function(path:String, data:FlightUInt8Array, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try
 			{
 				SysFile.saveBytes(path, __flightBytes(data));
@@ -1842,7 +1843,7 @@ class File extends FileReference
 				SysFileSystem.isDirectory(path);
 			}
 			catch (_) false);
-		backend.readDirectory = function(path:String):FlightPromise<Dynamic>
+		backend.readDirectory = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try __systemDirectoryEntries(path) catch (_) ([] : Array<Dynamic>));
 		backend.statFile = function(path:String):FlightPromise<Dynamic>
 			return __flightDone(try
@@ -1871,7 +1872,7 @@ class File extends FileReference
 				true;
 			}
 			catch (_) false);
-		backend.appendTextFile = function(path:String, data:String):FlightPromise<Dynamic>
+		backend.appendTextFile = function(path:String, data:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
 			return __flightDone(try
 			{
 				var output = SysFile.append(path, false);
@@ -1883,7 +1884,7 @@ class File extends FileReference
 		backend.canAccessFile = function(path:String, mode:String):FlightPromise<Dynamic>
 			return __flightDone(__canAccessSystemFile(path, mode));
 		backend.getFileSystemUsage = function():FlightPromise<Dynamic> return __flightDone(null);
-		return cast backend;
+		return backend;
 	}
 
 	@:noCompletion private static function __canAccessSystemFile(path:String, mode:String):Bool
