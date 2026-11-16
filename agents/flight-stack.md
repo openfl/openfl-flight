@@ -19,6 +19,16 @@ Error test returned `hasField=false`, `Reflect.field=2024`, and typed
 error. The corrected read checks `Std.isOfType(error, openfl.errors.Error)` and
 accesses its public errorID directly, preserving null for an unexpected error type.
 
+Review also authorized a narrow `events/public-surface` retention-test correction
+(`review-391f3627`). The shared capture/compare scenario now creates its file list
+as `Array<File>` and passes it directly to FileListEvent. Previously it created
+`Array<Dynamic>` and cast at the constructor boundary; hxcpp converts that
+VirtualArray to a typed array, changing identity before the constructor receives
+it. Both reference and adapter constructors directly retain the supplied typed
+array. The dependency-free `PinnedCppSemantics` probe confirms that a correctly
+typed array retains identity on interp and C++. The fixture is byte-identical;
+no adapter behavior or true/false comparison rule changed.
+
 Audit of the remaining harness `Reflect.hasField` calls:
 
 | Location | Classification / follow-up |

@@ -13,6 +13,7 @@ import openfl.events.Event;
 import openfl.events.EventPhase;
 import openfl.events.EventType;
 import openfl.events.FileListEvent;
+import openfl.filesystem.File;
 import openfl.events.FocusEvent;
 import openfl.events.FullScreenEvent;
 import openfl.events.GameInputEvent;
@@ -234,8 +235,8 @@ class EventPublicSurfaceScenario
 			});
 		}
 
-		var fileList:Array<Dynamic> = [];
-		var fileListEvent = new FileListEvent("files", cast fileList);
+		var fileList:Array<File> = [];
+		var fileListEvent = new FileListEvent("files", fileList);
 		var data = new ByteArray();
 		data.writeByte(7);
 		var datagram = new DatagramSocketDataEvent("data", false, false, "source", 1, "destination", 2, data);
