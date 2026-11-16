@@ -2,67 +2,77 @@
 
 ## Revision provenance
 
-Integration source baseline: `cce9263`. The requested compile migration originally
-identified as `2b04818` is already integrated as `0020a4f`: renderer callback casts,
-Float color scale/bias literals, and cursor methods. Builder3 confirmed the mapping;
-the integration clone contains the corresponding changes. The HTML5 device scale
-root transform fix is already integrated at `cce9263`.
+Adapter baseline: `cce9263`, including compile migration `0020a4f` (originally
+`2b04818`) and HTML5 root device-scale fix `cce9263`. Builder3's renderer variance
+gap documentation is integrated. No fixtures were recaptured or changed.
 
-Flight SHA tested by this integration session: **none**. Neither `haxe`, `haxelib`,
-nor an installed flight-hx checkout is available in the execution environment.
-Consequently it is unknown whether Flight HEAD has moved past `81d74a4f`.
-`81d74a4f` is the requested reference revision, not a locally verified dependency.
+Flight revision tested: **`e2771783be94ae973295d77cd3c178b5df74ca2d`**, full-history
+checkout at `/home/agent/flight-hx`, registered with `haxelib dev flight`.
+HEAD has moved past `81d74a4f0bd8b92891929059e70cbc106502ee50`; history also
+contains `6de435ab867777a9945c7400458686ff046df9b9`.
 
-Historical results supplied by review: 102/102 compare on Flight `6de435ab`;
-HTML5 conformance 24 pass / 0 fail / 3 xfail / 5 skip at adapter `cce9263`.
-The latter report does not identify its Flight SHA. These are historical reports,
-not results of the matrix below.
+Toolchain: Haxe 4.3.7, Neko 2.4.1, Lime 8.3.2, hxcpp 4.3.2. OpenFL samples
+checkout is available. `/etc/sandbox-persistent.sh` preserves PATH and HAXELIB_PATH.
+
+Flight 0.6.0 replaced its transpiled Haxe implementation with Rust-generated
+externs (`78ccc15c6`). Its package macro deliberately rejects interp/Neko and
+requires `flight_esm` for JS. Its old class facades and `flight.types` handles are
+absent or changed. This is a deliberate upstream migration, not evidence that
+fixtures should change. Native runtime libraries are not supplied by the Git clone.
 
 ## Current local matrix
 
-All counts are unavailable; blocked targets have not passed or failed scenarios.
+Every harness command below exited 1 before scenario execution. Scenario pass/fail
+counts are unavailable (zero executed); compile failures are not scenario failures.
+All runtime parity rows remain **BLOCKED**.
 
-| Target | Compiles? | Pass / fail | First blocker |
+| Target | Compiles? | Scenario pass / fail | First failure |
 | --- | --- | --- | --- |
-| Interp compare | Unknown | — / — | `haxe` unavailable |
-| Neko | Unknown | — / — | `haxe`, `haxelib`, and `neko` unavailable |
-| JS | Unknown | — / — | `haxe` unavailable; Node alone cannot compile Haxe |
-| C++ | Unknown | — / — | `haxe` and `haxelib` unavailable |
-| Lime | Unknown | — / — | `haxe` and `haxelib` unavailable |
-| Lime+Cairo | Unknown | — / — | `haxe` and `haxelib` unavailable |
-| Timeline navigation | Unknown | — / — | `haxe` unavailable |
-| HTML5 conformance | Unknown | — / — | `haxelib` unavailable; samples checkout absent |
+| Interp compare | No | — / — | Flight has no backend for this target |
+| Neko | No | — / — | Flight has no backend for this target |
+| JS | No | — / — | Flight on JS requires flight_esm and an ESM build pipeline |
+| C++ | No | — / — | BitmapData.hx:5: Type not found: flight.Sdk |
+| Lime (interp harness) | No | — / — | Flight has no backend for this target |
+| Lime+Cairo (interp harness) | No | — / — | Flight has no backend for this target |
+| Timeline navigation | No | — / — | Flight has no backend for this target |
+| HTML5 conformance | Unverified | — / — | Existing reporter can discard build failures; awaiting correction |
 
-## Reproduce once dependencies are available
+Additional JS probe with `-D flight_esm` exits 1 at BitmapData.hx:44:
+`import and using may not appear after a declaration`. This is only the first
+reported adapter compile error, not an exhaustive ESM migration assessment.
+The existing conformance script printed 26 pass / 0 fail / 1 xfail / 5 skip;
+these numbers are **not accepted results** because its exit-status handling is
+known to be unsound. Builder2 owns the reporting fix; rerun after integrating it.
 
-Resolve the installed Flight checkout with `haxelib path flight`, then record its
-full `git rev-parse HEAD` before and after the matrix. Run from the repository root:
+## Reproduce
+
+Run from the repository root with the exact Flight checkout above:
 
 ```sh
 haxe test/harness/compare.hxml
 haxe test/harness/compare-neko.hxml
-neko build/test/harness-neko.n
 haxe test/harness/compare-js.hxml
 haxe test/harness/compare-cpp.hxml
-./build/test/harness-cpp/Main
 haxe test/harness/compare.hxml -lib lime:8.3.2
 haxe test/harness/compare.hxml -lib lime:8.3.2 -D lime_cairo
 haxe test/harness/timeline-navigation.hxml
+haxe test/harness/compare-js.hxml -D flight_esm
 bash test/conformance.sh html5
 ```
 
-`compare-js.hxml` is compile-only (`--no-output`); it supplies no JS runtime parity
-count. HTML5 conformance builds samples and supplies no browser runtime parity
-count. The conformance script clones samples when absent, so that step needs
-network authorization in this workspace.
+Logs for this session are under `/tmp/flight-matrix/`; this location is ephemeral.
+`compare-js.hxml` is compile-only (`--no-output`). HTML5 conformance builds samples;
+neither establishes browser runtime parity. Lime rows use the existing interp
+harness with Lime enabled; they do not establish native Lime compilation.
 
-`haxelib.json` currently uses the project's existing unversioned Flight dependency;
-CI likewise installs Flight Git HEAD. No git-ref dependency convention is present,
-and no verified full Flight SHA is available here, so no speculative manifest pin
-has been added. Before claiming a reproducible tested stack, record a verified full
-Flight SHA here and use that checkout for every target. Never recapture fixtures
-to resolve a Flight-update failure; classify adapter changes or document upstream
-gaps in `flight-gaps.md`.
+`haxelib.json` retains the existing unversioned dependency. No git-ref manifest
+convention exists here; this full-SHA record identifies the tested stack without
+pinning consumers to an incompatible revision. Runtime artifacts and the matching
+ESM pipeline must also be recorded before claiming a reproducible working stack.
+
+Historical review reports: 102/102 compare on Flight `6de435ab`; HTML5 conformance
+24 pass / 0 fail / 3 xfail / 5 skip at adapter `cce9263` without a stated Flight
+SHA. Neither is a current HEAD result.
 
 ## Source-only import inventory
 
