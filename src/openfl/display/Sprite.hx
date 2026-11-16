@@ -1,6 +1,7 @@
 package openfl.display;
 
 #if !flash
+import openfl.errors.TypeError;
 import openfl.geom.Rectangle;
 import openfl.ui.MouseCursor;
 import openfl.utils.AssetLibrary;
@@ -126,6 +127,7 @@ class Sprite extends DisplayObjectContainer
 	public static function fromTimeline(timeline:Timeline):Sprite
 	{
 		var sprite = new Sprite();
+		if (timeline == null) throw new TypeError("Parameter timeline must be non-null.");
 		timeline.initializeSprite(sprite);
 		return sprite;
 	}
