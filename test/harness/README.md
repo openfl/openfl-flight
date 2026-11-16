@@ -47,6 +47,12 @@ haxe test/harness/static-defaults-test.hxml -cpp build/test/static-defaults
 ./build/test/static-defaults/StaticDefaultsTest
 ```
 
+The C++ harness enables `HXCPP_CHECK_POINTER` and `HXCPP_STACK_TRACE`. Invalid null
+pointer operations then throw a catchable String (`Null Object Reference`) instead
+of terminating the process, so compare can report every scenario. Where that
+String matches the captured error class, no adapter guard is required. This is
+harness instrumentation, not a fixture change or a default-value equivalence.
+
 ## Incremental package compilation
 
 The default target still registers all 102 scenarios in their original order.

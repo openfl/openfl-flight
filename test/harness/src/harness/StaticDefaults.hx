@@ -13,7 +13,8 @@ class StaticDefaults {
 			if (entry.scenario == null || entry.path == null || entry.member == null || entry.source == null
 				|| entry.scenario.indexOf("*") >= 0 || entry.path.indexOf("*") >= 0
 				|| !StringTools.startsWith(entry.path, "fixture.")
-				|| !~/^https:\/\/github.com\/openfl\/openfl\/blob\/9\.5\.2\/src\/.+\.hx#L[1-9][0-9]*(-L[1-9][0-9]*)?$/.match(entry.source)
+				|| !validCitation(entry.source)
+				|| (entry.declarationSource != null && !validCitation(entry.declarationSource))
 				|| (entry.type != "Bool" && entry.type != "Int" && entry.type != "Float")) {
 				throw "Invalid static-default entry: " + haxe.Json.stringify(entry);
 			}
@@ -23,6 +24,10 @@ class StaticDefaults {
 		}
 		entries = parsed;
 		return entries;
+	}
+
+	private static function validCitation(source:String):Bool {
+		return ~/^https:\/\/github.com\/openfl\/openfl\/blob\/9\.5\.2\/src\/.+\.hx#L[1-9][0-9]*(-L[1-9][0-9]*)?$/.match(source);
 	}
 	#end
 
@@ -49,4 +54,5 @@ private typedef StaticDefaultEntry = {
 	var type:String;
 	var member:String;
 	var source:String;
+	@:optional var declarationSource:String;
 };

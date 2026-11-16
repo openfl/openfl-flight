@@ -3,4 +3,6 @@ test/harness/common-base.hxml
 -lib flight
 -D openfl
 -D harness_compare
+-D HXCPP_CHECK_POINTER
+-D HXCPP_STACK_TRACE
 -cpp build/test/harness-cpp

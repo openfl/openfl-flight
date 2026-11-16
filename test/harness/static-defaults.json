@@ -54,5 +54,58 @@
     "type": "Int",
     "member": "Dictionary<String, Int>.get(key):V",
     "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/Dictionary.hx#L73"
+  },
+  {
+    "scenario": "utils/surface",
+    "path": "fixture.promise.isError",
+    "type": "Bool",
+    "member": "openfl.utils.Promise.isError getter returns uninitialized Future.isError:Bool",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/Future.hx#L7-L12",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/Promise.hx#L187-L189"
+  },
+  {
+    "scenario": "display/advanced",
+    "path": "fixture.graphics.dirtyAndVisible.transparentVisible",
+    "type": "Bool",
+    "member": "openfl.display.Graphics.__visible:Bool (constructor leaves it uninitialized)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/Graphics.hx#L89-L126"
+  },
+  {
+    "scenario": "display3d/core",
+    "path": "fixture.context.resources.program.agalInvalidConstant",
+    "type": "Int",
+    "member": "openfl.display3D.Program3D.getConstantIndex(name:String):Int returns nullable Std.parseInt for vcX",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display3D/Program3D.hx#L158-L170"
+  },
+  {
+    "scenario": "display/timeline",
+    "path": "fixture.movieClipFactory.isPlaying",
+    "type": "Bool",
+    "member": "openfl.display.MovieClip.isPlaying:Bool getter returns uninitialized Timeline.__isPlaying",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/Timeline.hx#L59-L76",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/MovieClip.hx#L575-L579"
+  },
+  {
+    "scenario": "media/sound-state",
+    "path": "fixture.mixer.bufferTime",
+    "type": "Int",
+    "member": "openfl.media.SoundMixer.bufferTime:Int (uninitialized static field)",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/media/SoundMixer.hx#L39"
+  },
+  {
+    "scenario": "events/event-basics",
+    "path": "fixture.preventDefault.cancelableBefore",
+    "type": "Bool",
+    "member": "openfl.events.Event.isDefaultPrevented():Bool returns uninitialized __preventDefault",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L755-L776",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L859-L861"
+  },
+  {
+    "scenario": "events/construction",
+    "path": "fixture.preventDefault.cancelable.beforePrevent",
+    "type": "Bool",
+    "member": "openfl.events.Event.isDefaultPrevented():Bool returns uninitialized __preventDefault",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L755-L776",
+    "declarationSource": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/events/Event.hx#L859-L861"
   }
 ]
