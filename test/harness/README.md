@@ -53,6 +53,15 @@ of terminating the process, so compare can report every scenario. Where that
 String matches the captured error class, no adapter guard is required. This is
 harness instrumentation, not a fixture change or a default-value equivalence.
 
+If this target already has objects built without these flags, clean its generated
+objects before rebuilding. Mixing an old hxcpp runtime with new stack-traced
+objects can fail to link `hx::ExceptionStackFrame`:
+
+```sh
+(cd build/test/harness-cpp && haxelib run hxcpp Build.xml clean)
+haxe test/harness/compare-cpp.hxml
+```
+
 ## Incremental package compilation
 
 The default target still registers all 102 scenarios in their original order.
