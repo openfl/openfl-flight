@@ -44,8 +44,18 @@ report() {
 }
 
 if [ ! -d "$SAMPLES_DIR" ]; then
-  echo "Cloning openfl-samples..."
-  git clone --depth 1 https://github.com/openfl/openfl-samples.git "$SAMPLES_DIR"
+  echo "Error: missing sample checkout at $SAMPLES_DIR; provision openfl-samples before running conformance." >&2
+  exit 1
+fi
+
+if ! command -v haxelib >/dev/null 2>&1; then
+  echo "Error: haxelib is not on PATH; conformance requires Haxe, Lime, and the target toolchain." >&2
+  exit 1
+fi
+
+if [ -z "${TARGETS//[[:space:]]/}" ]; then
+  echo "Error: specify at least one conformance target." >&2
+  exit 1
 fi
 
 # Collect sample directories (skip libraries/ which need extra haxelibs)
@@ -57,6 +67,11 @@ while IFS= read -r project; do
   esac
   SAMPLE_DIRS+=("$dir")
 done < <(find "$SAMPLES_DIR" -name "project.xml" -not -path "*/Export/*" | sort)
+
+if [ ${#SAMPLE_DIRS[@]} -eq 0 ]; then
+  echo "Error: no sample project.xml files found under $SAMPLES_DIR." >&2
+  exit 1
+fi
 
 echo "openfl-flight conformance suite"
 echo "================================"
@@ -82,19 +97,23 @@ for target in $TARGETS; do
 
     printf "  %-50s " "$name"
 
-    output=$(cd "$dir" && haxelib run lime build "$target" \
-      --haxelib-openfl="$REPO_ROOT" 2>&1) || true
-    exit_code=${PIPESTATUS[0]:-$?}
+    if output=$(cd "$dir" && haxelib run lime build "$target" \
+      --haxelib-openfl="$REPO_ROOT" 2>&1); then
+      exit_code=0
+    else
+      exit_code=$?
+    fi
 
-    # Check for compilation errors in the output
-    if echo "$output" | grep -qE '^Error:|^[^ ]+\.hx:[0-9]+: characters [0-9]'; then
+    # A failed build can report linker/toolchain errors without Haxe diagnostics.
+    if [ "$exit_code" -ne 0 ] ||
+       grep -qE '^Error:|^[^ ]+\.hx:[0-9]+: characters [0-9]' <<< "$output"; then
       if is_known_failure "$name"; then
         report "$label" "xfail"
         echo "XFAIL (known)"
       else
         report "$label" "fail"
-        echo "FAIL"
-        echo "$output" | grep -E '^Error:|^[^ ]+\.hx:[0-9]+: characters [0-9]' | head -3 | sed 's/^/    /'
+        echo "FAIL (exit $exit_code)"
+        printf '%s\n' "$output" | sed -n '1,20s/^/    /p'
       fi
     else
       report "$label" "pass"
