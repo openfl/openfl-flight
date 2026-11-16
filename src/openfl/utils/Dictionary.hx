@@ -161,7 +161,7 @@ abstract Dictionary<K, V>(IMap<K, V>)
 		return new ObjectMap<K, V>();
 	}
 
-	@:to private static function toUtilsObjectMap<K:Object, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
+	@:to private static function toUtilsObjectMap<K:DictionaryObjectKey, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
 	{
 		return new UtilsObjectMap<K, V>();
 	}
@@ -191,7 +191,7 @@ abstract Dictionary<K, V>(IMap<K, V>)
 		return cast map;
 	}
 
-	@:from private static inline function fromUtilsObjectMap<K:Object, V>(map:UtilsObjectMap<K, V>):Dictionary<K, V>
+	@:from private static inline function fromUtilsObjectMap<K:DictionaryObjectKey, V>(map:UtilsObjectMap<K, V>):Dictionary<K, V>
 	{
 		return cast map;
 	}
@@ -487,7 +487,7 @@ abstract Dictionary<K, V>(IMap<K, V>)
 @:noDebug
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
-@:dox(hide) private class UtilsObjectMap<K:Object, V> implements IMap<K, V>
+@:dox(hide) private class UtilsObjectMap<K:DictionaryObjectKey, V> implements IMap<K, V>
 {
 	@:noCompletion private var map:ObjectMap<{}, V>;
 
@@ -685,4 +685,11 @@ abstract Dictionary<K, V>(flash.utils.Dictionary) from flash.utils.Dictionary to
 		}
 	}
 }
+#end
+
+// The map requires object identity, not the display-backed Object iterator API.
+#if (flight >= "0.6.0")
+private typedef DictionaryObjectKey = {};
+#else
+private typedef DictionaryObjectKey = Object;
 #end
