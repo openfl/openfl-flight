@@ -41,6 +41,14 @@ Compilation succeeds; Neko rejects the module before the trace executes. The
 default Haxe DCE setting is intentional here: the regular harness must be able
 to retain this facade without creating invalid bytecode.
 
+The identical reduced program compiles and runs with Flight
+`6de435ab867777a9945c7400458686ff046df9b9` on the same Haxe/Neko tools,
+printing the facade's methods. An isolated haxelib registry kept this diagnostic
+from changing the pinned dependency used by the harness. This establishes an
+upstream regression between that baseline and the pin for the reduced program;
+it does not establish that the current full adapter ever passed Neko at the
+baseline (its newer Audio/Image call signatures do not compile there).
+
 **Root cause:** the first rejected function in the original full-harness Neko
 dump is generated `flight._ParticlesFormats.sectionsToDocument__libgdxParse`
 (`generated/flight/_ParticlesFormats.hx:487`). The emitter's generated locals
