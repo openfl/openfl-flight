@@ -1,0 +1,151 @@
+# Flight 0.6 runtime bring-up
+
+Checked 2026-11-16 on Linux x86-64. Flight-hx revision:
+`e2771783be94ae973295d77cd3c178b5df74ca2d`. This is a separate port toolchain;
+the legacy adapter pin remains integration's responsibility.
+
+## Runtime build
+
+The Git checkout has declarations but no runtime binaries. Flight's supported
+source-build entry point is `tools/native/build.mjs`, exposed as
+`npm run native:build`. It builds the Rust `flight-ffi` crate, compiles the
+HashLink adapter with a C compiler, checks the header/export/layout identity,
+and writes a checksummed artifact manifest. No generated source or validation
+guard was changed for this bring-up.
+
+The pinned producer is Flight
+`49c510e875461a9235b24ee846015ec1b47acd2a` plus the three patches recorded in
+`patches/flight/manifest.json`. `npm run rehydrate` keeps its clean input under
+`.dependencies/flight`; the build driver prepares the patched copy under
+`.artifacts/flight-source-*`. Both inputs and runtime artifacts stay outside the
+adapter repository.
+
+Toolchain used:
+
+- Haxe 4.3.7; Neko 2.4.1 for haxelib/hxcpp tooling.
+- Rust and Cargo 1.96.0, matching Flight's `rust-toolchain.toml`.
+- GCC/G++ 15.2.0; Node 22.23.4 and npm 10.9.9.
+- Lime 8.3.2 supplies `hl.h`, HashLink 1.14.0, and `libhl.so`.
+- haxelib hxcpp 4.3.2 for the plain C++ consumer. Flight's own
+  `setup:native-tests` additionally downloads its pinned hxcpp source revision
+  `27210f2160c1138cfde433ff2f384383928afa0d` into an isolated repository.
+
+From the Flight-hx checkout, with Rust 1.96.0 and a C compiler on PATH:
+
+```sh
+npm ci
+npm run setup:native-tests
+npm run rehydrate
+cargo fetch --locked --manifest-path .dependencies/flight/Cargo.toml
+FLIGHT_LIME_ROOT=/home/agent/deps/haxelib/lime/8,3,2 \
+  CARGO_BUILD_JOBS=2 npm run native:build -- --profile dev --allow-network
+```
+
+`FLIGHT_LIME_ROOT` is the installed Lime directory; omit it to use Flight's
+default `.haxelib/lime/8,3,2`. The build defaults to release profile unless
+`--profile dev` is supplied. This run staged `native/bin/Linux64/libflight_ffi.so`,
+`ndll/Linux64/flight.hdll`, the native header, and
+`native/artifacts/Linux64.json` with `hashLink: true`.
+
+Observed build time was 247 seconds for the first cold FFI build, then 108
+seconds for the retry and layout probe: **355 seconds total**, excluding
+toolchain installation. The first attempt's layout error was actually a failed
+offline `cargo run --bin flight-offsets` because `bumpalo 3.20.3` was not cached.
+`cargo fetch --locked` in the prepared source followed by the same build command
+resolved it. Fetching the full locked workspace before building, as upstream CI
+does, avoids that missing-cache failure. The successful retry validated the
+unchanged checked-in offsets.
+
+As observed through the GitHub releases API on this date, published releases
+were 0.4.0 and 0.3.0, with no 0.6.0 release ZIP. The current workflows upload
+development ZIPs as CI artifacts (`flight-linux64-dev` in `ci.yml`, with other
+platforms in `native.yml`). This bring-up built from source; no CI artifact was
+downloaded or validated.
+
+## HashLink smoke
+
+Register the 0.6 checkout in a separate haxelib repository when keeping the
+legacy stack installed. The following commands used this session's 0.6 dev
+registration and the upstream tracked `examples/ffi-smoke/Smoke.hx`:
+
+```sh
+haxelib dev flight /home/agent/deps/flight-hx
+mkdir -p /tmp/builder3-native-smoke/hl
+haxe -lib flight -cp /home/agent/deps/flight-hx/examples/ffi-smoke \
+  -main Smoke -dce full -hl /tmp/builder3-native-smoke/hl/smoke.hl
+cp /home/agent/deps/haxelib/lime/8,3,2/templates/bin/hl/Linux64/hl \
+  /home/agent/deps/haxelib/lime/8,3,2/templates/bin/hl/Linux64/libhl.so \
+  /tmp/builder3-native-smoke/hl/
+chmod +x /tmp/builder3-native-smoke/hl/hl
+cd /tmp/builder3-native-smoke/hl
+./hl smoke.hl
+```
+
+**Passed**, printing `Smoke.hx:12: FLIGHT_FFI_SMOKE_OK`. The program verifies
+`lerp(0, 10, 0.25) == 2.5`, allocates a vector, checks length and field mutation,
+and explicitly frees it. Flight's package macro deployed the matching shared
+library and `flight.hdll` beside the bytecode; no loader-path override was used.
+This proves the FFI/runtime path for those operations, not the full SDK or OpenFL
+behavior. The Lime archive's `hl` is not executable until the copied file is
+given executable permission.
+
+## Secondary targets
+
+The same native smoke passed as an ordinary hxcpp consumer:
+
+```sh
+HXCPP_COMPILE_THREADS=2 haxe -lib flight \
+  -cp /home/agent/deps/flight-hx/examples/ffi-smoke \
+  -main Smoke -dce full -cpp /tmp/builder3-native-smoke/cpp
+/tmp/builder3-native-smoke/cpp/Smoke
+```
+
+It printed `Smoke.hx:12: FLIGHT_FFI_SMOKE_OK`. The shared Flight runtime was
+deployed beside the executable, with no loader-path override. The initial hxcpp
+compile/link took 22 seconds.
+
+The real ESM installed-archive gate passed under Node:
+
+```sh
+cd /home/agent/deps/flight-hx
+npm run gate:web
+```
+
+It printed `ESM installed archive: real Flight math/geometry, arrays,
+callbacks/options, fields, lifecycle and tree-shaking passed`. This gate invokes
+Haxe with `flight_esm` and `EsmGenerator.use()`, bundles against the clean pinned
+Flight TypeScript sources with esbuild, and runs the generated bundle in Node.
+It does not establish browser rendering or OpenFL fixture parity.
+
+## Adapter port entry point
+
+`test/harness/compare-hl.hxml` adds the requested HashLink target without changing
+the existing interp, Neko, C++, or JS targets:
+
+```sh
+haxe test/harness/compare-hl.hxml
+```
+
+On this Flight revision it **fails before scenario execution** at removed
+adapter imports (`flight.Sdk`, `flight.types.Bitmap`, and others). HashLink is
+accepted by Flight's package selector; the remaining failure requires the
+planned adapter facade/type migration. No adapter port or fixture changes were
+made as part of adding this target. Runtime libraries alone cannot make the
+current OpenFL harness compile.
+
+## Legacy boundary evidence
+
+The literal parent of the Rust-extern replacement is
+`784896110310f426bddb2066c8a649d4e50c0f64` (`78ccc15c6^`). The current adapter
+cannot compile there, including with `-D flight_hx`: the fallback requires the
+JavaScript runtime and the old facades are already missing.
+
+The last legacy implementation is
+`d08b491294ac3717e908db471686c5155999aefb`, immediately before the earlier
+bindings restart `108af59f16de562a95cd0243325ec11aa0e71a76`. Its interp run produced
+81 passes, two filesystem failures, then an uncatchable index-out-of-bounds abort
+in `text/text-field-behavior`, immediately after `text/style-sheet`. It is the
+review-selected legacy pin **with known defects**, not a fully green stack.
+The older `6de435ab867777a9945c7400458686ff046df9b9` cannot compile the current
+adapter's newer audio/bitmap function arguments. The backward search stopped
+when review selected `d08b491`.
