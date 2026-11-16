@@ -355,15 +355,15 @@ passed through Dynamic operation callbacks. These follow the published ownership
 policy and preserve public fresh-object/output alias semantics. No scenario body
 or fixture changed. Exact selection preserves the default registry's 102 entries.
 
-| Existing scenario | HL result | C++ result | Remaining limitation |
-| --- | --- | --- | --- |
-| geom/point | PASS | PASS | Wider Float64 parity is BLOCKED-ON-GAP on native Single precision |
-| geom/rectangle | PASS | PASS | Same precision limitation |
-| geom/matrix | PASS | PASS | Same precision limitation; explicit source/output copies retain concat ordering |
-| geom/vector3d | PASS | PASS | Same precision limitation; existing fixture rounding is unchanged, w preservation tested |
-| geom/color-transform | BLOCKED-ON-GAP (compile) | Not ported | Materials facade and configurable/accessor ColorScaleBias binding absent |
-| geom/matrix3d | BLOCKED-ON-GAP (runtime prerequisite) | Not ported | HL corrupts createMatrix4FromValues arguments; direct 16-value Flight-only probe fails on HL, passes on C++ |
-| geom/utils3d | BLOCKED-ON-GAP (dependency) | Not ported | Depends on the blocked Matrix3D port |
+| Existing scenario | HL result | C++ result | JS ESM result | Remaining limitation |
+| --- | --- | --- | --- | --- |
+| geom/point | PASS | PASS | PASS | Wider Float64 parity is BLOCKED-ON-GAP on native Single precision |
+| geom/rectangle | PASS | PASS | PASS | Same precision limitation |
+| geom/matrix | PASS | PASS | PASS | Same precision limitation; explicit source/output copies retain concat ordering |
+| geom/vector3d | PASS | PASS | PASS | Same precision limitation; existing fixture rounding is unchanged, w preservation tested |
+| geom/color-transform | BLOCKED-ON-GAP (compile) | Not ported | Not verified | Materials facade and configurable/accessor ColorScaleBias binding absent |
+| geom/matrix3d | BLOCKED-ON-GAP (runtime prerequisite) | Not ported | Not verified | HL corrupts createMatrix4FromValues arguments; direct 16-value Flight-only probe fails on HL, passes on C++ |
+| geom/utils3d | BLOCKED-ON-GAP (dependency) | Not ported | Not verified | Depends on the blocked Matrix3D port |
 
 Thus `compare-hl.hxml` with its default seven-geom selection still does **not**
 compile, first at ColorTransform's missing Materials/ColorScaleBias imports.
@@ -525,3 +525,36 @@ PinnedCppSemantics probe on interp/C++. The latter confirms dynamic-to-typed arr
 conversion changes identity only on C++, correctly typed arrays retain identity
 on both, and null String.split throws on interp but returns [""] on C++ despite
 pointer checks. No fixture/scenario body changed in this batch.
+
+## JS ESM third-target integration gate (2026-11-16)
+
+The approved harness-only Host, `compare-js-esm.hxml`, installed-ZIP runner and
+build-scope docs are integrated. Integration independently ran:
+
+```sh
+node test/harness/run-js-esm.mjs --flight-root /home/agent/flight-hx
+```
+
+At Flight-hx `e2771783be94ae973295d77cd3c178b5df74ca2d`, real locked Flight TS
+`49c510e875461a9235b24ee846015ec1b47acd2a`, Haxe 4.3.7 and Node 22.23.4:
+**JS ESM 4/4 PASS**, exit 0, strict comparison with no cpp/hl default exceptions.
+The official extern-only installed ZIP SHA-256 matches builder3's report:
+`6dbe193d1dbca7aade0791ee273b58c86d62e3b502b8899101e397dc155e884d`.
+The runner's own `result.json` records revisions, installed classpaths, exact
+compiler arguments, bundle/metafile and executed scenario names under ignored
+`build/test/harness-esm/`. HL/C++ four-geometry gates remain separately verified;
+these results do not establish the other geometry cases or full native/JS suites.
+
+Independent regression gates: pinned legacy interp **102/102**, registration
+compiler tests **9/9**, and capture-mode **compilation** against actual OpenFL
+9.5.2/Lime 8.3.2. Capture was compiled to `/tmp/flight-matrix/capture-host-check.n`
+from a neutral registry with explicit capture flags and equivalent source paths;
+the bytecode was **never executed**. No fixtures were recaptured or changed.
+The local dev OpenFL registration shadows even `openfl:9.5.2`; the reference
+compile explicitly verified `/home/agent/haxelib/openfl/9,5,2/src/` and
+`openfl=9.5.2`, leaving the adapter pin registry untouched.
+
+No adapter, registered scenario body, old compile-only `compare-js.hxml`, or
+comparison-policy changes are in this batch. Node fixture I/O is harness-only.
+HTML5 on 0.6 remains **build integration scope only**: no pipeline/template change,
+browser startup observation or rendering parity is claimed.

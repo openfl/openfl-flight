@@ -11,6 +11,10 @@ haxe test/harness/capture.hxml
 
 Capture mode pins Lime 8.3.2, the release paired with OpenFL 9.5.2. Both
 haxelibs must be installed before running the command.
+Check `haxelib path openfl:9.5.2` resolves the reference 9.5.2 source: a local
+`haxelib dev openfl` can shadow the explicit version. Use an isolated registry
+when keeping the adapter dev registration active. Compile-only capture checks
+must not execute capture mode or rewrite fixtures.
 
 Compare openfl-flight with the committed fixtures:
 
