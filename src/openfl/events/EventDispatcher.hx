@@ -244,6 +244,7 @@ class EventDispatcher implements IEventDispatcher
 	**/
 	public function dispatchEvent(event:Event):Bool
 	{
+		if (event == null) throw "Parameter event must be non-null.";
 		if (__targetDispatcher != null)
 		{
 			event.target = __targetDispatcher;
