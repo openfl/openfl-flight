@@ -656,56 +656,63 @@ private class Geometry
 		setMatrix(out, 1, 0, 0, 1, 0, 0);
 	}
 
-	private static function from(source:Matrix):FlightMatrix
+	private static function from(scope:NativeScope, source:Matrix):FlightMatrix
 	{
-		return flightCreateMatrix(source.a, source.b, source.c, source.d, source.tx, source.ty);
+		return scope.matrix(source.a, source.b, source.c, source.d, source.tx, source.ty);
 	}
 
-	private static function copyAndFree(out:Matrix, native:FlightMatrix):Void
+	private static function copyTo(out:Matrix, native:FlightMatrix):Void
 	{
 		setMatrix(out, native.a, native.b, native.c, native.d, native.tx, native.ty);
-		flightFreeMatrix(native);
 	}
 
 	private static function update(out:Matrix, source:Matrix, operation:(FlightMatrix, FlightMatrix)->Void):Void
 	{
-		var native = from(source);
-		operation(native, native);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var nativeOut = from(scope, source);
+			operation(nativeOut, native);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function multiplyMatrix(out:Matrix, a:Matrix, b:Matrix):Void
 	{
-		// Snapshot both Haxe operands before allocating or mutating the output.
-		var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
-		var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
-		var nativeA = flightCreateMatrix(aa, ab, ac, ad, atx, aty);
-		var nativeB = flightCreateMatrix(ba, bb, bc, bd, btx, bty);
-		var nativeOut = flightCreateMatrix(1, 0, 0, 1, 0, 0);
-		flightMultiplyMatrix(nativeOut, nativeA, nativeB);
-		copyAndFree(out, nativeOut);
-		flightFreeMatrix(nativeB);
-		flightFreeMatrix(nativeA);
+		NativeScope.run(function(scope) {
+			// Snapshot both Haxe operands before allocating or mutating the output.
+			var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
+			var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
+			var nativeA = scope.matrix(aa, ab, ac, ad, atx, aty);
+			var nativeB = scope.matrix(ba, bb, bc, bd, btx, bty);
+			var nativeOut = scope.matrix(1, 0, 0, 1, 0, 0);
+			flightMultiplyMatrix(nativeOut, nativeA, nativeB);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function equalsMatrix(a:Matrix, b:Matrix):Bool
 	{
-		var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
-		var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
-		var nativeA = flightCreateMatrix(aa, ab, ac, ad, atx, aty);
-		var nativeB = flightCreateMatrix(ba, bb, bc, bd, btx, bty);
-		var result = flightEqualsMatrix(nativeA, nativeB, true);
-		flightFreeMatrix(nativeB);
-		flightFreeMatrix(nativeA);
-		return result;
+		return NativeScope.run(function(scope) {
+			var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
+			var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
+			var nativeA = scope.matrix(aa, ab, ac, ad, atx, aty);
+			var nativeB = scope.matrix(ba, bb, bc, bd, btx, bty);
+			var result = flightEqualsMatrix(nativeA, nativeB, true);
+			return result;
+		});
 	}
 
 	public static function inverseMatrix(out:Matrix, source:Matrix):Bool
 	{
-		var native = from(source);
-		var result = flightInverseMatrix(native, native);
-		copyAndFree(out, native);
-		return result;
+		return NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var nativeOut = from(scope, source);
+			var result = flightInverseMatrix(nativeOut, native);
+			copyTo(out, nativeOut);
+			return result;
+		});
 	}
 
 	public static function rotateMatrix(out:Matrix, source:Matrix, angle:Float):Void
@@ -730,31 +737,37 @@ private class Geometry
 
 	public static function setTransformMatrix(out:Matrix, sx:Float, sy:Float, angle:Float, x:Float, y:Float):Void
 	{
-		var native = flightCreateMatrix(1, 0, 0, 1, 0, 0);
-		flightSetTransformMatrix(native, sx, sy, angle, x, y);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = scope.matrix(1, 0, 0, 1, 0, 0);
+			flightSetTransformMatrix(native, sx, sy, angle, x, y);
+			copyTo(out, native);
+			return 0;
+		});
 	}
 
 	public static function setGradientTransformMatrix(out:Matrix, width:Float, height:Float, angle:Float, x:Float, y:Float):Void
 	{
-		var native = flightCreateMatrix(1, 0, 0, 1, 0, 0);
-		flightSetGradientTransformMatrix(native, width, height, angle, x, y);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = scope.matrix(1, 0, 0, 1, 0, 0);
+			flightSetGradientTransformMatrix(native, width, height, angle, x, y);
+			copyTo(out, native);
+			return 0;
+		});
 	}
 
 	private static function transform(out:Point, matrix:Matrix, source:Point,
 		operation:(FlightVector2, FlightMatrix, FlightVector2)->Void):Void
 	{
-		var x = source.x; var y = source.y;
-		var nativeMatrix = from(matrix);
-		var nativePoint = flightCreateVector2(x, y);
-		var nativeOut = flightCreateVector2(0, 0);
-		operation(nativeOut, nativeMatrix, nativePoint);
-		out.x = nativeOut.x;
-		out.y = nativeOut.y;
-		flightFreeVector2(nativeOut);
-		flightFreeVector2(nativePoint);
-		flightFreeMatrix(nativeMatrix);
+		NativeScope.run(function(scope) {
+			var x = source.x; var y = source.y;
+			var nativeMatrix = from(scope, matrix);
+			var nativePoint = scope.vector2(x, y);
+			var nativeOut = scope.vector2(0, 0);
+			operation(nativeOut, nativeMatrix, nativePoint);
+			out.x = nativeOut.x;
+			out.y = nativeOut.y;
+			return 0;
+		});
 	}
 
 	public static function matrixTransformPoint(out:Point, matrix:Matrix, source:Point):Void
@@ -775,23 +788,26 @@ private class Geometry
 	private static function copyFromVector(matrix:Matrix, index:Int, source:Vector3D,
 		operation:(FlightMatrix, Int, FlightVector3)->Void):Void
 	{
-		var x = source.x; var y = source.y; var z = source.z;
-		var nativeMatrix = from(matrix);
-		var nativeVector = flightCreateVector3(x, y, z);
-		operation(nativeMatrix, index, nativeVector);
-		copyAndFree(matrix, nativeMatrix);
-		flightFreeVector3(nativeVector);
+		NativeScope.run(function(scope) {
+			var x = source.x; var y = source.y; var z = source.z;
+			var nativeMatrix = from(scope, matrix);
+			var nativeVector = scope.vector3(x, y, z);
+			operation(nativeMatrix, index, nativeVector);
+			copyTo(matrix, nativeMatrix);
+			return 0;
+		});
 	}
 
 	private static function copyToVector(out:Vector3D, index:Int, source:Matrix,
 		operation:(FlightVector3, Int, FlightMatrix)->Void):Void
 	{
-		var nativeMatrix = from(source);
-		var nativeVector = flightCreateVector3(0, 0, 0);
-		operation(nativeVector, index, nativeMatrix);
-		out.x = nativeVector.x; out.y = nativeVector.y; out.z = nativeVector.z;
-		flightFreeVector3(nativeVector);
-		flightFreeMatrix(nativeMatrix);
+		NativeScope.run(function(scope) {
+			var nativeMatrix = from(scope, source);
+			var nativeVector = scope.vector3(0, 0, 0);
+			operation(nativeVector, index, nativeMatrix);
+			out.x = nativeVector.x; out.y = nativeVector.y; out.z = nativeVector.z;
+			return 0;
+		});
 	}
 
 	public static function copyMatrixColumnFromVector3(matrix:Matrix, index:Int, source:Vector3D):Void
@@ -812,6 +828,55 @@ private class Geometry
 	public static function copyMatrixRowToVector3(out:Vector3D, index:Int, matrix:Matrix):Void
 	{
 		copyToVector(out, index, matrix, (v, i, m) -> flightCopyMatrixRowToVector3(v, i, m));
+	}
+}
+
+private class NativeScope
+{
+	private var releases:Array<Void->Void> = [];
+	public function new() {}
+
+	public function vector2(x:Float, y:Float):FlightVector2
+	{
+		var value = flightCreateVector2(x, y);
+		releases.push(() -> flightFreeVector2(value));
+		return value;
+	}
+
+	public function vector3(x:Float, y:Float, z:Float):FlightVector3
+	{
+		var value = flightCreateVector3(x, y, z);
+		releases.push(() -> flightFreeVector3(value));
+		return value;
+	}
+
+	public function matrix(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):FlightMatrix
+	{
+		var value = flightCreateMatrix(a, b, c, d, tx, ty);
+		releases.push(() -> flightFreeMatrix(value));
+		return value;
+	}
+
+	private function close():Void
+	{
+		while (releases.length > 0) releases.pop()();
+	}
+
+	public static function run<T>(operation:NativeScope->T):T
+	{
+		var scope = new NativeScope();
+		var result:T;
+		try
+		{
+			result = operation(scope);
+		}
+		catch (error:Dynamic)
+		{
+			scope.close();
+			throw error;
+		}
+		scope.close();
+		return result;
 	}
 }
 #end

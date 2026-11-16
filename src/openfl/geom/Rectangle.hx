@@ -2,6 +2,7 @@ package openfl.geom;
 
 #if !flash
 #if (flight >= "0.6.0")
+import flight.Matrix as FlightMatrix;
 import flight.Rectangle as FlightRectangle;
 import flight.Vector2 as FlightVector2;
 import flight.Geometry.computeRectangleIntersection as flightComputeRectangleIntersection;
@@ -854,84 +855,92 @@ private class Geometry
 		setRectangle(out, 0, 0, 0, 0);
 	}
 
-	private static function from(source:Rectangle):FlightRectangle
+	private static function from(scope:NativeScope, source:Rectangle):FlightRectangle
 	{
-		return flightCreateRectangle(source.x, source.y, source.width, source.height);
+		return scope.rectangle(source.x, source.y, source.width, source.height);
 	}
 
-	private static function copyAndFree(out:Rectangle, native:FlightRectangle):Void
+	private static function copyTo(out:Rectangle, native:FlightRectangle):Void
 	{
 		setRectangle(out, native.x, native.y, native.width, native.height);
-		flightFreeRectangle(native);
 	}
 
 	private static function read(source:Rectangle, operation:FlightRectangle->Float):Float
 	{
-		var native = from(source);
-		var result = operation(native);
-		flightFreeRectangle(native);
-		return result;
+		return NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var result = operation(native);
+			return result;
+		});
 	}
 
 	private static function write(target:Rectangle, value:Float, operation:(FlightRectangle, Float)->Void):Void
 	{
-		var native = from(target);
-		operation(native, value);
-		copyAndFree(target, native);
+		NativeScope.run(function(scope) {
+			var native = from(scope, target);
+			operation(native, value);
+			copyTo(target, native);
+			return 0;
+		});
 	}
 
 	private static function getPoint(out:Point, source:Rectangle, operation:(FlightVector2, FlightRectangle)->Void):Void
 	{
-		var native = from(source);
-		var point = flightCreateVector2(0, 0);
-		operation(point, native);
-		out.x = point.x; out.y = point.y;
-		flightFreeVector2(point);
-		flightFreeRectangle(native);
+		NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var point = scope.vector2(0, 0);
+			operation(point, native);
+			out.x = point.x; out.y = point.y;
+			return 0;
+		});
 	}
 
 	private static function setPoint(target:Rectangle, point:Point, operation:(FlightRectangle, FlightVector2)->Void):Void
 	{
-		var x = point.x; var y = point.y;
-		var native = from(target);
-		var nativePoint = flightCreateVector2(x, y);
-		operation(native, nativePoint);
-		copyAndFree(target, native);
-		flightFreeVector2(nativePoint);
+		NativeScope.run(function(scope) {
+			var x = point.x; var y = point.y;
+			var native = from(scope, target);
+			var nativePoint = scope.vector2(x, y);
+			operation(native, nativePoint);
+			copyTo(target, native);
+			return 0;
+		});
 	}
 
 	private static function query(a:Rectangle, b:Rectangle, operation:(FlightRectangle, FlightRectangle)->Bool):Bool
 	{
-		var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
-		var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
-		var nativeA = flightCreateRectangle(ax, ay, aw, ah);
-		var nativeB = flightCreateRectangle(bx, by, bw, bh);
-		var result = operation(nativeA, nativeB);
-		flightFreeRectangle(nativeB);
-		flightFreeRectangle(nativeA);
-		return result;
+		return NativeScope.run(function(scope) {
+			var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
+			var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
+			var nativeA = scope.rectangle(ax, ay, aw, ah);
+			var nativeB = scope.rectangle(bx, by, bw, bh);
+			var result = operation(nativeA, nativeB);
+			return result;
+		});
 	}
 
 	private static function binary(out:Rectangle, a:Rectangle, b:Rectangle,
 		operation:(FlightRectangle, FlightRectangle, FlightRectangle)->Void):Void
 	{
-		var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
-		var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
-		var nativeA = flightCreateRectangle(ax, ay, aw, ah);
-		var nativeB = flightCreateRectangle(bx, by, bw, bh);
-		var nativeOut = flightCreateRectangle(0, 0, 0, 0);
-		operation(nativeOut, nativeA, nativeB);
-		copyAndFree(out, nativeOut);
-		flightFreeRectangle(nativeB);
-		flightFreeRectangle(nativeA);
+		NativeScope.run(function(scope) {
+			var ax = a.x; var ay = a.y; var aw = a.width; var ah = a.height;
+			var bx = b.x; var by = b.y; var bw = b.width; var bh = b.height;
+			var nativeA = scope.rectangle(ax, ay, aw, ah);
+			var nativeB = scope.rectangle(bx, by, bw, bh);
+			var nativeOut = scope.rectangle(0, 0, 0, 0);
+			operation(nativeOut, nativeA, nativeB);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function containsRectanglePointXY(source:Rectangle, x:Float, y:Float):Bool
 	{
-		var native = from(source);
-		var result = flightContainsRectanglePointXy(native, x, y);
-		flightFreeRectangle(native);
-		return result;
+		return NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var result = flightContainsRectanglePointXy(native, x, y);
+			return result;
+		});
 	}
 
 	public static function enclosesRectangle(a:Rectangle, b:Rectangle):Bool
@@ -961,36 +970,50 @@ private class Geometry
 
 	public static function inflateRectangle(out:Rectangle, source:Rectangle, x:Float, y:Float):Void
 	{
-		var native = from(source);
-		flightInflateRectangle(native, native, x, y);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var nativeOut = from(scope, source);
+			flightInflateRectangle(nativeOut, native, x, y);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function offsetRectangle(out:Rectangle, source:Rectangle, x:Float, y:Float):Void
 	{
-		var native = from(source);
-		flightOffsetRectangle(native, native, x, y);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = from(scope, source);
+			var nativeOut = from(scope, source);
+			flightOffsetRectangle(nativeOut, native, x, y);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function offsetRectangleByPoint(out:Rectangle, source:Rectangle, point:Point):Void
 	{
-		var x = point.x; var y = point.y;
-		var native = from(source);
-		var nativePoint = flightCreateVector2(x, y);
-		flightOffsetRectangleByPoint(native, native, nativePoint);
-		copyAndFree(out, native);
-		flightFreeVector2(nativePoint);
+		NativeScope.run(function(scope) {
+			var x = point.x; var y = point.y;
+			var native = from(scope, source);
+			var nativePoint = scope.vector2(x, y);
+			var nativeOut = from(scope, source);
+			flightOffsetRectangleByPoint(nativeOut, native, nativePoint);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function matrixTransformRectangle(out:Rectangle, matrix:Matrix, source:Rectangle):Void
 	{
-		var a = matrix.a; var b = matrix.b; var c = matrix.c; var d = matrix.d; var tx = matrix.tx; var ty = matrix.ty;
-		var native = from(source);
-		var nativeMatrix = flightCreateMatrix(a, b, c, d, tx, ty);
-		flightMatrixTransformRectangle(native, nativeMatrix, native);
-		copyAndFree(out, native);
-		flightFreeMatrix(nativeMatrix);
+		NativeScope.run(function(scope) {
+			var a = matrix.a; var b = matrix.b; var c = matrix.c; var d = matrix.d; var tx = matrix.tx; var ty = matrix.ty;
+			var native = from(scope, source);
+			var nativeMatrix = scope.matrix(a, b, c, d, tx, ty);
+			var nativeOut = from(scope, source);
+			flightMatrixTransformRectangle(nativeOut, nativeMatrix, native);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function getRectangleBottom(source:Rectangle):Float
@@ -1061,6 +1084,55 @@ private class Geometry
 	public static function setRectangleTopLeft(target:Rectangle, point:Point):Void
 	{
 		setPoint(target, point, (r, p) -> flightSetRectangleTopLeft(r, p));
+	}
+}
+
+private class NativeScope
+{
+	private var releases:Array<Void->Void> = [];
+	public function new() {}
+
+	public function vector2(x:Float, y:Float):FlightVector2
+	{
+		var value = flightCreateVector2(x, y);
+		releases.push(() -> flightFreeVector2(value));
+		return value;
+	}
+
+	public function matrix(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):FlightMatrix
+	{
+		var value = flightCreateMatrix(a, b, c, d, tx, ty);
+		releases.push(() -> flightFreeMatrix(value));
+		return value;
+	}
+
+	public function rectangle(x:Float, y:Float, width:Float, height:Float):FlightRectangle
+	{
+		var value = flightCreateRectangle(x, y, width, height);
+		releases.push(() -> flightFreeRectangle(value));
+		return value;
+	}
+
+	private function close():Void
+	{
+		while (releases.length > 0) releases.pop()();
+	}
+
+	public static function run<T>(operation:NativeScope->T):T
+	{
+		var scope = new NativeScope();
+		var result:T;
+		try
+		{
+			result = operation(scope);
+		}
+		catch (error:Dynamic)
+		{
+			scope.close();
+			throw error;
+		}
+		scope.close();
+		return result;
 	}
 }
 #end

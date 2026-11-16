@@ -2,6 +2,7 @@ package openfl.geom;
 
 #if !flash
 #if (flight >= "0.6.0")
+import flight.Vector4 as FlightVector4;
 import flight.Vector3 as FlightVector3;
 import flight.Geometry.createVector3 as flightCreateVector3;
 import flight.Geometry.createVector4 as flightCreateVector4;
@@ -611,27 +612,28 @@ private class Geometry
 	private static function binary(out:Vector3D, a:Vector3D, b:Vector3D,
 		operation:(FlightVector3, FlightVector3, FlightVector3)->Void):Void
 	{
-		var ax = a.x; var ay = a.y; var az = a.z;
-		var bx = b.x; var by = b.y; var bz = b.z;
-		var nativeA = flightCreateVector3(ax, ay, az);
-		var nativeB = flightCreateVector3(bx, by, bz);
-		var nativeOut = flightCreateVector3(0, 0, 0);
-		operation(nativeOut, nativeA, nativeB);
-		copyAndFree(out, nativeOut);
-		flightFreeVector3(nativeB);
-		flightFreeVector3(nativeA);
+		NativeScope.run(function(scope) {
+			var ax = a.x; var ay = a.y; var az = a.z;
+			var bx = b.x; var by = b.y; var bz = b.z;
+			var nativeA = scope.vector3(ax, ay, az);
+			var nativeB = scope.vector3(bx, by, bz);
+			var nativeOut = scope.vector3(0, 0, 0);
+			operation(nativeOut, nativeA, nativeB);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	private static function measure(a:Vector3D, b:Vector3D, operation:(FlightVector3, FlightVector3)->Float):Float
 	{
-		var ax = a.x; var ay = a.y; var az = a.z;
-		var bx = b.x; var by = b.y; var bz = b.z;
-		var nativeA = flightCreateVector3(ax, ay, az);
-		var nativeB = flightCreateVector3(bx, by, bz);
-		var result = operation(nativeA, nativeB);
-		flightFreeVector3(nativeB);
-		flightFreeVector3(nativeA);
-		return result;
+		return NativeScope.run(function(scope) {
+			var ax = a.x; var ay = a.y; var az = a.z;
+			var bx = b.x; var by = b.y; var bz = b.z;
+			var nativeA = scope.vector3(ax, ay, az);
+			var nativeB = scope.vector3(bx, by, bz);
+			var result = operation(nativeA, nativeB);
+			return result;
+		});
 	}
 
 	public static function addVector3(out:Vector3D, a:Vector3D, b:Vector3D):Void
@@ -661,69 +663,125 @@ private class Geometry
 
 	public static function nearEqualsVector3(a:Vector3D, b:Vector3D, tolerance:Float):Bool
 	{
-		var ax = a.x; var ay = a.y; var az = a.z;
-		var bx = b.x; var by = b.y; var bz = b.z;
-		var nativeA = flightCreateVector3(ax, ay, az);
-		var nativeB = flightCreateVector3(bx, by, bz);
-		var result = flightNearEqualsVector3(nativeA, nativeB, tolerance);
-		flightFreeVector3(nativeB);
-		flightFreeVector3(nativeA);
-		return result;
+		return NativeScope.run(function(scope) {
+			var ax = a.x; var ay = a.y; var az = a.z;
+			var bx = b.x; var by = b.y; var bz = b.z;
+			var nativeA = scope.vector3(ax, ay, az);
+			var nativeB = scope.vector3(bx, by, bz);
+			var result = flightNearEqualsVector3(nativeA, nativeB, tolerance);
+			return result;
+		});
 	}
 
 	public static function getVector3Length(source:Vector3D):Float
 	{
-		var native = flightCreateVector3(source.x, source.y, source.z);
-		var result = flightGetVector3Length(native);
-		flightFreeVector3(native);
-		return result;
+		return NativeScope.run(function(scope) {
+			var native = scope.vector3(source.x, source.y, source.z);
+			var result = flightGetVector3Length(native);
+			return result;
+		});
 	}
 
 	public static function getVector3LengthSquared(source:Vector3D):Float
 	{
-		var native = flightCreateVector3(source.x, source.y, source.z);
-		var result = flightGetVector3LengthSquared(native);
-		flightFreeVector3(native);
-		return result;
+		return NativeScope.run(function(scope) {
+			var native = scope.vector3(source.x, source.y, source.z);
+			var result = flightGetVector3LengthSquared(native);
+			return result;
+		});
 	}
 
 	public static function normalizeVector3(out:Vector3D, source:Vector3D):Float
 	{
-		var native = flightCreateVector3(source.x, source.y, source.z);
-		var result = flightNormalizeVector3(native, native);
-		copyAndFree(out, native);
-		return result;
+		return NativeScope.run(function(scope) {
+			var native = scope.vector3(source.x, source.y, source.z);
+			var nativeOut = scope.vector3(source.x, source.y, source.z);
+			var result = flightNormalizeVector3(nativeOut, native);
+			copyTo(out, nativeOut);
+			return result;
+		});
 	}
 
 	public static function negateVector3(out:Vector3D, source:Vector3D):Void
 	{
-		var native = flightCreateVector3(source.x, source.y, source.z);
-		flightNegateVector3(native, native);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = scope.vector3(source.x, source.y, source.z);
+			var nativeOut = scope.vector3(source.x, source.y, source.z);
+			flightNegateVector3(nativeOut, native);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function scaleVector3(out:Vector3D, source:Vector3D, scale:Float):Void
 	{
-		var native = flightCreateVector3(source.x, source.y, source.z);
-		flightScaleVector3(native, native, scale);
-		copyAndFree(out, native);
+		NativeScope.run(function(scope) {
+			var native = scope.vector3(source.x, source.y, source.z);
+			var nativeOut = scope.vector3(source.x, source.y, source.z);
+			flightScaleVector3(nativeOut, native, scale);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
 	public static function projectVector4(out:Vector3D, source:Vector3D):Void
 	{
-		var nativeSource = flightCreateVector4(source.x, source.y, source.z, source.w);
-		var nativeOut = flightCreateVector3(0, 0, 0);
-		flightProjectVector4(nativeOut, nativeSource);
-		copyAndFree(out, nativeOut);
-		flightFreeVector4(nativeSource);
+		NativeScope.run(function(scope) {
+			var nativeSource = scope.vector4(source.x, source.y, source.z, source.w);
+			var nativeOut = scope.vector3(0, 0, 0);
+			flightProjectVector4(nativeOut, nativeSource);
+			copyTo(out, nativeOut);
+			return 0;
+		});
 	}
 
-	private static function copyAndFree(out:Vector3D, native:FlightVector3):Void
+	private static function copyTo(out:Vector3D, native:FlightVector3):Void
 	{
 		out.x = native.x;
 		out.y = native.y;
 		out.z = native.z;
-		flightFreeVector3(native);
+	}
+}
+
+private class NativeScope
+{
+	private var releases:Array<Void->Void> = [];
+	public function new() {}
+
+	public function vector3(x:Float, y:Float, z:Float):FlightVector3
+	{
+		var value = flightCreateVector3(x, y, z);
+		releases.push(() -> flightFreeVector3(value));
+		return value;
+	}
+
+	public function vector4(x:Float, y:Float, z:Float, w:Float):FlightVector4
+	{
+		var value = flightCreateVector4(x, y, z, w);
+		releases.push(() -> flightFreeVector4(value));
+		return value;
+	}
+
+	private function close():Void
+	{
+		while (releases.length > 0) releases.pop()();
+	}
+
+	public static function run<T>(operation:NativeScope->T):T
+	{
+		var scope = new NativeScope();
+		var result:T;
+		try
+		{
+			result = operation(scope);
+		}
+		catch (error:Dynamic)
+		{
+			scope.close();
+			throw error;
+		}
+		scope.close();
+		return result;
 	}
 }
 #end
