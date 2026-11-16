@@ -79,7 +79,7 @@ Historical review reports: 102/102 compare on Flight `6de435ab`; HTML5 conforman
 24 pass / 0 fail / 3 xfail / 5 skip at adapter `cce9263` without a stated Flight
 SHA. Neither is a current HEAD result.
 
-## Pinned legacy stack: full coverage, two known defects
+## Pinned legacy stack: GREEN interp compare
 
 User decision: restore a green pre-0.6 stack first, then plan the 0.6 port with
 HashLink as the primary harness host and C++/JS ESM secondary. No adapter port or
@@ -96,14 +96,16 @@ Independent recovery checks before the approved TextField/File fixes:
 The separate timeline-navigation harness **passes** at `d08b4912`; the full
 compare results after the adapter fixes are recorded below.
 
-Review selected **`d08b491294ac3717e908db471686c5155999aefb`** as the pinned
-stack: **last-known-good, with known defects**. Stop the compatibility search.
-After the approved rectangle and fully typed filesystem callback fixes, the
-independent full compare completes **102/102 scenarios: 100 pass, 2 fail**.
-The remaining failures are `text/surface` (`Null Access`) and `ui/game-input`
-(`field access on null`). They were hidden behind the former abort; this pin is
-not fully green. Builder owns those defects. Historical 102/102 belonged to an
-older adapter/Flight pair.
+Pinned Flight: **`d08b491294ac3717e908db471686c5155999aefb`**.
+The independent full interp compare is **GREEN: 102 pass / 0 fail**, all 102
+registered scenarios complete. The approved adapter fixes resolve the rectangle
+cast abort, obsolete filesystem callback signatures/results, null optional text
+format fields, and lazy GameInput manager initialization. No fixture or scenario
+body was changed. This green label applies to interp, not every target.
+
+Verification gap: device connection before the first `GameInput` instance is
+not covered. The full-suite GameInput scenario establishes the tested lazy-manager
+path; it does not establish that earlier connection ordering.
 
 Before these fixes there were **102 registered scenarios** and the interp run completed **83**
 (81 pass, 2 filesystem failures). Scenario **84**, `text/text-field-behavior`,
@@ -135,10 +137,11 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 
 | Target | Compiles? | Results | First failure / limit |
 | --- | --- | --- | --- |
-| Interp compare | Yes | 100 pass / 2 fail; all 102 complete | text/surface Null Access; ui/game-input field access on null |
+| Interp compare | Yes | GREEN: 102 pass / 0 fail | all 102 complete |
 | Neko | Yes | 0 scenarios execute | VM module.c(560): Stack check failed for function scope |
 | JS compile-only | No | — | TextUnmappedScenario.hx:198: AutoCapitalize missing; other sys-only types |
-| C++ compile-only | Yes | — | --no-output; no native build/runtime claim |
+| C++ compile-only | Yes (before latest adapter fixes) | — | --no-output; no native build/runtime claim |
+| C++ startup/runtime | Pending | — | awaiting builder report |
 | Lime compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Lime+Cairo compile-only | Yes | — | --no-output interp harness; no runtime claim |
 | Timeline navigation | Yes | 1 pass | targeted harness only |
@@ -159,9 +162,12 @@ HashLink is the planned 0.6 primary host, C++ and JS ESM secondary. The additive
 the notes contain builder3's smoke evidence, not an independent integration run.
 Per-package scenario registration is pending builder3's harness modularity work.
 
-The pinned Neko VM abort is **unclassified**: available records establish no
-previous successful Neko scenario run. Review requests no further Neko triage;
-Flight 0.6 removes that backend, so it is retired after the port.
+The pinned Neko VM failure is now documented by builder as an upstream generated
+particle-parser stack-budget overflow (124-slot validation boundary), with a
+Flight-only repro and precise ask in [flight-gaps.md](flight-gaps.md). Integration
+observed the module-load failure; it did not independently repeat the bytecode
+analysis. No previous successful Neko scenario run is established. Review
+requests no additional triage; Flight 0.6 removes this backend.
 
 ## Source-only import inventory
 
