@@ -1791,61 +1791,61 @@ class File extends FileReference
 	@:noCompletion private static function __createSystemFileSystemBackend():FlightFileSystemHostBackend
 	{
 		var backend:FlightFileSystemHostBackend = {};
-		backend.readTextFile = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
+		backend.readTextFile = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Null<String>>
 			return __flightDone(try SysFile.getContent(path) catch (_) null);
-		backend.writeTextFile = function(path:String, data:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
+		backend.writeTextFile = function(path:String, data:String, signal:Null<FlightAbortSignal>):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				SysFile.saveContent(path, data);
 				true;
 			}
 			catch (_) false);
-		backend.readBinaryFile = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
-			return __flightDone(try (new FlightUInt8Array(SysFile.getBytes(path)) : Dynamic) catch (_) null);
-		backend.readBinaryFileRange = function(path:String, offset:Float, length:Float, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
+		backend.readBinaryFile = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Null<FlightUInt8Array>>
+			return __flightDone(try new FlightUInt8Array(SysFile.getBytes(path)) catch (_) null);
+		backend.readBinaryFileRange = function(path:String, offset:Float, length:Float, signal:Null<FlightAbortSignal>):FlightPromise<Null<FlightUInt8Array>>
 			return __flightDone(try
 			{
 				var bytes = SysFile.getBytes(path);
 				var start = Std.int(offset);
 				var count = start >= bytes.length ? 0 : Std.int(Math.min(length, bytes.length - start));
-				(new FlightUInt8Array(bytes.sub(start, count)) : Dynamic);
+				new FlightUInt8Array(bytes.sub(start, count));
 			}
 			catch (_) null);
-		backend.writeBinaryFile = function(path:String, data:FlightUInt8Array, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
+		backend.writeBinaryFile = function(path:String, data:FlightUInt8Array, signal:Null<FlightAbortSignal>):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				SysFile.saveBytes(path, __flightBytes(data));
 				true;
 			}
 			catch (_) false);
-		backend.fileExists = function(path:String):FlightPromise<Dynamic>
+		backend.fileExists = function(path:String):FlightPromise<Bool>
 			return __flightDone(try SysFileSystem.exists(path) && !SysFileSystem.isDirectory(path) catch (_) false);
-		backend.directoryExists = function(path:String):FlightPromise<Dynamic>
+		backend.directoryExists = function(path:String):FlightPromise<Bool>
 			return __flightDone(try SysFileSystem.exists(path) && SysFileSystem.isDirectory(path) catch (_) false);
-		backend.removeFile = function(path:String):FlightPromise<Dynamic>
+		backend.removeFile = function(path:String):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				SysFileSystem.deleteFile(path);
 				true;
 			}
 			catch (_) false);
-		backend.removeDirectory = function(path:String, recursive:Null<Bool>):FlightPromise<Dynamic>
+		backend.removeDirectory = function(path:String, recursive:Null<Bool>):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				if (recursive == true) __removeSystemTree(path); else SysFileSystem.deleteDirectory(path);
 				true;
 			}
 			catch (_) false);
-		backend.makeDirectory = function(path:String):FlightPromise<Dynamic>
+		backend.makeDirectory = function(path:String):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				if (!SysFileSystem.exists(path)) SysFileSystem.createDirectory(path);
 				SysFileSystem.isDirectory(path);
 			}
 			catch (_) false);
-		backend.readDirectory = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
-			return __flightDone(try __systemDirectoryEntries(path) catch (_) ([] : Array<Dynamic>));
-		backend.statFile = function(path:String):FlightPromise<Dynamic>
+		backend.readDirectory = function(path:String, signal:Null<FlightAbortSignal>):FlightPromise<Array<FlightFileEntry>>
+			return __flightDone(try __systemDirectoryEntries(path) catch (_) ([] : Array<FlightFileEntry>));
+		backend.statFile = function(path:String):FlightPromise<Null<FlightFileStat>>
 			return __flightDone(try
 			{
 				var stat = SysFileSystem.stat(path);
@@ -1855,24 +1855,24 @@ class File extends FileReference
 					modifiedTime: stat.mtime.getTime(),
 					createdTime: stat.ctime.getTime(),
 					isSymlink: false
-				} : Dynamic);
+				} : FlightFileStat);
 			}
 			catch (_) null);
-		backend.rename = function(from:String, to:String):FlightPromise<Dynamic>
+		backend.rename = function(from:String, to:String):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				SysFileSystem.rename(from, to);
 				true;
 			}
 			catch (_) false);
-		backend.copy = function(from:String, to:String):FlightPromise<Dynamic>
+		backend.copy = function(from:String, to:String):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				SysFile.copy(from, to);
 				true;
 			}
 			catch (_) false);
-		backend.appendTextFile = function(path:String, data:String, signal:Null<FlightAbortSignal>):FlightPromise<Dynamic>
+		backend.appendTextFile = function(path:String, data:String, signal:Null<FlightAbortSignal>):FlightPromise<Bool>
 			return __flightDone(try
 			{
 				var output = SysFile.append(path, false);
@@ -1881,9 +1881,9 @@ class File extends FileReference
 				true;
 			}
 			catch (_) false);
-		backend.canAccessFile = function(path:String, mode:String):FlightPromise<Dynamic>
+		backend.canAccessFile = function(path:String, mode:String):FlightPromise<Bool>
 			return __flightDone(__canAccessSystemFile(path, mode));
-		backend.getFileSystemUsage = function():FlightPromise<Dynamic> return __flightDone(null);
+		backend.getFileSystemUsage = function():FlightPromise<Null<FlightFileSystemUsage>> return __flightDone(null);
 		return backend;
 	}
 
@@ -1916,7 +1916,7 @@ class File extends FileReference
 		return bytes;
 	}
 
-	@:noCompletion private static inline function __flightDone(value:Dynamic):FlightPromise<Dynamic>
+	@:noCompletion private static inline function __flightDone<T>(value:T):FlightPromise<T>
 	{
 		return FlightPromise.resolve(value);
 	}
@@ -1931,7 +1931,7 @@ class File extends FileReference
 		SysFileSystem.deleteDirectory(path);
 	}
 
-	@:noCompletion private static function __systemDirectoryEntries(path:String):Array<Dynamic>
+	@:noCompletion private static function __systemDirectoryEntries(path:String):Array<FlightFileEntry>
 	{
 		return [for (name in SysFileSystem.readDirectory(path))
 		{
