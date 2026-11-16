@@ -14,7 +14,7 @@ class Main {
 	private static function capture():Void {
 		for (scenario in Scenarios.all()) {
 			FixtureStore.write(scenario.name, scenario.run());
-			Sys.println('CAPTURED ${scenario.name}');
+			Host.println('CAPTURED ${scenario.name}');
 		}
 	}
 
@@ -26,18 +26,18 @@ class Main {
 				var expected = FixtureStore.read(scenario.name);
 				var actual = scenario.run();
 				JsonAssert.equals(expected, actual, "fixture", scenario.name);
-				Sys.println('PASS ${scenario.name}');
+				Host.println('PASS ${scenario.name}');
 			} catch (error:Dynamic) {
 				failures++;
-				Sys.println('FAIL ${scenario.name}: ${Std.string(error)}');
+				Host.println('FAIL ${scenario.name}: ${Std.string(error)}');
 			}
 		}
 
 		if (failures > 0) {
-			Sys.println('$failures scenario(s) failed');
-			Sys.exit(1);
+			Host.println('$failures scenario(s) failed');
+			Host.exit(1);
 		}
 
-		Sys.println('All ${Scenarios.all().length} scenario(s) passed');
+		Host.println('All ${Scenarios.all().length} scenario(s) passed');
 	}
 }

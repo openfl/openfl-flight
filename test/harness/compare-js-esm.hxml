@@ -1,0 +1,13 @@
+test/harness/common-base.hxml
+-cp src
+-lib flight
+-D openfl
+-D harness_compare
+-D html5
+-D flight_esm
+-D harness_node_esm
+-D harness_package=geom
+-D harness_scenario=geom/point,geom/rectangle,geom/matrix,geom/vector3d
+-dce full
+--macro EsmGenerator.use()
+-js build/test/harness-esm/consumer.mjs
