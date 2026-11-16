@@ -107,3 +107,29 @@ with a verified `#if (flight >= "0.6.0")` guard.
 Run registration plumbing checks with `python3 test/harness/registration_test.py`.
 They compile the real registry/macro with inert scenarios and poison excluded
 classes to verify that filtering happens before typing.
+
+## Executing Flight 0.6 JavaScript
+
+With Haxe 4.3.7 and Node 22, prepare a clean Flight-hx checkout at
+`e2771783be94ae973295d77cd3c178b5df74ca2d` using `npm ci` and
+`npm run rehydrate` there. Then, from this repository:
+
+```sh
+node test/harness/run-js-esm.mjs --flight-root /absolute/path/to/flight-hx
+```
+
+The runner packages and extracts Flight's extern-only consumer ZIP, compiles
+`compare-js-esm.hxml` with the official ESM generator, bundles the pinned real
+Flight TypeScript sources, and **executes** Node against the committed fixtures.
+It uses explicit installed-package paths from a neutral compile directory, so
+local legacy haxelib registrations stay intact. No native runtime is needed.
+The default selection is point, rectangle, matrix and vector3d: **4/4 pass**.
+JS uses strict fixture comparison; the cpp/hl null-default policy is disabled.
+
+`--package` and `--scenario` override the corresponding selectors (and reset the
+other to `all` unless supplied). Unported selections can fail compilation.
+`--out-dir` changes the default `build/test/harness-esm` artifact directory,
+which contains the ZIP, extracted package, compiler/run logs, bundle, esbuild
+metafile and provenance/results JSON. The old `compare-js.hxml` remains a
+compile-only target. See [runtime notes](../../agents/flight-runtime.md#executing-the-adapter-harness-on-js-esm-2026-11-16)
+for exact setup, the harness-only Node I/O shim and HTML5 build scope.

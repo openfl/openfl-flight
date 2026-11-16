@@ -483,3 +483,116 @@ using its source-built runtime, plus all five negative compile checks on each
 backend. The failures were checked to be the intended missing field/options or
 Texture2D-to-Texture conversion diagnostics, not setup failures. Pinned interp
 remains 102/102; the standalone probe evidence does not unblock full Step 4.
+
+## Executing the adapter harness on JS ESM (2026-11-16)
+
+The existing point, rectangle, matrix and vector3d fixture scenarios execute
+under Node and pass **4/4** with Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d`. The real TypeScript source is its
+locked Flight revision `49c510e875461a9235b24ee846015ec1b47acd2a`.
+The same adapters and version guards used on HL/C++ pass unchanged. No fixture,
+scenario body, adapter signature, numeric tolerance or comparison-policy entry
+was changed. JS does not enable cpp/hl's reviewed null-default equivalences.
+The legacy `d08b491294ac3717e908db471686c5155999aefb` interp suite remains
+**102/102** after the harness plumbing changes.
+
+### Reproduce
+
+Use Haxe **4.3.7** on PATH and Node **22** (tested 22.23.4, npm 10.9.9).
+Prepare a separate clean Flight-hx checkout at the exact revision above:
+
+```sh
+cd /absolute/path/to/flight-hx
+git rev-parse HEAD
+npm ci
+npm run rehydrate
+
+cd /absolute/path/to/openfl-flight
+node test/harness/run-js-esm.mjs --flight-root /absolute/path/to/flight-hx
+```
+
+Preparation installs Flight-hx's locked esbuild dependency and rehydrates the
+locked TypeScript producer checkout. Neither Cargo nor the native runtime stage
+is required for this target. The runner rejects a dirty/wrong Flight-hx checkout
+or a different Haxe version; Flight's own bundler also rejects dirty/wrong
+TypeScript source. `FLIGHT_HX_ROOT` may replace `--flight-root` and
+`HAXE_COMMAND` may name the Haxe 4.3.7 executable.
+
+The checked-in `compare-js-esm.hxml` supplies `flight_esm`, full DCE and
+`--macro EsmGenerator.use()`, with those same four scenario selectors. The
+runner calls Flight's official `tools/package-haxelib.mjs --externs-only`,
+extracts that consumer ZIP using its archive reader, and expands the HXML with
+absolute installed classpaths and the ZIP's package macro. Compilation runs from
+a temporary neutral directory: a repository-local `.haxelib` cannot select the
+legacy Flight library. This does not alter either haxelib registry. A dev
+classpath alone is not the package-under-test.
+
+Flight's official `bundleFlightJs` then bundles the consumer with
+`platform: 'node'`, resolving `@flighthq/*` to the real locked `.ts` files.
+Missing exports/warnings are fatal; the runner also checks the esbuild metafile
+includes real geometry sources. It executes the bundle from the adapter root
+so existing fixture paths resolve normally, forwards the process exit code,
+and rejects an empty run. No browser, mock Flight modules, WASM or C ABI runtime
+is used for this test.
+
+Default artifacts live under ignored `build/test/harness-esm/`: the extern ZIP,
+unique extracted installed package, `consumer.mjs`, `bundle.mjs`,
+`compile.log`, `run.log`, `metafile.json` and `result.json`. The report records
+both locked revisions, ZIP hash, exact compiler arguments, installed path,
+Haxe/Node versions, executed scenario names, pass/fail counts and exit code.
+The observed extern ZIP SHA-256 is
+`6dbe193d1dbca7aade0791ee273b58c86d62e3b502b8899101e397dc155e884d`.
+`--out-dir`, `--package` and `--scenario` support incremental runs; an unknown
+scenario was checked to fail before execution with the intended registry
+diagnostic. The nine registration plumbing tests also pass.
+
+### Harness Node host limitation
+
+The first build using installed hxnodejs 12.2.0 failed because its EventEmitter
+uses `@:jsRequire(module, member)`. Flight's scoped ESM generator explicitly
+rejects member-form imports and requests a whole-module binding. Harness
+`Host.hx` therefore binds the whole `node:fs` and `node:process` modules for
+fixture text I/O and reporting under `harness_node_esm`; native/interp builds
+still delegate to `sys.FileSystem`, `sys.io.File` and `Sys`. This is test-runner
+plumbing, not an OpenFL filesystem backend or a JS adapter workaround. The old
+`compare-js.hxml` remains unchanged and compile-only. A browser fixture runner
+would need its own fetch/embedded-fixture host rather than Node's filesystem.
+
+### HTML5 conformance build scope
+
+`test/conformance.sh html5` currently invokes Lime builds. Against this exact
+0.6 checkout, the DrawingShapes sample fails at Flight's package check:
+`Flight on JS requires flight_esm and an ESM build pipeline.` Adding
+`-Dflight_esm` clears that check but still fails typing unported display/graphics
+facades and types (including Geometry/Node facades and Interaction). These are
+build failures, not observed rendering differences.
+
+A future 0.6 HTML5 build integration needs these concrete pieces:
+
+1. Select the 0.6 installed extern package explicitly while retaining the legacy
+   registry, and carry `flight_esm`, full DCE and `EsmGenerator.use()` through
+   Lime's Haxe invocation. `flight_esm` alone does not install the generator.
+2. Bundle the generated ESM with Flight's resolver and `platform: 'browser'`,
+   or a consumer bundler resolving matching published `@flighthq/*` packages.
+   The current local pipeline uses the locked source checkout, not published
+   packages. Keep missing imports/exports fatal and retain provenance/metafiles.
+3. Integrate the bundled file into Lime's output while preserving generated
+   assets, metadata and bootstrap. The current HTML5 template loads
+   `APP_FILE.js` as a classic script and later calls global `lime.embed`.
+   Module loading needs `type="module"` and an explicit ordering/export bridge
+   for that bootstrap; merely changing the script attribute cannot establish
+   that the scoped generator preserves Lime's required globals/exposure.
+4. Have conformance count the complete Haxe **and bundler** exit status. Its
+   existing reporting correctly rejects nonzero Lime builds, but no ESM
+   post-build bundle stage exists yet. Keep browser startup/render observations
+   separate from build success.
+
+Evidence is the adapter's `include.xml`,
+`assets/templates/html5/hxml/release.hxml`,
+`assets/templates/html5/template/index.html`, and the pinned Flight checkout's
+`lib/flight_hx/Package.hx`, `tools/esm/EsmGenerator.hx` and
+`tools/esm/bundle.mjs`. No HTML5 template or conformance command was changed in
+this task. The Node four-case result establishes geometry fixture behavior;
+HostWeb/application, scene, graphics, text and rendering bindings still require
+their recorded migration/gap work before full sample builds or rendering can
+be assessed. This scope makes no HTML5 rendering-parity claim.
