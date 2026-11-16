@@ -37,9 +37,10 @@ All runtime parity rows remain **BLOCKED**.
 | Timeline navigation | No | — / — | Flight has no backend for this target |
 | HTML5 conformance | No | 0 pass / 24 fail / 3 xfail / 5 skip (sample builds) | Flight on JS requires flight_esm and an ESM build pipeline |
 
-Additional JS probe with `-D flight_esm` exits 1 at BitmapData.hx:44:
-`import and using may not appear after a declaration`. This is only the first
-reported adapter compile error, not an exhaustive ESM migration assessment.
+Builder3's BitmapData import-order correction is integrated. The additional JS
+probe with `-D flight_esm` now passes that parser boundary and exits 1 at
+BitmapData.hx:5: `Type not found: flight.Sdk`, followed by removed internal array
+and handle types. This is not an exhaustive ESM migration assessment.
 The corrected conformance reporter exits 1 with **0 pass / 24 fail / 3 xfail /
 5 skip** across 32 HTML5 sample projects. These are sample build counts, not
 scenario or browser runtime counts. First failure: BunnyMark, Flight's ESM
