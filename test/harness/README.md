@@ -29,12 +29,13 @@ failure, and exits nonzero if any observed result differs.
 Add scenarios to `harness.Scenarios`. Scenario code must use only the public
 `openfl.*` API and return JSON-compatible, deterministic data.
 
-The fixtures include OpenFL interp observations. An uninitialized non-nullable
-`Bool`, `Int` or `Float` can appear as null on interp but as false/zero on a static
-target. In compare mode on **cpp and hl only**, `static-defaults.json` lists the
+The fixtures include OpenFL interp observations. Null can cross a non-nullable
+`Bool`, `Int` or `Float` member/return boundary, either from uninitialized storage
+or a nullable expression such as `Std.parseInt`. Interp can retain null where a
+static target yields false/zero. In compare mode on **cpp and hl only**, `static-defaults.json` lists the
 reviewed scenario IDs and exact result paths where fixture null may equal that
 member's primitive default. Each entry cites the OpenFL 9.5.2 member and source
-line. The list never rewrites fixtures, initializes adapter fields, changes public
+line proving both the declared primitive and the null source. The list never rewrites fixtures, initializes adapter fields, changes public
 types, normalizes other paths, or accepts nondefault values. Missing/extra fields
 still fail. New entries require the same source evidence and review approval.
 

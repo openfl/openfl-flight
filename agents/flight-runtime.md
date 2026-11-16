@@ -17,14 +17,22 @@ uninitialized Bool/Float fields and a Bool getter prints null/null/null on Haxe
 4.3.7 interp, but false/false/0 with hxcpp 4.3.2. Both are observations of the
 same declared API; neither warrants an adapter signature or initialization change.
 
-Review approved an enumerated static-target comparison rule instead. The source
+Review approved an enumerated static-target comparison rule instead. Its evidence
+bar includes an uninitialized primitive member **or** a nullable expression
+crossing a non-nullable primitive return. For example, OpenFL Program3D.hx:124-132
+declares `getAttributeIndex():Int` yet returns `Std.parseInt`, which yields null
+for `vaX`; the static return becomes zero. This does not authorize accepting a
+nondefault value or relaxing the public return type.
+
+The source
 citations and exact scenario/result paths are in
 `test/harness/static-defaults.json`, outside the fixtures. Only compare mode on
 cpp/hl may accept **fixture null versus that declared primitive's default** at
 those paths. Other values, other paths, other scenarios, non-null fixture values,
 and object-shape differences still fail. There is no wildcard, target-wide null
 normalization, or fixture rewrite. Additional entries need OpenFL member/line
-evidence and review approval. HL port work must use the same mechanism.
+evidence for both declaration and null source, plus review approval. HL port work
+must use the same mechanism; analogous paths are not pre-approved.
 
 For an actually nullable API, keep `Null<T>` through locals, callbacks, collections
 and return signatures until its null check; assigning it to a primitive early

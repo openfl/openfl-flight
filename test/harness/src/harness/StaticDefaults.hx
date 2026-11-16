@@ -1,6 +1,6 @@
 package harness;
 
-/** Reviewed, exact-path differences in uninitialized primitive storage across targets. */
+/** Reviewed, exact-path differences when null crosses a non-nullable primitive boundary. */
 class StaticDefaults {
 	#if (harness_compare && (cpp || hl))
 	private static var entries:Array<StaticDefaultEntry>;
@@ -13,7 +13,7 @@ class StaticDefaults {
 			if (entry.scenario == null || entry.path == null || entry.member == null || entry.source == null
 				|| entry.scenario.indexOf("*") >= 0 || entry.path.indexOf("*") >= 0
 				|| !StringTools.startsWith(entry.path, "fixture.")
-				|| !~/^https:\/\/github.com\/openfl\/openfl\/blob\/9\.5\.2\/src\/.+\.hx#L[1-9][0-9]*$/.match(entry.source)
+				|| !~/^https:\/\/github.com\/openfl\/openfl\/blob\/9\.5\.2\/src\/.+\.hx#L[1-9][0-9]*(-L[1-9][0-9]*)?$/.match(entry.source)
 				|| (entry.type != "Bool" && entry.type != "Int" && entry.type != "Float")) {
 				throw "Invalid static-default entry: " + haxe.Json.stringify(entry);
 			}

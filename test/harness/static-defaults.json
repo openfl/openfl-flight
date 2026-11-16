@@ -40,5 +40,12 @@
     "type": "Bool",
     "member": "openfl.display.LoaderInfo.sameDomain",
     "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display/LoaderInfo.hx#L334"
+  },
+  {
+    "scenario": "display3d/core",
+    "path": "fixture.context.resources.program.agalInvalidAttribute",
+    "type": "Int",
+    "member": "openfl.display3D.Program3D.getAttributeIndex(name:String):Int returns nullable Std.parseInt for vaX",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display3D/Program3D.hx#L124-L132"
   }
 ]
