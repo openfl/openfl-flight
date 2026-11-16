@@ -41,6 +41,19 @@ missing Dictionary values: inspect the reference generic signature and preserve
 nullable semantics where the API allows them, rather than adding blanket default
 equivalences to collection results.
 
+Review also approved one Dictionary path: `utils/dictionary`,
+`fixture.basicUsage.getMissing`, with `Dictionary<String, Int>.get(key):V`.
+OpenFL 9.5.2 declares the generic return at
+[Dictionary.hx:73](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/Dictionary.hx#L73)
+and forwards the backing-map result at
+[line 75](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/Dictionary.hx#L75).
+The committed `DictionaryNullProbe` preserves this signature: interp observes
+null for the missing Int, HL observes zero, and both retain null for `Null<Int>`
+and String. This approval is limited to that non-nullable Int instantiation and
+result path; other collection nulls are not normalized. `DictionaryBackingProbe`
+confirms identical pin/HL backing classes for String, Int, object and enum keys:
+`haxe.ds.StringMap`, `IntMap`, `ObjectMap` and `EnumValueMap` respectively.
+
 Checked 2026-11-16 on Linux x86-64. Flight-hx revision:
 `e2771783be94ae973295d77cd3c178b5df74ca2d`. This is a separate port toolchain;
 the legacy adapter pin remains integration's responsibility.

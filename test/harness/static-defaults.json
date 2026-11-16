@@ -47,5 +47,12 @@
     "type": "Int",
     "member": "openfl.display3D.Program3D.getAttributeIndex(name:String):Int returns nullable Std.parseInt for vaX",
     "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display3D/Program3D.hx#L124-L132"
+  },
+  {
+    "scenario": "utils/dictionary",
+    "path": "fixture.basicUsage.getMissing",
+    "type": "Int",
+    "member": "Dictionary<String, Int>.get(key):V",
+    "source": "https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/Dictionary.hx#L73"
   }
 ]

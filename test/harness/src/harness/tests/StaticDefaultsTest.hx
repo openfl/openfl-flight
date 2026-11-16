@@ -35,6 +35,9 @@ class StaticDefaultsTest {
 		check(!succeeds(function() JsonAssert.equals(expected, {agal: {verbose: true}}, "fixture", "utils/surface")), "nondefault still fails");
 		check(!succeeds(function() JsonAssert.equals({agal: {verbose: true}}, actual, "fixture", "utils/surface")), "non-null fixture still fails");
 		check(!succeeds(function() JsonAssert.equals([null], [false], "fixture", "utils/surface")), "unlisted array item");
+		check(!StaticDefaults.permits("utils/dictionary", "fixture.objectKeys.getKey2", null, 0), "Dictionary reference null stays null");
+		check(!StaticDefaults.permits("utils/dictionary", "fixture.basicUsage.getMissing", null, false), "Dictionary Int cannot become Bool");
+		check(!StaticDefaults.permits("utils/dictionary", "fixture.basicUsage.getA", null, 0), "Dictionary existing value path is not listed");
 		Sys.println('PASS static-default policy ($checks checks; enabled=$enabled)');
 	}
 
