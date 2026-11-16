@@ -147,6 +147,24 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 | Timeline navigation | Yes | 1 pass | targeted harness only |
 | HTML5 conformance | Yes | 24 pass / 0 fail / 3 xfail / 5 skip | corrected reporter; baseline before TextField/File fixes |
 
+### Reviewed static-target comparison policy
+
+The static-default policy and null-filter guard are integrated. Independent
+verification on the pin: full interp **102/102 pass**, policy unit checks **48/48
+pass on interp** (override disabled), and **48/48 pass on C++** (override enabled).
+The C++ policy test builds and executes; it is not the full C++ harness.
+Full C++ startup/counts remain pending builder's post-fix native run.
+
+`static-defaults.json` currently enumerates five exact scenario/path entries for
+four reviewed OpenFL members. Only `harness_compare` on cpp/hl can accept fixture
+null against the declared primitive's typed false/zero. Wildcards, type-wide
+rules, other paths, nondefault values, and object-shape changes are disallowed.
+Every new entry needs an OpenFL 9.5.2 blob-line citation and review approval.
+Fixtures remain untouched; see [runtime policy](flight-runtime.md).
+
+The null-filter guard throws TypeError before native clone dispatch, preserving
+the fixture's throw behavior and leaving stored filters unassigned on failure.
+
 ### Port integration gate
 
 The approved port keeps both dependency versions working on the same branch.
