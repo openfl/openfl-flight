@@ -95,6 +95,9 @@ jobs:
           haxelib install lime 8.3.2 --quiet
           haxelib dev openfl .
 
+      - name: Provision conformance samples
+        run: git clone --depth 1 https://github.com/openfl/openfl-samples.git test/openfl-samples
+
       - name: Run conformance (neko)
         run: bash test/conformance.sh neko
 
@@ -116,6 +119,9 @@ jobs:
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
           haxelib dev openfl .
+
+      - name: Provision conformance samples
+        run: git clone --depth 1 https://github.com/openfl/openfl-samples.git test/openfl-samples
 
       - name: Run conformance (html5)
         run: bash test/conformance.sh html5
@@ -140,6 +146,9 @@ jobs:
           haxelib install lime 8.3.2 --quiet
           haxelib dev openfl .
           sudo apt-get install -y -qq g++
+
+      - name: Provision conformance samples
+        run: git clone --depth 1 https://github.com/openfl/openfl-samples.git test/openfl-samples
 
       - name: Run conformance (cpp)
         run: bash test/conformance.sh cpp
