@@ -79,7 +79,7 @@ Historical review reports: 102/102 compare on Flight `6de435ab`; HTML5 conforman
 24 pass / 0 fail / 3 xfail / 5 skip at adapter `cce9263` without a stated Flight
 SHA. Neither is a current HEAD result.
 
-## Pinned legacy stack: last-known-good, with known defects
+## Pinned legacy stack: full coverage, two known defects
 
 User decision: restore a green pre-0.6 stack first, then plan the 0.6 port with
 HashLink as the primary harness host and C++/JS ESM secondary. No adapter port or
@@ -98,15 +98,19 @@ make its incomplete full compare green.
 
 Review selected **`d08b491294ac3717e908db471686c5155999aefb`** as the pinned
 stack: **last-known-good, with known defects**. Stop the compatibility search.
-This reproduces the adapter's prior known failures; it is not a fully green
-harness. Historical 102/102 belonged to an older adapter/Flight pair.
+After the approved rectangle and fully typed filesystem callback fixes, the
+independent full compare completes **102/102 scenarios: 100 pass, 2 fail**.
+The remaining failures are `text/surface` (`Null Access`) and `ui/game-input`
+(`field access on null`). They were hidden behind the former abort; this pin is
+not fully green. Builder owns those defects. Historical 102/102 belonged to an
+older adapter/Flight pair.
 
-There are **102 registered scenarios**. The full interp run completes **83**
+Before these fixes there were **102 registered scenarios** and the interp run completed **83**
 (81 pass, 2 filesystem failures). Scenario **84**, `text/text-field-behavior`,
-starts but aborts with uncaught `Invalid_argument("index out of bounds")`, after
-the last completed scenario `text/style-sheet`. Thus **18 scenarios never start**,
-and **19 scenarios lack completed results** including the aborting scenario.
-Builder owns diagnosis; no scenario is skipped and fixtures remain unchanged.
+started but aborted with uncaught `Invalid_argument("index out of bounds")`, after
+the last completed scenario `text/style-sheet`. Thus **18 scenarios never started**,
+and **19 scenarios lacked completed results** including the aborting scenario.
+That coverage hole is now closed: no scenario is skipped and fixtures remain unchanged.
 
 All six CI jobs also check out this full SHA before registering Flight, so CI
 no longer resolves changing upstream HEAD. The manifest uses ordinary haxelib
@@ -131,7 +135,7 @@ at the same full SHA. The separate `/home/agent/flight-hx` checkout remains at
 
 | Target | Compiles? | Results | First failure / limit |
 | --- | --- | --- | --- |
-| Interp compare | Yes | 81 pass / 2 fail; 83 of 102 complete | filesystem/file, then abort in scenario84 |
+| Interp compare | Yes | 100 pass / 2 fail; all 102 complete | text/surface Null Access; ui/game-input field access on null |
 | Neko | Yes | 0 scenarios execute | VM module.c(560): Stack check failed for function scope |
 | JS compile-only | No | — | TextUnmappedScenario.hx:198: AutoCapitalize missing; other sys-only types |
 | C++ compile-only | Yes | — | --no-output; no native build/runtime claim |
