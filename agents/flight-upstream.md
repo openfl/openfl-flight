@@ -21,9 +21,11 @@ plus three producer patches recorded in `generated/externs/provenance.json`.
 The dependency checkout was clean. No fixture was captured or modified.
 
 The user selected **pin first, then port**, with HashLink replacing interp as
-the primary 0.6.0 compare host. Builder3 owns the pre-migration green revision
-and HL bring-up; integration owns the pin; builder2 owns render/Signals mapping
-and the joint port order. This audit does not authorize adapter port commits.
+the primary 0.6.0 compare host. The selected legacy pin is
+`d08b491294ac3717e908db471686c5155999aefb`, with known filesystem failures
+and a later harness abort; see flight-stack.md for execution coverage. Builder3
+owns HL bring-up; integration owns pin verification; builder2 owns render/Signals
+mapping, remaining non-render gap asks and the joint port order. This audit does not authorize adapter port commits.
 
 ### Facade replacements and adapter consumers
 
@@ -124,8 +126,8 @@ is in `lib/flight_hx/Package.hx`, independently of any OpenFL source. Runtime ro
 are **BLOCKED**, not zero passing/failing scenarios. The old filesystem mismatches
 and later index-out-of-bounds report at `81d74a4f` remain historical/unreproduced:
 this HEAD removes their backend before they can execute. Do not infer their cause
-from the diagnostic text or re-capture their fixtures. Builder3's Phase A search
-owns historical/pre-migration runtime verification. On 0.6.0 HL is the chosen
+from the diagnostic text or re-capture their fixtures. Integration owns verification of the selected legacy pin; builder owns
+its filesystem failures and post-style-sheet abort. On 0.6.0 HL is the chosen
 replacement; restoring interp/Neko is not part of the agreed port.
 
 The dated gap section in [flight-gaps.md](flight-gaps.md) specifies the missing

@@ -770,3 +770,116 @@ class SignalsProbe {
 Scene3D has no new facade and the adapter makes no direct Scene3D facade calls;
 its existing raw Context3D draw/texture gaps remain separate. No new Scene3D
 adapter renderer is proposed by this audit.
+
+## 2026-11-16 — Flight 0.6.0 non-render binding asks (builder2 continuation)
+
+Builder's [facade-by-facade audit](flight-upstream.md#2026-11-16-flight-060-non-render-migration-audit)
+compares baseline `6de435ab867777a9945c7400458686ff046df9b9` with
+`e2771783be94ae973295d77cd3c178b5df74ca2d`. These requests complete that
+inventory after builder was reassigned to the selected legacy pin's runtime
+failures. They apply to the future HL-primary/C++/JS port; they are not claims
+that the Rust implementation lacks these capabilities, only that its generated
+Haxe surface does not expose a usable replacement. No adapter fallback is added.
+
+### FileSystem
+
+**Status: open.** FileSystem and FileStat/old host transport types are absent.
+File/FileStream and FileReference/List still call the operations listed in the
+audit. **Ask:** expose a host-capability-backed, cross-target path and file-I/O
+facade: path normalization/join/base/extension, file/directory stat and listing,
+create/copy/move/delete, byte/text reads and writes, dialog-handle access, and
+range reads with explicit `(offset, length)` semantics. Define byte-buffer
+ownership, errors, cancellation and async settlement. File's current synchronous
+OpenFL API needs an explicit synchronous-capability contract where available;
+Flight may keep modern async transport without promising all hosts are synchronous.
+Acceptance: real temporary file write/read/stat/list/delete and FileStream seek/
+range read through the public HL/C++ capability; error propagation and stale async
+completion guards are observable without a local sys.FileSystem substitute.
+
+### Net
+
+**Status: open.** Net/sendNetRequest and its request/response/body contracts are
+absent. **Ask:** expose a host HTTP request primitive with method/headers/body,
+binary/text response, status/headers, progress, errors and cancellation, including
+typed native callback/context and byte ownership. Specify callback scheduling
+rather than inferring it from Dynamic results. Acceptance: URLLoader preserves
+OPEN → HTTP status → data/COMPLETE or error; URLStream preserves final PROGRESS
+before COMPLETE; closing/reloading suppresses stale callbacks. Exercise both
+successful and rejected requests through a Flight test transport on HL/C++/JS.
+
+### Loader / image content
+
+**Status: open, lower priority for the resource-queue facade.** Resource loader
+queue/progress/cancel operations are gone, but no adapter directly calls the old
+flight.Loader facade. OpenFL Loader currently uses Image resource references and
+registered IDisplayObjectLoader handlers. **Ask:** document the supported image/
+resource load successor and expose the native capability to load/decode bytes or
+URLs into image resources with dimensions, lifetime, completion/error and cancel;
+expose queue/concurrency/progress operations only where intended as a public Flight
+service. Acceptance: Loader.load/loadBytes constructs Bitmap content and LoaderInfo
+through Flight, with stale-completion protection and unload/release. Restoring a
+queue name alone does not fulfill the image-content requirement.
+
+### Interaction
+
+**Status: open.** Interaction's hit testing, focus, cursor, metadata and input-to-
+node routing facade is gone. **Ask:** provide a scene interaction capability that
+supports node hit areas/eligibility, point/region/overlap tests, shape precision,
+focus/tab order, cursor metadata, pointer capture and a pre-dispatch ingress hook
+with cancellation returned to the producer. Acceptance: parented display hit tests,
+SimpleButton hitTestState, focus navigation and one native pointer event enter the
+OpenFL capture/target/bubble router exactly once. Do not require OpenFL to implement
+Flight hit-test algorithms or transport a second native signal backend.
+
+### Application / host window lifecycle
+
+**Status: open.** ApplicationWindow/Application and old hostLime/hostClay/HostWeb
+bridges are gone. **Ask:** supply a documented host capability bootstrap usable
+from HL/C++ and the browser, with application/window handles, render attachment,
+logical/device size and DPR transform, resize/focus/close/lifecycle subscriptions,
+frame stepping, pause/resume and explicit teardown. Native window operations
+(title/size/position/visibility/fullscreen/min/max/parent) need supported setters
+and error/capability reporting. Acceptance: one OpenFL application owns one Flight
+host/window/input source, receives ordered lifecycle events, renders one frame,
+resizes without double scaling, pauses/resumes and releases listeners/resources.
+A minimal headless bootstrap is needed early in the port, full GUI behavior later.
+
+### Sdk and types / async carriers
+
+**Classification: adapter import migration plus missing binding contracts.**
+Sdk was an aggregate of modules; replacing wildcard use with explicit imports is
+ours, and there is no request to recreate that aggregate. Its removed operations
+still require their per-module replacements above and in the render section.
+Similarly, root `flight.<Type>` replaces some `flight.types.*` names; do not restore
+a duplicate namespace just to preserve imports. **Ask:** publish a generated
+supported-export/replacement manifest and usable typed constructors/accessors for
+native entities/options, collections, byte buffers, callbacks, nullable handles,
+async results and disposal. Specify owned/borrowed lifetimes and null/error values.
+Acceptance: a minimal HL program can construct/configure, mutate/query and release
+Vector2/Matrix, a byte buffer, one options object and one callback subscription
+without casting Haxe structural objects into native pointers. Public OpenFL
+objects retain their signatures and allocation/clone behavior.
+
+### Audio / Media playback
+
+**Status: open.** Audio retains resource metadata and partial buffer helpers, but
+sample/embedded creation, byte/URL decode and async load functions are absent;
+Media playback is also absent. **Ask:** expose decode/load and embedded/sample
+construction plus a playback capability with start/seek/loops, stop, completion,
+position, volume/pan/rate and peak/sample access as supported. Define channel buffer
+copy/lifetime and typed callback scheduling. Acceptance: Sound/SoundChannel creation,
+load, playback completion, position and transform state exercise Flight primitives
+on HL/C++ without local audio decoding or a dummy playback backend. Devices may
+report unavailable capability in headless tests; metadata must still be consistent.
+
+### Input capability and subscriptions
+
+**Status: open for host/bootstrap/subscription contract; existing function changes
+are adapter work.** attach*Input now takes HostInputIngressCapability, managers are
+Dynamic and InputDisposer is opaque. **Ask:** expose construction/access to the
+host ingress capability, typed event subscription and manager state, pointer capture
+where supported, and a documented disposer operation that actually detaches input.
+Acceptance: attach keyboard/pointer/gamepad source, receive one event with correct
+indices/modifiers, detach and verify the next event does not arrive; distinguish
+freeing a native wrapper from releasing the underlying subscription. OpenFL's
+GameInput/Multitouch event ordering stays adapter-owned on top of that seam.
