@@ -1,6 +1,7 @@
 package openfl.text;
 
 #if !flash
+import flight.Geometry as FlightGeometry;
 import flight.TextLayout as FlightTextLayout;
 import flight.Node as FlightNode;
 import flight.Signals as FlightSignals;
@@ -205,8 +206,9 @@ class TextField extends InteractiveObject
 	{
 		if (charIndex < 0 || charIndex >= __text.length) return null;
 		var layout = __createTextLayout();
-		var result = new Rectangle();
-		if (!FlightTextLayout.getRichTextCharBoundaries(cast result, layout, charIndex)) return null;
+		var bounds = FlightGeometry.createRectangle();
+		if (!FlightTextLayout.getRichTextCharBoundaries(bounds, layout, charIndex)) return null;
+		var result = new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
 		var lineIndex = Std.int(FlightTextLayout.getRichTextLineIndexOfChar(layout, charIndex));
 		if (lineIndex >= 0 && lineIndex < layout.lineAscents.length)
 		{
