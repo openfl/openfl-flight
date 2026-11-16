@@ -37,6 +37,9 @@ class ConformanceReportingTest(unittest.TestCase):
 
     def run_suite(self, target="html5", **variables):
         env = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.defpath)
+        # Host shell startup hooks must not replace the isolated test PATH.
+        env.pop("BASH_ENV", None)
+        env.pop("ENV", None)
         env.update(variables)
         return subprocess.run(
             [self.bash, str(self.script), target], env=env, text=True,
