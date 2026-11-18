@@ -1467,3 +1467,41 @@ the existing `Step4MissingFields` bitmap selector still rejects
 handle, so an adapter that only tracks constructor dimensions cannot cover
 that path. BitmapRegion snapshots preserve caller ownership. They do not
 provide the shared destination mutation that existing bulk pixel paths use.
+
+## 2026-11-18 API map reconciliation
+
+The [legacy API map](flight-api-map.tsv) compares adapter and direct harness
+use at legacy `d08b491` with Flight-hx `55136cf` (patch 0012). The table
+records the remaining requirements for each ask. Individual operations
+have their own classification and evidence in the map.
+
+| Ask | Reconciled status | Effect of the map |
+| --- | --- | --- |
+| 1 handles | **PARTIAL** | Concrete node creation and hierarchy results use registered owned Refs and matching release. Read/write fields on raw trait carriers still require a supported projection. |
+| 2 node | **PARTIAL** | Downgraded the concrete `name`, `alpha`, `visible` and `blendMode` gaps to adapter changes after patch 0012 passed probes on HL, C++ and ESM. Transforms, coordinate conversion and clip assignment have usable binding sequences. The generic typed projection, adjustments collection and scene-to-display-root accessor remain gaps. |
+| 3 precision | **Upstream-accepted / pending** | Exact Matrix3D and Utils3D probes still return `0.100000001490116` for `0.1` on both native targets at this pin. |
+| 4 signals | **PARTIAL** | Existing connection controls, timers and named signal handles are real. Generic connection, emit and cancellation required by the adapter remain unbound. |
+| 5 render | **OPEN** | Frame draw, supported renderer/surface creation and offscreen/cache/effect-runner operations remain absent. State types and invalidation are present. |
+| 6 bitmap | **PARTIAL** | Scalar pixels, owned clone and extract/write on a cloned region are usable. An imported Bitmap's dimensions and version are absent. Alpha conversion does not expose its current alpha metadata. Bulk destination writes still need a synchronized update path to the original Bitmap. |
+| 7 host | **PARTIAL** | Input manager functions remain available with explicit ingress. Native app/window bootstrap, capability acquisition and lifecycle/frame hooks remain unbound. |
+| 8 bytes | **CLOSED for the binding** | Native compression returns length-bearing, disposable buffers. ByteArray's native compression results match. Its independent fixture/runtime failures remain recorded. |
+| 9 effects | **OPEN for authored render effects** | Factories allocate defaults. Convolution dimensions and the custom shader key are accessible. The missing authored parameters and render-effect runner still block the adapter. |
+| 10 texture | **PARTIAL** | Generic empty textures and sampler values are supported. Source queries are bound; constructors for authored options, Texture2D projection, sampler attachment and upload remain insufficient. |
+| 11 interaction | **PARTIAL** | Path, clip, and quad-batch geometry can be used within their own scope. Those operations do not provide node eligibility, focus/cursor, or cancellable pointer routing. |
+| 12 font | **PARTIAL** | Font family access is a usable shape change. Face registration and host font loading remain unbound. |
+| 13 layout | **PARTIAL** | Textlayout supplies compute and line/character queries. Indexed metric results expose ascent, descent, height and leading. The adapter still needs constructible measurement and format values, RichText and TextLabel factories, and the text-input lifecycle. |
+| 14 matrix4 | **CLOSED for the argument defect** | Sixteen-argument construction passes on HL and C++. Native Float64 precision remains covered by ask 3. |
+| 15 audio | **PARTIAL** | Buffer and resource metadata operations remain. Decode and channel playback, mixer/device bootstrap and completion are still insufficient. |
+| 16 filesystem | **OPEN** | Neither FileStat nor file/path/range operations are in the generated binding. |
+| 17 HTTP | **OPEN** | Request execution and response/progress/cancellation are unavailable. |
+| 18 loader | **PARTIAL** | Image references and existing-bitmap wrapping are bound. The byte/URL resolve/decode and host capability path remain missing. |
+
+The current boundary probe still rejects direct `Sprite.clip`, a
+`Sprite`-to-`Node2DFields` assignment and `Scene2D.root` on all three
+targets. The adapter uses the previous clip only to replace or clear it.
+`setNode2dClip` takes care of retaining the supplied Ref and dropping the
+previous one, so the caller can release its own handle after assignment.
+`getNodeTransform2d` and `setNodeTransform2d` provide transform read/modify/write.
+`getNodeWorldMatrix` plus Geometry provides coordinate conversion.
+`getScene2dRoot(node)` returns the scene containing the input node. Stage
+needs the display root given a scene.

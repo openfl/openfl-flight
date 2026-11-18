@@ -1,5 +1,48 @@
 # Flight update integration matrix
 
+## 2026-11-18 legacy API map
+
+The [legacy API map](flight-api-map.tsv) covers 849 distinct Flight symbols
+used in `src/openfl` and called directly by `test/harness`. It compares
+`d08b491294ac3717e908db471686c5155999aefb` with Flight-hx
+`55136cf90663363b5b6bc9047c65b65e633a2f43` (0.6.0, patch 0012), locked
+to Flight TS/Rust `5e1121e4cfdfde289b5373693dd285a2035dd285`.
+
+| SAME | MOVED | RENAMED | RESHAPED | SPLIT/MERGED | PARTIAL | MISSING |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 0 | 294 | 9 | 106 | 439 |
+
+The index records 45,475 declarations across the generated surface and
+support library. All 4,419 generated Haxe files match the installed ZIP
+byte for byte, including 2,668 root module/function pairs. Usage counts
+deduplicate references by symbol, file and source line. The scanner
+combines named, aliased and wildcard imports and lexical uses with Haxe
+typed references from legacy eval, C++, Lime and selected JS scenarios.
+The evidence bundle carries both export indexes, the typed and lexical
+observations, the reviewed resolutions and the full-index searches for
+each partial or missing row. The [inventory scanner](flight-api-inventory.py)
+and [map generator](flight-api-map.py) reproduce the table from those inputs.
+
+Patch 0012 exposes inherited `name`, `alpha`, `visible` and `blendMode`
+on concrete nodes. Sprite, DisplayObject and Shape pass property
+round-trips on HL, C++ and ESM. Clip assignment uses
+`Scene2D.setNode2dClip` with registered Ref ownership. A typed
+Node2DFields projection and the scene-to-display-root accessor remain
+unavailable. Bitmap width, height and version remain missing. Alpha
+conversion and region snapshots cover part of the metadata and pixel
+access contract. See the [ask-by-ask reconciliation](flight-gaps.md#2026-11-18-api-map-reconciliation).
+
+| Verification at `55136cf` | Result |
+| --- | --- |
+| Linux64 native build and installed-archive `gate:web` | Pass |
+| Original HL and C++ comparison suites | 9/9 each |
+| Matrix3D and Utils3D fixtures | 2/2 on HL, C++ and ESM |
+| ESM default / expanded suites | 4/4 and 7/8. Expanded still fails `fixture.nullKey.exists` |
+| Exact Matrix3D and Utils3D fractional checks | HL and C++ still return `0.100000001490116` for `0.1` |
+| Separate legacy `d08b491` interp suite | 102/102 |
+
+Step 3 remains paused.
+
 ## 2026-11-18 Step 3 first adapter boundary
 
 Flight-hx `86c9c6f` passes standalone reparent, reorder and detach operations

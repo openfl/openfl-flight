@@ -13,6 +13,11 @@ For Flight-hx **`e2771783be94ae973295d77cd3c178b5df74ca2d`**, HL primary,
 C++ and JS/ESM secondary targets. The legacy `d08b491` interp pin is green
 102/102; this list concerns the separate 0.6 port. No fixture changes requested.
 
+The [legacy API map](flight-api-map.tsv) reconciles these asks at
+`55136cf`. The priority and coverage counts below describe the earlier
+checkpoint. The current ratings and binding requirements are in the
+[per-ask reconciliation](flight-gaps.md#2026-11-18-api-map-reconciliation).
+
 **Reading the counts:** these are conservative *direct compilation candidates*,
 not promised new passes. A scenario counts when its source imports or explicitly
 references one of the listed adapter classes, excluding comments/strings. No
