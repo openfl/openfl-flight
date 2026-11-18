@@ -19,12 +19,9 @@ STRINGS_OR_COMMENTS = re.compile(r'/\*[\s\S]*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(
 SPACES = re.compile(r"\s+")
 
 
-def scrub(text, strings=True):
+def scrub(text):
     def blank(match):
-        value = match.group()
-        if not strings and value.startswith(('"', "'")):
-            return value
-        return "".join("\n" if char == "\n" else " " for char in value)
+        return "".join("\n" if char == "\n" else " " for char in match.group())
     return STRINGS_OR_COMMENTS.sub(blank, text)
 
 
@@ -65,7 +62,7 @@ def declaration_end(masked, start, stop_at_value=False):
     return len(masked)
 
 
-def read_module(path, root, target):
+def read_module(path, root, target, expand_legacy_typedefs):
     original = path.read_text(encoding="utf-8")
     text = scrub(original)
     module = ".".join(path.relative_to(root).with_suffix("").parts)
@@ -95,10 +92,14 @@ def read_module(path, root, target):
         name = match["name"]
         identifier = module if name == module.rsplit(".", 1)[-1] else f"{module}.{name}"
         binding_kind = "abstract" if "abstract" in kind else ("enum" if kind == "enum" else "type")
-        sig = trim(original[start:end])
-        yield identifier, binding_kind, sig, target, location(start)
         if end < len(text) and text[end] == "{":
-            types.append((end, region_end(text, depths, end), identifier, kind))
+            closing = region_end(text, depths, end)
+            types.append((end, closing, identifier, kind))
+        else:
+            closing = None
+        stop = closing + 1 if kind == "typedef" and expand_legacy_typedefs and closing is not None else end
+        sig = trim(original[start:stop])
+        yield identifier, binding_kind, sig, target, location(start)
     for match in MEMBER.finditer(text):
         start = match.start("kind")
         scope = next((item for item in reversed(types) if item[0] < start < item[1]), None)
@@ -144,7 +145,7 @@ def catalog(root, layout):
         for path in sorted((source / "flight").rglob("*.hx")):
             parts = path.relative_to(source).parts
             tag = parts[1] if layout == "v06" and parts[1] in {"_hl", "_cpp", "_js"} else "public"
-            rows.update(read_module(path, source, tag))
+            rows.update(read_module(path, source, tag, layout == "legacy"))
     return sorted(rows)
 
 
@@ -155,16 +156,21 @@ def write(path, headers, rows):
         writer.writerows(rows)
 
 
-def references(adapter, legacy):
+def references(adapter, legacy, current):
     by_symbol = collections.defaultdict(list)
     for item in legacy:
         by_symbol[item[0]].append(item)
+    generated_free_functions = {
+        row[0] for row in current
+        if row[1] == "function" and row[3] == "public" and row[0].count(".") == 2
+    }
     paths = sorted(path for src in ("src/openfl", "test/harness") for path in (adapter / src).rglob("*.hx"))
     for path in paths:
         original = path.read_text(encoding="utf-8")
         text = scrub(original)
         imports = collections.defaultdict(set)
         wildcards = []
+        opened_modules = []
         import_ranges = []
         for match in IMPORT.finditer(text):
             name, alias = match.groups()
@@ -173,12 +179,16 @@ def references(adapter, legacy):
                 wildcards.append(name[:-2])
             else:
                 imports[alias or name.rsplit(".", 1)[-1]].add(name)
+                if alias is None and name.count(".") == 1:
+                    opened_modules.append(name)
         declarations = {match["name"] for match in MEMBER.finditer(text)}
         bindings = collections.defaultdict(list)
+        annotation_offsets = set()
         for match in re.finditer(r"(?:\b(?:var|final)\s+|[,(]\s*)"
                                  r"([A-Za-z_]\w*)\s*:\s*(\w+(?:\.\w+)*)", text):
             variable, type_name = match.groups()
             bindings[variable].append((match.start(), imports.get(type_name, {type_name})))
+            annotation_offsets.add(match.start(2))
         for match in re.finditer(r"\b(?:var|final)\s+(\w+)\s*=\s*new\s+(\w+(?:\.\w+)*)", text):
             variable, type_name = match.groups()
             bindings[variable].append((match.start(), imports.get(type_name, {type_name})))
@@ -203,11 +213,21 @@ def references(adapter, legacy):
             elif pieces[0] not in declarations and match.start() and text[match.start() - 1] != ".":
                 candidates.update(f"{wildcard}.{chain}" for wildcard in wildcards
                                   if f"{wildcard}.{pieces[0]}" in by_symbol)
+                candidates.update(f"{module}.{chain}" for module in opened_modules
+                                  if f"{module}.{pieces[0]}" in generated_free_functions)
             for candidate in candidates:
+                if match.start() in annotation_offsets and candidate in by_symbol:
+                    if all(row[1] not in {"type", "abstract", "enum"} for row in by_symbol[candidate]):
+                        continue
                 # Also count referenced types in declarations and enum chains.
                 while "." in candidate:
                     if candidate in by_symbol and candidate not in wildcards:
-                        yield candidate, path.relative_to(adapter).as_posix(), original.count("\n", 0, match.start()) + 1, chain
+                        file = path.relative_to(adapter).as_posix()
+                        line = original.count("\n", 0, match.start()) + 1
+                        yield candidate, file, line, chain
+                        constructor = f"{candidate}.new"
+                        if constructor in by_symbol and re.search(r"\bnew\s*$", text[max(0, match.start() - 24):match.start()]):
+                            yield constructor, file, line, chain
                         break
                     candidate = candidate.rsplit(".", 1)[0]
         # The import identifies the structural type or static member even when
@@ -230,7 +250,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     legacy = catalog(args.legacy, "legacy")
     current = catalog(args.current, "v06")
-    usage = set(references(args.adapter, legacy))
+    usage = set(references(args.adapter, legacy, current))
     catalog_names = {row[0] for row in legacy}
     unresolved = set()
     for filename in args.typed:
