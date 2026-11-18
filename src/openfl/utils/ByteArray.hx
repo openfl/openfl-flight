@@ -1,9 +1,19 @@
 package openfl.utils;
 
+#if (flight >= "0.6.0")
+import flight.Compression.compressDeflate as flightCompressDeflate;
+import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
+import flight.Compression.decompressDeflate as flightDecompressDeflate;
+#if !js
+import flight.CompressionFraming as FlightCompressionFraming;
+import flight.NativeByteBuffer;
+#end
+#else
 import flight.Compression as FlightCompression;
 import flight.Types as FlightTypes;
 import flight._internal._UInt8Array as FlightUInt8Array;
 import flight.types.CompressionFraming as FlightCompressionFraming;
+#end
 import haxe.Int64;
 import haxe.io.Bytes;
 import haxe.io.BytesData;
@@ -1232,11 +1242,14 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		var source = __copyBytes();
 		var bytes = switch (algorithm)
 		{
-			case CompressionAlgorithm.DEFLATE: __compressDeflate(source);
-			// Flight exposes no LZMA codec and Haxe's standard library only
-			// provides zlib/deflate compression.
 			case CompressionAlgorithm.LZMA: null;
+			#if (flight >= "0.6.0")
+			case CompressionAlgorithm.DEFLATE: __compressWithFlight(source, true);
+			default: __compressWithFlight(source, false);
+			#else
+			case CompressionAlgorithm.DEFLATE: __compressDeflate(source);
 			default: haxe.zip.Compress.run(source, 9);
+			#end
 		}
 
 		if (bytes != null)
@@ -1547,11 +1560,14 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		var source = __copyBytes();
 		var bytes = switch (algorithm)
 		{
-			case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Raw);
-			// Flight exposes no LZMA codec and Haxe's standard library only
-			// provides zlib/deflate decompression.
 			case CompressionAlgorithm.LZMA: null;
+			#if (flight >= "0.6.0")
+			case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, true);
+			default: __inflateWithFlight(source, false);
+			#else
+			case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Raw);
 			default: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Rfc1950);
+			#end
 		}
 
 		if (bytes != null)
@@ -1743,6 +1759,73 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		return bytes;
 	}
 
+	#if (flight >= "0.6.0")
+	@:noCompletion private static function __compressWithFlight(source:Bytes, raw:Bool):Bytes
+	{
+		var input = __compressionInput(source);
+		#if js
+		return __copyCompressionResult(raw ? flightCompressDeflate(input) : flightCompressDeflateZlib(input));
+		#else
+		return __copyCompressionResult(raw ? flightCompressDeflate(input, source.length) : flightCompressDeflateZlib(input, source.length));
+		#end
+	}
+
+	@:noCompletion private static function __inflateWithFlight(source:Bytes, raw:Bool):Bytes
+	{
+		var input = __compressionInput(source);
+		// A zero decoded length lets Flight read the actual length from the stream.
+		#if js
+		return __copyCompressionResult(flightDecompressDeflate(input, 0, raw ? "Raw" : "Rfc1950"));
+		#else
+		var framing = raw ? FlightCompressionFraming.Raw : FlightCompressionFraming.Rfc1950;
+		return __copyCompressionResult(flightDecompressDeflate(input, source.length, 0, framing));
+		#end
+	}
+
+	#if js
+	@:noCompletion private static inline function __compressionInput(bytes:Bytes):js.lib.Uint8Array
+	{
+		return new js.lib.Uint8Array(bytes.getData());
+	}
+
+	@:noCompletion private static function __copyCompressionResult(buffer:js.lib.Uint8Array):Bytes
+	{
+		if (buffer == null) return null;
+		var result = Bytes.alloc(buffer.length);
+		new js.lib.Uint8Array(result.getData()).set(buffer);
+		return result;
+	}
+	#else
+	#if hl
+	@:noCompletion private static inline function __compressionInput(bytes:Bytes):hl.Bytes
+	{
+		return bytes.getData().bytes;
+	}
+	#elseif cpp
+	@:noCompletion private static inline function __compressionInput(bytes:Bytes):cpp.Star<cpp.Void>
+	{
+		return cast cpp.Pointer.ofArray(bytes.getData()).raw;
+	}
+	#end
+
+	@:noCompletion private static function __copyCompressionResult(buffer:NativeByteBuffer):Bytes
+	{
+		if (buffer == null) return null;
+		var result:Bytes;
+		try
+		{
+			result = buffer.toBytes();
+		}
+		catch (error:Dynamic)
+		{
+			buffer.dispose();
+			throw error;
+		}
+		buffer.dispose();
+		return result;
+	}
+	#end
+	#else
 	@:noCompletion private static function __compressDeflate(source:Bytes):Bytes
 	{
 		var zlib = haxe.zip.Compress.run(source, 9);
@@ -1767,6 +1850,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		}
 		return output;
 	}
+	#end
 
 	@:noCompletion private function __fromBytes(bytes:Bytes):Void
 	{
