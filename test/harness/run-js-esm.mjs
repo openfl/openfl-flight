@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const adapter = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const expectedFlight = 'ce535552a4488e6955acc44b5b3cdf7302d8031c';
+const expectedFlight = '86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a';
 const options = new Map();
 for (let index = 2; index < process.argv.length; index += 2) {
   const flag = process.argv[index];
