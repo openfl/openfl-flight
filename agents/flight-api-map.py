@@ -7,7 +7,10 @@ import csv
 import re
 from pathlib import Path
 
-STATUSES = ("SAME", "MOVED", "RENAMED", "RESHAPED", "SPLIT/MERGED", "PARTIAL", "MISSING")
+STATUSES = (
+    "SAME", "MOVED", "RENAMED", "RESHAPED", "SPLIT/MERGED", "PARTIAL", "MISSING", "ADAPTER-LOCAL",
+)
+WITHOUT_REPLACEMENT = {"MISSING", "ADAPTER-LOCAL"}
 TARGETS = {"_hl", "_cpp", "_js"}
 MISSING_CONTEXT = {
     "Materials": "The generated ColorScaleBias fields do not expose this legacy math operation.",
@@ -217,8 +220,10 @@ for symbol, files in sorted(uses.items()):
     missing = [name for name in names if name not in current]
     if missing:
         raise ValueError(f"Unindexed replacement for {symbol}: {', '.join(missing)}")
-    if state not in STATUSES or (state == "MISSING") == bool(target) or not note:
+    if state not in STATUSES or (state not in WITHOUT_REPLACEMENT) != bool(target) or not note:
         raise ValueError(f"Invalid resolution for {symbol}: {state}, {target}, {note}")
+    if (state == "ADAPTER-LOCAL") != symbol.startswith("flight._internal."):
+        raise ValueError(f"Expected an explicit adapter-local classification for legacy internal plumbing: {symbol}")
     if names:
         signature = signatures(current[names[0]]) if len(names) == 1 else " || ".join(
             f"{name}: {signatures(current[name])}" for name in names

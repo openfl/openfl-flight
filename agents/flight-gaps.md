@@ -342,10 +342,9 @@ adapter does not add a new method for it.
   definition registry for those SWF-only surfaces.
 
 - **URLLoader/URLStream cancellation, chunks, and early response metadata**:
-  Flight Net requests use Flight's configured network backend, and the refreshed
-  generated `NetRequestOptions` accepts a
-  `flight._internal.dom.AbortSignal`. Flight still exposes no public,
-  cross-target abort-controller factory that an OpenFL network loader can own.
+  The legacy `NetRequestOptions` accepted a cancellation signal. The adapter
+  can own its cancellation token. It needs a public request hook to cancel
+  the underlying transport.
   `URLLoader.close()` and `URLStream.close()` can suppress stale callbacks but
   cannot cancel the active transport. Flight internally reads response streams
   and emits byte counts, but progress signals contain no downloaded chunk and
@@ -1473,7 +1472,10 @@ provide the shared destination mutation that existing bulk pixel paths use.
 The [legacy API map](flight-api-map.tsv) compares adapter and direct harness
 use at legacy `d08b491` with Flight-hx `55136cf` (patch 0012). The table
 records the remaining requirements for each ask. Individual operations
-have their own classification and evidence in the map.
+have their own classification and evidence in the map. The 20
+`ADAPTER-LOCAL` rows cover typed arrays, async and cancellation helpers,
+cache bookkeeping, and scratch surface ownership. The asks cover
+Flight operations such as transport cancellation and frame rendering.
 
 | Ask | Reconciled status | Effect of the map |
 | --- | --- | --- |

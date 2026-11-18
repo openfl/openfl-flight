@@ -17,6 +17,8 @@ The [legacy API map](flight-api-map.tsv) reconciles these asks at
 `55136cf`. The priority and coverage counts below describe the earlier
 checkpoint. The current ratings and binding requirements are in the
 [per-ask reconciliation](flight-gaps.md#2026-11-18-api-map-reconciliation).
+The 20 `ADAPTER-LOCAL` rows cover legacy internal plumbing and are excluded
+from the upstream asks.
 
 **Reading the counts:** these are conservative *direct compilation candidates*,
 not promised new passes. A scenario counts when its source imports or explicitly

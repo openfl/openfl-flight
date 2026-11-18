@@ -8,9 +8,12 @@ used in `src/openfl` and called directly by `test/harness`. It compares
 `55136cf90663363b5b6bc9047c65b65e633a2f43` (0.6.0, patch 0012), locked
 to Flight TS/Rust `5e1121e4cfdfde289b5373693dd285a2035dd285`.
 
-| SAME | MOVED | RENAMED | RESHAPED | SPLIT/MERGED | PARTIAL | MISSING |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 | 0 | 294 | 9 | 106 | 439 |
+| SAME | MOVED | RENAMED | RESHAPED | SPLIT/MERGED | PARTIAL | MISSING | ADAPTER-LOCAL |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 0 | 294 | 9 | 101 | 424 | 20 |
+
+The 20 adapter-local rows identify replacements for legacy Flight-internal
+plumbing. Upstream binding totals and asks cover the other 829 rows.
 
 The index records 45,475 declarations across the generated surface and
 support library. All 4,419 generated Haxe files match the installed ZIP
