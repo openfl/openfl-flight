@@ -1,5 +1,34 @@
 # Flight update integration matrix
 
+## 2026-11-18 Step 2 Matrix3D and Utils3D checkpoint
+
+At Flight-hx `86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`, Matrix3D marshals its
+Haxe-owned `Vector<Float>` through the repaired
+`Geometry.createMatrix4FromValues` binding. It gives Flight separate source
+and destination values where its native function takes both borrows,
+copies results into the existing output objects, and releases matrices,
+vectors and quaternions on success or exceptions. The ESM path passes
+`undefined` for the optional rotation pivot, as the locked TypeScript
+producer expects. Native FFI uses a null handle for that argument.
+
+Utils3D's existing single and bulk projection methods already route through
+`Matrix3D.transformVectorToOutput`, so they take the same 16-argument path
+without another adapter implementation.
+
+| Unchanged comparison | HL | C++ | ESM |
+| --- | --- | --- | --- |
+| Original combined scope | 9/9 | 9/9 | Default 4/4, expanded 7/8 with Dictionary null-key failure |
+| `geom/matrix3d` and `geom/utils3d` | 2/2 | 2/2 | 2/2 |
+| `utils/byte-array` | Known `zeroMemory.allZero` failure | Same failure | Generator's abstract `length` initialization abort |
+
+Legacy interp at `d08b491` remains **102/102**. ByteArray's five compression
+subresults match on both native targets. The wider native Float64 ask
+remains open even with the selected geometry fixtures green. An exact
+fractional probe observed `0.100000001490116` for expected `0.1` in both
+`Matrix3D.appendTranslation(...).rawData[12]` and
+`Utils3D.projectVector(...).x` on HL and C++. See the
+[precision ask](flight-gaps.md#2026-11-18-matrix3d-and-utils3d-precision-recheck).
+
 ## 2026-11-18 Flight export ownership pin update
 
 Flight-hx **`86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`** still reports

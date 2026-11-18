@@ -1371,3 +1371,28 @@ Node 22.23.4.
   generator should omit the synthetic property initialization for accessor-only
   abstract fields. The ByteArray fixture remains unexecuted on ESM while this
   gate fails.
+
+## 2026-11-18 Matrix3D and Utils3D precision recheck
+
+Ask 3 (**OPEN**) at Flight-hx `86c9c6f`. The original Matrix3D and Utils3D
+fixtures execute and pass on HL, C++ and ESM. The new port continues to use
+Flight's native Matrix4 arithmetic, so it inherits Float32 storage and
+calculation. The following exact native probe still detects that loss:
+
+```haxe
+var matrix = new openfl.geom.Matrix3D();
+matrix.appendTranslation(0.1, 0, 0);
+var translationX = matrix.rawData[12];
+var projectedX = openfl.geom.Utils3D.projectVector(matrix, new openfl.geom.Vector3D()).x;
+```
+
+Both HL and C++ observed these values, with equality to the Haxe Float
+literal `0.1` false:
+
+```text
+appendTranslation.rawData[12]: expected 0.1, got 0.100000001490116, exact=false
+Utils3D.projectVector.x: expected 0.1, got 0.100000001490116, exact=false
+```
+
+The fixture comparisons and numeric policy remain exact. The supplemental
+probe fails with exit 1 on each native backend.
