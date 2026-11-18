@@ -768,3 +768,16 @@ observed by this normal run. Counts and scenario names are confirmed, not
 normalized away. **C++ is not green.** Build/run logs and parsed results are
 `/tmp/flight-matrix/full-pin-cpp-{build,run}.log` and
 `/tmp/flight-matrix/full-pin-cpp-result.json`. Source and fixtures are unchanged.
+
+## Integration sandbox toolchain (2026-11-18)
+
+The independent setup check on adapter baseline `160a018` used Debian GCC/G++
+**14.2.0** and Neko **2.4.0**. The earlier runtime bring-up used GCC/G++
+15.2.0 and Neko 2.4.1. Integration used Haxe 4.3.7, hxcpp 4.3.2,
+Lime 8.3.2's HashLink 1.14.0, Node 22.23.4, npm 10.9.9, and Rust 1.96.0.
+
+The isolated legacy registry resolved Flight-hx `d08b491` and passed all 102
+interp scenarios. The separate 0.6 registry resolved Flight-hx `55136cf`; the
+source-built native runtime used producer `5e1121e4cfdfde289b5373693dd285a2035dd285`
+with the recorded patch stack through 0012. The original nine scenarios passed
+on both HashLink and C++.
