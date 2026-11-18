@@ -1,6 +1,90 @@
 # Flight update integration matrix
 
-## Current state at parking (2026-11-16)
+## 2026-11-18 Flight 0.6 pin recheck
+
+Flight-hx `main` resolved to **`ce535552a4488e6955acc44b5b3cdf7302d8031c`**.
+`haxelib.json` reports **0.6.0** and `dependencies.lock.json` pins Flight
+`develop` at **`5e1121e4cfdfde289b5373693dd285a2035dd285`**, the TypeScript
+source used by the ESM bundler and the input to the patched Rust build. The
+adapter runner now requires that exact clean Flight-hx checkout.
+
+Linux x86-64, Haxe 4.3.7, hxcpp 4.3.2, HashLink 1.14.0 from Lime 8.3.2,
+Neko 2.4.1, Node 22.23.4, GCC/G++ 14.2.0, and Rust/Cargo 1.96.0. The
+documented `npm ci`, `npm run setup:native-tests`, `npm run rehydrate`,
+locked Cargo fetch, and `npm run native:build -- --profile dev --allow-network`
+succeeded with a temporary toolchain and the existing Lime SDK. The build
+printed `Staged Linux64 dev: 3 files, including flight.hdll. Binaries are ignored by Git.`
+The manifest records `hashLink: true` and extern provenance SHA-256
+`06df504783ca26b1dd7d1774b71b807fcfdeaa4444bc60e2c2067de542c47ad2`.
+Both native consumers linked or loaded the resulting stage.
+
+| Gate | Result at this pin |
+| --- | --- |
+| `compare-hl.hxml`, selected nine | **Compile exit 1**, zero executed |
+| `compare-cpp.hxml`, selected nine | **Compile exit 1**, zero executed |
+| Supplemental native eight, excluding Rectangle from the nine | **HL 8/8, C++ 8/8** |
+| Installed-ZIP ESM default four | **Compile exit 1**, zero executed. Point, Matrix and Vector3D each pass when selected individually |
+| Installed-ZIP ESM supplemental permission | **1/1** |
+| Installed-ZIP ESM expanded eight | **Compile exit 1**, zero executed. Isolated non-geometry subset gives three passes and one failure |
+| Haxe-only ESM generator probes | **2/2**. ObjectMap distinct keys and subclass/base inheritance both pass |
+| Flight's native `examples/ffi-smoke/Smoke.hx` | **HL and C++ pass** with `FLIGHT_FFI_SMOKE_OK` |
+| Flight-only `Step4Bindings` | **Four runtime groups pass on each native backend** |
+| Flight-only `Step4MissingFields` | **4 of 10 now compile**. Six still produce their expected typing errors |
+| Flight-only `Matrix4ArgumentProbe` | **HL and C++ pass**, with all 16 arguments intact |
+| Flight-only `Step3Bindings` (supplemental) | **Compile exit 1** on both. `createScene2dRuntime`, `freeScene2Druntime`, `createSpriteData` and `freeSpriteData` are absent from the former import surface |
+| Legacy `d08b491294ac3717e908db471686c5155999aefb` interp | **102/102**. `haxelib path flight` from the actual compile directory selected the separately registered legacy checkout with `-D flight=0.4.0`. Native runs resolved the new checkout with `-D flight=0.6.0` |
+| Harness registration and conformance reporting | **9/9 each** |
+
+All four blocked combined selections report the same first diagnostic:
+
+```text
+src/openfl/geom/Rectangle.hx:16: characters 1-61 : Module flight.Geometry does not define field freeRectangle (Suggestions: setRectangle, mergeRectangle, createRectangle, offsetRectangle, copyRectangle, cloneRectangle)
+```
+
+`import flight.Bitmap.freeRectangle;` type-checks on both native targets.
+The remaining Rectangle alias errors follow the failed import. The supplemental
+native eight are the three surviving geometry cases, both errors cases,
+ObjectPool, Dictionary and permission-status. Reproduce the selected nine with
+`-D harness_package=all` and
+`-D harness_scenario=geom/point,geom/rectangle,geom/matrix,geom/vector3d,errors/error,errors/subclasses,utils/object-pool,utils/dictionary,permissions/permission-status`.
+Omit `geom/rectangle` to reproduce the native supplemental eight.
+
+The isolated ESM selection
+`--scenario errors/error,errors/subclasses,utils/object-pool,utils/dictionary`
+passes ObjectPool and both error cases. It exits 1 with
+`FAIL utils/dictionary: fixture.nullKey.exists: expected true, got false`.
+A bare `haxe.ds.ObjectMap<{}, String>` storing a null key prints
+`TypeError: Cannot read properties of null (reading '__id__')` under both the
+standard JS generator and Flight ESM. Flight's fixes restore distinct object
+keys and the subclass prototype chain. The null-key mismatch is a separate JS
+compatibility issue.
+
+Both native targets now compile `probe_font_family` and `probe_color_scale_bias`.
+The other three selectors fail on each target:
+
+| Step 4 selector | Haxe diagnostic |
+| --- | --- |
+| `probe_bitmap_metadata` | `flight.Bitmap has no field width`, with the same diagnostic for `height`, `data`, `version`, and `alphaType` |
+| `probe_texture_options` | `{ source : Null<Unknown<0>> } should be flight.CreateTextureOptions` |
+| `probe_texture_projection` | `flight.Texture2D should be flight.Texture` |
+
+The [binding gap recheck](flight-gaps.md#2026-11-18-flight-06-binding-gap-recheck)
+covers all prioritized asks and details the new evidence. Proposed port order:
+
+1. Restore Rectangle's moved import and rerun the original target selections.
+   Triage the JS Dictionary null-key case independently as adapter behavior.
+2. Port ByteArray compression against `NativeByteBuffer`, including release
+   paths, invalid input and unknown decoded length. Port Matrix3D and Utils3D
+   in parallel once each exact numeric fixture passes. The HL argument defect
+   is closed and the wider Float64 contract remains open.
+3. Exercise native scene/node lifecycle and bitmap CPU primitives in targeted
+   slices. Full display integration still needs the scene root, host/render
+   bootstrap, generic event ingress and configurable textures. Font family
+   can be retained on the native resource while registration remains open.
+4. Keep filesystem, HTTP, host/render integration, texture upload and full text
+   input dependent on the upstream gaps recorded below.
+
+## State at parking (2026-11-16)
 
 Legacy pin: `d08b491294ac3717e908db471686c5155999aefb` (0.4.0).
 Port dependency: `e2771783be94ae973295d77cd3c178b5df74ca2d` (0.6.0),

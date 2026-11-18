@@ -1,5 +1,9 @@
 # Flight 0.6: prioritized adapter asks
 
+The [November 18 binding recheck](flight-gaps.md#2026-11-18-flight-06-binding-gap-recheck)
+records the status of each ask at the newer `ce535552` pin. The coverage
+inventory below remains the direct-caller baseline for this list.
+
 For Flight-hx **`e2771783be94ae973295d77cd3c178b5df74ca2d`**, HL primary,
 C++ and JS/ESM secondary targets. The legacy `d08b491` interp pin is green
 102/102; this list concerns the separate 0.6 port. No fixture changes requested.

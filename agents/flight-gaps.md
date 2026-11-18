@@ -1262,3 +1262,53 @@ The observed four-case failure is the current acceptance gate, not a promise
 that no further generator issue will appear after these first failures clear.
 No adapter-specific map, injected global, prototype patch, guard fork or fixture
 equivalence was added to hide these failures.
+
+## 2026-11-18 Flight 0.6 binding gap recheck
+
+Flight-hx `ce535552a4488e6955acc44b5b3cdf7302d8031c`, Flight producer
+`5e1121e4cfdfde289b5373693dd285a2035dd285`. See the
+[pin recheck](flight-stack.md#2026-11-18-flight-06-pin-recheck) for the build
+and fixture results. The rows follow the IDs in [prioritized asks](flight-0.6-asks.md).
+A status applies to the full ask unless the evidence calls out a narrower
+closure. Compile errors below came from Haxe 4.3.7 on both native targets.
+
+| Ask | Status | Binding evidence and remaining acceptance |
+| --- | --- | --- |
+| 1 handles | **PARTIAL** | Flight's upstream smoke passes `createDisplayObject`, `createSprite`, `addNodeChild`, `getNodeParent`, `cloneSprite`, `removeNodeChild` and `flight.Entity.freeRef` on HL and C++. This closes the specific concrete-to-Node Ref and owned hierarchy result defect. Native producer patch 0006 supplies upcasts and registered releases, and the paired-free probe covers `CommandHistory` upstream. Facades still return `Dynamic` for general Ref carriers, and generic callbacks, nested options, and stable adapter-facing identity remain unproven. |
+| 2 node | **PARTIAL** | The hierarchy above works. `setScene2dSize`, `Scene2D.scene2dWidth/scene2dHeight`, `setNode2dClip` and `setNodeColorAdjustmentsTint` are bound. `getScene2dRoot(node)` still returns the containing scene, as shown by the producer's `Option<Ref<Scene2D>>` signature, and the scene binding has no display-root property. ColorScaleBias fields now compile, while construction and full color adjustment attachment, authored clip options and sprite texture access still need a usable contract. |
+| 3 precision | **OPEN** | Native `createVector2(0.1, 0.2).x` yields `0.100000001490116`. `getVector2Length(createVector2(1, 1))` yields `1.41421353816986` versus `Math.sqrt(2) == 1.4142135623731` on both HL and C++. Exact equality fails in both tests. |
+| 4 signals | **PARTIAL** | Producer smoke exercises `enableCommandHistorySignals`, `getCommandHistorySignals` and `freeUnitSignal` on both native targets. The scope/connection controls also remain. Generic registration, dispatch, cancellation and producer callback ingress are still open. `createSignal()` gives `Unknown identifier : createSignal`. |
+| 5 render | **OPEN** | `Type not found : flight.Render`. Render state/queue records and helpers do not expose a supported surface/renderer registration, frame draw, offscreen cache, and effect-runner lifecycle for the adapter. The open renderer registration and raw Context3D draw/upload paths remain outside these value gates. |
+| 6 bitmap | **PARTIAL** | The specific consuming-region bug is closed. The rebuilt smoke calls `createBitmapRegion`, `setBitmapRegion` and `freeBitmapRegion`, then reads, writes and releases the original Bitmap. The C header states `cloned; caller retains its handle`. A C++ extraction probe sees the earlier pixel after its caller Bitmap changes, so the region is a snapshot. Scalar pixel access and `encodeBitmap` return bindings exist, while Bitmap width, height, data, version and alphaType fields still fail typing. A shared mutable region and host readback contract remain open. |
+| 7 host | **PARTIAL** | Native package deployment works on HL/hxcpp, and `flight.Input` exposes `createInputManager`, `attachKeyboardInput`, `detachKeyboardInput` and corresponding pointer methods. `Type not found : flight.Application` and `Unknown identifier : createHostInputIngressCapability`. The opaque ingress type gives no headless bootstrap, application/window lifecycle or demonstrated subscription teardown through a real host. |
+| 8 bytes | **CLOSED** | Native `compressDeflate`, `compressDeflateZlib` and `decompressDeflate` expose `NativeByteBuffer.length`, `getByte()`, managed `toBytes()` and `dispose()`. Both targets round-trip nonempty raw and zlib data with decoded length argument `0`. Producer smoke also covers empty raw output and null on invalid zlib input. The buffer data view is borrowed until disposal. ByteArray's Haxe position/reset and fixture acceptance are adapter work. |
+| 9 effects | **OPEN** | `createBlurEffect({blurX: 4.0})` reports `Too many arguments`. The zero-argument factory and typed effects/bitmap operation records do not configure authored render effects. |
+| 10 texture | **PARTIAL** | The empty generic Texture/Sampler/Texture2D Step 4 paths pass. `getTextureSourceTexture` queries sources, but a source literal still fails with `{ source : Null<Unknown<0>> } should be flight.CreateTextureOptions`, and direct projection fails with `flight.Texture2D should be flight.Texture`. Authored source options, sampler attachment, upload and video/cube-face lifecycles remain open. |
+| 11 interaction | **OPEN** | `Type not found : flight.Interaction`. Existing Input and Node functions do not expose the requested 2D hit-area/focus/cursor and cancelable dispatch bridge. |
+| 12 font | **PARTIAL** | `FontResource.family` compiles and UTF-8 `Sans Ω` plus the empty string round-trip in the producer smoke on both native targets. `Unknown identifier : registerEmbeddedFont`, and `HostFontLoadingCapability` is opaque. Full face registration and host font loading remain open. |
+| 13 layout | **PARTIAL** | The portable module is `flight.Textlayout`; it exposes `getRichTextCharBoundaries`, `getRichTextLineLength` and selection rect queries. `Type not found : flight.TextInput` and an opaque host text capability leave the editing, selection, host attachment and cancelable input contract open. |
+| 14 matrix4 | **CLOSED** | The unchanged `Matrix4ArgumentProbe` returns all 16 inputs in order on HL and C++. The producer smoke also passes the large-arity setter. Patch 0004 packs native HL float arguments while preserving the public argument list. |
+| 15 audio | **PARTIAL** | `createAudioBuffer` and metadata such as `getAudioResourceDuration` remain available. `Unknown identifier : loadAudioResource` and `Type not found : flight.Media`. Host decode and playback lifecycle remain open. |
+| 16 filesystem | **OPEN** | `Type not found : flight.FileSystem` and `Type not found : flight.FileStat`. No generated fallback surface for stat/range or the requested host-backed path/file operations was located. The missing path versus empty epoch file test remains unavailable on 0.6. |
+| 17 http | **OPEN** | `Type not found : flight.Net`. `sendNetRequest` and the ordered HTTP transport contract remain absent. |
+| 18 loader | **PARTIAL** | `flight.Image.createImageResourceFromBitmap(hostImage, bitmap)` is bound, with a host capability argument. `Type not found : flight.Loader`. Byte/URL decode with completion, cancellation and a full owned Image/LoaderInfo path remains open. |
+| ESM generator | **CLOSED** | Both existing Haxe-only probes now pass. The isolated fixture selection runs both error cases and ObjectPool green, with the separate null-key mismatch described in the [pin recheck](flight-stack.md#2026-11-18-flight-06-pin-recheck). |
+
+The seven independent geometry fixtures still cannot run as a group. On both
+native targets, Point, Matrix and Vector3D pass in the supplemental selection.
+Rectangle stops at `flight.Geometry.freeRectangle` (moved to `flight.Bitmap`).
+ColorTransform stops at `Type not found : flight.Materials`. Matrix3D and
+Utils3D stop at `Type not found : flight.types.Matrix4`; the native type is now
+`flight.Matrix4`. The two display-dependent cases are also still blocked.
+PerspectiveProjection first rejects `flight.types.ApplicationWindow`, and
+Transform's scenario import reports `Module flight.Node does not define type Node`.
+The Matrix4 probe clears the named ABI blocker for trying a Matrix3D port while
+the exact-precision gate remains open.
+
+A broader supplementary HL probe combining several inline FFI paths exited
+255 with `JIT ERROR 0 (jit.c line 968)` (register allocation in HashLink 1.14).
+The unchanged producer smoke and focused raw/zlib length probes run on HL.
+The combined probe passes its scene, byte, bitmap snapshot and font checks
+when those checks are executed separately on C++. The HL register-pressure
+failure limits what can be inferred from the supplemented cases. The
+source-built runtime and original Step 4 run succeeded on both targets.
