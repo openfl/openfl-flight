@@ -1347,3 +1347,27 @@ distinguish each candidate from the operation the adapter needs.
 | TextInput / layout | **PARTIAL — layout and state bindings present, editing entry points absent** | `Textlayout.computeTextLayout` and range/metrics queries exist. `Text.buildRichTextLayoutParams` requires a `TextMeasureFunction`, which is opaque on native targets. `TextInputState` exposes caret, focus, selection, restriction and password fields. `Input.attachTextInput` attaches host ingress, while the locked TypeScript `enableTextInput`/`getTextInputState` and editing operations are unbound. Field access alone does not supply state acquisition or cancellable editing. |
 | Media / audio playback | **PARTIAL — resource bindings present, decode/playback path absent** | `Audio.createAudioBuffer`, `copyToAudioBufferChannel`, `createAudioResource` and resource metadata are present. `canPlayAudioType` queries codec support through a host argument. `AudioChannelState` and host decode carriers do not expose channel start/seek/stop, mixer/device setup or completion subscriptions. The corresponding locked TS media APIs have no generated Haxe entry points. |
 | Signals | **PARTIAL — named handles and timers present, generic callback bridge absent** | The smoke verifies command-history unit signal handles, and MovieClip, Node, Scene2D and Text expose enable/get operations. Native `Signals.setSignalTimeout` takes callback function/context arguments for timers. `disconnectSignalConnection` governs an existing connection, and `Input.connectInputStateToInputManager` has specific behavior. The inventory shows no generic connect/emit entry point or host/scene callback bridge with cancellation. |
+
+## 2026-11-18 ESM runtime follow-up
+
+Flight-hx `86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`, Haxe 4.3.7,
+Node 22.23.4.
+
+- **OPEN — Dictionary null key on JS.** The original expanded installed-ZIP
+  gate executes seven passing fixtures and reports
+  `FAIL utils/dictionary: fixture.nullKey.exists: expected true, got false`.
+  HL and C++ pass the same fixture. A bare `haxe.ds.ObjectMap<{}, String>` with
+  a null key reproduces `TypeError: Cannot read properties of null (reading '__id__')`
+  under standard JS and Flight ESM. This is a JS target runtime compatibility
+  gap independent of the fixed distinct-key UID and prototype issues.
+- **OPEN — abstract length field in the scoped ESM generator.** The ByteArray
+  fixture bundles successfully, then aborts at module initialization. The
+  generated function's `.length = null` assignment throws
+  `TypeError: Cannot assign to read only property 'length' of function`.
+  A standalone Haxe abstract over `Array<Int>` with a public
+  `length(get, set):UInt` and non-inline accessors reproduces the same error
+  under Flight ESM. Standard JS runs it and prints the assigned length `4`.
+  The artifact includes the reduced Haxe source and both outputs. The
+  generator should omit the synthetic property initialization for accessor-only
+  abstract fields. The ByteArray fixture remains unexecuted on ESM while this
+  gate fails.

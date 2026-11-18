@@ -115,7 +115,7 @@ classes to verify that filtering happens before typing.
 ## Executing Flight 0.6 JavaScript
 
 With Haxe 4.3.7 and Node 22, prepare a clean Flight-hx checkout at
-`ce535552a4488e6955acc44b5b3cdf7302d8031c` using `npm ci` and
+`86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a` using `npm ci` and
 `npm run rehydrate` there. Then, from this repository:
 
 ```sh

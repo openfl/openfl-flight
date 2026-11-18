@@ -1,5 +1,53 @@
 # Flight update integration matrix
 
+## 2026-11-18 Flight export ownership pin update
+
+Flight-hx **`86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`** still reports
+**0.6.0** and locks Flight TS/Rust at **`5e1121e4cfdfde289b5373693dd285a2035dd285`**.
+Patch 0011 changes Haxe export ownership. The source build rebuilt the Linux64
+Rust library and HashLink bridge and passed ABI and layout validation. It
+used the dev profile with debug information and incremental compilation disabled
+to fit beside the previous artifacts.
+
+The ZIP's 4,408 generated module/type rows exactly match the preceding
+inventory. The 2,668 module/function pairs retain the same function names,
+with seven reassigned owners. Each moved import type-checks on HL, C++, and
+ESM.
+
+| Function | At `ce535552` | At `86c9c6f` |
+| --- | --- | --- |
+| `freeCollisionShape2D` | `flight.Physics2d` | `flight.Collision` |
+| `freeFrameScript` | `flight.MovieClip` | `flight.Timeline` |
+| `freeRectangle` | `flight.Bitmap` | `flight.Geometry` |
+| `freeTextLayoutParams` | `flight.Text` | `flight.Textlayout` |
+| `freeTextLineMetrics` | `flight.Text` | `flight.Textlayout` |
+| `freeTimelineLabel` | `flight.MovieClip` | `flight.Timeline` |
+| `freeTimelineSourceRef` | `flight.MovieClip` | `flight.Timeline` |
+
+The audit scanned 389 Flight imports across 64 adapter files and searched all
+adapter sources for the moved names. No adapter refers directly to any of the
+seven. Rectangle retains its typed `Rectangle.free()`. Upstream explicitly
+redirected that method to `Geometry.freeRectangle` on all three generated
+targets, preserving the same class-level API across both pins.
+The text/layout re-probe confirms the two frees under `Textlayout`. This
+completes deallocation imports for those types. Native callback acquisition
+and text editing operations remain open, and the other gap ratings still apply.
+
+| Gate after rebasing ByteArray on the new pin | Result |
+| --- | --- |
+| Original HL / C++ nine | **9/9** each |
+| Original ESM default and expanded | **4/4** and **7/8**. Expanded fails `fixture.nullKey.exists: expected true, got false` |
+| Legacy interp `d08b491`, separate Flight 0.4.0 registry | **102/102** |
+| ByteArray native fixture | Both fail `fixture.zeroMemory.allZero: expected false, got true`, the known reference-target divergence |
+| ByteArray compression fields | All five compression subresults match exactly on HL and C++, including raw/zlib round-trips, malformed input and positions |
+| ByteArray ESM leaf | Types and bundles. Node aborts during module initialization with `TypeError: Cannot assign to read only property 'length' of function`, before the scenario |
+
+The ByteArray guard uses the real Flight raw/zlib operations on HL, C++ and
+ESM. Native code copies the owned result and disposes it on success or a
+copy exception. The legacy path and the fixture's LZMA behavior remain in place.
+See the [ESM runtime follow-up](flight-gaps.md#2026-11-18-esm-runtime-follow-up)
+for the two separate JS failures.
+
 ## 2026-11-18 Rectangle release and combined comparisons
 
 At the same Flight-hx pin `ce535552a4488e6955acc44b5b3cdf7302d8031c`,
