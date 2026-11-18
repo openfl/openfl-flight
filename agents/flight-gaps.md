@@ -1374,10 +1374,15 @@ Node 22.23.4.
 
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 
-Ask 3 (**OPEN**) at Flight-hx `86c9c6f`. The original Matrix3D and Utils3D
+Ask 3 (**upstream-accepted / pending**) at Flight-hx `86c9c6f`. On 2026-11-18,
+the user confirmed Flight geometry will move to Float64 upstream. Close this
+ask when a new pinned build passes the exact native precision probes. The
+original Matrix3D and Utils3D
 fixtures execute and pass on HL, C++ and ESM. The new port continues to use
 Flight's native Matrix4 arithmetic, so it inherits Float32 storage and
-calculation. The following exact native probe still detects that loss:
+calculation. The standalone
+[`Matrix3DPrecisionProbe`](../test/harness/probes/Matrix3DPrecisionProbe.hx)
+still detects that loss:
 
 ```haxe
 var matrix = new openfl.geom.Matrix3D();
@@ -1395,4 +1400,70 @@ Utils3D.projectVector.x: expected 0.1, got 0.100000001490116, exact=false
 ```
 
 The fixture comparisons and numeric policy remain exact. The supplemental
-probe fails with exit 1 on each native backend.
+probe fails with exit 1 on each native backend. Compile it from the adapter
+root with `haxe -cp src -cp test/harness/probes -lib flight -main Matrix3DPrecisionProbe`
+and either `-hl <output.hl>` or `-cpp <output-dir>`. Use the matching Flight
+runtime and isolated 0.6 registry.
+
+## 2026-11-18 Step 3 DisplayObject boundary
+
+Flight-hx `86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`, Haxe 4.3.7.
+A standalone Flight probe passes on HL and C++ with
+`reparented=true reordered=true detached=true parentAlive=true`.
+It creates two display parents and two sprites, uses `addNodeChildAt`,
+`setNodeChildIndex`, `getNodeChildAt`, `getNodeChildIndex`, `removeNodeChildAt`
+and `getNodeParent`, and releases each returned owned handle and each
+original handle through `flight.Entity.freeRef`. This verifies the ownership
+and hierarchy operations beneath DisplayObjectContainer.
+
+**DisplayObject is blocked on the published node appearance handle.**
+Its constructor calls `__syncFlightNode` after creating a sprite. The
+adapter must write `alpha`, `visible`, `name`, and `blendMode` on that
+entity, and the scroll-rectangle path must replace and release the clip.
+The following errors reproduce with the generated public Flight types on
+HL, C++ and ESM, independent of OpenFL imports:
+
+```text
+flight.Sprite has no field alpha
+flight.Sprite has no field visible
+flight.Sprite has no field name
+flight.Sprite has no field blendMode
+flight.Sprite has no field clip
+flight.Sprite should be flight.Node2DFields
+flight.Scene2D has no field root
+```
+
+`Node2DFields` has scalar alpha and visibility accessors, but the generated
+public surface has no typed projection from the registered Sprite handle to
+those fields. Casting these distinct opaque carriers would bypass the Ref
+and field lifetime contract. `Scene2D.setNode2dClip` supplies a setter.
+The current Rust shim clones the supplied ClipRegion Ref into the node,
+and replacement drops the node's previous Ref. There is no typed clip
+getter on the Sprite. The full color adjustment setter is also absent. Existing
+`getScene2dRoot(node)` still returns a node's containing Scene2D, which is
+the opposite direction from the root accessor Stage requires.
+
+**Acceptance for the next adapter attempt.** Expose setters/getters on the
+concrete registered node Ref, or a typed appearance projection with documented
+owner lifetime. Round-trip alpha, visibility, a UTF-8 name, and blend mode
+from the published Sprite; replace and clear a clip with documented retain
+and release behavior; and retrieve a typed display root from a Scene2D for
+Stage. The existing hierarchy probe should keep passing with every owned
+handle released. The adapter comparison can then distinguish remaining
+interaction and color adjustment gaps from pure import migration.
+
+The selected `display/display-object` and `display/container` fixtures
+fail to compile on HL and C++ against the legacy aliases, including
+`Type not found : flight.Interaction` and
+`Module flight.Node does not define type Node`. The focused typed probe above
+shows the missing capability after migrating away from those aliases.
+No class port was committed at this boundary.
+
+**BitmapData prerequisite.** The unchanged `display/bitmap-data` selection
+also fails compilation at the legacy aggregate and bitmap types. Separately,
+the existing `Step4MissingFields` bitmap selector still rejects
+`width`, `height`, `data`, `version`, and `alphaType` on HL and C++.
+`BitmapData.__fromFlightBitmap` reads dimensions from an existing Flight
+handle, so an adapter that only tracks constructor dimensions cannot cover
+that path. BitmapRegion snapshots preserve caller ownership. They do not
+provide the shared destination mutation that existing bulk pixel paths use.

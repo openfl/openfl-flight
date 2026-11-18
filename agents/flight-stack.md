@@ -1,5 +1,24 @@
 # Flight update integration matrix
 
+## 2026-11-18 Step 3 first adapter boundary
+
+Flight-hx `86c9c6f` passes standalone reparent, reorder and detach operations
+with registered Ref releases on HL and C++. DisplayObject's constructor
+still needs a typed appearance surface on the Sprite it creates. Neither
+the Sprite fields nor a typed projection to `Node2DFields` are usable, and
+Stage still lacks the scene-to-display-root accessor. BitmapData's imported
+bitmap dimensions and metadata remain unavailable. The adapter work stopped
+at DisplayObject. See the [binding diagnostics and acceptance checks](flight-gaps.md#2026-11-18-step-3-displayobject-boundary).
+
+Step 2 follow-ups recorded during review:
+
+- Keep attempting remaining releases if one `Matrix3DScope.close()` release
+  throws. The current loop stops at that exception.
+- Measure allocation cost from the per-operation scope, closures and native
+  values before optimizing Matrix3D.
+- Float64 geometry was accepted upstream. Ask 3 remains pending until a
+  pinned build passes the exact probes.
+
 ## 2026-11-18 Step 2 Matrix3D and Utils3D checkpoint
 
 At Flight-hx `86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`, Matrix3D marshals its

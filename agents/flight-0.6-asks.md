@@ -4,6 +4,11 @@ The [November 18 binding recheck](flight-gaps.md#2026-11-18-flight-06-binding-ga
 records the status of each ask at the newer `ce535552` pin. The coverage
 inventory below remains the direct-caller baseline for this list.
 
+**Ask 3 — upstream-accepted / pending (2026-11-18).** Flight will move
+geometry to Float64 upstream. Keep the exact probes active until a new pinned
+build returns exactly `0.1` on both native targets. The current pin still fails.
+See the [Matrix3D and Utils3D precision recheck](flight-gaps.md#2026-11-18-matrix3d-and-utils3d-precision-recheck).
+
 For Flight-hx **`e2771783be94ae973295d77cd3c178b5df74ca2d`**, HL primary,
 C++ and JS/ESM secondary targets. The legacy `d08b491` interp pin is green
 102/102; this list concerns the separate 0.6 port. No fixture changes requested.
