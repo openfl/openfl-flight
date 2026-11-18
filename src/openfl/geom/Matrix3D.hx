@@ -1,9 +1,18 @@
 package openfl.geom;
 
 #if !flash
-import flight.Geometry;
-import flight.types.Matrix4 as FlightMatrix4;
 import openfl.Vector;
+#if (flight >= "0.6.0")
+import flight.Matrix4 as FlightMatrix4;
+import flight.Quaternion as FlightQuaternion;
+import flight.Vector3 as FlightVector3;
+import flight.Vector4 as FlightVector4;
+#else
+import flight.types.Matrix4 as FlightMatrix4;
+import flight.types.Quaternion as FlightQuaternion;
+private typedef FlightVector3 = Vector3D;
+private typedef FlightVector4 = Vector3D;
+#end
 
 /**
 	The Matrix3D class represents a transformation matrix that determines the position and
@@ -125,9 +134,11 @@ class Matrix3D
 	**/
 	public function append(lhs:Matrix3D):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.appendMatrix4(matrix, matrix, lhs.__toFlightMatrix4());
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.appendMatrix4(matrix, scope.matrixSource(matrix), lhs.__toFlightMatrix4(scope));
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -183,25 +194,37 @@ class Matrix3D
 	**/
 	public function appendRotation(degrees:Float, axis:Vector3D, pivotPoint:Vector3D = null):Void
 	{
-		var matrix = __toFlightMatrix4();
-		var normalizedAxis = axis.clone();
-		var axisLength = normalizedAxis.normalize();
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			var normalizedAxis = axis.clone();
+			var axisLength = normalizedAxis.normalize();
 
-		if (axisLength == 0)
-		{
-			var rotation = Geometry.createMatrix4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
-			Geometry.appendMatrix4(matrix, matrix, rotation);
-		}
-		else if (pivotPoint == null)
-		{
-			Geometry.appendRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis);
-		}
-		else
-		{
-			Geometry.appendRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis, pivotPoint);
-		}
+			if (axisLength == 0)
+			{
+				var rotation = scope.matrixFromValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+				flight.Geometry.appendMatrix4(matrix, scope.matrixSource(matrix), rotation);
+			}
+			else
+			{
+				#if (flight >= "0.6.0")
+				var nativeAxis = scope.vector4(normalizedAxis);
+				// Native FFI uses null; the TypeScript optional parameter expects undefined.
+				var nativePivot = pivotPoint == null ? #if js js.Syntax.code("void 0") #else null #end : scope.vector4(pivotPoint);
+				flight.Geometry.appendRotationMatrix4(matrix, scope.matrixSource(matrix), degrees * Math.PI / 180, nativeAxis, nativePivot);
+				#else
+				if (pivotPoint == null)
+				{
+					flight.Geometry.appendRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis);
+				}
+				else
+				{
+					flight.Geometry.appendRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis, pivotPoint);
+				}
+				#end
+			}
 
-		__copyFromFlightMatrix4(matrix);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -233,9 +256,11 @@ class Matrix3D
 	**/
 	public function appendScale(xScale:Float, yScale:Float, zScale:Float):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.appendScaleMatrix4(matrix, matrix, xScale, yScale, zScale);
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.appendScaleMatrix4(matrix, scope.matrixSource(matrix), xScale, yScale, zScale);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -263,9 +288,11 @@ class Matrix3D
 	**/
 	public function appendTranslation(x:Float, y:Float, z:Float):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.appendTranslationMatrix4(matrix, matrix, x, y, z);
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.appendTranslationMatrix4(matrix, scope.matrixSource(matrix), x, y, z);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -287,12 +314,14 @@ class Matrix3D
 	**/
 	public function copyColumnFrom(column:Int, vector3D:Vector3D):Void
 	{
-		if (column >= 0 && column <= 3)
-		{
-			var matrix = __toFlightMatrix4();
-			Geometry.copyMatrix4ColumnFromVector4(matrix, column, vector3D);
-			__copyFromFlightMatrix4(matrix);
-		}
+		Matrix3DScope.runVoid(scope -> {
+			if (column >= 0 && column <= 3)
+			{
+				var matrix = __toFlightMatrix4(scope);
+				flight.Geometry.copyMatrix4ColumnFromVector4(matrix, column, scope.vector4(vector3D));
+				__copyFromFlightMatrix4(matrix);
+			}
+		});
 	}
 
 	/**
@@ -303,10 +332,14 @@ class Matrix3D
 	**/
 	public function copyColumnTo(column:Int, vector3D:Vector3D):Void
 	{
-		if (column >= 0 && column <= 3)
-		{
-			Geometry.copyMatrix4ColumnToVector4(vector3D, column, __toFlightMatrix4());
-		}
+		Matrix3DScope.runVoid(scope -> {
+			if (column >= 0 && column <= 3)
+			{
+				var result = scope.vector4(vector3D);
+				flight.Geometry.copyMatrix4ColumnToVector4(result, column, __toFlightMatrix4(scope));
+				scope.copyVector4(vector3D, result);
+			}
+		});
 	}
 
 	/**
@@ -384,12 +417,14 @@ class Matrix3D
 	**/
 	public function copyRowFrom(row:UInt, vector3D:Vector3D):Void
 	{
-		if (row <= 3)
-		{
-			var matrix = __toFlightMatrix4();
-			Geometry.copyMatrix4RowFromVector4(matrix, row, vector3D);
-			__copyFromFlightMatrix4(matrix);
-		}
+		Matrix3DScope.runVoid(scope -> {
+			if (row <= 3)
+			{
+				var matrix = __toFlightMatrix4(scope);
+				flight.Geometry.copyMatrix4RowFromVector4(matrix, row, scope.vector4(vector3D));
+				__copyFromFlightMatrix4(matrix);
+			}
+		});
 	}
 
 	/**
@@ -400,10 +435,14 @@ class Matrix3D
 	**/
 	public function copyRowTo(row:Int, vector3D:Vector3D):Void
 	{
-		if (row >= 0 && row <= 3)
-		{
-			Geometry.copyMatrix4RowToVector4(vector3D, row, __toFlightMatrix4());
-		}
+		Matrix3DScope.runVoid(scope -> {
+			if (row >= 0 && row <= 3)
+			{
+				var result = scope.vector4(vector3D);
+				flight.Geometry.copyMatrix4RowToVector4(result, row, __toFlightMatrix4(scope));
+				scope.copyVector4(vector3D, result);
+			}
+		});
 	}
 
 	/**
@@ -417,30 +456,36 @@ class Matrix3D
 	@SuppressWarnings("checkstyle:FieldDocComment")
 	@:dox(hide) @:noCompletion public static function create2D(x:Float, y:Float, scale:Float = 1, rotation:Float = 0):Matrix3D
 	{
-		var theta = rotation * Math.PI / 180.0;
-		var c = Math.cos(theta);
-		var s = Math.sin(theta);
-		var result = new Matrix3D();
-		result.__copyFromFlightMatrix4(Geometry.createMatrix4From2D(c * scale, -s * scale, s * scale, c * scale, x, y));
-		return result;
+		return Matrix3DScope.run(scope -> {
+			var theta = rotation * Math.PI / 180.0;
+			var c = Math.cos(theta);
+			var s = Math.sin(theta);
+			var result = new Matrix3D();
+			result.__copyFromFlightMatrix4(scope.matrixFrom2D(c * scale, -s * scale, s * scale, c * scale, x, y));
+			return result;
+		});
 	}
 
 	@SuppressWarnings("checkstyle:FieldDocComment")
 	@:dox(hide) @:noCompletion public static function createABCD(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Matrix3D
 	{
-		var result = new Matrix3D();
-		result.__copyFromFlightMatrix4(Geometry.createMatrix4From2D(a, b, c, d, tx, ty));
-		return result;
+		return Matrix3DScope.run(scope -> {
+			var result = new Matrix3D();
+			result.__copyFromFlightMatrix4(scope.matrixFrom2D(a, b, c, d, tx, ty));
+			return result;
+		});
 	}
 
 	@SuppressWarnings("checkstyle:FieldDocComment")
 	@:dox(hide) @:noCompletion public static function createOrtho(x0:Float, x1:Float, y0:Float, y1:Float, zNear:Float, zFar:Float):Matrix3D
 	{
-		var result = new Matrix3D();
-		var matrix = Geometry.createMatrix4();
-		Geometry.setOrthographicMatrix4(matrix, x0, x1, y0, y1, zNear, zFar);
-		result.__copyFromFlightMatrix4(matrix);
-		return result;
+		return Matrix3DScope.run(scope -> {
+			var result = new Matrix3D();
+			var matrix = scope.holdMatrix(flight.Geometry.createMatrix4());
+			flight.Geometry.setOrthographicMatrix4(matrix, x0, x1, y0, y1, zNear, zFar);
+			result.__copyFromFlightMatrix4(matrix);
+			return result;
+		});
 	}
 
 	/**
@@ -527,107 +572,113 @@ class Matrix3D
 	**/
 	public function decomposeToOutput(orientationStyle:Orientation3D = EULER_ANGLES, ?output:Vector<Vector3D>):Vector<Vector3D>
 	{
-		if (output == null)
-		{
-			output = new Vector<Vector3D>();
-		}
-
-		var position = output[0];
-		if (position == null)
-		{
-			position = new Vector3D();
-		}
-
-		// Preserve OpenFL's output object ordering, including reuse of caller-supplied
-		// vectors, before placing rotation and scale in their documented positions.
-		var scale = output[1];
-		if (scale == null)
-		{
-			scale = new Vector3D();
-		}
-
-		var rotation = output[2];
-		if (rotation == null)
-		{
-			rotation = new Vector3D();
-		}
-
-		var matrix = __toFlightMatrix4();
-		var reflected = rawData[0] * (rawData[5] * rawData[10] - rawData[6] * rawData[9])
-			- rawData[1] * (rawData[4] * rawData[10] - rawData[6] * rawData[8])
-			+ rawData[2] * (rawData[4] * rawData[9] - rawData[5] * rawData[8]) < 0;
-
-		if (reflected)
-		{
-			// Flight assigns a negative determinant to X, while OpenFL 9.5.2 assigns
-			// it to Z. Rotate the normalized basis by PI around Y before decomposing
-			// so that Flight yields the OpenFL orientation.
-			for (row in 0...3)
+		return Matrix3DScope.run(scope -> {
+			if (output == null)
 			{
-				Geometry.setMatrix4Element(matrix, row, 0, -Geometry.getMatrix4Element(matrix, row, 0));
-				Geometry.setMatrix4Element(matrix, row, 2, -Geometry.getMatrix4Element(matrix, row, 2));
+				output = new Vector<Vector3D>();
 			}
-		}
 
-		var quaternion = Geometry.createQuaternion();
-		Geometry.decomposeMatrix4(position, quaternion, scale, matrix);
-		var scaleX = scale.x;
-		var scaleY = scale.y;
-		var scaleZ = scale.z;
-		var m0 = Geometry.getMatrix4Element(matrix, 0, 0) / scaleX;
-		var m1 = Geometry.getMatrix4Element(matrix, 1, 0) / scaleX;
-		var m2 = Geometry.getMatrix4Element(matrix, 2, 0) / scaleX;
-		var m4 = Geometry.getMatrix4Element(matrix, 0, 1) / scaleY;
-		var m5 = Geometry.getMatrix4Element(matrix, 1, 1) / scaleY;
-		var m6 = Geometry.getMatrix4Element(matrix, 2, 1) / scaleY;
-		var m8 = Geometry.getMatrix4Element(matrix, 0, 2) / scaleZ;
-		var m9 = Geometry.getMatrix4Element(matrix, 1, 2) / scaleZ;
-		var m10 = Geometry.getMatrix4Element(matrix, 2, 2) / scaleZ;
+			var position = output[0];
+			if (position == null)
+			{
+				position = new Vector3D();
+			}
 
-		if (reflected)
-		{
-			scale.x = -scale.x;
-			scale.z = -scale.z;
-		}
+			// Preserve OpenFL's output object ordering, including reuse of caller-supplied
+			// vectors, before placing rotation and scale in their documented positions.
+			var scale = output[1];
+			if (scale == null)
+			{
+				scale = new Vector3D();
+			}
 
-		switch (orientationStyle)
-		{
-			case Orientation3D.AXIS_ANGLE:
-				rotation.w = Math.acos((m0 + m5 + m10 - 1) / 2);
-				var length = Math.sqrt((m6 - m9) * (m6 - m9) + (m8 - m2) * (m8 - m2) + (m1 - m4) * (m1 - m4));
-				if (length != 0)
+			var rotation = output[2];
+			if (rotation == null)
+			{
+				rotation = new Vector3D();
+			}
+
+			var matrix = __toFlightMatrix4(scope);
+			var reflected = rawData[0] * (rawData[5] * rawData[10] - rawData[6] * rawData[9])
+				- rawData[1] * (rawData[4] * rawData[10] - rawData[6] * rawData[8])
+				+ rawData[2] * (rawData[4] * rawData[9] - rawData[5] * rawData[8]) < 0;
+
+			if (reflected)
+			{
+				// Flight assigns a negative determinant to X, while OpenFL 9.5.2 assigns
+				// it to Z. Rotate the normalized basis by PI around Y before decomposing
+				// so that Flight yields the OpenFL orientation.
+				for (row in 0...3)
 				{
-					rotation.x = (m6 - m9) / length;
-					rotation.y = (m8 - m2) / length;
-					rotation.z = (m1 - m4) / length;
+					flight.Geometry.setMatrix4Element(matrix, row, 0, -flight.Geometry.getMatrix4Element(matrix, row, 0));
+					flight.Geometry.setMatrix4Element(matrix, row, 2, -flight.Geometry.getMatrix4Element(matrix, row, 2));
 				}
-				else
-				{
-					rotation.x = rotation.y = rotation.z = 0;
-				}
+			}
 
-			case Orientation3D.QUATERNION:
-				rotation.setTo(quaternion.x, quaternion.y, quaternion.z);
-				rotation.w = quaternion.w;
+			var quaternion = scope.quaternion();
+			var nativePosition = scope.vector3(position);
+			var nativeScale = scope.vector3(scale);
+			flight.Geometry.decomposeMatrix4(nativePosition, quaternion, nativeScale, matrix);
+			scope.copyVector3(position, nativePosition);
+			scope.copyVector3(scale, nativeScale);
+			var scaleX = scale.x;
+			var scaleY = scale.y;
+			var scaleZ = scale.z;
+			var m0 = flight.Geometry.getMatrix4Element(matrix, 0, 0) / scaleX;
+			var m1 = flight.Geometry.getMatrix4Element(matrix, 1, 0) / scaleX;
+			var m2 = flight.Geometry.getMatrix4Element(matrix, 2, 0) / scaleX;
+			var m4 = flight.Geometry.getMatrix4Element(matrix, 0, 1) / scaleY;
+			var m5 = flight.Geometry.getMatrix4Element(matrix, 1, 1) / scaleY;
+			var m6 = flight.Geometry.getMatrix4Element(matrix, 2, 1) / scaleY;
+			var m8 = flight.Geometry.getMatrix4Element(matrix, 0, 2) / scaleZ;
+			var m9 = flight.Geometry.getMatrix4Element(matrix, 1, 2) / scaleZ;
+			var m10 = flight.Geometry.getMatrix4Element(matrix, 2, 2) / scaleZ;
 
-			case Orientation3D.EULER_ANGLES:
-				rotation.y = Math.asin(-m2);
-				if (m2 != 1 && m2 != -1)
-				{
-					rotation.x = Math.atan2(m6, m10);
-					rotation.z = Math.atan2(m1, m0);
-				}
-				else
-				{
-					rotation.z = 0;
-					rotation.x = Math.atan2(m4, m5);
-				}
-		}
+			if (reflected)
+			{
+				scale.x = -scale.x;
+				scale.z = -scale.z;
+			}
 
-		output[0] = position;
-		output[1] = rotation;
-		output[2] = scale;
-		return output;
+			switch (orientationStyle)
+			{
+				case Orientation3D.AXIS_ANGLE:
+					rotation.w = Math.acos((m0 + m5 + m10 - 1) / 2);
+					var length = Math.sqrt((m6 - m9) * (m6 - m9) + (m8 - m2) * (m8 - m2) + (m1 - m4) * (m1 - m4));
+					if (length != 0)
+					{
+						rotation.x = (m6 - m9) / length;
+						rotation.y = (m8 - m2) / length;
+						rotation.z = (m1 - m4) / length;
+					}
+					else
+					{
+						rotation.x = rotation.y = rotation.z = 0;
+					}
+
+				case Orientation3D.QUATERNION:
+					rotation.setTo(quaternion.x, quaternion.y, quaternion.z);
+					rotation.w = quaternion.w;
+
+				case Orientation3D.EULER_ANGLES:
+					rotation.y = Math.asin(-m2);
+					if (m2 != 1 && m2 != -1)
+					{
+						rotation.x = Math.atan2(m6, m10);
+						rotation.z = Math.atan2(m1, m0);
+					}
+					else
+					{
+						rotation.z = 0;
+						rotation.x = Math.atan2(m4, m5);
+					}
+			}
+
+			output[0] = position;
+			output[1] = rotation;
+			output[2] = scale;
+			return output;
+		});
 	}
 
 	/**
@@ -688,13 +739,17 @@ class Matrix3D
 	**/
 	public function deltaTransformVectorToOutput(v:Vector3D, output:Vector3D):Vector3D
 	{
-		if (output == null)
-		{
-			output = new Vector3D();
-		}
+		return Matrix3DScope.run(scope -> {
+			if (output == null)
+			{
+				output = new Vector3D();
+			}
 
-		Geometry.matrix4TransformVector(output, __toFlightMatrix4(), new Vector3D(v.x, v.y, v.z, 0));
-		return output;
+			var result = scope.vector4(output);
+			flight.Geometry.matrix4TransformVector(result, __toFlightMatrix4(scope), scope.vector4(new Vector3D(v.x, v.y, v.z, 0)));
+			scope.copyVector4(output, result);
+			return output;
+		});
 	}
 
 	/**
@@ -791,15 +846,17 @@ class Matrix3D
 	**/
 	public static function interpolateToOutput(thisMat:Matrix3D, toMat:Matrix3D, percent:Float, output:Matrix3D):Matrix3D
 	{
-		if (output == null)
-		{
-			output = new Matrix3D();
-		}
+		return Matrix3DScope.run(scope -> {
+			if (output == null)
+			{
+				output = new Matrix3D();
+			}
 
-		var matrix = output.__toFlightMatrix4();
-		Geometry.interpolateMatrix4(matrix, thisMat.__toFlightMatrix4(), toMat.__toFlightMatrix4(), percent);
-		output.__copyFromFlightMatrix4(matrix);
-		return output;
+			var matrix = output.__toFlightMatrix4(scope);
+			flight.Geometry.interpolateMatrix4(matrix, thisMat.__toFlightMatrix4(scope), toMat.__toFlightMatrix4(scope), percent);
+			output.__copyFromFlightMatrix4(matrix);
+			return output;
+		});
 	}
 
 	/**
@@ -836,9 +893,11 @@ class Matrix3D
 	**/
 	public function interpolateTo(toMat:Matrix3D, percent:Float):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.interpolateMatrix4(matrix, matrix, toMat.__toFlightMatrix4(), percent);
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.interpolateMatrix4(matrix, scope.matrixSource(matrix), toMat.__toFlightMatrix4(scope), percent);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -869,19 +928,21 @@ class Matrix3D
 	**/
 	public function invert():Bool
 	{
-		if (Math.abs(determinant) <= 0.00000000001)
-		{
-			return false;
-		}
+		return Matrix3DScope.run(scope -> {
+			if (Math.abs(determinant) <= 0.00000000001)
+			{
+				return false;
+			}
 
-		var matrix = __toFlightMatrix4();
-		if (!Geometry.inverseMatrix4(matrix, matrix))
-		{
-			return false;
-		}
+			var matrix = __toFlightMatrix4(scope);
+			if (!flight.Geometry.inverseMatrix4(matrix, scope.matrixSource(matrix)))
+			{
+				return false;
+			}
 
-		__copyFromFlightMatrix4(matrix);
-		return true;
+			__copyFromFlightMatrix4(matrix);
+			return true;
+		});
 	}
 
 	/**
@@ -1096,9 +1157,11 @@ class Matrix3D
 	**/
 	public function prepend(rhs:Matrix3D):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.prependMatrix4(matrix, matrix, rhs.__toFlightMatrix4());
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.prependMatrix4(matrix, scope.matrixSource(matrix), rhs.__toFlightMatrix4(scope));
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -1148,25 +1211,37 @@ class Matrix3D
 	**/
 	public function prependRotation(degrees:Float, axis:Vector3D, pivotPoint:Vector3D = null):Void
 	{
-		var matrix = __toFlightMatrix4();
-		var normalizedAxis = axis.clone();
-		var axisLength = normalizedAxis.normalize();
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			var normalizedAxis = axis.clone();
+			var axisLength = normalizedAxis.normalize();
 
-		if (axisLength == 0)
-		{
-			var rotation = Geometry.createMatrix4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
-			Geometry.prependMatrix4(matrix, matrix, rotation);
-		}
-		else if (pivotPoint == null)
-		{
-			Geometry.prependRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis);
-		}
-		else
-		{
-			Geometry.prependRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis, pivotPoint);
-		}
+			if (axisLength == 0)
+			{
+				var rotation = scope.matrixFromValues(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+				flight.Geometry.prependMatrix4(matrix, scope.matrixSource(matrix), rotation);
+			}
+			else
+			{
+				#if (flight >= "0.6.0")
+				var nativeAxis = scope.vector4(normalizedAxis);
+				// Native FFI uses null; the TypeScript optional parameter expects undefined.
+				var nativePivot = pivotPoint == null ? #if js js.Syntax.code("void 0") #else null #end : scope.vector4(pivotPoint);
+				flight.Geometry.prependRotationMatrix4(matrix, scope.matrixSource(matrix), degrees * Math.PI / 180, nativeAxis, nativePivot);
+				#else
+				if (pivotPoint == null)
+				{
+					flight.Geometry.prependRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis);
+				}
+				else
+				{
+					flight.Geometry.prependRotationMatrix4(matrix, matrix, degrees * Math.PI / 180, normalizedAxis, pivotPoint);
+				}
+				#end
+			}
 
-		__copyFromFlightMatrix4(matrix);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -1199,9 +1274,11 @@ class Matrix3D
 	**/
 	public function prependScale(xScale:Float, yScale:Float, zScale:Float):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.prependScaleMatrix4(matrix, matrix, xScale, yScale, zScale);
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.prependScaleMatrix4(matrix, scope.matrixSource(matrix), xScale, yScale, zScale);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -1235,9 +1312,11 @@ class Matrix3D
 	**/
 	public function prependTranslation(x:Float, y:Float, z:Float):Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.prependTranslationMatrix4(matrix, matrix, x, y, z);
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.prependTranslationMatrix4(matrix, scope.matrixSource(matrix), x, y, z);
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	/**
@@ -1279,35 +1358,38 @@ class Matrix3D
 	**/
 	public function recompose(components:Vector<Vector3D>, orientationStyle:Orientation3D = EULER_ANGLES):Bool
 	{
-		if (components.length < 3 || components[2].x == 0 || components[2].y == 0 || components[2].z == 0)
-		{
-			return false;
-		}
+		return Matrix3DScope.run(scope -> {
+			if (components.length < 3 || components[2].x == 0 || components[2].y == 0 || components[2].z == 0)
+			{
+				return false;
+			}
 
-		identity();
+			identity();
 
-		var rotation = components[1];
-		var quaternion = Geometry.createQuaternion();
+			var rotation = components[1];
+			var quaternion = scope.quaternion();
 
-		switch (orientationStyle)
-		{
-			case Orientation3D.EULER_ANGLES:
-				// OpenFL's column-major Euler formula corresponds to Flight's ZYX order.
-				// Pass it explicitly because the generated facade also forwards an omitted
-				// optional order as null instead of applying Flight's default.
-				Geometry.setQuaternionFromEuler(quaternion, rotation.x, rotation.y, rotation.z, "ZYX");
+			switch (orientationStyle)
+			{
+				case Orientation3D.EULER_ANGLES:
+					// OpenFL's column-major Euler formula corresponds to Flight's ZYX order.
+					// Pass it explicitly because the generated facade also forwards an omitted
+					// optional order as null instead of applying Flight's default.
+					flight.Geometry.setQuaternionFromEuler(quaternion, rotation.x, rotation.y, rotation.z,
+						#if (flight >= "0.6.0" && !js) flight.EulerOrder.ZYX #else "ZYX" #end);
 
-			case Orientation3D.AXIS_ANGLE:
-				Geometry.setQuaternionFromAxisAngle(quaternion, rotation, rotation.w);
+				case Orientation3D.AXIS_ANGLE:
+					flight.Geometry.setQuaternionFromAxisAngle(quaternion, scope.vector3(rotation), rotation.w);
 
-			default:
-				Geometry.setQuaternion(quaternion, rotation.x, rotation.y, rotation.z, rotation.w);
-		}
+				default:
+					flight.Geometry.setQuaternion(quaternion, rotation.x, rotation.y, rotation.z, rotation.w);
+			}
 
-		var matrix = __toFlightMatrix4();
-		Geometry.composeMatrix4(matrix, components[0], quaternion, components[2]);
-		__copyFromFlightMatrix4(matrix);
-		return true;
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.composeMatrix4(matrix, scope.vector3(components[0]), quaternion, scope.vector3(components[2]));
+			__copyFromFlightMatrix4(matrix);
+			return true;
+		});
 	}
 
 	/**
@@ -1353,13 +1435,17 @@ class Matrix3D
 	**/
 	public function transformVectorToOutput(v:Vector3D, output:Vector3D):Vector3D
 	{
-		if (output == null)
-		{
-			output = new Vector3D();
-		}
+		return Matrix3DScope.run(scope -> {
+			if (output == null)
+			{
+				output = new Vector3D();
+			}
 
-		Geometry.matrix4TransformVector(output, __toFlightMatrix4(), new Vector3D(v.x, v.y, v.z, 1));
-		return output;
+			var result = scope.vector4(output);
+			flight.Geometry.matrix4TransformVector(result, __toFlightMatrix4(scope), scope.vector4(new Vector3D(v.x, v.y, v.z, 1)));
+			scope.copyVector4(output, result);
+			return output;
+		});
 	}
 
 	/**
@@ -1378,20 +1464,26 @@ class Matrix3D
 	**/
 	public function transformVectors(vin:Vector<Float>, vout:Vector<Float>):Void
 	{
-		var matrix = __toFlightMatrix4();
-		var input = new Vector3D();
-		var output = new Vector3D();
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			var input = scope.vector3(new Vector3D());
+			var output = scope.vector3(new Vector3D());
 
-		var i = 0;
-		while (i + 3 <= vin.length)
-		{
-			input.setTo(vin[i], vin[i + 1], vin[i + 2]);
-			Geometry.matrix4TransformPoint(output, matrix, input);
-			vout[i] = output.x;
-			vout[i + 1] = output.y;
-			vout[i + 2] = output.z;
-			i += 3;
-		}
+			var i = 0;
+			while (i + 3 <= vin.length)
+			{
+				#if (flight >= "0.6.0")
+				flight.Geometry.setVector3(input, vin[i], vin[i + 1], vin[i + 2]);
+				#else
+				input.setTo(vin[i], vin[i + 1], vin[i + 2]);
+				#end
+				flight.Geometry.matrix4TransformPoint(output, matrix, input);
+				vout[i] = output.x;
+				vout[i + 1] = output.y;
+				vout[i + 2] = output.z;
+				i += 3;
+			}
+		});
 	}
 
 	/**
@@ -1411,9 +1503,11 @@ class Matrix3D
 	**/
 	public function transpose():Void
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.transposeMatrix4(matrix, matrix);
-		__copyFromFlightMatrix4(matrix);
+		Matrix3DScope.runVoid(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.transposeMatrix4(matrix, scope.matrixSource(matrix));
+			__copyFromFlightMatrix4(matrix);
+		});
 	}
 
 	@:noCompletion private function __copyFromFlightMatrix4(matrix:FlightMatrix4):Void
@@ -1422,45 +1516,192 @@ class Matrix3D
 		{
 			for (row in 0...4)
 			{
-				rawData[column * 4 + row] = Geometry.getMatrix4Element(matrix, row, column);
+				rawData[column * 4 + row] = flight.Geometry.getMatrix4Element(matrix, row, column);
 			}
 		}
 	}
 
-	@:noCompletion private function __toFlightMatrix4():FlightMatrix4
+	@:noCompletion private function __toFlightMatrix4(scope:Matrix3DScope):FlightMatrix4
 	{
-		return Geometry.createMatrix4(rawData[0], rawData[1], rawData[2], rawData[3], rawData[4], rawData[5], rawData[6], rawData[7], rawData[8],
+		return scope.matrixFromValues(rawData[0], rawData[1], rawData[2], rawData[3], rawData[4], rawData[5], rawData[6], rawData[7], rawData[8],
 			rawData[9], rawData[10], rawData[11], rawData[12], rawData[13], rawData[14], rawData[15]);
 	}
 
 	@:noCompletion private static function __getAxisRotation(x:Float, y:Float, z:Float, degrees:Float):Matrix3D
 	{
-		var result = new Matrix3D();
-		var matrix = result.__toFlightMatrix4();
-		Geometry.rotateMatrix4(matrix, matrix, new Vector3D(x, y, z), degrees * Math.PI / 180);
-		result.__copyFromFlightMatrix4(matrix);
-		return result;
+		return Matrix3DScope.run(scope -> {
+			var result = new Matrix3D();
+			var matrix = result.__toFlightMatrix4(scope);
+			flight.Geometry.rotateMatrix4(matrix, scope.matrixSource(matrix), scope.vector3(new Vector3D(x, y, z)), degrees * Math.PI / 180);
+			result.__copyFromFlightMatrix4(matrix);
+			return result;
+		});
 	}
 
 	// Getters & Setters
 	private function get_determinant():Float
 	{
-		return Geometry.getMatrix4Determinant(__toFlightMatrix4());
+		return Matrix3DScope.run(scope -> {
+			return flight.Geometry.getMatrix4Determinant(__toFlightMatrix4(scope));
+		});
 	}
 
 	private function get_position():Vector3D
 	{
-		var result = new Vector3D();
-		Geometry.getMatrix4Position(result, __toFlightMatrix4());
-		return result;
+		return Matrix3DScope.run(scope -> {
+			var result = new Vector3D();
+			var nativeResult = scope.vector3(result);
+			flight.Geometry.getMatrix4Position(nativeResult, __toFlightMatrix4(scope));
+			scope.copyVector3(result, nativeResult);
+			return result;
+		});
 	}
 
 	private function set_position(val:Vector3D):Vector3D
 	{
-		var matrix = __toFlightMatrix4();
-		Geometry.setMatrix4Position(matrix, val);
-		__copyFromFlightMatrix4(matrix);
-		return val;
+		return Matrix3DScope.run(scope -> {
+			var matrix = __toFlightMatrix4(scope);
+			flight.Geometry.setMatrix4Position(matrix, scope.vector3(val));
+			__copyFromFlightMatrix4(matrix);
+			return val;
+		});
+	}
+}
+
+@:unreflective
+private class Matrix3DScope
+{
+	#if (flight >= "0.6.0")
+	private var releases:Array<Void->Void> = [];
+	#else
+	private static var legacy = new Matrix3DScope();
+	#end
+
+	private function new() {}
+
+	public static inline function runVoid(operation:Matrix3DScope->Void):Void
+	{
+		run(scope -> {
+			operation(scope);
+			return true;
+		});
+	}
+
+	public static function run<T>(operation:Matrix3DScope->T):T
+	{
+		#if (flight >= "0.6.0")
+		var scope = new Matrix3DScope();
+		var result:T;
+		try
+		{
+			result = operation(scope);
+		}
+		catch (error:Dynamic)
+		{
+			scope.close();
+			throw error;
+		}
+		scope.close();
+		return result;
+		#else
+		return operation(legacy);
+		#end
+	}
+
+	#if (flight >= "0.6.0")
+	private function close():Void
+	{
+		while (releases.length > 0) releases.pop()();
+	}
+	#end
+
+	public function holdMatrix(value:FlightMatrix4):FlightMatrix4
+	{
+		#if (flight >= "0.6.0")
+		releases.push(() -> value.free());
+		#end
+		return value;
+	}
+
+	public function matrixSource(value:FlightMatrix4):FlightMatrix4
+	{
+		#if (flight >= "0.6.0")
+		// The FFI receives distinct writable and read-only Rust borrows.
+		return holdMatrix(flight.Geometry.cloneMatrix4(value));
+		#else
+		return value;
+		#end
+	}
+
+	public inline function matrixFromValues(m00:Float, m01:Float, m02:Float, m03:Float, m10:Float, m11:Float, m12:Float, m13:Float,
+		m20:Float, m21:Float, m22:Float, m23:Float, m30:Float, m31:Float, m32:Float, m33:Float):FlightMatrix4
+	{
+		#if (flight >= "0.6.0")
+		return holdMatrix(flight.Geometry.createMatrix4FromValues(m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30, m31, m32, m33));
+		#else
+		return flight.Geometry.createMatrix4(m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30, m31, m32, m33);
+		#end
+	}
+
+	public inline function matrixFrom2D(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):FlightMatrix4
+	{
+		#if (flight >= "0.6.0")
+		return holdMatrix(flight.Geometry.createMatrix4From2d(a, b, c, d, tx, ty));
+		#else
+		return flight.Geometry.createMatrix4From2D(a, b, c, d, tx, ty);
+		#end
+	}
+
+	public function quaternion():FlightQuaternion
+	{
+		#if (flight >= "0.6.0")
+		var value = flight.Geometry.createQuaternion(0, 0, 0, 1);
+		releases.push(() -> value.free());
+		return value;
+		#else
+		return flight.Geometry.createQuaternion();
+		#end
+	}
+
+	public function vector3(source:Vector3D):FlightVector3
+	{
+		#if (flight >= "0.6.0")
+		var value = flight.Geometry.createVector3(source.x, source.y, source.z);
+		releases.push(() -> value.free());
+		return value;
+		#else
+		return source;
+		#end
+	}
+
+	public function vector4(source:Vector3D):FlightVector4
+	{
+		#if (flight >= "0.6.0")
+		var value = flight.Geometry.createVector4(source.x, source.y, source.z, source.w);
+		releases.push(() -> value.free());
+		return value;
+		#else
+		return source;
+		#end
+	}
+
+	public function copyVector3(out:Vector3D, source:FlightVector3):Void
+	{
+		#if (flight >= "0.6.0")
+		out.x = source.x;
+		out.y = source.y;
+		out.z = source.z;
+		#end
+	}
+
+	public function copyVector4(out:Vector3D, source:FlightVector4):Void
+	{
+		#if (flight >= "0.6.0")
+		out.x = source.x;
+		out.y = source.y;
+		out.z = source.z;
+		out.w = source.w;
+		#end
 	}
 }
 #else
