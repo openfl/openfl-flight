@@ -1265,6 +1265,9 @@ equivalence was added to hide these failures.
 
 ## 2026-11-18 Flight 0.6 binding gap recheck
 
+The [generated module inventory audit](#2026-11-18-generated-module-inventory-audit)
+expands the namespace search and updates the interaction classification below.
+
 Flight-hx `ce535552a4488e6955acc44b5b3cdf7302d8031c`, Flight producer
 `5e1121e4cfdfde289b5373693dd285a2035dd285`. See the
 [pin recheck](flight-stack.md#2026-11-18-flight-06-pin-recheck) for the build
@@ -1312,3 +1315,35 @@ The combined probe passes its scene, byte, bitmap snapshot and font checks
 when those checks are executed separately on C++. The HL register-pressure
 failure limits what can be inferred from the supplemented cases. The
 source-built runtime and original Step 4 run succeeded on both targets.
+
+## 2026-11-18 generated module inventory audit
+
+The Flight-hx `ce535552` consumer ZIP (SHA-256
+`d903d6571a5448ebdbea47de48e3d8eb29af9481b0af881121095369bf994c4e`) contains
+4,408 `.hx` files under `generated/externs/flight/`: 1,241 root modules,
+1,056 each for HL and C++, and 1,055 for JS. The file paths and contents
+match the checkout's generated tree byte-for-byte. The root contains
+2,668 distinct free-function names counted per module, and the generated
+type methods yield another 566 distinct type/name pairs.
+
+The review handoff includes `flight-0.6-module-inventory.tsv`, with every
+module, source path, backend and declared type, and
+`flight-0.6-capability-matches.tsv`, with the grep results for root functions
+and public generated type methods. The query covers filesystem/stat, HTTP,
+image loading/decode, window/app/run, hit/focus/cursor, playback/channel,
+render/draw/frame, signal connection/emission, and text editing/layout.
+The grep includes substring matches such as animation frame and particle
+emission. The table below uses the declarations and their signatures to
+distinguish each candidate from the operation the adapter needs.
+
+| Ask | Status after searching the generated exports | Evidence and remaining boundary |
+| --- | --- | --- |
+| FileSystem / FileStat | **OPEN — binding absent** | Locked TypeScript exposes `filesystem.statFile`, `FileStat`, and `HostFileSystemCapability`. No generated Haxe file stat, file read/write, directory I/O, range-read or dialog-handle operation appeared under another name. State and validation-status hits operate on unrelated values. |
+| Net / HTTP | **OPEN — binding absent** | Locked TypeScript exposes `net.sendNetRequest` and `HostNetCapability`. No generated root function or public type method matched request/fetch/http. URL parsers and audio/image source-selection helpers do not perform transport. |
+| Renderer / frame | **OPEN — required bindings absent** | `RenderQueue` and `RenderStateFields` are opaque native types. `Node.invalidateNodeRender` and `Input.endInputStateFrame` are callable maintenance operations. The generated interface still lacks the equivalent of the locked TypeScript `createRenderState` and `registerNodeRenderer`, plus surface bootstrap, frame draw and offscreen/effect lifecycle. |
+| Interaction | **PARTIAL — bounded picking primitives available** | Reclassified from OPEN. `Path.containsPathPoint` returned `inside=true outside=false` for a rectangular path on HL and C++. `QuadBatch.hitTestQuadBatchPointExactXy`, `Clip.clipRegionContainsPoint` and `Node.getNodeWorldBoundsRectangle` also expose bounded operations. `Picking.pickScene3d` applies to 3D. The scene-wide 2D target resolver, focus/cursor state, capture and cancellable dispatch bridge are absent. Locked TypeScript has `createFocusManager`, `getNodeCursor` and other interaction functions outside the generated surface. |
+| Loader / image | **PARTIAL — references present, loading path absent** | `Image.createExternalImageResourceReference(uri)` authors a reference and `Image.createImageResourceFromBitmap(hostImage, bitmap)` wraps existing pixels with a supplied capability. Native `HostImageCapability` has no generated constructor. The locked TypeScript `resolveImageResourceReference` has no generated counterpart, leaving byte/URL load and decode with completion and cancellation open. |
+| Application / host / input | **PARTIAL — input bindings present, host bootstrap absent** | `Input.createInputManager` and `attachKeyboardInput`/`detachKeyboardInput` exist. `connectInputStateToInputManager` returns an opaque `InputDisposer`, and `HostInputIngressCapability` is opaque natively. There is no generated app/window setup, frame-run loop, resize/focus/lifecycle bridge or way to obtain a headless host ingress capability from these bindings. |
+| TextInput / layout | **PARTIAL — layout and state bindings present, editing entry points absent** | `Textlayout.computeTextLayout` and range/metrics queries exist. `Text.buildRichTextLayoutParams` requires a `TextMeasureFunction`, which is opaque on native targets. `TextInputState` exposes caret, focus, selection, restriction and password fields. `Input.attachTextInput` attaches host ingress, while the locked TypeScript `enableTextInput`/`getTextInputState` and editing operations are unbound. Field access alone does not supply state acquisition or cancellable editing. |
+| Media / audio playback | **PARTIAL — resource bindings present, decode/playback path absent** | `Audio.createAudioBuffer`, `copyToAudioBufferChannel`, `createAudioResource` and resource metadata are present. `canPlayAudioType` queries codec support through a host argument. `AudioChannelState` and host decode carriers do not expose channel start/seek/stop, mixer/device setup or completion subscriptions. The corresponding locked TS media APIs have no generated Haxe entry points. |
+| Signals | **PARTIAL — named handles and timers present, generic callback bridge absent** | The smoke verifies command-history unit signal handles, and MovieClip, Node, Scene2D and Text expose enable/get operations. Native `Signals.setSignalTimeout` takes callback function/context arguments for timers. `disconnectSignalConnection` governs an existing connection, and `Input.connectInputStateToInputManager` has specific behavior. The inventory shows no generic connect/emit entry point or host/scene callback bridge with cancellation. |

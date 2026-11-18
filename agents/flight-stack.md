@@ -1,5 +1,33 @@
 # Flight update integration matrix
 
+## 2026-11-18 Rectangle release and combined comparisons
+
+At the same Flight-hx pin `ce535552a4488e6955acc44b5b3cdf7302d8031c`,
+the Rectangle adapter now calls the typed `flight.Rectangle.free()` method.
+The generated HL, C++ and JS methods all forward to the relocated
+`Bitmap.freeRectangle` binding. This keeps the adapter free of a direct
+Bitmap dependency and retains the destructor paired with
+`Geometry.createRectangle`. `Geometry.releaseRectangle` exists and consumes
+a rectangle into Flight's scratch pool. It belongs with
+`Geometry.acquireRectangle`, which has a different lifetime from the adapter's
+created rectangles.
+
+| Original comparison selection | Result |
+| --- | --- |
+| `compare-hl.hxml`, selected nine | **9/9**, exit 0 |
+| `compare-cpp.hxml`, selected nine | **9/9**, exit 0 |
+| Installed-ZIP ESM default four | **4/4**, exit 0 |
+| Installed-ZIP ESM expanded eight | **7/8**, exit 1 |
+| Legacy interp at `d08b491294ac3717e908db471686c5155999aefb` | **102/102**, exit 0 with the separate Flight 0.4.0 registry |
+
+The expanded ESM run reports
+`FAIL utils/dictionary: fixture.nullKey.exists: expected true, got false`.
+The unchanged Dictionary fixture passes on both HL and C++. The ESM comparison
+continues to use the original fixture and strict comparison.
+
+See the [generated module inventory audit](flight-gaps.md#2026-11-18-generated-module-inventory-audit)
+for the namespace search and revised gap classification.
+
 ## 2026-11-18 Flight 0.6 pin recheck
 
 Flight-hx `main` resolved to **`ce535552a4488e6955acc44b5b3cdf7302d8031c`**.

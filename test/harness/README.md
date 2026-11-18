@@ -127,11 +127,10 @@ The runner packages and extracts Flight's extern-only consumer ZIP, compiles
 Flight TypeScript sources, and **executes** Node against the committed fixtures.
 It uses explicit installed-package paths from a neutral compile directory, so
 local legacy haxelib registrations stay intact. No native runtime is needed.
-The default selection is point, rectangle, matrix and vector3d. At this pin it
-stops at type checking because `freeRectangle` moved from `flight.Geometry` to
-`flight.Bitmap`. Point, Matrix and Vector3D each pass when selected individually.
-See the [pin recheck](../../agents/flight-stack.md#2026-11-18-flight-06-pin-recheck)
-for the full results.
+The default selection is point, rectangle, matrix and vector3d and passes
+**4/4** at this pin. The expanded eight-case selection passes seven and reports
+the Dictionary null-key failure. See the
+[combined comparison results](../../agents/flight-stack.md#2026-11-18-rectangle-release-and-combined-comparisons).
 JS uses strict fixture comparison; the cpp/hl null-default policy is disabled.
 
 `--package` and `--scenario` override the corresponding selectors (and reset the
