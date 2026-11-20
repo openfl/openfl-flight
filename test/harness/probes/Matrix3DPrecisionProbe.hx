@@ -11,8 +11,16 @@ class Matrix3DPrecisionProbe
 		matrix.appendTranslation(0.1, 0, 0);
 		var translationX = matrix.rawData[12];
 		var projectedX = Utils3D.projectVector(matrix, new Vector3D()).x;
-		Sys.println('appendTranslation.rawData[12]: expected 0.1, got $translationX, exact=${translationX == 0.1}');
-		Sys.println('Utils3D.projectVector.x: expected 0.1, got $projectedX, exact=${projectedX == 0.1}');
+		var translationReport = 'appendTranslation.rawData[12]: expected 0.1, got $translationX, exact=${translationX == 0.1}';
+		var projectionReport = 'Utils3D.projectVector.x: expected 0.1, got $projectedX, exact=${projectedX == 0.1}';
+		#if js
+		trace(translationReport);
+		trace(projectionReport);
+		if (translationX != 0.1 || projectedX != 0.1) throw "Matrix3D precision mismatch";
+		#else
+		Sys.println(translationReport);
+		Sys.println(projectionReport);
 		if (translationX != 0.1 || projectedX != 0.1) Sys.exit(1);
+		#end
 	}
 }

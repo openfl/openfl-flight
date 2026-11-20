@@ -1,5 +1,37 @@
 # Flight 0.6 runtime bring-up
 
+## Current Flight-hx pin (2026-11-20)
+
+The installed-archive harness requires a clean checkout of Flight-hx
+`0f57fa94671ac4e2f465757da9ae74e7f8a74c1a` (0.6.0). It locks Flight
+TypeScript and Rust at `c52653a12e10251ab93970f71a6bc0c4dcbe21fa`.
+The producer applies patches `0015` through `0018`. Patch `0018` adds
+TypeScript-checker generation for the public SDK. The existing `flight.*`
+compatibility externs retain the same Git trees on JS, HL and C++ as `23a0f18`.
+
+The new haxelib adds `flight.esm` package modules and typed contracts under
+`flight.esm.types`. Its `exports.json` records the mapping for 481 public SDK
+entry points. The JS generator accepts member-form `@:jsRequire` and
+`@:jsImport` and emits the array iterator helper when needed. The bundler
+resolves SDK subpaths from the producer's package export maps.
+
+Prepare the checkout with `npm ci` and `npm run rehydrate`. From the same
+checkout, stage Linux x86-64 dev runtime files with the existing Rust 1.96.0
+toolchain and Lime 8.3.2 HashLink SDK:
+
+```sh
+FLIGHT_LIME_ROOT=/absolute/path/to/lime/8,3,2 \
+  CARGO_BUILD_JOBS=3 npm run native:build -- --profile dev
+npm run gate:surface
+npm run gate:web
+```
+
+Use the [installed-archive harness recipe](#reproduce) to run the adapter
+from its own checkout. The extern ZIP for this pin has SHA-256
+`8f77c207d089b1e1d8955fe92377562e3052d5d5b6efb227475fc1bfda5632e4`.
+See the [re-pin results](flight-stack.md#2026-11-20-typescript-generated-esm-re-pin)
+for the scenario selections and exact precision and ByteArray results.
+
 ## Cross-target primitive defaults (review policy, 2026-11-16)
 
 Preserve OpenFL 9.5.2's declared types. `Null<T>` and `Dynamic` values must retain
@@ -499,7 +531,7 @@ The legacy `d08b491294ac3717e908db471686c5155999aefb` interp suite remains
 ### Reproduce
 
 Use Haxe **4.3.7** on PATH and Node **22** (tested 22.23.4, npm 10.9.9).
-Prepare a separate clean Flight-hx checkout at the exact revision above:
+Prepare a separate clean Flight-hx checkout at the [current exact pin](#current-flight-hx-pin-2026-11-20):
 
 ```sh
 cd /absolute/path/to/flight-hx
@@ -540,7 +572,7 @@ unique extracted installed package, `consumer.mjs`, `bundle.mjs`,
 `compile.log`, `run.log`, `metafile.json` and `result.json`. The report records
 both locked revisions, ZIP hash, exact compiler arguments, installed path,
 Haxe/Node versions, executed scenario names, pass/fail counts and exit code.
-The observed extern ZIP SHA-256 is
+The observed extern ZIP SHA-256 at the November 16 checkpoint was
 `6dbe193d1dbca7aade0791ee273b58c86d62e3b502b8899101e397dc155e884d`.
 `--out-dir`, `--package` and `--scenario` support incremental runs; an unknown
 scenario was checked to fail before execution with the intended registry
