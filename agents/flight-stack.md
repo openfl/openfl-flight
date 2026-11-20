@@ -1,5 +1,31 @@
 # Flight update integration matrix
 
+## 2026-11-20 ByteArray result carrier maintenance
+
+At Flight-hx `23a0f18`, native ByteArray copies the owned `ByteResult`
+into Haxe bytes and frees the carrier after success or a copy exception.
+HL and C++ compile and execute the ByteArray scenario. Each reaches the
+existing `fixture.zeroMemory.allZero: expected false, got true` mismatch.
+All five compression subresults match the fixtures on both targets.
+The ownership probe verifies an absent result, an independent copy,
+and a single release after success or a synthetic read exception.
+
+| Gate | Result |
+| --- | --- |
+| Legacy interp at `d08b491` | 102/102 |
+| Original native comparisons | HL and C++ 9/9 each |
+| Matrix3D and Utils3D | 2/2 on HL, C++ and ESM. Both exact native probes pass. |
+| ESM default / expanded | 4/4 and 7/8. Expanded still fails `fixture.nullKey.exists`. |
+| ESM ByteArray | Node aborts at module initialization before the scenario. |
+
+The upstream evidence includes two minimal Haxe programs pinned to
+`23a0f18`. An abstract with a `length(get, set)` property reproduces the
+generator assigning `null` to the implementation function's read-only
+`length`. Stock Haxe JavaScript executes that program successfully.
+A separate `ObjectMap` reproduces the Dictionary null-key failure in
+both stock Haxe 4.3.7 JavaScript and Flight ESM. The JS standard library
+tries to read `__id__` on a null key.
+
 ## 2026-11-20 Flight SDK coverage and API map refresh
 
 Flight-hx **`23a0f18d10267f4c1c87dc6231c45760a4def1d8`** reports **0.6.0**
