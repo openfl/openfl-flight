@@ -1371,7 +1371,9 @@ Node 22.23.4.
   The artifact includes the reduced Haxe source and both outputs. The
   generator should omit the synthetic property initialization for accessor-only
   abstract fields. The ByteArray fixture remains unexecuted on ESM while this
-  gate fails.
+  gate fails. At `0f57fa9`, both the original standalone repro and the actual
+  ByteArray bundle still fail at the same assignment. Stock Haxe 4.3.7 JS
+  executes the standalone repro and prints `2`.
 
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 

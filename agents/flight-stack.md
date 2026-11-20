@@ -1,5 +1,85 @@
 # Flight update integration matrix
 
+## 2026-11-20 TypeScript-generated ESM re-pin
+
+Flight-hx `0f57fa94671ac4e2f465757da9ae74e7f8a74c1a` still locks the
+TypeScript and Rust producer at `c52653a12e10251ab93970f71a6bc0c4dcbe21fa`.
+The range from `23a0f18` contains one commit, `feat(bindings): generate Haxe
+externs from the public TypeScript SDK`. Patch `0018` adds SDK generation.
+`tools/esm` changes three files with 111 insertions and 38 deletions.
+The new `flight/esm` tree adds 887 files with 65,349 lines and records 481
+public SDK entry points. The existing `flight/_js`, `flight/_hl`, `flight/_cpp`
+and handwritten library trees have identical Git IDs at both pins. The native
+API map therefore stays at its verified declarations. The [current runtime
+recipe](flight-runtime.md#current-flight-hx-pin-2026-11-20) records the package
+and build pins.
+
+The [combined ESM audit](flight-api-esm-coverage.tsv) incorporates the
+[subsystem review](flight-api-esm-slice-0f57fa9.tsv) and
+[browser provider evidence](flight-api-esm-browser-providers-0f57fa9.tsv).
+**271 of 276** previous SDK-only rows now have Haxe ESM declarations. Two
+previously absent rows also close at the declaration level. `flight.esm.Signals`
+provides the package namespace and `Effect` provides a structural render-effect
+base with `kind`. The latter omits the SDK's symbol-keyed runtime field.
+
+| Area | SDK-only → extern | Absent → extern | Current extern | SDK-only | Absent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Application, window and hosts | 16 | 0 | 40 | 0 | 3 |
+| Audio and video | 8 | 0 | 17 | 0 | 1 |
+| Bitmap, textures and display3D | 6 | 0 | 16 | 5 | 0 |
+| Display, graphics and rendering | 124 | 1 | 141 | 0 | 17 |
+| Filesystem and dialogs | 40 | 0 | 43 | 0 | 1 |
+| Filters and effects | 0 | 0 | 8 | 0 | 0 |
+| Geometry and materials | 12 | 0 | 13 | 0 | 0 |
+| Input, sensors and signals | 24 | 1 | 34 | 0 | 0 |
+| Network and sockets | 10 | 0 | 19 | 0 | 0 |
+| Other adapter services | 3 | 0 | 3 | 0 | 0 |
+| System services | 2 | 0 | 11 | 0 | 0 |
+| Text and fonts | 26 | 0 | 39 | 0 | 1 |
+| **Total** | **271** | **2** | **384** | **5** | **23** |
+
+The public ESM declarations now cover `Render.prepareScene2DRender`,
+`Scene2DCanvas.renderCanvasScene2D`, `Scene2DGl.renderGlScene2D`, binary and
+text `Filesystem` read and write and `statFile`, `Net.sendNetRequest`,
+`Dialog.showOpenFileDialog`, `Text.createRichText` and `Text.createTextLabel`,
+all 19 audited `TextFormat` fields, `Signals.connectSignal`, and `Scene2D.root`.
+Generated browser provider declarations now cover all 53 previously identified
+host-dependent rows, up from five. The focused installed-archive consumer links
+the selected render, I/O, dialog and provider exports. It exercises scene root,
+text factories and fields, and connect, emit and disconnect for a generic signal.
+
+The five SDK-only rows are the four individually typed `ImageChannel` members
+and the structural `TextureLike` contract. The generated `Bitmap.ImageChannel`
+object exposes runtime values through `Dynamic`. The generated `TextureLike`
+is also `Dynamic`. The 23 `ABSENT` rows are listed individually in the audit.
+They cover legacy Lime, Clay and Cairo hosts, retired renderer and pipeline
+entries, legacy module rows, and the old host and window backend contracts.
+
+New `flight.esm` paths are JS-only. A comparison of 13,435 named root-entry
+values finds 10,391 without a public HL/C++ declaration of the same package
+family and member name. This is a name inventory across root entry points,
+including SDK re-exports. The render, filesystem, net, dialog, text factory,
+and generic signal operations above have no matching native entry points in
+the original API map. Individual operations may have partial native alternatives.
+
+| Gate | Result |
+| --- | --- |
+| Flight-hx `gate:surface` and `gate:web` | Pass. The latter checked 3,089 compatibility imports and 481 public SDK entry points. |
+| Adapter ESM default and expanded | 4/4 and 8/8 |
+| Original native comparisons | HL and C++ 9/9 each |
+| Matrix3D and Utils3D fixtures | HL, C++ and ESM 2/2 each |
+| Matrix3D exact precision probe | HL and C++ return exactly `0.1`. ESM returns `0.10000000149011612` for both checks at `23a0f18` and `0f57fa9`. |
+| Legacy interp at `d08b491` | 102/102 |
+| ByteArray | ESM still aborts at module initialization. HL and C++ reach the existing `fixture.zeroMemory.allZero` mismatch. |
+
+The exact ESM precision probe follows the existing JS `Matrix4` path, with
+`Float32Array` storage in the locked TypeScript producer. The standalone
+ByteArray reduced abstract reproducer still throws
+`TypeError: Cannot assign to read only property 'length' of function`.
+The error also occurs in a bundle that links `flight.esm.Compression`.
+Stock Haxe JavaScript prints `2` for the same reduced source. See the
+[upstream generator issue](flight-gaps.md#2026-11-18-esm-runtime-follow-up).
+
 ## 2026-11-20 Dictionary JS null-key maintenance
 
 Object-key `Dictionary` instances on JavaScript now keep the null entry
