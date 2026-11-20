@@ -1,5 +1,57 @@
 # Flight update integration matrix
 
+## 2026-11-20 Flight SDK coverage and API map refresh
+
+Flight-hx **`23a0f18d10267f4c1c87dc6231c45760a4def1d8`** reports **0.6.0**
+and locks the Flight TypeScript and Rust producer at
+`c52653a12e10251ab93970f71a6bc0c4dcbe21fa`. The generated provenance and
+Linux64 dev manifest agree on all three patches.
+
+- `0015-workspace-lock.patch`
+- `0016-esm-host-seams.patch`
+- `0017-binding-carriers-and-fields.patch`
+
+The [refreshed map](flight-api-map.tsv) covers the same 849 legacy symbols as
+`c3fb7e3`. The current index has 59,932 declarations in 6,728 generated files.
+The signature comparison identified 109 usage rows whose prior targets changed
+or disappeared. The merged review includes the required host capability type
+on each `BOUND-NEEDS-HOST` row.
+
+| Status | `c3fb7e3` | `23a0f18` |
+| --- | ---: | ---: |
+| SAME | 1 | 1 |
+| MOVED | 0 | 3 |
+| RENAMED | 0 | 0 |
+| RESHAPED | 294 | 404 |
+| SPLIT/MERGED | 9 | 9 |
+| PARTIAL | 101 | 119 |
+| MISSING | 424 | 229 |
+| ADAPTER-LOCAL | 20 | 20 |
+| BOUND-NEEDS-HOST | 0 | 64 |
+
+| Gate | Result |
+| --- | --- |
+| Linux64 dev runtime and HashLink bridge | Built and staged. All 10,267 declarations in the staged C header resolve in the shared library. |
+| Upstream extern and ESM gates | HL, C++ and JS extern surfaces type-check. All 3,089 checked SDK imports resolve in the installed ESM archive. Host seams pass their upstream smoke tests. |
+| Legacy interp | **102/102** at `d08b491` |
+| Original HL / C++ | **9/9** each |
+| ESM default / expanded | **4/4** and **7/8**. Expanded still fails `fixture.nullKey.exists`. |
+| Matrix3D and Utils3D | **2/2** on HL, C++ and ESM |
+| Exact fractional Matrix3D and Utils3D probe | Both native targets return exactly `0.1`. |
+| ByteArray on HL and C++ | Compile stops at the removed `flight.NativeByteBuffer` import. The matching compression carrier is now `ByteResult`. |
+| ByteArray on ESM | Types and bundles. Node aborts during initialization when the generated abstract assigns to the read-only function `length`. |
+
+Native node factories now return owning `FlightNode` handles. Direct
+appearance writes require explicit invalidation. `FlightNode.free()`
+releases each owning wrapper. `Bitmap.shareBitmap` transfers an owned
+bitmap into a shared Ref, and regions now see each other's pixel writes.
+Focused HL and C++ probes verified these ownership paths and the new
+`ByteResult` copy and release flow with typed input pointers.
+The [binding asks](flight-gaps.md#2026-11-20-api-map-refresh) track the
+remaining metadata, scene-root, renderer and host requirements.
+
+Adapter porting remains paused.
+
 ## 2026-11-18 legacy API map
 
 The [legacy API map](flight-api-map.tsv) covers 849 distinct Flight symbols

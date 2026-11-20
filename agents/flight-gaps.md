@@ -1507,3 +1507,40 @@ previous one, so the caller can release its own handle after assignment.
 `getNodeWorldMatrix` plus Geometry provides coordinate conversion.
 `getScene2dRoot(node)` returns the scene containing the input node. Stage
 needs the display root given a scene.
+
+## 2026-11-20 API map refresh
+
+Flight-hx `23a0f18` binds more SDK operations and introduces a typed
+`FlightNode` on native. The [updated map](flight-api-map.tsv) distinguishes
+operations blocked by capability provisioning from missing bindings.
+
+- **1–2 handles and nodes.** Use `FlightNode` for native node creation and
+  aliases returned from hierarchy queries. Release each owned wrapper with
+  `free()`. Name, alpha, visibility, blend mode, transform fields and clip
+  are reachable on native. Call the appropriate invalidation after raw
+  field writes. Stage still needs a typed scene-to-display-root accessor,
+  a scene Ref release and a background setter. Adjustment append and tint
+  operations are bound. The complete stack read, replace and clear are
+  still unavailable.
+- **3 and 14 geometry.** Matrix3D and Utils3D fixtures pass on all three
+  targets. Both exact fractional probes pass on HL and C++. These probes
+  close the documented Float64 checkpoint and retain the verified
+  sixteen-argument constructor path.
+- **5–7 renderer, bitmap and host.** The browser supplies canvas, GL,
+  WebGPU, window attachment and frame lifecycle seams. Native surface
+  operations still need compatible host capabilities. Legacy renderer
+  registration and frame draw remain gaps. Bitmap regions now share
+  storage through `shareBitmap`. Width, height, version and direct alpha
+  metadata on imported bitmaps remain unavailable.
+- **8 byte results.** Native compression now returns an owned
+  `ByteResult`. Copy with `toBytes()` and release with `free()`. The
+  unchanged native ByteArray adapter still imports `NativeByteBuffer`.
+  ESM still aborts during ByteArray module initialization.
+- **Other capability-dependent rows.** The map names the handle required by
+  each bound operation. Browser element targets do not supply the generic
+  input ingress provider. Native app, window, input, audio device, video,
+  image encode and text shaper operations depend on host provisioning.
+  Legacy HTTP dispatch and file I/O still lack matching exports.
+
+See the [gate results](flight-stack.md#2026-11-20-flight-sdk-coverage-and-api-map-refresh)
+for target-specific verification.

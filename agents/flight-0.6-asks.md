@@ -1,5 +1,11 @@
 # Flight 0.6: prioritized adapter asks
 
+The [November 20 refresh](flight-gaps.md#2026-11-20-api-map-refresh) records the
+current binding findings at `23a0f18`, including usable browser seams and
+the native capabilities still awaiting host providers. The exact Matrix3D and
+Utils3D checks now pass on both native targets. The November 18 checkpoints
+below record the earlier pins.
+
 The [November 18 binding recheck](flight-gaps.md#2026-11-18-flight-06-binding-gap-recheck)
 records the status of each ask at the newer `ce535552` pin. The coverage
 inventory below remains the direct-caller baseline for this list.
