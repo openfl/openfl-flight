@@ -1352,13 +1352,15 @@ distinguish each candidate from the operation the adapter needs.
 Flight-hx `86c9c6f2e975844bb30e798fd86aa4f1b6c19f2a`, Haxe 4.3.7,
 Node 22.23.4.
 
-- **OPEN — Dictionary null key on JS.** The original expanded installed-ZIP
-  gate executes seven passing fixtures and reports
+- **RESOLVED IN ADAPTER — Dictionary null key on JS.** The original expanded
+  installed-ZIP gate executed seven passing fixtures and reported
   `FAIL utils/dictionary: fixture.nullKey.exists: expected true, got false`.
   HL and C++ pass the same fixture. A bare `haxe.ds.ObjectMap<{}, String>` with
   a null key reproduces `TypeError: Cannot read properties of null (reading '__id__')`
-  under standard JS and Flight ESM. This is a JS target runtime compatibility
-  gap independent of the fixed distinct-key UID and prototype issues.
+  under standard JS and Flight ESM. The adapter now stores a null entry
+  independently of the backing `ObjectMap`. At `23a0f18`, the expanded gate
+  passes 8/8 with the original fixture. This case is closed for Flight.
+  See the [November 20 Dictionary verification](flight-stack.md#2026-11-20-dictionary-js-null-key-maintenance).
 - **OPEN — abstract length field in the scoped ESM generator.** The ByteArray
   fixture bundles successfully, then aborts at module initialization. The
   generated function's `.length = null` assignment throws

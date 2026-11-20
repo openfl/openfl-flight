@@ -1,5 +1,27 @@
 # Flight update integration matrix
 
+## 2026-11-20 Dictionary JS null-key maintenance
+
+Object-key `Dictionary` instances on JavaScript now keep the null entry
+separate from Haxe's identity map, which tries to read `__id__` on null.
+The expanded installed-ZIP ESM gate at Flight-hx `23a0f18` passes **8/8**,
+including the original `fixture.nullKey` assertions. A focused probe
+passes on both stock Haxe 4.3.7 JS and Flight ESM. It covers storing a null
+value, iterating and removing the null entry, copying and clearing the
+map, and wrapping a caller's existing `ObjectMap`.
+
+| Gate | Result |
+| --- | --- |
+| Legacy interp at `d08b491` | 102/102 |
+| Original native comparisons | HL and C++ 9/9 each |
+| Matrix3D and Utils3D | HL, C++ and ESM 2/2 each. Both exact native probes pass. |
+| ESM default / expanded | 4/4 and 8/8 |
+
+The separate ByteArray checks still reach the `fixture.zeroMemory.allZero`
+mismatch on HL and C++. ESM ByteArray still exits at module initialization
+when the generator assigns to the function's read-only `length` property.
+See the [open generator issue](flight-gaps.md#2026-11-18-esm-runtime-follow-up).
+
 ## 2026-11-20 TypeScript SDK versus Haxe ESM coverage
 
 The [ESM coverage audit](flight-api-esm-coverage.tsv) examines all 412
