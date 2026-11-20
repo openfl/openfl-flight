@@ -156,10 +156,17 @@ abstract Dictionary<K, V>(IMap<K, V>)
 		return new EnumValueMap<K, V>();
 	}
 
+	#if js
+	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
+	{
+		return new UtilsObjectMap<K, V>();
+	}
+	#else
 	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):ObjectMap<K, V>
 	{
 		return new ObjectMap<K, V>();
 	}
+	#end
 
 	@:to private static function toUtilsObjectMap<K:DictionaryObjectKey, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
 	{
@@ -188,7 +195,11 @@ abstract Dictionary<K, V>(IMap<K, V>)
 
 	@:from private static inline function fromObjectMap<K:{}, V>(map:ObjectMap<K, V>):Dictionary<K, V>
 	{
+		#if js
+		return cast new UtilsObjectMap<K, V>(cast map);
+		#else
 		return cast map;
+		#end
 	}
 
 	@:from private static inline function fromUtilsObjectMap<K:DictionaryObjectKey, V>(map:UtilsObjectMap<K, V>):Dictionary<K, V>
@@ -487,19 +498,27 @@ abstract Dictionary<K, V>(IMap<K, V>)
 @:noDebug
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
-@:dox(hide) private class UtilsObjectMap<K:DictionaryObjectKey, V> implements IMap<K, V>
+@:dox(hide) private class UtilsObjectMap<K, V> implements IMap<K, V>
 {
 	@:noCompletion private var map:ObjectMap<{}, V>;
+	#if js
+	// ObjectMap assigns an identity to each object key. A separate entry also
+	// distinguishes an absent null key from a null key with a null value.
+	@:noCompletion private var nullEntry:Null<{value:V}>;
+	#end
 
-	public function new():Void
+	public function new(?backingMap:ObjectMap<{}, V>):Void
 	{
-		map = new ObjectMap<{}, V>();
+		map = backingMap == null ? new ObjectMap<{}, V>() : backingMap;
 	}
 
 	#if haxe4
 	public function clear():Void
 	{
 		map.clear();
+		#if js
+		nullEntry = null;
+		#end
 	}
 	#end
 
@@ -515,18 +534,28 @@ abstract Dictionary<K, V>(IMap<K, V>)
 
 	public function exists(key:K):Bool
 	{
+		#if js
+		if (key == null) return nullEntry != null;
+		#end
 		return map.exists(cast key);
 	}
 
 	#if (haxe5 && haxe != "5.0.0-preview.1")
 	public function size():Int
 	{
+		#if js
+		return map.size() + (nullEntry == null ? 0 : 1);
+		#else
 		return map.size();
+		#end
 	}
 	#end
 
 	public function get(key:K):Null<V>
 	{
+		#if js
+		if (key == null) return nullEntry == null ? null : nullEntry.value;
+		#end
 		return map.get(cast key);
 	}
 
@@ -539,28 +568,74 @@ abstract Dictionary<K, V>(IMap<K, V>)
 
 	public function keys():Iterator<K>
 	{
-		return cast map.keys();
+		var keys:Iterator<K> = cast map.keys();
+		#if js
+		if (nullEntry != null) return prepend(null, keys);
+		#end
+		return keys;
 	}
 
 	public function iterator():Iterator<V>
 	{
-		return cast map.iterator();
+		var values = map.iterator();
+		#if js
+		if (nullEntry != null) return prepend(nullEntry.value, values);
+		#end
+		return values;
 	}
 
 	public function remove(key:K):Bool
 	{
+		#if js
+		if (key == null)
+		{
+			if (nullEntry == null) return false;
+			nullEntry = null;
+			return true;
+		}
+		#end
 		return map.remove(cast key);
 	}
 
 	public function set(key:K, value:V):Void
 	{
+		#if js
+		if (key == null)
+		{
+			nullEntry = {value: value};
+			return;
+		}
+		#end
 		map.set(cast key, value);
 	}
 
 	public function toString():String
 	{
+		#if js
+		if (nullEntry != null)
+		{
+			var entries = [for (key in keys()) Std.string(key) + " => " + Std.string(get(key))];
+			return "[" + entries.join(", ") + "]";
+		}
+		#end
 		return map.toString();
 	}
+
+	#if js
+	private static function prepend<T>(first:T, rest:Iterator<T>):Iterator<T>
+	{
+		var pending = true;
+		return {
+			hasNext: function() return pending || rest.hasNext(),
+			next: function()
+			{
+				if (!pending) return rest.next();
+				pending = false;
+				return first;
+			}
+		};
+	}
+	#end
 }
 #else
 @SuppressWarnings("checkstyle:FieldDocComment")
