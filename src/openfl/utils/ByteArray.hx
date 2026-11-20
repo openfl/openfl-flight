@@ -5,8 +5,8 @@ import flight.Compression.compressDeflate as flightCompressDeflate;
 import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
 import flight.Compression.decompressDeflate as flightDecompressDeflate;
 #if !js
+import flight.ByteResult;
 import flight.CompressionFraming as FlightCompressionFraming;
-import flight.NativeByteBuffer;
 #end
 #else
 import flight.Compression as FlightCompression;
@@ -1808,7 +1808,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	}
 	#end
 
-	@:noCompletion private static function __copyCompressionResult(buffer:NativeByteBuffer):Bytes
+	@:noCompletion private static function __copyCompressionResult(buffer:ByteResult):Bytes
 	{
 		if (buffer == null) return null;
 		var result:Bytes;
@@ -1818,10 +1818,10 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		}
 		catch (error:Dynamic)
 		{
-			buffer.dispose();
+			buffer.free();
 			throw error;
 		}
-		buffer.dispose();
+		buffer.free();
 		return result;
 	}
 	#end
