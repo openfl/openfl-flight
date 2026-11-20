@@ -1,5 +1,64 @@
 # Flight update integration matrix
 
+## 2026-11-20 TypeScript SDK versus Haxe ESM coverage
+
+The [ESM coverage audit](flight-api-esm-coverage.tsv) examines all 412
+`MISSING`, `PARTIAL` and `BOUND-NEEDS-HOST` rows at Flight-hx `23a0f18`.
+The locked TypeScript producer `c52653a` exposes public SDK operations
+for many of the Haxe gaps. The generated Haxe ESM gate resolves the
+imports the generated surface already declares.
+
+| Area | ESM extern | SDK only | Absent |
+| --- | ---: | ---: | ---: |
+| Application, window and hosts | 24 | 16 | 3 |
+| Audio and video | 9 | 8 | 1 |
+| Bitmap, textures and display3D | 10 | 11 | 0 |
+| Display, graphics and rendering | 16 | 124 | 18 |
+| Filesystem and dialogs | 3 | 40 | 1 |
+| Filters and effects | 8 | 0 | 0 |
+| Geometry and materials | 1 | 12 | 0 |
+| Input, sensors and signals | 9 | 24 | 1 |
+| Network and sockets | 9 | 10 | 0 |
+| Other adapter services | 0 | 3 | 0 |
+| System services | 9 | 2 | 0 |
+| Text and fonts | 13 | 26 | 1 |
+| **Total** | **111** | **276** | **25** |
+
+The census followed the `package.json` root and subpath exports of
+169 public `@flighthq` packages. esbuild enumerated 34,438 named-value
+occurrences across 492 entry points, including re-exports. The audit
+records source signatures for named imports and separately identifies
+TypeScript types and fields. Of the 276 SDK-only rows, 148 point to
+runtime values and 128 to types or fields. A focused consumer imported
+and initialized 22 selected SDK values through Flight-hx's pinned
+bundler. The census treats third-party dependencies and generated WASM
+loaders as external and does not exercise individual host services.
+
+An ESM extern row identifies a declaration. The TSV also retains the
+original Haxe status and the current JS signature, since a declaration can
+still omit arguments or depend on a host. For example, the eight effect
+factories take authored options in TypeScript and zero arguments in Haxe
+ESM. The browser SDK provides at least one required capability for 53 of
+the 64 host-dependent rows. Five of those rows have a matching Haxe browser
+provider in the audit. The rows identify each provider. The generic
+`@flighthq/signals` connection is SDK-only, and Haxe already exposes the
+specialized `Interaction.connectInteractionSignal` on JS.
+
+Extern-generation candidates for Flight-hx:
+
+- Frame draw and setup through `@flighthq/scene2d-canvas.renderCanvasScene2D`,
+  `@flighthq/scene2d-gl.renderGlScene2D`, `@flighthq/render-gl.beginGlRenderPass`
+  and `@flighthq/render.registerNodeRenderer`.
+- Filesystem read, write and stat through `@flighthq/filesystem`. HTTP
+  dispatch through `@flighthq/net.sendNetRequest` and dialog launch through
+  `@flighthq/dialog.showOpenFileDialog`.
+- Browser capability values through `@flighthq/host-web`, including
+  `webHostFileSystem`, `webHostNet`, `webHostInputIngress` and
+  `webHostTextShaper`.
+- RichText and TextLabel factories through `@flighthq/text`, authored
+  `TextFormat` fields through `@flighthq/textformat` and the
+  `Scene2D.root` field through `@flighthq/scene2d/contract`.
+
 ## 2026-11-20 ByteArray result carrier maintenance
 
 At Flight-hx `23a0f18`, native ByteArray copies the owned `ByteResult`
