@@ -11,7 +11,7 @@ TYPE = re.compile(r"(?m)^\s*(?P<mods>(?:(?:private|extern|final|public)\s+)*)"
                   r"(?P<kind>enum\s+abstract|abstract|class|interface|typedef|enum)"
                   r"\s+(?P<name>[A-Za-z_]\w*)")
 MEMBER = re.compile(r"(?m)^\s*(?P<mods>(?:(?:public|private|static|inline|extern|override|final|dynamic|macro)\s+)*)"
-                    r"(?P<kind>function|var|final)\s+(?P<name>[A-Za-z_]\w*)")
+                    r"(?P<kind>function|var|final)\s+(?P<name>(?!class\b)[A-Za-z_]\w*)")
 IMPORT = re.compile(r"(?m)^\s*import\s+(flight(?:\.[A-Za-z_]\w*)+(?:\.\*)?)"
                     r"(?:\s+as\s+(\w+))?\s*;")
 CHAIN = re.compile(r"\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")

@@ -9,6 +9,7 @@ from pathlib import Path
 
 STATUSES = (
     "SAME", "MOVED", "RENAMED", "RESHAPED", "SPLIT/MERGED", "PARTIAL", "MISSING", "ADAPTER-LOCAL",
+    "BOUND-NEEDS-HOST",
 )
 WITHOUT_REPLACEMENT = {"MISSING", "ADAPTER-LOCAL"}
 TARGETS = {"_hl", "_cpp", "_js"}
@@ -211,11 +212,15 @@ for symbol, files in sorted(uses.items()):
     record=sorted(records,key=order)[0]
     old=record['signature']
     kind=record['kind']
+    capabilities = []
     if symbol in overrides:
         row=overrides[symbol]
         state,target,evidence,note=[row[key] for key in ('status','v06_symbol','evidence','notes')]
+        if row.get("host_capability"):
+            capabilities = row["host_capability"].split(" + ")
     else:
         state,target,evidence,note=default(symbol,kind,old)
+    note = note.strip()
     names = target.split(" + ") if target else []
     missing = [name for name in names if name not in current]
     if missing:
@@ -224,6 +229,13 @@ for symbol, files in sorted(uses.items()):
         raise ValueError(f"Invalid resolution for {symbol}: {state}, {target}, {note}")
     if (state == "ADAPTER-LOCAL") != symbol.startswith("flight._internal."):
         raise ValueError(f"Expected an explicit adapter-local classification for legacy internal plumbing: {symbol}")
+    if (state == "BOUND-NEEDS-HOST") != bool(capabilities) or any(
+        name not in current or not any(declaration["kind"] in {"type", "abstract"} for declaration in current[name])
+        for name in capabilities
+    ):
+        raise ValueError(f"Expected an indexed host capability type for {symbol}: {capabilities}")
+    if capabilities:
+        note = f"Requires {' and '.join(capabilities)}. {note}"
     if names:
         signature = signatures(current[names[0]]) if len(names) == 1 else " || ".join(
             f"{name}: {signatures(current[name])}" for name in names
