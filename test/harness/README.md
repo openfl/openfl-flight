@@ -115,7 +115,7 @@ classes to verify that filtering happens before typing.
 ## Executing Flight 0.6 JavaScript
 
 With Haxe 4.3.7 and Node 22, prepare a clean Flight-hx checkout at
-`55136cf90663363b5b6bc9047c65b65e633a2f43` using `npm ci` and
+`23a0f18d10267f4c1c87dc6231c45760a4def1d8` using `npm ci` and
 `npm run rehydrate` there. Then, from this repository:
 
 ```sh
@@ -127,10 +127,9 @@ The runner packages and extracts Flight's extern-only consumer ZIP, compiles
 Flight TypeScript sources, and **executes** Node against the committed fixtures.
 It uses explicit installed-package paths from a neutral compile directory, so
 local legacy haxelib registrations stay intact. No native runtime is needed.
-The default selection is point, rectangle, matrix and vector3d and passes
-**4/4** at this pin. The expanded eight-case selection passes seven and reports
-the Dictionary null-key failure. See the
-[combined comparison results](../../agents/flight-stack.md#2026-11-18-rectangle-release-and-combined-comparisons).
+The default selection is point, rectangle, matrix and vector3d. See the
+[comparison results](../../agents/flight-stack.md) for the default and
+expanded selections on each pin.
 JS uses strict fixture comparison; the cpp/hl null-default policy is disabled.
 
 `--package` and `--scenario` override the corresponding selectors (and reset the
