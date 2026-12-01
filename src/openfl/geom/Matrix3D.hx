@@ -1618,7 +1618,7 @@ private class Matrix3DScope
 	public function holdMatrix(value:FlightMatrix4):FlightMatrix4
 	{
 		#if (flight >= "0.6.0")
-		releases.push(() -> value.free());
+		releases.push(() -> flight.Geometry.freeMatrix4(value));
 		#end
 		return value;
 	}
