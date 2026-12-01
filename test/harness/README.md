@@ -33,6 +33,10 @@ failure, and exits nonzero if any observed result differs.
 Add scenarios to `harness.Scenarios`. Scenario code must use only the public
 `openfl.*` API and return JSON-compatible, deterministic data.
 
+The reference system fixture initializes OpenFL's internal display root in
+capture mode. Compare mode reads the adapter's public Capabilities fallback
+values without loading a MovieClip.
+
 The fixtures include OpenFL interp observations. Null can cross a non-nullable
 `Bool`, `Int` or `Float` member/return boundary, either from uninitialized storage
 or a nullable expression such as `Std.parseInt`. Interp can retain null where a
@@ -68,7 +72,7 @@ haxe test/harness/compare-cpp.hxml
 
 ## Incremental package compilation
 
-The default target still registers all 102 scenarios in their original order.
+The default target runs every scenario in registration order.
 `harness_package` selects comma-separated groups at compile time; excluded
 scenario classes are never loaded. `harness_scenario` selects exact fixture names
 and can be combined with the package selection. Unknown selectors and empty
@@ -139,3 +143,70 @@ which contains the ZIP, extracted package, compiler/run logs, bundle, esbuild
 metafile and provenance/results JSON. The old `compare-js.hxml` remains a
 compile-only target. See [runtime notes](../../agents/flight-runtime.md#executing-the-adapter-harness-on-js-esm-2026-11-16)
 for exact setup, the harness-only Node I/O shim and HTML5 build scope.
+
+## Flight desktop host probe
+
+The [desktop-profile build](../../agents/flight-runtime.md#desktop-host-profile)
+produces the Flight package required by `FlightDesktopHostProbe`. Compile from
+the repository root with that package registered as `flight` in an isolated
+haxelib registry. The window needs a desktop display and WGPU adapter. The
+commands below use a Linux x86-64 host and HashLink on `PATH`.
+
+```sh
+mkdir -p build/test/desktop-host/hl
+haxe -cp src -cp test/harness/probes -lib flight -D openfl_flight_native_host \
+  -main FlightDesktopHostProbe -hl build/test/desktop-host/hl/probe.hl
+(cd build/test/desktop-host/hl && hl probe.hl "$(mktemp -d)")
+
+haxe -cp src -cp test/harness/probes -lib flight -D openfl_flight_native_host \
+  -D HXCPP_M64 -main FlightDesktopHostProbe -cpp build/test/desktop-host/cpp
+build/test/desktop-host/cpp/FlightDesktopHostProbe "$(mktemp -d)"
+```
+
+The probe checks the internal owner's startup, invalid-size rejection, WGPU
+and input handle acquisition, Winit and SDL pumping, and idempotent teardown.
+On Unix it seeds one preference in the empty temporary storage directory and
+verifies that Flight's SDL-backed `Preferences.clearStorage` removes it.
+Pass `--keyboard` after the directory, focus the window and press A to
+verify that Winit delivers an OS key through Flight's input manager to its
+input state. This probe reads the native pressed edge. OpenFL events still
+need callback bindings. Pass `--system-exit` after a fresh storage directory
+to verify that `System.exit` closes the current host and exits with code 7.
+
+On Linux with Xvfb, unset `WAYLAND_DISPLAY` and `WAYLAND_SOCKET` inside the
+Xvfb session so Winit selects its X11 backend. Mesa's software Vulkan driver
+can provide the WGPU adapter.
+
+The public OpenFL desktop entry still depends on the Flight 0.4 application,
+signal and display adapters. Porting those dependencies is required before
+this owner can drive `Application.createWindow`, `Stage`,
+`NativeWindow` and `NativeApplication` on Flight 0.6. Stage also needs a
+binding that returns the display root node of a newly created scene. The
+existing `getScene2dRoot(node)` returns the scene containing an existing node.
+The matching `flight_free_scene2_d_ref` for the owned scene is exposed in C
+and needs an HL/hxcpp binding.
+
+Flight-hx `b3a8d979` lends the Winit render target and input source. The native
+Haxe package needs render-state creation and the WGPU render-pass operations
+to present a frame, and input subscriptions to deliver OpenFL keyboard and
+pointer events. Winit also needs shared-loop multi-window support for
+additional `NativeWindow` instances, a cancelable native-close callback for
+`Event.CLOSING`, and window-control bindings for the geometry, visibility,
+focus, title, min/max size and display-state APIs. The SDL host lends
+filesystem access where supported, with async filesystem and HTTP completion
+bindings still pending. The generated HL `Preferences.setStorageItem` also
+fails on its `String` to `hl.Bytes` conversion. The Lime decision gate remains open.
+
+## Renderer-independent value fixtures
+
+Select `text/value-types`, `text/font-metadata`, `display/graphics-values`,
+and `filters/values`
+with `harness_scenario` to compare the OpenFL 9.5.2 value contracts on
+HashLink and hxcpp. The filter fixture covers the six concrete filters
+whose public properties contain only scalar and array values. The graphics
+fixture checks enums, paths, and scalar or array-backed graphics data.
+
+`GraphicsBitmapFill` and `DisplacementMapFilter` need the native
+`BitmapData` port. `GraphicsShaderFill`, `ShaderFilter`, and
+`BitmapFilterShader` need the native `Shader` port. Their public types
+still load those adapters even when their constructor arguments are null.

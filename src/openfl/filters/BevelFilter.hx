@@ -1,7 +1,9 @@
 package openfl.filters;
 
 #if !flash
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Effects as FlightEffects;
+#end
 
 /**
 	Applies a highlight and shadow around display-object edges.
@@ -72,6 +74,7 @@ import flight.Effects as FlightEffects;
 			__type, __knockout);
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		__flightEffect = FlightEffects.createBevelEffect({
@@ -89,6 +92,7 @@ import flight.Effects as FlightEffects;
 			sourceMode: __knockout ? "knockout" : "draw"
 		});
 	}
+	#end
 
 	@:noCompletion private inline function get_blurX():Float return __blurX;
 	@:noCompletion private function set_blurX(value:Float):Float

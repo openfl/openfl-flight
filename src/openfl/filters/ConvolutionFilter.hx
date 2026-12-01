@@ -1,7 +1,9 @@
 package openfl.filters;
 
 #if !flash
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Effects as FlightEffects;
+#end
 
 /** Applies a matrix convolution to display or bitmap content. **/
 #if !openfl_debug
@@ -44,6 +46,7 @@ class ConvolutionFilter extends BitmapFilter
 		return new ConvolutionFilter(matrixX, matrixY, __matrix, divisor, bias, preserveAlpha, clamp, color, alpha);
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		if (__matrix == null || __matrix.length < 9)
@@ -62,6 +65,7 @@ class ConvolutionFilter extends BitmapFilter
 			color: BitmapFilter.__flightColor(color)
 		});
 	}
+	#end
 
 	@:noCompletion private inline function get_matrix():Array<Float> return __matrix;
 	@:noCompletion private function set_matrix(value:Array<Float>):Array<Float>

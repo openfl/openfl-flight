@@ -48,6 +48,8 @@ The gate needs a display and a WGPU adapter. Inputs stage under `.artifacts/host
 Install `dist/flight-0.6.0-desktop.zip` as `flight` in a separate registry
 for OpenFL builds with `-D openfl_flight_native_host`.
 
+Use a Flight version and target guard when legacy bindings are absent. Use `openfl_flight_native_host` for code that requires the wired desktop host.
+
 Both stock comparison targets use the installed archive. When running a
 standalone Linux HashLink executable from the adapter root for fixture lookup,
 set `LD_LIBRARY_PATH` to the bytecode output directory so it can find the

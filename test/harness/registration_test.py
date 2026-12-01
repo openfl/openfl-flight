@@ -62,7 +62,7 @@ class RegistrationTest(unittest.TestCase):
             str(p.relative_to(ROOT / "test/fixtures").with_suffix(""))
             for p in (ROOT / "test/fixtures").rglob("*.json")
         }
-        self.assertEqual(len(names), 102)
+        self.assertEqual(len(names), len(fixtures))
         self.assertEqual(set(names), fixtures)
         self.assertEqual(names, [name for name, _ in self.entries])
 
@@ -70,7 +70,7 @@ class RegistrationTest(unittest.TestCase):
         self.assertEqual(self.names(self.compile("harness_package=geom", allowed=GEOM)), GEOM)
 
     def test_all_overrides_an_incremental_target(self):
-        self.assertEqual(len(self.names(self.compile("harness_package=all"))), 102)
+        self.assertEqual(self.names(self.compile("harness_package=all")), [name for name, _ in self.entries])
 
     def test_display_dependent_geometry_is_explicit(self):
         expected = ["geom/perspective-projection", "geom/transform"]

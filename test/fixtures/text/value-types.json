@@ -1,0 +1,78 @@
+{
+  "defaults": {
+    "color": null,
+    "size": null,
+    "font": null,
+    "italic": null,
+    "bold": null
+  },
+  "metrics": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "enums": {
+    "fontStyle": [
+      "bold",
+      "boldItalic",
+      "italic",
+      "regular"
+    ],
+    "antiAliasType": [
+      "advanced",
+      "normal"
+    ],
+    "gridFitType": [
+      "none",
+      "pixel",
+      "subpixel"
+    ],
+    "textFormatAlign": [
+      "center",
+      "end",
+      "justify",
+      "left",
+      "right",
+      "start"
+    ],
+    "fontType": [
+      "device",
+      "embedded",
+      "embeddedCFF"
+    ],
+    "textFieldType": [
+      "dynamic",
+      "input"
+    ],
+    "textFieldAutoSize": [
+      "center",
+      "left",
+      "none",
+      "right"
+    ]
+  },
+  "format": {
+    "letterSpacing": 1.25,
+    "blockIndent": 6,
+    "leftMargin": 2,
+    "color": 1193046,
+    "indent": 4,
+    "url": "https://example.invalid",
+    "size": 16,
+    "rightMargin": 3,
+    "target": "_blank",
+    "align": "right",
+    "font": "example",
+    "tabStops": [
+      10,
+      20
+    ],
+    "underline": true,
+    "leading": 5,
+    "italic": false,
+    "bold": true
+  }
+}

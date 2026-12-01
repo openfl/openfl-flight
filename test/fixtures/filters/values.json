@@ -1,0 +1,240 @@
+{
+  "bevel": {
+    "clone": {
+      "strength": 1,
+      "quality": 1,
+      "shadowColor": 0,
+      "distance": 4,
+      "highlightColor": 16777215,
+      "angle": 45,
+      "blurY": 4,
+      "knockout": false,
+      "highlightAlpha": 1,
+      "type": "inner",
+      "shadowAlpha": 0,
+      "blurX": 0
+    },
+    "defaults": {
+      "strength": 1,
+      "quality": 1,
+      "shadowColor": 0,
+      "distance": 4,
+      "highlightColor": 16777215,
+      "angle": 45,
+      "blurY": 4,
+      "knockout": false,
+      "highlightAlpha": 1,
+      "type": "inner",
+      "shadowAlpha": 1,
+      "blurX": 4
+    },
+    "mutated": {
+      "strength": 1,
+      "quality": 1,
+      "shadowColor": 0,
+      "distance": 4,
+      "highlightColor": 16777215,
+      "angle": 45,
+      "blurY": 4,
+      "knockout": false,
+      "highlightAlpha": 1,
+      "type": "inner",
+      "shadowAlpha": 0,
+      "blurX": 0
+    },
+    "cloneIsDistinct": true
+  },
+  "glow": {
+    "clone": {
+      "strength": 2,
+      "quality": 5,
+      "color": 16711680,
+      "alpha": 2,
+      "blurY": 6,
+      "knockout": false,
+      "inner": false,
+      "blurX": -3
+    },
+    "defaults": {
+      "strength": 2,
+      "quality": 1,
+      "color": 16711680,
+      "alpha": 1,
+      "blurY": 6,
+      "knockout": false,
+      "inner": false,
+      "blurX": 6
+    },
+    "mutated": {
+      "strength": 2,
+      "quality": 5,
+      "color": 16711680,
+      "alpha": 2,
+      "blurY": 6,
+      "knockout": false,
+      "inner": false,
+      "blurX": -3
+    },
+    "cloneIsDistinct": true
+  },
+  "colorMatrix": {
+    "clone": {
+      "matrix": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "defaults": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "mutated": {
+      "matrix": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "cloneIsDistinct": true
+  },
+  "dropShadow": {
+    "clone": {
+      "strength": 1,
+      "quality": 5,
+      "color": 0,
+      "alpha": 2,
+      "distance": 4,
+      "angle": -45,
+      "blurY": 4,
+      "hideObject": false,
+      "knockout": false,
+      "inner": false,
+      "blurX": -3
+    },
+    "defaults": {
+      "strength": 1,
+      "quality": 1,
+      "color": 0,
+      "alpha": 1,
+      "distance": 4,
+      "angle": 45,
+      "blurY": 4,
+      "hideObject": false,
+      "knockout": false,
+      "inner": false,
+      "blurX": 4
+    },
+    "mutated": {
+      "strength": 1,
+      "quality": 5,
+      "color": 0,
+      "alpha": 2,
+      "distance": 4,
+      "angle": -45,
+      "blurY": 4,
+      "hideObject": false,
+      "knockout": false,
+      "inner": false,
+      "blurX": -3
+    },
+    "cloneIsDistinct": true
+  },
+  "baseCloneIsDistinct": true,
+  "convolution": {
+    "clone": {
+      "matrixY": 3,
+      "clamp": true,
+      "color": 0,
+      "alpha": 0,
+      "preserveAlpha": true,
+      "bias": 0,
+      "matrix": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "matrixX": 3,
+      "divisor": 2
+    },
+    "defaults": {
+      "matrixY": 0,
+      "clamp": true,
+      "color": 0,
+      "alpha": 0,
+      "preserveAlpha": true,
+      "bias": 0,
+      "matrix": null,
+      "matrixX": 0,
+      "divisor": 1
+    },
+    "mutated": {
+      "matrixY": 3,
+      "clamp": true,
+      "color": 0,
+      "alpha": 0,
+      "preserveAlpha": true,
+      "bias": 0,
+      "matrix": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "matrixX": 3,
+      "divisor": 2
+    },
+    "cloneIsDistinct": true
+  },
+  "blur": {
+    "clone": {
+      "quality": 5,
+      "blurY": 300,
+      "blurX": -3
+    },
+    "defaults": {
+      "quality": 1,
+      "blurY": 4,
+      "blurX": 4
+    },
+    "mutated": {
+      "quality": 5,
+      "blurY": 300,
+      "blurX": -3
+    },
+    "cloneIsDistinct": true
+  }
+}

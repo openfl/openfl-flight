@@ -1,0 +1,182 @@
+{
+  "solid": {
+    "color": 11259375,
+    "alpha": 0.75
+  },
+  "stroke": {
+    "pixelHinting": true,
+    "retainsFill": true,
+    "caps": "square",
+    "scaleMode": "none",
+    "thickness": 2,
+    "miterLimit": 4,
+    "joints": "bevel"
+  },
+  "path": {
+    "commands": [
+      1,
+      2,
+      3,
+      6,
+      1,
+      2
+    ],
+    "data": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "winding": "nonZero"
+  },
+  "endIsFill": true,
+  "enums": {
+    "stageScaleMode": [
+      "exactFit",
+      "noBorder",
+      "noScale",
+      "showAll"
+    ],
+    "capsStyle": [
+      "none",
+      "round",
+      "square"
+    ],
+    "spreadMethod": [
+      "pad",
+      "reflect",
+      "repeat"
+    ],
+    "bitmapDataChannel": [
+      "8",
+      "4",
+      "2",
+      "1"
+    ],
+    "jointStyle": [
+      "bevel",
+      "miter",
+      "round"
+    ],
+    "pixelSnapping": [
+      "always",
+      "auto",
+      "never"
+    ],
+    "graphicsPathWinding": [
+      "evenOdd",
+      "nonZero"
+    ],
+    "stageAlign": [
+      "B",
+      "BL",
+      "BR",
+      "L",
+      "R",
+      "T",
+      "TL",
+      "TR"
+    ],
+    "graphicsPathCommand": [
+      "6",
+      "3",
+      "2",
+      "1",
+      "0",
+      "5",
+      "4"
+    ],
+    "blendMode": [
+      "add",
+      "alpha",
+      "darken",
+      "difference",
+      "erase",
+      "hardlight",
+      "invert",
+      "layer",
+      "lighten",
+      "multiply",
+      "normal",
+      "overlay",
+      "screen",
+      "shader",
+      "subtract"
+    ],
+    "triangleCulling": [
+      "negative",
+      "none",
+      "positive"
+    ],
+    "stageQuality": [
+      "best",
+      "high",
+      "low",
+      "medium"
+    ],
+    "lineScaleMode": [
+      "horizontal",
+      "none",
+      "normal",
+      "vertical"
+    ],
+    "gradientType": [
+      "linear",
+      "radial"
+    ],
+    "interpolationMethod": [
+      "linearRGB",
+      "rgb"
+    ]
+  },
+  "triangles": {
+    "vertices": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    "uvIsNull": true,
+    "culling": "positive",
+    "indices": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gradient": {
+    "interpolation": "linearRGB",
+    "retainsMatrix": true,
+    "spread": "reflect",
+    "ratios": [
+      0,
+      255
+    ],
+    "alphas": [
+      0.5,
+      1
+    ],
+    "focalPointRatio": 0.25,
+    "type": "radial",
+    "colors": [
+      0,
+      16777215
+    ]
+  }
+}

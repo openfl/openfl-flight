@@ -900,8 +900,22 @@ only the safe direct pixel path, with no region creation.
 **Status: open.** createBlurEffect/createBevelEffect/createConvolutionEffect/
 createCustomShaderEffect/etc. still exist, but their optional/required option
 records have been dropped: factories take zero arguments and return Dynamic.
-Native typed BlurEffect is an opaque pointer without blurX/blurY setters.
-Removing options in the adapter would erase required filter behavior.
+At Flight-hx `b3a8d979`, the installed HL and hxcpp packages also expose
+`createInnerShadowEffect` and `freeInnerShadowEffectRef`. Native
+`BlurEffect` still has no Haxe blurX/blurY setters, although the C header
+declares them. `ConvolutionEffect.matrixX` and `matrixY` are available in
+Haxe, so a scoped probe can set, read and release them.
+
+**Managed ownership:** these factories return owned reference boxes. The
+matching `free*EffectRef` calls suffice for scoped probes and replacement
+of an individually owned reference. `BitmapFilter` has no disposal
+method, and the generated HashLink handles are raw `hl.Bytes` that have
+no Haxe-managed finalizer. A retained color-matrix adjustment has the
+same last-owner problem despite its distinct `freeColorMatrixAdjustment`
+release. Provide managed HL/hxcpp owners or a verified cross-target
+lifetime bridge for persistent effects and adjustments. The native
+adapter keeps filter properties in Haxe until ownership and parameter
+configuration are available.
 
 **Precise ask:** provide configurable, typed effect constructors/setters for blur,
 inner/outer glow and shadow, bevel, convolution, displacement and custom shaders;
@@ -929,6 +943,13 @@ full layout/measure provider, paragraph/character geometry, selection/focus/inpu
 manager operations. Native FontResource has no family field; createFontResource
 now takes no family argument and the LimeFonts registration bridge is gone.
 Callers: TextField, StageText, StaticText and Font.
+
+At Flight-hx `b3a8d979`, the installed native package exposes
+`FontResource.family` and its matching explicit release. OpenFL's
+`Font.registerFont` and `enumerateFonts(false)` track class and instance
+metadata in Haxe. Native font face registration, device-font enumeration,
+and a managed lifetime for retained native font resources still need
+bindings. The native text host can discover a supplied system family name.
 
 **Precise ask:** expose layout construction/measurement and all line/character/
 paragraph queries used by TextField; expose text input manager, enable/options,

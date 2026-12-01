@@ -1,0 +1,32 @@
+{
+  "keyCodes": [
+    65,
+    90,
+    112,
+    126,
+    96,
+    27
+  ],
+  "keyLocations": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "touch": {
+    "none": "none",
+    "supportsGestureEvents": false,
+    "maxTouchPoints": 2,
+    "supportedGestures": null,
+    "initialMode": "touchPoint",
+    "gesture": "gesture",
+    "supportsTouchEvents": true
+  },
+  "cursors": [
+    "auto",
+    "arrow",
+    "button",
+    "hand",
+    "ibeam"
+  ]
+}

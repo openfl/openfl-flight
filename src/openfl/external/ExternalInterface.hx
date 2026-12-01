@@ -1,7 +1,9 @@
 package openfl.external;
 
 #if !flash
+#if (js && html5)
 import openfl.Lib;
+#end
 /**
 	The ExternalInterface class is an application programming interface that
 	enables straightforward communication between ActionScript and the SWF

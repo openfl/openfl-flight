@@ -1,6 +1,8 @@
 package harness.scenarios;
 
+#if harness_capture
 import openfl.display.MovieClip;
+#end
 import openfl.system.ApplicationDomain;
 import openfl.system.Capabilities;
 import openfl.system.ImageDecodingPolicy;
@@ -11,11 +13,19 @@ import openfl.system.System;
 import openfl.system.TouchscreenType;
 
 class SystemScenario {
-	public static function run():Dynamic {
+	#if harness_capture
+	public static function prepareCaptureDisplay():Void {
 		var internalLib = Type.resolveClass("openfl.utils._internal.Lib");
 		if (internalLib != null && Reflect.field(internalLib, "current") == null) {
 			Reflect.setField(internalLib, "current", new MovieClip());
 		}
+	}
+	#end
+
+	public static function run():Dynamic {
+		#if harness_capture
+		prepareCaptureDisplay();
+		#end
 
 		var currentApplicationDomain = ApplicationDomain.currentDomain;
 		var childApplicationDomain = new ApplicationDomain(currentApplicationDomain);

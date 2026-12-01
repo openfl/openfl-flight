@@ -1,6 +1,9 @@
 package openfl.system;
 
 #if !flash
+#if (openfl_flight_native_host && (hl || cpp) && !lime)
+import openfl.display._internal.FlightDesktopHost;
+#else
 import flight.Application as FlightApplication;
 import flight.Clipboard as FlightClipboard;
 import flight.types.HasClipboardText as FlightClipboardTextHost;
@@ -18,6 +21,7 @@ import lime.system.System as LimeSystem;
 #end
 #if sys
 import openfl.desktop.NativeApplication;
+#end
 #end
 #if neko
 import neko.vm.Gc;
@@ -43,11 +47,15 @@ import hl.Gc;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
+#if !(openfl_flight_native_host && (hl || cpp) && !lime)
 @:access(openfl.desktop.NativeApplication)
+#end
 @:final class System
 {
+	#if !(openfl_flight_native_host && (hl || cpp) && !lime)
 	@:noCompletion private static var __host:FlightHost;
 	@:noCompletion private static var __hostResolved:Bool;
+	#end
 
 	#if false
 	/**
@@ -209,7 +217,28 @@ import hl.Gc;
 	**/
 	public static function exit(code:Int):Void
 	{
-		#if lime
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		var host = FlightDesktopHost.current;
+		if (host != null)
+		{
+			try
+			{
+				host.close();
+			}
+			catch (error:haxe.Exception)
+			{
+				try
+				{
+					Sys.stderr().writeString("Flight desktop teardown failed: " + error.message + "\n");
+				}
+				catch (_:haxe.Exception)
+				{
+					// Exit even if stderr is unavailable.
+				}
+			}
+		}
+		Sys.exit(code);
+		#elseif lime
 		LimeSystem.exit(code);
 		#end
 	}
@@ -249,7 +278,9 @@ import hl.Gc;
 	**/
 	public static function pause():Void
 	{
-		#if sys
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		// TODO (Flight): connect the public application loop to the Winit host.
+		#elseif sys
 		FlightApplication.pauseApplicationLoop(NativeApplication.nativeApplication.__flightApplication);
 		#end
 	}
@@ -267,7 +298,9 @@ import hl.Gc;
 	**/
 	public static function resume():Void
 	{
-		#if sys
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		// TODO (Flight): connect the public application loop to the Winit host.
+		#elseif sys
 		FlightApplication.resumeApplicationLoop(NativeApplication.nativeApplication.__flightApplication);
 		#end
 	}
@@ -290,10 +323,15 @@ import hl.Gc;
 	**/
 	public static function setClipboard(string:String):Void
 	{
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		// TODO (Flight): expose the native SDL clipboard completion to Haxe.
+		#else
 		var host:FlightClipboardTextHost = cast __getHost();
 		if (host != null) FlightClipboard.writeClipboardText(host, string);
+		#end
 	}
 
+	#if !(openfl_flight_native_host && (hl || cpp) && !lime)
 	@:noCompletion private static function __getHost():FlightHost
 	{
 		if (__host != null || __hostResolved) return __host;
@@ -316,6 +354,8 @@ import hl.Gc;
 
 		return __host;
 	}
+
+	#end
 
 	// Getters & Setters
 	@:noCompletion private static function get_totalMemory():Int

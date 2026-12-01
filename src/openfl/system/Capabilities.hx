@@ -2,15 +2,12 @@ package openfl.system;
 
 #if !flash
 import haxe.macro.Compiler;
-import flight.App as FlightApp;
-import flight.Device as FlightDevice;
-import flight.Platform as FlightPlatform;
-import flight.Screen as FlightScreen;
+#if lime
 import openfl.Lib;
+#end
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+import flight.App as FlightApp;
 import flight.types.HasAppLocale as FlightAppLocaleHost;
-import flight.types.HasScreenQuery as FlightScreenHost;
-import flight.types.HasSystemDevice as FlightSystemDeviceHost;
-import flight.types.HasSystemPlatform as FlightSystemPlatformHost;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
@@ -19,7 +16,8 @@ import flight.hostClay.HostClay as FlightHostClay;
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
-#if linux
+#end
+#if (linux && lime)
 import sys.io.Process;
 #end
 
@@ -106,10 +104,9 @@ import sys.io.Process;
 #end
 @:final class Capabilities
 {
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private static var __flightLocaleHost:FlightAppLocaleHost;
-	@:noCompletion private static var __flightScreenHost:FlightScreenHost;
-	@:noCompletion private static var __flightSystemDeviceHost:FlightSystemDeviceHost;
-	@:noCompletion private static var __flightSystemPlatformHost:FlightSystemPlatformHost;
+	#end
 
 	/**
 		Specifies whether access to the user's camera and microphone has been
@@ -614,6 +611,9 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_language():String
 	{
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		// The native desktop host does not expose HostAppLocaleCapability.
+		#else
 		var host = __getFlightLocaleHost();
 		var locale = FlightApp.getAppLocale(host);
 		if (locale == null || locale == "") locale = FlightApp.getAppSystemLocale(host);
@@ -647,6 +647,7 @@ import sys.io.Process;
 			}
 		}
 
+		#end
 		return "en";
 	}
 
@@ -805,41 +806,7 @@ import sys.io.Process;
 		#end
 	}
 
-	@:noCompletion private static inline function __getFlightDeviceInfo():Dynamic
-	{
-		return FlightDevice.getDeviceInfo(__getFlightSystemDeviceHost(), FlightDevice.createDeviceInfo());
-	}
-
-	@:noCompletion private static inline function __getFlightDisplayMetrics():Dynamic
-	{
-		return FlightDevice.getDeviceDisplayMetrics(__getFlightSystemDeviceHost(), FlightDevice.createDeviceDisplayMetrics());
-	}
-
-	@:noCompletion private static inline function __getFlightScreenInfo():Dynamic
-	{
-		return FlightScreen.getPrimaryScreen(__getFlightScreenHost(), FlightScreen.createScreenInfo());
-	}
-
-	@:noCompletion private static inline function __getFlightPlatformInfo():Dynamic
-	{
-		return FlightPlatform.getPlatformInfo(__getFlightSystemPlatformHost(), {
-			name: "unknown",
-			kind: "unknown",
-			version: "",
-			arch: "",
-			locale: "",
-			isTouch: false,
-			runtime: "unknown",
-			engine: "unknown",
-			engineVersion: "",
-			endianness: "little",
-			pointerWidth: -1.0,
-			osBuild: "",
-			distro: "",
-			distroVersion: ""
-		});
-	}
-
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private static function __getFlightLocaleHost():FlightAppLocaleHost
 	{
 		if (__flightLocaleHost != null) return __flightLocaleHost;
@@ -860,87 +827,6 @@ import sys.io.Process;
 		return __flightLocaleHost;
 	}
 
-	@:noCompletion private static function __getFlightSystemDeviceHost():FlightSystemDeviceHost
-	{
-		if (__flightSystemDeviceHost != null) return __flightSystemDeviceHost;
-
-		#if (js && html5)
-		__flightSystemDeviceHost = cast FlightHostWeb.webSystemHost;
-		#elseif (clay && sys)
-		var host = FlightHostClay.createClayHost();
-		host.system.device = __createFallbackSystemDeviceHost().system.device;
-		__flightSystemDeviceHost = cast host;
-		#elseif (lime && sys)
-		if (LimeApplication.current == null) return __createFallbackSystemDeviceHost();
-		var host = FlightHostLime.createLimeHost(LimeApplication.current);
-		host.system.device = __createFallbackSystemDeviceHost().system.device;
-		__flightSystemDeviceHost = cast host;
-		#else
-		__flightSystemDeviceHost = __createFallbackSystemDeviceHost();
-		#end
-
-		return __flightSystemDeviceHost;
-	}
-
-	@:noCompletion private static function __getFlightScreenHost():FlightScreenHost
-	{
-		if (__flightScreenHost != null) return __flightScreenHost;
-
-		#if (js && html5)
-		__flightScreenHost = cast FlightHostWeb.webScreenHost;
-		#elseif (clay && sys)
-		__flightScreenHost = cast FlightHostClay.createClayHost();
-		#elseif (lime && sys)
-		if (LimeApplication.current != null) __flightScreenHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
-		#end
-
-		if (__flightScreenHost == null)
-		{
-			__flightScreenHost = cast {
-				screen: {
-					query: {
-						getScreens: function(out:Array<Dynamic>):Array<Dynamic> return out,
-						getPrimaryScreen: function(out:Dynamic):Dynamic return out,
-						getCursorPosition: function(out:Dynamic):Dynamic return out
-					}
-				}
-			};
-		}
-
-		return __flightScreenHost;
-	}
-
-	@:noCompletion private static function __getFlightSystemPlatformHost():FlightSystemPlatformHost
-	{
-		if (__flightSystemPlatformHost != null) return __flightSystemPlatformHost;
-
-		#if (js && html5)
-		__flightSystemPlatformHost = cast FlightHostWeb.webSystemHost;
-		#elseif (clay && sys)
-		__flightSystemPlatformHost = cast FlightHostClay.createClayHost();
-		#elseif (lime && sys)
-		if (LimeApplication.current != null) __flightSystemPlatformHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
-		#end
-
-		if (__flightSystemPlatformHost == null) __flightSystemPlatformHost = __createFallbackSystemPlatformHost();
-		return __flightSystemPlatformHost;
-	}
-
-	@:noCompletion private static function __createFallbackSystemDeviceHost():FlightSystemDeviceHost
-	{
-		return cast {
-			system: {
-				device: {
-					getCapabilities: function(out) return out,
-					getDisplayMetrics: function(out) return out,
-					getId: function():String return "",
-					getInfo: function(out) return out,
-					getSafeAreaInsets: function(out) return out
-				}
-			}
-		};
-	}
-
 	@:noCompletion private static function __createFallbackLocaleHost():FlightAppLocaleHost
 	{
 		return cast {
@@ -954,22 +840,7 @@ import sys.io.Process;
 		};
 	}
 
-	@:noCompletion private static function __createFallbackSystemPlatformHost():FlightSystemPlatformHost
-	{
-		return cast {
-			system: {
-				platform: {
-					getInfo: function(out:Dynamic):Dynamic
-					{
-						out.kind = #if mobile "mobile" #elseif sys "desktop" #else "unknown" #end;
-						out.runtime = #if web "web" #elseif sys "native" #else "unknown" #end;
-						out.isTouch = #if mobile true #else false #end;
-						return out;
-					}
-				}
-			}
-		};
-	}
+	#end
 
 	@:noCompletion private static function get_version():String
 	{

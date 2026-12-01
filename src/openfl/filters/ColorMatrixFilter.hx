@@ -1,9 +1,11 @@
 package openfl.filters;
 
 #if !flash
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Adjustments as FlightAdjustments;
 import flight.types.Adjustment;
 import flight.types.ColorMatrixAdjustment;
+#end
 
 /** Applies a 4-by-5 color transform matrix to display or bitmap content. **/
 #if !openfl_debug
@@ -14,7 +16,9 @@ import flight.types.ColorMatrixAdjustment;
 {
 	public var matrix(get, set):Array<Float>;
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private var __flightAdjustment:ColorMatrixAdjustment;
+	#end
 	@:noCompletion private var __matrix:Array<Float>;
 
 	public function new(matrix:Array<Float> = null)
@@ -30,10 +34,12 @@ import flight.types.ColorMatrixAdjustment;
 		return new ColorMatrixFilter(__matrix);
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __getFlightColorAdjustment():Adjustment
 	{
 		return __flightAdjustment;
 	}
+	#end
 
 	@:noCompletion private function get_matrix():Array<Float>
 	{
@@ -47,7 +53,10 @@ import flight.types.ColorMatrixAdjustment;
 			value = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 		}
 		__matrix = value;
+		// TODO (Flight): managed effect ownership for the native color-matrix adjustment.
+		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 		__flightAdjustment = __matrix.length == 20 ? FlightAdjustments.createColorMatrixAdjustment(__matrix) : null;
+		#end
 		return value;
 	}
 }

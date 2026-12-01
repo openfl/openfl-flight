@@ -1,0 +1,14 @@
+{
+  "retainsInstance": true,
+  "classEntry": {
+    "style": "bold",
+    "name": "Metadata fixture font",
+    "type": "embedded"
+  },
+  "countAdded": 2,
+  "instanceEntry": {
+    "style": "boldItalic",
+    "name": "Renamed metadata fixture font",
+    "type": "device"
+  }
+}

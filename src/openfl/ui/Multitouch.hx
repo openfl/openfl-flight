@@ -1,13 +1,14 @@
 package openfl.ui;
 
 #if !flash
+import openfl.Vector;
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Input as FlightInput;
 import flight.Signals as FlightSignals;
 import flight.types.HasSystemPlatform as FlightPlatformHost;
 import flight.types.InputIngressSource as FlightInputSource;
 import flight.types.InputManager as FlightInputManager;
 import flight.types.InputPointerData as FlightPointerData;
-import openfl.Vector;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
 import js.Browser;
@@ -17,6 +18,7 @@ import flight.hostClay.HostClay as FlightHostClay;
 #elseif lime
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
+#end
 #end
 
 /**
@@ -124,12 +126,14 @@ import lime.app.Application as LimeApplication;
 	**/
 	public static var supportsTouchEvents(get, never):Bool;
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private static var __activeTouchPoints:Map<Int, Bool>;
 	@:noCompletion private static var __flightInputManager:FlightInputManager;
 	@:noCompletion private static var __flightInputSource:FlightInputSource;
 	@:noCompletion private static var __flightInputSourceResolved:Bool;
 	@:noCompletion private static var __platformHost:FlightPlatformHost;
 	@:noCompletion private static var __platformHostResolved:Bool;
+	#end
 
 	private static function __init__():Void
 	{
@@ -137,7 +141,9 @@ import lime.app.Application as LimeApplication;
 		supportedGestures = null;
 		supportsGestureEvents = false;
 		inputMode = MultitouchInputMode.TOUCH_POINT;
+		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 		__activeTouchPoints = new Map();
+		#end
 
 		#if openfljs
 		untyped Object.defineProperties(Multitouch, {
@@ -151,6 +157,7 @@ import lime.app.Application as LimeApplication;
 		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private static function __initializeFlightInput():Void
 	{
 		if (__flightInputManager != null) return;
@@ -216,10 +223,16 @@ import lime.app.Application as LimeApplication;
 		return __flightInputSource;
 	}
 
+	#end
+
 	// Getters & Setters
 	@:noCompletion private static function get_supportsTouchEvents():Bool
 	{
+		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 		__initializeFlightInput();
+		#else
+		// TODO (Flight): attach the desktop input source once native pointer subscriptions are available.
+		#end
 		#if (js && html5)
 		return Browser.supported && Browser.document != null && Browser.document.documentElement != null
 			&& (Reflect.hasField(Browser.document.documentElement, "ontouchstart")
@@ -231,6 +244,7 @@ import lime.app.Application as LimeApplication;
 		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private static function __onFlightPointerDown(data:FlightPointerData):Void
 	{
 		if (data.pointerType != "touch") return;
@@ -249,6 +263,7 @@ import lime.app.Application as LimeApplication;
 
 		__activeTouchPoints.remove(Std.int(data.pointerId));
 	}
+	#end
 }
 #else
 typedef Multitouch = flash.ui.Multitouch;

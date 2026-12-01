@@ -77,6 +77,10 @@ class Scenarios {
 				run: harness.scenarios.GraphicsDrawScenario.run
 			},
 			{
+				name: "display/graphics-values",
+				run: harness.scenarios.GraphicsValuesScenario.run
+			},
+			{
 				name: "display/graphics-data",
 				run: harness.scenarios.GraphicsDataScenario.run
 			},
@@ -341,6 +345,10 @@ class Scenarios {
 				run: harness.scenarios.BitmapDataScenario.run
 			},
 			{
+				name: "filters/values",
+				run: harness.scenarios.FilterValuesScenario.run
+			},
+			{
 				name: "filters/properties",
 				run: harness.scenarios.FilterScenario.run
 			},
@@ -369,6 +377,10 @@ class Scenarios {
 				run: harness.scenarios.TextFieldBehaviorScenario.run
 			},
 			{
+				name: "text/value-types",
+				run: harness.scenarios.TextValuesScenario.run
+			},
+			{
 				name: "text/text-format",
 				run: harness.scenarios.TextFormatScenario.run
 			},
@@ -381,12 +393,20 @@ class Scenarios {
 				run: harness.scenarios.TextUnmappedScenario.run
 			},
 			{
+				name: "text/font-metadata",
+				run: harness.scenarios.FontMetadataScenario.run
+			},
+			{
 				name: "text/font-and-style",
 				run: harness.scenarios.FontAndStyleScenario.run
 			},
 			{
 				name: "geom/transform",
 				run: harness.scenarios.TransformScenario.run
+			},
+			{
+				name: "system/capability-defaults",
+				run: harness.scenarios.CapabilitiesDefaultsScenario.run
 			},
 			{
 				name: "system/capabilities",
@@ -411,6 +431,10 @@ class Scenarios {
 			{
 				name: "printing/print-job",
 				run: harness.scenarios.PrintJobScenario.run
+			},
+			{
+				name: "ui/defaults",
+				run: harness.scenarios.UiDefaultsScenario.run
 			},
 			{
 				name: "ui/keyboard",

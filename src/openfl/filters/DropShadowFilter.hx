@@ -1,7 +1,9 @@
 package openfl.filters;
 
 #if !flash
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Effects as FlightEffects;
+#end
 
 /** Applies an inner or outer drop shadow to display or bitmap content. **/
 #if !openfl_debug
@@ -65,6 +67,7 @@ import flight.Effects as FlightEffects;
 		return new DropShadowFilter(__distance, __angle, __color, __alpha, __blurX, __blurY, __strength, __quality, __inner, __knockout, __hideObject);
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		var sourceMode = __hideObject ? "hide" : (__knockout ? "knockout" : "draw");
@@ -84,6 +87,7 @@ import flight.Effects as FlightEffects;
 		else
 			__flightEffect = cast FlightEffects.createDropShadowEffect(options);
 	}
+	#end
 
 	@:noCompletion private override function __getCSSFilter():String
 	{

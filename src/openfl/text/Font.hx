@@ -1,8 +1,10 @@
 package openfl.text;
 
 #if !flash
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Font as FlightFont;
 import flight.types.FontResource as FlightFontData;
+#end
 import openfl.utils.ByteArray;
 import openfl.utils.Future;
 #if lime
@@ -46,7 +48,11 @@ class Font #if lime extends LimeFont #end
 	@:noCompletion private static var __fontByName:Map<String, Font> = new Map();
 	@:noCompletion private static var __registeredFonts:Array<Font> = new Array();
 
+	#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+	@:noCompletion private var __fontName:String;
+	#else
 	@:noCompletion private var __flightFont:FlightFontData;
+	#end
 	@:noCompletion private var __initialized:Bool;
 
 	#if openfljs
@@ -64,8 +70,13 @@ class Font #if lime extends LimeFont #end
 		#if lime
 		super(name);
 		#end
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		// TODO (Flight): Font has no dispose method and needs managed ownership for the native font resource.
+		__fontName = name;
+		#else
 		if (__flightFont == null)
 			__flightFont = FlightFont.createFontResource(name);
+		#end
 	}
 
 	/**
@@ -296,7 +307,7 @@ class Font #if lime extends LimeFont #end
 
 	@:noCompletion private function __initialize():Bool
 	{
-		#if native
+		#if (lime && native)
 		if (!__initialized)
 		{
 			if (src != null)
@@ -325,6 +336,8 @@ class Font #if lime extends LimeFont #end
 	{
 		#if lime
 		return name;
+		#elseif (flight >= "0.6.0" && (hl || cpp) && !lime)
+		return __fontName;
 		#else
 		return __flightFont.family;
 		#end
@@ -332,11 +345,15 @@ class Font #if lime extends LimeFont #end
 
 	@:noCompletion private inline function set_fontName(value:String):String
 	{
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		return __fontName = value;
+		#else
 		__flightFont.family = value;
 		#if lime
 		return name = value;
 		#else
 		return value;
+		#end
 		#end
 	}
 }

@@ -3,8 +3,8 @@ package openfl.profiler;
 #if !flash
 #if ((cpp || neko) && hxtelemetry && !macro)
 import hxtelemetry.HxTelemetry;
-#end
 import openfl.Lib;
+#end
 
 /**
 	The Telemetry class lets an application profile Haxe code and register handlers

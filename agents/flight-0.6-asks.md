@@ -93,3 +93,14 @@ largest direct candidate set among the remaining utility-specific contracts
 (18 potential fixtures, not promised new passes). See the
 [tri-target audit](flight-stack.md#step-2-tri-target-audit-and-remaining-work-builder3-2026-11-16)
 for all per-target results and the remaining geometry prerequisites.
+
+### Native desktop locale provider
+
+`LocaleID.DEFAULT` resolves through `Capabilities.language` on non-Lime
+builds. Flight-hx `b3a8d979` exposes `getAppLocale` and
+`getAppSystemLocale` but the Winit and SDL service bindings do not supply
+their `HostAppLocaleCapability` argument. Expose that provider and the
+locale string contract on HL and hxcpp. Until then, `Capabilities.language`
+uses the existing OpenFL fallback. Screen resolution and DPI likewise keep
+their non-Lime fallback values while native Haxe lacks Winit's screen query
+and display metric capabilities.

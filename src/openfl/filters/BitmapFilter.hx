@@ -1,14 +1,16 @@
 package openfl.filters;
 
 #if !flash
-import openfl.display.BitmapData;
 import openfl.display.BlendMode;
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+import openfl.display.BitmapData;
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.Shader;
 import flight.types.RenderEffect;
 import flight.types.Adjustment;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+#end
 
 /**
 	The BitmapFilter class is the base class for all image filter effects.
@@ -26,7 +28,9 @@ import openfl.geom.Rectangle;
 #end
 class BitmapFilter
 {
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private var __flightEffect:RenderEffect;
+	#end
 	@:noCompletion private var __bottomExtension:Int;
 	@:noCompletion private var __leftExtension:Int;
 	@:noCompletion private var __needSecondBitmapData:Bool;
@@ -62,8 +66,11 @@ class BitmapFilter
 		return new BitmapFilter();
 	}
 
+	// TODO (Flight): managed effect ownership and typed parameter setters for native filter synchronization.
 	@:noCompletion private function __syncFlightEffect():Void {}
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private function __getFlightColorAdjustment():Adjustment return null;
+	#end
 	@:noCompletion private function __getCSSFilter():String return null;
 
 	@:noCompletion public static inline function __flightColor(color:Int):Float
@@ -71,6 +78,7 @@ class BitmapFilter
 		return cast (((color & 0xFFFFFF) << 8) | 0xFF);
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private function __applyFilter(bitmapData:BitmapData, sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point):BitmapData
 	{
 		return sourceBitmapData;
@@ -81,6 +89,7 @@ class BitmapFilter
 		// return renderer.__defaultShader;
 		return null;
 	}
+	#end
 }
 #else
 typedef BitmapFilter = flash.filters.BitmapFilter;
