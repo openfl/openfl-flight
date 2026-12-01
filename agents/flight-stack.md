@@ -11,7 +11,7 @@ The new `flight/esm` tree adds 887 files with 65,349 lines and records 481
 public SDK entry points. The existing `flight/_js`, `flight/_hl`, `flight/_cpp`
 and handwritten library trees have identical Git IDs at both pins. The native
 API map therefore stays at its verified declarations. The [current runtime
-recipe](flight-runtime.md#current-flight-hx-pin-2026-11-20) records the package
+recipe](flight-runtime.md#current-flight-hx-pin) records the package
 and build pins.
 
 The [combined ESM audit](flight-api-esm-coverage.tsv) incorporates the

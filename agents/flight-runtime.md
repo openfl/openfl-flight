@@ -1,36 +1,58 @@
 # Flight 0.6 runtime bring-up
 
-## Current Flight-hx pin (2026-11-20)
+## Current Flight-hx pin
 
 The installed-archive harness requires a clean checkout of Flight-hx
-`0f57fa94671ac4e2f465757da9ae74e7f8a74c1a` (0.6.0). It locks Flight
-TypeScript and Rust at `c52653a12e10251ab93970f71a6bc0c4dcbe21fa`.
-The producer applies patches `0015` through `0018`. Patch `0018` adds
-TypeScript-checker generation for the public SDK. The existing `flight.*`
-compatibility externs retain the same Git trees on JS, HL and C++ as `23a0f18`.
+`b3a8d979db12cfc592d23488f2b74899c5e3ede9` (0.6.0), which locks the Flight
+TypeScript and Rust producer at `6a8cec10890408e9b494b6c53bd2471a6b0433a0`.
+Prepare the checkout with `npm ci` and `npm run rehydrate`. Package the stock
+externs with `npm run package:haxelib -- --externs-only`. The extern ZIP
+SHA-256 is `4cf9c12ff13bda2b14be64a4033962d2f3f2aeefb291153e78b84156df2b3c30`. The
+[installed-archive harness recipe](#reproduce) uses that stock profile.
 
-The new haxelib adds `flight.esm` package modules and typed contracts under
-`flight.esm.types`. Its `exports.json` records the mapping for 481 public SDK
-entry points. The JS generator accepts member-form `@:jsRequire` and
-`@:jsImport` and emits the array iterator helper when needed. The bundler
-resolves SDK subpaths from the producer's package export maps.
-
-Prepare the checkout with `npm ci` and `npm run rehydrate`. From the same
-checkout, stage Linux x86-64 dev runtime files with the existing Rust 1.96.0
-toolchain and Lime 8.3.2 HashLink SDK:
+Build the stock Linux x86-64 development runtime with Rust 1.96.0 and the
+target HashLink SDK. Fetch Cargo dependencies with the producer lock before
+building offline, or pass `--allow-network` to the build command.
 
 ```sh
-FLIGHT_LIME_ROOT=/absolute/path/to/lime/8,3,2 \
-  CARGO_BUILD_JOBS=3 npm run native:build -- --profile dev
+npm run native:build -- --profile dev --hl-include /absolute/path/to/hashlink/include
 npm run gate:surface
 npm run gate:web
 ```
 
-Use the [installed-archive harness recipe](#reproduce) to run the adapter
-from its own checkout. The extern ZIP for this pin has SHA-256
-`8f77c207d089b1e1d8955fe92377562e3052d5d5b6efb227475fc1bfda5632e4`.
-See the [re-pin results](flight-stack.md#2026-11-20-typescript-generated-esm-re-pin)
-for the scenario selections and exact precision and ByteArray results.
+The producer header documents the release pairing for owned results.
+Bitmap allocation and cloning pair with `flight.Bitmap.freeBitmapRef`.
+Owned text layouts pair with `flight.Textlayout.freeTextLayoutResultRef`.
+Generic Texture allocation and cloning pair with `flight.Image.freeTextureRef`.
+The Texture2D factory instead requires `flight_free_texture2_d_ref`, which
+this pin exposes in the C header only. Keep Texture2D allocation out of the
+native Haxe probe until its matching release is bound.
+
+### Desktop host profile
+
+Use the same profile for generation, native build, and packaging. Point
+`--hl-include` to the directory containing `hl.h` from the target SDK.
+
+```sh
+npm run setup:native-tests
+npm run generate -- --host-profile desktop
+npm run native:build -- --profile dev --host-profile desktop --hl-include /absolute/path/to/hashlink/include
+npm run package:haxelib -- --host-profile desktop
+FLIGHT_HL_RUNTIME=/absolute/path/to/hl npm run gate:native-host -- hl cpp
+```
+
+The desktop build uses the `native,host-winit` Cargo features. It needs CMake
+for SDL3 and the target desktop libraries. The gate needs a display and a
+WGPU adapter. Inputs stage under `.artifacts/host-profiles/desktop`.
+Install `dist/flight-0.6.0-desktop.zip` as `flight` in a separate registry
+for OpenFL builds with `-D openfl_flight_native_host`.
+
+The upstream gate checks window and service startup, carrier acquisition,
+pumping and teardown. The Lime decision remains open until an HL and hxcpp
+consumer presents a frame, receives OS input, and completes a service call.
+Native Haxe gaps include WGPU frame and render-pass operations, display-graph
+hit testing, input subscriptions, generic signal connect and emit, and
+asynchronous filesystem and HTTP completions.
 
 ## Cross-target primitive defaults (review policy, 2026-11-16)
 
@@ -531,7 +553,7 @@ The legacy `d08b491294ac3717e908db471686c5155999aefb` interp suite remains
 ### Reproduce
 
 Use Haxe **4.3.7** on PATH and Node **22** (tested 22.23.4, npm 10.9.9).
-Prepare a separate clean Flight-hx checkout at the [current exact pin](#current-flight-hx-pin-2026-11-20):
+Prepare a separate clean Flight-hx checkout at the [current exact pin](#current-flight-hx-pin):
 
 ```sh
 cd /absolute/path/to/flight-hx
