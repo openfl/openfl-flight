@@ -1,5 +1,27 @@
 # Flight update integration matrix
 
+## Flight-hx `b3a8d979` stock verification
+
+The [runtime recipe](flight-runtime.md#current-flight-hx-pin) records the
+producer, stock extern ZIP digest, and desktop profile commands. These
+results use Haxe 4.3.7, Node 22.23.0, and the installed Linux64 stock package
+with HashLink 1.14 and hxcpp from Flight-hx's locked toolchain.
+
+| Gate | Result |
+| --- | --- |
+| Legacy interp at `d08b491` | 102/102 |
+| Installed ESM default and expanded | 4/4 and 8/8 |
+| Installed HL and C++ original comparisons | 9/9 on each |
+| Matrix3D and Utils3D fixtures | 2/2 on HL, C++, and ESM |
+| Matrix3D exact precision probe | HL and C++ return exactly `0.1` for both checks. ESM returns `0.10000000149011612` for both. |
+| ByteArray | HL and C++ reach the existing `fixture.zeroMemory.allZero` mismatch. ESM reaches the scenario and fails anonymous-object serialization. |
+| Step 4 native lifecycle probe | All four remaining groups pass on HL and C++. A separate create-and-release probe also passes for owned text layouts on both targets. |
+| Flight-hx surface and web gates | Pass. The web gate resolves 3,991 compatibility imports and checks 481 public SDK entry points. |
+
+Flight-hx `1d0b90da` clears the ByteArray module-initialization crash.
+The [serialization reproducer](flight-gaps.md#bytearray-at-flight-hx-b3a8d979)
+isolates the remaining ESM failure in the generator.
+
 ## 2026-11-20 TypeScript-generated ESM re-pin
 
 Flight-hx `0f57fa94671ac4e2f465757da9ae74e7f8a74c1a` still locks the
