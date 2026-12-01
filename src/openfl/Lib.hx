@@ -37,9 +37,16 @@ class Lib
 	private static var __unusedImports:Array<Class<Dynamic>> = [SWFLibrary, SWFLiteLibrary];
 	#end
 
-	#if openfljs
 	@:noCompletion private static function __init__()
 	{
+		#if !flash
+		openfl.utils.Timer.__renderAfterEvent = function()
+		{
+			var root = current;
+			if (root != null && root.stage != null) root.stage.__renderAfterEvent();
+		};
+		#end
+		#if openfljs
 		untyped Object.defineProperties(Lib, {
 			"application": {
 				get: function()
@@ -54,8 +61,8 @@ class Lib
 				}
 			}
 		});
+		#end
 	}
-	#end
 
 	public static function as<T>(v:Dynamic, c:Class<T>):Null<T>
 	{

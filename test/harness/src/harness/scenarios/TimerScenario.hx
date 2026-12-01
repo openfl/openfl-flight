@@ -35,6 +35,7 @@ class TimerScenario {
 			eventTypes.push(event.type);
 			counts.push(timer.currentCount);
 			runningDuringTimer.push(timer.running);
+			event.updateAfterEvent();
 		});
 		timer.addEventListener(TimerEvent.TIMER_COMPLETE, function(event:TimerEvent):Void {
 			eventTypes.push(event.type);

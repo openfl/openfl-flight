@@ -1450,9 +1450,12 @@ Future and Promise chaining. The broader `utils/surface` and `utils/assets`
 comparisons still require the native display, media, and asset-loader ports.
 Object accesses children through DisplayObjectContainer, and
 AGALMiniAssembler's public `assemble2` takes Context3D. Both therefore pull
-those unported types into the native build. Timer reaches the event and display
-port through EventDispatcher. Asset loading and asynchronous file or network
-completion still need the upstream services.
+those unported types into the native build. On the combined base,
+`utils/surface` still stops at Application and NativeWindow imports reached
+through its asset and display cases. Timer runs independently of display.
+When an application links Lib, Lib installs the callback that honors
+`TimerEvent.updateAfterEvent()` on the current Stage. Asset loading and
+asynchronous file or network completion still need the upstream services.
 
 The optional ESM comparison for `utils/core` reaches a separate Haxe generator
 failure in QName's checked casts. A standalone Haxe 4.3.7 program containing

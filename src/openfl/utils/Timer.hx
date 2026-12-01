@@ -34,10 +34,12 @@ import js.Browser;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
-@:access(openfl.display.Stage)
 @:access(openfl.events.TimerEvent)
 class Timer extends EventDispatcher
 {
+	@:allow(openfl.Lib)
+	private static var __renderAfterEvent:Void->Void;
+
 	/**
 		The total number of times the timer has fired since it started at zero. If
 		the timer has been reset, only the fires since the reset are counted.
@@ -220,11 +222,7 @@ class Timer extends EventDispatcher
 
 	@:noCompletion private function __handleUpdateAfterEvent():Void
 	{
-		if (Lib.current == null || Lib.current.stage == null)
-		{
-			return;
-		}
-		Lib.current.stage.__renderAfterEvent();
+		if (__renderAfterEvent != null) __renderAfterEvent();
 	}
 
 	// Event Handlers
