@@ -50,6 +50,20 @@
     "b": -0,
     "ty": 0
   },
+  "edgeCases": {
+    "transformOutputReused": true,
+    "selfConcat": {
+      "tx": 238,
+      "d": 46,
+      "c": 33,
+      "a": 7,
+      "b": 10,
+      "ty": 332
+    },
+    "exactDelta": true,
+    "deltaOutputReused": true,
+    "exactTransform": true
+  },
   "createBox": {
     "tx": 10,
     "d": 2.59808,

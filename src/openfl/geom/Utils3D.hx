@@ -104,7 +104,22 @@ class Utils3D
 		}
 
 		var outputW = output.w;
-		m.transformVectorToOutput(v, output);
+		if (output == v)
+		{
+			// OpenFL reads each updated component when the input and output are the same object.
+			var transformed = m.transformVector(v);
+			output.x = transformed.x;
+			m.transformVectorToOutput(v, transformed);
+			output.y = transformed.y;
+			m.transformVectorToOutput(v, transformed);
+			output.z = transformed.z;
+			m.transformVectorToOutput(v, transformed);
+			output.w = transformed.w;
+		}
+		else
+		{
+			m.transformVectorToOutput(v, output);
+		}
 		output.project();
 		output.w = outputW;
 		return output;
@@ -153,8 +168,9 @@ class Utils3D
 			input.setTo(verts[i], verts[i + 1], verts[i + 2]);
 			m.transformVectorToOutput(input, transformed);
 			var inverseW = 1 / transformed.w;
-			projectedVerts.push(transformed.x * inverseW);
-			projectedVerts.push(transformed.y * inverseW);
+			transformed.project();
+			projectedVerts.push(transformed.x);
+			projectedVerts.push(transformed.y);
 			uvts[i + 2] = inverseW;
 			i += 3;
 		}

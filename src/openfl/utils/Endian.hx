@@ -95,6 +95,7 @@ import lime.system.Endian as LimeEndian;
 
 	@:to private function toString():String
 	{
+		if (this == null) return null;
 		return switch (cast this : Endian)
 		{
 			case Endian.BIG_ENDIAN: "bigEndian";

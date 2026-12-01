@@ -43,6 +43,14 @@ class Vector3DScenario {
 		var parallelB = new Vector3D(2, 0, 0);
 		var fortyFiveA = new Vector3D(1, 0, 0);
 		var fortyFiveB = new Vector3D(1, 1, 0);
+		var aliased = new Vector3D(1, 0, 0, 7);
+		var aliasedCrossResult = aliased.crossProductToOutput(new Vector3D(0, 2, 0), aliased);
+		var precise = new Vector3D(16777217, 0.2, 6, 2);
+		precise.project();
+		var zeroW = new Vector3D(1, 0, -1);
+		zeroW.project();
+		var tiny = new Vector3D(1e-200, 0, 0, 7);
+		var tinyLength = tiny.normalize();
 
 		return {
 			construct: vec(v),
@@ -64,6 +72,13 @@ class Vector3DScenario {
 			incrementBy: vec(incremented),
 			decrementBy: vec(decremented),
 			project: vec(projected),
+			edgeCases: {
+				crossOutputReused: aliasedCrossResult == aliased,
+				aliasedCross: vec(aliased),
+				exactProjection: precise.x == 8388608.5 && precise.y == 0.1 && precise.z == 3 && precise.w == 2,
+				zeroW: zeroW.x == Math.POSITIVE_INFINITY && Math.isNaN(zeroW.y) && zeroW.z == Math.NEGATIVE_INFINITY && zeroW.w == 0,
+				zeroLengthPreservesComponents: tinyLength == 0 && tiny.x == 1e-200 && tiny.w == 7
+			},
 			copyFrom: vec(copyTarget),
 			setTo: vec(setTarget),
 			stringFormat: v.toString(),

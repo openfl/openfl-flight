@@ -2,6 +2,7 @@ package harness.scenarios;
 
 import openfl.Vector;
 import openfl.geom.Matrix3D;
+import openfl.geom.Orientation3D;
 import openfl.geom.Utils3D;
 import openfl.geom.Vector3D;
 
@@ -59,6 +60,8 @@ class Utils3DScenario {
 				uvts: roundArray(uvts)
 			},
 			identityProjection: roundVec(identityProj),
+			edgeCases: testProjectionEdges(projection),
+			orientation: testOrientation(),
 			knownProjection: {
 				projectVector: roundVec(knownProjected),
 				projectVectorIsVector3D: Std.isOfType(knownProjected, Vector3D),
@@ -69,6 +72,44 @@ class Utils3DScenario {
 				available: pointTowardsMethod != null,
 				resultIsMatrix3D: Std.isOfType(pointTowardsResult, Matrix3D)
 			}
+		};
+	}
+
+	private static function testProjectionEdges(projection:Matrix3D):Dynamic {
+		var shear = new Matrix3D(Vector.ofArray([
+			1.0, 1.0, 0.0, 0.0,
+			1.0, 1.0, 0.0, 0.0,
+			0.0, 0.0, 1.0, 0.0,
+			0.0, 0.0, 0.0, 1.0
+		]));
+		var aliased = new Vector3D(2, 3, 4, 7);
+		var reused = Utils3D.projectVectorToOutput(shear, aliased, aliased) == aliased;
+		var zeroDepth = Utils3D.projectVector(projection, new Vector3D(1, 0, 0));
+		var output = Vector.ofArray([9.0]);
+		var uvts = Vector.ofArray([0.5, 0.25, 7.0]);
+		Utils3D.projectVectors(projection, Vector.ofArray([3.0, 2.0]), output, uvts);
+		var rejectsIncompleteInput = output.length == 1 && uvts[2] == 7;
+		Utils3D.projectVectors(projection, Vector.ofArray([3.0, 2.0, 10.0]), output, uvts);
+
+		return {
+			reused: reused,
+			aliased: roundVec(aliased),
+			zeroDepth: zeroDepth.x == Math.POSITIVE_INFINITY && Math.isNaN(zeroDepth.y) && Math.isNaN(zeroDepth.z),
+			rejectsIncompleteInput: rejectsIncompleteInput,
+			appendedExactProjection: output.length == 3 && output[0] == 9 && output[1] == 0.3 && output[2] == 0.2,
+			onlyWritesT: uvts[0] == 0.5 && uvts[1] == 0.25 && uvts[2] == 0.1
+		};
+	}
+
+	private static function testOrientation():Dynamic {
+		var axis:Orientation3D = "axisAngle";
+		var euler:Orientation3D = "eulerAngles";
+		var quaternion:Orientation3D = "quaternion";
+		var unknown:Orientation3D = "not-an-orientation";
+		return {
+			names: [(axis : String), (euler : String), (quaternion : String)],
+			matchConstants: axis == AXIS_ANGLE && euler == EULER_ANGLES && quaternion == QUATERNION,
+			unknownIsNull: (unknown : String) == null
 		};
 	}
 

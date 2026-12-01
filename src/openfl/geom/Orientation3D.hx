@@ -70,6 +70,7 @@ package openfl.geom;
 
 	@:to private function toString():String
 	{
+		if (this == null) return null;
 		return switch (cast this : Orientation3D)
 		{
 			case Orientation3D.AXIS_ANGLE: "axisAngle";

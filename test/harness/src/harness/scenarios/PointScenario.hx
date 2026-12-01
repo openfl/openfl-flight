@@ -17,6 +17,21 @@ class PointScenario {
 		copied.copyFrom(set);
 		var first = new Point(2, 6);
 		var second = new Point(10, -2);
+		var zero = new Point();
+		zero.normalize(-5);
+
+		var alias = new Point(3, 4);
+		var aliasResult = alias.addToOutput(alias, alias);
+		var aliasedSum = coordinates(alias);
+		var sameOutput = aliasResult == alias;
+		alias.subtractToOutput(alias, alias);
+
+		var interpolated = second.clone();
+		Point.interpolateToOutput(first, interpolated, 1.5, interpolated);
+
+		var precise = new Point(16777217, 0.1);
+		var rounded = new Point(16777216, 0.1);
+		var preciseSum = precise.addToOutput(new Point(2, 0), null);
 
 		return {
 			point: coordinates(point),
@@ -35,10 +50,22 @@ class PointScenario {
 			offset: coordinates(offset),
 			setTo: coordinates(set),
 			copyFrom: coordinates(copied),
+			edgeCases: {
+				zeroNormalized: coordinates(zero),
+				aliasedSum: aliasedSum,
+				aliasedDifference: coordinates(alias),
+				sameOutput: sameOutput,
+				aliasedExtrapolation: coordinates(interpolated),
+				nullableOutput: preciseSum != precise,
+				exactSum: preciseSum.x == 16777219 && preciseSum.y == 0.1,
+				exactDistance: Point.distance(precise, rounded) == 1,
+				distinguishesFloat32Neighbors: !precise.equals(rounded)
+			},
 			stringFormat: point.toString(),
 			equals: {
 				same: point.equals(new Point(3, 4)),
-				different: point.equals(new Point(4, 3))
+				different: point.equals(new Point(4, 3)),
+				nullPoint: point.equals(null)
 			}
 		};
 	}

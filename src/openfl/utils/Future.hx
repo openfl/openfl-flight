@@ -18,6 +18,7 @@ class Future<T>
 
 	public function onComplete(listener:T->Void):Future<T>
 	{
+		if (listener == null) return this;
 		if (isComplete)
 		{
 			listener(value);
@@ -32,6 +33,7 @@ class Future<T>
 
 	public function onError(listener:Dynamic->Void):Future<T>
 	{
+		if (listener == null) return this;
 		if (isError)
 		{
 			listener(error);
@@ -46,6 +48,7 @@ class Future<T>
 
 	public function onProgress(listener:Int->Int->Void):Future<T>
 	{
+		if (listener == null) return this;
 		if (!isComplete && !isError)
 		{
 			if (__progressListeners == null) __progressListeners = [];
@@ -66,7 +69,25 @@ class Future<T>
 
 	public function then<U>(next:T->Future<U>):Future<U>
 	{
-		return new Future<U>();
+		if (isComplete) return next(value);
+		if (isError)
+		{
+			var failed = new Future<U>();
+			failed.isError = true;
+			failed.error = error;
+			return failed;
+		}
+
+		var promise = new Promise<U>();
+		onError(promise.error);
+		onProgress(promise.progress);
+		onComplete(function(value)
+		{
+			var nextFuture = next(value);
+			nextFuture.onError(promise.error);
+			nextFuture.onComplete(promise.complete);
+		});
+		return promise.future;
 	}
 
 	public static function withError(error:Dynamic):Future<Dynamic>

@@ -462,7 +462,11 @@ class Vector3D
 	**/
 	public function normalize():Float
 	{
-		return Geometry.normalizeVector3(this, this);
+		var output = new Vector3D();
+		var originalLength = Geometry.normalizeVector3(output, this);
+		// OpenFL leaves the coordinates intact if their squared length underflows to zero.
+		if (originalLength != 0) Geometry.copyVector3(this, output);
+		return originalLength;
 	}
 
 	/**
@@ -707,7 +711,7 @@ private class Geometry
 	{
 		return NativeScope.run(function(scope) {
 			var native = scope.vector3(source.x, source.y, source.z);
-			var nativeOut = scope.vector3(source.x, source.y, source.z);
+			var nativeOut = scope.vector3(0, 0, 0);
 			var result = flightNormalizeVector3(nativeOut, native);
 			copyTo(out, nativeOut);
 			return result;

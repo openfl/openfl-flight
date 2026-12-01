@@ -17,6 +17,16 @@
     "value": "null-value",
     "error": null
   },
+  "nullableValues": {
+    "secondRemove": false,
+    "firstRemove": true,
+    "values": {
+      "presentZero": true,
+      "presentNull": true,
+      "missingNull": true
+    },
+    "replacement": 42
+  },
   "objectKeys": {
     "countAfterRemove": 1,
     "countAfterAdditions": 2,

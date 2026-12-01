@@ -341,6 +341,13 @@ typedef Point = flash.geom.Point;
 #end
 
 #if (flight >= "0.6.0")
+private enum abstract PointOperation(Int)
+{
+	var Add = 0;
+	var Subtract = 1;
+	var Interpolate = 2;
+}
+
 // OpenFL value objects keep writable Float fields. Native handles are transient
 // owned marshalling buffers; none is retained or cast from a Haxe object.
 @:unreflective
@@ -359,8 +366,7 @@ private class Geometry
 		setVector2(out, x, y);
 	}
 
-	private static function binary(out:Point, a:Point, b:Point,
-		operation:Int, factor:Float = 0):Void
+	private static function binary(out:Point, a:Point, b:Point, operation:PointOperation, factor:Float = 0):Void
 	{
 		NativeScope.run(function(scope) {
 			var ax = a.x;
@@ -372,30 +378,28 @@ private class Geometry
 			var nativeOut = scope.vector2(0, 0);
 			switch (operation)
 			{
-				case 0: flightAddVector2(nativeOut, nativeA, nativeB);
-				case 1: flightSubtractVector2(nativeOut, nativeA, nativeB);
-				case 2: flightInterpolateVector2(nativeOut, nativeA, nativeB, factor);
-				default: throw "Invalid native Point operation";
+				case Add: flightAddVector2(nativeOut, nativeA, nativeB);
+				case Subtract: flightSubtractVector2(nativeOut, nativeA, nativeB);
+				case Interpolate: flightInterpolateVector2(nativeOut, nativeA, nativeB, factor);
 			}
-			out.x = nativeOut.x;
-			out.y = nativeOut.y;
+			copyTo(out, nativeOut);
 			return 0;
 		});
 	}
 
 	public static function addVector2(out:Point, a:Point, b:Point):Void
 	{
-		binary(out, a, b, 0);
+		binary(out, a, b, Add);
 	}
 
 	public static function subtractVector2(out:Point, a:Point, b:Point):Void
 	{
-		binary(out, a, b, 1);
+		binary(out, a, b, Subtract);
 	}
 
 	public static function interpolateVector2(out:Point, a:Point, b:Point, f:Float):Void
 	{
-		binary(out, a, b, 2, f);
+		binary(out, a, b, Interpolate, f);
 	}
 
 	public static function equalsVector2(a:Point, b:Point):Bool
@@ -439,7 +443,7 @@ private class Geometry
 	{
 		NativeScope.run(function(scope) {
 			var native = scope.vector2(source.x, source.y);
-			var nativeOut = scope.vector2(source.x, source.y);
+			var nativeOut = scope.vector2(0, 0);
 			flightScaleVector2ToLength(nativeOut, native, length);
 			copyTo(out, nativeOut);
 			return 0;
@@ -450,7 +454,7 @@ private class Geometry
 	{
 		NativeScope.run(function(scope) {
 			var native = scope.vector2(source.x, source.y);
-			var nativeOut = scope.vector2(source.x, source.y);
+			var nativeOut = scope.vector2(0, 0);
 			flightOffsetVector2(nativeOut, native, dx, dy);
 			copyTo(out, nativeOut);
 			return 0;

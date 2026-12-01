@@ -61,6 +61,15 @@ class MatrixScenario {
 		rows.copyRowTo(1, row);
 		rows.copyRowFrom(0, new Vector3D(7, 8, 9));
 
+		var precise = new Matrix();
+		precise.translate(16777217, 0.1);
+		var point = new Point(2, 0);
+		var transformed = precise.transformPointToOutput(point, point);
+		var delta = new Point(16777217, 0.1);
+		var transformedDelta = precise.deltaTransformPointToOutput(delta, delta);
+		var selfConcat = new Matrix(1, 2, 3, 4, 5, 6);
+		selfConcat.concat(selfConcat);
+
 		return {
 			identity: mat(m),
 			custom: mat(custom),
@@ -79,6 +88,13 @@ class MatrixScenario {
 			deltaTransformPoint: roundCoords(dtp),
 			transformVsDelta: {
 				transformHasTranslation: tp.x != dtp.x || tp.y != dtp.y
+			},
+			edgeCases: {
+				transformOutputReused: transformed == point,
+				exactTransform: point.x == 16777219 && point.y == 0.1,
+				deltaOutputReused: transformedDelta == delta,
+				exactDelta: delta.x == 16777217 && delta.y == 0.1,
+				selfConcat: mat(selfConcat)
 			},
 			composeScaleRotateTranslate: roundMat(scaleRotate),
 			copyColumns: {read: vector(column), written: mat(columns)},

@@ -3,6 +3,29 @@
     "x": 3,
     "y": 4
   },
+  "edgeCases": {
+    "aliasedSum": {
+      "x": 6,
+      "y": 8
+    },
+    "zeroNormalized": {
+      "x": 0,
+      "y": 0
+    },
+    "distinguishesFloat32Neighbors": true,
+    "aliasedExtrapolation": {
+      "x": -2,
+      "y": 10
+    },
+    "nullableOutput": true,
+    "exactDistance": true,
+    "sameOutput": true,
+    "exactSum": true,
+    "aliasedDifference": {
+      "x": 0,
+      "y": 0
+    }
+  },
   "distanceKnownPoints": 5,
   "point": {
     "x": 3,
@@ -23,6 +46,7 @@
     "y": 3
   },
   "equals": {
+    "nullPoint": false,
     "same": true,
     "different": false
   },

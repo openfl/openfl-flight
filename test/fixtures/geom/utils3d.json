@@ -5,6 +5,19 @@
     "z": 30,
     "w": 0
   },
+  "edgeCases": {
+    "appendedExactProjection": true,
+    "rejectsIncompleteInput": true,
+    "reused": true,
+    "aliased": {
+      "x": 5,
+      "y": 8,
+      "z": 4,
+      "w": 7
+    },
+    "zeroDepth": true,
+    "onlyWritesT": true
+  },
   "pointTowards": {
     "available": false,
     "resultIsMatrix3D": false
@@ -37,6 +50,15 @@
       0,
       0
     ]
+  },
+  "orientation": {
+    "matchConstants": true,
+    "names": [
+      "axisAngle",
+      "eulerAngles",
+      "quaternion"
+    ],
+    "unknownIsNull": true
   },
   "knownProjection": {
     "uvts": [

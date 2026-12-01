@@ -38,6 +38,30 @@ class ByteArrayScenario {
 		};
 	}
 
+	public static function runCompression():Dynamic {
+		var truncated = new ByteArray(96);
+		for (index in 0...64) truncated.writeByte(index % 4 + 1);
+		truncated.length = 48;
+		truncated.compress();
+		var truncatedPositionAtEnd = truncated.position == truncated.length;
+		truncated.uncompress();
+		var truncatedRoundTripMatches = truncated.length == 48;
+		for (index in 0...truncated.length)
+			if (truncated.readUnsignedByte() != index % 4 + 1) truncatedRoundTripMatches = false;
+
+		return {
+			zlib: testCompression(CompressionAlgorithm.ZLIB),
+			raw: testCompression(CompressionAlgorithm.DEFLATE),
+			methods: testCompressionMethods(),
+			malformed: testMalformedCompression(),
+			truncated: {
+				positionAtEnd: truncatedPositionAtEnd,
+				inflatedLength: truncated.length,
+				roundTripMatches: truncatedRoundTripMatches
+			}
+		};
+	}
+
 	private static function testConstruct():Dynamic {
 		var ba = new ByteArray();
 

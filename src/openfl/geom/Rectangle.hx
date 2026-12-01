@@ -13,6 +13,7 @@ import flight.Geometry.createVector2 as flightCreateVector2;
 import flight.Geometry.enclosesRectangle as flightEnclosesRectangle;
 import flight.Geometry.equalsRectangle as flightEqualsRectangle;
 import flight.Geometry.freeMatrix as flightFreeMatrix;
+import flight.Geometry.freeRectangle as flightFreeRectangle;
 import flight.Geometry.freeVector2 as flightFreeVector2;
 import flight.Geometry.getRectangleBottom as flightGetRectangleBottom;
 import flight.Geometry.getRectangleBottomRight as flightGetRectangleBottomRight;
@@ -1147,7 +1148,7 @@ private class NativeScope
 	public function rectangle(x:Float, y:Float, width:Float, height:Float):FlightRectangle
 	{
 		var value = flightCreateRectangle(x, y, width, height);
-		releases.push(() -> value.free());
+		releases.push(() -> flightFreeRectangle(value));
 		return value;
 	}
 

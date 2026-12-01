@@ -205,6 +205,26 @@ class Matrix
 	**/
 	public function concat(m:Matrix):Void
 	{
+		if (m == this)
+		{
+			// OpenFL uses each updated column when the same matrix is both operands.
+			var column = new Point(a, b);
+			Geometry.matrixTransformVector(column, this, column);
+			a = column.x;
+			b = column.y;
+
+			column.setTo(c, d);
+			Geometry.matrixTransformVector(column, this, column);
+			c = column.x;
+			d = column.y;
+
+			column.setTo(tx, ty);
+			Geometry.matrixTransformPoint(column, this, column);
+			tx = column.x;
+			ty = column.y;
+			return;
+		}
+
 		Geometry.multiplyMatrix(this, m, this);
 	}
 

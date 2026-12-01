@@ -1387,6 +1387,59 @@ or Flight runtime imports. Stock Haxe JS serializes the object. The ESM
 generator emits `ValueType.TObject` as an array, while Haxe's generated
 Serializer switches on `Type.typeof(value)._hx_index`, which that array lacks.
 
+On HashLink, OpenFL 9.5.2 itself reads ten zero bytes after
+`new ByteArray(); bytes.length = 10;` and ten `readByte()` calls. The
+same reference probe under Haxe 4.3.7 interp returned `[1,0,0,0,0,0,0,0,0,0]`.
+In OpenFL's eval `__setData`, the copy keeps the original backing allocation
+and only copies data up to the original logical length, which is zero here.
+The existing interp fixture therefore expects `zeroMemory.allZero: false`
+while the native adapter agrees with the HashLink reference. The
+`utils/byte-array-compression` fixture checks the Flight-backed operations
+independently of that target-dependent result.
+
+OpenFL 9.5.2 also constructs an empty `ByteArrayData` in `fromBytes` and
+calls `__setData` before updating its length. The eval copy therefore sees
+a logical length of zero. In the reference probe, `loadFromBytes` completed
+on both targets with the requested length, but only HashLink preserved both
+input bytes (`fe19`). The shared `utils/core` fixture checks completion,
+length, initial position, and null input. `NativeByteArrayProbe` checks the
+exact payload independently. [OpenFL fromBytes and eval copy](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/utils/ByteArray.hx#L1285).
+
+### Native geometry at Flight-hx `b3a8d979`
+
+The C ABI includes `flight_create_color_scale_bias`,
+`flight_free_color_scale_bias`, and `flight_concat_color_scale_bias`. The
+generated public Haxe surface exposes `flight.ColorScaleBias` field access,
+with `Single` channels, but omits these lifecycle and operation functions on
+HashLink and hxcpp. ColorTransform needs both an owned temporary constructor
+with its matching release and operations that preserve OpenFL's `Float`
+precision. The existing ColorTransform comparison stops at `flight.Materials`
+and `flight.types.ColorScaleBias` imports from the legacy SDK.
+
+Transform and the Stage-backed PerspectiveProjection fixture still require
+the native display port. The HashLink `geom-display` selection reaches
+legacy Application, Stage, NativeWindow, NativeApplication, and
+DisplayObjectContainer imports before it can execute either fixture.
+
+### Native utilities at Flight-hx `b3a8d979`
+
+The `utils/core` selection exercises in-memory manifest entries, byte
+interfaces, Namespace and QName, PerspectiveMatrix3D, Function, and synchronous
+Future and Promise chaining. The broader `utils/surface` and `utils/assets`
+comparisons still require the native display, media, and asset-loader ports.
+Object accesses children through DisplayObjectContainer, and
+AGALMiniAssembler's public `assemble2` takes Context3D. Both therefore pull
+those unported types into the native build. Timer reaches the event and display
+port through EventDispatcher. Asset loading and asynchronous file or network
+completion still need the upstream services.
+
+The optional ESM comparison for `utils/core` reaches a separate Haxe generator
+failure in QName's checked casts. A standalone Haxe 4.3.7 program containing
+`var value:Dynamic = new Candidate(); var checked = cast(value, Candidate);`
+passes stock JS. With full DCE and `EsmGenerator.use()`, the same program
+fails at `$js_Boot.__instanceof` with `ReferenceError: $Bool is not defined`.
+The generator emits the `case $Bool` reference without its declaration.
+
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 
 Ask 3 (**upstream-accepted / pending**) at Flight-hx `86c9c6f`. On 2026-11-18,

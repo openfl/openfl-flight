@@ -442,6 +442,8 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 			var byteArray:ByteArray = limeBytes;
 			return Future.withValue(byteArray);
 		});
+		#elseif (!display && !flash)
+		return Future.withValue(bytes == null ? null : ByteArrayData.fromBytes(bytes));
 		#else
 		return cast Future.withError("Cannot load ByteArray from bytes");
 		#end

@@ -39,6 +39,27 @@
     "height": 0,
     "width": 0
   },
+  "edgeCases": {
+    "includesLeftEdge": true,
+    "excludesRightEdge": true,
+    "union": {
+      "x": 10,
+      "y": 20,
+      "height": 50,
+      "width": 120
+    },
+    "intersection": {
+      "x": 50,
+      "y": 30,
+      "height": 40,
+      "width": 60
+    },
+    "excludesBottomEdge": true,
+    "exactRight": true,
+    "exactTopLeft": true,
+    "intersectionOutputReused": true,
+    "unionOutputReused": true
+  },
   "constructNegative": {
     "x": 5,
     "y": 5,

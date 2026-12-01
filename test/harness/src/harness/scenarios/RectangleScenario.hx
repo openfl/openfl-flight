@@ -54,6 +54,15 @@ class RectangleScenario {
 		var bottomSet = r.clone();
 		bottomSet.bottom = 100;
 
+		var aliasedIntersection = r.clone();
+		var intersectionResult = aliasedIntersection.intersectionToOutput(r2, aliasedIntersection);
+		var aliasedUnion = r2.clone();
+		var unionResult = r.unionToOutput(aliasedUnion, aliasedUnion);
+
+		var precise = new Rectangle(16777217, 0.1, 1, 1);
+		var preciseTopLeft = precise.topLeft;
+		preciseTopLeft.x = 0;
+
 		return {
 			construct: rect(r),
 			constructDefault: rect(empty),
@@ -112,6 +121,17 @@ class RectangleScenario {
 			setEmpty: rect(setEmptyR),
 			setTo: rect(setToR),
 			copyFrom: rect(copyR),
+			edgeCases: {
+				intersectionOutputReused: intersectionResult == aliasedIntersection,
+				intersection: rect(aliasedIntersection),
+				unionOutputReused: unionResult == aliasedUnion,
+				union: rect(aliasedUnion),
+				exactTopLeft: precise.topLeft.x == 16777217 && precise.topLeft.y == 0.1,
+				exactRight: precise.right == 16777218,
+				includesLeftEdge: precise.contains(16777217, 0.1),
+				excludesRightEdge: !precise.contains(16777218, 0.1),
+				excludesBottomEdge: !precise.contains(16777217, 1.1)
+			},
 			stringFormat: r.toString(),
 			union: {
 				overlapping: rect(r.union(r2)),

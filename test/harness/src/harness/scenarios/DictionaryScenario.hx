@@ -12,8 +12,22 @@ class DictionaryScenario {
 			iteration: testIteration(),
 			deleteDuringIteration: testDeleteDuringIteration(),
 			nullKey: testNullKey(),
+			nullableValues: testNullableValues(),
 			toStringCollision: testToStringCollision()
 		};
+	}
+
+	private static function testNullableValues():Dynamic {
+		var dict = new Dictionary<Int, Null<Int>>();
+		dict[0] = null;
+		dict[-1] = 0;
+		var values = {
+			presentNull: dict.exists(0) && dict.get(0) == null,
+			missingNull: !dict.exists(1) && dict.get(1) == null,
+			presentZero: dict.exists(-1) && dict.get(-1) == 0
+		};
+		dict.set(0, 42);
+		return {values: values, replacement: dict[0], firstRemove: dict.remove(0), secondRemove: dict.remove(0)};
 	}
 
 	private static function testBasicUsage():Dynamic {

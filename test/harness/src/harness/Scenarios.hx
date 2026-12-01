@@ -13,6 +13,14 @@ class Scenarios {
 				run: harness.scenarios.ObjectPoolScenario.run
 			},
 			{
+				name: "utils/binary-values",
+				run: harness.scenarios.BinaryValueScenario.run
+			},
+			{
+				name: "utils/core",
+				run: harness.scenarios.UtilsCoreScenario.run
+			},
+			{
 				name: "utils/surface",
 				run: harness.scenarios.UtilsSurfaceScenario.run
 			},
@@ -423,6 +431,10 @@ class Scenarios {
 			{
 				name: "utils/byte-array",
 				run: harness.scenarios.ByteArrayScenario.run
+			},
+			{
+				name: "utils/byte-array-compression",
+				run: harness.scenarios.ByteArrayScenario.runCompression
 			},
 			{
 				name: "utils/dictionary",

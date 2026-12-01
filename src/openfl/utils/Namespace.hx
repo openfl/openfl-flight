@@ -118,7 +118,7 @@ class Namespace
 			else
 			{
 				__prefix = Std.string(prefixValue);
-				if (__prefix.length > 0 && !Lib.isXMLName(__prefix))
+				if (__prefix.length > 0 && !__isXMLName(__prefix))
 				{
 					__prefix = null;
 				}
@@ -133,6 +133,15 @@ class Namespace
 				__uri = Std.string(uriValue);
 			}
 		}
+	}
+
+	@:allow(openfl.Lib)
+	private static function __isXMLName(name:String):Bool
+	{
+		return name != null
+			&& ~/^[a-zA-Z_]/.match(name)
+			&& !~/^[xX][mM][lL]/.match(name)
+			&& ~/^[a-zA-Z0-9_\-\.]+$/.match(name);
 	}
 
 	// Getters & Setters

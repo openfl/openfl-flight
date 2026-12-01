@@ -36,6 +36,7 @@ package openfl.utils;
 
 	@:to private function toString():String
 	{
+		if (this == null) return null;
 		return switch (cast this : CompressionAlgorithm)
 		{
 			case CompressionAlgorithm.DEFLATE: "deflate";

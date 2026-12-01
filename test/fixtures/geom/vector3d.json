@@ -20,6 +20,18 @@
     "z": 2,
     "w": 1
   },
+  "edgeCases": {
+    "crossOutputReused": true,
+    "zeroW": true,
+    "exactProjection": true,
+    "zeroLengthPreservesComponents": true,
+    "aliasedCross": {
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "w": 1
+    }
+  },
   "distance": {
     "normal": 4.89898,
     "fromOrigin": 5,
