@@ -20,6 +20,17 @@ import openfl.geom.Rectangle;
 @:access(openfl.events.Event)
 class DisplayObjectContainer extends InteractiveObject
 {
+	@:noCompletion private override function __appendChildNames(names:Array<String>):Void
+	{
+		for (i in 0...numChildren)
+		{
+			var name = getChildAt(i).name;
+			if (name != null && names.indexOf(name) == -1) names.push(name);
+		}
+	}
+
+	@:noCompletion private override function __getObjectChild(name:String):Dynamic return getChildByName(name);
+
 	#if (openfl_enable_experimental_update_queue && !dom)
 	public var __updateRequired:Bool = true;
 	#end

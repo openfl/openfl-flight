@@ -225,7 +225,7 @@ class Transform
 	{
 		if (__hasMatrix)
 		{
-			return __displayObject.__getWorldTransform().clone();
+			return __displayObject.__getWorldTransform();
 		}
 
 		return null;

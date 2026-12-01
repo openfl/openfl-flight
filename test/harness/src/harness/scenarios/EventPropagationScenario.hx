@@ -4,6 +4,68 @@ import openfl.display.Sprite;
 import openfl.events.Event;
 
 class EventPropagationScenario {
+	public static function runReparentDuringDispatch():Dynamic {
+		var root = namedSprite("root");
+		var first = namedSprite("first");
+		var second = namedSprite("second");
+		var child = namedSprite("child");
+		root.addChild(first);
+		root.addChild(second);
+		first.addChild(child);
+
+		var captureRoute:Array<Dynamic> = [];
+		var targetRoute:Array<Dynamic> = [];
+		root.addEventListener("moveInCapture", function(event:Event):Void {
+			record(captureRoute, "root capture")(event);
+			second.addChild(child);
+		}, true);
+		first.addEventListener("moveInCapture", record(captureRoute, "first capture"), true);
+		child.addEventListener("moveInCapture", record(captureRoute, "child target"));
+		first.addEventListener("moveInCapture", record(captureRoute, "first bubble"));
+		second.addEventListener("moveInCapture", record(captureRoute, "second bubble"));
+		root.addEventListener("moveInCapture", record(captureRoute, "root bubble"));
+		child.dispatchEvent(new Event("moveInCapture", true));
+
+		root.addEventListener("moveAtTarget", record(targetRoute, "root capture"), true);
+		second.addEventListener("moveAtTarget", record(targetRoute, "second capture"), true);
+		child.addEventListener("moveAtTarget", function(event:Event):Void {
+			record(targetRoute, "child target")(event);
+			first.addChild(child);
+		});
+		first.addEventListener("moveAtTarget", record(targetRoute, "first bubble"));
+		second.addEventListener("moveAtTarget", record(targetRoute, "second bubble"));
+		root.addEventListener("moveAtTarget", record(targetRoute, "root bubble"));
+		child.dispatchEvent(new Event("moveAtTarget", true));
+
+		return {captureRoute: captureRoute, targetRoute: targetRoute};
+	}
+
+	public static function runReparented():Dynamic {
+		var root = namedSprite("root");
+		var first = namedSprite("first");
+		var second = namedSprite("second");
+		var child = namedSprite("child");
+		root.addChild(first);
+		root.addChild(second);
+		first.addChild(child);
+
+		var route:Array<Dynamic> = [];
+		root.addEventListener("route", record(route, "root capture"), true);
+		first.addEventListener("route", record(route, "first capture"), true);
+		second.addEventListener("route", record(route, "second capture"), true);
+		child.addEventListener("route", record(route, "child target"));
+		first.addEventListener("route", record(route, "first bubble"));
+		second.addEventListener("route", record(route, "second bubble"));
+		root.addEventListener("route", record(route, "root bubble"));
+
+		child.dispatchEvent(new Event("route", true));
+		second.addChild(child);
+		child.dispatchEvent(new Event("route", true));
+		second.removeChild(child);
+		child.dispatchEvent(new Event("route", true));
+		return route;
+	}
+
 	public static function run():Dynamic {
 		var root = namedSprite("root");
 		var parent = namedSprite("parent");

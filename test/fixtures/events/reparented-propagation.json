@@ -1,0 +1,68 @@
+[
+  {
+    "listener": "root capture",
+    "currentTarget": "root",
+    "phase": 1,
+    "target": "child"
+  },
+  {
+    "listener": "first capture",
+    "currentTarget": "first",
+    "phase": 1,
+    "target": "child"
+  },
+  {
+    "listener": "child target",
+    "currentTarget": "child",
+    "phase": 2,
+    "target": "child"
+  },
+  {
+    "listener": "first bubble",
+    "currentTarget": "first",
+    "phase": 3,
+    "target": "child"
+  },
+  {
+    "listener": "root bubble",
+    "currentTarget": "root",
+    "phase": 3,
+    "target": "child"
+  },
+  {
+    "listener": "root capture",
+    "currentTarget": "root",
+    "phase": 1,
+    "target": "child"
+  },
+  {
+    "listener": "second capture",
+    "currentTarget": "second",
+    "phase": 1,
+    "target": "child"
+  },
+  {
+    "listener": "child target",
+    "currentTarget": "child",
+    "phase": 2,
+    "target": "child"
+  },
+  {
+    "listener": "second bubble",
+    "currentTarget": "second",
+    "phase": 3,
+    "target": "child"
+  },
+  {
+    "listener": "root bubble",
+    "currentTarget": "root",
+    "phase": 3,
+    "target": "child"
+  },
+  {
+    "listener": "child target",
+    "currentTarget": "child",
+    "phase": 2,
+    "target": "child"
+  }
+]

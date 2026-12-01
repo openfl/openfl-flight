@@ -188,7 +188,15 @@ class Sprite extends DisplayObjectContainer
 	}
 
 	@:noCompletion private function get_buttonMode():Bool return __buttonMode;
-	@:noCompletion private function set_buttonMode(value:Bool):Bool return __buttonMode = value;
+	@:noCompletion private function set_buttonMode(value:Bool):Bool
+	{
+		if (__buttonMode != value)
+		{
+			__buttonMode = value;
+			if (__tabEnabled == null) __syncFlightFocusable();
+		}
+		return value;
+	}
 }
 #else
 typedef Sprite = flash.display.Sprite;

@@ -1,0 +1,9 @@
+{
+  "visits": [
+    "outer listener",
+    "nested failure",
+    "tail",
+    "tail"
+  ],
+  "caughtOriginal": true
+}

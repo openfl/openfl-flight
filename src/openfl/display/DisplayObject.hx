@@ -821,6 +821,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		return __dispatchWithCapture(event);
 	}
 
+	@:noCompletion private override function __getEventParent():EventDispatcher return parent;
+	@:noCompletion private override function __isDisplayNode():Bool return true;
+
 	/**
 		Returns a rectangle that defines the area of the display object relative
 		to the coordinate system of the `targetCoordinateSpace` object.

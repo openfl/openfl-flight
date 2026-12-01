@@ -25,6 +25,14 @@ class Scenarios {
 				run: harness.scenarios.EventPropagationScenario.run
 			},
 			{
+				name: "events/reparented-propagation",
+				run: harness.scenarios.EventPropagationScenario.runReparented
+			},
+			{
+				name: "events/reparent-during-dispatch",
+				run: harness.scenarios.EventPropagationScenario.runReparentDuringDispatch
+			},
+			{
 				name: "events/advanced",
 				run: harness.scenarios.EventAdvancedScenario.run
 			},
@@ -141,6 +149,10 @@ class Scenarios {
 				run: harness.scenarios.StageScenario.run
 			},
 			{
+				name: "display/focus",
+				run: harness.scenarios.StageScenario.runFocus
+			},
+			{
 				name: "display/advanced",
 				run: harness.scenarios.DisplayAdvancedScenario.run
 			},
@@ -199,6 +211,10 @@ class Scenarios {
 			{
 				name: "events/dispatcher",
 				run: harness.scenarios.EventDispatcherScenario.run
+			},
+			{
+				name: "events/dispatcher-recovery",
+				run: harness.scenarios.EventDispatcherScenario.runRecovery
 			},
 			{
 				name: "events/dispatcher-capture",
@@ -323,6 +339,10 @@ class Scenarios {
 			{
 				name: "text/text-field",
 				run: harness.scenarios.TextFieldScenario.run
+			},
+			{
+				name: "text/text-field-focus",
+				run: harness.scenarios.TextFieldScenario.runFocus
 			},
 			{
 				name: "text/stage-text",

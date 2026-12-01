@@ -1,12 +1,19 @@
 package openfl.utils;
 
 import haxe.Constraints.Function;
+#if flash
 import openfl.display.DisplayObjectContainer;
+#else
+import openfl.events.EventDispatcher;
+#end
 
 @:transitive
 @:callable
 #if !haxe4
 @:forward
+#end
+#if !flash
+@:access(openfl.events.EventDispatcher)
 #end
 abstract Object(ObjectType) from ObjectType from Dynamic to Dynamic
 {
@@ -48,6 +55,7 @@ abstract Object(ObjectType) from ObjectType from Dynamic to Dynamic
 		{
 			var fields = Reflect.fields(this);
 			if (fields == null) fields = [];
+			#if flash
 			if (#if (haxe_ver >= 4.2) Std.isOfType #else Std.is #end (this, DisplayObjectContainer))
 			{
 				var container:DisplayObjectContainer = cast this;
@@ -61,6 +69,10 @@ abstract Object(ObjectType) from ObjectType from Dynamic to Dynamic
 					}
 				}
 			}
+			#else
+			if (#if (haxe_ver >= 4.2) Std.isOfType #else Std.is #end (this, EventDispatcher))
+				cast(this, EventDispatcher).__appendChildNames(fields);
+			#end
 			return fields.iterator();
 		}
 	}
@@ -110,12 +122,20 @@ abstract Object(ObjectType) from ObjectType from Dynamic to Dynamic
 		{
 			return Reflect.field(this, key);
 		}
+		#if flash
 		else if (#if (haxe_ver >= 4.2) Std.isOfType #else Std.is #end (this, DisplayObjectContainer))
 		{
 			var container:DisplayObjectContainer = cast this;
 			var child = container.getChildByName(key);
 			if (child != null) return child;
 		}
+		#else
+		else if (#if (haxe_ver >= 4.2) Std.isOfType #else Std.is #end (this, EventDispatcher))
+		{
+			var child = cast(this, EventDispatcher).__getObjectChild(key);
+			if (child != null) return child;
+		}
+		#end
 		#if (js && html5)
 		var result = Reflect.getProperty(this, key);
 		if (Reflect.isFunction(result))

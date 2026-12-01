@@ -1,0 +1,125 @@
+{
+  "indexAfterError": 2,
+  "explicitFalseOverridesButtonMode": true,
+  "tabEvents": [
+    "first:true",
+    "first:2",
+    "first:-1"
+  ],
+  "rejectsInvalidIndex": true,
+  "focusChanges": [
+    {
+      "cancelable": false,
+      "related": "none",
+      "phase": 1,
+      "target": "first",
+      "type": "focusIn",
+      "focus": "first"
+    },
+    {
+      "cancelable": false,
+      "related": "none",
+      "phase": 2,
+      "target": "first",
+      "type": "focusIn",
+      "focus": "first"
+    },
+    {
+      "cancelable": false,
+      "related": "none",
+      "phase": 3,
+      "target": "first",
+      "type": "focusIn",
+      "focus": "first"
+    },
+    {
+      "cancelable": false,
+      "related": "second",
+      "phase": 1,
+      "target": "first",
+      "type": "focusOut",
+      "focus": "second"
+    },
+    {
+      "cancelable": false,
+      "related": "second",
+      "phase": 2,
+      "target": "first",
+      "type": "focusOut",
+      "focus": "second"
+    },
+    {
+      "cancelable": false,
+      "related": "second",
+      "phase": 3,
+      "target": "first",
+      "type": "focusOut",
+      "focus": "second"
+    },
+    {
+      "cancelable": false,
+      "related": "first",
+      "phase": 1,
+      "target": "second",
+      "type": "focusIn",
+      "focus": "second"
+    },
+    {
+      "cancelable": false,
+      "related": "first",
+      "phase": 2,
+      "target": "second",
+      "type": "focusIn",
+      "focus": "second"
+    },
+    {
+      "cancelable": false,
+      "related": "first",
+      "phase": 3,
+      "target": "second",
+      "type": "focusIn",
+      "focus": "second"
+    },
+    {
+      "cancelable": false,
+      "related": "detached",
+      "phase": 1,
+      "target": "second",
+      "type": "focusOut",
+      "focus": "detached"
+    },
+    {
+      "cancelable": false,
+      "related": "detached",
+      "phase": 2,
+      "target": "second",
+      "type": "focusOut",
+      "focus": "detached"
+    },
+    {
+      "cancelable": false,
+      "related": "detached",
+      "phase": 3,
+      "target": "second",
+      "type": "focusOut",
+      "focus": "detached"
+    },
+    {
+      "cancelable": false,
+      "related": "second",
+      "phase": 2,
+      "target": "detached",
+      "type": "focusIn",
+      "focus": "detached"
+    },
+    {
+      "cancelable": false,
+      "related": "none",
+      "phase": 2,
+      "target": "detached",
+      "type": "focusOut",
+      "focus": "none"
+    }
+  ],
+  "retainsFocusWhenTabDisabled": true
+}

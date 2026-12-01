@@ -1,7 +1,6 @@
 package openfl.events;
 
 #if !flash
-import openfl.display.DisplayObject;
 /**
 	The EventDispatcher class is the base class for all classes that dispatch
 	events. The EventDispatcher class implements the IEventDispatcher interface
@@ -366,28 +365,22 @@ class EventDispatcher implements IEventDispatcher
 	{
 		if (hasEventListener(type)) return true;
 
-		var displayObject:DisplayObject = null;
-		if ((this is DisplayObject))
+		var ancestor = __getEventParent();
+		if (!__isDisplayNode() && (__targetDispatcher is EventDispatcher))
+			ancestor = cast(__targetDispatcher, EventDispatcher).__getEventParent();
+		while (ancestor != null)
 		{
-			displayObject = cast this;
-		}
-		else if (__targetDispatcher != null && (__targetDispatcher is DisplayObject))
-		{
-			displayObject = cast __targetDispatcher;
-		}
-
-		if (displayObject != null)
-		{
-			var ancestor = displayObject.parent;
-			while (ancestor != null)
-			{
-				if (ancestor.hasEventListener(type)) return true;
-				ancestor = ancestor.parent;
-			}
+			if (ancestor.hasEventListener(type)) return true;
+			ancestor = ancestor.__getEventParent();
 		}
 
 		return false;
 	}
+
+	@:noCompletion private function __getEventParent():EventDispatcher return null;
+	@:noCompletion private function __isDisplayNode():Bool return false;
+	@:noCompletion private function __appendChildNames(names:Array<String>):Void {}
+	@:noCompletion private function __getObjectChild(name:String):Dynamic return null;
 
 	@:noCompletion private function __dispatchEvent(event:Event):Bool
 	{
@@ -425,45 +418,59 @@ class EventDispatcher implements IEventDispatcher
 
 		iterator.start();
 
-		for (listener in iterator)
+		try
 		{
-			if (listener == null) continue;
-
-			if (listener.useCapture == capture)
+			for (listener in iterator)
 			{
-				// Listener failures propagate until Flight exposes a public application
-				// error boundary; OpenFL's handler reaches private Stage internals.
-				#if (js && html5)
-				if (listener.useWeakReference && listener.weakRefCallback != null)
+				if (listener == null) continue;
+
+				if (listener.useCapture == capture)
 				{
-					var weakCallback = listener.weakRefCallback.deref();
-					if (weakCallback == null)
+					// Listener failures propagate until Flight exposes a public application
+					// error boundary; OpenFL's handler reaches private Stage internals.
+					#if (js && html5)
+					if (listener.useWeakReference && listener.weakRefCallback != null)
 					{
-						// a weakly referenced callback was garbage collected
-						var indexToRemove = iterator.index - 1;
-						list.splice(indexToRemove, 1);
-						iterator.remove(listener, indexToRemove);
+						var weakCallback = listener.weakRefCallback.deref();
+						if (weakCallback == null)
+						{
+							// a weakly referenced callback was garbage collected
+							var indexToRemove = iterator.index - 1;
+							list.splice(indexToRemove, 1);
+							iterator.remove(listener, indexToRemove);
+						}
+						else
+						{
+							weakCallback(event);
+						}
 					}
 					else
 					{
-						weakCallback(event);
+						listener.callback(event);
 					}
-				}
-				else
-				{
+					#else
 					listener.callback(event);
-				}
-				#else
-				listener.callback(event);
-				#end
+					#end
 
-				if (event.__isCanceledNow)
-				{
-					break;
+					if (event.__isCanceledNow)
+					{
+						break;
+					}
 				}
 			}
 		}
+		catch (error:Dynamic)
+		{
+			__finishDispatch(iterators, iterator, list);
+			throw error;
+		}
 
+		__finishDispatch(iterators, iterator, list);
+		return !event.isDefaultPrevented();
+	}
+
+	@:noCompletion private function __finishDispatch(iterators:Array<DispatchIterator>, iterator:DispatchIterator, list:Array<Listener>):Void
+	{
 		iterator.stop();
 
 		if (iterator != iterators[0])
@@ -474,8 +481,6 @@ class EventDispatcher implements IEventDispatcher
 		{
 			iterator.reset(list);
 		}
-
-		return !event.isDefaultPrevented();
 	}
 
 	@:noCompletion private function __removeAllListeners():Void

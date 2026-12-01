@@ -85,7 +85,6 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __caretIndex:Int;
 	@:noCompletion private var __displayAsPassword:Bool;
 	@:noCompletion private var __embedFonts:Bool;
-	@:noCompletion private var __explicitTabEnabled:Null<Bool>;
 	@:noCompletion private var __fieldHeight:Float;
 	@:noCompletion private var __fieldWidth:Float;
 	@:noCompletion private var __formatByCharacter:Array<TextFormat>;
@@ -125,7 +124,6 @@ class TextField extends InteractiveObject
 		__caretIndex = 0;
 		__displayAsPassword = false;
 		__embedFonts = false;
-		__explicitTabEnabled = null;
 		__fieldHeight = 100;
 		__fieldWidth = 100;
 		__formatByCharacter = [];
@@ -924,12 +922,11 @@ class TextField extends InteractiveObject
 	{
 		var changed = value != __styleSheet;
 		__styleSheet = value;
-		if (value != null) __type = TextFieldType.DYNAMIC;
+		if (value != null) type = TextFieldType.DYNAMIC;
 		if (changed && __isHTML) set_htmlText(__htmlText);
 		return value;
 	}
-	@:noCompletion private override function get_tabEnabled():Bool return __explicitTabEnabled == null ? __type == TextFieldType.INPUT : __explicitTabEnabled;
-	@:noCompletion private override function set_tabEnabled(value:Bool):Bool return __explicitTabEnabled = value;
+	@:noCompletion private override function get_tabEnabled():Bool return __tabEnabled == null ? __type == TextFieldType.INPUT : __tabEnabled;
 	@:noCompletion private function get_text():String return __text;
 	@:noCompletion private function set_text(value:String):String
 	{
@@ -968,7 +965,13 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_type():TextFieldType return __type;
 	@:noCompletion private function set_type(value:TextFieldType):TextFieldType
 	{
-		return __type = __styleSheet == null ? value : TextFieldType.DYNAMIC;
+		var type = __styleSheet == null ? value : TextFieldType.DYNAMIC;
+		if (__type != type)
+		{
+			__type = type;
+			if (__tabEnabled == null) __syncFlightFocusable();
+		}
+		return __type;
 	}
 	@:noCompletion private override function get_height():Float return __fieldHeight * Math.abs(scaleY);
 	@:noCompletion private override function set_height(value:Float):Float

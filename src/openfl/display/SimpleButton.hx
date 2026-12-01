@@ -188,7 +188,7 @@ class SimpleButton extends InteractiveObject
 		FlightSignals.connectSignal(signals.onPointerUp, __flight_onPointerUp);
 
 		__tabEnabled = true;
-		FlightInteraction.setNodeFocusable(__flightNode, true);
+		__syncFlightFocusable();
 		__currentState = __upState;
 		__syncCursor();
 

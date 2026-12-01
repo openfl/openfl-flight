@@ -1,11 +1,55 @@
 package harness.scenarios;
 
+import openfl.display.Sprite;
+import openfl.events.Event;
+import openfl.text.StyleSheet;
 import openfl.text.TextField;
 import openfl.text.TextFieldAutoSize;
 import openfl.text.TextFieldType;
 import openfl.text.TextFormat;
 
 class TextFieldScenario {
+	public static function runFocus():Dynamic {
+		var field = new TextField();
+		var parent = new Sprite();
+		parent.addChild(field);
+		var events:Array<Dynamic> = [];
+		parent.addEventListener(Event.TAB_ENABLED_CHANGE, function(event):Void {
+			events.push({targetsField: event.target == field, enabled: field.tabEnabled});
+		});
+
+		var dynamicDefault = field.tabEnabled;
+		field.type = TextFieldType.INPUT;
+		var inputDefault = field.tabEnabled;
+		field.type = TextFieldType.DYNAMIC;
+		var afterSwitchBack = field.tabEnabled;
+		field.type = TextFieldType.INPUT;
+		field.styleSheet = new StyleSheet();
+		var styledType = field.type;
+		var styledDefault = field.tabEnabled;
+		var implicitChangeEvents = events.length;
+
+		field.tabEnabled = true;
+		field.tabEnabled = true;
+		var styledExplicit = field.tabEnabled;
+		field.styleSheet = null;
+		field.type = TextFieldType.INPUT;
+		field.tabEnabled = false;
+		var inputExplicit = field.tabEnabled;
+
+		return {
+			dynamicDefault: dynamicDefault,
+			inputDefault: inputDefault,
+			afterSwitchBack: afterSwitchBack,
+			styledType: styledType,
+			styledDefault: styledDefault,
+			styledExplicit: styledExplicit,
+			inputExplicit: inputExplicit,
+			implicitChangeEvents: implicitChangeEvents,
+			explicitChangeEvents: events
+		};
+	}
+
 	public static function run():Dynamic {
 		return {
 			defaults: testDefaults(),

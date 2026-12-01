@@ -1,6 +1,7 @@
 package harness.scenarios;
 
 import openfl.Lib;
+import openfl.display.InteractiveObject;
 import openfl.display.Sprite;
 import openfl.display.Stage;
 import openfl.display.StageAlign;
@@ -137,6 +138,83 @@ class StageScenario {
 		window.fullscreen = false;
 		#end
 		return new Stage(cast window, color);
+	}
+
+	public static function runFocus():Dynamic {
+		var stage = createStage(320, 240, 0);
+		var group = new Sprite();
+		var first = new Sprite();
+		var second = new Sprite();
+		var detached = new Sprite();
+		stage.addChild(group);
+		group.addChild(first);
+		group.addChild(second);
+
+		function label(target:InteractiveObject):String {
+			if (target == first) return "first";
+			if (target == second) return "second";
+			if (target == detached) return "detached";
+			return "none";
+		}
+
+		var changes:Array<Dynamic> = [];
+		function recordFocus(event:FocusEvent):Void {
+			changes.push({
+				type: event.type,
+				phase: Std.int(event.eventPhase),
+				target: label(cast event.target),
+				related: label(event.relatedObject),
+				focus: label(stage.focus),
+				cancelable: event.cancelable
+			});
+		}
+		group.addEventListener(FocusEvent.FOCUS_IN, recordFocus, true);
+		group.addEventListener(FocusEvent.FOCUS_OUT, recordFocus, true);
+		group.addEventListener(FocusEvent.FOCUS_IN, recordFocus);
+		group.addEventListener(FocusEvent.FOCUS_OUT, recordFocus);
+		first.addEventListener(FocusEvent.FOCUS_IN, recordFocus);
+		first.addEventListener(FocusEvent.FOCUS_OUT, recordFocus);
+		second.addEventListener(FocusEvent.FOCUS_IN, recordFocus);
+		second.addEventListener(FocusEvent.FOCUS_OUT, recordFocus);
+		detached.addEventListener(FocusEvent.FOCUS_IN, recordFocus);
+		detached.addEventListener(FocusEvent.FOCUS_OUT, recordFocus);
+
+		first.tabEnabled = true;
+		stage.focus = first;
+		first.tabEnabled = false;
+		var retainsFocusWhenTabDisabled = stage.focus == first;
+		stage.focus = first;
+		stage.focus = second;
+		stage.focus = detached;
+		stage.focus = null;
+		stage.focus = null;
+
+		var tabEvents:Array<String> = [];
+		group.addEventListener(Event.TAB_ENABLED_CHANGE, function(event):Void {
+			tabEvents.push(label(cast event.target) + ":" + first.tabEnabled);
+		});
+		group.addEventListener(Event.TAB_INDEX_CHANGE, function(event):Void {
+			tabEvents.push(label(cast event.target) + ":" + first.tabIndex);
+		});
+		first.buttonMode = true;
+		var explicitFalseOverridesButtonMode = !first.tabEnabled;
+		first.tabEnabled = true;
+		first.tabEnabled = true;
+		first.tabIndex = 2;
+		first.tabIndex = 2;
+		var rejectsInvalidIndex = false;
+		try first.tabIndex = -2 catch (_:openfl.errors.RangeError) rejectsInvalidIndex = true;
+		var indexAfterError = first.tabIndex;
+		first.tabIndex = -1;
+
+		return {
+			focusChanges: changes,
+			retainsFocusWhenTabDisabled: retainsFocusWhenTabDisabled,
+			tabEvents: tabEvents,
+			explicitFalseOverridesButtonMode: explicitFalseOverridesButtonMode,
+			rejectsInvalidIndex: rejectsInvalidIndex,
+			indexAfterError: indexAfterError
+		};
 	}
 
 	private static function captureFrameRate(stage:Stage):Float {

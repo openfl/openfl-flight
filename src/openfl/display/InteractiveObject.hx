@@ -196,6 +196,11 @@ class InteractiveObject extends DisplayObject
 
 	@:noCompletion private function __allowMouseFocus():Bool return mouseEnabled && tabEnabled;
 
+	@:noCompletion private function __syncFlightFocusable():Void
+	{
+		FlightInteraction.setNodeFocusable(__flightNode, tabEnabled);
+	}
+
 	@:noCompletion private function __tabTest(stack:Array<InteractiveObject>):Void
 	{
 		if (tabEnabled) stack.push(this);
@@ -217,10 +222,10 @@ class InteractiveObject extends DisplayObject
 		if (__tabEnabled != value)
 		{
 			__tabEnabled = value;
-			FlightInteraction.setNodeFocusable(__flightNode, value);
+			__syncFlightFocusable();
 			dispatchEvent(new openfl.events.Event(openfl.events.Event.TAB_ENABLED_CHANGE, true, false));
 		}
-		return value;
+		return __tabEnabled;
 	}
 
 	@:noCompletion private function get_tabIndex():Int return __tabIndex;
@@ -234,7 +239,7 @@ class InteractiveObject extends DisplayObject
 			FlightInteraction.setNodeTabIndex(__flightNode, value);
 			dispatchEvent(new openfl.events.Event(openfl.events.Event.TAB_INDEX_CHANGE, true, false));
 		}
-		return value;
+		return __tabIndex;
 	}
 }
 #else

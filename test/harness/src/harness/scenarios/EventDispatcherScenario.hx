@@ -4,6 +4,30 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 
 class EventDispatcherScenario {
+	public static function runRecovery():Dynamic {
+		var dispatcher = new EventDispatcher();
+		var visits:Array<String> = [];
+		var nested = false;
+		var failure = new haxe.Exception("listener failure");
+		var caught = false;
+
+		var fail:Event->Void = function(_) {
+			visits.push(nested ? "nested failure" : "outer listener");
+			if (nested) throw failure;
+			nested = true;
+			try dispatcher.dispatchEvent(new Event("route"))
+			catch (error:Dynamic) caught = error == failure;
+			nested = false;
+		};
+		dispatcher.addEventListener("route", fail, false, 1);
+		dispatcher.addEventListener("route", function(_) visits.push("tail"));
+		dispatcher.dispatchEvent(new Event("route"));
+		dispatcher.removeEventListener("route", fail);
+		dispatcher.dispatchEvent(new Event("route"));
+
+		return {caughtOriginal: caught, visits: visits};
+	}
+
 	public static function run():Dynamic {
 		return {
 			basicDispatch: testBasicDispatch(),

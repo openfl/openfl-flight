@@ -1,0 +1,20 @@
+{
+  "inputDefault": true,
+  "explicitChangeEvents": [
+    {
+      "targetsField": true,
+      "enabled": true
+    },
+    {
+      "targetsField": true,
+      "enabled": false
+    }
+  ],
+  "implicitChangeEvents": 0,
+  "styledType": 0,
+  "inputExplicit": false,
+  "styledExplicit": true,
+  "styledDefault": false,
+  "dynamicDefault": false,
+  "afterSwitchBack": false
+}
