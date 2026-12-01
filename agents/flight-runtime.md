@@ -42,7 +42,9 @@ FLIGHT_HL_RUNTIME=/absolute/path/to/hl npm run gate:native-host -- hl cpp
 ```
 
 The desktop build uses the `native,host-winit` Cargo features. It needs CMake
-for SDL3 and the target desktop libraries. The gate needs a display and a
+for SDL3 and the target desktop libraries. On a fresh Cargo cache, add
+`--allow-network` to generation and native build to fetch locked dependencies.
+The gate needs a display and a
 WGPU adapter. Inputs stage under `.artifacts/host-profiles/desktop`.
 Install `dist/flight-0.6.0-desktop.zip` as `flight` in a separate registry
 for OpenFL builds with `-D openfl_flight_native_host`.
