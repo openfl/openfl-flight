@@ -44,10 +44,28 @@ FLIGHT_HL_RUNTIME=/absolute/path/to/hl npm run gate:native-host -- hl cpp
 The desktop build uses the `native,host-winit` Cargo features. It needs CMake
 for SDL3 and the target desktop libraries. On a fresh Cargo cache, add
 `--allow-network` to generation and native build to fetch locked dependencies.
-The gate needs a display and a
-WGPU adapter. Inputs stage under `.artifacts/host-profiles/desktop`.
+The gate needs a display and a WGPU adapter. Inputs stage under `.artifacts/host-profiles/desktop`.
 Install `dist/flight-0.6.0-desktop.zip` as `flight` in a separate registry
 for OpenFL builds with `-D openfl_flight_native_host`.
+
+Both stock comparison targets use the installed archive. When running a
+standalone Linux HashLink executable from the adapter root for fixture lookup,
+set `LD_LIBRARY_PATH` to the bytecode output directory so it can find the
+deployed `flight.hdll`.
+
+On Debian Linux64, the desktop build needed EGL and X11 extension development
+packages, including XTEST, in addition to CMake and Wayland client development
+files. The packaged smoke passes on HL and hxcpp under Xvfb with Mesa llvmpipe.
+Clear inherited `WAYLAND_DISPLAY` and `WAYLAND_SOCKET` when running under
+Xvfb. A stale Wayland display value made Winit select an unavailable compositor.
+
+```sh
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
+  FLIGHT_HL_RUNTIME=/absolute/path/to/hl \
+  XDG_RUNTIME_DIR="$(mktemp -d)" \
+  VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json \
+  xvfb-run -a npm run gate:native-host -- hl cpp
+```
 
 The upstream gate checks window and service startup, carrier acquisition,
 pumping and teardown. The Lime decision remains open until an HL and hxcpp
