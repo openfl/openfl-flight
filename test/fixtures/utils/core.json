@@ -1,0 +1,73 @@
+{
+  "manifest": [
+    {
+      "id": "data.bin",
+      "type": "BINARY"
+    },
+    {
+      "id": "text",
+      "type": "TEXT"
+    }
+  ],
+  "numericFuture": {
+    "pendingIsNull": true,
+    "failureIsNull": true,
+    "zeroIsPresent": true
+  },
+  "names": {
+    "invalidPrefixIsNull": true,
+    "reservedPrefixIsNull": true,
+    "uri": "urn:flight",
+    "validPrefix": "_valid-1.0",
+    "localName": "entry"
+  },
+  "futureChain": {
+    "delayedError": "delayed error",
+    "immediateError": "upstream",
+    "stillPending": true,
+    "nextInput": "next",
+    "progress": [
+      "1/2"
+    ],
+    "readyIdentity": true,
+    "result": 37
+  },
+  "projection": [
+    0.25,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    -0.5,
+    -0.5,
+    0.125,
+    0,
+    0,
+    0,
+    -0.25,
+    1
+  ],
+  "byteArrayFuture": {
+    "callbackLength": 2,
+    "position": 0,
+    "completed": true,
+    "nullInputCompletes": true
+  },
+  "data": {
+    "minimumShort": -32768,
+    "unsignedIntPreserved": true
+  },
+  "promise": {
+    "resolvedValue": "already ready",
+    "completions": [],
+    "hasFailed": true,
+    "errors": [
+      "early:failed",
+      "late:failed"
+    ]
+  },
+  "functionResult": 42
+}

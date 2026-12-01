@@ -1,0 +1,27 @@
+{
+  "truncated": {
+    "roundTripMatches": true,
+    "inflatedLength": 48,
+    "positionAtEnd": true
+  },
+  "zlib": {
+    "positionAfterUncompress": 0,
+    "roundTripMatches": true,
+    "positionAtCompressedEnd": true
+  },
+  "methods": {
+    "compressedPositionAtEnd": true,
+    "roundTripMatches": true,
+    "positionAfterInflate": 0
+  },
+  "malformed": {
+    "position": 0,
+    "length": 4,
+    "error": null
+  },
+  "raw": {
+    "positionAfterUncompress": 0,
+    "roundTripMatches": true,
+    "positionAtCompressedEnd": true
+  }
+}

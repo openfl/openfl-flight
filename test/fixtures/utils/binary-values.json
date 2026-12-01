@@ -1,0 +1,48 @@
+{
+  "vectors": {
+    "sliceIndependent": true,
+    "originalPrecision": true,
+    "fixed": true,
+    "fixedValues": [
+      4,
+      9
+    ]
+  },
+  "manifest": {
+    "typesMatch": true,
+    "soundPaths": [
+      "sound.ogg",
+      "sound.mp3"
+    ],
+    "ids": [
+      "sound.ogg",
+      "cover",
+      "font.ttf"
+    ]
+  },
+  "enumValues": {
+    "compressionConstants": true,
+    "unknownEndianIsNull": true,
+    "compressionNames": [
+      "deflate",
+      "zlib",
+      "lzma"
+    ],
+    "unknownCompressionIsNull": true
+  },
+  "bytes": {
+    "signedRoundTrip": true,
+    "positionAfterEOF": 15,
+    "endianName": "littleEndian",
+    "littleEndian": [
+      46,
+      251
+    ],
+    "bigEndian": [
+      251,
+      46
+    ],
+    "caughtEOF": true,
+    "exactDouble": true
+  }
+}
