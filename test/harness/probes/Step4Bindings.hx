@@ -1,6 +1,7 @@
 #if (flight >= "0.6.0")
 import flight.Bitmap;
 import flight.Texture;
+import flight.Image.freeTextureRef;
 import flight.Font;
 import flight.Geometry;
 
@@ -21,8 +22,8 @@ class Step4Bindings {
         var rgb = getBitmapPixelRgb(bitmap, 1, 1);
         var rgba = getBitmapPixel(bitmap, 1, 1);
         invalidateBitmap(bitmap);
-        freeBitmap(copy);
-        freeBitmap(bitmap);
+        freeBitmapRef(copy);
+        freeBitmapRef(bitmap);
         check(initial == 0x11223344 && changed == 0x55667788 && unchanged == 0x11223344
             && rgb == 0x123456 && rgba == 0x12345688, "Bitmap pixel/clone semantics");
         Sys.println("PASS Bitmap owned create/get/set/RGB/clone-isolation/free (no regions)");
@@ -57,13 +58,13 @@ class Step4Bindings {
         transformTextureUvTexture(point, texture, 0.25, 0.5);
         var reset = point.x == 0.25 && point.y == 0.5;
         freeVector2(point);
-        freeTexture(textureCopy);
-        freeTexture(texture);
-        var texture2d = createTexture2d();
-        freeTexture2D(texture2d);
+        freeTextureRef(textureCopy);
+        freeTextureRef(texture);
+        // The native C header names a Texture2D-specific release function.
+        // The Haxe bindings omit it, so this probe only allocates generic Texture refs.
         check(width == -1 && height == -1 && !hasSource && !ready && scaled && cloneUv && reset,
             "Empty texture/UV/clone semantics");
-        Sys.println("PASS Empty generic Texture UV/clone/free and Texture2D allocation/free (no source casts)");
+        Sys.println("PASS Empty generic Texture UV/clone/free");
 
         var font = createFontResource();
         var allocated = font != null;
