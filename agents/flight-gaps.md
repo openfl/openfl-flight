@@ -1375,6 +1375,18 @@ Node 22.23.4.
   ByteArray bundle still fail at the same assignment. Stock Haxe 4.3.7 JS
   executes the standalone repro and prints `2`.
 
+### ByteArray at Flight-hx `b3a8d979`
+
+`1d0b90da` clears the static `length` crash. The installed-archive Node
+consumer executes `utils/byte-array` and reaches a distinct failure in
+`haxe.Serializer`: `Cannot serialize` an anonymous object.
+
+The same failure occurs with `haxe.Serializer.run({ name: "flight", count: 3 })`
+at Haxe 4.3.7, full DCE, and `EsmGenerator.use()`, without any OpenFL adapter
+or Flight runtime imports. Stock Haxe JS serializes the object. The ESM
+generator emits `ValueType.TObject` as an array, while Haxe's generated
+Serializer switches on `Type.typeof(value)._hx_index`, which that array lacks.
+
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 
 Ask 3 (**upstream-accepted / pending**) at Flight-hx `86c9c6f`. On 2026-11-18,
