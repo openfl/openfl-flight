@@ -1,6 +1,6 @@
 package harness;
 
-#if !harness_browser_esm && !(js && harness_node_esm)
+#if !(harness_browser_esm || (js && harness_node_esm))
 import sys.FileSystem;
 import sys.io.File;
 #end
