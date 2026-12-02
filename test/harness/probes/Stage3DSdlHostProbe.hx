@@ -5,6 +5,7 @@ import flight.HostSdl.createSdlHost;
 import flight.HostSdl.createSdlHostOptions;
 import flight.HostSdl.destroySdlHost;
 import flight.HostSdl.endGlRenderPass;
+import flight.HostSdl.explainSdlHostFailure;
 import flight.HostSdl.freeSdlHostOptions;
 import flight.HostSdl.makeSdlHostGlContextCurrent;
 import flight.HostSdl.presentSdlHostGl;
@@ -16,7 +17,7 @@ class Stage3DSdlHostProbe {
 		var options = createSdlHostOptions("OpenFL SDL GL probe", 32, 32, true);
 		var host = createSdlHost(options);
 		freeSdlHostOptions(options);
-		if (host == null) throw "Unable to create the Flight SDL GL host";
+		if (host == null) throw "Unable to create the Flight SDL GL host: " + explainSdlHostFailure();
 
 		try {
 			if (!makeSdlHostGlContextCurrent(host)) throw "Unable to select the Flight SDL GL context";
