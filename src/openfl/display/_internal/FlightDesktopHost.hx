@@ -3,6 +3,7 @@ package openfl.display._internal;
 #if (openfl_flight_native_host && (hl || cpp) && !lime)
 import flight.SdlServiceHost;
 import flight.WinitHost;
+import openfl.utils._internal.NativeWorkerLoop;
 
 /**
 	Owns the native desktop window and SDL service host. Create, pump and close
@@ -71,6 +72,7 @@ class FlightDesktopHost
 			throw error;
 		}
 		current = this;
+		NativeWorkerLoop.openDesktopLoop();
 	}
 
 	/** Pumps one OS turn and pending services. Returns false after Winit requests exit or the host is closed. **/
@@ -82,7 +84,8 @@ class FlightDesktopHost
 
 		// SDL can still have completions to deliver on the final Winit turn.
 		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
-		return status == 0;
+		NativeWorkerLoop.pumpDesktopLoop();
+		return status == 0 && window != null;
 	}
 
 	/** Renders an existing Flight scene node on the host's window. The caller owns the node. **/
@@ -127,7 +130,11 @@ class FlightDesktopHost
 			preferences = null;
 		}
 		if (!windowClosed || !servicesClosed) throw new haxe.Exception("Flight could not release the desktop host.");
-		if (current == this) current = null;
+		if (current == this)
+		{
+			NativeWorkerLoop.closeDesktopLoop();
+			current = null;
+		}
 	}
 }
 #end

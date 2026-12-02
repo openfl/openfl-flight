@@ -310,7 +310,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readBoolean():Bool
 	{
-		return __data.readBoolean();
+		return __readBuffer().readBoolean();
 	}
 
 	/**
@@ -330,7 +330,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readByte():Int
 	{
-		return __data.readByte();
+		return __readBuffer().readByte();
 	}
 
 	/**
@@ -355,7 +355,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readBytes(bytes:ByteArray, offset:UInt = 0, length:Int = 0):Void
 	{
-		__data.readBytes(bytes, offset, length);
+		__readBuffer().readBytes(bytes, offset, length);
 	}
 
 	/**
@@ -376,7 +376,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readDouble():Float
 	{
-		return __data.readDouble();
+		return __readBuffer().readDouble();
 	}
 
 	/**
@@ -397,7 +397,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readFloat():Float
 	{
-		return __data.readFloat();
+		return __readBuffer().readFloat();
 	}
 
 	/**
@@ -417,7 +417,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readInt():Int
 	{
-		return __data.readInt();
+		return __readBuffer().readInt();
 	}
 
 	/**
@@ -451,7 +451,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readMultiByte(length:UInt, charSet:String):String
 	{
-		return __data.readMultiByte(length, charSet);
+		return __readBuffer().readMultiByte(length, charSet);
 	}
 
 	/**
@@ -491,7 +491,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readShort():Int
 	{
-		return __data.readShort();
+		return __readBuffer().readShort();
 	}
 
 	/**
@@ -511,7 +511,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readUnsignedByte():UInt
 	{
-		return __data.readUnsignedByte();
+		return __readBuffer().readUnsignedByte();
 	}
 
 	/**
@@ -531,7 +531,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readUnsignedInt():UInt
 	{
-		return __data.readUnsignedInt();
+		return __readBuffer().readUnsignedInt();
 	}
 
 	/**
@@ -551,7 +551,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readUnsignedShort():UInt
 	{
-		return __data.readUnsignedShort();
+		return __readBuffer().readUnsignedShort();
 	}
 
 	/**
@@ -571,7 +571,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readUTF():String
 	{
-		return __data.readUTF();
+		return __readBuffer().readUTF();
 	}
 
 	/**
@@ -593,7 +593,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function readUTFBytes(length:UInt):String
 	{
-		return __data.readUTFBytes(length);
+		return __readBuffer().readUTFBytes(length);
 	}
 
 	// @:require(flash11_4) public function stop ():Void;
@@ -616,6 +616,12 @@ class URLStream extends EventDispatcher implements IDataInput
 		if (generation == __loadGeneration) dispatchEvent(new Event(Event.COMPLETE));
 	}
 
+	@:noCompletion private inline function __readBuffer():ByteArray
+	{
+		if (__data == null) throw "Null access";
+		return __data;
+	}
+
 	// Get & Set Methods
 	private function get_bytesAvailable():UInt
 	{
@@ -634,7 +640,7 @@ class URLStream extends EventDispatcher implements IDataInput
 
 	private function get_endian():Endian
 	{
-		return __data.endian;
+		return __readBuffer().endian;
 	}
 
 	private function set_endian(value:Endian):Endian

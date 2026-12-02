@@ -230,3 +230,19 @@ fixture checks enums, paths, and scalar or array-backed graphics data.
 `BitmapData` port. `GraphicsShaderFill`, `ShaderFilter`, and
 `BitmapFilterShader` need the native `Shader` port. Their public types
 still load those adapters even when their constructor arguments are null.
+### Native HTTP loopback without Lime
+
+Build `NativeURLLoaderLoopback` with `scripts/build-flight-app.mjs`, using
+`test/harness/probes` as its source directory and the pinned Flight desktop
+package. Start it through the local HTTP test runner:
+
+```sh
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
+  node test/harness/native-http-host.mjs xvfb-run -a hl build/http/hl/app.hl
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
+  node test/harness/native-http-host.mjs xvfb-run -a build/http/cpp/NativeURLLoaderLoopback
+```
+
+HashLink needs its standard SSL module on the runtime library path. To run
+the same checks over HTTPS, set `OPENFL_TEST_CERTIFICATE` and
+`OPENFL_TEST_PRIVATE_KEY` to a test PEM certificate for localhost and its key.

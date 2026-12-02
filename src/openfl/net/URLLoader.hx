@@ -10,6 +10,10 @@ import flight.esm.types.net.Types.NetProgress;
 import flight.esm.types.net.Types.NetRequest;
 import flight.esm.types.net.Types.NetResponse;
 import js.html.AbortController;
+#elseif (flight >= "0.6.0" && (hl || cpp) && !lime)
+import openfl.net._internal.NativeURLRequest;
+import openfl.net._internal.NativeURLRequest.NativeURLRequestOptions as NetRequest;
+import openfl.net._internal.NativeURLRequest.NativeURLResponse as NetResponse;
 #elseif (flight >= "0.6.0" && sys && lime)
 import lime.net.HTTPRequest;
 import lime.net.HTTPRequestHeader;
@@ -190,7 +194,9 @@ class URLLoader extends EventDispatcher
 	#if (js && flight_esm)
 	@:noCompletion private var __abortController:AbortController;
 	#end
-	#if (flight >= "0.6.0" && sys && lime)
+	#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+	@:noCompletion private var __nativeRequest:NativeURLRequest;
+	#elseif (flight >= "0.6.0" && sys && lime)
 	@:noCompletion private var __httpRequest:HTTPRequest<Bytes>;
 	#else
 	@:noCompletion private static var __netHost:FlightNetHost;
@@ -234,6 +240,10 @@ class URLLoader extends EventDispatcher
 		var controller = __abortController;
 		__abortController = null;
 		if (controller != null) controller.abort();
+		#elseif (flight >= "0.6.0" && (hl || cpp) && !lime)
+		var request = __nativeRequest;
+		__nativeRequest = null;
+		if (request != null) request.cancel();
 		#elseif (flight >= "0.6.0" && sys && lime)
 		var request = __httpRequest;
 		__httpRequest = null;
@@ -348,7 +358,18 @@ class URLLoader extends EventDispatcher
 		dispatchEvent(new Event(Event.OPEN));
 		if (!__loading || generation != __loadGeneration) return;
 
-		#if (flight >= "0.6.0" && sys && lime)
+		if (request == null)
+		{
+			__loading = false;
+			throw "Null access";
+		}
+
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		var prepared = __toFlightRequest(request);
+		__nativeRequest = new NativeURLRequest();
+		__nativeRequest.start(prepared, function(loaded, total) __onProgress(generation, loaded, total),
+			function(response) __complete(generation, request, response));
+		#elseif (flight >= "0.6.0" && sys && lime)
 		__loadLimeRequest(generation, request);
 		#else
 		var progress = FlightSignals.createSignal();
@@ -390,11 +411,6 @@ class URLLoader extends EventDispatcher
 	#if (flight >= "0.6.0" && sys && lime)
 	@:noCompletion private function __loadLimeRequest(generation:Int, request:URLRequest):Void
 	{
-		if (request == null)
-		{
-			__loading = false;
-			throw new openfl.errors.TypeError("The request must not be null");
-		}
 		if (request.url == null)
 		{
 			__complete(generation, request, {body: null, headers: null, status: 0, statusText: "The URI must not be null", ok: false});
@@ -458,6 +474,8 @@ class URLLoader extends EventDispatcher
 		if (!__loading || generation != __loadGeneration) return;
 		#if (js && flight_esm)
 		__abortController = null;
+		#elseif (flight >= "0.6.0" && (hl || cpp) && !lime)
+		__nativeRequest = null;
 		#elseif (flight >= "0.6.0" && sys && lime)
 		__httpRequest = null;
 		#end
@@ -525,11 +543,15 @@ class URLLoader extends EventDispatcher
 	{
 		var status = Std.int(response.status);
 		var responseEvent = new HTTPStatusEvent(HTTPStatusEvent.HTTP_RESPONSE_STATUS, false, false, status);
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		responseEvent.responseURL = response.url;
+		#else
 		responseEvent.responseURL = requestURL;
+		#end
 		responseEvent.responseHeaders = [];
 		if (response.headers != null)
 		{
-			#if (flight >= "0.6.0" && sys && lime)
+			#if (flight >= "0.6.0" && sys)
 			for (header in response.headers)
 			{
 				responseEvent.responseHeaders.push(new URLRequestHeader(header.name, header.value));
@@ -548,7 +570,7 @@ class URLLoader extends EventDispatcher
 		}
 	}
 
-	#if !(flight >= "0.6.0" && sys && lime)
+	#if !(flight >= "0.6.0" && sys && (lime || hl || cpp))
 	@:noCompletion private function __fail(generation:Int, message:String):Void
 	{
 		if (!__loading || generation != __loadGeneration) return;
@@ -590,12 +612,14 @@ class URLLoader extends EventDispatcher
 
 		return __netHost;
 	}
+	#end
 
+	#if !(flight >= "0.6.0" && sys && lime)
 	@:noCompletion private static function __encodeData(value:Dynamic):String
 	{
 		if (value == null) return "";
 		if (Std.isOfType(value, String)) return cast value;
-		if (Std.isOfType(value, Bytes)) return Std.string(value);
+		if (Std.isOfType(value, Bytes)) return (cast value : Bytes).toString();
 
 		var values = [];
 		for (name in Reflect.fields(value))
@@ -610,7 +634,7 @@ class URLLoader extends EventDispatcher
 		var method = request.method == null ? URLRequestMethod.GET : request.method;
 		var url = request.url;
 		var body:Dynamic = null;
-		if (request.data != null)
+		if (request.data != null && url != null)
 		{
 			if (method == URLRequestMethod.GET)
 			{
@@ -623,6 +647,9 @@ class URLLoader extends EventDispatcher
 				var bytes:Bytes = cast request.data;
 				var data = bytes.getData();
 				body = data.byteLength == bytes.length ? data : data.slice(0, bytes.length);
+				#elseif (flight >= "0.6.0" && (hl || cpp) && !lime)
+				var bytes:Bytes = cast request.data;
+				body = bytes.sub(0, bytes.length);
 				#else
 				body = cast request.data;
 				#end

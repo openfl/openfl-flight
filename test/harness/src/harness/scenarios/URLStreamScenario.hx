@@ -166,7 +166,7 @@ class URLStreamScenario
 		var generation = @:privateAccess loader.__loadGeneration;
 		@:privateAccess loader.__complete(generation, request, {
 			body: Bytes.ofHex("0102ff"),
-			headers: {},
+			headers: null,
 			ok: true,
 			status: 200,
 			statusText: "OK",

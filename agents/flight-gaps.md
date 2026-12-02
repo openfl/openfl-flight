@@ -375,9 +375,13 @@ adapter does not add a new method for it.
   and `httpResponseStatus` events and properties. The current native Flight
   package exposes the HTTP host in Haxe. Sending requests through that host
   still needs the native C completion and request bindings in the Haxe facade.
-  Native Lime builds carry the OpenFL 9.5.2 `HTTPRequest` request setup and
-  cancellation pending those bindings. The no-Lime native HTTP path still
-  needs a transport.
+  Native builds without Lime use Haxe's HTTP client, TLS sockets, and file
+  reads, with the OpenFL request mapping and event lifecycle. The Flight
+  desktop host dispatches worker callbacks on its owning thread. The native
+  transport is a migration candidate for Flight's Haxe request bindings. It
+  accepts explicit Cookie headers and currently has no shared cookie jar.
+  Optional Lime builds retain their verified `HTTPRequest` path and cookie
+  handling.
 
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
