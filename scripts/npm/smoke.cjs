@@ -139,18 +139,28 @@ async function testFileLoading() {
   }
 }
 
-async function testStandaloneModules() {
-  const { Point } = await import(pathToFileURL(path.join(root, 'dist/geom.mjs')));
+async function testEsmIdentity() {
+  const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
+  for (const group of ['geom', 'events', 'net', 'utils']) {
+    const common = require(path.join(root, 'lib/openfl', group));
+    for (const name of Object.keys(common)) {
+      const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
+      const commonDeep = require(path.join(root, 'lib/openfl', group, name + '.js'));
+      assert.equal(esm[name], common[name]);
+      assert.equal(esm[group][name], commonDeep.default);
+      assert.equal(deep.default, openfl[name]);
+      if (name in deep) assert.equal(deep[name], commonDeep[name]);
+    }
+  }
+  assert.equal(esm.Vector, openfl.Vector);
+  const geom = await import(pathToFileURL(path.join(root, 'dist/geom.mjs')));
   const bytesModule = await import(pathToFileURL(path.join(root, 'dist/byte-array.mjs')));
-  assert.equal(new Point(3, 4).length, 5);
-  assert.equal(bytesModule.ByteArray, bytesModule.default);
-  const bytes = new bytesModule.ByteArray();
-  bytes.writeByte(255);
-  bytes.position = 0;
-  assert.equal(bytes.readUnsignedByte(), 255);
+  assert.equal(geom.Point, openfl.Point);
+  assert.equal(bytesModule.ByteArray, openfl.ByteArray);
+  assert.equal(bytesModule.default, openfl.ByteArray);
 }
 
-Promise.all([testFileLoading(), testStandaloneModules()]).then(() => {
+Promise.all([testFileLoading(), testEsmIdentity()]).then(() => {
   console.log('PASS npm module identity, global bundle, events, subclassing, ByteArray and asset manifests');
 }, error => {
   console.error(error);

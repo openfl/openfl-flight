@@ -1,0 +1,101 @@
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [samples, generator, npm, output] = process.argv.slice(2).map(filename => path.resolve(filename));
+const sdk = process.env.ROYALE_HOME;
+if (!sdk || !output) throw new Error('Set ROYALE_HOME and pass <samples checkout> <generator checkout> <npm package> <output dir>');
+const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java';
+const template = path.join(generator, 'generators/app/templates/as3');
+const swc = path.join(npm, 'dist/openfl.swc');
+const projects = readdirSync(samples, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.name === 'asconfig.json' && entry.isFile())
+  .map(entry => [path.relative(samples, entry.parentPath), entry.parentPath]);
+projects.push(['generator-openfl/as3', template]);
+projects.sort(([left], [right]) => left.localeCompare(right));
+mkdirSync(output, { recursive: true });
+const results = new Array(projects.length);
+let next = 0;
+await Promise.all(Array.from({ length: 4 }, async () => {
+  while (next < projects.length) {
+    const index = next++;
+    results[index] = await check(...projects[index]);
+  }
+}));
+writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
+for (const result of results) console.log(result.result, result.name, result.detail);
+if (results.some(result => result.result !== 'PASS')) process.exitCode = 1;
+
+async function check(name, project) {
+  const config = JSON.parse(readFileSync(path.join(project, 'asconfig.json')));
+  const directory = path.join(output, name);
+  mkdirSync(directory, { recursive: true });
+  const template = path.join(directory, 'template.html');
+  const markup = readFileSync(path.join(project, config.compilerOptions['html-template']), 'utf8');
+  writeFileSync(template, markup.replace('<%= name %>', 'OpenFL').replace('</head>',
+    '<script>window.addEventListener("error", () => document.documentElement.dataset.openflError = "true");</script></head>'));
+  const resolveDependency = createRequire(path.join(project, 'asconfig.json')).resolve;
+  const resolveSampleDependency = createRequire(path.join(samples, 'package.json')).resolve;
+  let libraries;
+  try {
+    libraries = config.compilerOptions['external-library-path'].map(entry => {
+      if (entry === 'node_modules/openfl/dist/openfl.swc') return swc;
+      return entry.startsWith('node_modules/') ? resolveDependency(entry.slice('node_modules/'.length)) : path.resolve(project, entry);
+    });
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+    return { name, result: 'dependency missing', detail: error.message.split('\n')[0] };
+  }
+  const sources = config.compilerOptions['source-path'].map(source => path.join(project, source));
+  const main = path.join(sources[0], config.mainClass.replaceAll('.', '/') + '.as');
+  const compiler = await run(java, ['-jar', path.join(sdk, 'js/lib/mxmlc.jar'),
+    '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
+    '-output=' + directory, '-html-template=' + template, '-debug=true',
+    ...libraries.map(filename => '-external-library-path+=' + filename),
+    ...sources.map(source => '-source-path+=' + source), ...config.additionalOptions, main], project);
+  writeFileSync(path.join(directory, 'compile.log'), compiler.text);
+  if (compiler.code !== 0) {
+    const errors = [...new Set(compiler.text.split('\n').map(line => line.match(/(?:Error|error):\s*(.+)/)?.[1]).filter(Boolean))];
+    return { name, result: 'compile failure', detail: errors.join(' | ') || 'See compile.log' };
+  }
+  const web = path.join(directory, 'bin/js-debug');
+  copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
+  for (const [filename, specifier] of Object.entries({
+    'pako.min.js': 'pako/dist/pako.min.js',
+    'howler.min.js': 'howler/dist/howler.min.js',
+    'actuate.min.js': 'actuate/dist/actuate.min.js',
+  })) {
+    if (markup.includes(filename)) copyFileSync(resolveSampleDependency(specifier), path.join(web, filename));
+  }
+  for (const entry of readdirSync(project, { withFileTypes: true })) {
+    if (entry.isDirectory() && /^(assets?|images?|sounds?|fonts?)$/i.test(entry.name)) {
+      cpSync(path.join(project, entry.name), path.join(web, entry.name), { recursive: true });
+    }
+  }
+  const browser = await run(process.env.CHROMIUM ?? 'chromium', [
+    '--headless', '--allow-file-access-from-files', '--virtual-time-budget=3000',
+    '--dump-dom', pathToFileURL(path.join(web, 'index.html')).href,
+  ], project);
+  writeFileSync(path.join(directory, 'browser.log'), browser.text);
+  if (browser.code !== 0 || /data-openfl-error="true"/.test(browser.text) || !/<canvas\b/i.test(browser.text)) {
+    return { name, result: 'browser failure', detail: 'Chromium did not initialize the OpenFL canvas. See browser.log.' };
+  }
+  return { name, result: 'PASS', detail: 'Royale build and Chromium canvas startup' };
+}
+
+function run(command, args, cwd) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd });
+    let text = '';
+    child.stdout.on('data', data => text += data);
+    child.stderr.on('data', data => text += data);
+    const timeout = setTimeout(() => child.kill('SIGKILL'), 60000);
+    child.on('error', reject);
+    child.on('close', code => {
+      clearTimeout(timeout);
+      resolve({ code, text });
+    });
+  });
+}

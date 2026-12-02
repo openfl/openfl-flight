@@ -43,8 +43,9 @@ jobs:
           npm run package:haxelib -- --host-profile desktop --out "$RUNNER_TEMP/desktop.zip"
           unzip -q "$RUNNER_TEMP/web.zip" -d "$RUNNER_TEMP/flight-web"
           unzip -q "$RUNNER_TEMP/desktop.zip" -d "$RUNNER_TEMP/flight-desktop"
-      - name: Prepare the npm reference
+      - name: Prepare the npm reference and Royale
         run: |
+          npm install --prefix "$RUNNER_TEMP/royale" @apache-royale/royale-js@0.9.12
           npm pack openfl@9.5.2 --pack-destination "$RUNNER_TEMP"
           tar -xzf "$RUNNER_TEMP/openfl-9.5.2.tgz" -C "$RUNNER_TEMP"
       - name: Run browser, native desktop and npm gates
@@ -53,6 +54,7 @@ jobs:
           export FLIGHT_WEB_PACKAGE="$RUNNER_TEMP/flight-web"
           export FLIGHT_DESKTOP_PACKAGE="$RUNNER_TEMP/flight-desktop"
           export FLIGHT_HL_RUNTIME="$RUNNER_TEMP/hashlink/hl"
+          export ROYALE_HOME="$RUNNER_TEMP/royale/node_modules/@apache-royale/royale-js/royale-asjs"
           export OPENFL_NPM_REFERENCE="$RUNNER_TEMP/package"
           export LD_LIBRARY_PATH="$RUNNER_TEMP/hashlink"
           export XDG_RUNTIME_DIR="$(mktemp -d)"

@@ -4,6 +4,7 @@ set -eu
 : "${FLIGHT_HX_ROOT:?Set FLIGHT_HX_ROOT to the prepared pinned Flight-hx checkout}"
 : "${FLIGHT_WEB_PACKAGE:?Set FLIGHT_WEB_PACKAGE to the extracted Flight ESM package}"
 : "${FLIGHT_DESKTOP_PACKAGE:?Set FLIGHT_DESKTOP_PACKAGE to the extracted Flight desktop package}"
+: "${ROYALE_HOME:?Set ROYALE_HOME to the Apache Royale royale-asjs directory}"
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
 
 cd "$(dirname "$0")/../.."
@@ -12,17 +13,20 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Brow
 node test/flight-app/check-web.mjs "$out/web"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
+# SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
+unset WAYLAND_DISPLAY WAYLAND_SOCKET
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
-
-unset WAYLAND_DISPLAY WAYLAND_SOCKET
-LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl"
-xvfb-run -a test/display-smoke/check-native.sh "$out/cpp/NativeDisplayFrameSmoke"
 LD_LIBRARY_PATH="$out/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl"
 xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe"
+
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
+LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl"
+xvfb-run -a test/display-smoke/check-native.sh "$out/cpp/NativeDisplayFrameSmoke"
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"
+node scripts/npm/build-swc.mjs "$out/npm"
+node scripts/npm/check-royale.mjs "$out/npm"
