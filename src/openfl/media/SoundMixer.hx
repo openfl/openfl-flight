@@ -1,14 +1,17 @@
 package openfl.media;
 
 #if !flash
-import flight.Media as FlightMedia;
+#if (js && flight_esm)
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.types.audio.Types.HostAudioDecodeCapabilities as FlightAudioDecoder;
+import flight.esm.types.host_contract.Types.AudioDeviceHandle as FlightAudioDevice;
+import flight.esm.types.media_contract.Types.HostAudioDeviceCapability as FlightAudioDeviceBackend;
+#else
 import flight.types.AudioDeviceBackend as FlightAudioDeviceBackend;
 import flight.types.AudioDeviceHandle as FlightAudioDevice;
 #if lime
 import flight.hostLime.LimeAudio;
 #end
-#if lime
-import lime.app.Application as LimeApplication;
 #end
 /**
 	The SoundMixer class contains static properties and methods for global
@@ -21,7 +24,9 @@ import lime.app.Application as LimeApplication;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
+#if !(js && flight_esm)
 @:access(openfl.display.Application)
+#end
 @:access(openfl.media.SoundChannel)
 @:final class SoundMixer
 {
@@ -60,12 +65,14 @@ import lime.app.Application as LimeApplication;
 
 	@:noCompletion private static var __soundChannels:Array<SoundChannel> = new Array();
 	@:noCompletion private static var __soundTransform:SoundTransform = #if (mute || mute_sound) new SoundTransform(0) #else new SoundTransform() #end;
-	@:noCompletion private static var __flightAudioContext:Any;
-	@:noCompletion private static var __flightAudioContextInitialized:Bool = false;
 	@:noCompletion private static var __flightAudioDevice:FlightAudioDevice;
 	@:noCompletion private static var __flightAudioDeviceBackend:FlightAudioDeviceBackend;
+	#if !(js && flight_esm)
+	@:noCompletion private static var __flightAudioContext:Any;
+	@:noCompletion private static var __flightAudioContextInitialized:Bool = false;
 	@:noCompletion private static var __flightAudioDeviceInitialized:Bool = false;
 	@:noCompletion private static var __flightAudioHostInitialized:Bool = false;
+	#end
 
 	#if openfljs
 	@:noCompletion private static function __init__()
@@ -202,6 +209,12 @@ import lime.app.Application as LimeApplication;
 		__soundChannels.remove(soundChannel);
 	}
 
+	#if (js && flight_esm)
+	@:noCompletion private static function __getFlightAudioContext():FlightAudioDecoder
+	{
+		return FlightHostWeb.webHostAudioDecode;
+	}
+	#else
 	@:noCompletion private static function __getFlightAudioContext():Any
 	{
 		if (!__flightAudioContextInitialized)
@@ -224,9 +237,21 @@ import lime.app.Application as LimeApplication;
 		}
 		return __flightAudioContext;
 	}
+	#end
 
 	@:noCompletion private static function __getFlightAudioDevice():FlightAudioDevice
 	{
+		#if (js && flight_esm)
+		if (__flightAudioDevice == null)
+		{
+			__flightAudioDeviceBackend = FlightHostWeb.webHostAudioDevice;
+			try
+			{
+				__flightAudioDevice = __flightAudioDeviceBackend.createDevice(44100);
+			}
+			catch (_) {}
+		}
+		#else
 		__initializeFlightAudioHost();
 		if (!__flightAudioDeviceInitialized && __flightAudioHostInitialized)
 		{
@@ -242,6 +267,7 @@ import lime.app.Application as LimeApplication;
 			}
 			catch (_) {}
 		}
+		#end
 		return __flightAudioDevice;
 	}
 
@@ -251,11 +277,13 @@ import lime.app.Application as LimeApplication;
 		return __flightAudioDeviceBackend;
 	}
 
+	#if !(js && flight_esm)
 	@:noCompletion private static function __initializeFlightAudioHost():Void
 	{
 		if (__flightAudioHostInitialized) return;
 		__flightAudioHostInitialized = openfl.display.Application.__flightHost != null;
 	}
+	#end
 
 	// Get & Set Methods
 	@:noCompletion private static function get_soundTransform():SoundTransform

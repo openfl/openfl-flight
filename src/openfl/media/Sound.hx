@@ -1,6 +1,18 @@
 package openfl.media;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Audio as FlightAudio;
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Media as FlightMedia;
+import flight.esm.types.audio.Types.AudioResource as FlightAudioResource;
+import flight.esm.types.audio.Types.AudioResourceReference as FlightAudioResourceReference;
+import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
+import flight.esm.types.net.Types.HostNetCapability as FlightNetHost;
+import js.html.AbortController;
+import js.lib.Float32Array as FlightFloat32Array;
+import js.lib.Uint8Array as FlightUInt8Array;
+#else
 import flight.Audio as FlightAudio;
 import flight.Media as FlightMedia;
 import flight.types.AudioChannel as FlightAudioChannel;
@@ -9,6 +21,15 @@ import flight.types.AudioResourceReference as FlightAudioResourceReference;
 import flight.types.HasNetHttp as FlightNetHost;
 import flight._internal._Float32Array as FlightFloat32Array;
 import flight._internal._UInt8Array as FlightUInt8Array;
+#if (js && html5)
+import flight.HostWeb as FlightHostWeb;
+#elseif (clay && sys)
+import flight.hostClay.HostClay as FlightHostClay;
+#elseif (lime && sys)
+import flight.hostLime.HostLime as FlightHostLime;
+import lime.app.Application as LimeApplication;
+#end
+#end
 import haxe.io.Bytes;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
@@ -20,14 +41,6 @@ import openfl.utils.Endian;
 import openfl.utils.Future;
 #if lime
 import lime.media.AudioBuffer;
-#end
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
 #end
 
 /**
@@ -52,6 +65,9 @@ class Sound extends EventDispatcher
 	@:noCompletion private var __flightResource:FlightAudioResource;
 	@:noCompletion private var __flightResourceReference:FlightAudioResourceReference;
 	@:noCompletion private var __loadGeneration:Int = 0;
+	#if (js && flight_esm)
+	@:noCompletion private var __abortController:AbortController;
+	#end
 	@:noCompletion private var __pendingChannels:Array<PendingChannel> = [];
 	@:noCompletion private var __urlLoading:Bool = false;
 	@:noCompletion private static var __netHost:FlightNetHost;
@@ -78,7 +94,7 @@ class Sound extends EventDispatcher
 
 	public function close():Void
 	{
-		__loadGeneration++;
+		__invalidateLoad();
 		var channels = SoundMixer.__soundChannels.copy();
 		for (channel in channels)
 		{
@@ -112,7 +128,7 @@ class Sound extends EventDispatcher
 
 	public function load(stream:URLRequest, context:SoundLoaderContext = null):Void
 	{
-		var generation = ++__loadGeneration;
+		var generation = __invalidateLoad();
 		url = stream == null ? null : stream.url;
 		__flightResourceReference = stream == null ? null : FlightAudio.createExternalAudioResourceReference(stream.url);
 		__flightResource = null;
@@ -121,11 +137,18 @@ class Sound extends EventDispatcher
 		bytesTotal = 0;
 		isBuffering = false;
 		dispatchEvent(new Event(Event.OPEN));
+		if (generation != __loadGeneration) return;
 
 		var audioContext = SoundMixer.__getFlightAudioContext();
 		var host = __getNetHost();
 		if (stream == null || audioContext == null || host == null) return;
-		FlightAudio.loadAudioResourceFromUrl(host, audioContext, stream.url).then(function(resource:FlightAudioResource):FlightAudioResource
+		#if (js && flight_esm)
+		__abortController = new AbortController();
+		var loading = FlightAudio.loadAudioResourceFromUrl(host, audioContext, stream.url, __abortController.signal);
+		#else
+		var loading = FlightAudio.loadAudioResourceFromUrl(host, audioContext, stream.url);
+		#end
+		loading.then(function(resource:FlightAudioResource):FlightAudioResource
 		{
 			__defer(function():Void __completeFlightLoad(generation, resource));
 			return resource;
@@ -144,7 +167,7 @@ class Sound extends EventDispatcher
 			return;
 		}
 
-		var generation = ++__loadGeneration;
+		var generation = __invalidateLoad();
 		var data = new FlightUInt8Array(bytesLength);
 		for (i in 0...bytesLength) data[i] = bytes[bytes.position + i];
 		__flightResourceReference = FlightAudio.createEmbeddedAudioResourceReference(data, FlightAudio.detectAudioMimeType(data));
@@ -157,7 +180,14 @@ class Sound extends EventDispatcher
 			__failFlightLoad(generation, "Audio playback is unavailable");
 			return;
 		}
-		FlightAudio.loadAudioResourceFromBytes(audioContext, data, FlightAudio.detectAudioMimeType(data)).then(function(resource:FlightAudioResource):FlightAudioResource
+		var mimeType = FlightAudio.detectAudioMimeType(data);
+		#if (js && flight_esm)
+		__abortController = new AbortController();
+		var loading = FlightAudio.loadAudioResourceFromBytes(audioContext, data, mimeType, __abortController.signal);
+		#else
+		var loading = FlightAudio.loadAudioResourceFromBytes(audioContext, data, mimeType);
+		#end
+		loading.then(function(resource:FlightAudioResource):FlightAudioResource
 		{
 			__completeFlightLoad(generation, resource);
 			return resource;
@@ -199,7 +229,7 @@ class Sound extends EventDispatcher
 			}
 		}
 
-		__loadGeneration++;
+		__invalidateLoad();
 		__flightResourceReference = null;
 		__flightResource = __createFlightPCMResource(source, bitsPerSample, channels, sampleRate);
 		__urlLoading = false;
@@ -228,6 +258,10 @@ class Sound extends EventDispatcher
 	@:noCompletion private function __playFlightResource(resource:FlightAudioResource, startTime:Float, loops:Int,
 			sndTransform:SoundTransform):FlightAudioChannel
 	{
+		#if (js && flight_esm)
+		var sampleRate = FlightAudio.getAudioResourceSampleRate(resource);
+		if (sampleRate < 3000 || sampleRate > 768000) return null;
+		#end
 		var audioDevice = SoundMixer.__getFlightAudioDevice();
 		if (audioDevice == null) return null;
 		var transform = sndTransform == null ? new SoundTransform() : sndTransform;
@@ -242,14 +276,23 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private function __completeFlightLoad(generation:Int, resource:FlightAudioResource):Void
 	{
-		if (generation != __loadGeneration) return;
+		if (generation != __loadGeneration)
+		{
+			FlightAudio.disposeAudioResource(resource);
+			return;
+		}
+		#if (js && flight_esm)
+		__abortController = null;
+		#end
 		__flightResource = resource;
 		__urlLoading = false;
 		var byteSize = Std.int(FlightAudio.getAudioResourceByteSize(resource));
 		// The portable 9.5.2 properties stay at zero even though the completion
 		// progress event reports the decoded resource size.
 		dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, byteSize, byteSize));
+		if (generation != __loadGeneration) return;
 		dispatchEvent(new Event(Event.COMPLETE));
+		if (generation != __loadGeneration) return;
 
 		var pending = __pendingChannels;
 		__pendingChannels = [];
@@ -263,9 +306,23 @@ class Sound extends EventDispatcher
 	@:noCompletion private function __failFlightLoad(generation:Int, message:String):Void
 	{
 		if (generation != __loadGeneration) return;
+		#if (js && flight_esm)
+		__abortController = null;
+		#end
 		__urlLoading = false;
 		__pendingChannels = [];
 		dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, message));
+	}
+
+	@:noCompletion private function __invalidateLoad():Int
+	{
+		__loadGeneration++;
+		#if (js && flight_esm)
+		var controller = __abortController;
+		__abortController = null;
+		if (controller != null) controller.abort();
+		#end
+		return __loadGeneration;
 	}
 
 	@:noCompletion private static function __createFlightPCMResource(bytes:Bytes, bitsPerSample:Int, channels:Int, sampleRate:Float):FlightAudioResource
@@ -290,6 +347,13 @@ class Sound extends EventDispatcher
 				};
 			}
 		}
+		#if (js && flight_esm)
+		// OpenFL accepts PCM metadata outside the Web Audio playback range.
+		if (frameCount > 0 && sampleRate > 0 && (sampleRate < 3000 || sampleRate > 768000))
+		{
+			return FlightAudio.createAudioResource({channels: output, length: frameCount, sampleRate: sampleRate});
+		}
+		#end
 		return FlightAudio.createAudioResourceFromSamples(output, sampleRate);
 	}
 
@@ -306,7 +370,7 @@ class Sound extends EventDispatcher
 	{
 		if (__netHost != null || __netHostResolved) return __netHost;
 
-		#if (js && html5)
+		#if (js && (html5 || flight_esm))
 		__netHost = cast FlightHostWeb.webHostNet;
 		__netHostResolved = true;
 		#elseif (clay && sys)

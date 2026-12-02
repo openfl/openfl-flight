@@ -1,9 +1,15 @@
 package openfl.media;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Media as FlightMedia;
+import flight.esm.signals.Contract as FlightSignals;
+import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
+#else
 import flight.Media as FlightMedia;
 import flight.Signals as FlightSignals;
 import flight.types.AudioChannel as FlightAudioChannel;
+#end
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
 
@@ -63,7 +69,12 @@ import openfl.events.EventDispatcher;
 			return;
 		}
 		__flightChannel = channel;
+		#if (js && flight_esm)
+		var signals = FlightMedia.enableAudioChannelSignals(channel);
+		FlightSignals.connectSignal(signals.onComplete, function(_) __flight_onComplete());
+		#else
 		FlightSignals.connectSignal(channel.onComplete, __flight_onComplete);
+		#end
 		__updateTransform();
 	}
 

@@ -453,9 +453,16 @@ adapter does not add a new method for it.
   channels, but native playback cannot reach the host audio device.
 
 - **Synchronous audio file factories**: Flight audio decoding and URL resolution
-  return promises. The adapter uses Flight's public Lime audio-context factory
-  for `Sound.load()`, byte decoding, PCM resources, and playback, but cannot
-  reproduce OpenFL's synchronous `Sound.fromFile()` contract on every target.
+  return promises. Browser `Sound.load()` and compressed audio use Flight ESM
+  decoding and playback. The legacy adapter uses Flight's Lime audio-context
+  factory. OpenFL's synchronous `Sound.fromFile()` still needs a supported
+  synchronous decode path.
+
+- **Raw PCM metadata outside the Web Audio sample rate range**: OpenFL 9.5.2
+  keeps the raw PCM buffer and dispatches load events for such sample rates.
+  The adapter retains that behavior with a planar Flight resource and avoids
+  submitting it to the browser audio device. This path can move to Flight's
+  PCM factory if the factory supports storing those rates.
 
 - **Dynamic PCM sample streaming**: Flight can create a complete audio resource
   from PCM channel arrays, but it has no callback-driven streaming channel
