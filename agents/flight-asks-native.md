@@ -5,7 +5,7 @@ locked Flight producer `6a8cec10890408e9b494b6c53bd2471a6b0433a0`. The
 [call-site map](flight-api-map.tsv) and [gap records](flight-gaps.md) provide
 the OpenFL consumers. Requests below target the generated HashLink and hxcpp
 bindings. The desktop profile supplies Winit window, surface and input
-carriers and SDL service carriers.
+carriers, an SDL GL window and render passes, and SDL service carriers.
 
 ## Remaining bindings
 
@@ -52,6 +52,45 @@ carriers and SDL service carriers.
    body or chunks. Define completion when aborted, and retain callback
    context through completion or cancellation. Return a distinct missing
    result for stat, including when a path disappears during the call.
+
+## SDL GL commands for Stage3D
+
+Expose the SDL host's current GL context to HashLink and hxcpp through typed,
+host-bound command bindings. `HostSdl.makeSdlHostGlContextCurrent`, the screen
+and texture render passes, readback, and presentation already exist. The
+pinned native ABI and generated Haxe bindings lack the raw operations that
+[`Stage3DGL`](../src/openfl/display3D/_internal/Stage3DGL.hx) must supply to the
+shared OpenFL `Context3D` implementation. The Rust renderer already uses the
+host's GL context for its internal shader and draw commands.
+
+- **`Program3D`** needs authored GLSL compilation, linking, compile and link
+  logs, attribute binding, active uniform and attribute reflection, and scalar,
+  vector and matrix uniform uploads. `Program3D` translates AGAL to GLSL before
+  upload and also accepts GLSL directly.
+- **`VertexBuffer3D`, `IndexBuffer3D`, `Context3D`** need buffer allocation,
+  upload from byte ranges, bindings and deletion, vertex array and attribute
+  setup, and indexed triangle draws. Expose viewport, clear masks, depth and
+  stencil state, scissor, blending and culling for those draws.
+- **`Texture`, `RectangleTexture`, `CubeTexture`, `Context3D`** need texture
+  allocation and deletion, face and mip uploads, compressed-format capability
+  queries and compressed uploads for ATF, sampler parameters and mip
+  generation. Expose framebuffer and renderbuffer attachment, completeness
+  checks and readback for texture targets and `drawToBitmapData`.
+- Bind the commands to the same context as the Flight SDL window and its
+  render targets, with explicit release and failure behavior for stale handles
+  or a different thread or context. A draw bracket should restore the GL
+  bindings and raster state needed by Flight's subsequent 2D pass, including
+  the framebuffer, vertex array, program, texture units, viewport and
+  scissor. Provide a destination rectangle for presenting the resolved target
+  or a fullscreen draw that honors the caller's viewport. This lets
+  [`FlightSdlGlFrame`](../src/openfl/display/_internal/FlightSdlGlFrame.hx)
+  place each Stage3D layer at its `x` and `y` before the display list.
+
+Verify on HashLink and hxcpp in the Flight SDL GL window. Compile an authored
+program, upload vertices, indices and a texture, draw indexed triangles into a
+multisampled target, then resolve and place it in the screen pass before the
+Flight 2D list. Check pixels inside and outside the triangles and under a 2D
+overlay, plus a compressed texture upload on a device reporting that format.
 
 ## Window and Winit
 
