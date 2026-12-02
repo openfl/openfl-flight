@@ -16,7 +16,7 @@ node scripts/npm/check-royale.mjs build/npm/openfl
 The artifact uses the `openfl` package name for local compatibility testing.
 It includes the normal `dist/openfl.js` and `dist/openfl.min.js` names,
 CommonJS barrels and class modules under `lib/openfl`, and original
-OpenFL 9.5.2 declarations for the exported subset. Root and deep module
+OpenFL 9.5.2 declarations for the exported subset. CommonJS root and deep module
 imports share the same constructors. The browser bundles initialize the
 `openfl` global. Haxe compiles the classes with `openfljs`, which retains
 JavaScript property accessors. The smoke covers JavaScript subclassing and
@@ -46,25 +46,30 @@ the unmodified Starling 2.8 run are pending.
 ## ESM and CommonJS identity
 
 Use `openfl/lib-esm/openfl/index.js`, package barrels, or deep paths such as
-`openfl/lib-esm/openfl/geom/Point.js`. Those files re-export the ESM
-`_gen` adapters, which forward to their CommonJS counterparts. The npm
-main, CommonJS deep modules, ESM deep modules, and ESM barrels share the
-same constructors. The existing `dist/geom.mjs` and `dist/byte-array.mjs`
-paths also forward to that runtime. The separate browser script owns its
-global runtime when loaded directly as a script.
+`openfl/lib-esm/openfl/geom/Point.js`. They all re-export the same ESM classes.
+The `dist/geom.mjs` and `dist/byte-array.mjs` paths also use those ESM classes.
+The CommonJS deep modules and npm main share the CommonJS constructors.
 
 The published 9.5.2 tarball references two AssetLibrary files in `sideEffects`
-and omits `lib-esm/` from both the archive and the manifest's file allowlist.
-The openfl-js source generator converts CommonJS implementations into a
-separate `lib-esm/_gen/` implementation tree. Its ESM facades re-export that
-tree. The published UMD main and a deep CommonJS Point return distinct
-constructors. The Flight package publishes the ESM paths, copies the reference
-`sideEffects` list, and forwards ESM imports to the same runtime as CommonJS.
+and omits `lib-esm/`. The openfl-js generator produces separate CommonJS and
+ESM implementation trees, and the published UMD main and deep CommonJS
+Point have distinct constructors. The Flight package follows the reference's
+separation of entry styles and uses distinct ESM and CommonJS constructors.
 
-`bundle-report.json` records the esbuild inputs and verifies their paths are
-Lime-free. ESM consumers currently retain the shared minified runtime, so
-geometry and ByteArray imports alone each bundle about 195 kB minified and
-51 kB gzipped. The bundle report records exact measurements.
+Point, Matrix, and Rectangle use a dedicated ESM compilation. Matrix3D and
+ByteArray's AMF codec share the other ESM compilation so both use the same
+`Vector` as the ESM barrel. The consumer build checks that each narrow entry
+retains only its expected runtime module. The esbuild metafiles in
+`bundle-report.json` also check for Lime inputs.
+
+| ESM consumer | Minified bytes | Gzip bytes |
+| --- | ---: | ---: |
+| Point from geometry barrel | 35,636 | 8,502 |
+| ByteArray deep import | 164,579 | 44,184 |
+| Point and ByteArray | 200,763 | 52,439 |
+
+The combined entry retains both compilations and their Haxe helpers. The
+minified UMD measures 194,407 bytes and 50,760 bytes gzipped.
 
 ## Published package and AS3 comparison
 
@@ -87,8 +92,8 @@ The sample runner reads the upstream `asconfig.json` settings, points them
 at the candidate SWC, and checks Chromium canvas startup after compilation.
 Install project dependencies such as Actuate in the sample checkout before
 running it. Browser tests on the published package additionally need pako
-and howler there. The candidate package currently fails all 21 samples and
-the generator template at compile time. They depend on public Stage and
+and howler there. The current score is 0 of 22 for the candidate and 15 of 22 for the published package.
+The candidate fails all 21 samples and the generator template at compile time. They depend on public Stage and
 Sprite, with additional BitmapData, AssetLibrary, media, text, Stage3D and
 input APIs depending on the sample. The published-package comparison passed
 14 samples and the template. The three Stage3D examples hit Royale Vector

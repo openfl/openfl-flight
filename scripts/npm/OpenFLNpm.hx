@@ -24,9 +24,16 @@ class OpenFLNpm {
 	public static var api(default, null):Dynamic;
 
 	public static function main():Void {
+		#if npm_geometry_2d
+		api = {geom: {Matrix: Matrix, Point: Point, Rectangle: Rectangle}};
+		#else
 		api = {
 			Vector: VectorData,
+			#if npm_esm_core
+			geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D},
+			#else
 			geom: {Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D},
+			#end
 			events: {
 				ErrorEvent: ErrorEvent,
 				Event: Event,
@@ -62,5 +69,6 @@ class OpenFLNpm {
 				Timer: Timer
 			}
 		};
+		#end
 	}
 }

@@ -23,6 +23,10 @@ const packages = {
   net: ['ObjectEncoding'],
   utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer'],
 };
+// Matrix3D and the AMF codec both construct OpenFL Vectors. Keep those APIs
+// in one compilation so ESM callers see the same Vector constructor.
+const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
+const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
 const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'CompressionAlgorithm', 'Endian']);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name)).map(name => `openfl.${group}.${name}`));
 
@@ -33,18 +37,22 @@ try {
   const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));
   const reports = {};
-  run(process.env.HAXE_COMMAND ?? 'haxe', [
-    '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
-    '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
-    ...[...types, 'openfl.utils.Future'].flatMap(type => ['--macro', `keep("${type}")`]),
-    '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
-    '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
-    '-main', 'OpenFLNpm', '-js', entry,
-  ], temporary);
-  writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
-  reports.umd = await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
-  const limeInputs = Object.keys(reports.umd.inputs).filter(filename => /(?:^|[/\\])(?:lime|host-lime)(?:[/\\]|$)/iu.test(filename));
-  if (limeInputs.length) throw new Error(`Lime inputs: ${limeInputs.join(', ')}`);
+  async function compile(name, keptTypes, define = null) {
+    run(process.env.HAXE_COMMAND ?? 'haxe', [
+      '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
+      '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
+      ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
+      '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
+      '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
+      ...(define ? ['-D', define] : []), '-main', 'OpenFLNpm', '-js', entry,
+    ], temporary);
+    writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
+    reports[name] = await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
+    const limeInputs = Object.keys(reports[name].inputs).filter(filename => /(?:^|[/\\])(?:lime|host-lime)(?:[/\\]|$)/iu.test(filename));
+    if (limeInputs.length) throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
+  }
+
+  await compile('umd', [...types, 'openfl.utils.Future']);
   for (const minify of [false, true]) {
     const filename = `dist/openfl${minify ? '.min' : ''}.js`;
     const { outputFiles } = await build({
@@ -70,7 +78,13 @@ try {
     }
   }
 
-  put('lib-esm/package.json', JSON.stringify({ type: 'module' }, null, 2) + '\n');
+  await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d');
+  put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
+  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
+  put('lib-esm/_gen/core.js', readFileSync(runtime));
+  put('lib-esm/package.json', JSON.stringify({
+    type: 'module', sideEffects: ['./openfl/utils/AssetLibrary.js'],
+  }, null, 2) + '\n');
   const esmRoot = [];
   const rootExports = [];
   const declarations = new Set();
@@ -93,8 +107,9 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       }
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
-      put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import binding from "../../../../lib/_gen/openfl/${generatedPath}.js";
-export default binding.default;
+      const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d' : 'core';
+      put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
+export default api.${group}.${name};
 `);
       put(`lib-esm/openfl/${subpath}.js`, `export { default${enumExports.has(name) ? `, default as ${name}` : ''} } from "../../_gen/openfl/${generatedPath}.js";\n`);
       copyEsmDeclarations(`lib/openfl/${subpath}.d.ts`, esmDeclarations);
@@ -105,7 +120,7 @@ export default binding.default;
   put('lib/openfl/Vector.js', "module.exports = require('../_gen/openfl/Vector.js');\n");
   put('lib/_gen/openfl/Vector.js', `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
-  put('lib-esm/_gen/openfl/Vector.js', 'import binding from "../../../lib/_gen/openfl/Vector.js";\nexport default binding.default;\n');
+  put('lib-esm/_gen/openfl/Vector.js', 'import api from "../core.js";\nexport default api.Vector;\n');
   put('lib-esm/openfl/Vector.js', 'export { default } from "../_gen/openfl/Vector.js";\n');
   copyEsmDeclarations('lib/openfl/Vector.d.ts', esmDeclarations);
   esmRoot.push('export { default as Vector } from "./Vector.js";');
@@ -144,13 +159,17 @@ module.exports = function() {
   mkdirSync(path.join(temporary, 'node_modules'));
   symlinkSync(output, path.join(temporary, 'node_modules/openfl'), 'junction');
   for (const [name, source] of Object.entries({
-    geom: "import { Point } from 'openfl/dist/geom.mjs'; console.log(new Point(3, 4).length);",
-    'byte-array': "import { ByteArray } from 'openfl/dist/byte-array.mjs'; console.log(new ByteArray().length);",
-    combined: "import { Point } from 'openfl/dist/geom.mjs'; import { ByteArray } from 'openfl/dist/byte-array.mjs'; console.log(new Point(3, 4).length, new ByteArray().length);",
+    geom: "import { Point } from 'openfl/lib-esm/openfl/geom/index.js'; console.log(new Point(3, 4).length);",
+    'byte-array': "import ByteArray from 'openfl/lib-esm/openfl/utils/ByteArray.js'; console.log(new ByteArray().length);",
+    combined: "import { Point } from 'openfl/lib-esm/openfl/geom/index.js'; import ByteArray from 'openfl/lib-esm/openfl/utils/ByteArray.js'; console.log(new Point(3, 4).length, new ByteArray().length);",
   })) {
     const result = await build({
       stdin: { contents: source, resolveDir: temporary }, bundle: true, write: false, minify: true, metafile: true,
     });
+    const modules = Object.entries(Object.values(result.metafile.outputs)[0].inputs)
+      .filter(([, input]) => input.bytesInOutput > 0).map(([filename]) => filename);
+    const usedRuntime = module => modules.some(filename => filename.endsWith(`/lib-esm/_gen/${module}.js`));
+    assertConsumer(name, usedRuntime);
     const bytes = result.outputFiles[0].contents;
     reports[`consumer-${name}`] = { bytes: bytes.length, gzip: gzipSync(bytes).length, metafile: result.metafile };
   }
@@ -158,6 +177,12 @@ module.exports = function() {
   console.log(`Built OpenFL npm compatibility subset in ${output}`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
+}
+
+function assertConsumer(name, usedRuntime) {
+  if (usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
+    throw new Error(`Unexpected ESM runtime modules in the ${name} consumer`);
+  }
 }
 
 function copyEsmDeclarations(filename, seen) {

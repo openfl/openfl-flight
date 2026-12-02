@@ -146,18 +146,25 @@ async function testEsmIdentity() {
     for (const name of Object.keys(common)) {
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
       const commonDeep = require(path.join(root, 'lib/openfl', group, name + '.js'));
-      assert.equal(esm[name], common[name]);
-      assert.equal(esm[group][name], commonDeep.default);
-      assert.equal(deep.default, openfl[name]);
-      if (name in deep) assert.equal(deep[name], commonDeep[name]);
+      assert.equal(esm[name], deep.default);
+      assert.equal(esm[group][name], deep.default);
+      assert.equal(common[name], commonDeep.default);
+      assert.equal(commonDeep.default, openfl[name]);
+      if (name in deep) assert.equal(deep[name], deep.default);
     }
   }
-  assert.equal(esm.Vector, openfl.Vector);
+  assert.notEqual(esm.Point, openfl.Point);
+  assert.notEqual(esm.ByteArray, openfl.ByteArray);
+  assert.notEqual(esm.Vector, openfl.Vector);
+  const deepVector = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/Vector.js')));
+  assert.equal(esm.Vector, deepVector.default);
+  assert.ok(new esm.Matrix3D().rawData instanceof esm.Vector);
+  testByteArray(esm, assert);
   const geom = await import(pathToFileURL(path.join(root, 'dist/geom.mjs')));
   const bytesModule = await import(pathToFileURL(path.join(root, 'dist/byte-array.mjs')));
-  assert.equal(geom.Point, openfl.Point);
-  assert.equal(bytesModule.ByteArray, openfl.ByteArray);
-  assert.equal(bytesModule.default, openfl.ByteArray);
+  assert.equal(geom.Point, esm.Point);
+  assert.equal(bytesModule.ByteArray, esm.ByteArray);
+  assert.equal(bytesModule.default, esm.ByteArray);
 }
 
 Promise.all([testFileLoading(), testEsmIdentity()]).then(() => {
