@@ -25,7 +25,7 @@ jobs:
       - name: Prepare desktop dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libegl-dev libwayland-dev libxkbcommon-dev libxtst-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev mesa-vulkan-drivers imagemagick xvfb xauth xdotool
+          sudo apt-get install -y cmake g++ libegl-dev libgl-dev libglx-dev libwayland-dev libxkbcommon-dev libxtst-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev mesa-vulkan-drivers imagemagick xvfb xauth xdotool
           haxelib install hxcpp 4.3.2 --quiet
           git clone https://github.com/HaxeFoundation/hashlink.git "$RUNNER_TEMP/hashlink"
           git -C "$RUNNER_TEMP/hashlink" checkout --detach 03110f7e11fb76acf13312864b1d0bb700a6eda4
