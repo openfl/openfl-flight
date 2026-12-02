@@ -1,5 +1,5 @@
-import lime.graphics.WebGLRenderContext;
-import lime.utils.UInt8Array;
+import openfl.display3D._internal.Stage3DGL.GLContext;
+import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.Vector;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
@@ -30,7 +30,7 @@ class Stage3DTriangleProbe #if !js extends lime.app.Application #end {
 	}
 	#end
 
-	public static function draw(gl:WebGLRenderContext):Void {
+	public static function draw(gl:GLContext):Void {
 		if (gl == null) throw "GL context unavailable";
 		var context = @:privateAccess new Context3D(null);
 		@:privateAccess context.__attachGL(gl);

@@ -1,18 +1,23 @@
 package openfl.display3D.textures;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Texture as FlightTexture;
+import flight.esm.Video as FlightVideo;
+import flight.esm.types.video.Types.VideoResource as FlightVideoResource;
+#else
 import flight.Texture as FlightTexture;
 import flight.Video as FlightVideo;
 import flight.types.VideoResource as FlightVideoResource;
+#end
 import openfl.display3D.Context3D;
 import openfl.net.NetStream;
 #if (js && html5)
 import haxe.Timer;
 import js.html.VideoElement;
 import openfl.events.Event;
-#if lime
-import lime.graphics.opengl.GLTexture;
-#end
+import openfl.display3D._internal.Stage3DGL.GLTexture;
 #end
 
 /** A texture populated from a video stream. **/
@@ -33,9 +38,7 @@ import lime.graphics.opengl.GLTexture;
 	private var __video:VideoElement;
 	private var __attachment:Int;
 	private var __eventTime:Float = -1;
-	#if lime
 	private var __frameTime:Float = -1;
-	#end
 	#end
 
 	@:noCompletion private function new(context:Context3D)
@@ -44,8 +47,8 @@ import lime.graphics.opengl.GLTexture;
 		videoHeight = 0;
 		videoWidth = 0;
 		__flightResource = FlightVideo.createVideoResource();
-		__flightTexture = FlightTexture.createVideoTexture(__flightResource);
-		#if (lime && js && html5)
+		__flightTexture = FlightTexture.createVideoTexture(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
+		#if (js && html5)
 		__width = __height = 1;
 		__initGLTexture(false, false);
 		#end
@@ -59,25 +62,23 @@ import lime.graphics.opengl.GLTexture;
 		__detachVideo();
 		__video = netStream == null ? null : netStream.__video;
 		var resource = FlightVideo.createVideoResource(cast __video);
-		FlightVideo.disposeVideoResource(__flightResource);
+		FlightVideo.disposeVideoResource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
 		__flightResource = resource;
-		FlightTexture.setVideoTextureSource(__flightTexture, resource);
-		videoHeight = Std.int(FlightVideo.getVideoResourceHeight(resource));
-		videoWidth = Std.int(FlightVideo.getVideoResourceWidth(resource));
-		#if lime
+		FlightTexture.setVideoTextureSource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightTexture, resource);
+		videoHeight = Std.int(FlightVideo.getVideoResourceHeight(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end resource));
+		videoWidth = Std.int(FlightVideo.getVideoResourceWidth(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end resource));
 		__frameTime = -1;
 		if (__glTexture != null)
 		{
 			__width = __height = 1;
 			__uploadGLPixels(null, 1, 1, 0);
 		}
-		#end
 		if (__video != null)
 		{
 			__video.addEventListener("canplay", __videoEvent);
 			__video.addEventListener("timeupdate", __videoEvent);
 			__video.addEventListener("resize", __videoEvent);
-			if (FlightVideo.isVideoResourceReady(resource))
+			if (FlightVideo.isVideoResourceReady(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end resource))
 			{
 				var attachment = __attachment;
 				Timer.delay(function():Void {
@@ -97,7 +98,7 @@ import lime.graphics.opengl.GLTexture;
 		if (__flightTexture != null) FlightTexture.destroyVideoTexture(cast __flightTexture);
 		if (__flightResource != null)
 		{
-			FlightVideo.disposeVideoResource(__flightResource);
+			FlightVideo.disposeVideoResource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
 			__flightResource = null;
 		}
 		super.dispose();
@@ -119,9 +120,9 @@ import lime.graphics.opengl.GLTexture;
 
 	private function __videoEvent(event:js.html.Event):Void
 	{
-		if (__video == null || !FlightVideo.isVideoResourceReady(__flightResource)) return;
-		var width = Std.int(FlightVideo.getVideoResourceWidth(__flightResource));
-		var height = Std.int(FlightVideo.getVideoResourceHeight(__flightResource));
+		if (__video == null || !FlightVideo.isVideoResourceReady(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource)) return;
+		var width = Std.int(FlightVideo.getVideoResourceWidth(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
+		var height = Std.int(FlightVideo.getVideoResourceHeight(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
 		if (__eventTime == __video.currentTime && videoWidth == width && videoHeight == height) return;
 		__eventTime = __video.currentTime;
 		videoWidth = width;
@@ -129,10 +130,9 @@ import lime.graphics.opengl.GLTexture;
 		dispatchEvent(new Event(Event.TEXTURE_READY));
 	}
 
-	#if lime
 	@:noCompletion private override function __getTexture():GLTexture
 	{
-		if (__glTexture != null && __video != null && FlightVideo.isVideoResourceReady(__flightResource)
+		if (__glTexture != null && __video != null && FlightVideo.isVideoResourceReady(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource)
 			&& (__frameTime != __video.currentTime || __width != __video.videoWidth || __height != __video.videoHeight))
 		{
 			var gl = __context.gl;
@@ -144,7 +144,6 @@ import lime.graphics.opengl.GLTexture;
 		}
 		return __glTexture;
 	}
-	#end
 	#end
 }
 #else

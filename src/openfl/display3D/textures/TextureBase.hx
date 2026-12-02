@@ -1,18 +1,27 @@
 package openfl.display3D.textures;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.types.texture_contract.Types.TextureLike as FlightTexture;
+#else
 import flight.types.TextureLike as FlightTexture;
+#end
 import openfl.display3D.Context3D;
 import openfl.events.EventDispatcher;
-#if lime
+#if (lime || (js && html5))
+#if (js && flight_esm)
+import flight.esm.Bitmap as FlightBitmap;
+import js.lib.Uint8Array as FlightBitmapArray;
+#else
 import flight.Bitmap as FlightBitmap;
-import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
+import flight._internal._UInt8ClampedArray as FlightBitmapArray;
+#end
 import haxe.Timer;
-import lime.graphics.opengl.GL;
-import lime.graphics.opengl.GLFramebuffer;
-import lime.graphics.opengl.GLRenderbuffer;
-import lime.graphics.opengl.GLTexture;
-import lime.utils.UInt8Array;
+import openfl.display3D._internal.Stage3DGL;
+import openfl.display3D._internal.Stage3DGL.GLFramebuffer;
+import openfl.display3D._internal.Stage3DGL.GLRenderbuffer;
+import openfl.display3D._internal.Stage3DGL.GLTexture;
+import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.display.BitmapData;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.ATFGPUFormat;
@@ -37,7 +46,7 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __optimizeForRenderToTexture:Bool;
 	@:noCompletion private var __streamingLevels:Int;
 	@:noCompletion private var __width:Int;
-	#if lime
+	#if (lime || (js && html5))
 	private var __glTexture:GLTexture;
 	private var __alphaTexture:TextureBase;
 	private var __framebuffer:GLFramebuffer;
@@ -62,7 +71,7 @@ class TextureBase extends EventDispatcher
 
 	public function dispose():Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__alphaTexture != null)
 		{
 			__alphaTexture.dispose();
@@ -86,7 +95,7 @@ class TextureBase extends EventDispatcher
 		__context = null;
 	}
 
-	#if lime
+	#if (lime || (js && html5))
 	@:noCompletion private function __getTexture():GLTexture
 	{
 		return __glTexture;
@@ -119,7 +128,7 @@ class TextureBase extends EventDispatcher
 	{
 		var bitmap = @:privateAccess source.__flightBitmap;
 		if (bitmap == null) return;
-		var rgba = new FlightUInt8ClampedArray(width * height * 4);
+		var rgba = new FlightBitmapArray(width * height * 4);
 		FlightBitmap.extractBitmapPixels(rgba, FlightBitmap.createBitmapRegion(bitmap, 0, 0, width, height));
 		var pixels = new UInt8Array(rgba.length);
 		var bgra = __glFormat != __context.gl.RGBA;
@@ -204,7 +213,7 @@ class TextureBase extends EventDispatcher
 			if (blocks != null) for (block in blocks)
 			{
 				var target = cube ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + block.side : gl.TEXTURE_2D;
-				var buffer = block.bytes.toArrayBuffer();
+				var buffer = Stage3DGL.byteBuffer(block.bytes);
 				var length = Std.int(splitAlpha ? block.bytes.length / 2 : block.bytes.length);
 				gl.bindTexture(__glTarget, __glTexture);
 				gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, new UInt8Array(buffer, 0, length));
@@ -304,7 +313,7 @@ class TextureBase extends EventDispatcher
 			gl.bindRenderbuffer(gl.RENDERBUFFER, __depthStencil);
 			var version:String = gl.getParameter(gl.VERSION);
 			var sized = !__context.__limitedGLProfile || StringTools.startsWith(version, "WebGL 2") || StringTools.startsWith(version, "OpenGL ES 3");
-			gl.renderbufferStorage(gl.RENDERBUFFER, sized ? GL.DEPTH24_STENCIL8 : gl.DEPTH_STENCIL, __width, __height);
+			gl.renderbufferStorage(gl.RENDERBUFFER, sized ? Stage3DGL.DEPTH24_STENCIL8 : gl.DEPTH_STENCIL, __width, __height);
 			gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, __depthStencil);
 			gl.bindRenderbuffer(gl.RENDERBUFFER, previous);
 			changed = true;
@@ -315,7 +324,7 @@ class TextureBase extends EventDispatcher
 	}
 	#end
 }
-#if lime
+#if (lime || (js && html5))
 private typedef CompressedATFBlock =
 {
 	var side:Int;

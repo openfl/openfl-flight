@@ -2,9 +2,10 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils._internal.ArrayBufferView;
-#if lime
-import lime.graphics.opengl.GLBuffer;
-import lime.utils.Float32Array;
+#if (lime || (js && html5))
+import openfl.display3D._internal.Stage3DGL;
+import openfl.display3D._internal.Stage3DGL.GLBuffer;
+import openfl.display3D._internal.Stage3DGL.Float32Array;
 #end
 import openfl.Vector;
 import openfl.utils.ByteArray;
@@ -18,7 +19,7 @@ import openfl.utils.ByteArray;
 class VertexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
-	#if lime
+	#if (lime || (js && html5))
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __usage:Int;
 	#end
@@ -30,7 +31,7 @@ class VertexBuffer3D
 		__context = context3D;
 		__numVertices = numVertices;
 		__vertexSize = dataPerVertex;
-		#if lime
+		#if (lime || (js && html5))
 		var gl = __context.__activeGL();
 		if (gl != null)
 		{
@@ -42,7 +43,7 @@ class VertexBuffer3D
 
 	public function dispose():Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__id != null && __context.gl != null)
 		{
 			__context.__activeGL().deleteBuffer(__id);
@@ -53,16 +54,16 @@ class VertexBuffer3D
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startVertex:Int, numVertices:Int):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__id == null || data == null) return;
 		var offset = byteArrayOffset + startVertex * __vertexSize * 4;
-		uploadFromTypedArray(Float32Array.fromBytes(data, offset, numVertices * __vertexSize));
+		uploadFromTypedArray(Stage3DGL.floatsFromBytes(data, offset, numVertices * __vertexSize));
 		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
 		var previous:GLBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
@@ -74,7 +75,7 @@ class VertexBuffer3D
 
 	public function uploadFromVector(data:Vector<Float>, startVertex:Int, numVertices:Int):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__id == null || data == null) return;
 		var first = startVertex * __vertexSize;
 		var length = numVertices * __vertexSize;

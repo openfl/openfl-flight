@@ -12,10 +12,10 @@ from ATF data.
 It finishes with a GLSL shader that checks active binding lookup and repeated
 source uploads.
 
-Use Haxe 4.3.7 with Lime 8.3.2 and Flight-hx d08b491 in an isolated haxelib
-registry. The probe supplies a real GL context directly. Testing the Flight
-native desktop host and Stage composition requires the corresponding host
-and compositor paths.
+Use Haxe 4.3.7. The direct browser probe uses Flight-hx d08b491 in an
+isolated haxelib registry and obtains WebGL directly from the canvas.
+The Flight 0.6 ESM probe checks the multisampled render targets independently
+of Stage and the display list.
 
 ## Browser WebGL
 
@@ -23,7 +23,7 @@ Start in the repository root and run the WebGL probe.
 
 ```sh
 mkdir -p build/test/stage3d-triangle
-haxe -cp src -cp test/harness/probes -lib flight -lib lime:8.3.2 \
+haxe -cp src -cp test/harness/probes -lib flight \
   -D openfl -D html5 -main Stage3DTriangleProbe -dce full \
   -js build/test/stage3d-triangle/probe.js
 printf '%s\n' '<!doctype html><body><script src="probe.js"></script></body>' \
@@ -34,7 +34,22 @@ chromium --headless --use-gl=angle --use-angle=swiftshader \
 
 The browser reports `data-result="pass"` on the body.
 
-## Native desktop GL
+## Flight 0.6 ESM back buffers
+
+Use the pinned Flight ESM package with the application build runner.
+
+```sh
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+  test/harness/probes Stage3DBufferProbe build/test/stage3d-esm-buffers
+chromium --headless --allow-file-access-from-files --use-gl=angle \
+  --use-angle=swiftshader --enable-unsafe-swiftshader --dump-dom \
+  "file://$PWD/build/test/stage3d-esm-buffers/index.html"
+```
+
+The browser reports `data-stage3d-buffers="pass"` after checking multisample
+readback, presentation, and the front buffer's lifetime between swaps.
+
+## Optional Lime desktop GL
 
 Start in the repository root with hxcpp installed.
 
@@ -45,7 +60,7 @@ Start in the repository root with hxcpp installed.
 
 The native process prints `AGAL Context3D triangle rendered` and exits zero.
 
-## Stage3D presentation
+## Optional Lime Stage3D presentation
 
 Register this checkout as `openfl` in the isolated registry. Build the
 presentation probe through the standard OpenFL application entry point.
@@ -78,8 +93,8 @@ frames through the AGAL shader, and checks that detaching clears the texture.
 
 ```sh
 mkdir -p build/test/stage3d-video
-haxe -cp src -cp test/harness/probes -lib flight -lib lime:8.3.2 \
-  -D openfl -D html5 -D openfl_html5 -main Stage3DVideoTextureProbe \
+haxe -cp src -cp test/harness/probes -lib flight \
+  -D openfl -D html5 -main Stage3DVideoTextureProbe \
   -dce full -js build/test/stage3d-video/probe.js
 printf '%s\n' '<!doctype html><body><script src="probe.js"></script></body>' \
   > build/test/stage3d-video/index.html

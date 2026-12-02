@@ -1,14 +1,19 @@
 package openfl.display3D.textures;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Texture as FlightTexture;
+#else
 import flight.Texture as FlightTexture;
+#end
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#if lime
-import lime.utils.UInt8Array;
+#if (lime || (js && html5))
+import openfl.display3D._internal.Stage3DGL;
+import openfl.display3D._internal.Stage3DGL.UInt8Array;
 #end
 
 /** A two-dimensional texture resource. **/
@@ -28,7 +33,7 @@ import lime.utils.UInt8Array;
 		__height = height;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
-		#if lime
+		#if (lime || (js && html5))
 		if (__initGLTexture(false)) return;
 		#end
 		__flightTexture = FlightTexture.createTexture2D({
@@ -38,7 +43,7 @@ import lime.utils.UInt8Array;
 
 	public function uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:UInt, async:Bool = false):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		__uploadATF(data, byteArrayOffset, async);
 		#end
 	}
@@ -57,7 +62,7 @@ import lime.utils.UInt8Array;
 			resized.draw(source);
 			source = resized;
 		}
-		#if lime
+		#if (lime || (js && html5))
 		if (__glTexture != null)
 		{
 			__uploadGLBitmap(source, width, height, miplevel);
@@ -69,14 +74,14 @@ import lime.utils.UInt8Array;
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, miplevel:UInt = 0):Void
 	{
-		#if lime
-		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(data.toArrayBuffer(), byteArrayOffset), miplevel);
+		#if (lime || (js && html5))
+		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset), miplevel);
 		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, miplevel:UInt = 0):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (data == null || __glTexture == null || miplevel >= 32) return;
 		var width = __width >> miplevel;
 		var height = __height >> miplevel;

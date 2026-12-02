@@ -2,9 +2,10 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils._internal.ArrayBufferView;
-#if lime
-import lime.graphics.opengl.GLBuffer;
-import lime.utils.UInt16Array;
+#if (lime || (js && html5))
+import openfl.display3D._internal.Stage3DGL;
+import openfl.display3D._internal.Stage3DGL.GLBuffer;
+import openfl.display3D._internal.Stage3DGL.UInt16Array;
 #end
 import openfl.Vector;
 import openfl.utils.ByteArray;
@@ -18,7 +19,7 @@ import openfl.utils.ByteArray;
 @:final class IndexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
-	#if lime
+	#if (lime || (js && html5))
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __usage:Int;
 	#end
@@ -28,7 +29,7 @@ import openfl.utils.ByteArray;
 	{
 		__context = context3D;
 		__numIndices = numIndices;
-		#if lime
+		#if (lime || (js && html5))
 		var gl = __context.__activeGL();
 		if (gl != null)
 		{
@@ -40,7 +41,7 @@ import openfl.utils.ByteArray;
 
 	public function dispose():Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__id != null && __context.gl != null)
 		{
 			__context.__activeGL().deleteBuffer(__id);
@@ -51,16 +52,16 @@ import openfl.utils.ByteArray;
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startOffset:Int, count:Int):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__id == null || data == null) return;
 		var offset = byteArrayOffset + startOffset * 2;
-		uploadFromTypedArray(UInt16Array.fromBytes(data, offset, count));
+		uploadFromTypedArray(Stage3DGL.indicesFromBytes(data, offset, count));
 		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
 		var previous:GLBuffer = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING);
@@ -72,7 +73,7 @@ import openfl.utils.ByteArray;
 
 	public function uploadFromVector(data:Vector<UInt>, startOffset:Int, count:Int):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__id == null || data == null) return;
 		var first = startOffset;
 		var length = count;

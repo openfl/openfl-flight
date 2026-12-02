@@ -2,12 +2,12 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils.ByteArray;
-#if lime
-import lime.graphics.opengl.GLProgram;
-import lime.graphics.opengl.GLShader;
-import lime.graphics.opengl.GLUniformLocation;
-import lime.graphics.WebGLRenderContext;
-import lime.utils.Float32Array;
+#if (lime || (js && html5))
+import openfl.display3D._internal.Stage3DGL.GLContext;
+import openfl.display3D._internal.Stage3DGL.GLProgram;
+import openfl.display3D._internal.Stage3DGL.GLShader;
+import openfl.display3D._internal.Stage3DGL.GLUniformLocation;
+import openfl.display3D._internal.Stage3DGL.Float32Array;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.AGALConverter;
 import openfl.errors.Error;
@@ -23,7 +23,7 @@ import openfl.errors.Error;
 {
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __format:Context3DProgramFormat;
-	#if lime
+	#if (lime || (js && html5))
 	@:noCompletion private var __glProgram:GLProgram;
 	private var __registerUniforms:Array<AGALRegisterUniform> = [];
 	private var __samplerStates:Array<SamplerState> = [];
@@ -42,7 +42,7 @@ import openfl.errors.Error;
 
 	public function dispose():Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
 		__registerUniforms = [];
@@ -61,7 +61,7 @@ import openfl.errors.Error;
 		{
 			return Std.parseInt(name.substring(2));
 		}
-		#if lime
+		#if (lime || (js && html5))
 		if (__format == GLSL && __glslAttributes.exists(name)) return __glslAttributes[name];
 		#end
 		return -1;
@@ -73,7 +73,7 @@ import openfl.errors.Error;
 		{
 			return Std.parseInt(name.substring(2));
 		}
-		#if lime
+		#if (lime || (js && html5))
 		if (__format == GLSL && __glslConstants.exists(name)) return cast __glslConstants[name];
 		#end
 		return -1;
@@ -81,7 +81,7 @@ import openfl.errors.Error;
 
 	public function upload(vertexProgram:ByteArray, fragmentProgram:ByteArray):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__format != AGAL || __context.gl == null) return;
 		var limitedProfile = __context.__limitedGLProfile;
 		var samplerStates = [];
@@ -93,7 +93,7 @@ import openfl.errors.Error;
 
 	public function uploadSources(vertexSource:String, fragmentSource:String):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (__format != GLSL || __context.gl == null) return;
 		if (__glProgram != null && __glslVertexSource == vertexSource && __glslFragmentSource == fragmentSource) return;
 		__link(__glslWithPrecision(vertexSource), __glslWithPrecision(fragmentSource));
@@ -102,7 +102,7 @@ import openfl.errors.Error;
 		__collectGLSLBindings();
 		#end
 	}
-	#if lime
+	#if (lime || (js && html5))
 	private static function __glslWithPrecision(source:String):String
 	{
 		var precision = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n";
@@ -126,9 +126,10 @@ import openfl.errors.Error;
 		{
 			var uniform = gl.getActiveUniform(__glProgram, index);
 			if (uniform == null || uniform.type == gl.SAMPLER_2D || uniform.type == gl.SAMPLER_CUBE) continue;
-			var bracket = uniform.name.indexOf("[");
-			var name = bracket < 0 ? uniform.name : uniform.name.substring(0, bracket);
-			__glslConstants[name] = gl.getUniformLocation(__glProgram, uniform.name);
+			var uniformName:String = uniform.name;
+			var bracket = uniformName.indexOf("[");
+			var name = bracket < 0 ? uniformName : uniformName.substring(0, bracket);
+			__glslConstants[name] = gl.getUniformLocation(__glProgram, uniformName);
 		}
 	}
 
@@ -223,7 +224,7 @@ import openfl.errors.Error;
 	#end
 
 }
-#if lime
+#if (lime || (js && html5))
 private typedef AGALSamplerUniform =
 {
 	var slot:Int;
@@ -250,7 +251,7 @@ private class AGALRegisterUniform
 		values = new Float32Array(size);
 	}
 
-	public function flush(gl:WebGLRenderContext, registers:Array<Null<Float>>):Void
+	public function flush(gl:GLContext, registers:Array<Null<Float>>):Void
 	{
 		for (index in 0...values.length)
 		{

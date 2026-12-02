@@ -1,14 +1,19 @@
 package openfl.display3D.textures;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Texture as FlightTexture;
+#else
 import flight.Texture as FlightTexture;
+#end
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#if lime
-import lime.utils.UInt8Array;
+#if (lime || (js && html5))
+import openfl.display3D._internal.Stage3DGL;
+import openfl.display3D._internal.Stage3DGL.UInt8Array;
 #end
 
 /** A six-sided cube-map texture resource. **/
@@ -30,7 +35,7 @@ import lime.utils.UInt8Array;
 		__height = size;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
-		#if lime
+		#if (lime || (js && html5))
 		if (__initGLTexture(true)) return;
 		#end
 		// createCubeTexture() copies its default face array through JavaScript-style
@@ -45,7 +50,7 @@ import lime.utils.UInt8Array;
 
 	public function uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:UInt, async:Bool = false):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		__uploadATF(data, byteArrayOffset, async);
 		#end
 	}
@@ -56,7 +61,7 @@ import lime.utils.UInt8Array;
 		var size = __size >> miplevel;
 		if (size == 0) return;
 		if (side > 5) throw new openfl.errors.IllegalOperationError();
-		#if lime
+		#if (lime || (js && html5))
 		if (__glTexture != null)
 		{
 			__uploadGLBitmap(source, size, size, miplevel, side);
@@ -68,14 +73,14 @@ import lime.utils.UInt8Array;
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, side:UInt, miplevel:UInt = 0):Void
 	{
-		#if lime
-		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(data.toArrayBuffer(), byteArrayOffset), side, miplevel);
+		#if (lime || (js && html5))
+		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset), side, miplevel);
 		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, side:UInt, miplevel:UInt = 0):Void
 	{
-		#if lime
+		#if (lime || (js && html5))
 		if (data == null || __glTexture == null || miplevel >= 32) return;
 		var size = __size >> miplevel;
 		if (size == 0) return;
