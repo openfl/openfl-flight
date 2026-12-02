@@ -153,6 +153,7 @@ class XMLSocket extends EventDispatcher
 	**/
 	public function close():Void
 	{
+		if (__socket == null) throw "Null access";
 		__removeSocketListeners();
 		__socket.close();
 		connected = false;
@@ -248,6 +249,7 @@ class XMLSocket extends EventDispatcher
 	**/
 	public function send(object:Dynamic):Void
 	{
+		if (__socket == null) throw "Null access";
 		__socket.writeUTFBytes(Std.string(object));
 		__socket.writeByte(0);
 		__socket.flush();

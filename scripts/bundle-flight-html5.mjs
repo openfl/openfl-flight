@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { withClosureBinding } from './flight-esm-runtime.mjs';
+import { withHaxeRuntime } from './flight-esm-runtime.mjs';
 
 const [entry, output] = process.argv.slice(2).map(filename => path.resolve(filename));
 if (!entry || !output) throw new Error("Pass the generated Haxe source and bundled module paths");
@@ -17,7 +17,7 @@ if (head.status !== 0 || head.stdout.trim() !== expected || status.status !== 0 
 const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
 const temporary = mkdtempSync(path.join(path.dirname(output), '.flight-bundle-'));
 try {
-  writeFileSync(entry, withClosureBinding(readFileSync(entry, 'utf8')));
+  writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')));
   const bundle = path.join(temporary, path.basename(output));
   const metafile = await bundleFlightJs({ entry, outfile: bundle, platform: 'browser' });
   renameSync(bundle, output);

@@ -1,6 +1,25 @@
-// Haxe's JS expression generator can emit method closures. Flight's scoped
-// ESM generator does not currently emit their identity-preserving binder.
-export function withClosureBinding(source) {
+const haxeTypeMarkers = {
+  $Int: '{}',
+  $Dynamic: '{}',
+  $Float: 'Number',
+  $Bool: 'Boolean',
+  $Class: '{}',
+  $Enum: '{}',
+};
+
+// Haxe's expressions reference these type markers in generated checked casts.
+// Flight's ESM generator can omit their declarations under full DCE.
+export function withHaxeRuntime(source) {
+  const markers = [];
+  for (const [name, value] of Object.entries(haxeTypeMarkers)) {
+    const symbol = `\\${name}\\b`;
+    if (new RegExp(symbol, 'u').test(source) && !new RegExp(`\\b(?:var|let|const)\\s+${symbol}`, 'u').test(source)) {
+      markers.push(`var ${name} = ${value};`);
+    }
+  }
+  if (markers.length > 0) source = markers.join('\n') + '\n' + source;
+
+  // Haxe's expression generator also emits identity-preserving method closures.
   if (!/\$bind\s*\(/u.test(source) || /function\s+\$bind\s*\(/u.test(source)) return source;
   return source + `
 function $bind(owner, method) {

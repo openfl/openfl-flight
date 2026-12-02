@@ -1,7 +1,12 @@
 package openfl.text;
 
 #if !flash
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if (js && flight_esm)
+import flight.esm.Font as FlightFont;
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.types.font.Types.FontResource as FlightFontData;
+import openfl.utils.Promise;
+#elseif !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Font as FlightFont;
 import flight.types.FontResource as FlightFontData;
 #end
@@ -243,7 +248,21 @@ class Font #if lime extends LimeFont #end
 	**/
 	public static function loadFromName(path:String):Future<Font>
 	{
-		#if lime
+		#if (js && flight_esm)
+		var font = new Font(path);
+		var promise = new Promise<Font>();
+		FlightFont.loadFontResourceFromName(FlightHostWeb.webHostFontLoading, font.__flightFont).then(function(_)
+		{
+			promise.complete(font);
+			return null;
+		}, function(_)
+		{
+			// OpenFL returns the named font even when the browser cannot load its face.
+			promise.complete(font);
+			return null;
+		});
+		return promise.future;
+		#elseif lime
 		return LimeFont.loadFromName(path).then(function(limeFont)
 		{
 			var font = new Font();

@@ -49,11 +49,11 @@ class FontAndStyleScenario {
 				lastName: fonts[fonts.length - 1].fontName
 			},
 			factories: {
-				fromBytesAvailable: Reflect.isFunction(Reflect.field(Font, "fromBytes")),
-				fromFileAvailable: Reflect.isFunction(Reflect.field(Font, "fromFile")),
-				loadFromBytesAvailable: Reflect.isFunction(Reflect.field(Font, "loadFromBytes")),
-				loadFromFileAvailable: Reflect.isFunction(Reflect.field(Font, "loadFromFile")),
-				loadFromNameAvailable: Reflect.isFunction(Reflect.field(Font, "loadFromName")),
+				fromBytesAvailable: Reflect.isFunction(Font.fromBytes),
+				fromFileAvailable: Reflect.isFunction(Font.fromFile),
+				loadFromBytesAvailable: Reflect.isFunction(Font.loadFromBytes),
+				loadFromFileAvailable: Reflect.isFunction(Font.loadFromFile),
+				loadFromNameAvailable: Reflect.isFunction(Font.loadFromName),
 				fromBytesError: fromBytesError,
 				fromBytesIsFont: fromBytesResult != null && Std.isOfType(fromBytesResult, Font),
 				fromFileNull: Font.fromFile(null) == null

@@ -373,6 +373,9 @@ adapter does not add a new method for it.
   and `httpResponseStatus` events and properties. The current native Flight
   package exposes the HTTP host in Haxe. Sending requests through that host
   still needs the native C completion and request bindings in the Haxe facade.
+  Native Lime builds carry the OpenFL 9.5.2 `HTTPRequest` request setup and
+  cancellation pending those bindings. The no-Lime native HTTP path still
+  needs a transport.
 
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
@@ -1473,7 +1476,10 @@ failure in QName's checked casts. A standalone Haxe 4.3.7 program containing
 `var value:Dynamic = new Candidate(); var checked = cast(value, Candidate);`
 passes stock JS. With full DCE and `EsmGenerator.use()`, the same program
 fails at `$js_Boot.__instanceof` with `ReferenceError: $Bool is not defined`.
-The generator emits the `case $Bool` reference without its declaration.
+The generator emits the `case $Bool` reference without its declaration. The
+adapter's ESM harness, HTML5 and npm build steps restore Haxe's missing type
+markers in the generated module. Remove this compatibility step when Flight
+emits the corresponding declarations.
 
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 
