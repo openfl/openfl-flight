@@ -6,6 +6,7 @@ import path from 'node:path';
 
 const directory = process.argv[2];
 if (!directory) throw new Error('Supply the compiled browser app directory');
+const probeMode = process.argv[3] ?? '--flight-app';
 const routes = new Map([
   ['/index.html', 'text/html'],
   ['/app.mjs', 'application/javascript'],
@@ -29,7 +30,7 @@ try {
   await once(server, 'listening');
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
   const probe = spawn(process.execPath,
-    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, '--flight-app'],
+    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, probeMode],
     { stdio: 'inherit' });
   const [status] = await once(probe, 'exit');
   if (status !== 0) throw new Error('The Lime-free browser application smoke failed');

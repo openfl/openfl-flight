@@ -47,7 +47,24 @@ chromium --headless --allow-file-access-from-files --use-gl=angle \
 ```
 
 The browser reports `data-stage3d-buffers="pass"` after checking multisample
-readback, presentation, and the front buffer's lifetime between swaps.
+readback, the front buffer's lifetime between swaps, layer orientation, and
+composition between the Stage background and the Flight 2D display list.
+
+## Flight desktop SDL GL host
+
+The SDL host probe checks that the Flight desktop package can open a native
+GL context, run a screen render pass, read pixels, and present on HashLink and
+hxcpp. Use the desktop package and HashLink runtime from the Lime-free app gate.
+
+```sh
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
+  test/harness/probes Stage3DSdlHostProbe build/test/stage3d-sdl/hl
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
+  test/harness/probes Stage3DSdlHostProbe build/test/stage3d-sdl/cpp
+LD_LIBRARY_PATH="$PWD/build/test/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" build/test/stage3d-sdl/hl/app.hl
+xvfb-run -a build/test/stage3d-sdl/cpp/Stage3DSdlHostProbe
+```
 
 ## Optional Lime desktop GL
 

@@ -10,12 +10,19 @@ cd "$(dirname "$0")/../.."
 out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
 node test/flight-app/check-web.mjs "$out/web"
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
+node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
 
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl"
 xvfb-run -a test/display-smoke/check-native.sh "$out/cpp/NativeDisplayFrameSmoke"
+LD_LIBRARY_PATH="$out/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl"
+xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe"
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"

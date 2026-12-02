@@ -112,7 +112,6 @@ class Window #if lime extends LimeWindow #end
 	@:noCompletion private var __flightHost:FlightHost;
 	@:noCompletion private var __flightRenderState:Dynamic;
 	#if lime
-	private var __stage3DProgram:flight.types.GlFullscreenProgram;
 	private var __stage3DRendered:Bool;
 	#end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
@@ -444,23 +443,7 @@ class Window #if lime extends LimeWindow #end
 			var height = Std.int(target.height * context3D.__stagePresentationScale);
 			var x = Std.int(layer.x * scale);
 			var y = Std.int((this.height - layer.y) * scale) - height;
-			withGlRenderState(__flightRenderState, function():Void {
-				if (__stage3DProgram == null)
-				{
-					var glState:flight.types.GlRenderState = __flightRenderState;
-					__stage3DProgram = compileGlFullscreenProgram(glState.gl,
-						"#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nuniform sampler2D u_texture0;\nout vec4 fragColor;\n"
-						+ "void main() { fragColor = texture(u_texture0, vec2(v_texCoord.x, 1.0 - v_texCoord.y)); }");
-				}
-				drawGlFullscreenPass(__flightRenderState, __stage3DProgram, [target.texture], null, function(_, _):Void {
-					gl.viewport(x, y, width, height);
-					gl.disable(gl.SCISSOR_TEST);
-					gl.disable(gl.STENCIL_TEST);
-					gl.colorMask(true, true, true, true);
-					gl.blendEquation(gl.FUNC_ADD);
-					gl.blendFunc(gl.ONE, gl.ZERO);
-				});
-			});
+			context3D.__stageBuffers.composite(x, y, width, height);
 		}
 	}
 

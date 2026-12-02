@@ -1705,12 +1705,13 @@ carries OpenFL's `utils/_internal/Log.hx` dependency.
 
 The first GL path adapts the reference Program3D shader compilation and link
 flow, VertexBuffer3D and IndexBuffer3D uploads, and Context3D clear, program
-selection, vertex attributes and indexed draw commands. Its carrier is Lime's
-WebGL/GL binding. OpenFL's private `ArrayBufferView` alias keeps upload
-signatures aligned with that binding. Stage3D shares an available GL context
-from Window. AGAL vector and matrix registers use the reference uniform
-lookup and upload flow. The Flight Winit host provides a WGPU target, so
-native Stage3D still needs a GL context provider at that boundary.
+selection, vertex attributes and indexed draw commands. These commands share
+the browser's WebGL context and retain the optional Lime desktop GL binding.
+AGAL vector and matrix registers use the reference uniform lookup and upload
+flow. Flight's desktop SDL profile supplies a GL context and render-pass,
+readback and presentation functions on HashLink and hxcpp. Its Haxe bindings
+still need raw shader, buffer and draw commands for native Context3D. Flight's
+Winit display host supplies a WGPU target.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
 reference GL texture storage, raw mip uploads and sampler parameters. Bitmap
@@ -1719,8 +1720,9 @@ The AGAL converter supplies each program's sampler defaults and GL bindings
 resolve from its active `samplerN` uniforms. Stage3D presents a pair of Flight
 GL render targets through Flight's fullscreen pass. The carried OpenFL pieces
 are the back-to-front swap, positioned composition and draw-state restoration.
-Multisample resolve uses Flight's public render-pass bracket with color and
-depth preservation.
+The browser frame probe places the presented front buffer between Flight's
+background and 2D display passes. Multisample resolve uses Flight's public
+render-pass bracket with color and depth preservation.
 Native Stage3D makes its Lime window's GL context current before GPU commands
 so an asynchronous request cannot allocate resources in a different context.
 Texture-backed framebuffers use the reference color attachment, cube-face

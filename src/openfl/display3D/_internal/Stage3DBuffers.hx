@@ -3,11 +3,15 @@ package openfl.display3D._internal;
 #if ((lime || (js && html5)) && !flash)
 #if (js && flight_esm)
 import flight.esm.RenderGl;
+import flight.esm.render_gl.Contract as RenderGlContract;
 import flight.esm.types.render_contract.Types.RenderTargetDescriptor;
+import flight.esm.types.render_gl.Types.GlFullscreenProgram;
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlTextureRenderTarget as GlRenderTarget;
 #else
 import flight.RenderGl;
+import flight.RenderGl as RenderGlContract;
+import flight.types.GlFullscreenProgram;
 import flight.types.GlRenderState;
 import flight.types.GlRenderTarget;
 #end
@@ -27,6 +31,7 @@ class Stage3DBuffers
 	private var gl:GLContext;
 	private var gl2:GLContext2;
 	private var vertices:GLVertexArrayObject;
+	private var compositeProgram:GlFullscreenProgram;
 
 	public function new(state:GlRenderState, gl:GLContext, gl2:GLContext2, width:Int, height:Int, antiAlias:Int, depthStencil:Bool)
 	{
@@ -97,6 +102,28 @@ class Stage3DBuffers
 		});
 	}
 
+	/** Draws the presented layer into the browser window's active 2D pass. */
+	public function composite(x:Int, y:Int, width:Int, height:Int):Void
+	{
+		if (front == null || width <= 0 || height <= 0) return;
+		if (compositeProgram == null)
+		{
+			compositeProgram = RenderGlContract.compileGlFullscreenProgram(state.gl,
+				"#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nuniform sampler2D u_texture0;\nout vec4 fragColor;\n"
+				+ "void main() { fragColor = texture(u_texture0, vec2(v_texCoord.x, 1.0 - v_texCoord.y)); }");
+		}
+		RenderGl.withGlRenderState(state, function():Void {
+			RenderGlContract.drawGlFullscreenPass(state, compositeProgram, [front.texture], null, function(_, _):Void {
+				gl.viewport(x, y, width, height);
+				gl.disable(gl.SCISSOR_TEST);
+				gl.disable(gl.STENCIL_TEST);
+				gl.colorMask(true, true, true, true);
+				gl.blendEquation(gl.FUNC_ADD);
+				gl.blendFunc(gl.ONE, gl.ZERO);
+			});
+		});
+	}
+
 	private function resolveBack():Void
 	{
 		#if (js && flight_esm)
@@ -109,6 +136,8 @@ class Stage3DBuffers
 
 	public function dispose():Void
 	{
+		if (compositeProgram != null) gl.deleteProgram(cast compositeProgram.program);
+		compositeProgram = null;
 		#if (js && flight_esm)
 		if (back != null) RenderGl.destroyGlTextureRenderTarget(back);
 		if (spare != null) RenderGl.destroyGlTextureRenderTarget(spare);
