@@ -95,7 +95,7 @@ try {
   socket?.close();
   browser.kill();
   await exited;
-  await rm(profile, { recursive: true, force: true });
+  await rm(profile, { recursive: true, force: true, maxRetries: 5 });
 }
 
 async function checkDisplay(send, evaluate, canvasOnly) {
