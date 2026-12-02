@@ -12,13 +12,6 @@
     "error": "openfl.errors.EOFError",
     "bytesAvailableAfterError": 0
   },
-  "lzmaCompression": {
-    "positionAfterUncompress": 0,
-    "lengthChanged": false,
-    "uncompressError": null,
-    "compressError": null,
-    "positionAfterCompress": 6
-  },
   "writeAndRead": {
     "secondUnsigned": 255,
     "lengthAfterWrite": 3,

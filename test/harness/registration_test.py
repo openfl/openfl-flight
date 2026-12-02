@@ -27,7 +27,7 @@ class RegistrationTest(unittest.TestCase):
         for name in ("Scenarios.hx", "Scenario.hx", "ScenarioRegistration.hx"):
             shutil.copyfile(original / name, self.harness / name)
         self.entries = re.findall(
-            r'name: "([^"]+)",\s+run: harness\.scenarios\.(\w+)\.run',
+            r'name: "([^"]+)",\s+run: harness\.scenarios\.(\w+)\.(\w+)',
             (original / "Scenarios.hx").read_text(),
         )
         (self.src / "RegistrationList.hx").write_text(
@@ -38,13 +38,18 @@ class RegistrationTest(unittest.TestCase):
     def compile(self, *defines, allowed=None):
         directory = self.harness / "scenarios"
         directory.mkdir()
-        for name, cls in self.entries:
-            content = (
-                f"package harness.scenarios; class {cls} {{ "
-                "public static function run():Dynamic return null; }\n"
+        methods_by_class = {}
+        for name, cls, method in self.entries:
+            methods = methods_by_class.setdefault(cls, set())
+            if allowed is None or name in allowed:
+                methods.add(method)
+        for cls, methods in methods_by_class.items():
+            members = " ".join(
+                f"public static function {method}():Dynamic return null;" for method in sorted(methods)
             )
-            if allowed is not None and name not in allowed:
-                content = f'#error "Excluded scenario was typed: {name}"\n'
+            content = f"package harness.scenarios; class {cls} {{ {members} }}\n"
+            if not methods:
+                content = f'#error "Excluded scenario class was typed: {cls}"\n'
             (directory / (cls + ".hx")).write_text(content)
         args = ["haxe", "-cp", str(self.src), "-main", "RegistrationList", "--interp"]
         for define in defines:
@@ -57,20 +62,33 @@ class RegistrationTest(unittest.TestCase):
         return json.loads(result.stdout)
 
     def test_default_registers_every_fixture_in_original_order(self):
-        names = self.names(self.compile())
+        names = self.names(self.compile("flight=0.6.0"))
         fixtures = {
             str(p.relative_to(ROOT / "test/fixtures").with_suffix(""))
             for p in (ROOT / "test/fixtures").rglob("*.json")
         }
         self.assertEqual(len(names), len(fixtures))
         self.assertEqual(set(names), fixtures)
-        self.assertEqual(names, [name for name, _ in self.entries])
+        self.assertEqual(names, [name for name, _, _ in self.entries])
 
     def test_geom_does_not_type_display_dependent_scenarios(self):
         self.assertEqual(self.names(self.compile("harness_package=geom", allowed=GEOM)), GEOM)
 
     def test_all_overrides_an_incremental_target(self):
-        self.assertEqual(self.names(self.compile("harness_package=all")), [name for name, _ in self.entries])
+        names = self.names(self.compile("harness_package=all", "flight=0.6.0"))
+        self.assertEqual(names, [name for name, _, _ in self.entries])
+
+    def test_lzma_selection_requires_a_codec(self):
+        name = "utils/byte-array-lzma"
+        result = self.compile(f"harness_scenario={name}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'Unknown harness_scenario "{name}"', result.stdout)
+
+    def test_reference_interp_capture_skips_amf(self):
+        name = "utils/byte-array-amf"
+        result = self.compile("harness_capture", f"harness_scenario={name}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'Unknown harness_scenario "{name}"', result.stdout)
 
     def test_display_dependent_geometry_is_explicit(self):
         expected = ["geom/perspective-projection", "geom/transform"]

@@ -109,10 +109,9 @@ Status describes `src/openfl/utils/`:
   framing; ZLIB selects RFC 1950 framing.
 - `[x]` ZLIB and raw deflate encode through Haxe and decode through Flight while
   preserving those in-place length/position rules.
-- `[!]` LZMA compression/decompression is a deterministic no-op in the adapter
-  (`compress` preserves data/position; `uncompress` preserves data but resets
-  position to zero). OpenFL 9.5.2 delegates real LZMA to Lime. See **Byte
-  compression encoders and LZMA**.
+- `[x]` LZMA uses Flight 0.6's LZMA-alone codec, with Lime as the fallback on
+  older Flight builds that include Lime's codec. Compression moves to the end
+  of the encoded bytes and decompression resets position to zero.
 - `[ ]` Invalid compressed input is documented to throw `IOError`. The Flight
   decoder failure surface and adapter do not consistently translate every
   invalid stream into that OpenFL error.

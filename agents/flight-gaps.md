@@ -594,9 +594,11 @@ until bindings are regenerated. Recorded as landed pending exposure.
 
 These are actively being implemented in Flight:
 
-- **Byte compression encoders**: Named compress functions (`compressDeflate`,
-  etc.) alongside the existing decompress registry. Will address zlib and
-  raw-deflate encoding; LZMA remains unaddressed.
+- **Byte compression encoders**: Flight 0.6 exposes named zlib, raw-deflate
+  and LZMA encode/decode functions. ByteArray's legacy pin still uses Haxe for
+  zlib/deflate encoding and uses Lime for LZMA where Lime supplies the codec.
+  The Lime HTML5 worker returns ordinary JavaScript arrays for binary data.
+  ByteArray converts those arrays to ArrayBuffers before replacing its data.
 
 - **Interaction dispatch layers**: Composable layer registration between
   hit-test resolution and bubble dispatch via
@@ -703,8 +705,8 @@ misunderstanding of the API.)
 - **ByteArray zlib/raw-deflate decoding and portable object fallbacks**: The
   public `flight.Compression.inflateDeflate` decoder now handles both RFC 1950
   zlib and raw-deflate frames while preserving ByteArray position semantics.
-  HXSF and JSON round-trip through the Haxe standard serializers; only LZMA
-  and AMF0/AMF3 remain upstream codec gaps.
+  HXSF and JSON round-trip through the Haxe standard serializers. The adapter
+  uses Flight 0.6 for LZMA and carries the OpenFL 9.5.2 AMF codecs.
 
 - **BitmapData CPU operations and encoding primitives**: The refreshed public
   `flight.Bitmap` facade exposes scroll, noise, Perlin noise, threshold, merge,

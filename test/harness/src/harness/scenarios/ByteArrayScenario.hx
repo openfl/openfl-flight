@@ -33,7 +33,6 @@ class ByteArrayScenario {
 			zlibCompression: testCompression(CompressionAlgorithm.ZLIB),
 			deflateCompression: testCompression(CompressionAlgorithm.DEFLATE),
 			compressionMethods: testCompressionMethods(),
-			lzmaCompression: testUnsupportedCompression(CompressionAlgorithm.LZMA),
 			malformedCompression: testMalformedCompression()
 		};
 	}
@@ -67,6 +66,37 @@ class ByteArrayScenario {
 			amf0: testAMF(ObjectEncoding.AMF0),
 			amf3: testAMF(ObjectEncoding.AMF3)
 		};
+	}
+
+	public static function runLzma():Dynamic {
+		var pattern = [0, 128, 255, 3, 0, 128, 255, 7];
+		var input = new ByteArray(300);
+		for (index in 0...256) input.writeByte(pattern[index % pattern.length]);
+		input.length = 256;
+		input.compress(CompressionAlgorithm.LZMA);
+		var compressed = input.length < 256;
+		var positionAtEnd = input.position == input.length;
+		input.uncompress(CompressionAlgorithm.LZMA);
+
+		// LZMA-alone stream produced by OpenFL 9.5.2 with Lime 8.3.2.
+		var reference = ByteArray.fromBytes(haxe.io.Bytes.ofHex("5D0000100000010000000000000000211E5CB73C02562C05A14000"));
+		reference.uncompress(CompressionAlgorithm.LZMA);
+		return {
+			compressed: compressed,
+			positionAtEnd: positionAtEnd,
+			positionAfterUncompress: input.position,
+			roundTripLength: input.length,
+			roundTripMatches: matchesLzmaPattern(input, pattern),
+			referenceMatches: matchesLzmaPattern(reference, pattern)
+		};
+	}
+
+	private static function matchesLzmaPattern(bytes:ByteArray, pattern:Array<Int>):Bool {
+		if (bytes.position != 0 || bytes.length != 256) return false;
+		for (index in 0...bytes.length) {
+			if (bytes.readUnsignedByte() != pattern[index % pattern.length]) return false;
+		}
+		return true;
 	}
 
 	private static function testAMF(encoding:ObjectEncoding):Dynamic {
@@ -540,23 +570,6 @@ class ByteArrayScenario {
 			compressedPositionAtEnd: compressedPosition == compressedLength,
 			positionAfterInflate: positionAfterInflate,
 			roundTripMatches: roundTripMatches
-		};
-	}
-
-	private static function testUnsupportedCompression(algorithm:CompressionAlgorithm):Dynamic {
-		var bytes = new ByteArray();
-		bytes.writeUTFBytes("flight");
-		var beforeLength = bytes.length;
-		var compressError = errorClass(function():Void bytes.compress(algorithm));
-		var afterCompressLength = bytes.length;
-		var afterCompressPosition = bytes.position;
-		var uncompressError = errorClass(function():Void bytes.uncompress(algorithm));
-		return {
-			compressError: compressError,
-			lengthChanged: afterCompressLength != beforeLength,
-			positionAfterCompress: afterCompressPosition,
-			positionAfterUncompress: bytes.position,
-			uncompressError: uncompressError
 		};
 	}
 

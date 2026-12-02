@@ -466,6 +466,12 @@ class Scenarios {
 				name: "utils/byte-array-compression",
 				run: harness.scenarios.ByteArrayScenario.runCompression
 			},
+			#if (flight >= "0.6.0" || (lime && (lime_cffi || html5)))
+			{
+				name: "utils/byte-array-lzma",
+				run: harness.scenarios.ByteArrayScenario.runLzma
+			},
+			#end
 			{
 				name: "utils/dictionary",
 				run: harness.scenarios.DictionaryScenario.run

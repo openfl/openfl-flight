@@ -3,7 +3,9 @@ package openfl.utils;
 #if (flight >= "0.6.0")
 import flight.Compression.compressDeflate as flightCompressDeflate;
 import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
+import flight.Compression.compressLzma as flightCompressLzma;
 import flight.Compression.decompressDeflate as flightDecompressDeflate;
+import flight.Compression.decompressLzma as flightDecompressLzma;
 #if !js
 import flight.ByteResult;
 import flight.CompressionFraming as FlightCompressionFraming;
@@ -1254,7 +1256,17 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		var source = __copyBytes();
 		var bytes = switch (algorithm)
 		{
-			case CompressionAlgorithm.LZMA: null;
+			case CompressionAlgorithm.LZMA:
+				#if (flight >= "0.6.0")
+				__compressLzmaWithFlight(source);
+				#elseif (lime && lime_cffi)
+				(source : LimeBytes).compress(lime.utils.CompressionAlgorithm.LZMA);
+				#elseif (lime && js && html5)
+				var compressed = LimeLzmaWorker.compress(new js.lib.Uint8Array(source.getData()), 5);
+				Bytes.ofData(new js.lib.Uint8Array(compressed).buffer);
+				#else
+				null;
+				#end
 			#if (flight >= "0.6.0")
 			case CompressionAlgorithm.DEFLATE: __compressWithFlight(source, true);
 			default: __compressWithFlight(source, false);
@@ -1576,7 +1588,17 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		var source = __copyBytes();
 		var bytes = switch (algorithm)
 		{
-			case CompressionAlgorithm.LZMA: null;
+			case CompressionAlgorithm.LZMA:
+				#if (flight >= "0.6.0")
+				__inflateLzmaWithFlight(source);
+				#elseif (lime && lime_cffi)
+				(source : LimeBytes).decompress(lime.utils.CompressionAlgorithm.LZMA);
+				#elseif (lime && js && html5)
+				var inflated = LimeLzmaWorker.decompress(new js.lib.Uint8Array(source.getData()));
+				Std.isOfType(inflated, String) ? Bytes.ofString(inflated) : Bytes.ofData(new js.lib.Uint8Array(cast inflated).buffer);
+				#else
+				null;
+				#end
 			#if (flight >= "0.6.0")
 			case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, true);
 			default: __inflateWithFlight(source, false);
@@ -1803,6 +1825,26 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		#end
 	}
 
+	@:noCompletion private static function __compressLzmaWithFlight(source:Bytes):Bytes
+	{
+		var input = __compressionInput(source);
+		#if js
+		return __copyCompressionResult(flightCompressLzma(input));
+		#else
+		return __copyCompressionResult(flightCompressLzma(input, source.length));
+		#end
+	}
+
+	@:noCompletion private static function __inflateLzmaWithFlight(source:Bytes):Bytes
+	{
+		var input = __compressionInput(source);
+		#if js
+		return __copyCompressionResult(flightDecompressLzma(input, 0, "Raw"));
+		#else
+		return __copyCompressionResult(flightDecompressLzma(input, source.length, 0, FlightCompressionFraming.Raw));
+		#end
+	}
+
 	#if js
 	@:noCompletion private static inline function __compressionInput(bytes:Bytes):js.lib.Uint8Array
 	{
@@ -1988,6 +2030,15 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	}
 	#end
 }
+
+#if (js && lime && html5 && flight < "0.6.0")
+@:native("LZMA")
+private extern class LimeLzmaWorker
+{
+	static function compress(input:js.lib.Uint8Array, level:Int):Array<Int>;
+	static function decompress(input:js.lib.Uint8Array):haxe.extern.EitherType<Array<Int>, String>;
+}
+#end
 #else
 #if flash
 @:native("flash.utils.ByteArray")

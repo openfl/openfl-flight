@@ -25,6 +25,15 @@ haxe test/harness/common-base.hxml -lib lime:8.3.2 -lib openfl:9.5.2 \
 hl build/test/reference-amf.hl
 ```
 
+Capture `utils/byte-array-lzma` with the reference Lime native codec. Make
+Lime's `lime.hdll` available on the HashLink library path.
+
+```sh
+haxe -cp test/harness/src -main harness.Main -lib lime:8.3.2 -lib openfl:9.5.2 \
+  -D lime_cffi -D harness_capture -D harness_scenario=utils/byte-array-lzma -hl build/test/reference-lzma.hl
+hl build/test/reference-lzma.hl
+```
+
 Compare openfl-flight with the committed fixtures:
 
 ```sh
