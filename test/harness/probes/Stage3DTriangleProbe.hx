@@ -4,6 +4,7 @@ import openfl.Vector;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
 import openfl.geom.Matrix3D;
+import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.utils.AGALMiniAssembler;
 import openfl.utils.ByteArray;
@@ -104,6 +105,27 @@ class Stage3DTriangleProbe #if !js extends lime.app.Application #end {
 		context.drawTriangles(indices);
 		gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
 		if (pixel[0] < 250 || pixel[1] > 5 || pixel[2] < 250) throw "Expected a magenta cube texture";
+
+		context.setScissorRectangle(null);
+		context.setCulling(NONE);
+		var renderTexture = context.createTexture(16, 16, BGRA, true);
+		context.setRenderToTexture(renderTexture, true);
+		context.clear(1, 1, 0, 1);
+		context.drawTriangles(indices);
+		context.setRenderToBackBuffer();
+		vertices.uploadFromVector(Vector.ofArray([
+			-0.7, -0.7, 0.0, 1.0, 0.5, 0.5, 1.0, 1.0,
+			0.7, -0.7, 0.0, 1.0, 0.5, 0.5, 1.0, 1.0,
+			0.0, 0.7, 0.0, 1.0, 0.5, 0.5, 1.0, 1.0
+		]), 0, 3);
+		context.clear(0, 0, 0, 1);
+		context.setProgram(textured);
+		context.setTextureAt(3, renderTexture);
+		context.drawTriangles(indices);
+		var captured = new BitmapData(3, 3, true, 0);
+		context.drawToBitmapData(captured, new Rectangle(32, 31, 1, 1), new Point(1, 1));
+		if (captured.getPixel32(1, 1) != 0xFFFF00FF || captured.getPixel32(0, 0) != 0)
+			throw "Expected the rendered texture in the requested readback rectangle";
 		if (gl.getError() != gl.NO_ERROR) throw "Context3D reported a GL error";
 
 		context.setTextureAt(3, null);
@@ -120,6 +142,8 @@ class Stage3DTriangleProbe #if !js extends lime.app.Application #end {
 		texture.dispose();
 		rectangle.dispose();
 		cube.dispose();
+		renderTexture.dispose();
+		captured.dispose();
 		bitmap.dispose();
 		context.dispose();
 		trace("AGAL Context3D triangle rendered");

@@ -1708,7 +1708,12 @@ The AGAL converter supplies each program's sampler defaults and GL bindings
 resolve from its active `samplerN` uniforms. Stage3D presents a pair of Flight
 GL render targets through Flight's fullscreen pass. The carried OpenFL pieces
 are the back-to-front swap, positioned composition and draw-state restoration.
+Multisample resolve uses Flight's public render-pass bracket with color and
+depth preservation.
 Native Stage3D makes its Lime window's GL context current before GPU commands
 so an asynchronous request cannot allocate resources in a different context.
-Texture-backed framebuffer targets, compressed ATF data, video textures and
-GLSL constants still need the corresponding render-state and resource code.
+Texture-backed framebuffers use the reference color attachment, cube-face
+selection and depth/stencil allocation. `drawToBitmapData` reads the GL back
+buffer and writes the clipped pixels into the destination Flight bitmap.
+Compressed ATF data, video textures and GLSL constants still need the
+corresponding render-state and resource code.

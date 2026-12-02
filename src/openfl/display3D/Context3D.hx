@@ -20,11 +20,16 @@ import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
 #if lime
+import flight.Bitmap as FlightBitmap;
+import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
 import flight.types.GlRenderState;
 import flight.types.GlRenderTarget;
 import lime.graphics.WebGL2RenderContext;
 import lime.graphics.WebGLRenderContext;
+import lime.graphics.opengl.GLFramebuffer;
 import lime.utils.Float32Array;
+import lime.utils.Int32Array;
+import lime.utils.UInt8Array;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.Stage3DBuffers;
 #end
@@ -70,6 +75,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private var __stageBufferCleared:Bool;
 	private var __stagePresentationScale:Float = 1;
 	private var __stageSamples:Int;
+	private var __renderTexture:TextureBase;
+	private var __renderTextureDepthStencil:Bool;
+	private var __renderTextureSide:Int;
 	private var __colorMask:Array<Bool> = [true, true, true, true];
 	private var __blendFactors:{source:Int, destination:Int};
 	private var __cull:Context3DTriangleFace = NONE;
@@ -142,12 +150,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 		#if lime
 		if (gl == null) return;
 		__activeGL();
-		if (__stageBuffers != null)
-		{
-			__stageBuffers.draw(function() __clearGL(red, green, blue, alpha, depth, stencil, mask));
-			__stageBufferCleared = true;
-		}
-		else __clearGL(red, green, blue, alpha, depth, stencil, mask);
+		__withDrawTarget(function() __clearGL(red, green, blue, alpha, depth, stencil, mask));
+		if (__renderTexture == null && __stageBuffers != null) __stageBufferCleared = true;
 		#end
 	}
 
@@ -177,7 +181,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		}
 		gl.clear(attachments);
 		if (mask & Context3DClearMask.COLOR != 0) gl.colorMask(__colorMask[0], __colorMask[1], __colorMask[2], __colorMask[3]);
-		if (mask & Context3DClearMask.DEPTH != 0) gl.depthMask(__depthStencil && __depthMask);
+		if (mask & Context3DClearMask.DEPTH != 0) gl.depthMask(__targetHasDepthStencil() && __depthMask);
 		if (mask & Context3DClearMask.STENCIL != 0) gl.stencilMask(__stencilWriteMask);
 		if (scissored) gl.enable(gl.SCISSOR_TEST);
 	}
@@ -213,7 +217,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		if (gl != null && __stageRenderState == null)
 		{
 			gl.viewport(0, 0, width, height);
-			__applyDepthStencil();
+			__applyDepthStencil(__depthStencil);
 		}
 		#end
 		backBufferWidth = width;
@@ -221,9 +225,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 	}
 
 	#if lime
-	private function __applyDepthStencil():Void
+	private function __applyDepthStencil(enabled:Bool):Void
 	{
-		if (__depthStencil)
+		if (enabled)
 		{
 			gl.enable(gl.DEPTH_TEST);
 			gl.enable(gl.STENCIL_TEST);
@@ -233,7 +237,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			gl.disable(gl.DEPTH_TEST);
 			gl.disable(gl.STENCIL_TEST);
 		}
-		gl.depthMask(__depthStencil && __depthMask);
+		gl.depthMask(enabled && __depthMask);
 	}
 	#end
 
@@ -287,6 +291,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		__stageBuffers = null;
 		__stageRenderState = null;
 		__stageGL2 = null;
+		__renderTexture = null;
 		#end
 		gl = null;
 		if (!StringTools.endsWith(driverInfo, " (Disposed)")) driverInfo += " (Disposed)";
@@ -302,8 +307,46 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function drawToBitmapData(destination:BitmapData, srcRect:Rectangle = null, destPoint:Point = null):Void
 	{
-		// Flight audit — blocked on texture bridges: Flight exposes no public
-		// render-target readback conversion into an OpenFL BitmapData.
+		#if lime
+		if (gl == null || destination == null) return;
+		var bitmap = @:privateAccess destination.__flightBitmap;
+		if (bitmap == null) return;
+
+		var sourceX = srcRect == null ? 0 : Std.int(srcRect.x);
+		var sourceY = srcRect == null ? 0 : Std.int(srcRect.y);
+		var destX = destPoint == null ? 0 : Std.int(destPoint.x);
+		var destY = destPoint == null ? 0 : Std.int(destPoint.y);
+		var sourceWidth = srcRect == null ? backBufferWidth : Std.int(srcRect.width);
+		var sourceHeight = srcRect == null ? backBufferHeight : Std.int(srcRect.height);
+		var clipX = Std.int(Math.max(0, Math.max(-sourceX, -destX)));
+		var clipY = Std.int(Math.max(0, Math.max(-sourceY, -destY)));
+		var width = Std.int(Math.min(sourceWidth, Math.min(backBufferWidth - sourceX, destination.width - destX))) - clipX;
+		var height = Std.int(Math.min(sourceHeight, Math.min(backBufferHeight - sourceY, destination.height - destY))) - clipY;
+		if (width <= 0 || height <= 0) return;
+
+		__activeGL();
+		var pixels = new UInt8Array(width * height * 4);
+		var rowsReversed = __stageBuffers == null;
+		var y = rowsReversed ? backBufferHeight - sourceY - clipY - height : sourceY + clipY;
+		var read = function() gl.readPixels(sourceX + clipX, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		if (__stageBuffers == null) read();
+		else __stageBuffers.readBack(read);
+
+		var rgba = new FlightUInt8ClampedArray(pixels.length);
+		var stride = width * 4;
+		var opaque = !destination.transparent;
+		for (row in 0...height)
+		{
+			var offset = (rowsReversed ? height - row - 1 : row) * stride;
+			var destOffset = row * stride;
+			for (component in 0...stride)
+			{
+				var value = opaque && (component & 3) == 3 ? 255 : pixels[offset + component];
+				rgba[destOffset + component] = value;
+			}
+		}
+		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(bitmap, destX + clipX, destY + clipY, width, height), rgba);
+		#end
 	}
 
 	public function drawTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int = 0, numTriangles:Int = -1):Void
@@ -311,11 +354,10 @@ import openfl.display3D._internal.Stage3DBuffers;
 		#if lime
 		if (gl == null || indexBuffer == null || indexBuffer.__id == null) return;
 		__activeGL();
-		if (__stageBuffers != null) __stageBuffers.draw(function() {
-			__applyStageState();
+		__withDrawTarget(function():Void {
+			if (__stageBuffers != null) __applyStageState();
 			__drawTrianglesGL(indexBuffer, firstIndex, numTriangles);
 		});
-		else __drawTrianglesGL(indexBuffer, firstIndex, numTriangles);
 		#end
 	}
 
@@ -335,6 +377,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	{
 		#if lime
 		__activeGL();
+		setRenderToBackBuffer();
 		if (__stageBuffers != null)
 		{
 			if (!__stageBufferCleared) clear(0, 0, 0, 0, 1, 0, Context3DClearMask.COLOR);
@@ -425,7 +468,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		if (handle == null || __program.__format != AGAL) return;
 		var scale = gl.getUniformLocation(handle, "vcPositionScale");
 		if (#if js scale != null #else scale >= 0 #end)
-			gl.uniform4f(scale, 1, __stageBuffers == null ? 1 : -1, 1, 1);
+			gl.uniform4f(scale, 1, __stageBuffers == null && __renderTexture == null ? 1 : -1, 1, 1);
 	}
 	#end
 
@@ -463,14 +506,27 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setRenderToBackBuffer():Void
 	{
-		// Flight audit — blocked on GL draw seam: Context3D has no public Flight
-		// render-state/back-buffer binding bridge.
+		#if lime
+		__renderTexture = null;
+		#end
 	}
 
 	public function setRenderToTexture(texture:TextureBase, enableDepthAndStencil:Bool = false, antiAlias:Int = 0, surfaceSelector:Int = 0):Void
 	{
-		// Flight audit — blocked on texture bridges: Context3D textures are Flight
-		// sampled textures, with no public conversion to a Flight render target.
+		#if lime
+		if (gl == null) return;
+		if (texture == null)
+		{
+			setRenderToBackBuffer();
+			return;
+		}
+		if (texture.__context != this || texture.__glTexture == null) throw new openfl.errors.ArgumentError("Invalid render texture");
+		var maxSide = texture.__glTarget == gl.TEXTURE_CUBE_MAP ? 5 : 0;
+		if (surfaceSelector < 0 || surfaceSelector > maxSide) throw new openfl.errors.ArgumentError("Invalid texture surface");
+		__renderTexture = texture;
+		__renderTextureDepthStencil = enableDepthAndStencil;
+		__renderTextureSide = surfaceSelector;
+		#end
 	}
 
 	public function setSamplerStateAt(sampler:Int, wrap:Context3DWrapMode, filter:Context3DTextureFilter, mipfilter:Context3DMipFilter):Void
@@ -492,18 +548,18 @@ import openfl.display3D._internal.Stage3DBuffers;
 	{
 		#if lime
 		__scissor = rectangle == null ? null : rectangle.clone();
-		if (gl != null && __stageRenderState == null) __applyScissor();
+		if (gl != null && __stageRenderState == null) __applyScissor(false);
 		#end
 	}
 
 	#if lime
-	private function __applyScissor():Void
+	private function __applyScissor(flipY:Bool):Void
 	{
 		if (__scissor == null) gl.disable(gl.SCISSOR_TEST);
 		else
 		{
 			gl.enable(gl.SCISSOR_TEST);
-			var y = __stageBuffers == null ? backBufferHeight - __scissor.bottom : __scissor.y;
+			var y = flipY ? __scissor.y : backBufferHeight - __scissor.bottom;
 			gl.scissor(Std.int(__scissor.x), Std.int(y), Std.int(__scissor.width), Std.int(__scissor.height));
 		}
 	}
@@ -587,7 +643,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			gl.blendEquation(gl.FUNC_ADD);
 			gl.blendFunc(__blendFactors.source, __blendFactors.destination);
 		}
-		__applyDepthStencil();
+		__applyDepthStencil(__targetHasDepthStencil());
 		gl.depthFunc(__getGLCompareMode(__depthMode));
 		gl.stencilMask(__stencilWriteMask);
 		gl.stencilFunc(__getGLCompareMode(__stencilMode), __stencilReference, __stencilReadMask);
@@ -595,12 +651,65 @@ import openfl.display3D._internal.Stage3DBuffers;
 		__applyStencil(gl.BACK, __stencilBack);
 		gl.frontFace(gl.CCW);
 		__applyCulling();
-		__applyScissor();
+		__applyScissor(true);
 		for (index in 0...__vertices.length)
 		{
 			var binding = __vertices[index];
 			if (binding != null) __applyVertexBuffer(index, binding.buffer, binding.offset, binding.format);
 		}
+	}
+
+	private function __targetHasDepthStencil():Bool
+	{
+		return __renderTexture == null ? __depthStencil : __renderTextureDepthStencil;
+	}
+
+	private function __withDrawTarget(draw:Void->Void):Void
+	{
+		var texture = __renderTexture;
+		if (texture == null)
+		{
+			if (__stageBuffers == null) draw();
+			else __stageBuffers.draw(draw);
+			return;
+		}
+		if (texture.__glTexture == null) throw new Error("The render texture has been disposed");
+		var drawTexture = function():Void {
+			texture.__bindFramebuffer(__renderTextureDepthStencil, __renderTextureSide);
+			gl.viewport(0, 0, texture.__width, texture.__height);
+			if (__stageBuffers == null)
+			{
+				__applyDepthStencil(__renderTextureDepthStencil);
+				__applyScissor(true);
+			}
+			draw();
+			texture.__generatedMipmaps = false;
+		};
+		if (__stageBuffers != null)
+		{
+			__stageBuffers.draw(drawTexture);
+			return;
+		}
+		var framebuffer:GLFramebuffer = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+		var viewport:Int32Array = gl.getParameter(gl.VIEWPORT);
+		try
+		{
+			drawTexture();
+		}
+		catch (error:Dynamic)
+		{
+			__restoreBackTarget(framebuffer, viewport);
+			throw error;
+		}
+		__restoreBackTarget(framebuffer, viewport);
+	}
+
+	private function __restoreBackTarget(framebuffer:GLFramebuffer, viewport:Int32Array):Void
+	{
+		gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+		gl.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+		__applyDepthStencil(__depthStencil);
+		__applyScissor(false);
 	}
 
 	private function __applyStencil(face:Int, state:StencilState):Void

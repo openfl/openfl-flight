@@ -5,6 +5,8 @@ uploads interleaved vertices and 16-bit indices, and runs Context3D.drawTriangle
 It reads a red pixel inside the triangle and a black pixel outside it.
 It then samples a BitmapData texture, a ByteArray rectangle texture and a
 typed-array cube texture through AGAL sampler slot 3.
+It also draws into a texture with depth and stencil storage, samples that
+texture, and reads the back buffer into an offset BitmapData region.
 
 Use Haxe 4.3.7 with Lime 8.3.2 and Flight-hx d08b491 in an isolated haxelib
 registry. The probe supplies a real GL context directly. Testing the Flight
@@ -13,7 +15,7 @@ and compositor paths.
 
 ## Browser WebGL
 
-Run from the repository root:
+Start in the repository root and run the WebGL probe.
 
 ```sh
 mkdir -p build/test/stage3d-triangle
@@ -30,7 +32,7 @@ The browser reports `data-result="pass"` on the body.
 
 ## Native desktop GL
 
-Run from the repository root with hxcpp installed:
+Start in the repository root with hxcpp installed.
 
 ```sh
 (cd test/stage3d-smoke && haxelib run lime build linux -debug -Dflight=0.4.0)
@@ -42,7 +44,7 @@ The native process prints `AGAL Context3D triangle rendered` and exits zero.
 ## Stage3D presentation
 
 Register this checkout as `openfl` in the isolated registry. Build the
-presentation probe through the standard OpenFL application entry point:
+presentation probe through the standard OpenFL application entry point.
 
 ```sh
 haxelib dev openfl "$PWD"
@@ -51,11 +53,11 @@ node test/display-smoke/check-browser.mjs \
   "file://$PWD/build/stage3d-composition/html5/bin/index.html" --stage3d
 ```
 
-The probe checks the layer's position and orientation, display list order, the
-front buffer across successive frames, and visibility. The browser reports
+The probe checks a multisampled back-buffer readback, layer position and
+orientation, display list order, buffer swaps, and visibility. The browser reports
 `data-stage3d-composition="pass"` on the body.
 
-The same probe runs on the native Lime window:
+The same probe runs on the native Lime window.
 
 ```sh
 (cd test/stage3d-smoke && haxelib run lime build composition.xml linux -debug -Dflight=0.4.0)

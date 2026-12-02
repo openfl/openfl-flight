@@ -10,7 +10,6 @@ import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLVertexArrayObject;
 import openfl.errors.Error;
 
-@:access(flight._RenderGl)
 @:noCompletion
 class Stage3DBuffers
 {
@@ -66,11 +65,25 @@ class Stage3DBuffers
 
 	public function present():Void
 	{
-		if (back.resolveFramebuffer != null)
-			RenderGl.withGlRenderState(state, function() flight._RenderGl.resolveGlRenderTarget(state, back));
+		if (back.resolveFramebuffer != null) RenderGl.withGlRenderState(state, resolveBack);
 		front = back;
 		back = spare;
 		spare = front;
+	}
+
+	public function readBack(callback:Void->Void):Void
+	{
+		RenderGl.withGlRenderState(state, function():Void {
+			if (back.resolveFramebuffer != null) resolveBack();
+			gl.bindFramebuffer(gl.FRAMEBUFFER, cast (back.resolveFramebuffer == null ? back.framebuffer : back.resolveFramebuffer));
+			callback();
+		});
+	}
+
+	private function resolveBack():Void
+	{
+		RenderGl.beginGlRenderPass(state, back, {preserveColor: true, preserveDepth: true});
+		RenderGl.endGlRenderPass(state);
 	}
 
 	public function dispose():Void

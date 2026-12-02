@@ -1,10 +1,12 @@
 import lime.graphics.RenderContext;
 import lime.utils.UInt8Array;
 import openfl.Vector;
+import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.display.Stage3D;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
+import openfl.geom.Rectangle;
 import openfl.utils.AGALMiniAssembler;
 
 class Stage3DCompositionProbe extends Sprite
@@ -36,7 +38,8 @@ class Stage3DCompositionProbe extends Sprite
 	private function draw(event:Event):Void
 	{
 		var context = layer.context3D;
-		context.configureBackBuffer(80, 64, 0, false);
+		context.configureBackBuffer(80, 64, 4, true);
+		if ((@:privateAccess context.__stageBuffers.back.sampleCount) <= 1) throw "Expected a multisample Stage3D back buffer";
 		context.clear(0, 0, 1, 1);
 		var program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
 		context.setProgram(program);
@@ -47,7 +50,15 @@ class Stage3DCompositionProbe extends Sprite
 		var indices = context.createIndexBuffer(3);
 		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
 		context.drawTriangles(indices);
+		var texture = context.createRectangleTexture(16, 16, BGRA, true);
+		context.setRenderToTexture(texture);
+		context.clear(0, 1, 0, 1);
+		var capture = new BitmapData(1, 1, false);
+		context.drawToBitmapData(capture, new Rectangle(40, 21, 1, 1));
+		if (capture.getPixel32(0, 0) != 0xFFFF0000) throw "Expected Stage3D back buffer readback";
+		capture.dispose();
 		context.present();
+		texture.dispose();
 		stage.window.onRender.add(check, false, -100);
 	}
 

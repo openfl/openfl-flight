@@ -7,6 +7,9 @@ import openfl.events.EventDispatcher;
 #if lime
 import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
+import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GLFramebuffer;
+import lime.graphics.opengl.GLRenderbuffer;
 import lime.graphics.opengl.GLTexture;
 import lime.utils.UInt8Array;
 import openfl.display.BitmapData;
@@ -31,6 +34,9 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __width:Int;
 	#if lime
 	private var __glTexture:GLTexture;
+	private var __framebuffer:GLFramebuffer;
+	private var __depthStencil:GLRenderbuffer;
+	private var __framebufferSide:Int = -1;
 	private var __glTarget:Int;
 	private var __glFormat:Int;
 	private var __glInternalFormat:Int;
@@ -52,7 +58,15 @@ class TextureBase extends EventDispatcher
 		#if lime
 		if (__glTexture != null)
 		{
-			if (__context.gl != null) __context.__activeGL().deleteTexture(__glTexture);
+			var gl = __context.__activeGL();
+			if (gl != null)
+			{
+				if (__framebuffer != null) gl.deleteFramebuffer(__framebuffer);
+				if (__depthStencil != null) gl.deleteRenderbuffer(__depthStencil);
+				gl.deleteTexture(__glTexture);
+			}
+			__framebuffer = null;
+			__depthStencil = null;
 			__glTexture = null;
 		}
 		#end
@@ -149,6 +163,38 @@ class TextureBase extends EventDispatcher
 		gl.texParameteri(__glTarget, gl.TEXTURE_WRAP_S, wrapS);
 		gl.texParameteri(__glTarget, gl.TEXTURE_WRAP_T, wrapT);
 		__samplerState = state.clone();
+	}
+
+	private function __bindFramebuffer(depthStencil:Bool, side:Int):Void
+	{
+		var gl = __context.gl;
+		var cube = __glTarget == gl.TEXTURE_CUBE_MAP;
+		if (cube && (__baseFaces & (1 << side)) == 0) __uploadGLPixels(null, __width, __height, 0, side);
+		if (__framebuffer == null) __framebuffer = gl.createFramebuffer();
+		if (__framebuffer == null) throw new Error("Unable to create texture framebuffer");
+		gl.bindFramebuffer(gl.FRAMEBUFFER, __framebuffer);
+		var changed = __framebufferSide != side;
+		if (changed)
+		{
+			var target = cube ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + side : gl.TEXTURE_2D;
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, target, __glTexture, 0);
+		}
+		if (depthStencil && __depthStencil == null)
+		{
+			var previous:GLRenderbuffer = gl.getParameter(gl.RENDERBUFFER_BINDING);
+			__depthStencil = gl.createRenderbuffer();
+			if (__depthStencil == null) throw new Error("Unable to create texture depth and stencil storage");
+			gl.bindRenderbuffer(gl.RENDERBUFFER, __depthStencil);
+			var version:String = gl.getParameter(gl.VERSION);
+			var sized = !__context.__limitedGLProfile || StringTools.startsWith(version, "WebGL 2") || StringTools.startsWith(version, "OpenGL ES 3");
+			gl.renderbufferStorage(gl.RENDERBUFFER, sized ? GL.DEPTH24_STENCIL8 : gl.DEPTH_STENCIL, __width, __height);
+			gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, __depthStencil);
+			gl.bindRenderbuffer(gl.RENDERBUFFER, previous);
+			changed = true;
+		}
+		if ((changed || __context.enableErrorChecking) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) != gl.FRAMEBUFFER_COMPLETE)
+			throw new Error("Incomplete Context3D texture framebuffer");
+		__framebufferSide = side;
 	}
 	#end
 }
