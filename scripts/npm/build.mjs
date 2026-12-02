@@ -19,9 +19,11 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
 const packages = {
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'IOErrorEvent', 'ProgressEvent', 'TextEvent', 'TimerEvent'],
-  utils: ['Timer'],
+  net: ['ObjectEncoding'],
+  utils: ['ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer'],
 };
-const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => name !== 'EventPhase').map(name => `openfl.${group}.${name}`));
+const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'CompressionAlgorithm', 'Endian']);
+const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name)).map(name => `openfl.${group}.${name}`));
 
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
@@ -32,7 +34,7 @@ try {
     '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
     ...types.flatMap(type => ['--macro', `keep("${type}")`]),
     '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
-    '-D', 'html5', '--no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
+    '-D', 'html5', '-D', 'js-enums-as-arrays', '--no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
     '-main', 'OpenFLNpm', '-js', entry,
   ], temporary);
   writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
@@ -64,13 +66,14 @@ ${outputFiles[0].text}
     rootExports.push(`export * as ${group} from "./${group}";`, `export * from "./${group}";`);
     for (const name of names) {
       const subpath = `${group}/${name}`;
-      if (name === 'EventPhase') {
+      const generatedPath = name === 'ByteArray' ? `${group}/ByteArrayData` : subpath;
+      if (enumExports.has(name)) {
         put(`lib/openfl/${subpath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
-exports.EventPhase = exports.default = require('../../../dist/openfl.min.js').events.EventPhase;\n`);
+exports.${name} = exports.default = require('../../../dist/openfl.min.js').${group}.${name};\n`);
       } else {
-        put(`lib/openfl/${subpath}.js`, `module.exports = require('../../_gen/openfl/${subpath}.js');\n`);
+        put(`lib/openfl/${subpath}.js`, `module.exports = require('../../_gen/openfl/${generatedPath}.js');\n`);
       }
-      put(`lib/_gen/openfl/${subpath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
+      put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
       copy(`lib/openfl/${subpath}.as`);
@@ -82,13 +85,17 @@ exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
   copyDeclarations('lib/openfl/Vector.d.ts', declarations);
   copy('lib/openfl/Vector.as');
   copy('lib/openfl/events/IEventDispatcher.as');
+  for (const dependency of ['net/IDynamicPropertyOutput', 'net/IDynamicPropertyWriter', 'utils/Future', 'utils/IDataInput', 'utils/IDataOutput']) {
+    copy(`lib/openfl/${dependency}.as`);
+  }
   rootExports.push('export { default as Vector } from "./Vector";');
   put('lib/openfl/index.js', "module.exports = require('../../dist/openfl.min.js');\n");
   put('lib/openfl/index.d.ts', rootExports.join('\n') + '\n');
   copy('LICENSE.md');
+  put('THIRD_PARTY_NOTICES.md', readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md')));
   put('package.json', JSON.stringify({
     name: 'openfl', version: '9.5.2', description: 'OpenFL 9.5.2 compatibility subset backed by Flight',
-    license: 'MIT', main: 'dist/openfl.min.js', types: 'lib/openfl/index.d.ts', files: ['dist', 'lib', 'LICENSE.md'],
+    license: 'MIT', main: 'dist/openfl.min.js', types: 'lib/openfl/index.d.ts', files: ['dist', 'lib', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'],
   }, null, 2) + '\n');
   console.log(`Built OpenFL npm compatibility subset in ${output}`);
 } finally {

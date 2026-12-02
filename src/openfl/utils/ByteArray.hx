@@ -41,6 +41,8 @@ import lime.utils.ArrayBuffer;
 import lime.utils.BytePointer;
 import lime.utils.Bytes as LimeBytes;
 import lime.utils.DataPointer;
+#elseif (js && openfljs)
+import js.lib.ArrayBuffer;
 #end
 
 /**
@@ -294,7 +296,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		this.deflate();
 	}
 
-	#if lime
+	#if (lime || (js && openfljs))
 	/**
 		Converts an ArrayBuffer into a ByteArray.
 
@@ -1186,11 +1188,11 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	#if openfljs
 	@:noCompletion private static function __init__()
 	{
-		untyped global.Object.defineProperty(ByteArrayData, "defaultEndian", {
+		untyped js.lib.Object.defineProperty(ByteArrayData, "defaultEndian", {
 			get: ByteArrayData.get_defaultEndian,
 			set: ByteArrayData.set_defaultEndian
 		});
-		untyped global.Object.defineProperties(ByteArrayData.prototype, {
+		untyped js.lib.Object.defineProperties(ByteArrayData.prototype, {
 			"bytesAvailable": {
 				get: ByteArrayData.prototype.get_bytesAvailable
 			},

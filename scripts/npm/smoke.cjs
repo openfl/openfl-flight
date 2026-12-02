@@ -37,9 +37,46 @@ assert.equal(openfl.Utils3D.projectVector(matrix, new openfl.Vector3D(1, 2, 3)).
 assert.equal(openfl.EventPhase.AT_TARGET, 2);
 assert.equal(new openfl.ProgressEvent('progress', false, false, 2, 5).bytesLoaded, 2);
 
+assert.equal(openfl.ByteArray, require(path.join(root, 'lib/openfl/utils/ByteArray')).default);
+assert.equal(openfl.ByteArray, require(path.join(root, 'lib/_gen/openfl/utils/ByteArrayData')).default);
+assert.equal(openfl.ByteArray, openfl.utils.ByteArray);
+const encodingModule = require(path.join(root, 'lib/openfl/net/ObjectEncoding'));
+assert.equal(openfl.ObjectEncoding, encodingModule.default);
+assert.equal(encodingModule.ObjectEncoding, encodingModule.default);
+
+function testByteArray(api, check) {
+  const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
+  const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
+  check.equal(bytes.length, 3);
+  check.equal(bytes.readUnsignedByte(), 128);
+  bytes.endian = Endian.LITTLE_ENDIAN;
+  check.equal(bytes.endian, 'littleEndian');
+  for (const encoding of [ObjectEncoding.AMF0, ObjectEncoding.AMF3]) {
+    bytes.length = 0;
+    bytes.objectEncoding = encoding;
+    const values = [encoding === ObjectEncoding.AMF3 ? 'flïght' : 'flight', -17, true];
+    bytes.writeObject(values);
+    bytes.position = 0;
+    check.equal(JSON.stringify(bytes.readObject()), JSON.stringify(values));
+    check.equal(bytes.bytesAvailable, 0);
+  }
+  bytes.length = 0;
+  for (let index = 0; index < 256; ++index) bytes.writeByte(index % 4);
+  bytes.compress(CompressionAlgorithm.LZMA);
+  check(bytes.length < 256);
+  check.equal(bytes.position, bytes.length);
+  bytes.uncompress(CompressionAlgorithm.LZMA);
+  check.equal(bytes.length, 256);
+  check.equal(bytes.position, 0);
+  for (let index = 0; index < 256; ++index) check.equal(bytes.readUnsignedByte(), index % 4);
+}
+
+testByteArray(openfl, assert);
+
 for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
-  const context = vm.createContext({});
+  const context = vm.createContext({ assert });
   vm.runInContext(readFileSync(path.join(root, filename), 'utf8'), context);
   assert.equal(new context.openfl.geom.Point(3, 4).length, 5);
+  vm.runInContext(`(${testByteArray.toString()})(openfl, assert)`, context);
 }
-console.log('PASS npm module identity, global bundle, properties, events and subclassing');
+console.log('PASS npm module identity, global bundle, events, subclassing and ByteArray codecs');

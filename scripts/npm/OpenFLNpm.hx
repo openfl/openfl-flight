@@ -12,6 +12,10 @@ import openfl.geom.Utils3D;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
+import openfl.net.ObjectEncoding;
+import openfl.utils.ByteArray.ByteArrayData;
+import openfl.utils.CompressionAlgorithm;
+import openfl.utils.Endian;
 import openfl.utils.Timer;
 import openfl.Vector.VectorData;
 
@@ -36,7 +40,25 @@ class OpenFLNpm {
 				TextEvent: TextEvent,
 				TimerEvent: TimerEvent
 			},
-			utils: {Timer: Timer}
+			net: {
+				ObjectEncoding: {
+					AMF0: ObjectEncoding.AMF0,
+					AMF3: ObjectEncoding.AMF3,
+					HXSF: ObjectEncoding.HXSF,
+					JSON: ObjectEncoding.JSON,
+					DEFAULT: ObjectEncoding.DEFAULT
+				}
+			},
+			utils: {
+				ByteArray: ByteArrayData,
+				CompressionAlgorithm: {
+					DEFLATE: CompressionAlgorithm.DEFLATE,
+					LZMA: CompressionAlgorithm.LZMA,
+					ZLIB: CompressionAlgorithm.ZLIB
+				},
+				Endian: {BIG_ENDIAN: Endian.BIG_ENDIAN, LITTLE_ENDIAN: Endian.LITTLE_ENDIAN},
+				Timer: Timer
+			}
 		};
 	}
 }
