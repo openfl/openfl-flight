@@ -8,6 +8,19 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## Carried build and package compatibility
+
+- `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
+  wrapper for the legacy Haxe route. The opt-in Flight ESM branch uses
+  `openfl._internal.Html5Esm` to expose Lime's embed entry because Flight's
+  scoped generator omits `@:expose`. A generator-supported export can replace
+  the explicit bridge.
+- The npm subset carries the published OpenFL 9.5.2 TypeScript and AS3
+  declarations from the reference tarball at build time. The package provides
+  the checked-in adapter implementation for its exported classes. Expanding
+  the exports and validating Royale linking are tracked in
+  [the npm build notes](../scripts/npm/README.md).
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

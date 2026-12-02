@@ -1,0 +1,33 @@
+# OpenFL 9.5.2 npm compatibility subset
+
+Use Node 22 and Haxe 4.3.7. Prepare the pinned Flight-hx checkout with
+`npm ci` and `npm run rehydrate`. Extract the published OpenFL 9.5.2 npm
+archive into a separate directory, with its `package.json` at the root.
+
+```sh
+node scripts/npm/build.mjs /path/to/flight-hx /path/to/extracted/openfl-9.5.2
+node scripts/npm/smoke.cjs build/npm/openfl
+(cd build/npm/openfl && npm pack)
+```
+
+The artifact uses the `openfl` package name for local compatibility testing.
+It includes the normal `dist/openfl.js` and `dist/openfl.min.js` names,
+CommonJS barrels and class modules under `lib/openfl`, and original
+OpenFL 9.5.2 declarations for the exported subset. Root and deep module
+imports share the same constructors. The browser bundles initialize the
+`openfl` global. Haxe compiles the classes with `openfljs`, which retains
+JavaScript property accessors. The smoke covers JavaScript subclassing and
+the callable superclass constructor used by Royale-generated code.
+
+Initial runtime exports are Matrix, Point, Rectangle, Vector3D, Event,
+EventDispatcher, TimerEvent, and Timer.
+
+## Royale acceptance
+
+The SDK needs compile-time Flash-compatible AS3 signatures and a mapping from
+the generated JavaScript to the replacement OpenFL runtime. Validate that
+mapping with the SDK's actual Royale configuration, including property
+access, superclass initialization, and constructor identity across imports.
+The current build includes the selected AS3 declarations. The Royale
+compiler integration, a generated `dist/openfl.swc`, the rest of the public
+modules, and the unmodified Starling 2.8 run are pending.
