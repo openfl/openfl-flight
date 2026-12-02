@@ -27,7 +27,13 @@ import haxe.io.BytesBuffer;
 import haxe.io.Eof;
 import haxe.io.Error;
 import haxe.Serializer;
+#if (hl || cpp)
+import openfl.utils._internal.NativeWorkerLoop;
+import sys.thread.EventLoop;
+import sys.thread.EventLoop.EventHandler;
+#else
 import haxe.Timer;
+#end
 import haxe.Unserializer;
 import openfl.errors.IOError;
 import openfl.errors.SecurityError;
@@ -239,7 +245,12 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	@:noCompletion private var __host:String;
 	@:noCompletion private var __input:ByteArray;
 	@:noCompletion private var __output:ByteArray;
+	#if (hl || cpp)
+	@:noCompletion private var __pollLoop:EventLoop;
+	@:noCompletion private var __pollTimer:EventHandler;
+	#else
 	@:noCompletion private var __pollTimer:Timer;
+	#end
 	@:noCompletion private var __port:Int;
 	@:noCompletion private var __socket:#if sys SysSocket #else Dynamic #end;
 	@:noCompletion private var __timestamp:Float;
@@ -453,8 +464,13 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		}
 		catch (e) {}
 
+		#if (hl || cpp)
+		__pollLoop = NativeWorkerLoop.current();
+		__pollTimer = __pollLoop.repeat(function() this_onEnterFrame(null), 10);
+		#else
 		__pollTimer = new Timer(10);
 		__pollTimer.run = function():Void this_onEnterFrame(null);
+		#end
 		#end
 	}
 
@@ -1133,7 +1149,12 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		__connected = false;
 		if (__pollTimer != null)
 		{
+			#if (hl || cpp)
+			__pollLoop.cancel(__pollTimer);
+			__pollLoop = null;
+			#else
 			__pollTimer.stop();
+			#end
 			__pollTimer = null;
 		}
 

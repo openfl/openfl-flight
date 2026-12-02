@@ -379,9 +379,11 @@ adapter does not add a new method for it.
   reads, with the OpenFL request mapping and event lifecycle. The Flight
   desktop host dispatches worker callbacks on its owning thread. The native
   transport is a migration candidate for Flight's Haxe request bindings. It
-  accepts explicit Cookie headers and currently has no shared cookie jar.
-  Optional Lime builds retain their verified `HTTPRequest` path and cookie
-  handling.
+  accepts explicit `Cookie` headers and currently has no shared cookie jar.
+  The optional Lime native `HTTPRequest` path preserves cookie-backed
+  sessions for callers using `URLRequest.manageCookies`. Lime 8.3.2 saves the
+  cURL cookie list after a request and loads it into later requests. Both
+  native routes can share a transport once it can maintain those sessions.
 
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
