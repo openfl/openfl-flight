@@ -41,6 +41,14 @@ are deliberate.
   Flight, or replacing it with newer Flight components, is future work and not in
   scope.
 
+- **No Lime required.** openfl-flight must build and run without Lime on every
+  target: native through the Flight desktop host and the browser through Flight's
+  web host. The npm bundle is Lime-free, so it tree-shakes. Lime support may stay
+  where it already works cheaply, but it is optional. New work targets the
+  no-Lime path first, and no feature may exist only behind `#if lime`. Do not
+  build parallel Lime and non-Lime implementations when one shared implementation
+  will do. (User decision, 2026-12-02.)
+
 ## Ground rules
 
 ### Language and tooling
