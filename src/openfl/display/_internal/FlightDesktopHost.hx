@@ -15,6 +15,7 @@ class FlightDesktopHost
 
 	private var window:WinitHost;
 	private var services:SdlServiceHost;
+	private var frame:FlightDesktopFrame;
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
 	public var renderTarget(default, null):flight.WinitHostRenderTarget;
@@ -84,6 +85,14 @@ class FlightDesktopHost
 		return status == 0;
 	}
 
+	/** Renders an existing Flight scene node on the host's window. The caller owns the node. **/
+	public function renderScene(root:flight.FlightNode):Bool
+	{
+		if (window == null || root == null) return false;
+		if (frame == null) frame = new FlightDesktopFrame(this);
+		return frame.render(renderTarget, root);
+	}
+
 	/**
 		Releases both owners and invalidates all borrowed capabilities. Call outside the native pump.
 		If a future native pump callback calls System.exit, the host can reject teardown while borrowed.
@@ -91,6 +100,12 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
+		if (frame != null)
+		{
+			frame.close();
+			frame = null;
+		}
+
 		var servicesClosed = services == null || flight.HostSdlServices.destroySdlServiceHost(services);
 		var windowClosed = window == null || flight.HostWinit.destroyWinitHost(window);
 

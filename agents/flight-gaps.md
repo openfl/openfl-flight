@@ -1656,3 +1656,16 @@ The native `openfl.net.Socket` path uses Haxe TCP sockets and the OpenFL
 are isolated to the HTML5 branch. The native Flight package does not
 supply the socket callbacks required by this OpenFL path. The retained
 TCP transport is a future migration candidate.
+
+## 2026-12-02 — desktop WGPU frame bridge
+
+`FlightDesktopFrame` uses Flight's shipped C ABI for render-state ownership,
+scene proxies and the begin/draw/end bracket. HashLink uses the existing
+`flight.hdll` primitives. hxcpp calls the same C symbols. The bridge owns
+only renderer state and proxies. It borrows the host's target and the
+client's root for the duration of a frame. Replace the local ABI declarations
+when the flight-hx facade exports the complete bracket and proxy lifecycle.
+
+The native smoke uses explicitly released, bitmap-backed Flight nodes and
+polls mouse ingress. Production Stage-to-Flight scene construction and
+OpenFL input dispatch still need their own integration.

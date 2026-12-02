@@ -1,0 +1,110 @@
+package openfl.display._internal;
+
+#if (openfl_flight_native_host && (hl || cpp) && !lime)
+import flight.FlightNode;
+import flight.WgpuRenderState;
+import flight.WinitHostRenderTarget;
+import flight.WinitHostWgpuDevice;
+
+#if hl
+private typedef OpaqueHandle = hl.Bytes;
+private typedef Pass = hl.Bytes;
+#else
+private typedef OpaqueHandle = cpp.Star<cpp.Void>;
+
+@:include("flight_ffi.h")
+@:native("FlightWgpuRenderPassHandle")
+private extern class RenderPassHandle {}
+private typedef Pass = cpp.Star<RenderPassHandle>;
+#end
+
+/** Owns the renderer and per-scene proxies for a live Winit host. */
+@:noCompletion
+class FlightDesktopFrame
+{
+	private var state:WgpuRenderState;
+	private var proxies:OpaqueHandle;
+
+	public function new(host:FlightDesktopHost)
+	{
+		state = DesktopFrameAbi.createState(host.wgpuDevice, null);
+		if (state == null) throw new haxe.Exception("Flight could not create the desktop render state.");
+		proxies = DesktopFrameAbi.createProxies();
+		if (proxies == null)
+		{
+			DesktopFrameAbi.freeState(state);
+			state = null;
+			throw new haxe.Exception("Flight could not create the desktop scene render proxies.");
+		}
+		flight.Scene2dWgpu.registerWgpuScene2dRenderPreset(state);
+		DesktopFrameAbi.registerTextureResolvers(state);
+	}
+
+	public function render(target:WinitHostRenderTarget, root:FlightNode):Bool
+	{
+		if (state == null || target == null || root == null) return false;
+
+		DesktopFrameAbi.prepareScene(state, proxies, root);
+
+		// The outermost pass opens and submits its frame. The C ABI keeps
+		// the state borrowed between begin and end and owns the pass token.
+		var pass = DesktopFrameAbi.beginPass(state, target, null);
+		if (pass == null) return false;
+		var drawn = DesktopFrameAbi.drawScene(pass, proxies, root, null);
+		var ended = DesktopFrameAbi.endPass(pass);
+		DesktopFrameAbi.freePass(pass);
+		return drawn && ended;
+	}
+
+	public function close():Void
+	{
+		if (state == null) return;
+		DesktopFrameAbi.destroyState(state, proxies);
+		DesktopFrameAbi.freeProxies(proxies);
+		DesktopFrameAbi.freeState(state);
+		proxies = null;
+		state = null;
+	}
+}
+
+// flight-hx b3a8d979 ships these primitives in flight.hdll and the native
+// library. The generated Haxe facade omits the render-pass bracket.
+#if cpp
+@:include("flight_ffi.h")
+#end
+private extern class DesktopFrameAbi
+{
+	#if hl @:hlNative("flight", "flight_create_wgpu_render_state") #else @:native("flight_create_wgpu_render_state") #end
+	static function createState(device:WinitHostWgpuDevice, options:flight.WgpuRenderStateOptions):WgpuRenderState;
+
+	#if hl @:hlNative("flight", "flight_create_wgpu_scene_2d_render_proxies") #else @:native("flight_create_wgpu_scene_2d_render_proxies") #end
+	static function createProxies():OpaqueHandle;
+
+	#if hl @:hlNative("flight", "flight_register_standard_wgpu_texture_resolvers") #else @:native("flight_register_standard_wgpu_texture_resolvers") #end
+	static function registerTextureResolvers(state:WgpuRenderState):Void;
+
+	#if hl @:hlNative("flight", "flight_prepare_wgpu_scene_2d_render") #else @:native("flight_prepare_wgpu_scene_2d_render") #end
+	static function prepareScene(state:WgpuRenderState, proxies:OpaqueHandle, root:FlightNode):Bool;
+
+	#if hl @:hlNative("flight", "flight_begin_wgpu_render_pass") #else @:native("flight_begin_wgpu_render_pass") #end
+	static function beginPass(state:WgpuRenderState, target:WinitHostRenderTarget, clear:OpaqueHandle):Pass;
+
+	#if hl @:hlNative("flight", "flight_render_wgpu_scene2d") #else @:native("flight_render_wgpu_scene2d") #end
+	static function drawScene(pass:Pass, proxies:OpaqueHandle, root:FlightNode, transform:flight.Matrix):Bool;
+
+	#if hl @:hlNative("flight", "flight_end_wgpu_render_pass") #else @:native("flight_end_wgpu_render_pass") #end
+	static function endPass(pass:Pass):Bool;
+
+	#if hl @:hlNative("flight", "flight_free_wgpu_render_pass_handle") #else @:native("flight_free_wgpu_render_pass_handle") #end
+	static function freePass(pass:Pass):Void;
+
+	#if hl @:hlNative("flight", "flight_destroy_wgpu_render_state") #else @:native("flight_destroy_wgpu_render_state") #end
+	static function destroyState(state:WgpuRenderState, proxies:OpaqueHandle):Void;
+
+	#if hl @:hlNative("flight", "flight_free_wgpu_scene_2d_render_proxies") #else @:native("flight_free_wgpu_scene_2d_render_proxies") #end
+	static function freeProxies(proxies:OpaqueHandle):Void;
+
+	#if hl @:hlNative("flight", "flight_free_wgpu_render_state") #else @:native("flight_free_wgpu_render_state") #end
+	static function freeState(state:WgpuRenderState):Void;
+}
+#end

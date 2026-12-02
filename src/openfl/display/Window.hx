@@ -113,7 +113,7 @@ class Window #if lime extends LimeWindow #end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
 	@:noCompletion private var __flightGlTexturePool:Dynamic;
 	@:noCompletion private var __flightWindow:FlightApplicationWindow;
-	@:noCompletion private var __usingCairo:Bool;
+	@:noCompletion private var __usingCanvas:Bool;
 	#if (lime_cairo && !js)
 	@:noCompletion private static final __flightBitmapCanvases:ObjectMap<FlightBitmapHandle,
 		{canvas:NativeScratchCanvas, version:Float}> = new ObjectMap();
@@ -268,14 +268,19 @@ class Window #if lime extends LimeWindow #end
 	{
 		if (__flightRenderState != null || stage == null || context == null) return;
 
-		__usingCairo = context.type == RenderContextType.CAIRO;
+		__usingCanvas = context.type == RenderContextType.CAIRO #if js || context.type == RenderContextType.CANVAS #end;
 		var backgroundColor = stage.__getFlightBackgroundColor();
 
-		if (__usingCairo)
+		if (__usingCanvas)
 		{
-			#if lime_cairo
+			#if js
+			var surfaceCreator = flight.HostWeb.createWebCanvasRenderSurfaceCreator();
+			var surface:flight._internal.dom.HTMLCanvasElement = cast context.canvas2D.canvas;
+			#elseif lime_cairo
 			var surfaceCreator = flight.Scene2DCairo.createCairoRenderSurfaceCreator();
 			var surface = flight.Scene2DCairo.createCairoSurface(this);
+			#end
+			#if (js || lime_cairo)
 			__flightRenderState = createCanvasRenderState(createCanvasRenderSurface(surfaceCreator, surface, {pixelRatio: scale}),
 				scene2dCanvasPipeline, createCanvasTextureResolvers(surfaceCreator), {
 					pixelRatio: scale,
@@ -383,17 +388,17 @@ class Window #if lime extends LimeWindow #end
 		stage.__advanceFrame();
 		__createFlightRenderState();
 		if (__flightRenderState == null) { onRender.cancel(); return; }
-		if (!__usingCairo) __syncFlightGlRenderCaches(stage);
+		if (!__usingCanvas) __syncFlightGlRenderCaches(stage);
 		stage.__renderBeforeDraw();
-		if (!__usingCairo) __refreshFlightGlCaches(stage);
+		if (!__usingCanvas) __refreshFlightGlCaches(stage);
 		if (!prepareScene2DRender(__flightRenderState, stage.__scene.root))
 		{
 			onRender.cancel();
 			return;
 		}
-		if (__usingCairo) __syncFlightCSSFilters(stage);
+		if (__usingCanvas) __syncFlightCSSFilters(stage);
 
-		if (__usingCairo)
+		if (__usingCanvas)
 		{
 			renderCanvasBackground(__flightRenderState);
 			renderCanvasScene2D(__flightRenderState, stage.__scene.root);

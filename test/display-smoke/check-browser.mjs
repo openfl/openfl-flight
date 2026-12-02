@@ -7,11 +7,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
+const canvasOnly = process.argv[3] === '--canvas';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, '--window-size=320,240',
-  '--force-device-scale-factor=1', '--enable-unsafe-swiftshader', url
+  '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
+  ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
   browser.once('exit', resolve);
@@ -91,7 +93,7 @@ try {
     await send('Input.dispatchMouseEvent', { type, x: rect.left + 20, y: rect.top + 22, button: 'left', clickCount: 1 });
   }
   await until(() => evaluate("document.body.getAttribute('data-openfl-mouse-down') === 'graphics'"), 'OpenFL mouse-down on Graphics');
-  console.log('PASS HTML5 Graphics, Bitmap, and mouse input');
+  console.log(`PASS HTML5 ${canvasOnly ? 'Canvas2D' : 'WebGL'} Graphics, Bitmap, and mouse input`);
 } finally {
   socket?.close();
   browser.kill();
