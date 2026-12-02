@@ -14,8 +14,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes 
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
 
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \

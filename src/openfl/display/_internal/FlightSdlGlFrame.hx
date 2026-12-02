@@ -1,0 +1,109 @@
+package openfl.display._internal;
+
+#if (openfl_flight_native_host && (hl || cpp) && !lime)
+import flight.FlightNode;
+import flight.HostSdl.beginGlRenderPass;
+import flight.HostSdl.createGlRenderState;
+import flight.HostSdl.createGlScene2dRenderProxies;
+import flight.HostSdl.endGlRenderPass;
+import flight.HostSdl.freeGlRenderPass;
+import flight.HostSdl.freeGlScene2dRenderProxies;
+import flight.HostSdl.makeSdlHostGlContextCurrent;
+import flight.HostSdl.prepareGlScene2dRender;
+import flight.SdlGlHost;
+import flight.SdlHostGlRenderPass;
+import flight.SdlHostGlRenderState;
+import flight.SdlHostGlRenderStateOptions;
+import flight.SdlHostGlScene2DRenderProxies;
+import flight.SdlHostGlScreenRenderTarget;
+
+/** Draws a Flight 2D scene in an SDL window's GL context. The caller owns the host and screen target. **/
+@:noCompletion
+@:unreflective
+class FlightSdlGlFrame
+{
+	private var host:SdlGlHost;
+	private var state:SdlHostGlRenderState;
+	private var proxies:SdlHostGlScene2DRenderProxies;
+
+	private function new() {}
+
+	public static function create(host:SdlGlHost):FlightSdlGlFrame
+	{
+		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context.");
+		var options = SdlGlFrameAbi.scene2DPreset();
+		var state = createGlRenderState(host, options);
+		SdlGlFrameAbi.freeOptions(options);
+		if (state == null) throw new haxe.Exception("Flight could not create the SDL GL render state.");
+		var proxies = createGlScene2dRenderProxies(host);
+		if (proxies == null)
+		{
+			SdlGlFrameAbi.freeState(state);
+			throw new haxe.Exception("Flight could not create the SDL GL scene render proxies.");
+		}
+		var frame = new FlightSdlGlFrame();
+		frame.host = host;
+		frame.state = state;
+		frame.proxies = proxies;
+		return frame;
+	}
+
+	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
+	public function render(target:SdlHostGlScreenRenderTarget, root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	{
+		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
+		if (!prepareGlScene2dRender(state, cast proxies, root)) return false;
+		var pass = beginGlRenderPass(state, cast target, null);
+		if (pass == null) return false;
+		try
+		{
+			if (beforeDisplayList != null) beforeDisplayList();
+			SdlGlFrameAbi.drawScene(state, proxies, pass, root, transform);
+		}
+		catch (error:Dynamic)
+		{
+			freeGlRenderPass(pass);
+			throw error;
+		}
+		var ended = endGlRenderPass(state, pass);
+		freeGlRenderPass(pass);
+		return ended;
+	}
+
+	public function close():Void
+	{
+		if (state == null) return;
+		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context for cleanup.");
+		SdlGlFrameAbi.destroyState(state, proxies);
+		freeGlScene2dRenderProxies(proxies);
+		SdlGlFrameAbi.freeState(state);
+		proxies = null;
+		state = null;
+		host = null;
+	}
+}
+
+// The pinned Flight desktop library exports these functions through its native
+// ABI. The generated Haxe HostSdl module only exposes the pass and proxy setup.
+#if cpp
+@:include("flight_ffi.h")
+#end
+private extern class SdlGlFrameAbi
+{
+	#if hl @:hlNative("flight", "flight_gl_scene2d_render_preset") #else @:native("flight_gl_scene2d_render_preset") #end
+	static function scene2DPreset():SdlHostGlRenderStateOptions;
+
+	#if hl @:hlNative("flight", "flight_free_gl_render_state_options") #else @:native("flight_free_gl_render_state_options") #end
+	static function freeOptions(options:SdlHostGlRenderStateOptions):Void;
+
+	#if hl @:hlNative("flight", "flight_render_gl_scene2d") #else @:native("flight_render_gl_scene2d") #end
+	static function drawScene(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:SdlHostGlRenderPass, root:FlightNode,
+		transform:flight.Matrix):Void;
+
+	#if hl @:hlNative("flight", "flight_destroy_gl_render_state") #else @:native("flight_destroy_gl_render_state") #end
+	static function destroyState(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies):Void;
+
+	#if hl @:hlNative("flight", "flight_free_gl_render_state") #else @:native("flight_free_gl_render_state") #end
+	static function freeState(state:SdlHostGlRenderState):Void;
+}
+#end

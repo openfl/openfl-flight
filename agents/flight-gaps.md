@@ -1709,9 +1709,11 @@ selection, vertex attributes and indexed draw commands. These commands share
 the browser's WebGL context and retain the optional Lime desktop GL binding.
 AGAL vector and matrix registers use the reference uniform lookup and upload
 flow. Flight's desktop SDL profile supplies a GL context and render-pass,
-readback and presentation functions on HashLink and hxcpp. Its Haxe bindings
-still need raw shader, buffer and draw commands for native Context3D. Flight's
-Winit display host supplies a WGPU target.
+readback and presentation functions on HashLink and hxcpp. The SDL frame
+adapter binds Flight's native 2D scene entry point and can run a Stage3D draw
+before the display list in that pass. Native Context3D still needs raw GL
+shader, buffer and draw commands. Flight's Winit display host supplies a WGPU
+target.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
 reference GL texture storage, raw mip uploads and sampler parameters. Bitmap
