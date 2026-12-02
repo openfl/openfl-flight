@@ -70,3 +70,19 @@ The same probe runs on the native Lime window.
 
 The native process prints `Stage3D presented behind the display list` and
 exits zero.
+
+## HTML5 VideoTexture
+
+The probe makes a local video stream from a canvas, samples two successive
+frames through the AGAL shader, and checks that detaching clears the texture.
+
+```sh
+mkdir -p build/test/stage3d-video
+haxe -cp src -cp test/harness/probes -lib flight -lib lime:8.3.2 \
+  -D openfl -D html5 -D openfl_html5 -main Stage3DVideoTextureProbe \
+  -dce full -js build/test/stage3d-video/probe.js
+printf '%s\n' '<!doctype html><body><script src="probe.js"></script></body>' \
+  > build/test/stage3d-video/index.html
+node test/display-smoke/check-browser.mjs \
+  "file://$PWD/build/test/stage3d-video/index.html" --stage3d-video
+```

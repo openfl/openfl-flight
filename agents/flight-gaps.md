@@ -1722,4 +1722,8 @@ textures. The decoder reads into adapter-owned ByteArray blocks. The sampler
 binding carries the separate ETC1 alpha texture path. `Program3D` also adapts
 the reference GLSL precision declarations and caches linked attribute and
 uniform locations. OpenFL 9.5.2 leaves the GLSL constant setters empty.
-Video textures still need shader resource binding and frame updates.
+
+HTML5 `VideoTexture` keeps the Flight video resource for readiness and
+dimensions. The standard Flight GL resolver table has no video entry. The
+adapter carries OpenFL's ready events and updates the sampled GL texture from
+the HTML video when its frame time or dimensions change.

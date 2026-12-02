@@ -523,7 +523,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			setRenderToBackBuffer();
 			return;
 		}
-		if (texture.__context != this || texture.__glTexture == null || texture.__compressed)
+		if (texture.__context != this || texture.__glTexture == null || texture.__compressed || (texture is VideoTexture))
 			throw new openfl.errors.ArgumentError("Invalid render texture");
 		var maxSide = texture.__glTarget == gl.TEXTURE_CUBE_MAP ? 5 : 0;
 		if (surfaceSelector < 0 || surfaceSelector > maxSide) throw new openfl.errors.ArgumentError("Invalid texture surface");
@@ -735,7 +735,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			if (state == null) state = __defaultSamplerState;
 			gl.activeTexture(gl.TEXTURE0 + slot);
 			gl.uniform1i(sampler.location, slot);
-			gl.bindTexture(sampler.target, texture == null ? null : texture.__glTexture);
+			gl.bindTexture(sampler.target, texture == null ? null : texture.__getTexture());
 			if (texture != null) texture.__applySampler(state);
 			if (#if js sampler.alphaEnabled != null #else sampler.alphaEnabled >= 0 #end)
 			{

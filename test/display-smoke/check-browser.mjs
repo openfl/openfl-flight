@@ -9,6 +9,7 @@ const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const canvasOnly = process.argv[3] === '--canvas';
 const stage3D = process.argv[3] === '--stage3d';
+const stage3DVideo = process.argv[3] === '--stage3d-video';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -70,6 +71,9 @@ try {
   if (stage3D) {
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
     console.log('PASS HTML5 Stage3D presentation and display list order');
+  } else if (stage3DVideo) {
+    await until(() => evaluate("document.body?.dataset.stage3dVideo === 'pass'"), 'Stage3D video frames');
+    console.log('PASS HTML5 Stage3D VideoTexture frames');
   } else {
     await checkDisplay(send, evaluate, canvasOnly);
   }

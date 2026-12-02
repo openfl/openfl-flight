@@ -87,6 +87,11 @@ class TextureBase extends EventDispatcher
 	}
 
 	#if lime
+	@:noCompletion private function __getTexture():GLTexture
+	{
+		return __glTexture;
+	}
+
 	private function __initGLTexture(cube:Bool, supportsMipmaps:Bool = true):Bool
 	{
 		var gl = __context.__activeGL();
