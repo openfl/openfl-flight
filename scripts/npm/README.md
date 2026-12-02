@@ -40,3 +40,20 @@ external-library path. Chromium executed the generated subclass using
 Royale's Closure bootstrap and the local `dist/openfl.js` bundle. The
 SDK-specific linking and runtime check, the rest of the public modules and
 the unmodified Starling 2.8 run are pending.
+
+## Standalone ESM builds and bundle measurements
+
+For consumers that only need geometry or ByteArray, the package includes
+`openfl/dist/geom.mjs` and `openfl/dist/byte-array.mjs`. Each is compiled
+with Haxe full DCE and linked by Flight's esbuild bundler. Import from these
+entries in a standalone consumer. The CommonJS and global bundle are a
+separate compatibility runtime with their own class instances.
+
+```js
+import { Point } from 'openfl/dist/geom.mjs';
+import { ByteArray } from 'openfl/dist/byte-array.mjs';
+```
+
+The build rejects Lime inputs in the esbuild metafiles and saves them with
+measured minified and gzip sizes in `bundle-report.json` in the build output.
+The published compatibility archive contains the JavaScript and declarations.

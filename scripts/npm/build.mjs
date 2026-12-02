@@ -1,5 +1,6 @@
+import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,18 +30,25 @@ const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
   const entry = path.join(temporary, 'entry.mjs');
   const runtime = path.join(temporary, 'flight-bundled.mjs');
-  run(process.env.HAXE_COMMAND ?? 'haxe', [
-    '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
-    '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
-    ...[...types, 'openfl.utils.Future'].flatMap(type => ['--macro', `keep("${type}")`]),
-    '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
-    '-D', 'html5', '-D', 'js-enums-as-arrays', '--no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
-    '-main', 'OpenFLNpm', '-js', entry,
-  ], temporary);
-  writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
   const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
-  await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));
+  const reports = {};
+  async function compile(name, keptTypes, exports, define) {
+    run(process.env.HAXE_COMMAND ?? 'haxe', [
+      '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
+      '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
+      ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
+      '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
+      '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
+      ...(define ? ['-D', define] : []), '-main', 'OpenFLNpm', '-js', entry,
+    ], temporary);
+    writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + exports);
+    const metafile = await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
+    const limeInputs = Object.keys(metafile.inputs).filter(filename => /(?:^|[/\\])(?:lime|host-lime)(?:[/\\]|$)/iu.test(filename));
+    if (limeInputs.length) throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
+    reports[name] = metafile;
+  }
+  await compile('umd', [...types, 'openfl.utils.Future'], '\nexport default $OpenFLNpm.api;\n');
   for (const minify of [false, true]) {
     const { outputFiles } = await build({
       entryPoints: [runtime], bundle: true, write: false, format: 'iife', globalName: 'openflExports',
@@ -55,8 +63,18 @@ ${outputFiles[0].text}
   const { Vector, ...groups } = openflExports.default;
   return Object.assign({ Vector }, groups, ...Object.values(groups));
 });\n`;
-    put(`dist/openfl${minify ? '.min' : ''}.js`, umd);
+    const filename = `dist/openfl${minify ? '.min' : ''}.js`;
+    put(filename, umd);
+    reports[filename] = { bytes: Buffer.byteLength(umd), gzip: gzipSync(umd).length };
   }
+
+  const geometry = packages.geom;
+  await compile('geom', geometry.map(name => `openfl.geom.${name}`),
+    `\nexport const { ${geometry.join(', ')} } = $OpenFLNpm.api;\n`, 'npm_geom');
+  put('dist/geom.mjs', readFileSync(runtime));
+  await compile('byte-array', ['openfl.utils.ByteArray', 'openfl.utils.Future'],
+    '\nexport const { ByteArray } = $OpenFLNpm.api;\nexport default ByteArray;\n', 'npm_byte_array');
+  put('dist/byte-array.mjs', readFileSync(runtime));
 
   const rootExports = [];
   const declarations = new Set();
@@ -95,8 +113,25 @@ exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
   put('THIRD_PARTY_NOTICES.md', readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md')));
   put('package.json', JSON.stringify({
     name: 'openfl', version: '9.5.2', description: 'OpenFL 9.5.2 compatibility subset backed by Flight',
-    license: 'MIT', main: 'dist/openfl.min.js', types: 'lib/openfl/index.d.ts', files: ['dist', 'lib', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'],
+    license: 'MIT',
+    main: 'dist/openfl.min.js', types: 'lib/openfl/index.d.ts', files: ['dist', 'lib', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'],
   }, null, 2) + '\n');
+  put('dist/geom.d.mts', 'export * from "../lib/openfl/geom/index.js";\n');
+  put('dist/byte-array.d.mts', 'export { default, default as ByteArray } from "../lib/openfl/utils/ByteArray.js";\n');
+  mkdirSync(path.join(temporary, 'node_modules'));
+  symlinkSync(output, path.join(temporary, 'node_modules/openfl'), 'junction');
+  for (const [name, source] of Object.entries({
+    geom: "import { Point } from 'openfl/dist/geom.mjs'; console.log(new Point(3, 4).length);",
+    'byte-array': "import { ByteArray } from 'openfl/dist/byte-array.mjs'; console.log(new ByteArray().length);",
+    combined: "import { Point } from 'openfl/dist/geom.mjs'; import { ByteArray } from 'openfl/dist/byte-array.mjs'; console.log(new Point(3, 4).length, new ByteArray().length);",
+  })) {
+    const result = await build({
+      stdin: { contents: source, resolveDir: temporary }, bundle: true, write: false, minify: true, metafile: true,
+    });
+    const bytes = result.outputFiles[0].contents;
+    reports[`consumer-${name}`] = { bytes: bytes.length, gzip: gzipSync(bytes).length, metafile: result.metafile };
+  }
+  put('bundle-report.json', JSON.stringify(reports, null, 2) + '\n');
   console.log(`Built OpenFL npm compatibility subset in ${output}`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });

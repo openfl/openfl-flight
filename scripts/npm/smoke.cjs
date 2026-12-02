@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
+const { pathToFileURL } = require('node:url');
 const { createServer } = require('node:http');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -138,7 +139,18 @@ async function testFileLoading() {
   }
 }
 
-testFileLoading().then(() => {
+async function testStandaloneModules() {
+  const { Point } = await import(pathToFileURL(path.join(root, 'dist/geom.mjs')));
+  const bytesModule = await import(pathToFileURL(path.join(root, 'dist/byte-array.mjs')));
+  assert.equal(new Point(3, 4).length, 5);
+  assert.equal(bytesModule.ByteArray, bytesModule.default);
+  const bytes = new bytesModule.ByteArray();
+  bytes.writeByte(255);
+  bytes.position = 0;
+  assert.equal(bytes.readUnsignedByte(), 255);
+}
+
+Promise.all([testFileLoading(), testStandaloneModules()]).then(() => {
   console.log('PASS npm module identity, global bundle, events, subclassing, ByteArray and asset manifests');
 }, error => {
   console.error(error);

@@ -1,0 +1,38 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import path from 'node:path';
+
+const directory = process.argv[2];
+if (!directory) throw new Error('Supply the compiled browser app directory');
+const routes = new Map([
+  ['/index.html', 'text/html'],
+  ['/app.mjs', 'application/javascript'],
+  ['/assets/message.txt', 'text/plain'],
+]);
+const server = createServer(async (request, response) => {
+  const contentType = routes.get(request.url);
+  if (!contentType) {
+    response.writeHead(404).end();
+    return;
+  }
+  try {
+    const body = await readFile(path.join(directory, request.url));
+    response.writeHead(200, { 'Content-Type': contentType, 'Content-Length': body.length }).end(body);
+  } catch {
+    response.writeHead(500).end();
+  }
+});
+server.listen(0, '127.0.0.1');
+try {
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/index.html`;
+  const probe = spawn(process.execPath,
+    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, '--flight-app'],
+    { stdio: 'inherit' });
+  const [status] = await once(probe, 'exit');
+  if (status !== 0) throw new Error('The Lime-free browser application smoke failed');
+} finally {
+  server.close();
+}

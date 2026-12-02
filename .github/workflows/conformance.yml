@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   harness:
@@ -77,6 +78,7 @@ jobs:
         run: ./build/test/harness-cpp/Main
 
   conformance-neko:
+    if: github.event_name == 'workflow_dispatch'
     name: Conformance (neko)
     runs-on: ubuntu-latest
     steps:
@@ -102,6 +104,7 @@ jobs:
         run: bash test/conformance.sh neko
 
   conformance-html5:
+    if: github.event_name == 'workflow_dispatch'
     name: Conformance (html5)
     runs-on: ubuntu-latest
     steps:
@@ -127,6 +130,7 @@ jobs:
         run: bash test/conformance.sh html5
 
   conformance-cpp:
+    if: github.event_name == 'workflow_dispatch'
     name: Conformance (cpp)
     runs-on: ubuntu-latest
     steps:

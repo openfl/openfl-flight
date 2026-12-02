@@ -670,3 +670,51 @@ node test/harness/run-js-esm.mjs --flight-root /path/to/flight-hx --browser /pat
 The runner embeds the checked-in fixture JSON in a local test page and records
 the actual browser comparison status in the result JSON. It supports the same
 package and scenario selectors as the Node gate.
+
+## Lime-free applications and integration gate
+
+Use Haxe 4.3.7, Node 22 and the [pinned Flight packages](#current-flight-hx-pin).
+Extract the extern-only package for web and the desktop package for native.
+Set `FLIGHT_HX_ROOT` to the prepared Flight-hx checkout. Install hxcpp in the
+Haxe registry used for C++ builds. The app compiler uses the extracted package
+directly and runs outside the project registry.
+
+From this repository, build and serve the browser sample:
+
+```sh
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app \
+  BrowserFlightSmoke build/my-app/web test/flight-app/assets
+python3 -m http.server 8765 --bind 127.0.0.1 --directory build/my-app/web
+```
+
+Pass your source directory and a class with `static main()` to build your app.
+The browser build emits `index.html`, a bundled `app.mjs`, and its Flight
+metafile. The optional assets directory is copied to `assets/` for relative URL
+loads. The sample loads an asset through the Flight web HTTP host and uses
+OpenFL geometry.
+
+Use the Flight desktop package to compile the native host probe:
+
+```sh
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src \
+  NativeDisplayFrameSmoke build/my-app/hl
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src \
+  NativeDisplayFrameSmoke build/my-app/cpp
+```
+
+Flight deploys its native libraries alongside `app.hl` or the hxcpp executable.
+On Linux, expose the HL output directory through `LD_LIBRARY_PATH`. The sample
+uses the Winit/SDL host, verifies a presented frame, and takes input from the OS.
+The full OpenFL display bootstrap still depends on legacy Flight declarations
+in Stage, Window and BitmapData. The browser and native host probes cover the
+working paths while that migration proceeds.
+
+On Linux, run the required Lime-free integration gate with
+`test/flight-app/gate.sh`. Set `FLIGHT_WEB_PACKAGE`,
+`FLIGHT_DESKTOP_PACKAGE`, and `OPENFL_NPM_REFERENCE` to absolute paths to the
+extracted packages. The gate runs Chromium, native HL and hxcpp display/input
+checks, and the npm build and smoke. Set `CHROMIUM` or `FLIGHT_HL_RUNTIME` to
+override either executable. Use Xvfb, xdotool, ImageMagick and a Vulkan driver
+as in the [native probe recipe](../test/display-smoke/README.md#native-winit-frame-probe).
+The Lime application templates and sample conformance runs are optional
+compatibility smoke tests.

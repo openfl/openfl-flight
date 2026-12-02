@@ -1,0 +1,60 @@
+name: Lime-free integration
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  flight-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CHROMIUM: google-chrome
+      HXCPP_COMPILE_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.96.0
+      - name: Prepare desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libegl1-mesa-dev libwayland-dev libxkbcommon-dev libxtst-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev mesa-vulkan-drivers imagemagick xvfb xauth xdotool
+          haxelib install hxcpp 4.3.2 --quiet
+          git clone https://github.com/HaxeFoundation/hashlink.git "$RUNNER_TEMP/hashlink"
+          git -C "$RUNNER_TEMP/hashlink" checkout --detach 03110f7e11fb76acf13312864b1d0bb700a6eda4
+          make -C "$RUNNER_TEMP/hashlink" -j4 hl
+      - name: Build pinned Flight packages
+        run: |
+          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
+          cd "$RUNNER_TEMP/flight-hx"
+          git checkout --detach b3a8d979db12cfc592d23488f2b74899c5e3ede9
+          npm ci
+          npm run rehydrate
+          npm run package:haxelib -- --externs-only --out "$RUNNER_TEMP/web.zip"
+          npm run generate -- --host-profile desktop
+          npm run native:build -- --profile dev --host-profile desktop --allow-network --hl-include "$RUNNER_TEMP/hashlink/include"
+          npm run package:haxelib -- --host-profile desktop --out "$RUNNER_TEMP/desktop.zip"
+          unzip -q "$RUNNER_TEMP/web.zip" -d "$RUNNER_TEMP/flight-web"
+          unzip -q "$RUNNER_TEMP/desktop.zip" -d "$RUNNER_TEMP/flight-desktop"
+      - name: Prepare the npm reference
+        run: |
+          npm pack openfl@9.5.2 --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/openfl-9.5.2.tgz" -C "$RUNNER_TEMP"
+      - name: Run browser, native desktop and npm gates
+        run: |
+          export FLIGHT_HX_ROOT="$RUNNER_TEMP/flight-hx"
+          export FLIGHT_WEB_PACKAGE="$RUNNER_TEMP/flight-web"
+          export FLIGHT_DESKTOP_PACKAGE="$RUNNER_TEMP/flight-desktop"
+          export FLIGHT_HL_RUNTIME="$RUNNER_TEMP/hashlink/hl"
+          export OPENFL_NPM_REFERENCE="$RUNNER_TEMP/package"
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/hashlink"
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test/flight-app/gate.sh

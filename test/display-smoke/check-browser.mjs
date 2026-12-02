@@ -10,6 +10,7 @@ assert(url, 'Supply the served smoke app URL.');
 const canvasOnly = process.argv[3] === '--canvas';
 const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
+const flightApp = process.argv[3] === '--flight-app';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -74,6 +75,9 @@ try {
   } else if (stage3DVideo) {
     await until(() => evaluate("document.body?.dataset.stage3dVideo === 'pass'"), 'Stage3D video frames');
     console.log('PASS HTML5 Stage3D VideoTexture frames');
+  } else if (flightApp) {
+    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Flight app and asset');
+    console.log('PASS Lime-free browser application and asset load');
   } else {
     await checkDisplay(send, evaluate, canvasOnly);
   }

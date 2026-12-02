@@ -24,6 +24,11 @@ class OpenFLNpm {
 	public static var api(default, null):Dynamic;
 
 	public static function main():Void {
+		#if npm_geom
+		api = {Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D};
+		#elseif npm_byte_array
+		api = {ByteArray: ByteArrayData};
+		#else
 		api = {
 			Vector: VectorData,
 			geom: {Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D},
@@ -62,5 +67,6 @@ class OpenFLNpm {
 				Timer: Timer
 			}
 		};
+		#end
 	}
 }

@@ -1,0 +1,49 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const [target, packagePath, sourcePath, main, outputPath, assetsPath] = process.argv.slice(2);
+if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
+  throw new Error('Usage: node scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir]');
+}
+const root = path.resolve(import.meta.dirname, '..');
+const flight = path.resolve(packagePath);
+const output = path.resolve(outputPath);
+const manifest = JSON.parse(readFileSync(path.join(flight, 'haxelib.json'), 'utf8'));
+if (manifest.name !== 'flight' || manifest.version !== '0.6.0') throw new Error('Use the pinned Flight 0.6.0 package');
+const provenance = JSON.parse(readFileSync(path.join(flight, 'generated/externs/provenance.json'), 'utf8'));
+if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_WINIT')) {
+  throw new Error('Use the Flight desktop package for native builds');
+}
+
+const args = [
+  '-cp', path.join(root, 'src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
+  '--macro', 'flight_hx.Package.configure()', '-D', 'flight=0.6.0', '-D', 'openfl=9.5.2',
+  '-main', main, '-dce', 'full',
+];
+mkdirSync(output, { recursive: true });
+const compilerDirectory = mkdtempSync(path.join(os.tmpdir(), 'openfl-app-'));
+try {
+  if (target === 'web') {
+    const entry = path.join(compilerDirectory, 'entry.mjs');
+    args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays',
+      '--macro', 'EsmGenerator.use()', '-js', entry);
+    run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
+    run(process.execPath, [path.join(root, 'scripts/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);
+    writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
+  } else {
+    args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
+    args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
+    run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
+  }
+  if (assetsPath) cpSync(path.resolve(assetsPath), path.join(output, 'assets'), { recursive: true });
+} finally {
+  rmSync(compilerDirectory, { recursive: true, force: true });
+}
+
+function run(command, arguments_, cwd) {
+  const result = spawnSync(command, arguments_, { cwd, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+}
