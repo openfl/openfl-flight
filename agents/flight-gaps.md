@@ -1690,8 +1690,14 @@ flow, VertexBuffer3D and IndexBuffer3D uploads, and Context3D clear, program
 selection, vertex attributes and indexed draw commands. Its carrier is Lime's
 WebGL/GL binding. OpenFL's private `ArrayBufferView` alias keeps upload
 signatures aligned with that binding. Stage3D shares an available GL context
-from Window. AGAL vector and matrix registers use the reference uniform lookup and upload
-flow. Stage composition, offscreen targets, GLSL constants and texture
-binding still need the remaining OpenFL render-state and resource code. The
-Flight Winit host provides a WGPU target, so native Stage3D still needs a GL
-context provider at that boundary.
+from Window. AGAL vector and matrix registers use the reference uniform
+lookup and upload flow. The Flight Winit host provides a WGPU target, so
+native Stage3D still needs a GL context provider at that boundary.
+
+`TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
+reference GL texture storage, raw mip uploads and sampler parameters. Bitmap
+uploads extract the premultiplied pixels from the existing Flight bitmap.
+The AGAL converter supplies each program's sampler defaults and GL bindings
+resolve from its active `samplerN` uniforms. Stage composition, framebuffer
+targets, compressed ATF data, video textures and GLSL constants still need
+the corresponding render-state and resource code.

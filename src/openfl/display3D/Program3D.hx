@@ -8,6 +8,7 @@ import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.GLUniformLocation;
 import lime.graphics.WebGLRenderContext;
 import lime.utils.Float32Array;
+import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.AGALConverter;
 import openfl.errors.Error;
 #end
@@ -25,6 +26,8 @@ import openfl.errors.Error;
 	#if lime
 	@:noCompletion private var __glProgram:GLProgram;
 	private var __registerUniforms:Array<AGALRegisterUniform> = [];
+	private var __samplerStates:Array<SamplerState> = [];
+	private var __samplerUniforms:Array<{slot:Int, target:Int, location:GLUniformLocation}> = [];
 	#end
 
 	@:noCompletion private function new(context3D:Context3D, format:Context3DProgramFormat)
@@ -36,12 +39,11 @@ import openfl.errors.Error;
 	public function dispose():Void
 	{
 		#if lime
-		if (__glProgram != null && __context.gl != null)
-		{
-			__context.gl.deleteProgram(__glProgram);
-			__glProgram = null;
-			__registerUniforms = [];
-		}
+		if (__glProgram != null && __context.gl != null) __context.gl.deleteProgram(__glProgram);
+		__glProgram = null;
+		__registerUniforms = [];
+		__samplerUniforms = [];
+		__samplerStates = [];
 		#end
 	}
 
@@ -68,8 +70,10 @@ import openfl.errors.Error;
 		#if lime
 		if (__format != AGAL || __context.gl == null) return;
 		var limitedProfile = __context.__limitedGLProfile;
+		var samplerStates = [];
 		__link(AGALConverter.convertToGLSL(vertexProgram, null, limitedProfile),
-			AGALConverter.convertToGLSL(fragmentProgram, [], limitedProfile));
+			AGALConverter.convertToGLSL(fragmentProgram, samplerStates, limitedProfile));
+		__samplerStates = samplerStates;
 		#end
 	}
 
@@ -140,10 +144,21 @@ import openfl.errors.Error;
 		var gl = __context.gl;
 		var count:Int = gl.getProgramParameter(__glProgram, gl.ACTIVE_UNIFORMS);
 		var registerName = ~/^([vf])c([0-9]+)(\[0\])?$/;
+		var samplerName = ~/^sampler([0-9]+)$/;
 		for (index in 0...count)
 		{
 			var uniform = gl.getActiveUniform(__glProgram, index);
-			if (uniform == null || !registerName.match(uniform.name)) continue;
+			if (uniform == null) continue;
+			if (samplerName.match(uniform.name))
+			{
+				__samplerUniforms.push({
+					slot: Std.parseInt(samplerName.matched(1)),
+					target: uniform.type == gl.SAMPLER_CUBE ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D,
+					location: gl.getUniformLocation(__glProgram, uniform.name)
+				});
+				continue;
+			}
+			if (!registerName.match(uniform.name)) continue;
 			var matrix = uniform.type == gl.FLOAT_MAT4;
 			var size = uniform.size * (matrix ? 16 : 4);
 			__registerUniforms.push(new AGALRegisterUniform(gl.getUniformLocation(__glProgram, uniform.name),

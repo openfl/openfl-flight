@@ -2,11 +2,14 @@ package openfl.display3D.textures;
 
 #if !flash
 import flight.Texture as FlightTexture;
-import haxe.io.ArrayBufferView;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
+import openfl.utils._internal.ArrayBufferView;
+#if lime
+import lime.utils.UInt8Array;
+#end
 
 /** A six-sided cube-map texture resource. **/
 #if !openfl_debug
@@ -27,6 +30,9 @@ import openfl.utils.ByteArray;
 		__height = size;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
+		#if lime
+		if (__initGLTexture(true)) return;
+		#end
 		// createCubeTexture() copies its default face array through JavaScript-style
 		// Array.slice dispatch, which is unavailable on Flight's pure-eval runtime.
 		// The generic public factory produces the same cube entity without that copy.
@@ -45,23 +51,36 @@ import openfl.utils.ByteArray;
 
 	public function uploadFromBitmapData(source:BitmapData, side:UInt, miplevel:UInt = 0, generateMipmap:Bool = false):Void
 	{
-		if (source == null || (__size >> miplevel) == 0) return;
+		if (source == null || miplevel >= 32) return;
+		var size = __size >> miplevel;
+		if (size == 0) return;
 		if (side > 5) throw new openfl.errors.IllegalOperationError();
-		if (miplevel == 0) FlightTexture.setCubeTextureFace(cast __flightTexture, side, source.__flightBitmap);
+		#if lime
+		if (__glTexture != null)
+		{
+			__uploadGLBitmap(source, size, size, miplevel, side);
+			return;
+		}
+		#end
+		if (miplevel == 0 && __flightTexture != null) FlightTexture.setCubeTextureFace(cast __flightTexture, side, source.__flightBitmap);
 	}
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, side:UInt, miplevel:UInt = 0):Void
 	{
-		// Flight gap: texture bridge.
-		// Cube faces accept TextureSource objects publicly; raw bytes and
-		// arbitrary mip-level uploads are not exposed.
+		#if lime
+		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(data.toArrayBuffer(), byteArrayOffset), side, miplevel);
+		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, side:UInt, miplevel:UInt = 0):Void
 	{
-		// Flight gap: texture bridge.
-		// Cube faces accept TextureSource objects publicly; typed pixels and
-		// arbitrary mip-level uploads are not exposed.
+		#if lime
+		if (data == null || __glTexture == null || miplevel >= 32) return;
+		var size = __size >> miplevel;
+		if (size == 0) return;
+		if (side > 5) throw new openfl.errors.IllegalOperationError();
+		__uploadGLPixels(data, size, size, miplevel, side);
+		#end
 	}
 }
 #else

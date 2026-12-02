@@ -2,11 +2,14 @@ package openfl.display3D.textures;
 
 #if !flash
 import flight.Texture as FlightTexture;
-import haxe.io.ArrayBufferView;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
+import openfl.utils._internal.ArrayBufferView;
+#if lime
+import lime.utils.UInt8Array;
+#end
 
 /** A two-dimensional texture resource. **/
 #if !openfl_debug
@@ -25,6 +28,9 @@ import openfl.utils.ByteArray;
 		__height = height;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
+		#if lime
+		if (__initGLTexture(false)) return;
+		#end
 		__flightTexture = FlightTexture.createTexture2D({
 			sampler: FlightTexture.createSampler({mipmaps: streamingLevels > 0})
 		});
@@ -38,7 +44,7 @@ import openfl.utils.ByteArray;
 
 	public function uploadFromBitmapData(source:BitmapData, miplevel:UInt = 0, generateMipmap:Bool = false):Void
 	{
-		if (source == null) return;
+		if (source == null || miplevel >= 32) return;
 		var width = __width >> miplevel;
 		var height = __height >> miplevel;
 		if (width == 0 && height == 0) return;
@@ -50,21 +56,32 @@ import openfl.utils.ByteArray;
 			resized.draw(source);
 			source = resized;
 		}
-		if (miplevel == 0) FlightTexture.setTextureSource(__flightTexture, source.__flightBitmap);
+		#if lime
+		if (__glTexture != null)
+		{
+			__uploadGLBitmap(source, width, height, miplevel);
+			return;
+		}
+		#end
+		if (miplevel == 0 && __flightTexture != null) FlightTexture.setTextureSource(__flightTexture, source.__flightBitmap);
 	}
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, miplevel:UInt = 0):Void
 	{
-		// Flight gap: texture bridge.
-		// Only TextureSource objects can be attached publicly; raw bytes and
-		// arbitrary mip-level uploads are not exposed.
+		#if lime
+		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(data.toArrayBuffer(), byteArrayOffset), miplevel);
+		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, miplevel:UInt = 0):Void
 	{
-		// Flight gap: texture bridge.
-		// Only TextureSource objects can be attached publicly; typed pixels and
-		// arbitrary mip-level uploads are not exposed.
+		#if lime
+		if (data == null || __glTexture == null || miplevel >= 32) return;
+		var width = __width >> miplevel;
+		var height = __height >> miplevel;
+		if (width == 0 && height == 0) return;
+		__uploadGLPixels(data, width == 0 ? 1 : width, height == 0 ? 1 : height, miplevel);
+		#end
 	}
 }
 #else

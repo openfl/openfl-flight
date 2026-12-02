@@ -22,6 +22,7 @@ import openfl.utils.ByteArray;
 #if lime
 import lime.graphics.WebGLRenderContext;
 import lime.utils.Float32Array;
+import openfl.display._internal.SamplerState;
 #end
 
 /** Provides the Stage3D drawing context and its GPU resources. **/
@@ -68,6 +69,9 @@ import lime.utils.Float32Array;
 	private var __stencilWriteMask:UInt = 0xFF;
 	private var __vertexRegisters:Array<Null<Float>> = [];
 	private var __fragmentRegisters:Array<Null<Float>> = [];
+	private var __textures:Array<TextureBase> = [];
+	private var __samplerStates:Array<SamplerState> = [];
+	private var __defaultSamplerState = new SamplerState();
 
 	private function __registers(programType:Context3DProgramType):Array<Null<Float>>
 	{
@@ -219,6 +223,7 @@ import lime.utils.Float32Array;
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer.__id);
 		var count = numTriangles == -1 ? indexBuffer.__numIndices : numTriangles * 3;
 		if (__program != null) __program.__flushRegisters(__vertexRegisters, __fragmentRegisters);
+		__flushTextures();
 		gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, firstIndex * 2);
 		#end
 	}
@@ -281,6 +286,14 @@ import lime.utils.Float32Array;
 		gl.useProgram(handle);
 		if (handle != null && program.__format == AGAL)
 		{
+			for (slot in 0...program.__samplerStates.length)
+			{
+				var defaults = program.__samplerStates[slot];
+				if (defaults == null || defaults.ignoreSampler) continue;
+				var state = __samplerStates[slot];
+				if (state == null) __samplerStates[slot] = defaults.clone();
+				else state.copyFrom(defaults);
+			}
 			var scale = gl.getUniformLocation(handle, "vcPositionScale");
 			#if js
 			if (scale != null) gl.uniform4f(scale, 1, 1, 1, 1);
@@ -337,8 +350,17 @@ import lime.utils.Float32Array;
 
 	public function setSamplerStateAt(sampler:Int, wrap:Context3DWrapMode, filter:Context3DTextureFilter, mipfilter:Context3DMipFilter):Void
 	{
-		// Flight audit — blocked on GL draw seam: Flight can create typed samplers,
-		// but exposes no per-slot sampler binding on the active render state.
+		#if lime
+		if (sampler < 0) return;
+		var state = __samplerStates[sampler];
+		if (state == null) __samplerStates[sampler] = new SamplerState(wrap, filter, mipfilter);
+		else
+		{
+			state.wrap = wrap;
+			state.filter = filter;
+			state.mipfilter = mipfilter;
+		}
+		#end
 	}
 
 	public function setScissorRectangle(rectangle:Rectangle):Void
@@ -382,8 +404,9 @@ import lime.utils.Float32Array;
 
 	public function setTextureAt(sampler:Int, texture:TextureBase):Void
 	{
-		// Flight audit — blocked on GL draw seam: Flight textures can be resolved
-		// only after an active state is available, and no texture-slot binding exists.
+		#if lime
+		if (sampler >= 0) __textures[sampler] = texture;
+		#end
 	}
 
 	public function setVertexBufferAt(index:Int, buffer:VertexBuffer3D, bufferOffset:Int = 0, format:Context3DVertexBufferFormat = FLOAT_4):Void
@@ -412,6 +435,29 @@ import lime.utils.Float32Array;
 	}
 
 	#if lime
+	private function __flushTextures():Void
+	{
+		if (__program == null || __program.__samplerUniforms.length == 0) return;
+		var activeUnit:Int = gl.getParameter(gl.ACTIVE_TEXTURE);
+		for (sampler in __program.__samplerUniforms)
+		{
+			var slot = sampler.slot;
+			var texture = __textures[slot];
+			gl.activeTexture(gl.TEXTURE0 + slot);
+			gl.uniform1i(sampler.location, slot);
+			if (texture == null || texture.__context != this || texture.__glTarget != sampler.target)
+			{
+				gl.bindTexture(sampler.target, null);
+				continue;
+			}
+			var state = __samplerStates[slot];
+			if (state == null) state = __defaultSamplerState;
+			gl.bindTexture(sampler.target, texture.__glTexture);
+			texture.__applySampler(state);
+		}
+		gl.activeTexture(activeUnit);
+	}
+
 	@:noCompletion private function __getGLBlend(blendFactor:Context3DBlendFactor):Int
 	{
 		switch (blendFactor)

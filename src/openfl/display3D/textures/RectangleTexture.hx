@@ -2,10 +2,14 @@ package openfl.display3D.textures;
 
 #if !flash
 import flight.Texture as FlightTexture;
-import haxe.io.ArrayBufferView;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
+import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
+import openfl.utils._internal.ArrayBufferView;
+#if lime
+import lime.utils.UInt8Array;
+#end
 
 /** A non-power-of-two rectangular texture resource. **/
 #if !openfl_debug
@@ -16,29 +20,43 @@ import openfl.utils.ByteArray;
 @:access(openfl.display3D.Context3D)
 @:final class RectangleTexture extends TextureBase
 {
-	@:noCompletion private function new(context:Context3D, width:Int, height:Int, format:String, optimizeForRenderToTexture:Bool)
+	@:noCompletion private function new(context:Context3D, width:Int, height:Int, format:Context3DTextureFormat, optimizeForRenderToTexture:Bool)
 	{
 		super(context);
 		__width = width;
 		__height = height;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
+		#if lime
+		if (__initGLTexture(false, false)) return;
+		#end
 		__flightTexture = FlightTexture.createTexture2D();
 	}
 
 	public function uploadFromBitmapData(source:BitmapData):Void
 	{
 		if (source == null) return;
-		FlightTexture.setTextureSource(__flightTexture, source.__flightBitmap);
+		#if lime
+		if (__glTexture != null)
+		{
+			__uploadGLBitmap(source, __width, __height, 0);
+			return;
+		}
+		#end
+		if (__flightTexture != null) FlightTexture.setTextureSource(__flightTexture, source.__flightBitmap);
 	}
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt):Void
 	{
-		// TODO: Upload rectangular texture bytes through Flight GPU services.
+		#if lime
+		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(data.toArrayBuffer(), byteArrayOffset));
+		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView):Void
 	{
-		// TODO: Upload typed rectangular texture data through Flight GPU services.
+		#if lime
+		if (__glTexture != null && data != null) __uploadGLPixels(data, __width, __height, 0);
+		#end
 	}
 }
 #else
