@@ -76,8 +76,13 @@ try {
     await until(() => evaluate("document.body?.dataset.stage3dVideo === 'pass'"), 'Stage3D video frames');
     console.log('PASS HTML5 Stage3D VideoTexture frames');
   } else if (flightApp) {
-    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Flight app and asset');
-    console.log('PASS Lime-free browser application and asset load');
+    const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
+      ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');
+    const pointer = { x: canvas.x + 28, y: canvas.y + 12, button: 'left', clickCount: 1 };
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pointer });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer });
+    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Flight web pointer ingress');
+    console.log('PASS Lime-free browser asset, WebGL frame, and mouse input');
   } else {
     await checkDisplay(send, evaluate, canvasOnly);
   }

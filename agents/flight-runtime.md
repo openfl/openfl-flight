@@ -690,8 +690,11 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory build/my-app/web
 Pass your source directory and a class with `static main()` to build your app.
 The browser build emits `index.html`, a bundled `app.mjs`, and its Flight
 metafile. The optional assets directory is copied to `assets/` for relative URL
-loads. The sample loads an asset through the Flight web HTTP host and uses
-OpenFL geometry.
+loads. The sample loads an asset through the Flight web HTTP host, uses
+OpenFL geometry, and reads back real WebGL pixels. It exercises a Flight shape
+and bitmap-backed sprite, composition between the background and 2D scene,
+and resizing the browser drawing buffer. The runner sends a real browser
+mouse press and checks the Flight web input signal and canvas-relative location.
 
 Use the Flight desktop package to compile the native host probe:
 

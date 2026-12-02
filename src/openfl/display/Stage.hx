@@ -1432,6 +1432,29 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		}
 	}
 
+	@:noCompletion private function __queueMouseMove(x:Float, y:Float):Void
+	{
+		#if openfl_always_dispatch_mouse_events
+		__onMouse(MouseEvent.MOUSE_MOVE, x, y, 0);
+		#else
+		__pendingMouseEvent = true;
+		__pendingMouseX = x;
+		__pendingMouseY = y;
+		#end
+	}
+
+	@:noCompletion private function __onMouseButton(x:Float, y:Float, button:Int, pressed:Bool, clickCount:Int):Void
+	{
+		var type = switch (button)
+		{
+			case 1: pressed ? MouseEvent.MIDDLE_MOUSE_DOWN : MouseEvent.MIDDLE_MOUSE_UP;
+			case 2: pressed ? MouseEvent.RIGHT_MOUSE_DOWN : MouseEvent.RIGHT_MOUSE_UP;
+			default: pressed ? MouseEvent.MOUSE_DOWN : MouseEvent.MOUSE_UP;
+		};
+		__mouseClickCount = clickCount;
+		__onMouse(type, x, y, button);
+	}
+
 	@:noCompletion private function __onMouseWheel(deltaY:Float):MouseEvent
 	{
 		var target = __resolveMouseTarget(__mouseX, __mouseY);
@@ -1537,26 +1560,13 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private function __onLimeMouseDown(x:Float, y:Float, button:Int):Void
 	{
 		__dispatchPendingMouseEvent();
-		var type = switch (button)
-		{
-			case 1: MouseEvent.MIDDLE_MOUSE_DOWN;
-			case 2: MouseEvent.RIGHT_MOUSE_DOWN;
-			default: MouseEvent.MOUSE_DOWN;
-		};
-		__mouseClickCount = window.clickCount;
-		__onMouse(type, Std.int(x * window.scale), Std.int(y * window.scale), button);
+		__onMouseButton(Std.int(x * window.scale), Std.int(y * window.scale), button, true, window.clickCount);
 		if (!showDefaultContextMenu && button == 2) window.onMouseDown.cancel();
 	}
 
 	@:noCompletion private function __onLimeMouseMove(x:Float, y:Float):Void
 	{
-		#if openfl_always_dispatch_mouse_events
-		__onMouse(MouseEvent.MOUSE_MOVE, Std.int(x * window.scale), Std.int(y * window.scale), 0);
-		#else
-		__pendingMouseEvent = true;
-		__pendingMouseX = Std.int(x * window.scale);
-		__pendingMouseY = Std.int(y * window.scale);
-		#end
+		__queueMouseMove(Std.int(x * window.scale), Std.int(y * window.scale));
 	}
 
 	@:noCompletion private function __onLimeMouseMoveRelative(x:Float, y:Float):Void {}
@@ -1564,14 +1574,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private function __onLimeMouseUp(x:Float, y:Float, button:Int):Void
 	{
 		__dispatchPendingMouseEvent();
-		var type = switch (button)
-		{
-			case 1: MouseEvent.MIDDLE_MOUSE_UP;
-			case 2: MouseEvent.RIGHT_MOUSE_UP;
-			default: MouseEvent.MOUSE_UP;
-		};
-		__mouseClickCount = window.clickCount;
-		__onMouse(type, Std.int(x * window.scale), Std.int(y * window.scale), button);
+		__onMouseButton(Std.int(x * window.scale), Std.int(y * window.scale), button, false, window.clickCount);
 		if (!showDefaultContextMenu && button == 2) window.onMouseUp.cancel();
 	}
 
