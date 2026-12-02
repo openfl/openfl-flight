@@ -117,7 +117,11 @@ exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
     main: 'dist/openfl.min.js', types: 'lib/openfl/index.d.ts', files: ['dist', 'lib', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'],
   }, null, 2) + '\n');
   put('dist/geom.d.mts', 'export * from "../lib/openfl/geom/index.js";\n');
-  put('dist/byte-array.d.mts', 'export { default, default as ByteArray } from "../lib/openfl/utils/ByteArray.js";\n');
+  put('dist/byte-array.d.mts', `import ByteArrayModule = require("../lib/openfl/utils/ByteArray.js");
+export declare const ByteArray: typeof ByteArrayModule.default;
+export type ByteArray = InstanceType<typeof ByteArray>;
+export default ByteArray;
+`);
   mkdirSync(path.join(temporary, 'node_modules'));
   symlinkSync(output, path.join(temporary, 'node_modules/openfl'), 'junction');
   for (const [name, source] of Object.entries({

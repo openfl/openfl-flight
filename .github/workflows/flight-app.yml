@@ -38,7 +38,7 @@ jobs:
           npm ci
           npm run rehydrate
           npm run package:haxelib -- --externs-only --out "$RUNNER_TEMP/web.zip"
-          npm run generate -- --host-profile desktop
+          npm run generate -- --host-profile desktop --allow-network
           npm run native:build -- --profile dev --host-profile desktop --allow-network --hl-include "$RUNNER_TEMP/hashlink/src"
           npm run package:haxelib -- --host-profile desktop --out "$RUNNER_TEMP/desktop.zip"
           unzip -q "$RUNNER_TEMP/web.zip" -d "$RUNNER_TEMP/flight-web"
