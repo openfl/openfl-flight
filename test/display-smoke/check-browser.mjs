@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const url = process.argv[2];
+assert(url, 'Supply the served smoke app URL.');
+const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
+const browser = spawn(process.env.CHROMIUM || 'chromium', [
+  '--headless', '--no-first-run', '--remote-debugging-port=0',
+  `--user-data-dir=${profile}`, '--window-size=320,240',
+  '--force-device-scale-factor=1', '--enable-unsafe-swiftshader', url
+], { stdio: ['ignore', 'ignore', 'inherit'] });
+const exited = new Promise(resolve => {
+  browser.once('exit', resolve);
+  browser.once('error', resolve);
+});
+
+let socket;
+try {
+  const port = await until(async () => {
+    if (browser.exitCode != null) throw new Error('Chromium exited during startup.');
+    try {
+      return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }, 'Chromium debugging port');
+  const page = await until(async () => {
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    return targets.find(target => target.type === 'page' && target.url === url);
+  }, 'Smoke page');
+
+  socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+  let nextId = 0;
+  const pending = new Map();
+  socket.addEventListener('message', message => {
+    const reply = JSON.parse(message.data);
+    const callback = pending.get(reply.id);
+    if (!callback) return;
+    pending.delete(reply.id);
+    if (reply.error) callback.reject(new Error(reply.error.message));
+    else callback.resolve(reply.result);
+  });
+  function send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async function evaluate(expression) {
+    const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+    return result.result.value;
+  }
+
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 160, height: 100, deviceScaleFactor: 1, mobile: false
+  });
+  const rect = await until(() => evaluate(`(() => {
+    const canvas = document.querySelector('canvas');
+    const bounds = canvas?.getBoundingClientRect();
+    return bounds?.width === 160 && bounds.height === 100 ? bounds.toJSON() : null;
+  })()`), 'OpenFL canvas');
+  const samples = [[20, 22], [85, 28], [130, 55]];
+  let pixels;
+  await until(async () => {
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    pixels = await evaluate(`(async () => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,${data}';
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      return ${JSON.stringify(samples)}.map(([x, y]) =>
+        Array.from(context.getImageData(x + ${rect.left}, y + ${rect.top}, 1, 1).data.slice(0, 3)));
+    })()`);
+    return closeColor(pixels[0], [228, 67, 50]) && closeColor(pixels[1], [41, 168, 111]) && closeColor(pixels[2], [17, 17, 17]);
+  }, () => `Graphics, Bitmap and Stage background pixels (sampled ${JSON.stringify(pixels)})`);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', { type, x: rect.left + 20, y: rect.top + 22, button: 'left', clickCount: 1 });
+  }
+  await until(() => evaluate("document.body.getAttribute('data-openfl-mouse-down') === 'graphics'"), 'OpenFL mouse-down on Graphics');
+  console.log('PASS HTML5 Graphics, Bitmap, and mouse input');
+} finally {
+  socket?.close();
+  browser.kill();
+  await exited;
+  await rm(profile, { recursive: true, force: true });
+}
+
+function closeColor(actual, expected) {
+  return expected.every((value, channel) => Math.abs(actual[channel] - value) <= 3);
+}
+
+async function until(check, description) {
+  const deadline = Date.now() + 10000;
+  do {
+    const result = await check();
+    if (result) return result;
+    await delay(100);
+  } while (Date.now() < deadline);
+  throw new Error(`Timed out waiting for ${typeof description === 'function' ? description() : description}.`);
+}

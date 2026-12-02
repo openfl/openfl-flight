@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<meta title="OpenFL Flight display smoke" package="openfl.flight.displaysmoke" version="1.0.0" />
+	<app main="DisplaySmoke" path="../../build/display-smoke" file="DisplaySmoke" />
+	<source path="src" />
+	<haxelib name="openfl" />
+	<window width="160" height="100" background="#111111" hardware="true" />
+</project>
