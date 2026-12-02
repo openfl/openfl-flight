@@ -2,6 +2,15 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils.ByteArray;
+#if lime
+import lime.graphics.opengl.GLProgram;
+import lime.graphics.opengl.GLShader;
+import lime.graphics.opengl.GLUniformLocation;
+import lime.graphics.WebGLRenderContext;
+import lime.utils.Float32Array;
+import openfl.display3D._internal.AGALConverter;
+import openfl.errors.Error;
+#end
 
 /** Represents a vertex/fragment shader pair owned by a Context3D. **/
 #if !openfl_debug
@@ -13,6 +22,10 @@ import openfl.utils.ByteArray;
 {
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __format:Context3DProgramFormat;
+	#if lime
+	@:noCompletion private var __glProgram:GLProgram;
+	private var __registerUniforms:Array<AGALRegisterUniform> = [];
+	#end
 
 	@:noCompletion private function new(context3D:Context3D, format:Context3DProgramFormat)
 	{
@@ -22,9 +35,14 @@ import openfl.utils.ByteArray;
 
 	public function dispose():Void
 	{
-		// Flight gap: GL draw seam.
-		// Program3D has no Flight program handle because raw program creation,
-		// binding, and disposal are not part of the public rendering API.
+		#if lime
+		if (__glProgram != null && __context.gl != null)
+		{
+			__context.gl.deleteProgram(__glProgram);
+			__glProgram = null;
+			__registerUniforms = [];
+		}
+		#end
 	}
 
 	public function getAttributeIndex(name:String):Int
@@ -47,17 +65,130 @@ import openfl.utils.ByteArray;
 
 	public function upload(vertexProgram:ByteArray, fragmentProgram:ByteArray):Void
 	{
-		// Flight gap: AGAL and GL draw seam.
-		// Flight has neither an AGAL compiler nor a public raw shader-program API.
+		#if lime
+		if (__format != AGAL || __context.gl == null) return;
+		var limitedProfile = __context.__limitedGLProfile;
+		__link(AGALConverter.convertToGLSL(vertexProgram, null, limitedProfile),
+			AGALConverter.convertToGLSL(fragmentProgram, [], limitedProfile));
+		#end
 	}
 
 	public function uploadSources(vertexSource:String, fragmentSource:String):Void
 	{
-		// Flight gap: GL draw seam.
-		// Custom Flight materials select registered shader keys; they cannot compile
-		// and bind the arbitrary vertex/fragment sources required by Program3D.
+		#if lime
+		if (__format != GLSL || __context.gl == null) return;
+		__link(vertexSource, fragmentSource);
+		#end
+	}
+	#if lime
+	private function __compile(type:Int, source:String):GLShader
+	{
+		var gl = __context.gl;
+		var shader = gl.createShader(type);
+		if (shader == null) throw new Error("Unable to create shader");
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) == 0)
+		{
+			var message = gl.getShaderInfoLog(shader);
+			gl.deleteShader(shader);
+			throw new Error("Error compiling shader: " + message);
+		}
+		return shader;
+	}
+
+	private function __link(vertexSource:String, fragmentSource:String):Void
+	{
+		var gl = __context.gl;
+		var vertex:GLShader = null;
+		var fragment:GLShader = null;
+		var program:GLProgram = null;
+		try
+		{
+			vertex = __compile(gl.VERTEX_SHADER, vertexSource);
+			fragment = __compile(gl.FRAGMENT_SHADER, fragmentSource);
+			program = gl.createProgram();
+			if (program == null) throw new Error("Unable to create shader program");
+			if (__format == AGAL)
+			{
+				var attributes:Int = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+				for (index in 0...attributes) gl.bindAttribLocation(program, index, "va" + index);
+			}
+			gl.attachShader(program, vertex);
+			gl.attachShader(program, fragment);
+			gl.linkProgram(program);
+			if (gl.getProgramParameter(program, gl.LINK_STATUS) == 0)
+				throw new Error("Error linking program: " + gl.getProgramInfoLog(program));
+		}
+		catch (error:Dynamic)
+		{
+			if (program != null) gl.deleteProgram(program);
+			if (vertex != null) gl.deleteShader(vertex);
+			if (fragment != null) gl.deleteShader(fragment);
+			throw error;
+		}
+
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		dispose();
+		__glProgram = program;
+		if (__format == AGAL) __collectRegisters();
+	}
+
+	private function __collectRegisters():Void
+	{
+		var gl = __context.gl;
+		var count:Int = gl.getProgramParameter(__glProgram, gl.ACTIVE_UNIFORMS);
+		var registerName = ~/^([vf])c([0-9]+)(\[0\])?$/;
+		for (index in 0...count)
+		{
+			var uniform = gl.getActiveUniform(__glProgram, index);
+			if (uniform == null || !registerName.match(uniform.name)) continue;
+			var matrix = uniform.type == gl.FLOAT_MAT4;
+			var size = uniform.size * (matrix ? 16 : 4);
+			__registerUniforms.push(new AGALRegisterUniform(gl.getUniformLocation(__glProgram, uniform.name),
+				registerName.matched(1) == "v", Std.parseInt(registerName.matched(2)) * 4, matrix, size));
+		}
+	}
+
+	private function __flushRegisters(vertexRegisters:Array<Null<Float>>, fragmentRegisters:Array<Null<Float>>):Void
+	{
+		for (uniform in __registerUniforms)
+			uniform.flush(__context.gl, uniform.vertex ? vertexRegisters : fragmentRegisters);
+	}
+	#end
+
+}
+#if lime
+private class AGALRegisterUniform
+{
+	public final vertex:Bool;
+	private final location:GLUniformLocation;
+	private final offset:Int;
+	private final matrix:Bool;
+	private final values:Float32Array;
+
+	public function new(location:GLUniformLocation, vertex:Bool, offset:Int, matrix:Bool, size:Int)
+	{
+		this.location = location;
+		this.vertex = vertex;
+		this.offset = offset;
+		this.matrix = matrix;
+		values = new Float32Array(size);
+	}
+
+	public function flush(gl:WebGLRenderContext, registers:Array<Null<Float>>):Void
+	{
+		for (index in 0...values.length)
+		{
+			var value = registers[offset + index];
+			values[index] = value == null ? 0 : value;
+		}
+		if (matrix) gl.uniformMatrix4fv(location, false, values);
+		else gl.uniform4fv(location, values);
 	}
 }
+#end
 #else
 typedef Program3D = flash.display3D.Program3D;
 #end

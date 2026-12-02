@@ -1,0 +1,38 @@
+# Stage3D triangle probe
+
+The probe assembles a vertex and fragment shader with AGALMiniAssembler,
+uploads interleaved vertices and 16-bit indices, and runs Context3D.drawTriangles.
+It reads a red pixel inside the triangle and a black pixel outside it.
+
+Use Haxe 4.3.7 with Lime 8.3.2 and Flight-hx d08b491 in an isolated haxelib
+registry. The probe supplies a real GL context directly. Testing the Flight
+native desktop host and Stage composition requires the corresponding host
+and compositor paths.
+
+## Browser WebGL
+
+Run from the repository root:
+
+```sh
+mkdir -p build/test/stage3d-triangle
+haxe -cp src -cp test/harness/probes -lib flight -lib lime:8.3.2 \
+  -D openfl -D html5 -main Stage3DTriangleProbe -dce full \
+  -js build/test/stage3d-triangle/probe.js
+printf '%s\n' '<!doctype html><body><script src="probe.js"></script></body>' \
+  > build/test/stage3d-triangle/index.html
+chromium --headless --use-gl=angle --use-angle=swiftshader \
+  --enable-unsafe-swiftshader --dump-dom "file://$PWD/build/test/stage3d-triangle/index.html"
+```
+
+The browser reports `data-result="pass"` on the body.
+
+## Native desktop GL
+
+Run from the repository root with hxcpp installed:
+
+```sh
+(cd test/stage3d-smoke && haxelib run lime build linux -debug -Dflight=0.4.0)
+(cd build/stage3d-smoke/linux/bin && xvfb-run -a ./Stage3DTriangleProbe)
+```
+
+The native process prints `AGAL Context3D triangle rendered` and exits zero.

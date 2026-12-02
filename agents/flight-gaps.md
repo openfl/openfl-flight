@@ -1669,3 +1669,23 @@ when the flight-hx facade exports the complete bracket and proxy lifecycle.
 The native smoke uses explicitly released, bitmap-backed Flight nodes and
 polls mouse ingress. Production Stage-to-Flight scene construction and
 OpenFL input dispatch still need their own integration.
+
+## Carried OpenFL Stage3D implementation
+
+OpenFL 9.5.2's `display3D/_internal/AGALConverter.hx` and
+`display/_internal/SamplerState.hx` provide the shader translation and sampler
+metadata until Flight can execute AGAL programs. The adapter supplies the GLSL
+profile from the active graphics context. It avoids caching a process-wide
+profile so desktop GL and WebGL contexts can coexist. The converter also
+carries OpenFL's `utils/_internal/Log.hx` dependency.
+
+The first GL path adapts the reference Program3D shader compilation and link
+flow, VertexBuffer3D and IndexBuffer3D uploads, and Context3D clear, program
+selection, vertex attributes and indexed draw commands. Its carrier is Lime's
+WebGL/GL binding. OpenFL's private `ArrayBufferView` alias keeps upload
+signatures aligned with that binding. Stage3D shares an available GL context
+from Window. AGAL vector and matrix registers use the reference uniform lookup and upload
+flow. Stage composition, offscreen targets, GLSL constants and texture
+binding still need the remaining OpenFL render-state and resource code. The
+Flight Winit host provides a WGPU target, so native Stage3D still needs a GL
+context provider at that boundary.

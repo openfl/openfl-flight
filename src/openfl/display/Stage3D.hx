@@ -12,12 +12,17 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.geom.Matrix3D;
 import openfl.Vector;
+#if lime
+import lime.graphics.RenderContext;
+import lime.graphics.RenderContextType;
+#end
 
 #if !openfl_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
 @:allow(openfl.display.Stage)
+@:access(openfl.display3D.Context3D)
 class Stage3D extends EventDispatcher
 {
 	@:noCompletion private static var __active:Bool;
@@ -78,8 +83,23 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private function __createContext():Void
 	{
-		// Flight gap: no public graphics-context seam can create and bind the
-		// Context3D yet, so preserve OpenFL's asynchronous failure lifecycle.
+		#if lime
+		if (__stage.window != null)
+		{
+			var renderContext:RenderContext = __stage.window.context;
+			if (renderContext != null && (renderContext.type == OPENGL || renderContext.type == OPENGLES || renderContext.type == WEBGL))
+			{
+				var gl = renderContext.webgl;
+				if (gl != null)
+				{
+					context3D = new Context3D(__stage, null, this);
+					context3D.__attachGL(gl);
+					__dispatchCreate();
+					return;
+				}
+			}
+		}
+		#end
 		__dispatchError();
 	}
 
@@ -101,7 +121,11 @@ class Stage3D extends EventDispatcher
 	@:noCompletion private function __lostContext():Void
 	{
 		__contextLost = true;
-		context3D = null;
+		if (context3D != null)
+		{
+			__contextRequested = true;
+			context3D.dispose();
+		}
 	}
 
 	@:noCompletion private function __resize(width:Int, height:Int):Void

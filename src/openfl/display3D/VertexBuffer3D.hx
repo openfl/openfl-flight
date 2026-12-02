@@ -1,7 +1,11 @@
 package openfl.display3D;
 
 #if !flash
-import haxe.io.ArrayBufferView;
+import openfl.utils._internal.ArrayBufferView;
+#if lime
+import lime.graphics.opengl.GLBuffer;
+import lime.utils.Float32Array;
+#end
 import openfl.Vector;
 import openfl.utils.ByteArray;
 
@@ -14,6 +18,10 @@ import openfl.utils.ByteArray;
 class VertexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
+	#if lime
+	@:noCompletion private var __id:GLBuffer;
+	@:noCompletion private var __usage:Int;
+	#end
 	@:noCompletion private var __numVertices:Int;
 	@:noCompletion private var __vertexSize:Int;
 
@@ -22,33 +30,56 @@ class VertexBuffer3D
 		__context = context3D;
 		__numVertices = numVertices;
 		__vertexSize = dataPerVertex;
-		// Flight gap: GL draw seam.
-		// Flight's public API owns buffers as part of a managed MeshGeometry and
-		// cannot allocate the independently bindable buffer required by Context3D.
+		#if lime
+		var gl = __context.gl;
+		if (gl != null)
+		{
+			__id = gl.createBuffer();
+			__usage = bufferUsage == Context3DBufferUsage.DYNAMIC_DRAW ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
+		}
+		#end
 	}
 
 	public function dispose():Void
 	{
-		// Flight gap: GL draw seam.
-		// There is no public raw GPU buffer to release until allocation is exposed.
+		#if lime
+		if (__id != null && __context.gl != null)
+		{
+			__context.gl.deleteBuffer(__id);
+			__id = null;
+		}
+		#end
 	}
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startVertex:Int, numVertices:Int):Void
 	{
-		// Flight gap: GL draw seam.
-		// Flight exposes no public raw vertex-buffer byte upload or partial update.
+		#if lime
+		if (__id == null || data == null) return;
+		var offset = byteArrayOffset + startVertex * __vertexSize * 4;
+		uploadFromTypedArray(Float32Array.fromBytes(data, offset, numVertices * __vertexSize));
+		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
-		// Flight gap: GL draw seam.
-		// Flight exposes no public raw vertex-buffer typed upload or partial update.
+		#if lime
+		var gl = __context.gl;
+		if (__id == null || gl == null || data == null) return;
+		gl.bindBuffer(gl.ARRAY_BUFFER, __id);
+		gl.bufferData(gl.ARRAY_BUFFER, data, __usage);
+		#end
 	}
 
 	public function uploadFromVector(data:Vector<Float>, startVertex:Int, numVertices:Int):Void
 	{
-		// Flight gap: GL draw seam.
-		// Flight exposes no public raw vertex-buffer vector upload or partial update.
+		#if lime
+		if (__id == null || data == null) return;
+		var first = startVertex * __vertexSize;
+		var length = numVertices * __vertexSize;
+		var values = new Float32Array(length);
+		for (i in 0...length) values[i] = data[first + i];
+		uploadFromTypedArray(values);
+		#end
 	}
 }
 #else
