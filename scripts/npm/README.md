@@ -23,8 +23,9 @@ the callable superclass constructor used by Royale-generated code.
 Runtime exports cover Vector, two- and three-dimensional geometry, standalone
 event types and dispatch, Timer, ByteArray, and its encoding, compression, and
 endianness constants. ByteArray supports AMF0, AMF3, and LZMA in both CommonJS
-and browser bundles. The optional SWC build uses Royale 0.9.12 and the shipped
-AS3 declarations for the same subset.
+and browser bundles. `ByteArray.loadFromFile` loads binary URLs asynchronously
+and reports progress and errors through the returned Future. The optional SWC
+build uses Royale 0.9.12 and the shipped AS3 declarations for the same subset.
 
 ## Royale acceptance
 

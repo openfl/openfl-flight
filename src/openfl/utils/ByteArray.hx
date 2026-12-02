@@ -28,6 +28,15 @@ import haxe.Unserializer;
 import openfl.errors.EOFError;
 import openfl.errors.RangeError;
 import openfl.net.ObjectEncoding;
+#if (!lime && js && (html5 || flight_esm))
+import openfl.events.Event;
+import openfl.events.IOErrorEvent;
+import openfl.events.ProgressEvent;
+import openfl.events.SecurityErrorEvent;
+import openfl.net.URLLoader;
+import openfl.net.URLLoaderDataFormat;
+import openfl.net.URLRequest;
+#end
 import openfl.utils._internal.format.amf.AMFReader;
 import openfl.utils._internal.format.amf.AMFTools;
 import openfl.utils._internal.format.amf.AMFWriter;
@@ -479,6 +488,35 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 			var byteArray:ByteArray = limeBytes;
 			return Future.withValue(byteArray);
 		});
+		#elseif (js && (html5 || flight_esm))
+		var promise = new Promise<ByteArray>();
+		var loader = new URLLoader();
+		loader.dataFormat = URLLoaderDataFormat.BINARY;
+		loader.addEventListener(Event.COMPLETE, function(_)
+		{
+			promise.complete(cast loader.data);
+		});
+		loader.addEventListener(ProgressEvent.PROGRESS, function(event:ProgressEvent)
+		{
+			promise.progress(Std.int(event.bytesLoaded), Std.int(event.bytesTotal));
+		});
+		loader.addEventListener(IOErrorEvent.IO_ERROR, function(event:IOErrorEvent)
+		{
+			promise.error(event.text);
+		});
+		loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, function(event:SecurityErrorEvent)
+		{
+			promise.error(event.text);
+		});
+		try
+		{
+			loader.load(new URLRequest(path));
+		}
+		catch (error:Dynamic)
+		{
+			promise.error(error);
+		}
+		return promise.future;
 		#else
 		return cast Future.withError("Cannot load ByteArray from file");
 		#end

@@ -33,8 +33,9 @@ Status describes `src/openfl/utils/`:
 - `[x]` `fromBytes`/`fromBytesData` and, on supported JS/Lime targets,
   `fromArrayBuffer`/`fromLimeBytes` wrap or copy the supplied data into a
   ByteArray with position zero. `fromFile` reads synchronously where Lime can;
-  `loadFromBytes` and `loadFromFile` return Futures and fail/return null on
-  targets where the underlying operation is unavailable.
+  `loadFromBytes` returns an already resolved Future. `loadFromFile` loads
+  asynchronously on Lime and uses Flight-backed binary `URLLoader` on HTML5
+  and JS ESM. The returned Future reports progress, completion, and errors.
 - `[x]` `defaultEndian` is lazily the host/Lime system endianness unless
   `openfl_big_endian` forces big-endian; it is little-endian on non-Lime
   portable builds. Assigning it affects subsequently constructed arrays only.
@@ -119,9 +120,9 @@ Status describes `src/openfl/utils/`:
   `atomicCompareAndSwapLength` are Flash 11.4-only declarations. They operate
   on shared memory atomically on Flash and are deliberately absent off Flash;
   see **Shareable ByteArray atomics**.
-- `[!]` UTF uses Haxe Bytes because the refreshed generated Flight facade has
-  no public codec binding; observable UTF-8 behavior is present, but see
-  **Public flight-hx UTF-8 byte codec binding** for the substrate limitation.
+- `[x]` UTF uses Haxe Bytes to preserve target-specific OpenFL decoding,
+  including termination at embedded NUL in JavaScript. See
+  **ByteArray UTF-8 compatibility**.
 - `[x]` `CompressionAlgorithm` values are `DEFLATE = "deflate"`, `LZMA =
   "lzma"`, and `ZLIB = "zlib"` (legacy integer values 0, 1, 2).
 
@@ -311,10 +312,10 @@ Status describes `src/openfl/utils/`:
   nearest/linear/anisotropic filters, centroid/single/ignoresampler, wrap/clamp
   variants, and numeric LOD bias (stored in eighths). Unknown option text is
   parsed as a numeric bias.
-- `[!]` `assemble2(context3D,version,vertexSource,fragmentSource)` assembles both
-  programs, creates Program3D, calls upload, and returns it. The assembler and
-  resource shell work, but executing that program is blocked by **Raw Context3D
-  command model**.
+- `[x]` `assemble2(context3D,version,vertexSource,fragmentSource)` assembles both
+  programs, creates Program3D, calls upload, and returns it. The resulting
+  shaders render through Context3D on Lime HTML5 WebGL and native desktop GL.
+  See **Carried OpenFL Stage3D implementation**.
 
 ## Remaining public utility types
 

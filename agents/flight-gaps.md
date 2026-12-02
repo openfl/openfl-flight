@@ -327,13 +327,13 @@ adapter does not add a new method for it.
   primitive, so these APIs remain Flash-only rather than pretending that an
   ordinary resize or read/write is atomic.
 
-- **Public flight-hx UTF-8 byte codec binding**: OpenFL
+- **ByteArray UTF-8 compatibility**: OpenFL
   `ByteArray.readUTFBytes` and `writeUTFBytes` require conversion between UTF-8
-  and raw bytes. The upstream `@flighthq/encoding` update reports public
-  `encodeUTF8` and `decodeUTF8` functions, but after `haxelib update flight git`
-  the generated facade still has no Encoding module or either function. The
-  codec implementation has landed upstream; exposing the refreshed pin through
-  flight-hx remains the gap, and ByteArray continues to use `haxe.io.Bytes`.
+  and raw bytes. Flight 0.6 exposes `flight.Encoding.encodeUtf8` and
+  `decodeUtf8`. ByteArray retains `haxe.io.Bytes` to preserve OpenFL behavior.
+  In JavaScript, `readUTFBytes` consumes its requested span and terminates the
+  string at an embedded NUL. Flight retains embedded NULs and substitutes
+  replacement characters for malformed byte sequences.
 
 - **Object wire formats**: `ByteArray` carries OpenFL 9.5.2's AMF0 and AMF3
   readers, writers, and value conversions from `openfl.utils._internal.format`.

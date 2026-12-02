@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
+const { createServer } = require('node:http');
 const path = require('node:path');
 const vm = require('node:vm');
 
@@ -79,4 +80,45 @@ for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   assert.equal(new context.openfl.geom.Point(3, 4).length, 5);
   vm.runInContext(`(${testByteArray.toString()})(openfl, assert)`, context);
 }
-console.log('PASS npm module identity, global bundle, events, subclassing and ByteArray codecs');
+
+async function testByteArrayLoad() {
+  const payload = Buffer.from([0, 128, 255, 3]);
+  const server = createServer((request, response) => {
+    if (request.url !== '/bytes') {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': payload.length }).end(payload);
+  });
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+
+  function load(path, onProgress) {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error(`Timed out loading ${path}`)), 5000);
+      openfl.ByteArray.loadFromFile(origin + path)
+        .onProgress(onProgress)
+        .onComplete(bytes => { clearTimeout(timeout); resolve(bytes); })
+        .onError(error => { clearTimeout(timeout); reject(new Error(String(error))); });
+    });
+  }
+
+  try {
+    const progress = [];
+    const bytes = await load('/bytes', (loaded, total) => progress.push([loaded, total]));
+    assert.equal(bytes.position, 0);
+    assert.equal(bytes.length, payload.length);
+    for (const value of payload) assert.equal(bytes.readUnsignedByte(), value);
+    assert.deepEqual(progress.at(-1), [payload.length, payload.length]);
+    await assert.rejects(load('/missing'), /Not Found/);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+testByteArrayLoad().then(() => {
+  console.log('PASS npm module identity, global bundle, events, subclassing and ByteArray codecs and loading');
+}, error => {
+  console.error(error);
+  process.exitCode = 1;
+});

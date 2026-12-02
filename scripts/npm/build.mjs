@@ -32,7 +32,7 @@ try {
   run(process.env.HAXE_COMMAND ?? 'haxe', [
     '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
     '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
-    ...types.flatMap(type => ['--macro', `keep("${type}")`]),
+    ...[...types, 'openfl.utils.Future'].flatMap(type => ['--macro', `keep("${type}")`]),
     '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
     '-D', 'html5', '-D', 'js-enums-as-arrays', '--no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
     '-main', 'OpenFLNpm', '-js', entry,
