@@ -1457,10 +1457,12 @@ The C ABI includes `flight_create_color_scale_bias`,
 `flight_free_color_scale_bias`, and `flight_concat_color_scale_bias`. The
 generated public Haxe surface exposes `flight.ColorScaleBias` field access,
 with `Single` channels, but omits these lifecycle and operation functions on
-HashLink and hxcpp. ColorTransform needs both an owned temporary constructor
-with its matching release and operations that preserve OpenFL's `Float`
-precision. The existing ColorTransform comparison stops at `flight.Materials`
-and `flight.types.ColorScaleBias` imports from the legacy SDK.
+HashLink and hxcpp. ColorTransform now uses OpenFL 9.5.2's scalar operations
+on its public `Float` properties, preserving precision without temporary
+native handles or a dependency on the legacy `flight.Materials` module.
+DisplayObject still converts offsets to normalized Flight biases when building
+its scene-node adjustment. The scalar operations can migrate when Flight
+exposes equivalent `Float` precision on all targets.
 
 Transform and the Stage-backed PerspectiveProjection fixture still require
 the native display port. The HashLink `geom-display` selection reaches

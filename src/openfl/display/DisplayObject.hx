@@ -1393,15 +1393,19 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		var adjustments:Array<flight.types.Adjustment> = [];
 		if (__objectTransform != null && !__objectTransform.__colorTransform.__isDefault(false))
 		{
-			var colorScaleBias = __objectTransform.__colorTransform.__toFlightColorScaleBias();
+			var transform = __objectTransform.__colorTransform;
 			// alphaMultiplier is already represented by DisplayObject.alpha in this
 			// compatibility layer; do not apply it twice in the pixel adjustment.
-			colorScaleBias.alphaScale = 1;
-			colorScaleBias.redBias /= 255;
-			colorScaleBias.greenBias /= 255;
-			colorScaleBias.blueBias /= 255;
-			colorScaleBias.alphaBias /= 255;
-			adjustments.push(FlightAdjustments.createColorScaleBiasAdjustment(colorScaleBias));
+			adjustments.push(FlightAdjustments.createColorScaleBiasAdjustment({
+				redScale: transform.redMultiplier,
+				greenScale: transform.greenMultiplier,
+				blueScale: transform.blueMultiplier,
+				alphaScale: 1.0,
+				redBias: transform.redOffset / 255,
+				greenBias: transform.greenOffset / 255,
+				blueBias: transform.blueOffset / 255,
+				alphaBias: transform.alphaOffset / 255
+			}));
 		}
 		if (__filters != null)
 		{

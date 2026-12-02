@@ -1,9 +1,6 @@
 package openfl.geom;
 
 #if !flash
-import flight.Materials;
-import flight.types.ColorScaleBias;
-
 /**
 	The ColorTransform class lets you adjust the color values in a display
 	object. The color adjustment or _color transformation_ can be applied
@@ -157,9 +154,14 @@ class ColorTransform
 	public function new(redMultiplier:Float = 1, greenMultiplier:Float = 1, blueMultiplier:Float = 1, alphaMultiplier:Float = 1, redOffset:Float = 0,
 			greenOffset:Float = 0, blueOffset:Float = 0, alphaOffset:Float = 0):Void
 	{
-		var value = Materials.createColorScaleBias();
-		Materials.setColorScaleBias(value, redMultiplier, greenMultiplier, blueMultiplier, alphaMultiplier, redOffset, greenOffset, blueOffset, alphaOffset);
-		__copyFromFlightColorScaleBias(value);
+		this.redMultiplier = redMultiplier;
+		this.greenMultiplier = greenMultiplier;
+		this.blueMultiplier = blueMultiplier;
+		this.alphaMultiplier = alphaMultiplier;
+		this.redOffset = redOffset;
+		this.greenOffset = greenOffset;
+		this.blueOffset = blueOffset;
+		this.alphaOffset = alphaOffset;
 	}
 
 	/**
@@ -175,9 +177,15 @@ class ColorTransform
 	**/
 	public function concat(second:ColorTransform):Void
 	{
-		var value = __toFlightColorScaleBias();
-		Materials.concatColorScaleBias(value, value, second.__toFlightColorScaleBias());
-		__copyFromFlightColorScaleBias(value);
+		redOffset = second.redOffset * redMultiplier + redOffset;
+		greenOffset = second.greenOffset * greenMultiplier + greenOffset;
+		blueOffset = second.blueOffset * blueMultiplier + blueOffset;
+		alphaOffset = second.alphaOffset * alphaMultiplier + alphaOffset;
+
+		redMultiplier *= second.redMultiplier;
+		greenMultiplier *= second.greenMultiplier;
+		blueMultiplier *= second.blueMultiplier;
+		alphaMultiplier *= second.alphaMultiplier;
 	}
 
 	/**
@@ -195,16 +203,20 @@ class ColorTransform
 
 	@:noCompletion private function __clone():ColorTransform
 	{
-		var output = new ColorTransform();
-		output.__copyFromFlightColorScaleBias(Materials.cloneColorScaleBias(__toFlightColorScaleBias()));
-		return output;
+		return new ColorTransform(redMultiplier, greenMultiplier, blueMultiplier, alphaMultiplier, redOffset, greenOffset, blueOffset, alphaOffset);
 	}
 
 	@:noCompletion private function __copyFrom(ct:ColorTransform):Void
 	{
-		var value = __toFlightColorScaleBias();
-		Materials.copyColorScaleBias(value, ct.__toFlightColorScaleBias());
-		__copyFromFlightColorScaleBias(value);
+		redMultiplier = ct.redMultiplier;
+		greenMultiplier = ct.greenMultiplier;
+		blueMultiplier = ct.blueMultiplier;
+		alphaMultiplier = ct.alphaMultiplier;
+
+		redOffset = ct.redOffset;
+		greenOffset = ct.greenOffset;
+		blueOffset = ct.blueOffset;
+		alphaOffset = ct.alphaOffset;
 	}
 
 	@:noCompletion private function __combine(ct:ColorTransform):Void
@@ -222,35 +234,70 @@ class ColorTransform
 
 	@:noCompletion private function __identity():Void
 	{
-		var value = __toFlightColorScaleBias();
-		Materials.setColorScaleBiasIdentity(value);
-		__copyFromFlightColorScaleBias(value);
+		redMultiplier = 1;
+		greenMultiplier = 1;
+		blueMultiplier = 1;
+		alphaMultiplier = 1;
+		redOffset = 0;
+		greenOffset = 0;
+		blueOffset = 0;
+		alphaOffset = 0;
 	}
 
 	@:noCompletion private function __invert():Void
 	{
-		var value = __toFlightColorScaleBias();
-		Materials.invertColorScaleBias(value, value);
-		__copyFromFlightColorScaleBias(value);
+		redMultiplier = redMultiplier != 0 ? 1 / redMultiplier : 1;
+		greenMultiplier = greenMultiplier != 0 ? 1 / greenMultiplier : 1;
+		blueMultiplier = blueMultiplier != 0 ? 1 / blueMultiplier : 1;
+		alphaMultiplier = alphaMultiplier != 0 ? 1 / alphaMultiplier : 1;
+		redOffset = -redOffset;
+		greenOffset = -greenOffset;
+		blueOffset = -blueOffset;
+		alphaOffset = -alphaOffset;
 	}
 
 	@:noCompletion private function __equals(ct:ColorTransform, ignoreAlphaMultiplier:Bool):Bool
 	{
-		if (ct == null) return false;
-		var value = __toFlightColorScaleBias();
-		var other = ct.__toFlightColorScaleBias();
-		return Materials.equalsColorScaleBiasBiases(value, other)
-			&& Materials.equalsColorScaleBiasScales(value, other, !ignoreAlphaMultiplier);
+		return (ct != null
+			&& redMultiplier == ct.redMultiplier
+			&& greenMultiplier == ct.greenMultiplier
+			&& blueMultiplier == ct.blueMultiplier
+			&& (ignoreAlphaMultiplier || alphaMultiplier == ct.alphaMultiplier)
+			&& redOffset == ct.redOffset
+			&& greenOffset == ct.greenOffset
+			&& blueOffset == ct.blueOffset
+			&& alphaOffset == ct.alphaOffset);
 	}
 
 	@:noCompletion private function __isDefault(ignoreAlphaMultiplier:Bool):Bool
 	{
-		return Materials.isIdentityColorScaleBias(__toFlightColorScaleBias(), !ignoreAlphaMultiplier);
+		if (ignoreAlphaMultiplier)
+		{
+			return (redMultiplier == 1
+				&& greenMultiplier == 1
+				&& blueMultiplier == 1
+				&& /*alphaMultiplier == 1 &&*/ redOffset == 0
+				&& greenOffset == 0
+				&& blueOffset == 0
+				&& alphaOffset == 0);
+		}
+		else
+		{
+			return (redMultiplier == 1 && greenMultiplier == 1 && blueMultiplier == 1 && alphaMultiplier == 1 && redOffset == 0 && greenOffset == 0
+				&& blueOffset == 0 && alphaOffset == 0);
+		}
 	}
 
 	@:noCompletion private function __setArrays(colorMultipliers:Array<Float>, colorOffsets:Array<Float>):Void
 	{
-		Materials.copyColorScaleBiasToArrays(colorMultipliers, colorOffsets, __toFlightColorScaleBias());
+		colorMultipliers[0] = redMultiplier;
+		colorMultipliers[1] = greenMultiplier;
+		colorMultipliers[2] = blueMultiplier;
+		colorMultipliers[3] = alphaMultiplier;
+		colorOffsets[0] = redOffset;
+		colorOffsets[1] = greenOffset;
+		colorOffsets[2] = blueOffset;
+		colorOffsets[3] = alphaOffset;
 	}
 
 	// Getters & Setters
@@ -261,42 +308,15 @@ class ColorTransform
 
 	@:noCompletion private function set_color(value:Int):Int
 	{
-		var flightValue = __toFlightColorScaleBias();
-		Materials.setColorScaleBiasBiasRgb(flightValue, value);
-		redOffset = Math.round(flightValue.redBias * 255);
-		greenOffset = Math.round(flightValue.greenBias * 255);
-		blueOffset = Math.round(flightValue.blueBias * 255);
-		redMultiplier = flightValue.redScale;
-		greenMultiplier = flightValue.greenScale;
-		blueMultiplier = flightValue.blueScale;
+		redOffset = (value >> 16) & 0xFF;
+		greenOffset = (value >> 8) & 0xFF;
+		blueOffset = value & 0xFF;
+
+		redMultiplier = 0;
+		greenMultiplier = 0;
+		blueMultiplier = 0;
 
 		return color;
-	}
-
-	@:noCompletion private function __copyFromFlightColorScaleBias(value:ColorScaleBias):Void
-	{
-		redMultiplier = value.redScale;
-		greenMultiplier = value.greenScale;
-		blueMultiplier = value.blueScale;
-		alphaMultiplier = value.alphaScale;
-		redOffset = value.redBias;
-		greenOffset = value.greenBias;
-		blueOffset = value.blueBias;
-		alphaOffset = value.alphaBias;
-	}
-
-	@:noCompletion private function __toFlightColorScaleBias():ColorScaleBias
-	{
-		return Materials.createColorScaleBias({
-			redScale: redMultiplier,
-			greenScale: greenMultiplier,
-			blueScale: blueMultiplier,
-			alphaScale: alphaMultiplier,
-			redBias: redOffset,
-			greenBias: greenOffset,
-			blueBias: blueOffset,
-			alphaBias: alphaOffset
-		});
 	}
 }
 #else
