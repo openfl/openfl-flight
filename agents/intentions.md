@@ -23,9 +23,11 @@ underneath is Flight.
   openfl-flight with the same fully-qualified name and the same signature.
 - The compatibility harness — which captures OpenFL 9.5.2's observable behavior as fixture
   data — passes green when run against openfl-flight.
-- Flight is the sole implementation substrate. No OpenFL internal code (`openfl._internal`)
-  is carried over. Where Flight lacks coverage for an OpenFL behavior, the gap is filed as a
-  requirement on flight-hx, not worked around in openfl-flight.
+- Flight is the primary implementation substrate. Where Flight lacks coverage for an
+  OpenFL behavior, the OpenFL 9.5.2 code is carried into this repo and recorded as a
+  future migration candidate (user decision, 2026-12-02).
+- The library works in full through both OpenFL routes: the standard Haxe library and
+  the npm (`openfljs`) library.
 - An existing OpenFL project can swap its haxelib dependency from `openfl` to `openfl-flight`
   and compile without source changes.
 

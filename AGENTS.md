@@ -28,14 +28,18 @@ are deliberate.
   method should do, the answer is whatever OpenFL 9.5.2 does. The compatibility
   harness captures that behavior as fixture data; the fixtures are the truth.
 
-- **Gaps are Flight's to close.** If implementing an OpenFL behavior requires
-  something Flight doesn't provide, that is a requirement on flight-hx, not a reason
-  to carry OpenFL internal code or write a workaround. File it, describe what's
-  needed, and move on to work that isn't blocked.
+- **Flight first; OpenFL code fills the gaps.** Use Flight wherever it provides the
+  behavior. Where it does not, carry the needed OpenFL 9.5.2 code into this repo,
+  including `openfl._internal` code such as the AGAL converter, renderer pieces and
+  platform logic, and make it work. Record each carried piece in
+  `agents/flight-gaps.md` as a future migration candidate. Upstream asks remain
+  useful but no longer block work. (User decision, 2026-12-02.)
 
-- **No OpenFL internals.** The `openfl._internal` package is not carried over. It
-  contains renderers, platform shims, and backend logic that Flight replaces. If an
-  internal utility is needed, identify what Flight should provide instead.
+- **Scope: a full working library.** The goal is a complete, functioning
+  openfl-flight in this repo that mirrors both routes OpenFL ships: the standard
+  Haxe library and the npm (`openfljs`) library. Migrating carried code back into
+  Flight, or replacing it with newer Flight components, is future work and not in
+  scope.
 
 ## Ground rules
 
@@ -62,9 +66,10 @@ When implementing a class:
 2. Keep every public signature exactly as-is: class name, `extends`/`implements`,
    public fields, public methods with their exact parameter names and types, enums,
    typedefs, metadata.
-3. Remove all `openfl._internal` imports and the code that depends on them.
-4. Replace internal state with Flight equivalents (Flight handles, typed values).
-5. Replace method bodies with calls to the corresponding flight-hx API.
+3. Keep `openfl._internal` code only where Flight lacks the behavior; carry it
+   into this repo instead of importing it from OpenFL.
+4. Replace internal state with Flight equivalents where Flight provides them.
+5. Replace method bodies with calls to flight-hx where it covers the behavior.
 6. Write or extend harness scenarios covering the class's public methods.
 7. Run the harness in compare mode against the captured fixtures.
 8. Iterate until green.
@@ -77,7 +82,7 @@ judgment.
 ### What to preserve verbatim from OpenFL source
 
 - Package declarations
-- Import lists (adjust only to remove `openfl._internal` and add `flight.*`)
+- Import lists (adjust only to add `flight.*` and to drop internals Flight replaces)
 - Class/interface/enum/typedef declarations and their metadata
 - Public field declarations (name, type, default value)
 - Public method signatures (name, parameters, return type, metadata)
@@ -88,7 +93,7 @@ judgment.
 
 - Method bodies (the implementation)
 - Private fields (internal state)
-- `openfl._internal` imports and all code paths through them
+- `openfl._internal` code paths that Flight replaces
 - Renderer-specific logic
 - Platform-specific workarounds that Flight's abstractions handle
 
@@ -211,8 +216,9 @@ Your job is to verify parity and adapter correctness.
 - **Adapter correctness:** Does the Flight delegation look right? Is state kept in
   sync between the OOP wrapper and the Flight handle? Are allocations correct (OpenFL
   methods that return new objects must not return shared references)?
-- **No OpenFL internals:** No `openfl._internal` imports, no copied internal logic,
-  no workarounds for things Flight should provide.
+- **Carried code:** OpenFL internal code is allowed where Flight lacks the
+  behavior. It must be recorded in `agents/flight-gaps.md`, and must not
+  duplicate something Flight already provides.
 
 ### Integrator
 

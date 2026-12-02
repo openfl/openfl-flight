@@ -89,8 +89,10 @@ The `openfl._internal` package is not carried over. That package contains:
 - Platform shims and workarounds — not needed with Flight's abstractions
 - Macro utilities — evaluated case by case; most are build-system glue
 
-If an `_internal` utility serves a purpose that Flight doesn't cover, the correct
-response is to identify what Flight needs to provide, not to copy the OpenFL internal.
+Superseded (user decision, 2026-12-02): where Flight does not cover a behavior, carry
+the OpenFL 9.5.2 internal code into this repo and record it in `flight-gaps.md` as a
+future migration candidate. The list above still describes what Flight replaces when it
+does provide the behavior.
 
 ## Package structure
 
