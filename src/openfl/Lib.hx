@@ -1,15 +1,13 @@
 package openfl;
 
-import openfl.utils.Dictionary;
 import haxe.Constraints.Function;
 import haxe.PosInfos;
 import haxe.Timer;
-import openfl.errors.Error;
-import openfl.errors.TypeError;
 import openfl.display.Application;
 import openfl.display.MovieClip;
 import openfl.net.URLLoader;
 import openfl.net.URLRequest;
+import openfl.net._internal.ClassAliases;
 #if lime
 import lime.system.System;
 #end
@@ -31,8 +29,6 @@ class Lib
 	@:noCompletion private static var __lastTimerID:UInt = 0;
 	@:noCompletion private static var __sentWarnings:Map<String, Bool> = new Map();
 	@:noCompletion private static var __timers:Map<UInt, Timer> = new Map();
-	@:noCompletion private static var __registeredClassAliases:Map<String, Class<Dynamic>> = new Map();
-	@:noCompletion private static var __registeredClasses:Dictionary<Class<Dynamic>, String> = new Dictionary();
 	#if 0
 	private static var __unusedImports:Array<Class<Dynamic>> = [SWFLibrary, SWFLiteLibrary];
 	#end
@@ -701,11 +697,7 @@ class Lib
 		#if flash
 		return untyped __global__["flash.net.getClassByAlias"](aliasName);
 		#else
-		if (!__registeredClassAliases.exists(aliasName))
-		{
-			throw new Error('Class $aliasName could not be found.');
-		}
-		return __registeredClassAliases.get(aliasName);
+		return ClassAliases.get(aliasName);
 		#end
 	}
 
@@ -731,16 +723,7 @@ class Lib
 		#if flash
 		untyped __global__["flash.net.registerClassAlias"](aliasName, classObject);
 		#else
-		if (classObject == null)
-		{
-			throw new TypeError("Parameter classObject must be non-null");
-		}
-		if (aliasName == null)
-		{
-			throw new TypeError("Parameter aliasName must be non-null");
-		}
-		__registeredClassAliases.set(aliasName, classObject);
-		__registeredClasses.set(classObject, aliasName);
+		ClassAliases.register(aliasName, classObject);
 		#end
 	}
 

@@ -16,6 +16,15 @@ Check `haxelib path openfl:9.5.2` resolves the reference 9.5.2 source: a local
 when keeping the adapter dev registration active. Compile-only capture checks
 must not execute capture mode or rewrite fixtures.
 
+The interpreter capture skips `utils/byte-array-amf` because OpenFL 9.5.2
+cannot reliably copy the encoded bytes on that target. Capture it on HashLink.
+
+```sh
+haxe test/harness/common-base.hxml -lib lime:8.3.2 -lib openfl:9.5.2 \
+  -D harness_capture -D harness_scenario=utils/byte-array-amf -hl build/test/reference-amf.hl
+hl build/test/reference-amf.hl
+```
+
 Compare openfl-flight with the committed fixtures:
 
 ```sh
@@ -135,6 +144,8 @@ The default selection is point, rectangle, matrix and vector3d. See the
 [comparison results](../../agents/flight-stack.md) for the default and
 expanded selections on each pin.
 JS uses strict fixture comparison; the cpp/hl null-default policy is disabled.
+The ESM configuration enables `js-enums-as-arrays` to match the Flight
+generator's enum representation, including the AMF codec's value constructors.
 
 `--package` and `--scenario` override the corresponding selectors (and reset the
 other to `all` unless supplied). Unported selections can fail compilation.

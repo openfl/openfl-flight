@@ -62,6 +62,49 @@ class ByteArrayScenario {
 		};
 	}
 
+	public static function runAMF():Dynamic {
+		return {
+			amf0: testAMF(ObjectEncoding.AMF0),
+			amf3: testAMF(ObjectEncoding.AMF3)
+		};
+	}
+
+	private static function testAMF(encoding:ObjectEncoding):Dynamic {
+		var bytes = new ByteArray(128);
+		bytes.objectEncoding = encoding;
+		bytes.endian = LITTLE_ENDIAN;
+		bytes.writeByte(0xA5);
+		var repeated:Array<Dynamic> = ["repeat", "repeat", 7];
+		var text = encoding == ObjectEncoding.AMF3 ? "flïght" : "flight";
+		var values:Array<Dynamic> = [null, true, -17, 3.25, text, repeated];
+		for (value in values) bytes.writeObject(value);
+		if (encoding == ObjectEncoding.AMF3) {
+			var binary = new ByteArray(3);
+			for (value in [128, 0, 255]) binary.writeByte(value);
+			bytes.writeObject(binary);
+		}
+
+		var positionAfterWrite = bytes.position;
+		bytes.length = positionAfterWrite;
+		var wire = [for (i in 0...bytes.length) StringTools.hex(bytes[i], 2)].join("");
+		bytes.position = 1;
+		var decoded = [for (value in values) bytes.readObject()];
+		var binaryValues:Array<Int> = [];
+		if (encoding == ObjectEncoding.AMF3) {
+			var binary:ByteArray = bytes.readObject();
+			while (binary.bytesAvailable > 0) binaryValues.push(binary.readUnsignedByte());
+		}
+
+		return {
+			wire: wire,
+			decoded: decoded,
+			binary: binaryValues,
+			positionAfterWrite: positionAfterWrite,
+			positionAfterRead: bytes.position,
+			bytesAvailable: bytes.bytesAvailable
+		};
+	}
+
 	private static function testConstruct():Dynamic {
 		var ba = new ByteArray();
 

@@ -5,6 +5,7 @@ test/harness/common-base.hxml
 -D harness_compare
 -D html5
 -D flight_esm
+-D js-enums-as-arrays
 -D harness_node_esm
 -D harness_package=geom
 -D harness_scenario=geom/point,geom/rectangle,geom/matrix,geom/vector3d

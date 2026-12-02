@@ -456,6 +456,12 @@ class Scenarios {
 				name: "utils/byte-array",
 				run: harness.scenarios.ByteArrayScenario.run
 			},
+			#if !(harness_capture && eval)
+			{
+				name: "utils/byte-array-amf",
+				run: harness.scenarios.ByteArrayScenario.runAMF
+			},
+			#end
 			{
 				name: "utils/byte-array-compression",
 				run: harness.scenarios.ByteArrayScenario.runCompression

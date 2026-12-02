@@ -1,0 +1,44 @@
+{
+  "amf0": {
+    "binary": [],
+    "bytesAvailable": 0,
+    "decoded": [
+      null,
+      true,
+      -17,
+      3.25,
+      "flight",
+      [
+        "repeat",
+        "repeat",
+        7
+      ]
+    ],
+    "positionAfterRead": 63,
+    "positionAfterWrite": 63,
+    "wire": "A505010100C03100000000000000400A000000000000020006666C696768740A0000000302000672657065617402000672657065617400401C000000000000"
+  },
+  "amf3": {
+    "binary": [
+      128,
+      0,
+      255
+    ],
+    "bytesAvailable": 0,
+    "decoded": [
+      null,
+      true,
+      -17,
+      3.25,
+      "flïght",
+      [
+        "repeat",
+        "repeat",
+        7
+      ]
+    ],
+    "positionAfterRead": 52,
+    "positionAfterWrite": 52,
+    "wire": "A5010304FFFFFFEF05400A000000000000060F666CC3AF676874090701060D726570656174060D72657065617404070C078000FF"
+  }
+}

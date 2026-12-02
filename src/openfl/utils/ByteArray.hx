@@ -17,6 +17,8 @@ import flight.types.CompressionFraming as FlightCompressionFraming;
 import haxe.Int64;
 import haxe.io.Bytes;
 import haxe.io.BytesData;
+import haxe.io.BytesInput;
+import haxe.io.BytesOutput;
 import haxe.io.FPHelper;
 import haxe.Json;
 import haxe.Serializer;
@@ -24,6 +26,13 @@ import haxe.Unserializer;
 import openfl.errors.EOFError;
 import openfl.errors.RangeError;
 import openfl.net.ObjectEncoding;
+import openfl.utils._internal.format.amf.AMFReader;
+import openfl.utils._internal.format.amf.AMFTools;
+import openfl.utils._internal.format.amf.AMFWriter;
+import openfl.utils._internal.format.amf3.AMF3Reader;
+import openfl.utils._internal.format.amf3.AMF3Tools;
+import openfl.utils._internal.format.amf3.AMF3Value;
+import openfl.utils._internal.format.amf3.AMF3Writer;
 #if lime
 import lime.system.System;
 import lime.utils.ArrayBuffer;
@@ -1152,6 +1161,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	public var endian(get, set):Endian;
 	public var objectEncoding:ObjectEncoding;
 	public var position:Int;
+	@:noCompletion private var __amf3Reader:AMF3Reader;
 
 	@:noCompletion private var __endian:Endian;
 
@@ -1434,12 +1444,16 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		switch (objectEncoding)
 		{
 			case AMF0:
-				// Flight and the Haxe standard library expose no AMF0 decoder.
-				return null;
+				var input = new BytesInput(this, position, __length - position);
+				var data = AMFTools.unwrapValue(new AMFReader(input).read());
+				position = input.position;
+				return data;
 
 			case AMF3:
-				// Flight and the Haxe standard library expose no AMF3 decoder.
-				return null;
+				var input = new BytesInput(this, position, __length - position);
+				var data = AMF3Tools.decode(new AMF3Reader(input, __amf3Reader).read());
+				position = input.position;
+				return data;
 
 			case HXSF:
 				var data:String = readUTF();
@@ -1677,10 +1691,15 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		switch (objectEncoding)
 		{
 			case AMF0:
-				// Flight and the Haxe standard library expose no AMF0 encoder.
+				var output = new BytesOutput();
+				new AMFWriter(output).write(AMFTools.encode(object));
+				writeBytes(output.getBytes());
 
 			case AMF3:
-				// Flight and the Haxe standard library expose no AMF3 encoder.
+				var output = new BytesOutput();
+				var writer = new AMF3Writer(output);
+				writer.write(Std.isOfType(object, ByteArrayData) ? AMF3Value.AByteArray(cast object) : AMF3Tools.encode(object));
+				writeBytes(output.getBytes());
 
 			case HXSF:
 				var value:String = Serializer.run(object);

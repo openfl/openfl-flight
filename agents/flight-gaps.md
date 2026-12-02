@@ -320,11 +320,6 @@ adapter does not add a new method for it.
   below, full 32-bit cross-channel palette-map summation is not representable by
   Flight's independent channel maps, and JPEG XR has no Flight encoder.
 
-- **Object wire formats (AMF0/AMF3)**: OpenFL `ByteArray.readObject` and
-  `writeObject` support AMF0, AMF3, HXSF, and JSON encodings. Flight exposes no
-  public object serialization API. HXSF and JSON fall back to Haxe standard
-  serializers and round-trip correctly; AMF0 and AMF3 are explicit no-ops.
-
 - **Shareable ByteArray atomics**: OpenFL's Flash-only
   `atomicCompareAndSwapIntAt` and `atomicCompareAndSwapLength` require a
   shareable byte buffer with atomic integer and length mutation. The generated
@@ -340,14 +335,15 @@ adapter does not add a new method for it.
   codec implementation has landed upstream; exposing the refreshed pin through
   flight-hx remains the gap, and ByteArray continues to use `haxe.io.Bytes`.
 
-- **Object wire formats**: OpenFL `ByteArray.readObject` and `writeObject`
-  support AMF0, AMF3, HXSF, and JSON encodings, while `Socket` retains its HXSF
-  fallback and shares the AMF gap. Flight 0.4.0 exposes no public object
-  serialization API. HXSF and JSON currently fall back to Haxe standard
-  serializers; AMF0 and AMF3 are explicit no-ops because their OpenFL internal
-  readers and writers cannot be carried into this adapter. Flight needs an
-  encoding-selectable serializer/deserializer that consumes and returns bytes,
-  including the number of bytes read for ByteArray position updates.
+- **Object wire formats**: `ByteArray` carries OpenFL 9.5.2's AMF0 and AMF3
+  readers, writers, and value conversions from `openfl.utils._internal.format`.
+  Flight has no AMF codec. The adapter shares the alias registry with `Lib`
+  through `openfl.net._internal.ClassAliases` so ByteArray consumers can compile
+  without the display stack. AMF reads consume one value from the logical byte
+  range at `position`. The OpenFL 9.5.2 AMF0 writer counts characters in
+  string lengths and can misencode multibyte UTF-8. The reference `Socket`
+  handles HXSF. A future Flight AMF codec would need compatible wire data,
+  alias and externalizable hooks, and the number of bytes consumed.
 
 - **SWF-specific loader metadata and sandboxes**: Flight image resource
   references preserve embedded bytes or external URIs and MIME resolution

@@ -94,10 +94,9 @@ Status describes `src/openfl/utils/`:
   Haxe `Serializer`/`Unserializer` with 16-bit and 32-bit byte-length prefixes;
   `JSON` and `LARGE_JSON` use JSON with the same prefix choices. Serialization
   writes at current position; deserialization consumes one complete value.
-- `[!]` In OpenFL 9.5.2, `AMF0` and `AMF3` use internal AMF readers/writers.
-  The adapter's `writeObject` emits nothing and `readObject` returns null for
-  both without advancing position. Flight exposes no selectable AMF serializer;
-  see **Object wire formats**.
+- `[x]` `AMF0` and `AMF3` use the OpenFL 9.5.2 codecs. Reads and writes advance
+  the position by the encoded size of one value. AMF3 also handles ByteArray
+  payloads and class aliases registered through `Lib`. See **Object wire formats**.
 - `[x]` Unknown object encoding values make `writeObject` a no-op and
   `readObject` return null.
 
