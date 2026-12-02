@@ -1705,6 +1705,10 @@ native Stage3D still needs a GL context provider at that boundary.
 reference GL texture storage, raw mip uploads and sampler parameters. Bitmap
 uploads extract the premultiplied pixels from the existing Flight bitmap.
 The AGAL converter supplies each program's sampler defaults and GL bindings
-resolve from its active `samplerN` uniforms. Stage composition, framebuffer
-targets, compressed ATF data, video textures and GLSL constants still need
-the corresponding render-state and resource code.
+resolve from its active `samplerN` uniforms. Stage3D presents a pair of Flight
+GL render targets through Flight's fullscreen pass. The carried OpenFL pieces
+are the back-to-front swap, positioned composition and draw-state restoration.
+Native Stage3D makes its Lime window's GL context current before GPU commands
+so an asynchronous request cannot allocate resources in a different context.
+Texture-backed framebuffer targets, compressed ATF data, video textures and
+GLSL constants still need the corresponding render-state and resource code.

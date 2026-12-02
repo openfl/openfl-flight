@@ -23,6 +23,7 @@ import lime.graphics.RenderContextType;
 #end
 @:allow(openfl.display.Stage)
 @:access(openfl.display3D.Context3D)
+@:access(openfl.display.Window)
 class Stage3D extends EventDispatcher
 {
 	@:noCompletion private static var __active:Bool;
@@ -92,8 +93,18 @@ class Stage3D extends EventDispatcher
 				var gl = renderContext.webgl;
 				if (gl != null)
 				{
+					var window = Std.downcast(__stage.window, Window);
+					var gl2 = renderContext.webgl2;
+					#if !js
+					if (gl2 == null && renderContext.type == OPENGL) gl2 = cast gl;
+					#end
 					context3D = new Context3D(__stage, null, this);
-					context3D.__attachGL(gl);
+					context3D.__attachGL(gl, gl2);
+					if (window != null)
+					{
+						window.__createFlightRenderState();
+						context3D.__stageRenderState = window.__flightRenderState;
+					}
 					__dispatchCreate();
 					return;
 				}

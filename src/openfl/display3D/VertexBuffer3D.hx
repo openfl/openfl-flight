@@ -31,7 +31,7 @@ class VertexBuffer3D
 		__numVertices = numVertices;
 		__vertexSize = dataPerVertex;
 		#if lime
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		if (gl != null)
 		{
 			__id = gl.createBuffer();
@@ -45,7 +45,7 @@ class VertexBuffer3D
 		#if lime
 		if (__id != null && __context.gl != null)
 		{
-			__context.gl.deleteBuffer(__id);
+			__context.__activeGL().deleteBuffer(__id);
 			__id = null;
 		}
 		#end
@@ -63,10 +63,12 @@ class VertexBuffer3D
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
 		#if lime
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
+		var previous:GLBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
 		gl.bindBuffer(gl.ARRAY_BUFFER, __id);
 		gl.bufferData(gl.ARRAY_BUFFER, data, __usage);
+		gl.bindBuffer(gl.ARRAY_BUFFER, previous);
 		#end
 	}
 

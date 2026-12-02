@@ -52,7 +52,7 @@ class TextureBase extends EventDispatcher
 		#if lime
 		if (__glTexture != null)
 		{
-			if (__context.gl != null) __context.gl.deleteTexture(__glTexture);
+			if (__context.gl != null) __context.__activeGL().deleteTexture(__glTexture);
 			__glTexture = null;
 		}
 		#end
@@ -63,7 +63,7 @@ class TextureBase extends EventDispatcher
 	#if lime
 	private function __initGLTexture(cube:Bool, supportsMipmaps:Bool = true):Bool
 	{
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		if (gl == null) return false;
 		__glTexture = gl.createTexture();
 		if (__glTexture == null) throw new Error("Unable to create texture");
@@ -102,7 +102,7 @@ class TextureBase extends EventDispatcher
 
 	private function __uploadGLPixels(data:ArrayBufferView, width:Int, height:Int, level:Int, ?side:Int):Void
 	{
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		if (gl == null) return;
 		var binding = __glTarget == gl.TEXTURE_2D ? gl.TEXTURE_BINDING_2D : gl.TEXTURE_BINDING_CUBE_MAP;
 		var previous:GLTexture = gl.getParameter(binding);

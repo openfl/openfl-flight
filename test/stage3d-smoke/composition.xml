@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<meta title="OpenFL Stage3D presentation probe" package="openfl.flight.stage3dcomposition" version="1.0.0" />
+	<app main="Stage3DCompositionProbe" path="../../build/stage3d-composition" file="Stage3DCompositionProbe" />
+	<source path="../harness/probes" />
+	<haxelib name="openfl" />
+	<window width="160" height="100" background="#111111" hardware="true" />
+</project>

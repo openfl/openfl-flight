@@ -42,6 +42,7 @@ import lime.ui.WindowAttributes;
 @:access(openfl.display.Application)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Stage)
+@:access(openfl.display3D.Context3D)
 @SuppressWarnings("checkstyle:FieldDocComment")
 class Window #if lime extends LimeWindow #end
 {
@@ -110,6 +111,10 @@ class Window #if lime extends LimeWindow #end
 	#if !flash
 	@:noCompletion private var __flightHost:FlightHost;
 	@:noCompletion private var __flightRenderState:Dynamic;
+	#if lime
+	private var __stage3DProgram:flight.types.GlFullscreenProgram;
+	private var __stage3DRendered:Bool;
+	#end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
 	@:noCompletion private var __flightGlTexturePool:Dynamic;
 	@:noCompletion private var __flightWindow:FlightApplicationWindow;
@@ -391,7 +396,10 @@ class Window #if lime extends LimeWindow #end
 		if (!__usingCanvas) __syncFlightGlRenderCaches(stage);
 		stage.__renderBeforeDraw();
 		if (!__usingCanvas) __refreshFlightGlCaches(stage);
-		if (!prepareScene2DRender(__flightRenderState, stage.__scene.root))
+		var hasStage3D = !__usingCanvas && __hasStage3DLayer();
+		var stage3DNeedsFrame = hasStage3D || __stage3DRendered;
+		__stage3DRendered = hasStage3D;
+		if (!prepareScene2DRender(__flightRenderState, stage.__scene.root) && !stage3DNeedsFrame)
 		{
 			onRender.cancel();
 			return;
@@ -407,8 +415,52 @@ class Window #if lime extends LimeWindow #end
 		{
 			__applyFlightGlEffects(stage);
 			renderGlBackground(__flightRenderState);
+			__renderStage3D(context);
 			renderGlScene2D(__flightRenderState, stage.__scene.root);
 			__restoreFlightGlCacheTargets(stage);
+		}
+	}
+
+	private function __hasStage3DLayer():Bool
+	{
+		for (layer in stage.stage3Ds)
+		{
+			if (layer.context3D != null && layer.context3D.__frontBuffer() != null) return true;
+		}
+		return false;
+	}
+
+	private function __renderStage3D(context:RenderContext):Void
+	{
+		var gl = context.webgl;
+		if (gl == null) return;
+		for (layer in stage.stage3Ds)
+		{
+			var context3D = layer.context3D;
+			if (!layer.visible || context3D == null) continue;
+			var target = context3D.__frontBuffer();
+			if (target == null) continue;
+			var width = Std.int(target.width * context3D.__stagePresentationScale);
+			var height = Std.int(target.height * context3D.__stagePresentationScale);
+			var x = Std.int(layer.x * scale);
+			var y = Std.int((this.height - layer.y) * scale) - height;
+			withGlRenderState(__flightRenderState, function():Void {
+				if (__stage3DProgram == null)
+				{
+					var glState:flight.types.GlRenderState = __flightRenderState;
+					__stage3DProgram = compileGlFullscreenProgram(glState.gl,
+						"#version 300 es\nprecision highp float;\nin vec2 v_texCoord;\nuniform sampler2D u_texture0;\nout vec4 fragColor;\n"
+						+ "void main() { fragColor = texture(u_texture0, vec2(v_texCoord.x, 1.0 - v_texCoord.y)); }");
+				}
+				drawGlFullscreenPass(__flightRenderState, __stage3DProgram, [target.texture], null, function(_, _):Void {
+					gl.viewport(x, y, width, height);
+					gl.disable(gl.SCISSOR_TEST);
+					gl.disable(gl.STENCIL_TEST);
+					gl.colorMask(true, true, true, true);
+					gl.blendEquation(gl.FUNC_ADD);
+					gl.blendFunc(gl.ONE, gl.ZERO);
+				});
+			});
 		}
 	}
 

@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const canvasOnly = process.argv[3] === '--canvas';
+const stage3D = process.argv[3] === '--stage3d';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -66,6 +67,20 @@ try {
   await send('Emulation.setDeviceMetricsOverride', {
     width: 160, height: 100, deviceScaleFactor: 1, mobile: false
   });
+  if (stage3D) {
+    await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
+    console.log('PASS HTML5 Stage3D presentation and display list order');
+  } else {
+    await checkDisplay(send, evaluate, canvasOnly);
+  }
+} finally {
+  socket?.close();
+  browser.kill();
+  await exited;
+  await rm(profile, { recursive: true, force: true });
+}
+
+async function checkDisplay(send, evaluate, canvasOnly) {
   const rect = await until(() => evaluate(`(() => {
     const canvas = document.querySelector('canvas');
     const bounds = canvas?.getBoundingClientRect();
@@ -94,11 +109,6 @@ try {
   }
   await until(() => evaluate("document.body.getAttribute('data-openfl-mouse-down') === 'graphics'"), 'OpenFL mouse-down on Graphics');
   console.log(`PASS HTML5 ${canvasOnly ? 'Canvas2D' : 'WebGL'} Graphics, Bitmap, and mouse input`);
-} finally {
-  socket?.close();
-  browser.kill();
-  await exited;
-  await rm(profile, { recursive: true, force: true });
 }
 
 function closeColor(actual, expected) {

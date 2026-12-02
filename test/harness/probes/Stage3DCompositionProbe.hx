@@ -1,0 +1,94 @@
+import lime.graphics.RenderContext;
+import lime.utils.UInt8Array;
+import openfl.Vector;
+import openfl.display.Sprite;
+import openfl.display.Stage3D;
+import openfl.events.ErrorEvent;
+import openfl.events.Event;
+import openfl.utils.AGALMiniAssembler;
+
+class Stage3DCompositionProbe extends Sprite
+{
+	private var layer:Stage3D;
+	private var frame = 0;
+
+	public function new()
+	{
+		super();
+		if (stage == null) addEventListener(Event.ADDED_TO_STAGE, start);
+		else start(null);
+	}
+
+	private function start(event:Event):Void
+	{
+		removeEventListener(Event.ADDED_TO_STAGE, start);
+		graphics.beginFill(0x00FF00);
+		graphics.drawRect(67, 47, 6, 6);
+		graphics.endFill();
+		layer = stage.stage3Ds[0];
+		layer.x = 30;
+		layer.y = 20;
+		layer.addEventListener(ErrorEvent.ERROR, function(error:ErrorEvent) throw error.text);
+		layer.addEventListener(Event.CONTEXT3D_CREATE, draw);
+		layer.requestContext3D();
+	}
+
+	private function draw(event:Event):Void
+	{
+		var context = layer.context3D;
+		context.configureBackBuffer(80, 64, 0, false);
+		context.clear(0, 0, 1, 1);
+		var program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
+		context.setProgram(program);
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 0.0, 0.0, 1.0]));
+		var vertices = context.createVertexBuffer(3, 4);
+		vertices.uploadFromVector(Vector.ofArray([-0.8, -0.5, 0., 1., 0.8, -0.5, 0., 1., 0., 0.8, 0., 1.]), 0, 3);
+		context.setVertexBufferAt(0, vertices);
+		var indices = context.createIndexBuffer(3);
+		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		context.drawTriangles(indices);
+		context.present();
+		stage.window.onRender.add(check, false, -100);
+	}
+
+	private function check(render:RenderContext):Void
+	{
+		var gl = render.webgl;
+		var scale = stage.window.scale;
+		var height = Std.int(stage.window.height * scale);
+		var pixel = new UInt8Array(4);
+		var expect = function(x:Int, y:Int, r:Int, g:Int, b:Int):Void {
+			gl.readPixels(Std.int(x * scale), height - Std.int(y * scale) - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+			var red:Int = pixel[0], green:Int = pixel[1], blue:Int = pixel[2];
+			if (Math.abs(red - r) > 5 || Math.abs(green - g) > 5 || Math.abs(blue - b) > 5)
+				throw 'Stage3D frame $frame at ($x, $y) expected ($r, $g, $b) and read (${pixel[0]}, ${pixel[1]}, ${pixel[2]})';
+		};
+
+		expect(10, 10, 17, 17, 17);
+		expect(70, 50, 0, 255, 0);
+		switch (frame++)
+		{
+			case 0:
+				expect(70, 41, 255, 0, 0);
+				expect(48, 44, 0, 0, 255);
+				expect(35, 79, 0, 0, 255);
+				layer.context3D.clear(0, 1, 1, 1);
+			case 1:
+				expect(70, 41, 255, 0, 0);
+				layer.context3D.present();
+			case 2:
+				expect(70, 41, 0, 255, 255);
+				layer.visible = false;
+			case 3:
+				expect(70, 41, 17, 17, 17);
+				if (gl.getError() != gl.NO_ERROR) throw "Stage3D presentation reported a GL error";
+				stage.window.onRender.remove(check);
+				trace("Stage3D presented behind the display list");
+				#if js
+				js.Browser.document.body.setAttribute("data-stage3d-composition", "pass");
+				#else
+				Sys.exit(0);
+				#end
+		}
+	}
+}

@@ -39,7 +39,7 @@ import openfl.errors.Error;
 	public function dispose():Void
 	{
 		#if lime
-		if (__glProgram != null && __context.gl != null) __context.gl.deleteProgram(__glProgram);
+		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
 		__registerUniforms = [];
 		__samplerUniforms = [];
@@ -103,7 +103,7 @@ import openfl.errors.Error;
 
 	private function __link(vertexSource:String, fragmentSource:String):Void
 	{
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		var vertex:GLShader = null;
 		var fragment:GLShader = null;
 		var program:GLProgram = null;

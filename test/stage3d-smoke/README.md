@@ -38,3 +38,29 @@ Run from the repository root with hxcpp installed:
 ```
 
 The native process prints `AGAL Context3D triangle rendered` and exits zero.
+
+## Stage3D presentation
+
+Register this checkout as `openfl` in the isolated registry. Build the
+presentation probe through the standard OpenFL application entry point:
+
+```sh
+haxelib dev openfl "$PWD"
+(cd test/stage3d-smoke && haxelib run lime build composition.xml html5 -debug)
+node test/display-smoke/check-browser.mjs \
+  "file://$PWD/build/stage3d-composition/html5/bin/index.html" --stage3d
+```
+
+The probe checks the layer's position and orientation, display list order, the
+front buffer across successive frames, and visibility. The browser reports
+`data-stage3d-composition="pass"` on the body.
+
+The same probe runs on the native Lime window:
+
+```sh
+(cd test/stage3d-smoke && haxelib run lime build composition.xml linux -debug -Dflight=0.4.0)
+(cd build/stage3d-composition/linux/bin && xvfb-run -a ./Stage3DCompositionProbe)
+```
+
+The native process prints `Stage3D presented behind the display list` and
+exits zero.

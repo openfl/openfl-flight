@@ -29,7 +29,7 @@ import openfl.utils.ByteArray;
 		__context = context3D;
 		__numIndices = numIndices;
 		#if lime
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		if (gl != null)
 		{
 			__id = gl.createBuffer();
@@ -43,7 +43,7 @@ import openfl.utils.ByteArray;
 		#if lime
 		if (__id != null && __context.gl != null)
 		{
-			__context.gl.deleteBuffer(__id);
+			__context.__activeGL().deleteBuffer(__id);
 			__id = null;
 		}
 		#end
@@ -61,10 +61,12 @@ import openfl.utils.ByteArray;
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
 		#if lime
-		var gl = __context.gl;
+		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
+		var previous:GLBuffer = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING);
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, __id);
 		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, __usage);
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, previous);
 		#end
 	}
 
