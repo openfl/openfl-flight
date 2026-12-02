@@ -506,13 +506,18 @@ class URLLoader extends EventDispatcher
 					ByteArray.fromBytes(Bytes.ofString(Std.string(body)));
 				}
 
-			case URLLoaderDataFormat.VARIABLES:
-				var variables:URLVariables = cast {};
-				variables.decode(body == null ? "" : Std.string(body));
-				variables;
-
 			default:
-				body == null ? null : Std.string(body);
+				var text = body == null ? null : Std.isOfType(body, Bytes) ? (cast body : Bytes).toString() : Std.string(body);
+				if (dataFormat == URLLoaderDataFormat.VARIABLES)
+				{
+					var variables:URLVariables = cast {};
+					variables.decode(text == null ? "" : text);
+					variables;
+				}
+				else
+				{
+					text;
+				}
 		}
 	}
 
