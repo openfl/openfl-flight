@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
 
@@ -37,8 +38,9 @@ try {
     }
   });
   await new Promise((resolve, reject) => server.listen(0, '127.0.0.1', resolve).once('error', reject));
+  const profile = mkdtempSync(path.join(os.tmpdir(), 'openfl-fixture-browser-'));
   try {
-    const result = await dumpDom(command, `http://127.0.0.1:${server.address().port}/`);
+    const result = await dumpDom(command, `http://127.0.0.1:${server.address().port}/`, profile);
     const match = /<pre id="harness-log" data-exit="([01])">([^]*?)<\/pre>/u.exec(result.stdout);
     if (result.status !== 0 || !match) {
       return { status: 1, stdout: 'Browser did not complete the fixture comparison\n', stderr: result.stderr };
@@ -47,12 +49,13 @@ try {
     return { status: Number(match[1]), stdout };
   } finally {
     server.close();
+    rmSync(profile, { recursive: true, force: true });
   }
 }
 
-function dumpDom(command, url) {
+function dumpDom(command, url, profile) {
   return new Promise((resolve, reject) => {
-    const args = ['--headless', '--disable-dev-shm-usage', '--no-first-run', '--dump-dom', '--virtual-time-budget=10000'];
+    const args = ['--headless', '--disable-dev-shm-usage', '--no-first-run', '--dump-dom', '--virtual-time-budget=10000', `--user-data-dir=${profile}`];
     if (process.env.HARNESS_CHROMIUM_NO_SANDBOX === '1') args.push('--no-sandbox');
     const child = spawn(command, [...args, url], { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';

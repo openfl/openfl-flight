@@ -30,6 +30,9 @@ The SDK needs compile-time Flash-compatible AS3 signatures and a mapping from
 the generated JavaScript to the replacement OpenFL runtime. Validate that
 mapping with the SDK's actual Royale configuration, including property
 access, superclass initialization, and constructor identity across imports.
-The subset builds `dist/openfl.swc`. The SDK-specific linking and runtime
-check, the rest of the public modules, and the unmodified Starling 2.8 run
-are pending.
+The subset builds `dist/openfl.swc`. A standalone Royale 0.9.12 consumer
+compiled an AS3 class extending `openfl.geom.Point` with the SWC on its
+external-library path. Chromium executed the generated subclass using
+Royale's Closure bootstrap and the local `dist/openfl.js` bundle. The
+SDK-specific linking and runtime check, the rest of the public modules and
+the unmodified Starling 2.8 run are pending.
