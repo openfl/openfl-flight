@@ -17,9 +17,12 @@ class Html5Esm {
 			final output = FileSystem.fullPath(Compiler.getOutput());
 			// Flight's pinned generator uses flat bindings and does not implement Lime's @:expose.
 			File.saveContent(output, File.getContent(output) + "\nexport const embed = (...args) => $lime_system_System.embed(...args);\n");
-			if (Sys.command("node", [script, output]) != 0) {
+			final module = Path.withoutExtension(output) + ".flight.mjs";
+			if (Sys.command("node", [script, output, module]) != 0) {
 				Context.fatalError("Flight HTML5 bundling failed", Context.currentPos());
 			}
+			// Lime appends embedded dependencies to the classic script. Keep them out of ESM strict mode.
+			File.saveContent(output, "// OpenFL startup is in the Flight module.\n");
 		});
 	}
 }

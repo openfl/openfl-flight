@@ -14,7 +14,10 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   wrapper for the legacy Haxe route. The opt-in Flight ESM branch uses
   `openfl._internal.Html5Esm` to expose Lime's embed entry because Flight's
   scoped generator omits `@:expose`. A generator-supported export can replace
-  the explicit bridge.
+  the explicit bridge. The browser and npm bundlers also emit the standard
+  method-closure binder when the scoped generator references it without a
+  definition. It preserves listener identity and can go away when the
+  generated module emits the helper.
 - The npm subset carries the published OpenFL 9.5.2 TypeScript and AS3
   declarations from the reference tarball at build time. The package provides
   the checked-in adapter implementation for its exported classes. Expanding

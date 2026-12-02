@@ -652,6 +652,7 @@ haxelib run lime build html5 -Dopenfl_flight_esm
 The define enables Flight's Haxe ESM generator, full DCE, and browser
 bundling against the locked producer. The generated HTML imports the bundled
 module's `embed` export and calls it after the content element exists. The
+classic script still loads embedded dependencies before the module runs. The
 bundle step runs inside the compiler invocation, so failure propagates through
 Lime to `test/conformance.sh html5`, which selects this route when
 `FLIGHT_HX_ROOT` is set. The bundle's adjacent `.flight-meta.json` records

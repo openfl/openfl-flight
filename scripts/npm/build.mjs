@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { withClosureBinding } from '../flight-esm-runtime.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const [flightArg, referenceArg, outputArg = path.join(root, 'build/npm/openfl')] = process.argv.slice(2);
@@ -34,7 +35,7 @@ try {
     '-D', 'html5', '--no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
     '-main', 'OpenFLNpm', '-js', entry,
   ], temporary);
-  writeFileSync(entry, readFileSync(entry, 'utf8') + '\nexport default $OpenFLNpm.api;\n');
+  writeFileSync(entry, withClosureBinding(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
   const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
   await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));

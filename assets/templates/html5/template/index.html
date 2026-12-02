@@ -14,7 +14,7 @@
 	
 	::if linkedLibraries::::foreach (linkedLibraries)::
 	<script type="text/javascript" src="::__current__::"></script>::end::::end::
-	::if !SET_OPENFL_FLIGHT_ESM_TEMPLATE::<script type="text/javascript" src="./::APP_FILE::.js"></script>::end::
+	<script type="text/javascript" src="./::APP_FILE::.js"></script>
 	
 	<script>
 		window.addEventListener ("touchmove", function (event) { event.preventDefault (); }, { capture: false, passive: false });
@@ -49,7 +49,7 @@
 	
 	::if SET_OPENFL_FLIGHT_ESM_TEMPLATE::
 	<script type="module">
-		import { embed } from "./::APP_FILE::.js";
+		import { embed } from "./::APP_FILE::.flight.mjs";
 		embed("::APP_FILE::", "openfl-content", ::WIN_WIDTH::, ::WIN_HEIGHT::, { parameters: {} });
 	</script>
 	::else::
