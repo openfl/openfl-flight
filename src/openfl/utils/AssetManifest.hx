@@ -3,6 +3,11 @@ package openfl.utils;
 import haxe.io.Bytes;
 #if lime
 import lime.utils.AssetManifest as LimeAssetManifest;
+#else
+import haxe.io.Path;
+import haxe.Json;
+import haxe.Serializer;
+import haxe.Unserializer;
 #end
 
 #if !openfl_debug
@@ -12,7 +17,12 @@ import lime.utils.AssetManifest as LimeAssetManifest;
 class AssetManifest #if lime extends LimeAssetManifest #end
 {
 	#if !lime
-	private var assets:Array<Dynamic>;
+	public var assets:Array<Dynamic>;
+	public var libraryArgs:Array<String>;
+	public var libraryType:String;
+	public var name:String;
+	public var rootPath:String;
+	public var version:Int;
 	#end
 
 	public function new()
@@ -21,6 +31,8 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 		super();
 		#else
 		assets = [];
+		libraryArgs = [];
+		version = 2;
 		#end
 	}
 
@@ -80,7 +92,7 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 		var manifest = LimeAssetManifest.fromBytes(bytes, rootPath);
 		return __fromLimeManifest(manifest);
 		#else
-		return null;
+		return bytes == null ? null : parse(bytes.getString(0, bytes.length), rootPath);
 		#end
 	}
 
@@ -90,7 +102,9 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 		var manifest = LimeAssetManifest.fromFile(path, rootPath);
 		return __fromLimeManifest(manifest);
 		#else
-		return null;
+		if (path == null) return null;
+		var file = __resolveFile(path, rootPath);
+		return fromBytes(ByteArray.fromFile(file.path), file.rootPath);
 		#end
 	}
 
@@ -102,7 +116,7 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 			return Future.withValue(__fromLimeManifest(manifest));
 		});
 		#else
-		return null;
+		return Future.withValue(fromBytes(bytes, rootPath));
 		#end
 	}
 
@@ -114,7 +128,19 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 			return Future.withValue(__fromLimeManifest(manifest));
 		});
 		#else
-		return null;
+		if (path == null) return null;
+		var file = __resolveFile(path, rootPath);
+		return ByteArray.loadFromFile(file.path).then(function(bytes)
+		{
+			try
+			{
+				return Future.withValue(fromBytes(bytes, file.rootPath));
+			}
+			catch (error:Dynamic)
+			{
+				return cast Future.withError(error);
+			}
+		});
 		#end
 	}
 
@@ -123,8 +149,25 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 		#if lime
 		var manifest = LimeAssetManifest.parse(data, rootPath);
 		return __fromLimeManifest(manifest);
-		#else
+		#elseif macro
 		return null;
+		#else
+		if (data == null || data == "") return null;
+		var source:Dynamic = Json.parse(data);
+		var manifest = new AssetManifest();
+		if (Reflect.hasField(source, "name")) manifest.name = source.name;
+		if (Reflect.hasField(source, "libraryType")) manifest.libraryType = source.libraryType;
+		if (Reflect.hasField(source, "rootPath")) manifest.rootPath = source.rootPath;
+		if (Reflect.hasField(source, "libraryArgs")) manifest.libraryArgs = source.libraryArgs;
+		if (Reflect.hasField(source, "assets"))
+		{
+			manifest.assets = Reflect.hasField(source, "version") && source.version <= 2 ? Unserializer.run(source.assets) : source.assets;
+		}
+		if (rootPath != null && rootPath != "")
+		{
+			manifest.rootPath = manifest.rootPath == null || manifest.rootPath == "" ? rootPath : rootPath + "/" + manifest.rootPath;
+		}
+		return manifest;
 		#end
 	}
 
@@ -143,6 +186,34 @@ class AssetManifest #if lime extends LimeAssetManifest #end
 			manifest.version = limeManifest.version;
 		}
 		return manifest;
+	}
+	#else
+	public function serialize():String
+	{
+		#if macro
+		return null;
+		#else
+		return Json.stringify({
+			version: version,
+			libraryType: libraryType,
+			libraryArgs: libraryArgs,
+			name: name,
+			assets: Serializer.run(assets),
+			rootPath: rootPath
+		});
+		#end
+	}
+
+	@:noCompletion private static function __resolveFile(path:String, rootPath:String):{path:String, rootPath:String}
+	{
+		var queryIndex = path.indexOf("?");
+		var basePath = queryIndex < 0 ? path : path.substr(0, queryIndex);
+		basePath = StringTools.replace(basePath, "\\", "/");
+		while (basePath.length > 1 && StringTools.endsWith(basePath, "/")) basePath = basePath.substr(0, basePath.length - 1);
+		var bundle = StringTools.endsWith(basePath, ".bundle");
+		if (rootPath == null) rootPath = bundle || basePath == "/" ? basePath : Path.directory(basePath);
+		if (bundle) path = basePath + "/library.json" + (queryIndex < 0 ? "" : path.substr(queryIndex));
+		return {path: path, rootPath: rootPath};
 	}
 	#end
 }

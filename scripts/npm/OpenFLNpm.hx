@@ -13,6 +13,7 @@ import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
 import openfl.net.ObjectEncoding;
+import openfl.utils.AssetManifest;
 import openfl.utils.ByteArray.ByteArrayData;
 import openfl.utils.CompressionAlgorithm;
 import openfl.utils.Endian;
@@ -50,6 +51,7 @@ class OpenFLNpm {
 				}
 			},
 			utils: {
+				AssetManifest: AssetManifest,
 				ByteArray: ByteArrayData,
 				CompressionAlgorithm: {
 					DEFLATE: CompressionAlgorithm.DEFLATE,

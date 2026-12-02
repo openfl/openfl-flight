@@ -392,6 +392,16 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	{
 		#if lime
 		return LimeBytes.fromFile(path);
+		#elseif sys
+		if (path == null) return null;
+		try
+		{
+			return fromBytes(sys.io.File.getBytes(path));
+		}
+		catch (_:Dynamic)
+		{
+			return null;
+		}
 		#else
 		return null;
 		#end

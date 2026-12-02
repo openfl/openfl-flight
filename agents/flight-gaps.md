@@ -345,6 +345,12 @@ adapter does not add a new method for it.
   handles HXSF. A future Flight AMF codec would need compatible wire data,
   alias and externalizable hooks, and the number of bytes consumed.
 
+- **Lime asset manifest format**: `AssetManifest` carries Lime 8.3.2's JSON
+  envelope, version 2 Haxe-serialized assets, and `.bundle` path handling for
+  builds without Lime. Flight loads HTTP bytes through `URLLoader`, while the
+  manifest compatibility code interprets the bytes and resolves the asset root.
+  The native synchronous path uses the Haxe filesystem.
+
 - **SWF-specific loader metadata and sandboxes**: Flight image resource
   references preserve embedded bytes or external URIs and MIME resolution
   state, but they expose no ActionScript or SWF version, nominal SWF frame

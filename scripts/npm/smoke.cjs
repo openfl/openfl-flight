@@ -44,6 +44,17 @@ assert.equal(openfl.ByteArray, openfl.utils.ByteArray);
 const encodingModule = require(path.join(root, 'lib/openfl/net/ObjectEncoding'));
 assert.equal(openfl.ObjectEncoding, encodingModule.default);
 assert.equal(encodingModule.ObjectEncoding, encodingModule.default);
+assert.equal(openfl.AssetManifest, require(path.join(root, 'lib/openfl/utils/AssetManifest')).default);
+
+function testAssetManifest(api, check) {
+  const manifest = new api.AssetManifest();
+  manifest.rootPath = 'data';
+  manifest.addBytes('data.bin');
+  const read = api.AssetManifest.parse(manifest.serialize(), 'base');
+  check.equal(read.rootPath, 'base/data');
+  check.equal(read.assets[0].id, 'data.bin');
+  check.equal(read.assets[0].type, 'BINARY');
+}
 
 function testByteArray(api, check) {
   const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
@@ -73,17 +84,24 @@ function testByteArray(api, check) {
 }
 
 testByteArray(openfl, assert);
+testAssetManifest(openfl, assert);
 
 for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   const context = vm.createContext({ assert });
   vm.runInContext(readFileSync(path.join(root, filename), 'utf8'), context);
   assert.equal(new context.openfl.geom.Point(3, 4).length, 5);
   vm.runInContext(`(${testByteArray.toString()})(openfl, assert)`, context);
+  vm.runInContext(`(${testAssetManifest.toString()})(openfl, assert)`, context);
 }
 
-async function testByteArrayLoad() {
+async function testFileLoading() {
   const payload = Buffer.from([0, 128, 255, 3]);
   const server = createServer((request, response) => {
+    if (request.url === '/library.bundle/library.json?rev=1') {
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ version: 3, rootPath: 'textures', assets: [{ id: 'image', path: 'image.png', type: 'IMAGE' }] }));
+      return;
+    }
     if (request.url !== '/bytes') {
       response.writeHead(404).end();
       return;
@@ -93,10 +111,10 @@ async function testByteArrayLoad() {
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
 
-  function load(path, onProgress) {
+  function load(future, onProgress) {
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error(`Timed out loading ${path}`)), 5000);
-      openfl.ByteArray.loadFromFile(origin + path)
+      const timeout = setTimeout(() => reject(new Error('Timed out completing file request')), 5000);
+      future
         .onProgress(onProgress)
         .onComplete(bytes => { clearTimeout(timeout); resolve(bytes); })
         .onError(error => { clearTimeout(timeout); reject(new Error(String(error))); });
@@ -105,19 +123,23 @@ async function testByteArrayLoad() {
 
   try {
     const progress = [];
-    const bytes = await load('/bytes', (loaded, total) => progress.push([loaded, total]));
+    const bytes = await load(openfl.ByteArray.loadFromFile(origin + '/bytes'), (loaded, total) => progress.push([loaded, total]));
     assert.equal(bytes.position, 0);
     assert.equal(bytes.length, payload.length);
     for (const value of payload) assert.equal(bytes.readUnsignedByte(), value);
     assert.deepEqual(progress.at(-1), [payload.length, payload.length]);
-    await assert.rejects(load('/missing'), /Not Found/);
+    await assert.rejects(load(openfl.ByteArray.loadFromFile(origin + '/missing')), /Not Found/);
+
+    const manifest = await load(openfl.AssetManifest.loadFromFile(origin + '/library.bundle/?rev=1'));
+    assert.equal(manifest.rootPath, origin + '/library.bundle/textures');
+    assert.equal(manifest.assets[0].id, 'image');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
 }
 
-testByteArrayLoad().then(() => {
-  console.log('PASS npm module identity, global bundle, events, subclassing and ByteArray codecs and loading');
+testFileLoading().then(() => {
+  console.log('PASS npm module identity, global bundle, events, subclassing, ByteArray and asset manifests');
 }, error => {
   console.error(error);
   process.exitCode = 1;

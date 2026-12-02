@@ -1,0 +1,35 @@
+{
+  "loaded": {
+    "name": "assets",
+    "libraryType": null,
+    "rootPath": "web/textures",
+    "path": "image.png",
+    "id": "image",
+    "version": 2,
+    "type": "IMAGE",
+    "libraryArgs": []
+  },
+  "v3": {
+    "name": "assets",
+    "libraryType": null,
+    "rootPath": "web/textures",
+    "path": "image.png",
+    "id": "image",
+    "version": 2,
+    "type": "IMAGE",
+    "libraryArgs": []
+  },
+  "emptyReturnsNull": true,
+  "v2": {
+    "name": "generated",
+    "libraryType": "library.Custom",
+    "rootPath": "base/data",
+    "path": "data.bin",
+    "id": "data.bin",
+    "version": 2,
+    "type": "BINARY",
+    "libraryArgs": [
+      "option"
+    ]
+  }
+}

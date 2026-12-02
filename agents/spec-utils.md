@@ -32,7 +32,8 @@ Status describes `src/openfl/utils/`:
   object encoding.
 - `[x]` `fromBytes`/`fromBytesData` and, on supported JS/Lime targets,
   `fromArrayBuffer`/`fromLimeBytes` wrap or copy the supplied data into a
-  ByteArray with position zero. `fromFile` reads synchronously where Lime can;
+  ByteArray with position zero. `fromFile` reads synchronously through Lime
+  or the Haxe filesystem on native builds;
   `loadFromBytes` returns an already resolved Future. `loadFromFile` loads
   asynchronously on Lime and uses Flight-backed binary `URLLoader` on HTML5
   and JS ESM. The returned Future reports progress, completion, and errors.
@@ -278,10 +279,11 @@ Status describes `src/openfl/utils/`:
   stubs so the no-Lime asset registry has a usable surface.
 - `[x]` AssetManifest `addBitmapData`, `addBytes`, `addFont`, `addSound`, and
   `addText` append preload entries, defaulting ID to path/name or the first sound
-  path. `fromBytes`, `fromFile`, `parse`, and asynchronous load variants delegate
-  to Lime and return null off Lime. In stock no-Lime 9.5.2, the private asset
-  array is never initialized, so calling `add*` there fails; the unchanged
-  adapter preserves that quirk.
+  path. `parse` and `fromBytes` read the serialized assets of version 2 and JSON
+  assets of version 3. `serialize` writes the Lime-compatible manifest format.
+  Without Lime, `fromFile` uses native ByteArray file reads and `loadFromFile`
+  uses ByteArray's HTML5 and ESM file loading. Bundle URLs resolve to
+  `library.json`, retaining query strings and resolving the asset root.
 - `[x]` `AssetType` string values are `BINARY`, `FONT`, `IMAGE`, `MOVIE_CLIP`,
   `MUSIC`, `SOUND`, `TEMPLATE`, and `TEXT`. MUSIC and SOUND currently behave
   alike. `AssetBundle` aliases Lime's bundle when available and `Dynamic`

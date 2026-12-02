@@ -9,6 +9,10 @@ class Scenarios {
 				run: harness.scenarios.AssetScenario.run
 			},
 			{
+				name: "utils/asset-manifest",
+				run: harness.scenarios.AssetManifestScenario.run
+			},
+			{
 				name: "utils/object-pool",
 				run: harness.scenarios.ObjectPoolScenario.run
 			},
