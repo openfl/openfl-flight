@@ -97,8 +97,12 @@ for target in $TARGETS; do
 
     printf "  %-50s " "$name"
 
+    target_flags=()
+    if [ "$target" = html5 ] && [ -n "${FLIGHT_HX_ROOT:-}" ]; then
+      target_flags+=(-Dopenfl_flight_esm)
+    fi
     if output=$(cd "$dir" && haxelib run lime build "$target" \
-      --haxelib-openfl="$REPO_ROOT" 2>&1); then
+      --haxelib-openfl="$REPO_ROOT" "${target_flags[@]}" 2>&1); then
       exit_code=0
     else
       exit_code=$?

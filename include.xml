@@ -100,6 +100,13 @@
 
 		<section if="html5">
 
+			<section if="openfl_flight_esm">
+				<set name="openfl-flight-esm-template" />
+				<haxedef name="flight_esm" />
+				<haxeflag name="-dce" value="full" />
+				<haxeflag name="--macro" value="openfl._internal.Html5Esm.configure()" />
+			</section>
+
 			<set name="openfl-html5" />
 			<haxedef name="openfl-html5" />
 			<haxeflag name="--remap" value="flash:openfl" />

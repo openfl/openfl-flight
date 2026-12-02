@@ -636,39 +636,36 @@ would need its own fetch/embedded-fixture host rather than Node's filesystem.
 
 ### HTML5 conformance build scope
 
-`test/conformance.sh html5` currently invokes Lime builds. Against this exact
-0.6 checkout, the DrawingShapes sample fails at Flight's package check:
-`Flight on JS requires flight_esm and an ESM build pipeline.` Adding
-`-Dflight_esm` clears that check but still fails typing unported display/graphics
-facades and types (including Geometry/Node facades and Interaction). These are
-build failures, not observed rendering differences.
+The legacy Flight `d08b491` route uses the standard Lime 8.3.2 HTML5
+build. The [display smoke](../test/display-smoke/README.md) checks Graphics
+and Bitmap pixels, Stage background, and browser mouse dispatch.
 
-A future 0.6 HTML5 build integration needs these concrete pieces:
+For the stock Flight 0.6 route, use a separate haxelib registry with the
+installed Flight package and the adapter registered as `openfl`. Set
+`FLIGHT_HX_ROOT` to the pinned Flight-hx source checkout prepared with
+`npm ci` and `npm run rehydrate`. From an OpenFL project, build with:
 
-1. Select the 0.6 installed extern package explicitly while retaining the legacy
-   registry, and carry `flight_esm`, full DCE and `EsmGenerator.use()` through
-   Lime's Haxe invocation. `flight_esm` alone does not install the generator.
-2. Bundle the generated ESM with Flight's resolver and `platform: 'browser'`,
-   or a consumer bundler resolving matching published `@flighthq/*` packages.
-   The current local pipeline uses the locked source checkout, not published
-   packages. Keep missing imports/exports fatal and retain provenance/metafiles.
-3. Integrate the bundled file into Lime's output while preserving generated
-   assets, metadata and bootstrap. The current HTML5 template loads
-   `APP_FILE.js` as a classic script and later calls global `lime.embed`.
-   Module loading needs `type="module"` and an explicit ordering/export bridge
-   for that bootstrap; merely changing the script attribute cannot establish
-   that the scoped generator preserves Lime's required globals/exposure.
-4. Have conformance count the complete Haxe **and bundler** exit status. Its
-   existing reporting correctly rejects nonzero Lime builds, but no ESM
-   post-build bundle stage exists yet. Keep browser startup/render observations
-   separate from build success.
+```sh
+haxelib run lime build html5 -Dopenfl_flight_esm
+```
 
-Evidence is the adapter's `include.xml`,
-`assets/templates/html5/hxml/release.hxml`,
-`assets/templates/html5/template/index.html`, and the pinned Flight checkout's
-`lib/flight_hx/Package.hx`, `tools/esm/EsmGenerator.hx` and
-`tools/esm/bundle.mjs`. No HTML5 template or conformance command was changed in
-this task. The Node four-case result establishes geometry fixture behavior;
-HostWeb/application, scene, graphics, text and rendering bindings still require
-their recorded migration/gap work before full sample builds or rendering can
-be assessed. This scope makes no HTML5 rendering-parity claim.
+The define enables Flight's Haxe ESM generator, full DCE, and browser
+bundling against the locked producer. The generated HTML imports the bundled
+module's `embed` export and calls it after the content element exists. The
+bundle step runs inside the compiler invocation, so failure propagates through
+Lime to `test/conformance.sh html5`, which selects this route when
+`FLIGHT_HX_ROOT` is set. The bundle's adjacent `.flight-meta.json` records
+its pin and inputs. The full stock HTML5 display application still reaches
+legacy Flight imports in the display and asset adapters, including
+`flight.types.Scene2D` and `flight.Sdk` in Stage and BitmapData.
+
+The browser fixture gate uses the installed stock extern archive independently
+of Lime's display bootstrap. Run with Node 22, Haxe 4.3.7 and Chromium:
+
+```sh
+node test/harness/run-js-esm.mjs --flight-root /path/to/flight-hx --browser /path/to/chromium
+```
+
+The runner embeds the checked-in fixture JSON in a local test page and records
+the actual browser comparison status in the result JSON. It supports the same
+package and scenario selectors as the Node gate.
