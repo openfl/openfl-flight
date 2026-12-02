@@ -16,11 +16,11 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
 
 const packages = {
-  geom: ['Matrix', 'Point', 'Rectangle', 'Vector3D'],
-  events: ['Event', 'EventDispatcher', 'TimerEvent'],
+  geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
+  events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'IOErrorEvent', 'ProgressEvent', 'TextEvent', 'TimerEvent'],
   utils: ['Timer'],
 };
-const types = Object.entries(packages).flatMap(([group, names]) => names.map(name => `openfl.${group}.${name}`));
+const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => name !== 'EventPhase').map(name => `openfl.${group}.${name}`));
 
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
@@ -49,8 +49,8 @@ try {
   else root.openfl = factory();
 })(globalThis, function() {
 ${outputFiles[0].text}
-  const groups = openflExports.default;
-  return Object.assign({}, groups, ...Object.values(groups));
+  const { Vector, ...groups } = openflExports.default;
+  return Object.assign({ Vector }, groups, ...Object.values(groups));
 });\n`;
     put(`dist/openfl${minify ? '.min' : ''}.js`, umd);
   }
@@ -63,15 +63,25 @@ ${outputFiles[0].text}
     rootExports.push(`export * as ${group} from "./${group}";`, `export * from "./${group}";`);
     for (const name of names) {
       const subpath = `${group}/${name}`;
-      put(`lib/openfl/${subpath}.js`, `module.exports = require('../../_gen/openfl/${subpath}.js');\n`);
+      if (name === 'EventPhase') {
+        put(`lib/openfl/${subpath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
+exports.EventPhase = exports.default = require('../../../dist/openfl.min.js').events.EventPhase;\n`);
+      } else {
+        put(`lib/openfl/${subpath}.js`, `module.exports = require('../../_gen/openfl/${subpath}.js');\n`);
+      }
       put(`lib/_gen/openfl/${subpath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
       copy(`lib/openfl/${subpath}.as`);
     }
   }
-  copy('lib/openfl/events/EventPhase.as');
+  put('lib/openfl/Vector.js', "module.exports = require('../_gen/openfl/Vector.js');\n");
+  put('lib/_gen/openfl/Vector.js', `Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
+  copyDeclarations('lib/openfl/Vector.d.ts', declarations);
+  copy('lib/openfl/Vector.as');
   copy('lib/openfl/events/IEventDispatcher.as');
+  rootExports.push('export { default as Vector } from "./Vector";');
   put('lib/openfl/index.js', "module.exports = require('../../dist/openfl.min.js');\n");
   put('lib/openfl/index.d.ts', rootExports.join('\n') + '\n');
   copy('LICENSE.md');

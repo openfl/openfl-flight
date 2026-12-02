@@ -2327,8 +2327,16 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	@:noCompletion private static function __init__()
 	{
-		untyped #if haxe4 js.Syntax.code #else __js__ #end ("var prefix = (typeof openfl_VectorData !== 'undefined');
-		var ref = (prefix ? openfl_VectorData : VectorData);
+		#if flight_esm
+		var reference = VectorData;
+		var replace = function(constructor:Dynamic) js.Syntax.code("{0} = {1}", VectorData, constructor);
+		#else
+		var reference = untyped #if haxe4 js.Syntax.code #else __js__ #end ("typeof openfl_VectorData !== 'undefined' ? openfl_VectorData : VectorData");
+		var replace = untyped #if haxe4 js.Syntax.code #else __js__ #end ("function (constructor) {
+			if (typeof openfl_VectorData !== 'undefined') openfl_VectorData = constructor; else VectorData = constructor;
+		}");
+		#end
+		untyped #if haxe4 js.Syntax.code #else __js__ #end ("var ref = {0};
 		var p = ref.prototype;
 		var construct = p.construct;
 		var _VectorDataDescriptor = {
@@ -2363,8 +2371,8 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 		_VectorData.ofArray = ref.ofArray;
 		$hxClasses['openfl.VectorData'] = _VectorData;
 		_VectorData.prototype = Array.prototype
-		if (prefix) openfl_VectorData = _VectorData; else VectorData = _VectorData;
-		");
+		{1}(_VectorData);
+		", reference, replace);
 	}
 
 	public function new(?length:Int, ?fixed:Bool, ?array:VectorData<T>)

@@ -7,6 +7,7 @@ archive into a separate directory, with its `package.json` at the root.
 ```sh
 node scripts/npm/build.mjs /path/to/flight-hx /path/to/extracted/openfl-9.5.2
 node scripts/npm/smoke.cjs build/npm/openfl
+ROYALE_HOME=/path/to/royale-asjs node scripts/npm/build-swc.mjs build/npm/openfl
 (cd build/npm/openfl && npm pack)
 ```
 
@@ -19,8 +20,9 @@ imports share the same constructors. The browser bundles initialize the
 JavaScript property accessors. The smoke covers JavaScript subclassing and
 the callable superclass constructor used by Royale-generated code.
 
-Initial runtime exports are Matrix, Point, Rectangle, Vector3D, Event,
-EventDispatcher, TimerEvent, and Timer.
+Runtime exports cover Vector, two- and three-dimensional geometry, standalone
+event types and dispatch, and Timer. The optional SWC build uses Royale 0.9.12
+and the shipped AS3 declarations for the same subset.
 
 ## Royale acceptance
 
@@ -28,6 +30,6 @@ The SDK needs compile-time Flash-compatible AS3 signatures and a mapping from
 the generated JavaScript to the replacement OpenFL runtime. Validate that
 mapping with the SDK's actual Royale configuration, including property
 access, superclass initialization, and constructor identity across imports.
-The current build includes the selected AS3 declarations. The Royale
-compiler integration, a generated `dist/openfl.swc`, the rest of the public
-modules, and the unmodified Starling 2.8 run are pending.
+The subset builds `dist/openfl.swc`. The SDK-specific linking and runtime
+check, the rest of the public modules, and the unmodified Starling 2.8 run
+are pending.

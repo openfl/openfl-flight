@@ -27,6 +27,16 @@ dispatcher.dispatchEvent(new Event('ready'));
 assert.equal(target, dispatcher);
 assert.equal(new Timer(25).delay, 25);
 
+const vector = new openfl.Vector(2, false);
+assert(Array.isArray(vector));
+assert.equal(vector.length, 2);
+const matrix = new openfl.Matrix3D();
+matrix.appendTranslation(5, 3, 2);
+assert.equal(matrix.position.x, 5);
+assert.equal(openfl.Utils3D.projectVector(matrix, new openfl.Vector3D(1, 2, 3)).x, 6);
+assert.equal(openfl.EventPhase.AT_TARGET, 2);
+assert.equal(new openfl.ProgressEvent('progress', false, false, 2, 5).bytesLoaded, 2);
+
 for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   const context = vm.createContext({});
   vm.runInContext(readFileSync(path.join(root, filename), 'utf8'), context);
