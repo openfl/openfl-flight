@@ -10,12 +10,13 @@ const expectedFlight = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
 const options = new Map();
 for (let index = 2; index < process.argv.length; index += 2) {
   const flag = process.argv[index];
-  if (!['--flight-root', '--out-dir', '--package', '--scenario'].includes(flag) || !process.argv[index + 1])
-    throw new Error('Usage: node test/harness/run-js-esm.mjs --flight-root <checkout> [--out-dir <dir>] [--package <groups>] [--scenario <names>]');
+  if (!['--flight-root', '--out-dir', '--package', '--scenario', '--browser'].includes(flag) || !process.argv[index + 1])
+    throw new Error('Usage: node test/harness/run-js-esm.mjs --flight-root <checkout> [--out-dir <dir>] [--package <groups>] [--scenario <names>] [--browser <chromium executable>]');
   options.set(flag, process.argv[index + 1]);
 }
 const flight = path.resolve(options.get('--flight-root') ?? process.env.FLIGHT_HX_ROOT ?? '');
-const output = path.resolve(adapter, options.get('--out-dir') ?? 'build/test/harness-esm');
+const browser = options.get('--browser');
+const output = path.resolve(adapter, options.get('--out-dir') ?? (browser ? 'build/test/harness-browser' : 'build/test/harness-esm'));
 if (!options.has('--flight-root') && !process.env.FLIGHT_HX_ROOT) throw new Error('Provide --flight-root or FLIGHT_HX_ROOT');
 
 function run(command, args, cwd, logFile) {
@@ -67,6 +68,7 @@ function hxml(file, root) {
       args.push('-cp', path.join(installed, manifest.classPath), '-D', `flight=${manifest.version}`,
         ...hxml(path.join(installed, 'extraParams.hxml'), installed));
     } else if (flag === '-cp') args.push(flag, path.resolve(root, value));
+    else if (flag === '-D' && value === 'harness_node_esm' && browser) args.push(flag, 'harness_browser_esm');
     else if (flag === '-js') args.push(flag, path.join(output, 'consumer.mjs'));
     else if (flag === '-D' && value.startsWith('harness_package=') && (options.has('--package') || options.has('--scenario')))
       args.push(flag, `harness_package=${options.get('--package') ?? 'all'}`);
@@ -86,7 +88,7 @@ try {
 const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')).href);
 const entry = path.join(output, 'consumer.mjs');
 const bundle = path.join(output, 'bundle.mjs');
-const metafile = await bundleFlightJs({ entry, outfile: bundle, platform: 'node' });
+const metafile = await bundleFlightJs({ entry, outfile: bundle, platform: browser ? 'browser' : 'node' });
 const flightPackages = [...new Set([...readFileSync(entry, 'utf8').matchAll(/from "@flighthq\/([a-z0-9-]+)(?:\/[^"\n]+)?"/gu)]
   .map((match) => match[1]))];
 for (const name of flightPackages) {
@@ -96,7 +98,9 @@ for (const name of flightPackages) {
 writeFileSync(path.join(output, 'metafile.json'), JSON.stringify(metafile, null, 2) + '\n');
 
 // Execute from the adapter root: fixture paths have exactly the same meaning as native compare.
-const execution = spawnSync(process.execPath, [bundle], { cwd: adapter, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+const execution = browser
+  ? await (await import('./browser-host.mjs')).runBrowser(browser, adapter, output)
+  : spawnSync(process.execPath, [bundle], { cwd: adapter, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 const log = `${execution.stdout ?? ''}${execution.stderr ?? ''}`;
 writeFileSync(path.join(output, 'run.log'), log);
 const scenarioResults = [...log.matchAll(/^(PASS|FAIL) ([^\s:]+)/gmu)]

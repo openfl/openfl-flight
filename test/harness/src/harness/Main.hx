@@ -36,8 +36,12 @@ class Main {
 		if (failures > 0) {
 			Host.println('$failures scenario(s) failed');
 			Host.exit(1);
+			return;
 		}
 
 		Host.println('All ${Scenarios.all().length} scenario(s) passed');
+		#if harness_browser_esm
+		Host.exit(0);
+		#end
 	}
 }
