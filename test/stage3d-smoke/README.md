@@ -7,6 +7,8 @@ It then samples a BitmapData texture, a ByteArray rectangle texture and a
 typed-array cube texture through AGAL sampler slot 3.
 It also draws into a texture with depth and stencil storage, samples that
 texture, and reads the back buffer into an offset BitmapData region.
+With S3TC available, it samples a block-compressed 2D texture and cube map
+from ATF data.
 
 Use Haxe 4.3.7 with Lime 8.3.2 and Flight-hx d08b491 in an isolated haxelib
 registry. The probe supplies a real GL context directly. Testing the Flight

@@ -1715,5 +1715,9 @@ so an asynchronous request cannot allocate resources in a different context.
 Texture-backed framebuffers use the reference color attachment, cube-face
 selection and depth/stencil allocation. `drawToBitmapData` reads the GL back
 buffer and writes the clipped pixels into the destination Flight bitmap.
-Compressed ATF data, video textures and GLSL constants still need the
-corresponding render-state and resource code.
+The carried `ATFReader`, `ATFFormat`, `ATFGPUFormat` and `ATFType` files
+parse OpenFL 9.5.2's block-compressed Adobe Texture Format. The GL adapter
+selects an available DXT, PVRTC or ETC1 payload for upload to 2D and cube
+textures. The decoder reads into adapter-owned ByteArray blocks. The sampler
+binding carries the separate ETC1 alpha texture path. Video textures and GLSL
+shader metadata still need their corresponding adapter code.

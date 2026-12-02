@@ -45,8 +45,9 @@ import lime.utils.UInt8Array;
 
 	public function uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:UInt, async:Bool = false):Void
 	{
-		// Flight gap: texture bridge.
-		// The public cube-texture API exposes no ATF decoder or compressed-data upload.
+		#if lime
+		__uploadATF(data, byteArrayOffset, async);
+		#end
 	}
 
 	public function uploadFromBitmapData(source:BitmapData, side:UInt, miplevel:UInt = 0, generateMipmap:Bool = false):Void

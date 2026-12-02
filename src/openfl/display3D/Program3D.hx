@@ -27,7 +27,7 @@ import openfl.errors.Error;
 	@:noCompletion private var __glProgram:GLProgram;
 	private var __registerUniforms:Array<AGALRegisterUniform> = [];
 	private var __samplerStates:Array<SamplerState> = [];
-	private var __samplerUniforms:Array<{slot:Int, target:Int, location:GLUniformLocation}> = [];
+	private var __samplerUniforms:Array<AGALSamplerUniform> = [];
 	#end
 
 	@:noCompletion private function new(context3D:Context3D, format:Context3DProgramFormat)
@@ -154,7 +154,9 @@ import openfl.errors.Error;
 				__samplerUniforms.push({
 					slot: Std.parseInt(samplerName.matched(1)),
 					target: uniform.type == gl.SAMPLER_CUBE ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D,
-					location: gl.getUniformLocation(__glProgram, uniform.name)
+					location: gl.getUniformLocation(__glProgram, uniform.name),
+					alpha: gl.getUniformLocation(__glProgram, uniform.name + "_alpha"),
+					alphaEnabled: gl.getUniformLocation(__glProgram, uniform.name + "_alphaEnabled")
 				});
 				continue;
 			}
@@ -175,6 +177,15 @@ import openfl.errors.Error;
 
 }
 #if lime
+private typedef AGALSamplerUniform =
+{
+	var slot:Int;
+	var target:Int;
+	var location:GLUniformLocation;
+	var alpha:GLUniformLocation;
+	var alphaEnabled:GLUniformLocation;
+}
+
 private class AGALRegisterUniform
 {
 	public final vertex:Bool;

@@ -7,6 +7,7 @@ import openfl.events.EventDispatcher;
 #if lime
 import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
+import haxe.Timer;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLFramebuffer;
 import lime.graphics.opengl.GLRenderbuffer;
@@ -14,7 +15,11 @@ import lime.graphics.opengl.GLTexture;
 import lime.utils.UInt8Array;
 import openfl.display.BitmapData;
 import openfl.display._internal.SamplerState;
+import openfl.display3D._internal.ATFGPUFormat;
+import openfl.display3D._internal.ATFReader;
 import openfl.errors.Error;
+import openfl.events.Event;
+import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
 #end
 
@@ -34,6 +39,7 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __width:Int;
 	#if lime
 	private var __glTexture:GLTexture;
+	private var __alphaTexture:TextureBase;
 	private var __framebuffer:GLFramebuffer;
 	private var __depthStencil:GLRenderbuffer;
 	private var __framebufferSide:Int = -1;
@@ -45,6 +51,7 @@ class TextureBase extends EventDispatcher
 	private var __supportsMipmaps:Bool;
 	private var __useUploadedMipmaps:Bool;
 	private var __generatedMipmaps:Bool;
+	private var __compressed:Bool;
 	#end
 
 	@:noCompletion private function new(context:Context3D)
@@ -56,6 +63,11 @@ class TextureBase extends EventDispatcher
 	public function dispose():Void
 	{
 		#if lime
+		if (__alphaTexture != null)
+		{
+			__alphaTexture.dispose();
+			__alphaTexture = null;
+		}
 		if (__glTexture != null)
 		{
 			var gl = __context.__activeGL();
@@ -128,8 +140,108 @@ class TextureBase extends EventDispatcher
 		{
 			if (side != null) __baseFaces |= 1 << side;
 			__generatedMipmaps = false;
+			if (__compressed)
+			{
+				__compressed = false;
+				__useUploadedMipmaps = false;
+				if (__alphaTexture != null) __alphaTexture.dispose();
+				__alphaTexture = null;
+			}
 		}
 		else __useUploadedMipmaps = true;
+	}
+
+	private function __uploadATF(data:ByteArray, byteArrayOffset:UInt, async:Bool):Void
+	{
+		if (__glTexture == null) return;
+		if (!async) __loadATF(data, byteArrayOffset);
+		else Timer.delay(function():Void {
+			if (__glTexture == null || __context.gl == null) return;
+			__loadATF(data, byteArrayOffset);
+			dispatchEvent(new Event(Event.TEXTURE_READY));
+		}, 1);
+	}
+
+	private function __loadATF(data:ByteArray, byteArrayOffset:UInt):Void
+	{
+		var gl = __context.__activeGL();
+		if (gl == null) return;
+		var cube = __glTarget == gl.TEXTURE_CUBE_MAP;
+		var reader = new ATFReader(data, byteArrayOffset);
+		var alpha = reader.readHeader(__width, __height, cube);
+		var formats = __compressedATFFormats(alpha);
+		var candidates:Array<Array<CompressedATFBlock>> = [];
+		reader.readTextures(function(side, level, gpuFormat, width, height, bytes):Void {
+			var format = formats[gpuFormat];
+			if (format == null) return;
+			var blocks = candidates[gpuFormat];
+			if (blocks == null) candidates[gpuFormat] = blocks = [];
+			blocks.push({side: side, level: level, format: format, width: width, height: height, bytes: bytes});
+		});
+		var gpuFormat = 0;
+		while (gpuFormat < candidates.length && candidates[gpuFormat] == null) gpuFormat++;
+		var blocks = candidates[gpuFormat];
+		var splitAlpha = alpha && gpuFormat == ATFGPUFormat.ETC1 && blocks != null;
+
+		var newAlpha:TextureBase = null;
+		if (splitAlpha)
+		{
+			newAlpha = new TextureBase(__context);
+			newAlpha.__width = __width;
+			newAlpha.__height = __height;
+			newAlpha.__initGLTexture(cube);
+			newAlpha.__useUploadedMipmaps = true;
+		}
+		var binding = cube ? gl.TEXTURE_BINDING_CUBE_MAP : gl.TEXTURE_BINDING_2D;
+		var previous:GLTexture = gl.getParameter(binding);
+		try
+		{
+			if (blocks != null) for (block in blocks)
+			{
+				var target = cube ? gl.TEXTURE_CUBE_MAP_POSITIVE_X + block.side : gl.TEXTURE_2D;
+				var buffer = block.bytes.toArrayBuffer();
+				var length = Std.int(splitAlpha ? block.bytes.length / 2 : block.bytes.length);
+				gl.bindTexture(__glTarget, __glTexture);
+				gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, new UInt8Array(buffer, 0, length));
+				if (splitAlpha)
+				{
+					gl.bindTexture(__glTarget, newAlpha.__glTexture);
+					gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, new UInt8Array(buffer, length, length));
+				}
+				if (cube && block.level == 0) __baseFaces |= 1 << block.side;
+			}
+		}
+		catch (error:Dynamic)
+		{
+			gl.bindTexture(__glTarget, previous);
+			if (newAlpha != null) newAlpha.dispose();
+			throw error;
+		}
+		gl.bindTexture(__glTarget, previous);
+		if (__alphaTexture != null) __alphaTexture.dispose();
+		__alphaTexture = newAlpha;
+		__useUploadedMipmaps = __compressed = blocks != null;
+		if (blocks == null)
+		{
+			if (cube) for (side in 0...6) __uploadGLPixels(null, __width, __height, 0, side);
+			else __uploadGLPixels(null, __width, __height, 0);
+		}
+	}
+
+	private function __compressedATFFormats(alpha:Bool):Array<Null<Int>>
+	{
+		var gl = __context.gl;
+		var formats:Array<Null<Int>> = [];
+		var dxt:Dynamic = gl.getExtension(#if js "WEBGL_compressed_texture_s3tc" #else "EXT_texture_compression_s3tc" #end);
+		var etc:Dynamic = gl.getExtension(#if js "WEBGL_compressed_texture_etc1" #else "OES_compressed_ETC1_RGB8_texture" #end);
+		var pvrtc:Dynamic = gl.getExtension(#if js "WEBGL_compressed_texture_pvrtc" #else "IMG_texture_compression_pvrtc" #end);
+		#if js
+		if (pvrtc == null) pvrtc = gl.getExtension("WEBKIT_WEBGL_compressed_texture_pvrtc");
+		#end
+		if (dxt != null) formats[ATFGPUFormat.DXT] = alpha ? dxt.COMPRESSED_RGBA_S3TC_DXT5_EXT : dxt.COMPRESSED_RGBA_S3TC_DXT1_EXT;
+		if (etc != null) formats[ATFGPUFormat.ETC1] = #if js etc.COMPRESSED_RGB_ETC1_WEBGL #else etc.ETC1_RGB8_OES #end;
+		if (pvrtc != null) formats[ATFGPUFormat.PVRTC] = alpha ? pvrtc.COMPRESSED_RGBA_PVRTC_4BPPV1_IMG : pvrtc.COMPRESSED_RGB_PVRTC_4BPPV1_IMG;
+		return formats;
 	}
 
 	private function __applySampler(state:SamplerState):Void
@@ -198,6 +310,17 @@ class TextureBase extends EventDispatcher
 	}
 	#end
 }
+#if lime
+private typedef CompressedATFBlock =
+{
+	var side:Int;
+	var level:Int;
+	var format:Int;
+	var width:Int;
+	var height:Int;
+	var bytes:ByteArray;
+}
+#end
 #else
 typedef TextureBase = flash.display3D.textures.TextureBase;
 #end

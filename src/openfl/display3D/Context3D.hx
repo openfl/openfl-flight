@@ -520,7 +520,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 			setRenderToBackBuffer();
 			return;
 		}
-		if (texture.__context != this || texture.__glTexture == null) throw new openfl.errors.ArgumentError("Invalid render texture");
+		if (texture.__context != this || texture.__glTexture == null || texture.__compressed)
+			throw new openfl.errors.ArgumentError("Invalid render texture");
 		var maxSide = texture.__glTarget == gl.TEXTURE_CUBE_MAP ? 5 : 0;
 		if (surfaceSelector < 0 || surfaceSelector > maxSide) throw new openfl.errors.ArgumentError("Invalid texture surface");
 		__renderTexture = texture;
@@ -726,17 +727,23 @@ import openfl.display3D._internal.Stage3DBuffers;
 		{
 			var slot = sampler.slot;
 			var texture = __textures[slot];
-			gl.activeTexture(gl.TEXTURE0 + slot);
-			gl.uniform1i(sampler.location, slot);
-			if (texture == null || texture.__context != this || texture.__glTarget != sampler.target)
-			{
-				gl.bindTexture(sampler.target, null);
-				continue;
-			}
+			if (texture != null && (texture.__context != this || texture.__glTarget != sampler.target)) texture = null;
 			var state = __samplerStates[slot];
 			if (state == null) state = __defaultSamplerState;
-			gl.bindTexture(sampler.target, texture.__glTexture);
-			texture.__applySampler(state);
+			gl.activeTexture(gl.TEXTURE0 + slot);
+			gl.uniform1i(sampler.location, slot);
+			gl.bindTexture(sampler.target, texture == null ? null : texture.__glTexture);
+			if (texture != null) texture.__applySampler(state);
+			if (#if js sampler.alphaEnabled != null #else sampler.alphaEnabled >= 0 #end)
+			{
+				var alpha = texture == null ? null : texture.__alphaTexture;
+				var unit = slot + 4;
+				gl.uniform1i(sampler.alphaEnabled, alpha == null ? 0 : 1);
+				gl.uniform1i(sampler.alpha, unit);
+				gl.activeTexture(gl.TEXTURE0 + unit);
+				gl.bindTexture(sampler.target, alpha == null ? null : alpha.__glTexture);
+				if (alpha != null) alpha.__applySampler(state);
+			}
 		}
 		gl.activeTexture(activeUnit);
 	}
