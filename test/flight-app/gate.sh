@@ -17,9 +17,11 @@ node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
+sdl_storage=$(mktemp -d)
+trap 'rm -rf "$sdl_storage"' EXIT
 LD_LIBRARY_PATH="$out/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl"
-xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe"
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl" "$sdl_storage"
+xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe" "$sdl_storage"
 
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"

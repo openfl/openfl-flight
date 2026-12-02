@@ -1,5 +1,6 @@
 import flight.FlightNode;
 import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 
 class NativeDisplayFrameSmoke
 {
@@ -7,7 +8,7 @@ class NativeDisplayFrameSmoke
 	{
 		final args = Sys.args();
 		if (args.length != 1) throw "Supply an empty absolute storage directory.";
-		final host = new FlightDesktopHost("OpenFL Flight frame smoke", 160, 100, true, args[0], "openfl-frame-smoke");
+		final host = new FlightDesktopHost("OpenFL Flight frame smoke", 160, 100, true, args[0], "openfl-frame-smoke", FlightDesktopBackend.WINIT);
 		final root = flight.Scene2D.createSprite();
 		final manager = flight.Input.createInputManager();
 		final state = flight.Input.createInputState();

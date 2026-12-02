@@ -1,6 +1,7 @@
 import haxe.io.Bytes;
 import haxe.io.Path;
 import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.system.System;
 import sys.FileSystem;
 import sys.io.File;
@@ -32,7 +33,7 @@ class FlightDesktopHostProbe
 		}
 		require(rejected, "Host accepted a zero-width window.");
 
-		final host = new FlightDesktopHost(TITLE, 160, 100, true, root, NAMESPACE);
+		final host = new FlightDesktopHost(TITLE, 160, 100, true, root, NAMESPACE, FlightDesktopBackend.WINIT);
 		try
 		{
 			require(FlightDesktopHost.current == host, "The live desktop host is unavailable to System.");

@@ -52,19 +52,20 @@ composition between the Stage background and the Flight 2D display list.
 
 ## Flight desktop SDL GL host
 
-The SDL host probe checks that the Flight desktop package can open a native
-GL context, draw the 2D display list after the Stage3D hook, read pixels, and
-present on HashLink and hxcpp. Use the desktop package and HashLink runtime from
-the Lime-free app gate.
+The probe opens the default SDL GL window through the shared Flight desktop
+host. It pumps the window, draws the 2D display list after the Stage3D hook,
+reads pixels, presents, and closes on HashLink and hxcpp. Use the desktop
+package and HashLink runtime from the Lime-free app gate.
 
 ```sh
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
   test/display-smoke/src Stage3DSdlHostProbe build/test/stage3d-sdl/hl
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
   test/display-smoke/src Stage3DSdlHostProbe build/test/stage3d-sdl/cpp
+sdl_storage=$(mktemp -d)
 LD_LIBRARY_PATH="$PWD/build/test/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" build/test/stage3d-sdl/hl/app.hl
-xvfb-run -a build/test/stage3d-sdl/cpp/Stage3DSdlHostProbe
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" build/test/stage3d-sdl/hl/app.hl "$sdl_storage"
+xvfb-run -a build/test/stage3d-sdl/cpp/Stage3DSdlHostProbe "$sdl_storage"
 ```
 
 ## Optional Lime desktop GL

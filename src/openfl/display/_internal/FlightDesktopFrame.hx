@@ -40,7 +40,7 @@ class FlightDesktopFrame
 		DesktopFrameAbi.registerTextureResolvers(state);
 	}
 
-	public function render(target:WinitHostRenderTarget, root:FlightNode):Bool
+	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix):Bool
 	{
 		if (state == null || target == null || root == null) return false;
 
@@ -50,7 +50,7 @@ class FlightDesktopFrame
 		// the state borrowed between begin and end and owns the pass token.
 		var pass = DesktopFrameAbi.beginPass(state, target, null);
 		if (pass == null) return false;
-		var drawn = DesktopFrameAbi.drawScene(pass, proxies, root, null);
+		var drawn = DesktopFrameAbi.drawScene(pass, proxies, root, transform);
 		var ended = DesktopFrameAbi.endPass(pass);
 		DesktopFrameAbi.freePass(pass);
 		return drawn && ended;

@@ -1,22 +1,37 @@
 package openfl.display._internal;
 
 #if (openfl_flight_native_host && (hl || cpp) && !lime)
+import flight.SdlGlHost;
 import flight.SdlServiceHost;
 import flight.WinitHost;
 import openfl.utils._internal.NativeWorkerLoop;
 
+enum abstract FlightDesktopBackend(String)
+{
+	var SDL = "sdl";
+	var WINIT = "winit";
+}
+
 /**
-	Owns the native desktop window and SDL service host. Create, pump and close
-	on the OS main thread. Flight supports one Winit event loop per process.
+	Owns the selected Flight window, frame resources and shared SDL services.
+	Create, pump, render and close on the OS main thread.
 **/
+#if cpp
+@:cppFileCode('#include "flight_ffi.h"')
+#end
 @:noCompletion
 class FlightDesktopHost
 {
 	public static var current(default, null):FlightDesktopHost;
 
-	private var window:WinitHost;
+	public var backend(default, null):FlightDesktopBackend;
+	private final width:Int;
+	private final height:Int;
+	private var winitWindow:WinitHost;
+	private var sdlWindow:SdlGlHost;
 	private var services:SdlServiceHost;
-	private var frame:FlightDesktopFrame;
+	private var wgpuFrame:FlightDesktopFrame;
+	private var glFrame:FlightSdlGlFrame;
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
 	public var renderTarget(default, null):flight.WinitHostRenderTarget;
@@ -29,12 +44,16 @@ class FlightDesktopHost
 	/** Available when the SDL host supplies preferences services. */
 	public var preferences(default, null):flight.SdlServicesHostSdlServiceHostPreferences;
 
-	public function new(title:String, width:Int, height:Int, visible:Bool, storageRoot:String, preferencesNamespace:String)
+	public function new(title:String, width:Int, height:Int, visible:Bool, storageRoot:String, preferencesNamespace:String,
+			?backend:FlightDesktopBackend)
 	{
 		if (current != null) throw new haxe.Exception("A Flight desktop host is already open.");
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
+		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
+		this.width = width;
+		this.height = height;
 
-		// Open services first so a storage configuration error does not consume Winit's event loop.
+		// Check services before creating an OS window or consuming Winit's event loop.
 		services = flight.HostSdlServices.createSdlServiceHost(storageRoot, preferencesNamespace);
 		if (services == null) throw new haxe.Exception("Flight could not create the SDL service host.");
 
@@ -42,21 +61,10 @@ class FlightDesktopHost
 		{
 			fileSystem = flight.HostSdlServices.getSdlServiceHostFileSystem(services);
 			preferences = flight.HostSdlServices.getSdlServiceHostPreferences(services);
-
-			window = flight.HostWinit.createWinitHost(title, width, height, visible);
-			if (window == null) throw new haxe.Exception("Flight could not create the Winit window.");
-
-			wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(window);
-			// Desktop flight_ffi.h:26256-26258 at Flight 6a8cec10. Destroying the host invalidates its borrowed target.
-			renderTarget = flight.HostWinit.createWinitHostRenderTarget(window);
-			inputSource = flight.HostWinit.getWinitHostInputSource(window);
-			inputIngress = flight.HostWinit.getWinitHostInputIngressCapability(window);
-			lifecycle = flight.HostWinit.getWinitHostLifecycleCapability(window);
-			appLoop = flight.HostWinit.getWinitHostAppLoopCapability(window);
-
-			if (wgpuDevice == null || renderTarget == null || inputSource == null || inputIngress == null || lifecycle == null || appLoop == null)
+			switch (this.backend)
 			{
-				throw new haxe.Exception("Flight could not obtain the Winit window capabilities.");
+				case SDL: openSdl(title, visible);
+				case WINIT: openWinit(title, visible);
 			}
 		}
 		catch (error:haxe.Exception)
@@ -75,25 +83,42 @@ class FlightDesktopHost
 		NativeWorkerLoop.openDesktopLoop();
 	}
 
-	/** Pumps one OS turn and pending services. Returns false after Winit requests exit or the host is closed. **/
+	/** Pumps one OS turn and pending services. Returns false when the window requests exit or has closed. **/
 	public function pump():Bool
 	{
-		if (window == null || services == null) return false;
-		var status = flight.HostWinit.pumpWinitHost(window, null);
-		if (status != 0 && status != 1) throw new haxe.Exception("The Winit event pump is unavailable.");
+		if (!isOpen() || services == null) return false;
+		var status = switch (backend)
+		{
+			case SDL: flight.HostSdl.pumpSdlHost(sdlWindow, null);
+			case WINIT: flight.HostWinit.pumpWinitHost(winitWindow, null);
+		};
+		if (status != 0 && status != 1) throw new haxe.Exception('The Flight $backend event pump is unavailable.');
 
-		// SDL can still have completions to deliver on the final Winit turn.
+		// Services can still have completions to deliver on the final window turn.
 		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
 		NativeWorkerLoop.pumpDesktopLoop();
-		return status == 0 && window != null;
+		return status == 0 && isOpen();
 	}
 
-	/** Renders an existing Flight scene node on the host's window. The caller owns the node. **/
-	public function renderScene(root:flight.FlightNode):Bool
+	/** Draws and presents an existing Flight scene. SDL can compose a Stage3D layer before 2D. **/
+	public function renderScene(root:flight.FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
 	{
-		if (window == null || root == null) return false;
-		if (frame == null) frame = new FlightDesktopFrame(this);
-		return frame.render(renderTarget, root);
+		if (!isOpen() || root == null) return false;
+		switch (backend)
+		{
+			case SDL:
+				return drawGlScene(root, beforeDisplayList, transform) && flight.HostSdl.presentSdlHostGl(sdlWindow);
+			case WINIT:
+				if (beforeDisplayList != null) throw new haxe.Exception("Flight Winit does not expose a Stage3D composition context.");
+				if (wgpuFrame == null) wgpuFrame = new FlightDesktopFrame(this);
+				return wgpuFrame.render(renderTarget, root, transform);
+		}
+	}
+
+	private function drawGlScene(root:flight.FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	{
+		if (glFrame == null) glFrame = FlightSdlGlFrame.create(sdlWindow, width, height);
+		return glFrame.render(root, beforeDisplayList, transform);
 	}
 
 	/**
@@ -103,20 +128,30 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
-		if (frame != null)
+		if (glFrame != null)
 		{
-			frame.close();
-			frame = null;
+			glFrame.close();
+			glFrame = null;
+		}
+		if (wgpuFrame != null)
+		{
+			wgpuFrame.close();
+			wgpuFrame = null;
 		}
 
+		if (sdlWindow != null)
+		{
+			flight.HostSdl.destroySdlHost(sdlWindow);
+			sdlWindow = null;
+		}
+		var windowClosed = winitWindow == null || flight.HostWinit.destroyWinitHost(winitWindow);
 		var servicesClosed = services == null || flight.HostSdlServices.destroySdlServiceHost(services);
-		var windowClosed = window == null || flight.HostWinit.destroyWinitHost(window);
 
 		if (windowClosed)
 		{
-			window = null;
+			winitWindow = null;
 			wgpuDevice = null;
-			// Desktop flight_ffi.h:26256-26258 at Flight 6a8cec10. Destroying the host invalidates its borrowed target.
+			// Winit owns the borrowed render target and capability handles.
 			renderTarget = null;
 			inputSource = null;
 			inputIngress = null;
@@ -135,6 +170,45 @@ class FlightDesktopHost
 			NativeWorkerLoop.closeDesktopLoop();
 			current = null;
 		}
+	}
+
+	private inline function isOpen():Bool
+	{
+		return sdlWindow != null || winitWindow != null;
+	}
+
+	private function openSdl(title:String, visible:Bool):Void
+	{
+		var options = flight.HostSdl.createSdlHostOptions(title, width, height, visible);
+		sdlWindow = flight.HostSdl.createSdlHost(options);
+		flight.HostSdl.freeSdlHostOptions(options);
+		if (sdlWindow != null) return;
+
+		#if hl
+		var reason = flight.HostSdl.explainSdlHostFailure();
+		#else
+		// The generated hxcpp declaration returns a const pointer for an owned string.
+		var message:cpp.Star<cpp.Char> = untyped __cpp__("flight_explain_sdl_host_failure()");
+		var reason:String = message == null ? null : (cast message : cpp.ConstCharStar);
+		if (message != null) untyped __cpp__("flight_free_string({0})", message);
+		#end
+		throw new haxe.Exception(reason == null ? "Flight could not create the SDL window." : 'Flight could not create the SDL window: $reason');
+	}
+
+	private function openWinit(title:String, visible:Bool):Void
+	{
+		winitWindow = flight.HostWinit.createWinitHost(title, width, height, visible);
+		if (winitWindow == null) throw new haxe.Exception("Flight could not create the Winit window.");
+
+		wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(winitWindow);
+		renderTarget = flight.HostWinit.createWinitHostRenderTarget(winitWindow);
+		inputSource = flight.HostWinit.getWinitHostInputSource(winitWindow);
+		inputIngress = flight.HostWinit.getWinitHostInputIngressCapability(winitWindow);
+		lifecycle = flight.HostWinit.getWinitHostLifecycleCapability(winitWindow);
+		appLoop = flight.HostWinit.getWinitHostAppLoopCapability(winitWindow);
+
+		if (wgpuDevice == null || renderTarget == null || inputSource == null || inputIngress == null || lifecycle == null || appLoop == null)
+			throw new haxe.Exception("Flight could not obtain the Winit window capabilities.");
 	}
 }
 #end

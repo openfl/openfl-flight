@@ -1,39 +1,16 @@
-import flight.HostSdl.createGlScreenRenderTarget;
-import flight.HostSdl.createSdlHost;
-import flight.HostSdl.createSdlHostOptions;
-import flight.HostSdl.destroySdlHost;
-#if hl
-import flight.HostSdl.explainSdlHostFailure;
-#end
-import flight.HostSdl.freeGlScreenRenderTarget;
-import flight.HostSdl.freeSdlHostOptions;
-import flight.HostSdl.presentSdlHostGl;
 import flight.HostSdl.readSdlHostGlPixels;
 import haxe.io.Bytes;
-import openfl.display._internal.FlightSdlGlFrame;
+import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 
-#if cpp
-@:cppFileCode('#include "flight_ffi.h"')
-#end
+@:access(openfl.display._internal.FlightDesktopHost)
 class Stage3DSdlHostProbe
 {
 	static function main():Void
 	{
-		var options = createSdlHostOptions("OpenFL SDL GL probe", 32, 32, true);
-		var host = createSdlHost(options);
-		freeSdlHostOptions(options);
-		if (host == null)
-		{
-			#if hl
-			var reason = explainSdlHostFailure();
-			#else
-			// The generated hxcpp binding uses a const pointer for this owned string.
-			var message:cpp.Star<cpp.Char> = untyped __cpp__("flight_explain_sdl_host_failure()");
-			var reason:String = message == null ? null : (cast message : cpp.ConstCharStar);
-			if (message != null) untyped __cpp__("flight_free_string({0})", message);
-			#end
-			throw reason == null ? "Unable to create the Flight SDL GL host" : 'Unable to create the Flight SDL GL host: $reason';
-		}
+		final args = Sys.args();
+		if (args.length != 1) throw "Supply an absolute SDL service storage directory.";
+		final host = new FlightDesktopHost("OpenFL SDL GL probe", 32, 32, true, args[0], "openfl-sdl-smoke");
 
 		function checkPixel(x:Int, y:Int, expected:String):Void
 		{
@@ -43,24 +20,23 @@ class Stage3DSdlHostProbe
 			#else
 			var pointer = cpp.Pointer.ofArray(pixels.getData()).raw;
 			#end
-			if (!readSdlHostGlPixels(host, x, y, 1, 1, cast pointer, pixels.length)) throw "Flight SDL GL readback failed";
+			if (!readSdlHostGlPixels(host.sdlWindow, x, y, 1, 1, cast pointer, pixels.length)) throw "Flight SDL GL readback failed";
 			if (pixels.toHex() != expected) throw 'Unexpected SDL GL pixel at ($x, $y). Expected $expected, got ${pixels.toHex()}.';
 		}
 
 		var root = flight.Scene2D.createSprite();
 		try
 		{
-			var frame = FlightSdlGlFrame.create(host);
-			var target = createGlScreenRenderTarget(host, 32, 32);
-			if (target == null) throw "Unable to create the Flight GL screen target";
+			if (host.backend != FlightDesktopBackend.SDL || FlightDesktopHost.current != host) throw "SDL GL is not the default desktop host.";
+			if (!host.pump()) throw "Flight SDL did not pump the desktop loop.";
 			NativeBitmapSceneContent.addBitmap(root, 0, 0, 32, 32, 0x0000FF);
 			NativeBitmapSceneContent.addBitmap(root, 12, 12, 8, 8, 0xFF0000);
-			if (!frame.render(target, root)) throw "Flight could not render the GL display list";
+			if (!host.drawGlScene(root)) throw "Flight could not render the GL display list";
 
 			var callbackError = new haxe.Exception("Interrupted SDL GL frame");
 			try
 			{
-				frame.render(target, root, () -> throw callbackError);
+				host.renderScene(root, () -> throw callbackError);
 				throw "Flight swallowed the before-display-list error";
 			}
 			catch (error:Dynamic)
@@ -71,24 +47,24 @@ class Stage3DSdlHostProbe
 			// Use a different scene color to test that the hook runs before the display list.
 			NativeBitmapSceneContent.addBitmap(root, 12, 12, 8, 8, 0x00FF00);
 			var sampledBeforeDraw = false;
-			if (!frame.render(target, root, function():Void {
+			if (!host.drawGlScene(root, function():Void {
 				checkPixel(16, 16, "ff0000ff");
 				sampledBeforeDraw = true;
 			})) throw "Flight could not render the next GL display list";
 			if (!sampledBeforeDraw) throw "Flight skipped the before-display-list hook";
 			checkPixel(16, 16, "00ff00ff");
 			checkPixel(1, 1, "0000ffff");
-			if (!presentSdlHostGl(host)) throw "Flight SDL GL present failed";
-			frame.close();
-			freeGlScreenRenderTarget(target);
+			if (!host.renderScene(root)) throw "Flight SDL GL present failed";
 		}
 		catch (error:Dynamic)
 		{
-			destroySdlHost(host);
+			host.close();
 			root.free();
 			throw error;
 		}
-		destroySdlHost(host);
+		host.close();
+		host.close();
+		if (FlightDesktopHost.current != null || host.pump() || host.renderScene(root)) throw "The closed SDL desktop host still accepts work.";
 		root.free();
 		Sys.println("PASS Flight SDL GL host, display-list ordering, readback, and present");
 	}

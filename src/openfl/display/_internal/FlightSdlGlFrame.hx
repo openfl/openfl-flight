@@ -5,9 +5,11 @@ import flight.FlightNode;
 import flight.HostSdl.beginGlRenderPass;
 import flight.HostSdl.createGlRenderState;
 import flight.HostSdl.createGlScene2dRenderProxies;
+import flight.HostSdl.createGlScreenRenderTarget;
 import flight.HostSdl.endGlRenderPass;
 import flight.HostSdl.freeGlRenderPass;
 import flight.HostSdl.freeGlScene2dRenderProxies;
+import flight.HostSdl.freeGlScreenRenderTarget;
 import flight.HostSdl.makeSdlHostGlContextCurrent;
 import flight.HostSdl.prepareGlScene2dRender;
 import flight.SdlGlHost;
@@ -17,18 +19,19 @@ import flight.SdlHostGlRenderStateOptions;
 import flight.SdlHostGlScene2DRenderProxies;
 import flight.SdlHostGlScreenRenderTarget;
 
-/** Draws a Flight 2D scene in an SDL window's GL context. The caller owns the host and screen target. **/
+/** Owns SDL's GL frame resources for the desktop host. **/
 @:noCompletion
 @:unreflective
 class FlightSdlGlFrame
 {
 	private var host:SdlGlHost;
+	private var target:SdlHostGlScreenRenderTarget;
 	private var state:SdlHostGlRenderState;
 	private var proxies:SdlHostGlScene2DRenderProxies;
 
 	private function new() {}
 
-	public static function create(host:SdlGlHost):FlightSdlGlFrame
+	public static function create(host:SdlGlHost, width:Int, height:Int):FlightSdlGlFrame
 	{
 		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context.");
 		var options = SdlGlFrameAbi.scene2DPreset();
@@ -41,15 +44,23 @@ class FlightSdlGlFrame
 			SdlGlFrameAbi.freeState(state);
 			throw new haxe.Exception("Flight could not create the SDL GL scene render proxies.");
 		}
+		var target = createGlScreenRenderTarget(host, width, height);
+		if (target == null)
+		{
+			freeGlScene2dRenderProxies(proxies);
+			SdlGlFrameAbi.freeState(state);
+			throw new haxe.Exception("Flight could not create the SDL GL screen target.");
+		}
 		var frame = new FlightSdlGlFrame();
 		frame.host = host;
+		frame.target = target;
 		frame.state = state;
 		frame.proxies = proxies;
 		return frame;
 	}
 
 	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
-	public function render(target:SdlHostGlScreenRenderTarget, root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
 	{
 		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
 		if (!prepareGlScene2dRender(state, cast proxies, root)) return false;
@@ -74,10 +85,12 @@ class FlightSdlGlFrame
 	{
 		if (state == null) return;
 		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context for cleanup.");
+		freeGlScreenRenderTarget(target);
 		SdlGlFrameAbi.destroyState(state, proxies);
 		freeGlScene2dRenderProxies(proxies);
 		SdlGlFrameAbi.freeState(state);
 		proxies = null;
+		target = null;
 		state = null;
 		host = null;
 	}

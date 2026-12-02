@@ -706,11 +706,16 @@ node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smo
 ```
 
 Flight deploys its native libraries alongside `app.hl` or the hxcpp executable.
-On Linux, expose the HL output directory through `LD_LIBRARY_PATH`. The sample
-uses the Winit/SDL host, verifies a presented frame, and takes input from the OS.
-The full OpenFL display bootstrap still depends on legacy Flight declarations
-in Stage, Window and BitmapData. The browser and native host probes cover the
-working paths while that migration proceeds.
+On Linux, expose the HL output directory through `LD_LIBRARY_PATH`. The shared
+desktop host defaults to SDL with GL. The Haxe define `openfl_flight_winit`
+selects Winit with WGPU as the default, and a caller can select a backend
+explicitly when constructing the host. Both use the same service loop and
+submit an existing Flight scene. The native frame sample selects Winit and
+verifies a presented frame and OS mouse input. The SDL probe verifies GL frame
+composition through the same host. See [desktop host capability parity](flight-asks-native.md#desktop-host-capability-parity)
+for SDL mouse and keyboard access and the remaining renderer capabilities.
+Public Application, Window, Stage, and BitmapData still depend on legacy
+Flight declarations.
 
 On Linux, run the required Lime-free integration gate with
 `test/flight-app/gate.sh`. Set `FLIGHT_WEB_PACKAGE`,

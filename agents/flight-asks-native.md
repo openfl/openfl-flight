@@ -4,8 +4,8 @@ Checked against flight-hx `b3a8d979db12cfc592d23488f2b74899c5e3ede9` and its
 locked Flight producer `6a8cec10890408e9b494b6c53bd2471a6b0433a0`. The
 [call-site map](flight-api-map.tsv) and [gap records](flight-gaps.md) provide
 the OpenFL consumers. Requests below target the generated HashLink and hxcpp
-bindings. The desktop profile supplies Winit window, surface and input
-carriers, an SDL GL window and render passes, and SDL service carriers.
+bindings. The desktop profile supplies an SDL GL window and render passes,
+shared SDL services, and Winit window, WGPU surface, and input carriers.
 
 ## Remaining bindings
 
@@ -53,6 +53,28 @@ carriers, an SDL GL window and render passes, and SDL service carriers.
    context through completion or cancellation. Return a distinct missing
    result for stat, including when a path disappears during the call.
 
+## Desktop host capability parity
+
+- **SDL mouse and keyboard** — Export the SDL window's input source and
+  input ingress capability to HL and hxcpp. The pinned producer's Rust
+  host supplies `get_sdl_host_input_source` and
+  `get_sdl_host_input_ingress_capability`. Neither is exported in the
+  desktop C ABI or Haxe facade for `FlightSdlGlHost`. The existing SDL
+  pump opens, presents, and drains the window, but Haxe cannot attach the
+  window to Flight input to observe physical mouse and keyboard events.
+  Reuse the generic `Input` attachment functions and specify how long the
+  borrowed SDL input handles remain valid.
+- **Winit GL and Stage3D** — Supply a Flight-managed GL context and raw
+  commands on Winit, or a Flight Stage3D-compatible command surface for
+  its WGPU device. Winit currently lends a WGPU device and target. For
+  SDL, see [SDL GL commands for Stage3D](#sdl-gl-commands-for-stage3d).
+- **WGPU on both hosts** — Expose the SDL WGPU host option, device, and
+  window surface through the desktop C ABI and generated HL/hxcpp
+  package. The Rust SDL host already shows the WGPU path in `pump_wgpu.rs`.
+  Use the same device, target, frame, resize, and surface-loss interfaces
+  for SDL and Winit so OpenFL can submit a single WGPU display path on
+  both. The pinned SDL C ABI opens a GL window only.
+
 ## SDL GL commands for Stage3D
 
 Expose the SDL host's current GL context to HashLink and hxcpp through typed,
@@ -95,10 +117,11 @@ overlay, plus a compressed texture upload on a device reporting that format.
 ## Window and Winit
 
 - **`Screen`, `NativeWindow`, `Window`, `Stage`, `NativeApplication`**
-  — Expose a typed connection from a Winit host window to Flight's
-  `AppWindow` capabilities, including resize and move notifications,
+  — Expose a typed connection from the SDL and Winit windows to the same
+  Flight `AppWindow` capabilities, including resize and move notifications,
   monitor work areas and scale, and OS focus. `attachWindowFocus` needs
-  the Winit focus capability and access to the output signals.
+  the backend's focus capability and access to the output signals. The
+  SDL GL screen target currently takes dimensions supplied by its caller.
 - **`NativeWindow`, `NativeApplication`** — Support multiple windows on
   one Winit event loop, with per-window event routing and lifetime. The
   desktop profile creates one window per host and tries to create a new
