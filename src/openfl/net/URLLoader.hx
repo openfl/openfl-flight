@@ -1,21 +1,22 @@
 package openfl.net;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Net as FlightNet;
+import flight.esm.signals.Contract as FlightSignals;
+import flight.esm.types.net.Types.HostNetCapability as FlightNetHost;
+import flight.esm.types.net.Types.NetProgress;
+import flight.esm.types.net.Types.NetRequest;
+import flight.esm.types.net.Types.NetResponse;
+import js.html.AbortController;
+#else
 import flight.Net as FlightNet;
 import flight.Signals as FlightSignals;
 import flight.types.NetProgress;
 import flight.types.NetRequest;
 import flight.types.NetResponse;
-import flight.types.Signal;
 import flight.types.HasNetHttp as FlightNetHost;
-import haxe.io.Bytes;
-import openfl.events.Event;
-import openfl.events.EventDispatcher;
-import openfl.events.HTTPStatusEvent;
-import openfl.events.IOErrorEvent;
-import openfl.events.ProgressEvent;
-import openfl.events.SecurityErrorEvent;
-import openfl.utils.ByteArray;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
@@ -24,6 +25,15 @@ import flight.hostClay.HostClay as FlightHostClay;
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
+#end
+import haxe.io.Bytes;
+import openfl.events.Event;
+import openfl.events.EventDispatcher;
+import openfl.events.HTTPStatusEvent;
+import openfl.events.IOErrorEvent;
+import openfl.events.ProgressEvent;
+import openfl.events.SecurityErrorEvent;
+import openfl.utils.ByteArray;
 
 /**
 	The URLLoader class downloads data from a URL as text, binary data, or
@@ -164,6 +174,9 @@ class URLLoader extends EventDispatcher
 
 	@:noCompletion private var __loadGeneration:Int = 0;
 	@:noCompletion private var __loading:Bool = false;
+	#if (js && flight_esm)
+	@:noCompletion private var __abortController:AbortController;
+	#end
 	@:noCompletion private static var __netHost:FlightNetHost;
 	@:noCompletion private static var __netHostResolved:Bool;
 
@@ -200,6 +213,11 @@ class URLLoader extends EventDispatcher
 		if (!__loading) return;
 		__loadGeneration++;
 		__loading = false;
+		#if (js && flight_esm)
+		var controller = __abortController;
+		__abortController = null;
+		if (controller != null) controller.abort();
+		#end
 	}
 
 	/**
@@ -303,14 +321,18 @@ class URLLoader extends EventDispatcher
 	**/
 	public function load(request:URLRequest):Void
 	{
+		close();
 		var generation = ++__loadGeneration;
 		__loading = true;
 		dispatchEvent(new Event(Event.OPEN));
+		if (!__loading || generation != __loadGeneration) return;
 
-		var progress:Signal<NetProgress->Void> = FlightSignals.createSignal();
+		var progress = FlightSignals.createSignal();
 		FlightSignals.connectSignal(progress, function(value:NetProgress):Void
 		{
 			if (!__loading || generation != __loadGeneration || value.phase != "download") return;
+			bytesLoaded = Std.int(value.loaded);
+			bytesTotal = Std.int(value.total);
 			dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, value.loaded, value.total));
 		});
 
@@ -318,7 +340,12 @@ class URLLoader extends EventDispatcher
 		var host = __getNetHost();
 		if (host == null) return;
 
+		#if (js && flight_esm)
+		__abortController = new AbortController();
+		var promise = FlightNet.sendNetRequest(host, flightRequest, {progress: progress, signal: __abortController.signal});
+		#else
 		var promise = FlightNet.sendNetRequest(host, flightRequest, {progress: progress});
+		#end
 		promise.then(function(response:NetResponse):NetResponse
 		{
 			__defer(function():Void __complete(generation, request, response));
@@ -333,8 +360,12 @@ class URLLoader extends EventDispatcher
 	@:noCompletion private function __complete(generation:Int, request:URLRequest, response:NetResponse):Void
 	{
 		if (!__loading || generation != __loadGeneration) return;
+		#if (js && flight_esm)
+		__abortController = null;
+		#end
+		__dispatchStatus(generation, response, request.url);
+		if (!__loading || generation != __loadGeneration) return;
 		__loading = false;
-		__dispatchStatus(response, request.url);
 
 		data = __decodeResponse(response.body);
 		if (!response.ok)
@@ -387,7 +418,7 @@ class URLLoader extends EventDispatcher
 		}
 	}
 
-	@:noCompletion private function __dispatchStatus(response:NetResponse, requestURL:String):Void
+	@:noCompletion private function __dispatchStatus(generation:Int, response:NetResponse, requestURL:String):Void
 	{
 		var status = Std.int(response.status);
 		var responseEvent = new HTTPStatusEvent(HTTPStatusEvent.HTTP_RESPONSE_STATUS, false, false, status);
@@ -401,13 +432,19 @@ class URLLoader extends EventDispatcher
 			}
 		}
 		dispatchEvent(responseEvent);
-		dispatchEvent(new HTTPStatusEvent(HTTPStatusEvent.HTTP_STATUS, false, false, status));
+		if (__loading && generation == __loadGeneration)
+		{
+			dispatchEvent(new HTTPStatusEvent(HTTPStatusEvent.HTTP_STATUS, false, false, status));
+		}
 	}
 
 	@:noCompletion private function __fail(generation:Int, message:String):Void
 	{
 		if (!__loading || generation != __loadGeneration) return;
 		__loading = false;
+		#if (js && flight_esm)
+		__abortController = null;
+		#end
 		dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, message));
 	}
 
@@ -424,7 +461,7 @@ class URLLoader extends EventDispatcher
 	{
 		if (__netHost != null || __netHostResolved) return __netHost;
 
-		#if (js && html5)
+		#if (js && (html5 || flight_esm))
 		__netHost = cast FlightHostWeb.webHostNet;
 		__netHostResolved = true;
 		#elseif (clay && sys)
@@ -471,7 +508,13 @@ class URLLoader extends EventDispatcher
 			}
 			else if (Std.isOfType(request.data, Bytes))
 			{
+				#if (js && flight_esm)
+				var bytes:Bytes = cast request.data;
+				var data = bytes.getData();
+				body = data.byteLength == bytes.length ? data : data.slice(0, bytes.length);
+				#else
 				body = cast request.data;
+				#end
 			}
 			else
 			{

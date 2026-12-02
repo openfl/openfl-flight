@@ -1,6 +1,18 @@
 package openfl.net;
 
 #if !flash
+#if (js && html5)
+#if flight_esm
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Socket as FlightSocket;
+import flight.esm.signals.Contract as FlightSignals;
+import flight.esm.types.socket.Types.HostSocketCapability as FlightSocketHost;
+import flight.esm.types.socket.Types.Socket as FlightSocketHandle;
+import flight.esm.types.socket.Types.SocketMessage as FlightSocketMessage;
+import flight.esm.types.socket.Types.SocketOptions as FlightSocketOptions;
+import flight.esm.types.socket.Types.SocketSignals as FlightSocketSignals;
+#else
+import flight.HostWeb as FlightHostWeb;
 import flight.Signals as FlightSignals;
 import flight.Socket as FlightSocket;
 import flight.types.HasNetSocket as FlightSocketHost;
@@ -8,6 +20,8 @@ import flight.types.Socket as FlightSocketHandle;
 import flight.types.SocketMessage as FlightSocketMessage;
 import flight.types.SocketOptions as FlightSocketOptions;
 import flight.types.SocketSignals as FlightSocketSignals;
+#end
+#end
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
 import haxe.io.Eof;
@@ -25,14 +39,6 @@ import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.IDataInput;
 import openfl.utils.IDataOutput;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
-#end
 #if (js && html5)
 import js.Browser;
 import js.lib.ArrayBuffer;
@@ -221,13 +227,15 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	**/
 	public var timeout:Int;
 
+	#if (js && html5)
 	@:noCompletion private static var __socketHost:FlightSocketHost;
 	@:noCompletion private static var __socketHostResolved:Bool;
+	@:noCompletion private var __flightSocket:FlightSocketHandle;
+	#end
 
 	@:noCompletion private var __buffer:Bytes;
 	@:noCompletion private var __connected:Bool = false;
 	@:noCompletion private var __endian:Endian;
-	@:noCompletion private var __flightSocket:FlightSocketHandle;
 	@:noCompletion private var __host:String;
 	@:noCompletion private var __input:ByteArray;
 	@:noCompletion private var __output:ByteArray;
@@ -386,7 +394,7 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	**/
 	public function connect(host:String, port:Int):Void
 	{
-		if (__socket != null || __flightSocket != null)
+		if (__socket != null)
 		{
 			close();
 		}
@@ -450,6 +458,7 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		#end
 	}
 
+	#if (js && html5)
 	@:noCompletion private function __connectFlight(host:String, port:Int):Void
 	{
 		var schema = secure == true ? "wss" : "ws";
@@ -479,10 +488,17 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 
 		__socket = cast __flightSocket;
 		var signals:FlightSocketSignals = FlightSocket.enableSocketSignals(__flightSocket);
+		#if flight_esm
+		FlightSignals.connectSignal(signals.onSocketOpen, function(_):Void socket_onOpen(null));
+		FlightSignals.connectSignal(signals.onSocketMessage, function(message:FlightSocketMessage):Void socket_onMessage(message));
+		FlightSignals.connectSignal(signals.onSocketClose, function(info):Void socket_onClose(info));
+		FlightSignals.connectSignal(signals.onSocketError, function(_):Void socket_onError(null));
+		#else
 		FlightSignals.connectSignal(cast signals.onSocketOpen, function():Void socket_onOpen(null));
 		FlightSignals.connectSignal(cast signals.onSocketMessage, function(message:FlightSocketMessage):Void socket_onMessage(message));
 		FlightSignals.connectSignal(cast signals.onSocketClose, function(info:{var code:Float; var reason:String; var wasClean:Bool;}):Void socket_onClose(info));
 		FlightSignals.connectSignal(cast signals.onSocketError, function():Void socket_onError(null));
+		#end
 		FlightSocket.attachSocket(__flightSocket);
 
 		if (FlightSocket.getSocketReadyState(__flightSocket) == "open")
@@ -504,24 +520,17 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	{
 		if (__socketHost != null || __socketHostResolved) return __socketHost;
 
-		#if (js && html5)
-		__socketHost = cast FlightHostWeb.webHostNet;
-		__socketHostResolved = true;
-		#elseif (clay && sys)
-		__socketHost = cast FlightHostClay.createClayHost();
-		__socketHostResolved = true;
-		#elseif (lime && sys)
-		if (LimeApplication.current != null)
-		{
-			__socketHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
-			__socketHostResolved = true;
-		}
+		#if flight_esm
+		__socketHost = FlightHostWeb.webHostSocket;
 		#else
-		__socketHostResolved = true;
+		__socketHost = cast FlightHostWeb.webHostNet;
 		#end
+		__socketHostResolved = true;
 
 		return __socketHost;
 	}
+
+	#end
 
 	/**
 		Flushes any accumulated data in the socket's output buffer.
@@ -546,23 +555,22 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		{
 			try
 			{
-				if (__flightSocket != null)
+				#if (js && html5)
+				var buffer:Bytes = __output;
+				#if flight_esm
+				var frame = buffer.getData();
+				if (frame.byteLength != __output.length) frame = frame.slice(0, __output.length);
+				#else
+				if (buffer.length > __output.length) buffer = buffer.sub(0, __output.length);
+				var frame:Dynamic = buffer;
+				#end
+				if (!FlightSocket.sendSocketMessage(__flightSocket, frame))
 				{
-					var buffer:Bytes = __output;
-					if (buffer.length > __output.length) buffer = buffer.sub(0, __output.length);
-					if (!FlightSocket.sendSocketMessage(__flightSocket, cast buffer))
-					{
-						throw Error.Custom("Flight socket is not open");
-					}
+					throw Error.Custom("Flight socket is not open");
 				}
-				else
-				{
-					#if sys
+				#else
 				__socket.output.writeBytes(__output, 0, __output.length);
-					#else
-					throw Error.Custom("Socket transport is unavailable");
-					#end
-				}
+				#end
 				__output = new ByteArray();
 				__output.endian = __endian;
 			}
@@ -1115,9 +1123,12 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 
 	@:noCompletion private function __cleanSocket():Void
 	{
+		#if (js && html5)
 		var flightSocket = __flightSocket;
 		__flightSocket = null;
+		#else
 		var nativeSocket = __socket;
+		#end
 		__socket = null;
 		__connected = false;
 		if (__pollTimer != null)
@@ -1128,15 +1139,15 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 
 		try
 		{
+			#if (js && html5)
 			if (flightSocket != null)
 			{
 				FlightSocket.detachSocket(flightSocket);
 				FlightSocket.disposeSocket(flightSocket);
 			}
-			else
-			{
-				nativeSocket.close();
-			}
+			#else
+			if (nativeSocket != null) nativeSocket.close();
+			#end
 		}
 		catch (e) {}
 	}
@@ -1144,16 +1155,21 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	// Event Handlers
 	@:noCompletion private function socket_onClose(_):Void
 	{
+		#if (js && html5)
 		if (__flightSocket != null) __cleanSocket();
+		#end
 		dispatchEvent(new Event(Event.CLOSE));
 	}
 
 	@:noCompletion private function socket_onError(e):Void
 	{
+		#if (js && html5)
 		if (__flightSocket != null) __cleanSocket();
+		#end
 		dispatchEvent(new Event(IOErrorEvent.IO_ERROR));
 	}
 
+	#if (js && html5)
 	@:noCompletion private function socket_onMessage(msg:FlightSocketMessage):Void
 	{
 		if (__input.position == __input.length)
@@ -1206,6 +1222,8 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 			dispatchEvent(new ProgressEvent(ProgressEvent.SOCKET_DATA, false, false, __input.bytesAvailable, 0));
 		}
 	}
+
+	#end
 
 	@:noCompletion private function socket_onOpen(_):Void
 	{
@@ -1377,6 +1395,7 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	// Get & Set Methods
 	@:noCompletion private function get_bytesAvailable():Int
 	{
+		if (__input == null) throw new IOError("Operation attempted on invalid socket.");
 		return __input.bytesAvailable;
 	}
 

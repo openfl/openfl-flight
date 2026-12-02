@@ -162,8 +162,9 @@ class URLStreamScenario
 		stream.load(request);
 
 		#if harness_compare
-		var generation = @:privateAccess stream.__loadGeneration;
-		@:privateAccess stream.__complete(generation, request, {
+		var loader = @:privateAccess stream.__loader;
+		var generation = @:privateAccess loader.__loadGeneration;
+		@:privateAccess loader.__complete(generation, request, {
 			body: Bytes.ofHex("0102ff"),
 			headers: {},
 			ok: true,
@@ -207,7 +208,8 @@ class URLStreamScenario
 		request.withCredentials = true;
 
 		#if harness_compare
-		var mapped:Dynamic = @:privateAccess new URLStream().__toFlightRequest(request);
+		var loader = @:privateAccess new URLStream().__loader;
+		var mapped:Dynamic = @:privateAccess loader.__toFlightRequest(request);
 		#else
 		var mapped:Dynamic = {
 			body: "flight=true",

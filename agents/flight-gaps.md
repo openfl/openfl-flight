@@ -358,11 +358,10 @@ adapter does not add a new method for it.
   definition registry for those SWF-only surfaces.
 
 - **URLLoader/URLStream cancellation, chunks, and early response metadata**:
-  The legacy `NetRequestOptions` accepted a cancellation signal. The adapter
-  can own its cancellation token. It needs a public request hook to cancel
-  the underlying transport.
-  `URLLoader.close()` and `URLStream.close()` can suppress stale callbacks but
-  cannot cancel the active transport. Flight internally reads response streams
+  The browser Flight ESM adapter passes its abort signal to `sendNetRequest`.
+  `URLLoader.close()` cancels the request in that build, and `URLStream.close()`
+  closes its internal loader. The legacy adapter suppresses stale callbacks.
+  Flight internally reads response streams
   and emits byte counts, but progress signals contain no downloaded chunk and
   `NetResponse.body` is available only after completion; `URLStream` therefore
   cannot expose bytes incrementally during progress. Flight also exposes status
@@ -371,10 +370,9 @@ adapter does not add a new method for it.
   final status/event ordering through `flight.Net`; OpenFL 9.5.2 `URLStream`
   itself forwards only progress, completion, and error events from its internal
   loader, so the adapter deliberately retains its lack of `open`, `httpStatus`,
-  and `httpResponseStatus` events and properties. Flight 0.4.0 also exposes only
-  its fetch-backed default through the public `flight.Net` facade; non-JavaScript
-  hosts need a public backend installation hook before URLLoader can perform
-  native requests instead of reporting a transport failure.
+  and `httpResponseStatus` events and properties. The current native Flight
+  package exposes the HTTP host in Haxe. Sending requests through that host
+  still needs the native C completion and request bindings in the Haxe facade.
 
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
@@ -695,9 +693,6 @@ misunderstanding of the API.)
 - **Immediate cursor-property synchronization**: `setNodeCursor` now triggers
   an immediate cursor update when the pointer is hovering over the affected
   node. No more waiting for the next rollover event.
-
-- **Net request cancellation**: AbortSignal support on `sendNetRequest`.
-  URLLoader/URLStream can now cancel active transport via the abort signal.
 
 - **ByteArray zlib/raw-deflate decoding and portable object fallbacks**: The
   public `flight.Compression.inflateDeflate` decoder now handles both RFC 1950
@@ -1653,3 +1648,11 @@ operations blocked by capability provisioning from missing bindings.
 
 See the [gate results](flight-stack.md#2026-11-20-flight-sdk-coverage-and-api-map-refresh)
 for target-specific verification.
+
+### Native TCP Socket transport
+
+The native `openfl.net.Socket` path uses Haxe TCP sockets and the OpenFL
+9.5.2 polling and byte-buffer transport. Flight's browser socket bindings
+are isolated to the HTML5 branch. The native Flight package does not
+supply the socket callbacks required by this OpenFL path. The retained
+TCP transport is a future migration candidate.
