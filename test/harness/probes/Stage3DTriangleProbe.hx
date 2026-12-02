@@ -144,6 +144,25 @@ class Stage3DTriangleProbe #if !js extends lime.app.Application #end {
 			if (pixel[0] < 250 || pixel[1] > 5 || pixel[2] > 5) throw "Expected a red ATF cube texture";
 			trace("DXT1 ATF texture and cube map rendered");
 		}
+
+		var glsl = context.createProgram(GLSL);
+		var version = #if js "#version 100\n" #else "#version 120\n" #end;
+		var vertexSource = version + "attribute vec4 position;\nvoid main() { gl_Position = position; }";
+		var fragmentSource = version + "uniform float bias;\nvoid main() { gl_FragColor = vec4(bias, 0.25, 1.0, 1.0); }";
+		glsl.uploadSources(vertexSource, fragmentSource);
+		var handle = @:privateAccess glsl.__glProgram;
+		glsl.uploadSources(vertexSource, fragmentSource);
+		if ((@:privateAccess glsl.__glProgram) != handle) throw "Identical GLSL upload relinked the program";
+		var location = glsl.getAttributeIndex("position");
+		if (location < 0 || glsl.getAttributeIndex("missing") != -1 || glsl.getConstantIndex("bias") == -1 || glsl.getConstantIndex("missing") != -1)
+			throw "GLSL binding lookup did not match the linked shader";
+		context.setProgram(glsl);
+		context.setVertexBufferAt(location, vertices);
+		context.drawTriangles(indices);
+		gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+		if (pixel[0] > 5 || pixel[1] < 60 || pixel[1] > 68 || pixel[2] < 250) throw "Expected the GLSL shader color";
+		context.setVertexBufferAt(location, null);
+		trace("GLSL program linked and rendered");
 		if (gl.getError() != gl.NO_ERROR) throw "Context3D reported a GL error";
 
 		context.setTextureAt(3, null);
@@ -155,6 +174,7 @@ class Stage3DTriangleProbe #if !js extends lime.app.Application #end {
 		indices.dispose();
 		vertices.dispose();
 		program.dispose();
+		glsl.dispose();
 		textured.dispose();
 		cubeProgram.dispose();
 		texture.dispose();

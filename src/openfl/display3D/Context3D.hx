@@ -476,6 +476,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			byteArrayOffset:UInt):Void
 	{
 		#if lime
+		if (__program != null && __program.__format == GLSL) return;
 		if (data == null || numRegisters == 0 || __program == null) return;
 		if (numRegisters == -1) numRegisters = Std.int((data.length - byteArrayOffset) / 16);
 		if (numRegisters <= 0) return;
@@ -488,6 +489,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function setProgramConstantsFromMatrix(programType:Context3DProgramType, firstRegister:Int, matrix:Matrix3D, transposedMatrix:Bool = false):Void
 	{
 		#if lime
+		if (__program != null && __program.__format == GLSL) return;
 		var source = matrix.rawData;
 		var target = __registers(programType);
 		for (i in 0...16)
@@ -498,6 +500,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function setProgramConstantsFromVector(programType:Context3DProgramType, firstRegister:Int, data:Vector<Float>, numRegisters:Int = -1):Void
 	{
 		#if lime
+		if (__program != null && __program.__format == GLSL) return;
 		if (numRegisters == -1) numRegisters = Std.int(data.length / 4);
 		var target = __registers(programType);
 		for (i in 0...(numRegisters * 4)) target[firstRegister * 4 + i] = data[i];

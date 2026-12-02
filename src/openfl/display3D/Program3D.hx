@@ -28,6 +28,10 @@ import openfl.errors.Error;
 	private var __registerUniforms:Array<AGALRegisterUniform> = [];
 	private var __samplerStates:Array<SamplerState> = [];
 	private var __samplerUniforms:Array<AGALSamplerUniform> = [];
+	private var __glslVertexSource:String;
+	private var __glslFragmentSource:String;
+	private var __glslAttributes:Map<String, Int> = new Map();
+	private var __glslConstants:Map<String, GLUniformLocation> = new Map();
 	#end
 
 	@:noCompletion private function new(context3D:Context3D, format:Context3DProgramFormat)
@@ -44,6 +48,10 @@ import openfl.errors.Error;
 		__registerUniforms = [];
 		__samplerUniforms = [];
 		__samplerStates = [];
+		__glslVertexSource = null;
+		__glslFragmentSource = null;
+		__glslAttributes.clear();
+		__glslConstants.clear();
 		#end
 	}
 
@@ -53,6 +61,9 @@ import openfl.errors.Error;
 		{
 			return Std.parseInt(name.substring(2));
 		}
+		#if lime
+		if (__format == GLSL && __glslAttributes.exists(name)) return __glslAttributes[name];
+		#end
 		return -1;
 	}
 
@@ -62,6 +73,9 @@ import openfl.errors.Error;
 		{
 			return Std.parseInt(name.substring(2));
 		}
+		#if lime
+		if (__format == GLSL && __glslConstants.exists(name)) return cast __glslConstants[name];
+		#end
 		return -1;
 	}
 
@@ -81,10 +95,43 @@ import openfl.errors.Error;
 	{
 		#if lime
 		if (__format != GLSL || __context.gl == null) return;
-		__link(vertexSource, fragmentSource);
+		if (__glProgram != null && __glslVertexSource == vertexSource && __glslFragmentSource == fragmentSource) return;
+		__link(__glslWithPrecision(vertexSource), __glslWithPrecision(fragmentSource));
+		__glslVertexSource = vertexSource;
+		__glslFragmentSource = fragmentSource;
+		__collectGLSLBindings();
 		#end
 	}
 	#if lime
+	private static function __glslWithPrecision(source:String):String
+	{
+		var precision = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n";
+		var version = ~/^\s*#version[^\r\n]*\r?\n/;
+		if (!version.match(source)) return precision + source;
+		var offset = version.matchedPos().len;
+		return source.substring(0, offset) + precision + source.substring(offset);
+	}
+
+	private function __collectGLSLBindings():Void
+	{
+		var gl = __context.gl;
+		var attributes:Int = gl.getProgramParameter(__glProgram, gl.ACTIVE_ATTRIBUTES);
+		for (index in 0...attributes)
+		{
+			var attribute = gl.getActiveAttrib(__glProgram, index);
+			if (attribute != null) __glslAttributes[attribute.name] = gl.getAttribLocation(__glProgram, attribute.name);
+		}
+		var uniforms:Int = gl.getProgramParameter(__glProgram, gl.ACTIVE_UNIFORMS);
+		for (index in 0...uniforms)
+		{
+			var uniform = gl.getActiveUniform(__glProgram, index);
+			if (uniform == null || uniform.type == gl.SAMPLER_2D || uniform.type == gl.SAMPLER_CUBE) continue;
+			var bracket = uniform.name.indexOf("[");
+			var name = bracket < 0 ? uniform.name : uniform.name.substring(0, bracket);
+			__glslConstants[name] = gl.getUniformLocation(__glProgram, uniform.name);
+		}
+	}
+
 	private function __compile(type:Int, source:String):GLShader
 	{
 		var gl = __context.gl;

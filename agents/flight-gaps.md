@@ -1719,5 +1719,7 @@ The carried `ATFReader`, `ATFFormat`, `ATFGPUFormat` and `ATFType` files
 parse OpenFL 9.5.2's block-compressed Adobe Texture Format. The GL adapter
 selects an available DXT, PVRTC or ETC1 payload for upload to 2D and cube
 textures. The decoder reads into adapter-owned ByteArray blocks. The sampler
-binding carries the separate ETC1 alpha texture path. Video textures and GLSL
-shader metadata still need their corresponding adapter code.
+binding carries the separate ETC1 alpha texture path. `Program3D` also adapts
+the reference GLSL precision declarations and caches linked attribute and
+uniform locations. OpenFL 9.5.2 leaves the GLSL constant setters empty.
+Video textures still need shader resource binding and frame updates.
