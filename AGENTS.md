@@ -49,6 +49,25 @@ are deliberate.
   build parallel Lime and non-Lime implementations when one shared implementation
   will do. (User decision, 2026-12-02.)
 
+- **Desktop hosts: SDL and Winit, one OpenFL-side host layer.** Flight is meant
+  to support both windowing backends. SDL with GL is the default for now, because
+  Stage3D needs GL. Winit stays supported because its dependencies are lighter.
+  Keep a single OpenFL-side host layer over Flight's host APIs, not two parallel
+  implementations. The long-term renderer is WGPU on either backend. Where Flight
+  cannot yet give one backend a capability (for example GL or Stage3D on Winit),
+  file an upstream ask instead of building a second renderer. (User decision,
+  2026-12-02.)
+
+- **npm contract: openfl-js.** The npm route mirrors the `openfl` 9.5.2 package
+  built by https://github.com/openfl/openfl-js. That means:
+  - `lib/` CommonJS deep modules with `.d.ts`;
+  - `lib-esm/` re-export modules and barrels;
+  - `dist/openfl.min.js` UMD as `main`;
+  - the `sideEffects` list;
+  - `dist/openfl.swc`, built with `compc -keep-as3-metadata=JSModule` over `lib`.
+  AS3 consumers use Apache Royale through that SWC. Acceptance tests are
+  openfl-samples-as3 and the generator-openfl AS3 template.
+
 ## Ground rules
 
 ### Language and tooling
