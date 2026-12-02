@@ -7,7 +7,9 @@ archive into a separate directory, with its `package.json` at the root.
 ```sh
 node scripts/npm/build.mjs /path/to/flight-hx /path/to/extracted/openfl-9.5.2
 node scripts/npm/smoke.cjs build/npm/openfl
-ROYALE_HOME=/path/to/royale-asjs node scripts/npm/build-swc.mjs build/npm/openfl
+export ROYALE_HOME=/path/to/royale-asjs
+node scripts/npm/build-swc.mjs build/npm/openfl
+node scripts/npm/check-royale.mjs build/npm/openfl
 (cd build/npm/openfl && npm pack)
 ```
 
@@ -25,7 +27,7 @@ event types and dispatch, Timer, AssetManifest, ByteArray, and ByteArray's
 encoding, compression, and endianness constants. ByteArray supports AMF0,
 AMF3, and LZMA in both CommonJS and browser bundles. `ByteArray.loadFromFile`
 and `AssetManifest.loadFromFile` report URL loading progress and errors through
-the returned Future. The optional SWC build uses Royale 0.9.12 and the shipped
+the returned Future. The SWC build uses Royale 0.9.12 and the shipped
 AS3 declarations for the same subset.
 
 ## Royale acceptance
@@ -41,19 +43,56 @@ Royale's Closure bootstrap and the local `dist/openfl.js` bundle. The
 SDK-specific linking and runtime check, the rest of the public modules and
 the unmodified Starling 2.8 run are pending.
 
-## Standalone ESM builds and bundle measurements
+## ESM and CommonJS identity
 
-For consumers that only need geometry or ByteArray, the package includes
-`openfl/dist/geom.mjs` and `openfl/dist/byte-array.mjs`. Each is compiled
-with Haxe full DCE and linked by Flight's esbuild bundler. Import from these
-entries in a standalone consumer. The CommonJS and global bundle are a
-separate compatibility runtime with their own class instances.
+Use `openfl/lib-esm/openfl/index.js`, package barrels, or deep paths such as
+`openfl/lib-esm/openfl/geom/Point.js`. Those files re-export the ESM
+`_gen` adapters, which forward to their CommonJS counterparts. The npm
+main, CommonJS deep modules, ESM deep modules, and ESM barrels share the
+same constructors. The existing `dist/geom.mjs` and `dist/byte-array.mjs`
+paths also forward to that runtime. The separate browser script owns its
+global runtime when loaded directly as a script.
 
-```js
-import { Point } from 'openfl/dist/geom.mjs';
-import { ByteArray } from 'openfl/dist/byte-array.mjs';
+The published 9.5.2 tarball references two AssetLibrary files in `sideEffects`
+and omits `lib-esm/` from both the archive and the manifest's file allowlist.
+The openfl-js source generator converts CommonJS implementations into a
+separate `lib-esm/_gen/` implementation tree. Its ESM facades re-export that
+tree. The published UMD main and a deep CommonJS Point return distinct
+constructors. The Flight package publishes the ESM paths, copies the reference
+`sideEffects` list, and forwards ESM imports to the same runtime as CommonJS.
+
+`bundle-report.json` records the esbuild inputs and verifies their paths are
+Lime-free. ESM consumers currently retain the shared minified runtime, so
+geometry and ByteArray imports alone each bundle about 195 kB minified and
+51 kB gzipped. The bundle report records exact measurements.
+
+## Published package and AS3 comparison
+
+```sh
+node scripts/npm/audit-package.mjs /path/to/reference/package /path/to/packed/candidate package-audit.json
+node scripts/npm/check-as3-samples.mjs /path/to/openfl-samples-as3 /path/to/generator-openfl /path/to/packed/candidate build/as3-acceptance
 ```
 
-The build rejects Lime inputs in the esbuild metafiles and saves them with
-measured minified and gzip sizes in `bundle-report.json` in the build output.
-The published compatibility archive contains the JavaScript and declarations.
+The audit lists every file and SWC entry and compares manifest fields.
+The candidate distributes the implemented subset of deep modules and
+declarations, so the rest of the public runtime, reference CLI and build
+tools, and reference dependency metadata are still package parity gaps.
+The bundle ships linked source maps and gzip and Brotli variants.
+The SWC build uses the reference `compc -keep-as3-metadata=JSModule`
+options and copies reference AS3 externs. The compiler catalog records
+metadata retention. The shipped reference externs do not declare per-class
+`JSModule` annotations.
+
+The sample runner reads the upstream `asconfig.json` settings, points them
+at the candidate SWC, and checks Chromium canvas startup after compilation.
+Install project dependencies such as Actuate in the sample checkout before
+running it. Browser tests on the published package additionally need pako
+and howler there. The candidate package currently fails all 21 samples and
+the generator template at compile time. They depend on public Stage and
+Sprite, with additional BitmapData, AssetLibrary, media, text, Stage3D and
+input APIs depending on the sample. The published-package comparison passed
+14 samples and the template. The three Stage3D examples hit Royale Vector
+type errors and UsingSWFAssets also failed compilation. HerokuShaders,
+PiratePig and PlayingSound failed the Chromium canvas startup check.
+The gate runs the passing standalone Royale ByteArray consumer while the
+public display port is underway.
