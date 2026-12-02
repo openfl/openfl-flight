@@ -107,11 +107,17 @@ class NativeURLRequest
 	{
 		var schemeEnd = url.indexOf(":");
 		url = url.substring(0, schemeEnd).toLowerCase() + url.substr(schemeEnd);
-		if (!~/^https?:\/\/[A-Za-z0-9._-]+(:[0-9]+)?([\/?][^\r\n\t ]*)?$/.match(url))
+		var target = ~/^(https?):\/\/([A-Za-z0-9._-]+)(:[0-9]+)?([\/?][^\r\n\t ]*)?$/;
+		if (!target.match(url))
 			throw new haxe.Exception("Invalid HTTP URL");
+		var secure = target.matched(1) == "https";
+		var host = target.matched(2).toLowerCase();
+		var path = target.matched(4);
+		path = path != null && StringTools.startsWith(path, "/") ? path.split("?")[0] : "/";
 		var http = new RequestHttp(url, cancellation);
 		http.cnxTimeout = request.timeoutMs > 0 ? request.timeoutMs / 1000 : 30;
 		http.noShutdown = true;
+		var explicitCookie = false;
 		for (name in Reflect.fields(request.headers))
 		{
 			var value:String = Reflect.field(request.headers, name);
@@ -123,9 +129,17 @@ class NativeURLRequest
 					continue;
 				case "authorization", "cookie", "proxy-authorization" if (crossOrigin):
 					continue;
+				case "cookie":
+					explicitCookie = true;
+					http.addHeader(name, value);
 				default:
 					http.addHeader(name, value);
 			}
+		}
+		if (request.manageCookies && !explicitCookie)
+		{
+			var cookie = NativeCookieJar.header(host, path, secure);
+			if (cookie != null) http.addHeader("Cookie", cookie);
 		}
 		if (!~/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.match(method)) throw new haxe.Exception("Invalid HTTP method");
 		if (Std.isOfType(body, Bytes))
@@ -137,7 +151,6 @@ class NativeURLRequest
 			http.setPostData(Std.string(body));
 		}
 
-		var secure = StringTools.startsWith(url.toLowerCase(), "https://");
 		var socket:Socket;
 		#if no_ssl
 		if (secure) throw new haxe.Exception("HTTPS requires the Haxe SSL runtime");
@@ -147,33 +160,34 @@ class NativeURLRequest
 		#end
 		socket.setTimeout(http.cnxTimeout);
 		var output = new ResponseOutput(progress);
+		var headers:Array<URLRequestHeader> = [];
 		var status = 0;
 		var message:String = null;
 		var stoppedAfterHeaders = false;
-		http.onStatus = function(value)
+		http.onStatus = function(responseStatus)
 		{
-			status = value;
+			status = responseStatus;
 			http.receivingHeaders = false;
-			// HEAD and redirects may advertise a body that we do not need to read.
-			stoppedAfterHeaders = method == "HEAD" || value == 204 || value == 304
-				|| (request.redirect == "follow" && isRedirect(value) && findLocation(http) != null);
-			if (stoppedAfterHeaders) throw new haxe.Exception("Response headers received");
-		};
-		http.onError = function(error) message = error;
-		http.customRequest(body != null, output, socket, method);
-
-		var headers:Array<URLRequestHeader> = [];
-		if (http.responseHeaders != null)
-		{
 			var repeated = @:privateAccess http.responseHeadersSameKey;
 			for (name in http.responseHeaders.keys())
 			{
 				var values = repeated == null ? null : repeated.get(name);
 				if (values == null) values = [http.responseHeaders[name]];
+				var setCookie = request.manageCookies && name.toLowerCase() == "set-cookie";
 				for (value in values)
+				{
+					if (setCookie) NativeCookieJar.receive(host, path, secure, value);
 					headers.push(new URLRequestHeader(name, value));
+				}
 			}
-		}
+			// HEAD and redirects may advertise a body that we do not need to read.
+			stoppedAfterHeaders = method == "HEAD" || responseStatus == 204 || responseStatus == 304
+				|| (request.redirect == "follow" && isRedirect(responseStatus) && getHeader(headers, "location") != null);
+			if (stoppedAfterHeaders) throw new haxe.Exception("Response headers received");
+		};
+		http.onError = function(error) message = error;
+		http.customRequest(body != null, output, socket, method);
+
 		var result = output.getBytes();
 		if (result.length > 0) output.report();
 		var ok = (message == null || stoppedAfterHeaders) && status >= 200 && status < 400;
@@ -232,13 +246,6 @@ class NativeURLRequest
 	{
 		for (header in headers)
 			if (header.name.toLowerCase() == key) return header.value;
-		return null;
-	}
-
-	private static function findLocation(http:Http):String
-	{
-		for (name in http.responseHeaders.keys())
-			if (name.toLowerCase() == "location") return http.responseHeaders[name];
 		return null;
 	}
 
@@ -410,6 +417,7 @@ typedef NativeURLRequestOptions =
 	var body:Dynamic;
 	var timeoutMs:Float;
 	var redirect:String;
+	var manageCookies:Bool;
 }
 
 @:noCompletion

@@ -11,6 +11,9 @@ const [command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('Supply the command for the compiled NativeURLLoaderLoopback probe');
 
 let cancelled = false;
+const sessionCookie = process.env.OPENFL_TEST_CERTIFICATE
+  ? 'session=active; transport=tls'
+  : 'session=active';
 const server = process.env.OPENFL_TEST_CERTIFICATE
   ? https({
     cert: readFileSync(process.env.OPENFL_TEST_CERTIFICATE),
@@ -20,6 +23,41 @@ const server = process.env.OPENFL_TEST_CERTIFICATE
 server.on('request', async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   switch (url.pathname) {
+    case '/cookie/login':
+      response.writeHead(303, {
+        Location: '/cookie/verify',
+        'Set-Cookie': [
+          'session=active; Path=/cookie; Max-Age=3600; Expires=Wed, 01 Jan 1997 00:00:00 GMT',
+          'transport=tls; Path=/cookie; Secure',
+          'narrow=1; Path=/cookie/verify',
+        ],
+      }).end();
+      break;
+    case '/cookie/verify':
+      assert.equal(request.headers.cookie, 'narrow=1; ' + sessionCookie);
+      response.end('ok');
+      break;
+    case '/cookie/reuse':
+      assert.equal(request.headers.cookie, sessionCookie);
+      response.end('ok');
+      break;
+    case '/cookie/optout':
+      assert.equal(request.headers.cookie, undefined);
+      response.setHeader('Set-Cookie', 'unmanaged=yes; Path=/cookie');
+      response.end('ok');
+      break;
+    case '/cookie/logout':
+      assert.equal(request.headers.cookie, sessionCookie);
+      response.setHeader('Set-Cookie', [
+        'session=deleted; Path=/cookie; Max-Age=0',
+        'transport=deleted; Path=/cookie; Max-Age=0; Secure',
+      ]);
+      response.end('ok');
+      break;
+    case '/cookie/empty':
+      assert.equal(request.headers.cookie, undefined);
+      response.end('ok');
+      break;
     case '/redirect':
       response.writeHead(302, { Location: 'text' }).end();
       break;

@@ -246,3 +246,5 @@ env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
 HashLink needs its standard SSL module on the runtime library path. To run
 the same checks over HTTPS, set `OPENFL_TEST_CERTIFICATE` and
 `OPENFL_TEST_PRIVATE_KEY` to a test PEM certificate for localhost and its key.
+The loopback checks cookie reuse across redirects and loader instances,
+`manageCookies` opt-out, expiry, and behavior on HTTP and HTTPS.

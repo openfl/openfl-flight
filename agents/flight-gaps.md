@@ -375,15 +375,14 @@ adapter does not add a new method for it.
   and `httpResponseStatus` events and properties. The current native Flight
   package exposes the HTTP host in Haxe. Sending requests through that host
   still needs the native C completion and request bindings in the Haxe facade.
-  Native builds without Lime use Haxe's HTTP client, TLS sockets, and file
-  reads, with the OpenFL request mapping and event lifecycle. The Flight
-  desktop host dispatches worker callbacks on its owning thread. The native
-  transport is a migration candidate for Flight's Haxe request bindings. It
-  accepts explicit `Cookie` headers and currently has no shared cookie jar.
-  The optional Lime native `HTTPRequest` path preserves cookie-backed
-  sessions for callers using `URLRequest.manageCookies`. Lime 8.3.2 saves the
-  cURL cookie list after a request and loads it into later requests. Both
-  native routes can share a transport once it can maintain those sessions.
+  Native HashLink and hxcpp builds share Haxe's HTTP client, TLS sockets and
+  file reads, with the OpenFL request mapping and event lifecycle. The Flight
+  desktop host dispatches worker callbacks on its owning thread. This
+  transport and its process-wide session cookie store are migration
+  candidates for Flight's Haxe request bindings. Native `manageCookies`
+  applies cookie domain, path, expiry and secure matching. Explicit
+  `Cookie` headers take precedence, and domain matching currently has no
+  public suffix list. [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html#section-5)
 
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
