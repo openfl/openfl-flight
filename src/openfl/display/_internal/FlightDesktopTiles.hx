@@ -3,13 +3,15 @@ package openfl.display._internal;
 #if openfl_flight_desktop_tiles
 import flight.FlightNode;
 import flight.SdlHostGlRenderState;
+import flight.WinitHostRenderTarget;
 import haxe.io.Bytes;
+import openfl.display._internal.BitmapStorage.BitmapHandle;
 
-/** Adds OpenFL's tile-specific GL behavior to the pinned desktop package. **/
+/** Adds OpenFL's tile rendering features to the pinned desktop package. **/
 @:noCompletion
 class FlightDesktopTiles
 {
-	public static function setShader(node:FlightNode, source:String, uniforms:Dynamic):Void
+	public static function setShader(node:FlightNode, source:String, uniforms:Dynamic, ?vertex:String, ?samplers:Array<String>):Void
 	{
 		if (source == null)
 		{
@@ -17,15 +19,23 @@ class FlightDesktopTiles
 			return;
 		}
 		final payload = Bytes.ofString(haxe.Json.stringify({
-			vertex: FlightWebShaderSource.paintVertex,
-			fragment: FlightWebShaderSource.tileFragment(source),
-			uniforms: uniforms
+			vertex: vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, true),
+			fragment: vertex == null ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.displayFragment(source, true),
+			uniforms: uniforms,
+			samplers: samplers
 		}));
 		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
 		TileAbi.shader(node, data, payload.length);
 	}
 
+	public static inline function setShaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void
+		TileAbi.shaderInput(node, index, bitmap, linear);
+
 	public static inline function install(state:SdlHostGlRenderState):Void TileAbi.install(state);
+
+	public static inline function enableCapture(target:WinitHostRenderTarget):Bool return TileAbi.enableCapture(target);
+
+	public static inline function capture(target:WinitHostRenderTarget):flight.Bitmap return TileAbi.capture(target);
 
 	public static inline function subtract(node:FlightNode):Void TileAbi.subtract(node);
 
@@ -58,8 +68,17 @@ private extern class TileAbi
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader") #else @:native("openfl_desktop_tile_shader") #end
 	static function shader(node:FlightNode, data:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Void;
 
+	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_input") #else @:native("openfl_desktop_tile_shader_input") #end
+	static function shaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void;
+
 	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_gl") #else @:native("openfl_desktop_tiles_install_gl") #end
 	static function install(state:SdlHostGlRenderState):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_tile_enable_capture") #else @:native("openfl_desktop_tile_enable_capture") #end
+	static function enableCapture(target:WinitHostRenderTarget):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_tile_capture") #else @:native("openfl_desktop_tile_capture") #end
+	static function capture(target:WinitHostRenderTarget):flight.Bitmap;
 
 	#if hl @:hlNative("flight", "openfl_desktop_tile_subtract") #else @:native("openfl_desktop_tile_subtract") #end
 	static function subtract(node:FlightNode):Void;

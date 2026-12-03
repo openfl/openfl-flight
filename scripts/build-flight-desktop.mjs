@@ -42,7 +42,8 @@ try {
     bridgeFiles.push(`diff --git a/${bridge} b/${bridge}`, 'new file mode 100644', '--- /dev/null', `+++ b/${bridge}`,
       `@@ -0,0 +1,${source.length} @@`, ...source.map(line => '+' + line));
   }
-  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, ''].join('\n'));
+  const wgpuBlend = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-tiles/wgpu-subtract.patch'), 'utf8').trimEnd();
+  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, wgpuBlend, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   manifest.patches.push(patchName);

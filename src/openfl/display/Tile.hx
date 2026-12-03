@@ -630,10 +630,7 @@ class Tile
 				: sourceTileset.bitmapData.__flightBitmap;
 			BitmapSpriteTexture.assign(__flightSprite, bitmap, __smoothing, sourceRect);
 			#if openfl_flight_desktop_tiles
-			final shader = __shader == null ? __parentShader : __shader;
-			if (shader != null) shader.__init();
-			openfl.display._internal.FlightDesktopTiles.setShader(__flightSprite,
-				shader == null ? null : shader.glFragmentSource, shader == null ? null : shader.__getFlightUniforms());
+			__syncDesktopShader(__shader == null ? __parentShader : __shader);
 			#end
 			#else
 			if (sourceTileset == null || sourceTileset.bitmapData == null || sourceTileset.bitmapData.__flightBitmap == null || sourceRect == null)
@@ -666,6 +663,27 @@ class Tile
 		FlightNode.invalidateNodeAppearance(__flightNode);
 		#end
 	}
+
+	#if openfl_flight_desktop_tiles
+	@:noCompletion private function __syncDesktopShader(shader:Shader):Void
+	{
+		if (shader == null || shader.glFragmentSource == null)
+		{
+			openfl.display._internal.FlightDesktopTiles.setShader(__flightSprite, null, null);
+			return;
+		}
+		shader.__init();
+		final inputs = shader.__getFlightTileInputs();
+		openfl.display._internal.FlightDesktopTiles.setShader(__flightSprite, shader.glFragmentSource, shader.__getFlightUniforms(),
+			shader.glVertexSource, [for (input in inputs) input.name]);
+		for (index in 1...inputs.length)
+		{
+			final input = inputs[index];
+			if (input.input != null)
+				openfl.display._internal.FlightDesktopTiles.setShaderInput(__flightSprite, index, input.input.__flightBitmap, input.filter == LINEAR);
+		}
+	}
+	#end
 
 	@:noCompletion private function __getRenderColor():ColorTransform
 	{

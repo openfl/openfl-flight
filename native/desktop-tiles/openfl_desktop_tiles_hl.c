@@ -20,7 +20,22 @@ HL_PRIM void HL_NAME(openfl_desktop_tile_shader)(vbyte *node, vbyte *data, int l
 }
 DEFINE_PRIM(_VOID, openfl_desktop_tile_shader, _BYTES _BYTES _I32);
 
+HL_PRIM void HL_NAME(openfl_desktop_tile_shader_input)(vbyte *node, int index, const vbyte *bitmap, bool linear) {
+    openfl_desktop_tile_shader_input((const FlightNode *)node, index, bitmap, linear);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_tile_shader_input, _BYTES _I32 _BYTES _BOOL);
+
 HL_PRIM void HL_NAME(openfl_desktop_tiles_install_gl)(vbyte *state) {
     openfl_desktop_tiles_install_gl(state);
 }
 DEFINE_PRIM(_VOID, openfl_desktop_tiles_install_gl, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_tile_enable_capture)(const vbyte *target) {
+    return openfl_desktop_tile_enable_capture(target);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_tile_enable_capture, _BYTES);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_tile_capture)(const vbyte *target) {
+    return (vbyte *)openfl_desktop_tile_capture(target);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_tile_capture, _BYTES);

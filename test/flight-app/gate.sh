@@ -50,9 +50,14 @@ SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+
 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/cpp"
-LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+for backend in sdl winit; do
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
+done
+OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
-xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
+OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/cpp"
 LD_LIBRARY_PATH="$out/image-codecs/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \

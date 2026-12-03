@@ -278,12 +278,12 @@ Legend:
   selected caller-side matrix clones), so later input mutation can affect
   readback. Flight conversion copies some color/ratio arrays and matrices,
   changing aliasing and identity behavior.
-- [x] Browser `beginShaderFill` paints Flight shape geometry through an
-  OpenFL GLSL fragment shader and one bitmap input. The public Stage smoke
-  covers subclass metadata, matrix sampling, clipping to the shape, a
-  succeeding solid fill and bitmap changes inside a retained cache.
-- [!] Native shader fills, additional bitmap inputs, custom vertex
-  shaders, and other uniform types still need verified rendering.
+- [x] Browser `beginShaderFill` paints Flight shape geometry through OpenFL
+  GLSL. The public Stage smoke covers subclass metadata, a custom vertex
+  stage, two bitmap inputs, matrix sampling, clipping, a succeeding solid
+  fill, and changes to either input inside a retained cache.
+- [!] Native shader fills and additional uniform types still need verified
+  rendering.
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
   Flight Shape segments. The public Stage smoke checks normal/add/normal
   pixels, active fill reuse, copying, and clearing.
@@ -332,21 +332,20 @@ Legend:
   tile alpha, blend and color transforms, and zero-alpha culling.
 - [x] The browser Stage smoke checks atlas-region sampling by a per-tile
   fragment shader, inherited `Tilemap.shader`, and a tile shader overriding
-  the map shader.
+  the map shader. It also checks vertex displacement and an extra bitmap sampler.
 - [x] The browser Stage smoke checks reverse-subtract blend pixels and a
   tile crossing the Tilemap's right edge before and after resizing. Its
   `BitmapData.draw` check also covers the clip and alpha flag.
 - [x] The Canvas smoke checks that a tile with alpha disabled draws at full
   opacity and is clipped to the Tilemap width.
 - [x] `NativeTileRenderingSmoke` checks the shared tile node operations
-  on SDL GLX and EGL with HashLink and hxcpp. It checks ignored positive
-  tile alpha, zero-alpha culling, tint and its alpha offset, atlas shader
-  sampling, subtract blending, and a resized clip.
+  with HashLink and hxcpp on Winit and SDL. It checks ignored positive tile
+  alpha, zero-alpha culling, tint and its alpha offset, subtract blending,
+  and a resized clip. SDL GLX and EGL also check custom vertex shading and
+  atlas sampling with an additional bitmap input.
 - [!] The public Lime-free Tilemap entry point still depends on the Flight
   0.6 type migration of the desktop display graph.
-- [ ] Custom vertex shaders and additional sampler inputs need adapters.
-  The Winit/WGPU renderer still needs tile color-adjustment support and
-  realizations for OpenFL GLSL and subtract blending.
+- [ ] The Winit/WGPU renderer still needs OpenFL GLSL shader realization.
 
 ## `BitmapData`
 

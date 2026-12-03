@@ -4,6 +4,7 @@ import openfl.display._internal.BitmapSpriteTexture;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.display._internal.FlightDesktopTiles;
 import openfl.display._internal.TileNodes;
 import openfl.display._internal.TileNodes.TileRenderOptions;
@@ -11,15 +12,17 @@ import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.geom.ColorTransform;
 import openfl.geom.Rectangle;
 
-@:access(openfl.display._internal.FlightDesktopHost)
 class NativeTileRenderingSmoke
 {
 	static function main():Void
 	{
-		final host = new FlightDesktopHost("OpenFL native tile rendering", 48, 16, true, Sys.args()[0], "openfl-tile-rendering");
+		final backend:FlightDesktopBackend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "winit" ? WINIT : SDL;
+		final host = new FlightDesktopHost("OpenFL native tile rendering", 48, 16, true, Sys.args()[0], "openfl-tile-rendering", backend);
+		final frame = new TileFrame(host);
 		final root = TileNodes.createContainer();
 		final group = TileNodes.createContainer();
 		final atlas = BitmapStorage.createPremultiplied(12, 6, 0x603020FF);
+		final overlay = BitmapStorage.createPremultiplied(2, 2, 0x001000FF);
 		final color = new ColorTransform(0, 1, 1, 1, 10);
 		final options:TileRenderOptions = {alphaEnabled: false, blendModeEnabled: true, colorTransformEnabled: true};
 		var faded:FlightNode = null;
@@ -48,35 +51,54 @@ class NativeTileRenderingSmoke
 			final source = "varying vec2 openfl_TextureCoordv;
 				varying float openfl_Alphav;
 				uniform sampler2D openfl_Texture;
+				uniform sampler2D overlay;
 				uniform float gain;
-				void main() { gl_FragColor = texture2D(openfl_Texture, openfl_TextureCoordv).bgra * openfl_Alphav * gain; }";
-			FlightDesktopTiles.setShader(shaded, source, {gain: 1.0});
+				void main() {
+					vec4 base = texture2D(openfl_Texture, openfl_TextureCoordv).bgra;
+					base.rgb += texture2D(overlay, vec2(0.5)).rgb;
+					gl_FragColor = base * openfl_Alphav * gain;
+				}";
+			final vertex = "attribute vec4 openfl_Position;
+				attribute vec2 openfl_TextureCoord;
+				attribute float openfl_Alpha;
+				uniform mat4 openfl_Matrix;
+				varying vec2 openfl_TextureCoordv;
+				varying float openfl_Alphav;
+				void main() {
+					gl_Position = openfl_Matrix * (openfl_Position + vec4(1.0, 0.0, 0.0, 0.0));
+					openfl_TextureCoordv = openfl_TextureCoord;
+					openfl_Alphav = openfl_Alpha;
+				}";
+			FlightDesktopTiles.setShader(shaded, source, {gain: 1.0}, vertex, ["openfl_Texture", "overlay"]);
+			FlightDesktopTiles.setShaderInput(shaded, 1, overlay, false);
 
-			final gl = new GLContext(host);
-			if (!host.drawGlScene(root, () -> {})) throw "Could not render Flight's SDL tile scene.";
-			checkPixel(gl, 2, 0x603020);
-			checkPixel(gl, 9, 0x0A3020);
-			checkPixel(gl, 16, 0x604020);
-			checkPixel(gl, 23, 0x204040);
-			checkPixel(gl, 30, 0x807060);
-			checkPixel(gl, 37, 0x204060);
-			checkPixel(gl, 40, 0x807060);
+			frame.draw(root);
+			frame.checkPixel(2, 0x603020);
+			frame.checkPixel(9, 0x0A3020);
+			if (backend == SDL)
+			{
+				frame.checkPixel(14, 0x807060);
+				frame.checkPixel(16, 0x605020);
+			}
+			frame.checkPixel(23, 0x204040);
+			frame.checkPixel(30, 0x807060);
+			frame.checkPixel(37, 0x204060);
+			frame.checkPixel(40, 0x807060);
 
 			options.blendModeEnabled = false;
 			TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
 			TileNodes.setColor(tinted, null);
 			FlightDesktopTiles.setShader(shaded, null, null);
 			TileNodes.setClip(group, 42, 6);
-			if (!host.drawGlScene(root, () -> {})) throw "Could not update Flight's SDL tile scene.";
-			checkPixel(gl, 9, 0x603020);
-			checkPixel(gl, 16, 0x204060);
-			checkPixel(gl, 23, 0x603020);
-			checkPixel(gl, 40, 0x204060);
+			frame.draw(root);
+			frame.checkPixel(9, 0x603020);
+			frame.checkPixel(16, 0x204060);
+			frame.checkPixel(23, 0x603020);
+			frame.checkPixel(40, 0x204060);
 
 			TileNodes.setColor(tinted, new ColorTransform(0, 1, 1, 1, 10, 0, 0, -255));
-			if (!host.drawGlScene(root, () -> {})) throw "Could not render the tile alpha offset.";
-			checkPixel(gl, 9, 0x807060);
-			if (gl.getError() != 0) throw "The SDL tile renderer reported a GL error.";
+			frame.draw(root);
+			frame.checkPixel(9, 0x807060);
 		}
 		catch (error:haxe.Exception)
 		{
@@ -89,19 +111,58 @@ class NativeTileRenderingSmoke
 		FlightNode.freeNullable(hidden);
 		group.free();
 		root.free();
+		frame.close();
 		host.close();
 		BitmapStorage.dispose(atlas);
+		BitmapStorage.dispose(overlay);
 		if (failure != null) throw failure;
-		Sys.println("PASS SDL tile alpha, color transform, shader, subtract blend, and Tilemap clipping");
+		final shaders = backend == SDL ? ", custom shader" : "";
+		Sys.println('PASS $backend tile alpha, color transform, subtract blend, and clipping$shaders');
+	}
+}
+
+@:access(openfl.display._internal.FlightDesktopHost)
+private class TileFrame
+{
+	private final host:FlightDesktopHost;
+	private final gl:GLContext;
+	private var captured:BitmapHandle;
+
+	public function new(host:FlightDesktopHost)
+	{
+		this.host = host;
+		gl = host.backend == SDL ? new GLContext(host) : null;
+		if (gl == null && !FlightDesktopTiles.enableCapture(host.renderTarget))
+			throw "Could not enable Winit tile frame capture.";
 	}
 
-	private static function checkPixel(gl:GLContext, x:Int, expected:Int):Void
+	public function draw(root:FlightNode):Void
 	{
-		final pixel = Bytes.alloc(4);
-		gl.readPixels(x, 13, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-		final result = pixel.get(0) << 16 | pixel.get(1) << 8 | pixel.get(2);
+		if (gl != null)
+		{
+			if (!host.drawGlScene(root, () -> {}) || gl.getError() != 0) throw "Could not render the SDL tile scene.";
+			return;
+		}
+		if (!host.pump() || !host.renderScene(root)) throw "Could not render the Winit tile scene.";
+		BitmapStorage.dispose(captured);
+		captured = FlightDesktopTiles.capture(host.renderTarget);
+		if (captured == null) throw "Could not read the Winit tile scene.";
+	}
+
+	public function checkPixel(x:Int, expected:Int):Void
+	{
+		var result:Int;
+		if (gl == null) result = BitmapStorage.read(captured, x, 2) >>> 8;
+		else
+		{
+			final pixel = Bytes.alloc(4);
+			gl.readPixels(x, 13, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+			result = pixel.get(0) << 16 | pixel.get(1) << 8 | pixel.get(2);
+		}
 		if (result != expected) throw 'Tile pixel at x=$x was ${StringTools.hex(result, 6)}, expected ${StringTools.hex(expected, 6)}.';
 	}
+
+	public function close():Void BitmapStorage.dispose(captured);
 }
 
 private class TileAtlasScene

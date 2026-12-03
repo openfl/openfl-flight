@@ -546,13 +546,12 @@ adapter does not add a new method for it.
   layout, formatting, and authored bounds. Existing authored static-text assets
   therefore need an asset-import bridge before their full layout can appear.
 
-- **Graphics shader paints**: Browser `Graphics.beginShaderFill()` attaches a
-  GLSL fragment shader to a Flight shape segment, then uses Flight's tessellated
-  shape mesh pass to draw it. The adapter carries OpenFL 9.5.2's `ShaderMacro`
-  for generated GLSL and shader parameters in browser subclasses. Chromium
-  verifies a bitmap input with matrix sampling and cache invalidation when the
-  bitmap changes. Native, custom vertex shaders, extra bitmap inputs, and
-  uniform types beyond floating-point values remain open.
+- **Graphics shader paints** use Flight's tessellated shape mesh pass in the
+  browser. The GLSL adapter shared with tiles maps the legacy OpenFL vertex
+  attributes to Flight's mesh and binds bitmap samplers to separate texture
+  units. Chromium verifies a custom vertex stage, two bitmap inputs with
+  matrix sampling, and cache invalidation when either bitmap changes. Native
+  fills and uniform types beyond floating-point values remain open.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
@@ -828,16 +827,16 @@ the mapping work belongs in openfl-flight:
   tiles before testing the alpha flag. The GL renderer takes a tile shader
   from its nearest TileContainer or Tilemap when it has no shader of its own
   and uses reverse subtraction with one/one factors for `SUBTRACT`.
-  OpenFL supplies that blend realization and a single-atlas fragment shader
-  pass to Flight GL. The browser shares the fragment bridge and mesh draw
-  with Graphics shader fills. The alternate Canvas frame registers Flight's
-  bitmap texture resolver and clip hooks for atlas sprites. The desktop package's
-  `native/desktop-tiles` overlay registers the equivalent SDL GL renderer
-  and exposes native scale/bias and blend setters. HashLink passes all color
-  values in one byte buffer to preserve the alpha offset across its native ABI.
-  Both renderers use Flight's sprite textures, color adjustments and clipping.
-  The native smoke renders shared tile nodes. The public desktop display graph
-  still needs its Flight 0.6 type migration.
+  OpenFL supplies that blend realization to Flight GL and patches Flight's
+  WGPU blend-state table. Winit registers Flight's existing color-adjustment
+  and rectangle-clip support. The browser and SDL GLSL adapters provide an
+  atlas plus extra bitmap inputs and use Flight's mesh pass for the shader.
+  The alternate Canvas frame registers Flight's bitmap texture resolver and
+  clip hooks for atlas sprites. HashLink passes all color values in one byte
+  buffer to preserve the alpha offset across its native ABI. The native
+  smoke renders shared tile nodes and reads Winit output through Flight's
+  screen capture hook. WGPU GLSL realization and the public desktop display
+  graph's Flight 0.6 type migration remain open.
 
 - **Desktop/AIR metadata**: AIR-platform-specific. Adapter uses stubs.
 

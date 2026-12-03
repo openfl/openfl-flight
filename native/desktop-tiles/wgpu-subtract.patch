@@ -1,0 +1,15 @@
+diff --git a/crates/flight-render-wgpu/src/wgpu_shader.rs b/crates/flight-render-wgpu/src/wgpu_shader.rs
+--- a/crates/flight-render-wgpu/src/wgpu_shader.rs
++++ b/crates/flight-render-wgpu/src/wgpu_shader.rs
+@@ -311,6 +311,11 @@ pub fn get_wgpu_blend_state(blend_mode: Option<&BlendMode>) -> wgpu::BlendState {
+             wgpu::BlendFactor::One,
+             wgpu::BlendFactor::One,
+             wgpu::BlendOperation::Add,
+         ),
++        "subtract" => create_wgpu_blend_state(
++            wgpu::BlendFactor::One,
++            wgpu::BlendFactor::One,
++            wgpu::BlendOperation::ReverseSubtract,
++        ),
+         BLEND_MODE_DARKEN => create_wgpu_blend_state(
+             wgpu::BlendFactor::One,

@@ -1,6 +1,8 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::{Arc, RwLock};
+use std::task::{Context, Poll, Waker};
 
 use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
@@ -12,14 +14,38 @@ use flight_sdk::{NodeRenderer, RenderProxy2D};
 use glow::HasContext;
 use serde_json::Value;
 
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_tile_enable_capture(target: *const flight_sdk::WgpuRenderTarget) -> bool {
+    let Some(flight_sdk::WgpuRenderTarget::Screen(screen)) = crate::ffi_resolve_winit_lent_render_target(target) else {
+        return false;
+    };
+    flight_sdk::enable_wgpu_screen_render_target_capture(&mut screen.write().unwrap());
+    true
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_tile_capture(target: *const flight_sdk::WgpuRenderTarget) -> *mut flight_sdk::Ref<flight_sdk::Bitmap> {
+    let Some(flight_sdk::WgpuRenderTarget::Screen(screen)) = crate::ffi_resolve_winit_lent_render_target(target) else {
+        return std::ptr::null_mut();
+    };
+    // The native provider maps and polls the retained GPU buffer synchronously.
+    let mut readback = std::pin::pin!(flight_sdk::create_bitmap_from_wgpu_screen_render_target(&screen, Some(2_000)));
+    match readback.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+        Poll::Ready(Ok(bitmap)) => Box::into_raw(Box::new(Arc::new(RwLock::new(bitmap)))),
+        _ => std::ptr::null_mut(),
+    }
+}
+
 struct TileShader {
     vertex: String,
     fragment: String,
     uniforms: Value,
+    samplers: Vec<String>,
+    inputs: RwLock<Vec<Option<Texture2D>>>,
 }
 
 thread_local! {
-    static PROGRAMS: RefCell<HashMap<usize, HashMap<String, Option<GlShapeMeshBinding>>>> =
+    static PROGRAMS: RefCell<HashMap<usize, HashMap<(String, String), Option<GlShapeMeshBinding>>>> =
         RefCell::new(HashMap::new());
 }
 
@@ -61,9 +87,30 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNo
     let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return };
     let (Some(vertex), Some(fragment)) = (value["vertex"].as_str(), value["fragment"].as_str()) else { return };
+    let samplers: Vec<String> = value["samplers"].as_array().into_iter().flatten()
+        .filter_map(|name| name.as_str().map(str::to_owned)).collect();
+    let inputs = RwLock::new((0..samplers.len()).map(|_| None).collect());
     flight_sdk::attach_entity_binding(&mut *sprite, Box::new(TileShader {
-        vertex: vertex.to_owned(), fragment: fragment.to_owned(), uniforms: value["uniforms"].clone(),
+        vertex: vertex.to_owned(), fragment: fragment.to_owned(), uniforms: value["uniforms"].clone(), samplers, inputs,
     }));
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_tile_shader_input(
+    node: *const crate::FlightNode, index: i32, bitmap: *const flight_sdk::Ref<flight_sdk::Bitmap>, linear: bool,
+) {
+    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
+    let Some(sprite) = crate::ffi_node_concrete::<Sprite>(node) else { return };
+    let sprite = sprite.read().unwrap();
+    let Some(shader) = flight_sdk::get_entity_binding_as::<TileShader, _>(&*sprite) else { return };
+    let mut inputs = shader.inputs.write().unwrap();
+    let Some(input) = inputs.get_mut(index as usize) else { return };
+    *input = unsafe { bitmap.as_ref() }.map(|bitmap| {
+        let mut texture = create_texture_2d();
+        texture.texture_fields_mut().sampler = if linear { create_clamp_linear_sampler() } else { create_pixel_art_sampler() };
+        texture.source = Some(bitmap.clone());
+        texture
+    });
 }
 
 #[unsafe(no_mangle)]
@@ -109,6 +156,15 @@ fn draw_tile(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
     let Some(binding) = get_program(state, shader) else { return };
 
     flush_gl_quad_batch_writer(state);
+    let inputs = shader.inputs.read().unwrap();
+    for (unit, input) in inputs.iter().enumerate().skip(1) {
+        if unsafe { state.gl.get_uniform_location(binding.program, &shader.samplers[unit]) }.is_none() { continue }
+        unsafe { state.gl.active_texture(glow::TEXTURE0 + unit as u32) };
+        let realized = input.as_ref().and_then(|texture| {
+            resolve_gl_texture(state, texture, Some(false), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE))
+        });
+        if realized.is_none() { bind_gl_texture_realization(state, None); }
+    }
     unsafe { state.gl.active_texture(glow::TEXTURE0) };
     if resolve_gl_texture(state, &*texture, Some(false), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE)).is_none() {
         return;
@@ -126,15 +182,24 @@ fn draw_tile(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
         let gl = &state.gl;
         let location = |name| unsafe { gl.get_uniform_location(binding.program, name) };
         unsafe {
+            let atlas = shader.samplers.first().map(String::as_str).unwrap_or("openfl_Texture");
+            gl.uniform_1_i32(location(atlas).as_ref(), 0);
+            for (unit, sampler) in shader.samplers.iter().enumerate().skip(1) {
+                gl.uniform_1_i32(location(sampler).as_ref(), unit as i32);
+            }
             gl.uniform_2_f32(location("openfl_TextureSize").as_ref(), bitmap_width, bitmap_height);
             gl.uniform_3_f32(location("u_brushX").as_ref(), uv[0] / width, uv[3] / height, uv[6]);
             gl.uniform_3_f32(location("u_brushY").as_ref(), uv[1] / width, uv[4] / height, uv[7]);
             let color = proxy.color_scale_bias.as_ref();
             gl.uniform_1_i32(location("openfl_HasColorTransform").as_ref(), i32::from(color.is_some()));
-            if let Some(color) = color {
-                gl.uniform_4_f32(location("openfl_ColorMultiplierv").as_ref(), color.red_scale, color.green_scale, color.blue_scale, color.alpha_scale);
-                gl.uniform_4_f32(location("openfl_ColorOffsetv").as_ref(), color.red_bias, color.green_bias, color.blue_bias, color.alpha_bias);
-            }
+            let (scale, bias) = color.map_or(([1.0; 4], [0.0; 4]), |color| (
+                [color.red_scale, color.green_scale, color.blue_scale, color.alpha_scale],
+                [color.red_bias, color.green_bias, color.blue_bias, color.alpha_bias],
+            ));
+            gl.uniform_4_f32_slice(location("openfl_ColorMultiplierv").as_ref(), &scale);
+            gl.uniform_4_f32_slice(location("openfl_ColorOffsetv").as_ref(), &bias);
+            gl.uniform_4_f32_slice(location("openfl_ColorMultiplier").as_ref(), &scale);
+            gl.uniform_4_f32_slice(location("openfl_ColorOffset").as_ref(), &bias.map(|channel| channel * 255.0));
             if let Some(uniforms) = shader.uniforms.as_object() {
                 for (name, value) in uniforms {
                     if name == "openfl_TextureSize" { continue }
@@ -159,7 +224,7 @@ fn draw_tile(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
 fn get_program(state: &GlRenderState, shader: &TileShader) -> Option<GlShapeMeshBinding> {
     PROGRAMS.with_borrow_mut(|programs| {
         let bindings = programs.entry(state as *const GlRenderState as usize).or_default();
-        bindings.entry(shader.fragment.clone()).or_insert_with(|| {
+        bindings.entry((shader.vertex.clone(), shader.fragment.clone())).or_insert_with(|| {
             let stock = ensure_gl_shape_mesh_program(state);
             let gl = &state.gl;
             let program = create_gl_program(gl, &native_glsl_source(&shader.vertex),

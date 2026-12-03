@@ -37,6 +37,8 @@ class FlightDesktopFrame
 			throw new haxe.Exception("Flight could not create the desktop scene render proxies.");
 		}
 		flight.Scene2dWgpu.registerWgpuScene2dRenderPreset(state);
+		flight.Scene2dWgpu.registerWgpuColorAdjustmentMaterialFeature(state);
+		flight.Scene2dWgpu.enableWgpuClipSupport(state);
 		DesktopFrameAbi.registerTextureResolvers(state);
 	}
 
