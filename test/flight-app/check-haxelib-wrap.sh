@@ -13,6 +13,10 @@ if [ "$mode" = native ]; then
 fi
 cd "$scratch"
 haxelib newrepo
+if [ "$(CDPATH= cd -- "$(haxelib config)" && pwd -P)" != "$(pwd -P)/.haxelib" ]; then
+  echo "Could not isolate the consumer haxelib repository" >&2
+  exit 1
+fi
 haxelib dev openfl-flight "$root"
 font="$root/assets/fonts/NotoSerif-Regular.ttf"
 
