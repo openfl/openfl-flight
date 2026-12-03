@@ -78,7 +78,6 @@ import openfl.Vector.VectorData;
 
 #if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 import openfl.display.BitmapDataChannel;
-import openfl.display.StageAlign;
 import openfl.display.StageScaleMode;
 import openfl.text.TextFormatAlign;
 import openfl.display3D.Context3DBlendFactor;
@@ -349,11 +348,12 @@ class OpenFLNpm {
 				FLOAT_3: Context3DVertexBufferFormat.FLOAT_3,
 				FLOAT_4: Context3DVertexBufferFormat.FLOAT_4
 			},
+			// Preserve the published JavaScript spellings.
 			Context3DWrapMode: {
 				CLAMP: Context3DWrapMode.CLAMP,
-				CLAMP_U_REPEAT_V: Context3DWrapMode.CLAMP_U_REPEAT_V,
+				CLAMP_U_REPEAT_V: "clamp_u_repeat_y",
 				REPEAT: Context3DWrapMode.REPEAT,
-				REPEAT_U_CLAMP_V: Context3DWrapMode.REPEAT_U_CLAMP_V
+				REPEAT_U_CLAMP_V: "repeat_u_clamp_y"
 			}
 		};
 	}
@@ -397,15 +397,16 @@ class OpenFLNpm {
 				GREEN: BitmapDataChannel.GREEN,
 				RED: BitmapDataChannel.RED
 			},
+			// The npm deep module uses names while the AS3 extern uses Flash abbreviations.
 			StageAlign: {
-				BOTTOM: StageAlign.BOTTOM,
-				BOTTOM_LEFT: StageAlign.BOTTOM_LEFT,
-				BOTTOM_RIGHT: StageAlign.BOTTOM_RIGHT,
-				LEFT: StageAlign.LEFT,
-				RIGHT: StageAlign.RIGHT,
-				TOP: StageAlign.TOP,
-				TOP_LEFT: StageAlign.TOP_LEFT,
-				TOP_RIGHT: StageAlign.TOP_RIGHT
+				BOTTOM: "bottom",
+				BOTTOM_LEFT: "bottomLeft",
+				BOTTOM_RIGHT: "bottomRight",
+				LEFT: "left",
+				RIGHT: "right",
+				TOP: "top",
+				TOP_LEFT: "topLeft",
+				TOP_RIGHT: "topRight"
 			},
 			StageScaleMode: {
 				EXACT_FIT: StageScaleMode.EXACT_FIT,

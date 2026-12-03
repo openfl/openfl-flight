@@ -159,6 +159,8 @@ async function testEsmIdentity() {
   assert.equal(commonLib, openfl.Lib);
   assert.equal(esmLib.default, esm.Lib);
   for (const runtime of [openfl, esm]) {
+    assert.equal(runtime.StageAlign.BOTTOM_LEFT, 'bottomLeft');
+    assert.equal(runtime.Context3DWrapMode.CLAMP_U_REPEAT_V, 'clamp_u_repeat_y');
     assert.equal(typeof runtime.Lib.getTimer, 'function');
     assert.equal(typeof runtime.AssetLibrary.loadFromFile, 'function');
     assert.equal(typeof runtime.AssetLibrary.loadFromManifest, 'function');
