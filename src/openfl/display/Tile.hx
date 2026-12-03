@@ -242,6 +242,7 @@ class Tile
 	#if !flash
 	@:noCompletion private var __flightNode:DisplayNode;
 	@:noCompletion private var __flightSprite:FlightSpriteData;
+	@:noCompletion private var __flightColor:ColorTransform;
 	@:noCompletion private var __renderOptions:TileRenderOptions;
 	@:noCompletion private var __parentColor:ColorTransform;
 	@:noCompletion private var __parentShader:Shader;
@@ -614,7 +615,13 @@ class Tile
 
 		if (__flightSprite != null)
 		{
-			TileNodes.setColor(__flightNode, __getRenderColor());
+			var color = __getRenderColor();
+			if (color != null && color.__isDefault(false)) color = null;
+			if (__flightColor == null ? color != null : color == null || !__flightColor.__equals(color, false))
+			{
+				TileNodes.setColor(__flightNode, color);
+				__flightColor = color == null ? null : color.__clone();
+			}
 			var sourceTileset = __findTileset();
 			var sourceRect = __rect;
 			if (sourceRect == null && sourceTileset != null) sourceRect = sourceTileset.getRect(__id);
