@@ -112,8 +112,10 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [ ] **Owner builder.** CPU displacement is implemented. Verify the 9.5.2 sourceRect/destPoint
   handling, map placement and edge behavior independently from the browser displacement shader.
 - [x] The filter has zero internal edge extensions and one shader pass; public bounds are unchanged.
-- [ ] **Owner builder.** Displacement map has a browser node path. Complete native node rendering
-  and verify exact effect ordering, edge handling and cache invalidation against 9.5.2.
+- [x] Browser and desktop display nodes implement the four documented edge modes.
+  A guarded SDL capture confirmed the OpenFL 9.5.2 shader returns the same leading
+  edge for all four mode values. The Flight Stage probes verify mode-specific
+  edges, ordered effects, and live map changes on Chromium, SDL, and Winit.
 
 ## `DropShadowFilter`
 

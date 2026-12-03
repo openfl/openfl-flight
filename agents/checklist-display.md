@@ -83,8 +83,12 @@ Legend:
 - [x] Native display nodes render Blur, DropShadow, Glow, Bevel, Convolution,
   and ColorMatrix through Flight. The SDL and Winit Stage probe checks order,
   a filtered child of a cached parent, and removal of filters.
-- [ ] **Owner builder2.** Complete native displacement and custom shader
-  filters. Verify gradient filter parity in the browser.
+- [x] Native displacement uses the same documented edge modes and map
+  placement as the browser. `PublicDesktopStageProbe` checks both axes,
+  filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,
+  and Winit with HashLink and hxcpp.
+- [ ] **Owner builder2.** Complete native custom shader filters and verify
+  gradient filter parity in the browser.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.
