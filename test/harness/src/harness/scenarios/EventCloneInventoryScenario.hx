@@ -20,6 +20,7 @@ import openfl.events.GeolocationEvent;
 import openfl.events.HTTPStatusEvent;
 import openfl.events.IOErrorEvent;
 import openfl.events.InvokeEvent;
+import openfl.events.MouseEvent;
 import openfl.events.NativeProcessExitEvent;
 import openfl.events.NativeWindowBoundsEvent;
 import openfl.events.NativeWindowDisplayStateEvent;
@@ -78,6 +79,7 @@ class EventCloneInventoryScenario
 			{name: "httpStatus", clazz: HTTPStatusEvent, args: ["http", true, true, 302, true], fields: ["status", "redirected", "responseURL", "responseHeaders"]},
 			{name: "ioError", clazz: IOErrorEvent, args: ["io", true, true, "text", 13], fields: ["text", "errorID"]},
 			{name: "invoke", clazz: InvokeEvent, args: ["invoke", true, true, null, ["a", "b"]], fields: ["currentDirectory", "arguments", "reason"]},
+			{name: "mouse", clazz: MouseEvent, args: ["mouse", true, true, 3, 4, related, true, true, true, true, 5, true, true, 2], fields: ["localX", "localY", "clickCount", "__updateAfterEventFlag"]},
 			{name: "nativeProcessExit", clazz: NativeProcessExitEvent, args: ["exit", true, true, 14], fields: ["exitCode"]},
 			{name: "nativeWindowBounds", clazz: NativeWindowBoundsEvent, args: ["bounds", true, true, before, after], fields: ["beforeBounds", "afterBounds"]},
 			{name: "nativeWindowDisplayState", clazz: NativeWindowDisplayStateEvent, args: ["state", true, true, NativeWindowDisplayState.NORMAL, NativeWindowDisplayState.MAXIMIZED], fields: ["beforeDisplayState", "afterDisplayState"]},
@@ -91,7 +93,7 @@ class EventCloneInventoryScenario
 			{name: "stageOrientation", clazz: StageOrientationEvent, args: ["orientation", true, true, StageOrientation.DEFAULT, StageOrientation.ROTATED_LEFT], fields: ["beforeOrientation", "afterOrientation"]},
 			{name: "text", clazz: TextEvent, args: ["text", true, true, "payload"], fields: ["text"]},
 			{name: "timer", clazz: TimerEvent, args: ["timer", true, true], fields: []},
-			{name: "touch", clazz: TouchEvent, args: ["touch", true, true, 20, true, 21, 22, 23, 24, 0.5, related, true, true, true, true, true, 25, "intent", bytes, true], fields: ["touchPointID", "isPrimaryTouchPoint", "localX", "localY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey", "timestamp", "touchIntent", "samples", "isTouchPointCanceled"]},
+			{name: "touch", clazz: TouchEvent, args: ["touch", true, true, 20, true, 21, 22, 23, 24, 0.5, related, true, true, true, true, true, 25, "intent", bytes, true], fields: ["touchPointID", "isPrimaryTouchPoint", "localX", "localY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey", "timestamp", "touchIntent", "samples", "isTouchPointCanceled", "__updateAfterEventFlag"]},
 			{name: "uncaughtError", clazz: UncaughtErrorEvent, args: ["uncaught", true, true, dynamicError], fields: ["error"]},
 			{name: "videoTexture", clazz: VideoTextureEvent, args: ["video", true, true, "ready", "bt709"], fields: ["status", "colorSpace"]}
 		];
@@ -112,14 +114,29 @@ class EventCloneInventoryScenario
 			}
 			var target = new Sprite();
 			var current = new Sprite();
-			Reflect.setField(event, "target", target);
-			Reflect.setField(event, "currentTarget", current);
-			Reflect.setField(event, "eventPhase", 3);
+			target.x = 8;
+			current.y = 6;
+			current.addChild(target);
+			current.addEventListener(event.type, _ -> {});
+			if (event is MouseEvent) (cast event : MouseEvent).updateAfterEvent();
+			if (event is TouchEvent) (cast event : TouchEvent).updateAfterEvent();
+			target.dispatchEvent(event);
 			var clone:Event = event.clone();
 			var fields:Dynamic = {};
 			for (field in entry.fields)
 			{
 				Reflect.setField(fields, field, fieldState(Reflect.field(event, field), Reflect.field(clone, field)));
+			}
+			if (event is MouseEvent || event is TouchEvent)
+			{
+				final fresh = Type.createInstance(entry.clazz, entry.args);
+				for (coordinate in ["stageX", "stageY"])
+				{
+					Reflect.setField(fields, coordinate, {
+						original: Reflect.field(event, coordinate),
+						cloneMatchesConstructor: Reflect.field(clone, coordinate) == Reflect.field(fresh, coordinate)
+					});
+				}
 			}
 			Reflect.setField(result, entry.name, {
 				cloneClass: Type.getClassName(Type.getClass(clone)),

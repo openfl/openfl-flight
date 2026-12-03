@@ -319,6 +319,10 @@
         "clone": true,
         "original": true
       },
+      "stageY": {
+        "cloneMatchesConstructor": false,
+        "original": 24
+      },
       "screenX": {
         "clone": 17,
         "original": 17
@@ -338,6 +342,10 @@
       "commandKey": {
         "clone": true,
         "original": true
+      },
+      "stageX": {
+        "cloneMatchesConstructor": false,
+        "original": 25
       },
       "controlKey": {
         "clone": true,
@@ -428,6 +436,14 @@
         "clone": true,
         "original": true
       },
+      "__updateAfterEventFlag": {
+        "clone": false,
+        "original": true
+      },
+      "stageY": {
+        "cloneMatchesConstructor": false,
+        "original": 28
+      },
       "isTouchPointCanceled": {
         "clone": null,
         "original": null
@@ -472,6 +488,10 @@
       "timestamp": {
         "clone": null,
         "original": null
+      },
+      "stageX": {
+        "cloneMatchesConstructor": false,
+        "original": 29
       },
       "localY": {
         "clone": 22,
@@ -695,6 +715,40 @@
         "sameReference": true,
         "cloneClass": null,
         "originalClass": null
+      }
+    }
+  },
+  "mouse": {
+    "cloneClass": "openfl.events.MouseEvent",
+    "metadata": {
+      "targetCopied": true,
+      "currentTargetCopied": true,
+      "phase": 3
+    },
+    "fields": {
+      "__updateAfterEventFlag": {
+        "clone": false,
+        "original": true
+      },
+      "stageY": {
+        "cloneMatchesConstructor": false,
+        "original": 10
+      },
+      "localX": {
+        "clone": 3,
+        "original": 3
+      },
+      "clickCount": {
+        "clone": 2,
+        "original": 2
+      },
+      "stageX": {
+        "cloneMatchesConstructor": false,
+        "original": 11
+      },
+      "localY": {
+        "clone": 4,
+        "original": 4
       }
     }
   }

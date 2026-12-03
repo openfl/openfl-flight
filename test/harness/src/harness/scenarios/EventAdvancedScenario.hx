@@ -10,6 +10,7 @@ import openfl.display.Stage;
 import openfl.display.StageScaleMode;
 import openfl.display.Window;
 import openfl.events.Event;
+import openfl.events.EventDispatcher;
 import openfl.events.FocusEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
@@ -41,7 +42,8 @@ class EventAdvancedScenario
 			lifecycleReuse: testLifecycleReuse(),
 			lifecycleMutation: testLifecycleMutation(),
 			directFocusRemoval: testDirectFocusRemoval(),
-			postDispatchClone: testPostDispatchClone()
+			postDispatchClone: testPostDispatchClone(),
+			nullDispatch: testNullDispatch()
 		};
 	}
 
@@ -660,6 +662,19 @@ class EventAdvancedScenario
 			target: objectName(clone.target),
 			currentTarget: objectName(clone.currentTarget),
 			phase: cast clone.eventPhase
+		};
+	}
+
+	private static function testNullDispatch():Dynamic
+	{
+		function throwsOnNull(dispatcher:EventDispatcher):Bool
+		{
+			try dispatcher.dispatchEvent(null) catch (_:Dynamic) return true;
+			return false;
+		}
+		return {
+			dispatcher: throwsOnNull(new EventDispatcher()),
+			displayObject: throwsOnNull(new Sprite())
 		};
 	}
 

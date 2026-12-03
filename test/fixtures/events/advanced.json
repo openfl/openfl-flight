@@ -156,5 +156,9 @@
   "focusRoute": {
     "log": "stage-first:new,stage-second,new-in:old",
     "focus": "new"
+  },
+  "nullDispatch": {
+    "displayObject": true,
+    "dispatcher": true
   }
 }

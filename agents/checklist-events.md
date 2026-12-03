@@ -60,8 +60,8 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Duplicate detection still applies during dispatch. Remove then re-add
   creates a new registration at its priority position and does not restore it to
   the active snapshot.
-- [ ] **Owner builder2.** Preserve listener mutation and reentrancy semantics when changing the
-  dispatch iterator. The adapter owns the per-emission iteration state.
+- [x] The dispatcher fixtures check active listener removal, reorder, and
+  nested dispatch against OpenFL 9.5.2.
 
 ### Targeting, phases, cancellation, and return values
 
@@ -103,9 +103,8 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Programmatically dispatching a MouseEvent or TouchEvent from a
   DisplayObject recomputes `stageX`/`stageY` from that object's local coordinates
   before routing.
-- [ ] **Owner builder2.** `DisplayObject.dispatchEvent(null)` returns false in the adapter, while
-  the 9.5.2 source dereferences null and fails. Generic `EventDispatcher` still fails before its
-  private null guard. Null-event behavior needs an explicit compatibility capture if it matters.
+- [x] Dispatching null fails on EventDispatcher and DisplayObject. The
+  advanced event fixture exercises both public entry points.
 - [x] With Stage uncaught-error handling enabled, listener failures reach the
   document's `LoaderInfo.uncaughtErrorEvents`. A canceled error lets the
   original dispatch continue and a failure from an uncaught-error listener
@@ -325,10 +324,9 @@ routers for those paths. The current core programmatic router is close to the
   OpenFL 9.5.2 `Event.clone()` explicitly copies `target`, `currentTarget`, and
   `eventPhase`. Most subclass overrides do the same. Public redispatch then
   overwrites target/currentTarget as listeners are invoked.
-- [ ] **Owner builder2.** The requested “clone should not preserve target/currentTarget” contract
-  conflicts with the inspected 9.5.2 source and current captured MouseEvent behavior. Any policy
-  change requires a direct post-dispatch clone fixture; it should not be made from documentation
-  alone.
+- [x] The base Event and subclass fixtures clone events after an actual
+  display-list dispatch. The [clone inventory](../test/fixtures/events/clone-inventory.json)
+  records target, currentTarget, and phase for preserving and omitting subclasses.
 - [x] Cancellation flags, default-prevented state, and `updateAfterEvent` flags
   are not copied; the clone keeps fresh constructor/default internal state.
 - [x] In the non-pooled eval capture, an untouched Event's internal
@@ -407,11 +405,12 @@ Every row below is source-matched (`[x]`). “Metadata” means
   ordering, and focus vetoes.
 - [x] The advanced event fixture measures registration order, mutations,
   capture exclusion, shared identity, and delivery to detached objects.
-- [ ] **Owner builder2.** Add lifecycle mutation fixtures for child insertion/removal/reparenting
-  during recursive added/removed stage events and for focus inside a removed subtree.
-- [ ] **Owner builder2.** Add clone fixtures after dispatch for base Event, one metadata-preserving
-  subclass, one metadata-omitting subclass, each no-override subclass, and HTTP/Mouse/Touch omitted
-  fields.
+- [x] The lifecycle mutation fixture covers insertion, removal, and
+  reparenting during recursive stage events, including focus inside a
+  removed subtree.
+- [x] Post-dispatch clone fixtures cover Event, subclasses with and without
+  clone overrides, and fields omitted by HTTPStatusEvent, MouseEvent, and
+  TouchEvent.
 - [x] `NativeDesktopPointerSmoke` covers real pointer motion, button transitions,
   and wheel events across SDL and Winit on HashLink and hxcpp.
 - [x] Public native Stage receives host coordinates, resize and a real X11 click on SDL and Winit.
