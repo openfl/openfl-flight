@@ -9,6 +9,7 @@ const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
 const swfSample = as3Startup ? process.argv[4] : null;
+const chromiumStartupTimeout = 30000;
 const renderReadinessTimeout = 30000;
 const canvasOnly = process.argv[3] === '--canvas';
 const stage3D = process.argv[3] === '--stage3d';
@@ -25,6 +26,7 @@ const embeddedFont = process.argv[3] === '--embedded-font';
 const consumerWrap = process.argv[3] === '--consumer-wrap';
 const assetStartup = process.argv[3] === '--asset-startup';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
+const launchStarted = performance.now();
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, swfSample ? '--window-size=640,550' : '--window-size=320,240',
@@ -46,7 +48,8 @@ try {
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
-  }, 'Chromium debugging port');
+  }, 'Chromium debugging port', chromiumStartupTimeout);
+  const chromiumStartupMs = Math.round(performance.now() - launchStarted);
   const page = await until(async () => {
     const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
     return targets.find(target => target.type === 'page' && target.url === url);
@@ -116,7 +119,7 @@ try {
     } else {
       await delay(200);
     }
-    console.log('OPENFL_AS3_RESULT ' + JSON.stringify(await state()));
+    console.log('OPENFL_AS3_RESULT ' + JSON.stringify({ ...await state(), chromiumStartupMs }));
   } else if (publicStageFullscreen) {
     const position = await until(() => evaluate(`(() => {
       const button = document.getElementById('fullscreen-button');
@@ -333,11 +336,13 @@ function closeColor(actual, expected) {
 }
 
 async function until(check, description, timeout = 10000) {
-  const deadline = Date.now() + timeout;
+  const started = performance.now();
+  const deadline = started + timeout;
   do {
     const result = await check();
     if (result) return result;
     await delay(100);
-  } while (Date.now() < deadline);
-  throw new Error(`Timed out waiting for ${typeof description === 'function' ? description() : description}.`);
+  } while (performance.now() < deadline);
+  const elapsed = Math.round(performance.now() - started);
+  throw new Error(`Timed out waiting for ${typeof description === 'function' ? description() : description} after ${elapsed} ms.`);
 }

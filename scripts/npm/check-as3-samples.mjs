@@ -168,7 +168,7 @@ async function checkBrowser(web, project, swfSample) {
     await once(server, 'listening');
     const url = `http://127.0.0.1:${server.address().port}/index.html`;
     const browser = await run(process.execPath, [browserProbe, url, '--as3-startup', ...(swfSample ? [swfSample] : [])],
-      project, process.env, 90000);
+      project, process.env, 120000);
     return { ...browser, missingBundle };
   } finally {
     server.close();
