@@ -166,7 +166,9 @@ try {
       for (const [group, names] of Object.entries(groups)) {
         for (const name of names) {
           const binding = `openflShared${name}`;
-          externs[['openfl', group, name].filter(Boolean).join('.')] = binding;
+          const type = name === 'ByteArray' ? 'openfl.utils.ByteArrayData'
+            : name === 'Vector' ? 'openfl.VectorData' : ['openfl', group, name].filter(Boolean).join('.');
+          externs[type] = binding;
           bindings.push(`const ${binding} = ${variable}.${[group, name].filter(Boolean).join('.')};`);
         }
       }
@@ -190,7 +192,8 @@ try {
     media: { media: ['Sound', 'SoundTransform'] },
   });
   await compileWithSharedRuntime('public_extras', classes, {
-    core: { events: ['Event', 'EventDispatcher', 'IOErrorEvent'], geom: ['Matrix3D', 'Vector3D'], net: ['URLRequest'] },
+    core: { '': ['Vector'], events: ['Event', 'EventDispatcher', 'IOErrorEvent'], geom: ['Matrix3D', 'Vector3D'],
+      net: ['URLRequest'], utils: ['ByteArray'] },
     'geometry-2d': { geom: [...geometry2D] },
     display: { '': ['Lib'], display: ['BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Sprite', 'Stage', 'Window', 'Shader'] },
   });
