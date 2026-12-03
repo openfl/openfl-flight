@@ -15,19 +15,19 @@ class FlightDesktopAudioSamples
 {
 	public static inline var COMPLETE = -1;
 
-	final host:SdlServiceHost;
+	var host:SdlServiceHost;
 	var stream:Int;
 
-	private function new(host:SdlServiceHost, stream:Int)
-	{
-		this.host = host;
-		this.stream = stream;
-	}
+	private function new() {}
 
 	public static function open(host:SdlServiceHost, device:Int):FlightDesktopAudioSamples
 	{
 		final stream = SampleStreamAbi.open(host, device);
-		return stream == 0 ? null : new FlightDesktopAudioSamples(host, stream);
+		if (stream == 0) return null;
+		final result = new FlightDesktopAudioSamples();
+		result.host = host;
+		result.stream = stream;
+		return result;
 	}
 
 	public function queue(samples:Float32Array, frames:Int):Bool
