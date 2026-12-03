@@ -76,8 +76,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   9.5.2 handlers never assign those values to the public `bytesLoaded` and
   `bytesTotal` fields; they remain zero. The current adapter preserves this
   quirk. Missing/unknown content length appears as a zero event total.
-- `[ ]` **Owner builder3.** Browser and native URLLoader have transport lifecycle support. Add
-  focused cases for aborting in flight and calling close without an active request.
+- `[x]` `URLLoaderCancellationProbe` checks idle and repeated close, aborts
+  a stalled response during progress, and reuses the loader for a second
+  request. The loopback runner verifies that the server observes the abort.
+  The probe runs in the browser and in both native host configurations.
 - `[x]` Native HTTP uses the system transport and dispatches through the Flight desktop host.
   Evidence — [Native URLLoader loopback](../test/harness/README.md).
 - `[x]` `URLLoaderDataFormat` string values are `BINARY = "binary"`, `TEXT =
