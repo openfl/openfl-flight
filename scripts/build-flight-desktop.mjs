@@ -42,7 +42,7 @@ try {
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
   // Use Flight-hx's normal native build and HashLink linker. Add our small
-  // adapter to the same library so its artifact manifest also covers it.
+  // adapter to the same library so Flight records the resulting binary hash.
   for (const name of ['openfl_desktop_input.h', 'openfl_desktop_input_hl.c']) {
     copyFileSync(path.join(inputSources, name), path.join(checkout, 'patches/flight', name));
   }
@@ -50,7 +50,7 @@ try {
   const builder = readFileSync(buildPath, 'utf8');
   const position = 'if (hlInclude) {\n  if (!existsSync(path.join(hlInclude,';
   if (!builder.includes(position)) throw new Error('The pinned Flight-hx HashLink build entry point changed');
-  writeFileSync(buildPath, builder.replace(position, `stage(path.join(root, 'patches/flight/openfl_desktop_input.h'), 'native/include/openfl_desktop_input.h');
+  writeFileSync(buildPath, builder.replace(position, `copyFileSync(path.join(root, 'patches/flight/openfl_desktop_input.h'), path.join(path.dirname(header), 'openfl_desktop_input.h'));
 if (hlInclude) {
   const adapter = path.join(emitted, 'flight_hl.c');
   writeFileSync(adapter, readFileSync(adapter, 'utf8') + readFileSync(path.join(root, 'patches/flight/openfl_desktop_input_hl.c'), 'utf8'));
@@ -64,6 +64,7 @@ if (hlInclude) {
   run(process.execPath, ['tools/package-haxelib.mjs', ...host, '--out', archive], checkout);
   mkdirSync(output, { recursive: true });
   run('unzip', ['-q', '-o', archive, '-d', output], checkout);
+  copyFileSync(path.join(inputSources, 'openfl_desktop_input.h'), path.join(output, 'native/include/openfl_desktop_input.h'));
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
