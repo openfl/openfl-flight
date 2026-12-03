@@ -21,6 +21,7 @@ import openfl.display._internal.NativeImageCodecs;
 import openfl.display._internal.NativeImageCodecs.NativeDecodedImage;
 #end
 #if openfl_flight_web
+import flight.esm.Node as FlightNode;
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext;
 import openfl.display._internal.FlightWebFrame;
@@ -1412,11 +1413,33 @@ class BitmapData implements IBitmapDrawable
 		var transform = source.__transform.clone();
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
-		__captureFrame.render(source.__flightNode, 0, function():Void {
-			var gl = __captureFrame.context;
-			gl.clearColor(0, 0, 0, 0);
-			gl.clear(WebGL2RenderingContext.COLOR_BUFFER_BIT);
-		}, cast transform);
+		var node = source.__flightNode;
+		var adjustments = FlightNode.getNodeColorAdjustments(node);
+		var discardColor = __hasLocalColorTransform(source) && adjustments != null && adjustments.length > 0;
+		// DisplayObject installs its own color transform before filter adjustments.
+		if (discardColor) FlightNode.setNodeColorAdjustments(node, adjustments.length == 1 ? null : adjustments.slice(1));
+		node.visible = true;
+		node.alpha = 1;
+		FlightNode.invalidateNodeAppearance(node);
+		function restoreNode():Void
+		{
+			if (discardColor) FlightNode.setNodeColorAdjustments(node, adjustments);
+			source.__syncFlightNode();
+		}
+		try
+		{
+			__captureFrame.render(node, 0, function():Void {
+				var gl = __captureFrame.context;
+				gl.clearColor(0, 0, 0, 0);
+				gl.clear(WebGL2RenderingContext.COLOR_BUFFER_BIT);
+			}, cast transform);
+		}
+		catch (error:Dynamic)
+		{
+			restoreNode();
+			throw error;
+		}
+		restoreNode();
 		return fromCanvas(__captureCanvas);
 		#elseif (lime_cairo && !js && flight < "0.6.0")
 		if (source.__flightNode == null) return null;
@@ -1467,14 +1490,23 @@ class BitmapData implements IBitmapDrawable
 		#end
 	}
 
+	#if openfl_flight_web
+	private static inline function __hasLocalColorTransform(source:DisplayObject):Bool
+	{
+		return source.__objectTransform != null && !(@:privateAccess source.__objectTransform.__colorTransform.__isDefault(false));
+	}
+	#end
+
 	@:noCompletion private function __drawBitmapDisplayTree(destination:FlightBitmapHandle, source:DisplayObject, parentMatrix:Matrix, parentAlpha:Float,
 			smoothing:Bool, includeLocalTransform:Bool = true):Bool
 	{
 		if (source == null) return true;
+		if (includeLocalTransform && (!source.__visible || source.__alpha <= 0)) return true;
 		if (source.__graphics != null) return false;
-		if (!source.__visible || source.__alpha <= 0) return true;
 		#if openfl_flight_web
-		if (Std.isOfType(source, openfl.media.Video)) return false;
+		if (Std.isOfType(source, openfl.media.Video) || Std.isOfType(source, openfl.text.TextField) || Std.isOfType(source, Tilemap)
+			|| Std.isOfType(source, SimpleButton) || source.__scrollRect != null || source.__filters != null
+			|| (includeLocalTransform && __hasLocalColorTransform(source))) return false;
 		#end
 		var transform = parentMatrix.clone();
 		if (includeLocalTransform)
@@ -1482,7 +1514,7 @@ class BitmapData implements IBitmapDrawable
 			transform = source.__transform.clone();
 			transform.concat(parentMatrix);
 		}
-		var alpha = parentAlpha * source.__alpha;
+		var alpha = includeLocalTransform ? parentAlpha * source.__alpha : parentAlpha;
 
 		if (Std.isOfType(source, Bitmap))
 		{

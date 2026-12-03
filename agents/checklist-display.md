@@ -341,11 +341,11 @@ Legend:
 - [x] Drawing another `BitmapData` applies matrix resampling, optional color
   transform, clipping, and supported blend composition through Flight bitmap
   operations.
-- [!] Drawing a `DisplayObject` has a bitmap-only tree flattener and a
-  Lime-Cairo-specific Flight path, but the portable path cannot reproduce the
-  reference's temporary visibility override, render update, inverse
-  world/color/alpha composition, scroll clipping, and arbitrary subtree
-  rasterization. Blocked by **Portable display-object rasterization**.
+- [!] Browser `BitmapData.draw(DisplayObject)` renders mixed trees through the
+  Flight frame renderer. The public smoke covers local positioning, transparent
+  readback, the root's visibility, alpha and color overrides, and hidden
+  descendants. The native path and complete transform and clipping parity
+  still need verification.
 - [x] `threshold` masks packed ARGB before applying all six comparison
   operators, supports `copySource`, clips the region, and reports the changed
   pixel count.

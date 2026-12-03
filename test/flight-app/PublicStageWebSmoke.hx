@@ -17,6 +17,7 @@ import openfl.errors.Error;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
+import openfl.geom.ColorTransform;
 import openfl.events.UncaughtErrorEvent;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
@@ -115,6 +116,32 @@ class PublicStageWebSmoke
 		capture.draw(shape, new Matrix(1, 0, 0, 1, 3, 2));
 		if (capture.getPixel32(10, 8) != 0xfff0a040 || capture.getPixel32(0, 0) != 0)
 			throw "BitmapData.draw did not capture the attached Shape in local coordinates.";
+
+		final hidden = new Sprite();
+		hidden.x = 40;
+		hidden.y = 28;
+		hidden.visible = false;
+		hidden.transform.colorTransform = new ColorTransform(0, 1, 1, 1);
+		hidden.alpha = 0.25;
+		root.addChild(hidden);
+		final graphic = new Shape();
+		graphic.graphics.beginFill(0x1144aa);
+		graphic.graphics.drawRect(0, 0, 8, 8);
+		graphic.graphics.endFill();
+		graphic.x = 4;
+		graphic.y = 3;
+		hidden.addChild(graphic);
+		final image = new Bitmap(bitmapData);
+		image.x = 16;
+		hidden.addChild(image);
+		final hiddenBitmap = new Bitmap(new BitmapData(3, 3, false, 0xFFFFFF));
+		hiddenBitmap.visible = false;
+		hidden.addChild(hiddenBitmap);
+		final treeCapture = new BitmapData(40, 20, true, 0);
+		treeCapture.draw(hidden, new Matrix(1, 0, 0, 1, 2, 1));
+		if (treeCapture.getPixel32(8, 6) != 0xff1144aa || treeCapture.getPixel32(23, 6) != 0xffbb304c
+			|| treeCapture.getPixel32(3, 2) != 0 || hidden.visible || hidden.alpha != 0.25 || hidden.transform.colorTransform.redMultiplier != 0)
+			throw "BitmapData.draw did not render the hidden root and preserve descendant visibility.";
 
 		final atlas = new BitmapData(20, 10, true, 0xff994010);
 		atlas.fillRect(new Rectangle(10, 0, 10, 10), 0xff22cc88);
