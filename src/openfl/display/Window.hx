@@ -70,6 +70,7 @@ import lime.ui.WindowAttributes;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.InteractiveObject)
 @:access(openfl.display.Stage)
+@:access(openfl.display.Stage3D)
 #if openfl_flight_native_host
 @:access(openfl.display.NativeWindow)
 @:access(openfl.ui.Keyboard)
@@ -430,6 +431,11 @@ class Window #if lime extends LimeWindow #end
 		canvas.addEventListener("blur", __onWebBlur);
 		canvas.addEventListener("pointerleave", __onWebLeave);
 		canvas.addEventListener("contextmenu", __onWebContextMenu);
+		if (__webWindow.frame.context != null)
+		{
+			canvas.addEventListener("webglcontextlost", __onWebContextLost);
+			canvas.addEventListener("webglcontextrestored", __onWebContextRestored);
+		}
 		FlightApplication.attachWindowFullscreen(FlightHostWeb.webHostFullscreen, __flightWindow);
 		FlightSignals.connectSignal(__flightWindow.onClose, cast __onWebClose);
 		__webWindow.start(__onWebFrame, __frameRate);
@@ -445,6 +451,31 @@ class Window #if lime extends LimeWindow #end
 	private function __onWebContextMenu(event:js.html.Event):Void
 	{
 		if (stage != null && !stage.showDefaultContextMenu) event.preventDefault();
+	}
+
+	private function __onWebContextLost(event:js.html.Event):Void
+	{
+		if (stage == null || __closing) return;
+		event.preventDefault();
+		for (layer in stage.stage3Ds) layer.__lostContext();
+		__webWindow.frame.loseContext();
+		context = null;
+		FlightSignals.emitSignal(cast onRenderContextLost, null);
+	}
+
+	private function __onWebContextRestored(_:js.html.Event):Void
+	{
+		final current = stage;
+		if (current == null || __closing) return;
+		__webWindow.frame.restoreContext();
+		context = __webWindow.frame.context;
+		FlightWebRenderEvents.install(__webWindow.frame, current);
+		for (layer in current.stage3Ds)
+		{
+			layer.__restoreContext();
+			if (stage != current || __closing) return;
+		}
+		FlightSignals.emitSignal(cast onRenderContextRestored, context);
 	}
 
 	private function __setWebCursor(value:MouseCursor):Void
@@ -477,6 +508,8 @@ class Window #if lime extends LimeWindow #end
 		canvas.removeEventListener("blur", __onWebBlur);
 		canvas.removeEventListener("pointerleave", __onWebLeave);
 		canvas.removeEventListener("contextmenu", __onWebContextMenu);
+		canvas.removeEventListener("webglcontextlost", __onWebContextLost);
+		canvas.removeEventListener("webglcontextrestored", __onWebContextRestored);
 		for (layer in current.stage3Ds)
 		{
 			if (layer.context3D != null) layer.context3D.dispose(false);
@@ -529,6 +562,8 @@ class Window #if lime extends LimeWindow #end
 	{
 		final currentStage = __advanceDisplayFrame(delta);
 		if (currentStage == null) return;
+		final gl = __webWindow.frame.context;
+		if (gl != null && (context == null || gl.isContextLost())) return;
 		openfl.display._internal.FlightWebCaptureMasks.updateStage(currentStage);
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);

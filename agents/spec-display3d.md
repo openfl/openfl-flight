@@ -32,8 +32,12 @@ Legend:
   `lib/_gen/openfl/display/Stage3D.js` and `src/openfl/display/Stage3D.hx`.
 - [ ] **Owner builder.** Verify Stage3D resize and projection parity for DOM mode, zoom, and stage
   alignment.
-- [ ] **Owner builder.** Verify context loss and recreation, including event order and resource
-  invalidation, on supported backends.
+- [x] Forced WebGL context loss clears the Stage3D slot and invalidates the old GPU texture.
+  Restoration creates a new context before the window's restored notification, matching a live
+  OpenFL 9.5.2 capture. The next frame draws the new Stage3D buffer, the 2D display list, and a
+  cached bitmap. Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
+- [ ] **Owner builder.** Verify native context loss and recreation, including event order and
+  resource invalidation.
 
 ## `Context3D`
 

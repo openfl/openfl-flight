@@ -6,6 +6,7 @@ import flight.esm.Render;
 import flight.esm.RenderGl;
 import flight.esm.Scene2DGl;
 import flight.esm.types.geometry.Types.Matrix;
+import flight.esm.types.render_gl.Types.GlContext;
 import flight.esm.types.render_gl.Types.GlContextOptions;
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlRenderStateOptions;
@@ -14,6 +15,8 @@ import js.html.CanvasElement;
 import js.html.Element;
 import js.html.webgl.WebGL2RenderingContext;
 import js.Syntax;
+import js.lib.Map;
+import js.lib.Proxy;
 import openfl.display.DisplayObject;
 import openfl.display.Tilemap;
 
@@ -38,8 +41,26 @@ class FlightWebFrame
 			return;
 		}
 		// Stage clears to an opaque background. Preserve its RGB when a blend mode subtracts alpha.
-		var gl = HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
-		context = cast gl;
+		context = cast HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
+		createRenderer(cast context);
+	}
+
+	public function restoreContext():Void
+	{
+		if (context == null || state != null) return;
+		// WebGL keeps the same object after restoring the device. Flight caches GPU objects by context identity.
+		final methods = new Map<Dynamic, Dynamic>();
+		final restored = new Proxy(context, {get: (target, name, _) -> {
+			final value:Dynamic = Syntax.code("{0}[{1}]", target, name);
+			if (!Reflect.isFunction(value)) return value;
+			if (!methods.has(name)) methods.set(name, Syntax.code("{0}.bind({1})", value, target));
+			return methods.get(name);
+		}});
+		createRenderer(cast restored);
+	}
+
+	private function createRenderer(gl:GlContext):Void
+	{
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
 		state = RenderGl.createGlRenderState(gl, renderOptions);
@@ -95,12 +116,18 @@ class FlightWebFrame
 			alternate.close();
 			alternate = null;
 		}
+		loseContext();
+		context = null;
+	}
+
+	public function loseContext():Void
+	{
 		if (state == null) return;
 		bitmapCaches.close();
 		RenderGl.destroyGlRenderState(state);
+		bitmapCaches = null;
 		state = null;
 		target = null;
-		context = null;
 	}
 }
 #end

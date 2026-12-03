@@ -2052,6 +2052,11 @@ are the back-to-front swap, positioned composition and draw-state restoration.
 The browser frame probe places the presented front buffer between Flight's
 background and 2D display passes. Multisample resolve uses Flight's public
 render-pass bracket with color and depth preservation.
+After WebGL device loss, the browser window disposes existing Stage3D contexts
+and rebuilds its Flight render state. WebGL restores the same JavaScript context
+object, so the rebuilt renderer uses a forwarding proxy with a fresh identity
+to recreate Flight resources cached by context. Stage3D listeners can then
+create new resources before the window emits its restored notification.
 Native Stage3D makes its Lime window's GL context current before GPU commands
 so an asynchronous request cannot allocate resources in a different context.
 Texture-backed framebuffers use the reference color attachment, cube-face

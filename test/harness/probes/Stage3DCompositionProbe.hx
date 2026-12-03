@@ -50,6 +50,13 @@ class Stage3DCompositionProbe extends Sprite
 		graphics.beginFill(0x00FF00);
 		graphics.drawRect(67, 47, 6, 6);
 		graphics.endFill();
+		#if openfl_flight_web
+		final bitmap = new Bitmap(new BitmapData(6, 6, false, 0xFFFFFF00));
+		bitmap.x = 10;
+		bitmap.y = 86;
+		bitmap.cacheAsBitmap = true;
+		addChild(bitmap);
+		#end
 		layer = stage.stage3Ds[0];
 		layer.x = 30;
 		layer.y = 20;
@@ -249,23 +256,79 @@ class Stage3DCompositionProbe extends Sprite
 				if (gl.getError() != gl.NO_ERROR) throw "Stage3D presentation reported a GL error";
 				#if openfl_flight_web
 				Signals.disconnectSignalConnection(renderConnection);
-				final context = layer.context3D;
-				final driver = context.driverInfo;
-				stage.window.close();
-				if (layer.context3D != null) throw "Closing the window left the Stage3D context open";
-				if (context.driverInfo != driver + " (Disposed)") throw "Closing the window did not mark the driver string as disposed.";
+				checkContextRecovery(gl);
 				#else
 				stage.window.onRender.remove(checkLime);
-				#end
-				trace("Stage3D presented behind the display list");
-				#if js
-				js.Browser.document.body.setAttribute("data-stage3d-composition", "pass");
-				#else
-				Sys.exit(0);
+				reportPass();
 				#end
 		}
 	}
-	#if !openfl_flight_web
+
+	#if openfl_flight_web
+	private function checkContextRecovery(gl:Dynamic):Void
+	{
+		final window = stage.window;
+		final oldContext = layer.context3D;
+		final driver = oldContext.driverInfo;
+		final oldTexture = oldContext.createRectangleTexture(4, 4, BGRA, false);
+		final handle = @:privateAccess oldTexture.__glTexture;
+		final loss:{loseContext:Void->Void, restoreContext:Void->Void} = gl.getExtension("WEBGL_lose_context");
+		if (loss == null) throw "The WebGL context loss test requires WEBGL_lose_context.";
+		var lost = false;
+		layer.removeEventListener(Event.CONTEXT3D_CREATE, draw);
+		Signals.connectSignal(cast window.onRenderContextLost, _ -> {
+			if (window.context != null || layer.context3D != null || oldContext.driverInfo != driver + " (Disposed)")
+				throw "The Stage3D context survived the loss notification.";
+			lost = true;
+			haxe.Timer.delay(() -> loss.restoreContext(), 100);
+		});
+		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
+			final context = layer.context3D;
+			if (!lost || context == oldContext || context == null) throw "Stage3D did not create a new context after loss.";
+			if (gl.isTexture(handle)) throw "A texture from the lost context remained valid.";
+			oldTexture.dispose();
+			context.configureBackBuffer(8, 8, 0, false);
+			context.clear(1, 0, 1, 1);
+			context.present();
+			layer.visible = true;
+		});
+		Signals.connectSignal(cast window.onRenderContextRestored, restored -> {
+			final context = layer.context3D;
+			if (restored != gl || context == null || context == oldContext) throw "Render context restoration preceded Stage3D recreation.";
+			renderConnection = Signals.connectSignalTracked(cast window.onRender, _ -> {
+				Signals.disconnectSignalConnection(renderConnection);
+				final pixel = new UInt8Array(4);
+				gl.readPixels(Std.int(33 * window.scale), gl.drawingBufferHeight - Std.int(23 * window.scale) - 1, 1, 1, gl.RGBA,
+					gl.UNSIGNED_BYTE, pixel);
+				final presented = [pixel[0], pixel[1], pixel[2]];
+				gl.readPixels(Std.int(70 * window.scale), gl.drawingBufferHeight - Std.int(50 * window.scale) - 1, 1, 1, gl.RGBA,
+					gl.UNSIGNED_BYTE, pixel);
+				final display = [pixel[0], pixel[1], pixel[2]];
+				gl.readPixels(Std.int(13 * window.scale), gl.drawingBufferHeight - Std.int(89 * window.scale) - 1, 1, 1, gl.RGBA,
+					gl.UNSIGNED_BYTE, pixel);
+				final cached = [pixel[0], pixel[1], pixel[2]];
+				if (presented[0] != 255 || presented[1] != 0 || presented[2] != 255 || display[0] != 0 || display[1] != 255 || display[2] != 0
+					|| cached[0] != 255 || cached[1] != 255 || cached[2] != 0)
+					throw 'After context restoration Stage3D produced $presented, the display list $display, and the bitmap $cached.';
+				window.close();
+				if (layer.context3D != null || context.driverInfo != driver + " (Disposed)")
+					throw "Closing the window left the recreated context active.";
+				reportPass();
+			});
+		});
+		loss.loseContext();
+	}
+	#else
 	private function checkLime(render:RenderContext):Void check(render.webgl);
 	#end
+
+	private function reportPass():Void
+	{
+		trace("Stage3D presented behind the display list");
+		#if js
+		js.Browser.document.body.setAttribute("data-stage3d-composition", "pass");
+		#else
+		Sys.exit(0);
+		#end
+	}
 }

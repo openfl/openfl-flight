@@ -84,6 +84,7 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private function __createContext():Void
 	{
+		if (__contextLost || !__contextRequested) return;
 		#if openfl_flight_web
 		var window = __stage.window;
 		var frame = window == null ? null : window.__webWindow.frame;
