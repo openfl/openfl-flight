@@ -12,12 +12,13 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] A null element in a nonempty filter array rejects the assignment and retains the previous
   filters and implicit cache state. Evidence — `integration/filters-display` reference capture
   and comparison.
-- [ ] **Owner builder.** OpenFL's internal cached-render bounds use each filter's
-  top/right/bottom/left extensions while public geometric bounds remain unchanged. The adapter
-  preserves unexpanded public bounds but has no corresponding internal filter-bound expansion.
+- [x] The bitmap caches allocate from each supported filter's four extensions and include cached
+  child halos. The public Stage probes verify pixels outside the child and cached parent bounds
+  while public geometric bounds remain unchanged.
 
-- [ ] **Owner builder.** Browser filters reach live display nodes. Complete native filter
-  attachment, including filter order and implicit cache behavior.
+- [x] Blur, color matrices, bevel, convolution, glow, and drop shadow reach live desktop display
+  nodes. The public desktop Stage probe verifies ordered passes, implicit caching, and cache
+  removal on SDL GL and Winit. Shader and displacement filter attachment remain tracked below.
 
 ### Common `BitmapData.applyFilter` pipeline
 
@@ -41,8 +42,8 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Construction defaults to `(distance=4, angle=45, highlightColor=0xFFFFFF, highlightAlpha=1, shadowColor=0, shadowAlpha=1, blurX=4, blurY=4, strength=1, quality=1, type="inner", knockout=false)`. `clone()` returns a new BevelFilter containing the effective stored values.
 - [x] `blurX` and `blurY` clamp to `[0,255]`; both alpha properties clamp to `[0,1]`; `quality` is integer-clamped to `[1,15]`; and `strength` clamps to `[1,255]`. Highlight and shadow colors are unsigned and capped at `0xFFFFFF`. Distance and degree-valued angle are unrestricted.
 - [x] `type` retains only exact `"inner"` or `"outer"`; every other value, including null on permissive targets, becomes `"full"`. `knockout` is stored directly.
-- [ ] **Owner builder.** Bevel has a browser node path. Complete native node rendering and verify
-  exact effect ordering, edge handling and cache invalidation against 9.5.2.
+- [x] The public desktop Stage probe verifies a highlight on a beveled edge on SDL and Winit.
+- [ ] **Owner builder.** Verify exact bevel ordering, edge handling and invalidation against 9.5.2.
 - [ ] **Owner builder.** Internal render extensions are `ceil(blur + directional contribution)` on
   each side, with the directional contribution suppressed for `inner`. Construction and
   blur/distance/angle changes recompute them, but changing `type` does not—an upstream stale-bounds
@@ -68,8 +69,8 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   calls the blur setters with unchanged values, so constructor padding is based on one pass. A
   quality-only change likewise does not update padding. The adapter does not implement internal
   filter-bound expansion.
-- [ ] **Owner builder.** Blur has a browser node path. Complete native node rendering and verify
-  exact effect ordering, edge handling and cache invalidation against 9.5.2.
+- [x] The public desktop Stage probe verifies blur on SDL and Winit and distinguishes blur
+  before a color matrix from a color matrix before blur inside a cached parent.
 
 ## `ColorMatrixFilter`
 
@@ -92,17 +93,15 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Assigning `matrix=null` substitutes `[0,0,0,0,1,0,0,0,0]`. Any non-null assigned Array whose length is not exactly nine throws the string `"Only a 3x3 matrix is supported"`. Getter and setter retain/return the actual backing Array, allowing element mutation without reassignment.
 - [x] `clone()` copies scalar values but passes the same matrix reference, so element edits are shared between the original and clone.
 - [x] OpenFL's display shader is always a fixed 3×3 sample kernel regardless of `matrixX`/`matrixY`. It sums nine samples, divides only when `divisor>0`, adds bias, optionally replaces result alpha with the center pixel, and clamps output channels. The public `clamp`, `color`, and `alpha` fields are not consumed by that shader.
-- [ ] **Owner builder.** The adapter's Flight descriptor accepts `matrixX*matrixY`, so it does not
-  preserve the fixed-3×3 display behavior. Further, only construction and whole-matrix assignment
-  resynchronize it; later writes to public scalar fields or in-place Array elements leave the
-  descriptor stale.
+- [x] Desktop uses a fixed 3×3 display kernel. The public desktop Stage probe specifies different
+  public dimensions and verifies that an off-center tap moves a one-pixel stripe.
+- [ ] **Owner builder.** Verify browser and desktop convolution edge, bias, divisor, and
+  live-update behavior against 9.5.2.
 - [ ] **Owner builder.** OpenFL does not override the base bitmap-filter operation for convolution,
   so `BitmapData.applyFilter` effectively leaves the source content. The adapter instead applies
   convolution when `clamp=true` and parameters are valid, producing an effect where upstream does
   not.
 - [x] Convolution has zero internal edge extension in 9.5.2 and public bounds are unchanged.
-- [ ] **Owner builder.** Convolution has a browser node path. Complete native node rendering and
-  verify exact effect ordering, edge handling and cache invalidation against 9.5.2.
 
 ## `DisplacementMapFilter`
 
@@ -124,8 +123,8 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   an axis is nonpositive, otherwise `round(blur*quality/4)+1`; total passes add two for inner or one
   for outer. The Flight descriptor retains angle/distance/quality rather than these derived,
   truncation-sensitive values.
-- [ ] **Owner builder.** Drop shadow has a browser node path. Complete native node rendering and
-  verify exact effect ordering, edge handling and cache invalidation against 9.5.2.
+- [x] The public desktop Stage probe verifies a directional drop shadow on SDL and Winit.
+- [ ] **Owner builder.** Verify exact shadow ordering, edge handling and invalidation against 9.5.2.
 - [ ] **Owner builder.** Angle, distance, blurX, and blurY changes recalculate offsets, extensions,
   and pass counts. Quality and inner setters only store/dirty: they do **not** recalculate pass
   counts, an executable stale-state quirk. Knockout/hideObject/color/alpha/strength likewise only
@@ -141,8 +140,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 ## `GlowFilter`
 
 - [x] Construction defaults to `(color=0xFF0000, alpha=1, blurX=6, blurY=6, strength=2, quality=1, inner=false, knockout=false)`. Every property remains completely unrestricted despite documented ranges. `clone()` copies the primitive values to a new filter.
-- [ ] **Owner builder.** Glow has a browser node path. Complete native node rendering and verify
-  exact effect ordering, edge handling and cache invalidation against 9.5.2.
+- [x] The public desktop Stage probe verifies an outer glow beyond the geometric edge on SDL
+  and Winit.
+- [ ] **Owner builder.** Verify exact glow ordering, edge handling and invalidation against 9.5.2.
 - [ ] **Owner builder.** Positive-axis internal extension is `ceil(blur*1.5)` symmetrically;
   nonpositive blur yields zero. Pass counts use zero for nonpositive blur, otherwise
   `round(blur*quality/4)+1`, plus two combination passes for inner or one otherwise. These derived

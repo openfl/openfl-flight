@@ -93,6 +93,18 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 - `Graphics` keeps the current stroke when a shader or blend change starts a
   new shape segment. The paint callback receives a retained node handle for
   the segment that the native renderer will draw.
+
+## Carried desktop bitmap caches and filter passes
+
+- `native/desktop-filters/` sends public filter values to Flight's native Scene2D cache and
+  effect runners. It bakes children before their parents, allocates texture bounds from filter
+  extensions, and applies passes in array order. The adapter reuses render targets and currently
+  rerasterizes active caches each frame.
+- SDL encloses the fullscreen passes in Flight's GL state restoration to recover the scene vertex
+  array. The desktop package also sends SDL cache quads through Flight's standard quad batch so
+  filtered content receives its effective color transform and blend mode at composition.
+- The public desktop Stage probe compares both runtimes and checks ordered blur and color matrix,
+  bevel, convolution, glow, directional shadow, and removal inside an explicit parent cache.
 - `native/desktop-shape-rasterizer/` registers Flight's fallback for paths
   with bitmap or gradient paints. It uses Flight's fill and stroke paths and
   the shared desktop canvas surface. Flight still owns scene traversal,

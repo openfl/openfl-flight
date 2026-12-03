@@ -247,18 +247,14 @@ differ.
   Flight effect descriptors synchronized.
 - [x] `ColorMatrixFilter` values are attached to the Flight node as ordered
   color adjustments, so this filter family participates in normal rendering.
-- [ ] **Owner builder.** Browser filters reach live nodes, including blur, bevel, glow, shadow,
-  convolution and shader. Complete native attachment and exact browser filter parity.
-- [ ] **Owner builder.** OpenFL's internal filter/render bounds expand by each filter's left/top/
-  right/bottom extensions. The adapter has no `__getFilterBounds` or equivalent expansion path, so
-  cached/offscreen allocation and clipping cannot honor the filters even though public `getBounds`
-  correctly remains unexpanded.
-- [ ] **Owner builder.** Browser subtree caching is implemented and tested by PublicStageWebSmoke.
-  Implement native caching and verify pending allocation, invalidation and filter interactions.
-- [ ] **Owner builder.** Full filter render-order contracts are not met: OpenFL applies the list in
-  order to a flattened object subtree, with color transform/blend/cache/mask composition around that
-  surface. Only the directly attached color adjustments currently execute; mixed and repeated
-  filters need the node-effect and offscreen seams above.
+- [x] Public Stage pixel probes cover filters on browser, SDL, and Winit. Desktop covers blur,
+  color matrix, bevel, glow, shadow, and convolution.
+- [x] The browser and desktop cache targets use each supported filter's four extensions. The
+  probes verify halos outside nested cache bounds and unchanged public `getBounds()`.
+- [x] The desktop probe verifies that removing filters releases the implicit child cache and
+  restores its original pixels inside an explicit parent cache.
+- [ ] **Owner builder.** Complete native ShaderFilter and displacement, and verify exact cache
+  invalidation, masking, blend behavior, and filter composition against 9.5.2.
 
 ## BitmapData.draw and Bitmap display interaction
 
