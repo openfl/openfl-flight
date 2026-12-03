@@ -1,0 +1,104 @@
+package openfl.display._internal;
+
+#if (flight >= "0.6.0" && js && flight_esm)
+import flight.esm.Bitmap as BitmapApi;
+typedef BitmapHandle = flight.esm.types.bitmap.Types.Bitmap;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+typedef BitmapHandle = flight.Bitmap;
+#else
+import flight.Bitmap as BitmapApi;
+typedef BitmapHandle = flight.types.Bitmap;
+#end
+
+/** Owns the backend-specific calls for packed RGBA pixel storage. **/
+@:noCompletion
+class BitmapStorage
+{
+	public static inline function create(width:Int, height:Int, rgba:Int):BitmapHandle
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		return flight.Bitmap.createBitmap(width, height, haxe.Int64.make(0, rgba));
+		#else
+		return BitmapApi.createBitmap(width, height, rgba);
+		#end
+	}
+
+	public static function createPremultiplied(width:Int, height:Int, rgba:Int):BitmapHandle
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		// The native binding sets alpha metadata by converting pixels. Pick a
+		// straight color that converts back to the exact premultiplied bytes.
+		var alpha = rgba & 0xFF;
+		var straight = rgba;
+		if (alpha > 0 && alpha < 0xFF)
+		{
+			var red = Math.round((rgba >>> 24) * 255 / alpha);
+			var green = Math.round(((rgba >>> 16) & 0xFF) * 255 / alpha);
+			var blue = Math.round(((rgba >>> 8) & 0xFF) * 255 / alpha);
+			straight = (red << 24) | (green << 16) | (blue << 8) | alpha;
+		}
+		var bitmap = create(width, height, straight);
+		flight.Bitmap.convertBitmapAlphaType(bitmap, flight.AlphaType.Premultiplied);
+		#else
+		var bitmap = create(width, height, rgba);
+		bitmap.alphaType = cast "premultiplied";
+		#end
+		return bitmap;
+	}
+
+	public static inline function clone(bitmap:BitmapHandle):BitmapHandle
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		return flight.Bitmap.cloneBitmap(bitmap);
+		#else
+		return BitmapApi.cloneBitmap(bitmap);
+		#end
+	}
+
+	public static inline function read(bitmap:BitmapHandle, x:Int, y:Int):Int
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		return flight.Bitmap.getBitmapPixel(bitmap, x, y);
+		#else
+		return Std.int(BitmapApi.getBitmapPixel(bitmap, x, y));
+		#end
+	}
+
+	public static inline function write(bitmap:BitmapHandle, x:Int, y:Int, rgba:Int):Void
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		flight.Bitmap.setBitmapPixel(bitmap, x, y, rgba);
+		#else
+		BitmapApi.setBitmapPixel(bitmap, x, y, rgba);
+		#end
+	}
+
+	public static function fill(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int, rgba:Int):Void
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		// Native BitmapRegion owns a copy. Write to the shared bitmap so every
+		// retained texture source still sees its pixels and version change.
+		for (row in y...y + height)
+			for (column in x...x + width)
+				write(bitmap, column, row, rgba);
+		#else
+		BitmapApi.fillBitmapRectangle(BitmapApi.createBitmapRegion(bitmap, x, y, width, height), rgba);
+		#end
+	}
+
+	public static inline function floodFill(bitmap:BitmapHandle, x:Int, y:Int, rgba:Int):Void
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		flight.Bitmap.floodFillBitmap(bitmap, x, y, rgba);
+		#else
+		BitmapApi.floodFillBitmap(bitmap, x, y, rgba);
+		#end
+	}
+
+	public static inline function dispose(bitmap:BitmapHandle):Void
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (bitmap != null) flight.Bitmap.freeBitmapRef(bitmap);
+		#end
+	}
+}

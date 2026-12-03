@@ -1,0 +1,68 @@
+package openfl.display._internal;
+
+import openfl.display._internal.BitmapStorage.BitmapHandle;
+
+#if (flight >= "0.6.0" && js && flight_esm)
+import flight.esm.Node as NodeApi;
+import flight.esm.Texture as TextureApi;
+private typedef SpriteHandle = flight.esm.types.scene2d_contract.Types.Sprite;
+typedef SpriteTextureHandle = flight.esm.types.texture_contract.Types.Texture2D;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+private typedef SpriteHandle = flight.FlightNode;
+#else
+import flight.Node as NodeApi;
+import flight.Texture as TextureApi;
+private typedef SpriteHandle = flight.types.Sprite;
+typedef SpriteTextureHandle = flight.types.Texture2D;
+#end
+
+/** Attaches a bitmap as the texture source of a Flight Scene2D sprite. **/
+@:noCompletion
+class BitmapSpriteTexture
+{
+	public static function assign(sprite:SpriteHandle, bitmap:BitmapHandle, smoothing:Bool):#if (flight >= "0.6.0" && (hl || cpp)) Void #else SpriteTextureHandle #end
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		var texture:flight.Texture = null;
+		if (bitmap != null)
+		{
+			texture = flight.Texture.createTexture(null);
+			var source = BitmapTextureAbi.fromBitmap(bitmap);
+			BitmapTextureAbi.setSource(texture, source);
+			flight.Texture.freeTextureSourceRef(cast source);
+		}
+		var assigned = BitmapTextureAbi.setSpriteTexture(sprite, texture);
+		if (texture != null) flight.Image.freeTextureRef(texture);
+		if (!assigned) throw new haxe.Exception("Flight could not assign a bitmap texture to the sprite.");
+		flight.Node.invalidateNodeAppearance(sprite);
+		#else
+		var texture:SpriteTextureHandle = null;
+		if (bitmap != null)
+		{
+			var sampler = smoothing ? TextureApi.createClampLinearSampler() : TextureApi.createPixelArtSampler();
+			texture = TextureApi.createTexture2D({source: bitmap, sampler: sampler});
+		}
+		sprite.data.texture = texture;
+		NodeApi.invalidateNodeAppearance(sprite);
+		return texture;
+		#end
+	}
+}
+
+#if (flight >= "0.6.0" && (hl || cpp))
+// Flight ships these retained-reference operations in its native ABI.
+#if cpp
+@:include("flight_ffi.h")
+#end
+private extern class BitmapTextureAbi
+{
+	#if hl @:hlNative("flight", "flight_bitmap_as_texture_source") #else @:native("flight_bitmap_as_texture_source") #end
+	static function fromBitmap(bitmap:flight.Bitmap):flight.TextureSourceRef;
+
+	#if hl @:hlNative("flight", "flight_set_texture_source__texture") #else @:native("flight_set_texture_source__texture") #end
+	static function setSource(texture:flight.Texture, source:flight.TextureSourceRef):Void;
+
+	#if hl @:hlNative("flight", "flight_set_sprite_texture") #else @:native("flight_set_sprite_texture") #end
+	static function setSpriteTexture(sprite:SpriteHandle, texture:flight.Texture):Bool;
+}
+#end

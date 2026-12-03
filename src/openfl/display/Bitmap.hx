@@ -1,10 +1,10 @@
 package openfl.display;
 
 #if !flash
-import flight.Node as FlightNode;
-import flight.Texture as FlightTexture;
-import flight.types.Sprite as FlightSpriteData;
-import flight.types.Texture2D as FlightTextureData;
+import openfl.display._internal.BitmapSpriteTexture;
+#if !(flight >= "0.6.0" && (hl || cpp))
+import openfl.display._internal.BitmapSpriteTexture.SpriteTextureHandle;
+#end
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -102,7 +102,9 @@ class Bitmap extends DisplayObject
 	@:noCompletion private var __image:ImageElement;
 	#end
 	@:noCompletion private var __bitmapData:BitmapData;
-	@:noCompletion private var __flightTexture:FlightTextureData;
+	#if !(flight >= "0.6.0" && (hl || cpp))
+	@:noCompletion private var __flightTexture:SpriteTextureHandle;
+	#end
 	@:noCompletion private var __imageVersion:Int;
 	@:noCompletion private var __smoothing:Bool;
 	@:noCompletion private var __textureSmoothing:Bool;
@@ -229,20 +231,20 @@ class Bitmap extends DisplayObject
 	@:noCompletion private function __syncBitmapData():Void
 	{
 		__textureSmoothing = smoothing;
-		var sprite:FlightSpriteData = cast __flightNode;
-		if (__bitmapData == null || __bitmapData.__flightBitmap == null)
+		var bitmap = __bitmapData == null ? null : __bitmapData.__flightBitmap;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		BitmapSpriteTexture.assign(cast __flightNode, bitmap, smoothing);
+		#else
+		__flightTexture = BitmapSpriteTexture.assign(cast __flightNode, bitmap, smoothing);
+		#end
+		if (bitmap == null)
 		{
-			__flightTexture = null;
 			__setLocalBounds(null);
 		}
 		else
 		{
-			var sampler = smoothing ? FlightTexture.createClampLinearSampler() : FlightTexture.createPixelArtSampler();
-			__flightTexture = FlightTexture.createTexture2D({source: __bitmapData.__flightBitmap, sampler: sampler});
 			__setLocalBounds(new Rectangle(0, 0, __bitmapData.width, __bitmapData.height));
 		}
-		sprite.data.texture = __flightTexture;
-		FlightNode.invalidateNodeAppearance(__flightNode);
 		__setRenderDirty();
 	}
 }
