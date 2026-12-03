@@ -183,7 +183,9 @@ impl Canvas2DContext for TextCanvas {
         let Some(rect) = rectangle(x, y, width, height) else { return };
         let mut state = self.state.lock().unwrap();
         let CanvasState { pixmap, style, .. } = &mut *state;
-        pixmap.fill_rect(rect, &paint(style.fill, style.alpha), style.transform, style.clip.as_ref());
+        // The tiny-skia rectangle fast path asserts on fractional one-pixel carets.
+        pixmap.fill_path(&PathBuilder::from_rect(rect), &paint(style.fill, style.alpha), FillRule::Winding,
+            style.transform, style.clip.as_ref());
     }
 
     fn fill_text(&self, text: &str, x: f64, y: f64) {

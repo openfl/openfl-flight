@@ -38,10 +38,13 @@ fi
 read -r link_x link_y <<EOF
 $ready
 EOF
-xdotool windowfocus --sync "$window"
-xdotool mousemove --window "$window" 26 30 click --repeat 3 --delay 80 1
-xdotool key --delay 80 ctrl+a b x ctrl+a ctrl+c End ctrl+v
-xdotool mousemove --window "$window" "$link_x" "$link_y" click 1
+if ! xdotool windowfocus --sync "$window" \
+  || ! xdotool mousemove --window "$window" 26 30 click --repeat 3 --delay 80 1 \
+  || ! xdotool key --delay 80 ctrl+a b x ctrl+a ctrl+c End ctrl+v \
+  || ! xdotool mousemove --window "$window" "$link_x" "$link_y" click 1; then
+  cat "$work/probe.log" >&2
+  exit 1
+fi
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
   exit 1
