@@ -217,6 +217,7 @@ try {
     if (publicStage) {
       await until(() => evaluate("document.body?.dataset.detachedDraw === 'pass'"), 'detached display tree capture');
       await until(() => evaluate("document.body?.dataset.vectorMaskDraw === 'pass'"), 'display tree vector mask capture');
+      await until(() => evaluate("document.body?.dataset.stageMask === 'pass'"), 'public Stage vector mask pixels');
       await until(() => evaluate("document.body?.dataset.bitmapDecode === 'pass'"), 'BitmapData image decoding');
       await until(() => evaluate("document.body?.dataset.bitmapCache === 'pass'"), 'public bitmap cache lifetime');
       await until(() => evaluate("document.body?.dataset.nodeFilters === 'pass'"), 'ordered display object filters');

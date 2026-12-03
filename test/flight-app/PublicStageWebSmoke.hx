@@ -172,6 +172,7 @@ class PublicStageWebSmoke
 		tiles.y = 70;
 		root.addChild(tiles);
 		checkCache(window, root);
+		checkStageMask(window, root);
 		checkNodeFilters(window, root);
 		checkGraphicsBlendOverride(window, root);
 		checkShaderFilter(window, root);
@@ -361,6 +362,66 @@ class PublicStageWebSmoke
 					checkCachePixel(gl, 60, 69, 0x884433);
 					root.removeChild(shape);
 					Browser.document.body.dataset.bitmapCache = "pass";
+				default:
+			}
+		});
+	}
+
+	private static function checkStageMask(window:Window, root:DisplayObjectContainer):Void
+	{
+		final target = new Shape();
+		target.x = 4;
+		target.y = 82;
+		target.graphics.beginFill(0x33AA55);
+		target.graphics.drawRect(0, 0, 16, 12);
+		target.graphics.endFill();
+		target.cacheAsBitmap = true;
+		root.addChild(target);
+
+		final mask = new Shape();
+		mask.x = 8;
+		mask.y = 83;
+		mask.graphics.beginFill(0xDD3311);
+		mask.graphics.moveTo(0, 0);
+		mask.graphics.lineTo(10, 0);
+		mask.graphics.lineTo(0, 10);
+		mask.graphics.lineTo(0, 0);
+		mask.graphics.endFill();
+		root.addChild(mask);
+		target.mask = mask;
+
+		final frame = @:privateAccess window.__webWindow.frame;
+		final gl:Dynamic = frame.context;
+		var step = 0;
+		var originalCache:Array<Dynamic> = null;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			switch (step++)
+			{
+				case 0:
+					originalCache = @:privateAccess frame.bitmapCaches.entries.get(target).content;
+					checkCachePixel(gl, 9, 84, 0x33AA55);
+					checkCachePixel(gl, 16, 91, 0x111111);
+					checkCachePixel(gl, 5, 85, 0x111111);
+					if (!mask.visible) throw "Mask ownership changed the public visibility property.";
+				case 1:
+					if (@:privateAccess frame.bitmapCaches.entries.get(target).content != originalCache)
+						throw "An unchanged mask caused the display cache to redraw.";
+					mask.x = 12;
+				case 2:
+					checkCachePixel(gl, 9, 84, 0x111111);
+					checkCachePixel(gl, 13, 84, 0x33AA55);
+					target.scrollRect = new Rectangle(0, 0, 9, 12);
+				case 3:
+					checkCachePixel(gl, 12, 84, 0x33AA55);
+					checkCachePixel(gl, 15, 84, 0x111111);
+					target.mask = null;
+				case 4:
+					checkCachePixel(gl, 14, 84, 0xDD3311);
+					checkCachePixel(gl, 9, 84, 0x33AA55);
+					checkCachePixel(gl, 19, 92, 0x111111);
+					root.removeChild(mask);
+					root.removeChild(target);
+					Browser.document.body.dataset.stageMask = "pass";
 				default:
 			}
 		});

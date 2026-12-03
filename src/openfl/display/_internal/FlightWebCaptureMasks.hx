@@ -35,6 +35,20 @@ class FlightWebCaptureMasks
 		}
 	}
 
+	public static function updateStage(source:DisplayObject):Void
+	{
+		if (source.__isMask) return;
+		if (source.__mask != null)
+		{
+			final replacement = createMaskClip(source);
+			final current = source.__flightNode.clip;
+			if (current != null && Clip.equalsClipRegion(current, replacement)) Clip.releaseClipRegion(replacement);
+			else source.__setFlightWebClip(replacement);
+		}
+		if (source.__children != null)
+			for (child in source.__children) updateStage(child);
+	}
+
 	private function visit(source:DisplayObject, root:Bool):Void
 	{
 		final node = source.__flightNode;
@@ -47,19 +61,7 @@ class FlightWebCaptureMasks
 		}
 		if (source.__mask != null)
 		{
-			final target = source.__getRenderTransform();
-			target.invert();
-			final contours = new Array<Array<Float>>();
-			collect(source.__mask, target, contours);
-			if (source.__scrollRect != null)
-			{
-				final scroll = source.__scrollRect;
-				for (index in 0...contours.length) contours[index] = intersect(contours[index], scroll);
-			}
-			final filled = contours.filter(polygon -> polygon.length >= 6);
-			final replacement = filled.length == 0
-				? Clip.createClipRegionFromRectangle(cast new Rectangle())
-				: Clip.createClipRegionFromContours(filled, "nonZero");
+			final replacement = createMaskClip(source);
 			clips.push({node: node, original: node.clip, replacement: replacement});
 			node.clip = replacement;
 			Node.invalidateNodeAppearance(node);
@@ -77,12 +79,36 @@ class FlightWebCaptureMasks
 		}
 		for (clip in clips)
 		{
-			clip.node.clip = clip.original;
-			Clip.releaseClipRegion(clip.replacement);
-			Node.invalidateNodeAppearance(clip.node);
+			if (clip.node.clip == clip.replacement)
+			{
+				clip.node.clip = clip.original;
+				Clip.releaseClipRegion(clip.replacement);
+				Node.invalidateNodeAppearance(clip.node);
+			}
+			else if (clip.original != null && clip.node.clip != clip.original)
+			{
+				Clip.releaseClipRegion(clip.original);
+			}
 		}
 		hidden.resize(0);
 		clips.resize(0);
+	}
+
+	private static function createMaskClip(source:DisplayObject):ClipRegion
+	{
+		final target = source.__mask.parent == null ? new Matrix() : source.__getRenderTransform();
+		target.invert();
+		final contours = new Array<Array<Float>>();
+		collect(source.__mask, target, contours);
+		if (source.__scrollRect != null)
+		{
+			final scroll = source.__scrollRect;
+			for (index in 0...contours.length) contours[index] = intersect(contours[index], scroll);
+		}
+		final filled = contours.filter(polygon -> polygon.length >= 6);
+		return filled.length == 0
+			? Clip.createClipRegionFromRectangle(cast new Rectangle())
+			: Clip.createClipRegionFromContours(filled, "nonZero");
 	}
 
 	private static function collect(mask:DisplayObject, target:Matrix, out:Array<Array<Float>>):Void

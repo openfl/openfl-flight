@@ -640,8 +640,10 @@ adapter does not add a new method for it.
   contours, intersects it with scroll clipping, and restores the display list
   after the draw. The interpreter retains the reference's empty result for a
   headless shape draw, and the browser fixture records the rendered pixels.
-  The browser Stage's own mask rendering, cached and alpha masks, native
-  capture and native caching still need integration.
+  The browser Stage uses the same vector contours and retains its clip
+  when the geometry is unchanged. The Stage probe checks cached targets,
+  clip changes, and removal in presented pixels. Bitmap alpha masks and
+  native capture still need integration.
 
 - **Audio peak metering**: Flight exposes no left/right peak levels for
   playing audio channels. `SoundChannel.leftPeak` and `rightPeak` remain

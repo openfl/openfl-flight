@@ -31,10 +31,10 @@ Legend:
   and the scroll rectangle before shape or bitmap geometry. The
   [container fixture](../test/fixtures/display/container.json) records
   masked descendants and a clipped Bitmap.
-- [ ] **Owner builder2.** A mask is single-owner in both implementations, but the adapter only
-  updates `__mask`/`__maskTarget`. It never toggles the reference's `__isMask` state, invalidates
-  the mask transform/render state, suppresses the mask from normal rendering, or attaches equivalent
-  shape-mask clipping to Flight.
+- [ ] **Owner builder2.** Mask assignment tracks a single owner and updates
+  both objects. Browser Stage pixels verify vector clipping, scrollRect
+  intersection, movement, and restoration after removing a mask. Complete
+  native clipping and bitmap alpha masks.
 - [x] A staged object's `root` is `Lib.current`. The advanced display fixture
   covers a child outside the document branch.
 

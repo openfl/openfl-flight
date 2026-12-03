@@ -529,6 +529,7 @@ class Window #if lime extends LimeWindow #end
 	{
 		final currentStage = __advanceDisplayFrame(delta);
 		if (currentStage == null) return;
+		openfl.display._internal.FlightWebCaptureMasks.updateStage(currentStage);
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);
 		FlightSignals.emitSignal(cast onRender, context);

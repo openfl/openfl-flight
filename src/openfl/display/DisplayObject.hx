@@ -1363,7 +1363,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		#else
 		__flightNode.alpha = __alpha;
 		__flightNode.blendMode = cast __blendMode;
-		__flightNode.visible = __visible;
+		__flightNode.visible = __visible #if openfl_flight_web && !__isMask #end;
 		#end
 		__flightNode.name = __name;
 		var renderTransform = __transform.clone();
@@ -1554,6 +1554,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			value.__setRenderDirty();
 		}
 		__setRenderDirty();
+		#if openfl_flight_web
+		if (value == null) __syncFlightScrollClip();
+		#end
 		return value;
 	}
 
@@ -1632,6 +1635,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		}
 		#if openfl_flight_native_host
 		FlightDesktopDisplayNodes.setClip(__flightNode, __scrollRect);
+		#elseif openfl_flight_web
+		__syncFlightScrollClip();
 		#else
 		var previousClip = __flightNode.clip;
 		__flightNode.clip = __scrollRect == null ? null : FlightClip.createClipRegionFromRectangle(cast __scrollRect);
@@ -1640,6 +1645,22 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		__setTransformDirty();
 		return value;
 	}
+
+	#if openfl_flight_web
+	private function __syncFlightScrollClip():Void
+	{
+		__setFlightWebClip(__scrollRect == null ? null : FlightClip.createClipRegionFromRectangle(cast __scrollRect));
+	}
+
+	private function __setFlightWebClip(clip:flight.esm.types.clip.Types.ClipRegion):Void
+	{
+		final previous = __flightNode.clip;
+		if (previous == clip) return;
+		__flightNode.clip = clip;
+		if (previous != null) FlightClip.releaseClipRegion(previous);
+		FlightNode.invalidateNodeAppearance(cast __flightNode);
+	}
+	#end
 
 	@:noCompletion private function get_shader():Shader return __shader;
 	@:noCompletion private function set_shader(value:Shader):Shader
