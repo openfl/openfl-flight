@@ -207,8 +207,10 @@ class InteractiveObject extends DisplayObject
 
 	@:noCompletion private function __allowMouseFocus():Bool return mouseEnabled && tabEnabled;
 
-	#if openfl_flight_web
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private function __allowsStageClipboardShortcuts():Bool return true;
+	#end
+	#if openfl_flight_web
 	@:noCompletion private function __insertFlightText(value:String):Void {}
 	@:noCompletion private function __editFlightText(data:InputKeyboardData):Bool return false;
 	#end

@@ -28,7 +28,7 @@ import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Transform;
-#if !openfl_flight_web
+#if (!openfl_flight_web && !openfl_flight_native_host)
 import openfl.text.TextField;
 #end
 import openfl.ui.Keyboard;
@@ -1178,7 +1178,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 				__cancelKeySignal = __changeFocusByTab(shift);
 			}
 			else if (type == KeyboardEvent.KEY_DOWN && focus != null && ctrl && !alt && !shift
-				&& #if openfl_flight_web focus.__allowsStageClipboardShortcuts() #else !(focus is TextField) #end)
+				&& #if (openfl_flight_web || openfl_flight_native_host) focus.__allowsStageClipboardShortcuts() #else !(focus is TextField) #end)
 			{
 				var shortcutType:String = switch (keyCode)
 				{

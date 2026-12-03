@@ -471,7 +471,8 @@ class DisplayObjectContainer extends InteractiveObject
 		if (child == null || child.parent != this || index < 0 || index > __children.length) return;
 		__children.remove(child);
 		__children.insert(index, child);
-		FlightNode.setNodeChildIndex(cast __flightNode, cast child.__flightNode, Math.min(index, __children.length - 1) + __flightChildOffset());
+		final childIndex = index < __children.length ? index : __children.length - 1;
+		FlightNode.setNodeChildIndex(cast __flightNode, cast child.__flightNode, childIndex + __flightChildOffset());
 	}
 
 	/**

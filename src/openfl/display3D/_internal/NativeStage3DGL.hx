@@ -235,9 +235,9 @@ class NativeStage3DGL
 		NativeGLAbi.linkProgram(program);
 	}
 
-	public inline function useProgram(program:Int):Void
+	public inline function useProgram(program:Null<Int>):Void
 	{
-		NativeGLAbi.useProgram(program);
+		NativeGLAbi.useProgram(program ?? 0);
 	}
 
 	public inline function deleteProgram(program:Int):Void
@@ -255,14 +255,14 @@ class NativeStage3DGL
 		NativeGLAbi.uniform4f(location, x, y, z, w);
 	}
 
-	public inline function bindBuffer(target:Int, buffer:Int):Void
+	public inline function bindBuffer(target:Int, buffer:Null<Int>):Void
 	{
-		NativeGLAbi.bindBuffer(target, buffer);
+		NativeGLAbi.bindBuffer(target, buffer ?? 0);
 	}
 
-	public inline function bindVertexArray(array:Int):Void
+	public inline function bindVertexArray(array:Null<Int>):Void
 	{
-		NativeGLAbi.bindVertexArray(array);
+		NativeGLAbi.bindVertexArray(array ?? 0);
 	}
 
 	public inline function enableVertexAttribArray(index:Int):Void
@@ -315,9 +315,9 @@ class NativeStage3DGL
 		NativeGLAbi.activeTexture(texture);
 	}
 
-	public inline function bindTexture(target:Int, texture:Int):Void
+	public inline function bindTexture(target:Int, texture:Null<Int>):Void
 	{
-		NativeGLAbi.bindTexture(target, texture);
+		NativeGLAbi.bindTexture(target, texture ?? 0);
 	}
 
 	public inline function texParameteri(target:Int, parameter:Int, value:Int):Void
@@ -330,14 +330,14 @@ class NativeStage3DGL
 		NativeGLAbi.generateMipmap(target);
 	}
 
-	public inline function bindFramebuffer(target:Int, framebuffer:Int):Void
+	public inline function bindFramebuffer(target:Int, framebuffer:Null<Int>):Void
 	{
-		NativeGLAbi.bindFramebuffer(target, framebuffer);
+		NativeGLAbi.bindFramebuffer(target, framebuffer ?? 0);
 	}
 
-	public inline function bindRenderbuffer(target:Int, renderbuffer:Int):Void
+	public inline function bindRenderbuffer(target:Int, renderbuffer:Null<Int>):Void
 	{
-		NativeGLAbi.bindRenderbuffer(target, renderbuffer);
+		NativeGLAbi.bindRenderbuffer(target, renderbuffer ?? 0);
 	}
 
 	public inline function renderbufferStorage(target:Int, format:Int, width:Int, height:Int):Void
