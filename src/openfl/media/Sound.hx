@@ -6,18 +6,20 @@ import flight.esm.Audio as FlightAudio;
 import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.Media as FlightMedia;
 import flight.esm.types.audio.Types.AudioResource as FlightAudioResource;
-import flight.esm.types.audio.Types.AudioResourceReference as FlightAudioResourceReference;
 import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
 import flight.esm.types.net.Types.HostNetCapability as FlightNetHost;
 import js.html.AbortController;
 import js.lib.Float32Array as FlightFloat32Array;
 import js.lib.Uint8Array as FlightUInt8Array;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+import flight.AudioResource as FlightAudioResource;
+import haxe.io.Float32Array as FlightFloat32Array;
+import openfl.media._internal.FlightNativePCM;
 #else
 import flight.Audio as FlightAudio;
 import flight.Media as FlightMedia;
 import flight.types.AudioChannel as FlightAudioChannel;
 import flight.types.AudioResource as FlightAudioResource;
-import flight.types.AudioResourceReference as FlightAudioResourceReference;
 import flight.types.HasNetHttp as FlightNetHost;
 import flight._internal._Float32Array as FlightFloat32Array;
 import flight._internal._UInt8Array as FlightUInt8Array;
@@ -66,15 +68,16 @@ class Sound extends EventDispatcher
 	public var url(default, null):String;
 
 	@:noCompletion private var __flightResource:FlightAudioResource;
-	@:noCompletion private var __flightResourceReference:FlightAudioResourceReference;
 	@:noCompletion private var __loadGeneration:Int = 0;
 	#if (js && flight_esm)
 	@:noCompletion private var __abortController:AbortController;
 	#end
 	@:noCompletion private var __pendingChannels:Array<PendingChannel> = [];
 	@:noCompletion private var __urlLoading:Bool = false;
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __netHost:FlightNetHost;
 	@:noCompletion private static var __netHostResolved:Bool;
+	#end
 
 	#if (js && html5)
 	public var sampleRate(get, never):Int;
@@ -114,9 +117,7 @@ class Sound extends EventDispatcher
 		{
 			if (channel.__sound == this) channel.stop();
 		}
-		if (__flightResource != null) FlightAudio.disposeAudioResource(__flightResource);
-		__flightResource = null;
-		__flightResourceReference = null;
+		__disposeResource();
 		__pendingChannels = [];
 		__urlLoading = false;
 	}
@@ -144,8 +145,7 @@ class Sound extends EventDispatcher
 	{
 		var generation = __invalidateLoad();
 		url = stream == null ? null : stream.url;
-		__flightResourceReference = stream == null ? null : FlightAudio.createExternalAudioResourceReference(stream.url);
-		__flightResource = null;
+		__disposeResource();
 		__urlLoading = true;
 		bytesLoaded = 0;
 		bytesTotal = 0;
@@ -153,6 +153,9 @@ class Sound extends EventDispatcher
 		dispatchEvent(new Event(Event.OPEN));
 		if (generation != __loadGeneration) return;
 
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__failFlightLoad(generation, "Flight's native audio decoder requires a callback binding");
+		#else
 		var audioContext = SoundMixer.__getFlightAudioContext();
 		var host = __getNetHost();
 		if (stream == null || audioContext == null || host == null) return;
@@ -171,6 +174,7 @@ class Sound extends EventDispatcher
 			__defer(function():Void __failFlightLoad(generation, Std.string(error)));
 			return cast null;
 		});
+		#end
 	}
 
 	public function loadCompressedDataFromByteArray(bytes:ByteArray, bytesLength:Int):Void
@@ -182,10 +186,12 @@ class Sound extends EventDispatcher
 		}
 
 		var generation = __invalidateLoad();
+		__disposeResource();
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__failFlightLoad(generation, "Flight's native audio decoder requires a callback binding");
+		#else
 		var data = new FlightUInt8Array(bytesLength);
 		for (i in 0...bytesLength) data[i] = bytes[bytes.position + i];
-		__flightResourceReference = FlightAudio.createEmbeddedAudioResourceReference(data, FlightAudio.detectAudioMimeType(data));
-		__flightResource = null;
 		__urlLoading = true;
 
 		var audioContext = SoundMixer.__getFlightAudioContext();
@@ -210,6 +216,7 @@ class Sound extends EventDispatcher
 			__failFlightLoad(generation, Std.string(error));
 			return cast null;
 		});
+		#end
 	}
 
 	public static function loadFromFile(path:String):Future<Sound>
@@ -280,6 +287,14 @@ class Sound extends EventDispatcher
 		var bitsPerSample = format == "float" ? 32 : 16;
 		var channels = stereo ? 2 : 1;
 		var bytesLength = Std.int(samples * channels * (bitsPerSample / 8));
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (samples <= 0 || samples > Std.int((bytes.length - bytes.position) / (channels * (bitsPerSample / 8))) || sampleRate <= 0
+			|| !Math.isFinite(sampleRate))
+		{
+			dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, "Invalid PCM samples or sample rate"));
+			return;
+		}
+		#end
 		var source = Bytes.alloc(bytesLength);
 		var bytesPerSample = Std.int(bitsPerSample / 8);
 		for (sample in 0...Std.int(bytesLength / bytesPerSample))
@@ -290,9 +305,17 @@ class Sound extends EventDispatcher
 			}
 		}
 
+		var resource = __createFlightPCMResource(source, bitsPerSample, channels, sampleRate);
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (resource == null)
+		{
+			dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, "Flight could not create the PCM resource"));
+			return;
+		}
+		#end
 		__invalidateLoad();
-		__flightResourceReference = null;
-		__flightResource = __createFlightPCMResource(source, bitsPerSample, channels, sampleRate);
+		__disposeResource();
+		__flightResource = resource;
 		__urlLoading = false;
 		dispatchEvent(new Event(Event.OPEN));
 		dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, bytes.length, bytes.length));
@@ -301,6 +324,10 @@ class Sound extends EventDispatcher
 
 	public function play(startTime:Float = 0.0, loops:Int = 0, sndTransform:SoundTransform = null):SoundChannel
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		// The desktop package has no binding for opening a playback device.
+		return null;
+		#else
 		if (SoundMixer.__soundChannels.length >= SoundMixer.MAX_ACTIVE_CHANNELS) return null;
 
 		var channelPosition = __urlLoading ? 0 : startTime;
@@ -314,8 +341,10 @@ class Sound extends EventDispatcher
 			__pendingChannels = [{ channel: channel, loops: loops, startTime: startTime }];
 		}
 		return channel;
+		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __playFlightResource(resource:FlightAudioResource, startTime:Float, loops:Int,
 			sndTransform:SoundTransform):FlightAudioChannel
 	{
@@ -363,6 +392,18 @@ class Sound extends EventDispatcher
 			channel.__bindFlightChannel(__playFlightResource(resource, item.startTime, item.loops, channel.soundTransform));
 		}
 	}
+	#end
+
+	@:noCompletion private function __disposeResource():Void
+	{
+		if (__flightResource == null) return;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		FlightNativePCM.dispose(__flightResource);
+		#else
+		FlightAudio.disposeAudioResource(__flightResource);
+		#end
+		__flightResource = null;
+	}
 
 	@:noCompletion private function __failFlightLoad(generation:Int, message:String):Void
 	{
@@ -388,7 +429,10 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private static function __createFlightPCMResource(bytes:Bytes, bitsPerSample:Int, channels:Int, sampleRate:Float):FlightAudioResource
 	{
-		if (bytes == null || channels <= 0 || bitsPerSample <= 0) return FlightAudio.createAudioResource();
+		if (bytes == null || channels <= 0 || bitsPerSample <= 0)
+		{
+			return #if (flight >= "0.6.0" && (hl || cpp)) null #else FlightAudio.createAudioResource() #end;
+		}
 		var bytesPerSample = Std.int(bitsPerSample / 8);
 		var frameCount = Std.int(bytes.length / (bytesPerSample * channels));
 		var output:Array<FlightFloat32Array> = [];
@@ -414,10 +458,15 @@ class Sound extends EventDispatcher
 		{
 			return FlightAudio.createAudioResource({channels: output, length: frameCount, sampleRate: sampleRate});
 		}
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		return FlightNativePCM.createResource(output, frameCount, sampleRate);
 		#end
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		return FlightAudio.createAudioResourceFromSamples(output, sampleRate);
+		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __defer(callback:Void->Void):Void
 	{
 		#if (clay || lime || js)
@@ -449,6 +498,7 @@ class Sound extends EventDispatcher
 
 		return __netHost;
 	}
+	#end
 
 	#if (js && html5)
 	@:noCompletion private function get_sampleRate():Int
@@ -471,7 +521,9 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private function get_length():Float
 	{
-		return __flightResource == null ? 0 : FlightAudio.getAudioResourceDuration(__flightResource) * 1000;
+		if (__flightResource == null) return 0;
+		return #if (flight >= "0.6.0" && (hl || cpp)) FlightNativePCM.getDuration(__flightResource) #else FlightAudio.getAudioResourceDuration(__flightResource) #end
+			* 1000;
 	}
 }
 @:noCompletion private typedef PendingChannel = {

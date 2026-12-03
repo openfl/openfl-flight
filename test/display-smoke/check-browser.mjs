@@ -13,6 +13,7 @@ const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
+const publicText = process.argv[3] === '--public-text';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -81,6 +82,24 @@ try {
     const result = await until(() => evaluate('document.body?.dataset.stage3dBuffers'), 'Stage3D back buffers');
     assert.equal(result, 'pass');
     console.log('PASS Lime-free WebGL2 Stage3D buffers and composition');
+  } else if (publicText) {
+    const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
+      ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public TextField layout and focus');
+    const glyphRegion = [];
+    for (let y = 11; y < 29; y++) {
+      for (let x = 12; x < 32; x++) glyphRegion.push([x, y]);
+    }
+    await until(async () => {
+      const [background, ...glyphs] = await samplePixels(send, evaluate, canvas, [[112, 35], ...glyphRegion]);
+      return closeColor(background, [255, 255, 255]) && glyphs.some(pixel => closeColor(pixel, [20, 40, 56]));
+    }, 'Public TextField background and glyph pixels');
+    for (const [key, code, keyCode] of [['a', 'KeyA', 65], ['Backspace', 'Backspace', 8], ['x', 'KeyX', 88]]) {
+      const data = { key, code, windowsVirtualKeyCode: keyCode };
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...data });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...data });
+    }
+    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public TextField keyboard and change events');
+    console.log('PASS Lime-free public TextField pixels, focus and keyboard editing');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');

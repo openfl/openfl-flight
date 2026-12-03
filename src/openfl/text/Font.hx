@@ -152,7 +152,7 @@ class Font #if lime extends LimeFont #end
 	public static function fromBytes(bytes:ByteArray):Font
 	{
 		#if (js && flight_esm)
-		if (bytes == null || bytes.length == 0) return null;
+		if (bytes == null || bytes.length == 0) return new Font();
 		final font = __createEmbeddedFont(bytes);
 		try
 		{
@@ -161,7 +161,7 @@ class Font #if lime extends LimeFont #end
 			if (face.status != FontFaceLoadStatus.LOADED)
 			{
 				face.loaded.catchError(_ -> null);
-				return null;
+				return new Font();
 			}
 			FlightHostWeb.webHostFontLoading.addFontFace(face);
 			font.__flightFont.face = face;
@@ -170,7 +170,7 @@ class Font #if lime extends LimeFont #end
 		}
 		catch (_:Dynamic)
 		{
-			return null;
+			return new Font();
 		}
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		if (bytes == null || bytes.length == 0) return null;
@@ -321,6 +321,7 @@ class Font #if lime extends LimeFont #end
 		var promise = new Promise<Font>();
 		FlightFont.loadFontResourceFromName(FlightHostWeb.webHostFontLoading, font.__flightFont).then(function(_)
 		{
+			FlightHostWeb.clearCanvasTextShaperBackendCache(FlightHostWeb.webHostTextShaper);
 			promise.complete(font);
 			return null;
 		}, function(_)

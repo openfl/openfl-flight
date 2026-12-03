@@ -6,7 +6,7 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.audio.Types.HostAudioDecodeCapabilities as FlightAudioDecoder;
 import flight.esm.types.host_contract.Types.AudioDeviceHandle as FlightAudioDevice;
 import flight.esm.types.media_contract.Types.HostAudioDeviceCapability as FlightAudioDeviceBackend;
-#else
+#elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.types.AudioDeviceBackend as FlightAudioDeviceBackend;
 import flight.types.AudioDeviceHandle as FlightAudioDevice;
 #if lime
@@ -24,7 +24,7 @@ import flight.hostLime.LimeAudio;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
-#if !(js && flight_esm)
+#if (!(js && flight_esm) && !(flight >= "0.6.0" && (hl || cpp)))
 @:access(openfl.display.Application)
 #end
 @:access(openfl.media.SoundChannel)
@@ -65,6 +65,7 @@ import flight.hostLime.LimeAudio;
 
 	@:noCompletion private static var __soundChannels:Array<SoundChannel> = new Array();
 	@:noCompletion private static var __soundTransform:SoundTransform = #if (mute || mute_sound) new SoundTransform(0) #else new SoundTransform() #end;
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __flightAudioDevice:FlightAudioDevice;
 	@:noCompletion private static var __flightAudioDeviceBackend:FlightAudioDeviceBackend;
 	#if !(js && flight_esm)
@@ -72,6 +73,7 @@ import flight.hostLime.LimeAudio;
 	@:noCompletion private static var __flightAudioContextInitialized:Bool = false;
 	@:noCompletion private static var __flightAudioDeviceInitialized:Bool = false;
 	@:noCompletion private static var __flightAudioHostInitialized:Bool = false;
+	#end
 	#end
 
 	#if openfljs
@@ -209,6 +211,7 @@ import flight.hostLime.LimeAudio;
 		__soundChannels.remove(soundChannel);
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	#if (js && flight_esm)
 	@:noCompletion private static function __getFlightAudioContext():FlightAudioDecoder
 	{
@@ -283,6 +286,7 @@ import flight.hostLime.LimeAudio;
 		if (__flightAudioHostInitialized) return;
 		__flightAudioHostInitialized = openfl.display.Application.__flightHost != null;
 	}
+	#end
 	#end
 
 	// Get & Set Methods

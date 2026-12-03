@@ -5,7 +5,7 @@ package openfl.media;
 import flight.esm.Media as FlightMedia;
 import flight.esm.signals.Contract as FlightSignals;
 import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
-#else
+#elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.Media as FlightMedia;
 import flight.Signals as FlightSignals;
 import flight.types.AudioChannel as FlightAudioChannel;
@@ -28,7 +28,9 @@ import openfl.events.EventDispatcher;
 	public var soundTransform(get, set):SoundTransform;
 
 	@:noCompletion private var __isValid:Bool;
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightChannel:FlightAudioChannel;
+	#end
 	@:noCompletion private var __position:Float;
 	@:noCompletion private var __sound:Sound;
 	@:noCompletion private var __soundTransform:SoundTransform;
@@ -43,18 +45,20 @@ import openfl.events.EventDispatcher;
 	}
 	#end
 
-	@:noCompletion private function new(sound:Sound, audioSource:FlightAudioChannel = null, soundTransform:SoundTransform = null, position:Float = 0):Void
+	@:noCompletion private function new(sound:Sound, #if !(flight >= "0.6.0" && (hl || cpp)) audioSource:FlightAudioChannel = null, #end
+			soundTransform:SoundTransform = null, position:Float = 0):Void
 	{
 		super(this);
 		__sound = sound;
 		__position = position;
-		__flightChannel = audioSource;
 		__isValid = true;
 		leftPeak = 1;
 		rightPeak = 1;
 		__soundTransform = soundTransform == null ? new SoundTransform() : soundTransform.clone();
 		SoundMixer.__registerSoundChannel(this);
-		__bindFlightChannel(__flightChannel);
+		#if !(flight >= "0.6.0" && (hl || cpp))
+		__bindFlightChannel(audioSource);
+		#end
 	}
 
 	public function stop():Void
@@ -62,14 +66,17 @@ import openfl.events.EventDispatcher;
 		if (!__isValid) return;
 		__isValid = false;
 		SoundMixer.__unregisterSoundChannel(this);
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null) FlightMedia.stopAudioChannel(__flightChannel);
 		__flightChannel = null;
+		#end
 	}
 
 	@:noCompletion private function __startSampleData():Void
 	{
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __bindFlightChannel(channel:FlightAudioChannel):Void
 	{
 		if (channel == null) return;
@@ -87,19 +94,24 @@ import openfl.events.EventDispatcher;
 		#end
 		__updateTransform();
 	}
+	#end
 
 	@:noCompletion private function __updateTransform():Void
 	{
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null)
 		{
 			FlightMedia.setAudioChannelGain(__flightChannel, SoundMixer.__soundTransform.volume * __soundTransform.volume);
 		}
+		#end
 	}
 
 	@:noCompletion private function get_position():Float
 	{
 		if (!__isValid) return 0;
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null) return FlightMedia.getAudioChannelCurrentTime(__flightChannel);
+		#end
 		return __position;
 	}
 
@@ -107,7 +119,9 @@ import openfl.events.EventDispatcher;
 	{
 		if (!__isValid) return 0;
 		__position = value;
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null) FlightMedia.setAudioChannelCurrentTime(__flightChannel, value);
+		#end
 		return value;
 	}
 
@@ -123,6 +137,7 @@ import openfl.events.EventDispatcher;
 		return value;
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __flight_onComplete():Void
 	{
 		if (!__isValid) return;
@@ -131,6 +146,7 @@ import openfl.events.EventDispatcher;
 		SoundMixer.__unregisterSoundChannel(this);
 		dispatchEvent(new Event(Event.SOUND_COMPLETE));
 	}
+	#end
 }
 #else
 typedef SoundChannel = flash.media.SoundChannel;

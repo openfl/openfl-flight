@@ -974,12 +974,25 @@ manager operations. Native FontResource has no family field; createFontResource
 now takes no family argument and the LimeFonts registration bridge is gone.
 Callers: TextField, StageText, StaticText and Font.
 
-At Flight-hx `b3a8d979`, the installed native package exposes
-`FontResource.family` and its matching explicit release. OpenFL's
-`Font.registerFont` and `enumerateFonts(false)` track class and instance
-metadata in Haxe. Native font face registration, device-font enumeration,
-and a managed lifetime for retained native font resources still need
-bindings. The native text host can discover a supplied system family name.
+With Flight-hx `b3a8d979`, OpenFL uses the web font host and the native
+`HostText` registry for embedded bytes. Native HashLink and hxcpp also
+discover installed faces with `Font.loadFromName`. `Font.registerFont`
+and `enumerateFonts(false)` track class and instance metadata in Haxe.
+OpenFL reads the SFNT name table to supply the family string that Flight's
+byte-loading interfaces require. It can drop this reader once Flight
+returns the family metadata from the loaded face.
+
+The browser TextField uses Flight RichText, Textlayout, the web text
+shaper, and Flight Textinput. Its focused edit path publishes
+`TEXT_INPUT` before mutation so cancellation also prevents `CHANGE`.
+A HashLink probe measured a native RichText node with an installed font
+through `flight_create_text_layout_measure_state`,
+`flight_get_text_layout_measure_provider`, and `flight_compute_text_layout`.
+The probe used the C ABI for the RichText and TextFormat constructors and
+passed UTF-8 bytes directly to `flight_set_rich_text_string`. The generated
+HashLink facade for that setter throws when given a Haxe string. The SDL GL
+host still needs a canvas and image provider for the RichText renderer, or
+an exposed glyph rasterizer that can supply bitmap glyphs to OpenFL.
 
 **Precise ask:** expose layout construction/measurement and all line/character/
 paragraph queries used by TextField; expose text input manager, enable/options,
@@ -1135,6 +1148,15 @@ load, playback completion, position and transform state exercise Flight primitiv
 on HL/C++ without local audio decoding or a dummy playback backend. Devices may
 report unavailable capability in headless tests; metadata must still be consistent.
 
+The pinned browser bundle decodes and plays audio through Flight's web
+capabilities. OpenFL also uses that path for `Sound.loadFromFile` and tries
+the next source in `Sound.loadFromFiles` when the previous load fails.
+The native SDL service host exposes a borrowed audio device capability,
+while the pinned C ABI has no operation to create the device handle that
+`flight_play_audio_resource` takes. The native byte decoder takes a C
+callback address. Its HashLink wrapper exposes that argument as `hl.Bytes`,
+so a Haxe callback needs a trampoline with explicit lifetime ownership.
+
 ### Input capability and subscriptions
 
 **Status: open for host/bootstrap/subscription contract; existing function changes
@@ -1146,6 +1168,15 @@ Acceptance: attach keyboard/pointer/gamepad source, receive one event with corre
 indices/modifiers, detach and verify the next event does not arrive; distinguish
 freeing a native wrapper from releasing the underlying subscription. OpenFL's
 GameInput/Multitouch event ordering stays adapter-owned on top of that seam.
+
+Browser keyboard and text ingress, gamepad input, and the touch-device
+capability reach OpenFL through the pinned Flight ESM package. The browser
+and native adapters can share `FlightKeyCodes.toOpenFL` for Flight's SDL
+key-code values. The native SDL GL window has no C ABI input ingress/source
+accessors. Winit exposes both carriers and the manager's native connect
+functions accept C callbacks. The corresponding HashLink wrappers need a
+callback bridge before they can deliver Haxe events. Winit's gamepad
+attachment is inert in the producer.
 
 ## 2026-11-16 — Step 2 native value precision and byte-result contracts
 
