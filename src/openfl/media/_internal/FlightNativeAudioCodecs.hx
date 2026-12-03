@@ -19,7 +19,7 @@ class FlightNativeAudioCodecs
 	{
 		if (bytes == null || offset < 0 || length <= 0 || length > bytes.length - offset) return null;
 		final data = bytes.getData();
-		final pointer = #if hl data.bytes #else cpp.Pointer.ofArray(data).raw #end;
+		final pointer = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
 		return cast AudioCodecsAbi.decode(pointer, offset, length);
 	}
 }

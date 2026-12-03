@@ -172,7 +172,9 @@ class Sound extends EventDispatcher
 		var host = __getNetHost();
 		if (stream == null || stream.url == null || audioContext == null || host == null)
 		{
+			#if (js && html5)
 			__failFlightLoad(generation, "Audio loading is unavailable");
+			#end
 			return;
 		}
 		#if (js && flight_esm)
