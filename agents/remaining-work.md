@@ -77,9 +77,9 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 ### 2. Broader parity
 
-- `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63), [74](spec-media.md?plain=1#L74), [99](spec-media.md?plain=1#L99), [101](spec-media.md?plain=1#L101)
-- `SoundMixer` · `spec-media.md` · [143](spec-media.md?plain=1#L143), [147](spec-media.md?plain=1#L147)
-- `Video` · `spec-media.md` · [177](spec-media.md?plain=1#L177), [184](spec-media.md?plain=1#L184)
+- `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63), [74](spec-media.md?plain=1#L74), [102](spec-media.md?plain=1#L102), [104](spec-media.md?plain=1#L104)
+- `SoundMixer` · `spec-media.md` · [146](spec-media.md?plain=1#L146), [150](spec-media.md?plain=1#L150)
+- `Video` · `spec-media.md` · [180](spec-media.md?plain=1#L180), [187](spec-media.md?plain=1#L187)
 - URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [101](spec-net.md?plain=1#L101), [119](spec-net.md?plain=1#L119)
 - Stream and datagram sockets · `spec-net.md` · [175](spec-net.md?plain=1#L175), [190](spec-net.md?plain=1#L190), [195](spec-net.md?plain=1#L195)
 - Local files · `spec-net.md` · [282](spec-net.md?plain=1#L282)

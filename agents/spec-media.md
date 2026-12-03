@@ -90,12 +90,15 @@ are not part of the portable API.
   The PCM capture gives the two pending channels opposite pans and checks
   that only the last channel is audible.
 - `[x]` Native playback uses Flight's SDL audio service for both SDL and
-  Winit. SDL disk captures check the initial seek, simultaneous channels,
-  local and global transform changes, and output through the device.
+  Winit. The HashLink and hxcpp probes recorded the same output on both
+  hosts with the SDL disk driver. Each 44.1 kHz stereo capture contained
+  1,764 frames mixing both clips, 14,112 frames from the repeating clip
+  including the overlap, and 3,528 frames from the last pending channel.
 - `[x]` On desktop, an empty `Sound` can supply
   interleaved 44.1 kHz stereo through `SampleDataEvent.SAMPLE_DATA`. The
   channel requests blocks on the application thread and signals completion
   after consuming the last queued frame or when the first request is empty.
+  All four desktop captures contained 12,288 consecutive generated frames.
 - `[ ]` **Owner builder3.** Browser dynamic PCM playback still needs to
   dispatch and consume repeated `SampleDataEvent.SAMPLE_DATA` blocks.
 - `[ ]` **Owner builder3.** `extract(target, length, startPosition = -1)` is described by the Flash

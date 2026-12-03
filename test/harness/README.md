@@ -274,4 +274,5 @@ For a real-device check, clear `SDL_AUDIO_DRIVER` and
 audible clip from an OpenFL app and assign `SoundTransform(0.5, -1)` and
 `SoundTransform(0.5, 1)` to its channel. Listen for the change from the
 left speaker to the right and verify silence immediately after
-`SoundMixer.stopAll()`. Repeat with each window backend.
+`SoundMixer.stopAll()`. Repeat with `flightBackend` set to `sdl` and
+`winit` in `Application.createWindow`.
