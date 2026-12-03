@@ -6,6 +6,7 @@ import flight.esm.Geometry as FlightGeometry;
 import flight.esm.Interaction as FlightInteraction;
 import flight.esm.Node as FlightNode;
 import flight.esm.Path as FlightPath;
+import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Shape as FlightShape;
 import flight.esm.Texture as FlightTexture;
 import flight.esm.types.path.Types.Path as FlightPathData;
@@ -62,6 +63,10 @@ private typedef GraphicsCommandRecord =
 	@:noCompletion private var __fillActive:Bool;
 	@:noCompletion private var __flightPath:FlightPathData;
 	@:noCompletion private var __flightShape:FlightShapeData;
+	#if openfl_flight_web
+	private var __shapeSegments:Array<FlightShapeData>;
+	private var __segmentRoot:openfl.display._internal.DisplayNode;
+	#end
 	@:noCompletion private var __lineBounds:Rectangle;
 	@:noCompletion private var __records:Array<GraphicsCommandRecord>;
 	@:noCompletion private var __strokePadding:Float;
@@ -84,6 +89,9 @@ private typedef GraphicsCommandRecord =
 		FlightInteraction.registerShapeHitTest();
 		__flightPath = FlightPath.createPath();
 		__flightShape = FlightShape.createShape();
+		#if openfl_flight_web
+		__shapeSegments = [__flightShape];
+		#end
 		FlightNode.addNodeChildAt(owner.__flightNode, __flightShape, 0);
 	}
 
@@ -150,6 +158,9 @@ private typedef GraphicsCommandRecord =
 		__lineBounds = null;
 		__strokePadding = 0;
 		__bitmapPaints = new ObjectMap();
+		#if openfl_flight_web
+		__resetShapeSegments();
+		#end
 		FlightShape.clearShapeCommands(__flightShape);
 		__dirty = true;
 		__transformDirty = true;
@@ -158,13 +169,25 @@ private typedef GraphicsCommandRecord =
 
 	public function copyFrom(sourceGraphics:Graphics):Void
 	{
-		if (sourceGraphics == null) return;
+		if (sourceGraphics == null || sourceGraphics == this) return;
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightPath.copyPath(__flightPath, sourceGraphics.__flightPath);
 		#else
 		FlightPath.copyPath(sourceGraphics.__flightPath, __flightPath);
 		#end
+		#if openfl_flight_web
+		__resetShapeSegments();
+		for (index in 0...sourceGraphics.__shapeSegments.length)
+		{
+			final source = sourceGraphics.__shapeSegments[index];
+			if (index > 0) __addShapeSegment();
+			__flightShape.blendMode = source.blendMode;
+			FlightNode.invalidateNodeAppearance(__flightShape);
+			FlightShape.copyShapeCommands(__flightShape, source);
+		}
+		#else
 		FlightShape.copyShapeCommands(__flightShape, sourceGraphics.__flightShape);
+		#end
 		__bitmapPaints = new ObjectMap();
 		for (texture in sourceGraphics.__bitmapPaints.keys())
 		{
@@ -556,6 +579,43 @@ private typedef GraphicsCommandRecord =
 	{
 		if (blendMode == null) blendMode = BlendMode.NORMAL;
 		__record("overrideBlendMode", [blendMode]);
+		#if openfl_flight_web
+		final mode = BitmapData.__flightBlendMode(blendMode);
+		if (__flightShape.blendMode == mode) return;
+		final commands = __flightShape.data.commands;
+		final activeStyles = new Array<Int>();
+		var fill = -1;
+		var stroke = -1;
+		var strokePaint = -1;
+		var index = 0;
+		while (index < commands.length)
+		{
+			switch (commands[index])
+			{
+				case "beginFill", "beginTextureFill", "beginGradientFill": fill = index;
+				case "endFill": fill = -1;
+				case "lineStyle":
+					stroke = index;
+					strokePaint = -1;
+				case "lineGradientStyle", "lineTextureStyle": strokePaint = index;
+				default:
+			}
+			index += 2 + Std.int(commands[index + 1]);
+		}
+		if (fill >= 0) activeStyles.push(fill);
+		if (stroke >= 0) activeStyles.push(stroke);
+		if (strokePaint >= 0) activeStyles.push(strokePaint);
+		activeStyles.sort((left, right) -> left - right);
+		__addShapeSegment();
+		for (style in activeStyles)
+		{
+			final end = style + 2 + Std.int(commands[style + 1]);
+			for (token in style...end) __flightShape.data.commands.push(commands[token]);
+		}
+		FlightShape.appendShapeMoveTo(__flightShape, __positionX, __positionY);
+		__flightShape.blendMode = mode;
+		__invalidate();
+		#else
 		__flightShape.blendMode = switch (blendMode)
 		{
 			case BlendMode.ADD: "Add";
@@ -569,7 +629,37 @@ private typedef GraphicsCommandRecord =
 			default: "Normal";
 		};
 		FlightNode.invalidateNodeAppearance(__flightShape);
+		#end
 	}
+
+	#if openfl_flight_web
+	private function __addShapeSegment():Void
+	{
+		if (__segmentRoot == null)
+		{
+			FlightNode.removeNodeChild(__owner.__flightNode, __flightShape);
+			__segmentRoot = FlightScene2D.createDisplayObject();
+			FlightNode.addNodeChildAt(__owner.__flightNode, __segmentRoot, 0);
+			FlightNode.addNodeChildAt(__segmentRoot, __flightShape, 0);
+		}
+		__flightShape = FlightShape.createShape();
+		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeSegments.length);
+		__shapeSegments.push(__flightShape);
+	}
+
+	private function __resetShapeSegments():Void
+	{
+		__flightShape = __shapeSegments[0];
+		__flightShape.blendMode = null;
+		FlightNode.invalidateNodeAppearance(__flightShape);
+		if (__segmentRoot == null) return;
+		FlightNode.removeNodeChild(__segmentRoot, __flightShape);
+		FlightNode.removeNodeChild(__owner.__flightNode, __segmentRoot);
+		FlightNode.addNodeChildAt(__owner.__flightNode, __flightShape, 0);
+		__segmentRoot = null;
+		__shapeSegments = [__flightShape];
+	}
+	#end
 
 	public function readGraphicsData(recurse:Bool = true):Vector<IGraphicsData>
 	{
@@ -695,6 +785,17 @@ private typedef GraphicsCommandRecord =
 	{
 		// OpenFL 9.5.2 performs precise vector hit tests only through its HTML5
 		// canvas and Lime CFFI renderers; other targets fall back to bounds.
+		#if openfl_flight_web
+		if (__segmentRoot != null)
+		{
+			if (!shapeFlag) return FlightInteraction.hitTestNodeRegion(__segmentRoot, x, y, false);
+			for (shape in __shapeSegments)
+			{
+				if (FlightInteraction.hitTestNodeRegion(shape, x, y, true)) return true;
+			}
+			return false;
+		}
+		#end
 		return FlightInteraction.hitTestNodeRegion(__flightShape, x, y, #if ((js && html5) || lime_cffi) shapeFlag #else false #end);
 	}
 

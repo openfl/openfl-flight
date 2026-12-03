@@ -505,12 +505,12 @@ adapter does not add a new method for it.
   therefore cannot back `Graphics.beginShaderFill()` without a shape-material
   shader command and an OpenFL-to-Flight shader-input bridge.
 
-- **Graphics command-level blend modes**: Flight stores blending on the whole
-  Shape node, so `Graphics.overrideBlendMode()` can apply the last supported
-  mode to the shape but cannot preserve different modes between recorded
-  commands. Flight supports normal, add, darken, difference, hard-light,
-  lighten, multiply, overlay, and screen; OpenFL's alpha, erase, invert, layer,
-  and subtract modes fall back to normal.
+- **Graphics command-level blend modes**: The browser adapter starts a Flight
+  Shape segment when the blend mode changes, carries active fill and line
+  styles forward and preserves segment order. Chromium verifies normal, add,
+  and normal as consecutive operations, including copied and cleared Graphics.
+  Exact behavior for a contour crossing an override, destination-reading blend
+  modes and native segment rendering still need coverage.
 
 - **Portable display-object rasterization**: Browser `BitmapData.draw` uses
   Flight's scene renderer and image readback. `FlightWebBitmapCaches` uses

@@ -177,6 +177,7 @@ class FlightWebBitmapCaches
 	private function initializeCacheState():Void
 	{
 		cacheState = Scene2DGl.createGlCacheState(owner, options);
+		RenderGl.enableGlBlendModeSupport(cacheState);
 		Scene2DGl.enableGlClipSupport(cacheState);
 		Scene2DGl.enableGlRenderCache(owner);
 		final identity = Geometry.createMatrix();

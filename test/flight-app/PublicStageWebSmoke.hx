@@ -9,6 +9,7 @@ import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.BlendMode;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
@@ -162,6 +163,7 @@ class PublicStageWebSmoke
 		root.addChild(tiles);
 		checkCache(window, root);
 		checkNodeFilters(window, root);
+		checkGraphicsBlendOverride(window, root);
 		stage.invalidate();
 	}
 
@@ -224,8 +226,9 @@ class PublicStageWebSmoke
 	{
 		final pixels = new Uint8Array(4);
 		gl.readPixels(x, gl.drawingBufferHeight - y - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-		if (((pixels[0] << 16) | (pixels[1] << 8) | pixels[2]) != color || pixels[3] != 0xFF)
-			throw "The cached shape changed its displayed pixel.";
+		final actual = (pixels[0] << 16) | (pixels[1] << 8) | pixels[2];
+		if (actual != color || pixels[3] != 0xFF)
+			throw 'Pixel ($x,$y) was ${StringTools.hex(actual, 6)} with alpha ${pixels[3]}, expected ${StringTools.hex(color, 6)} with full alpha.';
 	}
 
 	private static function checkNodeFilters(window:Window, root:DisplayObjectContainer):Void
@@ -275,6 +278,52 @@ class PublicStageWebSmoke
 					checkCachePixel(gl, 134, 68, 0x00CC00);
 					root.removeChild(group);
 					Browser.document.body.dataset.nodeFilters = "pass";
+				default:
+			}
+		});
+	}
+
+	private static function checkGraphicsBlendOverride(window:Window, root:DisplayObjectContainer):Void
+	{
+		final shape = new Shape();
+		shape.x = 104;
+		shape.y = 40;
+		shape.graphics.beginFill(0x224466);
+		shape.graphics.drawRect(0, 0, 5, 5);
+		shape.graphics.overrideBlendMode(BlendMode.ADD);
+		shape.graphics.drawRect(8, 0, 5, 5);
+		shape.graphics.overrideBlendMode(BlendMode.NORMAL);
+		shape.graphics.drawRect(16, 0, 5, 5);
+		shape.graphics.endFill();
+		final copy = new Shape();
+		copy.x = shape.x;
+		copy.y = 52;
+		copy.graphics.copyFrom(shape.graphics);
+		root.addChild(shape);
+		root.addChild(copy);
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		var step = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			switch (step++)
+			{
+				case 0:
+					for (y in [42, 54])
+					{
+						checkCachePixel(gl, 106, y, 0x224466);
+						checkCachePixel(gl, 114, y, 0x335577);
+						checkCachePixel(gl, 122, y, 0x224466);
+					}
+					shape.graphics.clear();
+					shape.graphics.beginFill(0x224466);
+					shape.graphics.drawRect(8, 0, 5, 5);
+					shape.graphics.endFill();
+				case 1:
+					checkCachePixel(gl, 106, 42, 0x111111);
+					checkCachePixel(gl, 114, 42, 0x224466);
+					checkCachePixel(gl, 114, 54, 0x335577);
+					root.removeChild(shape);
+					root.removeChild(copy);
+					Browser.document.body.dataset.graphicsBlend = "pass";
 				default:
 			}
 		});

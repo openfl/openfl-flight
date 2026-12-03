@@ -32,6 +32,7 @@ class FlightWebFrame
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
 		state = RenderGl.createGlRenderState(gl, renderOptions);
+		RenderGl.enableGlBlendModeSupport(state);
 		Scene2DGl.enableGlClipSupport(state);
 		target = RenderGl.createGlScreenRenderTarget(gl);
 		bitmapCaches = new FlightWebBitmapCaches(state, renderOptions);

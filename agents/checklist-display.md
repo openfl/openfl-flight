@@ -272,11 +272,13 @@ Legend:
   selected caller-side matrix clones), so later input mutation can affect
   readback. Flight conversion copies some color/ratio arrays and matrices,
   changing aliasing and identity behavior.
-- [!] `beginShaderFill` records nothing in the adapter. Blocked by **Graphics
-  shader paints**.
-- [!] `overrideBlendMode` changes the whole Flight Shape to the last supported
-  mode instead of recording transitions between commands. Blocked by
-  **Graphics command-level blend modes**.
+- [!] `beginShaderFill` retains its arguments in the Graphics command list.
+  The Flight shape paint still needs to render the shader.
+- [x] Browser `overrideBlendMode` renders successive commands in ordered
+  Flight Shape segments. The public Stage smoke checks normal/add/normal
+  pixels, active fill reuse, copying, and clearing.
+- [!] Verify a path that crosses an override mid-contour. Native blending
+  and browser modes that sample the destination still need a render path.
 
 ### `DrawCommandBuffer` and `DrawCommandReader`
 
