@@ -198,19 +198,26 @@ overlay and independently confirmed Timer with asynchronous polling.
   guarded reference observations.
 - The NativeApplication capture path returns its own expected values. It
   cannot establish independent reference provenance.
-- Standalone HashLink captured a caught Null Access in reference File.
-  With Lime CFFI enabled, all File operations completed. The reference
-  reported `deletedFileExists: true`, while a diagnostic confirmed the
-  file was gone through `sys.FileSystem.exists`. The committed fixture
-  expects `false` pending review. The standalone hxcpp File run segfaulted
-  before producing observations.
-- ByteArray returned the expected strings on HashLink and hxcpp, and
-  NUL bytes on Eval. The committed strings retain the native result.
-- Capabilities reports manufacturer `OpenFL` and the empty OS string in
-  Eval and standalone HashLink and hxcpp. With the `linux` define used
-  by Lime's Linux builds, both native runtimes report `OpenFL Linux` and
-  the kernel release prefixed with `Linux `. The shared fixture records
-  the Eval defaults.
+### Reference defects
+
+- `filesystem/file`, `/deletedFileExists`: in the guarded Linux HashLink
+  build with Lime CFFI, OpenFL 9.5.2 returned `true` after deletion while
+  the same path returned `false` from `sys.FileSystem.exists`. The
+  other observations matched. The fixture keeps `false`. The diagnostic
+  is in `verified-hl-file-exists.log` from integration-23372535.
+  Standalone HashLink caught Null Access and the no-CFFI hxcpp run
+  segfaulted before its File observations.
+- `utils/byte-array`, `/utfBytes/roundTrip` and `/writeReadUTF/readBack`:
+  Eval returned NUL bytes. HashLink and hxcpp returned `flight` and
+  `hello`, which the fixture retains.
+
+### Per-target differences
+
+- `system/capabilities`: Eval and the standalone HashLink and hxcpp
+  captures report manufacturer `OpenFL` and an empty OS string. With
+  the `linux` define used by Lime's Linux builds, HashLink and hxcpp
+  report `OpenFL Linux` and the kernel release prefixed with `Linux `.
+  The shared fixture records the Eval defaults.
 
 ## New fixture keys
 
