@@ -23,6 +23,11 @@
       "GlowFilter"
     ]
   },
+  "nullElement": {
+    "cacheAsBitmap": true,
+    "rejected": true,
+    "retainedFilter": true
+  },
   "multipleFilters": {
     "glow": {
       "strength": 3.5,

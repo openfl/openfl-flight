@@ -9,9 +9,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Although the comments say it cannot be instantiated or extended, the non-Flash class has a public zero-argument constructor and is not final. It initializes zero edge extensions and shader passes, smooth sampling true, normal shader blend mode, requires a second bitmap, and does not preserve the original object.
 - [x] Base `clone()` returns a fresh base `BitmapFilter`; it has no public properties to copy. Its internal bitmap application returns the source unchanged and its shader initializer returns null.
 - [x] A DisplayObject stores a clone of each filter on assignment, treats a null or empty array as no filters, returns `[]` when none are stored, and makes `cacheAsBitmap` read true whenever filters are present. Its getter shallow-copies the array but not the stored filter objects, so a filter fetched from one returned array can be mutated before the array is reassigned.
-- [ ] **Owner builder.** A null element in a nonempty OpenFL filter array is dereferenced during
-  cloning and fails. The adapter instead retains null elements, skips them during Flight
-  synchronization, and therefore accepts input that upstream rejects.
+- [x] A null element in a nonempty filter array rejects the assignment and retains the previous
+  filters and implicit cache state. Evidence — `integration/filters-display` reference capture
+  and comparison.
 - [ ] **Owner builder.** OpenFL's internal cached-render bounds use each filter's
   top/right/bottom/left extensions while public geometric bounds remain unchanged. The adapter
   preserves unexpanded public bounds but has no corresponding internal filter-bound expansion.

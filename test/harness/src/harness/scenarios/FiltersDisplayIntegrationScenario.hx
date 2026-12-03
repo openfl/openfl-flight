@@ -15,8 +15,30 @@ class FiltersDisplayIntegrationScenario
 		return {
 			assignmentClone: testAssignmentClone(),
 			multipleFilters: testMultipleFilters(),
+			nullElement: testNullElement(),
 			removal: testRemoval(),
 			containerBounds: testContainerBounds()
+		};
+	}
+
+	private static function testNullElement():Dynamic
+	{
+		final sprite = filledRect(0, 0, 10, 10);
+		sprite.filters = [new GlowFilter()];
+		final previous = sprite.filters[0];
+		var rejected = false;
+		try
+		{
+			sprite.filters = [new BlurFilter(), null];
+		}
+		catch (_:Dynamic)
+		{
+			rejected = true;
+		}
+		return {
+			rejected: rejected,
+			retainedFilter: sprite.filters.length == 1 && sprite.filters[0] == previous,
+			cacheAsBitmap: sprite.cacheAsBitmap
 		};
 	}
 
