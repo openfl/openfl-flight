@@ -84,6 +84,17 @@ class Sound extends EventDispatcher
 	public var sampleRate(get, never):Int;
 	#end
 
+	#if (js && html5 && openfljs)
+	@:noCompletion private static function __init__():Void
+	{
+		untyped js.lib.Object.defineProperties(Sound.prototype, {
+			id3: {get: Sound.prototype.get_id3},
+			length: {get: Sound.prototype.get_length},
+			sampleRate: {get: Sound.prototype.get_sampleRate}
+		});
+	}
+	#end
+
 	public function new(stream:URLRequest = null, context:SoundLoaderContext = null)
 	{
 		super(this);

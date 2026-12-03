@@ -162,7 +162,10 @@ async function testEsmIdentity() {
   }
   for (const runtime of [openfl, esm]) {
     assert.ok(new runtime.GameInput() instanceof runtime.EventDispatcher);
-    assert.ok(new runtime.Sound() instanceof runtime.EventDispatcher);
+    const sound = new runtime.Sound();
+    assert.ok(sound instanceof runtime.EventDispatcher);
+    assert.equal(sound.length, 0);
+    assert.ok(sound.id3 instanceof runtime.ID3Info);
     assert.ok(new runtime.GameInputEvent(runtime.GameInputEvent.DEVICE_ADDED) instanceof runtime.Event);
     assert.equal(runtime.Multitouch.inputMode, runtime.MultitouchInputMode.TOUCH_POINT);
   }

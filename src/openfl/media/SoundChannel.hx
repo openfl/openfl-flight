@@ -33,6 +33,16 @@ import openfl.events.EventDispatcher;
 	@:noCompletion private var __sound:Sound;
 	@:noCompletion private var __soundTransform:SoundTransform;
 
+	#if (js && html5 && openfljs)
+	@:noCompletion private static function __init__():Void
+	{
+		untyped js.lib.Object.defineProperties(SoundChannel.prototype, {
+			position: {get: SoundChannel.prototype.get_position, set: SoundChannel.prototype.set_position},
+			soundTransform: {get: SoundChannel.prototype.get_soundTransform, set: SoundChannel.prototype.set_soundTransform}
+		});
+	}
+	#end
+
 	@:noCompletion private function new(sound:Sound, audioSource:FlightAudioChannel = null, soundTransform:SoundTransform = null, position:Float = 0):Void
 	{
 		super(this);
