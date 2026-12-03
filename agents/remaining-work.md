@@ -43,7 +43,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `GlowFilter` · `spec-filters.md` · [144](spec-filters.md?plain=1#L144), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
-## builder2 (93 items)
+## builder2 (85 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -52,12 +52,10 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `DisplayObject` · `checklist-display.md` · [92](checklist-display.md?plain=1#L92)
 - `Stage` · `checklist-display.md` · [190](checklist-display.md?plain=1#L190), [210](checklist-display.md?plain=1#L210)
 - Highest-value fixture gaps · `checklist-display.md` · [509](checklist-display.md?plain=1#L509)
-- 1. EventDispatcher core · `checklist-events.md` · [120](checklist-events.md?plain=1#L120)
-- 2. Mouse event dispatch · `checklist-events.md` · [155](checklist-events.md?plain=1#L155), [172](checklist-events.md?plain=1#L172), [175](checklist-events.md?plain=1#L175), [184](checklist-events.md?plain=1#L184)
-- 3. Keyboard and text input dispatch · `checklist-events.md` · [201](checklist-events.md?plain=1#L201), [203](checklist-events.md?plain=1#L203), [205](checklist-events.md?plain=1#L205), [208](checklist-events.md?plain=1#L208)
-- 4. Focus and tab behavior · `checklist-events.md` · [224](checklist-events.md?plain=1#L224), [230](checklist-events.md?plain=1#L230), [233](checklist-events.md?plain=1#L233), [238](checklist-events.md?plain=1#L238), [245](checklist-events.md?plain=1#L245), [249](checklist-events.md?plain=1#L249)
-- 6. Display-list lifecycle events · `checklist-events.md` · [313](checklist-events.md?plain=1#L313)
-- 8. Priority captures and implementation order · `checklist-events.md` · [405](checklist-events.md?plain=1#L405)
+- 2. Mouse event dispatch · `checklist-events.md` · [172](checklist-events.md?plain=1#L172), [175](checklist-events.md?plain=1#L175), [184](checklist-events.md?plain=1#L184)
+- 4. Focus and tab behavior · `checklist-events.md` · [228](checklist-events.md?plain=1#L228), [238](checklist-events.md?plain=1#L238), [243](checklist-events.md?plain=1#L243), [250](checklist-events.md?plain=1#L250), [254](checklist-events.md?plain=1#L254)
+- 6. Display-list lifecycle events · `checklist-events.md` · [318](checklist-events.md?plain=1#L318)
+- 8. Priority captures and implementation order · `checklist-events.md` · [410](checklist-events.md?plain=1#L410)
 
 ### 2. Broader parity
 
@@ -65,11 +63,11 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `DisplayObjectContainer` · `checklist-display.md` · [111](checklist-display.md?plain=1#L111), [116](checklist-display.md?plain=1#L116), [120](checklist-display.md?plain=1#L120), [124](checklist-display.md?plain=1#L124), [130](checklist-display.md?plain=1#L130), [133](checklist-display.md?plain=1#L133), [137](checklist-display.md?plain=1#L137)
 - `Stage` · `checklist-display.md` · [151](checklist-display.md?plain=1#L151), [156](checklist-display.md?plain=1#L156), [171](checklist-display.md?plain=1#L171), [174](checklist-display.md?plain=1#L174), [177](checklist-display.md?plain=1#L177), [195](checklist-display.md?plain=1#L195), [205](checklist-display.md?plain=1#L205), [214](checklist-display.md?plain=1#L214), [217](checklist-display.md?plain=1#L217)
 - Highest-value fixture gaps · `checklist-display.md` · [502](checklist-display.md?plain=1#L502)
-- 1. EventDispatcher core · `checklist-events.md` · [42](checklist-events.md?plain=1#L42), [63](checklist-events.md?plain=1#L63), [106](checklist-events.md?plain=1#L106), [117](checklist-events.md?plain=1#L117)
-- 5. Frame and render broadcasts · `checklist-events.md` · [261](checklist-events.md?plain=1#L261), [265](checklist-events.md?plain=1#L265), [273](checklist-events.md?plain=1#L273), [280](checklist-events.md?plain=1#L280)
-- 6. Display-list lifecycle events · `checklist-events.md` · [304](checklist-events.md?plain=1#L304), [308](checklist-events.md?plain=1#L308)
-- 7. Event.clone() contract · `checklist-events.md` · [328](checklist-events.md?plain=1#L328)
-- 8. Priority captures and implementation order · `checklist-events.md` · [408](checklist-events.md?plain=1#L408), [410](checklist-events.md?plain=1#L410), [412](checklist-events.md?plain=1#L412)
+- 1. EventDispatcher core · `checklist-events.md` · [42](checklist-events.md?plain=1#L42), [63](checklist-events.md?plain=1#L63), [106](checklist-events.md?plain=1#L106)
+- 5. Frame and render broadcasts · `checklist-events.md` · [266](checklist-events.md?plain=1#L266), [270](checklist-events.md?plain=1#L270), [278](checklist-events.md?plain=1#L278), [285](checklist-events.md?plain=1#L285)
+- 6. Display-list lifecycle events · `checklist-events.md` · [309](checklist-events.md?plain=1#L309), [313](checklist-events.md?plain=1#L313)
+- 7. Event.clone() contract · `checklist-events.md` · [333](checklist-events.md?plain=1#L333)
+- 8. Priority captures and implementation order · `checklist-events.md` · [413](checklist-events.md?plain=1#L413), [415](checklist-events.md?plain=1#L415), [417](checklist-events.md?plain=1#L417)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [298](checklist-text-and-xpkg.md?plain=1#L298)
 - `NativeApplication` · `spec-desktop.md` · [51](spec-desktop.md?plain=1#L51), [53](spec-desktop.md?plain=1#L53), [59](spec-desktop.md?plain=1#L59), [62](spec-desktop.md?plain=1#L62), [65](spec-desktop.md?plain=1#L65), [67](spec-desktop.md?plain=1#L67), [75](spec-desktop.md?plain=1#L75), [79](spec-desktop.md?plain=1#L79), [81](spec-desktop.md?plain=1#L81), [84](spec-desktop.md?plain=1#L84), [86](spec-desktop.md?plain=1#L86), [90](spec-desktop.md?plain=1#L90)
 - `NativeWindow` · `spec-desktop.md` · [113](spec-desktop.md?plain=1#L113), [116](spec-desktop.md?plain=1#L116), [118](spec-desktop.md?plain=1#L118), [123](spec-desktop.md?plain=1#L123), [159](spec-desktop.md?plain=1#L159)
