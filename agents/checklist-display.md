@@ -379,10 +379,13 @@ Legend:
 
 ### Region operations and drawing
 
-- [ ] `copyPixels` supports basic clipping, alpha masks, and `mergeAlpha`, but
-  exact self-overlap and mask-intersection behavior is unclear. In particular,
-  the adapter can write a transparent source where the reference skips pixels
-  outside the alpha bitmap's intersection.
+- [x] `NativeBitmapOperationsSmoke` checks shared-handle pixel and channel
+  copies, affine transforms, color adjustments, thresholds, displacement,
+  blending, color bounds, histograms, and PNG/JPEG encoding through Flight
+  on HashLink and hxcpp.
+- [ ] `copyPixels` clips masked copies to the intersection of the source,
+  destination, and mask. Exact reference behavior at self-overlap and
+  partially out-of-bounds mask coordinates still needs fixture coverage.
 - [x] Drawing another `BitmapData` applies matrix resampling, optional color
   transform, clipping, and supported blend composition through Flight bitmap
   operations.

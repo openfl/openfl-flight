@@ -886,10 +886,12 @@ misunderstanding of the API.)
   HXSF and JSON round-trip through the Haxe standard serializers. The adapter
   uses Flight 0.6 for LZMA and carries the OpenFL 9.5.2 AMF codecs.
 
-- **BitmapData CPU operations and encoding primitives**: The refreshed public
-  `flight.Bitmap` facade exposes scroll, noise, Perlin noise, threshold, merge,
-  channel copy, color-bounds, histogram, palette-map, image encoding, and pixel
-  dissolve operations. These are now adapter work, not Flight gaps.
+- **BitmapData CPU operations and encoding** use shared Flight bitmap handles
+  on HashLink and hxcpp. The `native/desktop-bitmap` adapter passes region
+  coordinates and operation parameters to Flight and returns color bounds or
+  histogram bins when requested. PNG and JPEG encoding use Flight's native
+  codec host with an owned RGBA snapshot. `NativeBitmapOperationsSmoke`
+  verifies those paths on both runtimes.
 
 - **Timeline scene navigation and labels**: The Timeline audit found no missing
   Flight primitive. The adapter now keeps a global internal playhead while
