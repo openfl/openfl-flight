@@ -6,7 +6,7 @@ integration and AS3 regression priorities. The paired sample gate passed 22 of
 22 on Flight and 17 of 22 on OpenFL 9.5.2. A local unmodified Starling 2.8 AS3
 source checkout is the prerequisite for identifying measured Starling blockers.
 
-## builder (103 items)
+## builder (101 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -15,11 +15,11 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [330](checklist-display.md?plain=1#L330)
 - `BitmapData` · `checklist-display.md` · [399](checklist-display.md?plain=1#L399)
 - `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
-- `Stage3D` · `spec-display3d.md` · [16](spec-display3d.md?plain=1#L16), [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [35](spec-display3d.md?plain=1#L35)
-- `Context3D` · `spec-display3d.md` · [49](spec-display3d.md?plain=1#L49), [51](spec-display3d.md?plain=1#L51), [70](spec-display3d.md?plain=1#L70), [93](spec-display3d.md?plain=1#L93), [100](spec-display3d.md?plain=1#L100), [102](spec-display3d.md?plain=1#L102), [104](spec-display3d.md?plain=1#L104), [105](spec-display3d.md?plain=1#L105), [110](spec-display3d.md?plain=1#L110), [112](spec-display3d.md?plain=1#L112), [115](spec-display3d.md?plain=1#L115), [117](spec-display3d.md?plain=1#L117), [119](spec-display3d.md?plain=1#L119)
-- Programs and buffers · `spec-display3d.md` · [136](spec-display3d.md?plain=1#L136), [137](spec-display3d.md?plain=1#L137), [140](spec-display3d.md?plain=1#L140), [145](spec-display3d.md?plain=1#L145), [153](spec-display3d.md?plain=1#L153), [155](spec-display3d.md?plain=1#L155), [157](spec-display3d.md?plain=1#L157)
-- Textures · `spec-display3d.md` · [164](spec-display3d.md?plain=1#L164), [169](spec-display3d.md?plain=1#L169), [171](spec-display3d.md?plain=1#L171), [173](spec-display3d.md?plain=1#L173), [175](spec-display3d.md?plain=1#L175)
-- Context3D value types · `spec-display3d.md` · [220](spec-display3d.md?plain=1#L220)
+- `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [35](spec-display3d.md?plain=1#L35)
+- `Context3D` · `spec-display3d.md` · [52](spec-display3d.md?plain=1#L52), [71](spec-display3d.md?plain=1#L71), [94](spec-display3d.md?plain=1#L94), [101](spec-display3d.md?plain=1#L101), [103](spec-display3d.md?plain=1#L103), [105](spec-display3d.md?plain=1#L105), [106](spec-display3d.md?plain=1#L106), [111](spec-display3d.md?plain=1#L111), [113](spec-display3d.md?plain=1#L113), [116](spec-display3d.md?plain=1#L116), [118](spec-display3d.md?plain=1#L118), [120](spec-display3d.md?plain=1#L120)
+- Programs and buffers · `spec-display3d.md` · [137](spec-display3d.md?plain=1#L137), [138](spec-display3d.md?plain=1#L138), [141](spec-display3d.md?plain=1#L141), [146](spec-display3d.md?plain=1#L146), [154](spec-display3d.md?plain=1#L154), [156](spec-display3d.md?plain=1#L156), [158](spec-display3d.md?plain=1#L158)
+- Textures · `spec-display3d.md` · [165](spec-display3d.md?plain=1#L165), [170](spec-display3d.md?plain=1#L170), [172](spec-display3d.md?plain=1#L172), [174](spec-display3d.md?plain=1#L174), [176](spec-display3d.md?plain=1#L176)
+- Context3D value types · `spec-display3d.md` · [221](spec-display3d.md?plain=1#L221)
 
 ### 2. Broader parity
 
@@ -32,7 +32,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [256](checklist-text-and-xpkg.md?plain=1#L256)
 - BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [269](checklist-text-and-xpkg.md?plain=1#L269), [277](checklist-text-and-xpkg.md?plain=1#L277), [280](checklist-text-and-xpkg.md?plain=1#L280), [284](checklist-text-and-xpkg.md?plain=1#L284), [286](checklist-text-and-xpkg.md?plain=1#L286), [289](checklist-text-and-xpkg.md?plain=1#L289)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [307](checklist-text-and-xpkg.md?plain=1#L307), [310](checklist-text-and-xpkg.md?plain=1#L310)
-- `Context3D` · `spec-display3d.md` · [55](spec-display3d.md?plain=1#L55)
+- `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56)
 - `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28), [35](spec-filters.md?plain=1#L35)
 - `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47), [51](spec-filters.md?plain=1#L51)
 - `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [62](spec-filters.md?plain=1#L62), [66](spec-filters.md?plain=1#L66)
@@ -84,7 +84,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 - TextField selection, scrolling, interaction, and events · `checklist-text-and-xpkg.md` · [51](checklist-text-and-xpkg.md?plain=1#L51), [84](checklist-text-and-xpkg.md?plain=1#L84), [101](checklist-text-and-xpkg.md?plain=1#L101)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [302](checklist-text-and-xpkg.md?plain=1#L302)
-- Textures · `spec-display3d.md` · [180](spec-display3d.md?plain=1#L180), [182](spec-display3d.md?plain=1#L182)
+- Textures · `spec-display3d.md` · [181](spec-display3d.md?plain=1#L181), [183](spec-display3d.md?plain=1#L183)
 - `Sound` · `spec-media.md` · [27](spec-media.md?plain=1#L27), [38](spec-media.md?plain=1#L38), [41](spec-media.md?plain=1#L41), [53](spec-media.md?plain=1#L53), [56](spec-media.md?plain=1#L56), [58](spec-media.md?plain=1#L58), [60](spec-media.md?plain=1#L60), [64](spec-media.md?plain=1#L64), [67](spec-media.md?plain=1#L67), [71](spec-media.md?plain=1#L71), [77](spec-media.md?plain=1#L77), [88](spec-media.md?plain=1#L88), [92](spec-media.md?plain=1#L92), [95](spec-media.md?plain=1#L95), [98](spec-media.md?plain=1#L98), [101](spec-media.md?plain=1#L101)
 - `SoundChannel` · `spec-media.md` · [120](spec-media.md?plain=1#L120)
 - `SoundMixer` · `spec-media.md` · [138](spec-media.md?plain=1#L138), [144](spec-media.md?plain=1#L144), [148](spec-media.md?plain=1#L148)
