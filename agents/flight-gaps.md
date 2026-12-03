@@ -794,10 +794,12 @@ the mapping work belongs in openfl-flight:
   pass to Flight GL. The browser shares the fragment bridge and mesh draw
   with Graphics shader fills. The alternate Canvas frame registers Flight's
   bitmap texture resolver and clip hooks for atlas sprites. The desktop package's
-  `native/desktop-tiles` overlay registers the equivalent SDL GL renderer and exposes native
-  scale/bias and blend setters. Both renderers use Flight's sprite textures,
-  color adjustments and clipping. The native smoke renders shared tile nodes;
-  the public desktop display graph still needs its Flight 0.6 type migration.
+  `native/desktop-tiles` overlay registers the equivalent SDL GL renderer
+  and exposes native scale/bias and blend setters. HashLink passes all color
+  values in one byte buffer to preserve the alpha offset across its native ABI.
+  Both renderers use Flight's sprite textures, color adjustments and clipping.
+  The native smoke renders shared tile nodes. The public desktop display graph
+  still needs its Flight 0.6 type migration.
 
 - **Desktop/AIR metadata**: AIR-platform-specific. Adapter uses stubs.
 

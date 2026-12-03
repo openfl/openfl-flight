@@ -338,11 +338,15 @@ Legend:
   `BitmapData.draw` check also covers the clip and alpha flag.
 - [x] The Canvas smoke checks that a tile with alpha disabled draws at full
   opacity and is clipped to the Tilemap width.
-- [!] The public Lime-free native display graph still needs its Flight 0.6
-  type migration. `NativeTileRenderingSmoke` exercises the shared tile
-  node operations through the SDL renderer.
-- [ ] Custom vertex shaders, additional sampler inputs, and Winit/WGPU
-  rendering of tile GLSL and subtract blending still need coverage.
+- [x] `NativeTileRenderingSmoke` checks the shared tile node operations
+  on SDL GLX and EGL with HashLink and hxcpp. It checks ignored positive
+  tile alpha, zero-alpha culling, tint and its alpha offset, atlas shader
+  sampling, subtract blending, and a resized clip.
+- [!] The public Lime-free Tilemap entry point still depends on the Flight
+  0.6 type migration of the desktop display graph.
+- [ ] Custom vertex shaders and additional sampler inputs need adapters.
+  The Winit/WGPU renderer still needs tile color-adjustment support and
+  realizations for OpenFL GLSL and subtract blending.
 
 ## `BitmapData`
 
