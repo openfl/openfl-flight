@@ -347,8 +347,8 @@ Legend:
   alpha, zero-alpha culling, tint and its alpha offset, subtract blending,
   and a resized clip. SDL GLX and EGL also check custom vertex shading and
   atlas sampling with an additional bitmap input.
-- [!] The public Lime-free Tilemap entry point still depends on the Flight
-  0.6 type migration of the desktop display graph.
+- [x] `PublicDesktopStageProbe` checks a public Tilemap alongside a Sprite
+  and Bitmap in the Lime-free Stage on SDL and Winit with HashLink and hxcpp.
 - [ ] The Winit/WGPU renderer still needs OpenFL GLSL shader realization.
 
 ## `BitmapData`
