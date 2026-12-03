@@ -8,7 +8,7 @@ export async function runBrowser(command, adapter, output) {
   const fixtures = {};
   const root = path.join(adapter, 'test/fixtures');
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+    if (!entry.isFile() || !entry.name.endsWith('.json') || entry.parentPath === root) continue;
     const filename = path.join(entry.parentPath, entry.name);
     const key = path.relative(adapter, filename).split(path.sep).join('/');
     fixtures[key] = readFileSync(filename, 'utf8');
