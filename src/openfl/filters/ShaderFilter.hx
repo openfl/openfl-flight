@@ -121,6 +121,9 @@ class ShaderFilter extends BitmapFilter
 		changes.
 	**/
 	public var shader:Shader;
+	#if openfl_flight_web
+	private var __flightFragmentSource:String;
+	#end
 
 	/**
 		The growth in pixels on the top side of the target object.
@@ -171,6 +174,9 @@ class ShaderFilter extends BitmapFilter
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		__flightEffect = shader == null ? null : shader.__getFlightEffect();
+		#if openfl_flight_web
+		__flightFragmentSource = shader == null ? null : shader.glFragmentSource;
+		#end
 	}
 
 	private function get_topExtension():Int

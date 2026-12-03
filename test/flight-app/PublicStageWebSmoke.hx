@@ -27,6 +27,8 @@ import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.GlowFilter;
+import openfl.filters.BitmapFilterShader;
+import openfl.filters.ShaderFilter;
 import openfl.geom.ColorTransform;
 import openfl.events.UncaughtErrorEvent;
 import openfl.geom.Matrix;
@@ -164,6 +166,7 @@ class PublicStageWebSmoke
 		checkCache(window, root);
 		checkNodeFilters(window, root);
 		checkGraphicsBlendOverride(window, root);
+		checkShaderFilter(window, root);
 		stage.invalidate();
 	}
 
@@ -324,6 +327,49 @@ class PublicStageWebSmoke
 					root.removeChild(shape);
 					root.removeChild(copy);
 					Browser.document.body.dataset.graphicsBlend = "pass";
+				default:
+			}
+		});
+	}
+
+	private static function checkShaderFilter(window:Window, root:DisplayObjectContainer):Void
+	{
+		final shape = new Shape();
+		shape.x = 149;
+		shape.y = 64;
+		shape.graphics.beginFill(0x800000);
+		shape.graphics.drawRect(0, 0, 8, 6);
+		shape.graphics.beginFill(0x008000);
+		shape.graphics.drawRect(0, 6, 8, 6);
+		shape.graphics.endFill();
+		final shader = new BitmapFilterShader();
+		shader.glFragmentSource = "
+			varying vec2 openfl_TextureCoordv;
+			uniform sampler2D openfl_Texture;
+			uniform vec2 openfl_TextureSize;
+			uniform float gain;
+			void main(void) {
+				vec4 color = texture2D(openfl_Texture, openfl_TextureCoordv);
+				gl_FragColor = vec4(color.bgr * gain * (openfl_TextureSize.y / 12.0), color.a);
+			}";
+		shader.data.gain.value = [0.5];
+		shape.filters = [new ShaderFilter(shader)];
+		root.addChild(shape);
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		var step = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			switch (step++)
+			{
+				case 0:
+					checkCachePixel(gl, 153, 66, 0x000040);
+					checkCachePixel(gl, 153, 72, 0x004000);
+					shader.data.gain.value = [1.0];
+					shape.filters = [new ShaderFilter(shader)];
+				case 1:
+					checkCachePixel(gl, 153, 66, 0x000080);
+					checkCachePixel(gl, 153, 72, 0x008000);
+					root.removeChild(shape);
+					Browser.document.body.dataset.shaderFilter = "pass";
 				default:
 			}
 		});

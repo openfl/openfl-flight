@@ -81,8 +81,11 @@ Legend:
   DropShadow, and inner and outer Glow descriptors through a retained cache.
   Public Stage pixels cover a GlowFilter running in order with a color matrix,
   including a filtered child of a cached parent and removal of the filter list.
-- [!] Native node effects and browser ShaderFilter, displacement, and gradient
-  effects still need verified render paths.
+- [x] Browser ShaderFilter executes a single-input legacy GLSL fragment shader
+  through Flight's custom effect runner. The public smoke checks texture
+  orientation and size, float uniforms, and reassignment.
+- [!] Native node effects and browser displacement, gradient, and multi-input
+  shader effects still need verified render paths.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.

@@ -11,6 +11,7 @@ import flight.esm.effects_gl.Contract as EffectsContract;
 import flight.esm.render.Contract as RenderContract;
 import flight.esm.render_gl.Contract as GlContract;
 import flight.esm.scene2d_gl.Contract as SceneContract;
+import flight.esm.types.effects_contract.Types.CustomShaderEffect;
 import flight.esm.types.node.Types.NodeAny;
 import flight.esm.types.render_contract.Types.RenderCache;
 import flight.esm.types.render_contract.Types.RenderProxy2D;
@@ -25,6 +26,7 @@ import openfl.display.Bitmap;
 import openfl.display.DisplayObject;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.ShaderFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
@@ -47,6 +49,7 @@ private typedef FilterPass =
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.BitmapData)
 @:access(openfl.filters.BitmapFilter)
+@:access(openfl.filters.ShaderFilter)
 class FlightWebBitmapCaches
 {
 	private final owner:GlRenderState;
@@ -131,6 +134,13 @@ class FlightWebBitmapCaches
 			{
 				final effect = filter.__flightEffect;
 				final runner = effect == null ? null : EffectsContract.getGlEffectRunner(cacheState, effect.kind);
+				if (runner != null && Std.isOfType(filter, ShaderFilter))
+				{
+					final shader = (cast filter : ShaderFilter).__flightFragmentSource;
+					final key = (cast effect : CustomShaderEffect).shaderKey;
+					if (EffectsContract.getGlCustomShaderSource(cacheState, key) == null)
+						EffectsGl.registerGlCustomShaderSource(cacheState, key, shaderFragment(shader));
+				}
 				if (runner != null) hasEffect = true;
 				if (runner != null || filter.__getFlightColorAdjustment() != null) passes.push({filter: filter, runner: runner});
 			}
@@ -194,6 +204,7 @@ class FlightWebBitmapCaches
 		EffectsGl.registerGlBlurEffect(cacheState);
 		EffectsGl.registerGlBevelEffect(cacheState);
 		EffectsGl.registerGlConvolutionEffect(cacheState);
+		EffectsGl.registerGlCustomShaderEffect(cacheState);
 		EffectsGl.registerGlDropShadowEffect(cacheState);
 		EffectsGl.registerGlInnerGlowEffect(cacheState);
 		EffectsGl.registerGlInnerShadowEffect(cacheState);
@@ -225,6 +236,29 @@ class FlightWebBitmapCaches
 			}
 		}
 		return bounds;
+	}
+
+	private static function shaderFragment(source:String):String
+	{
+		// Flight's fullscreen program supplies a bottom-origin texture coordinate.
+		// Present OpenFL's top-origin varying and flip sampling into the raw framebuffer.
+		final version = ~/^\s*#version[^\r\n]*[\r\n]+/;
+		final webGl2 = ~/^\s*#version\s+300\s+es\b/;
+		if (webGl2.match(source)) return source;
+		final coordinate = ~/\bvarying\s+(?:(?:lowp|mediump|highp)\s+)?vec2\s+openfl_TextureCoordv\s*;/g;
+		final texture = ~/\btexture2D\b/g;
+		final output = ~/\bgl_FragColor\b/g;
+		final main = ~/\bvoid\s+main\s*\(/;
+		var translated = version.replace(source, "");
+		translated = coordinate.replace(translated, "");
+		translated = texture.replace(translated, "openfl_sampleFilterInput");
+		translated = output.replace(translated, "openfl_filterColor");
+		translated = main.replace(translated, "void openfl_filterMain(");
+		return "#version 300 es\nprecision highp float;\n"
+			+ "in vec2 v_texCoord;\nvec2 openfl_TextureCoordv;\nout vec4 openfl_filterColor;\n"
+			+ "vec4 openfl_sampleFilterInput(sampler2D image, vec2 point) { return texture(image, vec2(point.x, 1.0 - point.y)); }\n"
+			+ translated
+			+ "\nvoid main() { openfl_TextureCoordv = vec2(v_texCoord.x, 1.0 - v_texCoord.y); openfl_filterMain(); }";
 	}
 
 	private function bake(source:DisplayObject, cache:RenderCache, matrix:Matrix, x:Int, y:Int, width:Int, height:Int,
@@ -294,6 +328,15 @@ class FlightWebBitmapCaches
 					GlContract.clearGlRenderTarget(output, {color: [0, 0, 0, 0]});
 					if (effect.runner != null)
 					{
+						var descriptor = effect.filter.__flightEffect;
+						if (Std.isOfType(effect.filter, ShaderFilter))
+						{
+							final shaderEffect:CustomShaderEffect = cast descriptor;
+							final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
+							Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
+							final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
+							descriptor = configured;
+						}
 						effect.runner({
 							state: cacheState,
 							source: input,
@@ -301,7 +344,7 @@ class FlightWebBitmapCaches
 							pool: effectPool,
 							sceneDepthTexture: null,
 							sceneVelocityTexture: null
-						}, effect.filter.__flightEffect);
+						}, descriptor);
 					}
 					else
 					{

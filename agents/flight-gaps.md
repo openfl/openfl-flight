@@ -769,9 +769,11 @@ the mapping work belongs in openfl-flight:
   and outer Glow. It applies passes in filter-list order, including intervening
   color matrices, and reuses the same cached targets for nested display lists.
   Chromium verifies the order and captures a nested filtered node through
-  `BitmapData.draw`. Flight runs its own effect kernels. Exact coefficients,
-  native filters, browser shader, displacement, and gradient filters still
-  need coverage.
+  `BitmapData.draw`. The browser path registers single-input GLSL ShaderFilter
+  fragments with Flight's custom effect runner. A public Stage probe checks
+  texture orientation, texture dimensions, and float uniforms. Flight runs its
+  own effect kernels. Exact coefficients, native filters, displacement,
+  gradients, and additional shader inputs still need coverage.
 
 ## Suspected Gaps
 
