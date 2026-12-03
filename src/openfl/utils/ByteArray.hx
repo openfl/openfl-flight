@@ -28,7 +28,7 @@ import haxe.Unserializer;
 import openfl.errors.EOFError;
 import openfl.errors.RangeError;
 import openfl.net.ObjectEncoding;
-#if (!lime && js && (html5 || flight_esm))
+#if (!lime && ((js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp))))
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
 import openfl.events.ProgressEvent;
@@ -498,7 +498,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 			var byteArray:ByteArray = limeBytes;
 			return Future.withValue(byteArray);
 		});
-		#elseif (js && (html5 || flight_esm))
+		#elseif ((js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp)))
 		var promise = new Promise<ByteArray>();
 		var loader = new URLLoader();
 		loader.dataFormat = URLLoaderDataFormat.BINARY;

@@ -1,0 +1,100 @@
+package openfl.text._internal;
+
+import haxe.io.Bytes;
+
+@:noCompletion class FontFamily
+{
+	public static function read(bytes:Bytes, length:Int):String
+	{
+		if (length < 12) return null;
+		var directory = 0;
+		if (bytes.getString(0, 4) == "ttcf")
+		{
+			if (length < 16 || readUInt32(bytes, 8) == 0) return null;
+			directory = readUInt32(bytes, 12);
+			if (directory < 0 || directory > length - 12) return null;
+		}
+
+		final count = readUInt16(bytes, directory + 4);
+		final start = directory + 12;
+		if (count > (length - start) / 16) return null;
+		for (index in 0...count)
+		{
+			final record = start + index * 16;
+			if (bytes.getString(record, 4) != "name") continue;
+			final offset = readUInt32(bytes, record + 8);
+			final size = readUInt32(bytes, record + 12);
+			if (offset < 0 || size < 6 || offset > length - size) return null;
+			return readNames(bytes, offset, size);
+		}
+		return null;
+	}
+
+	private static function readNames(bytes:Bytes, table:Int, size:Int):String
+	{
+		final count = readUInt16(bytes, table + 2);
+		final storage = readUInt16(bytes, table + 4);
+		if (storage < 6 + count * 12 || storage > size) return null;
+
+		var family:String = null;
+		var priority = 0;
+		for (index in 0...count)
+		{
+			final record = table + 6 + index * 12;
+			final platform = readUInt16(bytes, record);
+			final encoding = readUInt16(bytes, record + 2);
+			final language = readUInt16(bytes, record + 4);
+			final name = readUInt16(bytes, record + 6);
+			final length = readUInt16(bytes, record + 8);
+			final offset = storage + readUInt16(bytes, record + 10);
+			final unicode = platform == 0 || (platform == 3 && (encoding == 1 || encoding == 10));
+			if (!unicode || (name != 1 && name != 16) || length == 0 || (length & 1) != 0 || offset > size - length) continue;
+
+			// Prefer the typographic family, then an English version of that name.
+			final score = (name == 16 ? 3 : 1) + (platform == 3 && (language & 0x3FF) == 9 ? 1 : 0);
+			if (score <= priority) continue;
+			final value = readUTF16BE(bytes, table + offset, length);
+			if (value != null && value != "")
+			{
+				family = value;
+				priority = score;
+			}
+		}
+		return family;
+	}
+
+	private static function readUTF16BE(bytes:Bytes, offset:Int, length:Int):String
+	{
+		final end = offset + length;
+		final result = new StringBuf();
+		while (offset < end)
+		{
+			var code = readUInt16(bytes, offset);
+			offset += 2;
+			if (code >= 0xD800 && code <= 0xDBFF)
+			{
+				if (offset == end) return null;
+				final trail = readUInt16(bytes, offset);
+				if (trail < 0xDC00 || trail > 0xDFFF) return null;
+				code = 0x10000 + ((code - 0xD800) << 10) + trail - 0xDC00;
+				offset += 2;
+			}
+			else if (code == 0 || (code >= 0xDC00 && code <= 0xDFFF))
+			{
+				return null;
+			}
+			result.addChar(code);
+		}
+		return StringTools.trim(result.toString());
+	}
+
+	private static inline function readUInt16(bytes:Bytes, offset:Int):Int
+	{
+		return (bytes.get(offset) << 8) | bytes.get(offset + 1);
+	}
+
+	private static inline function readUInt32(bytes:Bytes, offset:Int):Int
+	{
+		return (readUInt16(bytes, offset) << 16) | readUInt16(bytes, offset + 2);
+	}
+}
