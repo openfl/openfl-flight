@@ -12,7 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 GEOM = [
     "geom/point", "geom/rectangle", "geom/matrix", "geom/vector3d",
-    "geom/color-transform", "geom/matrix3d", "geom/utils3d",
+    "geom/color-transform", "geom/matrix3d", "geom/matrix3d-inversion", "geom/utils3d",
 ]
 
 
@@ -63,9 +63,11 @@ class RegistrationTest(unittest.TestCase):
 
     def test_default_registers_every_fixture_in_original_order(self):
         names = self.names(self.compile("flight=0.6.0"))
+        fixture_root = ROOT / "test/fixtures"
         fixtures = {
-            str(p.relative_to(ROOT / "test/fixtures").with_suffix(""))
-            for p in (ROOT / "test/fixtures").rglob("*.json")
+            p.relative_to(fixture_root).with_suffix("").as_posix()
+            for p in fixture_root.glob("*/**/*.json")
+            if not p.name.endswith(".browser.json")
         }
         self.assertEqual(len(names), len(fixtures))
         self.assertEqual(set(names), fixtures)
