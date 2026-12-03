@@ -34,10 +34,9 @@ differ.
 - [ ] The OpenFL-side `Stage.__invalidated` flag is not set by most TextField
   setters. Flight rendering sees the revisions, but explicit `Event.RENDER`
   invalidation semantics have not been demonstrated for these mutations.
-- [ ] `TextField` does not override `__getBounds` and does not set its own
-  `__localBounds`. Its Flight child can render, but `getBounds`, `getRect`, hit
-  testing, container bounds, and width/height-derived display behavior do not
-  receive the field rectangle that OpenFL 9.5.2's TextEngine supplies.
+- [x] The TextField rectangle follows its size for display bounds and hit tests.
+  `text/text-field-behavior` verifies translated default and resized field hits
+  against OpenFL 9.5.2.
 - [x] `autoSize` recomputes field dimensions from text metrics and retains the
   left, center, or right anchor used when the mode is selected.
 - [ ] Auto-size parity is only covered for the basic fixture path. Empty text,
@@ -80,9 +79,10 @@ differ.
   `FOCUS_OUT` events to a TextField.
 - [ ] Native pointer handlers route clicks, drag selection, and wheel scroll
   into the text layout. Verify the mouse events through the public Stage path.
-- [ ] Link interaction is not wired. Flight exposes
-  `dispatchRichTextLinkAtPoint` and `onTextFieldLink`, but TextField neither
-  connects the link signal nor converts it to OpenFL `TextEvent.LINK`.
+- [ ] The browser adapter listens to Flight's link signal. Desktop mouse-up
+  dispatches bubbling `TextEvent.LINK` for `event:` anchor URLs. Desktop external
+  URL navigation still needs a system URL opener. Public Stage pointer routing
+  needs a host test.
 - [x] A Flight-originated text mutation is mirrored to `text`, formats,
   selection, and auto-size, then produces OpenFL `Event.CHANGE`; a programmatic
   assignment is ignored by the callback after the adapter has already updated

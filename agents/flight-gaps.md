@@ -1168,12 +1168,12 @@ class EffectsProbe {
 
 ### TextLayout, TextInput and font registration
 
-**Status: open.** `import flight.TextLayout;` fails `Type not found`; TextInput
-is also absent. RichText query helpers in Text cover some metrics but not the
-full layout/measure provider, paragraph/character geometry, selection/focus/input
-manager operations. Native FontResource has no family field; createFontResource
-now takes no family argument and the LimeFonts registration bridge is gone.
-Callers: TextField, StageText, StaticText and Font.
+**Status: carried for desktop TextField.** The pinned Haxe package exposes
+`flight.Textlayout` and `flight.Textinput`. The desktop bridge supplements the
+native bindings with UTF-8 text and typed layout, and the canvas bridge supplies
+the renderer capabilities on SDL GL and Winit WGPU. `StageText` and `StaticText`
+retain their own host integration gaps. Native `FontResource` has no family
+field or constructor argument.
 
 With Flight-hx `b3a8d979`, OpenFL uses the web font host and the native
 `HostText` registry for embedded bytes. Native HashLink and hxcpp also
@@ -1186,14 +1186,12 @@ returns the family metadata from the loaded face.
 The browser TextField uses Flight RichText, Textlayout, the web text
 shaper, and Flight Textinput. Its focused edit path publishes
 `TEXT_INPUT` before mutation so cancellation also prevents `CHANGE`.
-A HashLink probe measured a native RichText node with an installed font
-through `flight_create_text_layout_measure_state`,
-`flight_get_text_layout_measure_provider`, and `flight_compute_text_layout`.
-The probe used the C ABI for the RichText and TextFormat constructors and
-passed UTF-8 bytes directly to `flight_set_rich_text_string`. The generated
-HashLink facade for that setter throws when given a Haxe string. The SDL GL
-host still needs a canvas and image provider for the RichText renderer, or
-an exposed glyph rasterizer that can supply bitmap glyphs to OpenFL.
+The desktop TextField uses the native Flight layout measure provider. The
+bridge passes UTF-8 bytes to the native setter because its generated HashLink
+facade throws when given a Haxe string. The desktop canvas and image providers
+render the resulting RichText through Flight. `NativeDesktopTextLayoutSmoke`
+checks native layout and edits. `NativeDesktopTextFrameSmoke` checks presented
+glyphs and UTF-8 clipboard data on SDL and Winit.
 
 **Precise ask:** expose layout construction/measurement and all line/character/
 paragraph queries used by TextField; expose text input manager, enable/options,

@@ -1,5 +1,7 @@
 package harness.scenarios;
 
+import openfl.display.Sprite;
+import openfl.geom.Point;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
 
@@ -11,6 +13,7 @@ class TextFieldBehaviorScenario {
 			lines: testLines(),
 			lineQueries: testLineQueries(),
 			hitQueries: testHitQueries(),
+			displayHit: testDisplayHit(),
 			singleLine: testSingleLine(),
 			inputConstraints: testInputConstraints(),
 			textFormat: testTextFormat(),
@@ -103,6 +106,20 @@ class TextFieldBehaviorScenario {
 
 	private static function captureRectangle(rect:openfl.geom.Rectangle):Dynamic {
 		return rect == null ? null : {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
+	}
+
+	private static function testDisplayHit():Dynamic {
+		var container = new Sprite();
+		var field = new TextField();
+		field.x = 100;
+		field.y = 50;
+		container.addChild(field);
+		var point = new Point(130, 75);
+		var defaultHit = container.getObjectsUnderPoint(point).indexOf(field) != -1;
+		field.width = 20;
+		var outsideResized = container.getObjectsUnderPoint(point).indexOf(field) == -1;
+		var insideResized = container.getObjectsUnderPoint(new Point(110, 60)).indexOf(field) != -1;
+		return {defaultHit: defaultHit, outsideResized: outsideResized, insideResized: insideResized};
 	}
 
 	private static function testSingleLine():Dynamic {

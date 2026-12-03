@@ -238,6 +238,7 @@ class TextField extends InteractiveObject
 		__flightText = FlightDesktopText.create();
 		addNodeChild(__flightNode, __flightText);
 		addEventListener(MouseEvent.MOUSE_DOWN, __desktopSelectText);
+		addEventListener(MouseEvent.MOUSE_UP, __desktopActivateTextLink);
 		addEventListener(MouseEvent.MOUSE_WHEEL, event -> {
 			if (__mouseWheelEnabled && !event.isDefaultPrevented()) scrollV -= event.delta;
 		});
@@ -618,6 +619,16 @@ class TextField extends InteractiveObject
 		__setRenderDirty();
 	}
 
+	@:noCompletion private function __desktopActivateTextLink(event:MouseEvent):Void
+	{
+		if (event.target != this) return;
+		final index = getCharIndexAtPoint(event.localX, event.localY);
+		if (index < 0 || index >= __formatByCharacter.length) return;
+		final url = __formatByCharacter[index].url;
+		if (url != null && StringTools.startsWith(url, "event:"))
+			dispatchEvent(new TextEvent(TextEvent.LINK, true, false, url.substr(6)));
+	}
+
 	@:noCompletion private function __desktopStopSelectingText(?event:MouseEvent):Void
 	{
 		if (__desktopSelectionStage == null) return;
@@ -796,14 +807,13 @@ class TextField extends InteractiveObject
 		setRichTextBorder(__flightText, __border);
 		setRichTextBorderColor(__flightText, __nodeColor(__borderColor));
 		setRichTextCondenseWhite(__flightText, condenseWhite);
-		setRichTextHeight(__flightText, __fieldHeight);
 		setRichTextMaxChars(__flightText, __maxChars == 0 ? -1 : __maxChars);
 		setRichTextMouseWheelEnabled(__flightText, __mouseWheelEnabled);
 		setRichTextMultiline(__flightText, __effectiveMultiline());
 		setRichTextSelectable(__flightText, __selectable);
 		setRichTextTextColor(__flightText, __nodeColor(textColor));
-		setRichTextWidth(__flightText, __fieldWidth);
 		setRichTextWordWrap(__flightText, __wordWrap);
+		__setFieldSize(__fieldWidth, __fieldHeight);
 		__syncFlightInputOptions();
 		__syncFlightContent();
 	}
@@ -1052,10 +1062,16 @@ class TextField extends InteractiveObject
 			case CENTER: x = __autoSizeAnchor - newWidth * 0.5;
 			default:
 		}
-		__fieldWidth = newWidth;
-		__fieldHeight = textHeight + 4;
-		setRichTextWidth(__flightText, __fieldWidth);
-		setRichTextHeight(__flightText, __fieldHeight);
+		__setFieldSize(newWidth, textHeight + 4);
+	}
+
+	@:noCompletion private function __setFieldSize(width:Float, height:Float):Void
+	{
+		__fieldWidth = width;
+		__fieldHeight = height;
+		__localBounds.setTo(0, 0, width, height);
+		setRichTextWidth(__flightText, width);
+		setRichTextHeight(__flightText, height);
 		__setRenderDirty();
 	}
 
@@ -1324,18 +1340,14 @@ class TextField extends InteractiveObject
 	@:noCompletion private override function set_height(value:Float):Float
 	{
 		var scale = Math.abs(scaleY);
-		__fieldHeight = scale == 0 ? value : value / scale;
-		setRichTextHeight(__flightText, __fieldHeight);
-		__setRenderDirty();
+		__setFieldSize(__fieldWidth, scale == 0 ? value : value / scale);
 		return value;
 	}
 	@:noCompletion private override function get_width():Float return __fieldWidth * Math.abs(scaleX);
 	@:noCompletion private override function set_width(value:Float):Float
 	{
 		var scale = Math.abs(scaleX);
-		__fieldWidth = scale == 0 ? value : value / scale;
-		setRichTextWidth(__flightText, __fieldWidth);
-		__setRenderDirty();
+		__setFieldSize(scale == 0 ? value : value / scale, __fieldHeight);
 		return value;
 	}
 	@:noCompletion private override function get_x():Float return __transform.tx + __offsetX;
