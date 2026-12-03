@@ -18,6 +18,7 @@ const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
+const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const embeddedFont = process.argv[3] === '--embedded-font';
@@ -129,6 +130,18 @@ try {
     await evaluate('document.exitFullscreen()');
     await until(() => evaluate("document.body.dataset.fullscreen === 'pass'"), 'Stage exited fullscreen');
     console.log('PASS browser-confirmed fullscreen transitions and Stage source rectangle');
+  } else if (publicClipboard) {
+    await send('Browser.grantPermissions', { origin: new URL(url).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+    await until(() => evaluate("document.body.dataset.clipboard === 'ready'"), 'OpenFL clipboard');
+    await send('Runtime.evaluate', { expression: "document.getElementById('clipboard-write').click()", userGesture: true });
+    await until(() => evaluate("navigator.clipboard.readText().then(text => text === '<b>adapter clipboard</b>')"), 'OpenFL system clipboard write');
+    await evaluate("document.querySelector('canvas').focus(); navigator.clipboard.writeText('external replacement あ')");
+    const paste = { key: 'v', code: 'KeyV', windowsVirtualKeyCode: 86, modifiers: 2 };
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...paste });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...paste });
+    await until(() => evaluate("document.body.dataset.clipboard === 'pass'"), 'OpenFL clipboard paste');
+    await until(() => evaluate("navigator.clipboard.readText().then(text => text === '')"), 'OpenFL system clipboard clear');
+    console.log('PASS browser system clipboard write, paste, and clear');
   } else if (renderEvent) {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent');
     console.log('PASS Lime-free public RenderEvent and custom draw order');

@@ -1,11 +1,19 @@
 package openfl.desktop;
 
 #if !flash
+import openfl.utils.Object;
+#if openfl_flight_desktop_text
+import openfl.display._internal.FlightDesktopHost;
+import openfl.text._internal.FlightDesktopText;
+#elseif openfl_flight_web
+import flight.esm.HostWeb as FlightHostWeb;
+import js.Browser;
+import js.html.ClipboardEvent;
+#else
 import flight.Clipboard as FlightClipboard;
 import flight.types.HasClipboardFormats as FlightClipboardFormatsHost;
 import flight.types.HasClipboardText as FlightClipboardTextHost;
 import flight.types.Host as FlightHost;
-import openfl.utils.Object;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
@@ -13,6 +21,7 @@ import flight.hostClay.HostClay as FlightHostClay;
 #elseif (lime && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
+#end
 #end
 
 /**
@@ -116,8 +125,10 @@ class Clipboard
 	public static var generalClipboard(get, never):Clipboard;
 
 	@:noCompletion private static var __generalClipboard:Clipboard;
+	#if !(openfl_flight_desktop_text || openfl_flight_web)
 	@:noCompletion private static var __host:FlightHost;
 	@:noCompletion private static var __hostResolved:Bool;
+	#end
 
 	/**
 		An array of strings containing the names of the data formats available
@@ -127,11 +138,6 @@ class Clipboard
 		also be used as format names to transfer data as an object.
 	**/
 	public var formats(get, never):Array<ClipboardFormats>;
-
-	/**
-		Indicates whether the clipboard supports file promises.
-	**/
-	public var supportsFilePromise(get, never):Bool;
 
 	@:noCompletion private var __htmlText:String;
 	@:noCompletion private var __htmlTextHandler:Void->Dynamic;
@@ -153,9 +159,6 @@ class Clipboard
 		untyped global.Object.defineProperty(Clipboard.prototype, "formats", {
 			get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_formats (); }")
 		});
-		untyped global.Object.defineProperty(Clipboard.prototype, "supportsFilePromise", {
-			get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_supportsFilePromise (); }")
-		});
 	}
 	#end
 
@@ -176,8 +179,14 @@ class Clipboard
 	{
 		if (__systemClipboard)
 		{
+			#if openfl_flight_desktop_text
+			FlightDesktopText.writeClipboard("");
+			#elseif openfl_flight_web
+			FlightHostWeb.webHostClipboardText.writeText("").catchError(_ -> false);
+			#else
 			var host:FlightClipboardTextHost = cast __getHost();
 			if (host != null) FlightClipboard.clearClipboard(host);
+			#end
 		}
 
 		__htmlText = null;
@@ -204,21 +213,8 @@ class Clipboard
 	{
 		if (__systemClipboard)
 		{
-			var host:FlightClipboardTextHost = cast __getHost();
-			switch (format)
-			{
-				case HTML_FORMAT, RICH_TEXT_FORMAT, TEXT_FORMAT:
-					if (host != null) FlightClipboard.clearClipboard(host);
-					__htmlText = null;
-					__htmlTextHandler = null;
-					__richText = null;
-					__richTextHandler = null;
-					__text = null;
-					__textHandler = null;
-					return;
-
-				default:
-			}
+			if (__isTextFormat(format)) clear();
+			return;
 		}
 
 		switch (format)
@@ -288,6 +284,14 @@ class Clipboard
 		{
 			transferMode = ORIGINAL_PREFERRED;
 		}
+		#if openfl_flight_desktop_text
+		if (__systemClipboard && FlightDesktopHost.current != null)
+		{
+			if (!__isTextFormat(format)) return null;
+			final text = FlightDesktopText.readClipboard();
+			return text == "" ? null : text;
+		}
+		#end
 
 		return switch (format)
 		{
@@ -337,6 +341,9 @@ class Clipboard
 	**/
 	public function hasFormat(format:ClipboardFormats):Bool
 	{
+		#if openfl_flight_desktop_text
+		if (__systemClipboard && FlightDesktopHost.current != null) return getData(format) != null;
+		#end
 		return switch (format)
 		{
 			case HTML_FORMAT: __htmlText != null || __htmlTextHandler != null;
@@ -435,6 +442,16 @@ class Clipboard
 	{
 		if (__systemClipboard)
 		{
+			if (!__isTextFormat(format)) return false;
+			#if openfl_flight_desktop_text
+			if (FlightDesktopHost.current != null)
+			{
+				FlightDesktopText.writeClipboard(data == null ? "" : Std.string(data));
+				return true;
+			}
+			#elseif openfl_flight_web
+			FlightHostWeb.webHostClipboardText.writeText(data == null ? "" : Std.string(data)).catchError(_ -> false);
+			#else
 			var host = __getHost();
 			var formatsHost:FlightClipboardFormatsHost = cast host;
 			var textHost:FlightClipboardTextHost = cast host;
@@ -450,17 +467,12 @@ class Clipboard
 					if (textHost != null) FlightClipboard.writeClipboardText(textHost, Std.string(data));
 
 				default:
-					return false;
 			}
+			#end
 
 			// OpenFL exposes the platform clipboard's single text value through
 			// each of its supported text formats on non-AIR targets.
-			__htmlText = data;
-			__htmlTextHandler = null;
-			__richText = data;
-			__richTextHandler = null;
-			__text = data;
-			__textHandler = null;
+			__setSystemText(data);
 			return true;
 		}
 
@@ -569,6 +581,10 @@ class Clipboard
 	// Get & Set Methods
 	@:noCompletion private function get_formats():Array<ClipboardFormats>
 	{
+		#if openfl_flight_desktop_text
+		if (__systemClipboard && FlightDesktopHost.current != null)
+			return getData(TEXT_FORMAT) == null ? [] : [HTML_FORMAT, RICH_TEXT_FORMAT, TEXT_FORMAT];
+		#end
 		var formats:Array<ClipboardFormats> = [];
 		if (hasFormat(HTML_FORMAT)) formats.push(HTML_FORMAT);
 		if (hasFormat(RICH_TEXT_FORMAT)) formats.push(RICH_TEXT_FORMAT);
@@ -576,11 +592,18 @@ class Clipboard
 		return formats;
 	}
 
-	@:noCompletion private function get_supportsFilePromise():Bool
+	private static inline function __isTextFormat(format:ClipboardFormats):Bool
 	{
-		return false;
+		return format == HTML_FORMAT || format == RICH_TEXT_FORMAT || format == TEXT_FORMAT;
 	}
 
+	private function __setSystemText(value:String):Void
+	{
+		__htmlText = __richText = __text = value;
+		__htmlTextHandler = __richTextHandler = __textHandler = null;
+	}
+
+	#if !(openfl_flight_desktop_text || openfl_flight_web)
 	@:noCompletion private static function __getHost():FlightHost
 	{
 		if (__host != null || __hostResolved) return __host;
@@ -603,6 +626,7 @@ class Clipboard
 
 		return __host;
 	}
+	#end
 
 	@:noCompletion private static function get_generalClipboard():Clipboard
 	{
@@ -610,6 +634,13 @@ class Clipboard
 		{
 			__generalClipboard = new Clipboard();
 			__generalClipboard.__systemClipboard = true;
+			#if openfl_flight_web
+			Browser.document.addEventListener("paste", function(event:ClipboardEvent):Void {
+				if (!event.isTrusted) return;
+				final text = event.clipboardData == null ? "" : event.clipboardData.getData("text/plain");
+				__generalClipboard.__setSystemText(text == "" ? null : text);
+			}, true);
+			#end
 		}
 
 		return __generalClipboard;
