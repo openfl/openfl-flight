@@ -19,7 +19,7 @@ import openfl.utils.ByteArray;
 #end
 @:access(openfl.display.ShaderInput)
 @:access(openfl.display.ShaderParameter)
-#if openfl_flight_web
+#if (openfl_flight_web || openfl_flight_desktop_tiles)
 @:autoBuild(openfl.utils._internal.ShaderMacro.build())
 #end
 class Shader
@@ -266,6 +266,13 @@ class Shader
 		}
 
 		__flightShaderKey = "openfl.shader." + Md5.encode((__glVertexSource == null ? "" : __glVertexSource) + "\u0000" + __glFragmentSource);
+		var uniforms = __getFlightUniforms();
+		var options:Dynamic = uniforms == null ? {shaderKey: __flightShaderKey} : {shaderKey: __flightShaderKey, uniforms: uniforms};
+		__flightEffect = cast FlightEffects.createCustomShaderEffect(cast options);
+	}
+
+	@:noCompletion private function __getFlightUniforms():Dynamic
+	{
 		var uniforms:Dynamic = {};
 		var hasUniforms = false;
 		for (parameter in __paramBool)
@@ -281,8 +288,7 @@ class Shader
 			if (__setFlightUniformInt(uniforms, parameter.name, parameter.value)) hasUniforms = true;
 		}
 
-		var options:Dynamic = hasUniforms ? {shaderKey: __flightShaderKey, uniforms: uniforms} : {shaderKey: __flightShaderKey};
-		__flightEffect = cast FlightEffects.createCustomShaderEffect(cast options);
+		return hasUniforms ? uniforms : null;
 	}
 
 	@:noCompletion private function __setFlightUniformBool(uniforms:Dynamic, name:String, value:Array<Bool>):Bool

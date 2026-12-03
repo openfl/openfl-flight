@@ -20,6 +20,11 @@ import flight.types.Sprite as FlightSpriteData;
 import flight.types.Texture2D as FlightTextureData;
 #end
 import openfl.display._internal.DisplayNode;
+import openfl.display._internal.TileNodes;
+import openfl.display._internal.TileNodes.TileRenderOptions;
+#if openfl_flight_web
+import openfl.display._internal.FlightWebGraphicsShaders;
+#end
 #end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -48,6 +53,7 @@ import openfl.geom.Rectangle;
 #end
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
+@:access(openfl.display.Shader)
 @:access(openfl.geom.Rectangle)
 #if !flash
 @:access(openfl.display.BitmapData)
@@ -236,6 +242,9 @@ class Tile
 	#if !flash
 	@:noCompletion private var __flightNode:DisplayNode;
 	@:noCompletion private var __flightSprite:FlightSpriteData;
+	@:noCompletion private var __renderOptions:TileRenderOptions;
+	@:noCompletion private var __parentColor:ColorTransform;
+	@:noCompletion private var __parentShader:Shader;
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightTexture:FlightTextureData;
 	#end
@@ -590,29 +599,14 @@ class Tile
 	@:noCompletion private function __syncFlightNode():Void
 	{
 		if (__flightNode == null) return;
+		TileNodes.setAppearance(__flightNode, __alpha, __blendMode, __visible, __renderOptions);
 		#if (flight >= "0.6.0" && (hl || cpp))
-		__flightNode.node2dAlpha = cast __alpha;
-		__flightNode.node2dVisible = __visible;
 		__flightNode.node2dPivotX = __originX;
 		__flightNode.node2dPivotY = __originY;
-		var mode = switch (__blendMode)
-		{
-			case BlendMode.ADD: 0;
-			case BlendMode.DARKEN: 1;
-			case BlendMode.LIGHTEN: 2;
-			case BlendMode.MULTIPLY: 3;
-			case BlendMode.NORMAL: 4;
-			case BlendMode.SCREEN: 5;
-			default: -1;
-		};
-		__flightNode.setNode2dBlendMode(mode, mode >= 0);
 		var matrix = flight.Geometry.createMatrix(__matrix.a, __matrix.b, __matrix.c, __matrix.d, __matrix.tx, __matrix.ty);
 		flight.Node.setNodeLocalMatrix(__flightNode, matrix);
 		flight.Geometry.freeMatrix(matrix);
 		#else
-		__flightNode.alpha = __alpha;
-		__flightNode.blendMode = __blendMode;
-		__flightNode.visible = __visible;
 		__flightNode.pivotX = __originX;
 		__flightNode.pivotY = __originY;
 		FlightNode.setNodeLocalMatrix(__flightNode, cast __matrix);
@@ -620,6 +614,7 @@ class Tile
 
 		if (__flightSprite != null)
 		{
+			TileNodes.setColor(__flightNode, __getRenderColor());
 			var sourceTileset = __findTileset();
 			var sourceRect = __rect;
 			if (sourceRect == null && sourceTileset != null) sourceRect = sourceTileset.getRect(__id);
@@ -627,6 +622,12 @@ class Tile
 			var bitmap = sourceRect == null || sourceTileset == null || sourceTileset.bitmapData == null ? null
 				: sourceTileset.bitmapData.__flightBitmap;
 			BitmapSpriteTexture.assign(__flightSprite, bitmap, __smoothing, sourceRect);
+			#if openfl_flight_desktop_tiles
+			final shader = __shader == null ? __parentShader : __shader;
+			if (shader != null) shader.__init();
+			openfl.display._internal.FlightDesktopTiles.setShader(__flightSprite,
+				shader == null ? null : shader.glFragmentSource, shader == null ? null : shader.__getFlightUniforms());
+			#end
 			#else
 			if (sourceTileset == null || sourceTileset.bitmapData == null || sourceTileset.bitmapData.__flightBitmap == null || sourceRect == null)
 			{
@@ -646,6 +647,10 @@ class Tile
 				FlightTexture.setTextureUvFromPixelRect(__flightTexture, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height);
 			}
 			__flightSprite.data.texture = __flightTexture;
+			#if openfl_flight_web
+			FlightWebGraphicsShaders.attachTile(__flightSprite, __shader == null ? __parentShader : __shader,
+				sourceTileset == null ? null : sourceTileset.bitmapData, sourceRect);
+			#end
 			#end
 		}
 		#if (flight >= "0.6.0" && (hl || cpp))
@@ -655,8 +660,17 @@ class Tile
 		#end
 	}
 
-	@:noCompletion private function __syncFlightTree():Void
+	@:noCompletion private function __getRenderColor():ColorTransform
 	{
+		return __renderOptions != null && !__renderOptions.colorTransformEnabled
+			? null : TileNodes.combineColor(__parentColor, __colorTransform);
+	}
+
+	@:noCompletion private function __syncFlightTree(options:TileRenderOptions, parentColor:ColorTransform, parentShader:Shader):Void
+	{
+		__renderOptions = options;
+		__parentColor = parentColor;
+		__parentShader = parentShader;
 		__syncFlightNode();
 	}
 	#end

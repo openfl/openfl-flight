@@ -42,6 +42,9 @@ class FlightSdlGlFrame
 		var state = createGlRenderState(host, options);
 		SdlGlFrameAbi.freeOptions(options);
 		if (state == null) throw new haxe.Exception("Flight could not create the SDL GL render state.");
+		#if openfl_flight_desktop_tiles
+		FlightDesktopTiles.install(state);
+		#end
 		var proxies = createGlScene2dRenderProxies(host);
 		if (proxies == null)
 		{

@@ -2,7 +2,9 @@ package openfl.display;
 
 #if !flash
 import openfl.display._internal.TileNodes;
+import openfl.display._internal.TileNodes.TileRenderOptions;
 #end
+import openfl.geom.ColorTransform;
 import openfl.geom.Rectangle;
 
 /**
@@ -425,10 +427,12 @@ class TileContainer extends Tile implements ITileContainer
 		for (tile in __tiles) tile.__setSmoothing(value);
 	}
 
-	@:noCompletion private override function __syncFlightTree():Void
+	@:noCompletion private override function __syncFlightTree(options:TileRenderOptions, parentColor:ColorTransform, parentShader:Shader):Void
 	{
-		__syncFlightNode();
-		for (tile in __tiles) tile.__syncFlightTree();
+		super.__syncFlightTree(options, parentColor, parentShader);
+		final color = __getRenderColor();
+		final shader = __shader == null ? parentShader : __shader;
+		for (tile in __tiles) tile.__syncFlightTree(options, color, shader);
 	}
 	#end
 

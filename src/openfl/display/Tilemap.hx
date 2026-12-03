@@ -2,6 +2,7 @@ package openfl.display;
 
 #if !flash
 import openfl.display._internal.TileNodes;
+import openfl.display._internal.TileNodes.TileRenderOptions;
 #end
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -30,6 +31,9 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 	#if !flash
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __width:Int;
+	@:noCompletion private final __tileRenderOptions:TileRenderOptions = {
+		alphaEnabled: true, blendModeEnabled: true, colorTransformEnabled: true
+	};
 	#end
 
 	public function new(width:Int, height:Int, tileset:Tileset = null, smoothing:Bool = true)
@@ -47,6 +51,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 		TileNodes.add(__flightNode, __group.__flightNode);
 		__width = width;
 		__height = height;
+		__syncTileClip();
 		#else
 		bitmapData = new BitmapData(width, height, true, 0);
 		#end
@@ -83,10 +88,36 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 	#if !flash
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
-		__group.__setSmoothing(smoothing);
-		__group.__syncFlightTree();
+		#if !openfl_flight_web
+		__syncFlightTiles();
+		#end
 		if (__group.__dirty) __setRenderDirty();
 		super.__enterFrame(deltaTime);
+	}
+
+	@:noCompletion private function __syncFlightTiles():Void
+	{
+		__tileRenderOptions.alphaEnabled = tileAlphaEnabled;
+		__tileRenderOptions.blendModeEnabled = tileBlendModeEnabled;
+		__tileRenderOptions.colorTransformEnabled = tileColorTransformEnabled;
+		__group.__setSmoothing(smoothing);
+		final renderParent = __renderParent == null ? parent : __renderParent;
+		final tileShader = shader == null && renderParent != null ? renderParent.shader : shader;
+		__group.__syncFlightTree(__tileRenderOptions, null, tileShader);
+	}
+
+	@:noCompletion private function __syncTileClip():Void
+	{
+		TileNodes.setClip(__group.__flightNode, __width < 0 ? 0 : __width, __height < 0 ? 0 : __height);
+	}
+
+	@:noCompletion private function __resizeTiles(width:Int, height:Int):Void
+	{
+		if (__width == width && __height == height) return;
+		__width = width;
+		__height = height;
+		__syncTileClip();
+		__setRenderDirty();
 	}
 
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
@@ -109,7 +140,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 	@:noCompletion private override function get_height():Float return __height * Math.abs(scaleY);
 	@:noCompletion private override function set_height(value:Float):Float
 	{
-		__height = Std.int(value);
+		__resizeTiles(__width, Std.int(value));
 		return __height * Math.abs(scaleY);
 	}
 	#end
@@ -133,7 +164,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 	@:noCompletion private override function get_width():Float return __width * Math.abs(scaleX);
 	@:noCompletion private override function set_width(value:Float):Float
 	{
-		__width = Std.int(value);
+		__resizeTiles(Std.int(value), __height);
 		return __width * Math.abs(scaleX);
 	}
 	#end

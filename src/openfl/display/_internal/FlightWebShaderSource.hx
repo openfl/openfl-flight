@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if openfl_flight_web
+#if (openfl_flight_web || openfl_flight_desktop_tiles)
 /** Adapts the fragment-stage GLSL used by the OpenFL display APIs. **/
 @:noCompletion
 class FlightWebShaderSource
@@ -19,7 +19,25 @@ class FlightWebShaderSource
 		return convert(source, "in vec2 v_texCoord;\nuniform vec4 u_color;", "openfl_TextureCoordv = v_texCoord;", false);
 	}
 
-	private static function convert(source:String, inputs:String, setCoordinates:String, flipTexture:Bool):String
+	public static function tileFragment(source:String):String
+	{
+		return convert(source, "in vec2 v_texCoord;\nuniform vec4 u_color;", "openfl_TextureCoordv = v_texCoord;", false, true);
+	}
+
+	public static final paintVertex = "#version 300 es
+		in vec2 a_position;
+		uniform mat3 u_matrix;
+		uniform vec3 u_brushX;
+		uniform vec3 u_brushY;
+		out vec2 v_texCoord;
+		void main() {
+			vec3 local = vec3(a_position, 1.0);
+			vec3 clip = u_matrix * local;
+			gl_Position = vec4(clip.xy, 0.0, 1.0);
+			v_texCoord = vec2(dot(u_brushX, local), dot(u_brushY, local));
+		}";
+
+	private static function convert(source:String, inputs:String, setCoordinates:String, flipTexture:Bool, tile:Bool = false):String
 	{
 		final version = ~/^\s*#version[^\r\n]*[\r\n]+/;
 		final coordinate = ~/\bvarying\s+(?:(?:lowp|mediump|highp)\s+)?vec2\s+openfl_TextureCoordv\s*;/g;
@@ -40,11 +58,13 @@ class FlightWebShaderSource
 
 		final sample = flipTexture
 			? "vec4 openfl_sampleFilterInput(sampler2D image, vec2 point) { return texture(image, vec2(point.x, 1.0 - point.y)); }\n" : "";
-		final applyAlpha = flipTexture ? "" : " openfl_fragmentColor *= u_color.a;";
+		final applyAlpha = flipTexture || tile ? "" : " openfl_fragmentColor *= u_color.a;";
+		final color = tile
+			? "#define openfl_Alphav u_color.a\nuniform vec4 openfl_ColorMultiplierv;\nuniform vec4 openfl_ColorOffsetv;\n"
+			: "const float openfl_Alphav = 1.0;\nconst vec4 openfl_ColorMultiplierv = vec4(1.0);\nconst vec4 openfl_ColorOffsetv = vec4(0.0);\n";
 		return "#version 300 es\nprecision highp float;\n" + inputs + "\n"
 			+ "vec2 openfl_TextureCoordv;\nout vec4 openfl_fragmentColor;\n"
-			+ "const float openfl_Alphav = 1.0;\nconst vec4 openfl_ColorMultiplierv = vec4(1.0);\nconst vec4 openfl_ColorOffsetv = vec4(0.0);\n"
-			+ sample + translated
+			+ color + sample + translated
 			+ "\nvoid main() { " + setCoordinates + " openfl_fragmentMain();" + applyAlpha + " }";
 	}
 }

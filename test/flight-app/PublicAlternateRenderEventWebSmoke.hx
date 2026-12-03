@@ -1,10 +1,15 @@
 import flight.esm.Signals;
 import js.Browser;
 import openfl.display.Application;
+import openfl.display.BitmapData;
 import openfl.display.CanvasRenderer;
 import openfl.display.DOMRenderer;
 import openfl.display.Sprite;
+import openfl.display.Tile;
+import openfl.display.Tilemap;
+import openfl.display.Tileset;
 import openfl.events.RenderEvent;
+import openfl.geom.Rectangle;
 
 class PublicAlternateRenderEventWebSmoke
 {
@@ -19,6 +24,17 @@ class PublicAlternateRenderEventWebSmoke
 		object.x = 8;
 		object.y = 4;
 		window.stage.addChild(object);
+		if (!dom)
+		{
+			final tilemap = new Tilemap(5, 5, new Tileset(new BitmapData(8, 8, false, 0x22AA55), [new Rectangle(0, 0, 8, 8)]));
+			tilemap.x = 30;
+			tilemap.y = 10;
+			tilemap.tileAlphaEnabled = false;
+			final tile = new Tile();
+			tile.alpha = 0.25;
+			tilemap.addTile(tile);
+			window.stage.addChild(tilemap);
+		}
 		final element = Browser.document.createDivElement();
 		element.textContent = "Custom DOM";
 		var cleared = false;
@@ -41,6 +57,9 @@ class PublicAlternateRenderEventWebSmoke
 				final canvas:js.html.CanvasElement = cast host.querySelector("canvas");
 				final pixel = canvas.getContext2d().getImageData(9, 5, 1, 1).data;
 				if (pixel[0] != 250 || pixel[1] != 5) throw "Custom Canvas drawing was missing.";
+				final tiles = canvas.getContext2d().getImageData(32, 12, 6, 1).data;
+				if (tiles[0] != 0x22 || tiles[1] != 0xAA || tiles[2] != 0x55 || tiles[4 * 4 + 1] == 0xAA)
+					throw "Canvas Tilemap did not disable tile alpha and clip the overflowing tile.";
 			}
 			else if (!cleared)
 			{

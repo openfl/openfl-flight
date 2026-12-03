@@ -323,6 +323,25 @@ Legend:
   and the full typed representations of quads/triangles and line paints cannot
   round-trip through the adapter reader.
 
+## `Tile`, `TileContainer`, `Tileset`, and `Tilemap`
+
+- [x] `display/tiles` compares atlas rectangle copying, invalid IDs, clone
+  ownership, tile transforms, tile-list order, and Tilemap dimensions with
+  the OpenFL 9.5.2 fixture.
+- [x] The browser Stage smoke checks inherited color transforms, disabling
+  tile alpha, blend and color transforms, and zero-alpha culling.
+- [x] The browser Stage smoke checks atlas-region sampling by a per-tile
+  fragment shader, inherited `Tilemap.shader`, and a tile shader overriding
+  the map shader.
+- [x] The browser Stage smoke checks reverse-subtract blend pixels and a
+  tile crossing the Tilemap's right edge before and after resizing. Its
+  `BitmapData.draw` check also covers the clip and alpha flag.
+- [!] The public Lime-free native display graph still needs its Flight 0.6
+  type migration. `NativeTileRenderingSmoke` exercises the shared tile
+  node operations through the SDL renderer.
+- [ ] Custom vertex shaders, additional sampler inputs, and Winit/WGPU
+  rendering of tile GLSL and subtract blending still need coverage.
+
 ## `BitmapData`
 
 ### Storage, pixels, and lifetime

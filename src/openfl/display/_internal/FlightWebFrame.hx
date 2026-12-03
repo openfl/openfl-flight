@@ -15,9 +15,12 @@ import js.html.Element;
 import js.html.webgl.WebGL2RenderingContext;
 import js.Syntax;
 import openfl.display.DisplayObject;
+import openfl.display.Tilemap;
 
 /** Renders a Flight 2D scene on a browser canvas. The caller owns the canvas and scene. **/
 @:noCompletion
+@:access(openfl.display.DisplayObject)
+@:access(openfl.display.Tilemap)
 class FlightWebFrame
 {
 	public var context(default, null):WebGL2RenderingContext;
@@ -34,7 +37,8 @@ class FlightWebFrame
 			alternate = new FlightWebAlternateFrame(canvas, domElement);
 			return;
 		}
-		var gl = HostWeb.createWebGlContext(canvas, options == null ? {} : options);
+		// Stage clears to an opaque background. Preserve its RGB when a blend mode subtracts alpha.
+		var gl = HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
 		context = cast gl;
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
@@ -49,6 +53,7 @@ class FlightWebFrame
 	/** Draws the Stage background, an optional Stage3D layer, and then the 2D display list. **/
 	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix, ?displayRoot:DisplayObject):Void
 	{
+		if (displayRoot != null) syncTiles(displayRoot);
 		if (alternate != null)
 		{
 			alternate.render(root, backgroundColor, transform);
@@ -74,6 +79,13 @@ class FlightWebFrame
 			throw error;
 		}
 		RenderGl.endGlRenderPass(pass);
+	}
+
+	private static function syncTiles(source:DisplayObject):Void
+	{
+		if (Std.isOfType(source, Tilemap)) (cast source : Tilemap).__syncFlightTiles();
+		if (source.__children != null)
+			for (child in source.__children) syncTiles(child);
 	}
 
 	public function close():Void

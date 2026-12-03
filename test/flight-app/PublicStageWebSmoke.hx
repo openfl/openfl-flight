@@ -12,6 +12,7 @@ import openfl.display.BitmapData;
 import openfl.display.BitmapDataChannel;
 import openfl.display.BlendMode;
 import openfl.display.DisplayObjectContainer;
+import openfl.display.DisplayObjectShader;
 import openfl.display.GraphicsShader;
 import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
@@ -20,6 +21,7 @@ import openfl.display.Sprite;
 import openfl.display.StageAlign;
 import openfl.display.StageScaleMode;
 import openfl.display.Tile;
+import openfl.display.TileContainer;
 import openfl.display.Tilemap;
 import openfl.display.Tileset;
 import openfl.display.Window;
@@ -175,6 +177,7 @@ class PublicStageWebSmoke
 		checkShaderFilter(window, root);
 		checkGraphicsShaderFill(window, root);
 		checkDisplacementMapFilter(window, root);
+		checkTileRendering(window, root);
 		stage.invalidate();
 	}
 
@@ -197,6 +200,77 @@ class PublicStageWebSmoke
 			|| bitmap.getPixel32(4, 7) != 0 || parent.x != 60 || parent.y != 70)
 			throw "BitmapData.draw did not preserve rotated clipping for a detached display tree.";
 		Browser.document.body.dataset.detachedDraw = "pass";
+	}
+
+	private static function checkTileRendering(window:Window, root:DisplayObjectContainer):Void
+	{
+		final backing = new Shape();
+		backing.graphics.beginFill(0x807060);
+		backing.graphics.drawRect(75, 91, 47, 6);
+		backing.graphics.endFill();
+		root.addChild(backing);
+		final atlas = new BitmapData(12, 6, false, 0x603020);
+		atlas.fillRect(new Rectangle(6, 0, 6, 6), 0xFF204060);
+		final map = new Tilemap(39, 6, new Tileset(atlas, [new Rectangle(0, 0, 6, 6), new Rectangle(6, 0, 6, 6)]), false);
+		map.x = 75;
+		map.y = 91;
+		map.tileAlphaEnabled = false;
+		root.addChild(map);
+
+		final faded = new Tile(0);
+		faded.alpha = 0.25;
+		map.addTile(faded);
+		final group = new TileContainer(7);
+		group.colorTransform = new ColorTransform(0, 1, 1, 1, 10);
+		map.addTile(group);
+		group.addTile(new Tile(0));
+		final shaded = new Tile(1, 14);
+		shaded.shader = new SwizzleTileShader();
+		map.addTile(shaded);
+		final subtract = new Tile(0, 21);
+		subtract.blendMode = BlendMode.SUBTRACT;
+		map.addTile(subtract);
+		final hidden = new Tile(1, 28);
+		hidden.alpha = 0;
+		map.addTile(hidden);
+		map.addTile(new Tile(1, 36));
+
+		final captured = new BitmapData(44, 6, true, 0);
+		captured.draw(map);
+		if (captured.getPixel32(2, 2) != 0xFF603020 || captured.getPixel32(37, 2) != 0xFF204060 || captured.getPixel32(40, 2) != 0)
+			throw "BitmapData.draw did not apply tile flags and the Tilemap clip.";
+
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		var step = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			switch (step++)
+			{
+				case 0:
+					checkCachePixel(gl, 77, 93, 0x603020);
+					checkCachePixel(gl, 84, 93, 0x0A3020);
+					checkCachePixel(gl, 91, 93, 0x604020);
+					checkCachePixel(gl, 98, 93, 0x204040);
+					checkCachePixel(gl, 105, 93, 0x807060);
+					checkCachePixel(gl, 112, 93, 0x204060);
+					checkCachePixel(gl, 115, 93, 0x807060);
+					map.tileAlphaEnabled = true;
+					map.tileBlendModeEnabled = false;
+					map.tileColorTransformEnabled = false;
+					map.shader = new SwizzleTileShader();
+					shaded.shader = new DisplayObjectShader();
+					map.width = 42;
+				case 1:
+					checkCachePixel(gl, 77, 93, 0x686060);
+					checkCachePixel(gl, 84, 93, 0x203060);
+					checkCachePixel(gl, 91, 93, 0x204060);
+					checkCachePixel(gl, 98, 93, 0x203060);
+					checkCachePixel(gl, 115, 93, 0x604020);
+					root.removeChild(map);
+					root.removeChild(backing);
+					Browser.document.body.dataset.tileRendering = "pass";
+				default:
+			}
+		});
 	}
 
 	private static function checkVectorMaskDraw():Void
@@ -788,6 +862,16 @@ private class SwizzleGraphicsShader extends GraphicsShader
 {
 	@:glFragmentSource("#pragma header
 		void main() { gl_FragColor = texture2D(bitmap, openfl_TextureCoordv).bgra; }")
+	public function new()
+	{
+		super();
+	}
+}
+
+private class SwizzleTileShader extends DisplayObjectShader
+{
+	@:glFragmentSource("#pragma header
+		void main() { gl_FragColor = texture2D(openfl_Texture, openfl_TextureCoordv).bgra * openfl_Alphav; }")
 	public function new()
 	{
 		super();

@@ -783,8 +783,20 @@ the mapping work belongs in openfl-flight:
 - **SimpleButton menu tracking / sounds**: Flash-specific interaction idioms.
   The adapter retains the properties as no-ops.
 
-- **OpenFL per-tile shaders**: Shader-to-Flight-material bridge is adapter
-  work. Flight materials can tint and adjust tile appearance.
+- **OpenFL tile rendering**: `TileNodes` applies the Tilemap's alpha,
+  blend and color-transform flags and retains a rectangle clip on the
+  internal tile group. OpenFL 9.5.2's Canvas and Context3D renderers clip
+  to the local width and height before drawing tiles. Both cull zero-alpha
+  tiles before testing the alpha flag. The GL renderer takes a tile shader
+  from its nearest TileContainer or Tilemap when it has no shader of its own
+  and uses reverse subtraction with one/one factors for `SUBTRACT`.
+  OpenFL supplies that blend realization and a single-atlas fragment shader
+  pass to Flight GL. The browser shares the fragment bridge and mesh draw
+  with Graphics shader fills. The desktop package's `native/desktop-tiles`
+  overlay registers the equivalent SDL GL renderer and exposes native
+  scale/bias and blend setters. Both renderers use Flight's sprite textures,
+  color adjustments and clipping. The native smoke renders shared tile nodes;
+  the public desktop display graph still needs its Flight 0.6 type migration.
 
 - **Desktop/AIR metadata**: AIR-platform-specific. Adapter uses stubs.
 

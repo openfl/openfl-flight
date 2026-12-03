@@ -1,0 +1,115 @@
+import flight.FlightNode;
+import haxe.io.Bytes;
+import openfl.display._internal.BitmapSpriteTexture;
+import openfl.display._internal.BitmapStorage;
+import openfl.display._internal.BitmapStorage.BitmapHandle;
+import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopTiles;
+import openfl.display._internal.TileNodes;
+import openfl.display._internal.TileNodes.TileRenderOptions;
+import openfl.display3D._internal.Stage3DGL.GLContext;
+import openfl.geom.ColorTransform;
+import openfl.geom.Rectangle;
+
+@:access(openfl.display._internal.FlightDesktopHost)
+class NativeTileRenderingSmoke
+{
+	static function main():Void
+	{
+		final host = new FlightDesktopHost("OpenFL native tile rendering", 48, 16, true, Sys.args()[0], "openfl-tile-rendering");
+		final root = TileNodes.createContainer();
+		final group = TileNodes.createContainer();
+		final atlas = BitmapStorage.createPremultiplied(12, 6, 0x603020FF);
+		final color = new ColorTransform(0, 1, 1, 1, 10);
+		final options:TileRenderOptions = {alphaEnabled: false, blendModeEnabled: true, colorTransformEnabled: true};
+		try
+		{
+			for (y in 0...6)
+				for (x in 6...12) BitmapStorage.write(atlas, x, y, 0x204060FF);
+			NativeBitmapSceneContent.addBitmap(root, 0, 0, 48, 16, 0x807060);
+			TileNodes.add(root, group);
+			TileNodes.setClip(group, 39, 6);
+			final faded = addTile(group, atlas, 0, 0);
+			final tinted = addTile(group, atlas, 7, 0);
+			final shaded = addTile(group, atlas, 14, 6);
+			final subtract = addTile(group, atlas, 21, 0);
+			final hidden = addTile(group, atlas, 28, 6);
+			final edge = addTile(group, atlas, 36, 6);
+			try
+			{
+				TileNodes.setAppearance(faded, 0.25, null, true, options);
+				TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
+				TileNodes.setAppearance(hidden, 0, null, true, options);
+				TileNodes.setColor(tinted, color);
+				final source = "varying vec2 openfl_TextureCoordv;
+					varying float openfl_Alphav;
+					uniform sampler2D openfl_Texture;
+					uniform float gain;
+					void main() { gl_FragColor = texture2D(openfl_Texture, openfl_TextureCoordv).bgra * openfl_Alphav * gain; }";
+				FlightDesktopTiles.setShader(shaded, source, {gain: 1.0});
+
+				final gl = new GLContext(host);
+				if (!host.drawGlScene(root, () -> {})) throw "Could not render Flight's SDL tile scene.";
+				checkPixel(gl, 2, 0x603020);
+				checkPixel(gl, 9, 0x0A3020);
+				checkPixel(gl, 16, 0x604020);
+				checkPixel(gl, 23, 0x204040);
+				checkPixel(gl, 30, 0x807060);
+				checkPixel(gl, 37, 0x204060);
+				checkPixel(gl, 40, 0x807060);
+
+				options.blendModeEnabled = false;
+				TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
+				TileNodes.setColor(tinted, null);
+				FlightDesktopTiles.setShader(shaded, null, null);
+				TileNodes.setClip(group, 42, 6);
+				if (!host.drawGlScene(root, () -> {})) throw "Could not update Flight's SDL tile scene.";
+				checkPixel(gl, 9, 0x603020);
+				checkPixel(gl, 16, 0x204060);
+				checkPixel(gl, 23, 0x603020);
+				checkPixel(gl, 40, 0x204060);
+				if (gl.getError() != 0) throw "The SDL tile renderer reported a GL error.";
+			}
+			catch (error:Dynamic)
+			{
+				for (tile in [faded, tinted, shaded, subtract, hidden, edge]) tile.free();
+				throw error;
+			}
+			for (tile in [faded, tinted, shaded, subtract, hidden, edge]) tile.free();
+		}
+		catch (error:Dynamic)
+		{
+			close(host, atlas, root, group);
+			throw error;
+		}
+		close(host, atlas, root, group);
+		Sys.println("PASS SDL tile alpha, color transform, shader, subtract blend, and Tilemap clipping");
+	}
+
+	private static function addTile(group:FlightNode, bitmap:BitmapHandle, x:Int, sourceX:Int):FlightNode
+	{
+		final sprite = flight.Scene2D.createSprite();
+		final local = flight.Geometry.createMatrix(1, 0, 0, 1, x, 0);
+		flight.Node.setNodeLocalMatrix(sprite, local);
+		flight.Geometry.freeMatrix(local);
+		BitmapSpriteTexture.assign(sprite, bitmap, false, new Rectangle(sourceX, 0, 6, 6));
+		TileNodes.add(group, sprite);
+		return sprite;
+	}
+
+	private static function checkPixel(gl:GLContext, x:Int, expected:Int):Void
+	{
+		final pixel = Bytes.alloc(4);
+		gl.readPixels(x, 13, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+		final result = pixel.get(0) << 16 | pixel.get(1) << 8 | pixel.get(2);
+		if (result != expected) throw 'Tile pixel at x=$x was ${StringTools.hex(result, 6)}, expected ${StringTools.hex(expected, 6)}.';
+	}
+
+	private static function close(host:FlightDesktopHost, bitmap:BitmapHandle, root:FlightNode, group:FlightNode):Void
+	{
+		group.free();
+		root.free();
+		host.close();
+		BitmapStorage.dispose(bitmap);
+	}
+}
