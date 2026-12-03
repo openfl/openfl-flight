@@ -3,6 +3,7 @@ import openfl.desktop.NativeApplication;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.BitmapDataChannel;
 import openfl.display.GraphicsShader;
 import openfl.display.Shape;
 import openfl.display.Sprite;
@@ -17,6 +18,8 @@ import openfl.filters.BevelFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
+import openfl.filters.DisplacementMapFilter;
+import openfl.filters.DisplacementMapFilterMode;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.geom.ColorTransform;
@@ -62,6 +65,7 @@ class PublicDesktopStageProbe
 		root.addChild(sampledTiles);
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);
+		final displacementMap = addDisplacementFilters(root);
 
 		final sprite = new Sprite();
 		sprite.x = 76;
@@ -201,6 +205,7 @@ class PublicDesktopStageProbe
 				mask.x = 21;
 				blendParent.blendMode = NORMAL;
 				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
+				displacementMap.fillRect(new Rectangle(0, 0, 4, 4), 0x80FF8000);
 				if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 					throw "Rendering replaced the public concatenated color transform.";
 				stage.quality = StageQuality.HIGH;
@@ -339,6 +344,47 @@ class PublicDesktopStageProbe
 		square.graphics.drawRect(0, 0, 10, 10);
 		square.graphics.endFill();
 		return square;
+	}
+
+	static function addDisplacementFilters(root:Sprite):BitmapData
+	{
+		final map = new BitmapData(4, 8, true, 0xFF808000);
+		map.fillRect(new Rectangle(0, 0, 4, 4), 0xFF008000);
+		final cachedParent = new Sprite();
+		cachedParent.x = 44;
+		cachedParent.y = 4;
+		cachedParent.cacheAsBitmap = true;
+		root.addChild(cachedParent);
+		final swap = new ColorMatrixFilter([
+			0, 0, 1, 0, 0,
+			0, 1, 0, 0, 0,
+			1, 0, 0, 0, 0,
+			0, 0, 0, 1, 0
+		]);
+		final modes = [DisplacementMapFilterMode.CLAMP, DisplacementMapFilterMode.COLOR, DisplacementMapFilterMode.IGNORE,
+			DisplacementMapFilterMode.WRAP, DisplacementMapFilterMode.COLOR, DisplacementMapFilterMode.COLOR];
+		final colors = [0x880000, 0x008800, 0x000088, 0x888800];
+		for (index in 0...modes.length)
+		{
+			final shape = new Shape();
+			shape.x = 12 * index;
+			for (column in 0...colors.length)
+			{
+				shape.graphics.beginFill(colors[column]);
+				shape.graphics.drawRect(column * 2, 0, 2, 8);
+				shape.graphics.endFill();
+			}
+			final filter = new DisplacementMapFilter(map, new Point(2, 0), BitmapDataChannel.RED, BitmapDataChannel.GREEN,
+				8, 0, modes[index], 0xA04480, 1);
+			shape.filters = switch (index)
+			{
+				case 4: [filter, swap];
+				case 5: [swap, filter];
+				default: [filter];
+			};
+			cachedParent.addChild(shape);
+		}
+		return map;
 	}
 }
 
