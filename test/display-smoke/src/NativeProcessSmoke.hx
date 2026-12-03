@@ -61,7 +61,7 @@ class NativeProcessSmoke
 			}
 			else if (exitCount == 2)
 			{
-				if (event.exitCode != 0 || output.toString() != data + haxe.io.Path.removeTrailingSlashes(directory) + " / argument with spaces")
+				if (event.exitCode != 0 || output.toString() != data + haxe.io.Path.removeTrailingSlashes(sys.FileSystem.fullPath(directory)) + " / argument with spaces")
 					throw "The restarted process failed to preserve cwd or arguments.";
 				info.executable = new File("/bin/cat");
 				info.arguments = null;
