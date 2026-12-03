@@ -275,8 +275,12 @@ Legend:
   selected caller-side matrix clones), so later input mutation can affect
   readback. Flight conversion copies some color/ratio arrays and matrices,
   changing aliasing and identity behavior.
-- [!] `beginShaderFill` retains its arguments in the Graphics command list.
-  The Flight shape paint still needs to render the shader.
+- [x] Browser `beginShaderFill` paints Flight shape geometry through an
+  OpenFL GLSL fragment shader and one bitmap input. The public Stage smoke
+  covers subclass metadata, matrix sampling, clipping to the shape, a
+  succeeding solid fill and bitmap changes inside a retained cache.
+- [!] Native shader fills, additional bitmap inputs, custom vertex
+  shaders, and other uniform types still need verified rendering.
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
   Flight Shape segments. The public Stage smoke checks normal/add/normal
   pixels, active fill reuse, copying, and clearing.

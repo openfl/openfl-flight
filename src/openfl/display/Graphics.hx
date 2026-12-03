@@ -12,6 +12,9 @@ import flight.esm.Texture as FlightTexture;
 import flight.esm.types.path.Types.Path as FlightPathData;
 import flight.esm.types.shape.Types.Shape as FlightShapeData;
 import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
+#if openfl_flight_web
+import openfl.display._internal.FlightWebGraphicsShaders;
+#end
 #else
 import flight.Geometry as FlightGeometry;
 import flight.Interaction as FlightInteraction;
@@ -102,6 +105,9 @@ private typedef GraphicsCommandRecord =
 		__visible = true;
 		var texture = __createBitmapTexture(bitmap, matrix, repeat, smooth);
 		if (texture == null) return;
+		#if openfl_flight_web
+		__finishShaderFill();
+		#end
 		if (__fillActive) FlightPath.appendPathClose(__flightPath);
 		__fillActive = true;
 		var paint = __bitmapPaints.get(cast texture);
@@ -111,6 +117,9 @@ private typedef GraphicsCommandRecord =
 	public function beginFill(color:Int = 0, alpha:Float = 1):Void
 	{
 		__record("beginFill", [color & 0xFFFFFF, alpha]);
+		#if openfl_flight_web
+		__finishShaderFill();
+		#end
 		if (alpha > 0) __visible = true;
 		if (__fillActive) FlightPath.appendPathClose(__flightPath);
 		__fillActive = true;
@@ -130,6 +139,9 @@ private typedef GraphicsCommandRecord =
 		}
 		if (alphas.length < colors.length || ratios.length < colors.length) return;
 		__record("beginGradientFill", [type, colors, alphas, ratios, matrix, spreadMethod, interpolationMethod, focalPointRatio]);
+		#if openfl_flight_web
+		__finishShaderFill();
+		#end
 		for (alpha in alphas) if (alpha > 0)
 		{
 			__visible = true;
@@ -143,8 +155,18 @@ private typedef GraphicsCommandRecord =
 
 	public function beginShaderFill(shader:Shader, matrix:Matrix = null):Void
 	{
-		if (shader != null) __record("beginShaderFill", [shader, matrix]);
-		// Flight custom shaders are render effects, not Shape paint commands.
+		if (shader == null) return;
+		__record("beginShaderFill", [shader, matrix]);
+		#if openfl_flight_web
+		if (shader.glFragmentSource == null) return;
+		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		__splitShape(false);
+		FlightWebGraphicsShaders.attach(__flightShape, shader, matrix);
+		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 1);
+		__fillActive = true;
+		__visible = true;
+		__invalidate();
+		#end
 	}
 
 	public function clear():Void
@@ -184,6 +206,7 @@ private typedef GraphicsCommandRecord =
 			__flightShape.blendMode = source.blendMode;
 			FlightNode.invalidateNodeAppearance(__flightShape);
 			FlightShape.copyShapeCommands(__flightShape, source);
+			FlightWebGraphicsShaders.copy(source, __flightShape);
 		}
 		#else
 		FlightShape.copyShapeCommands(__flightShape, sourceGraphics.__flightShape);
@@ -504,6 +527,9 @@ private typedef GraphicsCommandRecord =
 		if (__fillActive) FlightPath.appendPathClose(__flightPath);
 		__fillActive = false;
 		FlightShape.appendShapeEndFill(__flightShape);
+		#if openfl_flight_web
+		__finishShaderFill();
+		#end
 	}
 
 	public function lineBitmapStyle(bitmap:BitmapData, matrix:Matrix = null, repeat:Bool = true, smooth:Bool = false):Void
@@ -582,37 +608,7 @@ private typedef GraphicsCommandRecord =
 		#if openfl_flight_web
 		final mode = BitmapData.__flightBlendMode(blendMode);
 		if (__flightShape.blendMode == mode) return;
-		final commands = __flightShape.data.commands;
-		final activeStyles = new Array<Int>();
-		var fill = -1;
-		var stroke = -1;
-		var strokePaint = -1;
-		var index = 0;
-		while (index < commands.length)
-		{
-			switch (commands[index])
-			{
-				case "beginFill", "beginTextureFill", "beginGradientFill": fill = index;
-				case "endFill": fill = -1;
-				case "lineStyle":
-					stroke = index;
-					strokePaint = -1;
-				case "lineGradientStyle", "lineTextureStyle": strokePaint = index;
-				default:
-			}
-			index += 2 + Std.int(commands[index + 1]);
-		}
-		if (fill >= 0) activeStyles.push(fill);
-		if (stroke >= 0) activeStyles.push(stroke);
-		if (strokePaint >= 0) activeStyles.push(strokePaint);
-		activeStyles.sort((left, right) -> left - right);
-		__addShapeSegment();
-		for (style in activeStyles)
-		{
-			final end = style + 2 + Std.int(commands[style + 1]);
-			for (token in style...end) __flightShape.data.commands.push(commands[token]);
-		}
-		FlightShape.appendShapeMoveTo(__flightShape, __positionX, __positionY);
+		__splitShape(true);
 		__flightShape.blendMode = mode;
 		__invalidate();
 		#else
@@ -633,6 +629,49 @@ private typedef GraphicsCommandRecord =
 	}
 
 	#if openfl_flight_web
+	private function __finishShaderFill():Void
+	{
+		if (FlightWebGraphicsShaders.isShaderShape(__flightShape)) __splitShape(false);
+	}
+
+	private function __splitShape(copyFill:Bool):Void
+	{
+		final previous = __flightShape;
+		final commands = previous.data.commands;
+		final activeStyles = new Array<Int>();
+		var fill = -1;
+		var stroke = -1;
+		var strokePaint = -1;
+		var index = 0;
+		while (index < commands.length)
+		{
+			switch (commands[index])
+			{
+				case "beginFill", "beginTextureFill", "beginGradientFill": fill = index;
+				case "endFill": fill = -1;
+				case "lineStyle":
+					stroke = index;
+					strokePaint = -1;
+				case "lineGradientStyle", "lineTextureStyle": strokePaint = index;
+				default:
+			}
+			index += 2 + Std.int(commands[index + 1]);
+		}
+		if (copyFill && fill >= 0) activeStyles.push(fill);
+		if (stroke >= 0) activeStyles.push(stroke);
+		if (strokePaint >= 0) activeStyles.push(strokePaint);
+		activeStyles.sort((left, right) -> left - right);
+		__addShapeSegment();
+		for (style in activeStyles)
+		{
+			final end = style + 2 + Std.int(commands[style + 1]);
+			for (token in style...end) __flightShape.data.commands.push(commands[token]);
+		}
+		FlightShape.appendShapeMoveTo(__flightShape, __positionX, __positionY);
+		__flightShape.blendMode = previous.blendMode;
+		if (copyFill) FlightWebGraphicsShaders.copy(previous, __flightShape);
+	}
+
 	private function __addShapeSegment():Void
 	{
 		if (__segmentRoot == null)

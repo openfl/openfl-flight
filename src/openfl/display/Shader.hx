@@ -19,6 +19,9 @@ import openfl.utils.ByteArray;
 #end
 @:access(openfl.display.ShaderInput)
 @:access(openfl.display.ShaderParameter)
+#if openfl_flight_web
+@:autoBuild(openfl.utils._internal.ShaderMacro.build())
+#end
 class Shader
 {
 	public var byteCode(null, default):ByteArray;

@@ -510,11 +510,13 @@ adapter does not add a new method for it.
   layout, formatting, and authored bounds. Existing authored static-text assets
   therefore need an asset-import bridge before their full layout can appear.
 
-- **Graphics shader paints**: Flight Shape supports solid, gradient, and bitmap
-  texture fills and strokes, but its command registry has no custom-shader paint.
-  Flight custom shaders are render effects over an already-rendered surface and
-  therefore cannot back `Graphics.beginShaderFill()` without a shape-material
-  shader command and an OpenFL-to-Flight shader-input bridge.
+- **Graphics shader paints**: Browser `Graphics.beginShaderFill()` attaches a
+  GLSL fragment shader to a Flight shape segment, then uses Flight's tessellated
+  shape mesh pass to draw it. The adapter carries OpenFL 9.5.2's `ShaderMacro`
+  for generated GLSL and shader parameters in browser subclasses. Chromium
+  verifies a bitmap input with matrix sampling and cache invalidation when the
+  bitmap changes. Native, custom vertex shaders, extra bitmap inputs, and
+  uniform types beyond floating-point values remain open.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line

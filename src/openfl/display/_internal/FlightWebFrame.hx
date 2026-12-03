@@ -33,6 +33,7 @@ class FlightWebFrame
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
 		state = RenderGl.createGlRenderState(gl, renderOptions);
 		RenderGl.enableGlBlendModeSupport(state);
+		FlightWebGraphicsShaders.enable(state);
 		Scene2DGl.enableGlClipSupport(state);
 		target = RenderGl.createGlScreenRenderTarget(gl);
 		bitmapCaches = new FlightWebBitmapCaches(state, renderOptions);

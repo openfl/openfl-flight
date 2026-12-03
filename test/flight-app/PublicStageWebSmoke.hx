@@ -11,6 +11,7 @@ import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.BlendMode;
 import openfl.display.DisplayObjectContainer;
+import openfl.display.GraphicsShader;
 import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
 import openfl.display.SimpleButton;
@@ -167,6 +168,7 @@ class PublicStageWebSmoke
 		checkNodeFilters(window, root);
 		checkGraphicsBlendOverride(window, root);
 		checkShaderFilter(window, root);
+		checkGraphicsShaderFill(window, root);
 		stage.invalidate();
 	}
 
@@ -370,6 +372,45 @@ class PublicStageWebSmoke
 					checkCachePixel(gl, 153, 72, 0x008000);
 					root.removeChild(shape);
 					Browser.document.body.dataset.shaderFilter = "pass";
+				default:
+			}
+		});
+	}
+
+	private static function checkGraphicsShaderFill(window:Window, root:DisplayObjectContainer):Void
+	{
+		final shape = new Shape();
+		shape.x = 14;
+		shape.y = 60;
+		shape.cacheAsBitmap = true;
+		final bitmap = new BitmapData(2, 2, true, 0xFF303030);
+		bitmap.setPixel32(0, 0, 0xFF800000);
+		bitmap.setPixel32(1, 0, 0xFF008000);
+		final shader = new SwizzleGraphicsShader();
+		shader.bitmap.input = bitmap;
+		shape.graphics.beginShaderFill(shader, new Matrix(2, 0, 0, 2, 2, 0));
+		shape.graphics.drawRect(2, 0, 4, 4);
+		shape.graphics.endFill();
+		shape.graphics.beginFill(0xAA8844);
+		shape.graphics.drawRect(8, 0, 4, 4);
+		shape.graphics.endFill();
+		root.addChild(shape);
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		var step = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			switch (step++)
+			{
+				case 0:
+					checkCachePixel(gl, 16, 60, 0x000080);
+					checkCachePixel(gl, 18, 60, 0x008000);
+					checkCachePixel(gl, 16, 62, 0x303030);
+					checkCachePixel(gl, 22, 60, 0xAA8844);
+					checkCachePixel(gl, 20, 60, 0x111111);
+					bitmap.setPixel32(0, 0, 0xFF880044);
+				case 1:
+					checkCachePixel(gl, 16, 60, 0x440088);
+					root.removeChild(shape);
+					Browser.document.body.dataset.graphicsShaderFill = "pass";
 				default:
 			}
 		});
@@ -636,5 +677,15 @@ class PublicStageWebSmoke
 		pointer("pointerup", 70);
 		if (captured.contains("doubleClick leaf1")) throw "Double click crossed targets or reached a disabled target.";
 		for (branch in branches) root.removeChild(branch);
+	}
+}
+
+private class SwizzleGraphicsShader extends GraphicsShader
+{
+	@:glFragmentSource("#pragma header
+		void main() { gl_FragColor = texture2D(bitmap, openfl_TextureCoordv).bgra; }")
+	public function new()
+	{
+		super();
 	}
 }
