@@ -48,9 +48,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   each side, with the directional contribution suppressed for `inner`. Construction and
   blur/distance/angle changes recompute them, but changing `type` does not—an upstream stale-bounds
   quirk. The adapter does not expose these extensions to its cache bounds.
-- [ ] **Owner builder.** `BitmapData.applyFilter` in 9.5.2 executes only a Gaussian blur for a
-  bevel, then preserves/draws the original content; it does not perform the bevel color/combine
-  stage. The adapter returns without changing the destination for BevelFilter.
+- [x] `BitmapData.applyFilter` uses the reference stack blur for a bevel. Browser and native
+  renderers draw the original over the result. The interpreter fixture captures the blur
+  alone, and the Chromium and native pixel checks cover the preserved original.
 
 ## `BlurFilter`
 
@@ -59,10 +59,10 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   `round(blurX*quality/4)+1`, likewise vertically, and sums them. A quality change recalculates pass
   counts; arbitrary negative quality is permitted. The adapter's Flight blur descriptor omits
   quality and therefore does not retain this pass behavior.
-- [ ] **Owner builder.** Lime bitmap application calls `gaussianBlur` with the raw blur values and
-  quality and may replace the destination image with the returned image. The adapter uses Flight's
-  box blur with rounded half-radii and clamps passes to `[1,3]`, so exact pixels and out-of-range
-  quality behavior are not generally equivalent.
+- [x] `BitmapData.applyFilter` uses the stack-blur kernel from the Lime bitmap path, with
+  rounded half-radii and one to three iterations. It replaces the destination image with the
+  blurred result. Interpreter and Chromium fixtures verify the full pixel pattern.
+  The native bitmap operations smoke verifies edge and center pixels.
 - [ ] **Owner builder.** Internal padding per positive axis is `ceil(value*max(quality,1)*3)+2` in
   Lime builds (`ceil(value)+2` otherwise), and zero for nonpositive blur. Source order produces a
   quirk: blur is initially set while quality is still target-default zero; the later quality setter
@@ -77,10 +77,10 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Passing null constructs the row-major 4×5 identity. Any non-null Array, of any length, is retained by reference with no validation. The getter returns a copy, so editing a fetched Array does not mutate the filter; assigning an Array and later editing that original does.
 - [x] `clone()` passes the internal Array to the new instance, so clones share the same backing Array even though each public getter returns a copy. Reassigning either filter's `matrix` breaks that sharing.
 - [x] Pixel evaluation computes output R/G/B/A from rows beginning at indices `0,5,10,15`, adds offsets at `4,9,14,19`, clamps each result to `[0,255]`, and truncates with `Std.int`. A source pixel with alpha zero is forced to fully transparent black instead of evaluating the matrix.
-- [ ] **Owner builder.** The 9.5.2 Lime source iterates rows from `Std.int(sourceRect.y)` to
-  `Std.int(sourceRect.height)` and columns from `x` to `width`, using an x/y-swapped destination
-  offset expression. The adapter uses a conventional width-by-height extracted region. Normal origin
-  fixtures agree, but nonzero source rectangles do not preserve those executable source quirks.
+- [x] Color-matrix bitmap application uses the reference loop endpoints, swapped destination
+  translations, and linear pixel offsets. Interpreter and Chromium captures verify a nonzero
+  rectangle, the effect of an offset crossing a row boundary, and a supplied source that differs
+  from the receiver.
 - [x] A valid 20-element matrix maps to a Flight ColorMatrixAdjustment and is attached as a DisplayObject color adjustment; null resets to identity.
 - [ ] **Owner builder.** Invalid lengths remain valid public state. OpenFL's shader still reads its
   expected indices from that Array, whereas the adapter deliberately creates no Flight adjustment,
@@ -132,10 +132,10 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [ ] **Owner builder.** Internal extensions are `ceil(blur + max(±truncatedOffset,0))` per side.
   They can be negative when blur is sufficiently negative. The adapter does not use these for
   internal cache bounds.
-- [ ] **Owner builder.** Bitmap application blurs at destPoint plus the directional offset,
-  color-transforms the entire returned image to shadow RGB/alpha, and explicitly does not support
-  inner or knockout; its preserve-object step then draws the original. The adapter does not apply
-  DropShadowFilter to BitmapData.
+- [x] Bitmap application blurs at the destination point plus the directional offset and tints
+  the entire result. The bitmap path gives the same treatment to inner and knockout settings.
+  Chromium and the native smoke verify the original drawn over the tint. The interpreter records
+  the tinted result alone.
 
 ## `GlowFilter`
 
@@ -151,9 +151,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   changes recalculate passes; color, alpha, and strength only dirty rendering. Adapter setters
   instead rebuild a descriptor from all current values, so these source update-order effects are not
   retained.
-- [ ] **Owner builder.** The adapter neither performs the internal bounds expansion nor handles
-  GlowFilter in `BitmapData.applyFilter`. OpenFL's bitmap path Gaussian-blurs and color-transforms
-  but explicitly ignores inner/knockout before preserving the original.
+- [x] Glow bitmap application blurs and tints the result, with the same treatment for inner and
+  knockout settings. Chromium and the native smoke verify the original drawn over the tint.
+  The interpreter records the tinted result alone.
 
 ## `GradientBevelFilter` and `GradientGlowFilter`
 

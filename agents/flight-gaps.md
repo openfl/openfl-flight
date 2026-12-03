@@ -546,6 +546,14 @@ adapter does not add a new method for it.
   Display-object drawing still needs the portable rasterization bridge below,
   and JPEG XR has no Flight encoder.
 
+- **BitmapData stack blur and original-pixel composition**. `BitmapFilterBlur`
+  preserves the fixed-point rolling filter, clipped-copy layout, and channel
+  quantization observed in the Lime 8.3.2 image path. Browser results keep
+  straight-alpha bytes and use Canvas for the preserve-object step. Native
+  results use the measured Lime premultiplication and Cairo source-over math.
+  The interpreter captures the effect pixels alone. These CPU operations are
+  separate from the Flight GPU passes for display-object filters.
+
 - **Shareable ByteArray atomics**: OpenFL's Flash-only
   `atomicCompareAndSwapIntAt` and `atomicCompareAndSwapLength` require a
   shareable byte buffer with atomic integer and length mutation. The generated

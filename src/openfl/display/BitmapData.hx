@@ -18,6 +18,7 @@ import flight._internal._UInt8Array as FlightUInt8Array;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
 import openfl.display._internal.BitmapBufferGeometry;
+import openfl.display._internal.BitmapFilterBlur;
 #if (flight >= "0.6.0" && (hl || cpp) && !lime)
 import openfl.display._internal.NativeImageCodecs;
 import openfl.display._internal.NativeImageCodecs.NativeDecodedImage;
@@ -144,24 +145,29 @@ class BitmapData implements IBitmapDrawable
 
 		var filtered = filter.__needSecondBitmapData ? new BitmapData(width, height, true, 0) : this;
 		var original:BitmapData = null;
+		#if ((js && html5) || lime_cairo || openfl_flight_native_host)
 		if (filter.__preserveObject)
 		{
 			original = new BitmapData(width, height, true, 0);
+			#if (js && html5)
+			original.__replaceBitmap(BitmapStorage.create(width, height, 0));
+			#end
 			original.copyPixels(this, rect, destPoint);
 		}
+		#end
 		// OpenFL 9.5.2 validates the supplied bitmap and applies the filter to the receiver.
 		var lastBitmap:BitmapData = this;
 
 		if (Std.isOfType(filter, BlurFilter))
 		{
 			var blur:BlurFilter = cast filter;
-			__applyBoxBlur(filtered, this, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
+			__applyBitmapBlur(filtered, this, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, BevelFilter))
 		{
 			var bevel:BevelFilter = cast filter;
-			__applyBoxBlur(filtered, this, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
+			__applyBitmapBlur(filtered, this, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, ColorMatrixFilter))
@@ -179,120 +185,151 @@ class BitmapData implements IBitmapDrawable
 			var shadow:DropShadowFilter = cast filter;
 			var radians = shadow.angle * Math.PI / 180;
 			var point = new Point(destPoint.x + Std.int(shadow.distance * Math.cos(radians)), destPoint.y + Std.int(shadow.distance * Math.sin(radians)));
-			__applyBoxBlur(filtered, this, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
+			__applyBitmapBlur(filtered, this, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
 			__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, GlowFilter))
 		{
 			var glow:GlowFilter = cast filter;
-			__applyBoxBlur(filtered, this, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
+			__applyBitmapBlur(filtered, this, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
 			__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
 			lastBitmap = filtered;
 		}
 
 		if (original != null)
 		{
+			#if openfl_flight_web
+			if (js.Syntax.code("typeof document !== 'undefined'")) __drawFilterOriginal(lastBitmap, original);
+			else lastBitmap.draw(original, null, null);
+			#elseif (openfl_flight_native_host || lime_cairo)
+			__drawFilterOriginal(lastBitmap, original);
+			#else
 			lastBitmap.draw(original, null, null);
+			#end
+			original.dispose();
 		}
 
 		if (filter.__needSecondBitmapData && lastBitmap == filtered)
 		{
-			__replaceBitmap(BitmapStorage.clone(filtered.__bitmap));
+			var bitmap = filtered.__bitmap;
+			filtered.__bitmap = null;
+			__replaceBitmap(bitmap);
 		}
+		if (filtered != this) filtered.dispose();
 	}
 
-	@:noCompletion private static function __applyBoxBlur(destination:BitmapData, sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point,
+	@:noCompletion private static function __applyBitmapBlur(destination:BitmapData, source:BitmapData, sourceRect:Rectangle, destPoint:Point,
 		blurX:Float, blurY:Float, quality:Int):Void
 	{
-		var regionWidth = Std.int(Math.max(0, sourceRect.width));
-		var regionHeight = Std.int(Math.max(0, sourceRect.height));
-		if (regionWidth == 0 || regionHeight == 0) return;
+		final left = Math.max(0, sourceRect.x);
+		final top = Math.max(0, sourceRect.y);
+		final clippedX = Math.min(0, destPoint.x);
+		final clippedY = Math.min(0, destPoint.y);
+		final x = Math.ceil(left - clippedX);
+		final y = Math.ceil(top - clippedY);
+		final dx = Math.ceil(Math.max(0, destPoint.x));
+		final dy = Math.ceil(Math.max(0, destPoint.y));
+		final right = Math.min(sourceRect.right, source.width);
+		final bottom = Math.min(sourceRect.bottom, source.height);
+		final copyWidth = Std.int(Math.min(right - left, destination.width - destPoint.x) + clippedX);
+		final copyHeight = Std.int(Math.min(bottom - top, destination.height - destPoint.y) + clippedY);
+		if (copyWidth <= 0 || copyHeight <= 0) return;
 
-		var sourcePixels:Array<Int> = [];
-		for (y in 0...regionHeight)
+		// Lime's full-image native copy preserves the raw premultiplied bytes during blur.
+		final rawCopy = #if (js && html5) false #else x == 0 && y == 0 && dx == 0 && dy == 0 && copyWidth == source.width
+			&& copyHeight == source.height && copyWidth == destination.width && copyHeight == destination.height #end;
+		final pixels = [for (_ in 0...destination.width * destination.height) 0];
+		for (row in 0...copyHeight)
 		{
-			for (x in 0...regionWidth)
+			for (column in 0...copyWidth)
 			{
-				var sourceX = Std.int(sourceRect.x) + x;
-				var sourceY = Std.int(sourceRect.y) + y;
-				var pixel = sourceX < 0 || sourceY < 0 || sourceX >= sourceBitmapData.width || sourceY >= sourceBitmapData.height ? 0
-					: Std.int(BitmapStorage.read(sourceBitmapData.__bitmap, sourceX, sourceY));
-				sourcePixels.push(pixel);
-			}
-		}
-		var passes = Std.int(Math.max(1, Math.min(3, quality)));
-		var pixels:Array<Int> = [];
-		for (y in 0...regionHeight)
-		{
-			for (x in 0...regionWidth)
-			{
-				var pixel = sourcePixels[y * regionWidth + x];
-				pixels.push((pixel >>> 24) & 0xFF);
-				pixels.push((pixel >>> 16) & 0xFF);
-				pixels.push((pixel >>> 8) & 0xFF);
-				pixels.push(pixel & 0xFF);
+				pixels[(dy + row) * destination.width + dx + column] = rawCopy ? BitmapStorage.read(source.__bitmap, x + column, y + row)
+					: __argbToFlight(source.getPixel32(x + column, y + row), false);
 			}
 		}
 
-		for (_ in 0...passes)
+		// The reference blurs a packed prefix sized by the clipped copy rectangle.
+		BitmapFilterBlur.apply(pixels, copyWidth, copyHeight, blurX, blurY, quality);
+		#if (js && html5)
+		destination.__replaceBitmap(BitmapStorage.create(destination.width, destination.height, 0));
+		#end
+		for (row in 0...destination.height)
 		{
-			pixels = __flashBoxBlur(pixels, regionWidth, regionHeight, blurX, true);
-			pixels = __flashBoxBlur(pixels, regionWidth, regionHeight, blurY, false);
-		}
-		for (y in 0...regionHeight)
-		{
-			var destinationY = Std.int(destPoint.y) + y;
-			if (destinationY < 0 || destinationY >= destination.height) continue;
-			for (x in 0...regionWidth)
+			for (column in 0...destination.width)
 			{
-				var destinationX = Std.int(destPoint.x) + x;
-				if (destinationX < 0 || destinationX >= destination.width) continue;
-				var offset = (y * regionWidth + x) * 4;
-				BitmapStorage.write(destination.__bitmap, destinationX, destinationY, (pixels[offset] << 24) | (pixels[offset + 1] << 16)
-					| (pixels[offset + 2] << 8) | pixels[offset + 3]);
+				__writeFilterPixel(destination, column, row, pixels[row * destination.width + column]);
 			}
 		}
 	}
 
-	@:noCompletion private static function __flashBoxBlur(source:Array<Int>, width:Int, height:Int, fullSize:Float, horizontal:Bool):Array<Int>
+	#if openfl_flight_web
+	private static function __drawFilterOriginal(destination:BitmapData, original:BitmapData):Void
 	{
-		// Flash treats blurX/blurY as the full box width. Its fractional edge
-		// weight and each completed pass are truncated to 8-bit precision.
-		fullSize = Math.min(fullSize, 255);
-		if (fullSize <= 1) return source.copy();
-		var halfWidth = fullSize * 0.5;
-		var interior = Std.int(Math.floor(halfWidth - 0.5));
-		var fraction = Math.floor((halfWidth - (interior + 0.5)) * 255) / 255;
-		var destination:Array<Int> = [];
-		for (y in 0...height)
+		if (destination.width == 0 || destination.height == 0) return;
+		final canvas = Browser.document.createCanvasElement();
+		final source = Browser.document.createCanvasElement();
+		canvas.width = source.width = destination.width;
+		canvas.height = source.height = destination.height;
+		final targetContext = canvas.getContext2d();
+		final sourceContext = source.getContext2d();
+		final result = targetContext.createImageData(canvas.width, canvas.height);
+		final preserved = sourceContext.createImageData(source.width, source.height);
+		final argbShifts = [16, 8, 0, 24];
+		for (y in 0...canvas.height)
 		{
-			for (x in 0...width)
+			for (x in 0...canvas.width)
 			{
-				for (channel in 0...4)
+				final offset = (y * canvas.width + x) * 4;
+				final filteredPixel = destination.getPixel32(x, y);
+				final originalPixel = original.getPixel32(x, y);
+				for (component in 0...4)
 				{
-					var sum:Float = source[(y * width + x) * 4 + channel];
-					for (position in 1...interior + 1)
-					{
-						sum += __blurSample(source, width, height, x, y, position, horizontal, channel);
-						sum += __blurSample(source, width, height, x, y, -position, horizontal, channel);
-					}
-					var edge = interior + 1;
-					sum += __blurSample(source, width, height, x, y, edge, horizontal, channel) * fraction;
-					sum += __blurSample(source, width, height, x, y, -edge, horizontal, channel) * fraction;
-					destination.push(Std.int(Math.floor(sum / fullSize)));
+					final shift = argbShifts[component];
+					result.data[offset + component] = (filteredPixel >>> shift) & 0xFF;
+					preserved.data[offset + component] = (originalPixel >>> shift) & 0xFF;
 				}
 			}
 		}
-		return destination;
+		targetContext.putImageData(result, 0, 0);
+		sourceContext.putImageData(preserved, 0, 0);
+		targetContext.drawImage(source, 0, 0);
+		final composed = targetContext.getImageData(0, 0, canvas.width, canvas.height).data;
+		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(destination.__bitmap), cast composed);
 	}
-
-	@:noCompletion private static inline function __blurSample(source:Array<Int>, width:Int, height:Int, x:Int, y:Int, offset:Int, horizontal:Bool,
-		channel:Int):Int
+#elseif (openfl_flight_native_host || lime_cairo)
+	private static function __drawFilterOriginal(destination:BitmapData, original:BitmapData):Void
 	{
-		var sampleX = horizontal ? Std.int(Math.max(0, Math.min(width - 1, x + offset))) : x;
-		var sampleY = horizontal ? y : Std.int(Math.max(0, Math.min(height - 1, y + offset)));
-		return source[(sampleY * width + sampleX) * 4 + channel];
+		for (y in 0...destination.height)
+		{
+			for (x in 0...destination.width)
+			{
+				final source = BitmapStorage.read(original.__bitmap, x, y);
+				final background = BitmapStorage.read(destination.__bitmap, x, y);
+				final inverseAlpha = 255 - (source & 0xFF);
+				final red = (source >>> 24) + Std.int(Math.round((background >>> 24) * inverseAlpha / 255));
+				final green = (source >>> 16 & 0xFF) + Std.int(Math.round((background >>> 16 & 0xFF) * inverseAlpha / 255));
+				final blue = (source >>> 8 & 0xFF) + Std.int(Math.round((background >>> 8 & 0xFF) * inverseAlpha / 255));
+				final alpha = (source & 0xFF) + Std.int(Math.round((background & 0xFF) * inverseAlpha / 255));
+				BitmapStorage.write(destination.__bitmap, x, y, (red << 24) | (green << 16) | (blue << 8) | alpha);
+			}
+		}
+	}
+	#end
+
+	private static function __writeFilterPixel(destination:BitmapData, x:Int, y:Int, pixel:Int):Void
+	{
+		#if (openfl_flight_native_host || (lime_cffi && !js))
+		// Lime's native image utility uses a fixed-point alpha multiplier with a one-byte bias.
+		final alpha = pixel & 0xFF;
+		final multiplier = (alpha + 1) * 257;
+		final red = ((pixel >>> 24) * multiplier) >>> 16;
+		final green = ((pixel >>> 16 & 0xFF) * multiplier) >>> 16;
+		final blue = ((pixel >>> 8 & 0xFF) * multiplier) >>> 16;
+		BitmapStorage.write(destination.__bitmap, x, y, (red << 24) | (green << 16) | (blue << 8) | alpha);
+		#else
+		destination.setPixel32(x, y, __flightToArgb(pixel, false));
+		#end
 	}
 
 	@:noCompletion private static function __applyOpenFLColorMatrix(destination:BitmapData, source:BitmapData, sourceRect:Rectangle, destPoint:Point,
@@ -301,11 +338,18 @@ class BitmapData implements IBitmapDrawable
 		var matrix = filter.matrix;
 		var offsetX = Std.int(destPoint.x - sourceRect.x);
 		var offsetY = Std.int(destPoint.y - sourceRect.y);
+		var sourceSize = source.width * source.height;
+		var destinationSize = destination.width * destination.height;
+		var premultiplied = BitmapStorage.isPremultiplied(destination.__bitmap);
 		for (row in Std.int(sourceRect.y)...Std.int(sourceRect.height))
 		{
 			for (column in Std.int(sourceRect.x)...Std.int(sourceRect.width))
 			{
-				var color = source.getPixel32(column, row);
+				// OpenFL uses linear offsets with the destination translations swapped.
+				var index = (row + offsetX) * destination.width + column + offsetY;
+				if (index < 0 || index >= destinationSize) continue;
+				var input = row * source.width + column;
+				var color = input < 0 || input >= sourceSize ? 0 : source.getPixel32(input % source.width, Std.int(input / source.width));
 				var alpha = (color >>> 24) & 0xFF;
 				var transformed = 0;
 				if (alpha != 0)
@@ -318,7 +362,8 @@ class BitmapData implements IBitmapDrawable
 						| (__colorMatrixComponent(matrix, 5, red, green, blue, alpha) << 8)
 						| __colorMatrixComponent(matrix, 10, red, green, blue, alpha);
 				}
-				destination.setPixel32(column + offsetY, row + offsetX, transformed);
+				BitmapStorage.write(destination.__bitmap, index % destination.width, Std.int(index / destination.width),
+					__argbToFlight(transformed, premultiplied));
 			}
 		}
 	}
@@ -386,7 +431,16 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private static function __colorizeFilterBitmap(bitmap:BitmapData, color:Int, alpha:Float):Void
 	{
-		bitmap.colorTransform(bitmap.rect, new ColorTransform(0, 0, 0, alpha, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0));
+		var rgb = color & 0xFFFFFF;
+		for (y in 0...bitmap.height)
+		{
+			for (x in 0...bitmap.width)
+			{
+				var sourceAlpha = BitmapStorage.read(bitmap.__bitmap, x, y) & 0xFF;
+				var opacity = Std.int(Math.max(0, Math.min(255, Math.floor(sourceAlpha * alpha))));
+				__writeFilterPixel(bitmap, x, y, (rgb << 8) | opacity);
+			}
+		}
 	}
 
 	public function clone():BitmapData
@@ -517,7 +571,8 @@ class BitmapData implements IBitmapDrawable
 		var sourceY = Std.int(sourceRect.y);
 		var destinationX = Std.int(destPoint.x);
 		var destinationY = Std.int(destPoint.y);
-		if (!mergeAlpha && alphaBitmapData == null)
+		if (!mergeAlpha && alphaBitmapData == null
+			&& BitmapStorage.isPremultiplied(__bitmap) == BitmapStorage.isPremultiplied(sourceBitmapData.__bitmap))
 		{
 			var sourceHandle = sourceBitmapData == this ? BitmapStorage.clone(sourceBitmapData.__bitmap) : sourceBitmapData.__bitmap;
 			var source = FlightBitmap.createBitmapRegion(sourceHandle, sourceX, sourceY, regionWidth, regionHeight);
@@ -719,14 +774,14 @@ class BitmapData implements IBitmapDrawable
 		var clipped = __clipRectangle(rect);
 		if (clipped == null) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
-		BitmapStorage.fill(__bitmap, clipped, __argbToFlight(color, true));
+		BitmapStorage.fill(__bitmap, clipped, __argbToFlight(color, BitmapStorage.isPremultiplied(__bitmap)));
 	}
 
 	public function floodFill(x:Int, y:Int, color:Int):Void
 	{
 		if (!readable || __bitmap == null || x < 0 || y < 0 || x >= width || y >= height) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
-		BitmapStorage.floodFill(__bitmap, x, y, __argbToFlight(color, true));
+		BitmapStorage.floodFill(__bitmap, x, y, __argbToFlight(color, BitmapStorage.isPremultiplied(__bitmap)));
 	}
 
 	public static function fromBase64(base64:String, type:String):BitmapData
@@ -949,15 +1004,14 @@ class BitmapData implements IBitmapDrawable
 
 	public function getPixel(x:Int, y:Int):Int
 	{
-		if (!readable || __bitmap == null || x < 0 || y < 0 || x >= width || y >= height) return 0;
-		var rgba = BitmapStorage.read(__bitmap, x, y);
-		return __unpremultiplyRgb(rgba >>> 8, rgba & 0xFF);
+		var color = getPixel32(x, y);
+		return color >>> 24 == 0 && __bitmap != null && BitmapStorage.isPremultiplied(__bitmap) ? 0 : color & 0xFFFFFF;
 	}
 
 	public function getPixel32(x:Int, y:Int):Int
 	{
 		if (!readable || __bitmap == null || x < 0 || y < 0 || x >= width || y >= height) return 0;
-		return __flightToArgb(BitmapStorage.read(__bitmap, x, y), true);
+		return __flightToArgb(BitmapStorage.read(__bitmap, x, y), BitmapStorage.isPremultiplied(__bitmap));
 	}
 
 	public function getPixels(rect:Rectangle):ByteArray
@@ -1246,14 +1300,14 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable || __bitmap == null || x < 0 || y < 0 || x >= width || y >= height) return;
 		var alpha = BitmapStorage.read(__bitmap, x, y) & 0xFF;
-		BitmapStorage.write(__bitmap, x, y, (__premultiplyRgb(color, alpha) << 8) | alpha);
+		BitmapStorage.write(__bitmap, x, y, __argbToFlight((alpha << 24) | (color & 0xFFFFFF), BitmapStorage.isPremultiplied(__bitmap)));
 	}
 
 	public function setPixel32(x:Int, y:Int, color:Int):Void
 	{
 		if (!readable || __bitmap == null || x < 0 || y < 0 || x >= width || y >= height) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
-		BitmapStorage.write(__bitmap, x, y, __argbToFlight(color, true));
+		BitmapStorage.write(__bitmap, x, y, __argbToFlight(color, BitmapStorage.isPremultiplied(__bitmap)));
 	}
 
 	public function setPixels(rect:Rectangle, byteArray:ByteArray):Void
@@ -1661,23 +1715,9 @@ class BitmapData implements IBitmapDrawable
 			Math.min(255, matrix[offset] * red + matrix[offset + 1] * green + matrix[offset + 2] * blue + matrix[offset + 3] * alpha + matrix[offset + 4])));
 	}
 
-	@:noCompletion private static function __premultiplyRgb(color:Int, alpha:Int):Int
-	{
-		return (__premultiplyComponent((color >>> 16) & 0xFF,
-			alpha) << 16) | (__premultiplyComponent((color >>> 8) & 0xFF, alpha) << 8) | __premultiplyComponent(color & 0xFF, alpha);
-	}
-
 	@:noCompletion private static function __unpremultiplyComponent(component:Int, alpha:Int):Int
 	{
 		return Std.int(Math.min(255, Math.round(component * 255 / alpha)));
-	}
-
-	@:noCompletion private static function __unpremultiplyRgb(color:Int, alpha:Int):Int
-	{
-		if (alpha == 0) return 0;
-		if (alpha == 0xFF) return color & 0xFFFFFF;
-		return (__unpremultiplyComponent((color >>> 16) & 0xFF,
-			alpha) << 16) | (__unpremultiplyComponent((color >>> 8) & 0xFF, alpha) << 8) | __unpremultiplyComponent(color & 0xFF, alpha);
 	}
 
 	@:noCompletion private function __getBounds(rect:Rectangle, matrix:Matrix):Void {}

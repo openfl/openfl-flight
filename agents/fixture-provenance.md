@@ -14,6 +14,17 @@ harness on November 16 at 12:42 PST. This audit uses the earlier file
 creation time as the conservative cutoff. The npm checks use the
 published OpenFL 9.5.2 package independently of that registration.
 
+## Guarded bitmap filter captures
+
+The capture registry resolved `../haxelib/openfl/9,5,2/src/openfl/Lib.hx`
+from the builder checkout, outside the adapter repository. The guard verified
+SHA-256 `4830dd5e466a07334ffeaa0b9f6f94b66bf62a15a6ca7aa33ea58ef8e8609b70`.
+The interpreter capture verifies the bitmap filter pixels in
+`test/fixtures/filters/properties.json`, including
+`/bitmapApplications/colorMatrixLinearOffset`. A separate Lime 8.3.2 HTML5
+build from that same guarded Haxe package ran in Chromium and supplied the
+`/bitmapApplications` browser overlay in `properties.browser.json`.
+
 ## Audited fixture changes
 
 The following 30 commits change comparison fixtures and have an

@@ -1,13 +1,12 @@
 package openfl.display3D._internal;
 
 #if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
-import openfl.display._internal.BitmapStorage.BitmapHandle;
-#if (openfl_flight_native_host && (hl || cpp) && !lime)
 import openfl.display._internal.BitmapStorage;
-#elseif (js && flight_esm)
+import openfl.display._internal.BitmapStorage.BitmapHandle;
+#if (js && flight_esm)
 import flight.esm.Bitmap as FlightBitmap;
 import js.lib.Uint8Array as FlightBitmapArray;
-#else
+#elseif !(openfl_flight_native_host && (hl || cpp) && !lime)
 import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightBitmapArray;
 #end
@@ -174,6 +173,9 @@ class Stage3DGL
 		#else
 		final rgba = new FlightBitmapArray(length);
 		FlightBitmap.extractBitmapPixels(rgba, FlightBitmap.createBitmapRegion(bitmap, 0, 0, width, height));
+		#if (js && html5)
+		if (!BitmapStorage.isPremultiplied(bitmap)) FlightBitmap.premultiplyBitmapPixels(rgba, rgba, length);
+		#end
 		for (offset in 0...length)
 		{
 			final component = offset & 3;
@@ -221,6 +223,9 @@ class Stage3DGL
 			for (component in 0...stride)
 				rgba[row * stride + component] = opaque && (component & 3) == 3 ? 0xFF : pixels[offset + component];
 		}
+		#if (js && html5)
+		if (!BitmapStorage.isPremultiplied(bitmap)) FlightBitmap.unpremultiplyBitmapPixels(rgba, rgba, rgba.length);
+		#end
 		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(bitmap, x, y, width, height), rgba);
 		#end
 	}

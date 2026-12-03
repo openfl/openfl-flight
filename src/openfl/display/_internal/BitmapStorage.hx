@@ -23,6 +23,15 @@ typedef BitmapHandle = flight.types.Bitmap;
 @:noCompletion
 class BitmapStorage
 {
+	public static inline function isPremultiplied(bitmap:BitmapHandle):Bool
+	{
+		#if (js && html5)
+		return bitmap.alphaType == cast "premultiplied";
+		#else
+		return true;
+		#end
+	}
+
 	public static inline function create(width:Int, height:Int, rgba:Int):BitmapHandle
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))

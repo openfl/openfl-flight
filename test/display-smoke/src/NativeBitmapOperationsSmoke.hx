@@ -1,6 +1,14 @@
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.NativeBitmapOperations as Operations;
 import openfl.display._internal.NativeImageCodecs;
+import openfl.filters.BevelFilter;
+import openfl.filters.BitmapFilter;
+import openfl.filters.BlurFilter;
+import openfl.filters.DropShadowFilter;
+import openfl.filters.GlowFilter;
+import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
 class NativeBitmapOperationsSmoke
@@ -56,6 +64,35 @@ class NativeBitmapOperationsSmoke
 		BitmapStorage.dispose(source);
 		BitmapStorage.dispose(dest);
 		BitmapStorage.dispose(map);
+		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
+	}
+
+	private static function checkBitmapFilters():Void
+	{
+		final image = new BitmapData(5, 5, true, 0);
+		image.setPixel32(1, 1, 0x80402010);
+		image.setPixel32(2, 2, 0xFFFFFFFF);
+		image.setPixel32(3, 3, 0xFF102040);
+		final sprite = new Bitmap(image, null, true);
+		if (Reflect.field(sprite, "smoothing") != true) throw "Bitmap smoothing was missing from native reflection.";
+		Reflect.setField(sprite, "smoothing", false);
+		if (sprite.smoothing) throw "The native Bitmap smoothing field ignored a reflected write.";
+
+		final cases:Array<{filter:BitmapFilter, corner:Int, center:Int}> = [
+			{filter: new BlurFilter(2, 2, 1), corner: 0x0E371200, center: 0x38898D9F},
+			{filter: new BevelFilter(0, 0, 0xFFFFFF, 1, 0, 1, 2, 2, 1, 1), corner: 0x0E371200, center: 0xFFFFFFFF},
+			{filter: new GlowFilter(0x336699, 0.5, 2, 2, 1, 1), corner: 0x07246D92, center: 0xFFFFFFFF},
+			{filter: new DropShadowFilter(1, 0, 0x336699, 0.5, 2, 2, 1, 1), corner: 0x00000000, center: 0xFFFFFFFF}
+		];
+		for (entry in cases)
+		{
+			final filtered = image.clone();
+			filtered.applyFilter(filtered, filtered.rect, new Point(), entry.filter);
+			if (filtered.getPixel32(0, 0) != entry.corner || filtered.getPixel32(2, 2) != entry.center)
+				throw 'Incorrect native bitmap filter pixels for ${Type.getClassName(Type.getClass(entry.filter))}.';
+			filtered.dispose();
+		}
+		image.dispose();
 	}
 }
