@@ -2,6 +2,7 @@
 #if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 import openfl.Lib;
 import openfl.display.Bitmap;
+import openfl.geom.ColorTransform;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
@@ -119,6 +120,7 @@ class OpenFLNpm {
 		#elseif npm_esm_display
 		api = {
 			Lib: Lib,
+			geom: {ColorTransform: ColorTransform},
 			media: {Video: Video},
 			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
@@ -136,7 +138,7 @@ class OpenFLNpm {
 			#if npm_esm_core
 			geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D},
 			#else
-			geom: {Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D},
+			geom: {ColorTransform: ColorTransform, Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D},
 			#end
 			events: {
 				AsyncErrorEvent: AsyncErrorEvent,
@@ -362,6 +364,7 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.net.NetConnection);
 		NpmProperties.expose(openfl.net.NetStream);
 		NpmProperties.expose(openfl.media.Video);
+		NpmProperties.expose(openfl.geom.ColorTransform);
 		NpmProperties.expose(openfl.display.DisplayObject);
 		NpmProperties.expose(openfl.display.InteractiveObject);
 		NpmProperties.expose(openfl.display.DisplayObjectContainer);

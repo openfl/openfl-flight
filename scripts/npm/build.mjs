@@ -22,7 +22,7 @@ const packages = {
     'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
     'Tile', 'TileContainer', 'Tilemap', 'Tileset', 'BitmapDataChannel', 'StageAlign', 'StageScaleMode'],
   display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', 'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode', 'Context3DMipFilter', 'Context3DProfile', 'Context3DProgramFormat', 'Context3DProgramType', 'Context3DRenderMode', 'Context3DStencilAction', 'Context3DTextureFilter', 'Context3DTextureFormat', 'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode'],
-  geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
+  geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],
   net: ['NetConnection', 'NetStream', 'ObjectEncoding', 'URLRequest', 'URLRequestHeader'],
@@ -164,7 +164,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || group === 'display3D' || displayUtilities.has(name) || displayMedia.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || group === 'display3D' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};
