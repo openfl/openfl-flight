@@ -153,6 +153,7 @@ class Window #if lime extends LimeWindow #end
 	private var __suppressDesktopText:Bool;
 	#end
 	private var __desktopActive = false;
+	private final __desktopClicks:Map<Int, {x:Float, y:Float, timeStamp:Float, count:Int}> = [];
 	private var __inDesktopDraw = false;
 	private var __closeAfterDesktopDraw = false;
 	#else
@@ -595,9 +596,23 @@ class Window #if lime extends LimeWindow #end
 		switch (event.action)
 		{
 			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale);
-			case DOWN, UP: current.__onMouseButton(event.x * scale, event.y * scale, event.button, event.action == DOWN, 1);
+			case DOWN, UP:
+				final pressed = event.action == DOWN;
+				final click = __desktopClicks.get(event.button);
+				var count = click == null ? 1 : click.count;
+				if (pressed)
+				{
+					// Flight normalizes pointer timestamps to milliseconds on both hosts.
+					final consecutive = click != null && event.timeStamp >= click.timeStamp && event.timeStamp - click.timeStamp < 500
+						&& Math.abs(event.x - click.x) <= 32 && Math.abs(event.y - click.y) <= 32;
+					count = consecutive ? Std.int(Math.min(count + 1, 255)) : 1;
+					__desktopClicks.set(event.button, {x: event.x, y: event.y, timeStamp: event.timeStamp, count: count});
+				}
+				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count);
 			case WHEEL: current.__onMouseWheel(event.wheelPixels ? -event.deltaY * scale : -event.deltaY);
-			case CANCEL: current.__cancelDesktopPointer();
+			case CANCEL:
+				__desktopClicks.clear();
+				current.__cancelDesktopPointer();
 			case RELATIVE_MOVE:
 		}
 	}
@@ -611,7 +626,11 @@ class Window #if lime extends LimeWindow #end
 		{
 			__desktopActive = active;
 			final current = stage;
-			if (active) current.__windowFocusIn(); else current.__windowFocusOut();
+			if (active) current.__windowFocusIn(); else
+			{
+				__desktopClicks.clear();
+				current.__windowFocusOut();
+			}
 			if (stage == current && current.nativeWindow != null)
 			{
 				if (active) current.nativeWindow.window_onFocusIn(); else current.nativeWindow.window_onFocusOut();

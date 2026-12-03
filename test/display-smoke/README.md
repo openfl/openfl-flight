@@ -146,9 +146,9 @@ OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-tex
 ```
 
 Build `PublicDesktopTextProbe` from `test/flight-app` for the public Stage
-path. Its runner clicks the input field, selects and replaces its contents,
-cancels a second insertion, and clicks an `event:` link. Run it for `sdl`
-and `winit` with HashLink and hxcpp.
+path. Its runner checks word and line selection with multiple clicks,
+keyboard replacement, cancelable insertion, copy and paste, and an `event:`
+link. Run it for `sdl` and `winit` with HashLink and hxcpp.
 
 ```sh
 node scripts/build-flight-app.mjs cpp build/flight-desktop test/flight-app PublicDesktopTextProbe build/public-text/cpp

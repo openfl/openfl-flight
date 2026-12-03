@@ -2,6 +2,7 @@ import openfl.Lib;
 import openfl.display.Application;
 import openfl.events.Event;
 import openfl.events.FocusEvent;
+import openfl.events.MouseEvent;
 import openfl.events.TextEvent;
 import openfl.text.Font;
 import openfl.text.TextField;
@@ -18,13 +19,15 @@ class PublicDesktopTextProbe
 			storageRoot: Sys.args()[1], flightBackend: backend});
 		final root = Lib.current;
 		final font = Font.fromFile(Sys.args()[0]);
+		if (font == null) throw "Could not load the fixture font.";
+		Font.registerFont(font);
 		final field = new TextField();
 		field.x = field.y = 20;
 		field.width = 180;
 		field.height = 36;
 		field.type = TextFieldType.INPUT;
 		field.defaultTextFormat = new TextFormat(font.fontName, 24);
-		field.text = "before";
+		field.text = "before after";
 		root.addChild(field);
 
 		final link = new TextField();
@@ -32,6 +35,7 @@ class PublicDesktopTextProbe
 		link.y = 70;
 		link.height = 36;
 		link.selectable = false;
+		link.embedFonts = true;
 		link.defaultTextFormat = new TextFormat(font.fontName, 24);
 		link.htmlText = '<a href="event:opened">Link</a>';
 		root.addChild(link);
@@ -41,10 +45,16 @@ class PublicDesktopTextProbe
 		final linkY = Std.int(link.y + firstGlyph.y + firstGlyph.height / 2);
 
 		var focused = false;
+		var wordSelected = false;
+		var lineSelected = false;
 		var clicked = false;
 		var ready = false;
 		final order:Array<String> = [];
 		field.addEventListener(FocusEvent.FOCUS_IN, _ -> focused = window.stage.focus == field);
+		field.addEventListener(MouseEvent.MOUSE_UP, event -> {
+			if (event.clickCount == 2) wordSelected = field.selectionBeginIndex == 0 && field.selectionEndIndex == 6;
+			if (event.clickCount == 3) lineSelected = field.selectionBeginIndex == 0 && field.selectionEndIndex == field.length;
+		});
 		root.addEventListener(TextEvent.TEXT_INPUT, event -> {
 			if (event.target != field || !event.cancelable || !event.bubbles) throw "Unexpected desktop text input event.";
 			order.push(event.text);
@@ -70,8 +80,9 @@ class PublicDesktopTextProbe
 			}
 		});
 
-		if (app.exec() != 0 || !focused || !clicked || field.text != "b" || order.join(",") != "b,changed:b,x")
-			throw 'Native TextField focus, edits, and link did not match: focused=$focused clicked=$clicked text=${field.text} events=$order';
+		if (app.exec() != 0 || !focused || !wordSelected || !lineSelected || !clicked || field.text != "bb"
+			|| order.join(",") != "b,changed:b,x,b,changed:bb")
+			throw 'Native text did not match: focus=$focused word=$wordSelected line=$lineSelected link=$clicked text=${field.text} events=$order';
 		Sys.println('PASS public desktop TextField pointer, focus, and typing on $backend');
 	}
 }
