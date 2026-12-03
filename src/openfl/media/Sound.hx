@@ -46,9 +46,6 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.IOErrorEvent;
 import openfl.events.ProgressEvent;
-#if openfl_flight_desktop_audio_samples
-import openfl.events.SampleDataEvent;
-#end
 import openfl.net.URLRequest;
 import openfl.utils.ByteArray;
 import openfl.utils.Endian;
@@ -435,13 +432,7 @@ class Sound extends EventDispatcher
 	{
 		if (SoundMixer.__soundChannels.length >= SoundMixer.MAX_ACTIVE_CHANNELS) return null;
 
-		var channelPosition = __urlLoading ? 0 : startTime;
-		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
-		var flightChannel = __flightResource == null ? null : __playFlightResource(__flightResource, startTime, loops, sndTransform);
-		var channel = new SoundChannel(this, flightChannel, sndTransform, channelPosition);
-		#else
-		var channel = new SoundChannel(this, sndTransform, channelPosition);
-		#end
+		final channel = new SoundChannel(this, sndTransform, __urlLoading ? 0 : startTime);
 		if (__urlLoading)
 		{
 			// OpenFL 9.5.2 retains only the most recently requested source while a
@@ -449,8 +440,14 @@ class Sound extends EventDispatcher
 			// are never bound to that load's eventual resource.
 			__pendingChannels = [{ channel: channel, loops: loops, startTime: startTime }];
 		}
+		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+		else if (__flightResource != null)
+		{
+			channel.__bindFlightChannel(__playFlightResource(__flightResource, startTime, loops, sndTransform));
+		}
+		#end
 		#if openfl_flight_desktop_audio_samples
-		else if (__flightResource == null && hasEventListener(SampleDataEvent.SAMPLE_DATA))
+		else
 		{
 			channel.__startSampleData();
 		}

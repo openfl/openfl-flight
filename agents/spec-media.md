@@ -92,10 +92,10 @@ are not part of the portable API.
 - `[x]` Native playback uses Flight's SDL audio service for both SDL and
   Winit. SDL disk captures check the initial seek, simultaneous channels,
   local and global transform changes, and output through the device.
-- `[x]` On desktop, an empty `Sound` with a sample listener supplies
+- `[x]` On desktop, an empty `Sound` can supply
   interleaved 44.1 kHz stereo through `SampleDataEvent.SAMPLE_DATA`. The
   channel requests blocks on the application thread and signals completion
-  after consuming the last queued frame.
+  after consuming the last queued frame or when the first request is empty.
 - `[ ]` **Owner builder3.** Browser dynamic PCM playback still needs to
   dispatch and consume repeated `SampleDataEvent.SAMPLE_DATA` blocks.
 - `[ ]` **Owner builder3.** `extract(target, length, startPosition = -1)` is described by the Flash

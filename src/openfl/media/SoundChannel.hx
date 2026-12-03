@@ -60,8 +60,7 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 	}
 	#end
 
-	@:noCompletion private function new(sound:Sound, #if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp))) audioSource:FlightAudioChannel = null, #end
-			soundTransform:SoundTransform = null, position:Float = 0):Void
+	@:noCompletion private function new(sound:Sound, soundTransform:SoundTransform = null, position:Float = 0):Void
 	{
 		super(this);
 		__sound = sound;
@@ -71,9 +70,6 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 		rightPeak = 1;
 		__soundTransform = soundTransform == null ? new SoundTransform() : soundTransform.clone();
 		SoundMixer.__registerSoundChannel(this);
-		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
-		__bindFlightChannel(audioSource);
-		#end
 	}
 
 	public function stop():Void

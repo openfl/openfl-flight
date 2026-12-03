@@ -106,7 +106,12 @@ class NativeSoundPlaybackProbe
 		channel.addEventListener(Event.SOUND_COMPLETE, _ -> {
 			if (blocks != 3 || channel.position != 0) throw "The sample stream did not drain and complete.";
 			sound.close();
-			closeAfterDrain(window);
+			final empty = new Sound();
+			final emptyChannel = empty.play();
+			emptyChannel.addEventListener(Event.SOUND_COMPLETE, _ -> {
+				empty.close();
+				closeAfterDrain(window);
+			});
 		});
 		#else
 		closeAfterDrain(window);
