@@ -5,6 +5,8 @@ set -eu
 : "${FLIGHT_WEB_PACKAGE:?Set FLIGHT_WEB_PACKAGE to the extracted Flight ESM package}"
 : "${FLIGHT_DESKTOP_PACKAGE:?Set FLIGHT_DESKTOP_PACKAGE to the extracted Flight desktop package}"
 : "${ROYALE_HOME:?Set ROYALE_HOME to the Apache Royale royale-asjs directory}"
+: "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
+: "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
 
 cd "$(dirname "$0")/../.."
@@ -34,3 +36,6 @@ node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"
 node scripts/npm/check-royale.mjs "$out/npm"
+node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
+  demos/BunnyMark features/display/DisplayingABitmap features/display/DrawingShapes \
+  features/events/CreatingAMainLoop features/events/CreatingCustomEvents generator-openfl/as3

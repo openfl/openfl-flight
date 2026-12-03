@@ -48,6 +48,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/royale" @apache-royale/royale-js@0.9.12
           npm pack openfl@9.5.2 --pack-destination "$RUNNER_TEMP"
           tar -xzf "$RUNNER_TEMP/openfl-9.5.2.tgz" -C "$RUNNER_TEMP"
+      - name: Prepare pinned AS3 acceptance projects
+        run: |
+          git clone https://github.com/openfl/openfl-samples-as3.git "$RUNNER_TEMP/openfl-samples-as3"
+          git -C "$RUNNER_TEMP/openfl-samples-as3" checkout --detach 4e8ce1f89699379009ad6f6e49fb9b5394aca12c
+          git clone https://github.com/openfl/generator-openfl.git "$RUNNER_TEMP/generator-openfl"
+          git -C "$RUNNER_TEMP/generator-openfl" checkout --detach 464dab5e138d3ab79992dbd9ed86a4879969985c
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/openfl-samples-as3" actuate@1.9.0 pako@1.0.11 howler@2.2.4
       - name: Run browser, native desktop and npm gates
         run: |
           export FLIGHT_HX_ROOT="$RUNNER_TEMP/flight-hx"
@@ -55,6 +62,8 @@ jobs:
           export FLIGHT_DESKTOP_PACKAGE="$RUNNER_TEMP/flight-desktop"
           export FLIGHT_HL_RUNTIME="$RUNNER_TEMP/hashlink/hl"
           export ROYALE_HOME="$RUNNER_TEMP/royale/node_modules/@apache-royale/royale-js/royale-asjs"
+          export OPENFL_AS3_SAMPLES="$RUNNER_TEMP/openfl-samples-as3"
+          export OPENFL_AS3_GENERATOR="$RUNNER_TEMP/generator-openfl"
           export OPENFL_NPM_REFERENCE="$RUNNER_TEMP/package"
           export LD_LIBRARY_PATH="$RUNNER_TEMP/hashlink"
           export XDG_RUNTIME_DIR="$(mktemp -d)"
