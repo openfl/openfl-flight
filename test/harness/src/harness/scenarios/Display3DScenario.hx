@@ -76,6 +76,8 @@ class Display3DScenario {
 		context.configureBackBuffer(96, 48, 2, false, true, true);
 		#end
 		var resources = captureResources(context);
+		final driverInfo = context.driverInfo;
+		context.dispose(false);
 		context.dispose(false);
 
 		return {
@@ -91,7 +93,7 @@ class Display3DScenario {
 				configured: captureContext(context),
 				resources: resources,
 				disposed: {
-					driverInfoDisposed: StringTools.endsWith(context.driverInfo, " (Disposed)"),
+					driverInfoDisposed: context.driverInfo == driverInfo + " (Disposed) (Disposed)",
 					stageReleased: context.__stage == null,
 					stage3DReleased: context.__stage3D == null
 				}

@@ -57,6 +57,9 @@ class Stage3DCompositionProbe extends Sprite
 	private function draw(event:Event):Void
 	{
 		var context = layer.context3D;
+		final gl = @:privateAccess context.gl;
+		final driver = 'OpenGL Vendor=${gl.getParameter(gl.VENDOR)} Version=${gl.getParameter(gl.VERSION)} Renderer=${gl.getParameter(gl.RENDERER)} GLSL=${gl.getParameter(gl.SHADING_LANGUAGE_VERSION)}';
+		if (context.driverInfo != driver) throw "WebGL Context3D did not report the queried GL driver strings.";
 		context.configureBackBuffer(80, 64, 4, true);
 		if ((@:privateAccess context.__stageBuffers.back.sampleCount) <= 1) throw "Expected a multisample Stage3D back buffer";
 		checkBitmapBuffers(context);
@@ -157,8 +160,11 @@ class Stage3DCompositionProbe extends Sprite
 				if (gl.getError() != gl.NO_ERROR) throw "Stage3D presentation reported a GL error";
 				#if openfl_flight_web
 				Signals.disconnectSignalConnection(renderConnection);
+				final context = layer.context3D;
+				final driver = context.driverInfo;
 				stage.window.close();
 				if (layer.context3D != null) throw "Closing the window left the Stage3D context open";
+				if (context.driverInfo != driver + " (Disposed)") throw "Closing the window did not mark the driver string as disposed.";
 				#else
 				stage.window.onRender.remove(checkLime);
 				#end

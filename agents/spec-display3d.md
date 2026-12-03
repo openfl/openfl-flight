@@ -46,8 +46,9 @@ Legend:
 - [x] `configureBackBuffer` allocates real GL targets and publishes their dimensions. Evidence —
   [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx) and
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder.** Compare the queried driver string and disposed suffix across supported GL
-  backends.
+- [x] `driverInfo` includes the GL vendor, version, renderer, and shading-language version.
+  WebGL and SDL probes check the queried strings and disposal suffix. The `display3d/core`
+  fixture captures the suffix appended on each disposal call against OpenFL 9.5.2.
 - [ ] **Owner builder.** Verify viewport-derived back-buffer limit properties and boundary behavior.
 - [x] `profile` is externally read-only and defaults to `STANDARD` in both.
 - [x] `enableErrorChecking` is adapter-local mutable Boolean state defaulting to

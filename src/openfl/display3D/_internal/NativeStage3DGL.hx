@@ -80,6 +80,7 @@ class NativeStage3DGL
 	public final SAMPLER_2D:Int = 0x8B5E;
 	public final SAMPLER_CUBE:Int = 0x8B60;
 	public final SCISSOR_TEST:Int = 0x0C11;
+	public final SHADING_LANGUAGE_VERSION:Int = 0x8B8C;
 	public final SRC_ALPHA:Int = 0x0302;
 	public final SRC_COLOR:Int = 0x0300;
 	public final STATIC_DRAW:Int = 0x88E4;
@@ -98,6 +99,7 @@ class NativeStage3DGL
 	public final TRIANGLES:Int = 0x0004;
 	public final UNSIGNED_BYTE:Int = 0x1401;
 	public final UNSIGNED_SHORT:Int = 0x1403;
+	public final VENDOR:Int = 0x1F00;
 	public final VERSION:Int = 0x1F02;
 	public final VERTEX_SHADER:Int = 0x8B31;
 	public final VIEWPORT:Int = 0x0BA2;
@@ -481,7 +483,7 @@ class NativeStage3DGL
 	{
 		return switch (parameter)
 		{
-			case 0x1F01, 0x1F02: // RENDERER, VERSION
+			case 0x1F00, 0x1F01, 0x1F02, 0x8B8C: // VENDOR, RENDERER, VERSION, SHADING_LANGUAGE_VERSION
 				final out = Bytes.alloc(1024);
 				out.getString(0, NativeGLAbi.getString(parameter, pointer(out), out.length));
 			case 0x0D3A: // MAX_VIEWPORT_DIMS

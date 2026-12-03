@@ -2,6 +2,7 @@ import haxe.io.ArrayBufferView;
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.FlightDesktopHost;
+import openfl.display3D.Context3D;
 import openfl.display3D._internal.AGALConverter;
 import openfl.display3D._internal.AGALProgramBindings;
 import openfl.display3D._internal.Stage3DBuffers;
@@ -27,6 +28,13 @@ class NativeStage3DCommandsSmoke
 			final version:String = gl.getParameter(gl.VERSION);
 			final viewport:Array<Int> = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
 			if (version.length == 0 || viewport[0] < 32 || viewport[1] < 32) throw "Native Stage3D did not report its GL driver or limits.";
+			final context = @:privateAccess new Context3D(null);
+			@:privateAccess context.__attachGL(gl, gl);
+			final driver = 'OpenGL Vendor=${gl.getParameter(gl.VENDOR)} Version=$version Renderer=${gl.getParameter(gl.RENDERER)} GLSL=${gl.getParameter(gl.SHADING_LANGUAGE_VERSION)}';
+			if (context.driverInfo != driver) throw "Native Context3D did not report the queried GL driver strings.";
+			context.dispose(false);
+			context.dispose(false);
+			if (context.driverInfo != driver + " (Disposed) (Disposed)") throw "Native Context3D did not append the disposal suffix for each call.";
 			if (!host.drawGlScene(root, () -> drawTriangle(gl))) throw "Could not render the Flight SDL frame.";
 			if (!host.drawGlScene(root, () -> drawMipmappedTriangle(gl))) throw "Could not render the Flight SDL texture frame.";
 

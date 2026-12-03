@@ -73,6 +73,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	@SuppressWarnings("checkstyle:Dynamic") @:noCompletion private var gl:#if (lime || (js && html5) || openfl_flight_native_host) GLContext #else Dynamic #end;
 
 	#if (lime || (js && html5) || openfl_flight_native_host)
+	private static var __driverInfo:String;
 	@:noCompletion private var __limitedGLProfile:Bool;
 	@:noCompletion private var __program:Program3D;
 	#if !openfl_flight_native_host
@@ -118,7 +119,14 @@ import openfl.display3D._internal.Stage3DBuffers;
 		__activeGL();
 		var version:String = gl.getParameter(gl.VERSION);
 		__limitedGLProfile = StringTools.contains(version, "WebGL") || StringTools.contains(version, "OpenGL ES");
-		driverInfo = version + " (" + gl.getParameter(gl.RENDERER) + ")";
+		if (__driverInfo == null)
+		{
+			final vendor = gl.getParameter(gl.VENDOR);
+			final renderer = gl.getParameter(gl.RENDERER);
+			final glslVersion = gl.getParameter(gl.SHADING_LANGUAGE_VERSION);
+			__driverInfo = 'OpenGL Vendor=$vendor Version=$version Renderer=$renderer GLSL=$glslVersion';
+		}
+		driverInfo = __driverInfo;
 		var dimensions:Array<Int> = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
 		if (dimensions != null)
 		{
@@ -312,7 +320,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		__renderTexture = null;
 		#end
 		gl = null;
-		if (!StringTools.endsWith(driverInfo, " (Disposed)")) driverInfo += " (Disposed)";
+		driverInfo += " (Disposed)";
 		if (__stage3D != null)
 		{
 			__stage3D.__indexBuffer = null;
