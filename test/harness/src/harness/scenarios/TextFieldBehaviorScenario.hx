@@ -4,6 +4,7 @@ import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.geom.Point;
 import openfl.text.TextField;
+import openfl.text.TextFieldType;
 import openfl.text.TextFormat;
 
 class TextFieldBehaviorScenario {
@@ -13,6 +14,7 @@ class TextFieldBehaviorScenario {
 			formatMetrics: testFormatMetrics(),
 			lines: testLines(),
 			lineQueries: testLineQueries(),
+			emptyLineQueries: testEmptyLineQueries(),
 			paragraphQueries: testParagraphQueries(),
 			hitQueries: testHitQueries(),
 			displayHit: testDisplayHit(),
@@ -105,6 +107,41 @@ class TextFieldBehaviorScenario {
 			secondLineAtPoint: field.getLineIndexAtPoint(3, 18),
 			outsideLineAtPoint: field.getLineIndexAtPoint(-1, -1),
 			firstCharAtPoint: field.getCharIndexAtPoint(3, 3)
+		};
+	}
+
+	private static function testEmptyLineQueries():Dynamic {
+		return [
+			captureEmptyLines("", TextFieldType.DYNAMIC),
+			captureEmptyLines("\n\n", TextFieldType.DYNAMIC),
+			captureEmptyLines("a\n\nb\n\n", TextFieldType.DYNAMIC),
+			captureEmptyLines("a\r\n\r", TextFieldType.INPUT)
+		];
+	}
+
+	private static function captureEmptyLines(value:String, type:TextFieldType):Dynamic {
+		var field = new TextField();
+		field.type = type;
+		field.multiline = true;
+		field.height = 150;
+		field.text = value;
+		var y = 2.0;
+		var lines = [for (index in 0...field.numLines) {
+			var metrics = field.getLineMetrics(index);
+			var hit = field.getLineIndexAtPoint(3, y + metrics.height / 2);
+			y += metrics.height;
+			{
+				offset: field.getLineOffset(index),
+				length: field.getLineLength(index),
+				text: field.getLineText(index),
+				height: metrics.height,
+				hit: hit
+			};
+		}];
+		return {
+			lines: lines,
+			lineAtCharacter: [for (index in 0...field.length + 1) field.getLineIndexOfChar(index)],
+			lineBelowText: field.getLineIndexAtPoint(3, y + 2)
 		};
 	}
 

@@ -144,6 +144,8 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 - `TextField` adapts Flight's closest insertion point to OpenFL 9.5.2's
   full-glyph hit test and keeps character bounds in unscrolled layout
   coordinates. Paragraph queries recognize CR and LF independently.
+  The line queries recover empty-line offsets and heights for source breaks
+  that Flight's glyph groups leave out, including the final caret line.
 
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,

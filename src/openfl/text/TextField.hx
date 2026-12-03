@@ -58,7 +58,6 @@ import flight.Textlayout.computeRichTextCharIndexAtPoint;
 import flight.Textlayout.computeRichTextLineMetrics;
 import flight.Textlayout.freeTextLineMetrics;
 import flight.Textlayout.getRichTextCharBoundaries;
-import flight.Textlayout.getRichTextLineIndexAtPoint;
 import flight.Textlayout.getRichTextLineIndexOfChar;
 import flight.Textlayout.getRichTextLineOffset;
 import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
@@ -350,32 +349,59 @@ class TextField extends InteractiveObject
 	public function getLineIndexAtPoint(x:Float, y:Float):Int
 	{
 		__resolveAutoSize();
-		if (x <= 2 || y <= 0 || x > __fieldWidth + 4 || y > __fieldHeight + 4) return -1;
-		return __withFlightLayout(layout -> Std.int(getRichTextLineIndexAtPoint(layout, y + __scrollYOffset(layout))));
+		if (x <= 2 || y < 2 || x > __fieldWidth + 4 || y > __fieldHeight + 4 || __text.length == 0) return -1;
+		return __withFlightLayout(layout -> {
+			var count = __queryLineCount(__measuredLineCount(layout));
+			if (__type != TextFieldType.INPUT && __isParagraphBreak(__text.length - 1)) count++;
+			var bottom = 2.0;
+			for (line in (__scrollV - 1)...count)
+			{
+				bottom += __layoutLineHeight(layout, line);
+				if (y <= bottom) return line;
+			}
+			return -1;
+		});
 	}
 
 	public function getLineIndexOfChar(charIndex:Int):Int
 	{
-		if (charIndex < 0 || charIndex > __text.length) return -1;
-		return __withFlightLayout(layout -> Std.int(getRichTextLineIndexOfChar(layout, charIndex)));
+		if (charIndex < 0 || charIndex > __text.length || __text.length == 0) return -1;
+		return __withFlightLayout(layout -> {
+			final count = __queryLineCount(__measuredLineCount(layout));
+			if (charIndex == __text.length && __type != TextFieldType.INPUT && __isParagraphBreak(charIndex - 1)) return count;
+
+			var first = 0;
+			var last = count;
+			while (first + 1 < last)
+			{
+				final middle = (first + last) >> 1;
+				if (__layoutLineOffset(layout, middle) <= charIndex) first = middle;
+				else last = middle;
+			}
+			return first;
+		});
 	}
 
 	public function getLineLength(lineIndex:Int):Int
 	{
-		if (lineIndex < 0 || lineIndex >= numLines) return 0;
+		if (lineIndex < 0) return 0;
 		return __withFlightLayout(layout -> {
-			var start = Std.int(getRichTextLineOffset(layout, lineIndex));
-			var end = lineIndex + 1 < numLines ? Std.int(getRichTextLineOffset(layout, lineIndex + 1)) : __text.length;
+			final count = __queryLineCount(__measuredLineCount(layout));
+			if (lineIndex >= count) return 0;
+			if (__text.length == 0) return 1;
+			final start = __layoutLineOffset(layout, lineIndex);
+			final end = lineIndex + 1 < count ? __layoutLineOffset(layout, lineIndex + 1) : __text.length;
 			return end - start;
 		});
 	}
 
 	public function getLineMetrics(lineIndex:Int):TextLineMetrics
 	{
-		if (getLineText(lineIndex) == null) throw new RangeError();
+		if (lineIndex < 0) throw new RangeError();
 		return __withFlightLayout(layout -> {
+			if (lineIndex >= __queryLineCount(__measuredLineCount(layout))) throw new RangeError();
 			var metrics = computeRichTextLineMetrics(layout, lineIndex);
-			if (metrics == null) throw new RangeError();
+			if (metrics == null) return __emptyLineMetrics(layout, lineIndex);
 			var result = new TextLineMetrics(metrics.x, metrics.width, metrics.height, metrics.ascent, metrics.descent, metrics.leading);
 			#if openfl_flight_desktop_text
 			freeTextLineMetrics(metrics);
@@ -387,17 +413,17 @@ class TextField extends InteractiveObject
 	public function getLineOffset(lineIndex:Int):Int
 	{
 		if (lineIndex < 0) throw new RangeError();
-		if (lineIndex >= numLines) return -1;
-		return __withFlightLayout(layout -> Std.int(getRichTextLineOffset(layout, lineIndex)));
+		return __withFlightLayout(layout -> lineIndex < __queryLineCount(__measuredLineCount(layout)) ? __layoutLineOffset(layout, lineIndex) : -1);
 	}
 
 	public function getLineText(lineIndex:Int):String
 	{
 		if (lineIndex < 0) throw new RangeError();
-		if (lineIndex >= numLines) return null;
 		return __withFlightLayout(layout -> {
-			var start = Std.int(getRichTextLineOffset(layout, lineIndex));
-			var end = lineIndex + 1 < numLines ? Std.int(getRichTextLineOffset(layout, lineIndex + 1)) : __text.length;
+			final count = __queryLineCount(__measuredLineCount(layout));
+			if (lineIndex >= count) return null;
+			final start = __layoutLineOffset(layout, lineIndex);
+			final end = lineIndex + 1 < count ? __layoutLineOffset(layout, lineIndex + 1) : __text.length;
 			return __text.substring(start, end);
 		});
 	}
@@ -407,9 +433,7 @@ class TextField extends InteractiveObject
 		if (charIndex < 0 || charIndex > __text.length) return -1;
 		final start = getFirstCharInParagraph(charIndex);
 		if (charIndex == __text.length) return __text.length - start + 1;
-		final cr = __text.indexOf("\r", charIndex);
-		final lf = __text.indexOf("\n", charIndex);
-		final next = cr < 0 ? lf : lf < 0 ? cr : Std.int(Math.min(cr, lf));
+		final next = __nextParagraphBreak(charIndex);
 		return (next == -1 ? __text.length : next + 1) - start;
 	}
 
@@ -898,13 +922,21 @@ class TextField extends InteractiveObject
 	@:noCompletion private function __scrollYOffset(layout:FlightTextLayoutResult):Float
 	{
 		var result = 0.0;
-		#if openfl_flight_desktop_text
-		for (i in 0...(__scrollV - 1)) result += FlightDesktopText.lineHeight(layout, i);
-		#else
-		var count = Std.int(Math.min(__scrollV - 1, layout.lineHeights.length));
-		for (i in 0...count) result += layout.lineHeights[i];
-		#end
+		for (i in 0...(__scrollV - 1)) result += __layoutLineHeight(layout, i);
 		return result;
+	}
+
+	@:noCompletion private inline function __isParagraphBreak(index:Int):Bool
+	{
+		final code = __text.charCodeAt(index);
+		return code == 10 || code == 13;
+	}
+
+	@:noCompletion private function __nextParagraphBreak(index:Int):Int
+	{
+		final cr = __text.indexOf("\r", index);
+		final lf = __text.indexOf("\n", index);
+		return cr < 0 ? lf : lf < 0 ? cr : Std.int(Math.min(cr, lf));
 	}
 
 	@:noCompletion private function __toFlightColor(value:Int):Float
@@ -928,6 +960,70 @@ class TextField extends InteractiveObject
 	{
 		__resolveAutoSize();
 		return #if openfl_flight_desktop_text FlightDesktopText.withLayout(__flightText, read) #else read(__createTextLayout()) #end;
+	}
+
+	@:noCompletion private inline function __measuredLineCount(layout:FlightTextLayoutResult):Int
+	{
+		return #if openfl_flight_desktop_text layout.toNative().numLines #else Std.int(layout.numLines) #end;
+	}
+
+	@:noCompletion private function __queryLineCount(measured:Int):Int
+	{
+		var index = __text.length;
+		while (index > 0 && __isParagraphBreak(index - 1)) index--;
+		final trailingBreaks = __text.length - index;
+		// The measured layout drops the empty groups following a final break.
+		if (trailingBreaks == 0) return measured;
+		return measured + trailingBreaks - (__type == TextFieldType.INPUT ? 0 : 1);
+	}
+
+	@:noCompletion private function __layoutLineOffset(layout:FlightTextLayoutResult, lineIndex:Int):Int
+	{
+		final measured = __measuredLineCount(layout);
+		if (lineIndex >= measured)
+		{
+			final count = __queryLineCount(measured);
+			return __text.length + lineIndex - count + (__type == TextFieldType.INPUT ? 1 : 0);
+		}
+
+		var measuredLine = lineIndex;
+		var offset = Std.int(getRichTextLineOffset(layout, measuredLine));
+		// Flight reports zero when a line has no glyph group. Continue from the
+		// preceding measured line and find the hard breaks in the source text.
+		while (offset == 0 && measuredLine > 0)
+		{
+			measuredLine--;
+			offset = Std.int(getRichTextLineOffset(layout, measuredLine));
+		}
+		for (_ in measuredLine...lineIndex)
+		{
+			final next = __nextParagraphBreak(offset);
+			offset = next < 0 ? __text.length : next + 1;
+		}
+		return offset;
+	}
+
+	@:noCompletion private function __emptyLineMetrics(layout:FlightTextLayoutResult, lineIndex:Int):TextLineMetrics
+	{
+		final x = switch (__textFormat.align)
+		{
+			case RIGHT, END: __fieldWidth - 2;
+			case CENTER: __fieldWidth / 2;
+			default: 2;
+		};
+		if (__text.length == 0) return new TextLineMetrics(x, 0, 0, 0, 0, 0);
+		final start = __layoutLineOffset(layout, lineIndex);
+		final format = __formatByCharacter[Std.int(Math.min(start, __text.length - 1))] ?? __textFormat;
+		final ascent:Float = format.size ?? 12;
+		final descent = ascent * 0.185;
+		final leading:Float = format.leading ?? 0;
+		return new TextLineMetrics(x, 0, Math.ceil(ascent + descent + leading), ascent, descent, leading);
+	}
+
+	@:noCompletion private function __layoutLineHeight(layout:FlightTextLayoutResult, lineIndex:Int):Float
+	{
+		final height = #if openfl_flight_desktop_text FlightDesktopText.lineHeight(layout, lineIndex) #else layout.lineHeights[lineIndex] #end;
+		return height > 0 ? height : __emptyLineMetrics(layout, lineIndex).height;
 	}
 
 	@:noCompletion private function __layoutCharBoundaries(layout:FlightTextLayoutResult, charIndex:Int):Rectangle
@@ -1291,8 +1387,9 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_numLines():Int
 	{
 		__resolveAutoSize();
-		return #if openfl_flight_desktop_text getRichTextLineCount(__flightText)
+		final measured = #if openfl_flight_desktop_text getRichTextLineCount(__flightText)
 			#else Std.int(FlightTextMetrics.computeRichTextLineCount(__createTextLayout())) #end;
+		return __queryLineCount(measured);
 	}
 	@:noCompletion private function get_restrict():String return __restrict;
 	@:noCompletion private function set_restrict(value:String):String

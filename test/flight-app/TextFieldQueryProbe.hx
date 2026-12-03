@@ -65,6 +65,24 @@ class TextFieldQueryProbe
 		kerning.kerning = false;
 		field.setTextFormat(kerning, 0, 2);
 		if (kernedWidth >= field.textWidth) throw "The format run did not preserve the AV kerning pair.";
+
+		field.width = wide.width * 5;
+		field.height = 150;
+		field.wordWrap = true;
+		field.text = "WWWW WWWW WWWW";
+		if (field.getLineOffset(1) != 5 || field.getLineLength(0) != 5 || field.getLineText(0) != "WWWW "
+			|| field.getLineIndexOfChar(4) != 0 || field.getCharBoundaries(4) != null)
+			throw "A trimmed wrapping space did not remain part of its source line.";
+
+		field.wordWrap = false;
+		field.multiline = true;
+		field.text = "a\n\nb\n\n";
+		final blank = field.getLineMetrics(1);
+		if (field.numLines != 4 || field.getLineOffset(1) != 2 || blank.width != 0 || blank.height <= 0
+			|| field.getLineText(3) != "\n" || field.getLineIndexOfChar(field.length) != 4)
+			throw "The line queries omitted an interior or trailing empty line.";
+		if (field.getLineIndexAtPoint(3, 2 + field.getLineMetrics(0).height + blank.height / 2) != 1)
+			throw "The empty line was missing from vertical hit testing.";
 	}
 
 	private static function checkHit(field:TextField, bounds:Rectangle, charIndex:Int, lineIndex:Int):Void

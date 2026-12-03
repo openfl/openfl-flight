@@ -65,8 +65,12 @@ differ.
   mixed sizes, configured tab stops, and horizontal and vertical scrolling.
   `text/text-field-behavior` captures CR, LF, and CRLF paragraph boundaries and
   verifies that shrinking to one line resets vertical scroll without an event.
-- [ ] **Owner builder3.** Check measured queries at wrapped whitespace, surrogate pairs,
-  and runs of empty trailing lines against OpenFL 9.5.2.
+- [x] `TextFieldQueryProbe` checks the source offset of trimmed wrapping space
+  and the geometry of blank lines. `text/text-field-behavior` captures empty
+  text, consecutive CR and LF breaks, and trailing line counts for dynamic and
+  input fields, including the final caret line.
+- [ ] **Owner builder3.** Match measured hit and character bounds across UTF-16
+  surrogate pairs.
 - [x] Native keyboard and text ingress delivers ordered key and committed text
   events through both desktop hosts. `NativeDesktopKeyboardSmoke` exercises
   SDL and Winit with HashLink and hxcpp.

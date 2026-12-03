@@ -85,6 +85,129 @@
     "italic": true,
     "bold": true
   },
+  "emptyLineQueries": [
+    {
+      "lineBelowText": -1,
+      "lineAtCharacter": [
+        -1
+      ],
+      "lines": [
+        {
+          "offset": 0,
+          "text": "",
+          "length": 1,
+          "hit": -1,
+          "height": 0
+        }
+      ]
+    },
+    {
+      "lineBelowText": 2,
+      "lineAtCharacter": [
+        0,
+        1,
+        2
+      ],
+      "lines": [
+        {
+          "offset": 0,
+          "text": "\n",
+          "length": 1,
+          "hit": 0,
+          "height": 15
+        },
+        {
+          "offset": 1,
+          "text": "\n",
+          "length": 1,
+          "hit": 1,
+          "height": 15
+        }
+      ]
+    },
+    {
+      "lineBelowText": 4,
+      "lineAtCharacter": [
+        0,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "lines": [
+        {
+          "offset": 0,
+          "text": "a\n",
+          "length": 2,
+          "hit": 0,
+          "height": 15
+        },
+        {
+          "offset": 2,
+          "text": "\n",
+          "length": 1,
+          "hit": 1,
+          "height": 15
+        },
+        {
+          "offset": 3,
+          "text": "b\n",
+          "length": 2,
+          "hit": 2,
+          "height": 15
+        },
+        {
+          "offset": 5,
+          "text": "\n",
+          "length": 1,
+          "hit": 3,
+          "height": 15
+        }
+      ]
+    },
+    {
+      "lineBelowText": -1,
+      "lineAtCharacter": [
+        0,
+        0,
+        1,
+        2,
+        3
+      ],
+      "lines": [
+        {
+          "offset": 0,
+          "text": "a\r",
+          "length": 2,
+          "hit": 0,
+          "height": 15
+        },
+        {
+          "offset": 2,
+          "text": "\n",
+          "length": 1,
+          "hit": 1,
+          "height": 15
+        },
+        {
+          "offset": 3,
+          "text": "\r",
+          "length": 1,
+          "hit": 2,
+          "height": 15
+        },
+        {
+          "offset": 4,
+          "text": "",
+          "length": 0,
+          "hit": 3,
+          "height": 15
+        }
+      ]
+    }
+  ],
   "inputConstraints": {
     "maxCharsLength": 8,
     "restrict": "A-Z",
