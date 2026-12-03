@@ -24,17 +24,17 @@ const packages = {
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform'],
-  net: ['ObjectEncoding'],
+  net: ['ObjectEncoding', 'URLRequest', 'URLRequestHeader'],
   text: ['Font', 'FontStyle', 'FontType', 'TextField', 'TextFormat'],
   ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode'],
-  utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer'],
+  utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer', 'getTimer'],
 };
 // Matrix3D and the AMF codec both construct OpenFL Vectors. Keep those APIs
 // in one compilation so ESM callers see the same Vector constructor.
 const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
 const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian']);
-const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name)).map(name => `openfl.${group}.${name}`));
+const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name) && name !== 'getTimer').map(name => `openfl.${group}.${name}`));
 
 const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent']);
 const displayText = new Set(['TextField', 'TextFormat']);
@@ -127,6 +127,7 @@ try {
     core: {
       events: ['Event', 'EventDispatcher', 'ErrorEvent', 'IOErrorEvent', 'ProgressEvent', 'TextEvent'],
       geom: ['Matrix3D', 'Utils3D', 'Vector3D'],
+      net: ['URLRequest', 'URLRequestHeader'],
     },
     'geometry-2d': { geom: [...geometry2D] },
     font: { text: ['Font'] },
@@ -159,7 +160,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || name === 'getTimer' || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};

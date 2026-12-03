@@ -164,6 +164,9 @@ async function testEsmIdentity() {
     const sprite = new runtime.Sprite();
     assert.ok(sprite instanceof runtime.DisplayObjectContainer);
     assert.ok(sprite instanceof runtime.EventDispatcher);
+    assert.ok(sprite.graphics instanceof runtime.Graphics);
+    sprite.x = 12;
+    assert.equal(sprite.x, 12);
     assert.ok(sprite.localToGlobal(new runtime.Point()) instanceof runtime.Point);
     assert.ok(new runtime.GameInput() instanceof runtime.EventDispatcher);
     const sound = new runtime.Sound();

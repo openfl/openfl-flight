@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const [samplesArg, generatorArg, npmArg, outputArg, ...selected] = process.argv.slice(2);
 const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, outputArg]
@@ -83,17 +84,49 @@ window.addEventListener("unhandledrejection", event => { document.documentElemen
       cpSync(path.join(project, entry.name), path.join(web, entry.name), { recursive: true });
     }
   }
-  const browser = await run(process.env.CHROMIUM ?? 'chromium', [
-    '--headless', '--allow-file-access-from-files', '--use-gl=angle', '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader', '--virtual-time-budget=3000',
-    '--dump-dom', pathToFileURL(path.join(web, 'index.html')).href,
-  ], project);
+  for (const source of sources) {
+    cpSync(source, web, {
+      recursive: true,
+      filter: filename => !filename.endsWith('.as'),
+    });
+  }
+  const browser = await checkBrowser(web, project);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const browserError = browser.text.match(/data-openfl-error="([^"]*)"/)?.[1];
   if (browser.code !== 0 || browserError || !/<canvas\b/i.test(browser.text)) {
     return { name, result: 'browser failure', detail: browserError || 'Chromium did not initialize the OpenFL canvas. See browser.log.' };
   }
   return { name, result: 'PASS', detail: 'Royale build and Chromium canvas startup' };
+}
+
+async function checkBrowser(web, project) {
+  const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff': 'font/woff' };
+  const server = createServer((request, response) => {
+    try {
+      const uri = new URL(request.url, 'http://127.0.0.1');
+      const filename = path.resolve(web, '.' + decodeURIComponent(uri.pathname));
+      if (!filename.startsWith(web + path.sep)) {
+        response.writeHead(404).end();
+        return;
+      }
+      const contents = readFileSync(filename);
+      response.writeHead(200, { 'Content-Type': contentTypes[path.extname(filename)] ?? 'application/octet-stream',
+        'Content-Length': contents.length }).end(contents);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    return await run(process.env.CHROMIUM ?? 'chromium', [
+      '--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+      '--virtual-time-budget=3000', '--dump-dom', `http://127.0.0.1:${server.address().port}/index.html`,
+    ], project);
+  } finally {
+    server.close();
+  }
 }
 
 function run(command, args, cwd) {

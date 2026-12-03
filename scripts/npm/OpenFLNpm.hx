@@ -1,5 +1,6 @@
 
 #if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+import openfl.Lib;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObject;
@@ -50,6 +51,8 @@ import openfl.media.SoundMixer;
 import openfl.media.SoundTransform;
 #end
 import openfl.net.ObjectEncoding;
+import openfl.net.URLRequest;
+import openfl.net.URLRequestHeader;
 import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
@@ -83,7 +86,8 @@ class OpenFLNpm {
 		api = {
 			display: displayExports(),
 			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent},
-			text: {TextField: TextField, TextFormat: TextFormat}
+			text: {TextField: TextField, TextFormat: TextFormat},
+			utils: {getTimer: Lib.getTimer}
 		};
 		#else
 		api = {
@@ -115,6 +119,7 @@ class OpenFLNpm {
 				TimerEvent: TimerEvent
 			},
 			net: {
+				URLRequest: URLRequest, URLRequestHeader: URLRequestHeader,
 				ObjectEncoding: {
 					AMF0: ObjectEncoding.AMF0,
 					AMF3: ObjectEncoding.AMF3,
@@ -132,6 +137,9 @@ class OpenFLNpm {
 			ui: inputExports(),
 			#end
 			utils: {
+				#if !npm_esm_core
+				getTimer: Lib.getTimer,
+				#end
 				AssetManifest: AssetManifest,
 				ByteArray: ByteArrayData,
 				CompressionAlgorithm: {
@@ -181,6 +189,28 @@ class OpenFLNpm {
 
 	#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 	private static function displayExports():Dynamic {
+		NpmProperties.expose(openfl.display.DisplayObject);
+		NpmProperties.expose(openfl.display.InteractiveObject);
+		NpmProperties.expose(openfl.display.DisplayObjectContainer);
+		NpmProperties.expose(openfl.display.Stage);
+		NpmProperties.expose(openfl.display.Sprite);
+		NpmProperties.expose(openfl.display.Shape);
+		NpmProperties.expose(openfl.display.Bitmap);
+		NpmProperties.expose(openfl.display.BitmapData);
+		NpmProperties.expose(openfl.display.Loader);
+		NpmProperties.expose(openfl.display.LoaderInfo);
+		NpmProperties.expose(openfl.display.SimpleButton);
+		NpmProperties.expose(openfl.display.Shader);
+		NpmProperties.expose(openfl.display.Tile);
+		NpmProperties.expose(openfl.display.TileContainer);
+		NpmProperties.expose(openfl.display.Tilemap);
+		NpmProperties.expose(openfl.display.Tileset);
+		NpmProperties.expose(openfl.events.FocusEvent);
+		NpmProperties.expose(openfl.events.KeyboardEvent);
+		NpmProperties.expose(openfl.events.MouseEvent);
+		NpmProperties.expose(openfl.events.RenderEvent);
+		NpmProperties.expose(openfl.text.TextField);
+		NpmProperties.expose(openfl.text.TextFormat);
 		return {
 			Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject,
 			DisplayObjectContainer: DisplayObjectContainer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
