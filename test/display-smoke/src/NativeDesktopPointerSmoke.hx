@@ -1,6 +1,7 @@
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerAction;
+import openfl.display._internal.FlightDesktopScene;
 
 class NativeDesktopPointerSmoke
 {
@@ -9,7 +10,8 @@ class NativeDesktopPointerSmoke
 		final args = Sys.args();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "sdl" ? FlightDesktopBackend.SDL : FlightDesktopBackend.WINIT;
 		final host = new FlightDesktopHost("OpenFL Flight frame smoke", 160, 100, true, args[0], "openfl-pointer-smoke", backend);
-		final root = flight.Scene2D.createSprite();
+		final scene = new FlightDesktopScene(160, 100);
+		final root = scene.root;
 		final actions:Array<FlightDesktopPointerAction> = [];
 		var failure:Null<haxe.Exception> = null;
 		try
@@ -41,7 +43,7 @@ class NativeDesktopPointerSmoke
 			failure = error;
 		}
 		host.close();
-		root.free();
+		scene.close();
 		if (failure != null) throw failure;
 		Sys.println('PASS native $backend motion, press, release, and wheel coordinates');
 	}

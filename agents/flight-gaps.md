@@ -56,6 +56,17 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   physical motion, button transitions, and wheel coordinates on both
   backends with HashLink and hxcpp.
 
+## Carried native Scene2D root binding
+
+- The pinned `flight_get_scene2d_root` looks up the owning scene from a
+  node. `native/desktop-scene/` supplies the other direction, returning an
+  owned Flight node handle to the display root. `FlightDesktopScene`
+  pairs the root and scene lifetimes and uses Flight's scene resize function.
+- `NativeDesktopPointerSmoke` paints bitmap children on that scene root
+  and checks the presented pixels and pointer input on SDL and Winit. This
+  covers the host and scene carrier. Public desktop Stage uses the older
+  Flight display graph and still needs to migrate to the pinned package.
+
 ## Carried SimpleButton interaction
 
 - `SimpleButton` evaluates a hit state's local transform in the button's

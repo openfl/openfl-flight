@@ -11,7 +11,10 @@ if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--a
 const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
-const inputSources = path.resolve(import.meta.dirname, '../native/desktop-input');
+const overlays = ['desktop-input', 'desktop-scene'].map(directory => ({
+  directory: path.resolve(import.meta.dirname, '../native', directory),
+  name: `openfl_${directory.replace('-', '_')}`,
+}));
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
 
 try {
@@ -25,17 +28,21 @@ try {
     symlinkSync(originalProducer, path.join(checkout, '.dependencies/flight'), 'junction');
   }
 
-  const patchName = 'patches/flight/openfl-desktop-input.patch';
+  const patchName = 'patches/flight/openfl-desktop.patch';
   const library = 'crates/flight-ffi/src/lib.rs';
-  const bridge = 'crates/flight-ffi/src/openfl_desktop_input.rs';
-  const source = readFileSync(path.join(inputSources, 'openfl_desktop_input.rs'), 'utf8').trimEnd().split('\n');
-  writeFileSync(path.join(checkout, patchName), [
+  const patch = [
     `diff --git a/${library} b/${library}`, `--- a/${library}`, `+++ b/${library}`,
-    '@@ -47,1 +47,4 @@', ' include!(concat!(env!("OUT_DIR"), "/ffi_generated.rs"));',
-    '+', '+#[cfg(all(feature = "host-sdl", feature = "host-winit"))]', '+mod openfl_desktop_input;',
-    `diff --git a/${bridge} b/${bridge}`, 'new file mode 100644', '--- /dev/null', `+++ b/${bridge}`,
-    `@@ -0,0 +1,${source.length} @@`, ...source.map(line => '+' + line), '',
-  ].join('\n'));
+    `@@ -47,1 +47,${1 + overlays.length * 3} @@`, ' include!(concat!(env!("OUT_DIR"), "/ffi_generated.rs"));',
+  ];
+  const bridgeFiles = [];
+  for (const {directory, name} of overlays) {
+    patch.push('+', '+#[cfg(all(feature = "host-sdl", feature = "host-winit"))]', `+mod ${name};`);
+    const bridge = `crates/flight-ffi/src/${name}.rs`;
+    const source = readFileSync(path.join(directory, `${name}.rs`), 'utf8').trimEnd().split('\n');
+    bridgeFiles.push(`diff --git a/${bridge} b/${bridge}`, 'new file mode 100644', '--- /dev/null', `+++ b/${bridge}`,
+      `@@ -0,0 +1,${source.length} @@`, ...source.map(line => '+' + line));
+  }
+  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   manifest.patches.push(patchName);
@@ -43,17 +50,24 @@ try {
 
   // Use Flight-hx's normal native build and HashLink linker. Add our small
   // adapter to the same library so Flight records the resulting binary hash.
-  for (const name of ['openfl_desktop_input.h', 'openfl_desktop_input_hl.c']) {
-    copyFileSync(path.join(inputSources, name), path.join(checkout, 'patches/flight', name));
+  const names = overlays.map(overlay => overlay.name);
+  for (const {directory, name} of overlays) {
+    for (const file of [`${name}.h`, `${name}_hl.c`]) {
+      copyFileSync(path.join(directory, file), path.join(checkout, 'patches/flight', file));
+    }
   }
   const buildPath = path.join(checkout, 'tools/native/build.mjs');
   const builder = readFileSync(buildPath, 'utf8');
   const position = 'if (hlInclude) {\n  if (!existsSync(path.join(hlInclude,';
   if (!builder.includes(position)) throw new Error('The pinned Flight-hx HashLink build entry point changed');
-  writeFileSync(buildPath, builder.replace(position, `copyFileSync(path.join(root, 'patches/flight/openfl_desktop_input.h'), path.join(path.dirname(header), 'openfl_desktop_input.h'));
+  writeFileSync(buildPath, builder.replace(position, `const openflOverlays = ${JSON.stringify(names)};
+for (const name of openflOverlays) {
+  copyFileSync(path.join(root, 'patches/flight', name + '.h'), path.join(path.dirname(header), name + '.h'));
+}
 if (hlInclude) {
   const adapter = path.join(emitted, 'flight_hl.c');
-  writeFileSync(adapter, readFileSync(adapter, 'utf8') + readFileSync(path.join(root, 'patches/flight/openfl_desktop_input_hl.c'), 'utf8'));
+  const overlays = openflOverlays.map(name => readFileSync(path.join(root, 'patches/flight', name + '_hl.c'), 'utf8'));
+  writeFileSync(adapter, [readFileSync(adapter, 'utf8'), ...overlays].join('\\n'));
   if (!existsSync(path.join(hlInclude,`));
 
   const host = ['--host-profile', 'desktop'];
@@ -64,7 +78,9 @@ if (hlInclude) {
   run(process.execPath, ['tools/package-haxelib.mjs', ...host, '--out', archive], checkout);
   mkdirSync(output, { recursive: true });
   run('unzip', ['-q', '-o', archive, '-d', output], checkout);
-  copyFileSync(path.join(inputSources, 'openfl_desktop_input.h'), path.join(output, 'native/include/openfl_desktop_input.h'));
+  for (const {directory, name} of overlays) {
+    copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
+  }
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
