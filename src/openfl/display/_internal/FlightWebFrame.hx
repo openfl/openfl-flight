@@ -9,7 +9,6 @@ import flight.esm.types.geometry.Types.Matrix;
 import flight.esm.types.render_gl.Types.GlContextOptions;
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlScreenRenderTarget;
-import flight.esm.types.scene2d_contract.Types.Node2D;
 import js.html.CanvasElement;
 import js.html.webgl.WebGL2RenderingContext;
 import js.Syntax;
@@ -33,7 +32,7 @@ class FlightWebFrame
 	}
 
 	/** Draws the Stage background, an optional Stage3D layer, and then the 2D display list. **/
-	public function render(root:Node2D, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix):Void
+	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix):Void
 	{
 		if (state == null || context.isContextLost()) return;
 		target.width = context.drawingBufferWidth;

@@ -101,7 +101,7 @@ class FlightDesktopHost
 	}
 
 	/** Draws and presents an existing Flight scene. SDL can compose a Stage3D layer before 2D. **/
-	public function renderScene(root:flight.FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	public function renderScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
 	{
 		if (!isOpen() || root == null) return false;
 		switch (backend)
@@ -115,7 +115,7 @@ class FlightDesktopHost
 		}
 	}
 
-	private function drawGlScene(root:flight.FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
 	{
 		if (glFrame == null) glFrame = FlightSdlGlFrame.create(sdlWindow, width, height);
 		return glFrame.render(root, beforeDisplayList, transform);

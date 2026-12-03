@@ -1,7 +1,11 @@
 package openfl.display;
 
 #if !flash
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Interaction as FlightInteraction;
+#else
 import flight.Interaction as FlightInteraction;
+#end
 import openfl.errors.RangeError;
 import openfl.geom.Rectangle;
 
@@ -166,9 +170,9 @@ class InteractiveObject extends DisplayObject
 		needsSoftKeyboard = false;
 		__tabEnabled = null;
 		__tabIndex = -1;
-		FlightInteraction.setNodeHitTestEnabled(__flightNode, true);
-		FlightInteraction.setNodeFocusable(__flightNode, false);
-		FlightInteraction.setNodeTabIndex(__flightNode, -1);
+		FlightInteraction.setNodeHitTestEnabled(cast __flightNode, true);
+		FlightInteraction.setNodeFocusable(cast __flightNode, false);
+		FlightInteraction.setNodeTabIndex(cast __flightNode, -1);
 	}
 
 	#if !openfl_strict
@@ -198,7 +202,7 @@ class InteractiveObject extends DisplayObject
 
 	@:noCompletion private function __syncFlightFocusable():Void
 	{
-		FlightInteraction.setNodeFocusable(__flightNode, tabEnabled);
+		FlightInteraction.setNodeFocusable(cast __flightNode, tabEnabled);
 	}
 
 	@:noCompletion private function __tabTest(stack:Array<InteractiveObject>):Void
@@ -211,7 +215,7 @@ class InteractiveObject extends DisplayObject
 	@:noCompletion private function set_mouseEnabled(value:Bool):Bool
 	{
 		__mouseEnabled = value;
-		FlightInteraction.setNodeHitTestEnabled(__flightNode, value);
+		FlightInteraction.setNodeHitTestEnabled(cast __flightNode, value);
 		return value;
 	}
 
@@ -236,7 +240,7 @@ class InteractiveObject extends DisplayObject
 		{
 			if (value < -1) throw new RangeError("Parameter tabIndex must be a non-negative number; got " + value);
 			__tabIndex = value;
-			FlightInteraction.setNodeTabIndex(__flightNode, value);
+			FlightInteraction.setNodeTabIndex(cast __flightNode, value);
 			dispatchEvent(new openfl.events.Event(openfl.events.Event.TAB_INDEX_CHANGE, true, false));
 		}
 		return __tabIndex;

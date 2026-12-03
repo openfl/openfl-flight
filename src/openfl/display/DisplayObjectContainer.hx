@@ -1,7 +1,11 @@
 package openfl.display;
 
 #if !flash
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Node as FlightNode;
+#else
 import flight.Node as FlightNode;
+#end
 import openfl.errors.ArgumentError;
 import openfl.errors.RangeError;
 import openfl.errors.TypeError;
@@ -192,7 +196,7 @@ class DisplayObjectContainer extends InteractiveObject
 				__children.splice(oldIndex, 1);
 				if (index > __children.length) index = __children.length;
 				__children.insert(index, child);
-				FlightNode.setNodeChildIndex(__flightNode, child.__flightNode, index + __flightChildOffset());
+				FlightNode.setNodeChildIndex(cast __flightNode, cast child.__flightNode, index + __flightChildOffset());
 			}
 			return child;
 		}
@@ -200,7 +204,7 @@ class DisplayObjectContainer extends InteractiveObject
 		if (child.parent != null) child.parent.removeChild(child);
 		__children.insert(index, child);
 		child.parent = this;
-		FlightNode.addNodeChildAt(__flightNode, child.__flightNode, index + __flightChildOffset());
+		FlightNode.addNodeChildAt(cast __flightNode, cast child.__flightNode, index + __flightChildOffset());
 
 		var addedToStage = stage != null && child.stage == null;
 		if (addedToStage) child.__setStageReference(stage);
@@ -371,7 +375,7 @@ class DisplayObjectContainer extends InteractiveObject
 			child.__dispatchChildren(removedFromStage);
 			child.__setStageReference(null);
 		}
-		FlightNode.removeNodeChild(__flightNode, child.__flightNode);
+		FlightNode.removeNodeChild(cast __flightNode, cast child.__flightNode);
 		__children.remove(child);
 		child.parent = null;
 		return child;
@@ -465,7 +469,7 @@ class DisplayObjectContainer extends InteractiveObject
 		if (child == null || child.parent != this || index < 0 || index > __children.length) return;
 		__children.remove(child);
 		__children.insert(index, child);
-		FlightNode.setNodeChildIndex(__flightNode, child.__flightNode, Math.min(index, __children.length - 1) + __flightChildOffset());
+		FlightNode.setNodeChildIndex(cast __flightNode, cast child.__flightNode, Math.min(index, __children.length - 1) + __flightChildOffset());
 	}
 
 	/**
@@ -496,7 +500,7 @@ class DisplayObjectContainer extends InteractiveObject
 		var index2 = __children.indexOf(child2);
 		__children[index1] = child2;
 		__children[index2] = child1;
-		FlightNode.swapNodeChildren(__flightNode, child1.__flightNode, child2.__flightNode);
+		FlightNode.swapNodeChildren(cast __flightNode, cast child1.__flightNode, cast child2.__flightNode);
 	}
 
 	/**
@@ -515,7 +519,7 @@ class DisplayObjectContainer extends InteractiveObject
 		__children[index1] = __children[index2];
 		__children[index2] = child;
 		var offset = __flightChildOffset();
-		FlightNode.swapNodeChildrenAt(__flightNode, index1 + offset, index2 + offset);
+		FlightNode.swapNodeChildrenAt(cast __flightNode, index1 + offset, index2 + offset);
 	}
 
 	@:noCompletion private function __collectObjectsUnderPoint(point:Point, result:Array<DisplayObject>):Void

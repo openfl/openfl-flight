@@ -1,6 +1,16 @@
 package openfl.display;
 
 #if !flash
+#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+import flight.esm.App as FlightApplication;
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Signals as FlightSignals;
+import flight.esm.types.app.Types.AppWindow as FlightApplicationWindow;
+import flight.esm.types.input.Types.InputPointerData;
+import js.Browser;
+import js.html.CanvasElement;
+import openfl.display._internal.FlightWebWindow;
+#else
 import flight.Application as FlightApplication;
 import flight.Sdk.*;
 import flight.Signals as FlightSignals;
@@ -14,6 +24,7 @@ import flight.types.Texture as FlightTexture;
 #if (lime_cairo && !js)
 import flight._internal.backend.NativeScratchCanvas;
 import haxe.ds.ObjectMap;
+#end
 #end
 #end
 #if lime
@@ -109,7 +120,12 @@ class Window #if lime extends LimeWindow #end
 	#end
 
 	#if !flash
+	#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+	private var __webWindow:FlightWebWindow;
+	private var __ownsWebCanvas:Bool;
+	#else
 	@:noCompletion private var __flightHost:FlightHost;
+	#end
 	@:noCompletion private var __flightRenderState:Dynamic;
 	#if lime
 	private var __stage3DRendered:Bool;
@@ -152,8 +168,12 @@ class Window #if lime extends LimeWindow #end
 		#end
 
 		#if !flash
+		#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+		__openWebWindow(normalizedAttributes);
+		#else
 		__flightHost = openfl.display.Application.__getFlightHost(cast application);
 		__flightWindow = FlightApplication.createApplicationWindow();
+		#end
 		#if lime
 		__flightWindow.title = title;
 		__flightWindow.x = x;
@@ -206,6 +226,7 @@ class Window #if lime extends LimeWindow #end
 		onTextEdit = FlightSignals.createSignal();
 		onTextInput = FlightSignals.createSignal();
 
+		#if !(js && html5 && flight_esm && flight >= "0.6.0")
 		if (openfl.display.Application.__hasFlightWindowHost())
 		{
 			FlightApplication.openWindow(cast __flightHost, __flightWindow, {
@@ -218,6 +239,7 @@ class Window #if lime extends LimeWindow #end
 				visible: __flightWindow.visible
 			});
 		}
+		#end
 		#end
 		#end
 
@@ -254,12 +276,123 @@ class Window #if lime extends LimeWindow #end
 
 		#if lime
 		application.addModule(stage);
+		#elseif (js && html5 && flight_esm && flight >= "0.6.0")
+		__startWebWindow();
 		#end
 		#else
 		// TODO (Flight): attach the Flash display root when that backend exists.
 		stage = null;
 		#end
 	}
+
+	#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+	private function __openWebWindow(attributes:Dynamic):Void
+	{
+		var element:js.html.Element = Reflect.field(attributes, "element");
+		__ownsWebCanvas = !Std.isOfType(element, CanvasElement);
+		var canvas:CanvasElement;
+		if (__ownsWebCanvas)
+		{
+			canvas = Browser.document.createCanvasElement();
+			(element == null ? Browser.document.body : element).appendChild(canvas);
+		}
+		else canvas = cast element;
+		var width:Int = Reflect.hasField(attributes, "width") ? Reflect.field(attributes, "width") : 0;
+		var height:Int = Reflect.hasField(attributes, "height") ? Reflect.field(attributes, "height") : 0;
+		if (width <= 0) width = element == null ? Browser.window.innerWidth : element.clientWidth;
+		if (height <= 0) height = element == null ? Browser.window.innerHeight : element.clientHeight;
+		var pixelRatio = Reflect.field(attributes, "allowHighDPI") == true ? Browser.window.devicePixelRatio : 1.0;
+		try
+		{
+			__webWindow = new FlightWebWindow(canvas, width, height, pixelRatio, __title);
+		}
+		catch (error:Dynamic)
+		{
+			if (__ownsWebCanvas) canvas.remove();
+			throw error;
+		}
+		__flightWindow = __webWindow.window;
+		context = __webWindow.frame.context;
+		__frameRate = Reflect.hasField(attributes, "frameRate") ? Reflect.field(attributes, "frameRate") : 60.0;
+		canvas.tabIndex = 0;
+	}
+
+	private function __startWebWindow():Void
+	{
+		var canvas = __webWindow.canvas;
+		var input = __webWindow.input;
+		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));
+		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
+		FlightSignals.connectSignal(input.onPointerMove, event -> __onWebPointer(event, 0));
+		FlightSignals.connectSignal(input.onWheel, event -> {
+			if (stage == null) return;
+			__onWebPointer(event, 0);
+			stage.__dispatchPendingMouseEvent();
+			stage.__onMouseWheel(event.deltaY);
+		});
+		canvas.addEventListener("focus", __onWebFocus);
+		canvas.addEventListener("blur", __onWebBlur);
+		canvas.addEventListener("pointerleave", __onWebLeave);
+		canvas.addEventListener("contextmenu", __onWebContextMenu);
+		FlightApplication.attachWindowFullscreen(FlightHostWeb.webHostFullscreen, __flightWindow);
+		FlightSignals.connectSignal(__flightWindow.onClose, cast __onWebClose);
+		__webWindow.start(__onWebFrame, __frameRate);
+	}
+
+	private function __onWebFocus(_:js.html.Event):Void if (stage != null) stage.__windowFocusIn();
+	private function __onWebBlur(_:js.html.Event):Void if (stage != null) stage.__windowFocusOut();
+	private function __onWebLeave(_:js.html.Event):Void if (stage != null) stage.__onWindowLeave();
+	private function __onWebContextMenu(event:js.html.Event):Void
+	{
+		if (stage != null && !stage.showDefaultContextMenu) event.preventDefault();
+	}
+
+	private function __onWebClose():Void
+	{
+		var canvas = __webWindow.canvas;
+		canvas.removeEventListener("focus", __onWebFocus);
+		canvas.removeEventListener("blur", __onWebBlur);
+		canvas.removeEventListener("pointerleave", __onWebLeave);
+		canvas.removeEventListener("contextmenu", __onWebContextMenu);
+		if (__ownsWebCanvas) canvas.remove();
+		if (stage != null && openfl.Lib.current.parent == stage) stage.removeChild(openfl.Lib.current);
+		if (application.window == this) application.window = null;
+		stage = null;
+		context = null;
+	}
+
+	private function __onWebPointer(event:InputPointerData, action:Int):Void
+	{
+		if (stage == null || event.pointerType != "mouse") return;
+		var canvas = __webWindow.canvas;
+		var bounds = canvas.getBoundingClientRect();
+		if (bounds.width == 0 || bounds.height == 0) return;
+		var x = (event.x - bounds.left) * canvas.width / bounds.width;
+		var y = (event.y - bounds.top) * canvas.height / bounds.height;
+		stage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
+		if (action == 0) stage.__queueMouseMove(x, y);
+		else
+		{
+			stage.__dispatchPendingMouseEvent();
+			if (stage != null) stage.__onMouseButton(x, y, Std.int(event.button), action == 1, 1);
+		}
+	}
+
+	private function __onWebFrame(delta:Int):Void
+	{
+		var currentStage = stage;
+		if (currentStage == null) return;
+		currentStage.__deltaTime = delta;
+		currentStage.__dispatchPendingMouseEvent();
+		if (stage != currentStage) return;
+		currentStage.__advanceFrame();
+		if (stage != currentStage) return;
+		currentStage.__renderBeforeDraw();
+		if (stage != currentStage) return;
+		var transform = currentStage.__displayMatrix;
+		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, null, cast transform);
+	}
+	#end
 
 	#if (lime && !flash)
 	@:noCompletion private function __attachFlightWindow():Void
@@ -631,6 +764,8 @@ class Window #if lime extends LimeWindow #end
 	{
 		#if lime
 		super.focus();
+		#elseif (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null) __webWindow.canvas.focus();
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.focusWindow(cast __flightHost, __flightWindow);
 		#end
@@ -641,6 +776,8 @@ class Window #if lime extends LimeWindow #end
 	{
 		#if lime
 		super.move(x, y);
+		#elseif (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null) FlightApplication.setWindowPosition(FlightHostWeb.webHostWindowGeometry, __flightWindow, x, y);
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, x, y);
 		#end
@@ -655,6 +792,13 @@ class Window #if lime extends LimeWindow #end
 	{
 		#if lime
 		super.resize(width, height);
+		#elseif (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null && (this.width != width || this.height != height))
+		{
+			__webWindow.resize(width, height);
+			stage.__resize();
+			FlightSignals.emitSignal(cast onResize, null);
+		}
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, width, height);
 		#end
@@ -678,7 +822,10 @@ class Window #if lime extends LimeWindow #end
 		{
 			return;
 		}
-		#if !flash
+		#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+		__webWindow.close();
+		return;
+		#elseif !flash
 		if (__flightWindow != null)
 		{
 			FlightApplication.closeWindow(cast __flightHost, __flightWindow);
@@ -696,6 +843,9 @@ class Window #if lime extends LimeWindow #end
 	@:noCompletion private function set_frameRate(value:Float):Float
 	{
 		frameRate = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null && __frameRate != value) __webWindow.start(__onWebFrame, value);
+		#end
 		return __frameRate = value;
 	}
 	@:noCompletion private function get_fullscreen():Bool return __flightWindow == null ? fullscreen : __flightWindow.fullscreen;
@@ -703,7 +853,11 @@ class Window #if lime extends LimeWindow #end
 	{
 		fullscreen = value;
 		__fullscreen = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null) FlightApplication.setWindowFullscreen(FlightHostWeb.webHostWindowFullscreen, __flightWindow, value);
+		#else
 		if (__flightWindow != null) FlightApplication.setWindowFullscreen(cast __flightHost, __flightWindow, value);
+		#end
 		return get_fullscreen();
 	}
 	@:noCompletion private function get_height():Int return __flightWindow == null ? height : Std.int(__flightWindow.height);
@@ -711,7 +865,11 @@ class Window #if lime extends LimeWindow #end
 	{
 		height = value;
 		__height = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		resize(get_width(), value);
+		#else
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, get_width(), value);
+		#end
 		return get_height();
 	}
 	@:noCompletion private function get_scale():Float return __flightWindow == null ? scale : __flightWindow.devicePixelRatio;
@@ -719,7 +877,16 @@ class Window #if lime extends LimeWindow #end
 	{
 		scale = value;
 		__scale = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null)
+		{
+			__flightWindow.devicePixelRatio = value;
+			__webWindow.resize(get_width(), get_height());
+			stage.__resize();
+		}
+		#else
 		if (__flightWindow != null) __flightWindow.devicePixelRatio = value;
+		#end
 		return value;
 	}
 	@:noCompletion private function get_textInputEnabled():Bool return __flightWindow == null ? textInputEnabled : __textInputEnabled;
@@ -733,7 +900,11 @@ class Window #if lime extends LimeWindow #end
 	{
 		width = value;
 		__width = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		resize(value, get_height());
+		#else
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, value, get_height());
+		#end
 		return get_width();
 	}
 	@:noCompletion private function get_x():Int return __flightWindow == null ? x : Std.int(__flightWindow.x);
@@ -755,7 +926,11 @@ class Window #if lime extends LimeWindow #end
 	{
 		title = value;
 		__title = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null) FlightApplication.setWindowTitle(FlightHostWeb.webHostWindowAppearance, __flightWindow, value);
+		#else
 		if (__flightWindow != null) FlightApplication.setWindowTitle(cast __flightHost, __flightWindow, value);
+		#end
 		return get_title();
 	}
 	@:noCompletion private function get_visible():Bool return __flightWindow == null ? visible : __flightWindow.visible;
@@ -763,10 +938,18 @@ class Window #if lime extends LimeWindow #end
 	{
 		visible = value;
 		__visible = value;
+		#if (js && html5 && flight_esm && flight >= "0.6.0")
+		if (stage != null)
+		{
+			__flightWindow.visible = value;
+			__webWindow.canvas.hidden = !value;
+		}
+		#else
 		if (__flightWindow != null)
 		{
 			if (value) FlightApplication.showWindow(cast __flightHost, __flightWindow); else FlightApplication.hideWindow(cast __flightHost, __flightWindow);
 		}
+		#end
 		return get_visible();
 	}
 	@:noCompletion private function get_minimized():Bool return __flightWindow == null ? minimized : __flightWindow.minimized;
@@ -776,6 +959,7 @@ class Window #if lime extends LimeWindow #end
 		__minimized = value;
 		if (value) __maximized = false;
 		if (__flightWindow == null) return value;
+		#if !(js && html5 && flight_esm && flight >= "0.6.0")
 		if (value)
 		{
 			__flightWindow.maximized = false;
@@ -785,6 +969,7 @@ class Window #if lime extends LimeWindow #end
 		{
 			FlightApplication.restoreWindow(cast __flightHost, __flightWindow);
 		}
+		#end
 		return __flightWindow.minimized;
 	}
 	@:noCompletion private function get_maximized():Bool return __flightWindow == null ? maximized : __flightWindow.maximized;
@@ -794,11 +979,13 @@ class Window #if lime extends LimeWindow #end
 		__maximized = value;
 		if (value) __minimized = false;
 		if (__flightWindow == null) return value;
+		#if !(js && html5 && flight_esm && flight >= "0.6.0")
 		if (value)
 		{
 			__flightWindow.minimized = false;
 			FlightApplication.maximizeWindow(cast __flightHost, __flightWindow);
 		}
+		#end
 		else if (__flightWindow.maximized)
 		{
 			FlightApplication.restoreWindow(cast __flightHost, __flightWindow);

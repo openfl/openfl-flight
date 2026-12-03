@@ -1,13 +1,24 @@
 package openfl.display;
 
 #if !flash
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Clip as FlightClip;
+import flight.esm.Adjustments as FlightAdjustments;
+import flight.esm.Geometry as FlightGeometry;
+import flight.esm.Interaction as FlightInteraction;
+import flight.esm.Node as FlightNode;
+import flight.esm.Scene2D as FlightScene2D;
+import flight.esm.types.adjustments_contract.Types.Adjustment as FlightAdjustment;
+#else
 import flight.Clip as FlightClip;
 import flight.Adjustments as FlightAdjustments;
 import flight.Geometry as FlightGeometry;
 import flight.Interaction as FlightInteraction;
 import flight.Node as FlightNode;
 import flight.Scene2D as FlightScene2D;
-import flight.types.Node2D as FlightNode2D;
+import flight.types.Adjustment as FlightAdjustment;
+#end
+import openfl.display._internal.DisplayNode;
 import openfl.Lib;
 import openfl.errors.TypeError;
 import openfl.events.Event;
@@ -693,7 +704,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __filters:Array<BitmapFilter>;
 	@:noCompletion private var __flightCSSFilter:String;
 	@:noCompletion private var __flightCSSFilterBound:Bool;
-	@:noCompletion private var __flightNode:FlightNode2D;
+	@:noCompletion private var __flightNode:DisplayNode;
 	@:noCompletion private var __flightRenderCache:Dynamic;
 	@:noCompletion private var __flightRenderCacheBound:Bool;
 	@:noCompletion private var __flightEffectsScratchA:Dynamic;
@@ -984,7 +995,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	public function localToGlobal(point:Point):Point
 	{
 		var result = new Point();
-		FlightNode.convertNodeVector2LocalToGlobal(cast result, __flightNode, cast point);
+		FlightNode.convertNodeVector2LocalToGlobal(cast result, cast __flightNode, cast point);
 		return result;
 	}
 
@@ -1148,13 +1159,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __getRenderTransform():Matrix
 	{
-		var matrix = FlightNode.getNodeWorldMatrix(__flightNode);
+		var matrix = FlightNode.getNodeWorldMatrix(cast __flightNode);
 		return new Matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
 	}
 
 	@:noCompletion private function __globalToLocal(global:Point, local:Point):Point
 	{
-		FlightNode.convertNodeVector2GlobalToLocal(cast local, __flightNode, cast global);
+		FlightNode.convertNodeVector2GlobalToLocal(cast local, cast __flightNode, cast global);
 		return local;
 	}
 
@@ -1294,8 +1305,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			renderTransform.tx -= __scrollRect.x * renderTransform.a + __scrollRect.y * renderTransform.c;
 			renderTransform.ty -= __scrollRect.x * renderTransform.b + __scrollRect.y * renderTransform.d;
 		}
-		FlightNode.setNodeLocalMatrix(__flightNode, cast renderTransform);
-		FlightNode.invalidateNodeAppearance(__flightNode);
+		FlightNode.setNodeLocalMatrix(cast __flightNode, cast renderTransform);
+		FlightNode.invalidateNodeAppearance(cast __flightNode);
 	}
 
 	@:noCompletion private static function __transformRectangle(source:Rectangle, matrix:Matrix):Rectangle
@@ -1390,13 +1401,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __syncFlightColorAdjustments():Void
 	{
-		var adjustments:Array<flight.types.Adjustment> = [];
+		var adjustments:Array<FlightAdjustment> = [];
 		if (__objectTransform != null && !__objectTransform.__colorTransform.__isDefault(false))
 		{
 			var transform = __objectTransform.__colorTransform;
 			// alphaMultiplier is already represented by DisplayObject.alpha in this
 			// compatibility layer; do not apply it twice in the pixel adjustment.
-			adjustments.push(FlightAdjustments.createColorScaleBiasAdjustment({
+			adjustments.push(cast FlightAdjustments.createColorScaleBiasAdjustment({
 				redScale: transform.redMultiplier,
 				greenScale: transform.greenMultiplier,
 				blueScale: transform.blueMultiplier,
@@ -1412,11 +1423,11 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			for (filter in __filters)
 			{
 				var adjustment = filter.__getFlightColorAdjustment();
-				if (adjustment != null) adjustments.push(adjustment);
+			if (adjustment != null) adjustments.push(cast adjustment);
 			}
 		}
-		FlightNode.setNodeColorAdjustments(__flightNode, adjustments.length == 0 ? null : adjustments);
-		FlightNode.invalidateNodeAppearance(__flightNode);
+		FlightNode.setNodeColorAdjustments(cast __flightNode, adjustments.length == 0 ? null : adjustments);
+		FlightNode.invalidateNodeAppearance(cast __flightNode);
 	}
 
 	@:keep @:noCompletion private function get_height():Float

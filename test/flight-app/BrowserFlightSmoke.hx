@@ -1,16 +1,13 @@
 import flight.esm.Bitmap;
-import flight.esm.HostWeb;
-import flight.esm.Input;
 import flight.esm.Node;
 import flight.esm.Scene2D;
 import flight.esm.Shape;
 import flight.esm.Signals;
 import flight.esm.Texture;
 import js.Browser;
-import js.html.CanvasElement;
 import js.html.webgl.WebGL2RenderingContext as GL;
 import js.lib.Uint8Array;
-import openfl.display._internal.FlightWebFrame;
+import openfl.display._internal.FlightWebWindow;
 import openfl.geom.Point;
 import openfl.utils.ByteArray;
 
@@ -22,22 +19,24 @@ class BrowserFlightSmoke
 			.onComplete(bytes -> {
 				final result = bytes.readUTFBytes(bytes.length);
 				if (result != "OpenFL on Flight\n" || new Point(3, 4).length != 5) throw "Unexpected app result";
-				final canvas = checkBrowserFrame();
-				Browser.document.body.appendChild(Browser.document.createTextNode(result));
-				checkBrowserPointer(canvas);
+				final canvas = Browser.document.createCanvasElement();
+				Browser.document.body.appendChild(canvas);
+				final host = new FlightWebWindow(canvas, 96, 64, 1);
+				host.start(_ -> {
+					if (Browser.document.body.hasAttribute("data-flight-app")) return;
+					checkBrowserFrame(host);
+					Browser.document.body.appendChild(Browser.document.createTextNode(result));
+					checkBrowserPointer(host);
+				}, 60);
 			})
 			.onError(error -> {
 				Browser.document.body.textContent = Std.string(error);
 			});
 	}
 
-	static function checkBrowserFrame():CanvasElement
+	static function checkBrowserFrame(host:FlightWebWindow):Void
 	{
-		final canvas = Browser.document.createCanvasElement();
-		canvas.width = 96;
-		canvas.height = 64;
-		Browser.document.body.appendChild(canvas);
-		final frame = new FlightWebFrame(canvas, {contextAttributes: {preserveDrawingBuffer: true}});
+		final frame = host.frame;
 		final gl = frame.context;
 		final scene = Scene2D.createScene2D();
 		final shape = Shape.createShape();
@@ -64,15 +63,12 @@ class BrowserFlightSmoke
 		checkPixel(gl, 58, 46, 0x3060F0);
 		checkPixel(gl, 75, 49, 0x102030);
 
-		canvas.width = 120;
-		canvas.height = 80;
+		host.resize(120, 80);
 		frame.render(scene.root, 0x102030);
 		checkPixel(gl, 28, 12, 0x18D040);
 		checkPixel(gl, 44, 12, 0x102030);
 		checkPixel(gl, 58, 46, 0x3060F0);
 		checkPixel(gl, 115, 75, 0x102030);
-		frame.close();
-		return canvas;
 	}
 
 	static function checkPixel(gl:GL, x:Int, y:Int, color:Int):Void
@@ -87,19 +83,16 @@ class BrowserFlightSmoke
 		}
 	}
 
-	static function checkBrowserPointer(canvas:CanvasElement):Void
+	static function checkBrowserPointer(host:FlightWebWindow):Void
 	{
-		final manager = Input.createInputManager();
-		final source = HostWeb.createWebInputIngressSource(canvas);
-		Signals.connectSignal(manager.onPointerDown, event -> {
-			final bounds = canvas.getBoundingClientRect();
+		Signals.connectSignal(host.input.onPointerDown, event -> {
+			final bounds = host.canvas.getBoundingClientRect();
 			if (event.pointerType == "mouse" && event.button == 0 && event.x - bounds.left == 28 && event.y - bounds.top == 12)
 			{
-				Input.detachPointerInput(manager, source);
+				if (!host.close() || host.frame.context != null) throw "Flight browser window did not release its frame.";
 				Browser.document.body.setAttribute("data-flight-app", "pass");
 			}
 		});
-		Input.attachPointerInput(HostWeb.webHostInputIngress, manager, source);
 		Browser.document.body.setAttribute("data-flight-app", "ready");
 	}
 }

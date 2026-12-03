@@ -1,5 +1,9 @@
 package openfl.display;
 
+#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+import flight.esm.HostWeb;
+import flight.esm.types.host_web.Types.WebHost as FlightHost;
+#else
 import flight.types.ApplicationWindow as FlightApplicationWindow;
 import flight.types.Host as FlightHost;
 import flight.types.WindowBackend as FlightWindowBackend;
@@ -10,6 +14,7 @@ import flight.HostWeb as FlightHostWeb;
 import flight.hostClay.HostClay as FlightHostClay;
 #elseif (lime && sys)
 import flight.hostLime.HostLime as FlightHostLime;
+#end
 #end
 import openfl.events.Event;
 #if lime
@@ -81,7 +86,9 @@ class Application #if lime extends LimeApplication #end
 	{
 		if (__flightHost != null) return __flightHost;
 
-		#if (js && html5)
+		#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+		__flightHost = HostWeb.webHost;
+		#elseif (js && html5)
 		__flightHost = cast FlightHostWeb.webHost;
 		#elseif (clay && sys)
 		var host = FlightHostClay.createClayHost();
@@ -96,6 +103,7 @@ class Application #if lime extends LimeApplication #end
 		return __flightHost;
 	}
 
+	#if !(js && html5 && flight_esm && flight >= "0.6.0" && !lime)
 	@:noCompletion private static inline function __hasFlightWindowHost():Bool
 	{
 		#if ((js && html5) || (lime && sys))
@@ -125,6 +133,7 @@ class Application #if lime extends LimeApplication #end
 			restore: function(_window:FlightApplicationWindow):Void {}
 		};
 	}
+	#end
 
 	#if lime
 	public override function createWindow(attributes:WindowAttributes):Window

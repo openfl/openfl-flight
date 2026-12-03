@@ -1,9 +1,15 @@
 package openfl.display;
 
 #if !flash
+#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+import flight.esm.Scene2D as FlightScene2D;
+import flight.esm.Signals as FlightSignals;
+import flight.esm.types.scene2d_contract.Types.Scene2D as FlightScene;
+#else
 import flight.Scene2D as FlightScene2D;
 import flight.Signals as FlightSignals;
 import flight.types.Scene2D as FlightScene;
+#end
 import haxe.ds.ArraySort;
 import openfl.display3D.Context3D;
 import openfl.errors.IllegalOperationError;
@@ -761,7 +767,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		#if !lime
 		if (window != null && window.onFullscreen != null)
 		{
-			FlightSignals.connectSignal(cast window.onFullscreen, __onFlightWindowFullscreen);
+			FlightSignals.connectSignal(cast window.onFullscreen, cast __onFlightWindowFullscreen);
 		}
 		#end
 	}
@@ -1441,6 +1447,15 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__pendingMouseX = x;
 		__pendingMouseY = y;
 		#end
+	}
+
+	@:noCompletion private function __setMouseModifiers(control:Bool, alt:Bool, shift:Bool, command:Bool):Void
+	{
+		MouseEvent.__controlKey = control;
+		MouseEvent.__ctrlKey = __macKeyboard ? control || command : control;
+		MouseEvent.__altKey = alt;
+		MouseEvent.__shiftKey = shift;
+		MouseEvent.__commandKey = command;
 	}
 
 	@:noCompletion private function __onMouseButton(x:Float, y:Float, button:Int, pressed:Bool, clickCount:Int):Void
