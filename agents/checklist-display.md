@@ -282,8 +282,12 @@ Legend:
   GLSL. The public Stage smoke covers subclass metadata, a custom vertex
   stage, two bitmap inputs, matrix sampling, clipping, a succeeding solid
   fill, and changes to either input inside a retained cache.
-- [!] Native shader fills and additional uniform types still need verified
-  rendering.
+- [x] The SDL Shape renderer uses the same GLSL adapter for shader fills.
+  Native shape pixel probes on HashLink and hxcpp check custom vertex
+  displacement, a second bitmap sampler and copied paint after releasing
+  the source shape.
+- [!] End-to-end public native shader fills still depend on the typed
+  desktop display graph. WGPU GLSL and additional uniform types remain open.
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
   Flight Shape segments. The public Stage smoke checks normal/add/normal
   pixels, active fill reuse, copying, and clearing.

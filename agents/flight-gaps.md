@@ -550,8 +550,12 @@ adapter does not add a new method for it.
   browser. The GLSL adapter shared with tiles maps the legacy OpenFL vertex
   attributes to Flight's mesh and binds bitmap samplers to separate texture
   units. Chromium verifies a custom vertex stage, two bitmap inputs with
-  matrix sampling, and cache invalidation when either bitmap changes. Native
-  fills and uniform types beyond floating-point values remain open.
+  matrix sampling, and cache invalidation when either bitmap changes. SDL
+  uses the same GLSL adapter for Flight shape fills and retains bitmap
+  references when copying a paint. The native shape probes cover this copy
+  on HashLink and hxcpp. The public native Graphics path still needs the
+  typed display graph, and WGPU GLSL and uniform types beyond floating-point
+  values remain open.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
