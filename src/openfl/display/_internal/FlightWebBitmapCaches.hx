@@ -61,6 +61,7 @@ class FlightWebBitmapCaches
 	private var effectSource:GlTextureRenderTarget;
 	private var effectScratch:GlTextureRenderTarget;
 	private var displacement:FlightWebDisplacement;
+	private var shaderInputs:FlightWebShaderFilterInputs;
 	private var maxTextureSize:Int;
 
 	public function new(owner:GlRenderState, options:GlRenderStateOptions)
@@ -138,10 +139,12 @@ class FlightWebBitmapCaches
 				final runner = effect == null ? null : EffectsContract.getGlEffectRunner(cacheState, effect.kind);
 				if (runner != null && Std.isOfType(filter, ShaderFilter))
 				{
-					final shader = (cast filter : ShaderFilter).__flightFragmentSource;
+					final shaderFilter:ShaderFilter = cast filter;
+					final shader = shaderFilter.__flightFragmentSource;
 					final key = (cast effect : CustomShaderEffect).shaderKey;
 					if (EffectsContract.getGlCustomShaderSource(cacheState, key) == null)
 						EffectsGl.registerGlCustomShaderSource(cacheState, key, FlightWebShaderSource.filterFragment(shader));
+					FlightWebShaderFilterInputs.record(shaderFilter.__flightInputs, content);
 				}
 				final map = Std.isOfType(filter, DisplacementMapFilter) ? (cast filter : DisplacementMapFilter).mapBitmap : null;
 				final hasMap = map != null && map.__flightBitmap != null;
@@ -328,16 +331,18 @@ class FlightWebBitmapCaches
 					}
 					else if (effect.runner != null)
 					{
-						var descriptor = effect.filter.__flightEffect;
+						final descriptor = effect.filter.__flightEffect;
 						if (Std.isOfType(effect.filter, ShaderFilter))
 						{
+							final shaderFilter:ShaderFilter = cast effect.filter;
 							final shaderEffect:CustomShaderEffect = cast descriptor;
 							final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
 							Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
 							final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
-							descriptor = configured;
+							if (shaderInputs == null) shaderInputs = new FlightWebShaderFilterInputs(cacheState);
+							shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
 						}
-						effect.runner(context, descriptor);
+						else effect.runner(context, descriptor);
 					}
 					else
 					{

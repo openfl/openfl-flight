@@ -567,6 +567,8 @@ class PublicStageWebSmoke
 		shader.data.gain.value = [0.5];
 		shape.filters = [new ShaderFilter(shader)];
 		root.addChild(shape);
+		final overlay = new BitmapData(2, 2, false, 0xFF120002);
+		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0xFF001800);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var step = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
@@ -580,6 +582,22 @@ class PublicStageWebSmoke
 				case 1:
 					checkCachePixel(gl, 153, 66, 0x000080);
 					checkCachePixel(gl, 153, 72, 0x008000);
+					final multiple = new BitmapFilterShader();
+					multiple.glFragmentSource = StringTools.replace(shader.glFragmentSource, "uniform sampler2D openfl_Texture;",
+						"uniform sampler2D overlay; uniform sampler2D openfl_Texture;");
+					multiple.glFragmentSource = StringTools.replace(multiple.glFragmentSource, "vec4(color.bgr * gain",
+						"vec4(texture2D(overlay, openfl_TextureCoordv).rgb + color.bgr * gain");
+					multiple.data.gain.value = [1.0];
+					multiple.data.overlay.input = overlay;
+					multiple.data.overlay.filter = openfl.display3D.Context3DTextureFilter.NEAREST;
+					shape.filters = [new ShaderFilter(multiple)];
+				case 2:
+					checkCachePixel(gl, 153, 66, 0x001880);
+					checkCachePixel(gl, 153, 72, 0x128002);
+					overlay.fillRect(new Rectangle(0, 0, 2, 1), 0xFF003200);
+				case 3:
+					checkCachePixel(gl, 153, 66, 0x003280);
+					checkCachePixel(gl, 153, 72, 0x128002);
 					root.removeChild(shape);
 					Browser.document.body.dataset.shaderFilter = "pass";
 				default:

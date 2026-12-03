@@ -1,0 +1,18 @@
+diff --git a/packages/effects-gl/src/glCustomShaderEffect.ts b/packages/effects-gl/src/glCustomShaderEffect.ts
+--- a/packages/effects-gl/src/glCustomShaderEffect.ts
++++ b/packages/effects-gl/src/glCustomShaderEffect.ts
+@@ -29,5 +29,13 @@
+   const program = getGlEffectProgram(state, 'custom.' + effect.shaderKey, fragmentSource);
+   const uniforms = effect.uniforms;
+-  drawGlFullscreenPass(state, program, [source.texture], dest, (gl, p) => {
++  const namedInputs = (effect as CustomShaderEffect & {
++    openflInputs?: readonly { name: string; texture: WebGLTexture }[];
++  }).openflInputs;
++  const textures = namedInputs?.map(input => input.texture) ?? [source.texture];
++  drawGlFullscreenPass(state, program, textures, dest, (gl, p) => {
++    namedInputs?.forEach((input, unit) => {
++      const location = getGlEffectUniformLocation(state, p, input.name);
++      if (location !== null) gl.uniform1i(location, unit);
++    });
+     if (uniforms === undefined) return;
+     for (const name of Object.keys(uniforms)) {

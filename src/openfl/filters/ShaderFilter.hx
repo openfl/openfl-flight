@@ -7,6 +7,9 @@ import openfl.display.BitmapData;
 import openfl.display.DisplayObjectRenderer;
 #end
 import openfl.display.Shader;
+#if openfl_flight_web
+import openfl.display.ShaderInput;
+#end
 
 /**
 	The ShaderFilter class applies a filter by executing a shader on the
@@ -125,6 +128,7 @@ class ShaderFilter extends BitmapFilter
 	public var shader:Shader;
 	#if openfl_flight_web
 	private var __flightFragmentSource:String;
+	private var __flightInputs:Array<ShaderInput<BitmapData>>;
 	#end
 
 	/**
@@ -180,6 +184,13 @@ class ShaderFilter extends BitmapFilter
 		#end
 		#if openfl_flight_web
 		__flightFragmentSource = shader == null ? null : shader.glFragmentSource;
+		__flightInputs = shader == null ? [] : shader.__inputBitmapData.copy();
+		final sourceInput = shader == null ? null : (shader.__texture ?? shader.__bitmap);
+		if (sourceInput != null && __flightInputs[0] != sourceInput)
+		{
+			__flightInputs.remove(sourceInput);
+			__flightInputs.unshift(sourceInput);
+		}
 		#end
 	}
 
