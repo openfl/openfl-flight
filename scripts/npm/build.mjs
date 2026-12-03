@@ -17,11 +17,18 @@ if (manifest.name !== 'openfl' || manifest.version !== '9.5.2') throw new Error(
 if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d23488f2b74899c5e3ede9'
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
 
+const displayEnums = ['BitmapDataChannel', 'StageAlign', 'StageScaleMode'];
+const display3DEnums = [
+  'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode',
+  'Context3DMipFilter', 'Context3DProfile', 'Context3DProgramFormat', 'Context3DProgramType',
+  'Context3DRenderMode', 'Context3DStencilAction', 'Context3DTextureFilter', 'Context3DTextureFormat',
+  'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode',
+];
 const packages = {
   display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Graphics',
     'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
-    'Tile', 'TileContainer', 'Tilemap', 'Tileset', 'BitmapDataChannel', 'StageAlign', 'StageScaleMode'],
-  display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', 'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode', 'Context3DMipFilter', 'Context3DProfile', 'Context3DProgramFormat', 'Context3DProgramType', 'Context3DRenderMode', 'Context3DStencilAction', 'Context3DTextureFilter', 'Context3DTextureFormat', 'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode'],
+    'Tile', 'TileContainer', 'Tilemap', 'Tileset', ...displayEnums],
+  display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', ...display3DEnums],
   geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],
@@ -34,15 +41,22 @@ const packages = {
 // in one compilation so ESM callers see the same Vector constructor.
 const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
-const enumExports = new Set(['BitmapDataChannel', 'StageAlign', 'StageScaleMode', 'TextFormatAlign', 'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode', 'Context3DMipFilter', 'Context3DProfile', 'Context3DProgramFormat', 'Context3DProgramType', 'Context3DRenderMode', 'Context3DStencilAction', 'Context3DTextureFilter', 'Context3DTextureFormat', 'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode', 'EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian']);
+const enumExports = new Set([
+  ...displayEnums, ...display3DEnums, 'TextFormatAlign', 'EventPhase', 'ObjectEncoding',
+  'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian',
+]);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name) && name !== 'getTimer').map(name => `openfl.${group}.${name}`));
 
 const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent']);
 const displayText = new Set(['TextField', 'TextFormat', 'TextFormatAlign']);
 const displayMedia = new Set(['Video', 'NetConnection', 'NetStream']);
 const displayUtilities = new Set(['Assets', 'AssetLibrary', 'getTimer']);
-const displayTypes = types.filter(type => (type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.')) ||
-  displayEvents.has(type.split('.').at(-1)) || displayText.has(type.split('.').at(-1)) || displayUtilities.has(type.split('.').at(-1)) || displayMedia.has(type.split('.').at(-1)));
+const displayTypes = types.filter(type => {
+  const name = type.split('.').at(-1);
+  return type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.') ||
+    name === 'ColorTransform' || displayEvents.has(name) || displayText.has(name) ||
+    displayUtilities.has(name) || displayMedia.has(name);
+});
 const mediaTypes = types.filter(type => type.startsWith('openfl.media.') && !displayMedia.has(type.split('.').at(-1)));
 const inputTypes = types.filter(type => type.startsWith('openfl.ui.') || type === 'openfl.events.GameInputEvent');
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
