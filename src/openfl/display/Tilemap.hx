@@ -47,7 +47,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 		__group = new TileContainer();
 		__group.tileset = tileset;
 		#if !flash
-		__group.__setSmoothing(smoothing && (stage == null || stage.quality != StageQuality.LOW));
+		__group.__setSmoothing(smoothing);
 		TileNodes.add(__flightNode, __group.__flightNode);
 		__width = width;
 		__height = height;
@@ -100,7 +100,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 		__tileRenderOptions.alphaEnabled = tileAlphaEnabled;
 		__tileRenderOptions.blendModeEnabled = tileBlendModeEnabled;
 		__tileRenderOptions.colorTransformEnabled = tileColorTransformEnabled;
-		__group.__setSmoothing(smoothing);
+		__group.__setSmoothing(smoothing && (stage == null || stage.quality != StageQuality.LOW));
 		final renderParent = __renderParent == null ? parent : __renderParent;
 		final tileShader = shader == null && renderParent != null ? renderParent.shader : shader;
 		__group.__syncFlightTree(__tileRenderOptions, null, tileShader);

@@ -29,7 +29,7 @@ class BitmapSpriteTexture
 		if (bitmap != null)
 		{
 			texture = flight.Texture.createTexture(null);
-			#if openfl_flight_desktop_bitmap
+			#if openfl_flight_native_host
 			BitmapTextureAbi.setSmoothing(texture, smoothing);
 			#end
 			var source = BitmapTextureAbi.fromBitmap(bitmap);
@@ -60,13 +60,13 @@ class BitmapSpriteTexture
 // Flight ships these retained-reference operations in its native ABI.
 #if cpp
 @:include("flight_ffi.h")
-#if openfl_flight_desktop_bitmap
+#if openfl_flight_native_host
 @:include("openfl_desktop_bitmap.h")
 #end
 #end
 private extern class BitmapTextureAbi
 {
-	#if openfl_flight_desktop_bitmap
+	#if openfl_flight_native_host
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_texture_smoothing") #else @:native("openfl_desktop_bitmap_texture_smoothing") #end
 	static function setSmoothing(texture:flight.Texture, smoothing:Bool):Void;
 	#end

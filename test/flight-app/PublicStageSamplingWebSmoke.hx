@@ -7,6 +7,10 @@ import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.StageQuality;
+import openfl.display.Tile;
+import openfl.display.Tilemap;
+import openfl.display.Tileset;
+import openfl.geom.Rectangle;
 
 class PublicStageSamplingWebSmoke
 {
@@ -26,22 +30,36 @@ class PublicStageSamplingWebSmoke
 		bitmap.y = 44;
 		bitmap.scaleX = bitmap.scaleY = 6;
 		Lib.current.addChild(bitmap);
+		final tiles = new Tilemap(12, 6, new Tileset(pixels, [new Rectangle(0, 0, 2, 1)]));
+		tiles.x = 22;
+		tiles.y = 44;
+		tiles.addTile(new Tile(0, 0, 0, 6, 6));
+		Lib.current.addChild(tiles);
 
 		final frame = (@:privateAccess window.__webWindow).frame;
 		final gl = frame.context;
 		final sample = new Uint8Array(4);
 		var low = true;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
-			gl.readPixels(9, gl.drawingBufferHeight - 47, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, sample);
+			for (x in [9, 27])
+			{
+				gl.readPixels(x, gl.drawingBufferHeight - 47, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, sample);
+				if (low)
+				{
+					if (sample[0] != 255 || sample[2] != 0) throw 'LOW did not use nearest sampling at x=$x.';
+				}
+				else if (sample[0] <= 64 || sample[0] >= 192 || sample[2] <= 64 || sample[2] >= 192)
+				{
+					throw 'HIGH did not restore linear sampling at x=$x.';
+				}
+			}
 			if (low)
 			{
-				if (sample[0] != 255 || sample[2] != 0 || !bitmap.smoothing) throw "LOW did not use nearest sampling.";
+				if (!bitmap.smoothing || !tiles.smoothing) throw "LOW changed a public smoothing value.";
 				low = false;
 				stage.quality = StageQuality.HIGH;
 				return;
 			}
-			if (sample[0] <= 64 || sample[0] >= 192 || sample[2] <= 64 || sample[2] >= 192)
-				throw "HIGH did not restore linear sampling.";
 			window.close();
 			Browser.document.body.dataset.renderEvent = "pass";
 		});

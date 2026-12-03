@@ -57,8 +57,8 @@ for _ in $(seq 1 30); do
     case "$filters" in *:1) ;; *) sleep 0.05; continue ;; esac
     recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
     case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
-    masks=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{27,112}]:%[hex:p{9,46}]' info:)
-    case "$masks" in 33AA55*:111111*:FF0000*) ;; *) sleep 0.05; continue ;; esac
+    masks=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{27,112}]:%[hex:p{9,46}]:%[hex:p{27,46}]' info:)
+    case "$masks" in 33AA55*:111111*:FF0000*:FF0000*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
@@ -97,13 +97,14 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
     for _ in $(seq 1 30); do
       if ! kill -0 "$probe" 2>/dev/null || ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then break; fi
       restored=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]' info:)
-      moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]:%[fx:p{9,46}.r>0.25 && p{9,46}.r<0.75 && p{9,46}.b>0.25 && p{9,46}.b<0.75]' info:)
-      case "$restored:$moved_mask" in FF0000*:111111*:111111*:33AA55*:111111*:1) break ;; esac
+      moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
+      smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
+      case "$restored:$moved_mask:$smoothed" in FF0000*:111111*:111111*:33AA55*:111111*:*:1) break ;; esac
       sleep 0.05
     done
-    case "$restored:$moved_mask" in
-      FF0000*:111111*:111111*:33AA55*:111111*:1) ;;
-      *) cat "$work/probe.log" >&2; printf 'Filter removal and mask movement produced pixels %s and %s\n' "$restored" "$moved_mask" >&2; exit 1 ;;
+    case "$restored:$moved_mask:${smoothed:-}" in
+      FF0000*:111111*:111111*:33AA55*:111111*:*:1) ;;
+      *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, and linear sampling produced pixels %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" >&2; exit 1 ;;
     esac
     xdotool mousemove --window "$window" 28 114 click 1
     unmasked=

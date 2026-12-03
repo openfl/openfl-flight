@@ -49,6 +49,11 @@ class PublicDesktopStageProbe
 		sampledBitmap.y = 44;
 		sampledBitmap.scaleX = sampledBitmap.scaleY = 6;
 		root.addChild(sampledBitmap);
+		final sampledTiles = new Tilemap(12, 6, new Tileset(sample, [new Rectangle(0, 0, 2, 1)]));
+		sampledTiles.x = 22;
+		sampledTiles.y = 44;
+		sampledTiles.addTile(new Tile(0, 0, 0, 6, 6));
+		root.addChild(sampledTiles);
 
 		final sprite = new Sprite();
 		sprite.x = 76;
