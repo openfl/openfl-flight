@@ -363,8 +363,9 @@ Legend:
   readback, the root's visibility, alpha and color overrides, and hidden
   descendants. A detached subtree can draw before an Application exists.
   Chromium verifies quarter-turn transforms, scroll and destination clipping,
-  and a draw-time color transform. Display masks and native capture still
-  need verification.
+  a draw-time color transform, and a vector mask intersected with a scroll
+  rectangle. Cached and alpha-based masks, and native capture, still need
+  verification.
 - [x] `threshold` masks packed ARGB before applying all six comparison
   operators, supports `copySource`, clips the region, and reports the changed
   pixel count.

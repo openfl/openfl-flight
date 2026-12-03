@@ -46,6 +46,7 @@ class PublicStageWebSmoke
 	static function main():Void
 	{
 		checkDetachedDraw();
+		checkVectorMaskDraw();
 		final app = new Application();
 		final window = app.createWindow({width: 160, height: 100, resizable: true, context: {background: 0x111111}});
 		final stage = window.stage;
@@ -196,6 +197,41 @@ class PublicStageWebSmoke
 			|| bitmap.getPixel32(4, 7) != 0 || parent.x != 60 || parent.y != 70)
 			throw "BitmapData.draw did not preserve rotated clipping for a detached display tree.";
 		Browser.document.body.dataset.detachedDraw = "pass";
+	}
+
+	private static function checkVectorMaskDraw():Void
+	{
+		final parent = new Sprite();
+		final target = new Shape();
+		target.x = 3;
+		target.y = 2;
+		target.graphics.beginFill(0x33AA55);
+		target.graphics.drawRect(0, 0, 8, 8);
+		target.graphics.endFill();
+		parent.addChild(target);
+
+		final mask = new Shape();
+		mask.x = 4;
+		mask.y = 3;
+		mask.graphics.beginFill(0xFF0000);
+		mask.graphics.moveTo(0, 0);
+		mask.graphics.lineTo(7, 0);
+		mask.graphics.lineTo(0, 7);
+		mask.graphics.lineTo(0, 0);
+		mask.graphics.endFill();
+		parent.addChild(mask);
+		target.mask = mask;
+
+		final bitmap = new BitmapData(16, 12, true, 0);
+		bitmap.draw(parent);
+		if (bitmap.getPixel32(5, 4) != 0xFF33AA55 || bitmap.getPixel32(9, 8) != 0 || bitmap.getPixel32(3, 2) != 0)
+			throw "BitmapData.draw did not use the translated vector mask without painting it.";
+		target.scrollRect = new Rectangle(2, 0, 4, 8);
+		bitmap.fillRect(bitmap.rect, 0);
+		bitmap.draw(parent);
+		if (bitmap.getPixel32(5, 4) != 0xFF33AA55 || bitmap.getPixel32(8, 4) != 0 || !mask.visible || target.mask != mask)
+			throw "BitmapData.draw did not intersect a vector mask with the scroll rectangle.";
+		Browser.document.body.dataset.vectorMaskDraw = "pass";
 	}
 
 	private static function checkCache(window:Window, root:DisplayObjectContainer):Void

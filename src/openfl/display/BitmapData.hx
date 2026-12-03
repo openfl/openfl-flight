@@ -24,6 +24,7 @@ import openfl.display._internal.NativeImageCodecs.NativeDecodedImage;
 import flight.esm.Node as FlightNode;
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext;
+import openfl.display._internal.FlightWebCaptureMasks;
 import openfl.display._internal.FlightWebFrame;
 #elseif (lime_cairo && !js && flight < "0.6.0")
 import flight.Render.*;
@@ -1434,8 +1435,10 @@ class BitmapData implements IBitmapDrawable
 			if (discardColor) FlightNode.setNodeColorAdjustments(node, adjustments);
 			source.__syncFlightNode();
 		}
+		var masks:FlightWebCaptureMasks = null;
 		try
 		{
+			masks = new FlightWebCaptureMasks(source);
 			__captureFrame.render(node, 0, function():Void {
 				var gl = __captureFrame.context;
 				gl.clearColor(0, 0, 0, 0);
@@ -1444,9 +1447,11 @@ class BitmapData implements IBitmapDrawable
 		}
 		catch (error:Dynamic)
 		{
+			if (masks != null) masks.restore();
 			restoreNode();
 			throw error;
 		}
+		masks.restore();
 		restoreNode();
 		return fromCanvas(__captureCanvas);
 		#elseif (lime_cairo && !js && flight < "0.6.0")
@@ -1514,6 +1519,7 @@ class BitmapData implements IBitmapDrawable
 		#if openfl_flight_web
 		if (Std.isOfType(source, openfl.media.Video) || Std.isOfType(source, openfl.text.TextField) || Std.isOfType(source, Tilemap)
 			|| Std.isOfType(source, SimpleButton) || source.__scrollRect != null || source.__filters != null
+			|| source.__mask != null || (includeLocalTransform && source.__isMask)
 			|| (includeLocalTransform && __hasLocalColorTransform(source))) return false;
 		#end
 		var transform = parentMatrix.clone();

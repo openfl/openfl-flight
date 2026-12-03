@@ -536,9 +536,12 @@ adapter does not add a new method for it.
   The browser Stage probe verifies raster dimensions, retained translation,
   drawable changes and release. Chromium verifies detached shape capture
   before an Application exists, including quarter-turn transforms and clip
-  rectangles. The interpreter retains the reference's empty result for a
+  rectangles. Browser capture converts vector mask geometry into Flight clip
+  contours, intersects it with scroll clipping, and restores the display list
+  after the draw. The interpreter retains the reference's empty result for a
   headless shape draw, and the browser fixture records the rendered pixels.
-  Display masks, native capture and native caching still need integration.
+  The browser Stage's own mask rendering, cached and alpha masks, native
+  capture and native caching still need integration.
 
 - **Audio peak metering**: Flight exposes no left/right peak levels for
   playing audio channels. `SoundChannel.leftPeak` and `rightPeak` remain

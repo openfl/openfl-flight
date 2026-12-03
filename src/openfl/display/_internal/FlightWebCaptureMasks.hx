@@ -1,0 +1,148 @@
+package openfl.display._internal;
+
+#if openfl_flight_web
+import flight.esm.Clip;
+import flight.esm.Node;
+import flight.esm.Path;
+import flight.esm.types.clip.Types.ClipRegion;
+import openfl.display.DisplayObject;
+import openfl.geom.Matrix;
+import openfl.geom.Rectangle;
+
+private typedef CaptureClip =
+{
+	final node:DisplayNode;
+	final original:ClipRegion;
+	final replacement:ClipRegion;
+}
+
+/** Temporarily realizes display-list vector masks in the browser capture pass. **/
+@:noCompletion
+@:access(openfl.display.DisplayObject)
+@:access(openfl.display.Graphics)
+class FlightWebCaptureMasks
+{
+	private final clips = new Array<CaptureClip>();
+	private final hidden = new Array<{node:DisplayNode, visible:Bool}>();
+
+	public function new(root:DisplayObject)
+	{
+		try visit(root, true)
+		catch (error:Dynamic)
+		{
+			restore();
+			throw error;
+		}
+	}
+
+	private function visit(source:DisplayObject, root:Bool):Void
+	{
+		final node = source.__flightNode;
+		if (!root && source.__isMask)
+		{
+			hidden.push({node: node, visible: node.visible});
+			node.visible = false;
+			Node.invalidateNodeAppearance(node);
+			return;
+		}
+		if (source.__mask != null)
+		{
+			final target = source.__getRenderTransform();
+			target.invert();
+			final contours = new Array<Array<Float>>();
+			collect(source.__mask, target, contours);
+			if (source.__scrollRect != null)
+			{
+				final scroll = source.__scrollRect;
+				for (index in 0...contours.length) contours[index] = intersect(contours[index], scroll);
+			}
+			final filled = contours.filter(polygon -> polygon.length >= 6);
+			final replacement = filled.length == 0
+				? Clip.createClipRegionFromRectangle(cast new Rectangle())
+				: Clip.createClipRegionFromContours(filled, "nonZero");
+			clips.push({node: node, original: node.clip, replacement: replacement});
+			node.clip = replacement;
+			Node.invalidateNodeAppearance(node);
+		}
+		if (source.__children != null)
+			for (child in source.__children) visit(child, false);
+	}
+
+	public function restore():Void
+	{
+		for (saved in hidden)
+		{
+			saved.node.visible = saved.visible;
+			Node.invalidateNodeAppearance(saved.node);
+		}
+		for (clip in clips)
+		{
+			clip.node.clip = clip.original;
+			Clip.releaseClipRegion(clip.replacement);
+			Node.invalidateNodeAppearance(clip.node);
+		}
+		hidden.resize(0);
+		clips.resize(0);
+	}
+
+	private static function collect(mask:DisplayObject, target:Matrix, out:Array<Array<Float>>):Void
+	{
+		if (mask.__graphics != null || !mask.__localBounds.isEmpty())
+		{
+			final matrix = mask.__getRenderTransform();
+			matrix.concat(target);
+			final path = Path.createPath();
+			if (mask.__graphics != null) Path.transformPath(mask.__graphics.__flightPath, cast matrix, path);
+			else
+			{
+				final bounds = mask.__localBounds;
+				final rectangle = Path.createPath();
+				Path.appendPathRectangle(rectangle, bounds.x, bounds.y, bounds.width, bounds.height);
+				Path.transformPath(rectangle, cast matrix, path);
+			}
+			for (contour in Path.flattenPath(path)) out.push(contour);
+		}
+		if (mask.__children != null)
+			for (child in mask.__children) collect(child, target, out);
+	}
+
+	private static function intersect(polygon:Array<Float>, rect:Rectangle):Array<Float>
+	{
+		var contour = polygon;
+		for (edge in 0...4)
+		{
+			if (contour.length == 0) break;
+			final axis = edge % 2;
+			final low = edge < 2;
+			final limit = axis == 0 ? (low ? rect.left : rect.right) : (low ? rect.top : rect.bottom);
+			final next:Array<Float> = [];
+			var x = contour[contour.length - 2];
+			var y = contour[contour.length - 1];
+			var distance = low ? (axis == 0 ? x : y) - limit : limit - (axis == 0 ? x : y);
+			for (index in 0...(contour.length >> 1))
+			{
+				final xNext = contour[index * 2];
+				final yNext = contour[index * 2 + 1];
+				final value = axis == 0 ? xNext : yNext;
+				final distanceNext = low ? value - limit : limit - value;
+				if ((distance >= 0) != (distanceNext >= 0))
+				{
+					final t = distance / (distance - distanceNext);
+					next.push(x + (xNext - x) * t);
+					next.push(y + (yNext - y) * t);
+				}
+				if (distanceNext >= 0)
+				{
+					next.push(xNext);
+					next.push(yNext);
+				}
+				x = xNext;
+				y = yNext;
+				distance = distanceNext;
+			}
+			contour = next;
+		}
+		return contour;
+	}
+}
+#end
