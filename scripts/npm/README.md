@@ -98,12 +98,13 @@ The sample runner reads the upstream `asconfig.json` settings, points them
 at the candidate SWC, and checks Chromium canvas startup after compilation.
 Install project dependencies such as Actuate in the sample checkout before
 running it. Browser tests on the published package additionally need pako
-and howler there. The current score is 0 of 22 for the candidate and 15 of 22 for the published package.
-The candidate fails all 21 samples and the generator template at compile time. They depend on public Stage and
-Sprite, with additional BitmapData, AssetLibrary, media, text, Stage3D and
-input APIs depending on the sample. The published-package comparison passed
-14 samples and the template. The three Stage3D examples hit Royale Vector
-type errors and UsingSWFAssets also failed compilation. HerokuShaders,
-PiratePig and PlayingSound failed the Chromium canvas startup check.
-The gate runs the passing standalone Royale ByteArray consumer while the
-public display port is underway.
+and howler there. The Flight package passes 6 of 22 projects. The
+required gate runs BunnyMark, DisplayingABitmap, DrawingShapes,
+CreatingAMainLoop, CreatingCustomEvents, and the AS3 generator template,
+alongside the standalone Royale ByteArray consumer.
+
+The remaining projects depend on additional APIs, including asset loading
+and media, or hit compiler or browser startup errors. The published package
+passed 15 of 22 projects in the comparison. Its three Stage3D examples hit
+Royale Vector type errors, UsingSWFAssets failed compilation, and
+HerokuShaders, PiratePig, and PlayingSound failed browser startup.

@@ -158,7 +158,7 @@ async function testEsmIdentity() {
     assert.equal(font.fontName, 'OpenFL smoke');
     font.fontType = runtime.FontType.DEVICE;
     assert.equal(font.fontType, runtime.FontType.DEVICE);
-    assert.equal(runtime.Font.fromBytes(new runtime.ByteArray()), null);
+    assert.ok(runtime.Font.fromBytes(new runtime.ByteArray()) instanceof runtime.Font);
   }
   for (const runtime of [openfl, esm]) {
     const sprite = new runtime.Sprite();
