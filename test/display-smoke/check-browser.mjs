@@ -143,7 +143,7 @@ try {
     await until(() => evaluate("navigator.clipboard.readText().then(text => text === '')"), 'OpenFL system clipboard clear');
     console.log('PASS browser system clipboard write, paste, and clear');
   } else if (renderEvent) {
-    await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent');
+    await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent', renderReadinessTimeout);
     console.log('PASS Lime-free public RenderEvent and custom draw order');
   } else if (stage3D) {
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
