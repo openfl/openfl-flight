@@ -10,6 +10,8 @@ import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
 import openfl.display.SimpleButton;
 import openfl.display.Sprite;
+import openfl.display.StageAlign;
+import openfl.display.StageScaleMode;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
 import openfl.display.Tileset;
@@ -39,6 +41,7 @@ class PublicStageWebSmoke
 		checkUncaughtErrors(root);
 		checkInteractionMetadata(root, canvas);
 		checkMouseRouting(root, canvas);
+		checkScaledPointer(root, canvas);
 		checkButton(root, canvas);
 
 		final sprite = new Sprite();
@@ -257,6 +260,48 @@ class PublicStageWebSmoke
 		root.removeChild(entry);
 		root.removeChild(otherParent);
 		root.removeChild(button);
+	}
+
+	static function checkScaledPointer(root:Sprite, canvas:CanvasElement):Void
+	{
+		final stage = root.stage;
+		stage.align = StageAlign.BOTTOM_RIGHT;
+		stage.scaleMode = StageScaleMode.SHOW_ALL;
+		stage.window.resize(400, 200);
+		final tile = new Sprite();
+		tile.x = 10;
+		tile.graphics.beginFill(0);
+		tile.graphics.drawRect(0, 0, 20, 20);
+		root.addChild(tile);
+
+		final captured = new Array<String>();
+		tile.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
+			if (event.stageX != 15 || event.stageY != 12 || event.localX != 5 || event.localY != 12 || !event.shiftKey || event.altKey)
+				throw "The coalesced movement must preserve its transformed coordinates and modifiers.";
+			captured.push(event.type);
+		});
+		tile.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
+			if (event.shiftKey || !event.altKey) throw "The button event must retain its own modifiers.";
+			captured.push(event.type);
+		});
+		tile.addEventListener(MouseEvent.MOUSE_OUT, event -> {
+			if (event.relatedObject != null) throw "OpenFL over/out events leave relatedObject null.";
+			captured.push(event.type);
+		});
+		final bounds = canvas.getBoundingClientRect();
+		final clientX = Std.int(bounds.left + 110);
+		final clientY = Std.int(bounds.top + 24);
+		canvas.dispatchEvent(new PointerEvent("pointermove", {clientX: clientX, clientY: clientY, pointerType: "mouse", shiftKey: true}));
+		canvas.dispatchEvent(new PointerEvent("pointerdown", {clientX: clientX, clientY: clientY, pointerType: "mouse", altKey: true}));
+		canvas.dispatchEvent(new PointerEvent("pointerup", {clientX: clientX, clientY: clientY, pointerType: "mouse"}));
+		tile.visible = false;
+		canvas.dispatchEvent(new WheelEvent("wheel"));
+		if (captured.join(",") != "mouseMove,mouseDown,mouseOut") throw 'Unexpected stationary-pointer transition $captured';
+
+		root.removeChild(tile);
+		stage.window.resize(160, 100);
+		stage.scaleMode = StageScaleMode.NO_SCALE;
+		stage.align = StageAlign.TOP_LEFT;
 	}
 
 	static function checkUncaughtErrors(root:Sprite):Void

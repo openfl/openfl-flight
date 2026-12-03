@@ -406,19 +406,21 @@ class Window #if lime extends LimeWindow #end
 
 	private function __onWebPointer(event:InputPointerData, action:Int):Void
 	{
-		if (stage == null || event.pointerType != "mouse") return;
+		var currentStage = stage;
+		if (currentStage == null || event.pointerType != "mouse") return;
 		var canvas = __webWindow.canvas;
 		var bounds = canvas.getBoundingClientRect();
 		if (bounds.width == 0 || bounds.height == 0) return;
 		var x = (event.x - bounds.left) * canvas.width / bounds.width;
 		var y = (event.y - bounds.top) * canvas.height / bounds.height;
-		stage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
-		if (action == 0) stage.__queueMouseMove(x, y);
-		else
+		if (action != 0)
 		{
-			stage.__dispatchPendingMouseEvent();
-			if (stage != null) stage.__onMouseButton(x, y, Std.int(event.button), action == 1, 1);
+			currentStage.__dispatchPendingMouseEvent();
+			if (stage != currentStage) return;
 		}
+		currentStage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
+		if (action == 0) currentStage.__queueMouseMove(x, y);
+		else currentStage.__onMouseButton(x, y, Std.int(event.button), action == 1, 1);
 	}
 
 	private function __onWebWheel(event:InputPointerData):Void

@@ -149,22 +149,21 @@ routers for those paths. The current core programmatic router is close to the
   Nested masks/hit areas and overlapping disabled branches need captures.
 - [x] If no interactive display object is hit, Stage is the fallback target and
   the stack is `[stage]`.
-- [ ] OpenFL transforms window coordinates through Stage's inverse display
-  matrix before hit testing (scale mode, alignment, DPI). The adapter only
-  multiplies incoming coordinates by `window.scale`, so scaled/aligned stages
-  can select the wrong target.
+- [x] Stage transforms window coordinates through its inverse display matrix
+  before hit testing. `PublicStageWebSmoke` checks hit selection and target-local
+  coordinates with `SHOW_ALL` and `BOTTOM_RIGHT` alignment.
 
 ### Raw mouse fields and route
 
 - [x] For a raw Stage mouse event, `localX`/`localY` are computed once in the
   selected target's coordinate space. They remain target-local while ancestors
   receive the event; `currentTarget` does not cause coordinate recomputation.
-- [ ] The adapter supplies `localX`, `localY`, `stageX`, `stageY`, and primary
-  `buttonDown`, but drops modifier keys, command/control distinctions,
-  and `clickCount`.
-- [ ] Only mouse down, move, and up are wired by the current Stage. Wheel,
-  relative motion, leave, context-menu/default handling, pending move
-  coalescing, cursor resolution, and release-outside behavior are absent.
+- [x] Flight browser events deliver Stage and local coordinates, primary
+  `buttonDown`, and the originating modifier keys. `PublicStageWebSmoke`
+  checks a pending Shift movement flushed by an Alt mouse-down.
+- [ ] Relative motion still needs public Stage wiring. Wheel, move coalescing,
+  cursor resolution, context-menu cancellation and release outside have browser
+  smoke coverage.
 - [x] Stage wheel listeners can cancel the originating host action with
   `preventDefault()`. Lime cancels its signal and the Flight web adapter
   cancels the DOM wheel event. `PublicStageWebSmoke` verifies canceled and
@@ -196,10 +195,9 @@ routers for those paths. The current core programmatic router is close to the
   Roll-event `localX`/`localY` are computed in the old/new leaf target's space
   even when the roll event targets an ancestor. These surprising details need
   fixtures before a future bridge is implemented.
-- [ ] OpenFL rechecks an existing hover target on pending mouse processing when
-  it is transformed, removed, hidden, disabled, or placed below an ancestor
-  whose `mouseChildren` becomes false. The adapter retains no hover target to
-  invalidate.
+- [x] Stage rechecks its hover target on pending mouse processing. The browser
+  smoke hides the hovered Sprite and observes `MOUSE_OUT` at the same pointer
+  position with a null `relatedObject`.
 
 ## 3. Keyboard and text input dispatch
 
