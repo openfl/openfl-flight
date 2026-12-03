@@ -1787,6 +1787,10 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		var oldFocus = __focus;
 		__focus = value;
 		__cacheFocus = value;
+		#if openfl_flight_desktop_keyboard
+		if (oldFocus != null) oldFocus.__setDesktopInputFocus(false);
+		if (value != null) value.__setDesktopInputFocus(true);
+		#end
 		if (oldFocus != null)
 		{
 			__dispatchStack(new FocusEvent(FocusEvent.FOCUS_OUT, true, false, value), __getEventStack(oldFocus));

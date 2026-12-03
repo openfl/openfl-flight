@@ -213,6 +213,12 @@ class InteractiveObject extends DisplayObject
 	@:noCompletion private function __editFlightText(data:InputKeyboardData):Bool return false;
 	#end
 
+	#if openfl_flight_desktop_keyboard
+	@:noCompletion private function __setDesktopInputFocus(focused:Bool):Void {}
+	@:noCompletion private function __insertDesktopText(text:String):Void {}
+	@:noCompletion private function __editDesktopText(key:openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey):Bool return false;
+	#end
+
 	@:noCompletion private function __syncFlightFocusable():Void
 	{
 		#if openfl_flight_native_host

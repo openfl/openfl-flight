@@ -21,6 +21,11 @@ import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEv
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
+#if openfl_flight_desktop_keyboard
+import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
+import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
+import openfl.events.KeyboardEvent;
+#end
 #else
 import flight.Application as FlightApplication;
 import flight.Sdk.*;
@@ -67,6 +72,7 @@ import lime.ui.WindowAttributes;
 @:access(openfl.display.Stage)
 #if openfl_flight_native_host
 @:access(openfl.display.NativeWindow)
+@:access(openfl.ui.Keyboard)
 #end
 @:access(openfl.display3D.Context3D)
 @SuppressWarnings("checkstyle:FieldDocComment")
@@ -143,6 +149,9 @@ class Window #if lime extends LimeWindow #end
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
 	@:noCompletion public var __desktopStage3DRender:Void->Void;
+	#if openfl_flight_desktop_keyboard
+	private var __suppressDesktopText:Bool;
+	#end
 	private var __desktopActive = false;
 	private var __inDesktopDraw = false;
 	private var __closeAfterDesktopDraw = false;
@@ -311,6 +320,9 @@ class Window #if lime extends LimeWindow #end
 		__startWebWindow();
 		#elseif openfl_flight_native_host
 			__desktopHost.setPointerListener(__onDesktopPointer);
+			#if openfl_flight_desktop_keyboard
+			__desktopHost.setKeyboardListener(__onDesktopKeyboard);
+			#end
 		}
 		catch (error:Dynamic)
 		{
@@ -633,6 +645,34 @@ class Window #if lime extends LimeWindow #end
 		if (!rendered) throw new haxe.Exception("Flight could not present the desktop frame.");
 		return true;
 	}
+
+	#if openfl_flight_desktop_keyboard
+	private function __onDesktopKeyboard(event:FlightDesktopKeyboardEvent):Void
+	{
+		final current = stage;
+		if (current == null) return;
+		current.__dispatchPendingMouseEvent();
+		if (stage != current) return;
+		switch (event)
+		{
+			case KeyDown(key): __dispatchDesktopKey(current, key, true);
+			case KeyUp(key): __dispatchDesktopKey(current, key, false);
+			case TextInput(text):
+				if (!__suppressDesktopText && current.focus != null) current.focus.__insertDesktopText(text);
+				__suppressDesktopText = false;
+			case TextEdit(_):
+		}
+	}
+
+	private function __dispatchDesktopKey(current:Stage, key:FlightDesktopKey, down:Bool):Void
+	{
+		final type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
+		final charCode = openfl.ui.Keyboard.__getCharCode(key.keyCode, key.shift, false);
+		final event = current.__dispatchKey(type, charCode, key.keyCode, key.location, key.control, key.alt, key.shift, key.command);
+		__suppressDesktopText = down && (event.isDefaultPrevented() || current.__cancelKeySignal
+			|| (stage == current && current.focus != null && current.focus.__editDesktopText(key)));
+	}
+	#end
 
 	private function __closeDesktopWindow():Void
 	{
