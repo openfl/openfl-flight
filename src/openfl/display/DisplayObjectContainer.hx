@@ -1,7 +1,7 @@
 package openfl.display;
 
 #if !flash
-#if (js && flight_esm && flight >= "0.6.0")
+#if openfl_flight_web
 import flight.esm.Node as FlightNode;
 #else
 import flight.Node as FlightNode;

@@ -1,0 +1,49 @@
+import js.Browser;
+import openfl.Lib;
+import openfl.display.Application;
+import openfl.display.Sprite;
+import openfl.events.Event;
+import openfl.events.MouseEvent;
+
+class PublicStageWebSmoke
+{
+	static function main():Void
+	{
+		final app = new Application();
+		final window = app.createWindow({width: 160, height: 100, resizable: true, context: {background: 0x111111}});
+		final stage = window.stage;
+		final root = Lib.current;
+		if (Lib.application != app || root.stage != stage || root.parent != stage)
+			throw "Lib.current is detached from the application Stage.";
+
+		final sprite = new Sprite();
+		sprite.x = 6;
+		sprite.y = 3;
+		sprite.graphics.beginFill(0x164BDC);
+		sprite.graphics.drawRect(8, 6, 45, 30);
+		sprite.graphics.endFill();
+		final events = new Array<String>();
+		for (type in [Event.ADDED, Event.ADDED_TO_STAGE, Event.ENTER_FRAME, Event.FRAME_CONSTRUCTED, Event.EXIT_FRAME, Event.RENDER])
+		{
+			sprite.addEventListener(type, event -> {
+				if (!events.contains(event.type)) events.push(event.type);
+				if (event.type == Event.RENDER)
+				{
+					final expected = [Event.ADDED, Event.ADDED_TO_STAGE, Event.ENTER_FRAME, Event.FRAME_CONSTRUCTED, Event.EXIT_FRAME, Event.RENDER];
+					if (events.join(",") != expected.join(",") || sprite.stage != stage) throw 'Unexpected Stage event order $events';
+					Browser.document.body.dataset.flightApp = "ready";
+				}
+			});
+		}
+		sprite.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
+			if (event.target != sprite || event.currentTarget != sprite || event.stageX != 28 || event.stageY != 12
+				|| event.localX != 22 || event.localY != 9 || !event.buttonDown)
+			{
+				throw 'Wrong hit target or coordinates ${event.stageX},${event.stageY},${event.localX},${event.localY}';
+			}
+			Browser.document.body.dataset.flightApp = "pass";
+		});
+		root.addChild(sprite);
+		stage.invalidate();
+	}
+}

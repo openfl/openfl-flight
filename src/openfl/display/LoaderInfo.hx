@@ -2,7 +2,11 @@ package openfl.display;
 
 import openfl.utils.AssetLibrary;
 #if !flash
+#if openfl_flight_web
+import flight.esm.types.image_contract.Types.ImageResourceReference as FlightImageResourceReference;
+#else
 import flight.types.ImageResourceReference as FlightImageResourceReference;
+#end
 import haxe.ds.ObjectMap;
 import openfl.events.EventDispatcher;
 import openfl.events.Event;

@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (js && html5 && flight_esm && flight >= "0.6.0")
+#if openfl_flight_web
 import flight.esm.App;
 import flight.esm.HostWeb;
 import flight.esm.Input;

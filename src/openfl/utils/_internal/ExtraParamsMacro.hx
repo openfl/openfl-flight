@@ -11,6 +11,7 @@ class ExtraParamsMacro
 	public static function include():Void
 	{
 		restoreLegacyFlightVersion();
+		configureFlightWeb();
 
 		if (!Context.defined("tools"))
 		{
@@ -32,6 +33,20 @@ class ExtraParamsMacro
 			}
 			#end
 		}
+	}
+
+	/** Selects the Flight web host for the standard library, app and npm builds. **/
+	public static function configureFlightWeb():Void
+	{
+		#if (flight >= "0.6.0")
+		if (!Context.defined("html5") || !Context.defined("flight_esm")) return;
+		if (Context.defined("lime"))
+		{
+			Context.fatalError("Flight ESM HTML5 uses the Lime-free OpenFL web host. Build with scripts/build-flight-app.mjs or use the legacy Flight package with Lime.",
+				Context.currentPos());
+		}
+		Compiler.define("openfl_flight_web");
+		#end
 	}
 
 	private static function restoreLegacyFlightVersion():Void

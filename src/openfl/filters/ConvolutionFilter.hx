@@ -2,7 +2,11 @@ package openfl.filters;
 
 #if !flash
 #if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if openfl_flight_web
+import flight.esm.Effects as FlightEffects;
+#else
 import flight.Effects as FlightEffects;
+#end
 #end
 
 /** Applies a matrix convolution to display or bitmap content. **/
@@ -54,7 +58,7 @@ class ConvolutionFilter extends BitmapFilter
 			__flightEffect = null;
 			return;
 		}
-		__flightEffect = FlightEffects.createConvolutionEffect({
+		__flightEffect = cast FlightEffects.createConvolutionEffect({
 			matrixX: 3,
 			matrixY: 3,
 			matrix: __matrix.slice(0, 9),

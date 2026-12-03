@@ -1,7 +1,7 @@
 package openfl.display;
 
 #if !flash
-#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+#if openfl_flight_web
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Signals as FlightSignals;
 import flight.esm.types.scene2d_contract.Types.Scene2D as FlightScene;

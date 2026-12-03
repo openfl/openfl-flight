@@ -1,7 +1,7 @@
 package openfl.display;
 
 #if !flash
-#if (js && flight_esm && flight >= "0.6.0")
+#if openfl_flight_web
 import flight.esm.Clip as FlightClip;
 import flight.esm.Adjustments as FlightAdjustments;
 import flight.esm.Geometry as FlightGeometry;
@@ -1423,7 +1423,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			for (filter in __filters)
 			{
 				var adjustment = filter.__getFlightColorAdjustment();
-			if (adjustment != null) adjustments.push(cast adjustment);
+				if (adjustment != null) adjustments.push(cast adjustment);
 			}
 		}
 		FlightNode.setNodeColorAdjustments(cast __flightNode, adjustments.length == 0 ? null : adjustments);

@@ -2,7 +2,11 @@ package openfl.filters;
 
 #if !flash
 #if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if openfl_flight_web
+import flight.esm.Effects as FlightEffects;
+#else
 import flight.Effects as FlightEffects;
+#end
 #end
 
 /** Applies a horizontal and vertical blur to display or bitmap content. **/
@@ -42,7 +46,7 @@ import flight.Effects as FlightEffects;
 	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
-		__flightEffect = FlightEffects.createBlurEffect({blurX: __blurX, blurY: __blurY});
+		__flightEffect = cast FlightEffects.createBlurEffect({blurX: __blurX, blurY: __blurY});
 	}
 	#end
 

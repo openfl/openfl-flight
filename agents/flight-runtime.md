@@ -640,25 +640,10 @@ The legacy Flight `d08b491` route uses the standard Lime 8.3.2 HTML5
 build. The [display smoke](../test/display-smoke/README.md) checks Graphics
 and Bitmap pixels, Stage background, and browser mouse dispatch.
 
-For the stock Flight 0.6 route, use a separate haxelib registry with the
-installed Flight package and the adapter registered as `openfl`. Set
-`FLIGHT_HX_ROOT` to the pinned Flight-hx source checkout prepared with
-`npm ci` and `npm run rehydrate`. From an OpenFL project, build with:
-
-```sh
-haxelib run lime build html5 -Dopenfl_flight_esm
-```
-
-The define enables Flight's Haxe ESM generator, full DCE, and browser
-bundling against the locked producer. The generated HTML imports the bundled
-module's `embed` export and calls it after the content element exists. The
-classic script still loads embedded dependencies before the module runs. The
-bundle step runs inside the compiler invocation, so failure propagates through
-Lime to `test/conformance.sh html5`, which selects this route when
-`FLIGHT_HX_ROOT` is set. The bundle's adjacent `.flight-meta.json` records
-its pin and inputs. The full stock HTML5 display application still reaches
-legacy Flight imports in the display and asset adapters, including
-`flight.types.Scene2D` and `flight.Sdk` in Stage and BitmapData.
+The stock Flight 0.6 HTML5 route uses the [Lime-free app build](#lime-free-applications-and-integration-gate).
+The library, app, fixture, and npm builds select the web host through the same
+compiler macro. Combining the Lime application build with Flight 0.6 ESM
+reports a configuration error. The legacy Lime smoke uses Flight `d08b491`.
 
 The browser fixture gate uses the installed stock extern archive independently
 of Lime's display bootstrap. Run with Node 22, Haxe 4.3.7 and Chromium:

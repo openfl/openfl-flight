@@ -1,6 +1,6 @@
 package openfl.display;
 
-#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+#if openfl_flight_web
 import flight.esm.HostWeb;
 import flight.esm.types.host_web.Types.WebHost as FlightHost;
 #else
@@ -86,7 +86,7 @@ class Application #if lime extends LimeApplication #end
 	{
 		if (__flightHost != null) return __flightHost;
 
-		#if (js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+		#if openfl_flight_web
 		__flightHost = HostWeb.webHost;
 		#elseif (js && html5)
 		__flightHost = cast FlightHostWeb.webHost;
@@ -103,7 +103,7 @@ class Application #if lime extends LimeApplication #end
 		return __flightHost;
 	}
 
-	#if !(js && html5 && flight_esm && flight >= "0.6.0" && !lime)
+	#if !openfl_flight_web
 	@:noCompletion private static inline function __hasFlightWindowHost():Bool
 	{
 		#if ((js && html5) || (lime && sys))

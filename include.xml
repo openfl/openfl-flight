@@ -104,6 +104,7 @@
 				<set name="openfl-flight-esm-template" />
 				<haxedef name="flight_esm" />
 				<haxeflag name="-dce" value="full" />
+				<haxeflag name="--macro" value="openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()" />
 				<haxeflag name="--macro" value="openfl._internal.Html5Esm.configure()" />
 			</section>
 

@@ -1,8 +1,13 @@
 package openfl.filters;
 
 #if !flash
+#if openfl_flight_web
+import flight.esm.Bitmap as FlightBitmap;
+import flight.esm.types.bitmap.Types.BitmapRegion as FlightBitmapRegion;
+#else
 import flight.Bitmap as FlightBitmap;
 import flight.types.BitmapRegion as FlightBitmapRegion;
+#end
 import openfl.display.BitmapData;
 import openfl.geom.Point;
 
@@ -69,7 +74,7 @@ import openfl.geom.Point;
 		}
 		var x = __mapPoint == null ? 0 : __mapPoint.x;
 		var y = __mapPoint == null ? 0 : __mapPoint.y;
-		__flightMapRegion = FlightBitmap.createBitmapRegion(__mapBitmap.__flightBitmap, x, y);
+		__flightMapRegion = FlightBitmap.createBitmapRegion(cast __mapBitmap.__flightBitmap, x, y);
 	}
 
 	@:noCompletion private inline function get_alpha():Float return __alpha;

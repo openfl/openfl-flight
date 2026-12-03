@@ -2,7 +2,11 @@ package openfl.filters;
 
 #if !flash
 #if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if openfl_flight_web
+import flight.esm.Effects as FlightEffects;
+#else
 import flight.Effects as FlightEffects;
+#end
 #end
 
 /**
@@ -77,7 +81,7 @@ import flight.Effects as FlightEffects;
 	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
-		__flightEffect = FlightEffects.createBevelEffect({
+		__flightEffect = cast FlightEffects.createBevelEffect({
 			distance: __distance,
 			angle: __angle,
 			highlightColor: BitmapFilter.__flightColor(cast __highlightColor),

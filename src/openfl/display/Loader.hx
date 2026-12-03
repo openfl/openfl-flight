@@ -1,9 +1,15 @@
 package openfl.display;
 
 #if !flash
+#if openfl_flight_web
+import flight.esm.Image as FlightImage;
+import flight.esm.types.image_contract.Types.ImageResourceReference as FlightImageResourceReference;
+import js.lib.Uint8Array as FlightUInt8Array;
+#else
 import flight.Image as FlightImage;
 import flight.types.ImageResourceReference as FlightImageResourceReference;
 import flight._internal._UInt8Array as FlightUInt8Array;
+#end
 import openfl.errors.Error;
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;

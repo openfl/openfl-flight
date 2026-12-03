@@ -2,7 +2,11 @@ package openfl.filters;
 
 #if !flash
 #if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if openfl_flight_web
+import flight.esm.Effects as FlightEffects;
+#else
 import flight.Effects as FlightEffects;
+#end
 #end
 
 /** Applies an inner or outer glow to display or bitmap content. **/

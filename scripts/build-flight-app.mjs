@@ -28,6 +28,7 @@ try {
   if (target === 'web') {
     const entry = path.join(compilerDirectory, 'entry.mjs');
     args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays',
+      '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
       '--macro', 'EsmGenerator.use()', '-js', entry);
     run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
     run(process.execPath, [path.join(root, 'scripts/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);

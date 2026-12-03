@@ -12,6 +12,7 @@ const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
+const publicStage = process.argv[3] === '--public-stage';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -80,14 +81,21 @@ try {
     const result = await until(() => evaluate('document.body?.dataset.stage3dBuffers'), 'Stage3D back buffers');
     assert.equal(result, 'pass');
     console.log('PASS Lime-free WebGL2 Stage3D buffers and composition');
-  } else if (flightApp) {
+  } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');
+    if (publicStage) {
+      await until(async () => {
+        const pixels = await samplePixels(send, evaluate, canvas, [[28, 12], [90, 54]]);
+        return closeColor(pixels[0], [22, 75, 220]) && closeColor(pixels[1], [17, 17, 17]);
+      }, 'Public Sprite and Stage background pixels');
+    }
     const pointer = { x: canvas.x + 28, y: canvas.y + 12, button: 'left', clickCount: 1 };
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pointer });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer });
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Flight web pointer ingress');
-    console.log('PASS Lime-free browser asset, WebGL frame, and mouse input');
+    console.log(publicStage ? 'PASS Lime-free public Stage pixels, event order and Sprite click'
+      : 'PASS Lime-free browser asset, WebGL frame, and mouse input');
   } else {
     await checkDisplay(send, evaluate, canvasOnly);
   }
@@ -107,19 +115,7 @@ async function checkDisplay(send, evaluate, canvasOnly) {
   const samples = [[20, 22], [85, 28], [130, 55]];
   let pixels;
   await until(async () => {
-    const { data } = await send('Page.captureScreenshot', { format: 'png' });
-    pixels = await evaluate(`(async () => {
-      const image = new Image();
-      image.src = 'data:image/png;base64,${data}';
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext('2d');
-      context.drawImage(image, 0, 0);
-      return ${JSON.stringify(samples)}.map(([x, y]) =>
-        Array.from(context.getImageData(x + ${rect.left}, y + ${rect.top}, 1, 1).data.slice(0, 3)));
-    })()`);
+    pixels = await samplePixels(send, evaluate, rect, samples);
     return closeColor(pixels[0], [228, 67, 50]) && closeColor(pixels[1], [41, 168, 111]) && closeColor(pixels[2], [17, 17, 17]);
   }, () => `Graphics, Bitmap and Stage background pixels (sampled ${JSON.stringify(pixels)})`);
   for (const type of ['mousePressed', 'mouseReleased']) {
@@ -127,6 +123,22 @@ async function checkDisplay(send, evaluate, canvasOnly) {
   }
   await until(() => evaluate("document.body.getAttribute('data-openfl-mouse-down') === 'graphics'"), 'OpenFL mouse-down on Graphics');
   console.log(`PASS HTML5 ${canvasOnly ? 'Canvas2D' : 'WebGL'} Graphics, Bitmap, and mouse input`);
+}
+
+async function samplePixels(send, evaluate, rect, samples) {
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  return evaluate(`(async () => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,${data}';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return ${JSON.stringify(samples)}.map(([x, y]) =>
+      Array.from(context.getImageData(x + ${rect.left}, y + ${rect.top}, 1, 1).data.slice(0, 3)));
+  })()`);
 }
 
 function closeColor(actual, expected) {

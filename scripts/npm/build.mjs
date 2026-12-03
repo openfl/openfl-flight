@@ -45,6 +45,7 @@ try {
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
       '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
+      '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
       ...(define ? ['-D', define] : []), '-main', 'OpenFLNpm', '-js', entry,
     ], temporary);
     writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');

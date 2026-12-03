@@ -6,8 +6,13 @@ import openfl.display.BlendMode;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.Shader;
+#if openfl_flight_web
+import flight.esm.types.effects_contract.Types.Effect as RenderEffect;
+import flight.esm.types.adjustments_contract.Types.Adjustment;
+#else
 import flight.types.RenderEffect;
 import flight.types.Adjustment;
+#end
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 #end

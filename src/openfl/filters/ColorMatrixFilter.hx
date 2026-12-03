@@ -2,9 +2,15 @@ package openfl.filters;
 
 #if !flash
 #if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if openfl_flight_web
+import flight.esm.Adjustments as FlightAdjustments;
+import flight.esm.types.adjustments_contract.Types.Adjustment;
+import flight.esm.types.adjustments_contract.Types.ColorMatrixAdjustment;
+#else
 import flight.Adjustments as FlightAdjustments;
 import flight.types.Adjustment;
 import flight.types.ColorMatrixAdjustment;
+#end
 #end
 
 /** Applies a 4-by-5 color transform matrix to display or bitmap content. **/
@@ -37,7 +43,7 @@ import flight.types.ColorMatrixAdjustment;
 	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __getFlightColorAdjustment():Adjustment
 	{
-		return __flightAdjustment;
+		return cast __flightAdjustment;
 	}
 	#end
 
@@ -55,7 +61,7 @@ import flight.types.ColorMatrixAdjustment;
 		__matrix = value;
 		// TODO (Flight): managed effect ownership for the native color-matrix adjustment.
 		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-		__flightAdjustment = __matrix.length == 20 ? FlightAdjustments.createColorMatrixAdjustment(__matrix) : null;
+		__flightAdjustment = __matrix.length == 20 ? FlightAdjustments.createColorMatrixAdjustment(#if openfl_flight_web new js.lib.Float32Array(__matrix) #else __matrix #end) : null;
 		#end
 		return value;
 	}

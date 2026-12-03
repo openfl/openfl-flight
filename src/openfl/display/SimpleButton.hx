@@ -1,10 +1,17 @@
 package openfl.display;
 
 #if !flash
+#if openfl_flight_web
+import flight.esm.Interaction as FlightInteraction;
+import flight.esm.Node as FlightNode;
+import flight.esm.Signals as FlightSignals;
+import flight.esm.types.interaction.Types.PointerEventData as FlightPointerEventData;
+#else
 import flight.Interaction as FlightInteraction;
 import flight.Node as FlightNode;
 import flight.Signals as FlightSignals;
 import flight.types.PointerEventData as FlightPointerEventData;
+#end
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -298,7 +305,7 @@ class SimpleButton extends InteractiveObject
 		if (__hitTestState == hitTestState) return hitTestState;
 		var previous = __hitTestState;
 		__hitTestState = hitTestState;
-		FlightInteraction.setNodeHitArea(__flightNode, hitTestState == null ? null : cast hitTestState.__flightNode);
+		FlightInteraction.setNodeHitArea(cast __flightNode, hitTestState == null ? null : cast hitTestState.__flightNode);
 		if (stage != null)
 		{
 			if (previous != null && previous != __currentState) previous.__setStageReference(null);
@@ -364,9 +371,9 @@ class SimpleButton extends InteractiveObject
 			value.parent.removeChild(value);
 		}
 
-		if (previous != null && FlightNode.getNodeParent(previous.__flightNode) == __flightNode)
+		if (previous != null && cast FlightNode.getNodeParent(cast previous.__flightNode) == __flightNode)
 		{
-			FlightNode.removeNodeChild(__flightNode, previous.__flightNode);
+			FlightNode.removeNodeChild(cast __flightNode, cast previous.__flightNode);
 		}
 		if (stage != null && previous != null && previous != __hitTestState)
 		{
@@ -376,12 +383,12 @@ class SimpleButton extends InteractiveObject
 		__currentState = value;
 		if (value != null)
 		{
-			var flightParent = FlightNode.getNodeParent(value.__flightNode);
-			if (flightParent != null && flightParent != __flightNode)
+			var flightParent = FlightNode.getNodeParent(cast value.__flightNode);
+			if (flightParent != null && cast flightParent != __flightNode)
 			{
-				FlightNode.removeNodeChild(cast flightParent, value.__flightNode);
+				FlightNode.removeNodeChild(cast flightParent, cast value.__flightNode);
 			}
-			FlightNode.addNodeChild(__flightNode, value.__flightNode);
+			FlightNode.addNodeChild(cast __flightNode, cast value.__flightNode);
 			if (stage != null) value.__setStageReference(stage);
 		}
 		__setRenderDirty();
@@ -391,7 +398,7 @@ class SimpleButton extends InteractiveObject
 
 	@:noCompletion private function __syncCursor():Void
 	{
-		FlightInteraction.setNodeCursor(__flightNode, useHandCursor && !__ignoreEvent && enabled ? "pointer" : null);
+		FlightInteraction.setNodeCursor(cast __flightNode, useHandCursor && !__ignoreEvent && enabled ? "pointer" : null);
 	}
 
 	@:noCompletion private override function __getCursor():MouseCursor

@@ -1,8 +1,13 @@
 package openfl.display;
 
 #if !flash
+#if openfl_flight_web
+import flight.esm.Effects as FlightEffects;
+import flight.esm.types.effects_contract.Types.Effect as RenderEffect;
+#else
 import flight.Effects as FlightEffects;
 import flight.types.RenderEffect;
+#end
 import haxe.crypto.Md5;
 import openfl.display3D.Context3D;
 import openfl.display3D.Program3D;
