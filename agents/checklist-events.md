@@ -247,10 +247,10 @@ routers for those paths. The current core programmatic router is close to the
 - [x] `tabIndex` state and validation exist: `-1` means unspecified and values
   below `-1` throw. `tabEnabled` defaults false for a plain InteractiveObject;
   class overrides may opt in.
-- [ ] **Owner builder2.** `ACTIVATE`/`DEACTIVATE` are independent broadcast events, not substitutes
-  for object `FOCUS_IN`/`FOCUS_OUT`. OpenFL broadcasts them on window focus in and focus out (and
-  deactivates on close/module exit). The adapter registers broadcast listeners but does not wire
-  Stage to Window focus/close signals, so automatic activation events do not fire.
+- [x] Window focus changes broadcast Stage ACTIVATE and DEACTIVATE. Window close
+  also broadcasts DEACTIVATE before detaching the document. The public input
+  probe verifies activation, deactivation with the Stage window cleared and
+  the document still attached, and safe repeated close from the listener.
 - [ ] **Owner builder2.** OpenFL caches focus around mobile/window focus loss and may restore it on
   focus-in. The adapter has no cached-focus state.
 

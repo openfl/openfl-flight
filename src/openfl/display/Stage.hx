@@ -985,6 +985,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		var currentFocus = focus;
 		focus = null;
 		__cacheFocus = currentFocus;
+		__setMouseModifiers(false, false, false, false);
 	}
 
 	#if (openfl_flight_web || openfl_flight_native_host)

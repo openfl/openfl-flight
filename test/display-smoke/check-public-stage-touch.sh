@@ -3,6 +3,7 @@ set -eu
 
 work=$(mktemp -d)
 mkdir "$work/storage"
+: > "$work/probe.log"
 probe=
 cleanup() {
   if [ -n "$probe" ]; then kill "$probe" 2>/dev/null || true; fi
