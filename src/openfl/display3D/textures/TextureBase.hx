@@ -9,13 +9,6 @@ import flight.types.TextureLike as FlightTexture;
 import openfl.display3D.Context3D;
 import openfl.events.EventDispatcher;
 #if (lime || (js && html5))
-#if (js && flight_esm)
-import flight.esm.Bitmap as FlightBitmap;
-import js.lib.Uint8Array as FlightBitmapArray;
-#else
-import flight.Bitmap as FlightBitmap;
-import flight._internal._UInt8ClampedArray as FlightBitmapArray;
-#end
 import haxe.Timer;
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLFramebuffer;
@@ -128,15 +121,7 @@ class TextureBase extends EventDispatcher
 	{
 		var bitmap = @:privateAccess source.__flightBitmap;
 		if (bitmap == null) return;
-		var rgba = new FlightBitmapArray(width * height * 4);
-		FlightBitmap.extractBitmapPixels(rgba, FlightBitmap.createBitmapRegion(bitmap, 0, 0, width, height));
-		var pixels = new UInt8Array(rgba.length);
-		var bgra = __glFormat != __context.gl.RGBA;
-		for (offset in 0...rgba.length)
-		{
-			var component = offset & 3;
-			pixels[offset] = rgba[bgra && (component == 0 || component == 2) ? offset ^ 2 : offset];
-		}
+		final pixels = Stage3DGL.bitmapPixels(bitmap, width, height, __glFormat != __context.gl.RGBA);
 		__uploadGLPixels(pixels, width, height, level, side);
 	}
 

@@ -1867,8 +1867,10 @@ still needs to attach these commands and buffers. Flight's Winit display host
 supplies a WGPU target.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
-reference GL texture storage, raw mip uploads and sampler parameters. Bitmap
-uploads extract the premultiplied pixels from the existing Flight bitmap.
+reference GL texture storage, raw mip uploads and sampler parameters. Browser
+`TextureBase` and the SDL probe share premultiplied bitmap extraction through
+`Stage3DGL`. The native probe checks RGBA and BGRA byte order before uploading
+and drawing the mipmapped texture.
 The AGAL converter supplies each program's sampler defaults and GL bindings
 resolve from its active `samplerN` uniforms. Stage3D presents a pair of Flight
 GL render targets through Flight's fullscreen pass. The carried OpenFL pieces

@@ -1,6 +1,16 @@
 package openfl.display3D._internal;
 
 #if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
+import openfl.display._internal.BitmapStorage.BitmapHandle;
+#if (openfl_flight_native_host && (hl || cpp) && !lime)
+import openfl.display._internal.BitmapStorage;
+#elseif (js && flight_esm)
+import flight.esm.Bitmap as FlightBitmap;
+import js.lib.Uint8Array as FlightBitmapArray;
+#else
+import flight.Bitmap as FlightBitmap;
+import flight._internal._UInt8ClampedArray as FlightBitmapArray;
+#end
 import openfl.errors.Error;
 import openfl.utils.ByteArray;
 
@@ -139,6 +149,37 @@ class Stage3DGL
 		#else
 		return data;
 		#end
+	}
+
+	public static function bitmapPixels(bitmap:BitmapHandle, width:Int, height:Int, bgra:Bool):UInt8Array
+	{
+		final length = width * height * 4;
+		final pixels = new UInt8Array(length);
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		for (y in 0...height)
+		{
+			for (x in 0...width)
+			{
+				final rgba = BitmapStorage.read(bitmap, x, y);
+				final offset = (y * width + x) * 4;
+				final red = rgba >>> 24;
+				final blue = rgba >>> 8 & 0xFF;
+				pixels[offset] = bgra ? blue : red;
+				pixels[offset + 1] = rgba >>> 16 & 0xFF;
+				pixels[offset + 2] = bgra ? red : blue;
+				pixels[offset + 3] = rgba & 0xFF;
+			}
+		}
+		#else
+		final rgba = new FlightBitmapArray(length);
+		FlightBitmap.extractBitmapPixels(rgba, FlightBitmap.createBitmapRegion(bitmap, 0, 0, width, height));
+		for (offset in 0...length)
+		{
+			final component = offset & 3;
+			pixels[offset] = rgba[bgra && (component == 0 || component == 2) ? offset ^ 2 : offset];
+		}
+		#end
+		return pixels;
 	}
 
 	public static function floatsFromBytes(data:ByteArray, offset:Int, count:Int):Float32Array
