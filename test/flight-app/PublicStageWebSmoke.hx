@@ -34,9 +34,11 @@ class PublicStageWebSmoke
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage)
 			throw "Lib.current is detached from the application Stage.";
+		final canvas:CanvasElement = cast Browser.document.querySelector("canvas");
 		checkUncaughtErrors(root);
-		checkMouseRouting(root, cast Browser.document.querySelector("canvas"));
-		checkButton(root, cast Browser.document.querySelector("canvas"));
+		checkInteractionMetadata(root, canvas);
+		checkMouseRouting(root, canvas);
+		checkButton(root, canvas);
 
 		final sprite = new Sprite();
 		sprite.x = 6;
@@ -122,6 +124,30 @@ class PublicStageWebSmoke
 		tiles.y = 70;
 		root.addChild(tiles);
 		stage.invalidate();
+	}
+
+	static function checkInteractionMetadata(root:Sprite, canvas:CanvasElement):Void
+	{
+		final initialMenu = new js.html.MouseEvent("contextmenu", {cancelable: true});
+		if (!canvas.dispatchEvent(initialMenu) || initialMenu.defaultPrevented)
+			throw "The Stage must allow the default context menu initially.";
+		root.stage.showDefaultContextMenu = false;
+		final hiddenMenu = new js.html.MouseEvent("contextmenu", {cancelable: true});
+		if (canvas.dispatchEvent(hiddenMenu) || !hiddenMenu.defaultPrevented)
+			throw "Disabling the default context menu must cancel the original DOM event.";
+		root.stage.showDefaultContextMenu = true;
+
+		final sprite = new Sprite();
+		final area = new Rectangle(1.5, 2.5, 30.5, 40.5);
+		sprite.needsSoftKeyboard = true;
+		sprite.softKeyboardInputAreaOfInterest = area;
+		root.addChild(sprite);
+		root.stage.focus = sprite;
+		if (!sprite.needsSoftKeyboard || sprite.softKeyboardInputAreaOfInterest != area || sprite.requestSoftKeyboard())
+			throw "The attached Sprite must preserve the OpenFL soft keyboard metadata.";
+		if (Reflect.hasField(sprite, "contextMenu")) throw "OpenFL 9.5.2 has no public InteractiveObject.contextMenu field.";
+		root.stage.focus = null;
+		root.removeChild(sprite);
 	}
 
 	static function checkButton(root:Sprite, canvas:CanvasElement):Void

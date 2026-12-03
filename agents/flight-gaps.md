@@ -804,9 +804,14 @@ misunderstanding of the API.)
   positioned/rotated/scaled quads. OpenFL's nested Tile/TileContainer maps
   directly to quadbatch instances.
 
-- **Per-object doubleClickEnabled**: `onPointerDoubleClick` landing in Flight
-  (in progress section). Context-menu metadata and soft-keyboard input area
-  remain adapter-level concerns.
+- **Per-object interaction metadata**: OpenFL 9.5.2 stores
+  `doubleClickEnabled`, `needsSoftKeyboard`, and
+  `softKeyboardInputAreaOfInterest` directly on `InteractiveObject`. Stage
+  reads the hit object's double-click flag and the browser host honors
+  `Stage.showDefaultContextMenu` on the original DOM event. The reference
+  `InteractiveObject` has no exposed `contextMenu` field and returns false
+  from `requestSoftKeyboard()`. The `display/interactive-object` reference
+  fixture and `PublicStageWebSmoke` cover those behaviors.
 
 - **FileReference cancellation**: File operation cancellation via AbortSignal
   landing in Flight (in progress section).

@@ -195,9 +195,13 @@ Legend:
 - [ ] `MouseEvent.updateAfterEvent()` triggers `__renderAfterEvent`, and cursor
   selection walks the active hit stack/down target. Both adapter hooks are
   absent; wheel and leave-window input are also not registered.
-- [!] Per-object `doubleClickEnabled`, context-menu metadata, and soft-keyboard
-  hit metadata cannot be represented on Flight nodes. Blocked by **Per-object
-  interaction metadata**.
+- [x] Public browser interaction metadata follows OpenFL 9.5.2. Stage uses
+  the hit object's `doubleClickEnabled`, retains soft-keyboard fields on the
+  focused object, and cancels the DOM context menu when
+  `Stage.showDefaultContextMenu` is disabled. The pinned OpenFL
+  `InteractiveObject` has no public `contextMenu` field, and its
+  `requestSoftKeyboard()` returns false. Covered by `PublicStageWebSmoke`
+  and the `display/interactive-object` reference fixture.
 - [ ] Reference dragging normalizes negative bounds, computes lock-center or
   parent-space pointer offsets, updates on pointer movement, clamps position,
   ignores the dragged object while computing `dropTarget`, and stops the global
