@@ -73,9 +73,10 @@ Legend:
   DropShadow, and inner and outer Glow descriptors through a retained cache.
   Public Stage pixels cover a GlowFilter running in order with a color matrix,
   including a filtered child of a cached parent and removal of the filter list.
-- [x] Browser ShaderFilter executes a single-input legacy GLSL fragment shader
-  through Flight's custom effect runner. The public smoke checks texture
-  orientation and size, float uniforms, and reassignment.
+- [x] Browser ShaderFilter executes legacy GLSL through Flight's custom effect
+  runner. The public smoke checks source texture size, float uniforms,
+  reassignment, and an additional bitmap sampler with distinct rows. It
+  verifies that editing the additional bitmap refreshes the cached output.
 - [x] Browser displacement uses map placement, selected channels and all four
   edge modes. Public Stage pixels also verify that changing the map refreshes
   the filtered node.
@@ -83,7 +84,7 @@ Legend:
   and ColorMatrix through Flight. The SDL and Winit Stage probe checks order,
   a filtered child of a cached parent, and removal of filters.
 - [ ] **Owner builder2.** Complete native displacement and custom shader
-  filters. Verify gradient and multi-input filter parity in the browser.
+  filters. Verify gradient filter parity in the browser.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.

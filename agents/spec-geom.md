@@ -130,8 +130,12 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
   when a child and its parent apply both RGB multipliers and offsets. The
   appearance probes check a live parent change and the identity and ownership of the
   public `concatenatedColorTransform` object.
-- [ ] **Owner builder2.** Match and verify reference ancestor color
-  composition for solid Graphics paints.
+- [x] Chromium, SDL GLX/EGL, and Winit match OpenFL's solid Graphics meshes.
+  The reference paints a solid color using offsets on a black texture. The
+  public probes verify those pixels beside a Bitmap with the same local and
+  ancestor transforms and change the ancestor's offset live.
+- [ ] **Owner builder2.** Verify the solid color transform on Graphics that
+  require the raster fallback.
 - [x] `pixelBounds` is a read-only reference initialized to `(0,0,0,0)` and never updated by the 9.5.2 non-Flash implementation, even on-stage; callers can still mutate the returned Rectangle directly. The adapter preserves this source behavior.
 - [x] Matrix and ColorTransform assignment store values, never retain caller objects. Assigning a whole DisplayObject `transform` is handled by DisplayObject: null throws, local matrix/color values are copied, and the Transform wrapper remains owned by the destination object.
 
