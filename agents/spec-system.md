@@ -114,8 +114,8 @@ Legend:
   the guarded standalone reference captures.
 - [x] `os` uses the device model, Mac OS version, Linux kernel version or
   platform label when the corresponding platform information is available.
-  The guarded standalone Eval and HashLink captures produce the empty
-  string when platform information is absent.
+  Guarded standalone Eval, HashLink and hxcpp captures produce the empty
+  string. The Linux build reports the kernel version from `uname -r`.
 - [x] `version` starts with target code `WIN`, `MAC`, `LNX`, `IOS`, `TVO`,
   `AND`, `QNX`, `MOZ`, `WEB`, or fallback `OFL`, then appends the OpenFL define
   with dots changed to commas and final `,0` when present. The adapter also

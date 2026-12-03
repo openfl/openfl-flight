@@ -17,7 +17,7 @@ import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
 #end
-#if (linux && lime)
+#if (linux && sys)
 import sys.io.Process;
 #end
 
@@ -671,23 +671,25 @@ import sys.io.Process;
 
 	@:noCompletion private static inline function get_os():String
 	{
-		#if lime
+		#if (linux && sys)
+		var kernelVersion = "";
+		try
+		{
+			final process = new Process("uname", ["-r"]);
+			try
+			{
+				kernelVersion = StringTools.trim(process.stdout.readLine());
+			}
+			catch (_:Dynamic) {}
+			process.close();
+		}
+		catch (_:Dynamic) {}
+		return kernelVersion == "" ? "Linux" : "Linux " + kernelVersion;
+		#elseif lime
 		#if (ios || tvos)
 		return lime.system.System.deviceModel;
 		#elseif mac
 		return "Mac OS " + lime.system.System.platformVersion;
-		#elseif linux
-		var kernelVersion = "";
-		try
-		{
-			var process = new Process("uname", ["-r"]);
-			kernelVersion = StringTools.trim(process.stdout.readLine().toString());
-			process.close();
-		}
-		catch (e) {}
-		if (kernelVersion != "") return "Linux " + kernelVersion;
-		else
-			return "Linux";
 		#else
 		var label = lime.system.System.platformLabel;
 		return label != null ? label : "";
