@@ -87,8 +87,9 @@ Legend:
   placement as the browser. `PublicDesktopStageProbe` checks both axes,
   filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,
   and Winit with HashLink and hxcpp.
-- [ ] **Owner builder2.** Complete native custom shader filters and verify
-  gradient filter parity in the browser.
+- [x] The OpenFL 9.5.2 Haxe release and its npm package omit
+  `GradientBevelFilter` and `GradientGlowFilter` from their browser APIs.
+- [ ] **Owner builder2.** Complete native custom shader filters.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.
