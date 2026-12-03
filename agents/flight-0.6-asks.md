@@ -104,3 +104,21 @@ locale string contract on HL and hxcpp. Until then, `Capabilities.language`
 uses the existing OpenFL fallback. Screen resolution and DPI likewise keep
 their non-Lime fallback values while native Haxe lacks Winit's screen query
 and display metric capabilities.
+
+### Native SDL and Winit gamepad ingress
+
+On Flight-hx `b3a8d979`, expose SDL's `HostInputIngressCapability` and
+`InputIngressSource` to HashLink and hxcpp, and provide a working gamepad
+attachment for Winit. Both hosts should feed the same Flight Input manager
+used by the web backend. Expose typed subscriptions for connection,
+disconnection, axis movement, and button transitions, with stable device IDs
+and a detach operation. Provide enumeration or initial connection events for
+controllers already connected when the adapter starts.
+
+Acceptance on each native backend is to start with a connected controller,
+enumerate it once, receive axis and button updates, disconnect and reconnect
+it, and confirm no further updates arrive after detach. Once the shared
+OpenFL GameInput adapter can subscribe to the native host, restore
+`GameInput.isSupported` to `true` on that backend, including when no
+controller is connected. Until then, the native flag remains `false`.
+[Recorded GameInput compatibility gap](flight-gaps.md#input-capability-and-subscriptions).

@@ -233,10 +233,15 @@ a Neko pass or certify cpp.
   OpenFL gesture catalog.
 
 - **Native gamepad attachment and sample history**: Flight Input exposes
-  portable gamepad signals and browser attachment/polling, but no equivalent
-  native-host attachment helper or sampled-control history buffer.
+  portable gamepad signals and browser attachment/polling. On Flight 0.6
+  HashLink and hxcpp desktop builds, `GameInput.isSupported` returns
+  `false`. OpenFL 9.5.2 reports `true` and uses Lime gamepads on desktop.
+  The pinned SDL GL package omits Haxe/C access to SDL's input ingress and
+  source. Winit's gamepad attachment is inert, even though it exposes input
+  ingress for other devices. Restore `true` on desktop hosts that supply
+  gamepad ingress and route their events through the shared GameInput path.
   `GameInputDevice.startCachingSamples()` and `getCachedSamples()` remain
-  deterministic no-ops.
+  deterministic no-ops until Flight exposes sampled-control history.
 
 - **Per-object interaction metadata**: Flight does not expose per-node
   equivalents for OpenFL's `doubleClickEnabled`, context-menu metadata, or
