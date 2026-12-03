@@ -92,6 +92,9 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   capabilities through C and HashLink. `FlightDesktopHost` reads the logical
   bounds and requests a resize through those capabilities. The SDL frame
   replaces its screen target when the host reports new dimensions.
+- The same overlay delegates desktop URL opening to SDL's `SDL_OpenURL` on
+  both window hosts. `Lib.navigateToURL` uses that path for external TextField
+  hyperlinks, and the X11 text probe checks the URL passed to the opener.
 - When Winit reconfigures its surface, it preserves a supported alpha mode
   and lets WGPU select a mode when the driver cannot honor the requested one.
 - `NativeDesktopPointerSmoke` requests a real window resize, waits for the
@@ -660,10 +663,11 @@ adapter does not add a new method for it.
 
 - **Cross-target NetStream video source**: Flight can wrap an HTML video
   element in a `VideoResource`, which lets the JavaScript/HTML5 adapter attach
-  OpenFL's existing `NetStream` element to a Flight video texture. The OpenFL
-  9.5.2 reference implements `NetStream.play` for HTML5. Desktop playback needs
-  a media decoder and a bridge from decoded frames to Flight's `VideoResource`.
-  The pinned desktop package supplies the resource binding.
+  OpenFL's existing `NetStream` element to a Flight video texture. Native
+  `Video` provides the public display bounds, surface properties, and stream
+  attachment from the portable 9.5.2 implementation. `NativeVideoSurfaceSmoke`
+  checks those behaviors. Desktop `NetStream.play` still needs a media decoder
+  and a bridge from decoded frames to Flight's `VideoResource`.
 
 - **Sensor cadence and mobile location policy**: Flight Sensors cannot receive
   update-frequency options, always-versus-when-in-use permission choice, or

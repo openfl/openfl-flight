@@ -147,11 +147,16 @@ OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-tex
 
 Build `PublicDesktopTextProbe` from `test/flight-app` for the public Stage
 path. Its runner checks word and line selection with multiple clicks,
-keyboard replacement, cancelable insertion, copy and paste, and an `event:`
-link. Run it for `sdl` and `winit` with HashLink and hxcpp.
+keyboard replacement, cancelable insertion, copy and paste, and `event:` and
+external links. The runner supplies a mock `xdg-open` for the external link.
+Run it for `sdl` and `winit` with HashLink and hxcpp.
 
 ```sh
 node scripts/build-flight-app.mjs cpp build/flight-desktop test/flight-app PublicDesktopTextProbe build/public-text/cpp
 OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-public-native-text.sh \
   "$PWD/assets/fonts/NotoSerif-Regular.ttf" build/public-text/cpp/PublicDesktopTextProbe
 ```
+
+Build `NativeVideoSurfaceSmoke` with the desktop package for HashLink or
+hxcpp. It checks the public Video surface bounds, properties, and NetStream
+attachment before a decoded frame is available.

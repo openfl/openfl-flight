@@ -82,7 +82,8 @@ differ.
 - [ ] Native drag selection and wheel scrolling need a dedicated host test.
 - [x] Desktop mouse-up dispatches bubbling `TextEvent.LINK` for `event:` URLs.
   `PublicDesktopTextProbe` verifies the event from a real anchor click.
-- [ ] Desktop external URL navigation still needs a system URL opener.
+- [x] Desktop TextField hyperlinks delegate external URLs to the SDL system
+  opener. The X11 text probe verifies the full URL received by `xdg-open`.
 - [x] A Flight-originated text mutation is mirrored to `text`, formats,
   selection, and auto-size, then produces OpenFL `Event.CHANGE`; a programmatic
   assignment is ignored by the callback after the adapter has already updated
