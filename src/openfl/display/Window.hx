@@ -662,7 +662,10 @@ class Window #if lime extends LimeWindow #end
 				final pressed = event.action == DOWN;
 				final count = __pointerClickCount(event.button, event.x, event.y, event.timeStamp, pressed);
 				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count);
-			case WHEEL: current.__onMouseWheel(event.wheelPixels ? -event.deltaY * scale : -event.deltaY);
+			case WHEEL:
+				// SDL already reports positive values for wheel-up, as Lime does.
+				final delta = __desktopHost.backend == FlightDesktopBackend.SDL ? event.deltaY : -event.deltaY;
+				current.__onMouseWheel(event.wheelPixels ? delta * scale : delta);
 			case CANCEL:
 				__pointerClicks.clear();
 				current.__cancelPointer();

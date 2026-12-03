@@ -20,7 +20,7 @@ class PublicDesktopTextProbe
 		if (font == null) throw "Could not load the fixture font.";
 		Font.registerFont(font);
 		final app = new Application();
-		final window = app.createWindow({title: "OpenFL desktop text", width: 240, height: 130,
+		final window = app.createWindow({title: "OpenFL desktop text", width: 240, height: 182,
 			storageRoot: Sys.args()[1], flightBackend: backend});
 		final root = Lib.current;
 		TextFieldAutoSizeProbe.check(font.fontName, true);
@@ -35,9 +35,10 @@ class PublicDesktopTextProbe
 		field.defaultTextFormat = new TextFormat(font.fontName, 24);
 		root.addChild(field);
 
+		final interaction = new DesktopTextInteraction(root, field, font.fontName);
 		final link = new TextField();
 		link.x = 20;
-		link.y = 70;
+		link.y = 126;
 		link.width = 190;
 		link.height = 36;
 		link.selectable = false;
@@ -95,12 +96,13 @@ class PublicDesktopTextProbe
 				case 3:
 					if (renders != 1) throw "Stage.invalidate did not broadcast exactly one Event.RENDER.";
 					ready = true;
-					Sys.println('OPENFL_PUBLIC_TEXT_READY $externalX $eventX $linkY');
+					Sys.println('OPENFL_PUBLIC_TEXT_READY $externalX $eventX $linkY ${interaction.dragStart} ${interaction.dragEnd} ${interaction.dragY}');
 				default:
+					if (field.text == "bb") interaction.checkBlink();
 			}
 		});
 
-		if (app.exec() != 0 || !ready || renders != 1 || !focused || !wordSelected || !lineSelected || !clicked || field.text != "bb"
+		if (app.exec() != 0 || !ready || renders != 1 || !focused || !wordSelected || !lineSelected || !clicked || !interaction.passed || field.text != "bb"
 			|| order.join(",") != "b,changed:b,x,b,changed:bb")
 			throw 'Native text did not match: focus=$focused word=$wordSelected line=$lineSelected link=$clicked text=${field.text} events=$order';
 		Sys.println('PASS public desktop TextField pointer, focus, and typing on $backend');
