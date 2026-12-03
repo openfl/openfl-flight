@@ -144,3 +144,14 @@ build/text-layout/cpp/NativeDesktopTextLayoutSmoke "$PWD/assets/fonts/NotoSerif-
 OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-text.sh \
   "$PWD/assets/fonts/NotoSerif-Regular.ttf" build/text-frame/cpp/NativeDesktopTextFrameSmoke
 ```
+
+Build `PublicDesktopTextProbe` from `test/flight-app` for the public Stage
+path. Its runner clicks the input field, selects and replaces its contents,
+cancels a second insertion, and clicks an `event:` link. Run it for `sdl`
+and `winit` with HashLink and hxcpp.
+
+```sh
+node scripts/build-flight-app.mjs cpp build/flight-desktop test/flight-app PublicDesktopTextProbe build/public-text/cpp
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-public-native-text.sh \
+  "$PWD/assets/fonts/NotoSerif-Regular.ttf" build/public-text/cpp/PublicDesktopTextProbe
+```

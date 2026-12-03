@@ -62,6 +62,7 @@ import flight.Textlayout.getRichTextLineIndexAtPoint;
 import flight.Textlayout.getRichTextLineIndexOfChar;
 import flight.Textlayout.getRichTextLineOffset;
 import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
+import openfl.display._internal.FlightDesktopNodeOwner;
 import openfl.display.Stage;
 import openfl.events.MouseEvent;
 import openfl.geom.Point;
@@ -164,7 +165,13 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __fieldHeight:Float;
 	@:noCompletion private var __fieldWidth:Float;
 	@:noCompletion private var __formatByCharacter:Array<TextFormat>;
+	#if openfl_flight_desktop_text
+	private final __desktopTextOwner:FlightDesktopNodeOwner;
+	@:noCompletion @:unreflective private var __flightText(get, never):FlightRichText;
+	@:unreflective private inline function get___flightText():FlightRichText return __desktopTextOwner.node;
+	#else
 	@:noCompletion private var __flightText:FlightRichText;
+	#end
 	@:noCompletion private var __gridFitType:GridFitType;
 	@:noCompletion private var __htmlText:String;
 	@:noCompletion private var __isHTML:Bool;
@@ -235,7 +242,7 @@ class TextField extends InteractiveObject
 		__wordWrap = false;
 
 		#if openfl_flight_desktop_text
-		__flightText = FlightDesktopText.create();
+		__desktopTextOwner = FlightDesktopNodeOwner.adopt(FlightDesktopText.create());
 		addNodeChild(__flightNode, __flightText);
 		addEventListener(MouseEvent.MOUSE_DOWN, __desktopSelectText);
 		addEventListener(MouseEvent.MOUSE_UP, __desktopActivateTextLink);

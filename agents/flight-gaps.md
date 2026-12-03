@@ -651,10 +651,10 @@ adapter does not add a new method for it.
 
 - **Cross-target NetStream video source**: Flight can wrap an HTML video
   element in a `VideoResource`, which lets the JavaScript/HTML5 adapter attach
-  OpenFL's existing `NetStream` element to a Flight video texture. Other
-  targets expose no decoded-frame or media-source handle from `NetStream`, so
-  the Flight-backed `Video` surface remains empty there until a portable stream
-  bridge exists.
+  OpenFL's existing `NetStream` element to a Flight video texture. The OpenFL
+  9.5.2 reference implements `NetStream.play` for HTML5. Desktop playback needs
+  a media decoder and a bridge from decoded frames to Flight's `VideoResource`.
+  The pinned desktop package supplies the resource binding.
 
 - **Sensor cadence and mobile location policy**: Flight Sensors cannot receive
   update-frequency options, always-versus-when-in-use permission choice, or
