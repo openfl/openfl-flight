@@ -110,6 +110,14 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   `NativeLocaleSmoke` checks Chinese and Portuguese language and region on
   HashLink and hxcpp and preserves the public `LocaleID.DEFAULT` sentinel.
 
+## Carried desktop keyboard and text binding
+
+- `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
+  SDL and Winit. A single queue preserves the order of presses, committed text,
+  composition updates, and releases through the HashLink and hxcpp ABIs.
+  `NativeDesktopKeyboardSmoke` sends an X11 key and checks the press, committed
+  text, and release in both backends.
+
 ## Carried custom browser GL drawing
 
 - `FlightWebRenderEvents` places a renderer node immediately after the

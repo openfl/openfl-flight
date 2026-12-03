@@ -76,8 +76,10 @@ if (hlInclude) {
   run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', 'dev', '--hl-include', headers, ...networkArgs], checkout);
   const archive = path.join(temporary, 'flight-desktop.zip');
   run(process.execPath, ['tools/package-haxelib.mjs', ...host, '--out', archive], checkout);
+  // The staged archive is self-contained. Release the Cargo build tree first.
+  rmSync(checkout, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
-  run('unzip', ['-q', '-o', archive, '-d', output], checkout);
+  run('unzip', ['-q', '-o', archive, '-d', output], temporary);
   for (const {directory, name} of overlays) {
     copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
   }

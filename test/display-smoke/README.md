@@ -110,3 +110,23 @@ node test/display-smoke/file-reference-loopback.mjs browser chromium build/file-
 OPENFL_FLIGHT_TEST_BACKEND=sdl xvfb-run -a node test/display-smoke/file-reference-loopback.mjs \
   native build/file-reference/cpp/FileReferenceTransferSmoke
 ```
+
+## Desktop keyboard and locale smoke
+
+Build `NativeDesktopKeyboardSmoke` for HashLink and hxcpp with the desktop
+package. The keyboard runner uses Xvfb and xdotool to focus the window and
+send a key. Use `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `winit` to exercise both
+hosts.
+
+```sh
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-keyboard.sh \
+  build/keyboard/cpp/NativeDesktopKeyboardSmoke
+```
+
+Build `NativeLocaleSmoke` with the same package. SDL reads the ordered
+preferred locale list and the smoke checks OpenFL's language and region.
+
+```sh
+SDL_PREFERRED_LOCALES=zh_TW,fr_FR build/locale/cpp/NativeLocaleSmoke zh TW zh-TW
+SDL_PREFERRED_LOCALES=pt_BR,en_US build/locale/cpp/NativeLocaleSmoke pt BR pt
+```
