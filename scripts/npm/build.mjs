@@ -1,6 +1,6 @@
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,6 +16,20 @@ const manifest = JSON.parse(readFileSync(path.join(reference, 'package.json'), '
 if (manifest.name !== 'openfl' || manifest.version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
 if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d23488f2b74899c5e3ede9'
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
+
+const as3Overrides = new Map([
+  ['display/OpenGLRenderer', ['public var gl:*;', 'public var gl:WebGLRenderingContext;']],
+  ['display/MovieClip', ['public class MovieClip', 'public dynamic class MovieClip']],
+  ['display3D/VertexBuffer3D', ['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']],
+  ['display3D/IndexBuffer3D', ['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']],
+  ['geom/Matrix3D', ['copyRawDataFrom(vector:openfl.Vector,', 'copyRawDataFrom(vector:*,']],
+].map(([name, override]) => [`lib/openfl/${name}.as`, override]));
+for (const [filename, [expected]] of as3Overrides) {
+  const source = readFileSync(path.join(reference, filename), 'utf8');
+  if (source.split(expected).length !== 2) {
+    throw new Error(`Expected exactly one AS3 declaration in ${filename}: ${expected}`);
+  }
+}
 
 const displayEnums = ['BitmapDataChannel', 'StageAlign', 'StageScaleMode'];
 const display3DEnums = [
@@ -232,11 +246,17 @@ module.exports = function() {
   put('lib/openfl/index.js', "module.exports = require('../../dist/openfl.min.js');\n");
   put('lib/openfl/index.d.ts', rootExports.join('\n') + '\n');
   copy('LICENSE.md');
+  copy('bin/openfl.js');
+  copy('bin/tools.js');
+  chmodSync(path.join(output, 'bin/openfl.js'), 0o755);
   put('THIRD_PARTY_NOTICES.md', readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md')));
   const { name, version, description, keywords, homepage, bugs, license, contributors, repository, main, types: declarationEntry, sideEffects } = manifest;
   put('package.json', JSON.stringify({
     name, version, description, keywords, homepage, bugs, license, contributors, repository,
-    main, types: declarationEntry, sideEffects, files: ['dist', 'lib', 'lib-esm', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'],
+    main, types: declarationEntry, sideEffects,
+    bin: { openfl: 'bin/openfl.js', openfljs: 'bin/openfl.js' },
+    dependencies: { 'jpeg-js': '^0.4.4', pako: manifest.dependencies.pako },
+    files: ['bin', 'dist', 'lib', 'lib-esm', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'],
   }, null, 2) + '\n');
   put('dist/geom.mjs', 'export * from "../lib-esm/openfl/geom/index.js";\n');
   put('dist/byte-array.mjs', 'export { default, default as ByteArray } from "../lib-esm/openfl/utils/ByteArray.js";\n');
@@ -282,21 +302,9 @@ function assertConsumer(name, usedRuntime) {
 function copyAs3(filename, seen) {
   if (seen.has(filename)) return;
   seen.add(filename);
-  let source = readFileSync(path.join(reference, filename), 'utf8');
-  // Royale's browser WebGL binding also describes the common API of a WebGL2 context.
-  if (filename === 'lib/openfl/display/OpenGLRenderer.as') {
-    source = source.replace('public var gl:*;', 'public var gl:WebGLRenderingContext;');
-  }
-  if (filename === 'lib/openfl/display/MovieClip.as') {
-    source = source.replace('public class MovieClip', 'public dynamic class MovieClip');
-  }
-  // These methods consume indexed data and accept both Royale and OpenFL vectors.
-  if (filename === 'lib/openfl/display3D/VertexBuffer3D.as' || filename === 'lib/openfl/display3D/IndexBuffer3D.as') {
-    source = source.replace('uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,');
-  }
-  if (filename === 'lib/openfl/geom/Matrix3D.as') {
-    source = source.replace('copyRawDataFrom(vector:openfl.Vector,', 'copyRawDataFrom(vector:*,');
-  }
+  const original = readFileSync(path.join(reference, filename), 'utf8');
+  const override = as3Overrides.get(filename);
+  const source = override ? original.replace(...override) : original;
   put(filename, source);
   const declarations = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, '');
   const qualified = [...declarations.matchAll(/\bopenfl(?:\.\w+)+/gu)]

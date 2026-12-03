@@ -77,6 +77,36 @@ gzipped bytes as display APIs are added. The combined entry retains both compila
 and their Haxe helpers. The build writes full UMD and consumer measurements
 to `bundle-report.json`.
 
+## AS3 extern compatibility
+
+The SWC build applies these intentional deviations from openfl-js 9.5.2.
+Each substitution requires the original declaration to occur exactly once.
+
+- `OpenGLRenderer.gl` is declared as `WebGLRenderingContext` instead of
+  `*`. Royale can assign the Flight WebGL2 context to a variable using the
+  common WebGL API without generating a failing runtime coercion. AS3 callers
+  assigning it to another type may need an explicit cast. The returned WebGL2
+  context and the Haxe and JavaScript APIs are unchanged.
+- `MovieClip` is dynamic, matching Flash and allowing AS3 to access named
+  timeline instances directly.
+- `VertexBuffer3D.uploadFromVector` and `IndexBuffer3D.uploadFromVector`
+  accept `*` in the SWC so both OpenFL vectors and Royale's native AS3
+  vectors can supply the indexed data.
+- `Matrix3D.copyRawDataFrom` uses the same widening for matrix data. The
+  Haxe signatures of all three methods remain typed.
+
+## SWF asset exporter
+
+```sh
+npx openfl process assets/library.swf bin/js-debug/assets/library.bundle
+```
+
+`openfljs process` is an alias for the same command. The package includes
+the MIT-licensed Node exporter from the pinned OpenFL 9.5.2 build input.
+It uses `pako` and `jpeg-js` as npm dependencies. The exporter runs
+independently of the browser runtime. Use `AssetLibrary.loadFromFile` in
+the application to load the resulting bundle.
+
 ## Published package and AS3 comparison
 
 ```sh
@@ -85,28 +115,12 @@ node scripts/npm/check-as3-samples.mjs /path/to/openfl-samples-as3 /path/to/gene
 ```
 
 The audit lists every file and SWC entry and compares manifest fields.
-The candidate distributes the implemented subset of deep modules and
-declarations, so the rest of the public runtime, reference CLI and build
-tools, and reference dependency metadata are still package parity gaps.
-The bundle ships linked source maps and gzip and Brotli variants.
-The SWC build uses the reference `compc -keep-as3-metadata=JSModule`
-options and copies reference AS3 externs. The compiler catalog records
-metadata retention. The shipped reference externs do not declare per-class
-`JSModule` annotations.
+The candidate distributes the implemented runtime subset, the SWF exporter,
+and linked source maps with gzip and Brotli variants of the minified bundle.
+The required gate runs all 22 AS3 projects and the standalone Royale ByteArray
+consumer. For the two SWF samples, each package generates its own bundles
+before Chromium checks the resulting display and the NyanCat animation.
 
-The sample runner reads the upstream `asconfig.json` settings, points them
-at the candidate SWC, and checks Chromium canvas startup after compilation.
-Pass `--reference` to record the published 9.5.2 outcome and diagnostic
-alongside each candidate result.
-Install project dependencies such as Actuate in the sample checkout before
-running it. Browser tests on the published package additionally need pako
-and howler there. The required gate runs the 15 Flight projects that
-passed compilation and canvas startup in the 22-project comparison, plus
-the standalone Royale ByteArray consumer.
-
-OpenFL 9.5.2 passed 16 projects in the paired run. Both packages hit
-Royale Vector errors in the three Stage3D samples and compile errors in
-UsingSWFAssets. Both reported a missing bundle manifest for NyanCat and
-a WebGL context coercion error for HerokuShaders. CustomRendering passed
-on the published package. Flight still needs its DOM and Canvas renderer
-APIs and the display object shader pipeline.
+The paired comparison passed 22 of 22 projects on Flight and 17 of 22 on
+OpenFL 9.5.2. The reference failures were HerokuShaders, UsingSWFAssets,
+and the three Stage3D samples.
