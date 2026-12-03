@@ -248,8 +248,10 @@ routers for those paths. The current core programmatic router is close to the
   also broadcasts DEACTIVATE before detaching the document. The public input
   probe verifies activation, deactivation with the Stage window cleared and
   the document still attached, and safe repeated close from the listener.
-- [ ] **Owner builder2.** OpenFL caches focus around mobile/window focus loss and may restore it on
-  focus-in. The adapter has no cached-focus state.
+- [x] Focus-out follows window deactivation. Stage caches the old focus
+  and restores it after activation on non-desktop builds. The advanced
+  event fixture calls the actual OpenFL 9.5.2 focus handlers. The public
+  input probe moves focus away and back on Chromium, SDL, and Winit.
 
 ## 5. Frame and render broadcasts
 

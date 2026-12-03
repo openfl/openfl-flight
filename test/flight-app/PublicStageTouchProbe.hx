@@ -1,6 +1,8 @@
 import openfl.Lib;
 import openfl.display.Application;
+import openfl.display.SimpleButton;
 import openfl.display.Sprite;
+import openfl.display.Stage;
 import openfl.display.StageAlign;
 import openfl.display.StageScaleMode;
 import openfl.events.Event;
@@ -176,19 +178,22 @@ class PublicStageTouchProbe
 			window.close();
 		});
 		final keyboardStatus = installKeyboardChecks(root, right, () -> keyboardReady, () -> {
-			installDragChecks(root, () -> {
+			final finish = () -> {
 				done = true;
 				window.close();
 				if (!activated || !closeDeactivated) throw "Stage did not activate and then deactivate on window close.";
 				#if !sys
 				js.Browser.document.body.dataset.flightApp = "pass";
 				#end
+			};
+			installWindowFocusChecks(stage, () -> {
+				installDragChecks(root, () -> {
+					installButtonChecks(root, finish);
+					reportPhase("button");
+				});
+				reportPhase("drag");
 			});
-			#if sys
-			Sys.println("OPENFL_STAGE_DRAG_READY");
-			#else
-			js.Browser.document.body.dataset.flightApp = "drag";
-			#end
+			reportPhase("focus");
 		});
 		stage.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
 			if (keyboardReady || clicks != 1) return;
@@ -215,22 +220,14 @@ class PublicStageTouchProbe
 			];
 			if (events.join(",") != expected.join(",")) throw "Unexpected Stage touch sequence " + events.join(",");
 			keyboardReady = true;
-			#if sys
-			Sys.println("OPENFL_STAGE_KEYBOARD_READY");
-			#else
-			js.Browser.document.body.dataset.flightApp = "keyboard";
-			#end
+			reportPhase("keyboard");
 		});
 
 		var ready = false;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (ready) return;
 			ready = true;
-			#if sys
-			Sys.println("OPENFL_STAGE_TOUCH_READY");
-			#else
-			js.Browser.document.body.dataset.flightApp = "ready";
-			#end
+			reportPhase("ready");
 		});
 		#if sys
 		final deadline = Sys.time() + 10;
@@ -238,8 +235,44 @@ class PublicStageTouchProbe
 			if (Sys.time() > deadline) throw "Timed out waiting for Stage input. " + keyboardStatus();
 		});
 		if (app.exec() != 0 || !done) throw "The native Stage input probe did not finish.";
-		Sys.println("PASS public Stage mouse-derived touch, focus, and keyboard input");
+		Sys.println("PASS public Stage touch, keyboard, window focus, drag, and button state");
 		#end
+	}
+
+	private static function reportPhase(phase:String):Void
+	{
+		#if sys
+		Sys.println("OPENFL_STAGE_" + phase.toUpperCase());
+		#else
+		js.Browser.document.body.dataset.flightApp = phase;
+		#end
+	}
+
+	private static function installWindowFocusChecks(stage:Stage, finish:Void->Void):Void
+	{
+		final focused = stage.focus;
+		var deactivated = false;
+		var lostFocus = false;
+		stage.addEventListener(Event.DEACTIVATE, _ -> {
+			if (stage.window == null) return;
+			if (deactivated || stage.focus != focused) throw "Stage blurred after clearing its focus.";
+			deactivated = true;
+		});
+		focused.addEventListener(FocusEvent.FOCUS_OUT, _ -> {
+			if (lostFocus) return;
+			if (!deactivated || stage.focus != null) throw "Stage focus-out did not follow window deactivation.";
+			lostFocus = true;
+			reportPhase("blurred");
+		});
+		stage.addEventListener(Event.ACTIVATE, _ -> {
+			if (!lostFocus) return;
+			if (stage.focus != null) throw "Stage restored focus before broadcasting activation.";
+			haxe.Timer.delay(() -> {
+				final expected = #if desktop null #else focused #end;
+				if (stage.focus != expected) throw "Unexpected Stage focus after window reactivation.";
+				finish();
+			}, 10);
+		});
 	}
 
 	private static function installDragChecks(root:Sprite, finish:Void->Void):Void
@@ -264,19 +297,63 @@ class PublicStageTouchProbe
 		root.addChild(dragParent);
 		drag.addEventListener(MouseEvent.MOUSE_DOWN, _ -> drag.startDrag(false, new Rectangle(48, 14, -18, -9)));
 		var released = false;
-		root.stage.addEventListener(MouseEvent.MOUSE_UP, _ -> {
+		function release(_:MouseEvent):Void
+		{
 			if (drag.x != 48 || drag.y != 14 || drag.dropTarget != target)
 				throw 'Incorrect drag bounds or drop target at ${drag.x},${drag.y}.';
+			root.stage.removeEventListener(MouseEvent.MOUSE_UP, release);
 			target.stopDrag();
 			released = true;
-		});
-		root.stage.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
+		}
+		function move(event:MouseEvent):Void
+		{
 			if (!released || event.stageX != 80) return;
+			root.stage.removeEventListener(MouseEvent.MOUSE_MOVE, move);
 			haxe.Timer.delay(() -> {
 				if (drag.x != 48 || drag.y != 14) throw "Stopping drag on another Sprite did not stop the Stage drag.";
 				finish();
 			}, 10);
-		});
+		}
+		root.stage.addEventListener(MouseEvent.MOUSE_UP, release);
+		root.stage.addEventListener(MouseEvent.MOUSE_MOVE, move);
+	}
+
+	private static function installButtonChecks(root:Sprite, finish:Void->Void):Void
+	{
+		function state(color:Int):Sprite
+		{
+			final sprite = new Sprite();
+			sprite.graphics.beginFill(color);
+			sprite.graphics.drawRect(0, 0, 20, 20);
+			sprite.graphics.endFill();
+			return sprite;
+		}
+		final up = state(0x335599);
+		final over = state(0x448866);
+		final down = state(0x995533);
+		final button = new SimpleButton(up, over, down, up);
+		button.x = 45;
+		button.y = 65;
+		root.addChild(button);
+		final order:Array<String> = [];
+		for (entry in [
+			{type: MouseEvent.MOUSE_OVER, state: over},
+			{type: MouseEvent.MOUSE_DOWN, state: down},
+			{type: MouseEvent.MOUSE_UP, state: over},
+			{type: MouseEvent.CLICK, state: over},
+			{type: MouseEvent.MOUSE_OUT, state: up}
+		])
+		{
+			button.addEventListener(entry.type, event -> {
+				if (event.target != button || @:privateAccess button.__currentState != entry.state)
+					throw "Wrong SimpleButton state during " + event.type;
+				order.push(event.type);
+				if (event.type != MouseEvent.MOUSE_OUT) return;
+				if (order.join(",") != "mouseOver,mouseDown,mouseUp,click,mouseOut")
+					throw "Wrong SimpleButton event delivery " + order.join(",");
+				haxe.Timer.delay(finish, 10);
+			});
+		}
 	}
 
 	private static function installKeyboardChecks(root:Sprite, button:Sprite, ready:Void->Bool, finish:Void->Void):Void->String

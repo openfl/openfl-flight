@@ -146,9 +146,16 @@ try {
   } else if (publicStageTouch) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public Stage touch probe');
-    const pointer = (type, x, button, buttons) => send('Input.dispatchMouseEvent', {
-      type, x: canvas.x + x, y: canvas.y + 30, button, buttons, clickCount: 1
+    const pointer = (type, x, button, buttons, y = 30) => send('Input.dispatchMouseEvent', {
+      type, x: canvas.x + x, y: canvas.y + y, button, buttons, clickCount: 1
     });
+    await evaluate(`window.addEventListener('error', event => {
+      document.body.dataset.stageInputError = event.message;
+    })`);
+    const waitForPhase = (phase, description) => until(() => evaluate(`(() => {
+      if (document.body.dataset.stageInputError) throw new Error(document.body.dataset.stageInputError);
+      return document.body.dataset.flightApp === ${JSON.stringify(phase)};
+    })()`), description);
     await pointer('mouseMoved', 70, 'none', 0);
     await pointer('mousePressed', 70, 'left', 1);
     await pointer('mouseMoved', 130, 'none', 1);
@@ -157,7 +164,7 @@ try {
       await pointer('mousePressed', 130, 'left', 1);
       await pointer('mouseReleased', 130, 'left', 0);
     }
-    await until(() => evaluate("document.body?.dataset.flightApp === 'keyboard'"), 'Mouse-derived touch and click sequence');
+    await waitForPhase('keyboard', 'Mouse-derived touch and click sequence');
     await evaluate(`(() => {
       window.stageKeyDefaults = [];
       for (const type of ['keydown', 'keyup']) {
@@ -176,26 +183,30 @@ try {
         await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: keyCode, modifiers });
       }
     }
-    await until(() => evaluate("document.body?.dataset.flightApp === 'drag'"), 'Public Stage keyboard and Tab focus sequence');
+    await waitForPhase('focus', 'Public Stage keyboard and Tab focus sequence');
     assert.deepEqual(await evaluate('window.stageKeyDefaults'), [
       ['KeyX', 'keydown', true], ['KeyX', 'keyup', true], ['Tab', 'keydown', true],
       ['Tab', 'keydown', true], ['KeyX', 'keydown', true], ['KeyX', 'keyup', true]
     ]);
-    await evaluate(`window.addEventListener('error', event => {
-      document.body.dataset.stageInputError = event.message;
-    })`);
+    await evaluate("document.querySelector('canvas').blur()");
+    await waitForPhase('blurred', 'Public Stage canvas blur');
+    await evaluate("document.querySelector('canvas').focus()");
+    await waitForPhase('drag', 'Public Stage canvas focus restoration');
     for (const [type, x, y, button, buttons] of [
       ['mouseMoved', 50, 70, 'none', 0], ['mousePressed', 50, 70, 'left', 1],
       ['mouseMoved', 149, 86, 'none', 1], ['mouseReleased', 149, 86, 'left', 0], ['mouseMoved', 120, 89, 'none', 0]
     ]) {
-      await send('Input.dispatchMouseEvent', { type, x: canvas.x + x, y: canvas.y + y, button, buttons, clickCount: 1 });
+      await pointer(type, x, button, buttons, y);
       if (type === 'mouseMoved') await delay(50);
     }
-    await until(() => evaluate(`(() => {
-      if (document.body.dataset.stageInputError) throw new Error(document.body.dataset.stageInputError);
-      return document.body.dataset.flightApp === 'pass';
-    })()`), 'Public Stage drag bounds and drop target');
-    console.log('PASS public Stage mouse-derived touch, focus, and keyboard input');
+    await waitForPhase('button', 'Public Stage drag bounds and drop target');
+    await pointer('mouseMoved', 90, 'none', 0, 70);
+    await delay(50);
+    await pointer('mousePressed', 90, 'left', 1, 70);
+    await pointer('mouseReleased', 90, 'left', 0, 70);
+    await pointer('mouseMoved', 120, 'none', 0, 89);
+    await waitForPhase('pass', 'Public Stage SimpleButton and window closure');
+    console.log('PASS public Stage touch, keyboard, window focus, drag, and button state');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');

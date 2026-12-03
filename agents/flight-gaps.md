@@ -30,6 +30,11 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   release-outside synthesis, timed double clicks, and hover/roll dispatch.
   These use the OpenFL display-list hit stack, including direct roll events
   on ancestors. `PublicStageWebSmoke` exercises the shared Stage router.
+- The public Stage router keeps OpenFL's drag offset in parent space and
+  calculates the drop target with the dragged branch excluded. Its strict
+  input stack dispatches focus changes, applies Tab traversal, and restores
+  cached focus on non-desktop activation. `PublicStageTouchProbe` uses
+  actual window focus and pointer transitions on Chromium, SDL, and Winit.
 - `FlightWebWindow` keeps Flight's DOM wheel translation and supplies a
   non-passive listener that retains the original event during synchronous
   dispatch. The public Stage preserves the OpenFL 9.5.2 wheel direction and

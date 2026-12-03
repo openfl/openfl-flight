@@ -169,9 +169,9 @@ Legend:
 - [x] Direct focus changes store the new focus before bubbling `FOCUS_OUT` from
   the old object and then `FOCUS_IN` from the new object, with reciprocal
   `relatedObject` values.
-- [ ] **Owner builder2.** The reference retains a cached focus for host activate/deactivate and
-  dispatches focus events through an explicitly built interactive stack. The adapter has no
-  cache/activation restoration and relies on general event bubbling.
+- [x] Stage dispatches focus through its input stack and caches focus
+  across activation changes. The public input probe observes browser focus
+  restoration and desktop focus staying clear after reactivation.
 - [x] Mouse and Tab focus transitions send cancellable focus-change events.
   The public input probe checks veto and acceptance on Chromium, SDL, and
   Winit.
@@ -510,6 +510,8 @@ observable internal boundaries worth preserving:
   under power-of-two build flags.
 - [ ] **Owner builder.** Capture seeded `noise` and `perlinNoise` pixel hashes, precise curve/stroke
   bounds, and mutation-after-`Graphics.copyFrom` command ownership.
-- [ ] **Owner builder2.** Add an end-to-end host pointer fixture covering roll ordering, synthesized
-  click/release-outside/double-click, focus change cancellation, drag bounds, drop target,
-  SimpleButton state timing, and duplicate event delivery.
+- [x] The public Stage probes cover roll order, synthesized clicks, focus
+  cancellation, bounded dragging, and drop targeting. On Chromium, SDL, and
+  Winit, physical input verifies SimpleButton state inside hover, press,
+  release, and click listeners and checks each event arrives once. The
+  browser Stage probe additionally checks double-click and release-outside.
