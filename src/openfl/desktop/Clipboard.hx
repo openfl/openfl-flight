@@ -139,11 +139,6 @@ class Clipboard
 	**/
 	public var formats(get, never):Array<ClipboardFormats>;
 
-	/**
-		Indicates whether the clipboard supports file promises.
-	**/
-	public var supportsFilePromise(get, never):Bool;
-
 	@:noCompletion private var __htmlText:String;
 	@:noCompletion private var __htmlTextHandler:Void->Dynamic;
 	@:noCompletion private var __richText:String;
@@ -163,9 +158,6 @@ class Clipboard
 		});
 		untyped global.Object.defineProperty(Clipboard.prototype, "formats", {
 			get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_formats (); }")
-		});
-		untyped global.Object.defineProperty(Clipboard.prototype, "supportsFilePromise", {
-			get: untyped #if haxe4 js.Syntax.code #else __js__ #end ("function () { return this.get_supportsFilePromise (); }")
 		});
 	}
 	#end
@@ -598,11 +590,6 @@ class Clipboard
 		if (hasFormat(RICH_TEXT_FORMAT)) formats.push(RICH_TEXT_FORMAT);
 		if (hasFormat(TEXT_FORMAT)) formats.push(TEXT_FORMAT);
 		return formats;
-	}
-
-	@:noCompletion private function get_supportsFilePromise():Bool
-	{
-		return false;
 	}
 
 	private static inline function __isTextFormat(format:ClipboardFormats):Bool

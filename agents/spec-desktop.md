@@ -212,8 +212,8 @@ Legend:
   return true and unsupported formats return false.
 - [x] Unsupported Clipboard.setDataHandler matches 9.5.2 by returning false. Evidence — OpenFL 9.5.2
   npm runtime `lib/_gen/openfl/desktop/Clipboard.js`.
-- [x] `Clipboard.supportsFilePromise` is read-only and returns `false`. The
-  compatibility harness and public clipboard probe read the property directly.
+- [x] Clipboard's public surface matches OpenFL 9.5.2's file-promise behavior.
+  The compatibility fixture checks that `supportsFilePromise` is absent.
 
 ## `NativeProcess` and startup records
 

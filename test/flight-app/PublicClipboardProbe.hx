@@ -15,7 +15,6 @@ class PublicClipboardProbe
 
 	static function check(clipboard:Clipboard, expected:String):Void
 	{
-		if (clipboard.supportsFilePromise) throw "Clipboard unexpectedly supports file promises.";
 		final available = clipboard.formats;
 		if (available.length != (expected == null ? 0 : formats.length)) throw "Unexpected clipboard format count.";
 		for (index in 0...formats.length)
