@@ -13,12 +13,14 @@ class ExtraParamsMacro
 		restoreLegacyFlightVersion();
 		configureFlightWeb();
 		#if (flight >= "0.6.0")
+		#if (html5 && flight_esm)
 		if (Context.defined("openfl_flight_web"))
 		{
 			Compiler.define("openfl", "9.5.2");
 			Compiler.define("js-enums-as-arrays");
 			openfl._internal.Html5Esm.configureConsumer();
 		}
+		#end
 		if (Context.defined("desktop") && (Context.defined("hl") || Context.defined("cpp")))
 			configureFlightDesktop();
 		#end
