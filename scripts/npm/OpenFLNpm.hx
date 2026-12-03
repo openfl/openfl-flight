@@ -228,7 +228,7 @@ class OpenFLNpm {
 			Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject,
 			DisplayObjectContainer: DisplayObjectContainer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
 			LoaderInfo: LoaderInfo, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
-			Sprite: Sprite, Stage: Stage, Tile: Tile, TileContainer: TileContainer,
+			Sprite: Sprite, Stage: Stage, Stage3D: Stage3D, Tile: Tile, TileContainer: TileContainer,
 			Tilemap: Tilemap, Tileset: Tileset
 		};
 	}
