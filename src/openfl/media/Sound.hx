@@ -39,6 +39,9 @@ import openfl.net.URLRequest;
 import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.Future;
+#if (js && flight_esm)
+import openfl.utils.Promise;
+#end
 #if lime
 import lime.media.AudioBuffer;
 #end
@@ -200,12 +203,59 @@ class Sound extends EventDispatcher
 
 	public static function loadFromFile(path:String):Future<Sound>
 	{
+		#if (js && flight_esm)
+		if (path == null || path == "") return cast Future.withError("A sound path is required");
+
+		final promise = new Promise<Sound>();
+		final sound = new Sound();
+		final complete = (_:Event) -> promise.complete(sound);
+		final error = (event:IOErrorEvent) -> promise.error(event.text);
+		final progress = (event:ProgressEvent) -> promise.progress(Std.int(event.bytesLoaded), Std.int(event.bytesTotal));
+		function cleanup():Void
+		{
+			sound.removeEventListener(Event.COMPLETE, complete);
+			sound.removeEventListener(IOErrorEvent.IO_ERROR, error);
+			sound.removeEventListener(ProgressEvent.PROGRESS, progress);
+		}
+		promise.future.onComplete(_ -> cleanup());
+		promise.future.onError(_ -> cleanup());
+		sound.addEventListener(Event.COMPLETE, complete);
+		sound.addEventListener(IOErrorEvent.IO_ERROR, error);
+		sound.addEventListener(ProgressEvent.PROGRESS, progress);
+		try
+		{
+			sound.load(new URLRequest(path));
+		}
+		catch (error:Dynamic)
+		{
+			promise.error(error);
+		}
+		return promise.future;
+		#else
 		return cast Future.withError("Flight audio loading is not implemented");
+		#end
 	}
 
 	public static function loadFromFiles(paths:Array<String>):Future<Sound>
 	{
+		#if (js && flight_esm)
+		if (paths == null || paths.length == 0) return cast Future.withError("A sound path is required");
+		final sources = paths.filter(path -> path != null && path != "");
+		final promise = new Promise<Sound>();
+		function attempt(index:Int, error:Dynamic):Void
+		{
+			if (index >= sources.length)
+			{
+				promise.error(error);
+				return;
+			}
+			loadFromFile(sources[index]).onProgress(promise.progress).onComplete(promise.complete).onError(error -> attempt(index + 1, error));
+		}
+		attempt(0, "A sound path is required");
+		return promise.future;
+		#else
 		return cast Future.withError("Flight audio loading is not implemented");
+		#end
 	}
 
 	public function loadPCMFromByteArray(bytes:ByteArray, samples:Int, format:String = "float", stereo:Bool = true, sampleRate:Float = 44100):Void

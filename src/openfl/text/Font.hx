@@ -11,6 +11,7 @@ import js.lib.Uint8Array;
 import openfl.utils.Promise;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import flight.HostText.createTextHost;
+import flight.HostText.discoverSystemFontWithTextHost;
 import flight.HostText.loadFontBytesWithTextHost;
 import flight.TextHost;
 import flight.TextHostPointer;
@@ -305,10 +306,8 @@ class Font #if lime extends LimeFont #end
 	}
 
 	/**
-		Creates a new Font from a font name asynchronously. This feature should work
-		for embedded CSS fonts on the HTML5 target, but is not implemented for
-		registered OS fonts on native targets currently. The file
-		load and font decoding will occur in the background.
+		Creates a new Font from a font name asynchronously. The browser resolves
+		CSS fonts and the native text host discovers installed font families.
 		Progress, completion and error callbacks will be dispatched in the current
 		thread using callbacks attached to a returned Future object.
 
@@ -331,6 +330,15 @@ class Font #if lime extends LimeFont #end
 			return null;
 		});
 		return promise.future;
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		if (path == null || path == "") return cast Future.withError("A font family is required");
+		final registered = __fontByName.get(path);
+		if (registered != null) return Future.withValue(registered);
+		final host = __getTextHost();
+		if (host == null || !discoverSystemFontWithTextHost(host, path)) return cast Future.withError("Cannot find font family " + path);
+		final font = new Font(path);
+		font.fontType = FontType.DEVICE;
+		return Future.withValue(font);
 		#elseif lime
 		return LimeFont.loadFromName(path).then(function(limeFont)
 		{

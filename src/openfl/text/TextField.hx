@@ -16,6 +16,7 @@ import flight.esm.types.text.Types.RichText as FlightRichText;
 import flight.esm.types.text.Types.TextFieldChangeEvent as FlightTextFieldChangeEvent;
 import flight.esm.types.text.Types.TextFieldLinkEvent as FlightTextFieldLinkEvent;
 import flight.esm.types.textformat.Types.TextFormat as FlightTextFormat;
+import flight.esm.types.textinput_contract.Types.HandleTextInputKeyboardOptions;
 import flight.esm.types.textlayout.Types.TextLayoutResult as FlightTextLayoutResult;
 import flight.esm.types.textshaper.Types.TextMeasureFunction;
 import openfl.events.FocusEvent;
@@ -401,13 +402,17 @@ class TextField extends InteractiveObject
 	}
 
 	#if (js && flight_esm)
+	#if openfl_flight_web
+	@:noCompletion private override function __allowsStageClipboardShortcuts():Bool return __type != TextFieldType.INPUT;
+	#end
+
 	@:noCompletion private function __setFlightInputFocus(focused:Bool):Void
 	{
 		FlightTextInput.getTextInputState(__flightText).focused = focused && __type == TextFieldType.INPUT;
 		__setRenderDirty();
 	}
 
-	@:noCompletion private function __insertFlightText(value:String):Void
+	@:noCompletion private #if openfl_flight_web override #end function __insertFlightText(value:String):Void
 	{
 		if (__type != TextFieldType.INPUT || value == null || value == "") return;
 		value = ~/\r\n?/g.replace(value, "\n");
@@ -419,7 +424,7 @@ class TextField extends InteractiveObject
 		__flight_onTextFieldChange(null, false);
 	}
 
-	@:noCompletion private function __editFlightText(data:InputKeyboardData):Bool
+	@:noCompletion private #if openfl_flight_web override #end function __editFlightText(data:InputKeyboardData):Bool
 	{
 		if (__type != TextFieldType.INPUT) return false;
 		if (data.key == "Enter")
@@ -437,12 +442,17 @@ class TextField extends InteractiveObject
 			return true;
 		}
 
-		final handled = FlightTextInput.handleTextInputKeyboard(__flightText, data, {
-			layout: __createTextLayout(),
+		final options:HandleTextInputKeyboardOptions = {
 			onCopy: value -> {
 				FlightHostWeb.webHostClipboardText.writeText(value).catchError(_ -> false);
 			}
-		});
+		};
+		switch (data.key)
+		{
+			case "Home", "End", "ArrowUp", "ArrowDown": options.layout = __createTextLayout();
+			default:
+		}
+		final handled = FlightTextInput.handleTextInputKeyboard(__flightText, data, options);
 		if (handled)
 		{
 			__syncFlightSelection();
@@ -468,6 +478,9 @@ class TextField extends InteractiveObject
 			}
 		}
 		__text = value;
+		#if (js && flight_esm)
+		FlightText.setRichTextMultiline(__flightText, __effectiveMultiline());
+		#end
 		__htmlText = __text;
 		__isHTML = false;
 		__formatByCharacter = [];

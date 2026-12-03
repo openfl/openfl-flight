@@ -88,7 +88,7 @@ import openfl.ui._internal.FlightKeyCodes;
 			if (event != null) event.preventDefault();
 			return;
 		}
-		if (down && !disposed && onEdit != null && (event == null || !event.isComposing) && onEdit(data))
+		if (down && !disposed && onEdit != null && (event == null || (!event.isComposing && !event.getModifierState("AltGraph"))) && onEdit(data))
 		{
 			if (event != null) event.preventDefault();
 			return;
