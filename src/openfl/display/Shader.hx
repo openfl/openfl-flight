@@ -4,11 +4,13 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
 import flight.esm.types.effects_contract.Types.Effect as RenderEffect;
-#else
+#elseif !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import flight.Effects as FlightEffects;
 import flight.types.RenderEffect;
 #end
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 import haxe.crypto.Md5;
+#end
 import openfl.display3D.Context3D;
 import openfl.display3D.Program3D;
 import openfl.utils.ByteArray;
@@ -38,8 +40,10 @@ class Shader
 	@:noCompletion private var __colorOffset:ShaderParameter<Float>;
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __data:ShaderData;
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private var __flightEffect:RenderEffect;
 	@:noCompletion private var __flightShaderKey:String;
+	#end
 	@:noCompletion private var __glFragmentSource:String;
 	@:noCompletion private var __glSourceDirty:Bool;
 	@:noCompletion private var __glVertexSource:String;
@@ -81,12 +85,14 @@ class Shader
 	@:noCompletion private function __enable():Void {}
 	@:noCompletion private function __enableGL():Void {}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private function __getFlightEffect():RenderEffect
 	{
 		__init();
 		__syncFlightEffect();
 		return __flightEffect;
 	}
+	#end
 
 	@:noCompletion private function __init():Void
 	{
@@ -118,7 +124,9 @@ class Shader
 			__processGLData(__glFragmentSource, "uniform");
 		}
 
+		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 		__syncFlightEffect();
+		#end
 	}
 
 	@:noCompletion private function __processGLData(source:String, storageType:String):Void
@@ -259,6 +267,7 @@ class Shader
 		}
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private function __syncFlightEffect():Void
 	{
 		if (__glFragmentSource == null)
@@ -273,6 +282,7 @@ class Shader
 		var options:Dynamic = uniforms == null ? {shaderKey: __flightShaderKey} : {shaderKey: __flightShaderKey, uniforms: uniforms};
 		__flightEffect = cast FlightEffects.createCustomShaderEffect(cast options);
 	}
+	#end
 
 	#if (openfl_flight_web || openfl_flight_desktop_tiles)
 	@:noCompletion private function __getFlightTileInputs():Array<ShaderInput<BitmapData>>

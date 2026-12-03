@@ -1,9 +1,11 @@
 package openfl.filters;
 
 #if !flash
-import openfl.display.BitmapData;
 import openfl.display.BlendMode;
+#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+import openfl.display.BitmapData;
 import openfl.display.DisplayObjectRenderer;
+#end
 import openfl.display.Shader;
 
 /**
@@ -173,7 +175,9 @@ class ShaderFilter extends BitmapFilter
 
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
+		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 		__flightEffect = shader == null ? null : shader.__getFlightEffect();
+		#end
 		#if openfl_flight_web
 		__flightFragmentSource = shader == null ? null : shader.glFragmentSource;
 		#end
@@ -223,11 +227,13 @@ class ShaderFilter extends BitmapFilter
 		return __rightExtension;
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
 	@:noCompletion private override function __initShader(renderer:DisplayObjectRenderer, pass:Int, sourceBitmapData:BitmapData):Shader
 	{
 		__shaderBlendMode = blendMode;
 		return shader;
 	}
+	#end
 }
 #else
 typedef ShaderFilter = flash.filters.ShaderFilter;
