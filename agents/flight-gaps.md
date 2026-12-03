@@ -205,6 +205,10 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
   and vertical viewport calculations over Flight line metrics. The scroll
   range includes the trailing caret line of an input field. The public
   text probes use a shared measured selection check for both field types.
+- The native Window pointer bridge preserves the SDL wheel polarity used
+  by Lime and translates Winit's Flight ingress polarity before dispatch.
+  The public desktop text probe checks real wheel input, drag selection,
+  and the existing OpenFL caret blink cadence and focus collapse.
 - The native and browser Flight layout patches split overwide words before
   spaces and hard breaks. They measure prefixes across format boundaries and
   preserve each line's source offsets when a wrapping space loses its advance.

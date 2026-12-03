@@ -413,6 +413,10 @@ class Scenarios {
 				run: harness.scenarios.TextSurfaceScenario.run
 			},
 			{
+				name: "text/html",
+				run: harness.scenarios.TextHTMLScenario.run
+			},
+			{
 				name: "text/unmapped",
 				run: harness.scenarios.TextUnmappedScenario.run
 			},

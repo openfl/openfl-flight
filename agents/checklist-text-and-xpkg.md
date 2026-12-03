@@ -82,7 +82,9 @@ differ.
   `FOCUS_OUT` events to a TextField.
 - [x] `PublicDesktopTextProbe` verifies word and line selection from double
   and triple clicks on the public Stage path.
-- [ ] **Owner builder3.** Native drag selection and wheel scrolling need a dedicated host test.
+- [x] `PublicDesktopTextProbe` selects a character range with a real X11 drag
+  and verifies wheel direction and `mouseWheelEnabled` on SDL and Winit
+  with HashLink and hxcpp.
 - [x] Desktop mouse-up dispatches bubbling `TextEvent.LINK` for `event:` URLs.
   `PublicDesktopTextProbe` verifies the event from a real anchor click.
 - [x] Desktop TextField hyperlinks delegate external URLs to the SDL system
@@ -99,8 +101,9 @@ differ.
 - [x] `PublicDesktopTextProbe` verifies native clipboard shortcuts and
   keyboard selection on the public Stage path. The frame probe round-trips
   UTF-8 clipboard text on both native hosts.
-- [ ] **Owner builder3.** Native caret blink timing and selection collapse on focus loss need
-  dedicated assertions.
+- [x] `PublicDesktopTextProbe` observes consecutive native caret visibility
+  changes at the 600 ms cadence, then changes focus with a real click and
+  checks that the old field hides its caret and collapses the selection.
 - [x] `restrict`, `maxChars`, password mode/character, `selectable`, mouse-wheel
   enablement, and multiline mode are retained and passed to Flight.
 - [x] `NativeDesktopTextLayoutSmoke` verifies selection, restrictions, and
@@ -305,8 +308,11 @@ differ.
   browser and native public TextField probes. Its measured assertions cover
   mixed format runs, wrapping, tabs, accented and supplementary characters,
   character bounds, and point queries.
-- [ ] **Owner builder3.** Add HTML/StyleSheet fixtures covering all 9.5.2 tags, attributes,
-  entities, nested tags, tag/class/compound/a:link selectors, and link events.
+- [x] The OpenFL 9.5.2 `text/html` capture covers the parser's tags and attributes,
+  named and numeric entities, nested format ranges, and tag, class, compound,
+  and `a:link` styles. The native public probe checks bubbling link events
+  from an actual anchor click. The `text/surface` fixture covers link signal
+  translation.
 - [ ] **Owner builder2.** Add Stage input fixtures for focus, keyboard editing, pointer selection,
   `TEXT_INPUT` cancellation, bubbling `CHANGE`, restrictions, maxChars, clipboard operations, and
   caret scrolling.
