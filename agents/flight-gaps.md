@@ -2098,3 +2098,12 @@ buffer, a dedicated vertex array and core-profile shaders for the clip pass.
 The generated native texture API has sampler factories but does not expose
 sampler assignment on textures. The bitmap overlay sets the sampler on new
 Flight textures so a Stage quality change reaches Bitmap and Tilemap rendering.
+
+### Synchronous clipboard reads
+
+OpenFL exposes the system text clipboard through HTML, rich text, and text
+formats. The desktop adapter uses the same SDL service as TextField on both
+window backends. It pumps selection notifications before querying the text
+slot, including the first read after a window opens. The browser keeps a
+synchronous value for the Clipboard API and refreshes it from trusted paste
+events before the application's handlers run.
