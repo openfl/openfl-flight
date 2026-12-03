@@ -13,6 +13,9 @@ import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
 import openfl.net.ObjectEncoding;
+import openfl.text.Font;
+import openfl.text.FontStyle;
+import openfl.text.FontType;
 import openfl.utils.AssetManifest;
 import openfl.utils.ByteArray.ByteArrayData;
 import openfl.utils.CompressionAlgorithm;
@@ -56,6 +59,11 @@ class OpenFLNpm {
 					JSON: ObjectEncoding.JSON,
 					DEFAULT: ObjectEncoding.DEFAULT
 				}
+			},
+			text: {
+				Font: Font,
+				FontStyle: {BOLD: FontStyle.BOLD, BOLD_ITALIC: FontStyle.BOLD_ITALIC, ITALIC: FontStyle.ITALIC, REGULAR: FontStyle.REGULAR},
+				FontType: {DEVICE: FontType.DEVICE, EMBEDDED: FontType.EMBEDDED, EMBEDDED_CFF: FontType.EMBEDDED_CFF}
 			},
 			utils: {
 				AssetManifest: AssetManifest,

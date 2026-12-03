@@ -21,13 +21,14 @@ const packages = {
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'IOErrorEvent', 'ProgressEvent', 'TextEvent', 'TimerEvent'],
   net: ['ObjectEncoding'],
+  text: ['Font', 'FontStyle', 'FontType'],
   utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer'],
 };
 // Matrix3D and the AMF codec both construct OpenFL Vectors. Keep those APIs
 // in one compilation so ESM callers see the same Vector constructor.
 const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
-const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'CompressionAlgorithm', 'Endian']);
+const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'CompressionAlgorithm', 'Endian']);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name)).map(name => `openfl.${group}.${name}`));
 
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));

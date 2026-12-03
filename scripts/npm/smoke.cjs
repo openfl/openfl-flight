@@ -141,7 +141,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['geom', 'events', 'net', 'utils']) {
+  for (const group of ['geom', 'events', 'net', 'text', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
@@ -152,6 +152,13 @@ async function testEsmIdentity() {
       assert.equal(commonDeep.default, openfl[name]);
       if (name in deep) assert.equal(deep[name], deep.default);
     }
+  }
+  for (const runtime of [openfl, esm]) {
+    const font = new runtime.Font('OpenFL smoke');
+    assert.equal(font.fontName, 'OpenFL smoke');
+    font.fontType = runtime.FontType.DEVICE;
+    assert.equal(font.fontType, runtime.FontType.DEVICE);
+    assert.equal(runtime.Font.fromBytes(new runtime.ByteArray()), null);
   }
   assert.notEqual(esm.Point, openfl.Point);
   assert.notEqual(esm.ByteArray, openfl.ByteArray);
