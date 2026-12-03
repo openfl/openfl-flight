@@ -21,6 +21,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/s
 node test/flight-app/check-web.mjs "$out/embedded-font" --embedded-font
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch"
+node test/flight-app/check-web.mjs "$out/public-stage-touch" --public-stage-touch
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
 for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke; do
@@ -94,6 +96,14 @@ for backend in sdl winit; do
     xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-stage-native/hl/app.hl" "$PWD/assets/fonts/NotoSans-Regular.ttf"
   OPENFL_FLIGHT_TEST_PUBLIC_STAGE=1 OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a test/display-smoke/check-native.sh "$out/public-stage-native/cpp/PublicDesktopStageProbe" "$PWD/assets/fonts/NotoSans-Regular.ttf"
+done
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch-native/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch-native/cpp"
+for backend in sdl winit; do
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-stage-touch-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a test/display-smoke/check-public-stage-touch.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-stage-touch-native/hl/app.hl"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    xvfb-run -a test/display-smoke/check-public-stage-touch.sh "$out/public-stage-touch-native/cpp/PublicStageTouchProbe"
 done
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"

@@ -379,6 +379,12 @@ a Neko pass or certify cpp.
   neither API publishes a hardware maximum-contact count or recognizes the
   OpenFL gesture catalog.
 
+- **Mouse-derived touch**: Stage carries the OpenFL touch event order for
+  primary mouse drags while `Multitouch.inputMode` is `TOUCH_POINT`.
+  Browser, SDL, and Winit all use the Stage mouse hit stack to route the
+  synthetic contact. The adapter keeps the mouse stream available for
+  listeners that use mouse events and ends the contact if the host cancels it.
+
 - **Native gamepad attachment**: `native/desktop-gamepad` polls the desktop
   package's bundled SDL gamepad subsystem from the shared SDL and Winit
   host. The HashLink and hxcpp bridge enumerates controllers and forwards

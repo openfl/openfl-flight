@@ -15,6 +15,7 @@ const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
+const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const embeddedFont = process.argv[3] === '--embedded-font';
@@ -141,6 +142,22 @@ try {
     }
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public TextField keyboard and change events');
     console.log('PASS Lime-free public TextField pixels, focus and keyboard editing');
+  } else if (publicStageTouch) {
+    const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
+      ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public Stage touch probe');
+    const pointer = (type, x, button, buttons) => send('Input.dispatchMouseEvent', {
+      type, x: canvas.x + x, y: canvas.y + 30, button, buttons, clickCount: 1
+    });
+    await pointer('mouseMoved', 30, 'none', 0);
+    await pointer('mousePressed', 30, 'left', 1);
+    await pointer('mouseMoved', 90, 'none', 1);
+    await pointer('mouseReleased', 90, 'left', 0);
+    for (let i = 0; i < 2; i++) {
+      await pointer('mousePressed', 90, 'left', 1);
+      await pointer('mouseReleased', 90, 'left', 0);
+    }
+    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Mouse-derived touch and click sequence');
+    console.log('PASS public Stage mouse-derived touch');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');

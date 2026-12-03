@@ -22,6 +22,7 @@ import openfl.events.FullScreenEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
 import openfl.events.StageOrientationEvent;
+import openfl.events.TouchEvent;
 import openfl.events.UncaughtErrorEvent;
 import openfl.events.UncaughtErrorEvents;
 import openfl.geom.Matrix;
@@ -35,6 +36,8 @@ import openfl.ui.Keyboard;
 import openfl.ui.KeyLocation;
 import openfl.ui.Mouse;
 import openfl.ui.MouseCursor;
+import openfl.ui.Multitouch;
+import openfl.ui.MultitouchInputMode;
 import openfl.Vector;
 #if lime
 import lime.app.Application;
@@ -62,6 +65,7 @@ typedef Element = Dynamic;
 @:access(openfl.events.EventDispatcher)
 @:access(openfl.events.KeyboardEvent)
 @:access(openfl.events.MouseEvent)
+@:access(openfl.events.TouchEvent)
 @:access(openfl.events.UncaughtErrorEvents)
 @:access(openfl.ui.Keyboard)
 @:access(openfl.ui.Mouse)
@@ -703,6 +707,10 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private var __pendingMouseX:Float;
 	@:noCompletion private var __pendingMouseY:Float;
 	@:noCompletion private var __primaryMouseButtonDown:Bool;
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private var __mouseTouchDownTarget:InteractiveObject;
+	private var __mouseTouchStack:Array<DisplayObject>;
+	#end
 	@:noCompletion private var __orientation:StageOrientation;
 	@:noCompletion private var __quality:StageQuality;
 	@:noCompletion private var __scaleMode:StageScaleMode;
@@ -970,6 +978,9 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 
 	@:noCompletion private function __windowFocusOut():Void
 	{
+		#if (openfl_flight_web || openfl_flight_native_host)
+		__cancelMouseTouch();
+		#end
 		__broadcastEvent(new Event(Event.DEACTIVATE));
 		var currentFocus = focus;
 		focus = null;
@@ -1125,6 +1136,10 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			__renderAfterEvent();
 		}
 		else if ((event is KeyboardEvent) && cast(event, KeyboardEvent).__updateAfterEventFlag)
+		{
+			__renderAfterEvent();
+		}
+		else if ((event is TouchEvent) && cast(event, TouchEvent).__updateAfterEventFlag)
 		{
 			__renderAfterEvent();
 		}
@@ -1444,6 +1459,9 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		var rawEvent:MouseEvent = null;
 		if (type != null)
 		{
+			#if (openfl_flight_web || openfl_flight_native_host)
+			__dispatchMouseTouch(type, target, stack, stagePoint);
+			#end
 			rawEvent = __createMouseEvent(type, target, target, true, false, button, supportsClickCount ? __mouseClickCount : 0);
 			__dispatchStack(rawEvent, stack);
 		}
@@ -1517,6 +1535,74 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__updateDrag();
 		return rawEvent;
 	}
+
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __dispatchMouseTouch(mouseType:String, target:InteractiveObject, stack:Array<DisplayObject>, point:Point):Void
+	{
+		final type = switch (mouseType)
+		{
+			case MouseEvent.MOUSE_DOWN if (Multitouch.inputMode == MultitouchInputMode.TOUCH_POINT && __mouseTouchDownTarget == null):
+				TouchEvent.TOUCH_BEGIN;
+			case MouseEvent.MOUSE_MOVE if (__mouseTouchDownTarget != null): TouchEvent.TOUCH_MOVE;
+			case MouseEvent.MOUSE_UP if (__mouseTouchDownTarget != null): TouchEvent.TOUCH_END;
+			default: return;
+		};
+		final ended = type == TouchEvent.TOUCH_END;
+		final tapped = ended && __mouseTouchDownTarget == target;
+		final previousStack = __mouseTouchStack;
+		final previousTarget:InteractiveObject = previousStack == null ? null : cast previousStack[previousStack.length - 1];
+		if (type == TouchEvent.TOUCH_BEGIN) __mouseTouchDownTarget = target;
+		if (ended) __mouseTouchDownTarget = null;
+		__mouseTouchStack = ended ? null : stack;
+
+		__dispatchStack(__createMouseTouchEvent(type, target, point, true), stack);
+		if (tapped) __dispatchStack(__createMouseTouchEvent(TouchEvent.TOUCH_TAP, target, point, true), stack);
+		if (previousTarget == target) return;
+		if (previousStack != null)
+		{
+			__dispatchTouchTarget(previousTarget, __createMouseTouchEvent(TouchEvent.TOUCH_OUT, previousTarget, point, true));
+			for (item in previousStack)
+			{
+				if (stack.indexOf(item) == -1 && item.hasEventListener(TouchEvent.TOUCH_ROLL_OUT))
+					__dispatchTouchTarget(item, __createMouseTouchEvent(TouchEvent.TOUCH_ROLL_OUT, previousTarget, point, false));
+			}
+		}
+		for (item in stack)
+		{
+			if ((previousStack == null || previousStack.indexOf(item) == -1) && item.hasEventListener(TouchEvent.TOUCH_ROLL_OVER))
+				__dispatchTouchTarget(item, __createMouseTouchEvent(TouchEvent.TOUCH_ROLL_OVER, target, point, false));
+		}
+		__dispatchTouchTarget(target, __createMouseTouchEvent(TouchEvent.TOUCH_OVER, target, point, true));
+	}
+
+	private function __createMouseTouchEvent(type:String, localTarget:InteractiveObject, point:Point, bubbles:Bool):TouchEvent
+	{
+		final local = localTarget.globalToLocal(point);
+		final event = new TouchEvent(type, bubbles, false, 0, true, local.x, local.y, 1, 1, 1,
+			null, MouseEvent.__ctrlKey, MouseEvent.__altKey, MouseEvent.__shiftKey, MouseEvent.__commandKey, MouseEvent.__controlKey);
+		event.stageX = point.x;
+		event.stageY = point.y;
+		return event;
+	}
+
+	private function __dispatchTouchTarget(target:DisplayObject, event:TouchEvent):Void
+	{
+		event.eventPhase = EventPhase.AT_TARGET;
+		event.target = target;
+		target.__dispatch(event);
+		__renderAfterInputEvent(event);
+	}
+
+	private function __cancelMouseTouch():Void
+	{
+		if (__mouseTouchStack == null) return;
+		final stack = __mouseTouchStack;
+		final target:InteractiveObject = cast stack[stack.length - 1];
+		__mouseTouchStack = null;
+		__mouseTouchDownTarget = null;
+		__dispatchStack(__createMouseTouchEvent(TouchEvent.TOUCH_END, target, new Point(__mouseX, __mouseY), true), stack);
+	}
+	#end
 
 	private function __tracksMenuRelease(target:InteractiveObject):Bool
 	{
@@ -1614,9 +1700,10 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__dispatchEvent(new Event(Event.MOUSE_LEAVE));
 	}
 
-	#if openfl_flight_native_host
-	private function __cancelDesktopPointer():Void
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __cancelPointer():Void
 	{
+		__cancelMouseTouch();
 		__mouseDownLeft = null;
 		__mouseDownMiddle = null;
 		__mouseDownRight = null;

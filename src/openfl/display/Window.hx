@@ -402,6 +402,9 @@ class Window #if lime extends LimeWindow #end
 		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));
 		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
 		FlightSignals.connectSignal(input.onPointerMove, event -> __onWebPointer(event, 0));
+		FlightSignals.connectSignal(input.onPointerCancel, event -> {
+			if (stage != null && event.pointerType == "mouse") stage.__cancelPointer();
+		});
 		FlightSignals.connectSignal(input.onWheel, __onWebWheel);
 		__webTextInput = new FlightWebTextInput(input, __webWindow.inputSource, canvas,
 			(down, charCode, keyCode, location, control, alt, shift, command) -> {
@@ -612,7 +615,7 @@ class Window #if lime extends LimeWindow #end
 			case WHEEL: current.__onMouseWheel(event.wheelPixels ? -event.deltaY * scale : -event.deltaY);
 			case CANCEL:
 				__desktopClicks.clear();
-				current.__cancelDesktopPointer();
+				current.__cancelPointer();
 			case RELATIVE_MOVE:
 		}
 	}
