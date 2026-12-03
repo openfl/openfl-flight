@@ -63,11 +63,15 @@ class Font #if lime extends LimeFont #end
 
 	@:noCompletion private static var __fontByName:Map<String, Font> = new Map();
 	@:noCompletion private static var __registeredFonts:Array<Font> = new Array();
+	@:allow(openfl.text.TextField)
+	@:noCompletion private static var __registryRevision:Int = 0;
+	@:noCompletion private var __loadedFamily:String;
 
 	#if (flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __textHost:TextHost;
 	@:noCompletion private static var __desktopFontFamilies:Map<String, Bool> = new Map();
 	@:noCompletion private var __fontName:String;
+	@:noCompletion private var __loadedPath:String;
 	#else
 	@:noCompletion private var __flightFont:FlightFontData;
 	#end
@@ -208,7 +212,11 @@ class Font #if lime extends LimeFont #end
 		if (path == null) return null;
 
 		#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
-		return fromBytes(ByteArray.fromFile(path));
+		final font = fromBytes(ByteArray.fromFile(path));
+		#if (hl || cpp)
+		if (font != null) font.__loadedPath = path;
+		#end
+		return font;
 		#else
 		var font = new Font();
 		#if lime
@@ -290,10 +298,15 @@ class Font #if lime extends LimeFont #end
 	public static function loadFromFile(path:String):Future<Font>
 	{
 		#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
-		#if npm_esm_font
-		return NpmFontByteArray.loadFromFile(path).then(loadFromBytes);
+		final bytes = #if npm_esm_font NpmFontByteArray.loadFromFile(path) #else ByteArray.loadFromFile(path) #end;
+		final future = bytes.then(loadFromBytes);
+		#if (hl || cpp)
+		return future.then(font -> {
+			if (font != null) font.__loadedPath = path;
+			return Future.withValue(font);
+		});
 		#else
-		return ByteArray.loadFromFile(path).then(loadFromBytes);
+		return future;
 		#end
 		#elseif lime
 		return LimeFont.loadFromFile(path).then(function(limeFont)
@@ -384,31 +397,67 @@ class Font #if lime extends LimeFont #end
 
 			__registeredFonts.push(instance);
 			__fontByName[instance.fontName] = instance;
+			__registryRevision++;
 		}
 	}
 
 	@:allow(openfl.text.TextField)
-	private static function __findEmbeddedFace(format:TextFormat):Font
+	private static function __findTextFace(format:TextFormat, embeddedOnly:Bool):{family:String, namedStyle:Bool}
 	{
 		final name = format.font ?? "_serif";
 		final family = StringTools.replace(StringTools.replace(name, " Normal", ""), " Regular", "");
-		var variants:Array<String> = [];
+		final variants:Array<String> = [];
 		if (format.bold && format.italic) variants.push(family + " Bold Italic");
 		if (format.bold) variants.push(family + " Bold");
 		if (format.italic) variants.push(family + " Italic");
-		variants.push(name);
 		for (variant in variants)
 		{
-			final font = __fontByName.get(variant);
-			if (font == null || font.fontType != FontType.EMBEDDED) continue;
-			#if (js && flight_esm)
-			if (font.__flightFont.face == null) continue;
-			#elseif (lime && native)
-			if (!font.__initialize()) continue;
-			#end
-			return font;
+			if (!__fontByName.exists(variant)) continue;
+			final face = __findNamedTextFace(variant, embeddedOnly);
+			if (face != null) return {family: face.__loadedFamily ?? face.fontName, namedStyle: true};
+		}
+
+		final exact = __findNamedTextFace(name, embeddedOnly);
+		if (exact != null)
+			return {family: exact.__loadedFamily ?? exact.fontName, namedStyle: false};
+
+		#if (flight >= "0.6.0" && (hl || cpp))
+		for (face in __registeredFonts)
+		{
+			if (face == null) continue;
+			final path = face.__loadedPath #if lime ?? face.__fontPath #end;
+			if (path != null && (path == name || haxe.io.Path.withoutDirectory(path) == name) && __canUseTextFace(face, embeddedOnly))
+				return {family: face.__loadedFamily ?? face.fontName, namedStyle: false};
+		}
+		#end
+		return null;
+	}
+
+	@:noCompletion private static function __findNamedTextFace(name:String, embeddedOnly:Bool):Font
+	{
+		#if (hl || cpp)
+		for (face in __registeredFonts)
+		{
+			if (face != null && face.fontName == name && __canUseTextFace(face, embeddedOnly)) return face;
 		}
 		return null;
+		#else
+		final face = __fontByName.get(name);
+		return __canUseTextFace(face, embeddedOnly) ? face : null;
+		#end
+	}
+
+	@:noCompletion private static function __canUseTextFace(face:Font, embeddedOnly:Bool):Bool
+	{
+		if (face == null) return false;
+		if (face.fontType != FontType.EMBEDDED) return !embeddedOnly;
+		#if (js && flight_esm)
+		return face.__flightFont.face != null;
+		#elseif (lime && native)
+		return face.__loadedFamily != null || face.__initialize();
+		#else
+		return true;
+		#end
 	}
 
 	#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
@@ -418,6 +467,7 @@ class Font #if lime extends LimeFont #end
 		var family = FontFamily.read(data, bytes.length);
 		if (family == null) family = "OpenFL " + Sha256.make(data.sub(0, bytes.length)).toHex();
 		final font = new Font(family);
+		font.__loadedFamily = family;
 		font.fontType = FontType.EMBEDDED;
 		return font;
 	}

@@ -164,6 +164,7 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __fieldHeight:Float;
 	@:noCompletion private var __fieldWidth:Float;
 	@:noCompletion private var __formatByCharacter:Array<TextFormat>;
+	@:noCompletion private var __fontRegistryRevision:Int;
 	#if openfl_flight_desktop_text
 	private final __desktopTextOwner:FlightDesktopNodeOwner;
 	@:noCompletion @:unreflective private var __flightText(get, never):FlightRichText;
@@ -879,6 +880,7 @@ class TextField extends InteractiveObject
 		clearRichTextFormatRanges(__flightText);
 		__forEachFormatRun((start, end, format) -> setRichTextFormatRange(__flightText, __toFlightTextFormat(format), start, end));
 		#end
+		__fontRegistryRevision = Font.__registryRevision;
 		__setRenderDirty();
 	}
 
@@ -1174,22 +1176,20 @@ class TextField extends InteractiveObject
 		if (format.target != null) result.target = format.target;
 		if (format.underline != null) result.underline = format.underline;
 		if (format.url != null) result.url = format.url;
-		if (__embedFonts)
+		final face = Font.__findTextFace(format, __embedFonts);
+		if (face != null)
 		{
-			final face = Font.__findEmbeddedFace(format);
-			if (face == null) result.color = ((format.color ?? textColor) & 0xFFFFFF) * 256.0;
-			else if (face.fontName != format.font)
+			result.font = face.family;
+			if (face.namedStyle)
 			{
-				result.font = face.fontName;
 				result.bold = false;
 				result.italic = false;
 			}
 		}
+		else if (__embedFonts) result.color = ((format.color ?? textColor) & 0xFFFFFF) * 256.0;
 		#if openfl_flight_desktop_text
-		else
-		{
-			result.font = Font.__desktopTextFamily(format.font ?? __textFormat.font, format.bold == true, format.italic == true);
-		}
+		if (!__embedFonts)
+			result.font = Font.__desktopTextFamily(result.font ?? __textFormat.font, result.bold == true, result.italic == true);
 		#end
 		return result;
 	}
@@ -1240,6 +1240,11 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private function __resolveAutoSize():Void
 	{
+		if (__textFormat != null && __fontRegistryRevision != Font.__registryRevision)
+		{
+			__syncFlightFormats();
+			__invalidateAutoSize();
+		}
 		if (!__autoSizeDirty) return;
 		__autoSizeDirty = false;
 		if (__autoSize == TextFieldAutoSize.NONE) return;

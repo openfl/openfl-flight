@@ -30,15 +30,24 @@ class BrowserEmbeddedFontSmoke
 			field.embedFonts = true;
 			assertColor(field, 0x12345600);
 			Font.registerFont(embedded);
-			field.embedFonts = false;
-			field.embedFonts = true;
+			if (field.textWidth <= 0) throw "The registered face did not produce a measured advance.";
 			assertColor(field, 0x123456FF);
-			field.setTextFormat(new TextFormat("sans-serif", 14, 0x123456));
-			assertColor(field, 0x12345600);
-			field.embedFonts = false;
-			assertColor(field, 0x123456FF);
-			if (field.getTextFormat().font != "sans-serif") throw "Rendering changed the public format family.";
-			Browser.document.body.setAttribute("data-embedded-font", "pass");
+
+			Font.loadFromFile("assets/NotoSerif-Regular.ttf").onComplete(variant -> {
+				variant.fontName = "Fixture Face Bold";
+				Font.registerFont(variant);
+				field.setTextFormat(new TextFormat("Fixture Face", 14, 0x123456, true));
+				final resolved:FlightTextFormat = {};
+				FlightText.getRichTextFormatRangeAt(resolved, field.__flightText, 0);
+				if (resolved.font != "Noto Serif" || resolved.bold || resolved.color != 0x123456FF)
+					throw "The registered style alias did not resolve to its loaded face.";
+				field.setTextFormat(new TextFormat("sans-serif", 14, 0x123456));
+				assertColor(field, 0x12345600);
+				field.embedFonts = false;
+				assertColor(field, 0x123456FF);
+				if (field.getTextFormat().font != "sans-serif") throw "Rendering changed the public format family.";
+				Browser.document.body.setAttribute("data-embedded-font", "pass");
+			}).onError(error -> throw error);
 		});
 		loader.load(new URLRequest("assets/NotoSerif-Regular.ttf"));
 	}

@@ -1,3 +1,4 @@
+import haxe.io.Path;
 import openfl.Lib;
 import openfl.display.Application;
 import openfl.events.Event;
@@ -14,15 +15,17 @@ class PublicDesktopTextProbe
 	static function main():Void
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
+		final fontPath = Sys.args()[0];
+		final font = Font.fromFile(fontPath);
+		if (font == null) throw "Could not load the fixture font.";
+		Font.registerFont(font);
 		final app = new Application();
 		final window = app.createWindow({title: "OpenFL desktop text", width: 240, height: 130,
 			storageRoot: Sys.args()[1], flightBackend: backend});
 		final root = Lib.current;
-		final font = Font.fromFile(Sys.args()[0]);
-		if (font == null) throw "Could not load the fixture font.";
-		Font.registerFont(font);
 		TextFieldAutoSizeProbe.check(font.fontName, true);
 		TextFieldQueryProbe.check(font.fontName, true);
+		checkFontRegistration(font, fontPath);
 		final field = new TextField();
 		field.x = field.y = 20;
 		field.width = 180;
@@ -100,5 +103,49 @@ class PublicDesktopTextProbe
 			|| order.join(",") != "b,changed:b,x,b,changed:bb")
 			throw 'Native text did not match: focus=$focused word=$wordSelected line=$lineSelected link=$clicked text=${field.text} events=$order';
 		Sys.println('PASS public desktop TextField pointer, focus, and typing on $backend');
+	}
+
+	private static function checkFontRegistration(font:Font, path:String):Void
+	{
+		final monoPath = Path.join([Path.directory(path), "NotoMono-Regular.ttf"]);
+		final mono = Font.fromFile(monoPath);
+		if (mono == null) throw "Could not load the fixture monospace font.";
+		Font.registerFont(mono);
+		final serifWidth = measureFont(font.fontName);
+		final monoWidth = measureFont(mono.fontName);
+		if (monoWidth <= serifWidth + 1 || Math.abs(measureFont(path) - serifWidth) > 0.01
+			|| Math.abs(measureFont(Path.withoutDirectory(path)) - serifWidth) > 0.01)
+			throw "An exact path or basename did not resolve to the registered font.";
+
+		final regular = Font.fromFile(path);
+		regular.fontName = "Fixture Family";
+		Font.registerFont(regular);
+		final field = new TextField();
+		field.defaultTextFormat = new TextFormat(regular.fontName, 24, null, true);
+		field.embedFonts = true;
+		field.text = "iiiii";
+		final before = field.textWidth;
+
+		final variant = Font.fromFile(monoPath);
+		variant.fontName = "Fixture Family Bold";
+		Font.registerFont(variant);
+		if (Math.abs(before - serifWidth) > 0.01 || Math.abs(field.textWidth - monoWidth) > 0.01
+			|| field.getTextFormat().font != "Fixture Family")
+			throw "A live field did not pick up the registered style variant.";
+
+		final duplicate = Font.fromFile(monoPath);
+		duplicate.fontName = regular.fontName;
+		Font.registerFont(duplicate);
+		if (Math.abs(measureFont(regular.fontName) - serifWidth) > 0.01)
+			throw "The second native registration replaced the first loaded name.";
+	}
+
+	private static function measureFont(name:String):Float
+	{
+		final field = new TextField();
+		field.defaultTextFormat = new TextFormat(name, 24);
+		field.embedFonts = true;
+		field.text = "iiiii";
+		return field.textWidth;
 	}
 }

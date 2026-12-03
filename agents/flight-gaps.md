@@ -150,6 +150,9 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   embedded face leaves the glyph transparent while preserving the public text
   and format. `BrowserEmbeddedFontSmoke` loads the packaged Noto Serif face
   and checks the renderer-facing formats across registration and flag changes.
+- `Font` connects registered names, style variants, and desktop file aliases
+  to their loaded Flight families. Existing fields refresh their renderer formats
+  after registration, including on the first measurement after a face loads.
 
 ## Carried native locale binding
 
