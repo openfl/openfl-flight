@@ -25,6 +25,11 @@ HL_PRIM void HL_NAME(openfl_desktop_tile_shader_input)(vbyte *node, int index, c
 }
 DEFINE_PRIM(_VOID, openfl_desktop_tile_shader_input, _BYTES _I32 _BYTES _BOOL);
 
+HL_PRIM void HL_NAME(openfl_desktop_copy_shape_shader)(const vbyte *source, const vbyte *target) {
+    openfl_desktop_copy_shape_shader((const FlightNode *)source, (const FlightNode *)target);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_copy_shape_shader, _BYTES _BYTES);
+
 HL_PRIM void HL_NAME(openfl_desktop_tiles_install_gl)(vbyte *state) {
     openfl_desktop_tiles_install_gl(state);
 }

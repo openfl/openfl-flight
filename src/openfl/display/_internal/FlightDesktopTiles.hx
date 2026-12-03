@@ -6,23 +6,27 @@ import flight.SdlHostGlRenderState;
 import flight.WinitHostRenderTarget;
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
+import openfl.geom.Matrix;
 
 /** Adds OpenFL's tile rendering features to the pinned desktop package. **/
 @:noCompletion
 class FlightDesktopTiles
 {
-	public static function setShader(node:FlightNode, source:String, uniforms:Dynamic, ?vertex:String, ?samplers:Array<String>):Void
+	public static function setShader(node:FlightNode, source:String, uniforms:Dynamic, ?vertex:String, ?samplers:Array<String>, ?paintInverse:Matrix):Void
 	{
 		if (source == null)
 		{
 			TileAbi.shader(node, null, 0);
 			return;
 		}
+		final tile = paintInverse == null;
 		final payload = Bytes.ofString(haxe.Json.stringify({
-			vertex: vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, true),
-			fragment: vertex == null ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.displayFragment(source, true),
+			vertex: vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile),
+			fragment: vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
+				: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source),
 			uniforms: uniforms,
-			samplers: samplers
+			samplers: samplers,
+			inverse: tile ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]
 		}));
 		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
 		TileAbi.shader(node, data, payload.length);
@@ -30,6 +34,10 @@ class FlightDesktopTiles
 
 	public static inline function setShaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void
 		TileAbi.shaderInput(node, index, bitmap, linear);
+
+	#if openfl_flight_desktop_graphics
+	public static inline function copyShapeShader(source:FlightNode, target:FlightNode):Void TileAbi.copyShapeShader(source, target);
+	#end
 
 	public static inline function install(state:SdlHostGlRenderState):Void TileAbi.install(state);
 
@@ -70,6 +78,11 @@ private extern class TileAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_input") #else @:native("openfl_desktop_tile_shader_input") #end
 	static function shaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void;
+
+	#if openfl_flight_desktop_graphics
+	#if hl @:hlNative("flight", "openfl_desktop_copy_shape_shader") #else @:native("openfl_desktop_copy_shape_shader") #end
+	static function copyShapeShader(source:FlightNode, target:FlightNode):Void;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_gl") #else @:native("openfl_desktop_tiles_install_gl") #end
 	static function install(state:SdlHostGlRenderState):Void;

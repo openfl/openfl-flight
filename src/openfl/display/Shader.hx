@@ -14,6 +14,13 @@ import haxe.crypto.Md5;
 import openfl.display3D.Context3D;
 import openfl.display3D.Program3D;
 import openfl.utils.ByteArray;
+#if openfl_flight_desktop_tiles
+import openfl.display._internal.FlightDesktopTiles;
+import openfl.geom.Matrix;
+#end
+#if (openfl_flight_desktop_graphics && openfl_flight_desktop_tiles)
+import openfl.display._internal.FlightDesktopGraphics;
+#end
 
 #if !openfl_debug
 @:fileXml('tags="haxe,release"')
@@ -21,6 +28,9 @@ import openfl.utils.ByteArray;
 #end
 @:access(openfl.display.ShaderInput)
 @:access(openfl.display.ShaderParameter)
+#if openfl_flight_desktop_tiles
+@:access(openfl.display.BitmapData)
+#end
 #if (openfl_flight_web || openfl_flight_desktop_tiles)
 @:autoBuild(openfl.utils._internal.ShaderMacro.build())
 #end
@@ -72,6 +82,38 @@ class Shader
 		__paramInt = [];
 		__numPasses = 1;
 	}
+
+	#if (openfl_flight_desktop_graphics && openfl_flight_desktop_tiles)
+	@:noCompletion private static function __init__():Void
+	{
+		FlightDesktopGraphics.shaderPaint = (node, shader, matrix) -> {
+			final inverse = matrix == null ? new Matrix() : matrix.clone();
+			inverse.invert();
+			shader.__attachDesktopShader(node, inverse);
+		};
+		FlightDesktopGraphics.copyShaderPaint = (source, target) -> FlightDesktopTiles.copyShapeShader(source, target);
+	}
+	#end
+
+	#if openfl_flight_desktop_tiles
+	@:noCompletion private function __attachDesktopShader(node:flight.FlightNode, ?paintInverse:Matrix):Void
+	{
+		if (__glFragmentSource == null)
+		{
+			FlightDesktopTiles.setShader(node, null, null);
+			return;
+		}
+		__init();
+		final tile = paintInverse == null;
+		final inputs = tile ? __getFlightTileInputs() : __inputBitmapData;
+		FlightDesktopTiles.setShader(node, __glFragmentSource, __getFlightUniforms(), __glVertexSource, [for (input in inputs) input.name], paintInverse);
+		for (index in (tile ? 1 : 0)...inputs.length)
+		{
+			final input = inputs[index];
+			if (input.input != null) FlightDesktopTiles.setShaderInput(node, index, input.input.__flightBitmap, input.filter == LINEAR);
+		}
+	}
+	#end
 
 	@:noCompletion private function __clearUseArray():Void
 	{

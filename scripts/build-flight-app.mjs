@@ -51,6 +51,8 @@ try {
       args.push('-D', 'openfl_flight_desktop_window');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_tiles.h')))
       args.push('-D', 'openfl_flight_desktop_tiles');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_graphics.h')))
+      args.push('-D', 'openfl_flight_desktop_graphics');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
   }
