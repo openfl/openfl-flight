@@ -56,7 +56,7 @@ double HL_NAME(openfl_desktop_text_scroll)(vbyte *node, bool vertical) {
 DEFINE_PRIM(_F64, openfl_desktop_text_scroll, _BYTES _BOOL);
 
 vbyte *HL_NAME(openfl_desktop_text_layout)(vbyte *node) {
-    return (vbyte *)flight_get_text_layout((const FlightNode *)node);
+    return (vbyte *)openfl_desktop_text_layout((const FlightNode *)node);
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_text_layout, _BYTES);
 

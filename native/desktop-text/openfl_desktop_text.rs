@@ -127,6 +127,39 @@ pub unsafe extern "C" fn openfl_desktop_text_key(node: *const crate::FlightNode,
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_text_layout(node: *const crate::FlightNode) -> *mut std::ffi::c_void {
+    let Some(source) = text_node(node) else { return std::ptr::null_mut() };
+    let reference: flight_sdk::NodeRef = source.clone();
+    let Some(mut layout) = flight_sdk::get_text_layout(&reference) else { return std::ptr::null_mut() };
+    let runtime = flight_sdk::text::contract::get_rich_text_runtime(&source.read().unwrap());
+    let content = runtime.read().unwrap().rich_text_content.clone();
+    if let Some(content) = content {
+        let content = content.read().unwrap();
+        if content.text.chars().any(|character| character.len_utf16() == 2) {
+            let units: Vec<u16> = content.text.encode_utf16().collect();
+            // Keep the renderer's shaped layout intact. Its advances are indexed
+            // by scalar, while the TextField query and caret APIs use UTF-16.
+            let mut queries = layout.read().unwrap().clone();
+            for group in &mut queries.groups {
+                let Some(span) = units.get(group.start_index..group.end_index) else { continue };
+                let trailing_unit = |index: usize| {
+                    index > 0 && (0xD800..=0xDBFF).contains(&span[index - 1])
+                        && (0xDC00..=0xDFFF).contains(&span[index])
+                };
+                if (0..span.len()).any(trailing_unit) {
+                    let mut advances = group.positions.iter().copied();
+                    group.positions = (0..span.len())
+                        .map(|index| if trailing_unit(index) { 0.0 } else { advances.next().unwrap_or(0.0) })
+                        .collect();
+                }
+            }
+            layout = Arc::new(RwLock::new(queries));
+        }
+    }
+    Box::into_raw(Box::new(layout)).cast()
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn openfl_desktop_text_line_height(layout: *const std::ffi::c_void, index: i32) -> f64 {
     let Some(layout) = (unsafe { layout.cast::<Ref<flight_sdk::TextLayoutResult>>().as_ref() }) else { return 0.0 };
     let layout = layout.read().unwrap();

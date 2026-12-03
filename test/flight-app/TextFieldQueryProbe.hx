@@ -83,6 +83,21 @@ class TextFieldQueryProbe
 			throw "The line queries omitted an interior or trailing empty line.";
 		if (field.getLineIndexAtPoint(3, 2 + field.getLineMetrics(0).height + blank.height / 2) != 1)
 			throw "The empty line was missing from vertical hit testing.";
+
+		field.text = "W🙂i";
+		final supplementary = field.getCharBoundaries(1);
+		final followingIndex = field.text.indexOf("i");
+		final following = field.getCharBoundaries(followingIndex);
+		if (supplementary == null || following == null || supplementary.width <= 0 || following.width <= 0
+			|| Math.abs(following.x - supplementary.right) > 0.01)
+			throw "The glyph after a UTF-16 surrogate pair did not retain its advance.";
+		checkHit(field, supplementary, 1, 0);
+		checkHit(field, following, followingIndex, 0);
+		field.replaceText(1, followingIndex, "é");
+		final replaced = field.getCharBoundaries(2);
+		if (field.text != "Wéi" || replaced == null || replaced.width <= 0)
+			throw "Replacing a supplementary character damaged the following glyph.";
+		checkHit(field, replaced, 2, 0);
 	}
 
 	private static function checkHit(field:TextField, bounds:Rectangle, charIndex:Int, lineIndex:Int):Void

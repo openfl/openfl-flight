@@ -151,6 +151,10 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   coordinates. Paragraph queries recognize CR and LF independently.
   The line queries recover empty-line offsets and heights for source breaks
   that Flight's glyph groups leave out, including the final caret line.
+  Flight's shaper emits one advance per Unicode scalar. The desktop layout
+  binding and browser query adapter add the UTF-16 continuation positions
+  expected by character bounds and point queries without changing the
+  renderer's shaped glyph positions.
 
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,

@@ -888,11 +888,25 @@ class TextField extends InteractiveObject
 		while (start < __text.length)
 		{
 			final format = __formatByCharacter[start] ?? __textFormat;
-			var end = start + 1;
-			while (end < __text.length && __sameFormat(format, __formatByCharacter[end] ?? __textFormat)) end++;
+			var end = __nextFormatCharacter(start);
+			while (end < __text.length && __sameFormat(format, __formatByCharacter[end] ?? __textFormat))
+				end = __nextFormatCharacter(end);
 			consume(start, end, format);
 			start = end;
 		}
+	}
+
+	@:noCompletion private inline function __nextFormatCharacter(index:Int):Int
+	{
+		return __isTrailingSurrogate(__text, index + 1) ? index + 2 : index + 1;
+	}
+
+	@:noCompletion private static function __isTrailingSurrogate(text:String, index:Int):Bool
+	{
+		if (index <= 0 || index >= text.length) return false;
+		final high = text.charCodeAt(index - 1);
+		final low = text.charCodeAt(index);
+		return high >= 0xD800 && high <= 0xDBFF && low >= 0xDC00 && low <= 0xDFFF;
 	}
 
 	@:noCompletion private static function __sameFormat(first:TextFormat, second:TextFormat):Bool
@@ -1072,7 +1086,29 @@ class TextField extends InteractiveObject
 		}
 
 		#if (js && flight_esm)
-		computeTextLayout(layout, buildRichTextLayoutParams(cast __flightText, measure));
+		final params = buildRichTextLayoutParams(cast __flightText, measure);
+		computeTextLayout(layout, params);
+		for (group in layout.groups)
+		{
+			final start = Std.int(group.startIndex);
+			final end = Std.int(group.endIndex);
+			var advances:Array<Float> = null;
+			var next = 0;
+			for (index in start...end)
+			{
+				if (__isTrailingSurrogate(params.text, index) && index > start)
+				{
+					if (advances == null) advances = group.positions.slice(0, next);
+					advances.push(0);
+				}
+				else
+				{
+					if (advances != null) advances.push(group.positions[next] ?? 0);
+					next++;
+				}
+			}
+			if (advances != null) group.positions = advances;
+		}
 		#else
 		var ranges = [];
 		__forEachFormatRun((start, end, format) -> ranges.push(createTextFormatRange(__toFlightTextFormat(format), start, end)));

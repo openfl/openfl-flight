@@ -215,7 +215,7 @@ private extern class DesktopTextAbi
 	#if hl @:hlNative("flight", "openfl_desktop_text_write_clipboard") #else @:native("openfl_desktop_text_write_clipboard") #end
 	static function writeClipboard(host:SdlServiceHost, bytes:BytePointer, length:Int):Bool;
 
-	#if hl @:hlNative("flight", "openfl_desktop_text_layout") #else @:native("flight_get_text_layout") #end
+	#if hl @:hlNative("flight", "openfl_desktop_text_layout") #else @:native("openfl_desktop_text_layout") #end
 	static function layout(node:FlightNode):TextLayoutResult;
 }
 

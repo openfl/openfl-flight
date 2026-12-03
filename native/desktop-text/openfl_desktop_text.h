@@ -15,6 +15,7 @@ bool openfl_desktop_text_formats(const FlightNode *node, const uint8_t *bytes, i
 bool openfl_desktop_text_options(const FlightNode *node, const uint8_t *bytes, int32_t length);
 void openfl_desktop_text_focus(const FlightNode *node, bool focused);
 bool openfl_desktop_text_key(const FlightNode *node, const uint8_t *bytes, int32_t length);
+void *openfl_desktop_text_layout(const FlightNode *node);
 double openfl_desktop_text_line_height(const void *layout, int32_t index);
 bool openfl_desktop_text_set_string(const FlightNode *node, const uint8_t *bytes, int32_t length);
 void openfl_desktop_text_insert(const FlightNode *node, const uint8_t *bytes, int32_t length);
