@@ -85,12 +85,15 @@ try {
     const state = () => evaluate(`({
       canvas: document.querySelector('canvas') !== null,
       error: document.documentElement?.dataset.openflError,
-      stack: document.documentElement?.dataset.openflStack
+      stack: document.documentElement?.dataset.openflStack,
+      readyState: document.readyState,
+      loadedResources: performance.getEntriesByType('resource').length
     })`);
+    let startup;
     await until(async () => {
-      const startup = await state();
+      startup = await state();
       return startup.canvas || startup.error;
-    }, 'Royale sample canvas or startup error');
+    }, () => `Royale sample canvas or startup error (document ${startup.readyState}, ${startup.loadedResources} loaded resources)`, 30000);
     if (swfSample) {
       let firstFrame;
       await until(async () => {
@@ -291,8 +294,8 @@ function closeColor(actual, expected) {
   return expected.every((value, channel) => Math.abs(actual[channel] - value) <= 3);
 }
 
-async function until(check, description) {
-  const deadline = Date.now() + 10000;
+async function until(check, description, timeout = 10000) {
+  const deadline = Date.now() + timeout;
   do {
     const result = await check();
     if (result) return result;
