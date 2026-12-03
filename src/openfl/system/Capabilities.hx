@@ -6,6 +6,11 @@ import haxe.macro.Compiler;
 import openfl.Lib;
 #end
 #if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if (js && flight_esm)
+import flight.esm.App as FlightApp;
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.types.app.Types.HostAppLocaleCapability as FlightAppLocaleHost;
+#else
 import flight.App as FlightApp;
 import flight.types.HasAppLocale as FlightAppLocaleHost;
 #if (js && html5)
@@ -15,6 +20,7 @@ import flight.hostClay.HostClay as FlightHostClay;
 #elseif (lime && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
+#end
 #end
 #end
 #if (linux && sys)
@@ -817,7 +823,9 @@ import sys.io.Process;
 	{
 		if (__flightLocaleHost != null) return __flightLocaleHost;
 
-		#if (js && html5)
+		#if (js && flight_esm)
+		__flightLocaleHost = FlightHostWeb.webHostAppLocale;
+		#elseif (js && html5)
 		__flightLocaleHost = cast FlightHostWeb.webAppHost;
 		#elseif (clay && sys)
 		var host = FlightHostClay.createClayHost();

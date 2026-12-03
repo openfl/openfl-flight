@@ -1,15 +1,22 @@
 package openfl.net;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Preferences as FlightStorage;
+import flight.esm.types.preferences_contract.Types.HostPreferencesCapability as FlightStorageHost;
+#else
 import flight.Storage as FlightStorage;
 import flight.types.HasStorageLocal as FlightStorageHost;
+#end
 import haxe.io.Bytes;
 import haxe.Serializer;
 import haxe.Unserializer;
 import openfl.errors.Error;
 import openfl.events.EventDispatcher;
 import openfl.utils.Object;
-#if (js && html5)
+#if (js && flight_esm)
+import flight.esm.HostWeb as FlightHostWeb;
+#elseif (js && html5)
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
@@ -195,7 +202,10 @@ class SharedObject extends EventDispatcher
 	{
 		if (__storageHost != null || __storageHostResolved) return __storageHost;
 
-		#if (js && html5)
+		#if (js && flight_esm)
+		__storageHost = FlightHostWeb.webHostStorage;
+		__storageHostResolved = true;
+		#elseif (js && html5)
 		__storageHost = cast FlightHostWeb.webStorageHost;
 		__storageHostResolved = true;
 		#elseif (clay && sys)

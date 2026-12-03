@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { publishedModules } from './npm/public-modules.mjs';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 
@@ -22,9 +23,15 @@ if (npm.name !== 'openfl' || npm.version !== '9.5.2') throw new Error('Use the p
 const differences = [];
 const advisory = [];
 if (mode === '--npm-artifact') {
-  const published = { declarations: await collectTypeScript(path.join(npmRoot, 'lib/openfl')) };
+  const referenceRoot = path.join(npmRoot, 'lib/openfl');
+  const published = { declarations: await collectTypeScript(referenceRoot) };
+  const files = [...publishedModules(referenceRoot, '.js'), ...publishedModules(referenceRoot, '.d.ts')];
   for (const [profile, directory] of [['npm CommonJS TypeScript', 'lib'], ['npm ESM TypeScript', 'lib-esm']]) {
-    const built = { declarations: await collectTypeScript(path.join(npmArtifact, directory, 'openfl')) };
+    const builtRoot = path.join(npmArtifact, directory, 'openfl');
+    const built = { declarations: await collectTypeScript(builtRoot) };
+    for (const file of files) {
+      if (!existsSync(path.join(builtRoot, file))) differences.push(`MISSING MODULE [${profile}] ${file}`);
+    }
     compare(profile, published, built);
   }
   writeReport('PASS OpenFL 9.5.2 npm TypeScript declarations');

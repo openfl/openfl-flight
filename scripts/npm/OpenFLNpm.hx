@@ -148,7 +148,9 @@ class OpenFLNpm {
 	public static var api(default, null):Dynamic;
 
 	public static function main():Void {
-		#if npm_esm_compat_enums
+		#if npm_esm_public_extras
+		api = NpmPublicModules.add({});
+		#elseif npm_esm_compat_enums
 		api = {
 			desktop: {ClipboardFormats: clipboardFormatsExports(), ClipboardTransferMode: clipboardTransferModeExports()},
 			globalization: {LastOperationStatus: lastOperationStatusExports()},
@@ -269,6 +271,9 @@ class OpenFLNpm {
 				Timer: Timer
 			}
 		};
+		#if npm_public_extras
+		api = NpmPublicModules.add(api);
+		#end
 		#end
 	}
 	private static function clipboardFormatsExports():Dynamic return {

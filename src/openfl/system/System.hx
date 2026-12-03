@@ -3,6 +3,9 @@ package openfl.system;
 #if !flash
 #if (openfl_flight_native_host && (hl || cpp) && !lime)
 import openfl.display._internal.FlightDesktopHost;
+#elseif (js && flight_esm)
+import flight.esm.Clipboard as FlightClipboard;
+import flight.esm.HostWeb as FlightHostWeb;
 #else
 import flight.Application as FlightApplication;
 import flight.Clipboard as FlightClipboard;
@@ -47,12 +50,12 @@ import hl.Gc;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
-#if !(openfl_flight_native_host && (hl || cpp) && !lime)
+#if !((openfl_flight_native_host && (hl || cpp) && !lime) || (js && flight_esm))
 @:access(openfl.desktop.NativeApplication)
 #end
 @:final class System
 {
-	#if !(openfl_flight_native_host && (hl || cpp) && !lime)
+	#if !((openfl_flight_native_host && (hl || cpp) && !lime) || (js && flight_esm))
 	@:noCompletion private static var __host:FlightHost;
 	@:noCompletion private static var __hostResolved:Bool;
 	#end
@@ -325,13 +328,15 @@ import hl.Gc;
 	{
 		#if (openfl_flight_native_host && (hl || cpp) && !lime)
 		// TODO (Flight): expose the native SDL clipboard completion to Haxe.
+		#elseif (js && flight_esm)
+		FlightClipboard.writeClipboardText(FlightHostWeb.webHostClipboardText, string);
 		#else
 		var host:FlightClipboardTextHost = cast __getHost();
 		if (host != null) FlightClipboard.writeClipboardText(host, string);
 		#end
 	}
 
-	#if !(openfl_flight_native_host && (hl || cpp) && !lime)
+	#if !((openfl_flight_native_host && (hl || cpp) && !lime) || (js && flight_esm))
 	@:noCompletion private static function __getHost():FlightHost
 	{
 		if (__host != null || __hostResolved) return __host;

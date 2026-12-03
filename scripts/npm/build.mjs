@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../flight-web-bundle.mjs';
+import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const [flightArg, referenceArg, outputArg = path.join(root, 'build/npm/openfl')] = process.argv.slice(2);
@@ -91,9 +92,19 @@ try {
   const bundleFlightJs = await createOpenflFlightBundler(flight);
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));
   const reports = {};
+  const referenceModules = path.join(reference, 'lib/openfl');
+  const { default: ts } = await import(pathToFileURL(path.join(flight, 'node_modules/typescript/lib/typescript.js')));
+  const packaged = new Set(['Lib', 'Vector', ...Object.entries(packages).flatMap(([group, names]) =>
+    names.map(name => group.replaceAll('.', '/') + '/' + name))]);
+  const extraModules = publicRuntimeModules(ts, reference, path.join(root, 'src/openfl'), packaged);
+  const extraPaths = new Set(extraModules.map(module => module.subpath));
+  writeFileSync(path.join(temporary, 'NpmPublicModules.hx'), haxePublicModules(extraModules));
+  const classes = extraModules.filter(module => module.expression.startsWith('NpmProperties.runtimeValue'))
+    .map(module => ['openfl', module.group, module.name].filter(Boolean).join('.'));
+
   async function compile(name, keptTypes, define = null, externs = {}) {
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
+      '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
@@ -111,7 +122,7 @@ try {
     if (limeInputs.length) throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
   }
 
-  await compile('umd', [...types, 'openfl.utils.Future']);
+  await compile('umd', [...new Set([...types, ...classes, 'openfl.utils.Future'])], 'npm_public_extras');
   for (const minify of [false, true]) {
     const filename = `dist/openfl${minify ? '.min' : ''}.js`;
     const { outputFiles } = await build({
@@ -155,8 +166,8 @@ try {
       for (const [group, names] of Object.entries(groups)) {
         for (const name of names) {
           const binding = `openflShared${name}`;
-          externs[`openfl.${group}.${name}`] = binding;
-          bindings.push(`const ${binding} = ${variable}.${group}.${name};`);
+          externs[['openfl', group, name].filter(Boolean).join('.')] = binding;
+          bindings.push(`const ${binding} = ${variable}.${[group, name].filter(Boolean).join('.')};`);
         }
       }
     }
@@ -178,6 +189,15 @@ try {
     font: { text: ['Font'] },
     media: { media: ['Sound', 'SoundTransform'] },
   });
+  await compileWithSharedRuntime('public_extras', classes, {
+    core: { events: ['Event', 'EventDispatcher', 'IOErrorEvent'], geom: ['Matrix3D', 'Vector3D'], net: ['URLRequest'] },
+    'geometry-2d': { geom: [...geometry2D] },
+    display: { '': ['Lib'], display: ['BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Sprite', 'Stage', 'Window', 'Shader'] },
+  });
+  for (const { group, name, named } of extraModules) {
+    if (group) (packages[group] ??= []).push(name);
+    if (named) enumExports.add(name);
+  }
   put('lib-esm/package.json', JSON.stringify({
     type: 'module', sideEffects: ['./openfl/utils/AssetLibrary.js'],
   }, null, 2) + '\n');
@@ -189,26 +209,28 @@ try {
   for (const [group, names] of Object.entries(packages)) {
     const groupPath = group.replaceAll('.', '/');
     const nested = groupPath !== group;
-    const up = nested ? '../' : '';
+    const up = '../'.repeat(groupPath.split('/').length - 1);
+    const declarationNames = names.filter(name => existsSync(path.join(referenceModules, groupPath, name + '.d.ts')));
     const textureExports = group === 'display3D' ? 'export * as textures from "./textures/index.js";\n' : '';
     put(`lib/openfl/${groupPath}/index.js`, `module.exports = require('${up}../../../dist/openfl.min.js').${group};\n`);
-    put(`lib/openfl/${groupPath}/index.d.ts`, names.map(name => `export { default as ${name} } from "./${name}";`).join('\n') + '\n' + textureExports);
+    put(`lib/openfl/${groupPath}/index.d.ts`, declarationNames.map(name => `export { default as ${name} } from "./${name}";`).join('\n') + '\n' + textureExports);
     if (!nested) rootExports.push(`export * as ${group} from "./${group}";`, `export * from "./${group}";`);
     if (!nested) esmRoot.push(`export * as ${group} from "./${group}/index.js";`, `export * from "./${group}/index.js";`);
     put(`lib-esm/openfl/${groupPath}/index.js`, names.map(name => `export { default as ${name} } from "./${name}.js";`).join('\n') + '\n' + textureExports);
-    put(`lib-esm/openfl/${groupPath}/index.d.ts`, names.map(name => `export { default as ${name} } from "./${name}.js";`).join('\n') + '\n' + textureExports);
+    put(`lib-esm/openfl/${groupPath}/index.d.ts`, declarationNames.map(name => `export { default as ${name} } from "./${name}.js";`).join('\n') + '\n' + textureExports);
     for (const name of names) {
       const subpath = `${groupPath}/${name}`;
       const generatedPath = name === 'ByteArray' ? `${group}/ByteArrayData` : subpath;
       if (enumExports.has(name)) {
         put(`lib/openfl/${subpath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
-exports.${name} = exports.default = require('../../../dist/openfl.min.js').${group}.${name};\n`);
+exports.${name} = exports.default = require('${up}../../../dist/openfl.min.js').${group}.${name};\n`);
       } else {
         put(`lib/openfl/${subpath}.js`, `module.exports = require('${up}../../_gen/openfl/${generatedPath}.js');\n`);
       }
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name};\n`);
-      const runtimeModule = compatibilityEnums.has(name) ? 'compat-enums'
+      const runtimeModule = extraPaths.has(subpath) ? 'public_extras'
+        : compatibilityEnums.has(name) ? 'compat-enums'
         : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
         : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
@@ -216,10 +238,29 @@ exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name
 export default api.${group}.${name};
 `);
       put(`lib-esm/openfl/${subpath}.js`, `export { default${enumExports.has(name) ? `, default as ${name}` : ''} } from "${up}../../_gen/openfl/${generatedPath}.js";\n`);
-      copyEsmDeclarations(`lib/openfl/${subpath}.d.ts`, esmDeclarations);
-      copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
-      copyAs3(`lib/openfl/${subpath}.as`, externs);
+      if (declarationNames.includes(name)) {
+        copyEsmDeclarations(`lib/openfl/${subpath}.d.ts`, esmDeclarations);
+        copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
+      }
+      if (existsSync(path.join(referenceModules, subpath + '.as'))) copyAs3(`lib/openfl/${subpath}.as`, externs);
     }
+  }
+  for (const { group, name } of extraModules.filter(module => !module.group)) {
+    put(`lib/openfl/${name}.js`, `exports.default = require("../../dist/openfl.min.js").${name};
+`);
+    put(`lib-esm/openfl/${name}.js`, `import api from "../_gen/public_extras.js";
+export default api.${name};
+`);
+    rootExports.push(`export { default as ${name} } from "./${name}";`);
+    esmRoot.push(`export { default as ${name} } from "./${name}.js";`);
+  }
+  for (const filename of publishedModules(referenceModules, '.d.ts')) {
+    if (path.basename(filename) === 'index.d.ts') {
+      const group = path.dirname(filename).split(path.sep).join('.');
+      if (group === '.' || Object.hasOwn(packages, group)) continue;
+    }
+    copyDeclarations('lib/openfl/' + filename, declarations);
+    copyEsmDeclarations('lib/openfl/' + filename, esmDeclarations);
   }
   put('lib/openfl/Lib.js', 'Object.defineProperty(exports, "__esModule", { value: true });\nexports.default = require("../../dist/openfl.min.js").Lib;\n');
   put('lib-esm/openfl/Lib.js', 'import api from "../_gen/display.js";\nexport default api.Lib;\n');
@@ -236,9 +277,7 @@ exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
   copyEsmDeclarations('lib/openfl/Vector.d.ts', esmDeclarations);
   esmRoot.push('export { default as Vector } from "./Vector.js";');
   put('lib-esm/openfl/index.js', esmRoot.join('\n') + '\n');
-  put('lib-esm/openfl/index.d.ts', [...Object.keys(packages).filter(group => !group.includes('.')).flatMap(group => [
-    `export * as ${group} from "./${group}/index.js";`, `export * from "./${group}/index.js";`,
-  ]), 'export { default as Lib } from "./Lib.js";', 'export { default as Vector } from "./Vector.js";'].join('\n') + '\n');
+  put('lib-esm/openfl/index.d.ts', esmRoot.join('\n') + '\n');
   put('lib/path-mapping.js', `const path = require("node:path");
 module.exports = function() {
   return Object.fromEntries(Object.entries(${JSON.stringify({
@@ -332,8 +371,9 @@ function copyEsmDeclarations(filename, seen) {
   seen.add(filename);
   const source = readFileSync(path.join(reference, filename), 'utf8');
   const esModule = source.replace(/(\bfrom\s+)(["'])(\.\.?\/[^"']+)\2/gu, (_, keyword, quote, specifier) => {
-    copyEsmDeclarations(path.normalize(path.join(path.dirname(filename), specifier + '.d.ts')), seen);
-    return keyword + quote + specifier + '.js' + quote;
+    const target = relativeDeclaration(filename, specifier);
+    if (target) copyEsmDeclarations(target.file, seen);
+    return keyword + quote + (target?.specifier ?? specifier) + quote;
   });
   const name = path.basename(filename, '.d.ts');
   const declaration = esModule.match(/export default (openfl(?:\.\w+)+);/u)?.[1];
@@ -365,6 +405,17 @@ function copyDeclarations(filename, seen) {
   const source = readFileSync(path.join(reference, filename), 'utf8');
   put(filename, source);
   for (const [, specifier] of source.matchAll(/\bfrom\s+["'](\.\.?\/[^"']+)["']/gu)) {
-    copyDeclarations(path.normalize(path.join(path.dirname(filename), specifier + '.d.ts')), seen);
+    const target = relativeDeclaration(filename, specifier);
+    if (target) copyDeclarations(target.file, seen);
   }
+}
+
+function relativeDeclaration(filename, specifier) {
+  const stem = specifier.replace(/\.js$/u, '');
+  const directory = path.dirname(filename);
+  const file = path.normalize(path.join(directory, stem + '.d.ts'));
+  if (existsSync(path.join(reference, file))) return { file, specifier: stem + '.js' };
+  const barrel = path.normalize(path.join(directory, stem, 'index.d.ts'));
+  if (existsSync(path.join(reference, barrel))) return { file: barrel, specifier: stem + '/index.js' };
+  return null;
 }

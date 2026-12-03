@@ -15,9 +15,6 @@ class DOMElement extends #if flash Sprite #else DisplayObject #end
 	{
 		super();
 
-		#if !flash
-		__drawableType = DOM_ELEMENT;
-		#end
 		__element = element;
 	}
 }

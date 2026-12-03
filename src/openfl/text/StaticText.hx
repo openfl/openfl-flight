@@ -1,8 +1,13 @@
 package openfl.text;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Text as FlightText;
+import flight.esm.types.text.Types.TextLabel as FlightTextLabel;
+#else
 import flight.Text as FlightText;
 import flight.types.TextLabel as FlightTextLabel;
+#end
 import openfl.display.DisplayObject;
 
 /**

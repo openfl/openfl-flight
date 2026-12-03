@@ -2,12 +2,21 @@ package openfl.net;
 
 #if !flash
 #if (desktop || js)
+#if (js && flight_esm)
+import flight.esm.Dialog as FlightDialog;
+import flight.esm.Filesystem as FlightFileSystem;
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.types.dialog_contract.Types.FileDialogHandle as FlightFileDialogHandle;
+import flight.esm.types.filesystem_contract.Types.HostFileSystemCapability as FlightFileSystemHost;
+import flight.esm.types.filesystem_contract.Types.FileStat as FlightFileStat;
+#else
 import flight.Dialog as FlightDialog;
 import flight.FileSystem as FlightFileSystem;
 import flight.types.FileDialogHandle as FlightFileDialogHandle;
 import flight.types.HasDialogFileOpen as FlightDialogOpenHost;
 import flight.types.HasStorageFileSystem as FlightFileSystemHost;
 import flight.types.FileStat as FlightFileStat;
+#end
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.IOErrorEvent;
@@ -141,8 +150,14 @@ class FileReferenceList extends EventDispatcher
 		if (!FileReference.__hasDialogBackend()) return true;
 
 		var generation = ++__operationGeneration;
+		#if (js && flight_esm)
+		var dialogHost = FlightHostWeb.webHostFileOpenDialog;
+		var fileSystemHost = FlightHostWeb.webHostFileSystem;
+		#else
 		var host = FileReference.__getHost();
 		var dialogHost:FlightDialogOpenHost = cast host;
+		var fileSystemHost:FlightFileSystemHost = cast host;
+		#end
 		FlightDialog.showOpenFileDialog(dialogHost, {multiple: true, filters: FileReference.__toFlightFilters(typeFilter)}).then(function(result:Dynamic):Dynamic
 		{
 			if (generation != __operationGeneration) return result;
@@ -154,7 +169,7 @@ class FileReferenceList extends EventDispatcher
 			}
 			else if ((outcome == "selected" || outcome == null) && handles.length > 0)
 			{
-				__selectHandles(handles, cast host, generation);
+				__selectHandles(handles, fileSystemHost, generation);
 			}
 			else
 			{

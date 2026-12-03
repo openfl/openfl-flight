@@ -1,6 +1,14 @@
 package openfl.sensors;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.Sensors as FlightSensors;
+import flight.esm.Signals as FlightSignals;
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.types.sensors.Types.HostSensorsCapability as FlightSystemSensorsHost;
+import flight.esm.types.sensors.Types.MotionReading;
+import flight.esm.types.sensors.Types.Sensors as FlightSensorSet;
+#else
 import flight.Sensors as FlightSensors;
 import flight.Signals as FlightSignals;
 import flight.types.HasSystemSensors as FlightSystemSensorsHost;
@@ -8,6 +16,7 @@ import flight.types.MotionReading;
 import flight.types.Sensors as FlightSensorSet;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
+#end
 #end
 import haxe.Timer;
 import openfl.errors.ArgumentError;
@@ -173,7 +182,9 @@ class Accelerometer extends EventDispatcher
 	{
 		if (__flightHost != null) return __flightHost;
 
-		#if (js && html5)
+		#if (js && flight_esm)
+		__flightHost = FlightHostWeb.webHostSensors;
+		#elseif (js && html5)
 		__flightHost = cast FlightHostWeb.webSystemHost;
 		#else
 		// HostLime and HostClay do not currently expose Flight's sensors capability.

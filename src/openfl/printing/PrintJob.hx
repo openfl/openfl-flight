@@ -5,10 +5,9 @@ import haxe.Timer;
 import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.geom.Rectangle;
-#if lime
-import lime._internal.graphics.ImageCanvasUtil; // TODO
-#end
 #if (js && html5)
+import haxe.crypto.Base64;
+import openfl.display.PNGEncoderOptions;
 import js.html.DivElement;
 import js.html.Image;
 import js.html.StyleElement;
@@ -345,9 +344,9 @@ class PrintJob
 			for (i in 0...__bitmapData.length)
 			{
 				bitmapData = __bitmapData[i];
-				ImageCanvasUtil.sync(bitmapData.image, false);
+				var png = bitmapData.encode(bitmapData.rect, new PNGEncoderOptions());
 
-				if (bitmapData.image.buffer.__srcCanvas != null)
+				if (png != null)
 				{
 					if (i > 0)
 					{
@@ -357,7 +356,7 @@ class PrintJob
 					}
 
 					image = new Image();
-					image.src = bitmapData.image.buffer.__srcCanvas.toDataURL("image/png");
+					image.src = "data:image/png;base64," + Base64.encode(png);
 					window.document.body.appendChild(image);
 				}
 			}
