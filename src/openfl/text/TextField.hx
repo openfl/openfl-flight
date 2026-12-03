@@ -515,7 +515,7 @@ class TextField extends InteractiveObject
 		__syncFlightSelection();
 		#end
 		#if (openfl_flight_desktop_text || (js && flight_esm))
-		__updateFlightLayout(__scrollProgrammaticCaret);
+		__updateFlightLayout(layout -> __scrollProgrammaticCaret(layout));
 		#else
 		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
 		#end
