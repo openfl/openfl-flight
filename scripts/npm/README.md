@@ -61,7 +61,9 @@ ByteArray's AMF codec share the ESM core compilation so both use the same
 `Vector` as the ESM barrel. The consumer build checks that each narrow entry
 retains only its expected runtime module. The esbuild metafiles in
 `bundle-report.json` also check for Lime inputs. Font has a separate ESM build that uses the core
-ByteArray for file loads. Point and ByteArray consumers omit that Font build.
+ByteArray for file loads. GameInput and Multitouch use a separate ESM build
+with the core Event and EventDispatcher constructors. Point and ByteArray
+consumers omit Font and input code.
 
 | ESM consumer | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |

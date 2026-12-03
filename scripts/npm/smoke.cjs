@@ -141,7 +141,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['geom', 'events', 'net', 'text', 'utils']) {
+  for (const group of ['geom', 'events', 'net', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
@@ -159,6 +159,11 @@ async function testEsmIdentity() {
     font.fontType = runtime.FontType.DEVICE;
     assert.equal(font.fontType, runtime.FontType.DEVICE);
     assert.equal(runtime.Font.fromBytes(new runtime.ByteArray()), null);
+  }
+  for (const runtime of [openfl, esm]) {
+    assert.ok(new runtime.GameInput() instanceof runtime.EventDispatcher);
+    assert.ok(new runtime.GameInputEvent(runtime.GameInputEvent.DEVICE_ADDED) instanceof runtime.Event);
+    assert.equal(runtime.Multitouch.inputMode, runtime.MultitouchInputMode.TOUCH_POINT);
   }
   assert.notEqual(esm.Point, openfl.Point);
   assert.notEqual(esm.ByteArray, openfl.ByteArray);

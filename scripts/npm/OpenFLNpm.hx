@@ -1,4 +1,7 @@
 import openfl.events.Event;
+#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font)
+import openfl.events.GameInputEvent;
+#end
 import openfl.events.EventDispatcher;
 import openfl.events.EventPhase;
 import openfl.events.ErrorEvent;
@@ -16,6 +19,13 @@ import openfl.net.ObjectEncoding;
 import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
+#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font)
+import openfl.ui.GameInput;
+import openfl.ui.GameInputControl;
+import openfl.ui.GameInputDevice;
+import openfl.ui.Multitouch;
+import openfl.ui.MultitouchInputMode;
+#end
 import openfl.utils.AssetManifest;
 import openfl.utils.ByteArray.ByteArrayData;
 import openfl.utils.CompressionAlgorithm;
@@ -31,6 +41,8 @@ class OpenFLNpm {
 		api = {geom: {Matrix: Matrix, Point: Point, Rectangle: Rectangle}};
 		#elseif npm_esm_font
 		api = {text: fontExports()};
+		#elseif npm_esm_input
+		api = {events: {GameInputEvent: GameInputEvent}, ui: inputExports()};
 		#else
 		api = {
 			Vector: VectorData,
@@ -43,6 +55,9 @@ class OpenFLNpm {
 				ErrorEvent: ErrorEvent,
 				Event: Event,
 				EventDispatcher: EventDispatcher,
+				#if !npm_esm_core
+				GameInputEvent: GameInputEvent,
+				#end
 				EventPhase: {
 					AT_TARGET: EventPhase.AT_TARGET,
 					BUBBLING_PHASE: EventPhase.BUBBLING_PHASE,
@@ -64,6 +79,9 @@ class OpenFLNpm {
 			},
 			#if !npm_esm_core
 			text: fontExports(),
+			#end
+			#if !npm_esm_core
+			ui: inputExports(),
 			#end
 			utils: {
 				AssetManifest: AssetManifest,
@@ -87,4 +105,17 @@ class OpenFLNpm {
 			};
 	}
 
+	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font)
+	private static function inputExports():Dynamic {
+		return {
+				GameInput: GameInput,
+				GameInputControl: GameInputControl,
+				GameInputDevice: GameInputDevice,
+				Multitouch: Multitouch,
+				MultitouchInputMode: {
+					GESTURE: MultitouchInputMode.GESTURE, NONE: MultitouchInputMode.NONE, TOUCH_POINT: MultitouchInputMode.TOUCH_POINT
+				}
+			};
+	}
+	#end
 }

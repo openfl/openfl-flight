@@ -19,18 +19,20 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
 
 const packages = {
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
-  events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'IOErrorEvent', 'ProgressEvent', 'TextEvent', 'TimerEvent'],
+  events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'GameInputEvent', 'IOErrorEvent', 'ProgressEvent', 'TextEvent', 'TimerEvent'],
   net: ['ObjectEncoding'],
   text: ['Font', 'FontStyle', 'FontType'],
+  ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode'],
   utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer'],
 };
 // Matrix3D and the AMF codec both construct OpenFL Vectors. Keep those APIs
 // in one compilation so ESM callers see the same Vector constructor.
 const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
-const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'CompressionAlgorithm', 'Endian']);
+const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian']);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name)).map(name => `openfl.${group}.${name}`));
 
+const inputTypes = types.filter(type => type.startsWith('openfl.ui.') || type === 'openfl.events.GameInputEvent');
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
   const entry = path.join(temporary, 'entry.mjs');
@@ -38,7 +40,7 @@ try {
   const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));
   const reports = {};
-  async function compile(name, keptTypes, define = null) {
+  async function compile(name, keptTypes, define = null, externs = {}) {
     run(process.env.HAXE_COMMAND ?? 'haxe', [
       '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'),
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
@@ -46,6 +48,10 @@ try {
       '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
       '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
+      ...Object.entries(externs).flatMap(([type, binding]) => [
+        '--macro', `haxe.macro.Compiler.exclude("${type}", false)`,
+        '--macro', `haxe.macro.Compiler.addMetadata('@:native("${binding}")', "${type}")`,
+      ]),
       ...(define ? ['-D', define] : []), '-main', 'OpenFLNpm', '-js', entry,
     ], temporary);
     writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
@@ -82,10 +88,19 @@ try {
 
   await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d');
   put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
-  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && type !== 'openfl.text.Font'), 'openfl.utils.Future'], 'npm_esm_core');
+  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
   put('lib-esm/_gen/core.js', readFileSync(runtime));
   await compile('esm-font', ['openfl.text.Font'], 'npm_esm_font');
   put('lib-esm/_gen/font.js', 'import core from "./core.js";\nconst $openflFontByteArray = core.utils.ByteArray;\n' + readFileSync(runtime, 'utf8'));
+  const inputExterns = {
+    'openfl.events.Event': 'openflInputEvent',
+    'openfl.events.EventDispatcher': 'openflInputEventDispatcher',
+  };
+  await compile('esm-input', inputTypes, 'npm_esm_input', inputExterns);
+  put('lib-esm/_gen/input.js', `import core from "./core.js";
+const openflInputEvent = core.events.Event;
+const openflInputEventDispatcher = core.events.EventDispatcher;
+` + readFileSync(runtime, 'utf8'));
   put('lib-esm/package.json', JSON.stringify({
     type: 'module', sideEffects: ['./openfl/utils/AssetLibrary.js'],
   }, null, 2) + '\n');
@@ -111,7 +126,8 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       }
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
-      const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d' : group === 'text' ? 'font' : 'core';
+      const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
+        : group === 'text' ? 'font' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};
 `);
@@ -192,7 +208,7 @@ module.exports = function() {
 }
 
 function assertConsumer(name, usedRuntime) {
-  if (usedRuntime('font') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
+  if (usedRuntime('font') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
     throw new Error(`Unexpected ESM runtime modules in the ${name} consumer`);
   }
 }
