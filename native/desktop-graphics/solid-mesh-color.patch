@@ -1,0 +1,35 @@
+diff --git a/crates/flight-scene2d-gl/src/gl_color_adjustment_material_feature.rs b/crates/flight-scene2d-gl/src/gl_color_adjustment_material_feature.rs
+--- a/crates/flight-scene2d-gl/src/gl_color_adjustment_material_feature.rs
++++ b/crates/flight-scene2d-gl/src/gl_color_adjustment_material_feature.rs
+@@ -289,8 +289,8 @@
+ ";
+ 
+ // The tint fragment shader. u_color arrives premultiplied, so the math un-premultiplies, applies
+-// normalized-linear scale/bias, clamps, and re-premultiplies — byte-for-byte with the quad-batch
+-// uniform/instanced color-adjustment shaders.
++// the color transform, clamps, and re-premultiplies. OpenFL paints a solid fill as RGB offsets
++// on black, so the world RGB multipliers do not scale its authored color.
+ const SHAPE_MESH_CT_FS: &str = concat!(
+     "
+ precision mediump float;
+@@ -304,7 +304,7 @@
+   vec4 color = u_color;
+   if (color.a <= 0.0) discard;
+   color = vec4(color.rgb / color.a, color.a);
+-  color = applyFlightColorAdjustment(color, u_colorScale, u_colorBias);
++  color = applyFlightColorAdjustment(color, vec4(1.0, 1.0, 1.0, u_colorScale.a), u_colorBias);
+   gl_FragColor = vec4(color.rgb * color.a, color.a);
+ }
+ "
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_color_adjustment_material_feature.rs b/crates/flight-scene2d-wgpu/src/wgpu_color_adjustment_material_feature.rs
+--- a/crates/flight-scene2d-wgpu/src/wgpu_color_adjustment_material_feature.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_color_adjustment_material_feature.rs
+@@ -76,7 +76,7 @@
+ @fragment fn fs_main() -> @location(0) vec4f {
+   if (u.color.a <= 0.0) { discard; }
+   var color = vec4f(u.color.rgb / u.color.a, u.color.a);
+-  color = applyFlightColorAdjustment(color, u.colorScale, u.colorBias);
++  color = applyFlightColorAdjustment(color, vec4f(1.0, 1.0, 1.0, u.colorScale.a), u.colorBias);
+   return vec4f(color.rgb * color.a, color.a);
+ }
+ ";

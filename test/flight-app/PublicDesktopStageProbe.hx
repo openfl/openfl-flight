@@ -181,6 +181,12 @@ class PublicDesktopStageProbe
 		final colored = new Bitmap(new BitmapData(10, 10, false, 0xFFA05028));
 		colored.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
 		colorParent.addChild(colored);
+		final solid = new Shape();
+		solid.graphics.beginFill(0xA05028);
+		solid.graphics.drawRect(-60, 0, 6, 10);
+		solid.graphics.endFill();
+		solid.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
+		colorParent.addChild(solid);
 		root.addChild(colorParent);
 		final concatenated = colored.transform.concatenatedColorTransform;
 		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)

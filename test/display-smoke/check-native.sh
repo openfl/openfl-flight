@@ -61,8 +61,8 @@ for _ in $(seq 1 30); do
     case "$masks" in 33AA55*:111111*:FF0000*:FF0000*) ;; *) sleep 0.05; continue ;; esac
     bitmap_masks=$(convert "$work/frame.png" -format '%[hex:p{8,58}]:%[hex:p{18,58}]:%[hex:p{28,58}]:%[hex:p{38,58}]:%[hex:p{8,70}]:%[hex:p{18,70}]:%[hex:p{28,70}]:%[hex:p{38,70}]' info:)
     case "$bitmap_masks" in 55CC33*:55CC33*:55CC33*:111111*:55CC33*:55CC33*:55CC33*:111111*) ;; *) sleep 0.05; continue ;; esac
-    appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]' info:)
-    case "$appearance" in 442922*:AA7777*:782814*) ;; *) sleep 0.05; continue ;; esac
+    appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]' info:)
+    case "$appearance" in 442922*:AA7777*:782814*:C85028*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
@@ -104,12 +104,12 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       restored=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]' info:)
       moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
       smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
-      updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]' info:)
-      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*) break ;; esac
+      updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]' info:)
+      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) break ;; esac
       sleep 0.05
     done
     case "$restored:$moved_mask:${smoothed:-}:${updated_appearance:-}" in
-      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*) ;;
+      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) ;;
       *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, and the appearance change produced pixels %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" >&2; exit 1 ;;
     esac
     xdotool mousemove --window "$window" 28 114 click 1

@@ -45,6 +45,12 @@ class PublicStageAppearanceWebSmoke
 		colored.y = 10;
 		colored.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
 		colorParent.addChild(colored);
+		final solid = new Shape();
+		solid.graphics.beginFill(0xA05028);
+		solid.graphics.drawRect(16, 10, 12, 12);
+		solid.graphics.endFill();
+		solid.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
+		colorParent.addChild(solid);
 		Lib.current.addChild(colorParent);
 		final concatenated = colored.transform.concatenatedColorTransform;
 		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)
@@ -71,6 +77,7 @@ class PublicStageAppearanceWebSmoke
 				check(15, 68, 41, 34);
 				check(35, 68, 41, 34);
 				check(75, 120, 40, 20);
+				check(90, 200, 80, 40);
 				for (y in [34, 47])
 				{
 					for (x in [8, 18, 28]) check(x, 85, 204, 51, y);
@@ -84,6 +91,7 @@ class PublicStageAppearanceWebSmoke
 			check(15, 170, 102, 85);
 			check(35, 170, 102, 85);
 			check(75, 112, 40, 20);
+			check(90, 192, 80, 40);
 			window.close();
 			Browser.document.body.dataset.renderEvent = "pass";
 		});

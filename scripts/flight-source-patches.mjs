@@ -6,6 +6,7 @@ export const webSourcePatches = [
   ['packages/render/src/enableColorAdjustments.ts', 'scripts/flight-color-web.patch'],
   ['packages/scene2d-gl/src/glCache.ts', 'scripts/flight-cache-stencil-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
+  ['packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts', 'scripts/flight-solid-mesh-web.patch'],
 ];
 
 export const nativeManifestPatches = [
@@ -14,6 +15,7 @@ export const nativeManifestPatches = [
   ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
   ['native/desktop-filters/inherited-appearance.patch', 'patches/flight/openfl-desktop-inherited-appearance.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
+  ['native/desktop-graphics/solid-mesh-color.patch', 'patches/flight/openfl-desktop-solid-mesh-color.patch'],
   ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],

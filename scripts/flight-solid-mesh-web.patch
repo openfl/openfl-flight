@@ -1,0 +1,23 @@
+diff --git a/packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts b/packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts
+--- a/packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts
++++ b/packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts
+@@ -980,8 +980,8 @@
+ `;
+ 
+ // The tint fragment shader. u_color arrives premultiplied (the driver uploads color·alpha), so the math
+-// un-premultiplies, applies normalized-linear scale/bias, clamps, and re-premultiplies — byte-for-byte
+-// with the quad-batch uniform/instanced color-adjustment shaders.
++// un-premultiplies, applies the color transform, clamps, and re-premultiplies. OpenFL paints a solid
++// fill as RGB offsets on black, so the world RGB multipliers do not scale its authored color.
+ const SHAPE_MESH_CT_FS = `
+ precision mediump float;
+ uniform vec4 u_color;
+@@ -992,7 +992,7 @@
+   vec4 color = u_color;
+   if (color.a <= 0.0) discard;
+   color = vec4(color.rgb / color.a, color.a);
+-  color = applyFlightColorAdjustment(color, u_colorScale, u_colorBias);
++  color = applyFlightColorAdjustment(color, vec4(1.0, 1.0, 1.0, u_colorScale.a), u_colorBias);
+   gl_FragColor = vec4(color.rgb * color.a, color.a);
+ }
+ `;
