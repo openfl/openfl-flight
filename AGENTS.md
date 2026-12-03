@@ -32,8 +32,12 @@ are deliberate.
   behavior. Where it does not, carry the needed OpenFL 9.5.2 code into this repo,
   including `openfl._internal` code such as the AGAL converter, renderer pieces and
   platform logic, and make it work. Record each carried piece in
-  `agents/flight-gaps.md` as a future migration candidate. Upstream asks remain
-  useful but no longer block work. (User decision, 2026-12-02.)
+  `agents/flight-gaps.md` as a future migration candidate. A Flight gap is never
+  a reason to leave a behavior missing, stubbed, or reported differently from
+  OpenFL: implement it here, including native bindings the Flight host lacks.
+  Upstream asks are optional notes for a later refactor and never block work.
+  The bar is as good as or better than OpenFL 9.5.2. (User decisions,
+  2026-12-02 and 2026-12-03.)
 
 - **Scope: a full working library.** The goal is a complete, functioning
   openfl-flight in this repo that mirrors both routes OpenFL ships: the standard
@@ -54,9 +58,9 @@ are deliberate.
   Stage3D needs GL. Winit stays supported because its dependencies are lighter.
   Keep a single OpenFL-side host layer over Flight's host APIs, not two parallel
   implementations. The long-term renderer is WGPU on either backend. Where Flight
-  cannot yet give one backend a capability (for example GL or Stage3D on Winit),
-  file an upstream ask instead of building a second renderer. (User decision,
-  2026-12-02.)
+  cannot yet give a backend a capability (for example raw GL commands, gamepads
+  or input on SDL), implement it here against that backend; do not build a
+  second 2D renderer. (User decisions, 2026-12-02 and 2026-12-03.)
 
 - **npm contract: openfl-js.** The npm route mirrors the `openfl` 9.5.2 package
   built by https://github.com/openfl/openfl-js. That means:
@@ -227,8 +231,9 @@ Your job is to implement openfl-flight classes. For each class:
 5. Run the harness. Iterate until green.
 
 You own the implementation and the scenarios. Commit each class as you complete it.
-When you hit a Flight gap — something OpenFL does that Flight can't — stop, describe
-the gap clearly in your status, and move to a class that isn't blocked.
+When you hit a Flight gap — something OpenFL does that Flight can't — implement the
+behavior here (carry OpenFL 9.5.2 code or write the missing binding) and record it in
+`agents/flight-gaps.md`. Do not leave it stubbed or blocked.
 
 ### Reviewer
 

@@ -12,7 +12,8 @@ Legend:
 - [x] The adapter preserves the behavior at the Flight boundary.
 - [ ] The behavior is missing, observably different, or still needs a focused
   compatibility fixture before it can be claimed.
-- [!] The behavior is blocked by a confirmed entry in `agents/flight-gaps.md`;
+- [!] The behavior waits on a Flight gap recorded in `agents/flight-gaps.md`. Since
+  2026-12-03 these are implemented here, not left blocked;
   the entry names that gap exactly.
 
 ## `DisplayObject`
