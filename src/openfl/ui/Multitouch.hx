@@ -8,10 +8,6 @@ import flight.esm.Platform;
 #elseif (js && html5)
 import js.Browser;
 #end
-#if (harness_compare && !flight_esm)
-import flight.Input as FlightInput;
-import flight.types.InputManager as FlightInputManager;
-#end
 
 /**
 	The Multitouch class manages and provides information about the current
@@ -118,19 +114,12 @@ import flight.types.InputManager as FlightInputManager;
 	**/
 	public static var supportsTouchEvents(get, never):Bool;
 
-	#if (harness_compare && !flight_esm)
-	@:noCompletion private static var __flightInputManager:FlightInputManager;
-	#end
-
 	private static function __init__():Void
 	{
 		maxTouchPoints = 2;
 		supportedGestures = null;
 		supportsGestureEvents = false;
 		inputMode = MultitouchInputMode.TOUCH_POINT;
-		#if (harness_compare && !flight_esm)
-		__flightInputManager = FlightInput.createInputManager();
-		#end
 
 		#if openfljs
 		untyped Object.defineProperties(Multitouch, {

@@ -1,8 +1,5 @@
 package harness.scenarios;
 
-#if harness_compare
-import flight.Signals as FlightSignals;
-#end
 import openfl.display.Sprite;
 import openfl.events.TouchEvent;
 import openfl.ui.Multitouch;
@@ -40,20 +37,10 @@ class MultitouchScenario
 		var stageInitiallyNaN = Math.isNaN(touchEvent.stageX) && Math.isNaN(touchEvent.stageY);
 		target.dispatchEvent(touchEvent);
 
-		#if harness_compare
-		var manager = @:privateAccess Multitouch.__flightInputManager;
-		FlightSignals.emitSignal(manager.onPointerDown, pointerData(7, "touch"));
-		FlightSignals.emitSignal(manager.onPointerDown, pointerData(8, "touch"));
-		FlightSignals.emitSignal(manager.onPointerDown, pointerData(9, "touch"));
+		for (id in 7...10) target.dispatchEvent(new TouchEvent(TouchEvent.TOUCH_BEGIN, true, false, id));
 		var maxAfterThreeTouches = Multitouch.maxTouchPoints;
 		var supportsAfterFlightTouch = Multitouch.supportsTouchEvents;
-		FlightSignals.emitSignal(manager.onPointerUp, pointerData(7, "touch"));
-		FlightSignals.emitSignal(manager.onPointerUp, pointerData(8, "touch"));
-		FlightSignals.emitSignal(manager.onPointerUp, pointerData(9, "touch"));
-		#else
-		var maxAfterThreeTouches = Multitouch.maxTouchPoints;
-		var supportsAfterFlightTouch = Multitouch.supportsTouchEvents;
-		#end
+		for (id in 7...10) target.dispatchEvent(new TouchEvent(TouchEvent.TOUCH_END, true, false, id));
 
 		return {
 			mapTouchToMouseAbsent: Type.getClassFields(Multitouch).indexOf("mapTouchToMouse") == -1,
@@ -110,32 +97,4 @@ class MultitouchScenario
 		}
 	}
 
-	#if harness_compare
-	private static function pointerData(pointerId:Int, pointerType:String):Dynamic
-	{
-		return {
-			altKey: false,
-			button: 0,
-			buttons: 1,
-			ctrlKey: false,
-			deltaX: 0,
-			deltaY: 0,
-			height: 1,
-			isPrimary: true,
-			metaKey: false,
-			pointerId: pointerId,
-			pointerType: pointerType,
-			pressure: 1,
-			shiftKey: false,
-			tiltX: 0,
-			tiltY: 0,
-			timeStamp: 1,
-			twist: 0,
-			wheelMode: "unknown",
-			width: 1,
-			x: 4,
-			y: 5
-		};
-	}
-	#end
 }
