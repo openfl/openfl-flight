@@ -18,6 +18,8 @@ function readPatchedLayout(source) {
   try {
     mkdirSync(path.join(directory, path.dirname(layoutFile)), { recursive: true });
     copyFileSync(path.join(source, layoutFile), path.join(directory, layoutFile));
+    // Keep git apply rooted here even when TMPDIR is inside the OpenFL checkout.
+    git(['init', '--quiet'], directory);
     git(['apply', layoutPatch], directory);
     return readFileSync(path.join(directory, layoutFile), 'utf8');
   } finally {
