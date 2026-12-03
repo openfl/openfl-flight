@@ -376,9 +376,11 @@ Legend:
 - [!] Synchronous `fromBase64`, `fromBytes`, and `fromFile` decoding cannot be
   implemented over Flight's Promise-only codec surface. Blocked by
   **Synchronous BitmapData image construction**.
-- [!] Cairo surface conversion and OpenFL quad/scale9 Stage3D cache buffers have
-  no matching public Flight types. Blocked by **BitmapData platform and Stage3D
-  cache types**.
+- [x] Stage3D caches the quad and scale-nine buffers for the context, grid,
+  and target dimensions. The public composition smoke verifies quad and
+  scale-nine buffer sizes, reuse, and a pixel drawn from the uploaded grid.
+- [!] Cairo surface conversion still needs a bridge between Flight bitmap
+  storage and Lime's `CairoImageSurface`.
 - [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
   The `display/bitmap-data` reference fixture checks a carry from blue into red.
 - [!] Full OpenFL filter composition and JPEG XR encoding still need the

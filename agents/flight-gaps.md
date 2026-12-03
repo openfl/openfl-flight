@@ -324,11 +324,11 @@ adapter does not add a new method for it.
   exposes no public cross-target conversion from Lime `Image` to a Flight Image
   resource, so `fromImage()` remains blocked on an image-handle bridge.
 
-- **BitmapData platform and Stage3D cache types**: Flight raster surfaces do not
-  expose a Lime `CairoImageSurface` conversion, and Flight has no public mesh
-  buffer/layout abstraction matching OpenFL's cached quad and scale9 index and
-  vertex buffers. `getSurface()`, `getIndexBuffer()`, and `getVertexBuffer()`
-  therefore remain unavailable rather than returning unrelated handle types.
+- **BitmapData stage geometry**: `BitmapBufferGeometry` carries the reference
+  quad and scale-nine layout, including the single-axis variants. BitmapData
+  creates and caches these buffers through the public Context3D buffer API.
+  The browser Stage3D composition smoke draws the uploaded grid and checks
+  cache reuse. A Lime `CairoImageSurface` bridge remains to implement.
 
 - **BitmapData palette map**: OpenFL 9.5.2 sums full packed ARGB table
   entries, while Flight maps individual channels. The adapter carries the

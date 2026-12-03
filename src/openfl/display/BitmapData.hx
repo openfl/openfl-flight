@@ -15,6 +15,7 @@ import flight._internal._UInt8Array as FlightUInt8Array;
 #end
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
+import openfl.display._internal.BitmapBufferGeometry;
 #if openfl_flight_web
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext;
@@ -101,12 +102,22 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __flightBitmap(get, never):FlightBitmapHandle;
 	@:noCompletion private var __isMask:Bool;
 	@:noCompletion private var __isValid:Bool;
+	@:noCompletion private var __indexBuffer:IndexBuffer3D;
+	@:noCompletion private var __indexBufferContext:Context3D;
+	@:noCompletion private var __indexBufferGrid:Rectangle;
 	@:noCompletion private var __mask:DisplayObject;
 	@:noCompletion private var __renderable:Bool;
 	@:noCompletion private var __renderTransform:Matrix;
 	@:noCompletion private var __scrollRect:Rectangle;
 	@:noCompletion private var __texture:TextureBase;
 	@:noCompletion private var __transform:Matrix;
+	@:noCompletion private var __vertexBuffer:VertexBuffer3D;
+	@:noCompletion private var __vertexBufferContext:Context3D;
+	@:noCompletion private var __vertexBufferGrid:Rectangle;
+	@:noCompletion private var __vertexBufferWidth:Float;
+	@:noCompletion private var __vertexBufferHeight:Float;
+	@:noCompletion private var __vertexBufferScaleX:Float;
+	@:noCompletion private var __vertexBufferScaleY:Float;
 	@:noCompletion private var __worldAlpha:Float;
 	@:noCompletion private var __worldColorTransform:ColorTransform;
 	@:noCompletion private var __worldTransform:Matrix;
@@ -532,6 +543,14 @@ class BitmapData implements IBitmapDrawable
 
 	public function dispose():Void
 	{
+		if (__indexBuffer != null) __indexBuffer.dispose();
+		if (__vertexBuffer != null) __vertexBuffer.dispose();
+		__indexBuffer = null;
+		__indexBufferContext = null;
+		__indexBufferGrid = null;
+		__vertexBuffer = null;
+		__vertexBufferContext = null;
+		__vertexBufferGrid = null;
 		image = null;
 		__replaceBitmap(null);
 		__texture = null;
@@ -753,9 +772,25 @@ class BitmapData implements IBitmapDrawable
 
 	@:dox(hide) public function getIndexBuffer(context:Context3D, scale9Grid:Rectangle = null):IndexBuffer3D
 	{
-		// TODO (blocked: Stage3D geometry bridge): Flight exposes no public mesh
-		// index-buffer abstraction matching OpenFL's cached quad/scale9 layout.
-		return null;
+		if (!__isValid || context == null || (@:privateAccess context.gl) == null) return null;
+		if (__indexBuffer != null && __indexBufferContext == context && __sameGrid(__indexBufferGrid, scale9Grid)) return __indexBuffer;
+
+		final indices = BitmapBufferGeometry.indices(scale9Grid);
+		final buffer = context.createIndexBuffer(indices.length);
+		try
+		{
+			buffer.uploadFromVector(Vector.ofArray(indices), 0, indices.length);
+		}
+		catch (error:Dynamic)
+		{
+			buffer.dispose();
+			throw error;
+		}
+		if (__indexBuffer != null) __indexBuffer.dispose();
+		__indexBuffer = buffer;
+		__indexBufferContext = context;
+		__indexBufferGrid = scale9Grid == null ? null : scale9Grid.clone();
+		return buffer;
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
@@ -780,9 +815,42 @@ class BitmapData implements IBitmapDrawable
 
 	@:dox(hide) public function getVertexBuffer(context:Context3D, scale9Grid:Rectangle = null, targetObject:DisplayObject = null):VertexBuffer3D
 	{
-		// TODO (blocked: Stage3D geometry bridge): Flight exposes no public vertex
-		// buffer/layout contract for OpenFL's quad and scale9 cache data.
-		return null;
+		if (!__isValid || context == null || (@:privateAccess context.gl) == null) return null;
+		final grid = targetObject == null ? null : scale9Grid;
+		final displayWidth = grid == null ? width : targetObject.width;
+		final displayHeight = grid == null ? height : targetObject.height;
+		final scaleX = grid == null ? 1.0 : targetObject.scaleX;
+		final scaleY = grid == null ? 1.0 : targetObject.scaleY;
+		if (__vertexBuffer != null && __vertexBufferContext == context && __sameGrid(__vertexBufferGrid, grid)
+			&& __vertexBufferWidth == displayWidth && __vertexBufferHeight == displayHeight && __vertexBufferScaleX == scaleX
+			&& __vertexBufferScaleY == scaleY) return __vertexBuffer;
+
+		final vertices = BitmapBufferGeometry.vertices(width, height, grid, displayWidth, displayHeight, scaleX, scaleY);
+		final count = Std.int(vertices.length / BitmapBufferGeometry.STRIDE);
+		final buffer = context.createVertexBuffer(count, BitmapBufferGeometry.STRIDE);
+		try
+		{
+			buffer.uploadFromVector(Vector.ofArray(vertices), 0, count);
+		}
+		catch (error:Dynamic)
+		{
+			buffer.dispose();
+			throw error;
+		}
+		if (__vertexBuffer != null) __vertexBuffer.dispose();
+		__vertexBuffer = buffer;
+		__vertexBufferContext = context;
+		__vertexBufferGrid = grid == null ? null : grid.clone();
+		__vertexBufferWidth = displayWidth;
+		__vertexBufferHeight = displayHeight;
+		__vertexBufferScaleX = scaleX;
+		__vertexBufferScaleY = scaleY;
+		return buffer;
+	}
+
+	private static inline function __sameGrid(previous:Rectangle, current:Rectangle):Bool
+	{
+		return previous == null ? current == null : previous.equals(current);
 	}
 
 	public function getPixel(x:Int, y:Int):Int

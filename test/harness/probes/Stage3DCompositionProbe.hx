@@ -9,9 +9,11 @@ import lime.graphics.RenderContext;
 import lime.utils.UInt8Array;
 #end
 import openfl.Vector;
+import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.display.Stage3D;
+import openfl.display3D.Context3D;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.geom.Rectangle;
@@ -57,6 +59,7 @@ class Stage3DCompositionProbe extends Sprite
 		var context = layer.context3D;
 		context.configureBackBuffer(80, 64, 4, true);
 		if ((@:privateAccess context.__stageBuffers.back.sampleCount) <= 1) throw "Expected a multisample Stage3D back buffer";
+		checkBitmapBuffers(context);
 		context.clear(0, 0, 1, 1);
 		var program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
 		context.setProgram(program);
@@ -81,6 +84,45 @@ class Stage3DCompositionProbe extends Sprite
 		#else
 		stage.window.onRender.add(checkLime, false, -100);
 		#end
+	}
+
+	private function checkBitmapBuffers(context:Context3D):Void
+	{
+		final bitmapData = new BitmapData(16, 16, true, 0);
+		final target = new Bitmap(bitmapData);
+		target.scaleX = 2;
+		target.scaleY = 2;
+		final quad = bitmapData.getIndexBuffer(context);
+		if ((@:privateAccess quad.__numIndices) != 6 || bitmapData.getIndexBuffer(context) != quad) throw "Quad buffer was not cached.";
+		for (oneAxis in [new Rectangle(4, 4, 0, 8), new Rectangle(4, 4, 8, 0)])
+		{
+			final indices = bitmapData.getIndexBuffer(context, oneAxis);
+			final vertices = bitmapData.getVertexBuffer(context, oneAxis, target);
+			if ((@:privateAccess indices.__numIndices) != 18 || (@:privateAccess vertices.__numVertices) != 8)
+				throw "Single-axis scale-nine buffer has the wrong shape.";
+		}
+		final grid = new Rectangle(4, 4, 8, 8);
+		final indices = bitmapData.getIndexBuffer(context, grid);
+		final vertices = bitmapData.getVertexBuffer(context, grid, target);
+		if ((@:privateAccess indices.__numIndices) != 54 || (@:privateAccess vertices.__numVertices) != 16
+			|| bitmapData.getVertexBuffer(context, grid.clone(), target) != vertices)
+			throw "Scale-nine vertex or index layout was not cached.";
+
+		final program = new AGALMiniAssembler().assemble2(context, 1, "mul vt0, va0, vc0\nadd op, vt0, vc1", "mov oc, fc0");
+		context.clear(0, 0, 0, 1);
+		context.setProgram(program);
+		context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray([2 / 80, -2 / 64, 1., 1., -1., 1., 0., 0.]), 2);
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([0., 1., 1., 1.]));
+		context.setVertexBufferAt(0, vertices, 0, FLOAT_3);
+		context.drawTriangles(indices);
+		final sample = new BitmapData(1, 1, false);
+		context.drawToBitmapData(sample, new Rectangle(4, 4, 1, 1));
+		if (sample.getPixel32(0, 0) != 0xFF00FFFF) throw "Scale-nine cache did not draw the requested pixels.";
+		context.setVertexBufferAt(0, null);
+		context.setProgram(null);
+		program.dispose();
+		sample.dispose();
+		bitmapData.dispose();
 	}
 
 	private function check(gl:Dynamic):Void
