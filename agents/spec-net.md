@@ -389,3 +389,15 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` `IPVersion` values are `IPV4 = "IPv4"` and `IPV6 = "IPv6"` (legacy 0,
   1). These are selectors only; socket address-family validation remains a
   transport concern.
+
+## DNS resource records
+
+- `[x]` The portable sys declarations and AIR typedefs follow OpenFL 9.5.2.
+  On threaded sys targets with a configured IPv4 name server in
+  `/etc/resolv.conf`, `DNSResolver` sends A, AAAA, MX, PTR and SRV queries
+  and dispatches `DNSResolverEvent.LOOKUP` or `ErrorEvent.ERROR` asynchronously
+  on the calling thread. PTR accepts IPv4 and IPv6 addresses.
+- `[x]` The resolver reports unsupported when system name-server
+  configuration is unavailable or the target has no worker thread. The
+  constructor then raises `IllegalOperationError`, matching the portable
+  reference. Loopback checks pass on Eval, HashLink and hxcpp.

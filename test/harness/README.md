@@ -281,3 +281,14 @@ left speaker to the right and verify silence immediately after
 Audio context. The same probe passes against OpenFL 9.5.2 with
 `harness_reference_audio` enabled. It checks the synchronous first request,
 stereo output, empty-stream completion and processor teardown.
+
+### DNS loopback
+
+The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and
+SRV questions. The probe verifies returned fields, asynchronous events,
+IPv4 and IPv6 reverse lookups, and errors without contacting an external
+resolver.
+
+```sh
+node test/harness/native-dns-loopback.mjs haxe -cp src -cp test/harness/probes --run DnsResolverProbe
+```

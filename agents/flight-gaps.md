@@ -637,6 +637,11 @@ adapter does not add a new method for it.
   `DatagramSocket` therefore retains OpenFL's `sys.net.UdpSocket` transport on
   native targets and remains unavailable on HTML5.
 
+- **DNS resolution**. OpenFL queries configured name servers through
+  Haxe's sys TCP socket. It parses DNS resource records and dispatches the
+  result or error on the original thread. Flight's native socket facade
+  currently has no DNS lookup operation.
+
 - **XMLSocket servers on HTML5**: Browsers can expose only Flight's framed
   WebSocket transport, not the raw TCP stream required by a traditional
   XMLSocket daemon. HTML5 therefore requires a WebSocket-capable endpoint or
