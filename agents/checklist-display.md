@@ -181,6 +181,12 @@ Legend:
 
 ### Pointer, drag, resize, and window state
 
+- [x] A primary mouse drag in `Multitouch.inputMode == TOUCH_POINT` routes a
+  touch contact through the public Stage hit stack. `PublicStageTouchProbe`
+  checks capture and bubbling, target-local coordinates, roll transitions,
+  a same-target tap, a release across targets, and suppression in `NONE`.
+  The required gate runs real input on Chromium and both native hosts.
+
 - [ ] **Owner builder2.** Reference pointer dispatch derives one hit stack, preserves related
   targets, and orders `MOUSE_OUT`, ancestor `ROLL_OUT`, ancestor `ROLL_OVER`, then `MOUSE_OVER`. It
   tracks each mouse button's down target, synthesizes click/right/middle/double-click or

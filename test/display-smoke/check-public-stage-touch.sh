@@ -15,7 +15,10 @@ probe=$!
 window=
 for _ in $(seq 1 100); do
   if grep -q '^OPENFL_STAGE_TOUCH_READY$' "$work/probe.log"; then
-    window=$(xdotool search --onlyvisible --name '^OpenFL Stage touch probe$' | head -n 1)
+    window=$(xdotool search --onlyvisible --pid "$probe" | head -n 1)
+    if [ -z "$window" ]; then
+      window=$(xdotool search --onlyvisible --any --name --class '^(OpenFL Stage touch probe|PublicStageTouchProbe)$' | head -n 1)
+    fi
     if [ -n "$window" ]; then break; fi
   fi
   if ! kill -0 "$probe" 2>/dev/null; then break; fi

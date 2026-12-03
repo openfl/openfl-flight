@@ -134,11 +134,10 @@ routers for those paths. The current core programmatic router is close to the
   the hit falls through. The cross-package display/events fixture covers the
   expected flag combinations, although it does not invoke the native Stage
   handler itself.
-- [ ] **Owner builder2.** OpenFL performs those checks during one recursive hit walk, including
-  masks, scroll rectangles, Sprite `hitArea`, visibility, and non-interactive descendants. The
-  adapter first calls `getObjectsUnderPoint` and resolves flags afterward; its collection bypasses
-  parts of the OpenFL interactive hit path. Nested masks/hit areas and overlapping disabled branches
-  need captures.
+- [x] Stage resolves the target in a single front-to-back walk. It honors masks,
+  scroll rectangles, disabled branches, and invisible Sprite hit areas.
+  [PublicStageTouchProbe](../test/flight-app/PublicStageTouchProbe.hx) exercises
+  their overlap with real pointer input on Chromium, SDL, and Winit.
 - [x] If no interactive display object is hit, Stage is the fallback target and
   the stack is `[stage]`.
 - [x] Stage transforms window coordinates through its inverse display matrix
@@ -225,10 +224,9 @@ routers for those paths. The current core programmatic router is close to the
 - [ ] **Owner builder2.** OpenFL routes those focus events through `Stage.__dispatchStack`; the
   adapter calls public `dispatchEvent`. Listener order is the same without cancellation, but
   capture-phase stop behavior differs as described above.
-- [ ] **Owner builder2.** Mouse-down focus changes first send a bubbling/cancelable
-  `MOUSE_FOCUS_CHANGE` to the old focus with the proposed target as `relatedObject`. Only if it is
-  not prevented does OpenFL apply the target's `mouseEnabled && tabEnabled` focus eligibility.
-  Current mouse dispatch never changes focus and omits this veto event.
+- [x] Mouse-down offers a bubbling/cancelable `MOUSE_FOCUS_CHANGE` to the old focus
+  before applying target focus eligibility. `PublicStageTouchProbe` checks both
+  a vetoed and an accepted transition on Chromium, SDL, and Winit.
 - [ ] **Owner builder2.** Tab focus changes first send bubbling/cancelable `KEY_FOCUS_CHANGE` on the
   old focus with the proposed next object and Shift state. Preventing it retains focus and cancels
   the platform Tab. This path is absent.
