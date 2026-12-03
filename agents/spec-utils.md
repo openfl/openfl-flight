@@ -265,22 +265,24 @@ Status describes `src/openfl/utils/`:
   forward to the proxy or superclass. `getMovieClip` returns null and
   `loadMovieClip` is an immediately completed null Future unless a subclass
   provides authored symbols. `bind` returns false in the base class.
-- `[x]` `fromBundle`, `fromBytes`, `fromFile`, and `fromManifest` synchronously
-  create/wrap a library where Lime supports it, else return null. Matching
-  `loadFromBytes`, `loadFromFile`, and `loadFromManifest` return Futures;
-  invalid manifest loading is an error Future. On no-Lime builds these factories
-  return null (or completed-null Futures), `bind` returns false, and movie-clip
-  access returns null.
-- `[ ]` **Owner builder3.** Most other AssetLibrary query/load/unload methods are not declared at
-  all by no-Lime 9.5.2 because they are inherited from Lime inside compile guards. The adapter adds
-  `exists`, `getPath`, `isLocal`, `list`, and `unload` stubs so the no-Lime asset registry has a
-  usable surface.
+- `[x]` Lime provides the bundle and manifest factories. On Flight, the
+  synchronous manifest and byte factories work on browser and desktop, with
+  synchronous file loading on desktop. `loadFromBytes`, `loadFromFile`, and
+  `loadFromManifest` return Futures, including errors for invalid manifests.
+  The base `bind` returns false. Authored movie clips are provided by the
+  browser SWFLite library.
+- `[x]` Flight's manifest-backed `exists`, `getPath`, `isLocal`, `list`,
+  `load`, and `unload` serve the named `Assets` registry on browser and
+  desktop. Assets with preloading disabled stay deferred in the browser,
+  and simultaneous requests for one asset share its load. Unloading clears
+  the library and invalidates pending results. `AssetStartupProbe` checks
+  manifest factories, local and deferred reads, and unload.
 - `[x]` AssetManifest `addBitmapData`, `addBytes`, `addFont`, `addSound`, and
   `addText` append preload entries, defaulting ID to path/name or the first sound
   path. `parse` and `fromBytes` read the serialized assets of version 2 and JSON
   assets of version 3. `serialize` writes the Lime-compatible manifest format.
   Without Lime, `fromFile` uses native ByteArray file reads and `loadFromFile`
-  uses ByteArray's HTML5 and ESM file loading. Bundle URLs resolve to
+  uses the target's ByteArray file loading. Bundle URLs resolve to
   `library.json`, retaining query strings and resolving the asset root.
 - `[x]` `AssetType` string values are `BINARY`, `FONT`, `IMAGE`, `MOVIE_CLIP`,
   `MUSIC`, `SOUND`, `TEMPLATE`, and `TEXT`. MUSIC and SOUND currently behave
@@ -357,11 +359,12 @@ Status describes `src/openfl/utils/`:
   `orthoRH` implementation contains `1 / (zNear - zNear)`, producing an
   infinite depth coefficient; the unchanged adapter preserves this observable
   defect.
-- `[ ]` **Owner builder3.** Without Lime, stock 9.5.2 `Future` is a minimal shell: `withValue` and
-  `withError` set terminal fields; `onComplete`, `onError`, and `onProgress` do nothing; `ready`
-  returns itself; `result` returns value; and `then` returns a new unresolved Future. The adapter
-  improves immediate and queued listener delivery for Promise use but retains the unresolved `then`;
-  with Lime, both versions alias the full Lime Future.
+- `[x]` `Future` aliases Lime when available. Flight's Future delivers
+  immediate and queued Promise callbacks. `then` returns the continuation
+  Future for an already resolved input and forwards pending completion,
+  errors, and upstream progress through the chain. The `utils/core` fixture
+  covers immediate and pending chains, progress, and numeric and ByteArray
+  results. The no-Lime `ready` returns itself and `result` reads its value.
 - `[x]` `Promise` owns a read-only Future. `complete` wins unless already
   errored, `error` wins unless already completed, both synchronously notify the
   appropriate listeners, and `progress` notifies only while pending.

@@ -704,9 +704,13 @@ adapter does not add a new method for it.
   resolver. Flight's image, font, and audio loaders also return Flight resource
   handles rather than OpenFL `BitmapData`, `Font`, and `Sound` instances. The
   adapter therefore retains Lime asset libraries where available and its local
-  OpenFL library/cache contracts elsewhere. `Assets.getMusic()` continues to
-  use decoded `Sound` data because Flight exposes no incrementally playable
-  streaming audio source.
+  OpenFL library/cache contracts elsewhere. The no-Lime library uses OpenFL's
+  manifest format and named registry, with target file providers for preload
+  and deferred access. Pending loads are shared per asset and invalidated by
+  unload. `AssetStartupProbe` covers these paths on browser and desktop.
+  Streaming music still requires an incrementally playable source. Browser
+  music assets use decoded `Sound` data, and desktop audio decoding is
+  tracked with the other Sound loading work.
 
 - **Cross-target NetStream video source**: Flight can wrap an HTML video
   element in a `VideoResource`, which lets the JavaScript/HTML5 adapter attach
