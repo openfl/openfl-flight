@@ -6,7 +6,7 @@ integration and AS3 regression priorities. The paired sample gate passed 22 of
 22 on Flight and 17 of 22 on OpenFL 9.5.2. A local unmodified Starling 2.8 AS3
 source checkout is the prerequisite for identifying measured Starling blockers.
 
-## builder (100 items)
+## builder (99 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -16,10 +16,10 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `BitmapData` · `checklist-display.md` · [399](checklist-display.md?plain=1#L399)
 - `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
 - `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [35](spec-display3d.md?plain=1#L35)
-- `Context3D` · `spec-display3d.md` · [52](spec-display3d.md?plain=1#L52), [71](spec-display3d.md?plain=1#L71), [94](spec-display3d.md?plain=1#L94), [101](spec-display3d.md?plain=1#L101), [103](spec-display3d.md?plain=1#L103), [105](spec-display3d.md?plain=1#L105), [106](spec-display3d.md?plain=1#L106), [111](spec-display3d.md?plain=1#L111), [119](spec-display3d.md?plain=1#L119), [121](spec-display3d.md?plain=1#L121), [123](spec-display3d.md?plain=1#L123)
-- Programs and buffers · `spec-display3d.md` · [140](spec-display3d.md?plain=1#L140), [141](spec-display3d.md?plain=1#L141), [144](spec-display3d.md?plain=1#L144), [149](spec-display3d.md?plain=1#L149), [157](spec-display3d.md?plain=1#L157), [159](spec-display3d.md?plain=1#L159), [161](spec-display3d.md?plain=1#L161)
-- Textures · `spec-display3d.md` · [168](spec-display3d.md?plain=1#L168), [173](spec-display3d.md?plain=1#L173), [175](spec-display3d.md?plain=1#L175), [177](spec-display3d.md?plain=1#L177), [179](spec-display3d.md?plain=1#L179)
-- Context3D value types · `spec-display3d.md` · [224](spec-display3d.md?plain=1#L224)
+- `Context3D` · `spec-display3d.md` · [52](spec-display3d.md?plain=1#L52), [71](spec-display3d.md?plain=1#L71), [94](spec-display3d.md?plain=1#L94), [101](spec-display3d.md?plain=1#L101), [103](spec-display3d.md?plain=1#L103), [105](spec-display3d.md?plain=1#L105), [106](spec-display3d.md?plain=1#L106), [123](spec-display3d.md?plain=1#L123), [125](spec-display3d.md?plain=1#L125), [127](spec-display3d.md?plain=1#L127)
+- Programs and buffers · `spec-display3d.md` · [144](spec-display3d.md?plain=1#L144), [145](spec-display3d.md?plain=1#L145), [148](spec-display3d.md?plain=1#L148), [153](spec-display3d.md?plain=1#L153), [161](spec-display3d.md?plain=1#L161), [163](spec-display3d.md?plain=1#L163), [165](spec-display3d.md?plain=1#L165)
+- Textures · `spec-display3d.md` · [172](spec-display3d.md?plain=1#L172), [177](spec-display3d.md?plain=1#L177), [179](spec-display3d.md?plain=1#L179), [181](spec-display3d.md?plain=1#L181), [183](spec-display3d.md?plain=1#L183)
+- Context3D value types · `spec-display3d.md` · [228](spec-display3d.md?plain=1#L228)
 
 ### 2. Broader parity
 
@@ -78,7 +78,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 - TextField selection, scrolling, interaction, and events · `checklist-text-and-xpkg.md` · [51](checklist-text-and-xpkg.md?plain=1#L51), [84](checklist-text-and-xpkg.md?plain=1#L84), [101](checklist-text-and-xpkg.md?plain=1#L101)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [307](checklist-text-and-xpkg.md?plain=1#L307)
-- Textures · `spec-display3d.md` · [184](spec-display3d.md?plain=1#L184), [186](spec-display3d.md?plain=1#L186)
+- Textures · `spec-display3d.md` · [188](spec-display3d.md?plain=1#L188), [190](spec-display3d.md?plain=1#L190)
 - `Sound` · `spec-media.md` · [27](spec-media.md?plain=1#L27), [38](spec-media.md?plain=1#L38), [41](spec-media.md?plain=1#L41), [53](spec-media.md?plain=1#L53), [56](spec-media.md?plain=1#L56), [58](spec-media.md?plain=1#L58), [60](spec-media.md?plain=1#L60), [64](spec-media.md?plain=1#L64), [67](spec-media.md?plain=1#L67), [71](spec-media.md?plain=1#L71), [77](spec-media.md?plain=1#L77), [88](spec-media.md?plain=1#L88), [92](spec-media.md?plain=1#L92), [95](spec-media.md?plain=1#L95), [98](spec-media.md?plain=1#L98), [101](spec-media.md?plain=1#L101)
 - `SoundChannel` · `spec-media.md` · [120](spec-media.md?plain=1#L120)
 - `SoundMixer` · `spec-media.md` · [138](spec-media.md?plain=1#L138), [144](spec-media.md?plain=1#L144), [148](spec-media.md?plain=1#L148)
