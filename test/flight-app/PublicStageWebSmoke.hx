@@ -883,10 +883,7 @@ private class SwizzleGraphicsShader extends GraphicsShader
 			vec4 sampled = texture2D(bitmap, paintCoord).bgra;
 			gl_FragColor = vec4(sampled.rgb + texture2D(overlay, paintCoord).rgb, sampled.a);
 		}")
-	public function new()
-	{
-		super();
-	}
+	public function new() super();
 }
 
 private class MultiInputTileShader extends DisplayObjectShader

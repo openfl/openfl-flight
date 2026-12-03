@@ -157,17 +157,19 @@ class ShaderMacro
 					case "new":
 						var block = switch (field.kind)
 						{
-							case FFun(f):
-								if (f.expr == null) null;
-
+							case FFun(f) if (f.expr != null):
 								switch (f.expr.expr)
 								{
 									case EBlock(e): e;
-									default: null;
+									default:
+										final statements = [f.expr];
+										f.expr = {expr: EBlock(statements), pos: f.expr.pos};
+										statements;
 								}
 
 							default: null;
 						}
+						if (block == null) continue;
 
 						if (glVertexSource != null)
 						{
@@ -284,7 +286,6 @@ class ShaderMacro
 							kind: FVar(macro :openfl.display.ShaderParameter<Bool>),
 							pos: pos
 						};
-
 					case INT, INT2, INT3, INT4:
 						field = {
 							name: name,
