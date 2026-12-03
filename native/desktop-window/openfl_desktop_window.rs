@@ -20,6 +20,8 @@ pub struct DesktopWindowGeometry {
     host: HostWindowCapabilities,
     lifecycle: HostLifecycleCapability,
     window: Ref<AppWindow>,
+    native_window: *const c_void,
+    winit: bool,
 }
 
 fn find_window(window: *const c_void, winit: bool) -> Option<(HostWindowCapabilities, HostLifecycleCapability)> {
@@ -51,8 +53,8 @@ pub extern "C" fn openfl_desktop_window_geometry(
     std::panic::catch_unwind(|| {
         let Some((host, lifecycle)) = find_window(window, winit) else { return std::ptr::null_mut() };
         if host.geometry.is_none() { return std::ptr::null_mut(); }
-        let window = flight_sdk::create_app_window();
-        return Box::into_raw(Box::new(DesktopWindowGeometry { host, lifecycle, window }));
+        let geometry = DesktopWindowGeometry { host, lifecycle, window: flight_sdk::create_app_window(), native_window: window, winit };
+        return Box::into_raw(Box::new(geometry));
     })
     .unwrap_or(std::ptr::null_mut())
 }
@@ -101,6 +103,23 @@ pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWi
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         (geometry.lifecycle.get_state)() == AppLifecycleState::Active
     })).unwrap_or(false);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_fullscreen(geometry: *const DesktopWindowGeometry) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if geometry.winit {
+            let entry = crate::ffi_find_winit_host(geometry.native_window.addr())?;
+            let host = entry.host.as_ref()?.try_borrow().ok()?;
+            return Some(flight_host_winit::is_winit_host_fullscreen(&host));
+        }
+        let token = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast())?;
+        crate::ffi_with_sdl_gl_registry(|registry| {
+            let entry = registry.hosts.get(&token)?;
+            Some(flight_host_sdl::is_sdl_host_fullscreen(&entry.host))
+        }).flatten()
+    })).ok().flatten().unwrap_or(false);
 }
 
 #[unsafe(no_mangle)]

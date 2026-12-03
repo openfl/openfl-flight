@@ -241,6 +241,7 @@ class FlightDesktopHost
 	}
 
 	public inline function isActive():Bool return windowGeometry != null && windowGeometry.isActive();
+	public inline function isFullscreen():Bool return windowGeometry != null && windowGeometry.isFullscreen();
 
 	public inline function setTitle(title:String):Bool return windowGeometry != null && windowGeometry.title(title);
 

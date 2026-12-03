@@ -80,6 +80,7 @@ class FlightDesktopWindowGeometry
 	}
 
 	private inline function isActive():Bool return DesktopWindowAbi.active(geometry);
+	private inline function isFullscreen():Bool return DesktopWindowAbi.fullscreen(geometry);
 
 	private function title(value:String):Bool
 	{
@@ -117,6 +118,9 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_active") #else @:native("openfl_desktop_window_active") #end
 	static function active(geometry:GeometryHandle):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_fullscreen") #else @:native("openfl_desktop_window_fullscreen") #end
+	static function fullscreen(geometry:GeometryHandle):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_title") #else @:native("openfl_desktop_window_title") #end
 	static function title(geometry:GeometryHandle, title:RecordPointer, length:Int):Bool;

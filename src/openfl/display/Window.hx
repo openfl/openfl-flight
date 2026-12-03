@@ -158,6 +158,7 @@ class Window #if lime extends LimeWindow #end
 	private var __suppressDesktopText:Bool;
 	#end
 	private var __desktopActive = false;
+	private var __desktopRequestedFullscreen = false;
 	private var __inDesktopDraw = false;
 	private var __closeAfterDesktopDraw = false;
 	#else
@@ -633,11 +634,15 @@ class Window #if lime extends LimeWindow #end
 		final bounds = __desktopHost.getBounds();
 		final moved = __x != bounds.x || __y != bounds.y;
 		final resized = __width != bounds.width || __height != bounds.height;
+		final fullscreen = __desktopHost.isFullscreen();
+		final fullscreenChanged = __fullscreen != fullscreen;
 		__x = bounds.x;
 		__y = bounds.y;
 		__width = bounds.width;
 		__height = bounds.height;
-		if (resized) current.__resize();
+		__fullscreen = fullscreen;
+		if (fullscreenChanged) current.__syncWindowFullscreen();
+		else if (resized) current.__resize();
 		if (stage == current && current.nativeWindow != null)
 		{
 			if (moved) current.nativeWindow.window_onMove(__x, __y);
@@ -1275,12 +1280,9 @@ class Window #if lime extends LimeWindow #end
 	private inline function get_fullscreen():Bool return __fullscreen;
 	private function set_fullscreen(value:Bool):Bool
 	{
-		if (__fullscreen != value && __desktopHost != null
+		if (__desktopHost != null && (__fullscreen != value || __desktopRequestedFullscreen != value)
 			&& __desktopHost.windowCommand(FlightDesktopWindowCommand.FULLSCREEN, value ? 1 : 0))
-		{
-			__fullscreen = value;
-			if (stage != null) stage.__syncWindowFullscreen();
-		}
+			__desktopRequestedFullscreen = value;
 		return __fullscreen;
 	}
 	private inline function get_width():Int return __width;

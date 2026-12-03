@@ -9,6 +9,7 @@ export const nativeManifestPatches = [
   ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
+  ['native/desktop-window/fullscreen-state.patch', 'patches/flight/openfl-desktop-fullscreen-state.patch'],
 ];
 
 export const nativeOverlayPatches = [
