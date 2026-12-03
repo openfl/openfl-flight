@@ -6,9 +6,22 @@ import openfl.text.TextFormatAlign;
 
 class TextFormatScenario {
 	public static function run():Dynamic {
+		var format = createFormat();
+		#if ((hl || cpp) && !openfljs)
+		for (field in ["font", "size", "bold", "italic"]) {
+			var expected:Dynamic = switch (field) {
+				case "font": format.font;
+				case "size": format.size;
+				case "bold": format.bold;
+				case "italic": format.italic;
+				default: null;
+			};
+			if (Reflect.field(format, field) != expected) throw 'TextFormat.$field is not readable through Reflect.field';
+		}
+		#end
 		return {
 			defaults: capture(new TextFormat()),
-			values: capture(createFormat()),
+			values: capture(format),
 			cloneAliasing: testCloneAliasing(),
 			defaultTextFormat: testDefaultTextFormat(),
 			partialRange: testPartialRange(),

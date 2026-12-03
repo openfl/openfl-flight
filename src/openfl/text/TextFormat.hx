@@ -82,7 +82,7 @@ class TextFormat
 		`null`, which means no boldface is used. If the value is
 		`true`, then the text is boldface.
 	**/
-	public var bold(get, set):Null<Bool>;
+	public var bold(#if openfljs get #else default #end, set):Null<Bool>;
 
 	/**
 		Indicates that the text is part of a bulleted list. In a bulleted list,
@@ -107,7 +107,7 @@ class TextFormat
 		default value is `null`, which means that Flash Player uses
 		Times New Roman font for the text.
 	**/
-	public var font(get, set):String;
+	public var font(#if openfljs get #else default #end, set):String;
 
 	/**
 		Indicates the indentation from the left margin to the first character in
@@ -120,7 +120,7 @@ class TextFormat
 		Indicates whether text in this text format is italicized. The default
 		value is `null`, which means no italics are used.
 	**/
-	public var italic(get, set):Null<Bool>;
+	public var italic(#if openfljs get #else default #end, set):Null<Bool>;
 
 	/**
 		A Boolean value that indicates whether kerning is enabled
@@ -169,7 +169,7 @@ class TextFormat
 		The size in pixels of text in this text format. The default value is
 		`null`, which means that a size of 12 is used.
 	**/
-	public var size(get, set):Null<Int>;
+	public var size(#if openfljs get #else default #end, set):Null<Int>;
 
 	/**
 		Indicates whether the text that uses this text format is striked out
@@ -225,10 +225,12 @@ class TextFormat
 
 	@:noCompletion private var __ascent:Null<Float>;
 	@:noCompletion private var __descent:Null<Float>;
+	#if openfljs
 	@:noCompletion private var __font:String;
 	@:noCompletion private var __size:Null<Int>;
 	@:noCompletion private var __bold:Null<Bool>;
 	@:noCompletion private var __italic:Null<Bool>;
+	#end
 	@:noCompletion private var __cacheKey:String;
 
 	/**
@@ -350,52 +352,76 @@ class TextFormat
 		return __cacheKey = '$font$size$bold$italic';
 	}
 
+	#if openfljs
 	@:noCompletion private function get_font():String return __font;
+	#end
 
 	@:noCompletion private function set_font(value:String):String
 	{
-		if (__font != value)
+		if (font != value)
 		{
+			#if openfljs
 			__font = value;
+			#else
+			font = value;
+			#end
 			__toCacheKey();
 		}
-		return __font;
+		return font;
 	}
 
+	#if openfljs
 	@:noCompletion private function get_size():Null<Int> return __size;
+	#end
 
 	@:noCompletion private function set_size(value:Null<Int>):Null<Int>
 	{
-		if (__size != value)
+		if (size != value)
 		{
+			#if openfljs
 			__size = value;
+			#else
+			size = value;
+			#end
 			__toCacheKey();
 		}
-		return __size;
+		return size;
 	}
 
+	#if openfljs
 	@:noCompletion private function get_bold():Null<Bool> return __bold;
+	#end
 
 	@:noCompletion private function set_bold(value:Null<Bool>):Null<Bool>
 	{
-		if (__bold != value)
+		if (bold != value)
 		{
+			#if openfljs
 			__bold = value;
+			#else
+			bold = value;
+			#end
 			__toCacheKey();
 		}
-		return __bold;
+		return bold;
 	}
 
+	#if openfljs
 	@:noCompletion private function get_italic():Null<Bool> return __italic;
+	#end
 
 	@:noCompletion private function set_italic(value:Null<Bool>):Null<Bool>
 	{
-		if (__italic != value)
+		if (italic != value)
 		{
+			#if openfljs
 			__italic = value;
+			#else
+			italic = value;
+			#end
 			__toCacheKey();
 		}
-		return __italic;
+		return italic;
 	}
 }
 #else
