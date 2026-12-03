@@ -249,7 +249,7 @@ class FilterScenario {
 		var bitmap = new BitmapData(5, 5, true, 0);
 		bitmap.setPixel32(0, 2, 0xFFFF0000);
 		bitmap.setPixel32(1, 2, 0xFF00FF00);
-		bitmap.applyFilter(bitmap, new Rectangle(0, 2, 4, 5), new Point(1, 0), new ColorMatrixFilter([
+		bitmap.applyFilter(bitmap, new Rectangle(0, 2, 4, 4), new Point(1, 0), new ColorMatrixFilter([
 			0, 0, 1, 0, 0,
 			0, 1, 0, 0, 0,
 			1, 0, 0, 0, 0,
