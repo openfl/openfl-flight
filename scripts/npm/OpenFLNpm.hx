@@ -62,6 +62,7 @@ import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
 #if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+import openfl.ui.Keyboard;
 import openfl.ui.GameInput;
 import openfl.ui.GameInputControl;
 import openfl.ui.GameInputDevice;
@@ -74,6 +75,35 @@ import openfl.utils.CompressionAlgorithm;
 import openfl.utils.Endian;
 import openfl.utils.Timer;
 import openfl.Vector.VectorData;
+
+#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+import openfl.display.BitmapDataChannel;
+import openfl.display.StageAlign;
+import openfl.display.StageScaleMode;
+import openfl.text.TextFormatAlign;
+import openfl.display3D.Context3DBlendFactor;
+import openfl.display3D.Context3DBufferUsage;
+import openfl.display3D.Context3DClearMask;
+import openfl.display3D.Context3DCompareMode;
+import openfl.display3D.Context3DMipFilter;
+import openfl.display3D.Context3DProfile;
+import openfl.display3D.Context3DProgramFormat;
+import openfl.display3D.Context3DProgramType;
+import openfl.display3D.Context3DRenderMode;
+import openfl.display3D.Context3DStencilAction;
+import openfl.display3D.Context3DTextureFilter;
+import openfl.display3D.Context3DTextureFormat;
+import openfl.display3D.Context3DTriangleFace;
+import openfl.display3D.Context3DVertexBufferFormat;
+import openfl.display3D.Context3DWrapMode;
+import openfl.utils.Assets;
+import openfl.utils.AssetLibrary;
+import openfl.net.NetStream;
+import openfl.net.NetConnection;
+import openfl.media.Video;
+#end
+import openfl.events.AsyncErrorEvent;
+import openfl.events.NetStatusEvent;
 
 class OpenFLNpm {
 	public static var api(default, null):Dynamic;
@@ -89,21 +119,29 @@ class OpenFLNpm {
 		api = {media: mediaExports()};
 		#elseif npm_esm_display
 		api = {
+			Lib: Lib,
+			media: {Video: Video},
+			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
 			display3D: display3DExports(),
 			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent},
-			text: {TextField: TextField, TextFormat: TextFormat},
-			utils: {getTimer: Lib.getTimer}
+			text: {TextField: TextField, TextFormat: TextFormat, TextFormatAlign: textAlignExports()},
+			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary}
 		};
 		#else
 		api = {
 			Vector: VectorData,
+			#if !npm_esm_core
+			Lib: Lib,
+			#end
 			#if npm_esm_core
 			geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D},
 			#else
 			geom: {Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D},
 			#end
 			events: {
+				AsyncErrorEvent: AsyncErrorEvent,
+				NetStatusEvent: NetStatusEvent,
 				ErrorEvent: ErrorEvent,
 				Event: Event,
 				EventDispatcher: EventDispatcher,
@@ -125,6 +163,9 @@ class OpenFLNpm {
 				TimerEvent: TimerEvent
 			},
 			net: {
+				#if !npm_esm_core
+				NetConnection: NetConnection, NetStream: NetStream,
+				#end
 				URLRequest: URLRequest, URLRequestHeader: URLRequestHeader,
 				ObjectEncoding: {
 					AMF0: ObjectEncoding.AMF0,
@@ -145,7 +186,7 @@ class OpenFLNpm {
 			#end
 			utils: {
 				#if !npm_esm_core
-				getTimer: Lib.getTimer,
+				getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary,
 				#end
 				AssetManifest: AssetManifest,
 				ByteArray: ByteArrayData,
@@ -165,7 +206,7 @@ class OpenFLNpm {
 		return {
 				Font: Font,
 				#if !npm_esm_font
-				TextField: TextField, TextFormat: TextFormat,
+				TextField: TextField, TextFormat: TextFormat, TextFormatAlign: textAlignExports(),
 				#end
 				FontStyle: {BOLD: FontStyle.BOLD, BOLD_ITALIC: FontStyle.BOLD_ITALIC, ITALIC: FontStyle.ITALIC, REGULAR: FontStyle.REGULAR},
 				FontType: {DEVICE: FontType.DEVICE, EMBEDDED: FontType.EMBEDDED, EMBEDDED_CFF: FontType.EMBEDDED_CFF}
@@ -177,6 +218,7 @@ class OpenFLNpm {
 	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 	private static function inputExports():Dynamic {
 		return {
+				Keyboard: Keyboard,
 				GameInput: GameInput,
 				GameInputControl: GameInputControl,
 				GameInputDevice: GameInputDevice,
@@ -190,17 +232,136 @@ class OpenFLNpm {
 	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
 	private static function mediaExports():Dynamic {
 		return {ID3Info: ID3Info, Sound: Sound, SoundChannel: SoundChannel, SoundLoaderContext: SoundLoaderContext,
-			SoundMixer: SoundMixer, SoundTransform: SoundTransform};
+			SoundMixer: SoundMixer, SoundTransform: SoundTransform
+			#if !npm_esm_media , Video: Video #end
+		};
 	}
 	#end
 
 	#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+	private static function textAlignExports():Dynamic {
+		return {
+			CENTER: TextFormatAlign.CENTER,
+			END: TextFormatAlign.END,
+			JUSTIFY: TextFormatAlign.JUSTIFY,
+			LEFT: TextFormatAlign.LEFT,
+			RIGHT: TextFormatAlign.RIGHT,
+			START: TextFormatAlign.START
+		};
+	}
+
 	private static function display3DExports():Dynamic {
 		NpmProperties.expose(openfl.display3D.Context3D);
-		return {Context3D: Context3D, IndexBuffer3D: IndexBuffer3D, Program3D: Program3D, VertexBuffer3D: VertexBuffer3D};
+		return {Context3D: Context3D, IndexBuffer3D: IndexBuffer3D, Program3D: Program3D, VertexBuffer3D: VertexBuffer3D,
+			Context3DBlendFactor: {
+				DESTINATION_ALPHA: Context3DBlendFactor.DESTINATION_ALPHA,
+				DESTINATION_COLOR: Context3DBlendFactor.DESTINATION_COLOR,
+				ONE: Context3DBlendFactor.ONE,
+				ONE_MINUS_DESTINATION_ALPHA: Context3DBlendFactor.ONE_MINUS_DESTINATION_ALPHA,
+				ONE_MINUS_DESTINATION_COLOR: Context3DBlendFactor.ONE_MINUS_DESTINATION_COLOR,
+				ONE_MINUS_SOURCE_ALPHA: Context3DBlendFactor.ONE_MINUS_SOURCE_ALPHA,
+				ONE_MINUS_SOURCE_COLOR: Context3DBlendFactor.ONE_MINUS_SOURCE_COLOR,
+				SOURCE_ALPHA: Context3DBlendFactor.SOURCE_ALPHA,
+				SOURCE_COLOR: Context3DBlendFactor.SOURCE_COLOR,
+				ZERO: Context3DBlendFactor.ZERO
+			},
+			Context3DBufferUsage: {
+				DYNAMIC_DRAW: Context3DBufferUsage.DYNAMIC_DRAW,
+				STATIC_DRAW: Context3DBufferUsage.STATIC_DRAW
+			},
+			Context3DClearMask: {
+				ALL: Context3DClearMask.ALL,
+				COLOR: Context3DClearMask.COLOR,
+				DEPTH: Context3DClearMask.DEPTH,
+				STENCIL: Context3DClearMask.STENCIL
+			},
+			Context3DCompareMode: {
+				ALWAYS: Context3DCompareMode.ALWAYS,
+				EQUAL: Context3DCompareMode.EQUAL,
+				GREATER: Context3DCompareMode.GREATER,
+				GREATER_EQUAL: Context3DCompareMode.GREATER_EQUAL,
+				LESS: Context3DCompareMode.LESS,
+				LESS_EQUAL: Context3DCompareMode.LESS_EQUAL,
+				NEVER: Context3DCompareMode.NEVER,
+				NOT_EQUAL: Context3DCompareMode.NOT_EQUAL
+			},
+			Context3DMipFilter: {
+				MIPLINEAR: Context3DMipFilter.MIPLINEAR,
+				MIPNEAREST: Context3DMipFilter.MIPNEAREST,
+				MIPNONE: Context3DMipFilter.MIPNONE
+			},
+			Context3DProfile: {
+				BASELINE: Context3DProfile.BASELINE,
+				BASELINE_CONSTRAINED: Context3DProfile.BASELINE_CONSTRAINED,
+				BASELINE_EXTENDED: Context3DProfile.BASELINE_EXTENDED,
+				STANDARD: Context3DProfile.STANDARD,
+				STANDARD_CONSTRAINED: Context3DProfile.STANDARD_CONSTRAINED,
+				STANDARD_EXTENDED: Context3DProfile.STANDARD_EXTENDED
+			},
+			Context3DProgramFormat: {
+				AGAL: Context3DProgramFormat.AGAL,
+				GLSL: Context3DProgramFormat.GLSL
+			},
+			Context3DProgramType: {
+				FRAGMENT: Context3DProgramType.FRAGMENT,
+				VERTEX: Context3DProgramType.VERTEX
+			},
+			Context3DRenderMode: {
+				AUTO: Context3DRenderMode.AUTO,
+				SOFTWARE: Context3DRenderMode.SOFTWARE
+			},
+			Context3DStencilAction: {
+				DECREMENT_SATURATE: Context3DStencilAction.DECREMENT_SATURATE,
+				DECREMENT_WRAP: Context3DStencilAction.DECREMENT_WRAP,
+				INCREMENT_SATURATE: Context3DStencilAction.INCREMENT_SATURATE,
+				INCREMENT_WRAP: Context3DStencilAction.INCREMENT_WRAP,
+				INVERT: Context3DStencilAction.INVERT,
+				KEEP: Context3DStencilAction.KEEP,
+				SET: Context3DStencilAction.SET,
+				ZERO: Context3DStencilAction.ZERO
+			},
+			Context3DTextureFilter: {
+				ANISOTROPIC16X: Context3DTextureFilter.ANISOTROPIC16X,
+				ANISOTROPIC2X: Context3DTextureFilter.ANISOTROPIC2X,
+				ANISOTROPIC4X: Context3DTextureFilter.ANISOTROPIC4X,
+				ANISOTROPIC8X: Context3DTextureFilter.ANISOTROPIC8X,
+				LINEAR: Context3DTextureFilter.LINEAR,
+				NEAREST: Context3DTextureFilter.NEAREST
+			},
+			Context3DTextureFormat: {
+				BGR_PACKED: Context3DTextureFormat.BGR_PACKED,
+				BGRA: Context3DTextureFormat.BGRA,
+				BGRA_PACKED: Context3DTextureFormat.BGRA_PACKED,
+				COMPRESSED: Context3DTextureFormat.COMPRESSED,
+				COMPRESSED_ALPHA: Context3DTextureFormat.COMPRESSED_ALPHA,
+				RGBA_HALF_FLOAT: Context3DTextureFormat.RGBA_HALF_FLOAT
+			},
+			Context3DTriangleFace: {
+				BACK: Context3DTriangleFace.BACK,
+				FRONT: Context3DTriangleFace.FRONT,
+				FRONT_AND_BACK: Context3DTriangleFace.FRONT_AND_BACK,
+				NONE: Context3DTriangleFace.NONE
+			},
+			Context3DVertexBufferFormat: {
+				BYTES_4: Context3DVertexBufferFormat.BYTES_4,
+				FLOAT_1: Context3DVertexBufferFormat.FLOAT_1,
+				FLOAT_2: Context3DVertexBufferFormat.FLOAT_2,
+				FLOAT_3: Context3DVertexBufferFormat.FLOAT_3,
+				FLOAT_4: Context3DVertexBufferFormat.FLOAT_4
+			},
+			Context3DWrapMode: {
+				CLAMP: Context3DWrapMode.CLAMP,
+				CLAMP_U_REPEAT_V: Context3DWrapMode.CLAMP_U_REPEAT_V,
+				REPEAT: Context3DWrapMode.REPEAT,
+				REPEAT_U_CLAMP_V: Context3DWrapMode.REPEAT_U_CLAMP_V
+			}
+		};
 	}
 
 	private static function displayExports():Dynamic {
+		NpmProperties.expose(openfl.net.NetConnection);
+		NpmProperties.expose(openfl.net.NetStream);
+		NpmProperties.expose(openfl.media.Video);
 		NpmProperties.expose(openfl.display.DisplayObject);
 		NpmProperties.expose(openfl.display.InteractiveObject);
 		NpmProperties.expose(openfl.display.DisplayObjectContainer);
@@ -229,7 +390,29 @@ class OpenFLNpm {
 			DisplayObjectContainer: DisplayObjectContainer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
 			LoaderInfo: LoaderInfo, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
 			Sprite: Sprite, Stage: Stage, Stage3D: Stage3D, Tile: Tile, TileContainer: TileContainer,
-			Tilemap: Tilemap, Tileset: Tileset
+			Tilemap: Tilemap, Tileset: Tileset,
+			BitmapDataChannel: {
+				ALPHA: BitmapDataChannel.ALPHA,
+				BLUE: BitmapDataChannel.BLUE,
+				GREEN: BitmapDataChannel.GREEN,
+				RED: BitmapDataChannel.RED
+			},
+			StageAlign: {
+				BOTTOM: StageAlign.BOTTOM,
+				BOTTOM_LEFT: StageAlign.BOTTOM_LEFT,
+				BOTTOM_RIGHT: StageAlign.BOTTOM_RIGHT,
+				LEFT: StageAlign.LEFT,
+				RIGHT: StageAlign.RIGHT,
+				TOP: StageAlign.TOP,
+				TOP_LEFT: StageAlign.TOP_LEFT,
+				TOP_RIGHT: StageAlign.TOP_RIGHT
+			},
+			StageScaleMode: {
+				EXACT_FIT: StageScaleMode.EXACT_FIT,
+				NO_BORDER: StageScaleMode.NO_BORDER,
+				NO_SCALE: StageScaleMode.NO_SCALE,
+				SHOW_ALL: StageScaleMode.SHOW_ALL
+			}
 		};
 	}
 	#end

@@ -1,6 +1,11 @@
 package openfl.utils;
 
 import openfl.display.MovieClip;
+#if (js && flight_esm)
+import openfl.display.BitmapData;
+import openfl.media.Sound;
+import openfl.text.Font;
+#end
 #if lime
 import lime.graphics.Image;
 import lime.media.AudioBuffer;
@@ -18,6 +23,12 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 {
 	#if lime
 	@:noCompletion private var __proxy:LimeAssetLibrary;
+	#end
+
+	#if (js && flight_esm)
+	private var __basePath:String;
+	private var __assets:Map<String, Dynamic> = [];
+	private var __loaded:Map<String, Dynamic> = [];
 	#end
 
 	public function new()
@@ -47,7 +58,12 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	#else
 	public function exists(id:String, type:String):Bool
 	{
+		#if (js && flight_esm)
+		var asset = __assets.get(id);
+		return asset != null && (type == null || asset.type == type);
+		#else
 		return false;
+		#end
 	}
 	#end
 
@@ -118,6 +134,8 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		{
 			return null;
 		}
+		#elseif (js && flight_esm)
+		return __fromManifest(manifest);
 		#else
 		return null;
 		#end
@@ -213,7 +231,12 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	#else
 	public function getPath(id:String):String
 	{
+		#if (js && flight_esm)
+		var asset = __assets.get(id);
+		return asset == null ? null : __path(asset.path);
+		#else
 		return null;
+		#end
 	}
 	#end
 
@@ -246,7 +269,11 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	#else
 	public function isLocal(id:String, type:String):Bool
 	{
+		#if (js && flight_esm)
+		return exists(id, type) && __loaded.exists(id);
+		#else
 		return false;
+		#end
 	}
 	#end
 
@@ -265,7 +292,11 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	#else
 	public function list(type:String):Array<String>
 	{
+		#if (js && flight_esm)
+		return [for (id in __assets.keys()) if (exists(id, type)) id];
+		#else
 		return [];
+		#end
 	}
 	#end
 
@@ -346,6 +377,8 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		{
 			return loadFromManifest(manifest);
 		});
+		#elseif (js && flight_esm)
+		return AssetManifest.loadFromBytes(bytes, rootPath).then(loadFromManifest);
 		#else
 		return cast Future.withValue(null);
 		#end
@@ -358,6 +391,8 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		{
 			return loadFromManifest(manifest);
 		});
+		#elseif (js && flight_esm)
+		return AssetManifest.loadFromFile(path, rootPath).then(loadFromManifest);
 		#else
 		return cast Future.withValue(null);
 		#end
@@ -379,10 +414,83 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		{
 			return cast Future.withError("Could not load asset manifest");
 		}
+		#elseif (js && flight_esm)
+		var library = __fromManifest(manifest);
+		if (library == null) return cast Future.withError("Unsupported asset manifest");
+		var ready = Future.withValue(library);
+		for (id in library.__assets.keys())
+		{
+			if (library.__assets.get(id).preload != false)
+			{
+				var assetID = id;
+				ready = ready.then(_ -> library.__load(assetID).then(_ -> Future.withValue(library)));
+			}
+		}
+		return ready;
 		#else
 		return cast Future.withValue(null);
 		#end
 	}
+
+	#if (js && flight_esm)
+	@:allow(openfl.utils.Assets)
+	private function __get(id:String, type:String):Dynamic
+	{
+		return exists(id, type) ? __loaded.get(id) : null;
+	}
+
+	private static function __fromManifest(manifest:AssetManifest):AssetLibrary
+	{
+		if (manifest == null || manifest.libraryType != null && manifest.libraryType != "") return null;
+		var library = new AssetLibrary();
+		library.__basePath = manifest.rootPath;
+		for (asset in manifest.assets) library.__assets.set(asset.id, asset);
+		return library;
+	}
+
+	private function __path(path:String):String
+	{
+		if (path == null || __basePath == null || __basePath == "" || path.charAt(0) == "/" || ~/^[a-zA-Z][a-zA-Z0-9+.-]*:/.match(path))
+			return path;
+		return StringTools.endsWith(__basePath, "/") ? __basePath + path : __basePath + "/" + path;
+	}
+
+	@:allow(openfl.utils.Assets)
+	private function __load(id:String):Future<Dynamic>
+	{
+		if (__loaded.exists(id)) return Future.withValue(__loaded.get(id));
+		var asset = __assets.get(id);
+		var path = __path(asset.path);
+		var future:Future<Dynamic> = switch (asset.type)
+		{
+			case AssetType.IMAGE: cast BitmapData.loadFromFile(path);
+			case AssetType.BINARY: cast ByteArray.loadFromFile(path);
+			case AssetType.TEXT: ByteArray.loadFromFile(path).then(bytes -> Future.withValue(bytes.toString()));
+			case AssetType.FONT:
+				if (~/\.(?:ttf|otf|woff2?)(?:[?#].*)?$/i.match(path)) cast Font.loadFromFile(path);
+				else
+				{
+					var promise = new Promise<Dynamic>();
+					js.Browser.document.fonts.load("16px " + haxe.Json.stringify(asset.path)).then(_ -> {
+						promise.complete(new Font(asset.path));
+						return null;
+					}, error -> {
+						promise.error(error);
+						return null;
+					});
+					promise.future;
+				}
+			case AssetType.SOUND, AssetType.MUSIC:
+				var paths:Array<String> = asset.pathGroup;
+				cast (paths == null ? Sound.loadFromFile(path) : Sound.loadFromFiles(paths.map(__path)));
+			default: Future.withError("Unsupported asset type for " + id);
+		};
+		return future.then(asset -> {
+			__loaded.set(id, asset);
+			return Future.withValue(asset);
+		});
+	}
+	#end
 
 	#if lime
 	public override function loadImage(id:String):Future<Image>
@@ -430,6 +538,11 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		}
 	}
 	#else
-	public function unload():Void {}
+	public function unload():Void
+	{
+		#if (js && flight_esm)
+		__loaded.clear();
+		#end
+	}
 	#end
 }

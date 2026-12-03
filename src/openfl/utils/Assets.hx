@@ -1,6 +1,6 @@
 package openfl.utils;
 
-#if !flash
+#if (!flash && !flight_esm)
 import flight.Log as FlightLog;
 #end
 import openfl.display.BitmapData;
@@ -156,6 +156,11 @@ class Assets
 		}
 		#end
 
+		#if (js && flight_esm)
+		var asset = __getBrowserAsset(id, AssetType.IMAGE);
+		if (asset != null) return asset;
+		#end
+
 		return null;
 	}
 
@@ -175,6 +180,8 @@ class Assets
 	{
 		#if lime
 		return LimeAssets.getBytes(id);
+		#elseif (js && flight_esm)
+		return __getBrowserAsset(id, AssetType.BINARY);
 		#else
 		return null;
 		#end
@@ -219,6 +226,11 @@ class Assets
 
 			return font;
 		}
+		#end
+
+		#if (js && flight_esm)
+		var asset = __getBrowserAsset(id, AssetType.FONT);
+		if (asset != null) return asset;
 		#end
 
 		return new Font();
@@ -380,6 +392,11 @@ class Assets
 		}
 		#end
 
+		#if (js && flight_esm)
+		var asset = __getBrowserAsset(id, AssetType.SOUND);
+		if (asset != null) return asset;
+		#end
+
 		return null;
 	}
 
@@ -397,6 +414,8 @@ class Assets
 	{
 		#if lime
 		return LimeAssets.getText(id);
+		#elseif (js && flight_esm)
+		return __getBrowserAsset(id, AssetType.TEXT);
 		#else
 		return null;
 		#end
@@ -610,6 +629,8 @@ class Assets
 		}).onError(promise.error).onProgress(promise.progress);
 
 		return promise.future;
+		#elseif (js && flight_esm)
+		return cast __loadBrowserAsset(id, AssetType.IMAGE);
 		#else
 		return Future.withValue(getBitmapData(id, useCache));
 		#end
@@ -638,6 +659,8 @@ class Assets
 		future.onError(function(msg) promise.error(msg));
 
 		return promise.future;
+		#elseif (js && flight_esm)
+		return cast __loadBrowserAsset(id, AssetType.BINARY);
 		#else
 		return Future.withValue(getBytes(id));
 		#end
@@ -690,6 +713,8 @@ class Assets
 			.onProgress(promise.progress);
 
 		return promise.future;
+		#elseif (js && flight_esm)
+		return cast __loadBrowserAsset(id, AssetType.FONT);
 		#else
 		return Future.withValue(getFont(id, useCache));
 		#end
@@ -778,6 +803,8 @@ class Assets
 		var future = new Future<Sound>(function() return getMusic(id, useCache));
 		return future;
 		#end
+		#elseif (js && flight_esm)
+		return cast __loadBrowserAsset(id, AssetType.MUSIC);
 		#else
 		return Future.withValue(getMusic(id, useCache));
 		#end
@@ -875,6 +902,8 @@ class Assets
 			.onError(promise.error)
 			.onProgress(promise.progress);
 		return promise.future;
+		#elseif (js && flight_esm)
+		return cast __loadBrowserAsset(id, AssetType.SOUND);
 		#else
 		return Future.withValue(getSound(id, useCache));
 		#end
@@ -896,6 +925,8 @@ class Assets
 		#if lime
 		var future = LimeAssets.loadText(id);
 		return future;
+		#elseif (js && flight_esm)
+		return cast __loadBrowserAsset(id, AssetType.TEXT);
 		#else
 		return Future.withValue(getText(id));
 		#end
@@ -956,6 +987,25 @@ class Assets
 	}
 
 	#if !lime
+	#if (js && flight_esm)
+	private static function __getBrowserAsset(id:String, type:AssetType):Dynamic
+	{
+		var symbol = __resolveLibrarySymbol(id);
+		return symbol.library == null ? null : symbol.library.__get(symbol.id, cast type);
+	}
+
+	private static function __loadBrowserAsset(id:String, type:AssetType):Future<Dynamic>
+	{
+		var symbol = __resolveLibrarySymbol(id);
+		if (symbol.library == null || !symbol.library.exists(symbol.id, cast type))
+		{
+			return Future.withError("Could not load asset " + id);
+		}
+		return symbol.library.__load(symbol.id);
+	}
+
+	#end
+
 	@:noCompletion private static function __resolveLibrarySymbol(id:String):{library:AssetLibrary, id:String}
 	{
 		if (id == null) return {library: null, id: null};
@@ -1002,7 +1052,7 @@ private class Log
 {
 	public static inline function error(value:Dynamic):Void
 	{
-		#if flash
+		#if (flash || flight_esm)
 		trace(value);
 		#else
 		FlightLog.logError(Std.string(value), "openfl.assets");
@@ -1011,7 +1061,7 @@ private class Log
 
 	public static inline function warn(value:Dynamic):Void
 	{
-		#if flash
+		#if (flash || flight_esm)
 		trace(value);
 		#else
 		FlightLog.logWarn(Std.string(value), "openfl.assets");

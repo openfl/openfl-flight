@@ -1,12 +1,22 @@
 package openfl.media;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Scene2D as FlightScene2D;
+import flight.esm.Texture as FlightTexture;
+import flight.esm.Video as FlightVideo;
+import flight.esm.types.scene2d_contract.Types.Sprite as FlightSpriteData;
+import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
+import flight.esm.types.video.Types.VideoResource as FlightVideoResource;
+#else
 import flight.Scene2D as FlightScene2D;
 import flight.Texture as FlightTexture;
 import flight.Video as FlightVideo;
 import flight.types.Sprite as FlightSpriteData;
 import flight.types.Texture2D as FlightTextureData;
 import flight.types.VideoResource as FlightVideoResource;
+#end
 import openfl.display.DisplayObject;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -45,8 +55,13 @@ class Video extends DisplayObject
 		smoothing = false;
 		deblocking = 0;
 		__flightResource = FlightVideo.createVideoResource();
-		__flightTexture = FlightTexture.createVideoTexture(__flightResource, {sampler: FlightTexture.createPixelArtSampler()});
+		__flightTexture = FlightTexture.createVideoTexture(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource, {sampler: FlightTexture.createPixelArtSampler()});
+		#if (js && flight_esm)
+		var sprite:FlightSpriteData = FlightScene2D.createSprite();
+		sprite.data.texture = __flightTexture;
+		#else
 		var sprite:FlightSpriteData = FlightScene2D.createSprite({data: {texture: __flightTexture}});
+		#end
 		__flightNode = sprite;
 		__syncFlightNode();
 	}
@@ -58,9 +73,9 @@ class Video extends DisplayObject
 		var resource = netStream == null || netStream.__video == null
 			? FlightVideo.createVideoResource()
 			: FlightVideo.createVideoResource(cast netStream.__video);
-		FlightVideo.disposeVideoResource(__flightResource);
+		FlightVideo.disposeVideoResource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
 		__flightResource = resource;
-		FlightTexture.setVideoTextureSource(__flightTexture, resource);
+		FlightTexture.setVideoTextureSource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightTexture, resource);
 		#end
 	}
 
@@ -77,12 +92,12 @@ class Video extends DisplayObject
 
 	@:noCompletion private function get_videoHeight():Int
 	{
-		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceHeight(__flightResource));
+		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceHeight(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
 	}
 
 	@:noCompletion private function get_videoWidth():Int
 	{
-		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceWidth(__flightResource));
+		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceWidth(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
 	}
 
 	@:noCompletion private function get_smoothing():Bool

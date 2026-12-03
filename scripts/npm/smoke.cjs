@@ -154,6 +154,30 @@ async function testEsmIdentity() {
       if (name in deep) assert.equal(deep[name], deep.default);
     }
   }
+  const commonLib = require(path.join(root, 'lib/openfl/Lib.js')).default;
+  const esmLib = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/Lib.js')));
+  assert.equal(commonLib, openfl.Lib);
+  assert.equal(esmLib.default, esm.Lib);
+  for (const runtime of [openfl, esm]) {
+    assert.equal(typeof runtime.Lib.getTimer, 'function');
+    assert.equal(typeof runtime.AssetLibrary.loadFromFile, 'function');
+    assert.equal(typeof runtime.AssetLibrary.loadFromManifest, 'function');
+    assert.equal(typeof runtime.BitmapData.loadFromFile, 'function');
+    assert.equal(typeof runtime.ByteArray.loadFromFile, 'function');
+    assert.ok(runtime.NetStream.prototype instanceof runtime.EventDispatcher);
+    const manifest = new runtime.AssetManifest();
+    manifest.rootPath = 'assets';
+    manifest.addBitmapData('image.png', 'image');
+    const library = runtime.AssetLibrary.fromManifest(manifest);
+    assert.equal(library.getPath('image'), 'assets/image.png');
+    runtime.Assets.registerLibrary('npmSmoke', library);
+    try {
+      assert.equal(runtime.Assets.exists('npmSmoke:image'), true);
+      assert.equal(runtime.Assets.getPath('npmSmoke:image'), 'assets/image.png');
+    } finally {
+      runtime.Assets.unloadLibrary('npmSmoke');
+    }
+  }
   for (const runtime of [openfl, esm]) {
     const font = new runtime.Font('OpenFL smoke');
     assert.equal(font.fontName, 'OpenFL smoke');

@@ -20,28 +20,30 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
 const packages = {
   display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Graphics',
     'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
-    'Tile', 'TileContainer', 'Tilemap', 'Tileset'],
-  display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D'],
+    'Tile', 'TileContainer', 'Tilemap', 'Tileset', 'BitmapDataChannel', 'StageAlign', 'StageScaleMode'],
+  display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', 'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode', 'Context3DMipFilter', 'Context3DProfile', 'Context3DProgramFormat', 'Context3DProgramType', 'Context3DRenderMode', 'Context3DStencilAction', 'Context3DTextureFilter', 'Context3DTextureFormat', 'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode'],
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
-  events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
-  media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform'],
-  net: ['ObjectEncoding', 'URLRequest', 'URLRequestHeader'],
-  text: ['Font', 'FontStyle', 'FontType', 'TextField', 'TextFormat'],
-  ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode'],
-  utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer', 'getTimer'],
+  events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
+  media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],
+  net: ['NetConnection', 'NetStream', 'ObjectEncoding', 'URLRequest', 'URLRequestHeader'],
+  text: ['Font', 'FontStyle', 'FontType', 'TextField', 'TextFormat', 'TextFormatAlign'],
+  ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode', 'Keyboard'],
+  utils: ['AssetLibrary', 'AssetManifest', 'Assets', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer', 'getTimer'],
 };
 // Matrix3D and the AMF codec both construct OpenFL Vectors. Keep those APIs
 // in one compilation so ESM callers see the same Vector constructor.
 const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
-const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian']);
+const enumExports = new Set(['BitmapDataChannel', 'StageAlign', 'StageScaleMode', 'TextFormatAlign', 'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode', 'Context3DMipFilter', 'Context3DProfile', 'Context3DProgramFormat', 'Context3DProgramType', 'Context3DRenderMode', 'Context3DStencilAction', 'Context3DTextureFilter', 'Context3DTextureFormat', 'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode', 'EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian']);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name) && name !== 'getTimer').map(name => `openfl.${group}.${name}`));
 
 const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent']);
-const displayText = new Set(['TextField', 'TextFormat']);
+const displayText = new Set(['TextField', 'TextFormat', 'TextFormatAlign']);
+const displayMedia = new Set(['Video', 'NetConnection', 'NetStream']);
+const displayUtilities = new Set(['Assets', 'AssetLibrary', 'getTimer']);
 const displayTypes = types.filter(type => (type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.')) ||
-  displayEvents.has(type.split('.').at(-1)) || displayText.has(type.split('.').at(-1)));
-const mediaTypes = types.filter(type => type.startsWith('openfl.media.'));
+  displayEvents.has(type.split('.').at(-1)) || displayText.has(type.split('.').at(-1)) || displayUtilities.has(type.split('.').at(-1)) || displayMedia.has(type.split('.').at(-1)));
+const mediaTypes = types.filter(type => type.startsWith('openfl.media.') && !displayMedia.has(type.split('.').at(-1)));
 const inputTypes = types.filter(type => type.startsWith('openfl.ui.') || type === 'openfl.events.GameInputEvent');
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
@@ -82,8 +84,8 @@ try {
   else if (typeof define === 'function' && define.amd) define([], factory);
   else root.openfl = factory();
 })(globalThis, function() {` },
-      footer: { js: `  const { Vector, ...groups } = openflExports.default;
-  return Object.assign({ Vector }, groups, ...Object.values(groups));
+      footer: { js: `  const { Vector, Lib, ...groups } = openflExports.default;
+  return Object.assign({ Vector, Lib }, groups, ...Object.values(groups));
 });` },
     });
     for (const file of outputFiles) put(path.relative(output, file.path), file.contents);
@@ -126,13 +128,14 @@ try {
   } });
   await compileWithSharedRuntime('display', displayTypes, {
     core: {
-      events: ['Event', 'EventDispatcher', 'ErrorEvent', 'IOErrorEvent', 'ProgressEvent', 'TextEvent'],
+      events: ['Event', 'EventDispatcher', 'AsyncErrorEvent', 'ErrorEvent', 'IOErrorEvent', 'NetStatusEvent', 'ProgressEvent', 'TextEvent'],
       geom: ['Matrix3D', 'Utils3D', 'Vector3D'],
       net: ['URLRequest', 'URLRequestHeader'],
+      utils: ['AssetManifest'],
     },
     'geometry-2d': { geom: [...geometry2D] },
     font: { text: ['Font'] },
-    media: { media: ['SoundTransform'] },
+    media: { media: ['Sound', 'SoundTransform'] },
   });
   put('lib-esm/package.json', JSON.stringify({
     type: 'module', sideEffects: ['./openfl/utils/AssetLibrary.js'],
@@ -161,7 +164,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || group === 'display3D' || name === 'getTimer' || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || group === 'display3D' || displayUtilities.has(name) || displayMedia.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};
@@ -172,6 +175,13 @@ export default api.${group}.${name};
       copyAs3(`lib/openfl/${subpath}.as`, externs);
     }
   }
+  put('lib/openfl/Lib.js', 'Object.defineProperty(exports, "__esModule", { value: true });\nexports.default = require("../../dist/openfl.min.js").Lib;\n');
+  put('lib-esm/openfl/Lib.js', 'import api from "../_gen/display.js";\nexport default api.Lib;\n');
+  copyDeclarations('lib/openfl/Lib.d.ts', declarations);
+  copyEsmDeclarations('lib/openfl/Lib.d.ts', esmDeclarations);
+  copyAs3('lib/openfl/Lib.as', externs);
+  rootExports.push('export { default as Lib } from "./Lib";');
+  esmRoot.push('export { default as Lib } from "./Lib.js";');
   put('lib/openfl/Vector.js', "module.exports = require('../_gen/openfl/Vector.js');\n");
   put('lib/_gen/openfl/Vector.js', `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
@@ -182,12 +192,12 @@ exports.default = require('../../../dist/openfl.min.js').Vector;\n`);
   put('lib-esm/openfl/index.js', esmRoot.join('\n') + '\n');
   put('lib-esm/openfl/index.d.ts', [...Object.keys(packages).flatMap(group => [
     `export * as ${group} from "./${group}/index.js";`, `export * from "./${group}/index.js";`,
-  ]), 'export { default as Vector } from "./Vector.js";'].join('\n') + '\n');
+  ]), 'export { default as Lib } from "./Lib.js";', 'export { default as Vector } from "./Vector.js";'].join('\n') + '\n');
   put('lib/path-mapping.js', `const path = require("node:path");
 module.exports = function() {
   return Object.fromEntries(Object.entries(${JSON.stringify({
     'openfl$': 'openfl', ...Object.fromEntries(Object.keys(packages).map(group => [`openfl/${group}`, `openfl/${group}`])),
-    'openfl/Vector': 'openfl/Vector',
+    'openfl/Lib': 'openfl/Lib', 'openfl/Vector': 'openfl/Vector',
   }, null, 2)}).map(([name, target]) => [name, path.join(__dirname, target)]));
 };
 `);
