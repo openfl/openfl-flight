@@ -43,24 +43,22 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `GlowFilter` · `spec-filters.md` · [144](spec-filters.md?plain=1#L144), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
-## builder2 (64 items)
+## builder2 (61 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
-- Highest-value fixture gaps · `checklist-display.md` · [513](checklist-display.md?plain=1#L513)
-- 4. Focus and tab behavior · `checklist-events.md` · [251](checklist-events.md?plain=1#L251)
 
 ### 2. Broader parity
 
 - `DisplayObject` · `checklist-display.md` · [26](checklist-display.md?plain=1#L26), [30](checklist-display.md?plain=1#L30), [34](checklist-display.md?plain=1#L34), [38](checklist-display.md?plain=1#L38), [44](checklist-display.md?plain=1#L44), [48](checklist-display.md?plain=1#L48), [52](checklist-display.md?plain=1#L52), [56](checklist-display.md?plain=1#L56), [58](checklist-display.md?plain=1#L58), [68](checklist-display.md?plain=1#L68), [81](checklist-display.md?plain=1#L81), [91](checklist-display.md?plain=1#L91)
 - `DisplayObjectContainer` · `checklist-display.md` · [125](checklist-display.md?plain=1#L125), [131](checklist-display.md?plain=1#L131), [134](checklist-display.md?plain=1#L134), [138](checklist-display.md?plain=1#L138)
-- `Stage` · `checklist-display.md` · [152](checklist-display.md?plain=1#L152), [157](checklist-display.md?plain=1#L157), [172](checklist-display.md?plain=1#L172), [196](checklist-display.md?plain=1#L196), [217](checklist-display.md?plain=1#L217), [220](checklist-display.md?plain=1#L220)
+- `Stage` · `checklist-display.md` · [152](checklist-display.md?plain=1#L152), [157](checklist-display.md?plain=1#L157), [196](checklist-display.md?plain=1#L196), [217](checklist-display.md?plain=1#L217), [220](checklist-display.md?plain=1#L220)
 - 1. EventDispatcher core · `checklist-events.md` · [42](checklist-events.md?plain=1#L42), [63](checklist-events.md?plain=1#L63), [106](checklist-events.md?plain=1#L106)
-- 5. Frame and render broadcasts · `checklist-events.md` · [263](checklist-events.md?plain=1#L263), [267](checklist-events.md?plain=1#L267), [275](checklist-events.md?plain=1#L275), [282](checklist-events.md?plain=1#L282)
-- 7. Event.clone() contract · `checklist-events.md` · [328](checklist-events.md?plain=1#L328)
-- 8. Priority captures and implementation order · `checklist-events.md` · [408](checklist-events.md?plain=1#L408), [410](checklist-events.md?plain=1#L410), [412](checklist-events.md?plain=1#L412)
+- 5. Frame and render broadcasts · `checklist-events.md` · [265](checklist-events.md?plain=1#L265), [269](checklist-events.md?plain=1#L269), [277](checklist-events.md?plain=1#L277), [284](checklist-events.md?plain=1#L284)
+- 7. Event.clone() contract · `checklist-events.md` · [330](checklist-events.md?plain=1#L330)
+- 8. Priority captures and implementation order · `checklist-events.md` · [410](checklist-events.md?plain=1#L410), [412](checklist-events.md?plain=1#L412), [414](checklist-events.md?plain=1#L414)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [307](checklist-text-and-xpkg.md?plain=1#L307)
 - `NativeApplication` · `spec-desktop.md` · [51](spec-desktop.md?plain=1#L51), [53](spec-desktop.md?plain=1#L53), [59](spec-desktop.md?plain=1#L59), [62](spec-desktop.md?plain=1#L62), [65](spec-desktop.md?plain=1#L65), [67](spec-desktop.md?plain=1#L67), [75](spec-desktop.md?plain=1#L75), [79](spec-desktop.md?plain=1#L79), [81](spec-desktop.md?plain=1#L81), [84](spec-desktop.md?plain=1#L84), [86](spec-desktop.md?plain=1#L86), [90](spec-desktop.md?plain=1#L90)
 - `NativeWindow` · `spec-desktop.md` · [113](spec-desktop.md?plain=1#L113), [116](spec-desktop.md?plain=1#L116), [118](spec-desktop.md?plain=1#L118), [123](spec-desktop.md?plain=1#L123), [159](spec-desktop.md?plain=1#L159)
