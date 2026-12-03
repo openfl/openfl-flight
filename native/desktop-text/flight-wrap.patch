@@ -1,0 +1,106 @@
+diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
+--- a/crates/flight-textlayout/src/text_layout.rs
++++ b/crates/flight-textlayout/src/text_layout.rs
+@@ -533,22 +533,19 @@
+         while remaining < end {
+             if self.truncated {
+                 return;
+             }
+-            let mut advances = Vec::new();
+-            char_advances(
+-                &mut advances,
+-                self.text,
+-                &self.current_format,
+-                remaining,
+-                end,
+-                self.measure,
+-                self.offset_x + self.base_x(),
+-            );
+-            let total_width = sum_advances(&advances);
++            let (advances, total_width) = self.measure_span(remaining, end);
+             if self.offset_x + total_width <= self.wrap_width() {
+                 self.place_span(remaining, end);
+                 return;
++            }
++            if self.offset_x > 0.0 {
++                self.wrap_line();
++                if self.check_truncation() {
++                    return;
++                }
++                continue;
+             }
+
+             let mut count = 0;
+             let mut character_count = 0;
+@@ -595,9 +592,13 @@
+
+             if break_before_space {
+                 let break_index = self.break_index.unwrap();
+                 if self.text_index <= break_index {
+-                    self.place_span(self.text_index, break_index);
++                    if self.word_wrap && self.container_width >= TEXT_LAYOUT_GUTTER * 2.0 {
++                        self.break_long_word(break_index);
++                    } else {
++                        self.place_span(self.text_index, break_index);
++                    }
+                     self.active_group = None;
+                 }
+                 self.commit_line();
+                 self.paragraph_last_lines.insert(self.line_index - 1);
+@@ -634,29 +635,12 @@
+                     }
+                 }
+
+                 if should_wrap {
+-                    let trim_target = self
+-                        .active_group
+-                        .or_else(|| (!self.groups.is_empty()).then(|| self.groups.len() - 1));
+-                    if let Some(group_index) = trim_target {
+-                        let group = &mut self.groups[group_index];
+-                        if !group.positions.is_empty() && group.line_index == self.line_index {
+-                            let trailing_width = *group.positions.last().unwrap();
+-                            group.width -= trailing_width;
+-                            group.end_index = group.end_index.saturating_sub(1);
+-                        }
+-                    }
+-                    self.commit_line();
+-                    if self.check_truncation() {
+-                        break;
+-                    }
+-                    if self.text.get(self.text_index) == Some(&0x0020) {
+-                        self.text_index += 1;
+-                    }
+-                }
+-
+-                self.place_span(self.text_index, segment_end);
++                    self.break_long_word(segment_end);
++                } else {
++                    self.place_span(self.text_index, segment_end);
++                }
+                 self.space_index = self.text[word_end..]
+                     .iter()
+                     .position(|unit| *unit == 0x0020)
+                     .map(|offset| word_end + offset);
+@@ -743,8 +727,22 @@
+         self.truncated = true;
+         return true;
+     }
+
++    fn wrap_line(&mut self) {
++        if let Some(group) = self.groups.last_mut()
++            && group.line_index == self.line_index
++            && group.end_index > group.start_index
++            && group.format.read().unwrap().align != Some(TextFormatAlign::Justify)
++            && self.text.get(group.end_index - 1) == Some(&0x0020)
++            && let Some(width) = group.positions.last()
++        {
++            group.width -= *width;
++            group.end_index -= 1;
++        }
++        self.commit_line();
++    }
++
+     fn commit_line(&mut self) {
+         for group in self.groups.iter_mut().rev() {
+             if group.line_index < self.line_index {
+                 break;

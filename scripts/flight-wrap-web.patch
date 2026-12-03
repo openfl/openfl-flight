@@ -1,0 +1,107 @@
+diff --git a/packages/textlayout/src/textLayout.ts b/packages/textlayout/src/textLayout.ts
+--- a/packages/textlayout/src/textLayout.ts
++++ b/packages/textlayout/src/textLayout.ts
+@@ -261,8 +261,18 @@
+   }
+
+   // Finalise the current line: set max ascent/height on all groups in it,
+   // then advance the pen to the next line.
++  function wrapLine(): void {
++    const group = groups[groups.length - 1];
++    if (group && group.lineIndex === lineIndex && group.endIndex > group.startIndex
++      && group.format?.align !== 'justify' && text.charCodeAt(group.endIndex - 1) === 32) {
++      group.width -= group.positions[group.positions.length - 1] ?? 0;
++      group.endIndex--;
++    }
++    commitLine();
++  }
++
+   function commitLine(): void {
+     for (let i = groups.length - 1; i >= 0; i--) {
+       const g = groups[i];
+       if (g.lineIndex < lineIndex) break;
+@@ -452,26 +462,29 @@
+     let remaining = textIndex;
+
+     while (remaining < end) {
+       if (truncated) return;
+-      charAdvances(_charAdvances, text, currentFormat, remaining, end, measure, offsetX + baseX());
+-      const totalW = sumAdvances(_charAdvances);
+-
+-      if (offsetX + totalW <= wrapWidth()) {
++      const { positions, width } = measureSpan(remaining, end);
++      if (offsetX + width <= wrapWidth()) {
+         placeSpan(remaining, end);
+         return;
++      }
++      if (offsetX > 0) {
++        wrapLine();
++        if (checkTruncation()) return;
++        continue;
+       }
+
+       // Find the largest prefix that fits, stepping by codepoint.
+       let count = 0;
+       let charCount = 0;
+       let w = 0;
+       let i = remaining;
+-      while (i < end && count < _charAdvances.length) {
++      while (i < end && count < positions.length) {
+         const cp = text.codePointAt(i) ?? 0;
+         const cpLen = cp > 0xffff ? 2 : 1;
+-        if (offsetX + w + (_charAdvances[count] ?? 0) > wrapWidth()) break;
+-        w += _charAdvances[count] ?? 0;
++        if (offsetX + w + positions[count] > wrapWidth()) break;
++        w += positions[count];
+         count++;
+         charCount += cpLen;
+         i += cpLen;
+       }
+@@ -506,9 +519,13 @@
+
+     if (breakBeforeSpace) {
+       // Place text up to the line break character.
+       if (textIndex <= breakIndex) {
+-        placeSpan(textIndex, breakIndex);
++        if (wordWrap && containerWidth >= TEXT_LAYOUT_GUTTER * 2) {
++          breakLongWord(breakIndex);
++        } else {
++          placeSpan(textIndex, breakIndex);
++        }
+         activeGroup = null;
+       }
+
+       commitLine();
+@@ -541,28 +558,12 @@
+         if (offsetX + segWidth - trailingSpace <= wrapWidth()) shouldWrap = false;
+       }
+
+       if (shouldWrap) {
+-        // Trim trailing space from the last group on the current line.
+-        const trimTarget = activeGroup ?? (groups.length > 0 ? groups[groups.length - 1] : null);
+-        if (trimTarget && trimTarget.positions.length > 0 && trimTarget.lineIndex === lineIndex) {
+-          const trailingW = trimTarget.positions[trimTarget.positions.length - 1];
+-          trimTarget.width -= trailingW;
+-          trimTarget.endIndex--;
+-        }
+-
+-        commitLine();
+-        if (checkTruncation()) break;
+-
+-        // Skip a leading space carried onto the newly wrapped line. Only an
+-        // actual space at textIndex is dropped: the space separating words is
+-        // placed as the trailing space of the previous word, so after a normal
+-        // wrap textIndex already points at the next word's first character and
+-        // must be kept — advancing unconditionally would consume that character.
+-        if (text.charCodeAt(textIndex) === 0x20) textIndex++;
+-      }
+-
+-      placeSpan(textIndex, segEnd);
++        breakLongWord(segEnd);
++      } else {
++        placeSpan(textIndex, segEnd);
++      }
+       spaceIndex = text.indexOf(' ', wordEnd);
+     } else {
+       // No more spaces or breaks — place the remainder of the text.
+       if (textIndex >= text.length) break;

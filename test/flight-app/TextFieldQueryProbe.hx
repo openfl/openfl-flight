@@ -98,6 +98,35 @@ class TextFieldQueryProbe
 		if (field.text != "Wéi" || replaced == null || replaced.width <= 0)
 			throw "Replacing a supplementary character damaged the following glyph.";
 		checkHit(field, replaced, 2, 0);
+		checkLongWords(field);
+	}
+
+	private static function checkLongWords(field:TextField):Void
+	{
+		field.text = "WWW";
+		field.width = field.textWidth + 4.25;
+		field.wordWrap = true;
+		field.text = "WWWWWWW\nWWWWWWW iii";
+		if (field.getLineText(0) != "WWW" || field.getLineText(1) != "WWW" || field.getLineText(2) != "W\n"
+			|| field.getLineOffset(3) != 8 || field.getLineText(3) != "WWW" || field.getLineText(4) != "WWW")
+			throw "An overwide word was left intact before a hard break or a space.";
+
+		field.text = "WWW-WWW iii";
+		if (field.getLineText(0) != "WWW" || field.getLineOffset(1) != 3 || field.getLineText(1).charAt(0) != "-")
+			throw "The hyphen moved across the measured wrapping boundary.";
+
+		field.text = "WWWWWWW iii";
+		field.setTextFormat(new TextFormat(null, 30), 2, 3);
+		if (field.getLineText(0) != "WW" || field.getLineOffset(1) != 2)
+			throw "The word break ignored a larger format run.";
+
+		field.wordWrap = false;
+		field.text = "ẂẂẂ";
+		field.width = field.textWidth + 4.25;
+		field.wordWrap = true;
+		field.text = "ẂẂẂẂ iii";
+		if (field.getLineText(0) != "ẂẂẂ" || field.getLineOffset(1) != 6)
+			throw "The measured wrap did not keep combining marks with their letters.";
 	}
 
 	private static function checkHit(field:TextField, bounds:Rectangle, charIndex:Int, lineIndex:Int):Void

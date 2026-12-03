@@ -53,6 +53,7 @@ try {
   for (const [source, destination] of [
     ['desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
     ['desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
+    ['desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
     ['desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
   ]) {
     copyFileSync(path.resolve(import.meta.dirname, '../native', source), path.join(checkout, destination));

@@ -175,6 +175,9 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   binding and browser query adapter add the UTF-16 continuation positions
   expected by character bounds and point queries. The renderer continues to
   consume the original shaped layout.
+- The native and browser Flight layout patches split overwide words before
+  spaces and hard breaks. They measure prefixes across format boundaries and
+  preserve each line's source offsets when a wrapping space loses its advance.
 
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,

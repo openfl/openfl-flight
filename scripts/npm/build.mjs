@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../flight-esm-runtime.mjs';
+import { createOpenflFlightBundler } from '../flight-web-bundle.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const [flightArg, referenceArg, outputArg = path.join(root, 'build/npm/openfl')] = process.argv.slice(2);
@@ -80,7 +81,7 @@ const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
   const entry = path.join(temporary, 'entry.mjs');
   const runtime = path.join(temporary, 'flight-bundled.mjs');
-  const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
+  const bundleFlightJs = await createOpenflFlightBundler(flight);
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));
   const reports = {};
   async function compile(name, keptTypes, define = null, externs = {}) {

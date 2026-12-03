@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from './flight-esm-runtime.mjs';
+import { createOpenflFlightBundler } from './flight-web-bundle.mjs';
 
 const [entry, output] = process.argv.slice(2).map(filename => path.resolve(filename));
 if (!entry || !output) throw new Error("Pass the generated Haxe source and bundled module paths");
@@ -14,7 +14,7 @@ const expected = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
 if (head.status !== 0 || head.stdout.trim() !== expected || status.status !== 0 || status.stdout.trim()) {
   throw new Error(`Use a clean Flight-hx checkout at ${expected}`);
 }
-const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')));
+const bundleFlightJs = await createOpenflFlightBundler(flight);
 const temporary = mkdtempSync(path.join(path.dirname(output), '.flight-bundle-'));
 try {
   writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')));
