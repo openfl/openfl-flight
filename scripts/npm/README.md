@@ -23,7 +23,7 @@ JavaScript property accessors. The smoke covers JavaScript subclassing and
 the callable superclass constructor used by Royale-generated code.
 
 Runtime exports cover Vector, two- and three-dimensional geometry, standalone
-event types and dispatch, Timer, AssetManifest, ByteArray, and ByteArray's
+event types and dispatch, Timer, AssetManifest, Font and its enums, ByteArray, and ByteArray's
 encoding, compression, and endianness constants. ByteArray supports AMF0,
 AMF3, and LZMA in both CommonJS and browser bundles. `ByteArray.loadFromFile`
 and `AssetManifest.loadFromFile` report URL loading progress and errors through
@@ -65,13 +65,13 @@ retains only its expected runtime module. The esbuild metafiles in
 | ESM consumer | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |
 | Point from geometry barrel | 35,636 | 8,502 |
-| ByteArray deep import | 164,579 | 44,184 |
-| Point and ByteArray | 200,763 | 52,439 |
+| ByteArray deep import | 174,470 | 48,053 |
+| Point and ByteArray | 210,658 | 56,535 |
 
 The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
 bytes as display APIs are added. The combined entry retains both compilations
 and their Haxe helpers. The
-minified UMD measures 194,407 bytes and 50,760 bytes gzipped.
+minified UMD measures 204,302 bytes and 54,812 bytes gzipped.
 
 ## Published package and AS3 comparison
 
