@@ -15,6 +15,7 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
+: > "$work/probe.log"
 SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
 for _ in $(seq 1 100); do
@@ -43,8 +44,7 @@ if [ -z "$window" ]; then
   exit 1
 fi
 xdotool windowfocus --sync "$window"
-# Let Winit process the focus transition before the key is held down.
-sleep 0.2
+# Send the key while the host may still be processing the focus change.
 xdotool key a
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
