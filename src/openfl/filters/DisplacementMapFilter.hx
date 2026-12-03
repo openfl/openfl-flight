@@ -1,13 +1,6 @@
 package openfl.filters;
 
 #if !flash
-#if openfl_flight_web
-import flight.esm.Bitmap as FlightBitmap;
-import flight.esm.types.bitmap.Types.BitmapRegion as FlightBitmapRegion;
-#else
-import flight.Bitmap as FlightBitmap;
-import flight.types.BitmapRegion as FlightBitmapRegion;
-#end
 import openfl.display.BitmapData;
 import openfl.geom.Point;
 
@@ -33,7 +26,6 @@ import openfl.geom.Point;
 	@:noCompletion private var __color:Int;
 	@:noCompletion private var __componentX:Int;
 	@:noCompletion private var __componentY:Int;
-	@:noCompletion private var __flightMapRegion:FlightBitmapRegion;
 	@:noCompletion private var __mapBitmap:BitmapData;
 	@:noCompletion private var __mapPoint:Point;
 	@:noCompletion private var __mode:DisplacementMapFilterMode;
@@ -57,24 +49,11 @@ import openfl.geom.Point;
 		__preserveObject = false;
 		__renderDirty = true;
 		__numShaderPasses = 1;
-		__syncFlightMap();
 	}
 
 	public override function clone():BitmapFilter
 	{
 		return new DisplacementMapFilter(__mapBitmap, __mapPoint.clone(), __componentX, __componentY, __scaleX, __scaleY, __mode, __color, __alpha);
-	}
-
-	@:noCompletion private function __syncFlightMap():Void
-	{
-		if (__mapBitmap == null)
-		{
-			__flightMapRegion = null;
-			return;
-		}
-		var x = __mapPoint == null ? 0 : __mapPoint.x;
-		var y = __mapPoint == null ? 0 : __mapPoint.y;
-		__flightMapRegion = FlightBitmap.createBitmapRegion(cast __mapBitmap.__flightBitmap, x, y);
 	}
 
 	@:noCompletion private inline function get_alpha():Float return __alpha;
@@ -86,7 +65,7 @@ import openfl.geom.Point;
 	@:noCompletion private inline function get_componentY():Int return __componentY;
 	@:noCompletion private function set_componentY(value:Int):Int { __componentY = value; return value; }
 	@:noCompletion private inline function get_mapBitmap():BitmapData return __mapBitmap;
-	@:noCompletion private function set_mapBitmap(value:BitmapData):BitmapData { __mapBitmap = value; __syncFlightMap(); return value; }
+	@:noCompletion private function set_mapBitmap(value:BitmapData):BitmapData return __mapBitmap = value;
 	@:noCompletion private inline function get_mapPoint():Point return __mapPoint;
 	@:noCompletion private function set_mapPoint(value:Point):Point { __mapPoint = value; __syncFlightMap(); return value; }
 	@:noCompletion private inline function get_mode():DisplacementMapFilterMode return __mode;

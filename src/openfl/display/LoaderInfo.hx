@@ -4,7 +4,7 @@ import openfl.utils.AssetLibrary;
 #if !flash
 #if openfl_flight_web
 import flight.esm.types.image_contract.Types.ImageResourceReference as FlightImageResourceReference;
-#else
+#elseif !openfl_flight_native_host
 import flight.types.ImageResourceReference as FlightImageResourceReference;
 #end
 import haxe.ds.ObjectMap;
@@ -395,7 +395,9 @@ class LoaderInfo extends EventDispatcher
 	public var width(default, null):Int = -1;
 
 	@:noCompletion private var __completed:Bool;
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightResourceReference:FlightImageResourceReference;
+	#end
 
 	@:noCompletion private function new()
 	{
@@ -444,10 +446,12 @@ class LoaderInfo extends EventDispatcher
 		if (definition != null) __definitionLoaderInfo.set(definition, loaderInfo);
 	}
 
+	#if !openfl_flight_native_host
 	@:noCompletion private function __setFlightResourceReference(reference:FlightImageResourceReference):Void
 	{
 		__flightResourceReference = reference;
 	}
+	#end
 	@:noCompletion private function __complete():Void
 	{
 		if (!__completed)
