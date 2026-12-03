@@ -1,1 +1,58 @@
 # openfl-flight
+
+## Build an application with Haxe
+
+Use a clean Flight-hx checkout at
+`b3a8d979db12cfc592d23488f2b74899c5e3ede9` with its local dependencies prepared,
+including its locked Flight source and esbuild. Set `FLIGHT_HX_ROOT` to its
+absolute path and put Node.js and Haxe on `PATH`. Register this checkout as a
+Haxe library.
+
+```sh
+haxelib dev openfl-flight /absolute/path/to/openfl-flight
+```
+
+### HTML5
+
+If you need a Flight Haxe package for this target, generate the web externs
+from the pinned Flight-hx checkout and extract its externs-only package.
+
+```sh
+node "$FLIGHT_HX_ROOT/tools/externs/generate.mjs"
+node "$FLIGHT_HX_ROOT/tools/package-haxelib.mjs" --externs-only --out "$PWD/flight-web.zip"
+unzip -q flight-web.zip -d flight-web
+haxelib dev flight "$PWD/flight-web"
+haxe -lib flight -lib openfl-flight -cp src -main Main -D html5 -D flight_esm -js public/app.mjs
+```
+
+The OpenFL haxelib macro runs the Flight ESM generator and bundles the
+patched Flight source automatically. Load `app.mjs` in your page with
+`<script type="module" src="./app.mjs"></script>` and serve the page and assets
+from your application's web server.
+
+### HashLink and hxcpp
+
+Build the patched desktop Flight package once from the OpenFL checkout or
+use an extracted desktop package built by the same command for your platform.
+Pass the directory containing HashLink's `hl.h`.
+
+```sh
+node scripts/build-flight-desktop.mjs "$FLIGHT_HX_ROOT" /absolute/path/to/hashlink/src "$PWD/flight-desktop"
+haxelib dev flight "$PWD/flight-desktop"
+```
+
+Then compile from your application directory. Use the matching HashLink
+runtime or the installed hxcpp toolchain.
+
+```sh
+haxe -lib flight -lib openfl-flight -cp src -main Main -D desktop -hl build/hl/app.hl
+haxe -lib flight -lib openfl-flight -cp src -main Main -D desktop -cpp build/cpp
+```
+
+The desktop compiler macro selects the OpenFL bindings from the registered
+package, and Flight stages the native runtime files alongside the build.
+Rebuild the desktop package when the Flight pin or its OpenFL patches change.
+The [patch register](agents/flight-gaps.md#flight-source-patches) lists the
+carried changes. The [integration gate](test/flight-app/gate.sh) applies all
+eight patches to clean pinned sources and tests wrapping in an app built
+with the same haxelib commands.

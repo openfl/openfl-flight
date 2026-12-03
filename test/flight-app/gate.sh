@@ -11,6 +11,8 @@ set -eu
 
 cd "$(dirname "$0")/../.."
 out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
+node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
+sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
 node test/flight-app/check-web.mjs "$out/web"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference"
@@ -37,6 +39,7 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes 
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
+sh test/flight-app/check-haxelib-wrap.sh native "$out/consumer-wrap-native"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
 sdl_storage=$(mktemp -d)

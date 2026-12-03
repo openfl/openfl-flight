@@ -12,6 +12,16 @@ class ExtraParamsMacro
 	{
 		restoreLegacyFlightVersion();
 		configureFlightWeb();
+		#if (flight >= "0.6.0")
+		if (Context.defined("openfl_flight_web"))
+		{
+			Compiler.define("openfl", "9.5.2");
+			Compiler.define("js-enums-as-arrays");
+			openfl._internal.Html5Esm.configureConsumer();
+		}
+		if (Context.defined("desktop") && (Context.defined("hl") || Context.defined("cpp")))
+			configureFlightDesktop();
+		#end
 
 		if (!Context.defined("tools"))
 		{
@@ -42,11 +52,32 @@ class ExtraParamsMacro
 		if (!Context.defined("html5") || !Context.defined("flight_esm")) return;
 		if (Context.defined("lime"))
 		{
-			Context.fatalError("Flight ESM HTML5 uses the Lime-free OpenFL web host. Build with scripts/build-flight-app.mjs or use the legacy Flight package with Lime.",
+			Context.fatalError("Flight ESM HTML5 uses the Lime-free OpenFL web host. See the haxelib build in README.md.",
 				Context.currentPos());
 		}
 		Compiler.define("openfl_flight_web");
 		#end
+	}
+
+	private static function configureFlightDesktop():Void
+	{
+		final packageFile = Context.resolvePath("flight_hx/Package.hx");
+		final root = Path.directory(Path.directory(Path.directory(packageFile)));
+		final provenance:Dynamic = haxe.Json.parse(sys.io.File.getContent(Path.join([root, "generated/externs/provenance.json"])));
+		final patches:Array<Dynamic> = provenance.source.patches;
+		final patchNames = [for (patch in patches) patch.path];
+		if (!patchNames.contains("patches/flight/openfl-text-wrap.patch") || !patchNames.contains("patches/flight/openfl-desktop.patch"))
+			Context.fatalError("Register the patched OpenFL desktop Flight package with haxelib dev flight. See README.md.", Context.currentPos());
+
+		Compiler.define("openfl", "9.5.2");
+		Compiler.define("openfl_flight_native_host");
+		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
+		{
+			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);
+			if (!sys.FileSystem.exists(header))
+				Context.fatalError('Patched desktop Flight package is missing ${header}. Rebuild it using README.md.', Context.currentPos());
+			Compiler.define('openfl_flight_desktop_${feature}');
+		}
 	}
 
 	private static function restoreLegacyFlightVersion():Void

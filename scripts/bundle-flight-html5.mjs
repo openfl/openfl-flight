@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'no
 import path from 'node:path';
 import { withHaxeRuntime } from './flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from './flight-web-bundle.mjs';
+import { flightHxCommit as expected } from './flight-source-patches.mjs';
 
 const [entry, output] = process.argv.slice(2).map(filename => path.resolve(filename));
 if (!entry || !output) throw new Error("Pass the generated Haxe source and bundled module paths");
@@ -10,7 +11,6 @@ if (!process.env.FLIGHT_HX_ROOT) throw new Error('Set FLIGHT_HX_ROOT to your cle
 const flight = path.resolve(process.env.FLIGHT_HX_ROOT);
 const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: flight, encoding: 'utf8' });
 const status = spawnSync('git', ['status', '--porcelain'], { cwd: flight, encoding: 'utf8' });
-const expected = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
 if (head.status !== 0 || head.stdout.trim() !== expected || status.status !== 0 || status.stdout.trim()) {
   throw new Error(`Use a clean Flight-hx checkout at ${expected}`);
 }

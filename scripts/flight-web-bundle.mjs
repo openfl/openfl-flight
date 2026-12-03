@@ -3,9 +3,10 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpat
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { flightSourceCommit, webPatch } from './flight-source-patches.mjs';
 
 const layoutFile = 'packages/textlayout/src/textLayout.ts';
-const layoutPatch = fileURLToPath(new URL('./flight-wrap-web.patch', import.meta.url));
+const layoutPatch = fileURLToPath(new URL('../' + webPatch, import.meta.url));
 
 function git(args, directory) {
   const result = spawnSync('git', args, { cwd: directory, encoding: 'utf8' });
@@ -21,7 +22,9 @@ function readPatchedLayout(source) {
     // Keep git apply rooted here even when TMPDIR is inside the OpenFL checkout.
     git(['init', '--quiet'], directory);
     git(['apply', layoutPatch], directory);
-    return readFileSync(path.join(directory, layoutFile), 'utf8');
+    const patched = readFileSync(path.join(directory, layoutFile), 'utf8');
+    if (patched === readFileSync(path.join(source, layoutFile), 'utf8')) throw new Error(`Flight web patch did not modify ${layoutFile}`);
+    return patched;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -32,7 +35,7 @@ export async function createOpenflFlightBundler(flightHx) {
   const { build } = await import(pathToFileURL(path.join(flightHx, 'node_modules/esbuild/lib/main.js')));
   const { directory, commit } = resolveDependency(flightHx, 'flight');
   const source = realpathSync(directory);
-  if (git(['rev-parse', 'HEAD'], source) !== commit || git(['status', '--porcelain'], source)) {
+  if (commit !== flightSourceCommit || git(['rev-parse', 'HEAD'], source) !== commit || git(['status', '--porcelain'], source)) {
     throw new Error('Flight ESM source must be a clean checkout matching dependencies.lock.json');
   }
 

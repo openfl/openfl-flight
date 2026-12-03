@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-source-patches.mjs';
 
 const [flightPath, hashLinkPath, packagePath, network] = process.argv.slice(2);
 if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--allow-network')) {
@@ -11,6 +12,7 @@ if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--a
 const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
+const root = path.resolve(import.meta.dirname, '..');
 const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-window'].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
@@ -22,7 +24,7 @@ const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
 try {
   const checkout = path.join(temporary, 'flight-hx');
   run('git', ['clone', '--quiet', '--shared', flight, checkout]);
-  run('git', ['checkout', '--quiet', '--detach', 'b3a8d979db12cfc592d23488f2b74899c5e3ede9'], checkout);
+  run('git', ['checkout', '--quiet', '--detach', flightHxCommit], checkout);
   symlinkSync(path.join(flight, 'node_modules'), path.join(checkout, 'node_modules'), 'junction');
   const originalProducer = path.join(flight, '.dependencies/flight');
   if (existsSync(originalProducer)) {
@@ -44,19 +46,13 @@ try {
     bridgeFiles.push(`diff --git a/${bridge} b/${bridge}`, 'new file mode 100644', '--- /dev/null', `+++ b/${bridge}`,
       `@@ -0,0 +1,${source.length} @@`, ...source.map(line => '+' + line));
   }
-  const wgpuBlend = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-tiles/wgpu-subtract.patch'), 'utf8').trimEnd();
-  const shapeCommands = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-graphics/shape-command-numbers.patch'), 'utf8').trimEnd();
-  const winitAlpha = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-window/winit-surface-alpha.patch'), 'utf8').trimEnd();
-  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, wgpuBlend, shapeCommands, winitAlpha, ''].join('\n'));
+  const patches = nativeOverlayPatches.map(filename => readFileSync(path.join(root, filename), 'utf8').trimEnd());
+  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, ...patches, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  for (const [source, destination] of [
-    ['desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
-    ['desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
-    ['desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
-    ['desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
-  ]) {
-    copyFileSync(path.resolve(import.meta.dirname, '../native', source), path.join(checkout, destination));
+  if (manifest.sourceCommit !== flightSourceCommit) throw new Error('Flight native patch base does not match the OpenFL source pin');
+  for (const [source, destination] of nativeManifestPatches) {
+    copyFileSync(path.join(root, source), path.join(checkout, destination));
     manifest.patches.push(destination);
   }
   manifest.patches.push(patchName);

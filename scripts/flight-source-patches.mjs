@@ -1,0 +1,16 @@
+export const flightHxCommit = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
+export const flightSourceCommit = '6a8cec10890408e9b494b6c53bd2471a6b0433a0';
+export const webPatch = 'scripts/flight-wrap-web.patch';
+
+export const nativeManifestPatches = [
+  ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
+  ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
+  ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
+  ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
+];
+
+export const nativeOverlayPatches = [
+  'native/desktop-tiles/wgpu-subtract.patch',
+  'native/desktop-graphics/shape-command-numbers.patch',
+  'native/desktop-window/winit-surface-alpha.patch',
+];

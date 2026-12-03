@@ -24,6 +24,29 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   the exports and validating Royale linking are tracked in
   [the npm build notes](../scripts/npm/README.md).
 
+## Flight source patches
+
+All rows target Flight `6a8cec10890408e9b494b6c53bd2471a6b0433a0`
+through Flight-hx `b3a8d979db12cfc592d23488f2b74899c5e3ede9`. The web
+patch applies to the clean Flight source. Native patches apply after the
+Flight-hx producer manifest.
+
+| Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
+| --- | --- | --- | --- | --- |
+| [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `6a8cec1` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
+| [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
+| [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `6a8cec1` | `PublicDesktopStageProbe` |
+| [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
+| [wgpu-subtract.patch](../native/desktop-tiles/wgpu-subtract.patch) | `flight-render-wgpu/src/wgpu_shader.rs` | Use destination-minus-source Tilemap blending | `6a8cec1` | `NativeTileRenderingSmoke` |
+| [winit-focus-keys.patch](../native/desktop-keyboard/winit-focus-keys.patch) | `flight-host-winit/src/winit_host.rs` | Deliver raw keys through window focus and keyboard shortcuts | `6a8cec1` | `PublicStageTouchProbe`, `PublicDesktopTextProbe` on Winit |
+| [winit-surface-alpha.patch](../native/desktop-window/winit-surface-alpha.patch) | `flight-host-winit/src/winit_host.rs` | Preserve window alpha for offscreen readback and opaque presentation | `6a8cec1` | `NativeDisplayFrameSmoke` on Winit |
+| [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/{Cargo.toml,text_host_section.rs}`, `flight-host-text/src/{opentype_backend.rs,text_host.rs}`, `flight-render-gl/src/{gl_texture_upload.rs,gl_draw.rs}`, `flight-host/src/platform_handles.rs` | Shape and draw native text with the registered font on Flight canvas | `6a8cec1` | `PublicDesktopTextProbe` on SDL and Winit |
+
+When landing or re-pinning a producer patch, update the register and
+[`scripts/flight-source-patches.mjs`](../scripts/flight-source-patches.mjs),
+run the patch gate on clean pinned sources, rebuild the desktop package, and
+run the matching behavior probes. See the [Haxe consumer route](../README.md).
+
 ## Carried Stage mouse behavior
 
 - `Stage` carries the OpenFL 9.5.2 per-button down targets, click and
