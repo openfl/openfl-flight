@@ -635,11 +635,14 @@ class Clipboard
 			__generalClipboard = new Clipboard();
 			__generalClipboard.__systemClipboard = true;
 			#if openfl_flight_web
-			Browser.document.addEventListener("paste", function(event:ClipboardEvent):Void {
-				if (!event.isTrusted) return;
-				final text = event.clipboardData == null ? "" : event.clipboardData.getData("text/plain");
-				__generalClipboard.__setSystemText(text == "" ? null : text);
-			}, true);
+			if (js.Syntax.code("typeof document !== 'undefined'"))
+			{
+				Browser.document.addEventListener("paste", function(event:ClipboardEvent):Void {
+					if (!event.isTrusted) return;
+					final text = event.clipboardData == null ? "" : event.clipboardData.getData("text/plain");
+					__generalClipboard.__setSystemText(text == "" ? null : text);
+				}, true);
+			}
 			#end
 		}
 
