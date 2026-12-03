@@ -1589,6 +1589,7 @@ class BitmapData implements IBitmapDrawable
 	}
 	#end
 
+	#if cpp @:unreflective #end
 	@:noCompletion private function __drawBitmapDisplayTree(destination:FlightBitmapHandle, source:DisplayObject, parentMatrix:Matrix, parentAlpha:Float,
 			smoothing:Bool, includeLocalTransform:Bool = true):Bool
 	{
