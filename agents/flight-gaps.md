@@ -762,9 +762,9 @@ until bindings are regenerated. Recorded as landed pending exposure.
   workers. It dispatches progress and exit on the initiating thread and
   reuses `ByteArray` for typed pipe data and object encodings. The HashLink
   bridge releases the collector while native pipe reads and writes block.
-  The isolated native smoke passes on HashLink and hxcpp with the actual
-  `File` path class. The public build still reaches the native display
-  migration through `File.icon` and `Icon.bitmaps:Array<BitmapData>`.
+  `NativeProcessSmoke` uses the public `File` and `Icon` types on HashLink and
+  hxcpp. It covers stdin, stdout, stderr, working directories, arguments,
+  typed binary data, restart, and forced exit.
   Flight Shell bindings are an optional future replacement for the process
   workers.
 

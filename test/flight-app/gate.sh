@@ -69,6 +69,12 @@ LD_LIBRARY_PATH="$out/bitmap-operations/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   "${FLIGHT_HL_RUNTIME:-hl}" "$out/bitmap-operations/hl/app.hl"
 "$out/bitmap-operations/cpp/NativeBitmapOperationsSmoke"
 
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/cpp"
+LD_LIBRARY_PATH="$out/native-process/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  "${FLIGHT_HL_RUNTIME:-hl}" "$out/native-process/hl/app.hl" "$sdl_storage"
+"$out/native-process/cpp/NativeProcessSmoke" "$sdl_storage"
+
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
 LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
