@@ -15,7 +15,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [330](checklist-display.md?plain=1#L330)
 - `BitmapData` · `checklist-display.md` · [399](checklist-display.md?plain=1#L399)
 - `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
-- `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [39](spec-display3d.md?plain=1#L39)
+- `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33)
 - `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56), [78](spec-display3d.md?plain=1#L78), [101](spec-display3d.md?plain=1#L101), [108](spec-display3d.md?plain=1#L108), [110](spec-display3d.md?plain=1#L110), [112](spec-display3d.md?plain=1#L112), [113](spec-display3d.md?plain=1#L113), [130](spec-display3d.md?plain=1#L130), [132](spec-display3d.md?plain=1#L132), [134](spec-display3d.md?plain=1#L134)
 - Programs and buffers · `spec-display3d.md` · [151](spec-display3d.md?plain=1#L151), [152](spec-display3d.md?plain=1#L152), [155](spec-display3d.md?plain=1#L155), [160](spec-display3d.md?plain=1#L160), [168](spec-display3d.md?plain=1#L168), [170](spec-display3d.md?plain=1#L170), [172](spec-display3d.md?plain=1#L172)
 - Textures · `spec-display3d.md` · [179](spec-display3d.md?plain=1#L179), [184](spec-display3d.md?plain=1#L184), [186](spec-display3d.md?plain=1#L186), [188](spec-display3d.md?plain=1#L188), [190](spec-display3d.md?plain=1#L190)
@@ -23,6 +23,11 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 ### 2. Broader parity
 
+- Native Stage3D device loss · `spec-display3d.md` · [39](spec-display3d.md?plain=1#L39).
+  Detect SDL GL context resets through `GL_ARB_robustness` or `GL_KHR_robustness`
+  and WGPU device loss on Winit. Follow the browser sequence for Stage3D disposal,
+  recreation, and `Event.CONTEXT3D_CREATE`. A forced-loss smoke on each host
+  verifies resource invalidation and event order.
 - `Graphics` · `checklist-display.md` · [231](checklist-display.md?plain=1#L231), [235](checklist-display.md?plain=1#L235), [238](checklist-display.md?plain=1#L238), [242](checklist-display.md?plain=1#L242), [245](checklist-display.md?plain=1#L245), [252](checklist-display.md?plain=1#L252), [256](checklist-display.md?plain=1#L256), [260](checklist-display.md?plain=1#L260), [272](checklist-display.md?plain=1#L272), [276](checklist-display.md?plain=1#L276), [287](checklist-display.md?plain=1#L287), [292](checklist-display.md?plain=1#L292), [297](checklist-display.md?plain=1#L297), [300](checklist-display.md?plain=1#L300), [304](checklist-display.md?plain=1#L304)
 - `BitmapData` · `checklist-display.md` · [353](checklist-display.md?plain=1#L353), [370](checklist-display.md?plain=1#L370), [378](checklist-display.md?plain=1#L378), [381](checklist-display.md?plain=1#L381), [387](checklist-display.md?plain=1#L387), [391](checklist-display.md?plain=1#L391), [404](checklist-display.md?plain=1#L404), [412](checklist-display.md?plain=1#L412), [419](checklist-display.md?plain=1#L419)
 - `SimpleButton` · `checklist-display.md` · [448](checklist-display.md?plain=1#L448)

@@ -36,8 +36,8 @@ Legend:
   Restoration creates a new context before the window's restored notification, matching a live
   OpenFL 9.5.2 capture. The next frame draws the new Stage3D buffer, the 2D display list, and a
   cached bitmap. Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder.** Verify native context loss and recreation, including event order and
-  resource invalidation.
+- [ ] **Owner builder.** Tier 2 covers native Stage3D disposal and recreation after an SDL GL reset
+  or Winit WGPU device loss. Use a forced-loss smoke on each host to verify event order and resource invalidation.
 
 ## `Context3D`
 
