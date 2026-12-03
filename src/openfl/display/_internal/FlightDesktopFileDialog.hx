@@ -90,13 +90,25 @@ class FlightDesktopFileDialog
 			length = DialogAbi.poll(native, destination(), buffer.length);
 		}
 		final status = buffer.get(0);
-		final data = buffer.getString(1, length - 1);
 		close();
 		switch (status)
 		{
 			case 0: completed([], null);
-			case 1: completed(data.split("\x00"), null);
-			case 2: completed([], data);
+			case 1:
+				// Decode each path independently because HashLink stops UTF-8 decoding at NUL.
+				final paths = [];
+				var start = 1;
+				for (index in 1...length)
+				{
+					if (buffer.get(index) == 0)
+					{
+						paths.push(buffer.getString(start, index - start));
+						start = index + 1;
+					}
+				}
+				paths.push(buffer.getString(start, length - start));
+				completed(paths, null);
+			case 2: completed([], buffer.getString(1, length - 1));
 			default: completed([], "The native dialog returned an unexpected status.");
 		}
 		return true;

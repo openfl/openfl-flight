@@ -261,10 +261,18 @@ Build `URLLoaderCancellationProbe` from the same source directory with the web
 package. Run the browser transport check with
 `node test/harness/native-http-host.mjs --browser chromium <bundle>`.
 
-The web gate runs `WebXMLSocketProbe` with Node's WebSocket client and a
-loopback server. It checks the trailing null byte on send, message boundaries
-for incoming text and binary data, remote close, and the error and close
-sequence after a rejected handshake.
+The web gate runs `WebXMLSocketProbe` in Chromium against a WebSocket
+loopback server. It checks the trailing null byte on send, incoming text and
+binary message boundaries, remote close, and the error and close sequence
+after a rejected handshake. The runner can also use Node's WebSocket client.
+
+### File selections and transfers
+
+The desktop FileReference smoke uses SDL's dialog services and a scripted
+Zenity fixture. It verifies that the multi-file picker returns two ordered
+references with metadata and that each reference can read its file. It
+also checks browse without a host, a failed stat, and the existing single-file
+multipart upload and download.
 
 ### Native sockets
 

@@ -114,7 +114,7 @@ class FileReference extends EventDispatcher
 		return false;
 		#end
 		#else
-		if (!__hasDialogBackend()) return true;
+		if (!__hasDialogBackend()) return #if (js && flight_esm) false #else true #end;
 		var dialogHost = #if (js && flight_esm) FlightHostWeb.webHostFileOpenDialog #else (__getHost() : FlightDialogOpenHost) #end;
 		FlightDialog.showOpenFileDialog(dialogHost, {multiple: false, filters: __toFlightFilters(typeFilter)}).then(function(result:Dynamic):Dynamic
 		{
@@ -589,18 +589,9 @@ class FileReference extends EventDispatcher
 	#if (flight >= "0.6.0" && (hl || cpp))
 	private function __selectPath(path:String):Void
 	{
-		__path = path;
-		__name = haxe.io.Path.withoutDirectory(path);
-		__type = __typeForName(__name);
 		try
 		{
-			if (sys.FileSystem.exists(path))
-			{
-				final stat = sys.FileSystem.stat(path);
-				__size = stat.size;
-				__creationDate = stat.ctime;
-				__modificationDate = stat.mtime;
-			}
+			__setNativeSelection(path, sys.FileSystem.exists(path) ? sys.FileSystem.stat(path) : null);
 		}
 		catch (error:Dynamic)
 		{
@@ -608,6 +599,19 @@ class FileReference extends EventDispatcher
 			return;
 		}
 		dispatchEvent(new Event(Event.SELECT));
+	}
+
+	private function __setNativeSelection(path:String, stat:Null<sys.FileStat>):Void
+	{
+		__path = path;
+		__name = haxe.io.Path.withoutDirectory(path);
+		__type = __typeForName(__name);
+		if (stat != null)
+		{
+			__size = stat.size;
+			__creationDate = stat.ctime;
+			__modificationDate = stat.mtime;
+		}
 	}
 	#else
 	@:noCompletion private function __selectHandle(handle:FlightFileDialogHandle, generation:Int):Void

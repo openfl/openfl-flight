@@ -15,6 +15,7 @@ import js.lib.Promise;
 #else
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
+import openfl.net.FileReferenceList;
 #end
 
 class FileReferenceTransferSmoke
@@ -47,6 +48,9 @@ class FileReferenceTransferSmoke
 		final args = Sys.args();
 		final base = args[0];
 		final storage = args[1];
+		final list = new FileReferenceList();
+		if (list.browse() || list.fileList.length != 0 || new FileReference().browse())
+			throw "A file browse succeeded without a desktop host.";
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "sdl" ? FlightDesktopBackend.SDL : FlightDesktopBackend.WINIT;
 		final host = new FlightDesktopHost("OpenFL FileReference smoke", 160, 100, true, storage, "filereference-smoke", backend);
 		#end
@@ -88,8 +92,32 @@ class FileReferenceTransferSmoke
 			});
 			downloaded.download(new URLRequest(base + "/download"), "response.txt");
 		});
+		#if (js && flight_esm)
 		if (!file.browse()) throw "The file picker was unavailable.";
-		#if !(js && flight_esm)
+		#else
+		var selectionError = "";
+		final onSelectionError = function(event:IOErrorEvent):Void selectionError = event.text;
+		list.addEventListener(IOErrorEvent.IO_ERROR, onSelectionError);
+		@:privateAccess list.__selectNativePaths([haxe.io.Path.join([storage, "source.bin"]), haxe.io.Path.join([storage, "missing.bin"])]);
+		list.removeEventListener(IOErrorEvent.IO_ERROR, onSelectionError);
+		if (selectionError == "" || list.fileList.length != 0) throw "The failed list selection exposed partial files.";
+		list.addEventListener(IOErrorEvent.IO_ERROR, event -> {throw event.text;});
+		list.addEventListener(Event.CANCEL, _ -> {throw "The fixture cancelled the multi-file picker.";});
+		list.addEventListener(Event.SELECT, _ -> {
+			final selected = list.fileList;
+			if (selected.length != 2 || selected[0].name != "source.bin" || selected[1].name != "second.txt"
+				|| selected[0].size != haxe.io.Bytes.ofString(SOURCE).length || selected[1].size != 6
+				|| selected[1].type != ".txt" || selected[0].creationDate == null || selected[1].modificationDate == null)
+			{
+				final details = [for (item in selected) {name: item.name, size: item.size, type: item.type, created: item.creationDate, modified: item.modificationDate}];
+				throw 'Unexpected file list: $details';
+			}
+			selected[1].load();
+			if (selected[1].data == null || selected[1].data.readUTFBytes(6) != "second")
+				throw "The second FileReference could not load its own file.";
+			if (!file.browse()) throw "The file picker was unavailable.";
+		});
+		if (!list.browse()) throw "The multi-file picker was unavailable.";
 		final deadline = Sys.time() + 8;
 		try
 		{
@@ -111,7 +139,7 @@ class FileReferenceTransferSmoke
 		#if (js && flight_esm)
 		Browser.document.body.setAttribute("data-file-transfer", "pass");
 		#else
-		Sys.println("PASS FileReference browse, multipart upload, and download");
+		Sys.println("PASS FileReference and FileReferenceList browse, multipart upload, and download");
 		#end
 	}
 }

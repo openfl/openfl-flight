@@ -249,6 +249,8 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   binary downloads. The browser loopback covers its HTTP transfers. Exact filter/reset compatibility
   remains a separate case. Evidence — [FileReference
   loopback](../test/display-smoke/file-reference-loopback.mjs).
+- `[x]` `browse()` returns false without a Flight desktop dialog host or
+  browser runtime and dispatches no event.
 - `[x]` `load()` reads the selected file into `data` as a ByteArray and
   dispatches `Event.COMPLETE`, or `IOErrorEvent.IO_ERROR` on an asynchronous
   browser/host failure. Despite the API prose, portable 9.5.2 does not dispatch
@@ -279,9 +281,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   accepted, and dispatches cancel or one select after all references and
   available metadata are ready. Every selected item is a separate FileReference;
   callers must upload/load them individually.
-- `[ ]` **Owner builder3.** Unsupported-target return behavior has the same no-host true/no-event
-  divergence as single-file browse. Host statistic failures dispatch `ioError` in the adapter rather
-  than selecting references with partial metadata.
+- `[x]` The current Flight desktop and web paths return false when a picker
+  is unavailable. The desktop picker preserves selection order, populates
+  file metadata, and dispatches `ioError` if a file cannot be described.
+  A failed desktop selection leaves the list empty.
 
 ## Shared objects
 

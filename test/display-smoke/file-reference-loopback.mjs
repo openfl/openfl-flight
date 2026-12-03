@@ -65,7 +65,17 @@ try {
   } else {
     // SDL's real Linux picker invokes Zenity. Supply deterministic choices in this child environment.
     writeFileSync(path.join(directory, 'source.bin'), source);
-    writeFileSync(path.join(directory, 'zenity'), `#!/bin/sh\nfor argument in "$@"; do\n  case "$argument" in\n    --version) echo 3.44.0; exit 0 ;;\n    --save) printf '%s\\n' "$OPENFL_FILE_FIXTURE/response.txt"; exit 0 ;;\n  esac\ndone\nprintf '%s\\n' "$OPENFL_FILE_FIXTURE/source.bin"\n`, { mode: 0o755 });
+    writeFileSync(path.join(directory, 'second.txt'), 'second');
+    writeFileSync(path.join(directory, 'zenity'), `#!/bin/sh
+for argument in "$@"; do
+  case "$argument" in
+    --version) echo 3.44.0; exit 0 ;;
+    --save) printf '%s\\n' "$OPENFL_FILE_FIXTURE/response.txt"; exit 0 ;;
+    --multiple) printf '%s\\n' "$OPENFL_FILE_FIXTURE/source.bin" "$OPENFL_FILE_FIXTURE/second.txt"; exit 0 ;;
+  esac
+done
+printf '%s\\n' "$OPENFL_FILE_FIXTURE/source.bin"
+`, { mode: 0o755 });
     child = spawn(command, [...args, url, directory], {
       env: { ...process.env, SDL_FILE_DIALOG_DRIVER: 'zenity', OPENFL_FILE_FIXTURE: directory, PATH: directory + ':' + process.env.PATH },
       stdio: 'inherit',

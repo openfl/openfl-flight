@@ -9,6 +9,10 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.dialog_contract.Types.FileDialogHandle as FlightFileDialogHandle;
 import flight.esm.types.filesystem_contract.Types.HostFileSystemCapability as FlightFileSystemHost;
 import flight.esm.types.filesystem_contract.Types.FileStat as FlightFileStat;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+#if openfl_flight_desktop_dialog
+import openfl.display._internal.FlightDesktopFileDialog;
+#end
 #else
 import flight.Dialog as FlightDialog;
 import flight.FileSystem as FlightFileSystem;
@@ -147,9 +151,21 @@ class FileReferenceList extends EventDispatcher
 	public function browse(typeFilter:Array<FileFilter> = null):Bool
 	{
 		fileList = [];
-		if (!FileReference.__hasDialogBackend()) return true;
-
 		var generation = ++__operationGeneration;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		#if openfl_flight_desktop_dialog
+		return FlightDesktopFileDialog.show(OPEN, true, null, typeFilter, function(paths, error)
+		{
+			if (generation != __operationGeneration) return;
+			if (error != null) __dispatchIOError(error);
+			else if (paths.length == 0) dispatchEvent(new Event(Event.CANCEL));
+			else __selectNativePaths(paths);
+		});
+		#else
+		return false;
+		#end
+		#else
+		if (!FileReference.__hasDialogBackend()) return #if (js && flight_esm) false #else true #end;
 		#if (js && flight_esm)
 		var dialogHost = FlightHostWeb.webHostFileOpenDialog;
 		var fileSystemHost = FlightHostWeb.webHostFileSystem;
@@ -182,6 +198,7 @@ class FileReferenceList extends EventDispatcher
 			return null;
 		});
 		return true;
+		#end
 	}
 
 	@:noCompletion private function __dispatchIOError(error:Any):Void
@@ -189,6 +206,35 @@ class FileReferenceList extends EventDispatcher
 		dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, Std.string(error)));
 	}
 
+	#if (flight >= "0.6.0" && (hl || cpp))
+	#if openfl_flight_desktop_dialog
+	private function __selectNativePaths(paths:Array<String>):Void
+	{
+		final references = [];
+		try
+		{
+			for (path in paths)
+			{
+				final stat = sys.FileSystem.stat(path);
+				#if cpp
+				// hxcpp returns a zeroed FileStat on failure. Selected files have file type bits.
+				if (stat.mode == 0) throw new openfl.errors.IOError('Unable to stat $path');
+				#end
+				final reference = new FileReference();
+				reference.__setNativeSelection(path, stat);
+				references.push(reference);
+			}
+		}
+		catch (error:Dynamic)
+		{
+			__dispatchIOError(error);
+			return;
+		}
+		fileList = references;
+		dispatchEvent(new Event(Event.SELECT));
+	}
+	#end
+	#else
 	@:noCompletion private function __selectHandles(handles:Array<FlightFileDialogHandle>, fileSystemHost:FlightFileSystemHost, generation:Int):Void
 	{
 		var remaining = handles.length;
@@ -225,6 +271,7 @@ class FileReferenceList extends EventDispatcher
 			});
 		}
 	}
+	#end
 }
 #end
 #else
