@@ -55,6 +55,9 @@ package openfl.events;
 @:access(openfl.events.Event)
 class EventDispatcher implements IEventDispatcher
 {
+	// Stage supplies the active error boundary without making every dispatcher
+	// import the display stack, including headless and tree-shaken consumers.
+	private static var __findListenerErrorHandler:Void->((Event, Any)->Void);
 	@:noCompletion private var __eventMap:Map<String, Array<Listener>>;
 	@:noCompletion private var __iterators:Map<String, Array<DispatchIterator>>;
 	@:noCompletion private var __targetDispatcher:IEventDispatcher;
@@ -426,8 +429,6 @@ class EventDispatcher implements IEventDispatcher
 
 				if (listener.useCapture == capture)
 				{
-					// Listener failures propagate until Flight exposes a public application
-					// error boundary; OpenFL's handler reaches private Stage internals.
 					#if (js && html5)
 					if (listener.useWeakReference && listener.weakRefCallback != null)
 					{
@@ -441,15 +442,15 @@ class EventDispatcher implements IEventDispatcher
 						}
 						else
 						{
-							weakCallback(event);
+							__invokeListener(weakCallback, event);
 						}
 					}
 					else
 					{
-						listener.callback(event);
+						__invokeListener(listener.callback, event);
 					}
 					#else
-					listener.callback(event);
+					__invokeListener(listener.callback, event);
 					#end
 
 					if (event.__isCanceledNow)
@@ -467,6 +468,17 @@ class EventDispatcher implements IEventDispatcher
 
 		__finishDispatch(iterators, iterator, list);
 		return !event.isDefaultPrevented();
+	}
+
+	private static function __invokeListener(callback:Event->Void, event:Event):Void
+	{
+		var handleError = __findListenerErrorHandler == null ? null : __findListenerErrorHandler();
+		if (handleError == null)
+		{
+			callback(event);
+			return;
+		}
+		try callback(event) catch (error:Dynamic) handleError(event, error);
 	}
 
 	@:noCompletion private function __finishDispatch(iterators:Array<DispatchIterator>, iterator:DispatchIterator, list:Array<Listener>):Void

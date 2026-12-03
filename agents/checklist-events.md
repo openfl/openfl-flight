@@ -112,11 +112,11 @@ routers for those paths. The current core programmatic router is close to the
   9.5.2 source dereferences null and fails. Generic `EventDispatcher` still
   fails before its private null guard. Null-event behavior needs an explicit
   compatibility capture if it matters.
-- [!] When Stage uncaught-error handling is enabled, OpenFL catches listener
-  failures (except an `UncaughtErrorEvent` loop) and forwards them through the
-  Stage error handler. The adapter lets them escape. A public Flight application
-  error boundary is absent; see `agents/flight-gaps.md`, “Application
-  event-error boundary.”
+- [x] With Stage uncaught-error handling enabled, listener failures reach the
+  document's `LoaderInfo.uncaughtErrorEvents`. A canceled error lets the
+  original dispatch continue and a failure from an uncaught-error listener
+  does not start another error event. `PublicStageWebSmoke` verifies both
+  paths and propagates the original error when error handling is disabled.
 
 ### Native Stage router difference
 

@@ -36,6 +36,14 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   pixel scaling and cancels the browser default when an OpenFL wheel listener
   calls `preventDefault()`.
 
+## Carried application listener error boundary
+
+- `Stage` installs the OpenFL 9.5.2 listener error boundary on the document's
+  `LoaderInfo.uncaughtErrorEvents`. `EventDispatcher` uses it for regular and
+  weak listeners without pulling the display stack into event-only builds.
+  Canceling the uncaught error resumes dispatch. With handling disabled, the
+  original error propagates.
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

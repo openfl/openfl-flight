@@ -12,8 +12,11 @@ import openfl.display.Sprite;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
 import openfl.display.Tileset;
+import openfl.errors.Error;
 import openfl.events.Event;
+import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
+import openfl.events.UncaughtErrorEvent;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
@@ -28,6 +31,7 @@ class PublicStageWebSmoke
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage)
 			throw "Lib.current is detached from the application Stage.";
+		checkUncaughtErrors(root);
 		checkMouseRouting(root, cast Browser.document.querySelector("canvas"));
 
 		final sprite = new Sprite();
@@ -114,6 +118,38 @@ class PublicStageWebSmoke
 		tiles.y = 70;
 		root.addChild(tiles);
 		stage.invalidate();
+	}
+
+	static function checkUncaughtErrors(root:Sprite):Void
+	{
+		final errors = root.loaderInfo.uncaughtErrorEvents;
+		final dispatcher = new EventDispatcher();
+		final failure = new Error("listener failed");
+		var recovered = 0;
+		var continued = 0;
+		function nested(_:UncaughtErrorEvent):Void throw "Uncaught-error listener failed";
+		function handle(event:UncaughtErrorEvent):Void
+		{
+			if (event.error != failure || event.target != errors || !event.cancelable) throw "Wrong uncaught error event";
+			recovered++;
+			event.preventDefault();
+		}
+
+		errors.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, nested);
+		errors.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, handle);
+		dispatcher.addEventListener("probe", _ -> throw failure);
+		dispatcher.addEventListener("probe", _ -> continued++);
+		dispatcher.dispatchEvent(new Event("probe"));
+		if (recovered != 1 || continued != 1) throw "Handled errors must continue dispatch without recursively reporting the error listener.";
+
+		errors.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, nested);
+		errors.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, handle);
+		try dispatcher.dispatchEvent(new Event("probe")) catch (error:Dynamic)
+		{
+			if (error == failure && continued == 1) return;
+			throw error;
+		}
+		throw "The listener failure must propagate when uncaught-error handling is disabled.";
 	}
 
 	static function checkMouseRouting(root:Sprite, canvas:CanvasElement):Void

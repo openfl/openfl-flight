@@ -159,9 +159,9 @@ Legend:
   broadcast-listener registry. The adapter copies the dispatcher array and
   creates a new base event per receiver, changing identity, subclass fields,
   and listener-mutation behavior.
-- [!] Listener exceptions are not routed through `UncaughtErrorEvents` because
-  adapter `__handleError` is empty and ordinary dispatch propagates to its
-  caller. Blocked by **Application event-error boundary**.
+- [x] Stage provides the document's `UncaughtErrorEvents` to listener dispatch.
+  `PublicStageWebSmoke` verifies error identity, cancellation, continued
+  dispatch, and protection against recursive uncaught-error events.
 - [!] Flight has no per-node callback at the point OpenFL automatically invokes
   renderer-backed `RenderEvent` listeners. Blocked by **Custom render-event
   lifecycle**.

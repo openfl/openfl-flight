@@ -20,6 +20,8 @@ import openfl.events.FullScreenEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
 import openfl.events.StageOrientationEvent;
+import openfl.events.UncaughtErrorEvent;
+import openfl.events.UncaughtErrorEvents;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -53,9 +55,12 @@ typedef Element = Dynamic;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Graphics)
 @:access(openfl.display.InteractiveObject)
+@:access(openfl.display.LoaderInfo)
 @:access(openfl.events.Event)
+@:access(openfl.events.EventDispatcher)
 @:access(openfl.events.KeyboardEvent)
 @:access(openfl.events.MouseEvent)
+@:access(openfl.events.UncaughtErrorEvents)
 @:access(openfl.ui.Keyboard)
 @:access(openfl.ui.Mouse)
 class Stage extends DisplayObjectContainer #if lime implements IModule #end
@@ -734,6 +739,14 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__mouseOutStack = [];
 		__rollOutStack = [];
 		__pendingMouseEvent = false;
+		var root = openfl.Lib.current;
+		if (root.__loaderInfo == null)
+		{
+			root.__loaderInfo = LoaderInfo.create(null);
+			root.__loaderInfo.content = root;
+		}
+		__uncaughtErrorEvents = root.__loaderInfo.uncaughtErrorEvents;
+		openfl.events.EventDispatcher.__findListenerErrorHandler = __findListenerErrorHandler;
 		align = StageAlign.TOP_LEFT;
 		allowsFullScreen = true;
 		allowsFullScreenInteractive = true;
@@ -1858,9 +1871,25 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		}
 	}
 
-	@:noCompletion private var __uncaughtErrorEvents:openfl.events.UncaughtErrorEvents;
+	@:noCompletion private var __uncaughtErrorEvents:UncaughtErrorEvents;
 
-	@:noCompletion private function __handleError(e:Any):Void {}
+	private static function __findListenerErrorHandler():(Event, Any)->Void
+	{
+		var currentStage = openfl.Lib.current.stage;
+		return currentStage == null || !currentStage.__uncaughtErrorEvents.__enabled ? null : currentStage.__handleListenerError;
+	}
+
+	private function __handleListenerError(event:Event, error:Any):Void
+	{
+		if (!(event is UncaughtErrorEvent)) __handleError(error);
+	}
+
+	@:noCompletion private function __handleError(error:Any):Void
+	{
+		var event = new UncaughtErrorEvent(UncaughtErrorEvent.UNCAUGHT_ERROR, true, true, error);
+		__uncaughtErrorEvents.dispatchEvent(event);
+		if (!event.isDefaultPrevented()) throw error;
+	}
 
 	@:noCompletion private function __setLogicalSize(width:Int, height:Int):Void
 	{
