@@ -292,7 +292,14 @@ class TextureBase extends EventDispatcher
 	{
 		var gl = __context.gl;
 		var cube = __glTarget == gl.TEXTURE_CUBE_MAP;
-		if (cube && (__baseFaces & (1 << side)) == 0) __uploadGLPixels(null, __width, __height, 0, side);
+		if (cube && __baseFaces != 0x3F)
+		{
+			// WebGL requires a complete cube map before a face can be rendered to.
+			for (face in 0...6)
+			{
+				if ((__baseFaces & (1 << face)) == 0) __uploadGLPixels(null, __width, __height, 0, face);
+			}
+		}
 		if (__framebuffer == null) __framebuffer = gl.createFramebuffer();
 		if (__framebuffer == null) throw new Error("Unable to create texture framebuffer");
 		gl.bindFramebuffer(gl.FRAMEBUFFER, __framebuffer);

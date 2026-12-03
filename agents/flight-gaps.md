@@ -2044,7 +2044,9 @@ render-pass bracket with color and depth preservation.
 Native Stage3D makes its Lime window's GL context current before GPU commands
 so an asynchronous request cannot allocate resources in a different context.
 Texture-backed framebuffers use the reference color attachment, cube-face
-selection and depth/stencil allocation. `drawToBitmapData` reads the GL back
+selection and depth/stencil allocation. The adapter allocates the missing base
+faces before binding a cube render target so WebGL accepts the framebuffer.
+Faces with uploaded pixels keep their content. `drawToBitmapData` reads the GL back
 buffer and writes the clipped pixels into the destination Flight bitmap.
 The browser path and native probe share this readback carrier. The SDL probe
 checks the bounds of a byte subview and the destination bitmap placement.

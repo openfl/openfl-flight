@@ -79,6 +79,7 @@ class NativeStage3DGL
 	public final RGBA:Int = 0x1908;
 	public final SAMPLER_2D:Int = 0x8B5E;
 	public final SAMPLER_CUBE:Int = 0x8B60;
+	public final SAMPLES:Int = 0x80A9;
 	public final SCISSOR_TEST:Int = 0x0C11;
 	public final SHADING_LANGUAGE_VERSION:Int = 0x8B8C;
 	public final SRC_ALPHA:Int = 0x0302;

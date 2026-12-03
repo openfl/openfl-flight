@@ -110,9 +110,12 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 - [ ] **Owner builder.** GL paths populate register banks. Compare ByteArray offsets, a zero
   register count, inferred counts, and transposed matrices separately.
-- [ ] **Owner builder.** Browser render-to-texture and back-buffer rebinding are verified by
-  [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx). Verify cube faces,
-  depth and stencil attachment options, and render-to-texture MSAA on SDL and WebGL.
+- [x] Cube render targets retain each face and preserve the previous back buffer. WebGL
+  verifies the optional depth and stencil attachments. Native SDL verifies that depth
+  and stencil each reject a draw when enabled. Cube targets stay single-sampled for a
+  nonzero `antiAlias` argument, matching OpenFL 9.5.2. Evidence —
+  [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
+  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 - [ ] **Owner builder.** The required Camera and Mipmap projects exercise texture sampling. Verify
   per-slot wrap, filtering, inheritance, and null transitions.
 - [ ] **Owner builder.** Verify rectangle copying, clipping and scissor state after render-target

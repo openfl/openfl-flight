@@ -11,7 +11,9 @@ import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.geom.Rectangle;
+import openfl.utils.AGALMiniAssembler;
 import openfl.utils.ByteArray;
+import openfl.Vector;
 
 @:access(openfl.display._internal.FlightDesktopHost)
 class NativeStage3DCommandsSmoke
@@ -32,6 +34,7 @@ class NativeStage3DCommandsSmoke
 			@:privateAccess context.__attachGL(gl, gl);
 			final driver = 'OpenGL Vendor=${gl.getParameter(gl.VENDOR)} Version=$version Renderer=${gl.getParameter(gl.RENDERER)} GLSL=${gl.getParameter(gl.SHADING_LANGUAGE_VERSION)}';
 			if (context.driverInfo != driver) throw "Native Context3D did not report the queried GL driver strings.";
+			checkCubeTargets(context, gl);
 			context.dispose(false);
 			context.dispose(false);
 			if (context.driverInfo != driver + " (Disposed) (Disposed)") throw "Native Context3D did not append the disposal suffix for each call.";
@@ -82,7 +85,55 @@ class NativeStage3DCommandsSmoke
 		}
 		root.free();
 		host.close();
-		Sys.println("PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, and multisample composition");
+		Sys.println("PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, cube render targets, and multisample composition");
+	}
+
+	private static function checkCubeTargets(context:Context3D, gl:GLContext):Void
+	{
+		final buffers = new Stage3DBuffers(gl, 8, 8, 0, true);
+		@:privateAccess context.__stageBuffers = buffers;
+		@:privateAccess context.__depthStencil = true;
+		context.clear(0, 1, 0, 1);
+		final program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
+		final vertices = context.createVertexBuffer(3, 4);
+		vertices.uploadFromVector(Vector.ofArray([-1.0, -1.0, 0.0, 1.0, 1.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0]), 0, 3);
+		final indices = context.createIndexBuffer(3);
+		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		context.setProgram(program);
+		context.setVertexBufferAt(0, vertices);
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 1.0, 1.0, 1.0]));
+
+		final cube = context.createCubeTexture(4, BGRA, true);
+		context.setRenderToTexture(cube, false, 4, 0);
+		context.setDepthTest(false, NEVER);
+		context.setStencilActions(FRONT_AND_BACK, NEVER);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "ffffffff"));
+		context.clear(1, 0, 0, 1);
+		context.setRenderToTexture(cube, true, 0, 4);
+		context.clear(0, 0, 1, 1);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 1, 1, "0000ffff"));
+		context.setRenderToTexture(cube, true, 4, 0);
+		context.setStencilActions(FRONT_AND_BACK, ALWAYS);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "ff0000ff"));
+		context.setDepthTest(false, ALWAYS);
+		context.setStencilActions(FRONT_AND_BACK, NEVER);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> {
+			checkPixel(gl, 2, 2, "ff0000ff");
+			if (gl.getParameter(gl.SAMPLES) != 0) throw "Cube render targets should remain single-sampled.";
+		});
+		context.setStencilActions(FRONT_AND_BACK, ALWAYS);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "ffffffff"));
+		context.setRenderToBackBuffer();
+		buffers.readBack(() -> checkPixel(gl, 1, 1, "00ff00ff"));
+		cube.dispose();
+		indices.dispose();
+		vertices.dispose();
+		program.dispose();
+		if (gl.getError() != 0) throw "The cube render targets reported a GL error.";
 	}
 
 	private static function drawTriangle(gl:GLContext):Void

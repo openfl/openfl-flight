@@ -62,6 +62,9 @@ class Stage3DCompositionProbe extends Sprite
 		if (context.driverInfo != driver) throw "WebGL Context3D did not report the queried GL driver strings.";
 		context.configureBackBuffer(80, 64, 4, true);
 		if ((@:privateAccess context.__stageBuffers.back.sampleCount) <= 1) throw "Expected a multisample Stage3D back buffer";
+		#if openfl_flight_web
+		checkCubeTargets(context);
+		#end
 		checkBitmapBuffers(context);
 		context.clear(0, 0, 1, 1);
 		var program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
@@ -88,6 +91,42 @@ class Stage3DCompositionProbe extends Sprite
 		stage.window.onRender.add(checkLime, false, -100);
 		#end
 	}
+
+	#if openfl_flight_web
+	private function checkCubeTargets(context:Context3D):Void
+	{
+		final gl = @:privateAccess context.gl;
+		final pixel = new UInt8Array(4);
+		context.clear(0, 1, 0, 1);
+		final cube = context.createCubeTexture(4, BGRA, true);
+		final redFace = new BitmapData(4, 4, false, 0xFFFF0000);
+		cube.uploadFromBitmapData(redFace, 0);
+		redFace.dispose();
+		context.setRenderToTexture(cube, false, 4, 0);
+		@:privateAccess context.__withDrawTarget(() -> {
+			if (gl.getParameter(gl.DEPTH_BITS) != 0 || gl.getParameter(gl.STENCIL_BITS) != 0)
+				throw "The cube render target allocated depth or stencil storage without a request.";
+		});
+		context.setRenderToTexture(cube, true, 0, 4);
+		context.clear(0, 0, 1, 1);
+		@:privateAccess context.__withDrawTarget(() -> gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel));
+		if (pixel[0] != 0 || pixel[2] != 255) throw "The second cube render target did not retain its blue pixels.";
+		context.setRenderToTexture(cube, true, 4, 0);
+		@:privateAccess context.__withDrawTarget(() -> {
+			gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+			if (pixel[0] != 255 || pixel[2] != 0) throw "The first cube render target did not retain its red pixels.";
+			if (gl.getParameter(gl.SAMPLES) != 0) throw "Cube render targets should remain single-sampled.";
+			if (gl.getParameter(gl.DEPTH_BITS) <= 0 || gl.getParameter(gl.STENCIL_BITS) <= 0)
+				throw "The cube render target is missing depth or stencil storage.";
+		});
+		context.setRenderToBackBuffer();
+		final pixelData = new BitmapData(1, 1, true, 0);
+		context.drawToBitmapData(pixelData, new Rectangle(1, 1, 1, 1));
+		if (pixelData.getPixel32(0, 0) != 0xFF00FF00) throw "Cube rendering overwrote the Stage3D back buffer.";
+		pixelData.dispose();
+		cube.dispose();
+	}
+	#end
 
 	private function checkBitmapBuffers(context:Context3D):Void
 	{
