@@ -11,6 +11,7 @@ import openfl.display.Tilemap;
 import openfl.display.Tileset;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
+import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
 
@@ -96,6 +97,10 @@ class PublicStageWebSmoke
 		shape.x = 120;
 		shape.y = 16;
 		root.addChild(shape);
+		final capture = new BitmapData(32, 24, true, 0);
+		capture.draw(shape, new Matrix(1, 0, 0, 1, 3, 2));
+		if (capture.getPixel32(10, 8) != 0xfff0a040 || capture.getPixel32(0, 0) != 0)
+			throw "BitmapData.draw did not capture the attached Shape in local coordinates.";
 
 		final atlas = new BitmapData(20, 10, true, 0xff994010);
 		atlas.fillRect(new Rectangle(10, 0, 10, 10), 0xff22cc88);

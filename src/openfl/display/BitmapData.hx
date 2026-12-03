@@ -15,11 +15,14 @@ import flight._internal._UInt8Array as FlightUInt8Array;
 #end
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
-#if (lime_cairo && !js && flight < "0.6.0")
+#if openfl_flight_web
+import js.Browser;
+import js.html.webgl.WebGL2RenderingContext;
+import openfl.display._internal.FlightWebFrame;
+#elseif (lime_cairo && !js && flight < "0.6.0")
 import flight.Render.*;
 import flight.Scene2DCanvas.*;
 import flight.Types.*;
-import flight._internal.backend.NativeScratchCanvas;
 #end
 import openfl.Vector;
 import openfl.display.BlendMode as OpenFLBlendMode;
@@ -77,6 +80,11 @@ private typedef CanvasElement = Dynamic;
 @:access(openfl.filters.BitmapFilter)
 class BitmapData implements IBitmapDrawable
 {
+	#if openfl_flight_web
+	@:noCompletion private static var __captureCanvas:CanvasElement;
+	@:noCompletion private static var __captureFrame:FlightWebFrame;
+	#end
+
 	public var height(default, null):Int;
 	@SuppressWarnings("checkstyle:Dynamic")
 	public var image(default, null):#if lime Image #else Dynamic #end;
@@ -666,7 +674,9 @@ class BitmapData implements IBitmapDrawable
 		#if (js && html5)
 		if (canvas == null) return null;
 		#if (flight >= "0.6.0" && flight_esm)
-		var bitmap = flight.esm.HostWeb.createWebBitmapFromCanvas(canvas);
+		if (canvas.width == 0 || canvas.height == 0) return null;
+		var bitmap = FlightBitmap.createBitmapFromImageSource(HostWeb.webHostBitmapReadback, canvas, canvas.width, canvas.height);
+		if (bitmap == null) return null;
 		#else
 		var bitmap = FlightBitmap.createBitmapFromCanvas(cast canvas);
 		#end
@@ -1286,14 +1296,32 @@ class BitmapData implements IBitmapDrawable
 			return result;
 		}
 
-		#if (lime_cairo && !js && flight < "0.6.0")
+		#if openfl_flight_web
+		if (width == 0 || height == 0 || source.__flightNode == null || Application.current == null || Application.current.window == null) return null;
+		source.__syncFlightNode();
+		if (__captureFrame == null || __captureFrame.context.isContextLost())
+		{
+			if (__captureFrame != null) __captureFrame.close();
+			__captureCanvas = Browser.document.createCanvasElement();
+			__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}});
+		}
+		if (__captureCanvas.width != width) __captureCanvas.width = width;
+		if (__captureCanvas.height != height) __captureCanvas.height = height;
+		var transform = source.__transform.clone();
+		transform.invert();
+		if (matrix != null) transform.concat(matrix);
+		__captureFrame.render(source.__flightNode, 0, function():Void {
+			var gl = __captureFrame.context;
+			gl.clearColor(0, 0, 0, 0);
+			gl.clear(WebGL2RenderingContext.COLOR_BUFFER_BIT);
+		}, cast transform);
+		return fromCanvas(__captureCanvas);
+		#elseif (lime_cairo && !js && flight < "0.6.0")
 		if (source.__flightNode == null) return null;
 		source.__syncFlightNode();
 		var surfaceCreator = flight.Scene2DCairo.createCairoRenderSurfaceCreator();
-		var canvas = new NativeScratchCanvas();
-		canvas.width = width;
-		canvas.height = height;
-		var surface = createCanvasRenderSurface(surfaceCreator, cast canvas, {width: width, height: height});
+		var surface = acquireCanvasRenderSurface(surfaceCreator, {width: width, height: height, pixelRatio: 1});
+		if (surface == null) return null;
 		var resolvers = createCanvasTextureResolvers(surfaceCreator);
 		var state = createCanvasRenderState(surface, scene2dCanvasPipeline, resolvers, {
 			backgroundColor: 0x00000000,
@@ -1310,14 +1338,24 @@ class BitmapData implements IBitmapDrawable
 		registerCanvasImageTextureResolver(resolvers);
 		Window.__registerFlightCanvasBitmapResolver(Application.__flightHost, resolvers);
 		enableCanvasBlendMode(state);
-		prepareScene2DRender(state, source.__flightNode);
-		renderCanvasScene2D(state, source.__flightNode);
 
-		var imageData:Dynamic = canvas.nativeContext().getImageData(0, 0, width, height);
-		var premultiplied = new FlightUInt8ClampedArray(imageData.data.length);
-		FlightBitmap.premultiplyBitmapPixels(premultiplied, imageData.data, imageData.data.length);
 		var result = new BitmapData(width, height, true, 0);
-		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), premultiplied);
+		try
+		{
+			prepareScene2DRender(state, source.__flightNode);
+			renderCanvasScene2D(state, source.__flightNode);
+			var bitmap = FlightBitmap.createBitmapFromCanvas(surface.canvas);
+			var premultiplied = new FlightUInt8ClampedArray(bitmap.data.length);
+			FlightBitmap.premultiplyBitmapPixels(premultiplied, bitmap.data, bitmap.data.length);
+			FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), premultiplied);
+		}
+		catch (error:Dynamic)
+		{
+			destroyCanvasRenderState(state);
+			destroyCanvasRenderSurface(surface);
+			destroyCanvasTextureResolvers(resolvers);
+			throw error;
+		}
 		destroyCanvasRenderState(state);
 		destroyCanvasRenderSurface(surface);
 		destroyCanvasTextureResolvers(resolvers);
