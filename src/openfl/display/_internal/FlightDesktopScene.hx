@@ -50,6 +50,12 @@ class FlightDesktopScene
 		DesktopSceneAbi.free(scene);
 		scene = null;
 	}
+
+	public static inline function createClear(color:Null<Int>):SceneHandle
+		return color == null ? null : DesktopSceneAbi.createClear(color);
+
+	public static inline function freeClear(clear:SceneHandle):Void
+		if (clear != null) DesktopSceneAbi.freeClear(clear);
 }
 
 #if cpp
@@ -68,5 +74,11 @@ private extern class DesktopSceneAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_scene_free") #else @:native("flight_free_scene2_d_ref") #end
 	static function free(scene:SceneHandle):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_scene_clear") #else @:native("openfl_desktop_scene_clear") #end
+	static function createClear(color:Int):SceneHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_scene_clear_free") #else @:native("openfl_desktop_scene_clear_free") #end
+	static function freeClear(clear:SceneHandle):Void;
 }
 #end

@@ -215,9 +215,12 @@ class FlightDesktopHost
 	/** Advances the frame callback after each native event pump until the window or callback exits. **/
 	public function run(onFrame:Int->Bool, getFrameRate:Void->Float):Void
 	{
+		final events = sys.thread.Thread.current().events;
 		var previous = haxe.Timer.stamp();
 		while (pump())
 		{
+			events.progress();
+			if (!isOpen()) return;
 			var frameTime = haxe.Timer.stamp();
 			if (!onFrame(Std.int((frameTime - previous) * 1000)) || !isOpen()) return;
 			previous = frameTime;
@@ -231,21 +234,21 @@ class FlightDesktopHost
 	}
 
 	/** Draws and presents an existing Flight scene. SDL can compose a Stage3D layer before 2D. **/
-	public function renderScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	public function renderScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int):Bool
 	{
 		if (!isOpen() || root == null) return false;
 		switch (backend)
 		{
 			case SDL:
-				return drawGlScene(root, beforeDisplayList, transform) && flight.HostSdl.presentSdlHostGl(sdlWindow);
+				return drawGlScene(root, beforeDisplayList, transform, background) && flight.HostSdl.presentSdlHostGl(sdlWindow);
 			case WINIT:
 				if (beforeDisplayList != null) throw new haxe.Exception("Flight Winit does not expose a Stage3D composition context.");
 				if (wgpuFrame == null) wgpuFrame = new FlightDesktopFrame(this);
-				return wgpuFrame.render(renderTarget, root, transform);
+				return wgpuFrame.render(renderTarget, root, transform, background);
 		}
 	}
 
-	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int):Bool
 	{
 		#if openfl_flight_desktop_window
 		var bounds = getBounds();
@@ -256,7 +259,7 @@ class FlightDesktopHost
 		}
 		#end
 		if (glFrame == null) glFrame = FlightSdlGlFrame.create(sdlWindow, width, height);
-		return glFrame.render(root, beforeDisplayList, transform);
+		return glFrame.render(root, beforeDisplayList, transform, background);
 	}
 
 	/**

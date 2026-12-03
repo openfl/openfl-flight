@@ -46,8 +46,7 @@ class PublicDesktopStageProbe
 		var resized = false;
 		var presented = false;
 		var clicked = false;
-		var entering = false;
-		var leaving = false;
+		var framePhase = 0;
 		final deadline = Sys.time() + 10;
 		stage.addEventListener(Event.RESIZE, _ -> {
 			if (stage.stageWidth != 200 || stage.stageHeight != 120) throw "The native window resize did not reach Stage.";
@@ -55,16 +54,21 @@ class PublicDesktopStageProbe
 		});
 		root.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (Sys.time() >= deadline) throw "Timed out waiting for the desktop click.";
-			entering = true;
-			leaving = false;
+			if (framePhase != 0 && framePhase != 3 && framePhase != 4) throw "A new frame began before the previous frame advanced.";
+			framePhase = 1;
 			if (!presented) stage.invalidate();
 		});
+		root.addEventListener(Event.FRAME_CONSTRUCTED, _ -> {
+			if (framePhase != 1) throw "FRAME_CONSTRUCTED did not follow ENTER_FRAME.";
+			framePhase = 2;
+		});
 		root.addEventListener(Event.EXIT_FRAME, _ -> {
-			if (!entering) throw "EXIT_FRAME preceded ENTER_FRAME.";
-			leaving = true;
+			if (framePhase != 2) throw "EXIT_FRAME did not follow FRAME_CONSTRUCTED.";
+			framePhase = 3;
 		});
 		root.addEventListener(Event.RENDER, _ -> {
-			if (!entering || !leaving) throw "RENDER preceded ENTER_FRAME or EXIT_FRAME.";
+			if (framePhase != 3) throw "RENDER did not follow EXIT_FRAME.";
+			framePhase = 4;
 			if (resized && !presented)
 			{
 				presented = true;
@@ -77,7 +81,7 @@ class PublicDesktopStageProbe
 			clicked = true;
 			window.close();
 		});
-		window.resize(200, 120);
+		haxe.Timer.delay(() -> window.resize(200, 120), 20);
 		if (app.exec() != 0 || !presented || !clicked || app.window != null) throw "The public desktop window loop did not complete.";
 		Sys.println('PASS public desktop Stage on $backend');
 	}

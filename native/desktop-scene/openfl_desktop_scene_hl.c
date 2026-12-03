@@ -11,6 +11,16 @@ HL_PRIM void HL_NAME(openfl_desktop_scene_free)(vbyte *scene) {
 }
 DEFINE_PRIM(_VOID, openfl_desktop_scene_free, _BYTES);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_scene_clear)(int argb) {
+    return (vbyte *)openfl_desktop_scene_clear((uint32_t)argb);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_scene_clear, _I32);
+
+HL_PRIM void HL_NAME(openfl_desktop_scene_clear_free)(vbyte *clear) {
+    openfl_desktop_scene_clear_free(clear);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_scene_clear_free, _BYTES);
+
 typedef struct {
     void (*finalize)(void *);
     FlightNode *node;

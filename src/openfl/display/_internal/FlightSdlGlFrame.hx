@@ -86,11 +86,15 @@ class FlightSdlGlFrame
 	#end
 
 	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
-	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
+	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int):Bool
 	{
 		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
 		if (!prepareGlScene2dRender(state, cast proxies, root)) return false;
-		var pass = beginGlRenderPass(state, cast target, null);
+		final clear = #if openfl_flight_desktop_scene FlightDesktopScene.createClear(background) #else null #end;
+		var pass = beginGlRenderPass(state, cast target, cast clear);
+		#if openfl_flight_desktop_scene
+		FlightDesktopScene.freeClear(clear);
+		#end
 		if (pass == null) return false;
 		try
 		{

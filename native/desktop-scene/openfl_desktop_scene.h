@@ -9,6 +9,8 @@ extern "C" {
 
 /* The root handle belongs to the caller and is released with flight_free_node. */
 FlightNode *openfl_desktop_scene_root(const void *scene);
+void *openfl_desktop_scene_clear(uint32_t argb);
+void openfl_desktop_scene_clear_free(void *clear);
 
 #ifdef __cplusplus
 }

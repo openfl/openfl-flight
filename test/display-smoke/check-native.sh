@@ -33,7 +33,7 @@ if ! grep -q '^OPENFL_FLIGHT_NATIVE_FRAME_READY$' "$work/probe.log"; then
 fi
 
 window=$(xdotool search --onlyvisible --any --name --class \
-  '^(OpenFL Flight frame smoke|Native(DesktopPointer|DisplayFrame)Smoke)$' | head -n 1)
+  '^(OpenFL Flight frame smoke|Native(DesktopPointer|DisplayFrame)Smoke|PublicDesktopStageProbe)$' | head -n 1)
 if [ -z "$window" ]; then
   cat "$work/probe.log" >&2
   printf '%s\n' 'The native smoke window was not visible to X11.' >&2
@@ -45,14 +45,21 @@ for _ in $(seq 1 30); do
   import -window "$window" "$work/frame.png"
   background=$(convert "$work/frame.png" -format '%[hex:p{20,22}]' info:)
   bitmap=$(convert "$work/frame.png" -format '%[hex:p{85,28}]' info:)
-  case "$background:$bitmap" in
-    111111*:29A86F*) pixels_ready=true; break ;;
+  if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
+    bitmap_data=$(convert "$work/frame.png" -format '%[hex:p{124,28}]' info:)
+    tile=$(convert "$work/frame.png" -format '%[hex:p{149,26}]' info:)
+  else
+    bitmap_data=994010
+    tile=2255CC
+  fi
+  case "$background:$bitmap:$bitmap_data:$tile" in
+    111111*:29A86F*:994010*:2255CC*) pixels_ready=true; break ;;
   esac
   sleep 0.05
 done
 if [ "$pixels_ready" = false ]; then
   cat "$work/probe.log" >&2
-  printf 'Unexpected presented pixels: background=%s bitmap=%s\n' "$background" "$bitmap" >&2
+  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s\n' "$background" "$bitmap" "$bitmap_data" "$tile" >&2
   exit 1
 fi
 
@@ -67,9 +74,13 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       exit 1
       ;;
   esac
-  # X11 represents one detent as a scroll-button press. Winit treats both
-  # edges of a synthetic scroll-button click as separate wheel events.
-  xdotool mousemove --window "$window" 85 28 click 1 mousedown 4
+  if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
+    xdotool mousemove --window "$window" 85 28 click 1
+  else
+    # X11 represents one detent as a scroll-button press. Winit treats both
+    # edges of a synthetic scroll-button click as separate wheel events.
+    xdotool mousemove --window "$window" 85 28 click 1 mousedown 4
+  fi
 else
   xdotool mousemove --window "$window" 85 28 mousedown 1
 fi
@@ -78,7 +89,7 @@ if ! wait "$probe"; then
   exit 1
 fi
 probe=
-if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
+if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ] && [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" != 1 ]; then
   xdotool mouseup 4
 fi
 cat "$work/probe.log"

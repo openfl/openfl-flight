@@ -42,7 +42,7 @@ class FlightDesktopFrame
 		DesktopFrameAbi.registerTextureResolvers(state);
 	}
 
-	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix):Bool
+	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix, ?background:Int):Bool
 	{
 		if (state == null || target == null || root == null) return false;
 
@@ -50,7 +50,11 @@ class FlightDesktopFrame
 
 		// The outermost pass opens and submits its frame. The C ABI keeps
 		// the state borrowed between begin and end and owns the pass token.
-		var pass = DesktopFrameAbi.beginPass(state, target, null);
+		final clear = #if openfl_flight_desktop_scene FlightDesktopScene.createClear(background) #else null #end;
+		var pass = DesktopFrameAbi.beginPass(state, target, clear);
+		#if openfl_flight_desktop_scene
+		FlightDesktopScene.freeClear(clear);
+		#end
 		if (pass == null) return false;
 		var drawn = DesktopFrameAbi.drawScene(pass, proxies, root, transform);
 		var ended = DesktopFrameAbi.endPass(pass);

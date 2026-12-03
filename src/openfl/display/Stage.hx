@@ -1762,7 +1762,9 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	{
 		var normalized = value == null ? 0xFF000000 : ((0xFF << 24) | (value & 0xFFFFFF));
 		__color = normalized;
+		#if !openfl_flight_native_host
 		if (__scene != null) __scene.color = normalized;
+		#end
 		return value;
 	}
 

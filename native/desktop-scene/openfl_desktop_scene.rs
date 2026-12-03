@@ -9,3 +9,16 @@ pub unsafe extern "C" fn openfl_desktop_scene_root(scene: *const c_void) -> *mut
     let Ok(scene) = scene.read() else { return std::ptr::null_mut() };
     return Box::into_raw(Box::new(crate::ffi_node_from_node2d_ref(scene.root.clone())));
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_scene_clear(argb: u32) -> *mut flight_sdk::RenderTargetClear {
+    let color = [16, 8, 0, 24].map(|shift| ((argb >> shift) & 0xff) as f32 / 255.0);
+    Box::into_raw(Box::new(flight_sdk::RenderTargetClear { color: Some(color), ..Default::default() }))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_scene_clear_free(clear: *mut flight_sdk::RenderTargetClear) {
+    if !clear.is_null() {
+        drop(unsafe { Box::from_raw(clear) });
+    }
+}
