@@ -212,10 +212,11 @@ Legend:
   OpenFL 9.5.2 matrices and events at 1.5× scale. `PublicStageTouchProbe`
   verifies real pointer coordinates with a bottom-right-aligned viewport on
   Chromium, SDL, and Winit.
-- [ ] **Owner builder2.** `PublicStageFullscreenWebSmoke` verifies one Stage
+- [x] `PublicStageFullscreenWebSmoke` verifies one Stage
   event per browser-confirmed transition, source rectangle changes during
-  fullscreen, and browser-originated exit. Verify fullscreen transitions
-  reported by the SDL and Winit hosts.
+  fullscreen, and browser-originated exit. `PublicStageFullscreenDesktopProbe`
+  verifies the same Stage transitions against SDL GLX, SDL EGL, and Winit host
+  state on HashLink and hxcpp, including host-originated exit.
 - [x] `frameRate` delegates to the host window and its scheduler. Chromium,
   SDL GLX/EGL, and Winit verify `Stage.quality` changes Bitmap and Tilemap
   sampling from nearest to linear while preserving their public smoothing.

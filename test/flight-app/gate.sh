@@ -130,12 +130,20 @@ for backend in sdl winit; do
 done
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageFullscreenDesktopProbe "$out/public-fullscreen-native/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageFullscreenDesktopProbe "$out/public-fullscreen-native/cpp"
-for backend in sdl winit; do
+fullscreen_wm="$out/public-fullscreen-native/x11-wm"
+${CC:-cc} -o "$fullscreen_wm" test/display-smoke/fullscreen-x11-wm.c -lX11
+for route in sdl winit sdl-egl; do
+  backend=$route
+  if [ "$route" = sdl-egl ]; then
+    backend=sdl
+    export SDL_VIDEO_FORCE_EGL=1
+  fi
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-fullscreen-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-    xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-fullscreen-native/hl/app.hl" "$sdl_storage"
+    xvfb-run -a sh test/display-smoke/check-fullscreen-x11.sh "$fullscreen_wm" "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-fullscreen-native/hl/app.hl" "$sdl_storage"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
-    xvfb-run -a "$out/public-fullscreen-native/cpp/PublicStageFullscreenDesktopProbe" "$sdl_storage"
+    xvfb-run -a sh test/display-smoke/check-fullscreen-x11.sh "$fullscreen_wm" "$out/public-fullscreen-native/cpp/PublicStageFullscreenDesktopProbe" "$sdl_storage"
 done
+unset SDL_VIDEO_FORCE_EGL
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard-native/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard-native/cpp"
 for backend in sdl winit; do
