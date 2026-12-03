@@ -10,6 +10,7 @@ import flight.esm.types.app.Types.AppWindow;
 import flight.esm.types.host.Types.InputIngressSource;
 import flight.esm.types.input.Types.InputManagerRaw;
 import js.html.CanvasElement;
+import js.html.Element;
 import js.lib.Promise;
 
 /** Binds an OpenFL canvas to the Flight browser window, frame loop and input source. **/
@@ -59,10 +60,21 @@ class FlightWebWindow
 	{
 		window.width = width;
 		window.height = height;
-		canvas.style.width = '${width}px';
-		canvas.style.height = '${height}px';
-		canvas.width = Math.round(width * window.devicePixelRatio);
-		canvas.height = Math.round(height * window.devicePixelRatio);
+		if (canvas.style.width != '${width}px') canvas.style.width = '${width}px';
+		if (canvas.style.height != '${height}px') canvas.style.height = '${height}px';
+		var deviceWidth = Math.round(width * window.devicePixelRatio);
+		var deviceHeight = Math.round(height * window.devicePixelRatio);
+		if (canvas.width != deviceWidth) canvas.width = deviceWidth;
+		if (canvas.height != deviceHeight) canvas.height = deviceHeight;
+	}
+
+	public function fitTo(element:Element, allowHighDPI:Bool):Void
+	{
+		Signals.connectSignal(window.onResize, cast () -> {
+			if (!allowHighDPI) window.devicePixelRatio = 1;
+			resize(Std.int(window.width), Std.int(window.height));
+		});
+		App.attachWindowResize(HostWeb.webHostWindowGeometry, window, HostWeb.createWebWindowResizeTargetHandle(element));
 	}
 
 	public function start(onFrame:Int->Void, frameRate:Float):Void

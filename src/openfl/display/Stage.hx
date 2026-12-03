@@ -24,7 +24,9 @@ import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Transform;
+#if !openfl_flight_web
 import openfl.text.TextField;
+#end
 import openfl.ui.Keyboard;
 import openfl.ui.KeyLocation;
 import openfl.ui.Mouse;
@@ -254,7 +256,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 							  `true` throws a security error.
 	**/
 	public var displayState(get, set):StageDisplayState;
-	#if commonjs
+	#if (commonjs || (openfljs && openfl_flight_web))
 	/**
 		The parent HTML element where this Stage is embedded.
 	**/
@@ -700,7 +702,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private var __untransformedMouseX:Float;
 	@:noCompletion private var __untransformedMouseY:Float;
 
-	public function new(#if commonjs width:Dynamic = 0, height:Dynamic = 0, color:Null<Int> = null, documentClass:Class<Dynamic> = null,
+	public function new(#if (commonjs || (openfljs && openfl_flight_web)) width:Dynamic = 0, height:Dynamic = 0, color:Null<Int> = null, documentClass:Class<Dynamic> = null,
 		windowAttributes:Dynamic = null #else window:Window, color:Null<Int> = null #end)
 	{
 		super();
@@ -735,10 +737,10 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		stage3Ds = new Vector<Stage3D>();
 		for (i in 0...#if mobile 2 #else 4 #end) stage3Ds.push(new Stage3D(this));
 
-		#if commonjs
-		stageWidth = Std.int(width);
-		stageHeight = Std.int(height);
-		#else
+		#if (commonjs || (openfljs && openfl_flight_web))
+		var window:Window = (width is Window) ? cast width : null;
+		if (window != null) color = cast height;
+		#end
 		this.window = window;
 		if (window != null)
 		{
@@ -749,16 +751,41 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		}
 		else
 		{
+			#if (commonjs || (openfljs && openfl_flight_web))
+			stageWidth = Std.int(width);
+			stageHeight = Std.int(height);
+			#else
 			stageWidth = 0;
 			stageHeight = 0;
+			#end
 		}
-		#end
 
 		__scene = FlightScene2D.createScene2D();
 		__flightNode = __scene.root;
 		FlightScene2D.setScene2DSize(__scene, stageWidth, stageHeight);
 		for (stage3D in stage3Ds) stage3D.__resize(stageWidth, stageHeight);
 		this.color = color;
+		#if (openfl_flight_web && (commonjs || openfljs))
+		if (window == null)
+		{
+			var attributes:Dynamic = windowAttributes == null ? {} : Reflect.copy(windowAttributes);
+			element = Reflect.field(attributes, "element");
+			if (element == null) element = js.Browser.document.createDivElement();
+			Reflect.setField(attributes, "element", element);
+			Reflect.setField(attributes, "stage", this);
+			Reflect.setField(attributes, "width", stageWidth);
+			Reflect.setField(attributes, "height", stageHeight);
+			if (!Reflect.hasField(attributes, "resizable")) Reflect.setField(attributes, "resizable", stageWidth == 0 && stageHeight == 0);
+			if (Reflect.field(attributes, "resizable") == true)
+			{
+				if (element.style.width == "") element.style.width = "100%";
+				if (element.style.height == "") element.style.height = "100%";
+			}
+			application = new openfl.display.Application();
+			window = application.createWindow(attributes);
+			__contentsScaleFactor = window.scale;
+		}
+		#end
 
 		if (openfl.Lib.current.stage == null)
 		{
@@ -768,6 +795,27 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		if (window != null && window.onFullscreen != null)
 		{
 			FlightSignals.connectSignal(cast window.onFullscreen, cast __onFlightWindowFullscreen);
+		}
+		#end
+		#if (openfl_flight_web && (commonjs || openfljs))
+		if (documentClass != null)
+		{
+			DisplayObject.__initStageReference = this;
+			var document:DisplayObject;
+			try
+			{
+				document = cast Type.createInstance(documentClass, []);
+			}
+			catch (error:Dynamic)
+			{
+				DisplayObject.__initStageReference = null;
+				throw error;
+			}
+			DisplayObject.__initStageReference = null;
+			addChild(document);
+			var added = new Event(Event.ADDED_TO_STAGE);
+			document.__dispatchWithCapture(added);
+			document.__dispatchChildren(added);
 		}
 		#end
 	}
@@ -1095,7 +1143,8 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			{
 				__cancelKeySignal = __changeFocusByTab(shift);
 			}
-			else if (type == KeyboardEvent.KEY_DOWN && focus != null && !(focus is TextField) && ctrl && !alt && !shift)
+			else if (type == KeyboardEvent.KEY_DOWN && focus != null && ctrl && !alt && !shift
+				&& #if openfl_flight_web focus.__allowsStageClipboardShortcuts() #else !(focus is TextField) #end)
 			{
 				var shortcutType:String = switch (keyCode)
 				{
@@ -1750,6 +1799,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		var oldWidth = stageWidth;
 		var oldHeight = stageHeight;
 		var windowScale = window == null || window.scale <= 0 ? 1.0 : window.scale;
+		__contentsScaleFactor = windowScale;
 		var windowWidth = window == null ? stageWidth : Math.round(window.width * windowScale);
 		var windowHeight = window == null ? stageHeight : Math.round(window.height * windowScale);
 		__displayMatrix.identity();

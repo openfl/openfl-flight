@@ -54,6 +54,7 @@ import lime.ui.WindowAttributes;
 @:access(openfl.display.LoaderInfo)
 @:access(openfl.display.Application)
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.InteractiveObject)
 @:access(openfl.display.Stage)
 @:access(openfl.display3D.Context3D)
 @SuppressWarnings("checkstyle:FieldDocComment")
@@ -247,18 +248,16 @@ class Window #if lime extends LimeWindow #end
 		#end
 
 		#if (!flash && !macro)
-		#if commonjs
-		if (Reflect.hasField(normalizedAttributes, "stage"))
-		{
-			stage = Reflect.field(normalizedAttributes, "stage");
-			stage.window = this;
-			Reflect.deleteField(normalizedAttributes, "stage");
-		}
+		#if (commonjs || (openfljs && openfl_flight_web))
+		stage = Reflect.field(normalizedAttributes, "stage");
+		if (stage != null) stage.window = this;
 		else
 		#end
-		var contextAttributes:Dynamic = Reflect.hasField(normalizedAttributes, "context") ? Reflect.field(normalizedAttributes, "context") : null;
-		stage = new Stage(this,
-			contextAttributes != null && Reflect.hasField(contextAttributes, "background") ? Reflect.field(contextAttributes, "background") : 0xFFFFFF);
+		{
+			var contextAttributes:Dynamic = Reflect.field(normalizedAttributes, "context");
+			stage = new Stage(this,
+				contextAttributes != null && Reflect.hasField(contextAttributes, "background") ? Reflect.field(contextAttributes, "background") : 0xFFFFFF);
+		}
 		if (stage.loaderInfo == null) stage.__loaderInfo = LoaderInfo.create(null);
 
 		if (Reflect.hasField(normalizedAttributes, "parameters"))
@@ -324,6 +323,12 @@ class Window #if lime extends LimeWindow #end
 	{
 		var canvas = __webWindow.canvas;
 		var input = __webWindow.input;
+		var element:js.html.Element = Reflect.field(__attributes, "element");
+		if (__flightWindow.resizable && element != null && element != canvas)
+			__webWindow.fitTo(element, Reflect.field(__attributes, "allowHighDPI") == true);
+		FlightSignals.connectSignal(__flightWindow.onResize, cast () -> {
+			if (stage != null) stage.__resize();
+		});
 		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));
 		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
 		FlightSignals.connectSignal(input.onPointerMove, event -> __onWebPointer(event, 0));
@@ -340,7 +345,10 @@ class Window #if lime extends LimeWindow #end
 				var type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
 				return currentStage.__dispatchKey(type, charCode, keyCode, location, control, alt, shift, command).isDefaultPrevented()
 					|| currentStage.__cancelKeySignal;
-			}, text -> FlightSignals.emitSignal(cast onTextInput, text));
+			}, text -> {
+				if (stage != null && stage.focus != null) stage.focus.__insertFlightText(text);
+				FlightSignals.emitSignal(cast onTextInput, text);
+			}, data -> stage != null && stage.focus != null && stage.focus.__editFlightText(data));
 		canvas.addEventListener("focus", __onWebFocus);
 		canvas.addEventListener("blur", __onWebBlur);
 		canvas.addEventListener("pointerleave", __onWebLeave);
@@ -809,7 +817,6 @@ class Window #if lime extends LimeWindow #end
 		if (stage != null && (this.width != width || this.height != height))
 		{
 			__webWindow.resize(width, height);
-			stage.__resize();
 			FlightSignals.emitSignal(cast onResize, null);
 		}
 		#elseif !flash

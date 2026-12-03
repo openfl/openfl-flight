@@ -3,6 +3,7 @@ package openfl.display;
 #if !flash
 #if openfl_flight_web
 import flight.esm.Interaction as FlightInteraction;
+import flight.esm.types.input.Types.InputKeyboardData;
 #else
 import flight.Interaction as FlightInteraction;
 #end
@@ -199,6 +200,12 @@ class InteractiveObject extends DisplayObject
 	#end
 
 	@:noCompletion private function __allowMouseFocus():Bool return mouseEnabled && tabEnabled;
+
+	#if openfl_flight_web
+	@:noCompletion private function __allowsStageClipboardShortcuts():Bool return true;
+	@:noCompletion private function __insertFlightText(value:String):Void {}
+	@:noCompletion private function __editFlightText(data:InputKeyboardData):Bool return false;
+	#end
 
 	@:noCompletion private function __syncFlightFocusable():Void
 	{
