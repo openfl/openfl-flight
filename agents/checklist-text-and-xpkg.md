@@ -131,23 +131,11 @@ differ.
 
 - [x] `htmlText` rejects `null`, keeps the raw HTML shadow for readback, updates
   plain `text`, resets selection to the end, and supports basic entity decoding.
-- [x] The current fallback recognizes `<br>`, `<b>`, `<i>`, `<u>`, and
-  `<font color=...>`, plus decimal/hex numeric entities and the common named
-  entities `lt`, `gt`, `quot`, `amp`, `nbsp`, and apostrophe.
-- [ ] The OpenFL 9.5.2 HTMLParser behavior is substantially broader. Missing
-  behavior includes `<a href>`/URL ranges, `<em>`, `<p align>` paragraph breaks,
-  `<li>` bullet insertion, `<font face>` and absolute/relative `size`,
-  `<textformat>` margins/indent/leading/tab stops, tag-name styles, `.class` and
-  `tag.class` styles, `a:link`, nesting matched by tag name, multiline-aware
-  `<br>`, and the full `StringTools.htmlUnescape` entity set.
-- [ ] The fallback stack pops on every closing tag rather than matching the tag
-  being closed, and treats unknown opening tags as no-ops. Malformed/nested HTML
-  therefore differs from the 9.5.2 parser.
-- [!] Flight TextMarkup exposes the standard markup, entities, format ranges,
-  and class-style resolver, but the generated non-JavaScript implementation
-  calls JavaScript-only `String.search`. The adapter cannot replace its fallback
-  parser with TextMarkup on eval/native until that generated portability defect
-  is fixed.
+- [x] The carried OpenFL 9.5.2 `HTMLParser` handles entities, multiline breaks,
+  links, paragraphs, bullets, nested styles, font face and size, and
+  `textformat` margins, leading and tab stops. The adapter copies its ranges
+  into the Flight RichText formats. `text/surface` compares the resulting
+  text and format ranges with reference captures.
 - [x] `StyleSheet` retains the 9.5.2 case-insensitive registry, clear/get/set
   behavior, live style-name cache quirks, style-object copy on assignment, and
   merge-on-`parseCSS` behavior used by the harness.
@@ -155,16 +143,11 @@ differ.
   first-family selection and `mono`/`sans-serif`/`serif` aliases. The 9.5.2
   numeric regex quirks (integer prefix, ignored sign/fraction in several
   properties) are deliberately retained.
-- [ ] The replacement CSS regex parser is not equivalent to the 9.5.2 internal
-  CSSParser for malformed rules, escaped/quoted delimiters, comments in unusual
-  positions, or parser recovery. Only the ordinary rule/declaration subset has
-  comparison coverage.
-- [!] Flight has no CSS text parser or mutable StyleSheet abstraction. Keeping
-  OpenFL's CSS parsing and style registry in the adapter is required unless a
-  new Flight CSS surface is added.
-- [ ] Assigning a StyleSheet reparses HTML and forces `type=DYNAMIC`, but the
-  current HTML fallback never consults the sheet. Tag, class, compound, and
-  `a:link` rules consequently do not affect content at all.
+- [x] `StyleSheet` uses OpenFL 9.5.2's CSS parser. The quoted-declaration
+  fixture captures the reference parser's output for delimiters inside a
+  quoted URL and font family. At-rule scanning advances past its matches.
+- [x] Assigning a StyleSheet reparses HTML and forces `type=DYNAMIC`. The
+  HTML parser applies tag, class, compound, and `a:link` styles.
 - [x] StyleSheet `display` and `kerning` conversion remain unimplemented exactly
   as in OpenFL 9.5.2; they are not new adapter regressions.
 
@@ -197,9 +180,9 @@ differ.
 - [x] The Flight RichText node supplies the actual renderer-facing embedded/
   device family string and bold/italic selection rather than retaining the old
   target-specific TextEngine render branches.
-- [!] Flight exposes no per-RichText `embedFonts` policy. The flag is retained,
-  but it cannot require an embedded face or disable device fallback as OpenFL
-  does.
+- [x] The adapter applies `embedFonts` when it sends a TextField's formats to
+  RichText. It requires a registered embedded face for visible glyphs when
+  enabled. The original TextFormat remains available through the public API.
 
 ## Font registration, enumeration, and matching
 
@@ -224,8 +207,8 @@ differ.
   Lime/Cairo font has non-null source data. HTML5, non-Cairo native, late-loaded
   font data, duplicate names/styles, and registration before initialization
   need target tests.
-- [!] `embedFonts` cannot control registered-vs-device resolution through the
-  public Flight RichText API, even when registration itself succeeds.
+- [x] The adapter resolves registered embedded families and style variants
+  before supplying the RichText format when `embedFonts` is enabled.
 
 ## Display and geometry interactions
 

@@ -37,6 +37,22 @@
       "bold": true
     }
   },
+  "htmlFormatRanges": {
+    "text": "A\n• B\n",
+    "blockIndent": 2,
+    "leftMargin": 4,
+    "color": 1193046,
+    "url": "link",
+    "size": 14,
+    "rightMargin": 6,
+    "singleLine": "firstsecond",
+    "font": "_serif",
+    "tabStops": [
+      7,
+      13
+    ],
+    "leading": 3
+  },
   "formatRanges": {
     "color": null,
     "size": null,

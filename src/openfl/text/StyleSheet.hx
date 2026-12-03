@@ -2,6 +2,7 @@ package openfl.text;
 
 #if !flash
 import openfl.events.EventDispatcher;
+import openfl.text._internal.CSSParser;
 import openfl.utils.Object;
 
 /**
@@ -125,54 +126,61 @@ class StyleSheet extends EventDispatcher /*implements Dynamic*/
 	**/
 	public function parseCSS(CSSText:String):Void
 	{
-		if (CSSText == null) return;
-
-		// Flight TextMarkup parses HTML-like text and consumes already-normalized
-		// class styles, but it does not parse CSS. Keep this small native parser
-		// for the CSS subset exposed by OpenFL's public StyleSheet contract.
-		var css = ~/\/\*[\s\S]*?\*\//g.replace(CSSText, "");
-		var rule = ~/([^{}]+)\{([^{}]*)\}/;
-		while (rule.match(css))
+		var parser = new CSSParser(["silent" => true]);
+		var ast = parser.parse(CSSText);
+		if (ast != null)
 		{
-			var styleName = StringTools.trim(rule.matched(1)).toLowerCase();
-			var declarations = rule.matched(2).split(";");
-			if (styleName != "")
+			var rules:Array<Map<String, Dynamic>> = cast ast.get("rules");
+			for (rule in rules)
 			{
-				if (!__styles.exists(styleName))
+				var styleName:String = rule.exists("selectors") ? rule.get("selectors") : null;
+				if (styleName != null)
 				{
-					__styles.set(styleName, new Object());
-					__styleNamesDirty = true;
-				}
-
-				var object = __styles.get(styleName);
-				for (declaration in declarations)
-				{
-					var separator = declaration.indexOf(":");
-					if (separator > -1)
+					styleName = styleName.toLowerCase();
+					if (!__styles.exists(styleName))
 					{
-						var property = StringTools.trim(declaration.substr(0, separator)).toLowerCase();
-						var value = StringTools.trim(declaration.substr(separator + 1));
-						if (property != "")
+						__styles.set(styleName, new Object());
+						__styleNamesDirty = true;
+					}
+
+					var object = __styles.get(styleName);
+					var declarations:Array<Map<String, String>> = rule.get("declarations");
+					if (declarations != null)
+					{
+						for (declaration in declarations)
 						{
-							switch (property)
+							var property = declaration.get("property");
+							var value = Std.string(declaration.get("value"));
+							if (property != null)
 							{
-								case "font-family": object.fontFamily = StringTools.replace(value, "\"", "");
-								case "font-size": object.fontSize = value;
-								case "font-style": object.fontStyle = value;
-								case "font-weight": object.fontWeight = value;
-								case "letter-spacing": object.letterSpacing = value;
-								case "margin-left": object.marginLeft = value;
-								case "text-align": object.textAlign = value;
-								case "text-decoration": object.textDecoration = value;
-								case "text-indent": object.textIndent = value;
-								default: Reflect.setField(object, property, value);
+								switch (property)
+								{
+									case "font-family":
+										object.fontFamily = StringTools.replace(value, "\"", "");
+									case "font-size":
+										object.fontSize = value;
+									case "font-style":
+										object.fontStyle = value;
+									case "font-weight":
+										object.fontWeight = value;
+									case "letter-spacing":
+										object.letterSpacing = value;
+									case "margin-left":
+										object.marginLeft = value;
+									case "text-align":
+										object.textAlign = value;
+									case "text-decoration":
+										object.textDecoration = value;
+									case "text-indent":
+										object.textIndent = value;
+									default:
+										Reflect.setField(object, property, value);
+								}
 							}
 						}
 					}
 				}
 			}
-
-			css = rule.matchedRight();
 		}
 	}
 

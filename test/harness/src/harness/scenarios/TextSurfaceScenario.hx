@@ -1,6 +1,8 @@
 package harness.scenarios;
 
-#if harness_compare
+#if (js && flight_esm)
+import flight.esm.Text as FlightText;
+#elseif harness_compare
 import flight.Text as FlightText;
 #end
 import openfl.Lib;
@@ -23,6 +25,7 @@ class TextSurfaceScenario
 			formatRanges: testFormatRanges(),
 			layoutEdges: testLayoutEdges(),
 			htmlStyles: testHTMLStyles(),
+			htmlFormatRanges: testHTMLFormatRanges(),
 			inputEvents: testInputEvents()
 		};
 	}
@@ -90,7 +93,32 @@ class TextSurfaceScenario
 		return {
 			text: field.text,
 			first: {color: first.color, bold: first.bold, align: first.align},
-			last: {italic: last.italic, align: last.align}
+			last: {italic: last.italic, align: last.align == null ? null : last.align}
+		};
+	}
+
+	private static function testHTMLFormatRanges():Dynamic
+	{
+		final field = new TextField();
+		field.multiline = true;
+		field.htmlText = '<textformat blockindent="2" leftmargin="4" rightmargin="6" leading="3" tabstops="7 13"><font face="_serif" size="+2" color="#123456">A</font><li><a href="link">B</a></li></textformat>';
+		final first = field.getTextFormat(0, 1);
+		final linkIndex = field.text.indexOf("B");
+		final link = field.getTextFormat(linkIndex, linkIndex + 1);
+		final single = new TextField();
+		single.htmlText = 'first<br>second';
+		return {
+			text: field.text,
+			singleLine: single.text,
+			font: first.font,
+			size: first.size,
+			color: first.color,
+			blockIndent: first.blockIndent,
+			leftMargin: first.leftMargin,
+			rightMargin: first.rightMargin,
+			leading: first.leading,
+			tabStops: first.tabStops,
+			url: link.url
 		};
 	}
 

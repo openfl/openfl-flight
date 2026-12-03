@@ -55,6 +55,7 @@ class StyleSheetScenario
 
 		return {
 			aliasing: testAliasing(),
+			quotedDeclarations: testQuotedDeclarations(),
 			initialNames: initialNames,
 			missingIsNull: new StyleSheet().getStyle("missing") == null,
 			setStyle: {
@@ -106,6 +107,19 @@ class StyleSheetScenario
 			},
 			clearNames: sorted(sheet.styleNames),
 			nullTransform: captureFormat(sheet.transform(null))
+		};
+	}
+
+	private static function testQuotedDeclarations():Dynamic
+	{
+		final sheet = new StyleSheet();
+		sheet.parseCSS('/* header */ .Quoted { background-image: url("asset;a:b"); font-family: "a;b", serif; color: #223344; }');
+		final style = sheet.getStyle(".quoted");
+		return {
+			names: sorted(sheet.styleNames),
+			image: Reflect.field(style, "background-image"),
+			family: style.fontFamily,
+			color: style.color
 		};
 	}
 

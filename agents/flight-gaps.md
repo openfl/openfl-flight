@@ -87,6 +87,29 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   window translates the OpenFL values through Flight's cursor backend,
   including explicit cursor and visibility changes.
 
+## Carried HTML and CSS parsers
+
+- `TextField` carries OpenFL 9.5.2's `HTMLParser` and copies its text format
+  ranges into Flight RichText. This handles OpenFL's paragraph, bullet,
+  link, attribute, entity, and StyleSheet behavior across Haxe targets.
+- `StyleSheet` carries the 9.5.2 CSS parser and retains its declaration
+  parsing and style merge behavior. The at-rule scanner advances through
+  `@import` and `@keyframes` matches. Reference captures cover quoted
+  declarations, links, paragraph breaks, font ranges, and tab stops.
+- `TextField.embedFonts` restricts family selection to loaded, registered
+  embedded faces, including family style variants. A field with no matching
+  embedded face leaves the glyph transparent while preserving the public text
+  and format. `BrowserEmbeddedFontSmoke` loads the packaged Noto Serif face
+  and checks the renderer-facing formats across registration and flag changes.
+
+## Carried native locale binding
+
+- `native/desktop-locale` exposes SDL's preferred language and country from
+  the desktop package. `Capabilities.language` uses OpenFL's language mapping
+  and default globalization operations retain the full locale tag.
+  `NativeLocaleSmoke` checks Chinese and Portuguese language and region on
+  HashLink and hxcpp and preserves the public `LocaleID.DEFAULT` sentinel.
+
 ## Carried custom browser GL drawing
 
 - `FlightWebRenderEvents` places a renderer node immediately after the
@@ -788,8 +811,9 @@ the mapping work belongs in openfl-flight:
   binds the linked registers and samplers. The browser implementation and
   SDL probe share these operations through the GL command adapter.
 
-- **SimpleButton menu tracking / sounds**: Flash-specific interaction idioms.
-  The adapter retains the properties as no-ops.
+- **SimpleButton sound transform**: The portable OpenFL 9.5.2 class stores
+  a defensive copy of the transform. Flash supplies playback of SWF button
+  sounds. The adapter's browser Stage implements menu tracking separately.
 
 - **OpenFL tile rendering** uses `TileNodes` to apply the Tilemap's alpha,
   blend and color-transform flags and retains a rectangle clip on the

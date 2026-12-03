@@ -477,8 +477,9 @@ Legend:
 - [x] With `trackAsMenu`, dragging from an enabled button to another enabled
   entry selects its down state and releasing clicks that entry. The browser
   smoke verifies this alongside ordinary release-outside behavior.
-- [!] `soundTransform` is defensively copied on set/get, but state transition
-  sounds are not bound. Blocked by **SimpleButton sounds**.
+- [x] `soundTransform` is defensively copied on set/get, matching the portable
+  OpenFL 9.5.2 class. State transition audio belongs to SWF button sounds on
+  Flash. The portable compatibility fixture checks both copies.
 - [ ] SimpleButton installs Flight pointer signals while `Stage` separately
   translates Lime pointer input into OpenFL events. Until a single authoritative
   route is established, transition timing and duplicate delivery need an

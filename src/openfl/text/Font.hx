@@ -383,6 +383,30 @@ class Font #if lime extends LimeFont #end
 		}
 	}
 
+	@:allow(openfl.text.TextField)
+	private static function __findEmbeddedFace(format:TextFormat):Font
+	{
+		final name = format.font ?? "_serif";
+		final family = StringTools.replace(StringTools.replace(name, " Normal", ""), " Regular", "");
+		var variants:Array<String> = [];
+		if (format.bold && format.italic) variants.push(family + " Bold Italic");
+		if (format.bold) variants.push(family + " Bold");
+		if (format.italic) variants.push(family + " Italic");
+		variants.push(name);
+		for (variant in variants)
+		{
+			final font = __fontByName.get(variant);
+			if (font == null || font.fontType != FontType.EMBEDDED) continue;
+			#if (js && flight_esm)
+			if (font.__flightFont.face == null) continue;
+			#elseif (lime && native)
+			if (!font.__initialize()) continue;
+			#end
+			return font;
+		}
+		return null;
+	}
+
 	#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private static function __createEmbeddedFont(bytes:ByteArray):Font
 	{

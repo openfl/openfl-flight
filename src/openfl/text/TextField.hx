@@ -42,6 +42,9 @@ import openfl.events.Event;
 import openfl.events.TextEvent;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
+import openfl.text._internal.HTMLParser;
+import openfl.text._internal.TextFormatRange;
+import openfl.Vector;
 
 /**
 	The TextField class is used to create display objects for text display and
@@ -686,6 +689,17 @@ class TextField extends InteractiveObject
 		if (format.target != null) result.target = format.target;
 		if (format.underline != null) result.underline = format.underline;
 		if (format.url != null) result.url = format.url;
+		if (__embedFonts)
+		{
+			final face = Font.__findEmbeddedFace(format);
+			if (face == null) result.color = ((format.color ?? textColor) & 0xFFFFFF) * 256.0;
+			else if (face.fontName != format.font)
+			{
+				result.font = face.fontName;
+				result.bold = false;
+				result.italic = false;
+			}
+		}
 		return result;
 	}
 
@@ -724,136 +738,6 @@ class TextField extends InteractiveObject
 		if (Reflect.field(value, "underline") != null) result.underline = Reflect.field(value, "underline");
 		if (Reflect.field(value, "url") != null) result.url = Reflect.field(value, "url");
 		return result;
-	}
-
-	@:noCompletion private function __decodeEntities(value:String):String
-	{
-		var result = value;
-		var decimal = ~/&#([0-9]+);/;
-		while (decimal.match(result))
-		{
-			result = decimal.matchedLeft() + String.fromCharCode(Std.parseInt(decimal.matched(1))) + decimal.matchedRight();
-		}
-		var hexadecimal = ~/&#x([0-9A-Fa-f]+);/;
-		while (hexadecimal.match(result))
-		{
-			result = hexadecimal.matchedLeft() + String.fromCharCode(Std.parseInt("0x" + hexadecimal.matched(1))) + hexadecimal.matchedRight();
-		}
-		result = StringTools.replace(result, "&lt;", "<");
-		result = StringTools.replace(result, "&gt;", ">");
-		result = StringTools.replace(result, "&quot;", "\"");
-		result = StringTools.replace(result, "&#39;", "'");
-		result = StringTools.replace(result, "&amp;", "&");
-		result = StringTools.replace(result, "&nbsp;", " ");
-		return result;
-	}
-
-	@:noCompletion private function __parseHTML(value:String):{text:String, formats:Array<TextFormat>}
-	{
-		var output = "";
-		var formats:Array<TextFormat> = [];
-		var current = __textFormat.clone();
-		var stack:Array<{tag:String, format:TextFormat}> = [];
-		var remaining = value;
-		var tag = ~/<([^>]*)>/;
-
-		while (tag.match(remaining))
-		{
-			var prefix = __decodeEntities(tag.matchedLeft());
-			output += prefix;
-			for (_ in 0...prefix.length) formats.push(current.clone());
-
-			var markup = StringTools.trim(tag.matched(1));
-			var lower = markup.toLowerCase();
-			if (StringTools.startsWith(lower, "/"))
-			{
-				var closing = StringTools.trim(lower.substr(1)).split(" ")[0];
-				if (closing == "p" && output != "" && !StringTools.endsWith(output, "\n"))
-				{
-					output += "\n";
-					formats.push(new TextFormat());
-				}
-				var index = stack.length - 1;
-				while (index >= 0 && stack[index].tag != closing) index--;
-				if (index >= 0)
-				{
-					current = stack[index].format;
-					stack.splice(index, stack.length - index);
-				}
-			}
-			else if (lower == "br" || lower == "br/")
-			{
-				output += "\n";
-				formats.push(current.clone());
-			}
-			else
-			{
-				var tagName = lower.split(" ")[0];
-				if (StringTools.endsWith(tagName, "/")) tagName = tagName.substr(0, tagName.length - 1);
-				stack.push({tag: tagName, format: current});
-				current = current.clone();
-				if (__styleSheet != null)
-				{
-					__styleSheet.__applyStyle(tagName, current);
-					var className = __htmlAttribute(markup, "class");
-					if (className != null) for (name in ~/\s+/g.split(className))
-					{
-						__styleSheet.__applyStyle("." + name, current);
-						__styleSheet.__applyStyle(tagName + "." + name, current);
-					}
-					if (tagName == "a") __styleSheet.__applyStyle("a:link", current);
-				}
-				if (tagName == "b" || tagName == "strong") current.bold = true;
-				else if (tagName == "i" || tagName == "em") current.italic = true;
-				else if (tagName == "u") current.underline = true;
-				else if (tagName == "a") current.url = __htmlAttribute(markup, "href");
-				else if (tagName == "font")
-				{
-					var color = __htmlAttribute(markup, "color");
-					if (color != null && StringTools.startsWith(color, "#")) current.color = Std.parseInt("0x" + color.substr(1));
-					var face = __htmlAttribute(markup, "face");
-					if (face != null) current.font = face;
-					var size = __htmlAttribute(markup, "size");
-					if (size != null)
-					{
-						var parsedSize = Std.parseInt(size);
-						if (parsedSize != null) current.size = StringTools.startsWith(size, "+") || StringTools.startsWith(size, "-")
-							? Std.int((current.size == null ? 12 : current.size) + parsedSize) : parsedSize;
-					}
-				}
-				if (tagName == "p")
-				{
-					var align = __htmlAttribute(markup, "align");
-					if (align != null) current.align = switch (align.toLowerCase())
-					{
-						case "center": TextFormatAlign.CENTER;
-						case "right": TextFormatAlign.RIGHT;
-						case "justify": TextFormatAlign.JUSTIFY;
-						default: TextFormatAlign.LEFT;
-					};
-				}
-				else if (tagName == "li") current.bullet = true;
-			}
-
-			remaining = tag.matchedRight();
-		}
-
-		var suffix = __decodeEntities(remaining);
-		output += suffix;
-		for (_ in 0...suffix.length) formats.push(current.clone());
-		return {text: output, formats: formats};
-	}
-
-	@:noCompletion private function __htmlAttribute(markup:String, name:String):String
-	{
-		var expression = new EReg(name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i");
-		if (!expression.match(markup)) return null;
-		for (index in 1...4)
-		{
-			var value = expression.matched(index);
-			if (value != null) return value;
-		}
-		return null;
 	}
 
 	@:noCompletion private function __updateAutoSize():Void
@@ -954,7 +838,16 @@ class TextField extends InteractiveObject
 		return value;
 	}
 	@:noCompletion private function get_embedFonts():Bool return __embedFonts;
-	@:noCompletion private function set_embedFonts(value:Bool):Bool return __embedFonts = value;
+	@:noCompletion private function set_embedFonts(value:Bool):Bool
+	{
+		if (__embedFonts != value)
+		{
+			__embedFonts = value;
+			__syncFlightFormats();
+			__updateAutoSize();
+		}
+		return value;
+	}
 	@:noCompletion private function get_gridFitType():GridFitType return __gridFitType;
 	@:noCompletion private function set_gridFitType(value:GridFitType):GridFitType return __gridFitType = value;
 	@:noCompletion private function get_htmlText():String return __isHTML ? __htmlText : __text;
@@ -964,14 +857,18 @@ class TextField extends InteractiveObject
 		if (condenseWhite) value = ~/\s+/g.replace(value, " ");
 		__htmlText = value;
 		__isHTML = true;
-		var parsed = __parseHTML(value);
-		__text = parsed.text;
-		__formatByCharacter = parsed.formats.slice(0, __text.length);
+		var ranges = Vector.ofValues(new TextFormatRange(__textFormat, 0, 0));
+		__text = HTMLParser.parse(value, __multiline, __styleSheet, __textFormat, ranges);
+		__formatByCharacter = [for (_ in 0...__text.length) new TextFormat()];
+		for (range in ranges)
+		{
+			for (index in range.start...range.end) __formatByCharacter[index] = range.format.clone();
+		}
 		__selectionIndex = __caretIndex = __text.length;
 		FlightText.setRichTextCondenseWhite(__flightText, condenseWhite);
 		__syncFlightContent();
 		__updateAutoSize();
-		return value;
+		return __text;
 	}
 	@:noCompletion private function get_length():Int return __text.length;
 	@:noCompletion private function get_maxChars():Int return __maxChars;
