@@ -2130,3 +2130,9 @@ The browser translates the public constants to Flight's wire values and
 leaves inheriting modes unset. A Flight render-appearance patch carries the
 parent's resolved blend mode through nodes with no authored mode, including
 the internal graphics nodes that submit Shape pixels.
+
+OpenFL combines an ancestor and child color transform by multiplying the
+channel scales and adding the offsets. The browser resolver applies that
+rule to Flight's inherited scale and bias values. The public
+`concatenatedColorTransform` remains the Transform's own mutable identity
+object, as captured from OpenFL 9.5.2.

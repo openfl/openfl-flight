@@ -39,7 +39,7 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
-for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageSamplingWebSmoke PublicStageBlendWebSmoke; do
+for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageSamplingWebSmoke PublicStageAppearanceWebSmoke; do
   node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
   node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
 done

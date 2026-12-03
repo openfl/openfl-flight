@@ -3,6 +3,7 @@ export const flightSourceCommit = '6a8cec10890408e9b494b6c53bd2471a6b0433a0';
 export const webSourcePatches = [
   ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
   ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
+  ['packages/render/src/enableColorAdjustments.ts', 'scripts/flight-color-web.patch'],
 ];
 
 export const nativeManifestPatches = [

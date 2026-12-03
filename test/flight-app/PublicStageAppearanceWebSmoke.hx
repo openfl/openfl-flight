@@ -8,8 +8,9 @@ import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.Shape;
 import openfl.display.Sprite;
+import openfl.geom.ColorTransform;
 
-class PublicStageBlendWebSmoke
+class PublicStageAppearanceWebSmoke
 {
 	static function main():Void
 	{
@@ -37,27 +38,45 @@ class PublicStageBlendWebSmoke
 		explicitBlend.blendMode = ADD;
 		parent.addChild(explicitBlend);
 
+		final colorParent = new Sprite();
+		colorParent.x = 70;
+		colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 8);
+		final colored = new Bitmap(new BitmapData(12, 12, false, 0xFFA05028));
+		colored.y = 10;
+		colored.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
+		colorParent.addChild(colored);
+		Lib.current.addChild(colorParent);
+		final concatenated = colored.transform.concatenatedColorTransform;
+		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)
+			throw "The public concatenated color transform did not start at identity.";
+		concatenated.redOffset = 250;
+
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
 		function check(x:Int, red:Int, green:Int, blue:Int):Void
 		{
 			gl.readPixels(x, gl.drawingBufferHeight - 16, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, pixel);
 			if (Math.abs(pixel[0] - red) > 1 || Math.abs(pixel[1] - green) > 1 || Math.abs(pixel[2] - blue) > 1)
-				throw 'Unexpected blend at x=$x: ${pixel[0]}, ${pixel[1]}, ${pixel[2]}.';
+				throw 'Unexpected Stage pixel at x=$x: ${pixel[0]}, ${pixel[1]}, ${pixel[2]}.';
 		}
 		var inherited = true;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
 			check(55, 170, 119, 119);
+			if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
+				throw "Rendering replaced the public concatenated color transform.";
 			if (inherited)
 			{
 				check(15, 68, 41, 34);
 				check(35, 68, 41, 34);
+				check(75, 120, 40, 20);
 				inherited = false;
 				ancestor.blendMode = NORMAL;
+				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
 				return;
 			}
 			check(15, 170, 102, 85);
 			check(35, 170, 102, 85);
+			check(75, 112, 40, 20);
 			window.close();
 			Browser.document.body.dataset.renderEvent = "pass";
 		});

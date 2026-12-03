@@ -1,0 +1,17 @@
+diff --git a/packages/render/src/enableColorAdjustments.ts b/packages/render/src/enableColorAdjustments.ts
+--- a/packages/render/src/enableColorAdjustments.ts
++++ b/packages/render/src/enableColorAdjustments.ts
+@@ -73,8 +73,12 @@
+     previous !== parent && previous !== local && previous !== null && inheritedColorScaleBiases.has(previous)
+       ? previous
+       : createInheritedColorScaleBias();
+-  // SWF and scene-graph semantics apply the local adjustment first, then the parent's adjustment.
++  // OpenFL multiplies the scales and adds the offsets along the display ancestry.
+   concatColorScaleBias(out, parent, local);
++  out.redBias = parent.redBias + local.redBias;
++  out.greenBias = parent.greenBias + local.greenBias;
++  out.blueBias = parent.blueBias + local.blueBias;
++  out.alphaBias = parent.alphaBias + local.alphaBias;
+   return out;
+ }
+ 
