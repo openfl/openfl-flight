@@ -29,6 +29,8 @@ class OpenFLNpm {
 	public static function main():Void {
 		#if npm_geometry_2d
 		api = {geom: {Matrix: Matrix, Point: Point, Rectangle: Rectangle}};
+		#elseif npm_esm_font
+		api = {text: fontExports()};
 		#else
 		api = {
 			Vector: VectorData,
@@ -60,11 +62,9 @@ class OpenFLNpm {
 					DEFAULT: ObjectEncoding.DEFAULT
 				}
 			},
-			text: {
-				Font: Font,
-				FontStyle: {BOLD: FontStyle.BOLD, BOLD_ITALIC: FontStyle.BOLD_ITALIC, ITALIC: FontStyle.ITALIC, REGULAR: FontStyle.REGULAR},
-				FontType: {DEVICE: FontType.DEVICE, EMBEDDED: FontType.EMBEDDED, EMBEDDED_CFF: FontType.EMBEDDED_CFF}
-			},
+			#if !npm_esm_core
+			text: fontExports(),
+			#end
 			utils: {
 				AssetManifest: AssetManifest,
 				ByteArray: ByteArrayData,
@@ -79,4 +79,12 @@ class OpenFLNpm {
 		};
 		#end
 	}
+	private static function fontExports():Dynamic {
+		return {
+				Font: Font,
+				FontStyle: {BOLD: FontStyle.BOLD, BOLD_ITALIC: FontStyle.BOLD_ITALIC, ITALIC: FontStyle.ITALIC, REGULAR: FontStyle.REGULAR},
+				FontType: {DEVICE: FontType.DEVICE, EMBEDDED: FontType.EMBEDDED, EMBEDDED_CFF: FontType.EMBEDDED_CFF}
+			};
+	}
+
 }

@@ -286,7 +286,11 @@ class Font #if lime extends LimeFont #end
 	public static function loadFromFile(path:String):Future<Font>
 	{
 		#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#if npm_esm_font
+		return NpmFontByteArray.loadFromFile(path).then(loadFromBytes);
+		#else
 		return ByteArray.loadFromFile(path).then(loadFromBytes);
+		#end
 		#elseif lime
 		return LimeFont.loadFromFile(path).then(function(limeFont)
 		{
@@ -461,6 +465,14 @@ class Font #if lime extends LimeFont #end
 		#end
 	}
 }
+#if npm_esm_font
+// Linked to the shared ESM ByteArray runtime by the npm builder.
+@:native("$openflFontByteArray")
+private extern class NpmFontByteArray
+{
+	static function loadFromFile(path:String):Future<ByteArray>;
+}
+#end
 #else
 typedef Font = flash.text.Font;
 #end

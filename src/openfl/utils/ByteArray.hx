@@ -1233,7 +1233,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	@:noCompletion private var __length(get, set):Int;
 	#end
 
-	#if openfljs
+	#if (openfljs && !npm_esm_font)
 	@:noCompletion private static function __init__()
 	{
 		untyped js.lib.Object.defineProperty(ByteArrayData, "defaultEndian", {

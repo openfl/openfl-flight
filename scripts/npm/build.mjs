@@ -82,8 +82,10 @@ try {
 
   await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d');
   put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
-  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
+  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && type !== 'openfl.text.Font'), 'openfl.utils.Future'], 'npm_esm_core');
   put('lib-esm/_gen/core.js', readFileSync(runtime));
+  await compile('esm-font', ['openfl.text.Font'], 'npm_esm_font');
+  put('lib-esm/_gen/font.js', 'import core from "./core.js";\nconst $openflFontByteArray = core.utils.ByteArray;\n' + readFileSync(runtime, 'utf8'));
   put('lib-esm/package.json', JSON.stringify({
     type: 'module', sideEffects: ['./openfl/utils/AssetLibrary.js'],
   }, null, 2) + '\n');
@@ -109,7 +111,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       }
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
-      const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d' : 'core';
+      const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d' : group === 'text' ? 'font' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};
 `);
@@ -174,9 +176,12 @@ module.exports = function() {
     assertConsumer(name, usedRuntime);
     const bytes = result.outputFiles[0].contents;
     const gzip = gzipSync(bytes).length;
-    // The Point baseline is 35,636 bytes minified and 8,502 bytes gzipped.
-    if (name === 'geom' && (bytes.length > 40_000 || gzip > 10_000)) {
-      throw new Error(`Point consumer exceeds its budget: ${bytes.length} minified bytes, ${gzip} gzipped`);
+    const budget = {
+      geom: { bytes: 40_000, gzip: 10_000 },
+      'byte-array': { bytes: 170_000, gzip: 46_000 },
+    }[name];
+    if (budget && (bytes.length > budget.bytes || gzip > budget.gzip)) {
+      throw new Error(`${name} consumer exceeds its budget: ${bytes.length} minified bytes, ${gzip} gzipped`);
     }
     reports[`consumer-${name}`] = { bytes: bytes.length, gzip, metafile: result.metafile };
   }
@@ -187,7 +192,7 @@ module.exports = function() {
 }
 
 function assertConsumer(name, usedRuntime) {
-  if (usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
+  if (usedRuntime('font') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
     throw new Error(`Unexpected ESM runtime modules in the ${name} consumer`);
   }
 }
