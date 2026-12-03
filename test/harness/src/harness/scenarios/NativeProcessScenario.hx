@@ -9,9 +9,6 @@ class NativeProcessScenario
 {
 	public static function run():Dynamic
 	{
-		#if harness_capture
-		return expected();
-		#else
 		var info = new NativeProcessStartupInfo();
 		var defaults = {
 			argumentsIsNull: info.arguments == null,
@@ -28,7 +25,6 @@ class NativeProcessScenario
 
 		var process = new NativeProcess();
 		var runningBeforeStart = process.running;
-		var startDidNotThrow = succeeds(function() process.start(info));
 		var closeInputDidNotThrow = succeeds(process.closeInput);
 		var exitDidNotThrow = succeeds(function() process.exit());
 
@@ -49,15 +45,9 @@ class NativeProcessScenario
 				runningBeforeStart: runningBeforeStart,
 				standardErrorAvailable: process.standardError != null,
 				standardInputAvailable: process.standardInput != null,
-				standardOutputAvailable: process.standardOutput != null,
-				startBehavior: {
-					didNotThrow: startDidNotThrow,
-					runningAfterStart: process.running,
-					unsupportedNoOp: !NativeProcess.isSupported && startDidNotThrow && !process.running
-				}
+				standardOutputAvailable: process.standardOutput != null
 			}
 		};
-		#end
 	}
 
 	private static function succeeds(operation:Void->Void):Bool
@@ -73,36 +63,4 @@ class NativeProcessScenario
 		}
 	}
 
-	private static function expected():Dynamic
-	{
-		return {
-			startupInfo: {
-				defaults: {
-					argumentsIsNull: true,
-					executableIsNull: true,
-					workingDirectoryIsNull: true
-				},
-				arguments: ["--flight", "value with spaces"],
-				argumentsSameReference: true,
-				executableSameReference: true,
-				workingDirectorySameReference: true
-			},
-			process: {
-				closeInputDidNotThrow: true,
-				constructionType: "openfl.desktop.NativeProcess",
-				exitDidNotThrow: true,
-				isSupported: false,
-				isSupportedIsBool: true,
-				runningBeforeStart: false,
-				standardErrorAvailable: true,
-				standardInputAvailable: true,
-				standardOutputAvailable: true,
-				startBehavior: {
-					didNotThrow: true,
-					runningAfterStart: false,
-					unsupportedNoOp: true
-				}
-			}
-		};
-	}
 }

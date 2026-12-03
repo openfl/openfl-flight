@@ -1,18 +1,28 @@
 package openfl.desktop;
 
 #if (haxe4 && !flash && sys && (!flash_doc_gen || air_doc_gen))
-import haxe.Json;
-import haxe.Serializer;
-import haxe.io.Output;
+import haxe.io.Bytes;
+import haxe.io.Eof;
 import openfl.errors.Error;
+import openfl.errors.IllegalOperationError;
 import openfl.events.EventDispatcher;
+import openfl.events.IOErrorEvent;
+import openfl.events.NativeProcessExitEvent;
+import openfl.events.ProgressEvent;
 import openfl.net.ObjectEncoding;
 import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.IDataInput;
 import openfl.utils.IDataOutput;
 import sys.io.Process;
+import sys.thread.Deque;
+import sys.thread.EventLoop;
+import sys.thread.Lock;
 import sys.thread.Mutex;
+import sys.thread.Thread;
+#if (hl || cpp)
+import openfl.utils._internal.NativeWorkerLoop;
+#end
 
 /**
 	The NativeProcess class provides command line integration and general
@@ -43,11 +53,8 @@ class NativeProcess extends EventDispatcher
 		as an `.air` file. You must package an AIR application using the ADT
 		`-target native` flag or the `-target bundle` flag in order to use the
 		NativeProcess class in AIR.
-
-		The Flight adapter currently returns `false` because the generated Haxe
-		bindings do not yet expose Flight's process-spawn and stream APIs.
 	**/
-	public static var isSupported(default, never):Bool = false;
+	public static var isSupported(default, never):Bool = true;
 
 	/**
 		Constructs an uninitialized NativeProcess object. Call the `start()`
@@ -61,8 +68,8 @@ class NativeProcess extends EventDispatcher
 		__standardError = new InboundPipe();
 	}
 
-	@:noCompletion private var __process:Process;
-	@:noCompletion private var __processKilled:Bool;
+	@:noCompletion private var __process:NativeProcessSession;
+	private static final __cwdMutex = new Mutex();
 
 	/**
 		Indicates if this native process is currently running. The process is
@@ -147,12 +154,9 @@ class NativeProcess extends EventDispatcher
 	**/
 	public function closeInput():Void
 	{
-		if (__process == null || __processKilled)
-		{
-			// no error or anything. simply return.
-			return;
-		}
-		__process.stdin.close();
+		if (__standardInput.send == null) return;
+		__standardInput.send = null;
+		__process.input.add(CloseInput);
 	}
 
 	/**
@@ -160,13 +164,7 @@ class NativeProcess extends EventDispatcher
 	**/
 	public function exit(force:Bool = false):Void
 	{
-		if (__process == null || __processKilled)
-		{
-			// no error or anything. simply return.
-			return;
-		}
-		__processKilled = true;
-		__process.kill();
+		if (__process != null) __process.kill();
 	}
 
 	/**
@@ -228,379 +226,394 @@ class NativeProcess extends EventDispatcher
 		object throws an exception. The message property of the Error object
 		contains the string "Error #3219: The NativeProcess could not be
 		started."
-
-		_OpenFL Flight adapter:_ This method is a no-op while `isSupported` is
-		`false`. Process spawning remains blocked until flight-hx generates the
-		Flight shell process bindings.
 	**/
 	public function start(info:NativeProcessStartupInfo):Void
 	{
-		// Intentionally unsupported until Flight's process API is present in Haxe.
+		if (running) throw new IllegalOperationError("This NativeProcess is already running.");
+		if (info == null || info.executable == null) throw new Error("The NativeProcess could not be started.", 3219);
+
+		final executable = info.executable.nativePath;
+		final directory = info.workingDirectory == null ? null : info.workingDirectory.nativePath;
+		final arguments = info.arguments == null ? [] : [for (i in 0...info.arguments.length) info.arguments[i]];
+		final child = __spawn(executable, arguments, directory);
+		final loop = #if (hl || cpp) NativeWorkerLoop.current() #else Thread.current().events #end;
+		final session = new NativeProcessSession(child, loop);
+		__process = session;
+		__standardOutput.reset();
+		__standardError.reset();
+		__standardInput.reset(bytes -> session.input.add(WriteInput(bytes)));
+		session.start((bytes, standardOutput) -> {
+			final pipe = standardOutput ? __standardOutput : __standardError;
+			pipe.append(bytes);
+			final type = standardOutput ? ProgressEvent.STANDARD_OUTPUT_DATA : ProgressEvent.STANDARD_ERROR_DATA;
+			dispatchEvent(new ProgressEvent(type, false, false, bytes.length));
+		}, count -> {
+			dispatchEvent(new ProgressEvent("standardInputProgress", false, false, count));
+		}, (type, error) -> {
+			dispatchEvent(new IOErrorEvent(type, false, false, Std.string(error)));
+		}, code -> {
+			__process = null;
+			__standardInput.send = null;
+			dispatchEvent(new NativeProcessExitEvent(NativeProcessExitEvent.EXIT, false, false, code));
+		});
+	}
+
+	private static function __spawn(executable:String, arguments:Array<String>, directory:String):Process
+	{
+		if (executable == null || executable == "" || !sys.FileSystem.exists(executable) || sys.FileSystem.isDirectory(executable)
+			|| (Sys.systemName() == "Windows" && StringTools.endsWith(executable.toLowerCase(), ".bat")))
+			throw new Error("The NativeProcess could not be started.", 3219);
+
+		// sys.io.Process inherits the caller's directory and has no cwd parameter.
+		__cwdMutex.acquire();
+		var previous:Null<String> = null;
+		var child:Process = null;
+		var failure:haxe.Exception = null;
+		try
+		{
+			if (directory != null)
+			{
+				previous = Sys.getCwd();
+				Sys.setCwd(directory);
+			}
+			child = new Process(executable, arguments, false);
+		}
+		catch (error:haxe.Exception)
+		{
+			failure = error;
+		}
+		try
+		{
+			if (previous != null) Sys.setCwd(previous);
+		}
+		catch (error:haxe.Exception)
+		{
+			failure = error;
+		}
+		__cwdMutex.release();
+		if (failure != null)
+		{
+			if (child != null)
+			{
+				child.kill();
+				child.exitCode();
+				child.close();
+			}
+			throw new Error(failure.message, 3219);
+		}
+		return child;
 	}
 }
 
+private enum NativeProcessInput
+{
+	WriteInput(bytes:Bytes);
+	CloseInput;
+}
+
+#if (cpp && !windows)
+@:cppFileCode('#include <signal.h>\n#include <pthread.h>')
+#end
+private class NativeProcessSession
+{
+	public final input = new Deque<NativeProcessInput>();
+	private final child:Process;
+	private final loop:EventLoop;
+	private final state = new Mutex();
+	private var finished = false;
+	private var killed = false;
+
+	public function new(child:Process, loop:EventLoop)
+	{
+		this.child = child;
+		this.loop = loop;
+	}
+
+	public function kill():Void
+	{
+		state.acquire();
+		try
+		{
+			if (!finished && !killed)
+			{
+				child.kill();
+				killed = true;
+			}
+		}
+		catch (error:Dynamic)
+		{
+			state.release();
+			throw error;
+		}
+		state.release();
+	}
+
+	public function start(onData:(Bytes, Bool)->Void, onWritten:Int->Void, onError:(String, Dynamic)->Void, onExit:Float->Void):Void
+	{
+		final workers = new Lock();
+		loop.promise();
+		Thread.create(() -> readPipe(true, workers, onData, onError));
+		Thread.create(() -> readPipe(false, workers, onData, onError));
+		Thread.create(() -> writePipe(workers, onWritten, onError));
+		Thread.create(() -> {
+			var code:Null<Int> = null;
+			while (code == null)
+			{
+				state.acquire();
+				try
+				{
+					code = child.exitCode(false);
+				}
+				catch (error:Dynamic)
+				{
+					code = -1;
+				}
+				finished = code != null;
+				state.release();
+				if (code == null) Sys.sleep(0.01);
+			}
+			input.add(CloseInput);
+			// Readers post their final data before releasing the lock. EXIT is queued last.
+			for (_ in 0...3) workers.wait();
+			child.close();
+			final exitCode:Float = killed ? Math.NaN : code;
+			loop.runPromised(() -> onExit(exitCode));
+		});
+	}
+
+	private function readPipe(standardOutput:Bool, workers:Lock, onData:(Bytes, Bool)->Void, onError:(String, Dynamic)->Void):Void
+	{
+		final bytes = Bytes.alloc(8192);
+		try
+		{
+			while (true)
+			{
+				final count = read(standardOutput, bytes);
+				if (count <= 0) break;
+				final chunk = bytes.sub(0, count);
+				loop.run(() -> onData(chunk, standardOutput));
+			}
+		}
+		catch (_:Eof) {}
+		catch (error:Dynamic)
+		{
+			final type = standardOutput ? IOErrorEvent.STANDARD_OUTPUT_IO_ERROR : IOErrorEvent.STANDARD_ERROR_IO_ERROR;
+			loop.run(() -> onError(type, error));
+		}
+		workers.release();
+	}
+
+	private function writePipe(workers:Lock, onWritten:Int->Void, onError:(String, Dynamic)->Void):Void
+	{
+		#if (cpp && !windows)
+		// A child can close its stdin at any moment. Handle EPIPE on this worker.
+		untyped __cpp__('sigset_t child_input_signals; sigemptyset(&child_input_signals); sigaddset(&child_input_signals, SIGPIPE); pthread_sigmask(SIG_BLOCK, &child_input_signals, nullptr)');
+		#end
+		try
+		{
+			var open = true;
+			while (open)
+			{
+				switch (input.pop(true))
+				{
+					case CloseInput: open = false;
+					case WriteInput(bytes):
+						var position = 0;
+						while (position < bytes.length)
+						{
+							final count = write(bytes, position);
+							if (count <= 0) throw new Eof();
+							position += count;
+							loop.run(() -> onWritten(count));
+						}
+				}
+			}
+		}
+		catch (error:Dynamic)
+		{
+			loop.run(() -> onError("standardInputIoError", error));
+		}
+		try
+		{
+			child.stdin.close();
+		}
+		catch (error:Dynamic)
+		{
+			loop.run(() -> onError("standardInputIoError", error));
+		}
+		workers.release();
+	}
+
+	private function read(standardOutput:Bool, bytes:Bytes):Int
+	{
+		#if hl
+		// HashLink's pipe primitives block without releasing the GC rendezvous.
+		final handle = @:privateAccess child.p;
+		final data = bytes.getData().bytes;
+		final length = bytes.length;
+		hl.Gc.blocking(true);
+		final count = standardOutput ? HashLinkProcessPipe.readOutput(handle, data, 0, length) : HashLinkProcessPipe.readError(handle, data, 0, length);
+		hl.Gc.blocking(false);
+		return count;
+		#else
+		return (standardOutput ? child.stdout : child.stderr).readBytes(bytes, 0, bytes.length);
+		#end
+	}
+
+	private function write(bytes:Bytes, position:Int):Int
+	{
+		final length = bytes.length - position;
+		#if hl
+		final handle = @:privateAccess child.p;
+		final data = bytes.getData().bytes;
+		hl.Gc.blocking(true);
+		final count = HashLinkProcessPipe.writeInput(handle, data, position, length);
+		hl.Gc.blocking(false);
+		return count;
+		#else
+		return child.stdin.writeBytes(bytes, position, length);
+		#end
+	}
+}
+
+#if hl
+private extern class HashLinkProcessPipe
+{
+	@:hlNative("std", "process_stdout_read")
+	static function readOutput(process:hl.Abstract<"hl_process">, bytes:hl.Bytes, position:Int, length:Int):Int;
+
+	@:hlNative("std", "process_stderr_read")
+	static function readError(process:hl.Abstract<"hl_process">, bytes:hl.Bytes, position:Int, length:Int):Int;
+
+	@:hlNative("std", "process_stdin_write")
+	static function writeInput(process:hl.Abstract<"hl_process">, bytes:hl.Bytes, position:Int, length:Int):Int;
+}
+#end
+
 private class InboundPipe implements IDataInput
 {
+	public var bytesAvailable(get, never):Int;
+	public var endian(get, set):Endian;
+	public var objectEncoding:ObjectEncoding = ObjectEncoding.DEFAULT;
+	private var buffer:ByteArray;
+
 	public function new() {}
 
-	public var mutex:Mutex;
-
-	public var input:ByteArray;
-
-	public var bytesAvailable(get, never):Int;
-
-	private function get_bytesAvailable():Int
+	public function reset():Void
 	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.bytesAvailable;
-		mutex.release();
-		return result;
+		buffer = new ByteArray();
 	}
 
-	public var endian(get, set):Endian;
-
-	private function get_endian():Endian
+	public function append(bytes:Bytes):Void
 	{
-		if (input == null)
+		if (buffer.position == buffer.length)
 		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
+			buffer.position = 0;
+			buffer.length = 0;
 		}
-		mutex.acquire();
-		var result = input.endian;
-		mutex.release();
-		return result;
+		else if (buffer.position >= 65536 && buffer.position >= buffer.bytesAvailable)
+		{
+			final unread = new ByteArray();
+			unread.endian = buffer.endian;
+			buffer.readBytes(unread);
+			buffer = unread;
+		}
+		final position = buffer.position;
+		buffer.position = buffer.length;
+		buffer.writeBytes(ByteArray.fromBytes(bytes));
+		buffer.position = position;
 	}
 
-	private function set_endian(value:Endian):Endian
+	private inline function readFrom():ByteArray
 	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		input.endian = value;
-		mutex.release();
-		return value;
+		if (buffer == null) throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
+		return buffer;
 	}
 
-	public var objectEncoding:ObjectEncoding;
-
-	public function readBoolean():Bool
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readBoolean();
-		mutex.release();
-		return result;
-	}
-
-	public function readFloat():Float
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readFloat();
-		mutex.release();
-		return result;
-	}
-
-	public function readDouble():Float
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readDouble();
-		mutex.release();
-		return result;
-	}
-
-	public function readByte():Int
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readByte();
-		mutex.release();
-		return result;
-	}
-
-	public function readUnsignedByte():UInt
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readUnsignedByte();
-		mutex.release();
-		return result;
-	}
-
-	public function readShort():Int
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readShort();
-		mutex.release();
-		return result;
-	}
-
-	public function readUnsignedShort():UInt
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readUnsignedShort();
-		mutex.release();
-		return result;
-	}
-
-	public function readInt():Int
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readInt();
-		mutex.release();
-		return result;
-	}
-
-	public function readUnsignedInt():UInt
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readUnsignedInt();
-		mutex.release();
-		return result;
-	}
-
-	public function readBytes(bytes:ByteArray, offset:Int = 0, length:Int = 0):Void
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		input.readBytes(bytes, offset, length);
-		mutex.release();
-	}
-
-	public function readUTF():String
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readUTF();
-		mutex.release();
-		return result;
-	}
-
-	public function readUTFBytes(length:Int):String
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readUTFBytes(length);
-		mutex.release();
-		return result;
-	}
-
-	public function readMultiByte(length:Int, charSet:String):String
-	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readMultiByte(length, charSet);
-		mutex.release();
-		return result;
-	}
+	private function get_bytesAvailable():Int return readFrom().bytesAvailable;
+	private function get_endian():Endian return readFrom().endian;
+	private function set_endian(value:Endian):Endian return readFrom().endian = value;
+	public function readBoolean():Bool return readFrom().readBoolean();
+	public function readFloat():Float return readFrom().readFloat();
+	public function readDouble():Float return readFrom().readDouble();
+	public function readByte():Int return readFrom().readByte();
+	public function readUnsignedByte():UInt return readFrom().readUnsignedByte();
+	public function readShort():Int return readFrom().readShort();
+	public function readUnsignedShort():UInt return readFrom().readUnsignedShort();
+	public function readInt():Int return readFrom().readInt();
+	public function readUnsignedInt():UInt return readFrom().readUnsignedInt();
+	public function readBytes(bytes:ByteArray, offset:Int = 0, length:Int = 0):Void readFrom().readBytes(bytes, offset, length);
+	public function readUTF():String return readFrom().readUTF();
+	public function readUTFBytes(length:Int):String return readFrom().readUTFBytes(length);
+	public function readMultiByte(length:Int, charSet:String):String return readFrom().readMultiByte(length, charSet);
 
 	public function readObject():Dynamic
 	{
-		if (input == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		mutex.acquire();
-		var result = input.readObject();
-		mutex.release();
-		return result;
+		final source = readFrom();
+		source.objectEncoding = objectEncoding;
+		return source.readObject();
 	}
 }
 
 private class OutboundPipe implements IDataOutput
 {
+	public var send:Bytes->Void;
+	public var endian(get, set):Endian;
+	public var objectEncoding:ObjectEncoding = ObjectEncoding.DEFAULT;
+	private var byteOrder:Endian;
+
 	public function new() {}
 
-	public var output:Output;
+	public function reset(send:Bytes->Void):Void
+	{
+		this.send = send;
+		byteOrder = BIG_ENDIAN;
+	}
 
-	public var endian(get, set):Endian;
+	private function requireInput():Void
+	{
+		if (send == null) throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
+	}
 
 	private function get_endian():Endian
 	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		return output.bigEndian ? BIG_ENDIAN : LITTLE_ENDIAN;
+		requireInput();
+		return byteOrder;
 	}
 
 	private function set_endian(value:Endian):Endian
 	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.bigEndian = value == BIG_ENDIAN;
-		return value;
+		requireInput();
+		return byteOrder = value;
 	}
 
-	public var objectEncoding:ObjectEncoding;
-
-	public function writeBoolean(value:Bool):Void
+	private inline function writeWith(encode:ByteArray->Void):Void
 	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeByte(1);
+		requireInput();
+		final bytes = new ByteArray();
+		bytes.endian = byteOrder;
+		encode(bytes);
+		if (bytes.length > 0) send(bytes);
 	}
 
-	public function writeByte(value:Int):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeByte(value);
-	}
-
-	public function writeDouble(value:Float):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeDouble(value);
-	}
-
-	public function writeFloat(value:Float):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeFloat(value);
-	}
-
-	public function writeInt(value:Int):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeInt32(value);
-	}
-
-	public function writeShort(value:Int):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeInt16(value);
-	}
-
-	public function writeUnsignedInt(value:UInt):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeInt32(value);
-	}
-
-	public function writeBytes(bytes:ByteArray, offset:Int = 0, length:Int = 0):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeBytes(bytes, offset, length);
-	}
-
-	public function writeUTF(value:String):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeInt16(value.length);
-		output.writeString(value);
-	}
-
-	public function writeUTFBytes(value:String):Void
-	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		output.writeString(value);
-	}
-
-	public function writeMultiByte(value:String, charSet:String):Void
-	{
-		writeUTFBytes(value);
-	}
+	public function writeBoolean(value:Bool):Void writeWith(bytes -> bytes.writeBoolean(value));
+	public function writeByte(value:Int):Void writeWith(bytes -> bytes.writeByte(value));
+	public function writeDouble(value:Float):Void writeWith(bytes -> bytes.writeDouble(value));
+	public function writeFloat(value:Float):Void writeWith(bytes -> bytes.writeFloat(value));
+	public function writeInt(value:Int):Void writeWith(bytes -> bytes.writeInt(value));
+	public function writeShort(value:Int):Void writeWith(bytes -> bytes.writeShort(value));
+	public function writeUnsignedInt(value:UInt):Void writeWith(bytes -> bytes.writeUnsignedInt(value));
+	public function writeUTF(value:String):Void writeWith(bytes -> bytes.writeUTF(value));
+	public function writeUTFBytes(value:String):Void writeWith(bytes -> bytes.writeUTFBytes(value));
+	public function writeMultiByte(value:String, charSet:String):Void writeWith(bytes -> bytes.writeMultiByte(value, charSet));
+	public function writeBytes(bytes:ByteArray, offset:Int = 0, length:Int = 0):Void writeWith(dest -> dest.writeBytes(bytes, offset, length));
 
 	public function writeObject(object:Dynamic):Void
 	{
-		if (output == null)
-		{
-			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
-		}
-		switch (objectEncoding)
-		{
-			case HXSF:
-				var value = Serializer.run(object);
-				writeUTF(value);
-
-			case JSON:
-				var value = Json.stringify(object);
-				writeUTF(value);
-
-			default:
-				// TODO: Serialize AMF data through Flight or a public serialization API.
-		}
+		writeWith(bytes -> {
+			bytes.objectEncoding = objectEncoding;
+			bytes.writeObject(object);
+		});
 	}
 }
 #elseif flash

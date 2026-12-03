@@ -102,7 +102,7 @@ class DesktopScenario {
 			process: {
 				argumentsAreNull: processInfo.arguments == null,
 				executableIsNull: processInfo.executable == null,
-				isSupported: nativeProcessSupported(),
+				isSupported: NativeProcess.isSupported,
 				running: process.running,
 				standardErrorPresent: process.standardError != null,
 				standardInputPresent: process.standardInput != null,
@@ -129,13 +129,6 @@ class DesktopScenario {
 		};
 	}
 
-	private static function nativeProcessSupported():Bool {
-		#if harness_capture
-		return false;
-		#else
-		return NativeProcess.isSupported;
-		#end
-	}
 
 	private static function captureWindowBehavior():Dynamic {
 		#if harness_capture
