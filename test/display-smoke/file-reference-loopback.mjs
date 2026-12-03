@@ -37,6 +37,7 @@ const server = createServer(async (request, response) => {
         for await (const chunk of request) chunks.push(chunk);
         const body = Buffer.concat(chunks);
         assert.ok(body.includes(Buffer.from(`--${match[1]}\r\n`)));
+        assert.ok(body.toString('latin1').endsWith(`--${match[1]}--\r\n`));
         assert.ok(body.includes(Buffer.from('name="payload"; filename="source.bin"')));
         assert.ok(body.includes(Buffer.from('name="tag"\r\n\r\nwith space')));
         assert.ok(body.includes(Buffer.from(source)));

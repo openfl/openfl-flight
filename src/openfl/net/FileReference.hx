@@ -165,7 +165,8 @@ class FileReference extends EventDispatcher
 			__transfer = null;
 			final bytes:ByteArray = cast loader.data;
 			final name = defaultFileName ?? __downloadName(request.url);
-			final url = URL.createObjectURL(new Blob([(bytes : haxe.io.Bytes).getData()], {type: "application/octet-stream"}));
+			final url = URL.createObjectURL(new Blob([new js.lib.Uint8Array((bytes : haxe.io.Bytes).getData(), 0, bytes.length)],
+				{type: "application/octet-stream"}));
 			final link = Browser.document.createAnchorElement();
 			link.href = url;
 			link.download = name;
@@ -264,7 +265,11 @@ class FileReference extends EventDispatcher
 		try
 		{
 			if (bytes == null) sys.io.File.saveContent(handle.path, Std.string(value));
-			else sys.io.File.saveBytes(handle.path, bytes);
+			else
+			{
+				final storage:haxe.io.Bytes = bytes;
+				sys.io.File.saveBytes(handle.path, storage.length == bytes.length ? storage : storage.sub(0, bytes.length));
+			}
 			__size = sys.FileSystem.stat(handle.path).size;
 		}
 		catch (error:Dynamic)

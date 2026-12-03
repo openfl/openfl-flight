@@ -507,7 +507,8 @@ class File extends FileReference
 		#if (flight >= "0.6.0" && (hl || cpp))
 		try
 		{
-			SysFile.saveBytes(path, bytes);
+			final storage:Bytes = bytes;
+			SysFile.saveBytes(path, storage.length == bytes.length ? storage : storage.sub(0, bytes.length));
 		}
 		catch (_:Dynamic) throw new Error("File could not be written.");
 		#else
