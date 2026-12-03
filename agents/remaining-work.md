@@ -67,7 +67,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `openfl.external.ExternalInterface` · `spec-remaining.md` · [124](spec-remaining.md?plain=1#L124), [127](spec-remaining.md?plain=1#L127)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [374](spec-remaining.md?plain=1#L374)
 
-## builder3 (89 items)
+## builder3 (87 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -76,8 +76,6 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - TextEngine replacement: line construction, glyphs, and bounds · `checklist-text-and-xpkg.md` · [165](checklist-text-and-xpkg.md?plain=1#L165)
 - Font registration, enumeration, and matching · `checklist-text-and-xpkg.md` · [196](checklist-text-and-xpkg.md?plain=1#L196), [200](checklist-text-and-xpkg.md?plain=1#L200)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [300](checklist-text-and-xpkg.md?plain=1#L300)
-- Asset registry · `spec-utils.md` · [274](spec-utils.md?plain=1#L274)
-- Remaining public utility types · `spec-utils.md` · [360](spec-utils.md?plain=1#L360)
 
 ### 2. Broader parity
 
