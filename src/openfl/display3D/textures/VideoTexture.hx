@@ -6,7 +6,7 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.Texture as FlightTexture;
 import flight.esm.Video as FlightVideo;
 import flight.esm.types.video.Types.VideoResource as FlightVideoResource;
-#else
+#elseif !openfl_flight_native_host
 import flight.Texture as FlightTexture;
 import flight.Video as FlightVideo;
 import flight.types.VideoResource as FlightVideoResource;
@@ -32,7 +32,9 @@ import openfl.display3D._internal.Stage3DGL.GLTexture;
 	public var videoHeight(default, null):Int;
 	public var videoWidth(default, null):Int;
 
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightResource:FlightVideoResource;
+	#end
 	@:noCompletion private var __netStream:NetStream;
 	#if (js && html5)
 	private var __video:VideoElement;
@@ -46,8 +48,10 @@ import openfl.display3D._internal.Stage3DGL.GLTexture;
 		super(context);
 		videoHeight = 0;
 		videoWidth = 0;
+		#if !openfl_flight_native_host
 		__flightResource = FlightVideo.createVideoResource();
 		__flightTexture = FlightTexture.createVideoTexture(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
+		#end
 		#if (js && html5)
 		__width = __height = 1;
 		__initGLTexture(false, false);
@@ -95,12 +99,14 @@ import openfl.display3D._internal.Stage3DGL.GLTexture;
 		__detachVideo();
 		#end
 		__netStream = null;
+		#if !openfl_flight_native_host
 		if (__flightTexture != null) FlightTexture.destroyVideoTexture(cast __flightTexture);
 		if (__flightResource != null)
 		{
 			FlightVideo.disposeVideoResource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
 			__flightResource = null;
 		}
+		#end
 		super.dispose();
 	}
 

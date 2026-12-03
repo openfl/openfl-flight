@@ -67,7 +67,7 @@ import openfl.geom.Point;
 	@:noCompletion private inline function get_mapBitmap():BitmapData return __mapBitmap;
 	@:noCompletion private function set_mapBitmap(value:BitmapData):BitmapData return __mapBitmap = value;
 	@:noCompletion private inline function get_mapPoint():Point return __mapPoint;
-	@:noCompletion private function set_mapPoint(value:Point):Point { __mapPoint = value; __syncFlightMap(); return value; }
+	@:noCompletion private function set_mapPoint(value:Point):Point return __mapPoint = value;
 	@:noCompletion private inline function get_mode():DisplacementMapFilterMode return __mode;
 	@:noCompletion private function set_mode(value:DisplacementMapFilterMode):DisplacementMapFilterMode { __mode = value; return value; }
 	@:noCompletion private inline function get_scaleX():Float return __scaleX;
