@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -6,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const repo = path.resolve(import.meta.dirname, '..');
 const publicRoot = path.join(repo, 'src/openfl');
 const snapshot = path.join(repo, 'test/fixtures/openfl-9.5.2-public-api.json');
+const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
+const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
 const [npmDirectory, reportPath, mode] = process.argv.slice(2);
 if (!npmDirectory || !reportPath || (mode && mode !== '--write-snapshot')) {
@@ -37,11 +40,14 @@ if (sourceDirectory) {
     throw new Error('OPENFL_952_HAXELIB must point to the actual OpenFL 9.5.2 source, outside the adapter checkout.');
   }
   const rootSource = path.join(root, metadata.classPath || 'src', 'openfl');
-  reference = { version: '9.5.2', profiles: collectProfiles(rootSource, 'reference') };
+  const sourceSha256 = sourceDigest(rootSource);
+  verifyDigest(sourceSha256);
+  reference = { version: '9.5.2', sourceSha256, profiles: collectProfiles(rootSource, 'reference') };
 } else if (existsSync(snapshot)) {
   reference = JSON.parse(readFileSync(snapshot, 'utf8'));
   if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => !reference.profiles?.[profile]))
     throw new Error('OpenFL public API snapshot is missing a required profile or has the wrong version.');
+  verifyDigest(reference.sourceSha256);
 }
 if (mode === '--write-snapshot') {
   if (!sourceDirectory) throw new Error('Set OPENFL_952_HAXELIB to the actual release source before creating the snapshot.');
@@ -87,6 +93,20 @@ function findInstalledReference() {
   if (root === realpathSync(repo) || !existsSync(manifest)) return null;
   const metadata = JSON.parse(readFileSync(manifest, 'utf8'));
   return metadata.name === 'openfl' && metadata.version === '9.5.2' ? root : null;
+}
+
+function sourceDigest(root) {
+  const hash = (data) => createHash('sha256').update(data).digest('hex');
+  const files = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    .sort();
+  return hash(files.map(file => file + '\0' + hash(readFileSync(path.join(root, file)))).join('\n'));
+}
+
+function verifyDigest(digest) {
+  if (expectedDigest !== null && digest !== expectedDigest)
+    throw new Error('OpenFL public API source hash does not match the verified capture source pin.');
 }
 
 function collectProfiles(root, side) {
