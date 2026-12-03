@@ -80,7 +80,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `openfl.external.ExternalInterface` · `spec-remaining.md` · [124](spec-remaining.md?plain=1#L124), [127](spec-remaining.md?plain=1#L127)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [374](spec-remaining.md?plain=1#L374)
 
-## builder3 (97 items)
+## builder3 (96 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -98,14 +98,13 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 ### 2. Broader parity
 
--  · `checklist-text-and-xpkg.md` · [11](checklist-text-and-xpkg.md?plain=1#L11)
 - TextField selection, scrolling, interaction, and events · `checklist-text-and-xpkg.md` · [54](checklist-text-and-xpkg.md?plain=1#L54), [79](checklist-text-and-xpkg.md?plain=1#L79), [96](checklist-text-and-xpkg.md?plain=1#L96)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [299](checklist-text-and-xpkg.md?plain=1#L299)
 - Textures · `spec-display3d.md` · [180](spec-display3d.md?plain=1#L180), [182](spec-display3d.md?plain=1#L182)
-- `Sound` · `spec-media.md` · [27](spec-media.md?plain=1#L27), [38](spec-media.md?plain=1#L38), [41](spec-media.md?plain=1#L41), [53](spec-media.md?plain=1#L53), [56](spec-media.md?plain=1#L56), [60](spec-media.md?plain=1#L60), [63](spec-media.md?plain=1#L63), [67](spec-media.md?plain=1#L67), [70](spec-media.md?plain=1#L70), [74](spec-media.md?plain=1#L74), [80](spec-media.md?plain=1#L80), [91](spec-media.md?plain=1#L91), [95](spec-media.md?plain=1#L95), [98](spec-media.md?plain=1#L98), [101](spec-media.md?plain=1#L101), [104](spec-media.md?plain=1#L104)
-- `SoundChannel` · `spec-media.md` · [123](spec-media.md?plain=1#L123)
-- `SoundMixer` · `spec-media.md` · [141](spec-media.md?plain=1#L141), [147](spec-media.md?plain=1#L147), [151](spec-media.md?plain=1#L151)
-- `Video` · `spec-media.md` · [181](spec-media.md?plain=1#L181), [188](spec-media.md?plain=1#L188)
+- `Sound` · `spec-media.md` · [27](spec-media.md?plain=1#L27), [38](spec-media.md?plain=1#L38), [41](spec-media.md?plain=1#L41), [53](spec-media.md?plain=1#L53), [56](spec-media.md?plain=1#L56), [58](spec-media.md?plain=1#L58), [60](spec-media.md?plain=1#L60), [64](spec-media.md?plain=1#L64), [67](spec-media.md?plain=1#L67), [71](spec-media.md?plain=1#L71), [77](spec-media.md?plain=1#L77), [88](spec-media.md?plain=1#L88), [92](spec-media.md?plain=1#L92), [95](spec-media.md?plain=1#L95), [98](spec-media.md?plain=1#L98), [101](spec-media.md?plain=1#L101)
+- `SoundChannel` · `spec-media.md` · [120](spec-media.md?plain=1#L120)
+- `SoundMixer` · `spec-media.md` · [138](spec-media.md?plain=1#L138), [144](spec-media.md?plain=1#L144), [148](spec-media.md?plain=1#L148)
+- `Video` · `spec-media.md` · [178](spec-media.md?plain=1#L178), [185](spec-media.md?plain=1#L185)
 - URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [99](spec-net.md?plain=1#L99), [117](spec-net.md?plain=1#L117)
 - Stream and datagram sockets · `spec-net.md` · [173](spec-net.md?plain=1#L173), [188](spec-net.md?plain=1#L188), [193](spec-net.md?plain=1#L193)
 - Local files · `spec-net.md` · [280](spec-net.md?plain=1#L280)

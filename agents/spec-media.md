@@ -53,13 +53,10 @@ are not part of the portable API.
 - `[ ]` **Owner builder3.** `sampleRate` exists only under the HTML5 WebAudio or `lime_openal`
   compile conditions. 9.5.2 exposes the active WebAudio rate on HTML5 and `44100` for OpenAL; the
   adapter always reports `44100`, so it diverges when the browser context uses another rate.
-- `[ ]` **Owner builder3.** `close()` in 9.5.2 disposes an already decoded buffer and stops channels
-  registered against it, but does not actually cancel the outstanding `AudioBuffer.loadFromFile`
-  future. The adapter safely invalidates outstanding callbacks and disposes its Flight resource, but
-  does not stop channels that already reference that resource.
-- `[ ]` **Owner builder3.** True transport cancellation is unavailable; see **URLLoader/URLStream
-  cancellation, chunks, and early response metadata**. The generation guard ensures that a closed
-  load cannot later dispatch stale completion/error callbacks.
+- `[ ]` **Owner builder3.** Sound.close stops channels using the decoded resource and disposes it.
+  Verify event order, progress after close, and disposal while channels are active.
+- `[ ]` **Owner builder3.** The browser aborts its in-flight request on close. Verify native
+  transport cancellation and stale completion suppression independently.
 - `[ ]` **Owner builder3.** `fromFile(path)` is synchronous: 9.5.2 returns a decoded local `Sound`,
   throws `IOError` when decoding fails, and returns `null` where synchronous loading is unsupported.
   The adapter returns `null`; Flight decoding is promise-based. See **Synchronous audio file

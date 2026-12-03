@@ -8,7 +8,7 @@ differ.
 
 - `[x]` handled: the current adapter has the required state and behavior, or
   deliberately matches the 9.5.2 source behavior.
-- `[ ]` **Owner builder3.** missing/unclear: adapter work or a focused parity test is still needed.
+- `[ ]` An open adapter task with an assigned owner.
 
 ## TextField content, layout state, and invalidation
 
