@@ -141,6 +141,9 @@ class Window #if lime extends LimeWindow #end
 	#end
 
 	#if !flash
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private var __closing = false;
+	#end
 	#if openfl_flight_web
 	private var __webWindow:FlightWebWindow;
 	private var __webTextInput:FlightWebTextInput;
@@ -456,6 +459,9 @@ class Window #if lime extends LimeWindow #end
 
 	private function __onWebClose():Void
 	{
+		final current = stage;
+		if (__closing || current == null) return;
+		__closing = true;
 		__webTextInput.dispose();
 		__webTextInput = null;
 		var canvas = __webWindow.canvas;
@@ -463,15 +469,17 @@ class Window #if lime extends LimeWindow #end
 		canvas.removeEventListener("blur", __onWebBlur);
 		canvas.removeEventListener("pointerleave", __onWebLeave);
 		canvas.removeEventListener("contextmenu", __onWebContextMenu);
-		for (layer in stage.stage3Ds)
+		for (layer in current.stage3Ds)
 		{
 			if (layer.context3D != null) layer.context3D.dispose(false);
 		}
+		final closeError = __deactivateClosingStage(current);
 		if (__ownsWebCanvas) canvas.remove();
-		if (stage != null && openfl.Lib.current.parent == stage) stage.removeChild(openfl.Lib.current);
+		if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
 		if (application.window == this) application.window = null;
 		stage = null;
 		context = null;
+		if (closeError != null) throw closeError;
 	}
 
 	private function __onWebPointer(event:InputPointerData, action:Int):Void
@@ -701,17 +709,20 @@ class Window #if lime extends LimeWindow #end
 
 	private function __closeDesktopWindow():Void
 	{
-		if (__desktopHost == null) return;
+		if (__desktopHost == null || __closing) return;
 		if (__inDesktopDraw)
 		{
 			__closeAfterDesktopDraw = true;
 			return;
 		}
+		__closing = true;
 		final current = stage;
+		var closeError:haxe.Exception = null;
 		if (current != null)
 		{
-			if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
 			for (layer in current.stage3Ds) if (layer.context3D != null) layer.context3D.dispose(false);
+			closeError = __deactivateClosingStage(current);
+			if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
 			current.__closeDesktopScene();
 		}
 		__desktopHost.close();
@@ -721,6 +732,22 @@ class Window #if lime extends LimeWindow #end
 		stage = null;
 		context = null;
 		if (current != null && current.nativeWindow != null) current.nativeWindow.window_onClose();
+		if (closeError != null) throw closeError;
+	}
+	#end
+
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __deactivateClosingStage(current:Stage):haxe.Exception
+	{
+		try
+		{
+			current.__windowClosed();
+			return null;
+		}
+		catch (error:haxe.Exception)
+		{
+			return error;
+		}
 	}
 	#end
 
@@ -1150,6 +1177,9 @@ class Window #if lime extends LimeWindow #end
 	#if lime override #end
 	public function close():Void
 	{
+		#if (openfl_flight_web || openfl_flight_native_host)
+		if (__closing) return;
+		#end
 		#if lime
 		super.close();
 		if (onClose.canceled)

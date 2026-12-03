@@ -131,11 +131,18 @@ class PublicStageTouchProbe
 		var clicks = 0;
 		var keyboardReady = false;
 		var done = false;
+		var closeDeactivated = false;
+		root.addEventListener(Event.DEACTIVATE, _ -> {
+			if (stage.window != null) return;
+			if (closeDeactivated || root.stage != stage) throw "Stage deactivation did not precede display-list teardown.";
+			closeDeactivated = true;
+			window.close();
+		});
 		final keyboardStatus = installKeyboardChecks(root, right, () -> keyboardReady, () -> {
 			done = true;
-			#if sys
 			window.close();
-			#else
+			if (!closeDeactivated) throw "Closing the window did not deactivate Stage.";
+			#if !sys
 			js.Browser.document.body.dataset.flightApp = "pass";
 			#end
 		});

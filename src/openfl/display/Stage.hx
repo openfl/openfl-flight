@@ -987,6 +987,15 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__cacheFocus = currentFocus;
 	}
 
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __windowClosed():Void
+	{
+		window = null;
+		__cancelMouseTouch();
+		__broadcastEvent(new Event(Event.DEACTIVATE));
+	}
+	#end
+
 	@:noCompletion private function __advanceFrame():Void
 	{
 		__broadcastEvent(new Event(Event.ENTER_FRAME));
