@@ -100,7 +100,7 @@ function writeReport(passMessage) {
   ].join('\n\n') + '\n';
   mkdirSync(path.dirname(path.resolve(reportPath)), { recursive: true });
   writeFileSync(reportPath, report);
-  console.log(differences.length ? `OpenFL public API check failed. Full diff: ${reportPath}` : report.trim());
+  console.log(differences.length ? `OpenFL public API check failed. Full diff: ${reportPath}` : passMessage);
   if (differences.length) process.exitCode = 1;
 }
 

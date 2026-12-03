@@ -350,7 +350,7 @@ module.exports = function() {
     reports[`consumer-${name}`] = { bytes: bytes.length, gzip, metafile: result.metafile };
   }
   put('bundle-report.json', JSON.stringify(reports, null, 2) + '\n');
-  console.log(`Built OpenFL npm compatibility subset in ${output}`);
+  console.log(`Built OpenFL npm package in ${output}`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
