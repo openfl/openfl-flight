@@ -112,12 +112,14 @@ differ.
   mapped to and from Flight: alignment, margins/indent, bold/italic/underline/
   strikethrough, color, family/size, kerning/leading/letter spacing, bullets,
   tab stops, URL, and target.
-- [ ] **Owner builder3.** `getTextFormat(begin, end)` returns only the format at `begin`. OpenFL
-  9.5.2 compares every intersecting range and sets each mixed property to `null`; mixed-range reads
-  are therefore incorrect.
-- [ ] **Owner builder3.** The current one-range-per-character synchronization is observably usable
-  but loses OpenFL's compact run structure. Unicode indexing and edits across multi-code-unit
-  characters need explicit coverage before this representation can be considered equivalent.
+- [x] `getTextFormat(begin, end)` compares the runs at the range boundaries and
+  nulls properties that differ. The OpenFL 9.5.2 `text/text-field-behavior`
+  capture covers an interior-only change, mixed boundaries, tab-stop identity,
+  omitted endpoints, and an explicit start at the end of the text.
+- [x] Text format synchronization coalesces adjacent equal formats before
+  creating Flight ranges, with the same traversal on web, desktop, and eval.
+  `text/text-field-behavior` checks format reads after appending to text with a
+  supplementary character. Its measured geometry is tracked under queries.
 
 ## HTML text and StyleSheet
 

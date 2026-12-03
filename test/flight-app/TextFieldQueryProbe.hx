@@ -55,6 +55,16 @@ class TextFieldQueryProbe
 			throw "Horizontal scrolling changed the layout coordinates of a glyph.";
 		scrolled.x -= field.scrollH;
 		checkHit(field, scrolled, 4, 0);
+
+		field.scrollH = 0;
+		field.text = "AV";
+		final kerning = new TextFormat();
+		kerning.kerning = true;
+		field.setTextFormat(kerning, 0, 2);
+		final kernedWidth = field.textWidth;
+		kerning.kerning = false;
+		field.setTextFormat(kerning, 0, 2);
+		if (kernedWidth >= field.textWidth) throw "The format run did not preserve the AV kerning pair.";
 	}
 
 	private static function checkHit(field:TextField, bounds:Rectangle, charIndex:Int, lineIndex:Int):Void

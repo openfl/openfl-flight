@@ -415,11 +415,12 @@ class TextField extends InteractiveObject
 
 	public function getTextFormat(beginIndex:Int = -1, endIndex:Int = -1):TextFormat
 	{
-		if (beginIndex < -1 || endIndex < -1 || beginIndex > __text.length || endIndex > __text.length) throw new RangeError("The supplied index is out of bounds");
+		if (beginIndex < -1 || endIndex < -1 || beginIndex >= __text.length || endIndex > __text.length) throw new RangeError("The supplied index is out of bounds");
 		if (beginIndex == -1) beginIndex = 0;
 		if (endIndex == -1) endIndex = __text.length;
 		if (beginIndex >= endIndex || __formatByCharacter.length == 0) return new TextFormat();
 
+		// OpenFL 9.5.2 compares the runs containing the two range boundaries.
 		var result = __formatByCharacter[beginIndex].clone();
 		var other = __formatByCharacter[endIndex - 1];
 		if (other.font != result.font) result.font = null;
@@ -847,19 +848,38 @@ class TextField extends InteractiveObject
 	{
 		#if openfl_flight_desktop_text
 		final ranges:Array<Array<Dynamic>> = [];
-		for (index in 0...__formatByCharacter.length)
-			ranges.push([index, index + 1, __toFlightTextFormat(__formatByCharacter[index])]);
+		__forEachFormatRun((start, end, format) -> ranges.push([start, end, __toFlightTextFormat(format)]));
 		FlightDesktopText.setFormats(__flightText, __toFlightTextFormat(__textFormat), ranges);
 		#else
 		setRichTextDefaultTextFormat(__flightText, __toFlightTextFormat(__textFormat));
 		clearRichTextFormatRanges(__flightText);
-		for (i in 0...__text.length)
-		{
-			var format = i < __formatByCharacter.length ? __formatByCharacter[i] : __textFormat;
-			setRichTextFormatRange(__flightText, __toFlightTextFormat(format), i, i + 1);
-		}
+		__forEachFormatRun((start, end, format) -> setRichTextFormatRange(__flightText, __toFlightTextFormat(format), start, end));
 		#end
 		__setRenderDirty();
+	}
+
+	@:noCompletion private function __forEachFormatRun(consume:(Int, Int, TextFormat)->Void):Void
+	{
+		var start = 0;
+		while (start < __text.length)
+		{
+			final format = __formatByCharacter[start] ?? __textFormat;
+			var end = start + 1;
+			while (end < __text.length && __sameFormat(format, __formatByCharacter[end] ?? __textFormat)) end++;
+			consume(start, end, format);
+			start = end;
+		}
+	}
+
+	@:noCompletion private static function __sameFormat(first:TextFormat, second:TextFormat):Bool
+	{
+		return first == second || (first.font == second.font && first.size == second.size && first.color == second.color
+			&& first.bold == second.bold && first.italic == second.italic && first.underline == second.underline
+			&& first.url == second.url && first.target == second.target && first.align == second.align
+			&& first.leftMargin == second.leftMargin && first.rightMargin == second.rightMargin && first.indent == second.indent
+			&& first.leading == second.leading && first.blockIndent == second.blockIndent && first.bullet == second.bullet
+			&& first.kerning == second.kerning && first.letterSpacing == second.letterSpacing && first.tabStops == second.tabStops
+			&& first.strikethrough == second.strikethrough && first.__ascent == second.__ascent && first.__descent == second.__descent);
 	}
 
 	@:noCompletion private function __syncFlightInputOptions():Void
@@ -959,18 +979,7 @@ class TextField extends InteractiveObject
 		computeTextLayout(layout, buildRichTextLayoutParams(cast __flightText, measure));
 		#else
 		var ranges = [];
-		if (__formatByCharacter.length == 0)
-		{
-			ranges.push(createTextFormatRange(__toFlightTextFormat(__textFormat), 0, __text.length));
-		}
-		else
-		{
-			for (i in 0...__text.length)
-			{
-				var format = i < __formatByCharacter.length ? __formatByCharacter[i] : __textFormat;
-				ranges.push(createTextFormatRange(__toFlightTextFormat(format), i, i + 1));
-			}
-		}
+		__forEachFormatRun((start, end, format) -> ranges.push(createTextFormatRange(__toFlightTextFormat(format), start, end)));
 
 		computeTextLayout(layout, {
 			text: __text,

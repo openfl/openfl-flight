@@ -176,6 +176,88 @@
     "insideResized": true,
     "outsideResized": true
   },
+  "formatRanges": {
+    "emptyDefault": {
+      "color": null,
+      "size": null,
+      "tabs": null,
+      "font": null,
+      "bold": null
+    },
+    "emptyExplicit": {
+      "rangeError": "The supplied index is out of bounds"
+    },
+    "queries": [
+      {
+        "color": 1193046,
+        "size": 12,
+        "tabs": [
+          40,
+          80
+        ],
+        "font": "_sans",
+        "bold": false
+      },
+      {
+        "color": 1193046,
+        "size": null,
+        "tabs": null,
+        "font": "_sans",
+        "bold": null
+      },
+      {
+        "color": 1193046,
+        "size": 24,
+        "tabs": [
+          40,
+          80
+        ],
+        "font": "_sans",
+        "bold": true
+      },
+      {
+        "color": 1193046,
+        "size": null,
+        "tabs": null,
+        "font": "_sans",
+        "bold": null
+      },
+      {
+        "color": null,
+        "size": null,
+        "tabs": null,
+        "font": null,
+        "bold": null
+      },
+      {
+        "rangeError": "The supplied index is out of bounds"
+      },
+      {
+        "color": null,
+        "size": null,
+        "tabs": null,
+        "font": null,
+        "bold": null
+      }
+    ],
+    "editAfterSupplementary": {
+      "after": {
+        "color": 0,
+        "size": 12,
+        "tabs": null,
+        "font": "Times New Roman",
+        "bold": false
+      },
+      "text": "A🙂Bé",
+      "supplementary": {
+        "color": 0,
+        "size": 18,
+        "tabs": null,
+        "font": "Times New Roman",
+        "bold": true
+      }
+    }
+  },
   "lines": {
     "line": {
       "descent": 2.21999999999999975,

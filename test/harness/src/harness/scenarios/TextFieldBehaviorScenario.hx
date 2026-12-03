@@ -19,6 +19,7 @@ class TextFieldBehaviorScenario {
 			singleLine: testSingleLine(),
 			inputConstraints: testInputConstraints(),
 			textFormat: testTextFormat(),
+			formatRanges: testFormatRanges(),
 			appendText: testAppendText(),
 			scrolling: testScrolling(),
 			scrolledQueries: testScrolledQueries(),
@@ -201,6 +202,42 @@ class TextFieldBehaviorScenario {
 			text: field.text,
 			length: field.length
 		};
+	}
+
+	private static function testFormatRanges():Dynamic {
+		var field = new TextField();
+		var base = new TextFormat("_sans", 12, 0x123456);
+		base.tabStops = [40, 80];
+		field.defaultTextFormat = base;
+		field.text = "abcdef";
+		var middle = new TextFormat(null, 24, null, true);
+		middle.tabStops = [40, 80];
+		field.setTextFormat(middle, 1, 4);
+		var queries = [[-1, -1], [0, 2], [1, 4], [1, -1], [4, 4], [6, 6], [3, 1]];
+
+		var unicode = new TextField();
+		unicode.text = "A🙂B";
+		unicode.setTextFormat(new TextFormat(null, 18, null, true), 1, unicode.text.indexOf("B"));
+		unicode.appendText("é");
+		return {
+			queries: [for (pair in queries) captureFormatRange(field, pair[0], pair[1])],
+			emptyDefault: captureFormatRange(new TextField(), -1, -1),
+			emptyExplicit: captureFormatRange(new TextField(), 0, 0),
+			editAfterSupplementary: {
+				text: unicode.text,
+				supplementary: captureFormatRange(unicode, 1, unicode.text.indexOf("B")),
+				after: captureFormatRange(unicode, unicode.text.indexOf("B"), unicode.length)
+			}
+		};
+	}
+
+	private static function captureFormatRange(field:TextField, start:Int, end:Int):Dynamic {
+		try {
+			var format = field.getTextFormat(start, end);
+			return {font: format.font, size: format.size, color: format.color, bold: format.bold, tabs: format.tabStops};
+		} catch (error:openfl.errors.RangeError) {
+			return {rangeError: error.message};
+		}
 	}
 
 	private static function testScrolling():Dynamic {
