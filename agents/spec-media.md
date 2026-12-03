@@ -99,8 +99,8 @@ are not part of the portable API.
   channel requests blocks on the application thread and signals completion
   after consuming the last queued frame or when the first request is empty.
   All four desktop captures contained 12,288 consecutive generated frames.
-- `[ ]` **Owner builder3.** Browser dynamic PCM playback still needs to
-  dispatch and consume repeated `SampleDataEvent.SAMPLE_DATA` blocks.
+- `[x]` Browser generated audio uses the Flight Web Audio context. The same
+  stereo, exhaustion and stop probe passed on Flight and OpenFL 9.5.2 (`b9df4e8d`).
 - `[ ]` **Owner builder3.** `extract(target, length, startPosition = -1)` is described by the Flash
   documentation as appending 44.1 kHz stereo 32-bit float pairs and returning the number of sample
   frames written, but is compiled out with `#if false` in portable 9.5.2. It is available only

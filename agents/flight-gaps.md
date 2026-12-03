@@ -719,7 +719,8 @@ adapter does not add a new method for it.
   feeds a bounded queue that Flight's SDL audio callback mixes alongside
   regular channels before clipping. It exposes consumed frames, queued
   frames, stream end and channel transforms to the desktop wrapper.
-  Browser streaming still needs a Web Audio path.
+  In the browser, OpenFL uses a script processor on Flight's Web Audio
+  context and disposes the node when the channel stops or runs out of data.
 
 - **OpenFL asset registry and streaming music**: Flight Loader schedules
   caller-provided Promise jobs and reports queue progress, but it is not a

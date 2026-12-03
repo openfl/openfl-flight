@@ -281,6 +281,15 @@ import flight.hostLime.LimeAudio;
 		return __flightAudioDevice;
 	}
 
+	#if (js && html5 && flight_esm)
+	@:allow(openfl.media.SoundChannel)
+	private static function __getWebAudioContext():js.html.audio.AudioContext
+	{
+		final device = __getFlightAudioDevice();
+		return device == null ? null : untyped FlightHostWeb.webHostAudioDevice.getDeviceAudioContext(device);
+	}
+	#end
+
 	@:noCompletion private static function __getFlightAudioDeviceBackend():FlightAudioDeviceBackend
 	{
 		__getFlightAudioDevice();

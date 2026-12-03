@@ -240,7 +240,7 @@ class SampleDataEvent extends Event
 		leftChannel = event.outputBuffer.getChannelData(0);
 		rightChannel = event.outputBuffer.getChannelData(1);
 		var pos:Int = 0;
-		var bufferLength:Int = Std.int(data.length / 2);
+		var bufferLength:Int = Std.int(Math.min(leftChannel.length, data.length / 8));
 		for (i in 0...bufferLength)
 		{
 			leftChannel[i] = tempBuffer[pos++];

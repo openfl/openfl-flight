@@ -276,3 +276,8 @@ audible clip from an OpenFL app and assign `SoundTransform(0.5, -1)` and
 left speaker to the right and verify silence immediately after
 `SoundMixer.stopAll()`. Repeat with `flightBackend` set to `sdl` and
 `winit` in `Application.createWindow`.
+
+`WebSoundSamplesProbe` runs the browser build against a deterministic Web
+Audio context. The same probe passes against OpenFL 9.5.2 with
+`harness_reference_audio` enabled. It checks the synchronous first request,
+stereo output, empty-stream completion and processor teardown.

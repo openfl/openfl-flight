@@ -15,6 +15,10 @@ import flight.types.AudioChannel as FlightAudioChannel;
 #end
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
+#if (js && html5 && flight_esm)
+import js.html.audio.ScriptProcessorNode;
+import openfl.events.SampleDataEvent;
+#end
 #if openfl_flight_desktop_audio_samples
 import haxe.io.Float32Array;
 import openfl.display._internal.FlightDesktopHost;
@@ -24,6 +28,9 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 #end
 
 /** Controls one sound playback instance. **/
+#if (js && html5 && flight_esm)
+@:access(openfl.events.SampleDataEvent)
+#end
 #if !openfl_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
@@ -51,6 +58,8 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 	private var __sampleStream:FlightDesktopAudioSamples;
 	private var __providedFrames:Float = 0;
 	private var __samplesEnded:Bool = false;
+	#elseif (js && html5 && flight_esm)
+	private var __sampleProcessor:ScriptProcessorNode;
 	#end
 
 	#if (js && html5 && openfljs)
@@ -90,6 +99,8 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 			__sampleStream.close();
 			__sampleStream = null;
 		}
+		#elseif (js && html5 && flight_esm)
+		__disconnectSampleProcessor();
 		#end
 		#if openfl_flight_desktop_audio
 		if (__flightChannel != null) FlightDesktopAudio.dispose(__flightChannel);
@@ -109,8 +120,64 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 		if (__sampleStream == null) return;
 		__updateTransform();
 		__requestDesktopSamples();
+		#elseif (js && html5 && flight_esm)
+		final context = SoundMixer.__getWebAudioContext();
+		if (context == null) return;
+		final samples = new SampleDataEvent(SampleDataEvent.SAMPLE_DATA);
+		try
+		{
+			__sound.dispatchEvent(samples);
+			if (!__isValid) return;
+			final frames = samples.getBufferSize();
+			if (frames == 0)
+			{
+				haxe.Timer.delay(__flight_onComplete, 1);
+				return;
+			}
+			var initial = true;
+			__sampleProcessor = context.createScriptProcessor(frames, 0, 2);
+			__sampleProcessor.onaudioprocess = output -> {
+				try
+				{
+					if (initial)
+						initial = false;
+					else
+					{
+						samples.data.length = 0;
+						__sound.dispatchEvent(samples);
+					}
+					if (!__isValid) return;
+					if (samples.data.length > 0)
+						samples.getSamples(output);
+					else
+						__flight_onComplete();
+				}
+				catch (error:Dynamic)
+				{
+					stop();
+					throw error;
+				}
+			};
+			__sampleProcessor.connect(context.destination);
+			context.resume();
+		}
+		catch (error:Dynamic)
+		{
+			stop();
+			throw error;
+		}
 		#end
 	}
+
+	#if (js && html5 && flight_esm)
+	private function __disconnectSampleProcessor():Void
+	{
+		if (__sampleProcessor == null) return;
+		__sampleProcessor.onaudioprocess = null;
+		__sampleProcessor.disconnect();
+		__sampleProcessor = null;
+	}
+	#end
 
 	#if openfl_flight_desktop_audio_samples
 	private function __requestDesktopSamples():Void
@@ -263,6 +330,9 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 		#if openfl_flight_desktop_audio
 		stop();
 		#else
+		#if (js && html5 && flight_esm)
+		__disconnectSampleProcessor();
+		#end
 		__isValid = false;
 		__flightChannel = null;
 		SoundMixer.__unregisterSoundChannel(this);

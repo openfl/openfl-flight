@@ -447,7 +447,7 @@ class Sound extends EventDispatcher
 			channel.__bindFlightChannel(__playFlightResource(__flightResource, startTime, loops, sndTransform));
 		}
 		#end
-		#if openfl_flight_desktop_audio_samples
+		#if (openfl_flight_desktop_audio_samples || (js && html5 && flight_esm))
 		else
 		{
 			channel.__startSampleData();
@@ -640,12 +640,8 @@ class Sound extends EventDispatcher
 	@:noCompletion private function get_sampleRate():Int
 	{
 		#if flight_esm
-		final device = SoundMixer.__getFlightAudioDevice();
-		if (device != null)
-		{
-			final context:js.html.audio.AudioContext = untyped FlightHostWeb.webHostAudioDevice.getDeviceAudioContext(device);
-			if (context != null) return Std.int(context.sampleRate);
-		}
+		final context = SoundMixer.__getWebAudioContext();
+		if (context != null) return Std.int(context.sampleRate);
 		#end
 		return 44100;
 	}
