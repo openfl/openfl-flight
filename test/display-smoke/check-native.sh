@@ -57,8 +57,8 @@ for _ in $(seq 1 30); do
     case "$filters" in *:1) ;; *) sleep 0.05; continue ;; esac
     recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
     case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
-    displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]' info:)
-    case "$displacement" in 880000*:A04480*:008800*:888800*:8044A0*:A04480*:008800*:880000*) ;; *) sleep 0.05; continue ;; esac
+    displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
+    case "$displacement" in 880000*:A04480*:008800*:888800*:8044A0*:A04480*:008800*:880000*:880000*:008800*) ;; *) sleep 0.05; continue ;; esac
     masks=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{27,112}]:%[hex:p{9,46}]:%[hex:p{27,46}]' info:)
     case "$masks" in 33AA55*:111111*:FF0000*:FF0000*) ;; *) sleep 0.05; continue ;; esac
     bitmap_masks=$(convert "$work/frame.png" -format '%[hex:p{8,58}]:%[hex:p{18,58}]:%[hex:p{28,58}]:%[hex:p{38,58}]:%[hex:p{8,70}]:%[hex:p{18,70}]:%[hex:p{28,70}]:%[hex:p{38,70}]' info:)
@@ -108,13 +108,18 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
       smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
       updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]' info:)
-      updated_displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{60,6}]:%[hex:p{47,10}]' info:)
-      case "$restored:$moved_mask:$smoothed:$updated_appearance:$updated_displacement" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:888800*:888800*:A04480*:008800*) break ;; esac
+      updated_displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{60,6}]:%[hex:p{47,10}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
+      case "$updated_displacement" in 888800*:888800*:A04480*:008800*:888800*:008800*) ;; *) sleep 0.05; continue ;; esac
+      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) break ;; esac
       sleep 0.05
     done
-    case "$restored:$moved_mask:${smoothed:-}:${updated_appearance:-}:${updated_displacement:-}" in
-      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:888800*:888800*:A04480*:008800*) ;;
-      *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, appearance, and displacement produced pixels %s, %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" "${updated_displacement:-}" >&2; exit 1 ;;
+    case "$restored:$moved_mask:${smoothed:-}:${updated_appearance:-}" in
+      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) ;;
+      *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, and the appearance change produced pixels %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" >&2; exit 1 ;;
+    esac
+    case "${updated_displacement:-}" in
+      888800*:888800*:A04480*:008800*:888800*:008800*) ;;
+      *) cat "$work/probe.log" >&2; printf 'Updating the displacement map produced pixels %s\n' "${updated_displacement:-}" >&2; exit 1 ;;
     esac
     xdotool mousemove --window "$window" 28 114 click 1
     unmasked=

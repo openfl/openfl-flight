@@ -384,6 +384,19 @@ class PublicDesktopStageProbe
 			};
 			cachedParent.addChild(shape);
 		}
+
+		final vertical = new Shape();
+		vertical.x = 72;
+		vertical.cacheAsBitmapMatrix = new Matrix();
+		for (row in 0...colors.length)
+		{
+			vertical.graphics.beginFill(colors[row]);
+			vertical.graphics.drawRect(0, row * 2, 8, 2);
+			vertical.graphics.endFill();
+		}
+		vertical.filters = [new DisplacementMapFilter(map, new Point(0, 2), BitmapDataChannel.GREEN, BitmapDataChannel.RED,
+			0, 8, DisplacementMapFilterMode.CLAMP)];
+		cachedParent.addChild(vertical);
 		return map;
 	}
 }
