@@ -43,7 +43,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `GlowFilter` · `spec-filters.md` · [144](spec-filters.md?plain=1#L144), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
-## builder2 (47 items)
+## builder2 (43 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -63,8 +63,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `NativeApplication` · `spec-desktop.md` · [51](spec-desktop.md?plain=1#L51), [53](spec-desktop.md?plain=1#L53), [59](spec-desktop.md?plain=1#L59), [62](spec-desktop.md?plain=1#L62), [65](spec-desktop.md?plain=1#L65), [67](spec-desktop.md?plain=1#L67), [75](spec-desktop.md?plain=1#L75), [79](spec-desktop.md?plain=1#L79), [81](spec-desktop.md?plain=1#L81), [84](spec-desktop.md?plain=1#L84), [86](spec-desktop.md?plain=1#L86), [90](spec-desktop.md?plain=1#L90)
 - `NativeWindow` · `spec-desktop.md` · [113](spec-desktop.md?plain=1#L113), [116](spec-desktop.md?plain=1#L116), [118](spec-desktop.md?plain=1#L118), [123](spec-desktop.md?plain=1#L123), [159](spec-desktop.md?plain=1#L159)
 - Clipboard · `spec-desktop.md` · [201](spec-desktop.md?plain=1#L201), [206](spec-desktop.md?plain=1#L206), [216](spec-desktop.md?plain=1#L216)
-- `Matrix3D` · `spec-geom.md` · [78](spec-geom.md?plain=1#L78), [87](spec-geom.md?plain=1#L87), [106](spec-geom.md?plain=1#L106), [118](spec-geom.md?plain=1#L118)
-- `Transform` · `spec-geom.md` · [133](spec-geom.md?plain=1#L133)
+- `Transform` · `spec-geom.md` · [129](spec-geom.md?plain=1#L129)
 - `openfl.external.ExternalInterface` · `spec-remaining.md` · [124](spec-remaining.md?plain=1#L124), [127](spec-remaining.md?plain=1#L127)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [374](spec-remaining.md?plain=1#L374)
 
