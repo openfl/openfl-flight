@@ -27,7 +27,6 @@ class PublicDesktopTextProbe
 		field.height = 36;
 		field.type = TextFieldType.INPUT;
 		field.defaultTextFormat = new TextFormat(font.fontName, 24);
-		field.text = "before after";
 		root.addChild(field);
 
 		final link = new TextField();
@@ -53,6 +52,8 @@ class PublicDesktopTextProbe
 		var lineSelected = false;
 		var clicked = false;
 		var ready = false;
+		var frames = 0;
+		var renders = 0;
 		final order:Array<String> = [];
 		field.addEventListener(FocusEvent.FOCUS_IN, _ -> focused = window.stage.focus == field);
 		field.addEventListener(MouseEvent.MOUSE_UP, event -> {
@@ -74,17 +75,26 @@ class PublicDesktopTextProbe
 			clicked = true;
 			window.close();
 		});
+		root.addEventListener(Event.RENDER, _ -> renders++);
 		final deadline = Sys.time() + 12;
 		root.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (Sys.time() > deadline) throw 'Timed out waiting for native text, events=$order and focus=$focused.';
-			if (!ready)
+			switch (++frames)
 			{
-				ready = true;
-				Sys.println('OPENFL_PUBLIC_TEXT_READY $externalX $eventX $linkY');
+				case 1:
+					field.text = "before after";
+				case 2:
+					if (renders != 0) throw "Assigning TextField text broadcast Event.RENDER.";
+					window.stage.invalidate();
+				case 3:
+					if (renders != 1) throw "Stage.invalidate did not broadcast exactly one Event.RENDER.";
+					ready = true;
+					Sys.println('OPENFL_PUBLIC_TEXT_READY $externalX $eventX $linkY');
+				default:
 			}
 		});
 
-		if (app.exec() != 0 || !focused || !wordSelected || !lineSelected || !clicked || field.text != "bb"
+		if (app.exec() != 0 || !ready || renders != 1 || !focused || !wordSelected || !lineSelected || !clicked || field.text != "bb"
 			|| order.join(",") != "b,changed:b,x,b,changed:bb")
 			throw 'Native text did not match: focus=$focused word=$wordSelected line=$lineSelected link=$clicked text=${field.text} events=$order';
 		Sys.println('PASS public desktop TextField pointer, focus, and typing on $backend');

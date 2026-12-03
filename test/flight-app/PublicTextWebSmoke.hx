@@ -27,12 +27,13 @@ class PublicTextWebSmoke
 		field.backgroundColor = 0xFFFFFF;
 		field.defaultTextFormat = new TextFormat("sans-serif", 17, 0x142838);
 		field.type = TextFieldType.INPUT;
-		field.text = "Hi";
 		field.maxChars = 3;
 		field.restrict = "A-Za-z";
 		Lib.current.addChild(field);
 
 		var focused = false;
+		var frames = 0;
+		var renders = 0;
 		final changes:Array<String> = [];
 		final input:Array<String> = [];
 		final keys:Array<Int> = [];
@@ -54,7 +55,7 @@ class PublicTextWebSmoke
 		}, true);
 		field.addEventListener(KeyboardEvent.KEY_UP, event -> {
 			if (event.keyCode != Keyboard.X) return;
-			if (field.text != "Hi" || field.caretIndex != 2 || changes.join(",") != "Hia,Hi" || input.join(",") != "a,x"
+			if (renders != 1 || field.text != "Hi" || field.caretIndex != 2 || changes.join(",") != "Hia,Hi" || input.join(",") != "a,x"
 				|| keys.join(",") != "65,8,88")
 			{
 				throw "Unexpected key, text input, or change sequence";
@@ -65,15 +66,27 @@ class PublicTextWebSmoke
 		final canvas:CanvasElement = cast Browser.document.querySelector("canvas");
 		canvas.focus();
 		stage.focus = field;
-		field.setSelection(field.length, field.length);
+		stage.addEventListener(Event.ENTER_FRAME, _ -> {
+			switch (++frames)
+			{
+				case 1:
+					field.text = "Hi";
+					field.setSelection(field.length, field.length);
+				case 2:
+					if (renders != 0) throw "Assigning TextField text broadcast Event.RENDER.";
+					stage.invalidate();
+				default:
+			}
+		});
 		stage.addEventListener(Event.RENDER, _ -> {
+			renders++;
 			if (Browser.document.body.dataset.flightApp != null) return;
+			if (frames != 2 || renders != 1) throw "Unexpected render invalidation for the TextField.";
 			if (!focused || stage.focus != field || field.textWidth <= 0 || field.getCharBoundaries(0) == null)
 			{
 				throw "TextField layout or focus is unavailable";
 			}
 			Browser.document.body.dataset.flightApp = "ready";
 		});
-		stage.invalidate();
 	}
 }

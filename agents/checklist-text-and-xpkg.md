@@ -28,9 +28,9 @@ differ.
 - [x] RichText setters advance Flight content/appearance/bounds revisions, so
   text, format, dimension, background, border, and wrapping changes invalidate
   the actual render node without needing the old OpenFL renderer dirty flags.
-- [ ] **Owner builder3.** The OpenFL-side `Stage.__invalidated` flag is not set by most TextField
-  setters. Flight rendering sees the revisions, but explicit `Event.RENDER` invalidation semantics
-  have not been demonstrated for these mutations.
+- [x] TextField mutations mark rendering dirty. OpenFL 9.5.2 broadcasts
+  `Event.RENDER` after explicit `Stage.invalidate()`. The public text probes
+  check the event sequence across mutation and explicit invalidation.
 - [x] The TextField rectangle follows its size for display bounds and hit tests.
   `text/text-field-behavior` verifies translated default and resized field hits
   against OpenFL 9.5.2.
