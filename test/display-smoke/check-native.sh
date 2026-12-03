@@ -95,7 +95,8 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
     restored=
     moved_mask=
     for _ in $(seq 1 30); do
-      if ! kill -0 "$probe" 2>/dev/null || ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then break; fi
+      if ! kill -0 "$probe" 2>/dev/null; then break; fi
+      if ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then sleep 0.05; continue; fi
       restored=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]' info:)
       moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
       smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
@@ -109,7 +110,8 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
     xdotool mousemove --window "$window" 28 114 click 1
     unmasked=
     for _ in $(seq 1 30); do
-      if ! kill -0 "$probe" 2>/dev/null || ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then break; fi
+      if ! kill -0 "$probe" 2>/dev/null; then break; fi
+      if ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then sleep 0.05; continue; fi
       unmasked=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,105}]:%[hex:p{30,114}]' info:)
       case "$unmasked" in 33AA55*:DD3311*:111111*) break ;; esac
       sleep 0.05
