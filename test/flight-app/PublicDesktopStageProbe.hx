@@ -3,6 +3,7 @@ import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.GraphicsShader;
+import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
@@ -10,8 +11,12 @@ import openfl.display.Tileset;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
+import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+import openfl.text.Font;
+import openfl.text.TextField;
+import openfl.text.TextFormat;
 
 class PublicDesktopStageProbe
 {
@@ -20,7 +25,7 @@ class PublicDesktopStageProbe
 		final app = new Application();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final window = app.createWindow({title: "OpenFL Flight frame smoke", width: 160, height: 100,
-			resizable: true, storageRoot: Sys.args()[0], flightBackend: backend, context: {background: 0x111111}});
+			resizable: true, storageRoot: Sys.args()[1], flightBackend: backend, context: {background: 0x111111}});
 		final stage = window.stage;
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage || stage.nativeWindow.stage != stage)
@@ -45,6 +50,36 @@ class PublicDesktopStageProbe
 		tiles.y = 20;
 		tiles.addTile(new Tile(0));
 		root.addChild(tiles);
+
+		final font = Font.fromFile(Sys.args()[0]);
+		if (font == null) throw "The public desktop Stage could not load the fixture font.";
+		final caption = new TextField();
+		caption.x = 10;
+		caption.y = 78;
+		caption.width = 64;
+		caption.height = 20;
+		caption.defaultTextFormat = new TextFormat(font.fontName, 13, 0xFFFFFF);
+		caption.text = "Flight";
+		root.addChild(caption);
+		if (caption.text != "Flight" || caption.numLines != 1 || caption.textWidth <= 0)
+			throw "The desktop Stage did not lay out the public TextField.";
+
+		final mixed = new Shape();
+		mixed.x = 88;
+		mixed.y = 65;
+		mixed.graphics.beginFill(0x40CC66);
+		mixed.graphics.drawRect(0, 0, 8, 14);
+		mixed.graphics.endFill();
+		final pattern = new BitmapData(8, 8, false, 0xFFFFAA33);
+		mixed.graphics.beginBitmapFill(pattern, new Matrix(1, 0, 0, 1, 12, 0), false);
+		mixed.graphics.drawRect(12, 0, 12, 14);
+		mixed.graphics.endFill();
+		final gradient = new Matrix();
+		gradient.createGradientBox(28, 14, 0, 28, 0);
+		mixed.graphics.beginGradientFill(LINEAR, [0xFF0000, 0x0000FF], [1.0, 1.0], [0, 255], gradient);
+		mixed.graphics.drawRect(28, 0, 28, 14);
+		mixed.graphics.endFill();
+		root.addChild(mixed);
 
 		final masked = new BitmapData(2, 1, true, 0);
 		final mask = new BitmapData(2, 1, true, 0xFF000000);

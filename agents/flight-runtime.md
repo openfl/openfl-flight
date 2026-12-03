@@ -701,10 +701,11 @@ composition through the same host. See [desktop host capability parity](flight-a
 for SDL mouse and keyboard access and the remaining renderer capabilities.
 
 `PublicDesktopStageProbe` starts a Lime-free `Application` and uses a real
-`NativeWindow`, `Stage`, `Sprite`, `Bitmap`, and `Tilemap` on the pinned Flight
-desktop package. The required gate checks event order, resized pixels and an
-X11 click on both SDL and Winit with HashLink and hxcpp. On SDL it also creates
-a public `Context3D` and samples the composited Stage3D layer.
+`NativeWindow`, `Stage`, `Sprite`, `Bitmap`, `Tilemap`, and `TextField` on
+the pinned Flight desktop package. The required gate checks event order,
+resized pixels, mixed Graphics fills, text glyphs, and an X11 click on both
+SDL and Winit with HashLink and hxcpp. On SDL it also creates a public
+`Context3D` and samples the composited Stage3D layer.
 
 On Linux, run the required Lime-free integration gate with
 `test/flight-app/gate.sh`. Set `FLIGHT_WEB_PACKAGE`,

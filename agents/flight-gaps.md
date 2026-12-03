@@ -80,6 +80,11 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 - `Graphics` keeps the current stroke when a shader or blend change starts a
   new shape segment. The paint callback receives a retained node handle for
   the segment that the native renderer will draw.
+- `native/desktop-shape-rasterizer/` registers Flight's fallback for paths
+  with bitmap or gradient paints. It uses Flight's fill and stroke paths and
+  the shared desktop canvas surface. Flight still owns scene traversal,
+  texture upload, and compositing. The public desktop Stage probe checks
+  solid, bitmap, and gradient regions of one Shape in the presented window.
 
 ## Carried native window geometry binding
 

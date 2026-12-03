@@ -11,10 +11,12 @@ if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--a
 const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
-const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-window'].map(directory => ({
+const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-window'].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
+  hasBindings: directory !== 'desktop-shape-rasterizer',
 }));
+const nativeBindings = overlays.filter(overlay => overlay.hasBindings);
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
 
 try {
@@ -60,8 +62,8 @@ try {
 
   // Use Flight-hx's normal native build and HashLink linker. Add our small
   // adapter to the same library so Flight records the resulting binary hash.
-  const names = overlays.map(overlay => overlay.name);
-  for (const {directory, name} of overlays) {
+  const names = nativeBindings.map(overlay => overlay.name);
+  for (const {directory, name} of nativeBindings) {
     for (const file of [`${name}.h`, `${name}_hl.c`]) {
       copyFileSync(path.join(directory, file), path.join(checkout, 'patches/flight', file));
     }
@@ -90,7 +92,7 @@ if (hlInclude) {
   rmSync(checkout, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
   run('unzip', ['-q', '-o', archive, '-d', output], temporary);
-  for (const {directory, name} of overlays) {
+  for (const {directory, name} of nativeBindings) {
     copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
   }
 } finally {

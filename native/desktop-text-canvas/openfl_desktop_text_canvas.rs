@@ -385,6 +385,7 @@ pub extern "C" fn openfl_desktop_text_canvas_install_gl(state: *const GlRenderSt
     state.canvas_host = Some(canvas_capability(host.expose_provenance(), &provider));
     state.image_host = Some(image_capability(&provider, false, state.image_host.as_ref()));
     flight_sdk::scene2d_gl::contract::enable_gl_text_input(state);
+    crate::openfl_desktop_shape_rasterizer::install_gl(state);
     true
 }
 
@@ -396,5 +397,6 @@ pub extern "C" fn openfl_desktop_text_canvas_install_wgpu(state: *mut WgpuRender
     state.canvas_host = Some(canvas_capability(host.expose_provenance(), &provider));
     state.image_host = Some(image_capability(&provider, true, state.image_host.as_ref()));
     flight_sdk::scene2d_wgpu::contract::enable_wgpu_text_input(state);
+    crate::openfl_desktop_shape_rasterizer::install_wgpu(state);
     true
 }

@@ -1,0 +1,281 @@
+use std::any::Any;
+use std::sync::Arc;
+
+use flight_sdk::shape::{ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_regions};
+use flight_sdk::texture::{
+    AlphaType, PixelFormat, TextureFilter, TextureUvTransform, TextureWrap, get_texture_source,
+};
+use flight_sdk::{
+    Bitmap, CanvasRenderingContext2D, GlRenderState, PathWinding, StrokeCap, StrokeJoin,
+    WgpuRenderState, get_bitmap_pixel,
+};
+use tiny_skia::{
+    Color, FillRule, FilterQuality, GradientStop, LineCap, LineJoin, LinearGradient, Paint, Pattern,
+    PathStroker, Pixmap, Point, RadialGradient, Shader, SpreadMode, Stroke, Transform,
+};
+
+use crate::openfl_desktop_text_canvas::{canvas_path, with_canvas_pixels};
+
+enum ShapePaint {
+    Color(Shader<'static>),
+    Texture {
+        pixels: Pixmap,
+        spread: SpreadMode,
+        quality: FilterQuality,
+        transform: Transform,
+    },
+}
+
+impl ShapePaint {
+    fn shader(&self) -> Shader<'_> {
+        match self {
+            Self::Color(shader) => shader.clone(),
+            Self::Texture { pixels, spread, quality, transform } => {
+                Pattern::new(pixels.as_ref(), *spread, *quality, 1.0, *transform)
+            }
+        }
+    }
+}
+
+pub(super) fn install_gl(state: &mut GlRenderState) {
+    flight_sdk::register_gl_shape_rasterizer(
+        state,
+        Some(Arc::new(|context, commands, _| paint_shape(context, commands))),
+    );
+}
+
+pub(super) fn install_wgpu(state: &mut WgpuRenderState) {
+    flight_sdk::register_wgpu_shape_rasterizer(
+        state,
+        Some(Arc::new(|context, commands, _| paint_shape(context, commands))),
+    );
+}
+
+fn paint_shape(context: &CanvasRenderingContext2D, commands: &[ShapeCommandToken]) {
+    let (geometry, paints) = collect_paints(commands);
+    let _ = with_canvas_pixels(context, |canvas, transform, clip| {
+        for region in get_shape_fill_regions(&geometry).into_iter().flatten() {
+            let Some(Some(paint)) = paints.get(region.color as usize) else {
+                continue;
+            };
+            let path = region.path.read().unwrap();
+            if let Some(canvas_path) = canvas_path(&path) {
+                let fill = match path.winding {
+                    PathWinding::EvenOdd => FillRule::EvenOdd,
+                    PathWinding::NonZero => FillRule::Winding,
+                };
+                let paint = Paint {
+                    shader: paint.shader(),
+                    ..Paint::default()
+                };
+                canvas.fill_path(&canvas_path, &paint, fill, transform, clip);
+            }
+        }
+        for region in get_shape_stroke_regions(&geometry).into_iter().flatten() {
+            let Some(Some(paint)) = paints.get(region.color as usize) else {
+                continue;
+            };
+            let Some(path) = canvas_path(&region.path.read().unwrap()) else {
+                continue;
+            };
+            let style = region.style;
+            let stroke = Stroke {
+                width: style.width.unwrap_or(1.0) as f32,
+                miter_limit: style.miter_limit.unwrap_or(3.0) as f32,
+                line_cap: match style.cap.unwrap_or(StrokeCap::Butt) {
+                    StrokeCap::Butt => LineCap::Butt,
+                    StrokeCap::Round => LineCap::Round,
+                    StrokeCap::Square => LineCap::Square,
+                },
+                line_join: match style.join.unwrap_or(StrokeJoin::Miter) {
+                    StrokeJoin::Miter => LineJoin::Miter,
+                    StrokeJoin::Round => LineJoin::Round,
+                    StrokeJoin::Bevel => LineJoin::Bevel,
+                },
+                ..Stroke::default()
+            };
+            let paint = Paint {
+                shader: paint.shader(),
+                ..Paint::default()
+            };
+            // The hairline scanner can fail on a one-pixel contour at the canvas edge.
+            if let Some(outline) = path.stroke(&stroke, PathStroker::compute_resolution_scale(&transform)) {
+                canvas.fill_path(&outline, &paint, FillRule::Winding, transform, clip);
+            }
+        }
+    });
+}
+
+// Reuse Flight's fill and stroke splitting for geometry. A color slot in this temporary
+// command stream identifies the authored paint. The stream attached to the Shape is untouched.
+fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Vec<Option<ShapePaint>>) {
+    use ShapeCommandToken::{Number, String as Name};
+    let mut geometry = Vec::new();
+    let mut paints = Vec::new();
+    let mut line_style: Option<Vec<ShapeCommandToken>> = None;
+    let mut remaining = commands;
+    while let [Name(name), Number(length), payload @ ..] = remaining {
+        let Some(args) = payload.get(..*length as usize) else {
+            break;
+        };
+        let record = &remaining[..2 + args.len()];
+        let paint_index = Number(paints.len() as f64);
+        match name.as_str() {
+            "beginFill" | "beginGradientFill" | "beginTextureFill" => {
+                let paint = match name.as_str() {
+                    "beginFill" => Some(solid(number(args, 0), number(args, 1))),
+                    "beginGradientFill" => gradient(args),
+                    _ => texture(args),
+                };
+                geometry.extend([
+                    Name("beginFill".into()),
+                    Number(2.0),
+                    paint_index,
+                    Number(1.0),
+                ]);
+                paints.push(paint);
+            }
+            "lineStyle" if args.len() == 8 => {
+                let mut style = record.to_vec();
+                style[3] = paint_index;
+                style[4] = Number(1.0);
+                geometry.extend_from_slice(&style);
+                line_style = Some(style);
+                paints.push(Some(solid(number(args, 1), number(args, 2))));
+            }
+            "lineGradientStyle" | "lineTextureStyle" => {
+                if let Some(style) = &mut line_style {
+                    style[3] = paint_index;
+                    geometry.extend_from_slice(style);
+                    let paint = if name == "lineGradientStyle" {
+                        gradient(args)
+                    } else {
+                        texture(args)
+                    };
+                    paints.push(paint);
+                }
+            }
+            // A UV-mapped triangle cannot be represented by the path region API.
+            "drawTriangles" if args.get(2).is_some_and(|token| !token.is_null()) => {}
+            _ => geometry.extend_from_slice(record),
+        }
+        remaining = &remaining[record.len()..];
+    }
+    (geometry, paints)
+}
+
+fn number(args: &[ShapeCommandToken], index: usize) -> f64 {
+    match args.get(index) {
+        Some(ShapeCommandToken::Number(value)) => *value,
+        _ => 0.0,
+    }
+}
+
+fn numbers(args: &[ShapeCommandToken], index: usize) -> Option<&[f64]> {
+    match args.get(index) {
+        Some(ShapeCommandToken::Numbers(values)) => Some(&values.values),
+        _ => None,
+    }
+}
+
+fn string(args: &[ShapeCommandToken], index: usize) -> Option<&str> {
+    match args.get(index) {
+        Some(ShapeCommandToken::String(value)) => Some(value),
+        _ => None,
+    }
+}
+
+fn paint_transform(args: &[ShapeCommandToken], index: usize) -> Transform {
+    match args.get(index) {
+        Some(ShapeCommandToken::Matrix(value)) => Transform::from_row(
+            value.a as f32,
+            value.b as f32,
+            value.c as f32,
+            value.d as f32,
+            value.tx as f32,
+            value.ty as f32,
+        ),
+        _ => Transform::identity(),
+    }
+}
+
+fn rgba(color: f64, alpha: f64) -> Color {
+    let [r, g, b, a] = (color as u32).to_be_bytes();
+    Color::from_rgba8(r, g, b, (a as f64 * alpha.clamp(0.0, 1.0)).round() as u8)
+}
+
+fn solid(color: f64, alpha: f64) -> ShapePaint {
+    ShapePaint::Color(Shader::SolidColor(rgba(color, alpha)))
+}
+
+fn gradient(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
+    const HALF_BOX: f32 = 819.2;
+    let mut stops: Vec<_> = numbers(args, 1)?.iter().zip(numbers(args, 2)?).zip(numbers(args, 3)?)
+        .map(|((&color, &alpha), &ratio)| ((ratio / 255.0).clamp(0.0, 1.0) as f32, rgba(color, alpha)))
+        .collect();
+    stops.sort_by(|left, right| left.0.total_cmp(&right.0));
+    let mut interpolated = Vec::new();
+    if string(args, 6) == Some("linearRGB") {
+        let linearize = |value: f32| if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) };
+        let encode = |value: f32| if value <= 0.0031308 { value * 12.92 } else { 1.055 * value.powf(1.0 / 2.4) - 0.055 };
+        for pair in stops.windows(2) {
+            let [(start, first), (end, last)] = pair else { continue };
+            interpolated.push(GradientStop::new(*start, *first));
+            for step in 1..16 {
+                let t = step as f32 / 16.0;
+                let mix = |a, b| a + (b - a) * t;
+                let channel = |a, b| encode(mix(linearize(a), linearize(b))).clamp(0.0, 1.0);
+                let color = Color::from_rgba(channel(first.red(), last.red()), channel(first.green(), last.green()),
+                    channel(first.blue(), last.blue()), mix(first.alpha(), last.alpha())).unwrap();
+                interpolated.push(GradientStop::new(mix(*start, *end), color));
+            }
+        }
+        if let Some((position, color)) = stops.last() {
+            interpolated.push(GradientStop::new(*position, *color));
+        }
+    } else {
+        interpolated.extend(stops.into_iter().map(|(position, color)| GradientStop::new(position, color)));
+    }
+    let spread = match string(args, 5) {
+        Some("reflect") => SpreadMode::Reflect,
+        Some("repeat") => SpreadMode::Repeat,
+        _ => SpreadMode::Pad,
+    };
+    let transform = paint_transform(args, 4);
+    let shader = if string(args, 0) == Some("radial") {
+        let focal = number(args, 7).clamp(-1.0, 1.0) as f32 * HALF_BOX;
+        RadialGradient::new(Point::from_xy(focal, 0.0), Point::from_xy(0.0, 0.0), HALF_BOX, interpolated, spread, transform)
+    } else {
+        LinearGradient::new(Point::from_xy(-HALF_BOX, 0.0), Point::from_xy(HALF_BOX, 0.0), interpolated, spread, transform)
+    }?;
+    Some(ShapePaint::Color(shader))
+}
+
+fn texture(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
+    let ShapeCommandToken::Texture(texture) = args.first()? else { return None };
+    let texture = texture.read().ok()?;
+    let sampler = &texture.texture_fields().sampler;
+    let repeat = sampler.wrap_u == TextureWrap::Repeat && sampler.wrap_v == TextureWrap::Repeat;
+    let quality = if sampler.mag_filter == TextureFilter::Nearest { FilterQuality::Nearest } else { FilterQuality::Bilinear };
+    let source = get_texture_source(&*texture)?;
+    let source = source.read().ok()?;
+    let bitmap = (&*source as &dyn Any).downcast_ref::<Bitmap>()?;
+    let border = u32::from(!repeat);
+    let mut pixels = Pixmap::new(bitmap.width.checked_add(border * 2)?, bitmap.height.checked_add(border * 2)?)?;
+    let stride = pixels.width() as usize * 4;
+    for y in 0..bitmap.height {
+        for x in 0..bitmap.width {
+            let [first, g, third, a] = get_bitmap_pixel(bitmap, x, y).to_be_bytes();
+            let (r, b) = if bitmap.format == PixelFormat::Bgra8Unorm { (third, first) } else { (first, third) };
+            let alpha = if bitmap.alpha_type == AlphaType::Opaque { 255 } else { a };
+            let premultiply = |channel| if bitmap.alpha_type == AlphaType::Straight {
+                ((channel as u16 * alpha as u16 + 127) / 255) as u8
+            } else { channel };
+            let offset = (y + border) as usize * stride + (x + border) as usize * 4;
+            pixels.data_mut()[offset..offset + 4].copy_from_slice(&[premultiply(r), premultiply(g), premultiply(b), alpha]);
+        }
+    }
+    let spread = if repeat { SpreadMode::Repeat } else { SpreadMode::Pad };
+    let transform = paint_transform(args, 1).pre_translate(-(border as f32), -(border as f32));
+    Some(ShapePaint::Texture { pixels, spread, quality, transform })
+}
