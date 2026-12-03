@@ -57,8 +57,11 @@ Legend:
 - [x] `profile` is externally read-only and defaults to `STANDARD` in both.
 - [x] `enableErrorChecking` is adapter-local mutable Boolean state defaulting to
   false in both public implementations.
-- [ ] **Owner builder.** `totalGPUMemory` returns the difference between total/current NVX memory in
-  bytes when that extension exists, otherwise zero. The adapter always returns zero.
+- [x] `totalGPUMemory` uses dedicated minus available NVX memory in bytes and returns zero
+  when the extension is unavailable. The browser probe supplies changing NVX values and
+  both native smoke targets check the fallback on Mesa. Evidence —
+  [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
+  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 
 ### Resource factories
 

@@ -520,6 +520,8 @@ class NativeStage3DGL
 		if (!NativeGLAbi.hasExtension(pointer(extension))) return null;
 		return switch (name)
 		{
+			case "NVX_gpu_memory_info":
+				{GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX: 0x9047, GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX: 0x9049};
 			case "EXT_bgra", "EXT_texture_format_BGRA8888", "APPLE_texture_format_BGRA8888":
 				{BGRA_EXT: 0x80E1};
 			case "EXT_texture_compression_s3tc":

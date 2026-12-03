@@ -36,6 +36,8 @@ class NativeStage3DCommandsSmoke
 			@:privateAccess context.__attachGL(gl, gl);
 			final driver = 'OpenGL Vendor=${gl.getParameter(gl.VENDOR)} Version=$version Renderer=${gl.getParameter(gl.RENDERER)} GLSL=${gl.getParameter(gl.SHADING_LANGUAGE_VERSION)}';
 			if (context.driverInfo != driver) throw "Native Context3D did not report the queried GL driver strings.";
+			if (gl.getExtension("NVX_gpu_memory_info") == null && context.totalGPUMemory != 0)
+				throw "Native Context3D reported GPU memory without the NVX extension.";
 			checkCubeTargets(context, gl);
 			context.dispose(false);
 			context.dispose(false);

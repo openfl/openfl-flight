@@ -74,6 +74,7 @@ class Stage3DCompositionProbe extends Sprite
 		context.configureBackBuffer(80, 64, 4, true);
 		if ((@:privateAccess context.__stageBuffers.back.sampleCount) <= 1) throw "Expected a multisample Stage3D back buffer";
 		#if openfl_flight_web
+		checkGpuMemory();
 		checkCubeTargets(context);
 		#end
 		checkBitmapBuffers(context);
@@ -108,6 +109,35 @@ class Stage3DCompositionProbe extends Sprite
 	}
 
 	#if openfl_flight_web
+	private function checkGpuMemory():Void
+	{
+		var dedicated = 512;
+		var available = 300;
+		final context = @:privateAccess new Context3D(null);
+		@:privateAccess context.__attachGL({
+			VERSION: 0x1F02,
+			MAX_VIEWPORT_DIMS: 0x0D3A,
+			getExtension: name -> name == "NVX_gpu_memory_info" ? {
+				GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX: 0x9047,
+				GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX: 0x9049
+			} : null,
+			getParameter: parameter -> switch (parameter)
+			{
+				case 0x9047: cast dedicated;
+				case 0x9049: cast available;
+				case 0x0D3A: cast [64, 64];
+				default: cast "WebGL 2";
+			}
+		});
+		if (context.totalGPUMemory != 212 * 1024) throw "GPU memory should report the difference in bytes.";
+		available = 256;
+		if (context.totalGPUMemory != 256 * 1024) throw "GPU memory should read the available value on each request.";
+		dedicated = 0;
+		if (context.totalGPUMemory != 0) throw "Zero dedicated memory should produce a zero result.";
+		context.dispose(false);
+		if (context.totalGPUMemory != 0) throw "A disposed context should report zero GPU memory.";
+	}
+
 	private function checkRegisterUploads(context:Context3D, program:Program3D, indices:IndexBuffer3D):Void
 	{
 		final storage = haxe.io.Bytes.alloc(32);

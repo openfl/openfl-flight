@@ -2027,7 +2027,9 @@ that resolver, the bridge checks for a current EGL context before falling
 back to desktop OpenGL. HashLink loads the binding as an hdll, and hxcpp
 links the same C source. `NativeStage3DCommandsSmoke` exercises AGAL compilation,
 buffers, indexed draws, camera transforms, mipmapped textures and pixel
-readback on both targets. `Stage3DBuffers` shares the Stage3D back/front swap,
+readback on both targets. When the driver exposes `NVX_gpu_memory_info`,
+the native GL bridge supplies the reference memory counters for
+`Context3D.totalGPUMemory`. `Stage3DBuffers` shares the Stage3D back/front swap,
 readback and presentation across browser, Lime, and native SDL. Its native
 target backend uses framebuffer blits for multisample resolve and composition
 into Flight's active SDL GL pass. The same smoke checks readback,

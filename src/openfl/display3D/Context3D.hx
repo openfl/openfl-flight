@@ -75,6 +75,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	#if (lime || (js && html5) || openfl_flight_native_host)
 	private static var __driverInfo:String;
 	@:noCompletion private var __limitedGLProfile:Bool;
+	private var __gpuMemoryInfo:{GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX:Int, GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX:Int};
 	@:noCompletion private var __program:Program3D;
 	#if !openfl_flight_native_host
 	private var __stageRenderState:GlRenderState;
@@ -117,6 +118,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		gl = context;
 		__stageGL2 = stageGL2;
 		__activeGL();
+		__gpuMemoryInfo = cast gl.getExtension("NVX_gpu_memory_info");
 		var version:String = gl.getParameter(gl.VERSION);
 		__limitedGLProfile = StringTools.contains(version, "WebGL") || StringTools.contains(version, "OpenGL ES");
 		if (__driverInfo == null)
@@ -860,6 +862,15 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	@:noCompletion private function get_totalGPUMemory():Int
 	{
+		#if (lime || (js && html5) || openfl_flight_native_host)
+		if (gl != null && __gpuMemoryInfo != null)
+		{
+			__activeGL();
+			var current:Int = gl.getParameter(__gpuMemoryInfo.GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX);
+			var total:Int = gl.getParameter(__gpuMemoryInfo.GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX);
+			if (total > 0) return (total - current) * 1024;
+		}
+		#end
 		return 0;
 	}
 }
