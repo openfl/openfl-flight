@@ -690,11 +690,12 @@ adapter does not add a new method for it.
   channel arrays portably. Until then decoded OpenFL sounds can create logical
   channels, but native playback cannot reach the host audio device.
 
-- **Synchronous audio file factories**: Flight audio decoding and URL resolution
-  return promises. Browser `Sound.load()` and compressed audio use Flight ESM
-  decoding and playback. The legacy adapter uses Flight's Lime audio-context
-  factory. OpenFL's synchronous `Sound.fromFile()` still needs a supported
-  synchronous decode path.
+- **Native audio codec binding**: OpenFL's `Sound.fromFile()` and compressed
+  byte-array loading use `native/audio` to call the packaged Flight WAV and
+  Ogg decoder, whose FFI callback completes on the calling thread. Native
+  `Sound.load()` uses URLLoader for files and HTTP, then the same codec
+  binding. `NativeSoundLoadingProbe` checks the file and byte sources and
+  independent cancellation of an unfinished HTTP request on SDL and Winit.
 
 - **Raw PCM metadata outside the Web Audio sample rate range**: OpenFL 9.5.2
   keeps the raw PCM buffer and dispatches load events for such sample rates.

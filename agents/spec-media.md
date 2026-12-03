@@ -24,10 +24,10 @@ are not part of the portable API.
   does not normalize it to an absolute/final redirect URL) and marks a URL load
   in progress. `context.bufferTime` and `context.checkPolicyFile` are retained
   API inputs but are not consulted by the 9.5.2 portable loader.
-- `[ ]` **Owner builder3.** With Lime, `load` synchronously dispatches `Event.OPEN` before starting
-  the backend future. Without Lime, 9.5.2 starts no future and dispatches no event; the adapter
-  dispatches `open` on every target and then remains pending when it cannot resolve an HTTP/audio
-  host.
+- `[x]` `Sound.load` dispatches `Event.OPEN` synchronously before the
+  backend transfer. The Flight browser and desktop targets both start a
+  load without Lime. The headless `media/sound-lifecycle` fixture records
+  the opening event and immediate-close sequence.
 - `[x]` A successful URL load dispatches any backend progress notifications,
   then a final `ProgressEvent.PROGRESS` whose loaded and total byte counts are
   equal, then `Event.COMPLETE`. A decode/load failure dispatches
@@ -35,13 +35,11 @@ are not part of the portable API.
   implementation never populates ID3 data and never dispatches `Event.ID3`.
   Thus its actual success lifecycle is `open -> progress* -> complete`, not
   `open -> progress -> id3 -> complete`.
-- `[ ]` **Owner builder3.** The current loader leaves an opened load pending when no Flight HTTP or
-  audio context host can be resolved, rather than completing or producing an IO error. On supported
-  hosts it preserves the success/error lifecycle.
-- `[ ]` **Owner builder3.** `bytesLoaded`/`bytesTotal` begin at zero. 9.5.2 reports backend progress
-  in events but never assigns those properties, including at completion, so they remain zero. The
-  adapter instead assigns both to the final decoded resource byte size. `isBuffering` remains
-  `false` throughout in both implementations.
+- `[x]` A missing browser audio provider or failed desktop transfer or
+  decode produces `IOErrorEvent.IO_ERROR`. Native loading uses URLLoader's
+  file and HTTP paths, then decodes using Flight's native audio codecs.
+- `[x]` `bytesLoaded` and `bytesTotal` stay at zero, as in 9.5.2.
+  Progress events carry the byte counts. `isBuffering` remains false.
 - `[x]` `id3` returns a newly constructed, empty `ID3Info` on every access.
   Mutating one returned object does not persist to the next access.
 - `[x]` `length` is the decoded duration in milliseconds, or `0` without a
@@ -55,25 +53,23 @@ are not part of the portable API.
   adapter always reports `44100`, so it diverges when the browser context uses another rate.
 - `[ ]` **Owner builder3.** Sound.close stops channels using the decoded resource and disposes it.
   Verify event order, progress after close, and disposal while channels are active.
-- `[ ]` **Owner builder3.** The browser aborts its in-flight request on close. Verify native
-  transport cancellation and stale completion suppression independently.
-- `[ ]` **Owner builder3.** `fromFile(path)` is synchronous: 9.5.2 returns a decoded local `Sound`,
-  throws `IOError` when decoding fails, and returns `null` where synchronous loading is unsupported.
-  The adapter returns `null`; Flight decoding is promise-based. See **Synchronous audio file
-  factories**.
+- `[x]` Browser close aborts the in-flight request. Native close aborts the
+  URLLoader transport and invalidates its callbacks. `NativeSoundLoadingProbe`
+  cancels a partial HTTP body and loads a replacement with the same Sound.
+- `[x]` `fromFile(path)` uses the packaged desktop Flight WAV and Ogg
+  Vorbis codecs synchronously. A missing or undecodable file throws
+  `IOError`. Synchronous loading returns null where unavailable.
 - `[ ]` **Owner builder3.** `fromAudioBuffer(buffer)` (available with Lime) returns a sound backed
   by that exact buffer. The current adapter additionally constructs a Flight PCM resource when
   `buffer.data` is resident, but lazy/encoded Lime buffers do not become playable Flight resources.
-- `[ ]` **Owner builder3.** `loadFromFile(path)` and `loadFromFiles(paths)` are asynchronous static
-  factories returning a `Future<Sound>` that completes after Lime selects and decodes the file (or
-  one supported alternative path). The current methods always return an error future even though
-  Flight has asynchronous resource loading primitives.
-- `[ ]` **Owner builder3.** `loadCompressedDataFromByteArray(bytes, bytesLength)` reads exactly
-  `bytesLength` bytes beginning at `bytes.position`, decodes them as compressed audio, and on
-  success dispatches `open -> progress(complete counts) -> complete`; null/non-positive/undecodable
-  input dispatches `ioError`. Neither implementation advances the source position as part of its
-  explicit copy. The adapter additionally requires an active Flight audio context to decode, while
-  9.5.2 can construct the Lime buffer without an output context.
+- `[x]` `loadFromFile(path)` and `loadFromFiles(paths)` return asynchronous
+  Futures in the browser and on desktop. The native probe checks fallback
+  after a missing file and verifies that the returned Sound is decoded.
+- `[x]` `loadCompressedDataFromByteArray` decodes the requested slice
+  without advancing its position. A successful decode dispatches
+  `open → progress → complete`. Invalid input dispatches `ioError`.
+  Desktop decoding requires no playback device. The native probe checks
+  the exact byte counts and position with prefix and suffix bytes.
 - `[ ]` **Owner builder3.** `loadPCMFromByteArray(bytes, samples, format = "float", stereo = true,
   sampleRate = 44100)` uses `samples * channels * bytesPerSample` bytes beginning at the current
   position without advancing it. `"float"` selects 32-bit samples; every other format is treated as
