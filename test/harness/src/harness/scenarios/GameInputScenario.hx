@@ -1,7 +1,11 @@
 package harness.scenarios;
 
 #if harness_compare
+#if (js && flight_esm)
+import flight.esm.Signals as FlightSignals;
+#else
 import flight.Signals as FlightSignals;
+#end
 #end
 import openfl.events.Event;
 import openfl.events.GameInputEvent;
