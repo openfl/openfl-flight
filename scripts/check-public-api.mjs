@@ -398,7 +398,7 @@ function compare(profile, expected, actual, incomplete = false) {
     else if (!incomplete && JSON.stringify(signatures) !== JSON.stringify(flight[name])) {
       const detail = `\n  OpenFL: ${signatures.join(' | ')}\n  Flight: ${flight[name].join(' | ')}`;
       if (JSON.stringify(comparable(signatures)) === JSON.stringify(comparable(flight[name]))) {
-        advisory.push(`CHANGED [${profile}] ${name}${detail} [implementation metadata]`);
+        advisory.push(`CHANGED [${profile}] ${name}${detail} [equivalent declaration]`);
       } else report('CHANGED', name, detail);
     } else if (incomplete && profile === 'npm Haxe externs' && signatureShapes(signatures).join('|') !== signatureShapes(flight[name]).join('|')) {
       report('CHANGED', name, `\n  OpenFL: ${signatures.join(' | ')}\n  Flight: ${flight[name].join(' | ')}`);
@@ -415,7 +415,7 @@ function isAllowed(profile, name, kind, expected, actual) {
   const exception = allowList[name];
   if (!exception) return false;
   if (profile.startsWith('npm ') && kind === 'MISSING' && exception.npmMissing) return true;
-  if (!exception.kinds.includes(kind)) return false;
+  if (!exception.kinds.includes(kind) || (exception.profiles && !exception.profiles.includes(profile))) return false;
   if (!exception.signatures) return true;
   return JSON.stringify(comparable(expected)) === JSON.stringify([exception.signatures.openfl])
     && JSON.stringify(comparable(actual)) === JSON.stringify([exception.signatures.flight]);
@@ -427,9 +427,9 @@ function isHidden(signature) {
 }
 
 function comparable(signatures) {
-  return [...new Set(signatures.map(signature => signature.replace(/ \[(@:.*)\]$/, (_, metadata) => {
+  return [...new Set(signatures.map(signature => signature.replace(/^(\w+ (?:\w+ )*var \w+) \( default , default \)(?= :)/, '$1').replace(/ \[(@:.*)\]$/, (_, metadata) => {
     const publicMetadata = metadata.split(/ (?=@:)/).filter(annotation =>
-      !/^@:(?:access|allow|fileXml|noDebug|autoBuild)\b/.test(annotation));
+      !/^@:(?:access|allow|fileXml|noDebug|autoBuild|keep)\b/.test(annotation));
     return publicMetadata.length ? ` [${publicMetadata.join(' ')}]` : '';
   })))].sort();
 }

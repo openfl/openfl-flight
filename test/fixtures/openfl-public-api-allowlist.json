@@ -1,7 +1,9 @@
 {
   "openfl.display.Application.createWindow": {"kinds": ["ADDED"], "reason": "The Lime-free application declares the window factory provided by Lime inheritance.", "npmMissing": true},
+  "openfl.display.Application.current": {"kinds": ["ADDED"], "profiles": ["mobile"], "reason": "Lime Application supplies current on the mobile reference path."},
   "openfl.display.Application.exec": {"kinds": ["ADDED"], "reason": "Lime normally exposes the application loop through inheritance; the Lime-free Flight application provides it directly.", "npmMissing": true},
   "openfl.display.Application.meta": {"kinds": ["ADDED"], "reason": "The Lime-free application exposes the metadata inherited from Lime on the reference path.", "npmMissing": true},
+  "openfl.display.Application.render": {"kinds": ["ADDED"], "profiles": ["mobile"], "reason": "Lime Application supplies render on the mobile reference path."},
   "openfl.display.Shader.glProgram": {"kinds": ["CHANGED"], "reason": "Flight exposes a Dynamic handle in place of the Lime GLProgram type.", "signatures": {"openfl": "public var glProgram ( default , null ) : GLProgram", "flight": "public var glProgram ( default , null ) : Dynamic"}},
   "openfl.display.Window.application": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
   "openfl.display.Window.close": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
@@ -60,5 +62,6 @@
   "openfl.utils.AssetManifest.libraryType": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true},
   "openfl.utils.AssetManifest.name": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true},
   "openfl.utils.AssetManifest.rootPath": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true},
+  "openfl.utils.AssetManifest.serialize": {"kinds": ["ADDED"], "reason": "Lime AssetManifest supplies serialize on the reference path."},
   "openfl.utils.AssetManifest.version": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true}
 }
