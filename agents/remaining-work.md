@@ -12,9 +12,9 @@ source checkout is the prerequisite for identifying measured Starling blockers.
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
-- `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [332](checklist-display.md?plain=1#L332)
-- `BitmapData` · `checklist-display.md` · [401](checklist-display.md?plain=1#L401)
-- `SimpleButton` · `checklist-display.md` · [462](checklist-display.md?plain=1#L462)
+- `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [335](checklist-display.md?plain=1#L335)
+- `BitmapData` · `checklist-display.md` · [404](checklist-display.md?plain=1#L404)
+- `SimpleButton` · `checklist-display.md` · [465](checklist-display.md?plain=1#L465)
 - `Stage3D` · `spec-display3d.md` · [16](spec-display3d.md?plain=1#L16), [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [35](spec-display3d.md?plain=1#L35)
 - `Context3D` · `spec-display3d.md` · [49](spec-display3d.md?plain=1#L49), [51](spec-display3d.md?plain=1#L51), [70](spec-display3d.md?plain=1#L70), [93](spec-display3d.md?plain=1#L93), [100](spec-display3d.md?plain=1#L100), [102](spec-display3d.md?plain=1#L102), [104](spec-display3d.md?plain=1#L104), [105](spec-display3d.md?plain=1#L105), [110](spec-display3d.md?plain=1#L110), [112](spec-display3d.md?plain=1#L112), [115](spec-display3d.md?plain=1#L115), [117](spec-display3d.md?plain=1#L117), [119](spec-display3d.md?plain=1#L119)
 - Programs and buffers · `spec-display3d.md` · [136](spec-display3d.md?plain=1#L136), [137](spec-display3d.md?plain=1#L137), [140](spec-display3d.md?plain=1#L140), [145](spec-display3d.md?plain=1#L145), [153](spec-display3d.md?plain=1#L153), [155](spec-display3d.md?plain=1#L155), [157](spec-display3d.md?plain=1#L157)
@@ -23,15 +23,15 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 ### 2. Broader parity
 
-- `Graphics` · `checklist-display.md` · [233](checklist-display.md?plain=1#L233), [237](checklist-display.md?plain=1#L237), [240](checklist-display.md?plain=1#L240), [244](checklist-display.md?plain=1#L244), [247](checklist-display.md?plain=1#L247), [254](checklist-display.md?plain=1#L254), [258](checklist-display.md?plain=1#L258), [262](checklist-display.md?plain=1#L262), [274](checklist-display.md?plain=1#L274), [278](checklist-display.md?plain=1#L278), [289](checklist-display.md?plain=1#L289), [294](checklist-display.md?plain=1#L294), [299](checklist-display.md?plain=1#L299), [302](checklist-display.md?plain=1#L302), [306](checklist-display.md?plain=1#L306)
-- `BitmapData` · `checklist-display.md` · [355](checklist-display.md?plain=1#L355), [372](checklist-display.md?plain=1#L372), [380](checklist-display.md?plain=1#L380), [383](checklist-display.md?plain=1#L383), [389](checklist-display.md?plain=1#L389), [393](checklist-display.md?plain=1#L393), [406](checklist-display.md?plain=1#L406), [414](checklist-display.md?plain=1#L414), [421](checklist-display.md?plain=1#L421)
-- `SimpleButton` · `checklist-display.md` · [450](checklist-display.md?plain=1#L450)
-- Renderer-owned side effects noted, not adopted · `checklist-display.md` · [483](checklist-display.md?plain=1#L483), [487](checklist-display.md?plain=1#L487), [494](checklist-display.md?plain=1#L494)
-- Highest-value fixture gaps · `checklist-display.md` · [500](checklist-display.md?plain=1#L500), [504](checklist-display.md?plain=1#L504), [507](checklist-display.md?plain=1#L507)
-- Display and geometry interactions · `checklist-text-and-xpkg.md` · [213](checklist-text-and-xpkg.md?plain=1#L213), [220](checklist-text-and-xpkg.md?plain=1#L220), [222](checklist-text-and-xpkg.md?plain=1#L222), [226](checklist-text-and-xpkg.md?plain=1#L226)
-- Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [243](checklist-text-and-xpkg.md?plain=1#L243), [245](checklist-text-and-xpkg.md?plain=1#L245), [249](checklist-text-and-xpkg.md?plain=1#L249), [251](checklist-text-and-xpkg.md?plain=1#L251)
-- BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [266](checklist-text-and-xpkg.md?plain=1#L266), [274](checklist-text-and-xpkg.md?plain=1#L274), [277](checklist-text-and-xpkg.md?plain=1#L277), [281](checklist-text-and-xpkg.md?plain=1#L281), [283](checklist-text-and-xpkg.md?plain=1#L283), [286](checklist-text-and-xpkg.md?plain=1#L286)
-- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [304](checklist-text-and-xpkg.md?plain=1#L304), [307](checklist-text-and-xpkg.md?plain=1#L307)
+- `Graphics` · `checklist-display.md` · [236](checklist-display.md?plain=1#L236), [240](checklist-display.md?plain=1#L240), [243](checklist-display.md?plain=1#L243), [247](checklist-display.md?plain=1#L247), [250](checklist-display.md?plain=1#L250), [257](checklist-display.md?plain=1#L257), [261](checklist-display.md?plain=1#L261), [265](checklist-display.md?plain=1#L265), [277](checklist-display.md?plain=1#L277), [281](checklist-display.md?plain=1#L281), [292](checklist-display.md?plain=1#L292), [297](checklist-display.md?plain=1#L297), [302](checklist-display.md?plain=1#L302), [305](checklist-display.md?plain=1#L305), [309](checklist-display.md?plain=1#L309)
+- `BitmapData` · `checklist-display.md` · [358](checklist-display.md?plain=1#L358), [375](checklist-display.md?plain=1#L375), [383](checklist-display.md?plain=1#L383), [386](checklist-display.md?plain=1#L386), [392](checklist-display.md?plain=1#L392), [396](checklist-display.md?plain=1#L396), [409](checklist-display.md?plain=1#L409), [417](checklist-display.md?plain=1#L417), [424](checklist-display.md?plain=1#L424)
+- `SimpleButton` · `checklist-display.md` · [453](checklist-display.md?plain=1#L453)
+- Renderer-owned side effects noted, not adopted · `checklist-display.md` · [486](checklist-display.md?plain=1#L486), [490](checklist-display.md?plain=1#L490), [497](checklist-display.md?plain=1#L497)
+- Highest-value fixture gaps · `checklist-display.md` · [503](checklist-display.md?plain=1#L503), [507](checklist-display.md?plain=1#L507), [510](checklist-display.md?plain=1#L510)
+- Display and geometry interactions · `checklist-text-and-xpkg.md` · [215](checklist-text-and-xpkg.md?plain=1#L215), [222](checklist-text-and-xpkg.md?plain=1#L222), [224](checklist-text-and-xpkg.md?plain=1#L224), [228](checklist-text-and-xpkg.md?plain=1#L228)
+- Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [245](checklist-text-and-xpkg.md?plain=1#L245), [247](checklist-text-and-xpkg.md?plain=1#L247), [251](checklist-text-and-xpkg.md?plain=1#L251), [253](checklist-text-and-xpkg.md?plain=1#L253)
+- BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [268](checklist-text-and-xpkg.md?plain=1#L268), [276](checklist-text-and-xpkg.md?plain=1#L276), [279](checklist-text-and-xpkg.md?plain=1#L279), [283](checklist-text-and-xpkg.md?plain=1#L283), [285](checklist-text-and-xpkg.md?plain=1#L285), [288](checklist-text-and-xpkg.md?plain=1#L288)
+- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [306](checklist-text-and-xpkg.md?plain=1#L306), [309](checklist-text-and-xpkg.md?plain=1#L309)
 - `Context3D` · `spec-display3d.md` · [55](spec-display3d.md?plain=1#L55)
 - `BitmapFilter` · `spec-filters.md` · [12](spec-filters.md?plain=1#L12), [15](spec-filters.md?plain=1#L15), [19](spec-filters.md?plain=1#L19), [27](spec-filters.md?plain=1#L27), [34](spec-filters.md?plain=1#L34)
 - `BevelFilter` · `spec-filters.md` · [44](spec-filters.md?plain=1#L44), [46](spec-filters.md?plain=1#L46), [50](spec-filters.md?plain=1#L50)
@@ -43,15 +43,15 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `GlowFilter` · `spec-filters.md` · [144](spec-filters.md?plain=1#L144), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
-## builder2 (85 items)
+## builder2 (84 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
 - `DisplayObject` · `checklist-display.md` · [92](checklist-display.md?plain=1#L92)
-- `Stage` · `checklist-display.md` · [190](checklist-display.md?plain=1#L190), [210](checklist-display.md?plain=1#L210)
-- Highest-value fixture gaps · `checklist-display.md` · [509](checklist-display.md?plain=1#L509)
+- `Stage` · `checklist-display.md` · [190](checklist-display.md?plain=1#L190)
+- Highest-value fixture gaps · `checklist-display.md` · [512](checklist-display.md?plain=1#L512)
 - 2. Mouse event dispatch · `checklist-events.md` · [172](checklist-events.md?plain=1#L172), [175](checklist-events.md?plain=1#L175), [184](checklist-events.md?plain=1#L184)
 - 4. Focus and tab behavior · `checklist-events.md` · [228](checklist-events.md?plain=1#L228), [238](checklist-events.md?plain=1#L238), [243](checklist-events.md?plain=1#L243), [250](checklist-events.md?plain=1#L250), [254](checklist-events.md?plain=1#L254)
 - 6. Display-list lifecycle events · `checklist-events.md` · [318](checklist-events.md?plain=1#L318)
@@ -61,14 +61,14 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 
 - `DisplayObject` · `checklist-display.md` · [26](checklist-display.md?plain=1#L26), [30](checklist-display.md?plain=1#L30), [34](checklist-display.md?plain=1#L34), [38](checklist-display.md?plain=1#L38), [44](checklist-display.md?plain=1#L44), [48](checklist-display.md?plain=1#L48), [52](checklist-display.md?plain=1#L52), [56](checklist-display.md?plain=1#L56), [58](checklist-display.md?plain=1#L58), [68](checklist-display.md?plain=1#L68), [81](checklist-display.md?plain=1#L81), [91](checklist-display.md?plain=1#L91)
 - `DisplayObjectContainer` · `checklist-display.md` · [111](checklist-display.md?plain=1#L111), [116](checklist-display.md?plain=1#L116), [120](checklist-display.md?plain=1#L120), [124](checklist-display.md?plain=1#L124), [130](checklist-display.md?plain=1#L130), [133](checklist-display.md?plain=1#L133), [137](checklist-display.md?plain=1#L137)
-- `Stage` · `checklist-display.md` · [151](checklist-display.md?plain=1#L151), [156](checklist-display.md?plain=1#L156), [171](checklist-display.md?plain=1#L171), [174](checklist-display.md?plain=1#L174), [177](checklist-display.md?plain=1#L177), [195](checklist-display.md?plain=1#L195), [205](checklist-display.md?plain=1#L205), [214](checklist-display.md?plain=1#L214), [217](checklist-display.md?plain=1#L217)
-- Highest-value fixture gaps · `checklist-display.md` · [502](checklist-display.md?plain=1#L502)
+- `Stage` · `checklist-display.md` · [151](checklist-display.md?plain=1#L151), [156](checklist-display.md?plain=1#L156), [171](checklist-display.md?plain=1#L171), [174](checklist-display.md?plain=1#L174), [177](checklist-display.md?plain=1#L177), [195](checklist-display.md?plain=1#L195), [205](checklist-display.md?plain=1#L205), [217](checklist-display.md?plain=1#L217), [220](checklist-display.md?plain=1#L220)
+- Highest-value fixture gaps · `checklist-display.md` · [505](checklist-display.md?plain=1#L505)
 - 1. EventDispatcher core · `checklist-events.md` · [42](checklist-events.md?plain=1#L42), [63](checklist-events.md?plain=1#L63), [106](checklist-events.md?plain=1#L106)
 - 5. Frame and render broadcasts · `checklist-events.md` · [266](checklist-events.md?plain=1#L266), [270](checklist-events.md?plain=1#L270), [278](checklist-events.md?plain=1#L278), [285](checklist-events.md?plain=1#L285)
 - 6. Display-list lifecycle events · `checklist-events.md` · [309](checklist-events.md?plain=1#L309), [313](checklist-events.md?plain=1#L313)
 - 7. Event.clone() contract · `checklist-events.md` · [333](checklist-events.md?plain=1#L333)
 - 8. Priority captures and implementation order · `checklist-events.md` · [413](checklist-events.md?plain=1#L413), [415](checklist-events.md?plain=1#L415), [417](checklist-events.md?plain=1#L417)
-- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [301](checklist-text-and-xpkg.md?plain=1#L301)
+- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [303](checklist-text-and-xpkg.md?plain=1#L303)
 - `NativeApplication` · `spec-desktop.md` · [51](spec-desktop.md?plain=1#L51), [53](spec-desktop.md?plain=1#L53), [59](spec-desktop.md?plain=1#L59), [62](spec-desktop.md?plain=1#L62), [65](spec-desktop.md?plain=1#L65), [67](spec-desktop.md?plain=1#L67), [75](spec-desktop.md?plain=1#L75), [79](spec-desktop.md?plain=1#L79), [81](spec-desktop.md?plain=1#L81), [84](spec-desktop.md?plain=1#L84), [86](spec-desktop.md?plain=1#L86), [90](spec-desktop.md?plain=1#L90)
 - `NativeWindow` · `spec-desktop.md` · [113](spec-desktop.md?plain=1#L113), [116](spec-desktop.md?plain=1#L116), [118](spec-desktop.md?plain=1#L118), [123](spec-desktop.md?plain=1#L123), [159](spec-desktop.md?plain=1#L159)
 - Clipboard · `spec-desktop.md` · [201](spec-desktop.md?plain=1#L201), [206](spec-desktop.md?plain=1#L206), [216](spec-desktop.md?plain=1#L216)
@@ -77,16 +77,15 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `openfl.external.ExternalInterface` · `spec-remaining.md` · [124](spec-remaining.md?plain=1#L124), [127](spec-remaining.md?plain=1#L127)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [374](spec-remaining.md?plain=1#L374)
 
-## builder3 (93 items)
+## builder3 (91 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize font selection, text measurement and layout, plus asset and HTTP behavior that can affect startup.
 
-- TextFormat ranges and defaults · `checklist-text-and-xpkg.md` · [115](checklist-text-and-xpkg.md?plain=1#L115), [118](checklist-text-and-xpkg.md?plain=1#L118)
-- TextEngine replacement: line construction, glyphs, and bounds · `checklist-text-and-xpkg.md` · [158](checklist-text-and-xpkg.md?plain=1#L158)
-- Font registration, enumeration, and matching · `checklist-text-and-xpkg.md` · [189](checklist-text-and-xpkg.md?plain=1#L189), [193](checklist-text-and-xpkg.md?plain=1#L193)
-- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [297](checklist-text-and-xpkg.md?plain=1#L297)
+- TextEngine replacement: line construction, glyphs, and bounds · `checklist-text-and-xpkg.md` · [160](checklist-text-and-xpkg.md?plain=1#L160)
+- Font registration, enumeration, and matching · `checklist-text-and-xpkg.md` · [191](checklist-text-and-xpkg.md?plain=1#L191), [195](checklist-text-and-xpkg.md?plain=1#L195)
+- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [299](checklist-text-and-xpkg.md?plain=1#L299)
 - URL requests and loading · `spec-net.md` · [79](spec-net.md?plain=1#L79)
 - Asset registry · `spec-utils.md` · [274](spec-utils.md?plain=1#L274)
 - Remaining public utility types · `spec-utils.md` · [360](spec-utils.md?plain=1#L360)
@@ -94,7 +93,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 ### 2. Broader parity
 
 - TextField selection, scrolling, interaction, and events · `checklist-text-and-xpkg.md` · [51](checklist-text-and-xpkg.md?plain=1#L51), [68](checklist-text-and-xpkg.md?plain=1#L68), [79](checklist-text-and-xpkg.md?plain=1#L79), [96](checklist-text-and-xpkg.md?plain=1#L96)
-- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [299](checklist-text-and-xpkg.md?plain=1#L299)
+- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [301](checklist-text-and-xpkg.md?plain=1#L301)
 - Textures · `spec-display3d.md` · [180](spec-display3d.md?plain=1#L180), [182](spec-display3d.md?plain=1#L182)
 - `Sound` · `spec-media.md` · [27](spec-media.md?plain=1#L27), [38](spec-media.md?plain=1#L38), [41](spec-media.md?plain=1#L41), [53](spec-media.md?plain=1#L53), [56](spec-media.md?plain=1#L56), [58](spec-media.md?plain=1#L58), [60](spec-media.md?plain=1#L60), [64](spec-media.md?plain=1#L64), [67](spec-media.md?plain=1#L67), [71](spec-media.md?plain=1#L71), [77](spec-media.md?plain=1#L77), [88](spec-media.md?plain=1#L88), [92](spec-media.md?plain=1#L92), [95](spec-media.md?plain=1#L95), [98](spec-media.md?plain=1#L98), [101](spec-media.md?plain=1#L101)
 - `SoundChannel` · `spec-media.md` · [120](spec-media.md?plain=1#L120)
