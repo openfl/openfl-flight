@@ -61,9 +61,9 @@ ByteArray's AMF codec share the ESM core compilation so both use the same
 `Vector` as the ESM barrel. The consumer build checks that each narrow entry
 retains only its expected runtime module. The esbuild metafiles in
 `bundle-report.json` also check for Lime inputs. Font has a separate ESM build that uses the core
-ByteArray for file loads. GameInput and Multitouch use a separate ESM build
-with the core Event and EventDispatcher constructors. Point and ByteArray
-consumers omit Font and input code.
+ByteArray for file loads. Input and audio each have an ESM build that reuses
+the core event constructors. Point and ByteArray consumers omit Font, input,
+and audio code.
 
 | ESM consumer | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |
@@ -75,7 +75,7 @@ The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
 bytes and the ByteArray consumer at 170,000 minified bytes and 46,000
 gzipped bytes as display APIs are added. The combined entry retains both compilations
 and their Haxe helpers. The
-minified UMD measures 236,011 bytes and 64,114 bytes gzipped.
+minified UMD measures 256,783 bytes and 69,923 bytes gzipped.
 
 ## Published package and AS3 comparison
 
