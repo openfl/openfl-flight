@@ -1,6 +1,7 @@
 package openfl.display3D._internal;
 
 #if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
+import openfl.errors.Error;
 import openfl.utils.ByteArray;
 
 #if (js && html5)
@@ -56,6 +57,77 @@ typedef UInt8Array = lime.utils.UInt8Array;
 class Stage3DGL
 {
 	public static inline var DEPTH24_STENCIL8:Int = 0x88F0;
+
+	public static function linkProgram(gl:GLContext, vertexSource:String, fragmentSource:String, bindAGALAttributes:Bool):GLProgram
+	{
+		var vertex:GLShader = null;
+		var fragment:GLShader = null;
+		var program:GLProgram = null;
+		try
+		{
+			vertex = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
+			fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
+			program = gl.createProgram();
+			if (program == null) throw new Error("Unable to create shader program");
+			if (bindAGALAttributes)
+			{
+				var attributes:Int = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+				for (index in 0...attributes) gl.bindAttribLocation(program, index, "va" + index);
+			}
+			gl.attachShader(program, vertex);
+			gl.attachShader(program, fragment);
+			gl.linkProgram(program);
+			if (gl.getProgramParameter(program, gl.LINK_STATUS) == 0)
+				throw new Error("Error linking program: " + gl.getProgramInfoLog(program));
+		}
+		catch (error:Dynamic)
+		{
+			if (program != null) gl.deleteProgram(program);
+			if (vertex != null) gl.deleteShader(vertex);
+			if (fragment != null) gl.deleteShader(fragment);
+			throw error;
+		}
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		return program;
+	}
+
+	private static function compileShader(gl:GLContext, type:Int, source:String):GLShader
+	{
+		var shader = gl.createShader(type);
+		if (shader == null) throw new Error("Unable to create shader");
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) == 0)
+		{
+			var message = gl.getShaderInfoLog(shader);
+			gl.deleteShader(shader);
+			throw new Error("Error compiling shader: " + message);
+		}
+		return shader;
+	}
+
+	public static function uploadBuffer(gl:GLContext, target:Int, binding:Int, buffer:GLBuffer,
+			data:#if (openfl_flight_native_host && (hl || cpp) && !lime) haxe.io.ArrayBufferView #else openfl.utils._internal.ArrayBufferView #end,
+			usage:Int):Void
+	{
+		var previous:GLBuffer = gl.getParameter(binding);
+		gl.bindBuffer(target, buffer);
+		try
+		{
+			#if (openfl_flight_native_host && (hl || cpp) && !lime)
+			gl.bufferData(target, data.buffer, usage, data.byteOffset, data.byteLength);
+			#else
+			gl.bufferData(target, data, usage);
+			#end
+		}
+		catch (error:Dynamic)
+		{
+			gl.bindBuffer(target, previous);
+			throw error;
+		}
+		gl.bindBuffer(target, previous);
+	}
 
 	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #elseif lime lime.utils.ArrayBuffer #else haxe.io.Bytes #end
 	{

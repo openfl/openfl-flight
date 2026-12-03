@@ -1,8 +1,11 @@
+import haxe.io.ArrayBufferView;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D._internal.AGALConverter;
 import openfl.display3D._internal.Stage3DBuffers;
+import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;
+import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.utils.ByteArray;
 
 @:access(openfl.display._internal.FlightDesktopHost)
@@ -137,9 +140,9 @@ class NativeStage3DCommandsSmoke
 		final vertexBuffer = gl.createBuffer();
 		final indexBuffer = gl.createBuffer();
 		gl.bindVertexArray(vertexArray);
-		gl.bindBuffer(0x8892, vertexBuffer);
 		final positions = [-0.75, -0.75, 0.0, 1.0, 0.75, -0.75, 0.0, 1.0, 0.0, 0.75, 0.0, 1.0];
-		gl.bufferData(0x8892, floats(positions), 0x88E4);
+		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, vertexBuffer, ArrayBufferView.fromBytes(floats(positions)), gl.STATIC_DRAW);
+		gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
 		gl.vertexAttribPointer(0, 4, 0x1406, false, 16, 0);
 		gl.enableVertexAttribArray(0);
 		final uvBuffer = textured ? gl.createBuffer() : 0;
@@ -150,8 +153,9 @@ class NativeStage3DCommandsSmoke
 			gl.vertexAttribPointer(1, 2, 0x1406, false, 8, 0);
 			gl.enableVertexAttribArray(1);
 		}
-		gl.bindBuffer(0x8893, indexBuffer);
-		gl.bufferData(0x8893, Bytes.ofHex("000001000200"), 0x88E4);
+		final indices = ArrayBufferView.fromBytes(Bytes.ofHex("ffff000001000200ffff"), 2, 6);
+		Stage3DGL.uploadBuffer(gl, gl.ELEMENT_ARRAY_BUFFER, gl.ELEMENT_ARRAY_BUFFER_BINDING, indexBuffer, indices, gl.STATIC_DRAW);
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
 		gl.viewport(0, 0, 32, 32);
 		gl.clearColor(0, 0, 0, 1);
@@ -174,30 +178,11 @@ class NativeStage3DCommandsSmoke
 		return bytes;
 	}
 
-	private static function link(gl:GLContext, vertexBytecode:String, fragmentBytecode:String):Int
+	private static function link(gl:GLContext, vertexBytecode:String, fragmentBytecode:String):GLProgram
 	{
-		final vertex = compile(gl, 0x8B31, vertexBytecode);
-		final fragment = compile(gl, 0x8B30, fragmentBytecode);
-		final program = gl.createProgram();
-		gl.attachShader(program, vertex);
-		gl.attachShader(program, fragment);
-		gl.bindAttribLocation(program, 0, "va0");
-		gl.bindAttribLocation(program, 1, "va1");
-		gl.linkProgram(program);
-		if (gl.getProgramParameter(program, 0x8B82) == 0) throw gl.getProgramInfoLog(program);
-		gl.deleteShader(vertex);
-		gl.deleteShader(fragment);
-		return program;
-	}
-
-	private static function compile(gl:GLContext, type:Int, agal:String):Int
-	{
-		final shader = gl.createShader(type);
-		final source = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(agal)), null, false);
-		gl.shaderSource(shader, source);
-		gl.compileShader(shader);
-		if (gl.getShaderParameter(shader, 0x8B81) == 0) throw gl.getShaderInfoLog(shader);
-		return shader;
+		final vertex = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(vertexBytecode)), null, false);
+		final fragment = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(fragmentBytecode)), null, false);
+		return Stage3DGL.linkProgram(gl, vertex, fragment, true);
 	}
 
 	private static function checkPixel(gl:GLContext, x:Int, y:Int, expected:String):Void

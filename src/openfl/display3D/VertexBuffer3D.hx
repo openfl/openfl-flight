@@ -66,10 +66,7 @@ class VertexBuffer3D
 		#if (lime || (js && html5))
 		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
-		var previous:GLBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
-		gl.bindBuffer(gl.ARRAY_BUFFER, __id);
-		gl.bufferData(gl.ARRAY_BUFFER, data, __usage);
-		gl.bindBuffer(gl.ARRAY_BUFFER, previous);
+		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, __id, data, __usage);
 		#end
 	}
 

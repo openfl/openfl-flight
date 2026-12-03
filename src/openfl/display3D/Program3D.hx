@@ -3,14 +3,13 @@ package openfl.display3D;
 #if !flash
 import openfl.utils.ByteArray;
 #if (lime || (js && html5))
+import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
-import openfl.display3D._internal.Stage3DGL.GLShader;
 import openfl.display3D._internal.Stage3DGL.GLUniformLocation;
 import openfl.display3D._internal.Stage3DGL.Float32Array;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.AGALConverter;
-import openfl.errors.Error;
 #end
 
 /** Represents a vertex/fragment shader pair owned by a Context3D. **/
@@ -133,55 +132,9 @@ import openfl.errors.Error;
 		}
 	}
 
-	private function __compile(type:Int, source:String):GLShader
-	{
-		var gl = __context.gl;
-		var shader = gl.createShader(type);
-		if (shader == null) throw new Error("Unable to create shader");
-		gl.shaderSource(shader, source);
-		gl.compileShader(shader);
-		if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) == 0)
-		{
-			var message = gl.getShaderInfoLog(shader);
-			gl.deleteShader(shader);
-			throw new Error("Error compiling shader: " + message);
-		}
-		return shader;
-	}
-
 	private function __link(vertexSource:String, fragmentSource:String):Void
 	{
-		var gl = __context.__activeGL();
-		var vertex:GLShader = null;
-		var fragment:GLShader = null;
-		var program:GLProgram = null;
-		try
-		{
-			vertex = __compile(gl.VERTEX_SHADER, vertexSource);
-			fragment = __compile(gl.FRAGMENT_SHADER, fragmentSource);
-			program = gl.createProgram();
-			if (program == null) throw new Error("Unable to create shader program");
-			if (__format == AGAL)
-			{
-				var attributes:Int = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
-				for (index in 0...attributes) gl.bindAttribLocation(program, index, "va" + index);
-			}
-			gl.attachShader(program, vertex);
-			gl.attachShader(program, fragment);
-			gl.linkProgram(program);
-			if (gl.getProgramParameter(program, gl.LINK_STATUS) == 0)
-				throw new Error("Error linking program: " + gl.getProgramInfoLog(program));
-		}
-		catch (error:Dynamic)
-		{
-			if (program != null) gl.deleteProgram(program);
-			if (vertex != null) gl.deleteShader(vertex);
-			if (fragment != null) gl.deleteShader(fragment);
-			throw error;
-		}
-
-		gl.deleteShader(vertex);
-		gl.deleteShader(fragment);
+		var program = Stage3DGL.linkProgram(__context.__activeGL(), vertexSource, fragmentSource, __format == AGAL);
 		dispose();
 		__glProgram = program;
 		if (__format == AGAL) __collectRegisters();

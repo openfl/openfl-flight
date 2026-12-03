@@ -152,9 +152,11 @@ class NativeStage3DGL
 		return buffer.getString(0, length);
 	}
 
-	public inline function bufferData(target:Int, data:Bytes, usage:Int):Void
+	public inline function bufferData(target:Int, data:Bytes, usage:Int, offset:Int = 0, ?length:Int):Void
 	{
-		NativeGLAbi.bufferData(target, data.length, pointer(data), usage);
+		if (length == null) length = data.length - offset;
+		if (offset < 0 || length < 0 || offset > data.length - length) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.bufferData(target, length, pointer(data, offset), usage);
 	}
 
 	public inline function bufferSubData(target:Int, offset:Int, data:Bytes):Void
@@ -187,12 +189,12 @@ class NativeStage3DGL
 	public inline function getShaderParameter(shader:Int, parameter:Int):Int return NativeGLAbi.get_shader_parameter(shader, parameter);
 	public inline function getProgramParameter(program:Int, parameter:Int):Int return NativeGLAbi.get_program_parameter(program, parameter);
 
-	private static inline function pointer(bytes:Bytes):NativeGLBytes
+	private static inline function pointer(bytes:Bytes, offset:Int = 0):NativeGLBytes
 	{
 		#if hl
-		return bytes.getData().bytes;
+		return bytes.getData().bytes.offset(offset);
 		#else
-		return cpp.Pointer.ofArray(bytes.getData()).raw;
+		return cpp.Pointer.ofArray(bytes.getData()).add(offset).raw;
 		#end
 	}
 
@@ -201,9 +203,10 @@ class NativeStage3DGL
 		return NativeGLAbi.getError();
 	}
 
-	public inline function createShader(type:Int):Int
+	public inline function createShader(type:Int):Null<Int>
 	{
-		return NativeGLAbi.createShader(type);
+		final shader = NativeGLAbi.createShader(type);
+		return shader == 0 ? null : shader;
 	}
 
 	public inline function compileShader(shader:Int):Void
@@ -216,9 +219,10 @@ class NativeStage3DGL
 		NativeGLAbi.deleteShader(shader);
 	}
 
-	public inline function createProgram():Int
+	public inline function createProgram():Null<Int>
 	{
-		return NativeGLAbi.createProgram();
+		final program = NativeGLAbi.createProgram();
+		return program == 0 ? null : program;
 	}
 
 	public inline function attachShader(program:Int, shader:Int):Void
