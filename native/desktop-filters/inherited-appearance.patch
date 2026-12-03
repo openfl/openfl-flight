@@ -1,0 +1,28 @@
+diff --git a/crates/flight-render/src/render_appearance.rs b/crates/flight-render/src/render_appearance.rs
+--- a/crates/flight-render/src/render_appearance.rs
++++ b/crates/flight-render/src/render_appearance.rs
+@@ -35,7 +35,7 @@
+         if data.alpha <= 0.0 {
+             return;
+         }
+-        data.blend_mode = blend_mode;
++        data.blend_mode = blend_mode.or_else(|| parent.blend_mode.clone());
+     } else {
+         data.visible = visible;
+         if !data.visible {
+diff --git a/crates/flight-render/src/enable_color_adjustments.rs b/crates/flight-render/src/enable_color_adjustments.rs
+--- a/crates/flight-render/src/enable_color_adjustments.rs
++++ b/crates/flight-render/src/enable_color_adjustments.rs
+@@ -90,7 +90,12 @@
+         (None, Some(local)) => return Some(local.clone()),
+         (Some(parent), Some(local)) => {
+             let mut out = create_color_scale_bias();
++            // OpenFL multiplies the scales and adds the offsets along the display ancestry.
+             concat_color_scale_bias(&mut out, parent, local);
++            out.red_bias = parent.red_bias + local.red_bias;
++            out.green_bias = parent.green_bias + local.green_bias;
++            out.blue_bias = parent.blue_bias + local.blue_bias;
++            out.alpha_bias = parent.alpha_bias + local.alpha_bias;
+             return Some(out);
+         }
+     }

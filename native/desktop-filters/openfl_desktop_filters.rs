@@ -15,6 +15,7 @@ use flight_sdk::effects_wgpu::contract::{clear_wgpu_effect_target, get_wgpu_effe
     register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
 use flight_sdk::node::contract::AdjustmentRef;
+use flight_sdk::render::contract::RenderTargetDepth;
 use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::*;
 use flight_sdk::scene2d_gl::contract::*;
@@ -263,13 +264,14 @@ fn register_cache(entries: &mut HashMap<u64, Entry>, request: &Request, shape: &
 
 fn gl_scratch<'a>(
     state: &GlRenderState, slot: &'a mut Option<GlTextureRenderTarget>, size: &CacheGeometry,
+    depth: Option<RenderTargetDepth>,
 ) -> Result<&'a GlTextureRenderTarget, String> {
     if let Some(target) = slot {
         resize_gl_texture_render_target(state, target, size.width, size.height)?;
     } else {
         *slot = create_gl_texture_render_target(state, &RenderTargetDescriptor {
             width: size.width, height: size.height, format: None, color_attachments: None,
-            color_formats: None, sample_count: None, depth: None, color_space: None,
+            color_formats: None, sample_count: None, depth, color_space: None,
         }, None)?;
     }
     slot.as_ref().ok_or_else(|| "Flight could not allocate a filter texture".into())
@@ -320,11 +322,11 @@ fn prepare_gl(
         if request.passes.is_empty() {
             gl_bake(state, proxies, &request, &size, &target.borrow())?;
         } else {
-            let source = gl_scratch(state, source_slot, &size)?;
+            let source = gl_scratch(state, source_slot, &size, Some(RenderTargetDepth::DepthStencil))?;
             gl_bake(state, proxies, &request, &size, source)?;
-            let scratch = if request.passes.len() > 1 { Some(gl_scratch(state, scratch_slot, &size)?) } else { None };
+            let scratch = if request.passes.len() > 1 { Some(gl_scratch(state, scratch_slot, &size, None)?) } else { None };
             let temp = if request.passes.iter().any(|pass| matches!(pass, FilterPass::Blur { .. })) {
-                Some(gl_scratch(state, temp_slot, &size)?)
+                Some(gl_scratch(state, temp_slot, &size, None)?)
             } else { None };
             let target = target.borrow();
             with_gl_render_state(state, |state| -> Result<(), String> {

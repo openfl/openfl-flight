@@ -1,0 +1,33 @@
+diff --git a/packages/scene2d-gl/src/glClip.ts b/packages/scene2d-gl/src/glClip.ts
+--- a/packages/scene2d-gl/src/glClip.ts
++++ b/packages/scene2d-gl/src/glClip.ts
+@@ -1,3 +1,5 @@
++import { createMatrix, inverseMatrix, multiplyMatrix } from '@flighthq/geometry/contract';
++import { getRenderProxyCache } from '@flighthq/render/contract';
+ import { getGlRenderStateRuntime } from '@flighthq/render-gl/contract';
+ import type { GlRenderState } from '@flighthq/render-gl/contract';
+ import type { Scene2DClipHooks, RenderProxy2D } from '@flighthq/render/contract';
+@@ -35,11 +37,21 @@
+     const runtime = getGlRenderStateRuntime(state);
+     const clip = source.clip;
+     if (clip === null) return;
++    // Cache adapters append bitmap placement to the proxy. Clips stay in node-local space.
++    let transform = data.transform2D;
++    const cache = getRenderProxyCache(state, source);
++    if (cache !== null) {
++      const inverse = createMatrix();
++      if (inverseMatrix(inverse, cache.transform)) {
++        transform = createMatrix();
++        multiplyMatrix(transform, data.transform2D, inverse);
++      }
++    }
+     if (clip.contours === null) {
+-      pushGlClipRectangle(state, clip.rect, data.transform2D);
++      pushGlClipRectangle(state, clip.rect, transform);
+       runtime.clipForms.push('rect');
+     } else {
+-      pushGlClipContours(state, clip.contours, clip.winding, data.transform2D);
++      pushGlClipContours(state, clip.contours, clip.winding, transform);
+       runtime.clipForms.push('contour');
+     }
+   },

@@ -50,12 +50,14 @@ class PublicStageAppearanceWebSmoke
 		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)
 			throw "The public concatenated color transform did not start at identity.";
 		concatenated.redOffset = 250;
+		BitmapMaskFixture.add(Lib.current, 4, 30, false);
+		BitmapMaskFixture.add(Lib.current, 4, 43, true);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
-		function check(x:Int, red:Int, green:Int, blue:Int):Void
+		function check(x:Int, red:Int, green:Int, blue:Int, y:Int = 15):Void
 		{
-			gl.readPixels(x, gl.drawingBufferHeight - 16, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, pixel);
+			gl.readPixels(x, gl.drawingBufferHeight - y - 1, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, pixel);
 			if (Math.abs(pixel[0] - red) > 1 || Math.abs(pixel[1] - green) > 1 || Math.abs(pixel[2] - blue) > 1)
 				throw 'Unexpected Stage pixel at x=$x: ${pixel[0]}, ${pixel[1]}, ${pixel[2]}.';
 		}
@@ -69,6 +71,11 @@ class PublicStageAppearanceWebSmoke
 				check(15, 68, 41, 34);
 				check(35, 68, 41, 34);
 				check(75, 120, 40, 20);
+				for (y in [34, 47])
+				{
+					for (x in [8, 18, 28]) check(x, 85, 204, 51, y);
+					check(38, 102, 102, 102, y);
+				}
 				inherited = false;
 				ancestor.blendMode = NORMAL;
 				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);

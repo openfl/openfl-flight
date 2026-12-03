@@ -1,0 +1,94 @@
+diff --git a/crates/flight-scene2d-gl/src/gl_clip.rs b/crates/flight-scene2d-gl/src/gl_clip.rs
+--- a/crates/flight-scene2d-gl/src/gl_clip.rs
++++ b/crates/flight-scene2d-gl/src/gl_clip.rs
+@@ -2,8 +2,9 @@
+ 
+ // flight-lint: allow-file(contract-vocabulary) D17 clip hooks are backend-typed dispatch tables over thread-bound render-gl state
+ 
++use flight_geometry::{create_matrix, inverse_matrix, multiply_matrix};
+ use flight_node::NodeRef;
+-use flight_render::{RenderProxy2D, Scene2DClipHooks};
++use flight_render::{RenderProxy2D, Scene2DClipHooks, get_render_proxy_cache};
+ use flight_render_gl::{GlClipForm, GlRenderState};
+ 
+ use crate::gl_clip_contours::{pop_gl_clip_contours, push_gl_clip_contours};
+@@ -60,9 +61,17 @@
+         return;
+     };
+     let clip = clip.read().unwrap();
++    // Cache adapters append bitmap placement to the proxy. Clips stay in node-local space.
++    let mut transform = data.transform_2d.clone();
++    if let Some(cache) = get_render_proxy_cache(state, source) {
++        let mut inverse = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
++        if inverse_matrix(&mut inverse, &cache.read().unwrap().transform) {
++            multiply_matrix(&mut transform, &data.transform_2d, &inverse);
++        }
++    }
+     match &clip.contours {
+         None => {
+-            push_gl_clip_rectangle(state, &clip.rect, &data.transform_2d);
++            push_gl_clip_rectangle(state, &clip.rect, &transform);
+             state
+                 .gl_runtime
+                 .borrow_mut()
+@@ -70,7 +79,7 @@
+                 .push(GlClipForm::Rect);
+         }
+         Some(contours) => {
+-            push_gl_clip_contours(state, contours, clip.winding, &data.transform_2d);
++            push_gl_clip_contours(state, contours, clip.winding, &transform);
+             state
+                 .gl_runtime
+                 .borrow_mut()
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_clip.rs b/crates/flight-scene2d-wgpu/src/wgpu_clip.rs
+--- a/crates/flight-scene2d-wgpu/src/wgpu_clip.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_clip.rs
+@@ -7,8 +7,9 @@
+ 
+ use flight_clip::ClipRegion;
+ use flight_entity::Ref;
++use flight_geometry::{create_matrix, inverse_matrix, multiply_matrix};
+ use flight_node::NodeRef;
+-use flight_render::{RenderProxy2D, RenderState, Scene2DClipHooks};
++use flight_render::{RenderProxy2D, RenderState, Scene2DClipHooks, get_render_proxy_cache};
+ use flight_render_wgpu::{
+     WgpuClipForm, WgpuRenderState, get_wgpu_render_state_runtime, get_wgpu_render_state_runtime_mut,
+ };
+@@ -72,15 +73,23 @@
+         return;
+     };
+     let clip = clip.read().unwrap();
++    // Cache adapters append bitmap placement to the proxy. Clips stay in node-local space.
++    let mut transform = data.transform_2d.clone();
++    if let Some(cache) = get_render_proxy_cache(state, source) {
++        let mut inverse = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
++        if inverse_matrix(&mut inverse, &cache.read().unwrap().transform) {
++            multiply_matrix(&mut transform, &data.transform_2d, &inverse);
++        }
++    }
+     match &clip.contours {
+         None => {
+-            push_wgpu_clip_rectangle(state, &clip.rect, &data.transform_2d);
++            push_wgpu_clip_rectangle(state, &clip.rect, &transform);
+             get_wgpu_render_state_runtime_mut(state)
+                 .clip_forms
+                 .push(WgpuClipForm::Rect);
+         }
+         Some(contours) => {
+-            push_wgpu_clip_contours(state, contours, clip.winding, &data.transform_2d);
++            push_wgpu_clip_contours(state, contours, clip.winding, &transform);
+             get_wgpu_render_state_runtime_mut(state)
+                 .clip_forms
+                 .push(WgpuClipForm::Contour);
+diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl/src/gl_cache.rs
+--- a/crates/flight-scene2d-gl/src/gl_cache.rs
++++ b/crates/flight-scene2d-gl/src/gl_cache.rs
+@@ -144,7 +144,7 @@
+             color_attachments: None,
+             color_formats: None,
+             sample_count: None,
+-            depth: None,
++            depth: Some(flight_render::RenderTargetDepth::DepthStencil),
+             color_space: None,
+         },
+         None,

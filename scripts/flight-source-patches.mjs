@@ -4,11 +4,15 @@ export const webSourcePatches = [
   ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
   ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
   ['packages/render/src/enableColorAdjustments.ts', 'scripts/flight-color-web.patch'],
+  ['packages/scene2d-gl/src/glCache.ts', 'scripts/flight-cache-stencil-web.patch'],
+  ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
 ];
 
 export const nativeManifestPatches = [
   ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
   ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
+  ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
+  ['native/desktop-filters/inherited-appearance.patch', 'patches/flight/openfl-desktop-inherited-appearance.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],

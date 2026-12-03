@@ -267,7 +267,7 @@ class FlightWebBitmapCaches
 		final hasEffects = effects.length > 0;
 		if (hasEffects)
 		{
-			effectSource = ensureScratch(effectSource, width, height);
+			effectSource = ensureScratch(effectSource, width, height, true);
 			if (effects.length > 1) effectScratch = ensureScratch(effectScratch, width, height);
 			if (effectPool == null) effectPool = GlContract.createGlTextureRenderTargetPool();
 		}
@@ -352,9 +352,10 @@ class FlightWebBitmapCaches
 		}
 	}
 
-	private function ensureScratch(target:GlTextureRenderTarget, width:Int, height:Int):GlTextureRenderTarget
+	private function ensureScratch(target:GlTextureRenderTarget, width:Int, height:Int, stencil:Bool = false):GlTextureRenderTarget
 	{
-		if (target == null) return GlContract.createGlTextureRenderTarget(cacheState, {width: width, height: height});
+		if (target == null)
+			return GlContract.createGlTextureRenderTarget(cacheState, {width: width, height: height, depth: stencil ? "depth-stencil" : "none"});
 		GlContract.resizeGlTextureRenderTarget(cacheState, target, width, height);
 		return target;
 	}

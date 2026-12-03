@@ -59,6 +59,8 @@ class PublicDesktopStageProbe
 		sampledTiles.y = 44;
 		sampledTiles.addTile(new Tile(0, 0, 0, 6, 6));
 		root.addChild(sampledTiles);
+		BitmapMaskFixture.add(root, 4, 54, false);
+		BitmapMaskFixture.add(root, 4, 66, true);
 
 		final sprite = new Sprite();
 		sprite.x = 76;

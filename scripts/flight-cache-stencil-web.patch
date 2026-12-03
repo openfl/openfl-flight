@@ -1,0 +1,12 @@
+diff --git a/packages/scene2d-gl/src/glCache.ts b/packages/scene2d-gl/src/glCache.ts
+--- a/packages/scene2d-gl/src/glCache.ts
++++ b/packages/scene2d-gl/src/glCache.ts
+@@ -57,7 +57,7 @@ export function ensureGlRenderCacheTarget(
+   const targets = ensureTargets(ownerState);
+   let target = targets.get(cache);
+   if (target === undefined) {
+-    target = createGlTextureRenderTarget(ownerState, { width, height });
++    target = createGlTextureRenderTarget(ownerState, { width, height, depth: 'depth-stencil' });
+     targets.set(cache, target);
+   } else {
+     resizeGlTextureRenderTarget(ownerState, target, width, height);

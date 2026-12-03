@@ -102,7 +102,7 @@ class FlightDesktopDisplayNodes
 			case SCREEN: 5;
 			default: 4;
 		};
-		node.setNode2dBlendMode(mode, true);
+		node.setNode2dBlendMode(mode, blendMode != null && blendMode != NORMAL);
 	}
 }
 #end
