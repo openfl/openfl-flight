@@ -32,7 +32,7 @@ fi
 
 window=
 for _ in $(seq 1 100); do
-  window=$(xdotool search --onlyvisible --name '^OpenFL keyboard smoke$' | head -n 1)
+  window=$(xdotool search --onlyvisible --pid "$probe" | head -n 1)
   if [ -n "$window" ]; then break; fi
   if ! kill -0 "$probe" 2>/dev/null; then break; fi
   sleep 0.04
