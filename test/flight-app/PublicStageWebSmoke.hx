@@ -2,10 +2,14 @@ import js.Browser;
 import js.html.CanvasElement;
 import js.html.PointerEvent;
 import js.html.WheelEvent;
+import js.lib.Uint8Array;
+import flight.esm.Signals;
+import flight.esm.scene2d_gl.Contract as SceneGL;
 import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.DisplayObjectContainer;
 import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
 import openfl.display.SimpleButton;
@@ -15,6 +19,7 @@ import openfl.display.StageScaleMode;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
 import openfl.display.Tileset;
+import openfl.display.Window;
 import openfl.errors.Error;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
@@ -153,7 +158,71 @@ class PublicStageWebSmoke
 		tiles.x = 82;
 		tiles.y = 70;
 		root.addChild(tiles);
+		checkCache(window, root);
 		stage.invalidate();
+	}
+
+	private static function checkCache(window:Window, root:DisplayObjectContainer):Void
+	{
+		final shape = new Shape();
+		shape.graphics.beginFill(0x2244AA);
+		shape.graphics.drawRect(2, 1, 9, 7);
+		shape.graphics.endFill();
+		shape.x = 45;
+		shape.y = 65;
+		final requested = new Matrix(2, 0, 0, 2);
+		shape.cacheAsBitmapMatrix = requested;
+		if (shape.cacheAsBitmapMatrix == requested || shape.cacheAsBitmapMatrix != shape.cacheAsBitmapMatrix)
+			throw "cacheAsBitmapMatrix did not retain its own matrix instance.";
+		shape.cacheAsBitmap = true;
+		root.addChild(shape);
+		final frame = @:privateAccess window.__webWindow.frame;
+		final gl:Dynamic = frame.context;
+		var step = 0;
+		var snapshot:Array<Dynamic> = null;
+		var previous:flight.esm.types.render_contract.Types.RenderCache = null;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			final entry = @:privateAccess frame.bitmapCaches.entries.get(shape);
+			switch (step++)
+			{
+				case 0:
+					if (entry == null) throw "The public bitmap cache was not created.";
+					previous = entry.cache;
+					final target = SceneGL.getGlRenderCacheTarget(@:privateAccess frame.state, entry.cache);
+					if (target == null || target.width != 18 || target.height != 14) throw "cacheAsBitmapMatrix did not scale the raster target.";
+					snapshot = entry.content;
+					checkCachePixel(gl, 50, 69);
+					shape.x = 55;
+				case 1:
+					if (entry.content != snapshot) throw "An explicit cache matrix should retain its raster when translated.";
+					checkCachePixel(gl, 60, 69);
+					shape.graphics.clear();
+					shape.graphics.beginFill(0x884433);
+					shape.graphics.drawRect(2, 1, 9, 7);
+					shape.graphics.endFill();
+					shape.cacheAsBitmapMatrix = null;
+				case 2:
+					final target = SceneGL.getGlRenderCacheTarget(@:privateAccess frame.state, entry.cache);
+					if (target == null || target.width != 9 || target.height != 7) throw "Clearing the cache matrix did not use the default raster size.";
+					checkCachePixel(gl, 60, 69, 0x884433);
+					shape.cacheAsBitmap = false;
+				case 3:
+					if (entry != null || SceneGL.getGlRenderCacheTarget(@:privateAccess frame.state, previous) != null)
+						throw "Disabling cacheAsBitmap retained its render target.";
+					checkCachePixel(gl, 60, 69, 0x884433);
+					root.removeChild(shape);
+					Browser.document.body.dataset.bitmapCache = "pass";
+				default:
+			}
+		});
+	}
+
+	private static function checkCachePixel(gl:Dynamic, x:Int, y:Int, color:Int = 0x2244AA):Void
+	{
+		final pixels = new Uint8Array(4);
+		gl.readPixels(x, gl.drawingBufferHeight - y - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		if (((pixels[0] << 16) | (pixels[1] << 8) | pixels[2]) != color || pixels[3] != 0xFF)
+			throw "The cached shape changed its displayed pixel.";
 	}
 
 	static function checkInteractionMetadata(root:Sprite, canvas:CanvasElement):Void

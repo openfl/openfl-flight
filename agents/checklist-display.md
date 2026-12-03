@@ -80,12 +80,13 @@ Legend:
 - [!] Non-color-matrix display filters cannot affect a node even though their
   Flight descriptors are synchronized. Blocked by **Per-node render-effect
   attachment**.
-- [!] `cacheAsBitmap` and `cacheAsBitmapMatrix` retain public state but do not
-  create or refresh raster cache pixels. Blocked by **Portable display-object
-  rasterization**.
-- [ ] The reference clones a matrix on `cacheAsBitmapMatrix` assignment but
-  returns its stored matrix directly from the getter. The adapter also clones
-  on read, changing post-get mutation/identity behavior.
+- [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
+  targets. The public Stage smoke checks matrix-controlled resolution,
+  reuse across translation, invalidation, and release on disable.
+- [x] `cacheAsBitmapMatrix` clones on assignment and returns the stored
+  matrix directly from the getter, covered by the public Stage smoke.
+- [!] Add native display caching and implicit cache creation for the
+  non-color-matrix filter pipeline.
 - [ ] Reference mask/cache/filter/shader/scale9 setters all dirty the
   renderer-dependent state. Several adapter setters retain values without an
   appearance invalidation, so later Flight rendering need not observe the

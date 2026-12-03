@@ -446,7 +446,7 @@ class Window #if lime extends LimeWindow #end
 		currentStage.__renderBeforeDraw();
 		if (stage != currentStage) return;
 		var transform = currentStage.__displayMatrix;
-		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform);
+		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);
 		FlightSignals.emitSignal(cast onRender, context);
 	}
 	#end

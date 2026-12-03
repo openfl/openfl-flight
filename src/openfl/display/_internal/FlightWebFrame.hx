@@ -8,10 +8,12 @@ import flight.esm.Scene2DGl;
 import flight.esm.types.geometry.Types.Matrix;
 import flight.esm.types.render_gl.Types.GlContextOptions;
 import flight.esm.types.render_gl.Types.GlRenderState;
+import flight.esm.types.render_gl.Types.GlRenderStateOptions;
 import flight.esm.types.render_gl.Types.GlScreenRenderTarget;
 import js.html.CanvasElement;
 import js.html.webgl.WebGL2RenderingContext;
 import js.Syntax;
+import openfl.display.DisplayObject;
 
 /** Renders a Flight 2D scene on a browser canvas. The caller owns the canvas and scene. **/
 @:noCompletion
@@ -21,23 +23,27 @@ class FlightWebFrame
 	@:allow(openfl.display.Stage3D)
 	private var state:GlRenderState;
 	private var target:GlScreenRenderTarget;
+	private var bitmapCaches:FlightWebBitmapCaches;
 
 	public function new(canvas:CanvasElement, ?options:GlContextOptions)
 	{
 		var gl = HostWeb.createWebGlContext(canvas, options);
 		context = cast gl;
-		state = RenderGl.createGlRenderState(gl, Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
-			HostWeb.webHostCanvas, HostWeb.webHostImage));
+		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
+			HostWeb.webHostCanvas, HostWeb.webHostImage);
+		state = RenderGl.createGlRenderState(gl, renderOptions);
 		Scene2DGl.enableGlClipSupport(state);
 		target = RenderGl.createGlScreenRenderTarget(gl);
+		bitmapCaches = new FlightWebBitmapCaches(state, renderOptions);
 	}
 
 	/** Draws the Stage background, an optional Stage3D layer, and then the 2D display list. **/
-	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix):Void
+	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix, ?displayRoot:DisplayObject):Void
 	{
 		if (state == null || context.isContextLost()) return;
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
+		if (displayRoot != null) bitmapCaches.update(displayRoot);
 		Render.prepareScene2DRender(state, root);
 		var pass = RenderGl.beginGlRenderPass(state, target, {
 			color: [((backgroundColor >> 16) & 0xFF) / 255, ((backgroundColor >> 8) & 0xFF) / 255, (backgroundColor & 0xFF) / 255, 1.0],
@@ -59,6 +65,7 @@ class FlightWebFrame
 	public function close():Void
 	{
 		if (state == null) return;
+		bitmapCaches.close();
 		RenderGl.destroyGlRenderState(state);
 		state = null;
 		target = null;

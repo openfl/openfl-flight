@@ -509,14 +509,15 @@ adapter does not add a new method for it.
   lighten, multiply, overlay, and screen; OpenFL's alpha, erase, invert, layer,
   and subtract modes fall back to normal.
 
-- **Portable display-object rasterization**: Flight exposes backend render
-  states, render targets, raster surfaces, and render caches, but no portable
-  public operation that draws an arbitrary `Node2D` into a Flight bitmap.
-  `BitmapData.draw(displayObject)` and the pixel-generating portion of
-  `cacheAsBitmap` need that offscreen bridge. The OpenFL 9.5.2 interpreter
-  reference itself produces an empty bitmap for this operation, which is
-  preserved as the headless compatibility fixture rather than treated as a
-  completed rendering implementation.
+- **Portable display-object rasterization**: Browser `BitmapData.draw` uses
+  Flight's scene renderer and image readback. `FlightWebBitmapCaches` uses
+  Flight's retained cache handles and target renderer, and carries OpenFL's
+  cache matrix positioning and invalidation. The cache uses the same GL
+  context as the window and releases its target when disabled or detached.
+  The browser Stage probe verifies raster dimensions, retained translation,
+  drawable changes and release. The interpreter retains the reference's
+  empty result for a headless shape draw. Native capture and caching still
+  need their render target and public display integration.
 
 - **Audio peak metering**: Flight exposes no left/right peak levels for
   playing audio channels. `SoundChannel.leftPeak` and `rightPeak` remain
