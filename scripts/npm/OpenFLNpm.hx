@@ -8,6 +8,14 @@ import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.OpenGLRenderer;
+import openfl.filters.BevelFilter;
+import openfl.filters.BitmapFilter;
+import openfl.filters.BitmapFilterType;
+import openfl.filters.BlurFilter;
+import openfl.filters.ColorMatrixFilter;
+import openfl.filters.ConvolutionFilter;
+import openfl.filters.DropShadowFilter;
+import openfl.filters.GlowFilter;
 import openfl.display.Graphics;
 import openfl.display.InteractiveObject;
 import openfl.display.Loader;
@@ -131,6 +139,7 @@ class OpenFLNpm {
 			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
 			display3D: display3DExports(),
+			filters: filterExports(),
 			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent,
 				UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
 			ui: {Mouse: Mouse, MouseCursor: mouseCursorExports()},
@@ -191,6 +200,7 @@ class OpenFLNpm {
 			media: mediaExports(),
 			display: displayExports(),
 			display3D: display3DExports(),
+			filters: filterExports(),
 			#end
 			#if !npm_esm_core
 			ui: inputExports(),
@@ -370,6 +380,21 @@ class OpenFLNpm {
 				REPEAT: Context3DWrapMode.REPEAT,
 				REPEAT_U_CLAMP_V: "repeat_u_clamp_y"
 			}
+		};
+	}
+
+	private static function filterExports():Dynamic {
+		NpmProperties.expose(openfl.filters.BevelFilter);
+		NpmProperties.expose(openfl.filters.BlurFilter);
+		NpmProperties.expose(openfl.filters.ColorMatrixFilter);
+		NpmProperties.expose(openfl.filters.ConvolutionFilter);
+		NpmProperties.expose(openfl.filters.DropShadowFilter);
+		NpmProperties.expose(openfl.filters.GlowFilter);
+		return {
+			BevelFilter: BevelFilter, BitmapFilter: BitmapFilter,
+			BitmapFilterType: {FULL: BitmapFilterType.FULL, INNER: BitmapFilterType.INNER, OUTER: BitmapFilterType.OUTER},
+			BlurFilter: BlurFilter, ColorMatrixFilter: ColorMatrixFilter, ConvolutionFilter: ConvolutionFilter,
+			DropShadowFilter: DropShadowFilter, GlowFilter: GlowFilter
 		};
 	}
 

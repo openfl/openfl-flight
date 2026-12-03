@@ -29,6 +29,7 @@ const packages = {
     'InteractiveObject', 'Loader', 'LoaderInfo', 'OpenGLRenderer', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
     'Tile', 'TileContainer', 'Tilemap', 'Tileset', ...displayEnums],
   display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', ...display3DEnums],
+  filters: ['BevelFilter', 'BitmapFilter', 'BitmapFilterType', 'BlurFilter', 'ColorMatrixFilter', 'ConvolutionFilter', 'DropShadowFilter', 'GlowFilter'],
   geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent', 'UncaughtErrorEvent', 'UncaughtErrorEvents'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],
@@ -43,7 +44,7 @@ const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
 const enumExports = new Set([
   ...displayEnums, ...display3DEnums, 'TextFormatAlign', 'EventPhase', 'ObjectEncoding',
-  'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian', 'MouseCursor',
+  'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian', 'MouseCursor', 'BitmapFilterType',
 ]);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name) && name !== 'getTimer').map(name => `openfl.${group}.${name}`));
 
@@ -54,7 +55,7 @@ const displayMedia = new Set(['Video', 'NetConnection', 'NetStream']);
 const displayUtilities = new Set(['Assets', 'AssetLibrary', 'getTimer']);
 const displayTypes = types.filter(type => {
   const name = type.split('.').at(-1);
-  return type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.') ||
+  return type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.') || type.startsWith('openfl.filters.') ||
     name === 'ColorTransform' || displayEvents.has(name) || displayText.has(name) ||
     displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name);
 });
@@ -179,7 +180,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || group === 'display3D' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || group === 'display3D' || group === 'filters' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};

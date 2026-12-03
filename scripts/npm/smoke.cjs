@@ -141,7 +141,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['display', 'display3D', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
+  for (const group of ['display', 'display3D', 'filters', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       assert.notEqual(common[name], undefined, group + "." + name);
@@ -162,6 +162,10 @@ async function testEsmIdentity() {
     assert.ok(runtime.OpenGLRenderer.prototype instanceof runtime.DisplayObjectRenderer);
     assert.ok(runtime.UncaughtErrorEvents.prototype instanceof runtime.EventDispatcher);
     assert.equal(runtime.UncaughtErrorEvent.UNCAUGHT_ERROR, 'uncaughtError');
+    const glow = new runtime.GlowFilter();
+    assert.ok(glow instanceof runtime.BitmapFilter);
+    glow.blurX = 12;
+    assert.equal(glow.blurX, 12);
     const cursor = runtime.Mouse.cursor;
     runtime.Mouse.cursor = runtime.MouseCursor.IBEAM;
     assert.equal(runtime.Mouse.cursor, runtime.MouseCursor.IBEAM);
