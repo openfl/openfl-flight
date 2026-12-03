@@ -4,13 +4,15 @@ set -eu
 mode="$1"
 out="$2"
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+mkdir -p "$out"
+out=$(CDPATH= cd -- "$out" && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 if [ "$mode" = native ]; then
   hxcpp=$(haxelib libpath hxcpp)
 fi
-mkdir "$scratch/haxelib"
-export HAXELIB_PATH="$scratch/haxelib"
+cd "$scratch"
+haxelib newrepo
 haxelib dev openfl-flight "$root"
 font="$root/assets/fonts/NotoSerif-Regular.ttf"
 
