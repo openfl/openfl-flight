@@ -142,8 +142,12 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 - `native/desktop-text-canvas` supplies the canvas surfaces and live image
   resources required by Flight's own GL and WGPU RichText renderers. Flight
   shapes each run and supplies glyph outlines. The canvas uses tiny-skia to
-  rasterize those outlines, fills, decoration, and selection. The same canvas
-  exposes a pixel surface and path conversion to a Flight shape rasterizer.
+  rasterize those outlines, fills, decoration, and selection. It fills
+  rectangles as paths, including fractional-position one-pixel carets.
+  The same canvas exposes a pixel surface and path conversion to a Flight
+  shape rasterizer. `PublicDesktopTextProbe` checks selection, cancelable
+  text input, clipboard shortcuts, and embedded-font anchor clicks through
+  the public Stage on SDL and Winit with HashLink and hxcpp.
 
 ## Carried custom browser GL drawing
 

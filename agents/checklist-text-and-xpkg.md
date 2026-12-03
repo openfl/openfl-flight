@@ -73,28 +73,30 @@ differ.
 - [x] Native keyboard and text ingress delivers ordered key and committed text
   events through both desktop hosts. `NativeDesktopKeyboardSmoke` exercises
   SDL and Winit with HashLink and hxcpp.
-- [!] The native TextField overrides the shared Stage focus and edit hooks.
-  The combined public Stage application still needs end-to-end verification.
+- [x] `PublicDesktopTextProbe` verifies native Stage focus and editing from
+  physical X11 pointer and keyboard input on SDL and Winit with both runtimes.
 - [x] Generic Stage focus assignment dispatches bubbling OpenFL `FOCUS_IN` and
   `FOCUS_OUT` events to a TextField.
-- [ ] Native pointer handlers route clicks, drag selection, and wheel scroll
-  into the text layout. Verify the mouse events through the public Stage path.
-- [ ] The browser adapter listens to Flight's link signal. Desktop mouse-up
-  dispatches bubbling `TextEvent.LINK` for `event:` anchor URLs. Desktop external
-  URL navigation still needs a system URL opener. Public Stage pointer routing
-  needs a host test.
+- [x] `PublicDesktopTextProbe` verifies word and line selection from double
+  and triple clicks on the public Stage path.
+- [ ] Native drag selection and wheel scrolling need a dedicated host test.
+- [x] Desktop mouse-up dispatches bubbling `TextEvent.LINK` for `event:` URLs.
+  `PublicDesktopTextProbe` verifies the event from a real anchor click.
+- [ ] Desktop external URL navigation still needs a system URL opener.
 - [x] A Flight-originated text mutation is mirrored to `text`, formats,
   selection, and auto-size, then produces OpenFL `Event.CHANGE`; a programmatic
   assignment is ignored by the callback after the adapter has already updated
   its shadow string.
 - [x] Input changes dispatch bubbling `Event.CHANGE`. Desktop and browser
   insertion check the cancellable `TextEvent.TEXT_INPUT` before editing.
+  The public probes cancel the insertion from a parent listener.
 - [x] Flight-originated scroll changes produce OpenFL `Event.SCROLL`; the event
   is non-bubbling, matching the 9.5.2 setter path.
-- [ ] Native TextField handles caret blink, selection collapse on focus loss,
-  clipboard shortcuts, and keyboard caret navigation. The clipboard probe
-  round-trips UTF-8 on both hosts. Verify shortcut routing and caret behavior
-  in the public Stage application.
+- [x] `PublicDesktopTextProbe` verifies native clipboard shortcuts and
+  keyboard selection on the public Stage path. The frame probe round-trips
+  UTF-8 clipboard text on both native hosts.
+- [ ] Native caret blink timing and selection collapse on focus loss need
+  dedicated assertions.
 - [x] `restrict`, `maxChars`, password mode/character, `selectable`, mouse-wheel
   enablement, and multiline mode are retained and passed to Flight.
 - [x] `NativeDesktopTextLayoutSmoke` verifies selection, restrictions, and
