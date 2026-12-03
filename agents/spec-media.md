@@ -48,11 +48,12 @@ are not part of the portable API.
 - `[x]` `url` is null before loading and otherwise the request string assigned
   by `load`. `isURLInaccessible` is only a commented Flash declaration and is
   not available on the non-Flash 9.5.2 surface.
-- `[ ]` **Owner builder3.** `sampleRate` exists only under the HTML5 WebAudio or `lime_openal`
-  compile conditions. 9.5.2 exposes the active WebAudio rate on HTML5 and `44100` for OpenAL; the
-  adapter always reports `44100`, so it diverges when the browser context uses another rate.
-- `[ ]` **Owner builder3.** Sound.close stops channels using the decoded resource and disposes it.
-  Verify event order, progress after close, and disposal while channels are active.
+- `[x]` In the Flight browser build, `sampleRate` reports the active
+  Web Audio context rate and falls back to `44100` when the context is
+  unavailable. A Web Audio probe uses a 48 kHz context.
+- `[x]` Desktop `Sound.close` stops channels using the decoded resource
+  and disposes it. `NativeSoundPlaybackProbe` closes a sound with an active
+  channel and checks that its position resets without a completion event.
 - `[x]` Browser close aborts the in-flight request. Native close aborts the
   URLLoader transport and invalidates its callbacks. `NativeSoundLoadingProbe`
   cancels a partial HTTP body and loads a replacement with the same Sound.
@@ -81,19 +82,22 @@ are not part of the portable API.
   after 32 active channels. Otherwise it returns a registered `SoundChannel`,
   clones/defaults the transform, seeks in milliseconds, applies global times
   local volume, and starts now or after a pending URL load.
-- `[ ]` **Owner builder3.** The documented `loops` value is the number of extra plays. The
-  executable 9.5.2 path only assigns Lime's repeat count for values greater than one, using `loops -
-  1`; therefore `0` and `1` both play once, and `2` plays twice. Flight treats every positive value
-  as an extra-play count, so the adapter plays twice for `1` and three times for `2`.
-- `[ ]` **Owner builder3.** During a URL load, 9.5.2 retains only the most recently requested
-  pending channel/source; earlier calls return channels that never start. The adapter queues and
-  starts every pending channel after load completion.
-- `[ ]` **Owner builder3.** Native Lime playback may create logical channels but remain silent; see
-  **Native Lime audio device backend**. Per-channel/global pan is also not forwarded; see
-  **Per-channel audio pan binding and peak metering**.
-- `[ ]` **Owner builder3.** Playing an empty `Sound` can drive `SampleDataEvent.SAMPLE_DATA` in the
-  WebAudio/OpenAL 9.5.2 paths. The current `__startSampleData` is a no-op; see **Dynamic PCM sample
-  streaming**.
+- `[x]` The executable 9.5.2 path repeats `loops - 1` times for values
+  greater than one. Values `0` and `1` both play once, and `2` plays twice.
+  The native PCM capture includes a clip that starts at 20 ms and repeats
+  once from the beginning, together with a clip that plays once.
+- `[x]` During a URL load, only the most recent pending channel starts.
+  The PCM capture gives the two pending channels opposite pans and checks
+  that only the last channel is audible.
+- `[x]` Native playback uses Flight's SDL audio service for both SDL and
+  Winit. SDL disk captures check the initial seek, simultaneous channels,
+  local and global transform changes, and output through the device.
+- `[x]` On desktop, an empty `Sound` with a sample listener supplies
+  interleaved 44.1 kHz stereo through `SampleDataEvent.SAMPLE_DATA`. The
+  channel requests blocks on the application thread and signals completion
+  after consuming the last queued frame.
+- `[ ]` **Owner builder3.** Browser dynamic PCM playback still needs to
+  dispatch and consume repeated `SampleDataEvent.SAMPLE_DATA` blocks.
 - `[ ]` **Owner builder3.** `extract(target, length, startPosition = -1)` is described by the Flash
   documentation as appending 44.1 kHz stereo 32-bit float pairs and returning the number of sample
   frames written, but is compiled out with `#if false` in portable 9.5.2. It is available only
@@ -113,9 +117,8 @@ are not part of the portable API.
   modified value back. A non-null setter copies the supplied volume and pan;
   null is ignored. Volume updates immediately and is multiplied by the global
   mixer volume.
-- `[ ]` **Owner builder3.** Pan updates are retained but not applied to Flight channels; peak
-  metering is also absent. The constant `leftPeak == rightPeak == 1` matches the 9.5.2 portable
-  placeholder, not real peak levels. See **Per-channel audio pan binding and peak metering**.
+- `[x]` Channel pan updates reach Flight on desktop and in the browser
+  build. `leftPeak` and `rightPeak` retain the portable 9.5.2 values of `1`.
 - `[x]` `stop()` is idempotent, unregisters and disposes/stops the channel, and
   does not dispatch `Event.SOUND_COMPLETE`.
 - `[x]` Natural exhaustion unregisters the channel and dispatches one
@@ -131,8 +134,8 @@ are not part of the portable API.
   itself rather than a clone. Assigning null faults when the setter attempts to
   clone it.
 - `[x]` Global volume composes multiplicatively with channel volume.
-- `[ ]` **Owner builder3.** Global pan cannot be applied on the current Flight channel facade; see
-  **Per-channel audio pan binding and peak metering**.
+- `[x]` Global pan adds to channel pan and clamps to `[-1, 1]`.
+  Assigning the mixer transform refreshes live native and browser channels.
 - `[x]` `stopAll()` walks the live channel list backwards and calls `stop()` on
   every channel. It does not dispatch completion events.
 - `[x]` `areSoundsInaccessible()` always returns `false` in portable 9.5.2 and

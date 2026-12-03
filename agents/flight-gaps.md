@@ -34,6 +34,7 @@ Flight-hx producer manifest.
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
 | [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `6a8cec1` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
+| [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `6a8cec1` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
@@ -677,9 +678,16 @@ adapter does not add a new method for it.
   clip changes, and removal in presented pixels. Bitmap alpha masks and
   native capture still need integration.
 
-- **Audio peak metering**: Flight exposes no left/right peak levels for
-  playing audio channels. `SoundChannel.leftPeak` and `rightPeak` remain
-  zero.
+- **Audio peak metering**. `SoundChannel.leftPeak` and `rightPeak` both
+  return `1` in the portable OpenFL 9.5.2 implementation. Flight has no
+  per-channel peak query.
+
+- **Native Flight playback bindings**. The packaged SDL service lends an
+  audio capability to the shared SDL and Winit desktop host. The
+  [desktop audio bridge](../native/desktop-audio) opens its output device
+  and starts typed Flight AudioResources on that device. The adapter uses
+  Flight's generated channel operations for position, seeking, transform
+  and teardown. It checks channel completion after each SDL service pump.
 
 - **Native Lime audio device backend**: `HostLime.enableHostLime()` does not
   install an `AudioDeviceBackend`, so Flight Media resolves its silent sentinel
@@ -704,9 +712,13 @@ adapter does not add a new method for it.
   submitting it to the browser audio device. This path can move to Flight's
   PCM factory if the factory supports storing those rates.
 
-- **Dynamic PCM sample streaming**: Flight can create a complete audio resource
-  from PCM channel arrays, but it has no callback-driven streaming channel
-  corresponding to OpenFL's repeated `sampleData` events.
+- **Dynamic PCM sample streaming**. OpenFL requests stereo sample blocks on
+  the desktop application thread. The
+  [sample-stream patch](../native/desktop-audio-samples/flight-sample-streams.patch)
+  feeds a bounded queue that Flight's SDL audio callback mixes alongside
+  regular channels before clipping. It exposes consumed frames, queued
+  frames, stream end and channel transforms to the desktop wrapper.
+  Browser streaming still needs a Web Audio path.
 
 - **OpenFL asset registry and streaming music**: Flight Loader schedules
   caller-provided Promise jobs and reports queue progress, but it is not a
@@ -1426,11 +1438,11 @@ report unavailable capability in headless tests; metadata must still be consiste
 The pinned browser bundle decodes and plays audio through Flight's web
 capabilities. OpenFL also uses that path for `Sound.loadFromFile` and tries
 the next source in `Sound.loadFromFiles` when the previous load fails.
-The native SDL service host exposes a borrowed audio device capability,
-while the pinned C ABI has no operation to create the device handle that
-`flight_play_audio_resource` takes. The native byte decoder takes a C
-callback address. Its HashLink wrapper exposes that argument as `hl.Bytes`,
-so a Haxe callback needs a trampoline with explicit lifetime ownership.
+The packaged OpenFL desktop build supplies the device creation and playback
+bindings for SDL and Winit through the borrowed SDL audio capability. It also
+adapts the native byte decoder's C callback to load WAV and Ogg files. A
+generated binding for these host operations would let the adapter remove its
+custom bridge.
 
 ### Input capability and subscriptions
 

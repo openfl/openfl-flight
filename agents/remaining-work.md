@@ -68,7 +68,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [129](spec-geom.md?plain=1#L129)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [373](spec-remaining.md?plain=1#L373)
 
-## builder3 (70 items)
+## builder3 (63 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -77,10 +77,9 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 ### 2. Broader parity
 
-- `Sound` · `spec-media.md` · [51](spec-media.md?plain=1#L51), [54](spec-media.md?plain=1#L54), [62](spec-media.md?plain=1#L62), [73](spec-media.md?plain=1#L73), [84](spec-media.md?plain=1#L84), [88](spec-media.md?plain=1#L88), [91](spec-media.md?plain=1#L91), [94](spec-media.md?plain=1#L94), [97](spec-media.md?plain=1#L97)
-- `SoundChannel` · `spec-media.md` · [116](spec-media.md?plain=1#L116)
-- `SoundMixer` · `spec-media.md` · [134](spec-media.md?plain=1#L134), [140](spec-media.md?plain=1#L140), [144](spec-media.md?plain=1#L144)
-- `Video` · `spec-media.md` · [174](spec-media.md?plain=1#L174), [181](spec-media.md?plain=1#L181)
+- `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63), [74](spec-media.md?plain=1#L74), [99](spec-media.md?plain=1#L99), [101](spec-media.md?plain=1#L101)
+- `SoundMixer` · `spec-media.md` · [143](spec-media.md?plain=1#L143), [147](spec-media.md?plain=1#L147)
+- `Video` · `spec-media.md` · [177](spec-media.md?plain=1#L177), [184](spec-media.md?plain=1#L184)
 - URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [101](spec-net.md?plain=1#L101), [119](spec-net.md?plain=1#L119)
 - Stream and datagram sockets · `spec-net.md` · [175](spec-net.md?plain=1#L175), [190](spec-net.md?plain=1#L190), [195](spec-net.md?plain=1#L195)
 - Local files · `spec-net.md` · [282](spec-net.md?plain=1#L282)

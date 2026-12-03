@@ -258,3 +258,20 @@ to `winit` to use Winit.
 Build `URLLoaderCancellationProbe` from the same source directory with the web
 package. Run the browser transport check with
 `node test/harness/native-http-host.mjs --browser chromium <bundle>`.
+
+### Native sound playback
+
+The desktop consumer gate builds `NativeSoundPlaybackProbe` for HashLink
+and hxcpp, then runs each on SDL and Winit through
+`test/harness/native-sound-capture.mjs`. The runner uses SDL3's disk audio
+driver and checks the stereo PCM for gain, pan, overlapping clips, the
+initial seek and repeat, the last pending channel, and three contiguous
+`SampleDataEvent` blocks. The probe also checks completion order, seek,
+explicit stop and closing a sound during playback.
+
+For a real-device check, clear `SDL_AUDIO_DRIVER` and
+`SDL_AUDIO_DISK_OUTPUT_FILE`. On a desktop with working audio, play an
+audible clip from an OpenFL app and assign `SoundTransform(0.5, -1)` and
+`SoundTransform(0.5, 1)` to its channel. Listen for the change from the
+left speaker to the right and verify silence immediately after
+`SoundMixer.stopAll()`. Repeat with each window backend.
