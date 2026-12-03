@@ -9,7 +9,7 @@ const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
 const swfSample = as3Startup ? process.argv[4] : null;
-const as3ReadinessTimeout = 30000;
+const renderReadinessTimeout = 30000;
 const canvasOnly = process.argv[3] === '--canvas';
 const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
@@ -96,7 +96,7 @@ try {
     await until(async () => {
       startup = await state();
       return startup.canvas || startup.error;
-    }, () => `Royale sample canvas or startup error (document ${startup.readyState}, ${startup.loadedResources} loaded resources)`, as3ReadinessTimeout);
+    }, () => `Royale sample canvas or startup error (document ${startup.readyState}, ${startup.loadedResources} loaded resources)`, renderReadinessTimeout);
     if (swfSample) {
       let firstFrame;
       await until(async () => {
@@ -110,7 +110,7 @@ try {
         const screenshot = (await send('Page.captureScreenshot', { format: 'png' })).data;
         firstFrame ??= screenshot;
         return screenshot !== firstFrame;
-      }, swfSample === 'demos/NyanCat' ? 'SWFLite animation' : 'SWFLite artwork', as3ReadinessTimeout);
+      }, swfSample === 'demos/NyanCat' ? 'SWFLite animation' : 'SWFLite artwork', renderReadinessTimeout);
     } else {
       await delay(200);
     }
@@ -221,7 +221,7 @@ try {
     console.log('PASS public Stage touch, keyboard, window focus, drag, and button state');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
-      ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');
+      ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset', renderReadinessTimeout);
     if (publicStage) {
       await until(() => evaluate("document.body?.dataset.detachedDraw === 'pass'"), 'detached display tree capture');
       await until(() => evaluate("document.body?.dataset.vectorMaskDraw === 'pass'"), 'display tree vector mask capture');
