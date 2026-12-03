@@ -32,12 +32,10 @@ class CaptureProvenance {
 		}
 
 		final expectedPath = Path.join([repo, "test/harness/openfl-9.5.2-source.sha256"]);
-		if (FileSystem.exists(expectedPath)) {
-			final actual = sourceDigest(Path.join([classRoot, "openfl"]));
-			if (actual != StringTools.trim(File.getContent(expectedPath))) {
-				Context.fatalError('OpenFL 9.5.2 capture source hash did not match: ${actual}', position);
-			}
-			Sys.println('OpenFL capture source SHA-256: ${actual}');
+		final actual = sourceDigest(Path.join([classRoot, "openfl"]));
+		Sys.println('OpenFL capture source SHA-256: ${actual}');
+		if (FileSystem.exists(expectedPath) && actual != StringTools.trim(File.getContent(expectedPath))) {
+			Context.fatalError('OpenFL 9.5.2 capture source hash did not match: ${actual}', position);
 		}
 		return macro $v{resolved};
 	}
