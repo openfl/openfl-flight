@@ -56,7 +56,7 @@ class InteractiveObject extends DisplayObject
 		`addEventListener()` method to create interactive
 		functionality.
 	**/
-	public var mouseEnabled(get, set):Bool;
+	public var mouseEnabled:Bool;
 	/**
 		Specifies whether a virtual keyboard (an on-screen, software keyboard)
 		should display when this InteractiveObject instance receives focus.
@@ -148,7 +148,6 @@ class InteractiveObject extends DisplayObject
 	**/
 	public var tabIndex(get, set):Int;
 
-	@:noCompletion private var __mouseEnabled:Bool;
 	@:noCompletion private var __tabEnabled:Null<Bool>;
 	@:noCompletion private var __tabIndex:Int;
 
@@ -167,7 +166,7 @@ class InteractiveObject extends DisplayObject
 	{
 		super();
 		doubleClickEnabled = false;
-		__mouseEnabled = true;
+		mouseEnabled = true;
 		needsSoftKeyboard = false;
 		__tabEnabled = null;
 		__tabIndex = -1;
@@ -233,19 +232,6 @@ class InteractiveObject extends DisplayObject
 	@:noCompletion private function __tabTest(stack:Array<InteractiveObject>):Void
 	{
 		if (tabEnabled) stack.push(this);
-	}
-
-	@:noCompletion private function get_mouseEnabled():Bool return __mouseEnabled;
-
-	@:noCompletion private function set_mouseEnabled(value:Bool):Bool
-	{
-		__mouseEnabled = value;
-		#if openfl_flight_native_host
-		flight.Interaction.setNodeHitTestEnabled(__flightNode, value);
-		#else
-		FlightInteraction.setNodeHitTestEnabled(cast __flightNode, value);
-		#end
-		return value;
 	}
 
 	@:noCompletion private function get_tabEnabled():Bool return __tabEnabled == true;

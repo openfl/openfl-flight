@@ -200,7 +200,7 @@ class NativeApplication extends EventDispatcher
 		The application descriptor for this application. Flight does not expose
 		the AIR application descriptor, so this value is `null` on OpenFL targets.
 	**/
-	public var applicationDescriptor(get, never):Xml;
+	private var applicationDescriptor(get, never):Xml;
 
 	@:noCompletion private function get_applicationDescriptor():Xml
 	{
@@ -262,7 +262,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		The number of seconds without user input before the application is idle.
 	**/
-	public var idleThreshold(get, set):Int;
+	private var idleThreshold(get, set):Int;
 
 	@:noCompletion private function get_idleThreshold():Int
 	{
@@ -278,7 +278,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		The application menu. Flight has no OpenFL NativeMenu adapter yet.
 	**/
-	public var menu:Dynamic = null;
+	private var menu:Dynamic = null;
 
 	/**
 		In Adobe AIR, when targeting iOS, this property indicates if the
@@ -313,7 +313,7 @@ class NativeApplication extends EventDispatcher
 		The publisher ID for this application. Flight does not expose AIR
 		publisher metadata, so this value is `null` on OpenFL targets.
 	**/
-	public var publisherID(get, never):String;
+	private var publisherID(get, never):String;
 
 	@:noCompletion private function get_publisherID():String
 	{
@@ -323,7 +323,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		The patch level of the runtime hosting this application.
 	**/
-	public var runtimePatchLevel(get, never):UInt;
+	private var runtimePatchLevel(get, never):UInt;
 
 	@:noCompletion private function get_runtimePatchLevel():UInt
 	{
@@ -333,7 +333,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		The version number of the runtime hosting this application.
 	**/
-	public var runtimeVersion(get, never):String;
+	private var runtimeVersion(get, never):String;
 
 	@:noCompletion private function get_runtimeVersion():String
 	{
@@ -369,7 +369,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		Controls whether the host system may enter its normal idle mode.
 	**/
-	public var systemIdleMode(get, set):SystemIdleMode;
+	private var systemIdleMode(get, set):SystemIdleMode;
 
 	@:noCompletion private function get_systemIdleMode():SystemIdleMode
 	{
@@ -415,7 +415,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		Activates this application and, when supplied, the requested window.
 	**/
-	public function activate(window:NativeWindow = null):Void
+	private function activate(window:NativeWindow = null):Void
 	{
 		#if openfl_flight_native_host
 		if (window == null && Application.current != null && Application.current.window != null) Application.current.window.focus();
@@ -426,13 +426,13 @@ class NativeApplication extends EventDispatcher
 	}
 
 	/** Invokes the focused object's delete command when supported. **/
-	public function clear():Bool return false;
+	private function clear():Bool return false;
 
 	/** Invokes the focused object's copy command when supported. **/
-	public function copy():Bool return false;
+	private function copy():Bool return false;
 
 	/** Invokes the focused object's cut command when supported. **/
-	public function cut():Bool return false;
+	private function cut():Bool return false;
 
 	/**
 		Terminates this application.
@@ -493,7 +493,7 @@ class NativeApplication extends EventDispatcher
 	/**
 		Returns the path of the default application for an extension.
 	**/
-	public function getDefaultApplication(extension:String):String
+	private function getDefaultApplication(extension:String):String
 	{
 		return null;
 	}
@@ -519,7 +519,7 @@ class NativeApplication extends EventDispatcher
 	}
 
 	/** Invokes the focused object's paste command when supported. **/
-	public function paste():Bool return false;
+	private function paste():Bool return false;
 
 	/**
 		Removes this application as the default for opening files with the
@@ -544,7 +544,7 @@ class NativeApplication extends EventDispatcher
 	public function setAsDefaultApplication(extension:String):Void {}
 
 	/** Invokes the focused object's select-all command when supported. **/
-	public function selectAll():Bool return false;
+	private function selectAll():Bool return false;
 }
 #else
 #if air

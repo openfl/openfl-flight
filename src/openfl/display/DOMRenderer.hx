@@ -107,5 +107,5 @@ class DOMRenderer extends DisplayObjectRenderer
 	@:noCompletion private function __updateClip(displayObject:DisplayObject):Void {}
 }
 #else
-typedef DOMRenderer = flash.display.DOMRenderer;
+typedef DOMRenderer = Dynamic;
 #end

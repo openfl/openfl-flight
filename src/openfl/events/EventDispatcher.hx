@@ -366,22 +366,9 @@ class EventDispatcher implements IEventDispatcher
 	**/
 	public function willTrigger(type:String):Bool
 	{
-		if (hasEventListener(type)) return true;
-
-		var ancestor = __getEventParent();
-		if (!__isDisplayNode() && (__targetDispatcher is EventDispatcher))
-			ancestor = cast(__targetDispatcher, EventDispatcher).__getEventParent();
-		while (ancestor != null)
-		{
-			if (ancestor.hasEventListener(type)) return true;
-			ancestor = ancestor.__getEventParent();
-		}
-
-		return false;
+		return hasEventListener(type);
 	}
 
-	@:noCompletion private function __getEventParent():EventDispatcher return null;
-	@:noCompletion private function __isDisplayNode():Bool return false;
 	@:noCompletion private function __appendChildNames(names:Array<String>):Void {}
 	@:noCompletion private function __getObjectChild(name:String):Dynamic return null;
 

@@ -56,5 +56,5 @@ class CanvasRenderer extends DisplayObjectRenderer
 	@:noCompletion private function __setBlendModeContext(context:#if lime Canvas2DRenderContext #else Dynamic #end, value:BlendMode):Void {}
 }
 #else
-typedef CanvasRenderer = flash.display.CanvasRenderer;
+typedef CanvasRenderer = Dynamic;
 #end

@@ -135,5 +135,5 @@ class OpenGLRenderer extends DisplayObjectRenderer
 	@:noCompletion private function __suspendClipAndMask():Void {}
 }
 #else
-typedef OpenGLRenderer = flash.display.OpenGLRenderer;
+typedef OpenGLRenderer = Dynamic;
 #end

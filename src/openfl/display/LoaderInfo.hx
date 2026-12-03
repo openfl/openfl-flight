@@ -123,8 +123,6 @@ class LoaderInfo extends EventDispatcher
 	@:noCompletion private static var __rootURL:String = #if (js && html5) (Browser.supported ? Browser.document.URL : "") #else "" #end;
 	@:noCompletion private static var __definitionLoaderInfo:ObjectMap<Dynamic, LoaderInfo> = new ObjectMap();
 
-	@:noCompletion @:dox(hide) public var actionScriptVersion(default, null):ActionScriptVersion;
-
 	/**
 		When an external SWF file is loaded, all ActionScript 3.0 definitions
 		contained in the loaded class are stored in the
@@ -403,7 +401,6 @@ class LoaderInfo extends EventDispatcher
 	{
 		super();
 
-		actionScriptVersion = ActionScriptVersion.ACTIONSCRIPT3;
 		applicationDomain = ApplicationDomain.currentDomain;
 		bytesLoaded = 0;
 		bytesTotal = 0;
@@ -432,7 +429,7 @@ class LoaderInfo extends EventDispatcher
 		return loaderInfo;
 	}
 
-	public static function getLoaderInfoByDefinition(object:Dynamic):LoaderInfo
+	@:noCompletion private static function getLoaderInfoByDefinition(object:Dynamic):LoaderInfo
 	{
 		if (object == null) return null;
 		if (Std.isOfType(object, DisplayObject)) return (cast object : DisplayObject).loaderInfo;

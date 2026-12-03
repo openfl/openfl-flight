@@ -157,9 +157,9 @@ abstract Dictionary<K, V>(IMap<K, V>)
 	}
 
 	#if js
-	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
+	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):IMap<K, V>
 	{
-		return new UtilsObjectMap<K, V>();
+		return cast new UtilsObjectMap<Object, V>();
 	}
 	#else
 	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):ObjectMap<K, V>
@@ -168,7 +168,7 @@ abstract Dictionary<K, V>(IMap<K, V>)
 	}
 	#end
 
-	@:to private static function toUtilsObjectMap<K:DictionaryObjectKey, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
+	@:to private static function toUtilsObjectMap<K:Object, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
 	{
 		return new UtilsObjectMap<K, V>();
 	}
@@ -196,13 +196,15 @@ abstract Dictionary<K, V>(IMap<K, V>)
 	@:from private static inline function fromObjectMap<K:{}, V>(map:ObjectMap<K, V>):Dictionary<K, V>
 	{
 		#if js
-		return cast new UtilsObjectMap<K, V>(cast map);
+		var wrapper = new UtilsObjectMap<Object, V>();
+		@:privateAccess wrapper.map = cast map;
+		return cast wrapper;
 		#else
 		return cast map;
 		#end
 	}
 
-	@:from private static inline function fromUtilsObjectMap<K:DictionaryObjectKey, V>(map:UtilsObjectMap<K, V>):Dictionary<K, V>
+	@:from private static inline function fromUtilsObjectMap<K:Object, V>(map:UtilsObjectMap<K, V>):Dictionary<K, V>
 	{
 		return cast map;
 	}
@@ -498,7 +500,7 @@ abstract Dictionary<K, V>(IMap<K, V>)
 @:noDebug
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
-@:dox(hide) private class UtilsObjectMap<K, V> implements IMap<K, V>
+@:dox(hide) private class UtilsObjectMap<K:Object, V> implements IMap<K, V>
 {
 	@:noCompletion private var map:ObjectMap<{}, V>;
 	#if js
@@ -507,9 +509,9 @@ abstract Dictionary<K, V>(IMap<K, V>)
 	@:noCompletion private var nullEntry:Null<{value:V}>;
 	#end
 
-	public function new(?backingMap:ObjectMap<{}, V>):Void
+	public function new():Void
 	{
-		map = backingMap == null ? new ObjectMap<{}, V>() : backingMap;
+		map = new ObjectMap<{}, V>();
 	}
 
 	#if haxe4
@@ -760,11 +762,4 @@ abstract Dictionary<K, V>(flash.utils.Dictionary) from flash.utils.Dictionary to
 		}
 	}
 }
-#end
-
-// The map requires object identity, not the display-backed Object iterator API.
-#if (flight >= "0.6.0")
-private typedef DictionaryObjectKey = {};
-#else
-private typedef DictionaryObjectKey = Object;
 #end

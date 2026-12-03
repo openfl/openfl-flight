@@ -39,11 +39,9 @@ routers for those paths. The current core programmatic router is close to the
   Other non-Flash targets retain a strong callback. A collected callback is
   removed lazily while dispatching; before that cleanup the type bucket can
   still make `hasEventListener` true.
-- [ ] **Owner builder2.** OpenFL 9.5.2 source implements `willTrigger(type)` as local
-  `hasEventListener(type)`, despite documentation promising an ancestor search. The adapter
-  deliberately searches DisplayObject ancestors (and an aggregate DisplayObject target), as recorded
-  by `events/dispatcher-capture`. This is a documented project decision, not strict source parity,
-  and should not be described as the upstream implementation.
+- [x] `willTrigger(type)` checks the dispatcher's local listeners. The guarded
+  `events/dispatcher-capture` fixture verifies DisplayObject ancestry,
+  aggregate targets, and local listeners against OpenFL 9.5.2.
 
 ### Mutation and reentrancy
 

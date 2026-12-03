@@ -40,5 +40,5 @@ class CairoRenderer extends DisplayObjectRenderer
 	@:noCompletion private function __setBlendModeCairo(cairo:#if lime Cairo #else Dynamic #end, value:BlendMode):Void {}
 }
 #else
-typedef CairoRenderer = flash.display.CairoRenderer;
+typedef CairoRenderer = Dynamic;
 #end

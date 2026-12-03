@@ -136,5 +136,5 @@ class DisplayObjectRenderer extends EventDispatcher
 	}
 }
 #else
-typedef DisplayObjectRenderer = flash.display.DisplayObjectRenderer;
+typedef DisplayObjectRenderer = Dynamic;
 #end
