@@ -144,6 +144,7 @@ async function testEsmIdentity() {
   for (const group of ['display', 'display3D', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
+      assert.notEqual(common[name], undefined, group + "." + name);
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
       const commonDeep = require(path.join(root, 'lib/openfl', group, name + '.js'));
       assert.equal(esm[name], deep.default);
