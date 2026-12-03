@@ -25,16 +25,16 @@ const display3DEnums = [
   'Context3DTriangleFace', 'Context3DVertexBufferFormat', 'Context3DWrapMode',
 ];
 const packages = {
-  display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Graphics',
-    'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
+  display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'DisplayObjectRenderer', 'Graphics',
+    'InteractiveObject', 'Loader', 'LoaderInfo', 'OpenGLRenderer', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
     'Tile', 'TileContainer', 'Tilemap', 'Tileset', ...displayEnums],
   display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', ...display3DEnums],
   geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
-  events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
+  events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent', 'UncaughtErrorEvent', 'UncaughtErrorEvents'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],
   net: ['NetConnection', 'NetStream', 'ObjectEncoding', 'URLRequest', 'URLRequestHeader'],
   text: ['Font', 'FontStyle', 'FontType', 'TextField', 'TextFormat', 'TextFormatAlign'],
-  ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode', 'Keyboard'],
+  ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode', 'Keyboard', 'Mouse', 'MouseCursor'],
   utils: ['AssetLibrary', 'AssetManifest', 'Assets', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer', 'getTimer'],
 };
 // Matrix3D and the AMF codec both construct OpenFL Vectors. Keep those APIs
@@ -43,11 +43,12 @@ const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
 const enumExports = new Set([
   ...displayEnums, ...display3DEnums, 'TextFormatAlign', 'EventPhase', 'ObjectEncoding',
-  'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian',
+  'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian', 'MouseCursor',
 ]);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name) && name !== 'getTimer').map(name => `openfl.${group}.${name}`));
 
-const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent']);
+const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent', 'UncaughtErrorEvent', 'UncaughtErrorEvents']);
+const displayInput = new Set(['Mouse', 'MouseCursor']);
 const displayText = new Set(['TextField', 'TextFormat', 'TextFormatAlign']);
 const displayMedia = new Set(['Video', 'NetConnection', 'NetStream']);
 const displayUtilities = new Set(['Assets', 'AssetLibrary', 'getTimer']);
@@ -55,10 +56,10 @@ const displayTypes = types.filter(type => {
   const name = type.split('.').at(-1);
   return type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.') ||
     name === 'ColorTransform' || displayEvents.has(name) || displayText.has(name) ||
-    displayUtilities.has(name) || displayMedia.has(name);
+    displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name);
 });
 const mediaTypes = types.filter(type => type.startsWith('openfl.media.') && !displayMedia.has(type.split('.').at(-1)));
-const inputTypes = types.filter(type => type.startsWith('openfl.ui.') || type === 'openfl.events.GameInputEvent');
+const inputTypes = types.filter(type => (type.startsWith('openfl.ui.') && !displayInput.has(type.split('.').at(-1))) || type === 'openfl.events.GameInputEvent');
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
 try {
   const entry = path.join(temporary, 'entry.mjs');
@@ -178,7 +179,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || group === 'display3D' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || group === 'display3D' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};

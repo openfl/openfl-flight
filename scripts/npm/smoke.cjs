@@ -159,6 +159,13 @@ async function testEsmIdentity() {
   assert.equal(commonLib, openfl.Lib);
   assert.equal(esmLib.default, esm.Lib);
   for (const runtime of [openfl, esm]) {
+    assert.ok(runtime.OpenGLRenderer.prototype instanceof runtime.DisplayObjectRenderer);
+    assert.ok(runtime.UncaughtErrorEvents.prototype instanceof runtime.EventDispatcher);
+    assert.equal(runtime.UncaughtErrorEvent.UNCAUGHT_ERROR, 'uncaughtError');
+    const cursor = runtime.Mouse.cursor;
+    runtime.Mouse.cursor = runtime.MouseCursor.IBEAM;
+    assert.equal(runtime.Mouse.cursor, runtime.MouseCursor.IBEAM);
+    runtime.Mouse.cursor = cursor;
     assert.equal(runtime.StageAlign.BOTTOM_LEFT, 'bottomLeft');
     assert.equal(runtime.Context3DWrapMode.CLAMP_U_REPEAT_V, 'clamp_u_repeat_y');
     assert.equal(typeof runtime.Lib.getTimer, 'function');

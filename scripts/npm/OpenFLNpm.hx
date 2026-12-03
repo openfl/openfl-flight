@@ -6,6 +6,8 @@ import openfl.geom.ColorTransform;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
+import openfl.display.DisplayObjectRenderer;
+import openfl.display.OpenGLRenderer;
 import openfl.display.Graphics;
 import openfl.display.InteractiveObject;
 import openfl.display.Loader;
@@ -28,6 +30,10 @@ import openfl.events.FocusEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
 import openfl.events.RenderEvent;
+import openfl.events.UncaughtErrorEvent;
+import openfl.events.UncaughtErrorEvents;
+import openfl.ui.Mouse;
+import openfl.ui.MouseCursor;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
 #end
@@ -125,7 +131,9 @@ class OpenFLNpm {
 			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
 			display3D: display3DExports(),
-			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent},
+			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent,
+				UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
+			ui: {Mouse: Mouse, MouseCursor: mouseCursorExports()},
 			text: {TextField: TextField, TextFormat: TextFormat, TextFormatAlign: textAlignExports()},
 			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary}
 		};
@@ -152,6 +160,8 @@ class OpenFLNpm {
 				KeyboardEvent: KeyboardEvent,
 				MouseEvent: MouseEvent,
 				RenderEvent: RenderEvent,
+				UncaughtErrorEvent: UncaughtErrorEvent,
+				UncaughtErrorEvents: UncaughtErrorEvents,
 				#end
 				EventPhase: {
 					AT_TARGET: EventPhase.AT_TARGET,
@@ -220,6 +230,9 @@ class OpenFLNpm {
 	private static function inputExports():Dynamic {
 		return {
 				Keyboard: Keyboard,
+				#if !npm_esm_input
+				Mouse: Mouse, MouseCursor: mouseCursorExports(),
+				#end
 				GameInput: GameInput,
 				GameInputControl: GameInputControl,
 				GameInputDevice: GameInputDevice,
@@ -360,6 +373,11 @@ class OpenFLNpm {
 		};
 	}
 
+	private static function mouseCursorExports():Dynamic {
+		return {ARROW: MouseCursor.ARROW, AUTO: MouseCursor.AUTO, BUTTON: MouseCursor.BUTTON,
+			HAND: MouseCursor.HAND, IBEAM: MouseCursor.IBEAM};
+	}
+
 	private static function displayExports():Dynamic {
 		NpmProperties.expose(openfl.net.NetConnection);
 		NpmProperties.expose(openfl.net.NetStream);
@@ -390,8 +408,8 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.text.TextFormat);
 		return {
 			Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject,
-			DisplayObjectContainer: DisplayObjectContainer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
-			LoaderInfo: LoaderInfo, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
+			DisplayObjectContainer: DisplayObjectContainer, DisplayObjectRenderer: DisplayObjectRenderer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
+			LoaderInfo: LoaderInfo, OpenGLRenderer: OpenGLRenderer, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
 			Sprite: Sprite, Stage: Stage, Stage3D: Stage3D, Tile: Tile, TileContainer: TileContainer,
 			Tilemap: Tilemap, Tileset: Tileset,
 			BitmapDataChannel: {
