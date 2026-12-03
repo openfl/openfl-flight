@@ -6,6 +6,7 @@ import openfl.display.Sprite;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
 import openfl.display.Tileset;
+import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
 import openfl.geom.Rectangle;
@@ -43,6 +44,28 @@ class PublicDesktopStageProbe
 		tiles.addTile(new Tile(0));
 		root.addChild(tiles);
 
+		var contextReady = backend != "sdl";
+		if (!contextReady)
+		{
+			final layer = stage.stage3Ds[0];
+			layer.x = 40;
+			layer.y = 52;
+			layer.addEventListener(ErrorEvent.ERROR, event -> throw cast(event, ErrorEvent).text);
+			layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
+				final context = layer.context3D;
+				context.configureBackBuffer(24, 16, 4);
+				context.clear(1, 0, 1, 1);
+				final image = new BitmapData(1, 1, false);
+				context.drawToBitmapData(image);
+				if (image.getPixel32(0, 0) != 0xFFFF00FF) throw "Stage3D did not read back the active SDL back buffer.";
+				image.dispose();
+				context.present();
+				contextReady = true;
+				stage.invalidate();
+			});
+			layer.requestContext3D();
+		}
+
 		var resized = false;
 		var presented = false;
 		var clicked = false;
@@ -69,7 +92,7 @@ class PublicDesktopStageProbe
 		root.addEventListener(Event.RENDER, _ -> {
 			if (framePhase != 3) throw "RENDER did not follow EXIT_FRAME.";
 			framePhase = 4;
-			if (resized && !presented)
+			if (resized && contextReady && !presented)
 			{
 				presented = true;
 				Sys.println("OPENFL_FLIGHT_NATIVE_FRAME_READY");

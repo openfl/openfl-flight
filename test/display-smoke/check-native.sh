@@ -48,6 +48,10 @@ for _ in $(seq 1 30); do
   if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
     bitmap_data=$(convert "$work/frame.png" -format '%[hex:p{124,28}]' info:)
     tile=$(convert "$work/frame.png" -format '%[hex:p{149,26}]' info:)
+    if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
+      stage3d=$(convert "$work/frame.png" -format '%[hex:p{44,56}]' info:)
+      case "$stage3d" in FF00FF*) ;; *) sleep 0.05; continue ;; esac
+    fi
   else
     bitmap_data=994010
     tile=2255CC
@@ -59,7 +63,7 @@ for _ in $(seq 1 30); do
 done
 if [ "$pixels_ready" = false ]; then
   cat "$work/probe.log" >&2
-  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s\n' "$background" "$bitmap" "$bitmap_data" "$tile" >&2
+  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s\n' "$background" "$bitmap" "$bitmap_data" "$tile" "${stage3d:-}" >&2
   exit 1
 fi
 
