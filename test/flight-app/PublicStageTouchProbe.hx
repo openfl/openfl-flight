@@ -176,11 +176,18 @@ class PublicStageTouchProbe
 			window.close();
 		});
 		final keyboardStatus = installKeyboardChecks(root, right, () -> keyboardReady, () -> {
-			done = true;
-			window.close();
-			if (!activated || !closeDeactivated) throw "Stage did not activate and then deactivate on window close.";
-			#if !sys
-			js.Browser.document.body.dataset.flightApp = "pass";
+			installDragChecks(root, () -> {
+				done = true;
+				window.close();
+				if (!activated || !closeDeactivated) throw "Stage did not activate and then deactivate on window close.";
+				#if !sys
+				js.Browser.document.body.dataset.flightApp = "pass";
+				#end
+			});
+			#if sys
+			Sys.println("OPENFL_STAGE_DRAG_READY");
+			#else
+			js.Browser.document.body.dataset.flightApp = "drag";
 			#end
 		});
 		stage.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
@@ -233,6 +240,43 @@ class PublicStageTouchProbe
 		if (app.exec() != 0 || !done) throw "The native Stage input probe did not finish.";
 		Sys.println("PASS public Stage mouse-derived touch, focus, and keyboard input");
 		#end
+	}
+
+	private static function installDragChecks(root:Sprite, finish:Void->Void):Void
+	{
+		final target = new Sprite();
+		target.x = 100;
+		target.y = 76;
+		target.graphics.beginFill(0x335599);
+		target.graphics.drawRect(0, 0, 20, 20);
+		target.graphics.endFill();
+		root.addChild(target);
+
+		final dragParent = new Sprite();
+		dragParent.y = 64;
+		dragParent.scaleX = 2;
+		final drag = new Sprite();
+		drag.x = 4;
+		drag.graphics.beginFill(0xCC5522);
+		drag.graphics.drawRect(0, 0, 16, 16);
+		drag.graphics.endFill();
+		dragParent.addChild(drag);
+		root.addChild(dragParent);
+		drag.addEventListener(MouseEvent.MOUSE_DOWN, _ -> drag.startDrag(false, new Rectangle(48, 14, -18, -9)));
+		var released = false;
+		root.stage.addEventListener(MouseEvent.MOUSE_UP, _ -> {
+			if (drag.x != 48 || drag.y != 14 || drag.dropTarget != target)
+				throw 'Incorrect drag bounds or drop target at ${drag.x},${drag.y}.';
+			target.stopDrag();
+			released = true;
+		});
+		root.stage.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
+			if (!released || event.stageX != 80) return;
+			haxe.Timer.delay(() -> {
+				if (drag.x != 48 || drag.y != 14) throw "Stopping drag on another Sprite did not stop the Stage drag.";
+				finish();
+			}, 10);
+		});
 	}
 
 	private static function installKeyboardChecks(root:Sprite, button:Sprite, ready:Void->Bool, finish:Void->Void):Void->String

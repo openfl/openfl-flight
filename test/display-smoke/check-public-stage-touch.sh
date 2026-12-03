@@ -42,6 +42,17 @@ if ! grep -q '^OPENFL_STAGE_KEYBOARD_READY$' "$work/probe.log" \
   cat "$work/probe.log" >&2
   exit 1
 fi
+for _ in $(seq 1 100); do
+  if grep -q '^OPENFL_STAGE_DRAG_READY$' "$work/probe.log"; then break; fi
+  if ! kill -0 "$probe" 2>/dev/null; then break; fi
+  sleep 0.05
+done
+if ! grep -q '^OPENFL_STAGE_DRAG_READY$' "$work/probe.log" \
+  || ! xdotool mousemove --window "$window" 50 70 sleep 0.05 mousedown 1 \
+    mousemove --window "$window" 149 86 sleep 0.06 mouseup 1 mousemove --window "$window" 120 89; then
+  cat "$work/probe.log" >&2
+  exit 1
+fi
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
   exit 1

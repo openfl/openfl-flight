@@ -77,7 +77,8 @@ try {
 
   if (!as3Startup) {
     await send('Emulation.setDeviceMetricsOverride', {
-      width: 160, height: 100, deviceScaleFactor: 1, mobile: false
+      width: publicStageTouch ? 240 : 160, height: publicStageTouch ? 140 : 100,
+      deviceScaleFactor: 1, mobile: false
     });
   }
   if (as3Startup) {
@@ -175,11 +176,25 @@ try {
         await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: keyCode, modifiers });
       }
     }
-    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public Stage keyboard and Tab focus sequence');
+    await until(() => evaluate("document.body?.dataset.flightApp === 'drag'"), 'Public Stage keyboard and Tab focus sequence');
     assert.deepEqual(await evaluate('window.stageKeyDefaults'), [
       ['KeyX', 'keydown', true], ['KeyX', 'keyup', true], ['Tab', 'keydown', true],
       ['Tab', 'keydown', true], ['KeyX', 'keydown', true], ['KeyX', 'keyup', true]
     ]);
+    await evaluate(`window.addEventListener('error', event => {
+      document.body.dataset.stageInputError = event.message;
+    })`);
+    for (const [type, x, y, button, buttons] of [
+      ['mouseMoved', 50, 70, 'none', 0], ['mousePressed', 50, 70, 'left', 1],
+      ['mouseMoved', 149, 86, 'none', 1], ['mouseReleased', 149, 86, 'left', 0], ['mouseMoved', 120, 89, 'none', 0]
+    ]) {
+      await send('Input.dispatchMouseEvent', { type, x: canvas.x + x, y: canvas.y + y, button, buttons, clickCount: 1 });
+      if (type === 'mouseMoved') await delay(50);
+    }
+    await until(() => evaluate(`(() => {
+      if (document.body.dataset.stageInputError) throw new Error(document.body.dataset.stageInputError);
+      return document.body.dataset.flightApp === 'pass';
+    })()`), 'Public Stage drag bounds and drop target');
     console.log('PASS public Stage mouse-derived touch, focus, and keyboard input');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'

@@ -203,11 +203,10 @@ Legend:
   `InteractiveObject` has no public `contextMenu` field, and its
   `requestSoftKeyboard()` returns false. Covered by `PublicStageWebSmoke`
   and the `display/interactive-object` reference fixture.
-- [ ] **Owner builder2.** Reference dragging normalizes negative bounds, computes lock-center or
-  parent-space pointer offsets, updates on pointer movement, clamps position, ignores the dragged
-  object while computing `dropTarget`, and stops the global drag regardless of the caller. The
-  adapter only stores object/bounds and conditionally clears them; it never moves or updates
-  `dropTarget`.
+- [x] Stage drag normalizes negative bounds, calculates its offset in parent
+  space, clamps position, and excludes the dragged sprite from drop targeting.
+  The public input probe drags through a scaled parent on Chromium, SDL, and
+  Winit and verifies that calling `stopDrag()` on another Sprite ends the drag.
 - [x] Stage sizes the display matrix from window scale, scale mode, alignment,
   and the fullscreen source rectangle. It sends physical viewport dimensions to
   Stage3D and dispatches RESIZE for logical size changes.
