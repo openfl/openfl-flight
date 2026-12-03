@@ -460,9 +460,9 @@ Legend:
 - [ ] **Owner builder.** Reference button hit testing also gates visibility, mask status, the
   button's mask, and `mouseEnabled`, then rewrites a hit-state stack entry back to the button.
   Adapter hit testing inherits the generic missing mask/stack behavior.
-- [x] Assigning `enabled` or `useHandCursor` refreshes the hovered button's
-  cursor immediately. The browser smoke checks both properties while the
-  pointer is stationary and verifies `Mouse.hide()` and `Mouse.show()`.
+- [x] `enabled` and `useHandCursor` are plain fields that the Stage reads
+  during cursor updates. The browser smoke verifies reflective writes while
+  the pointer is stationary, along with `Mouse.hide()` and `Mouse.show()`.
 - [x] With `trackAsMenu`, dragging from an enabled button to another enabled
   entry selects its down state and releasing clicks that entry. The browser
   smoke verifies this alongside ordinary release-outside behavior.

@@ -250,6 +250,7 @@ try {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset', renderReadinessTimeout);
     if (publicStage) {
+      await until(() => evaluate("document.body?.dataset.buttonCursor === 'pass'"), 'stationary SimpleButton cursor');
       await until(() => evaluate("document.body?.dataset.detachedDraw === 'pass'"), 'detached display tree capture');
       await until(() => evaluate("document.body?.dataset.vectorMaskDraw === 'pass'"), 'display tree vector mask capture');
       await until(() => evaluate("document.body?.dataset.stageMask === 'pass'"), 'public Stage vector mask pixels');

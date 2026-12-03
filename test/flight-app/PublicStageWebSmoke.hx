@@ -752,21 +752,6 @@ class PublicStageWebSmoke
 		if (button.hitTestPoint(point.x, point.y, true)) throw "OpenFL hitTestPoint requires an explicit hit state.";
 
 		final bounds = canvas.getBoundingClientRect();
-		canvas.dispatchEvent(new PointerEvent("pointermove",
-			{clientX: Math.round(bounds.left + point.x), clientY: Math.round(bounds.top + point.y), pointerType: "mouse"}));
-		canvas.dispatchEvent(new WheelEvent("wheel"));
-		if (canvas.style.cursor != "pointer") throw "The button cursor did not reach the browser.";
-		button.useHandCursor = false;
-		if (canvas.style.cursor != "default") throw "Changing useHandCursor must refresh a stationary pointer.";
-		button.useHandCursor = true;
-		button.enabled = false;
-		if (canvas.style.cursor != "default") throw "Disabling a hovered button must refresh the pointer.";
-		button.enabled = true;
-		Mouse.hide();
-		if (canvas.style.cursor != "none") throw "The hovered button must honor Mouse.hide().";
-		Mouse.show();
-		if (canvas.style.cursor != "pointer") throw "Showing the pointer must restore the button cursor.";
-
 		final menuUp = artwork();
 		final menuDown = artwork();
 		final entry = new SimpleButton(menuUp, null, menuDown, menuUp);
@@ -795,7 +780,34 @@ class PublicStageWebSmoke
 		if (entryClicks != 1 || outsideReleases != 2) throw "A normal release must not click a different button.";
 		root.removeChild(entry);
 		root.removeChild(otherParent);
-		root.removeChild(button);
+
+		var frame = 0;
+		Signals.connectSignalTracked(cast root.stage.window.onRender, _ -> {
+			switch (frame++)
+			{
+				case 0:
+					dispatch("pointermove", point.x, point.y);
+					canvas.dispatchEvent(new WheelEvent("wheel"));
+					if (canvas.style.cursor != "pointer") throw "The button cursor did not reach the browser.";
+					Reflect.setField(button, "useHandCursor", false);
+				case 1:
+					if (canvas.style.cursor != "default") throw "Changing useHandCursor must refresh a stationary pointer.";
+					button.useHandCursor = true;
+				case 2:
+					if (canvas.style.cursor != "pointer") throw "Restoring useHandCursor must restore the button cursor.";
+					Reflect.setField(button, "enabled", false);
+				case 3:
+					if (canvas.style.cursor != "default") throw "Disabling a hovered button must refresh the pointer.";
+					button.enabled = true;
+					Mouse.hide();
+					if (canvas.style.cursor != "none") throw "The hovered button must honor Mouse.hide().";
+					Mouse.show();
+					if (canvas.style.cursor != "pointer") throw "Showing the pointer must restore the button cursor.";
+					root.removeChild(button);
+					Browser.document.body.dataset.buttonCursor = "pass";
+				default:
+			}
+		});
 	}
 
 	static function checkScaledPointer(root:Sprite, canvas:CanvasElement):Void

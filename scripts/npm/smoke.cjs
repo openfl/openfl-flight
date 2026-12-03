@@ -57,6 +57,15 @@ function testAssetManifest(api, check) {
   check.equal(read.assets[0].type, 'BINARY');
 }
 
+function testSimpleButton(api, check) {
+  const button = new api.display.SimpleButton();
+  for (const field of ['enabled', 'useHandCursor']) {
+    check.equal(Object.getOwnPropertyDescriptor(button, field)?.value, true);
+    button[field] = false;
+    check.equal(button[field], false);
+  }
+}
+
 function testByteArray(api, check) {
   const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
   const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
@@ -86,6 +95,7 @@ function testByteArray(api, check) {
 
 testByteArray(openfl, assert);
 testAssetManifest(openfl, assert);
+testSimpleButton(openfl, assert);
 
 for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   const context = vm.createContext({ assert });
@@ -93,6 +103,7 @@ for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   assert.equal(new context.openfl.geom.Point(3, 4).length, 5);
   vm.runInContext(`(${testByteArray.toString()})(openfl, assert)`, context);
   vm.runInContext(`(${testAssetManifest.toString()})(openfl, assert)`, context);
+  vm.runInContext(`(${testSimpleButton.toString()})(openfl, assert)`, context);
 }
 
 async function testFileLoading() {

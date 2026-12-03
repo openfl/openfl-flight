@@ -15,6 +15,7 @@ import openfl.geom.Rectangle;
 import openfl.text.TextField;
 import openfl.text.TextFieldType;
 import openfl.ui.Keyboard;
+import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 
@@ -338,6 +339,18 @@ class PublicStageTouchProbe
 		button.x = 45;
 		button.y = 65;
 		root.addChild(button);
+		button.addEventListener(MouseEvent.MOUSE_OVER, _ -> {
+			if (Reflect.field(button, "enabled") != true || Reflect.field(button, "useHandCursor") != true
+				|| @:privateAccess button.__getCursor() != MouseCursor.BUTTON)
+				throw "Wrong SimpleButton cursor defaults on hover.";
+			for (field in ["enabled", "useHandCursor"])
+			{
+				Reflect.setField(button, field, false);
+				if (@:privateAccess button.__getCursor() != null) throw "The live cursor ignored SimpleButton." + field;
+				Reflect.setField(button, field, true);
+				if (@:privateAccess button.__getCursor() != MouseCursor.BUTTON) throw "The live cursor ignored restoration of SimpleButton." + field;
+			}
+		});
 		final order:Array<String> = [];
 		for (entry in [
 			{type: MouseEvent.MOUSE_OVER, state: over},
