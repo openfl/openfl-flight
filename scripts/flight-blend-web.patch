@@ -1,0 +1,12 @@
+diff --git a/packages/render/src/renderAppearance.ts b/packages/render/src/renderAppearance.ts
+--- a/packages/render/src/renderAppearance.ts
++++ b/packages/render/src/renderAppearance.ts
+@@ -24,7 +24,7 @@
+     if (!data.visible) return;
+     data.alpha = source.alpha * parentData.alpha;
+     if (data.alpha <= 0) return;
+-    data.blendMode = source.blendMode;
++    data.blendMode = source.blendMode ?? parentData.blendMode;
+   } else {
+     data.visible = source.visible;
+     if (!data.visible) return;

@@ -1362,7 +1362,24 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		__flightNode.node2dVisible = __visible && !__isMask;
 		#else
 		__flightNode.alpha = __alpha;
+		#if openfl_flight_web
+		__flightNode.blendMode = switch (__blendMode)
+		{
+			case null, NORMAL: null;
+			case ADD: "Add";
+			case DARKEN: "Darken";
+			case DIFFERENCE: "Difference";
+			case HARDLIGHT: "HardLight";
+			case LIGHTEN: "Lighten";
+			case MULTIPLY: "Multiply";
+			case OVERLAY: "Overlay";
+			case SCREEN: "Screen";
+			case SUBTRACT: "subtract";
+			default: "Normal";
+		};
+		#else
 		__flightNode.blendMode = cast __blendMode;
+		#end
 		__flightNode.visible = __visible #if openfl_flight_web && !__isMask #end;
 		#end
 		__flightNode.name = __name;

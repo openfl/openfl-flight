@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches, webPatch } from './flight-source-patches.mjs';
+import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches, webSourcePatches } from './flight-source-patches.mjs';
 
 const [flightHxPath] = process.argv.slice(2);
 if (!flightHxPath) throw new Error('Pass the pinned Flight-hx checkout.');
@@ -26,8 +26,10 @@ try {
   git(checkout, 'checkout', '--quiet', '--detach', commit);
 
   // The web bundler uses the clean source, while native starts with Flight-hx's producer manifest.
-  apply(openfl, webPatch, true);
-  git(checkout, 'apply', '--reverse', path.join(openfl, webPatch));
+  for (const [, patch] of webSourcePatches) {
+    apply(openfl, patch, true);
+    git(checkout, 'apply', '--reverse', path.join(openfl, patch));
+  }
   for (const patch of manifest.patches) apply(flightHx, patch, false);
   for (const patch of [...nativeManifestPatches.map(([filename]) => filename), ...nativeOverlayPatches]) {
     apply(openfl, patch, true);

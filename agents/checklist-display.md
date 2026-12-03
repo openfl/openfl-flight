@@ -47,15 +47,15 @@ Legend:
 - [x] Transform dirtiness propagates to render ancestors and world-transform
   dirtiness propagates to descendants. The advanced display fixture checks
   a child before and after rebuilding its world transform.
-- [ ] **Owner builder2.** Reference `__update` derives renderability from visibility, both nonzero
-  scales, mask status, and render-parent mask status; it also composes world alpha/color transform
-  and inherits normal/null blend mode, shader, and scale9 state. The adapter synchronizes local
-  Flight fields only, with no compatibility state for those derived/inherited values.
+- [ ] **Owner builder2.** Stage computes renderability and world alpha, color,
+  blend mode, shader, and scale9 state. Verify the inherited color offsets,
+  shader rendering, and scale9 geometry on browser and both desktop hosts.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
-- [ ] **Owner builder2.** Reference `null` and `NORMAL` blend modes inherit the render parent's world
-  blend mode during update. The adapter normalizes `null` to `NORMAL` and assigns it directly to
-  each Flight node, losing that inheritance rule.
+- [x] Browser display objects inherit the render parent's blend mode for
+  `null` and `NORMAL`. Chromium checks pixels from a Shape and Bitmap inside
+  a multiply group, a child's explicit add mode, and resetting the parent.
+- [ ] **Owner builder2.** Apply inherited display blend modes on SDL and Winit.
 
 ### Cache, filters, and exposed object ownership
 

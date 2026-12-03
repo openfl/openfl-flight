@@ -3,10 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpat
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { flightSourceCommit, webPatch } from './flight-source-patches.mjs';
-
-const layoutFile = 'packages/textlayout/src/textLayout.ts';
-const layoutPatch = fileURLToPath(new URL('../' + webPatch, import.meta.url));
+import { flightSourceCommit, webSourcePatches } from './flight-source-patches.mjs';
 
 function git(args, directory) {
   const result = spawnSync('git', args, { cwd: directory, encoding: 'utf8' });
@@ -14,17 +11,23 @@ function git(args, directory) {
   return result.stdout.trim();
 }
 
-function readPatchedLayout(source) {
-  const directory = mkdtempSync(path.join(os.tmpdir(), 'openfl-text-layout-'));
+function readPatchedSources(source) {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-web-'));
   try {
-    mkdirSync(path.join(directory, path.dirname(layoutFile)), { recursive: true });
-    copyFileSync(path.join(source, layoutFile), path.join(directory, layoutFile));
     // Keep git apply rooted here even when TMPDIR is inside the OpenFL checkout.
     git(['init', '--quiet'], directory);
-    git(['apply', layoutPatch], directory);
-    const patched = readFileSync(path.join(directory, layoutFile), 'utf8');
-    if (patched === readFileSync(path.join(source, layoutFile), 'utf8')) throw new Error(`Flight web patch did not modify ${layoutFile}`);
-    return patched;
+    const patchedSources = new Map();
+    for (const [file, patch] of webSourcePatches) {
+      const original = path.join(source, file);
+      const target = path.join(directory, file);
+      mkdirSync(path.dirname(target), { recursive: true });
+      copyFileSync(original, target);
+      git(['apply', fileURLToPath(new URL('../' + patch, import.meta.url))], directory);
+      const patched = readFileSync(target, 'utf8');
+      if (patched === readFileSync(original, 'utf8')) throw new Error(`Flight web patch did not modify ${file}`);
+      patchedSources.set(original, patched);
+    }
+    return patchedSources;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -39,9 +42,8 @@ export async function createOpenflFlightBundler(flightHx) {
     throw new Error('Flight ESM source must be a clean checkout matching dependencies.lock.json');
   }
 
-  // Resolve the SDK packages from the pinned checkout and substitute the
-  // OpenFL-compatible layout source during bundling.
-  const patchedLayout = readPatchedLayout(source);
+  // Resolve the SDK packages from the pinned checkout and apply the OpenFL web patches.
+  const patchedSources = readPatchedSources(source);
   const manifests = new Map();
   function resolveFlightModule(specifier) {
     const match = /^@flighthq\/([a-z0-9-]+)(?:\/([a-zA-Z0-9_./-]+))?$/u.exec(specifier);
@@ -60,14 +62,14 @@ export async function createOpenflFlightBundler(flightHx) {
     return filename;
   }
 
-  const layoutPath = path.join(source, layoutFile);
   const resolver = {
     name: 'openfl-flight-esm',
     setup(builder) {
       builder.onResolve({ filter: /^@flighthq\// }, ({ path: specifier }) => ({ path: resolveFlightModule(specifier) }));
-      builder.onLoad({ filter: /[/\\]textLayout\.ts$/ }, ({ path: filename }) => {
-        if (filename !== layoutPath) return;
-        return { contents: patchedLayout, loader: 'ts', resolveDir: path.dirname(layoutPath) };
+      builder.onLoad({ filter: /\.ts$/ }, ({ path: filename }) => {
+        const contents = patchedSources.get(filename);
+        if (contents === undefined) return;
+        return { contents, loader: 'ts', resolveDir: path.dirname(filename) };
       });
     },
   };

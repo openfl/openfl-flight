@@ -2122,3 +2122,11 @@ window backends. It pumps selection notifications before querying the text
 slot, including the first read after a window opens. The browser keeps a
 synchronous value for the Clipboard API and refreshes it from trusted paste
 events before the application's handlers run.
+
+### Inherited display blend modes
+
+OpenFL's `NORMAL` and null display modes inherit their render parent's blend.
+The browser translates the public constants to Flight's wire values and
+leaves inheriting modes unset. A Flight render-appearance patch carries the
+parent's resolved blend mode through nodes with no authored mode, including
+the internal graphics nodes that submit Shape pixels.

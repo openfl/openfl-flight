@@ -1,6 +1,9 @@
 export const flightHxCommit = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
 export const flightSourceCommit = '6a8cec10890408e9b494b6c53bd2471a6b0433a0';
-export const webPatch = 'scripts/flight-wrap-web.patch';
+export const webSourcePatches = [
+  ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
+  ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
+];
 
 export const nativeManifestPatches = [
   ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
