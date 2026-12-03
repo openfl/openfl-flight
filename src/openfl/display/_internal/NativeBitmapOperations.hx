@@ -8,13 +8,17 @@ import openfl.geom.Rectangle;
 @:unreflective
 private class BitmapRegion
 {
-	public final bitmap:BitmapHandle;
-	public final bounds:Array<Null<Int>>;
+	public var bitmap(default, null):BitmapHandle;
+	public var bounds(default, null):Array<Null<Int>>;
 
-	public function new(bitmap:BitmapHandle, bounds:Array<Null<Int>>)
+	private function new() {}
+
+	public static function create(bitmap:BitmapHandle, bounds:Array<Null<Int>>):BitmapRegion
 	{
-		this.bitmap = bitmap;
-		this.bounds = bounds;
+		final region = new BitmapRegion();
+		region.bitmap = bitmap;
+		region.bounds = bounds;
+		return region;
 	}
 }
 
@@ -36,7 +40,7 @@ class NativeBitmapOperations
 {
 	public static function createBitmapRegion(bitmap:BitmapHandle, x:Float = 0, y:Float = 0, ?width:Float, ?height:Float):BitmapRegion
 	{
-		return new BitmapRegion(bitmap, [Std.int(x), Std.int(y), width == null ? null : Std.int(width), height == null ? null : Std.int(height)]);
+		return BitmapRegion.create(bitmap, [Std.int(x), Std.int(y), width == null ? null : Std.int(width), height == null ? null : Std.int(height)]);
 	}
 
 	public static function equalBitmaps(source:BitmapHandle, other:BitmapHandle):Bool
