@@ -1,13 +1,15 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use flight_sdk::shape::{ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_regions};
+use flight_sdk::shape::{
+    ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_outline_regions, get_shape_stroke_regions,
+};
 use flight_sdk::texture::{
     AlphaType, PixelFormat, TextureFilter, TextureUvTransform, TextureWrap, get_texture_source,
 };
 use flight_sdk::{
-    Bitmap, CanvasRenderingContext2D, GlRenderState, PathWinding, StrokeCap, StrokeJoin,
-    WgpuRenderState, get_bitmap_pixel,
+    Bitmap, CanvasRenderingContext2D, GlRenderState, Matrix, PathWinding, StrokeCap, StrokeJoin,
+    WgpuRenderState, create_path, flatten_path, get_bitmap_pixel, transform_path,
 };
 use tiny_skia::{
     Color, FillRule, FilterQuality, GradientStop, LineCap, LineJoin, LinearGradient, Paint, Pattern,
@@ -15,6 +17,21 @@ use tiny_skia::{
 };
 
 use crate::openfl_desktop_text_canvas::{canvas_path, with_canvas_pixels};
+
+pub(super) fn append_mask_contours(
+    commands: &[ShapeCommandToken],
+    transform: &Matrix,
+    contours: &mut Vec<Vec<f64>>,
+) {
+    let (geometry, _) = collect_paints(commands);
+    let fills = get_shape_fill_regions(&geometry).into_iter().flatten();
+    let strokes = get_shape_stroke_outline_regions(&geometry).into_iter().flatten();
+    let mut transformed = create_path(None);
+    for region in fills.chain(strokes) {
+        transform_path(&region.path.read().unwrap(), transform, &mut transformed);
+        contours.extend(flatten_path(&transformed, None).into_iter().filter(|contour| contour.len() >= 6));
+    }
+}
 
 enum ShapePaint {
     Color(Shader<'static>),

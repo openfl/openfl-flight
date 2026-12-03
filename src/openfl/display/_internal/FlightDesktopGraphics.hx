@@ -52,6 +52,9 @@ class FlightDesktopGraphics
 		if (!GraphicsAbi.copyStyles(shape, source, fill)) throw new haxe.Exception("Flight could not carry the shape styles forward.");
 	}
 
+	public static inline function applyMask(target:DisplayNode, mask:DisplayNode, scroll:flight.ClipRegion, detached:Bool):Bool
+		return GraphicsAbi.applyMask(target, mask, scroll, detached);
+
 	public static inline function appendShapeBeginFill(shape:DisplayNode, color:Float, alpha:Float):Void
 		command(shape, "beginFill", [color, alpha]);
 
@@ -137,5 +140,8 @@ private extern class GraphicsAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy_styles") #else @:native("openfl_desktop_graphics_copy_styles") #end
 	static function copyStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_graphics_apply_mask") #else @:native("openfl_desktop_graphics_apply_mask") #end
+	static function applyMask(target:DisplayNode, mask:DisplayNode, scroll:flight.ClipRegion, detached:Bool):Bool;
 }
 #end

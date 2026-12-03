@@ -1359,7 +1359,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		#if openfl_flight_native_host
 		__flightNode.node2dAlpha = __alpha;
 		FlightDesktopDisplayNodes.setBlendMode(__flightNode, __blendMode);
-		__flightNode.node2dVisible = __visible;
+		__flightNode.node2dVisible = __visible && !__isMask;
 		#else
 		__flightNode.alpha = __alpha;
 		__flightNode.blendMode = cast __blendMode;
@@ -1556,6 +1556,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		__setRenderDirty();
 		#if openfl_flight_web
 		if (value == null) __syncFlightScrollClip();
+		#elseif openfl_flight_native_host
+		if (value == null) FlightDesktopDisplayNodes.setClip(__flightNode, __scrollRect);
 		#end
 		return value;
 	}

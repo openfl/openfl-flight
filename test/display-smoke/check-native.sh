@@ -57,6 +57,8 @@ for _ in $(seq 1 30); do
     case "$filters" in *:1) ;; *) sleep 0.05; continue ;; esac
     recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
     case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
+    masks=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{27,112}]' info:)
+    case "$masks" in 33AA55*:111111*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
@@ -82,8 +84,8 @@ for _ in $(seq 1 30); do
 done
 if [ "$pixels_ready" = false ]; then
   cat "$work/probe.log" >&2
-  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s glyphs=%s mixed paints=%s filtered pixels=%s filter recipes=%s\n' \
-    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" "${glyphs:-}" "${paints:-}" "${filters:-}" "${recipes:-}" >&2
+  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s glyphs=%s mixed paints=%s filtered pixels=%s filter recipes=%s vector mask=%s\n' \
+    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" "${glyphs:-}" "${paints:-}" "${filters:-}" "${recipes:-}" "${masks:-}" >&2
   exit 1
 fi
 
@@ -93,12 +95,24 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
     for _ in $(seq 1 30); do
       import -window "$window" "$work/frame.png" 2>/dev/null
       restored=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]' info:)
-      case "$restored" in FF0000*:111111*) break ;; esac
+      moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
+      case "$restored:$moved_mask" in FF0000*:111111*:111111*:33AA55*:111111*) break ;; esac
       sleep 0.05
     done
-    case "$restored" in
-      FF0000*:111111*) ;;
-      *) cat "$work/probe.log" >&2; printf 'Removing the filter left pixels %s\n' "$restored" >&2; exit 1 ;;
+    case "$restored:$moved_mask" in
+      FF0000*:111111*:111111*:33AA55*:111111*) ;;
+      *) cat "$work/probe.log" >&2; printf 'Filter removal and mask movement produced pixels %s and %s\n' "$restored" "$moved_mask" >&2; exit 1 ;;
+    esac
+    xdotool mousemove --window "$window" 28 114 click 1
+    for _ in $(seq 1 30); do
+      import -window "$window" "$work/frame.png" 2>/dev/null
+      unmasked=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,105}]:%[hex:p{30,114}]' info:)
+      case "$unmasked" in 33AA55*:DD3311*:111111*) break ;; esac
+      sleep 0.05
+    done
+    case "$unmasked" in
+      33AA55*:DD3311*:111111*) ;;
+      *) cat "$work/probe.log" >&2; printf 'Removing the mask produced pixels %s\n' "$unmasked" >&2; exit 1 ;;
     esac
     xdotool mousemove --window "$window" 85 28 click 1
   else

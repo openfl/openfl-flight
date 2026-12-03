@@ -15,3 +15,8 @@ HL_PRIM bool HL_NAME(openfl_desktop_graphics_copy_styles)(vbyte *target, vbyte *
     return openfl_desktop_graphics_copy_styles((const FlightNode *)target, (const FlightNode *)source, fill);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_graphics_copy_styles, _BYTES _BYTES _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_graphics_apply_mask)(vbyte *target, vbyte *mask, vbyte *scroll, bool detached) {
+    return openfl_desktop_graphics_apply_mask((const FlightNode *)target, (const FlightNode *)mask, scroll, detached);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_graphics_apply_mask, _BYTES _BYTES _BYTES _BOOL);

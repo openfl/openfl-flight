@@ -3,12 +3,14 @@ package openfl.display._internal;
 #if openfl_flight_native_host
 import flight.FlightNode;
 import openfl.display.BlendMode;
+import openfl.display.DisplayObject;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
 /** Borrows display nodes and releases the owned results of Flight's tree operations. **/
 @:noCompletion
 @:unreflective
+@:access(openfl.display.DisplayObject)
 class FlightDesktopDisplayNodes
 {
 	public static inline function addNodeChildAt(parent:DisplayNode, child:DisplayNode, index:Int):Void
@@ -43,16 +45,33 @@ class FlightDesktopDisplayNodes
 
 	public static function setClip(node:DisplayNode, rectangle:Rectangle):Void
 	{
-		if (rectangle == null)
+		final clip = rectangularClip(rectangle);
+		flight.Scene2D.setNode2dClip(node, clip);
+		if (clip != null) flight.Clip.freeClipRegionRef(clip);
+	}
+
+	public static function updateMasks(source:DisplayObject):Void
+	{
+		if (source.__isMask) return;
+		final mask = source.__mask;
+		if (mask != null)
 		{
-			flight.Scene2D.setNode2dClip(node, null);
-			return;
+			final clip = rectangularClip(source.__scrollRect);
+			final applied = FlightDesktopGraphics.applyMask(source.__flightNode, mask.__flightNode, clip, mask.parent == null);
+			if (clip != null) flight.Clip.freeClipRegionRef(clip);
+			if (!applied) throw new haxe.Exception("Flight could not apply the display object's mask.");
 		}
+		if (source.__children != null)
+			for (child in source.__children) updateMasks(child);
+	}
+
+	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion
+	{
+		if (rectangle == null) return null;
 		final bounds = flight.Geometry.createRectangle(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
 		final clip = flight.Clip.createClipRegionFromRectangle(bounds);
 		flight.Geometry.freeRectangle(bounds);
-		flight.Scene2D.setNode2dClip(node, clip);
-		flight.Clip.freeClipRegionRef(clip);
+		return clip;
 	}
 
 	public static function overlaps(first:DisplayNode, second:DisplayNode):Bool

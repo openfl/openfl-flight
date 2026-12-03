@@ -695,6 +695,7 @@ class Window #if lime extends LimeWindow #end
 		final current = __advanceDisplayFrame(delta);
 		if (current == null) return false;
 		if (__width <= 0 || __height <= 0) return true;
+		openfl.display._internal.FlightDesktopDisplayNodes.updateMasks(current);
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
 		__inDesktopDraw = true;

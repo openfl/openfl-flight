@@ -108,13 +108,36 @@ class PublicDesktopStageProbe
 		cache.addChild(reversed);
 		if (!filtered.cacheAsBitmap || filtered.getBounds(filtered).width != 10)
 			throw "Filters did not preserve the public bounds and implicit cache contract.";
+
+		final masked = new Shape();
+		masked.x = 10;
+		masked.y = 103;
+		masked.graphics.beginFill(0x33AA55);
+		masked.graphics.drawRect(0, 0, 24, 13);
+		masked.graphics.endFill();
+		masked.scrollRect = new Rectangle(0, 0, 19, 13);
+		root.addChild(masked);
+		final mask = new Shape();
+		mask.x = 15;
+		mask.y = 104;
+		mask.graphics.beginFill(0xDD3311);
+		mask.graphics.moveTo(0, 0);
+		mask.graphics.lineTo(18, 0);
+		mask.graphics.lineTo(0, 18);
+		mask.graphics.lineTo(0, 0);
+		mask.graphics.endFill();
+		root.addChild(mask);
+		masked.mask = mask;
+
 		stage.addEventListener(MouseEvent.CLICK, event -> {
 			if (event.stageX == 163 && event.stageY == 85)
 			{
 				filtered.filters = [];
 				if (filtered.cacheAsBitmap) throw "Removing filters did not release the implicit cache.";
+				mask.x = 21;
 				stage.invalidate();
 			}
+			if (event.stageX == 28 && event.stageY == 114) masked.mask = null;
 		});
 
 		final tinted = redSquare(74);
