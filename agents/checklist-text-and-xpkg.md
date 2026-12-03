@@ -56,14 +56,17 @@ differ.
   value changes. Maximum and bottom scroll values are layout-derived.
 - [x] Appending while pinned to the bottom advances the rendered bottom line
   while preserving the reported `scrollV` quirk captured from OpenFL 9.5.2.
-- [x] Basic line/character/paragraph queries delegate to Flight TextLayout and
-  apply the current horizontal and vertical scroll offsets:
+- [x] Basic line, character, and paragraph queries use Flight TextLayout.
+  Character bounds stay in layout coordinates. Point queries translate
+  viewport coordinates by the current horizontal and vertical scroll offsets.
   `getCharBoundaries`, `getCharIndexAtPoint`, `getLineIndexAtPoint`,
   `getLineIndexOfChar`, line offset/length/text/metrics, and paragraph queries.
-- [ ] **Owner builder3.** Query parity is incomplete for proportional fonts, wrapped whitespace,
-  tabs, surrogate pairs/non-ASCII strings, mixed-size runs, empty trailing lines, and scrolled
-  coordinates. The headless fixtures use zero glyph widths, so they do not validate glyph x
-  positions or point-to-character boundaries.
+- [x] `TextFieldQueryProbe` exercises live proportional glyphs, accents,
+  mixed sizes, configured tab stops, and horizontal and vertical scrolling.
+  `text/text-field-behavior` captures CR, LF, and CRLF paragraph boundaries and
+  verifies that shrinking to one line resets vertical scroll without an event.
+- [ ] **Owner builder3.** Check measured queries at wrapped whitespace, surrogate pairs,
+  and runs of empty trailing lines against OpenFL 9.5.2.
 - [x] Native keyboard and text ingress delivers ordered key and committed text
   events through both desktop hosts. `NativeDesktopKeyboardSmoke` exercises
   SDL and Winit with HashLink and hxcpp.

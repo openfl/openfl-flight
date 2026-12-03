@@ -316,48 +316,35 @@ class TextField extends InteractiveObject
 	public function getCharBoundaries(charIndex:Int):Rectangle
 	{
 		if (charIndex < 0 || charIndex >= __text.length) return null;
-		return __withFlightLayout(layout -> {
-			var bounds = createRectangle(#if openfl_flight_desktop_text 0, 0, 0, 0 #end);
-			final found = getRichTextCharBoundaries(bounds, layout, charIndex);
-			var result = found ? new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) : null;
-			#if openfl_flight_desktop_text
-			freeRectangle(bounds);
-			#end
-			if (!found) return null;
-			var lineIndex = Std.int(getRichTextLineIndexOfChar(layout, charIndex));
-			#if openfl_flight_desktop_text
-			final metrics = computeRichTextLineMetrics(layout, lineIndex);
-			if (metrics != null)
-			{
-				result.height = metrics.ascent + metrics.descent;
-				freeTextLineMetrics(metrics);
-			}
-			#else
-			if (lineIndex >= 0 && lineIndex < layout.lineAscents.length)
-			{
-				result.height = layout.lineAscents[lineIndex] + layout.lineDescents[lineIndex];
-			}
-			#end
-			result.x -= __scrollH;
-			result.y -= __scrollYOffset(layout);
-			return result;
-		});
+		return __withFlightLayout(layout -> __layoutCharBoundaries(layout, charIndex));
 	}
 
 	public function getCharIndexAtPoint(x:Float, y:Float):Int
 	{
 		__resolveAutoSize();
 		if (x <= 2 || y <= 0 || x > __fieldWidth + 4 || y > __fieldHeight + 4) return -1;
-		var index = __withFlightLayout(layout -> Std.int(computeRichTextCharIndexAtPoint(layout, x + __scrollH, y + __scrollYOffset(layout))));
-		var bounds = getCharBoundaries(index);
-		if (bounds == null || x < bounds.x || x > bounds.right || y < bounds.y || y > bounds.bottom) return -1;
-		return index;
+		return __withFlightLayout(layout -> {
+			final layoutX = x + __scrollH;
+			final layoutY = y + __scrollYOffset(layout);
+			final index = Std.int(computeRichTextCharIndexAtPoint(layout, layoutX, layoutY));
+			// Flight chooses the closest insertion point. OpenFL hits the full glyph.
+			for (candidate in Std.int(Math.max(0, index - 1))...Std.int(Math.min(__text.length, index + 1)))
+			{
+				final bounds = __layoutCharBoundaries(layout, candidate);
+				if (bounds != null && layoutX >= bounds.x && layoutX <= bounds.right && layoutY >= bounds.y && layoutY <= bounds.bottom)
+					return candidate;
+			}
+			return -1;
+		});
 	}
 
 	public function getFirstCharInParagraph(charIndex:Int):Int
 	{
 		if (charIndex < 0 || charIndex > __text.length) return -1;
-		return charIndex == 0 ? 0 : __text.lastIndexOf("\n", charIndex - 1) + 1;
+		if (charIndex == 0) return 0;
+		final cr = __text.lastIndexOf("\r", charIndex - 1);
+		final lf = __text.lastIndexOf("\n", charIndex - 1);
+		return Std.int(Math.max(cr, lf)) + 1;
 	}
 
 	public function getLineIndexAtPoint(x:Float, y:Float):Int
@@ -420,7 +407,9 @@ class TextField extends InteractiveObject
 		if (charIndex < 0 || charIndex > __text.length) return -1;
 		final start = getFirstCharInParagraph(charIndex);
 		if (charIndex == __text.length) return __text.length - start + 1;
-		final next = __text.indexOf("\n", start);
+		final cr = __text.indexOf("\r", charIndex);
+		final lf = __text.indexOf("\n", charIndex);
+		final next = cr < 0 ? lf : lf < 0 ? cr : Std.int(Math.min(cr, lf));
 		return (next == -1 ? __text.length : next + 1) - start;
 	}
 
@@ -814,8 +803,11 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private function __flight_onTextFieldScroll():Void
 	{
-		__scrollH = Std.int(__flightText.data.scrollH);
-		__scrollV = Std.int(__flightText.data.scrollV);
+		final horizontal = Std.int(__flightText.data.scrollH);
+		final vertical = Std.int(__flightText.data.scrollV);
+		if (__scrollH == horizontal && __scrollV == vertical) return;
+		__scrollH = horizontal;
+		__scrollV = vertical;
 		dispatchEvent(new Event(Event.SCROLL));
 	}
 	#end
@@ -916,6 +908,33 @@ class TextField extends InteractiveObject
 	{
 		__resolveAutoSize();
 		return #if openfl_flight_desktop_text FlightDesktopText.withLayout(__flightText, read) #else read(__createTextLayout()) #end;
+	}
+
+	@:noCompletion private function __layoutCharBoundaries(layout:FlightTextLayoutResult, charIndex:Int):Rectangle
+	{
+		final bounds = createRectangle(#if openfl_flight_desktop_text 0, 0, 0, 0 #end);
+		final found = getRichTextCharBoundaries(bounds, layout, charIndex);
+		final result = found ? new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) : null;
+		#if openfl_flight_desktop_text
+		freeRectangle(bounds);
+		#end
+		if (!found) return null;
+
+		final lineIndex = Std.int(getRichTextLineIndexOfChar(layout, charIndex));
+		#if openfl_flight_desktop_text
+		final metrics = computeRichTextLineMetrics(layout, lineIndex);
+		if (metrics != null)
+		{
+			result.height = metrics.ascent + metrics.descent;
+			freeTextLineMetrics(metrics);
+		}
+		#else
+		if (lineIndex >= 0 && lineIndex < layout.lineAscents.length)
+		{
+			result.height = layout.lineAscents[lineIndex] + layout.lineDescents[lineIndex];
+		}
+		#end
+		return result;
 	}
 
 	@:noCompletion private inline function __updateFlightLayout(update:FlightTextLayoutResult->Void):Void
@@ -1324,6 +1343,13 @@ class TextField extends InteractiveObject
 		__selectionIndex = __caretIndex = 0;
 		__syncFlightContent();
 		__invalidateAutoSize();
+		final vertical = #if openfl_flight_desktop_text FlightDesktopText.scroll(__flightText, true) #else __scrollV #end;
+		if (vertical > 1 && numLines == 1)
+		{
+			// OpenFL clamps the effective scroll to line one without a scroll event.
+			__scrollV = 1;
+			setRichTextScrollV(__flightText, 1, null);
+		}
 		return value;
 	}
 	@:noCompletion private function get_textColor():Int return __textFormat.color == null ? 0 : __textFormat.color;

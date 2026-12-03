@@ -1,6 +1,7 @@
 package harness.scenarios;
 
 import openfl.display.Sprite;
+import openfl.events.Event;
 import openfl.geom.Point;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
@@ -12,6 +13,7 @@ class TextFieldBehaviorScenario {
 			formatMetrics: testFormatMetrics(),
 			lines: testLines(),
 			lineQueries: testLineQueries(),
+			paragraphQueries: testParagraphQueries(),
 			hitQueries: testHitQueries(),
 			displayHit: testDisplayHit(),
 			singleLine: testSingleLine(),
@@ -19,6 +21,7 @@ class TextFieldBehaviorScenario {
 			textFormat: testTextFormat(),
 			appendText: testAppendText(),
 			scrolling: testScrolling(),
+			scrolledQueries: testScrolledQueries(),
 			replaceText: testReplaceText()
 		};
 	}
@@ -102,6 +105,18 @@ class TextFieldBehaviorScenario {
 			outsideLineAtPoint: field.getLineIndexAtPoint(-1, -1),
 			firstCharAtPoint: field.getCharIndexAtPoint(3, 3)
 		};
+	}
+
+	private static function testParagraphQueries():Dynamic {
+		var field = new TextField();
+		field.multiline = true;
+		field.text = "ab\rcd\r\néf\n";
+		// OpenFL 9.5.2 populates the paragraph breaks during layout.
+		if (field.numLines < 1) throw "Text layout did not produce a line.";
+		return [for (index in -1...field.length + 2) {
+			start: field.getFirstCharInParagraph(index),
+			length: field.getParagraphLength(index)
+		}];
 	}
 
 	private static function captureRectangle(rect:openfl.geom.Rectangle):Dynamic {
@@ -233,6 +248,28 @@ class TextFieldBehaviorScenario {
 				text: empty.text,
 				length: empty.length
 			}
+		};
+	}
+
+	private static function testScrolledQueries():Dynamic {
+		var field = new TextField();
+		field.multiline = true;
+		field.height = 19;
+		field.text = "one\ntwo\nthree";
+		var before = field.getCharBoundaries(4);
+		field.scrollV = 2;
+		var after = field.getCharBoundaries(4);
+		var scrolledLine = field.getLineIndexAtPoint(3, 6);
+		var scrollEvents = 0;
+		field.addEventListener(Event.SCROLL, _ -> scrollEvents++);
+		field.text = "short";
+		var newLineCount = field.numLines;
+		return {
+			boundsStable: before != null && before.equals(after),
+			scrolledLine: scrolledLine,
+			newLineCount: newLineCount,
+			updatedScrollV: field.scrollV,
+			scrollEvents: scrollEvents
 		};
 	}
 }

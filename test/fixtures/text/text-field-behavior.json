@@ -1,4 +1,58 @@
 {
+  "paragraphQueries": [
+    {
+      "start": -1,
+      "length": -1
+    },
+    {
+      "start": 0,
+      "length": 3
+    },
+    {
+      "start": 0,
+      "length": 3
+    },
+    {
+      "start": 0,
+      "length": 3
+    },
+    {
+      "start": 3,
+      "length": 3
+    },
+    {
+      "start": 3,
+      "length": 3
+    },
+    {
+      "start": 3,
+      "length": 3
+    },
+    {
+      "start": 6,
+      "length": 1
+    },
+    {
+      "start": 7,
+      "length": 3
+    },
+    {
+      "start": 7,
+      "length": 3
+    },
+    {
+      "start": 7,
+      "length": 3
+    },
+    {
+      "start": 10,
+      "length": 1
+    },
+    {
+      "start": -1,
+      "length": -1
+    }
+  ],
   "replaceText": {
     "empty": {
       "text": "af",
@@ -109,6 +163,13 @@
         "index": 1
       }
     ]
+  },
+  "scrolledQueries": {
+    "boundsStable": true,
+    "scrolledLine": 1,
+    "updatedScrollV": 1,
+    "scrollEvents": 0,
+    "newLineCount": 1
   },
   "displayHit": {
     "defaultHit": true,

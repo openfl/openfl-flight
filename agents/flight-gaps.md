@@ -141,6 +141,10 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   the text. The public text probes exercise wrapping, scale, and layout changes
   with real glyph advances.
 
+- `TextField` adapts Flight's closest insertion point to OpenFL 9.5.2's
+  full-glyph hit test and keeps character bounds in unscrolled layout
+  coordinates. Paragraph queries recognize CR and LF independently.
+
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,
   composition updates, and releases through the HashLink and hxcpp ABIs.

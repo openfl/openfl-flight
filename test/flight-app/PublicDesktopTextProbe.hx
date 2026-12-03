@@ -22,6 +22,7 @@ class PublicDesktopTextProbe
 		if (font == null) throw "Could not load the fixture font.";
 		Font.registerFont(font);
 		TextFieldAutoSizeProbe.check(font.fontName, true);
+		TextFieldQueryProbe.check(font.fontName, true);
 		final field = new TextField();
 		field.x = field.y = 20;
 		field.width = 180;

@@ -1,0 +1,70 @@
+import openfl.geom.Rectangle;
+import openfl.text.TextField;
+import openfl.text.TextFormat;
+
+class TextFieldQueryProbe
+{
+	public static function check(fontName:String, embedded:Bool = false):Void
+	{
+		final field = new TextField();
+		final format = new TextFormat(fontName, 20);
+		format.tabStops = [64];
+		field.defaultTextFormat = format;
+		field.embedFonts = embedded;
+		field.multiline = true;
+		field.width = 160;
+		field.height = 32;
+		field.text = "Wié\nalpha\ntab\tstop\n";
+		field.setTextFormat(new TextFormat(null, 15), 1, 2);
+		final wide = field.getCharBoundaries(0);
+		final narrow = field.getCharBoundaries(1);
+		final accent = field.getCharBoundaries(2);
+		if (wide == null || narrow == null || accent == null || wide.width <= narrow.width || accent.width <= 0)
+			throw "The text query did not measure proportional and accented glyphs.";
+		checkHit(field, wide, 0, 0);
+		checkHit(field, narrow, 1, 0);
+		checkHit(field, accent, 2, 0);
+
+		final nextIndex = field.text.indexOf("alpha");
+		final before = field.getCharBoundaries(nextIndex);
+		field.scrollV = 2;
+		final after = field.getCharBoundaries(nextIndex);
+		if (before == null || after == null || !after.equals(before) || field.scrollV != 2 || field.getLineIndexOfChar(nextIndex) != 1)
+			throw "Vertical scrolling changed the layout coordinates of a glyph.";
+		after.y -= field.getLineMetrics(0).height;
+		checkHit(field, after, nextIndex, 1);
+
+		final tabIndex = field.text.indexOf("\t");
+		final tab = field.getCharBoundaries(tabIndex);
+		final afterTab = field.getCharBoundaries(tabIndex + 1);
+		if (tab == null || afterTab == null || tab.width <= 0 || Math.abs(tab.right - afterTab.x) > 0.01
+			|| Math.abs(afterTab.x - 64) > 0.01)
+			throw "The measured tab did not advance to the configured stop.";
+		if (field.getCharBoundaries(field.length - 1) != null || field.getLineText(field.numLines - 1) != "tab\tstop\n")
+			throw "The final newline was returned as a glyph or omitted from the final line.";
+
+		field.multiline = false;
+		field.width = 52;
+		field.text = "WWWWWWWW";
+		if (field.scrollV != 1) throw "Replacing multiline text did not reset the effective vertical scroll.";
+		final unscrolled = field.getCharBoundaries(4);
+		if (unscrolled == null) throw "The horizontal scrolling fixture has no character bounds.";
+		field.scrollH = Std.int(unscrolled.x - 6);
+		final scrolled = field.getCharBoundaries(4);
+		if (scrolled == null || field.scrollH <= 0 || !scrolled.equals(unscrolled))
+			throw "Horizontal scrolling changed the layout coordinates of a glyph.";
+		scrolled.x -= field.scrollH;
+		checkHit(field, scrolled, 4, 0);
+	}
+
+	private static function checkHit(field:TextField, bounds:Rectangle, charIndex:Int, lineIndex:Int):Void
+	{
+		final y = bounds.y + bounds.height / 2;
+		for (fraction in [0.25, 0.75])
+		{
+			final x = bounds.x + bounds.width * fraction;
+			if (field.getCharIndexAtPoint(x, y) != charIndex || field.getLineIndexAtPoint(x, y) != lineIndex)
+				throw 'Unexpected character or line hit for $charIndex at ($x, $y).';
+		}
+	}
+}
