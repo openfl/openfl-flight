@@ -204,6 +204,10 @@ overlay, plus a compressed texture upload on a device reporting that format.
   `DisplayObject` and `ColorMatrixFilter` need typed authoring for an
   RGBA scale/bias and a 20-coefficient color matrix and control of the
   adjustment stack when filters or transforms change.
+  `flight_parse_shape_json` can already build a solid-filled shape that
+  renders through SDL GL. Expose incremental edits to the existing shape
+  node and a way to pass retained bitmap textures into paint commands so
+  `Graphics` can preserve node identity and avoid reparsing its display list.
 - **Native filter parameters (`BitmapFilter` subclasses)** — Bind typed
   constructors or setters for every authored parameter of blur, glow,
   drop and inner shadow, bevel, convolution and displacement effects.
@@ -233,6 +237,12 @@ overlay, plus a compressed texture upload on a device reporting that format.
   copy, draw and filter operations. Bind typed texture creation/upload from
   bitmap data with a documented share/release contract. `freeBitmapRef`
   is already exported.
+- **`Bitmap`, `Tile`, `Tilemap`, `Tileset`** — Bind sampler assignment on
+  a native texture created from a bitmap. The C ABI already supports
+  assigning the bitmap source and selecting a pixel-space UV region.
+  The native texture creation options have no usable sampler setter.
+  Verify that two sprites share a bitmap while one uses nearest and the
+  other linear filtering, including subregions of a tileset.
 - **Owned `Texture2D` handles (`Bitmap`, `Tile`, `Tileset`,
   `RectangleTexture` and `Texture`)** — Bind the C API's
   `flight_free_texture2_d_ref` on HL and hxcpp. The previous

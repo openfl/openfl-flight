@@ -1,8 +1,7 @@
 package openfl.display;
 
 #if !flash
-import flight.Node as FlightNode;
-import flight.Scene2D as FlightScene2D;
+import openfl.display._internal.TileNodes;
 #end
 import openfl.geom.Rectangle;
 
@@ -46,8 +45,11 @@ class TileContainer extends Tile implements ITileContainer
 		__tiles = new Array();
 		__length = 0;
 		#if !flash
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__flightNode.free();
+		#end
 		__flightSprite = null;
-		__flightNode = FlightScene2D.createDisplayObject();
+		__flightNode = TileNodes.createContainer();
 		__syncFlightNode();
 		#end
 	}
@@ -75,7 +77,7 @@ class TileContainer extends Tile implements ITileContainer
 		tile.parent = this;
 		__length++;
 		#if !flash
-		FlightNode.addNodeChild(__flightNode, tile.__flightNode);
+		TileNodes.add(__flightNode, tile.__flightNode);
 		tile.__setSmoothing(__smoothing);
 		tile.__syncFlightNode();
 		#end
@@ -116,7 +118,7 @@ class TileContainer extends Tile implements ITileContainer
 		tile.parent = this;
 		__length++;
 		#if !flash
-		FlightNode.addNodeChildAt(__flightNode, tile.__flightNode, index);
+		TileNodes.addAt(__flightNode, tile.__flightNode, index);
 		tile.__setSmoothing(__smoothing);
 		tile.__syncFlightNode();
 		#end
@@ -247,7 +249,7 @@ class TileContainer extends Tile implements ITileContainer
 			__tiles.remove(tile);
 			__length--;
 			#if !flash
-			FlightNode.removeNodeChild(__flightNode, tile.__flightNode);
+			TileNodes.remove(__flightNode, tile.__flightNode);
 			#end
 			__setRenderDirty();
 		}
@@ -289,7 +291,7 @@ class TileContainer extends Tile implements ITileContainer
 		{
 			tile.parent = null;
 			#if !flash
-			FlightNode.removeNodeChild(__flightNode, tile.__flightNode);
+			TileNodes.remove(__flightNode, tile.__flightNode);
 			#end
 		}
 		__length = __tiles.length;
@@ -335,7 +337,7 @@ class TileContainer extends Tile implements ITileContainer
 			__tiles.remove(tile);
 			__tiles.insert(index, tile);
 			#if !flash
-			FlightNode.setNodeChildIndex(__flightNode, tile.__flightNode, index);
+			TileNodes.setChildIndex(__flightNode, tile.__flightNode, index);
 			#end
 			__setRenderDirty();
 		}
@@ -381,7 +383,7 @@ class TileContainer extends Tile implements ITileContainer
 			__tiles[index1] = tile2;
 			__tiles[index2] = tile1;
 			#if !flash
-			FlightNode.swapNodeChildren(__flightNode, tile1.__flightNode, tile2.__flightNode);
+			TileNodes.swapChildren(__flightNode, tile1.__flightNode, tile2.__flightNode);
 			#end
 
 			__setRenderDirty();
@@ -402,7 +404,7 @@ class TileContainer extends Tile implements ITileContainer
 		__tiles[index1] = __tiles[index2];
 		__tiles[index2] = swap;
 		#if !flash
-		FlightNode.swapNodeChildrenAt(__flightNode, index1, index2);
+		TileNodes.swapChildrenAt(__flightNode, index1, index2);
 		#end
 		swap = null;
 

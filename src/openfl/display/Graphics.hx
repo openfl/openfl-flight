@@ -1,6 +1,17 @@
 package openfl.display;
 
 #if !flash
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Geometry as FlightGeometry;
+import flight.esm.Interaction as FlightInteraction;
+import flight.esm.Node as FlightNode;
+import flight.esm.Path as FlightPath;
+import flight.esm.Shape as FlightShape;
+import flight.esm.Texture as FlightTexture;
+import flight.esm.types.path.Types.Path as FlightPathData;
+import flight.esm.types.shape.Types.Shape as FlightShapeData;
+import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
+#else
 import flight.Geometry as FlightGeometry;
 import flight.Interaction as FlightInteraction;
 import flight.Node as FlightNode;
@@ -10,6 +21,7 @@ import flight.Texture as FlightTexture;
 import flight.types.Path as FlightPathData;
 import flight.types.Shape as FlightShapeData;
 import flight.types.Texture2D as FlightTextureData;
+#end
 import haxe.ds.ObjectMap;
 import openfl.Vector;
 import openfl.geom.Matrix;
@@ -147,7 +159,11 @@ private typedef GraphicsCommandRecord =
 	public function copyFrom(sourceGraphics:Graphics):Void
 	{
 		if (sourceGraphics == null) return;
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightPath.copyPath(__flightPath, sourceGraphics.__flightPath);
+		#else
 		FlightPath.copyPath(sourceGraphics.__flightPath, __flightPath);
+		#end
 		FlightShape.copyShapeCommands(__flightShape, sourceGraphics.__flightShape);
 		__bitmapPaints = new ObjectMap();
 		for (texture in sourceGraphics.__bitmapPaints.keys())
@@ -185,10 +201,14 @@ private typedef GraphicsCommandRecord =
 	public function curveTo(controlX:Float, controlY:Float, anchorX:Float, anchorY:Float):Void
 	{
 		__record("curveTo", [controlX, controlY, anchorX, anchorY]);
-		FlightPath.appendPathCurveTo(__flightPath, controlX, controlY, anchorX, anchorY);
+		__appendPathCurveTo(controlX, controlY, anchorX, anchorY);
 		__positionX = anchorX;
 		__positionY = anchorY;
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightShape.appendShapeQuadraticCurveTo(__flightShape, controlX, controlY, anchorX, anchorY);
+		#else
 		FlightShape.appendShapeCurveTo(__flightShape, controlX, controlY, anchorX, anchorY);
+		#end
 		__invalidate();
 	}
 
@@ -204,7 +224,11 @@ private typedef GraphicsCommandRecord =
 	{
 		__record("drawEllipse", [x, y, width, height]);
 		FlightPath.appendPathEllipse(__flightPath, x + width / 2, y + height / 2, width / 2, height / 2);
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightShape.appendShapeEllipse(__flightShape, x + width / 2, y + height / 2, width / 2, height / 2);
+		#else
 		FlightShape.appendShapeEllipse(__flightShape, x, y, width, height);
+		#end
 		__invalidate();
 	}
 
@@ -283,7 +307,7 @@ private typedef GraphicsCommandRecord =
 					dataIndex += 2;
 					case GraphicsPathCommand.CURVE_TO:
 						__record("curveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]]);
-					FlightPath.appendPathCurveTo(__flightPath, data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]);
+						__appendPathCurveTo(data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]);
 					dataIndex += 4;
 					case GraphicsPathCommand.CUBIC_CURVE_TO:
 						__record("cubicCurveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3], data[dataIndex + 4], data[dataIndex + 5]]);
@@ -378,8 +402,13 @@ private typedef GraphicsCommandRecord =
 	public function drawRoundRect(x:Float, y:Float, width:Float, height:Float, ellipseWidth:Float, ellipseHeight:Null<Float> = null):Void
 	{
 		__record("drawRoundRect", [x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight]);
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightPath.appendPathRoundedRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
+		__appendRoundedRectangle(x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight);
+		#else
 		FlightPath.appendPathRoundRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
 		FlightShape.appendShapeRoundRectangle(__flightShape, x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight);
+		#end
 		__invalidate();
 	}
 
@@ -387,12 +416,54 @@ private typedef GraphicsCommandRecord =
 			bottomLeftRadius:Float, bottomRightRadius:Float):Void
 	{
 		__record("drawRoundRectComplex", [x, y, width, height, topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius]);
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightPath.appendPathRoundedRectangleWithCornerRadii(__flightPath, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius,
+			bottomLeftRadius);
+		FlightShape.appendShapeRoundedRectangleWithCornerRadii(__flightShape, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius,
+			bottomLeftRadius);
+		#else
 		FlightPath.appendPathRoundRectangle(__flightPath, x, y, width, height,
 			cast [topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius]);
 		FlightShape.appendShapeRoundRectangleVarying(__flightShape, x, y, width, height, topLeftRadius, topRightRadius, bottomLeftRadius,
 			bottomRightRadius);
+		#end
 		__invalidate();
 	}
+
+	@:noCompletion private inline function __appendPathCurveTo(controlX:Float, controlY:Float, x:Float, y:Float):Void
+	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightPath.appendPathQuadraticCurveTo(__flightPath, controlX, controlY, x, y);
+		#else
+		FlightPath.appendPathCurveTo(__flightPath, controlX, controlY, x, y);
+		#end
+	}
+
+	#if (js && flight_esm && flight >= "0.6.0")
+	@:noCompletion private function __appendRoundedRectangle(x:Float, y:Float, width:Float, height:Float, ellipseWidth:Float, ellipseHeight:Float):Void
+	{
+		var left = Math.min(x, x + width);
+		var top = Math.min(y, y + height);
+		var right = Math.max(x, x + width);
+		var bottom = Math.max(y, y + height);
+		var rx = Math.min(Math.abs(width), Math.max(0, ellipseWidth)) / 2;
+		var ry = Math.min(Math.abs(height), Math.max(0, ellipseHeight)) / 2;
+		if (rx == ry)
+		{
+			FlightShape.appendShapeRoundedRectangle(__flightShape, left, top, right - left, bottom - top, rx);
+			return;
+		}
+		FlightShape.appendShapeMoveTo(__flightShape, left + rx, top);
+		FlightShape.appendShapeLineTo(__flightShape, right - rx, top);
+		FlightShape.appendShapeEllipticalArcTo(__flightShape, rx, ry, 0, false, true, right, top + ry);
+		FlightShape.appendShapeLineTo(__flightShape, right, bottom - ry);
+		FlightShape.appendShapeEllipticalArcTo(__flightShape, rx, ry, 0, false, true, right - rx, bottom);
+		FlightShape.appendShapeLineTo(__flightShape, left + rx, bottom);
+		FlightShape.appendShapeEllipticalArcTo(__flightShape, rx, ry, 0, false, true, left, bottom - ry);
+		FlightShape.appendShapeLineTo(__flightShape, left, top + ry);
+		FlightShape.appendShapeEllipticalArcTo(__flightShape, rx, ry, 0, false, true, left + rx, top);
+	}
+	#end
 
 	public function drawTriangles(vertices:Vector<Float>, indices:Vector<Int> = null, uvtData:Vector<Float> = null,
 			culling:TriangleCulling = TriangleCulling.NONE):Void

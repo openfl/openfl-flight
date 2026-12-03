@@ -1,9 +1,16 @@
 import js.Browser;
 import openfl.Lib;
 import openfl.display.Application;
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
+import openfl.display.Shape;
 import openfl.display.Sprite;
+import openfl.display.Tile;
+import openfl.display.Tilemap;
+import openfl.display.Tileset;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
+import openfl.geom.Rectangle;
 
 class PublicStageWebSmoke
 {
@@ -44,6 +51,30 @@ class PublicStageWebSmoke
 			Browser.document.body.dataset.flightApp = "pass";
 		});
 		root.addChild(sprite);
+
+		final bitmapData = new BitmapData(18, 14, true, 0xff994010);
+		bitmapData.fillRect(new Rectangle(2, 2, 10, 10), 0xffbb304c);
+		if (bitmapData.getPixel32(5, 5) != 0xffbb304c) throw "BitmapData pixel mutation failed";
+		final bitmap = new Bitmap(bitmapData);
+		bitmap.x = 80;
+		bitmap.y = 15;
+		root.addChild(bitmap);
+
+		final shape = new Shape();
+		shape.graphics.beginFill(0xf0a040);
+		shape.graphics.drawRoundRect(0, 0, 22, 14, 14, 6);
+		shape.graphics.endFill();
+		shape.x = 120;
+		shape.y = 16;
+		root.addChild(shape);
+
+		final atlas = new BitmapData(20, 10, true, 0xff994010);
+		atlas.fillRect(new Rectangle(10, 0, 10, 10), 0xff22cc88);
+		final tiles = new Tilemap(40, 20, new Tileset(atlas, [new Rectangle(10, 0, 10, 10)]), false);
+		tiles.addTile(new Tile(0));
+		tiles.x = 82;
+		tiles.y = 70;
+		root.addChild(tiles);
 		stage.invalidate();
 	}
 }

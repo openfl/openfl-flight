@@ -1,13 +1,21 @@
 package openfl.display;
 
 #if !flash
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Bitmap as FlightBitmap;
+import js.lib.Uint8Array as FlightUInt8ClampedArray;
+import js.lib.Uint8Array as FlightUInt8Array;
+#else
 import flight.Bitmap as FlightBitmap;
-import flight.Sdk.*;
 import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
 import flight._internal._UInt8Array as FlightUInt8Array;
+#end
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
-#if (lime_cairo && !js)
+#if (lime_cairo && !js && flight < "0.6.0")
+import flight.Render.*;
+import flight.Scene2DCanvas.*;
+import flight.Types.*;
 import flight._internal.backend.NativeScratchCanvas;
 #end
 import openfl.Vector;
@@ -608,7 +616,11 @@ class BitmapData implements IBitmapDrawable
 			source = cropped;
 		}
 
+		#if (js && flight_esm && flight >= "0.6.0")
+		var encoded = FlightBitmap.encodeBitmap(flight.esm.HostWeb.webHostBitmapEncode, source, format, quality);
+		#else
 		var encoded:FlightUInt8Array = FlightBitmap.encodeBitmap(cast Application.__flightHost, source, format, quality);
+		#end
 		if (encoded == null) return null;
 		if (byteArray == null) byteArray = new ByteArray();
 		for (index in 0...encoded.length)
@@ -622,7 +634,7 @@ class BitmapData implements IBitmapDrawable
 		var clipped = __clipRectangle(rect);
 		if (clipped == null) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
-		BitmapStorage.fill(__bitmap, Std.int(clipped.x), Std.int(clipped.y), Std.int(clipped.width), Std.int(clipped.height), __argbToFlight(color, true));
+		BitmapStorage.fill(__bitmap, clipped, __argbToFlight(color, true));
 	}
 
 	public function floodFill(x:Int, y:Int, color:Int):Void
@@ -924,7 +936,11 @@ class BitmapData implements IBitmapDrawable
 		if (!readable || __bitmap == null || width == 0 || height == 0) return;
 		var rand = function():Int
 		{
+			#if js
+			randomSeed = js.Syntax.code("(Math.imul({0}, 1103515245) + 12345) | 0", randomSeed);
+			#else
 			randomSeed = randomSeed * 1103515245 + 12345;
+			#end
 			return Std.int(Math.abs(randomSeed / 65536)) % 32768;
 		};
 		rand();
@@ -1107,6 +1123,15 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private static function __flightChannel(channel:BitmapDataChannel):Float
 	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		return switch (channel)
+		{
+			case BitmapDataChannel.GREEN: 1;
+			case BitmapDataChannel.BLUE: 2;
+			case BitmapDataChannel.ALPHA: 3;
+			default: 0;
+		};
+		#else
 		return switch (channel)
 		{
 			case BitmapDataChannel.RED: FlightBitmap.ImageChannel.Red;
@@ -1115,6 +1140,7 @@ class BitmapData implements IBitmapDrawable
 			case BitmapDataChannel.ALPHA: FlightBitmap.ImageChannel.Alpha;
 			default: FlightBitmap.ImageChannel.Red;
 		};
+		#end
 	}
 
 	@:noCompletion private static function __flightBlendMode(blendMode:OpenFLBlendMode):String
@@ -1203,7 +1229,7 @@ class BitmapData implements IBitmapDrawable
 			return result;
 		}
 
-		#if (lime_cairo && !js)
+		#if (lime_cairo && !js && flight < "0.6.0")
 		if (source.__flightNode == null) return null;
 		source.__syncFlightNode();
 		var surfaceCreator = flight.Scene2DCairo.createCairoRenderSurfaceCreator();

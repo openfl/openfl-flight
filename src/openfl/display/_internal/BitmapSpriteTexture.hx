@@ -1,6 +1,7 @@
 package openfl.display._internal;
 
 import openfl.display._internal.BitmapStorage.BitmapHandle;
+import openfl.geom.Rectangle;
 
 #if (flight >= "0.6.0" && js && flight_esm)
 import flight.esm.Node as NodeApi;
@@ -20,7 +21,8 @@ typedef SpriteTextureHandle = flight.types.Texture2D;
 @:noCompletion
 class BitmapSpriteTexture
 {
-	public static function assign(sprite:SpriteHandle, bitmap:BitmapHandle, smoothing:Bool):#if (flight >= "0.6.0" && (hl || cpp)) Void #else SpriteTextureHandle #end
+	public static function assign(sprite:SpriteHandle, bitmap:BitmapHandle, smoothing:Bool,
+		?region:Rectangle):#if (flight >= "0.6.0" && (hl || cpp)) Void #else SpriteTextureHandle #end
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		var texture:flight.Texture = null;
@@ -30,6 +32,7 @@ class BitmapSpriteTexture
 			var source = BitmapTextureAbi.fromBitmap(bitmap);
 			BitmapTextureAbi.setSource(texture, source);
 			flight.Texture.freeTextureSourceRef(cast source);
+			if (region != null) flight.Texture.setTextureUvFromPixelRectTexture(texture, region.x, region.y, region.width, region.height);
 		}
 		var assigned = BitmapTextureAbi.setSpriteTexture(sprite, texture);
 		if (texture != null) flight.Image.freeTextureRef(texture);
@@ -41,6 +44,7 @@ class BitmapSpriteTexture
 		{
 			var sampler = smoothing ? TextureApi.createClampLinearSampler() : TextureApi.createPixelArtSampler();
 			texture = TextureApi.createTexture2D({source: bitmap, sampler: sampler});
+			if (region != null) TextureApi.setTextureUvFromPixelRect(texture, region.x, region.y, region.width, region.height);
 		}
 		sprite.data.texture = texture;
 		NodeApi.invalidateNodeAppearance(sprite);

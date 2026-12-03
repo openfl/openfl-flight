@@ -1,9 +1,15 @@
 package openfl.display;
 
-#if !flash
+#if (!flash && !(flight >= "0.6.0" && (hl || cpp)))
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Texture as FlightTexture;
+import flight.esm.Textureatlas as FlightTextureAtlas;
+import flight.esm.types.textureatlas_contract.Types.TextureAtlas as FlightTextureAtlasData;
+#else
 import flight.Texture as FlightTexture;
 import flight.TextureAtlas as FlightTextureAtlas;
 import flight.types.TextureAtlas as FlightTextureAtlasData;
+#end
 #end
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -48,7 +54,7 @@ class Tileset
 
 	@:noCompletion private var __bitmapData:BitmapData;
 	@:noCompletion private var __data:Array<TileData>;
-	#if !flash
+	#if (!flash && !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private var __flightAtlas:FlightTextureAtlasData;
 	@:noCompletion private var __flightNearestAtlas:FlightTextureAtlasData;
 	#end
@@ -80,7 +86,7 @@ class Tileset
 		rectData = new Vector<Float>();
 
 		__data = new Array();
-		#if !flash
+		#if (!flash && !(flight >= "0.6.0" && (hl || cpp)))
 		__rebuildFlightAtlas();
 		#end
 
@@ -111,7 +117,7 @@ class Tileset
 		var tileData = new TileData(rect);
 		tileData.__update(__bitmapData);
 		__data.push(tileData);
-		#if !flash
+		#if (!flash && !(flight >= "0.6.0" && (hl || cpp)))
 		FlightTextureAtlas.addTextureAtlasRegion(__flightAtlas, tileData.x, tileData.y, tileData.width, tileData.height);
 		FlightTextureAtlas.addTextureAtlasRegion(__flightNearestAtlas, tileData.x, tileData.y, tileData.width, tileData.height);
 		#end
@@ -218,7 +224,7 @@ class Tileset
 		{
 			data.__update(__bitmapData);
 		}
-		#if !flash
+		#if (!flash && !(flight >= "0.6.0" && (hl || cpp)))
 		__rebuildFlightAtlas();
 		#end
 
@@ -230,7 +236,7 @@ class Tileset
 		return __data.length;
 	}
 
-	#if !flash
+	#if (!flash && !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private function __rebuildFlightAtlas():Void
 	{
 		var source = __bitmapData == null ? null : __bitmapData.__flightBitmap;

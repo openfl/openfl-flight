@@ -1,5 +1,7 @@
 package openfl.display._internal;
 
+import openfl.geom.Rectangle;
+
 #if (flight >= "0.6.0" && js && flight_esm)
 import flight.esm.Bitmap as BitmapApi;
 typedef BitmapHandle = flight.esm.types.bitmap.Types.Bitmap;
@@ -73,8 +75,12 @@ class BitmapStorage
 		#end
 	}
 
-	public static function fill(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int, rgba:Int):Void
+	public static function fill(bitmap:BitmapHandle, region:Rectangle, rgba:Int):Void
 	{
+		var x = Std.int(region.x);
+		var y = Std.int(region.y);
+		var width = Std.int(region.width);
+		var height = Std.int(region.height);
 		#if (flight >= "0.6.0" && (hl || cpp))
 		// Native BitmapRegion owns a copy. Write to the shared bitmap so every
 		// retained texture source still sees its pixels and version change.

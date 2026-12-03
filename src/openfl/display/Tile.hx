@@ -1,13 +1,25 @@
 package openfl.display;
 
 #if !flash
+#if (js && flight_esm && flight >= "0.6.0")
+import flight.esm.Node as FlightNode;
+import flight.esm.Scene2D as FlightScene2D;
+import flight.esm.Texture as FlightTexture;
+import flight.esm.Textureatlas as FlightTextureAtlas;
+import flight.esm.types.scene2d_contract.Types.Sprite as FlightSpriteData;
+import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+import flight.FlightNode as FlightSpriteData;
+import openfl.display._internal.BitmapSpriteTexture;
+#else
 import flight.Node as FlightNode;
 import flight.Scene2D as FlightScene2D;
 import flight.Texture as FlightTexture;
 import flight.TextureAtlas as FlightTextureAtlas;
-import flight.types.Node2D as FlightNode2D;
 import flight.types.Sprite as FlightSpriteData;
 import flight.types.Texture2D as FlightTextureData;
+#end
+import openfl.display._internal.DisplayNode;
 #end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -222,9 +234,11 @@ class Tile
 	@:noCompletion private var __tileset:Tileset;
 	@:noCompletion private var __visible:Bool;
 	#if !flash
-	@:noCompletion private var __flightNode:FlightNode2D;
+	@:noCompletion private var __flightNode:DisplayNode;
 	@:noCompletion private var __flightSprite:FlightSpriteData;
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightTexture:FlightTextureData;
+	#end
 	#end
 	#if flash
 	@:noCompletion private var __tempMatrix = new Matrix();
@@ -323,7 +337,11 @@ class Tile
 		__smoothing = true;
 		__visible = true;
 		#if !flash
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__flightSprite = flight.Scene2D.createSprite();
+		#else
 		__flightSprite = FlightScene2D.createSprite();
+		#end
 		__flightNode = __flightSprite;
 		__syncFlightNode();
 		#end
@@ -572,18 +590,44 @@ class Tile
 	@:noCompletion private function __syncFlightNode():Void
 	{
 		if (__flightNode == null) return;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__flightNode.node2dAlpha = cast __alpha;
+		__flightNode.node2dVisible = __visible;
+		__flightNode.node2dPivotX = __originX;
+		__flightNode.node2dPivotY = __originY;
+		var mode = switch (__blendMode)
+		{
+			case BlendMode.ADD: 0;
+			case BlendMode.DARKEN: 1;
+			case BlendMode.LIGHTEN: 2;
+			case BlendMode.MULTIPLY: 3;
+			case BlendMode.NORMAL: 4;
+			case BlendMode.SCREEN: 5;
+			default: -1;
+		};
+		__flightNode.setNode2dBlendMode(mode, mode >= 0);
+		var matrix = flight.Geometry.createMatrix(__matrix.a, __matrix.b, __matrix.c, __matrix.d, __matrix.tx, __matrix.ty);
+		flight.Node.setNodeLocalMatrix(__flightNode, matrix);
+		flight.Geometry.freeMatrix(matrix);
+		#else
 		__flightNode.alpha = __alpha;
-		__flightNode.blendMode = cast __blendMode;
+		__flightNode.blendMode = __blendMode;
 		__flightNode.visible = __visible;
 		__flightNode.pivotX = __originX;
 		__flightNode.pivotY = __originY;
 		FlightNode.setNodeLocalMatrix(__flightNode, cast __matrix);
+		#end
 
 		if (__flightSprite != null)
 		{
 			var sourceTileset = __findTileset();
 			var sourceRect = __rect;
 			if (sourceRect == null && sourceTileset != null) sourceRect = sourceTileset.getRect(__id);
+			#if (flight >= "0.6.0" && (hl || cpp))
+			var bitmap = sourceRect == null || sourceTileset == null || sourceTileset.bitmapData == null ? null
+				: sourceTileset.bitmapData.__flightBitmap;
+			BitmapSpriteTexture.assign(__flightSprite, bitmap, __smoothing, sourceRect);
+			#else
 			if (sourceTileset == null || sourceTileset.bitmapData == null || sourceTileset.bitmapData.__flightBitmap == null || sourceRect == null)
 			{
 				__flightTexture = null;
@@ -602,8 +646,13 @@ class Tile
 				FlightTexture.setTextureUvFromPixelRect(__flightTexture, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height);
 			}
 			__flightSprite.data.texture = __flightTexture;
+			#end
 		}
+		#if (flight >= "0.6.0" && (hl || cpp))
+		flight.Node.invalidateNodeAppearance(__flightNode);
+		#else
 		FlightNode.invalidateNodeAppearance(__flightNode);
+		#end
 	}
 
 	@:noCompletion private function __syncFlightTree():Void

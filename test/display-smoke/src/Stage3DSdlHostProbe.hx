@@ -1,7 +1,11 @@
 import flight.HostSdl.readSdlHostGlPixels;
 import haxe.io.Bytes;
+import openfl.display._internal.BitmapSpriteTexture;
+import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
+import openfl.display._internal.TileNodes;
+import openfl.geom.Rectangle;
 
 @:access(openfl.display._internal.FlightDesktopHost)
 class Stage3DSdlHostProbe
@@ -59,6 +63,20 @@ class Stage3DSdlHostProbe
 			if (!sampledBeforeDraw) throw "Flight skipped the before-display-list hook";
 			checkPixel(16, 16, "00ff00ff");
 			checkPixel(1, 1, "0000ffff");
+			var group = TileNodes.createContainer();
+			var tile = flight.Scene2D.createSprite();
+			var atlas = BitmapStorage.createPremultiplied(16, 8, 0xffff00ff);
+			BitmapStorage.fill(atlas, new Rectangle(8, 0, 8, 8), 0x00ffffff);
+			BitmapSpriteTexture.assign(tile, atlas, false, new Rectangle(8, 0, 8, 8));
+			BitmapStorage.dispose(atlas);
+			TileNodes.addAt(group, tile, 0);
+			TileNodes.add(root, group);
+			if (!host.drawGlScene(root)) throw "Flight could not render the tile texture region";
+			checkPixel(4, 28, "00ffffff");
+			checkPixel(12, 28, "0000ffff");
+			TileNodes.remove(group, tile);
+			tile.free();
+			group.free();
 			if (!host.renderScene(root)) throw "Flight SDL GL present failed";
 		}
 		catch (error:Dynamic)

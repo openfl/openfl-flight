@@ -11,6 +11,8 @@ cd "$(dirname "$0")/../.."
 out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
 node test/flight-app/check-web.mjs "$out/web"
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
+node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.

@@ -1,7 +1,7 @@
 package openfl.display;
 
 #if !flash
-import flight.Node as FlightNode;
+import openfl.display._internal.TileNodes;
 #end
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -44,7 +44,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 		__group.tileset = tileset;
 		#if !flash
 		__group.__setSmoothing(smoothing);
-		FlightNode.addNodeChild(__flightNode, __group.__flightNode);
+		TileNodes.add(__flightNode, __group.__flightNode);
 		__width = width;
 		__height = height;
 		#else
