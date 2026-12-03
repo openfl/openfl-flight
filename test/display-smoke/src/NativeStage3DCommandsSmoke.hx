@@ -1,8 +1,8 @@
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D._internal.AGALConverter;
-import openfl.display3D._internal.NativeStage3DGL;
 import openfl.display3D._internal.Stage3DBuffers;
+import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.utils.ByteArray;
 
 @:access(openfl.display._internal.FlightDesktopHost)
@@ -16,15 +16,23 @@ class NativeStage3DCommandsSmoke
 		final root = flight.Scene2D.createSprite();
 		try
 		{
-			final gl = new NativeStage3DGL(host);
+			final gl = new GLContext(host);
+			final version:String = gl.getParameter(gl.VERSION);
+			final viewport:Array<Int> = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+			if (version.length == 0 || viewport[0] < 32 || viewport[1] < 32) throw "Native Stage3D did not report its GL driver or limits.";
 			if (!host.drawGlScene(root, () -> drawTriangle(gl))) throw "Could not render the Flight SDL frame.";
 			if (!host.drawGlScene(root, () -> drawMipmappedTriangle(gl))) throw "Could not render the Flight SDL texture frame.";
 
 			final buffers = new Stage3DBuffers(gl, 16, 16, 4, true);
 			if ((@:privateAccess buffers.back.sampleCount) <= 1) throw "Expected a multisampled native Stage3D back buffer.";
 			buffers.draw(() -> {
+				gl.colorMask(true, true, true, true);
+				gl.depthMask(true);
+				gl.stencilMask(0xFF);
+				gl.clearDepth(1);
+				gl.clearStencil(0);
 				gl.clearColor(1, 0, 0, 1);
-				gl.clear(0x4000);
+				gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
 			});
 			buffers.readBack(() -> checkPixel(gl, 8, 8, "ff0000ff"));
 			buffers.present();
@@ -62,14 +70,24 @@ class NativeStage3DCommandsSmoke
 		Sys.println("PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, and multisample composition");
 	}
 
-	private static function drawTriangle(gl:NativeStage3DGL):Void
+	private static function drawTriangle(gl:GLContext):Void
 	{
 		final program = link(gl,
 			"a001000000a1000000000000000f03000000e4000000000000000000000000", // mov op, va0
 			"a001000000a1010000000000000f03000000e4010000000000000000000000"); // mov oc, fc0
 		gl.useProgram(program);
 		gl.uniform4f(gl.getUniformLocation(program, "vcPositionScale"), 1, 1, 1, 1);
-		gl.uniform4f(gl.getUniformLocation(program, "fc0"), 1, 0, 0, 1);
+		gl.uniform4fv(gl.getUniformLocation(program, "fc0"), floats([1, 0, 0, 1]));
+		final attribute = gl.getActiveAttrib(program, 0);
+		if (attribute == null || attribute.name != "va0" || gl.getAttribLocation(program, attribute.name) != 0)
+			throw "Native Stage3D did not report the linked vertex attribute.";
+		var fragmentUniform = false;
+		for (index in 0...gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS))
+		{
+			final uniform = gl.getActiveUniform(program, index);
+			if (uniform.name == "fc0" && uniform.type == 0x8B52 && uniform.size == 1) fragmentUniform = true;
+		}
+		if (!fragmentUniform) throw "Native Stage3D did not report the linked fragment register.";
 		drawIndexed(gl, false, () -> {
 			checkPixel(gl, 16, 16, "ff0000ff");
 			checkPixel(gl, 1, 1, "000000ff");
@@ -78,7 +96,7 @@ class NativeStage3DCommandsSmoke
 		gl.deleteProgram(program);
 	}
 
-	private static function drawMipmappedTriangle(gl:NativeStage3DGL):Void
+	private static function drawMipmappedTriangle(gl:GLContext):Void
 	{
 		final program = link(gl,
 			"a001000000a1001800000000000f03000000e400000000000000e4010000000000000000000f04010000e4000000000000000000000000", // m44 op, va0, vc0; mov v0, va1
@@ -111,7 +129,7 @@ class NativeStage3DCommandsSmoke
 		gl.deleteProgram(program);
 	}
 
-	private static function drawIndexed(gl:NativeStage3DGL, textured:Bool, check:Void->Void):Void
+	private static function drawIndexed(gl:GLContext, textured:Bool, check:Void->Void):Void
 	{
 		final previousVertexArray = gl.getInteger(0x85B5);
 		final previousArrayBuffer = gl.getInteger(0x8894);
@@ -156,7 +174,7 @@ class NativeStage3DCommandsSmoke
 		return bytes;
 	}
 
-	private static function link(gl:NativeStage3DGL, vertexBytecode:String, fragmentBytecode:String):Int
+	private static function link(gl:GLContext, vertexBytecode:String, fragmentBytecode:String):Int
 	{
 		final vertex = compile(gl, 0x8B31, vertexBytecode);
 		final fragment = compile(gl, 0x8B30, fragmentBytecode);
@@ -172,7 +190,7 @@ class NativeStage3DCommandsSmoke
 		return program;
 	}
 
-	private static function compile(gl:NativeStage3DGL, type:Int, agal:String):Int
+	private static function compile(gl:GLContext, type:Int, agal:String):Int
 	{
 		final shader = gl.createShader(type);
 		final source = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(agal)), null, false);
@@ -182,7 +200,7 @@ class NativeStage3DCommandsSmoke
 		return shader;
 	}
 
-	private static function checkPixel(gl:NativeStage3DGL, x:Int, y:Int, expected:String):Void
+	private static function checkPixel(gl:GLContext, x:Int, y:Int, expected:String):Void
 	{
 		final rgba = Bytes.alloc(4);
 		gl.readPixels(x, y, 1, 1, 0x1908, 0x1401, rgba);

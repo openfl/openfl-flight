@@ -75,3 +75,29 @@ GL_VALUE(bool, isEnabled, unsigned char, glIsEnabled, (int capability), (unsigne
 
 GL_OBJECT(framebuffer, glGenFramebuffers, glDeleteFramebuffers)
 GL_OBJECT(renderbuffer, glGenRenderbuffers, glDeleteRenderbuffers)
+
+GL_VOID(clearStencil, glClearStencil, (int stencil), (int), (stencil), _I32)
+GL_VOID(colorMask, glColorMask, (bool red, bool green, bool blue, bool alpha),
+    (unsigned char, unsigned char, unsigned char, unsigned char), (red, green, blue, alpha), _BOOL _BOOL _BOOL _BOOL)
+GL_VOID(depthMask, glDepthMask, (bool write), (unsigned char), (write), _BOOL)
+GL_VOID(depthFunc, glDepthFunc, (int mode), (unsigned int), (mode), _I32)
+GL_VOID(scissor, glScissor, (int x, int y, int width, int height), (int, int, int, int), (x, y, width, height), _I32 _I32 _I32 _I32)
+GL_VOID(stencilMask, glStencilMask, (int mask), (unsigned int), (mask), _I32)
+GL_VOID(stencilFunc, glStencilFunc, (int mode, int reference, int mask),
+    (unsigned int, int, unsigned int), (mode, reference, mask), _I32 _I32 _I32)
+GL_VOID(stencilOpSeparate, glStencilOpSeparate, (int face, int fail, int depthFail, int pass),
+    (unsigned int, unsigned int, unsigned int, unsigned int), (face, fail, depthFail, pass), _I32 _I32 _I32 _I32)
+GL_VOID(frontFace, glFrontFace, (int mode), (unsigned int), (mode), _I32)
+GL_VOID(cullFace, glCullFace, (int mode), (unsigned int), (mode), _I32)
+GL_VOID(blendEquation, glBlendEquation, (int mode), (unsigned int), (mode), _I32)
+GL_VOID(blendFunc, glBlendFunc, (int source, int destination), (unsigned int, unsigned int), (source, destination), _I32 _I32)
+GL_VOID(uniform4fv, glUniform4fv, (int location, int count, const unsigned char *values),
+    (int, int, const float *), (location, count, (const float *)values), _I32 _I32 _BYTES)
+GL_VOID(framebufferTexture2D, glFramebufferTexture2D, (int target, int attachment, int textureTarget, int texture, int level),
+    (unsigned int, unsigned int, unsigned int, unsigned int, int), (target, attachment, textureTarget, texture, level), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(compressedTexImage2D, glCompressedTexImage2D, (int target, int level, int format, int width, int height, int border, int length,
+    const unsigned char *pixels), (unsigned int, int, unsigned int, int, int, int, int, const void *),
+    (target, level, format, width, height, border, length, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)
+GL_VALUE(int, getAttribLocation, int, glGetAttribLocation, (int program, const unsigned char *name),
+    (unsigned int, const char *), (program, (const char *)name), _I32, _I32 _BYTES)
+GL_VOID(flush, glFlush, (void), (void), (), _NO_ARG)

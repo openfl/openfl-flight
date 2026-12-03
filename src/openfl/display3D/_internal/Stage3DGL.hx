@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if (lime || (js && html5))
+#if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
 import openfl.utils.ByteArray;
 
 #if (js && html5)
@@ -20,6 +20,21 @@ typedef Float32Array = js.lib.Float32Array;
 typedef Int32Array = js.lib.Int32Array;
 typedef UInt16Array = js.lib.Uint16Array;
 typedef UInt8Array = js.lib.Uint8Array;
+#elseif (openfl_flight_native_host && (hl || cpp) && !lime)
+typedef GLContext = NativeStage3DGL;
+typedef GLContext2 = NativeStage3DGL;
+typedef GLBuffer = Null<Int>;
+typedef GLFramebuffer = Null<Int>;
+typedef GLProgram = Null<Int>;
+typedef GLRenderbuffer = Null<Int>;
+typedef GLShader = Null<Int>;
+typedef GLTexture = Null<Int>;
+typedef GLUniformLocation = Int;
+typedef GLVertexArrayObject = Null<Int>;
+typedef Float32Array = haxe.io.Float32Array;
+typedef Int32Array = Array<Int>;
+typedef UInt16Array = haxe.io.UInt16Array;
+typedef UInt8Array = haxe.io.UInt8Array;
 #else
 typedef GLContext = lime.graphics.WebGLRenderContext;
 typedef GLContext2 = lime.graphics.WebGL2RenderContext;
@@ -42,13 +57,15 @@ class Stage3DGL
 {
 	public static inline var DEPTH24_STENCIL8:Int = 0x88F0;
 
-	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #else lime.utils.ArrayBuffer #end
+	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #elseif lime lime.utils.ArrayBuffer #else haxe.io.Bytes #end
 	{
 		#if (js && html5)
 		var bytes:haxe.io.Bytes = data;
 		return bytes.getData();
-		#else
+		#elseif lime
 		return data.toArrayBuffer();
+		#else
+		return data;
 		#end
 	}
 

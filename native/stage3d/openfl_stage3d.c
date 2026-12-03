@@ -159,6 +159,12 @@ static GlProc find_gl(SdlGetProc sdl, const char *name)
 #undef GL_LOG
 
 static void (GL_CALL *glGetIntegerv)(unsigned int, int *);
+static const unsigned char *(GL_CALL *glGetString)(unsigned int);
+static const unsigned char *(GL_CALL *glGetStringi)(unsigned int, unsigned int);
+static void (GL_CALL *glGetActiveUniform)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glGetActiveAttrib)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glClearDepth)(double);
+static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
 
 bool openfl_stage3d_load(void)
@@ -173,6 +179,20 @@ bool openfl_stage3d_load(void)
 #include "commands.h"
     LOAD_GL(glShaderSource)
     LOAD_GL(glGetIntegerv)
+    LOAD_GL(glGetString)
+    LOAD_GL(glGetStringi)
+    LOAD_GL(glGetActiveUniform)
+    LOAD_GL(glGetActiveAttrib)
+    const unsigned char *version = glGetString(0x1F02);
+    if (!version)
+        return false;
+    glClearDepth = NULL;
+    glClearDepthf = NULL;
+    if (strncmp((const char *)version, "OpenGL ES", 9) == 0) {
+        LOAD_GL(glClearDepthf)
+    } else {
+        LOAD_GL(glClearDepth)
+    }
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
@@ -186,6 +206,12 @@ int openfl_stage3d_getInteger(int parameter)
 {
     /* glGetIntegerv can also write vectors or variable-length arrays. */
     switch (parameter) {
+    case 0x8069: /* TEXTURE_BINDING_2D */
+    case 0x84E0: /* ACTIVE_TEXTURE */
+    case 0x8514: /* TEXTURE_BINDING_CUBE_MAP */
+    case 0x8869: /* MAX_VERTEX_ATTRIBS */
+    case 0x8B8D: /* CURRENT_PROGRAM */
+    case 0x8895: /* ELEMENT_ARRAY_BUFFER_BINDING */
     case 0x8894: /* ARRAY_BUFFER_BINDING */
     case 0x85B5: /* VERTEX_ARRAY_BINDING */
     case 0x8CA6: /* DRAW_FRAMEBUFFER_BINDING */
@@ -206,6 +232,59 @@ void openfl_stage3d_getViewport(unsigned char *out)
     int viewport[4] = {0};
     glGetIntegerv(0x0BA2, viewport);
     memcpy(out, viewport, sizeof viewport);
+}
+
+void openfl_stage3d_getMaxViewportDimensions(unsigned char *out)
+{
+    int dimensions[2] = {0};
+    glGetIntegerv(0x0D3A, dimensions);
+    memcpy(out, dimensions, sizeof dimensions);
+}
+
+int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity)
+{
+    const unsigned char *value = glGetString(parameter);
+    if (!value || capacity <= 0)
+        return 0;
+    size_t length = strlen((const char *)value);
+    if (length > (size_t)capacity)
+        length = (size_t)capacity;
+    memcpy(out, value, length);
+    return (int)length;
+}
+
+bool openfl_stage3d_hasExtension(const unsigned char *name)
+{
+    int count = 0;
+    glGetIntegerv(0x821D, &count);
+    for (int i = 0; i < count; ++i) {
+        const unsigned char *extension = glGetStringi(0x1F03, (unsigned int)i);
+        if (extension && strcmp((const char *)extension, (const char *)name) == 0)
+            return true;
+    }
+    return false;
+}
+
+int openfl_stage3d_getActiveInfo(bool uniform, int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity)
+{
+    int length = 0;
+    int size = 0;
+    unsigned int type = 0;
+    if (uniform)
+        glGetActiveUniform(program, index, capacity, &length, &size, &type, (char *)name);
+    else
+        glGetActiveAttrib(program, index, capacity, &length, &size, &type, (char *)name);
+    const int info[] = {(int)type, size};
+    memcpy(typeAndSize, info, sizeof info);
+    return length;
+}
+
+void openfl_stage3d_clearDepth(double depth)
+{
+    if (glClearDepthf)
+        glClearDepthf((float)depth);
+    else
+        glClearDepth(depth);
 }
 
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length)
@@ -237,6 +316,11 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
 DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
+DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
+DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
+DEFINE_PRIM(_BOOL, hasExtension, _BYTES);
+DEFINE_PRIM(_I32, getActiveInfo, _BOOL _I32 _I32 _BYTES _BYTES _I32);
+DEFINE_PRIM(_VOID, clearDepth, _F64);
 DEFINE_PRIM(_VOID, shaderSource, _I32 _BYTES _I32);
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \
     DEFINE_PRIM(hlResult, name, hlArgs);

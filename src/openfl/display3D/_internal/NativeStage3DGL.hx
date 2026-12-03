@@ -11,6 +11,98 @@ import openfl.display._internal.FlightDesktopHost;
 @:build(openfl.display3D._internal.NativeStage3DGLBuild.link())
 class NativeStage3DGL
 {
+	public final ACTIVE_ATTRIBUTES:Int = 0x8B89;
+	public final ACTIVE_TEXTURE:Int = 0x84E0;
+	public final ACTIVE_UNIFORMS:Int = 0x8B86;
+	public final ALWAYS:Int = 0x0207;
+	public final ARRAY_BUFFER:Int = 0x8892;
+	public final ARRAY_BUFFER_BINDING:Int = 0x8894;
+	public final BACK:Int = 0x0405;
+	public final BLEND:Int = 0x0BE2;
+	public final CCW:Int = 0x0901;
+	public final CLAMP_TO_EDGE:Int = 0x812F;
+	public final COLOR_ATTACHMENT0:Int = 0x8CE0;
+	public final COLOR_BUFFER_BIT:Int = 0x00004000;
+	public final COMPILE_STATUS:Int = 0x8B81;
+	public final CULL_FACE:Int = 0x0B44;
+	public final DECR:Int = 0x1E03;
+	public final DECR_WRAP:Int = 0x8508;
+	public final DEPTH_BUFFER_BIT:Int = 0x00000100;
+	public final DEPTH_STENCIL:Int = 0x84F9;
+	public final DEPTH_STENCIL_ATTACHMENT:Int = 0x821A;
+	public final DEPTH_TEST:Int = 0x0B71;
+	public final DST_ALPHA:Int = 0x0304;
+	public final DST_COLOR:Int = 0x0306;
+	public final DYNAMIC_DRAW:Int = 0x88E8;
+	public final ELEMENT_ARRAY_BUFFER:Int = 0x8893;
+	public final ELEMENT_ARRAY_BUFFER_BINDING:Int = 0x8895;
+	public final EQUAL:Int = 0x0202;
+	public final FLOAT:Int = 0x1406;
+	public final FLOAT_MAT4:Int = 0x8B5C;
+	public final FRAGMENT_SHADER:Int = 0x8B30;
+	public final FRAMEBUFFER:Int = 0x8D40;
+	public final FRAMEBUFFER_BINDING:Int = 0x8CA6;
+	public final FRAMEBUFFER_COMPLETE:Int = 0x8CD5;
+	public final FRONT:Int = 0x0404;
+	public final FRONT_AND_BACK:Int = 0x0408;
+	public final FUNC_ADD:Int = 0x8006;
+	public final GEQUAL:Int = 0x0206;
+	public final GREATER:Int = 0x0204;
+	public final INCR:Int = 0x1E02;
+	public final INCR_WRAP:Int = 0x8507;
+	public final INVERT:Int = 0x150A;
+	public final KEEP:Int = 0x1E00;
+	public final LEQUAL:Int = 0x0203;
+	public final LESS:Int = 0x0201;
+	public final LINEAR:Int = 0x2601;
+	public final LINEAR_MIPMAP_LINEAR:Int = 0x2703;
+	public final LINEAR_MIPMAP_NEAREST:Int = 0x2701;
+	public final LINK_STATUS:Int = 0x8B82;
+	public final MAX_VERTEX_ATTRIBS:Int = 0x8869;
+	public final MAX_VIEWPORT_DIMS:Int = 0x0D3A;
+	public final NEAREST:Int = 0x2600;
+	public final NEAREST_MIPMAP_LINEAR:Int = 0x2702;
+	public final NEAREST_MIPMAP_NEAREST:Int = 0x2700;
+	public final NEVER:Int = 0x0200;
+	public final NONE:Int = 0;
+	public final NOTEQUAL:Int = 0x0205;
+	public final ONE:Int = 1;
+	public final ONE_MINUS_DST_ALPHA:Int = 0x0305;
+	public final ONE_MINUS_DST_COLOR:Int = 0x0307;
+	public final ONE_MINUS_SRC_ALPHA:Int = 0x0303;
+	public final ONE_MINUS_SRC_COLOR:Int = 0x0301;
+	public final RENDERBUFFER:Int = 0x8D41;
+	public final RENDERBUFFER_BINDING:Int = 0x8CA7;
+	public final RENDERER:Int = 0x1F01;
+	public final REPEAT:Int = 0x2901;
+	public final REPLACE:Int = 0x1E01;
+	public final RGBA:Int = 0x1908;
+	public final SAMPLER_2D:Int = 0x8B5E;
+	public final SAMPLER_CUBE:Int = 0x8B60;
+	public final SCISSOR_TEST:Int = 0x0C11;
+	public final SRC_ALPHA:Int = 0x0302;
+	public final SRC_COLOR:Int = 0x0300;
+	public final STATIC_DRAW:Int = 0x88E4;
+	public final STENCIL_BUFFER_BIT:Int = 0x00000400;
+	public final STENCIL_TEST:Int = 0x0B90;
+	public final TEXTURE0:Int = 0x84C0;
+	public final TEXTURE_2D:Int = 0x0DE1;
+	public final TEXTURE_BINDING_2D:Int = 0x8069;
+	public final TEXTURE_BINDING_CUBE_MAP:Int = 0x8514;
+	public final TEXTURE_CUBE_MAP:Int = 0x8513;
+	public final TEXTURE_CUBE_MAP_POSITIVE_X:Int = 0x8515;
+	public final TEXTURE_MAG_FILTER:Int = 0x2800;
+	public final TEXTURE_MIN_FILTER:Int = 0x2801;
+	public final TEXTURE_WRAP_S:Int = 0x2802;
+	public final TEXTURE_WRAP_T:Int = 0x2803;
+	public final TRIANGLES:Int = 0x0004;
+	public final UNSIGNED_BYTE:Int = 0x1401;
+	public final UNSIGNED_SHORT:Int = 0x1403;
+	public final VERSION:Int = 0x1F02;
+	public final VERTEX_SHADER:Int = 0x8B31;
+	public final VIEWPORT:Int = 0x0BA2;
+	public final ZERO:Int = 0;
+
 	private final host:FlightDesktopHost;
 
 	public function new(host:FlightDesktopHost)
@@ -305,6 +397,161 @@ class NativeStage3DGL
 		NativeGLAbi.getViewport(pointer(viewport));
 		return [viewport.getInt32(0), viewport.getInt32(4), viewport.getInt32(8), viewport.getInt32(12)];
 	}
+
+	public inline function clearStencil(stencil:Int):Void
+	{
+		NativeGLAbi.clearStencil(stencil);
+	}
+
+	public inline function colorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void
+	{
+		NativeGLAbi.colorMask(red, green, blue, alpha);
+	}
+
+	public inline function depthMask(write:Bool):Void
+	{
+		NativeGLAbi.depthMask(write);
+	}
+
+	public inline function depthFunc(mode:Int):Void
+	{
+		NativeGLAbi.depthFunc(mode);
+	}
+
+	public inline function scissor(x:Int, y:Int, width:Int, height:Int):Void
+	{
+		NativeGLAbi.scissor(x, y, width, height);
+	}
+
+	public inline function stencilMask(mask:Int):Void
+	{
+		NativeGLAbi.stencilMask(mask);
+	}
+
+	public inline function stencilFunc(mode:Int, reference:Int, mask:Int):Void
+	{
+		NativeGLAbi.stencilFunc(mode, reference, mask);
+	}
+
+	public inline function stencilOpSeparate(face:Int, fail:Int, depthFail:Int, pass:Int):Void
+	{
+		NativeGLAbi.stencilOpSeparate(face, fail, depthFail, pass);
+	}
+
+	public inline function frontFace(mode:Int):Void
+	{
+		NativeGLAbi.frontFace(mode);
+	}
+
+	public inline function cullFace(mode:Int):Void
+	{
+		NativeGLAbi.cullFace(mode);
+	}
+
+	public inline function blendEquation(mode:Int):Void
+	{
+		NativeGLAbi.blendEquation(mode);
+	}
+
+	public inline function blendFunc(source:Int, destination:Int):Void
+	{
+		NativeGLAbi.blendFunc(source, destination);
+	}
+
+	public inline function clearDepth(depth:Float):Void
+	{
+		NativeGLAbi.clearDepth(depth);
+	}
+
+	public inline function framebufferTexture2D(target:Int, attachment:Int, textureTarget:Int, texture:Int, level:Int):Void
+	{
+		NativeGLAbi.framebufferTexture2D(target, attachment, textureTarget, texture, level);
+	}
+
+	public inline function flush():Void
+	{
+		NativeGLAbi.flush();
+	}
+
+	public function getParameter(parameter:Int):Dynamic
+	{
+		return switch (parameter)
+		{
+			case 0x1F01, 0x1F02: // RENDERER, VERSION
+				final out = Bytes.alloc(1024);
+				out.getString(0, NativeGLAbi.getString(parameter, pointer(out), out.length));
+			case 0x0D3A: // MAX_VIEWPORT_DIMS
+				final out = Bytes.alloc(8);
+				NativeGLAbi.getMaxViewportDimensions(pointer(out));
+				[out.getInt32(0), out.getInt32(4)];
+			case 0x0BA2: // VIEWPORT
+				getViewport();
+			default:
+				getInteger(parameter);
+		};
+	}
+
+	public inline function getAttribLocation(program:Int, name:String):Int
+	{
+		final text = Bytes.ofString(name + "\x00");
+		return NativeGLAbi.getAttribLocation(program, pointer(text));
+	}
+
+	public inline function uniform4fv(location:Int, values:Bytes):Void
+	{
+		NativeGLAbi.uniform4fv(location, values.length >> 4, pointer(values));
+	}
+
+	public inline function compressedTexImage2D(target:Int, level:Int, format:Int, width:Int, height:Int, border:Int, pixels:Bytes):Void
+	{
+		NativeGLAbi.compressedTexImage2D(target, level, format, width, height, border, pixels.length, pointer(pixels));
+	}
+
+	public function getExtension(name:String):Dynamic
+	{
+		final extension = Bytes.ofString("GL_" + name + "\x00");
+		if (!NativeGLAbi.hasExtension(pointer(extension))) return null;
+		return switch (name)
+		{
+			case "EXT_bgra", "EXT_texture_format_BGRA8888", "APPLE_texture_format_BGRA8888":
+				{BGRA_EXT: 0x80E1};
+			case "EXT_texture_compression_s3tc":
+				{COMPRESSED_RGBA_S3TC_DXT1_EXT: 0x83F1, COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83F3};
+			case "OES_compressed_ETC1_RGB8_texture":
+				{ETC1_RGB8_OES: 0x8D64};
+			case "IMG_texture_compression_pvrtc":
+				{COMPRESSED_RGB_PVRTC_4BPPV1_IMG: 0x8C00, COMPRESSED_RGBA_PVRTC_4BPPV1_IMG: 0x8C02};
+			default:
+				{};
+		};
+	}
+
+	public inline function getActiveUniform(program:Int, index:Int):NativeGLActiveInfo
+	{
+		return getActiveInfo(true, program, index, 0x8B87);
+	}
+
+	public inline function getActiveAttrib(program:Int, index:Int):NativeGLActiveInfo
+	{
+		return getActiveInfo(false, program, index, 0x8B8A);
+	}
+
+	private function getActiveInfo(uniform:Bool, program:Int, index:Int, maximumLengthParameter:Int):NativeGLActiveInfo
+	{
+		final capacity = getProgramParameter(program, maximumLengthParameter);
+		if (capacity <= 0) return null;
+		final name = Bytes.alloc(capacity);
+		final typeAndSize = Bytes.alloc(8);
+		final length = NativeGLAbi.getActiveInfo(uniform, program, index, pointer(typeAndSize), pointer(name), capacity);
+		return length == 0 ? null : {name: name.getString(0, length), type: typeAndSize.getInt32(0), size: typeAndSize.getInt32(4)};
+	}
+}
+
+private typedef NativeGLActiveInfo =
+{
+	var name:String;
+	var type:Int;
+	var size:Int;
 }
 
 private typedef NativeGLBytes = #if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end;
@@ -491,6 +738,72 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getViewport") #else @:native("openfl_stage3d_getViewport") #end
 	static function getViewport(out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "clearStencil") #else @:native("openfl_stage3d_clearStencil") #end
+	static function clearStencil(stencil:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "colorMask") #else @:native("openfl_stage3d_colorMask") #end
+	static function colorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "depthMask") #else @:native("openfl_stage3d_depthMask") #end
+	static function depthMask(write:Bool):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "depthFunc") #else @:native("openfl_stage3d_depthFunc") #end
+	static function depthFunc(mode:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "scissor") #else @:native("openfl_stage3d_scissor") #end
+	static function scissor(x:Int, y:Int, width:Int, height:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "stencilMask") #else @:native("openfl_stage3d_stencilMask") #end
+	static function stencilMask(mask:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "stencilFunc") #else @:native("openfl_stage3d_stencilFunc") #end
+	static function stencilFunc(mode:Int, reference:Int, mask:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "stencilOpSeparate") #else @:native("openfl_stage3d_stencilOpSeparate") #end
+	static function stencilOpSeparate(face:Int, fail:Int, depthFail:Int, pass:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "frontFace") #else @:native("openfl_stage3d_frontFace") #end
+	static function frontFace(mode:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "cullFace") #else @:native("openfl_stage3d_cullFace") #end
+	static function cullFace(mode:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "blendEquation") #else @:native("openfl_stage3d_blendEquation") #end
+	static function blendEquation(mode:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "blendFunc") #else @:native("openfl_stage3d_blendFunc") #end
+	static function blendFunc(source:Int, destination:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "clearDepth") #else @:native("openfl_stage3d_clearDepth") #end
+	static function clearDepth(depth:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "framebufferTexture2D") #else @:native("openfl_stage3d_framebufferTexture2D") #end
+	static function framebufferTexture2D(target:Int, attachment:Int, textureTarget:Int, texture:Int, level:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "flush") #else @:native("openfl_stage3d_flush") #end
+	static function flush():Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform4fv") #else @:native("openfl_stage3d_uniform4fv") #end
+	static function uniform4fv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getAttribLocation") #else @:native("openfl_stage3d_getAttribLocation") #end
+	static function getAttribLocation(program:Int, name:NativeGLBytes):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getString") #else @:native("openfl_stage3d_getString") #end
+	static function getString(parameter:Int, out:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getMaxViewportDimensions") #else @:native("openfl_stage3d_getMaxViewportDimensions") #end
+	static function getMaxViewportDimensions(out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "hasExtension") #else @:native("openfl_stage3d_hasExtension") #end
+	static function hasExtension(name:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getActiveInfo") #else @:native("openfl_stage3d_getActiveInfo") #end
+	static function getActiveInfo(uniform:Bool, program:Int, index:Int, typeAndSize:NativeGLBytes, name:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "compressedTexImage2D") #else @:native("openfl_stage3d_compressedTexImage2D") #end
+	static function compressedTexImage2D(target:Int, level:Int, format:Int, width:Int, height:Int, border:Int, length:Int, pixels:NativeGLBytes):Void;
 
 }
 #end
