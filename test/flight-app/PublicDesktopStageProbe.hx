@@ -11,8 +11,13 @@ import openfl.display.Tileset;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
+import openfl.filters.BevelFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.ConvolutionFilter;
+import openfl.filters.DropShadowFilter;
+import openfl.filters.GlowFilter;
+import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -111,6 +116,39 @@ class PublicDesktopStageProbe
 				stage.invalidate();
 			}
 		});
+
+		final tinted = redSquare(74);
+		tinted.y = 100;
+		tinted.alpha = 0.5;
+		tinted.transform.colorTransform = new ColorTransform(0.5);
+		tinted.filters = [new ColorMatrixFilter()];
+		root.addChild(tinted);
+
+		final glowing = redSquare(95);
+		glowing.y = 100;
+		glowing.filters = [new GlowFilter(0x00FF00, 1, 4, 4, 3)];
+		root.addChild(glowing);
+
+		final shadowed = redSquare(115);
+		shadowed.y = 100;
+		shadowed.filters = [new DropShadowFilter(6, 0, 0x00FF00, 1, 0, 0)];
+		root.addChild(shadowed);
+
+		final beveled = redSquare(156);
+		beveled.y = 102;
+		beveled.filters = [new BevelFilter(3, 0, 0xFFFFFF, 1, 0, 1, 0, 0)];
+		root.addChild(beveled);
+
+		final convolved = new Shape();
+		convolved.x = 184;
+		convolved.y = 104;
+		convolved.graphics.beginFill(0x0000FF);
+		convolved.graphics.drawRect(0, 0, 10, 8);
+		convolved.graphics.beginFill(0xFFFFFF);
+		convolved.graphics.drawRect(4, 0, 1, 8);
+		convolved.graphics.endFill();
+		convolved.filters = [new ConvolutionFilter(1, 1, [0, 0, 0, 0, 0, 1, 0, 0, 0])];
+		root.addChild(convolved);
 
 		final masked = new BitmapData(2, 1, true, 0);
 		final mask = new BitmapData(2, 1, true, 0xFF000000);

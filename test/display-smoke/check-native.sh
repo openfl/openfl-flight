@@ -55,6 +55,8 @@ for _ in $(seq 1 30); do
     case "$glyphs:$paints" in 1:40CC66*:FFAA33*:111111*:1) ;; *) sleep 0.05; continue ;; esac
     filters=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]:%[hex:p{178,85}]:%[fx:p{163,85}.b > 0.8 && p{163,85}.r < 0.1 && p{156,85}.b > p{178,85}.b + 0.1 && p{178,85}.b > 0.15]' info:)
     case "$filters" in *:1) ;; *) sleep 0.05; continue ;; esac
+    recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
+    case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
@@ -80,8 +82,8 @@ for _ in $(seq 1 30); do
 done
 if [ "$pixels_ready" = false ]; then
   cat "$work/probe.log" >&2
-  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s glyphs=%s mixed paints=%s filtered pixels=%s\n' \
-    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" "${glyphs:-}" "${paints:-}" "${filters:-}" >&2
+  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s glyphs=%s mixed paints=%s filtered pixels=%s filter recipes=%s\n' \
+    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" "${glyphs:-}" "${paints:-}" "${filters:-}" "${recipes:-}" >&2
   exit 1
 fi
 
