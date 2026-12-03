@@ -25,10 +25,8 @@ import flight.FlightNode as FlightRichText;
 import flight.Geometry.createRectangle;
 import flight.Geometry.freeRectangle;
 import flight.Node.addNodeChild;
-import flight.Text.getRichTextBottomScrollV;
 import flight.Text.getRichTextLineCount;
 import flight.Text.getRichTextMaxScrollH;
-import flight.Text.getRichTextMaxScrollV;
 import flight.Text.getRichTextTextHeight;
 import flight.Text.getRichTextTextWidth;
 import flight.Text.setRichTextBackground;
@@ -305,7 +303,11 @@ class TextField extends InteractiveObject
 		__syncFlightContent();
 		if (wasAtBottom)
 		{
+			#if (openfl_flight_desktop_text || (js && flight_esm))
+			setRichTextScrollV(__flightText, maxScrollV, null);
+			#else
 			__updateFlightLayout(layout -> setRichTextScrollV(__flightText, maxScrollV, layout));
+			#end
 			// OpenFL reports the assigned scrollV until it next changes, even though
 			// appending while pinned advances the rendered bottom line.
 			__scrollV = previousScrollV;
@@ -367,20 +369,23 @@ class TextField extends InteractiveObject
 	public function getLineIndexOfChar(charIndex:Int):Int
 	{
 		if (charIndex < 0 || charIndex > __text.length || __text.length == 0) return -1;
-		return __withFlightLayout(layout -> {
-			final count = __queryLineCount(__measuredLineCount(layout));
-			if (charIndex == __text.length && __type != TextFieldType.INPUT && __isParagraphBreak(charIndex - 1)) return count;
+		return __withFlightLayout(layout -> __layoutLineIndex(layout, charIndex));
+	}
 
-			var first = 0;
-			var last = count;
-			while (first + 1 < last)
-			{
-				final middle = (first + last) >> 1;
-				if (__layoutLineOffset(layout, middle) <= charIndex) first = middle;
-				else last = middle;
-			}
-			return first;
-		});
+	@:noCompletion private function __layoutLineIndex(layout:FlightTextLayoutResult, charIndex:Int):Int
+	{
+		final count = __queryLineCount(__measuredLineCount(layout));
+		if (charIndex == __text.length && __type != TextFieldType.INPUT && __isParagraphBreak(charIndex - 1)) return count;
+
+		var first = 0;
+		var last = count;
+		while (first + 1 < last)
+		{
+			final middle = (first + last) >> 1;
+			if (__layoutLineOffset(layout, middle) <= charIndex) first = middle;
+			else last = middle;
+		}
+		return first;
 	}
 
 	public function getLineLength(lineIndex:Int):Int
@@ -401,14 +406,19 @@ class TextField extends InteractiveObject
 		if (lineIndex < 0) throw new RangeError();
 		return __withFlightLayout(layout -> {
 			if (lineIndex >= __queryLineCount(__measuredLineCount(layout))) throw new RangeError();
-			var metrics = computeRichTextLineMetrics(layout, lineIndex);
-			if (metrics == null) return __emptyLineMetrics(layout, lineIndex);
-			var result = new TextLineMetrics(metrics.x, metrics.width, metrics.height, metrics.ascent, metrics.descent, metrics.leading);
-			#if openfl_flight_desktop_text
-			freeTextLineMetrics(metrics);
-			#end
-			return result;
+			return __layoutLineMetrics(layout, lineIndex);
 		});
+	}
+
+	@:noCompletion private function __layoutLineMetrics(layout:FlightTextLayoutResult, lineIndex:Int):TextLineMetrics
+	{
+		final metrics = computeRichTextLineMetrics(layout, lineIndex);
+		if (metrics == null) return __emptyLineMetrics(layout, lineIndex);
+		final result = new TextLineMetrics(metrics.x, metrics.width, metrics.height, metrics.ascent, metrics.descent, metrics.leading);
+		#if openfl_flight_desktop_text
+		freeTextLineMetrics(metrics);
+		#end
+		return result;
 	}
 
 	public function getLineOffset(lineIndex:Int):Int
@@ -504,12 +514,104 @@ class TextField extends InteractiveObject
 		#if (js && flight_esm)
 		__syncFlightSelection();
 		#end
+		#if (openfl_flight_desktop_text || (js && flight_esm))
+		__updateFlightLayout(__scrollProgrammaticCaret);
+		#else
 		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
+		#end
 		#if openfl_flight_desktop_text
-		__syncDesktopScroll();
 		if (__desktopCaretActive) __setDesktopCaretVisible(true);
 		#end
 	}
+
+	#if (openfl_flight_desktop_text || (js && flight_esm))
+	@:noCompletion private function __scrollProgrammaticCaret(layout:FlightTextLayoutResult):Void
+	{
+		final text = __text;
+		final caretIndex = __caretIndex;
+		final caret = Std.int(Math.min(Math.max(caretIndex, 0), text.length));
+		final line = __layoutLineIndex(layout, caret);
+		final lineCount = __queryLineCount(__measuredLineCount(layout));
+		if (line + 1 < __scrollV)
+			__setMeasuredScrollV(layout, line + 1);
+		else if (line + 1 > __bottomMeasuredLine(layout, lineCount))
+			__setMeasuredScrollV(layout, __scrollTopLine(layout, Std.int(Math.min(line, lineCount - 1))));
+
+		if (__text != text || __caretIndex != caretIndex) return;
+		final viewportWidth = __fieldWidth - 4;
+		final measuredWidth = #if openfl_flight_desktop_text layout.toNative().textWidth #else layout.textWidth #end;
+		final lineStart = __layoutLineOffset(layout, line);
+		var horizontal = 0;
+		if (caret > 0 && lineStart != caret && Math.ceil(measuredWidth) > viewportWidth)
+		{
+			final current = caret < text.length ? __layoutCharBoundaries(layout, caret) : null;
+			final previous = current == null ? __layoutCharBoundaries(layout, caret - 1) : null;
+			final x = current != null ? current.x : previous != null ? previous.right : 0;
+			horizontal = __scrollH;
+			// OpenFL advances horizontal caret scrolling in 24-pixel steps.
+			if (x < horizontal)
+				horizontal -= 24 * Math.ceil((horizontal - x) / 24);
+			else if (x > horizontal + viewportWidth)
+				horizontal += 24 * Math.ceil((x - horizontal - viewportWidth) / 24);
+
+			if (horizontal > 0 && __type != TextFieldType.INPUT)
+			{
+				// The dynamic field briefly clamps by source line length before applying the pixel scroll.
+				final lineEnd = line + 1 < lineCount ? __layoutLineOffset(layout, line + 1) : text.length;
+				final lineLength = lineEnd - lineStart;
+				if (__scrollH + viewportWidth > lineLength)
+					__setMeasuredScrollH(layout, Math.ceil(lineLength - viewportWidth));
+			}
+		}
+		if (__text == text && __caretIndex == caretIndex) __setMeasuredScrollH(layout, horizontal);
+	}
+
+	@:noCompletion private function __scrollTopLine(layout:FlightTextLayoutResult, last:Int):Int
+	{
+		if (last <= 0) return 1;
+		var line = last;
+		var height = 0.0;
+		while (line >= 0)
+		{
+			height += __layoutLineHeight(layout, line);
+			if (height > __fieldHeight - 4)
+				return Std.int(Math.max(1, line + (height < __fieldHeight ? 1 : 2)));
+			line--;
+		}
+		return 1;
+	}
+
+	@:noCompletion private function __bottomMeasuredLine(layout:FlightTextLayoutResult, count:Int):Int
+	{
+		if (count <= 1) return 1;
+		final top = #if openfl_flight_desktop_text FlightDesktopText.scroll(__flightText, true) #else Std.int(__flightText.data.scrollV) #end;
+		var height = -__layoutLineMetrics(layout, count - 1).leading;
+		for (line in (top - 1)...count)
+		{
+			height += __layoutLineHeight(layout, line);
+			if (height > __fieldHeight - 4)
+				return Std.int(Math.max(top, line + (height < __fieldHeight ? 1 : 0)));
+		}
+		return Std.int(Math.max(top, count));
+	}
+
+	@:noCompletion private function __setMeasuredScrollH(layout:FlightTextLayoutResult, value:Int):Void
+	{
+		setRichTextScrollH(__flightText, value, layout);
+		#if openfl_flight_desktop_text
+		__syncDesktopScroll();
+		#end
+	}
+
+	@:noCompletion private function __setMeasuredScrollV(layout:FlightTextLayoutResult, value:Int):Void
+	{
+		final max = __scrollTopLine(layout, __queryLineCount(__measuredLineCount(layout)) - 1);
+		setRichTextScrollV(__flightText, Math.min(value, max), null);
+		#if openfl_flight_desktop_text
+		__syncDesktopScroll();
+		#end
+	}
+	#end
 
 	public function setTextFormat(format:TextFormat, beginIndex:Int = -1, endIndex:Int = -1):Void
 	{
@@ -1333,9 +1435,12 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_bottomScrollV():Int
 	{
+		#if (openfl_flight_desktop_text || (js && flight_esm))
+		return __withFlightLayout(layout -> __bottomMeasuredLine(layout, __queryLineCount(__measuredLineCount(layout))));
+		#else
 		__resolveAutoSize();
-		return Std.int(#if openfl_flight_desktop_text getRichTextBottomScrollV(__flightText)
-			#else FlightTextMetrics.computeRichTextBottomScrollV(__flightText.data, __createTextLayout()) #end);
+		return Std.int(FlightTextMetrics.computeRichTextBottomScrollV(__flightText.data, __createTextLayout()));
+		#end
 	}
 	@:noCompletion private function get_caretIndex():Int return __caretIndex;
 	@:noCompletion private function get_defaultTextFormat():TextFormat return __textFormat.clone();
@@ -1407,9 +1512,12 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_maxScrollV():Int
 	{
+		#if (openfl_flight_desktop_text || (js && flight_esm))
+		return __withFlightLayout(layout -> __scrollTopLine(layout, __queryLineCount(__measuredLineCount(layout)) - 1));
+		#else
 		__resolveAutoSize();
-		return Std.int(#if openfl_flight_desktop_text getRichTextMaxScrollV(__flightText)
-			#else FlightTextMetrics.computeRichTextMaxScrollV(__flightText.data, __createTextLayout()) #end);
+		return Std.int(FlightTextMetrics.computeRichTextMaxScrollV(__flightText.data, __createTextLayout()));
+		#end
 	}
 	@:noCompletion private function get_mouseWheelEnabled():Bool return __mouseWheelEnabled;
 	@:noCompletion private function set_mouseWheelEnabled(value:Bool):Bool
@@ -1442,18 +1550,20 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_scrollH():Int return __scrollH;
 	@:noCompletion private function set_scrollH(value:Int):Int
 	{
+		#if (openfl_flight_desktop_text || (js && flight_esm))
+		__updateFlightLayout(layout -> __setMeasuredScrollH(layout, value));
+		#else
 		__updateFlightLayout(layout -> setRichTextScrollH(__flightText, value, layout));
-		#if openfl_flight_desktop_text
-		__syncDesktopScroll();
 		#end
 		return __scrollH;
 	}
 	@:noCompletion private function get_scrollV():Int return __scrollV;
 	@:noCompletion private function set_scrollV(value:Int):Int
 	{
+		#if (openfl_flight_desktop_text || (js && flight_esm))
+		__updateFlightLayout(layout -> __setMeasuredScrollV(layout, value));
+		#else
 		__updateFlightLayout(layout -> setRichTextScrollV(__flightText, value, layout));
-		#if openfl_flight_desktop_text
-		__syncDesktopScroll();
 		#end
 		return __scrollV;
 	}

@@ -29,6 +29,7 @@ class PublicTextWebSmoke
 		final stage = window.stage;
 		TextFieldAutoSizeProbe.check(fontName, true);
 		TextFieldQueryProbe.check(fontName, true);
+		CaretScrollProbe.check(fontName, true);
 		final field = new TextField();
 		field.x = 10;
 		field.y = 8;

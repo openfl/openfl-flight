@@ -48,9 +48,10 @@ differ.
 - [x] `setSelection`, selection getters, and `caretIndex` retain OpenFL 9.5.2's
   raw indices, including reversed and out-of-range values, while forwarding the
   selection to Flight TextInput.
-- [ ] **Owner builder3.** OpenFL 9.5.2 scrolls the caret into view from `setSelection`; the current
-  method only sets the Flight selection. Programmatic selection scrolling and selection rendering
-  therefore need an adapter call/test.
+- [x] `setSelection` follows the caret in OpenFL's 24-pixel horizontal steps
+  and scrolls vertically to include the caret line. `CaretScrollProbe` covers
+  actual measures, reversed selection, and the distinct trailing line in
+  dynamic and input fields. The renderer receives the same selection indices.
 - [x] `scrollH` and `scrollV` are rounded and clamped by Flight, mirrored back
   through the scroll signal, and dispatch `Event.SCROLL` only when the effective
   value changes. Maximum and bottom scroll values are layout-derived.

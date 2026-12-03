@@ -25,6 +25,7 @@ class PublicDesktopTextProbe
 		final root = Lib.current;
 		TextFieldAutoSizeProbe.check(font.fontName, true);
 		TextFieldQueryProbe.check(font.fontName, true);
+		CaretScrollProbe.check(font.fontName, true);
 		checkFontRegistration(font, fontPath);
 		final field = new TextField();
 		field.x = field.y = 20;

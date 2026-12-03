@@ -201,6 +201,10 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
   binding and browser query adapter add the UTF-16 continuation positions
   expected by character bounds and point queries. The renderer continues to
   consume the original shaped layout.
+- `TextField.setSelection` carries OpenFL's 24-pixel horizontal caret steps
+  and vertical viewport calculations over Flight line metrics. The scroll
+  range includes the trailing caret line of an input field. The public
+  text probes use a shared measured selection check for both field types.
 - The native and browser Flight layout patches split overwide words before
   spaces and hard breaks. They measure prefixes across format boundaries and
   preserve each line's source offsets when a wrapping space loses its advance.
