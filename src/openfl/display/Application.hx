@@ -68,6 +68,7 @@ class Application #if lime extends LimeApplication #end
 	#else
 	public static var current:Application;
 
+	public var meta:Map<String, String> = new Map();
 	public var window:Window;
 
 	@SuppressWarnings("checkstyle:Dynamic")

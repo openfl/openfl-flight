@@ -216,12 +216,7 @@ class NativeApplication extends EventDispatcher
 
 	@:noCompletion private function get_applicationID():String
 	{
-		var application = Lib.application;
-		if (application == null) return null;
-		var meta:Dynamic = Reflect.field(application, "meta");
-		if (meta == null) return null;
-		var getter = Reflect.field(meta, "get");
-		return getter == null ? Reflect.field(meta, "packageName") : Reflect.callMethod(meta, getter, ["packageName"]);
+		return Lib.application?.meta?.get("packageName");
 	}
 
 	/**

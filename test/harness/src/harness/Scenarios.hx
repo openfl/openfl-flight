@@ -449,6 +449,10 @@ class Scenarios {
 				run: harness.scenarios.NativeApplicationScenario.run
 			},
 			{
+				name: "desktop/application-identity",
+				run: harness.scenarios.NativeApplicationScenario.runIdentity
+			},
+			{
 				name: "desktop/native-process",
 				run: harness.scenarios.NativeProcessScenario.run
 			},

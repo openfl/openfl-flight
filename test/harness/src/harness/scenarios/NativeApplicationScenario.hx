@@ -1,11 +1,33 @@
 package harness.scenarios;
 
+import openfl.Lib;
 import openfl.desktop.NativeApplication;
 import openfl.desktop.SystemIdleMode;
+import openfl.display.Application;
 import openfl.system.System;
 
 @:access(openfl.desktop.NativeApplication)
 class NativeApplicationScenario {
+	public static function runIdentity():Dynamic
+	{
+		final previousApplication = Lib.application;
+		final app = previousApplication ?? new Application();
+		final nativeApplication = NativeApplication.nativeApplication;
+		final previousPackage = app.meta.get("packageName");
+		final previousKey = app.meta.exists("packageName");
+		app.meta.set("packageName", "com.example.openfl");
+		final assigned = nativeApplication.applicationID;
+		app.meta.set("packageName", "com.example.other");
+		final changed = nativeApplication.applicationID;
+		app.meta.remove("packageName");
+		final removed = nativeApplication.applicationID;
+		if (previousKey) app.meta.set("packageName", previousPackage);
+		#if !lime
+		Application.current = previousApplication;
+		#end
+		return {assigned: assigned, changed: changed, removed: removed};
+	}
+
 	public static function run():Dynamic {
 		#if harness_capture
 		return expected();

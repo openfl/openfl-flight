@@ -48,11 +48,11 @@ Legend:
   quits on its all-windows-closed signal and also after the last adapter window
   completes closing; setting it to `false` suppresses those paths.
 - [x] `icon` is read-only and `null`; `isCompiledAOT` is always `false`.
-- [ ] **Owner builder2.** `applicationID` reads `Lib.application.meta["packageName"]` in the 9.5.2
-  source. The adapter always returns `null`.
-- [ ] **Owner builder2.** Reference `startAtLogin` is an ordinary mutable Boolean field (therefore
-  default `false`, but a write is observable even though the support flag is false). The adapter
-  getter always returns `false` and ignores writes while `supportsStartAtLogin` is false.
+- [x] `applicationID` reads the current application metadata map. The
+  reference fixture records assigning, changing, and removing
+  `packageName`.
+- [x] `startAtLogin` is a mutable Boolean initialized to false. The native
+  application fixture checks writes while `supportsStartAtLogin` is false.
 
 ### Adapter-only AIR surface
 
