@@ -38,6 +38,9 @@ class FlightDesktopHost
 	private var services:SdlServiceHost;
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
+	#if openfl_flight_desktop_dialog
+	private var dialogs:Array<FlightDesktopFileDialog> = [];
+	#end
 	#if openfl_flight_desktop_window
 	private var windowGeometry:FlightDesktopWindowGeometry;
 	#end
@@ -122,6 +125,12 @@ class FlightDesktopHost
 		// Services can still have completions to deliver on the final window turn.
 		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
 		NativeWorkerLoop.pumpDesktopLoop();
+		#if openfl_flight_desktop_dialog
+		for (dialog in dialogs.copy())
+		{
+			if (dialog.poll()) dialogs.remove(dialog);
+		}
+		#end
 		#if openfl_flight_desktop_gamepad
 		if (gamepads != null) gamepads.pump();
 		#end
@@ -218,6 +227,10 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
+		#if openfl_flight_desktop_dialog
+		for (dialog in dialogs) dialog.close();
+		dialogs = [];
+		#end
 		#if openfl_flight_desktop_gamepad
 		if (gamepads != null)
 		{
