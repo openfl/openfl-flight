@@ -539,30 +539,39 @@ class BitmapData implements IBitmapDrawable
 		{
 			var alphaX = alphaPoint == null ? 0 : Std.int(Math.max(0, alphaPoint.x));
 			var alphaY = alphaPoint == null ? 0 : Std.int(Math.max(0, alphaPoint.y));
-			var destinationBitmap = __toStraightBitmap(this);
-			for (y in 0...regionHeight)
+			final left = Std.int(Math.max(0, Math.max(-sourceX, -destinationX)));
+			final top = Std.int(Math.max(0, Math.max(-sourceY, -destinationY)));
+			final right = Std.int(Math.min(Math.min(regionWidth, sourceBitmapData.width - sourceX),
+				Math.min(width - destinationX, alphaBitmapData.width - alphaX)));
+			final bottom = Std.int(Math.min(Math.min(regionHeight, sourceBitmapData.height - sourceY),
+				Math.min(height - destinationY, alphaBitmapData.height - alphaY)));
+			if (right <= left || bottom <= top)
 			{
-				for (x in 0...regionWidth)
+				BitmapStorage.dispose(sourceBitmap);
+				return;
+			}
+			for (y in top...bottom)
+			{
+				for (x in left...right)
 				{
 					var bitmapX = sourceX + x;
 					var bitmapY = sourceY + y;
-					var writeX = destinationX + x;
-					var writeY = destinationY + y;
-					var maskX = alphaX + x;
-					var maskY = alphaY + y;
-					if (bitmapX < 0 || bitmapY < 0 || bitmapX >= sourceBitmapData.width || bitmapY >= sourceBitmapData.height || writeX < 0 || writeY < 0
-						|| writeX >= width || writeY >= height || maskX >= alphaBitmapData.width || maskY >= alphaBitmapData.height) continue;
 					var sourcePixel = sourceBitmapData.getPixel32(bitmapX, bitmapY);
-					var maskAlpha = (alphaBitmapData.getPixel32(maskX, maskY) >>> 24) & 0xFF;
+					var maskAlpha = (alphaBitmapData.getPixel32(alphaX + x, alphaY + y) >>> 24) & 0xFF;
 					var sourceAlpha = (sourcePixel >>> 24) & 0xFF;
 					var combinedAlpha = Std.int(Math.round(sourceAlpha * maskAlpha / 255));
 					BitmapStorage.write(sourceBitmap, bitmapX, bitmapY, __argbToFlight((combinedAlpha << 24) | (sourcePixel & 0xFFFFFF), false));
-					var sourceRegion = FlightBitmap.createBitmapRegion(sourceBitmap, bitmapX, bitmapY, 1, 1);
-					var destinationRegion = FlightBitmap.createBitmapRegion(destinationBitmap, writeX, writeY, 1, 1);
-					FlightBitmap.copyBitmapPixels(destinationRegion, sourceRegion, mergeAlpha);
 				}
 			}
-			__writeStraightRegion(destinationBitmap, 0, 0, width, height);
+			final destinationBitmap = __toStraightBitmap(this);
+			final destX = destinationX + left;
+			final destY = destinationY + top;
+			final copyWidth = right - left;
+			final copyHeight = bottom - top;
+			final sourceRegion = FlightBitmap.createBitmapRegion(sourceBitmap, sourceX + left, sourceY + top, copyWidth, copyHeight);
+			final destinationRegion = FlightBitmap.createBitmapRegion(destinationBitmap, destX, destY, copyWidth, copyHeight);
+			FlightBitmap.copyBitmapPixels(destinationRegion, sourceRegion, mergeAlpha);
+			__writeStraightRegion(destinationBitmap, destX, destY, copyWidth, copyHeight);
 			BitmapStorage.dispose(sourceBitmap);
 			BitmapStorage.dispose(destinationBitmap);
 			return;

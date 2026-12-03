@@ -1,0 +1,61 @@
+import openfl.display._internal.BitmapStorage;
+import openfl.display._internal.NativeBitmapOperations as Operations;
+import openfl.display._internal.NativeImageCodecs;
+import openfl.geom.Rectangle;
+
+class NativeBitmapOperationsSmoke
+{
+	static function main():Void
+	{
+		final source = BitmapStorage.create(2, 2, 0x203040FF);
+		final dest = BitmapStorage.create(2, 2, 0);
+		final map = BitmapStorage.create(2, 2, 0x808080FF);
+		BitmapStorage.write(source, 1, 0, 0x805040FF);
+
+		final input = Operations.createBitmapRegion(source);
+		final output = Operations.createBitmapRegion(dest);
+		Operations.copyBitmapPixels(output, input, false);
+		if (!Operations.equalBitmaps(source, dest)) throw "The copy did not update the shared destination bitmap.";
+
+		final bounds = Operations.getBitmapColorBoundsRectangle(input, 0xFFFFFFFF, 0x805040FF, true);
+		if (bounds == null || !bounds.equals(new Rectangle(1, 0, 1, 1))) throw "The color bounds did not match the changed pixel.";
+		final bins = Operations.getBitmapHistogram(input);
+		if (bins.red[0x20] != 3 || bins.red[0x80] != 1 || bins.alpha[0xFF] != 4) throw "Incorrect channel histogram.";
+
+		Operations.transformBitmap(output, input, [1, 0, 0, 1, 1, 0], "transparent", "nearest");
+		if (BitmapStorage.read(dest, 0, 0) != 0x805040FF || BitmapStorage.read(dest, 1, 0) != 0)
+			throw "The affine copy sampled the wrong pixels.";
+
+		Operations.copyBitmapChannel(output, 1, input, 0);
+		if (BitmapStorage.read(dest, 0, 0) != 0x802040FF) throw "The channel copy did not preserve the other channels.";
+
+		Operations.applyBitmapColorScaleBias(output, input, {
+			redScale: 1, greenScale: 1, blueScale: 1, alphaScale: 1,
+			redBias: 16 / 255, greenBias: 0, blueBias: 0, alphaBias: 0
+		});
+		if (BitmapStorage.read(dest, 0, 0) != 0x303040FF) throw "The color transform did not apply its offset.";
+
+		if (Operations.applyBitmapThreshold(output, input, "==", 0x805040FF, 0x010203FF, 0xFFFFFFFF, false) != 1
+			|| BitmapStorage.read(dest, 1, 0) != 0x010203FF) throw "The threshold did not replace exactly one pixel.";
+
+		Operations.displaceBitmap(output, input, Operations.createBitmapRegion(map), 0, 1, 0, 0, "wrap", 0);
+		if (!Operations.equalBitmaps(source, dest)) throw "A zero-scale displacement changed the source pixels.";
+
+		Operations.compositeBitmapRegion(output, input, "Add");
+		if (BitmapStorage.read(dest, 0, 0) != 0x406080FF) throw "The additive composite produced the wrong color.";
+		Operations.mergeBitmap(output, input, 1, 0, 0, 0);
+		if (BitmapStorage.read(dest, 0, 0) != 0x206080FF) throw "The merge changed channels with a zero multiplier.";
+
+		final png = Operations.encodeBitmap(source, "png", 1);
+		final decoded = NativeImageCodecs.decode(png, "image/png");
+		if (decoded == null || decoded.width != 2 || decoded.height != 2 || decoded.pixels.get(4) != 0x80)
+			throw "The PNG encoder did not round-trip the bitmap.";
+		final jpeg = Operations.encodeBitmap(source, "jpeg", 0.8);
+		if (jpeg == null || jpeg.length < 2 || jpeg.get(0) != 0xFF || jpeg.get(1) != 0xD8) throw "Invalid JPEG output.";
+
+		BitmapStorage.dispose(source);
+		BitmapStorage.dispose(dest);
+		BitmapStorage.dispose(map);
+		Sys.println("PASS native BitmapData pixel operations and image encoding");
+	}
+}
