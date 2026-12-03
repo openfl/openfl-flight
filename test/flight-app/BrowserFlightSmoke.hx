@@ -5,10 +5,14 @@ import flight.esm.Shape;
 import flight.esm.Signals;
 import flight.esm.Texture;
 import js.Browser;
+import js.html.KeyboardEvent;
 import js.html.webgl.WebGL2RenderingContext as GL;
 import js.lib.Uint8Array;
+import openfl.display._internal.FlightWebTextInput;
 import openfl.display._internal.FlightWebWindow;
 import openfl.geom.Point;
+import openfl.ui.Keyboard;
+import openfl.ui.KeyLocation;
 import openfl.utils.ByteArray;
 
 class BrowserFlightSmoke
@@ -25,6 +29,7 @@ class BrowserFlightSmoke
 				host.start(_ -> {
 					if (Browser.document.body.hasAttribute("data-flight-app")) return;
 					checkBrowserFrame(host);
+					checkBrowserKeyboard(host);
 					Browser.document.body.appendChild(Browser.document.createTextNode(result));
 					checkBrowserPointer(host);
 				}, 60);
@@ -94,5 +99,46 @@ class BrowserFlightSmoke
 			}
 		});
 		Browser.document.body.setAttribute("data-flight-app", "ready");
+	}
+
+	static function checkBrowserKeyboard(host:FlightWebWindow):Void
+	{
+		final keys:Array<{key:Int, character:Int, location:KeyLocation}> = [];
+		final text:Array<String> = [];
+		final keyboard = new FlightWebTextInput(host.input, host.inputSource, host.canvas, (down, character, key, location, _, _, _, _) -> {
+			if (down) keys.push({key: key, character: character, location: location});
+			return key == Keyboard.TAB;
+		}, value -> {
+			text.push(value);
+		});
+
+		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "a", code: "KeyQ", keyCode: 65}));
+		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "4", code: "Digit4", keyCode: 52}));
+		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "2", code: "Numpad2", keyCode: 98, location: 3}));
+		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "&", code: "Digit7", keyCode: 55, shiftKey: true}));
+		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "F4", code: "F4", keyCode: 115}));
+		final tab = new KeyboardEvent("keydown", {key: "Tab", code: "Tab", keyCode: 9, cancelable: true});
+		if (host.canvas.dispatchEvent(tab) || !tab.defaultPrevented) throw "OpenFL key cancellation did not reach the browser";
+		keyboard.dispose();
+		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "a", code: "KeyQ", keyCode: 65}));
+
+		final expected = [
+			{key: Keyboard.A, character: "a".code, location: KeyLocation.STANDARD},
+			{key: Keyboard.NUMBER_4, character: "4".code, location: KeyLocation.STANDARD},
+			{key: Keyboard.NUMPAD_2, character: "2".code, location: KeyLocation.NUM_PAD},
+			{key: Keyboard.NUMBER_7, character: "&".code, location: KeyLocation.STANDARD},
+			{key: Keyboard.F4, character: 0, location: KeyLocation.STANDARD},
+			{key: Keyboard.TAB, character: 9, location: KeyLocation.STANDARD}
+		];
+		if (keys.length != expected.length || text.join("") != "a42&") throw "Unexpected keyboard or text event count";
+		for (i in 0...expected.length)
+		{
+			final event = keys[i];
+			final reference = expected[i];
+			if (event.key != reference.key || event.character != reference.character || event.location != reference.location)
+			{
+				throw 'Unexpected keyboard event at index $i';
+			}
+		}
 	}
 }

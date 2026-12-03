@@ -13,6 +13,7 @@ import js.html.Element;
 import js.html.KeyboardEvent;
 import openfl.ui.Keyboard;
 import openfl.ui.KeyLocation;
+import openfl.ui._internal.FlightKeyCodes;
 
 @:access(openfl.ui.Keyboard)
 @:noCompletion class FlightWebTextInput
@@ -71,13 +72,14 @@ import openfl.ui.KeyLocation;
 	{
 		final event = browserKey;
 		browserKey = null;
-		final keyCode = convertKeyCode(data);
 		final location:KeyLocation = Std.int(data.location);
+		final layoutCode = event == null ? 0 : (event.keyCode > 0 ? event.keyCode : event.which);
+		final keyCode = FlightKeyCodes.fromBrowser(layoutCode, Std.int(data.keyCode), location);
+		final charCode = Keyboard.__getCharCode(keyCode, data.shiftKey, data.capsLock);
 		final key = data.key;
 		final letters = new StringIteratorUnicode(key);
 		final character = letters.hasNext() ? letters.next() : 0;
 		final printable = character >= 32 && !letters.hasNext();
-		final charCode = printable ? character : Keyboard.__getCharCode(keyCode, data.shiftKey, data.capsLock);
 
 		if (onKey(down, charCode, keyCode, location, data.ctrlKey, data.altKey, data.shiftKey, data.metaKey))
 		{
@@ -92,64 +94,6 @@ import openfl.ui.KeyLocation;
 		{
 			onText(key);
 		}
-	}
-
-	private static function convertKeyCode(data:InputKeyboardData):Int
-	{
-		final code = data.code;
-		if (code.length == 4 && StringTools.startsWith(code, "Key")) return code.charCodeAt(3);
-		if (code.length == 6 && StringTools.startsWith(code, "Digit")) return code.charCodeAt(5);
-		if (code.length == 7 && StringTools.startsWith(code, "Numpad"))
-		{
-			final digit = code.charCodeAt(6) - "0".code;
-			if (digit >= 0 && digit <= 9) return Keyboard.NUMPAD_0 + digit;
-		}
-		if (code.charAt(0) == "F")
-		{
-			final number = Std.parseInt(code.substr(1));
-			if (number != null && number >= 1 && number <= 24) return Keyboard.F1 + number - 1;
-		}
-
-		return switch (code)
-		{
-			case "AltLeft", "AltRight": Keyboard.ALTERNATE;
-			case "ArrowDown": Keyboard.DOWN;
-			case "ArrowLeft": Keyboard.LEFT;
-			case "ArrowRight": Keyboard.RIGHT;
-			case "ArrowUp": Keyboard.UP;
-			case "Backquote": Keyboard.BACKQUOTE;
-			case "Backslash", "IntlBackslash": Keyboard.BACKSLASH;
-			case "BracketLeft": Keyboard.LEFTBRACKET;
-			case "BracketRight": Keyboard.RIGHTBRACKET;
-			case "CapsLock": Keyboard.CAPS_LOCK;
-			case "Comma": Keyboard.COMMA;
-			case "ControlLeft", "ControlRight": Keyboard.CONTROL;
-			case "Delete": Keyboard.DELETE;
-			case "End": Keyboard.END;
-			case "Equal": Keyboard.EQUAL;
-			case "Home": Keyboard.HOME;
-			case "Insert": Keyboard.INSERT;
-			case "MetaLeft", "MetaRight": Keyboard.COMMAND;
-			case "Minus": Keyboard.MINUS;
-			case "NumLock": Keyboard.NUMLOCK;
-			case "NumpadAdd": Keyboard.NUMPAD_ADD;
-			case "NumpadDecimal": Keyboard.NUMPAD_DECIMAL;
-			case "NumpadDivide": Keyboard.NUMPAD_DIVIDE;
-			case "NumpadEnter": #if openfl_numpad_enter Keyboard.NUMPAD_ENTER #else Keyboard.ENTER #end;
-			case "NumpadMultiply": Keyboard.NUMPAD_MULTIPLY;
-			case "NumpadSubtract": Keyboard.NUMPAD_SUBTRACT;
-			case "PageDown": Keyboard.PAGE_DOWN;
-			case "PageUp": Keyboard.PAGE_UP;
-			case "Pause": Keyboard.BREAK;
-			case "Period": Keyboard.PERIOD;
-			case "Quote": Keyboard.QUOTE;
-			case "Semicolon": Keyboard.SEMICOLON;
-			case "ShiftLeft", "ShiftRight": Keyboard.SHIFT;
-			case "Slash": Keyboard.SLASH;
-			default:
-				final key = Std.int(data.keyCode);
-				if (key >= "a".code && key <= "z".code) key - "a".code + Keyboard.A else key;
-		};
 	}
 }
 #end
