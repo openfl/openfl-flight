@@ -379,7 +379,10 @@ adapter does not add a new method for it.
   quad and scale-nine layout, including the single-axis variants. BitmapData
   creates and caches these buffers through the public Context3D buffer API.
   The browser Stage3D composition smoke draws the uploaded grid and checks
-  cache reuse. A Lime `CairoImageSurface` bridge remains to implement.
+  cache reuse. The optional Lime CFFI lane converts the Flight bitmap into
+  an owned Cairo ARGB32 surface. Native Cairo readback checks channel order,
+  premultiplication and surface lifetime. A shared backing store for Cairo
+  writes is still open.
 
 - **BitmapData palette map**: OpenFL 9.5.2 sums full packed ARGB table
   entries, while Flight maps individual channels. The adapter carries the

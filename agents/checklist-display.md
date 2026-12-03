@@ -388,8 +388,11 @@ Legend:
 - [x] Stage3D caches the quad and scale-nine buffers for the context, grid,
   and target dimensions. The public composition smoke verifies quad and
   scale-nine buffer sizes, reuse, and a pixel drawn from the uploaded grid.
-- [!] Cairo surface conversion still needs a bridge between Flight bitmap
-  storage and Lime's `CairoImageSurface`.
+- [x] Lime's `CairoImageSurface` can copy premultiplied Flight bitmap pixels
+  into native-endian ARGB32. `CairoStorageProbe` checks the format, byte order,
+  and surface lifetime.
+- [!] A Cairo surface has independent pixel storage. The reference shares its
+  backing image so writes made through Cairo become visible to BitmapData.
 - [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
   The `display/bitmap-data` reference fixture checks a carry from blue into red.
 - [!] Full OpenFL filter composition and JPEG XR encoding still need the

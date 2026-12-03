@@ -2,6 +2,13 @@ package openfl.display._internal;
 
 import openfl.geom.Rectangle;
 
+#if (lime_cairo && lime_cffi && !js)
+import lime.graphics.cairo.Cairo;
+import lime.graphics.cairo.CairoFormat;
+import lime.graphics.cairo.CairoImageSurface;
+import lime.system.System as LimeSystem;
+#end
+
 #if (flight >= "0.6.0" && js && flight_esm)
 import flight.esm.Bitmap as BitmapApi;
 typedef BitmapHandle = flight.esm.types.bitmap.Types.Bitmap;
@@ -100,6 +107,49 @@ class BitmapStorage
 		BitmapApi.floodFillBitmap(bitmap, x, y, rgba);
 		#end
 	}
+
+	#if (lime_cairo && lime_cffi && !js)
+	public static function toCairoSurface(bitmap:BitmapHandle, width:Int, height:Int):CairoImageSurface
+	{
+		// Cairo ARGB32 stores premultiplied pixels as native-endian 32-bit words.
+		final bigEndian = LimeSystem.endianness == lime.system.Endian.BIG_ENDIAN;
+		final stride = width * 4;
+		final pixels = haxe.io.Bytes.alloc(height * stride);
+		for (y in 0...height)
+		{
+			for (x in 0...width)
+			{
+				final rgba = read(bitmap, x, y);
+				final offset = y * stride + x * 4;
+				if (bigEndian)
+				{
+					pixels.set(offset, rgba & 0xFF);
+					pixels.set(offset + 1, rgba >>> 24);
+					pixels.set(offset + 2, rgba >>> 16 & 0xFF);
+					pixels.set(offset + 3, rgba >>> 8 & 0xFF);
+				}
+				else
+				{
+					pixels.set(offset, rgba >>> 8 & 0xFF);
+					pixels.set(offset + 1, rgba >>> 16 & 0xFF);
+					pixels.set(offset + 2, rgba >>> 24);
+					pixels.set(offset + 3, rgba & 0xFF);
+				}
+			}
+		}
+
+		final source = CairoImageSurface.create(pixels, CairoFormat.ARGB32, width, height, stride);
+		// Draw into a surface that owns its storage and can outlive this BitmapData.
+		final surface = new CairoImageSurface(CairoFormat.ARGB32, width, height);
+		final cairo = new Cairo(surface);
+		cairo.setSourceSurface(source, 0, 0);
+		cairo.paint();
+		// The Cairo source only borrows pixels. Keep them live through paint.
+		cairo.setSourceRGBA(0, 0, 0, pixels.get(0) / 255);
+		surface.flush();
+		return cast surface;
+	}
+	#end
 
 	public static inline function dispose(bitmap:BitmapHandle):Void
 	{

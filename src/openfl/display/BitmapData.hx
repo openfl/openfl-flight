@@ -830,9 +830,12 @@ class BitmapData implements IBitmapDrawable
 	@SuppressWarnings("checkstyle:Dynamic")
 	@:dox(hide) public function getSurface():#if lime CairoImageSurface #else Dynamic #end
 	{
-		// TODO (blocked: raster-surface type bridge): Flight surfaces cannot be
-		// converted to Lime's CairoImageSurface through a public API.
+		#if (lime_cairo && lime_cffi && !js)
+		if (!readable || __bitmap == null || width == 0 || height == 0) return null;
+		return BitmapStorage.toCairoSurface(__bitmap, width, height);
+		#else
 		return null;
+		#end
 	}
 
 	@:dox(hide) public function getTexture(context:Context3D):TextureBase
