@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
+const swfSample = as3Startup ? process.argv[4] : null;
 const canvasOnly = process.argv[3] === '--canvas';
 const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
@@ -87,7 +88,23 @@ try {
       const startup = await state();
       return startup.canvas || startup.error;
     }, 'Royale sample canvas or startup error');
-    await delay(200);
+    if (swfSample) {
+      let firstFrame;
+      await until(async () => {
+        const startup = await state();
+        if (startup.error) return true;
+        const canvas = await evaluate("document.querySelector('canvas')?.getBoundingClientRect().toJSON()");
+        const samples = swfSample === 'demos/NyanCat' ? [[30, 30], [60, 60], [100, 70]] : [[24, 18], [35, 40], [90, 50]];
+        const pixels = await samplePixels(send, evaluate, canvas, samples);
+        if (!pixels.some(pixel => !closeColor(pixel, [255, 255, 255]))) return false;
+        if (swfSample !== 'demos/NyanCat') return true;
+        const screenshot = (await send('Page.captureScreenshot', { format: 'png' })).data;
+        firstFrame ??= screenshot;
+        return screenshot !== firstFrame;
+      }, swfSample === 'demos/NyanCat' ? 'SWFLite animation' : 'SWFLite artwork');
+    } else {
+      await delay(200);
+    }
     console.log('OPENFL_AS3_RESULT ' + JSON.stringify(await state()));
   } else if (renderEvent) {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent');

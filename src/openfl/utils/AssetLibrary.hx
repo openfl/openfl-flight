@@ -3,6 +3,9 @@ package openfl.utils;
 import openfl.display.MovieClip;
 #if (js && flight_esm)
 import openfl.display.BitmapData;
+#if !lime
+import openfl.utils._internal.FlightSWFLiteLibrary;
+#end
 import openfl.media.Sound;
 import openfl.text.Font;
 #end
@@ -27,6 +30,10 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 
 	#if (js && flight_esm)
 	private var __basePath:String;
+	#if !lime
+	private var __swfDataPath:String;
+	private var __swf:FlightSWFLiteLibrary;
+	#end
 	private var __assets:Map<String, Dynamic> = [];
 	private var __loaded:Map<String, Dynamic> = [];
 	#end
@@ -59,6 +66,7 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	public function exists(id:String, type:String):Bool
 	{
 		#if (js && flight_esm)
+		if (__hasMovieClip(id, type)) return true;
 		var asset = __assets.get(id);
 		return asset != null && (type == null || asset.type == type);
 		#else
@@ -213,6 +221,9 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 
 	public function getMovieClip(id:String):MovieClip
 	{
+		#if (js && flight_esm && !lime)
+		if (__swf != null) return __swf.getMovieClip(id);
+		#end
 		return null;
 	}
 
@@ -270,7 +281,7 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	public function isLocal(id:String, type:String):Bool
 	{
 		#if (js && flight_esm)
-		return exists(id, type) && __loaded.exists(id);
+		return exists(id, type) && (__loaded.exists(id) || __hasMovieClip(id, type));
 		#else
 		return false;
 		#end
@@ -293,7 +304,13 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 	public function list(type:String):Array<String>
 	{
 		#if (js && flight_esm)
-		return [for (id in __assets.keys()) if (exists(id, type)) id];
+		var ids = [for (id in __assets.keys()) if (exists(id, type)) id];
+		if (__swf != null && (type == null || type == (cast AssetType.MOVIE_CLIP : String)))
+		{
+			for (id in __swf.listMovieClips())
+				if (!ids.contains(id)) ids.push(id);
+		}
+		return ids;
 		#else
 		return [];
 		#end
@@ -420,11 +437,25 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		var ready = Future.withValue(library);
 		for (id in library.__assets.keys())
 		{
-			if (library.__assets.get(id).preload != false)
+			if (library.__swfDataPath != null || library.__assets.get(id).preload != false)
 			{
 				var assetID = id;
 				ready = ready.then(_ -> library.__load(assetID).then(_ -> Future.withValue(library)));
 			}
+		}
+		if (library.__swfDataPath != null)
+		{
+			return ready.then(_ -> library.__load(library.__swfDataPath).then(data -> {
+				try
+				{
+					library.__swf = new FlightSWFLiteLibrary(data, id -> cast library.__loaded.get(id));
+					return Future.withValue(library);
+				}
+				catch (error:Dynamic)
+				{
+					return cast Future.withError(error);
+				}
+			}));
 		}
 		return ready;
 		#else
@@ -439,12 +470,24 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		return exists(id, type) ? __loaded.get(id) : null;
 	}
 
+	private function __hasMovieClip(id:String, type:String):Bool
+	{
+		return __swf != null && (type == null || type == (cast AssetType.MOVIE_CLIP : String)) && __swf.exists(id);
+	}
+
 	private static function __fromManifest(manifest:AssetManifest):AssetLibrary
 	{
-		if (manifest == null || manifest.libraryType != null && manifest.libraryType != "") return null;
+		if (manifest == null) return null;
+		var swfLite = manifest.libraryType == FlightSWFLiteLibrary.TYPE;
+		if (manifest.libraryType != null && manifest.libraryType != "" && !swfLite) return null;
 		var library = new AssetLibrary();
 		library.__basePath = manifest.rootPath;
 		for (asset in manifest.assets) library.__assets.set(asset.id, asset);
+		if (swfLite)
+		{
+			if (manifest.libraryArgs == null || manifest.libraryArgs.length == 0 || !library.__assets.exists(manifest.libraryArgs[0])) return null;
+			library.__swfDataPath = manifest.libraryArgs[0];
+		}
 		return library;
 	}
 

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +19,11 @@ if (reference) {
 }
 const sdk = process.env.ROYALE_HOME;
 if (!sdk || !output) throw new Error('Set ROYALE_HOME and pass <samples checkout> <generator checkout> <npm package> <output dir>');
+const swfTools = process.env.OPENFL_NPM_REFERENCE || reference;
+const swfSamples = new Map([
+  ['demos/NyanCat', ['assets/library.swf', 'assets/library.bundle']],
+  ['features/display/UsingSWFAssets', ['assets/layout.swf', 'layout.bundle']],
+]);
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java';
 const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
 const template = path.join(generator, 'generators/app/templates/as3');
@@ -113,7 +118,20 @@ function reportOpenFLError(error) {
       filter: filename => !filename.endsWith('.as'),
     });
   }
-  const browser = await checkBrowser(web, project);
+  const swf = swfSamples.get(name);
+  if (swf && swfTools) {
+    const [input, destination] = swf;
+    const bundle = path.join(web, destination);
+    rmSync(bundle, { recursive: true, force: true });
+    mkdirSync(path.dirname(bundle), { recursive: true });
+    const env = { ...process.env, NODE_PATH: [path.join(samples, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
+    const exporter = await run(process.execPath, [path.join(swfTools, 'bin/openfl.js'), 'process', path.join(project, input), bundle], project, env);
+    writeFileSync(path.join(directory, 'swf-build.log'), exporter.text);
+    if (exporter.code !== 0 || !existsSync(path.join(bundle, 'library.json'))) {
+      return { name, result: 'asset build failure', detail: 'OpenFL SWF exporter did not generate the bundle. See swf-build.log.' };
+    }
+  }
+  const browser = await checkBrowser(web, project, swf && swfTools ? name : null);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const serializedStartup = browser.text.match(/^OPENFL_AS3_RESULT (.+)$/m)?.[1];
   const startup = serializedStartup && JSON.parse(serializedStartup);
@@ -123,10 +141,10 @@ function reportOpenFLError(error) {
       (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
     return { name, result: 'browser failure', detail };
   }
-  return { name, result: 'PASS', detail: 'Royale build and Chromium canvas startup' };
+  return { name, result: 'PASS', detail: swf && swfTools ? 'Royale build and Chromium SWFLite asset display' : 'Royale build and Chromium canvas startup' };
 }
 
-async function checkBrowser(web, project) {
+async function checkBrowser(web, project, swfSample) {
   const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff': 'font/woff' };
   let missingBundle;
@@ -150,16 +168,16 @@ async function checkBrowser(web, project) {
   try {
     await once(server, 'listening');
     const url = `http://127.0.0.1:${server.address().port}/index.html`;
-    const browser = await run(process.execPath, [browserProbe, url, '--as3-startup'], project);
+    const browser = await run(process.execPath, [browserProbe, url, '--as3-startup', ...(swfSample ? [swfSample] : [])], project);
     return { ...browser, missingBundle };
   } finally {
     server.close();
   }
 }
 
-function run(command, args, cwd) {
+function run(command, args, cwd, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd });
+    const child = spawn(command, args, { cwd, env });
     let text = '';
     child.stdout.on('data', data => text += data);
     child.stderr.on('data', data => text += data);

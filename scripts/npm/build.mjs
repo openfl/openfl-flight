@@ -26,7 +26,7 @@ const display3DEnums = [
 ];
 const packages = {
   display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'DisplayObjectRenderer', 'DisplayObjectShader', 'CanvasRenderer', 'DOMRenderer', 'Graphics',
-    'InteractiveObject', 'Loader', 'LoaderInfo', 'OpenGLRenderer', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
+    'InteractiveObject', 'Loader', 'LoaderInfo', 'MovieClip', 'OpenGLRenderer', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
     'Tile', 'TileContainer', 'Tilemap', 'Tileset', ...displayEnums],
   display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', ...display3DEnums],
   'display3D.textures': ['CubeTexture', 'RectangleTexture', 'Texture', 'TextureBase', 'VideoTexture'],
@@ -286,6 +286,9 @@ function copyAs3(filename, seen) {
   // Royale's browser WebGL binding also describes the common API of a WebGL2 context.
   if (filename === 'lib/openfl/display/OpenGLRenderer.as') {
     source = source.replace('public var gl:*;', 'public var gl:WebGLRenderingContext;');
+  }
+  if (filename === 'lib/openfl/display/MovieClip.as') {
+    source = source.replace('public class MovieClip', 'public dynamic class MovieClip');
   }
   // These methods consume indexed data and accept both Royale and OpenFL vectors.
   if (filename === 'lib/openfl/display3D/VertexBuffer3D.as' || filename === 'lib/openfl/display3D/IndexBuffer3D.as') {

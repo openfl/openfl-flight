@@ -8,6 +8,7 @@ import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.OpenGLRenderer;
+import openfl.display.MovieClip;
 import openfl.display.CanvasRenderer;
 import openfl.display.DOMRenderer;
 import openfl.display.DisplayObjectShader;
@@ -443,6 +444,7 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.display.BitmapData);
 		NpmProperties.expose(openfl.display.Loader);
 		NpmProperties.expose(openfl.display.LoaderInfo);
+		NpmProperties.expose(openfl.display.MovieClip);
 		NpmProperties.expose(openfl.display.SimpleButton);
 		NpmProperties.expose(openfl.display.Shader);
 		NpmProperties.expose(openfl.display.Tile);
@@ -458,7 +460,7 @@ class OpenFLNpm {
 		return {
 			Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject,
 			DisplayObjectContainer: DisplayObjectContainer, DisplayObjectRenderer: DisplayObjectRenderer, DisplayObjectShader: DisplayObjectShader, CanvasRenderer: CanvasRenderer, DOMRenderer: DOMRenderer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
-			LoaderInfo: LoaderInfo, OpenGLRenderer: OpenGLRenderer, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
+			LoaderInfo: LoaderInfo, MovieClip: MovieClip, OpenGLRenderer: OpenGLRenderer, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
 			Sprite: Sprite, Stage: Stage, Stage3D: Stage3D, Tile: Tile, TileContainer: TileContainer,
 			Tilemap: Tilemap, Tileset: Tileset,
 			BitmapDataChannel: {
