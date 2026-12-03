@@ -3,7 +3,7 @@ package openfl.display3D.textures;
 #if !flash
 #if (js && flight_esm)
 import flight.esm.Texture as FlightTexture;
-#else
+#elseif !openfl_flight_native_host
 import flight.Texture as FlightTexture;
 #end
 import openfl.display.BitmapData;
@@ -11,7 +11,7 @@ import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#if (lime || (js && html5))
+#if (lime || (js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
 #end
@@ -33,17 +33,19 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 		__height = height;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__initGLTexture(false)) return;
 		#end
+		#if !openfl_flight_native_host
 		__flightTexture = FlightTexture.createTexture2D({
 			sampler: FlightTexture.createSampler({mipmaps: streamingLevels > 0})
 		});
+		#end
 	}
 
 	public function uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:UInt, async:Bool = false):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__uploadATF(data, byteArrayOffset, async);
 		#end
 	}
@@ -62,26 +64,28 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 			resized.draw(source);
 			source = resized;
 		}
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__glTexture != null)
 		{
 			__uploadGLBitmap(source, width, height, miplevel);
 			return;
 		}
 		#end
+		#if !openfl_flight_native_host
 		if (miplevel == 0 && __flightTexture != null) FlightTexture.setTextureSource(__flightTexture, source.__flightBitmap);
+		#end
 	}
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, miplevel:UInt = 0):Void
 	{
-		#if (lime || (js && html5))
-		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset), miplevel);
+		#if (lime || (js && html5) || openfl_flight_native_host)
+		if (data != null && __glTexture != null) uploadFromTypedArray(#if openfl_flight_native_host UInt8Array.fromBytes(Stage3DGL.byteBuffer(data), byteArrayOffset) #else new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset) #end, miplevel);
 		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, miplevel:UInt = 0):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (data == null || __glTexture == null || miplevel >= 32) return;
 		var width = __width >> miplevel;
 		var height = __height >> miplevel;

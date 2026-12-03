@@ -559,7 +559,7 @@ class Window #if lime extends LimeWindow #end
 			__closeDesktopWindow();
 			throw error;
 		}
-		close();
+		__closeDesktopWindow();
 	}
 
 	private function __syncDesktopBounds():Void
@@ -869,7 +869,7 @@ class Window #if lime extends LimeWindow #end
 
 	#end
 
-	#if (openfl_flight_web || (lime && !flash))
+	#if (openfl_flight_web || openfl_flight_native_host || (lime && !flash))
 	private function __renderStage3D():Void
 	{
 		for (layer in stage.stage3Ds)

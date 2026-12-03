@@ -12,15 +12,17 @@ import openfl.display3D.textures.TextureBase;
 import openfl.display3D.textures.VideoTexture;
 import openfl.events.EventDispatcher;
 import openfl.errors.Error;
-#if (lime || (js && html5))
+#if (lime || (js && html5) || openfl_flight_native_host)
 import openfl.errors.IllegalOperationError;
 #end
 import openfl.geom.Matrix3D;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
-#if (lime || (js && html5))
-#if (js && flight_esm)
+#if (lime || (js && html5) || openfl_flight_native_host)
+#if openfl_flight_native_host
+import openfl.display3D._internal.NativeStage3DBufferBackend.NativeStage3DBufferTarget as GlRenderTarget;
+#elseif (js && flight_esm)
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlTextureRenderTarget as GlRenderTarget;
 #else
@@ -68,12 +70,14 @@ import openfl.display3D._internal.Stage3DBuffers;
 	@:noCompletion private var __enableErrorChecking:Bool;
 	@:noCompletion private var __stage:Stage;
 	@:noCompletion private var __stage3D:Stage3D;
-	@SuppressWarnings("checkstyle:Dynamic") @:noCompletion private var gl:#if (lime || (js && html5)) GLContext #else Dynamic #end;
+	@SuppressWarnings("checkstyle:Dynamic") @:noCompletion private var gl:#if (lime || (js && html5) || openfl_flight_native_host) GLContext #else Dynamic #end;
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __limitedGLProfile:Bool;
 	@:noCompletion private var __program:Program3D;
+	#if !openfl_flight_native_host
 	private var __stageRenderState:GlRenderState;
+	#end
 	private var __stageGL2:GLContext2;
 	private var __stageBuffers:Stage3DBuffers;
 	private var __stageBufferCleared:Bool;
@@ -125,11 +129,18 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	@:noCompletion private function __activeGL():GLContext
 	{
-		#if !js
+		#if openfl_flight_native_host
+		if (gl != null) gl.makeCurrent();
+		#elseif !js
 		// Stage3D calls can run outside the Lime render callback that selects this window.
 		if (gl != null && __stage != null && __stage.window != null) @:privateAccess __stage.window.__backend.render();
 		#end
 		return gl;
+	}
+
+	private inline function __usesStageBuffers():Bool
+	{
+		return #if openfl_flight_native_host gl != null #else __stageRenderState != null #end;
 	}
 
 	@:noCompletion private function __frontBuffer():GlRenderTarget
@@ -151,7 +162,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function clear(red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1, depth:Float = 1, stencil:UInt = 0,
 			mask:UInt = Context3DClearMask.ALL):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null) return;
 		__activeGL();
 		__withDrawTarget(function() __clearGL(red, green, blue, alpha, depth, stencil, mask));
@@ -159,7 +170,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		#end
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __clearGL(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, stencil:UInt, mask:UInt):Void
 	{
 		var scissored = gl.isEnabled(gl.SCISSOR_TEST);
@@ -194,9 +205,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function configureBackBuffer(width:Int, height:Int, antiAlias:Int, enableDepthAndStencil:Bool = true, wantsBestResolution:Bool = false,
 			wantsBestResolutionOnBrowserZoom:Bool = false):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__activeGL();
-		if (__stageRenderState != null)
+		if (__usesStageBuffers())
 		{
 			#if !openfl_dpi_aware
 			var scale = __stage.window.scale;
@@ -209,7 +220,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 			#end
 			if (width != backBufferWidth || height != backBufferHeight || antiAlias != __stageSamples || enableDepthAndStencil != __depthStencil)
 			{
-				var next = width > 0 && height > 0 ? new Stage3DBuffers(__stageRenderState, gl, __stageGL2, width, height, antiAlias, enableDepthAndStencil)
+				var next = width > 0 && height > 0 ? new Stage3DBuffers(#if !openfl_flight_native_host __stageRenderState, #end gl,
+					#if !openfl_flight_native_host __stageGL2, #end width, height, antiAlias, enableDepthAndStencil)
 					: null;
 				if (__stageBuffers != null) __stageBuffers.dispose();
 				__stageBuffers = next;
@@ -218,7 +230,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			}
 		}
 		__depthStencil = enableDepthAndStencil;
-		if (gl != null && __stageRenderState == null)
+		if (gl != null && !__usesStageBuffers())
 		{
 			gl.viewport(0, 0, width, height);
 			__applyDepthStencil(__depthStencil);
@@ -228,7 +240,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		backBufferHeight = height;
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __applyDepthStencil(enabled:Bool):Void
 	{
 		if (enabled)
@@ -286,14 +298,16 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function dispose(recreate:Bool = true):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__stageBuffers != null)
 		{
 			__activeGL();
 			__stageBuffers.dispose();
 		}
 		__stageBuffers = null;
+		#if !openfl_flight_native_host
 		__stageRenderState = null;
+		#end
 		__stageGL2 = null;
 		__renderTexture = null;
 		#end
@@ -311,7 +325,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function drawToBitmapData(destination:BitmapData, srcRect:Rectangle = null, destPoint:Point = null):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null || destination == null) return;
 		var bitmap = @:privateAccess destination.__flightBitmap;
 		if (bitmap == null) return;
@@ -342,7 +356,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function drawTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int = 0, numTriangles:Int = -1):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null || indexBuffer == null || indexBuffer.__id == null) return;
 		__activeGL();
 		__withDrawTarget(function():Void {
@@ -352,7 +366,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		#end
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __drawTrianglesGL(indexBuffer:IndexBuffer3D, firstIndex:Int, numTriangles:Int):Void
 	{
 		__bindProgram();
@@ -366,7 +380,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function present():Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__activeGL();
 		setRenderToBackBuffer();
 		if (__stageBuffers != null)
@@ -381,12 +395,12 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setBlendFactors(sourceFactor:Context3DBlendFactor, destinationFactor:Context3DBlendFactor):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null) return;
 		var source = __getGLBlend(sourceFactor);
 		var destination = __getGLBlend(destinationFactor);
 		__blendFactors = {source: source, destination: destination};
-		if (__stageRenderState != null) return;
+		if (__usesStageBuffers()) return;
 		gl.enable(gl.BLEND);
 		gl.blendFunc(source, destination);
 		#end
@@ -394,21 +408,21 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setColorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__colorMask = [red, green, blue, alpha];
-		if (gl != null && __stageRenderState == null) gl.colorMask(red, green, blue, alpha);
+		if (gl != null && !__usesStageBuffers()) gl.colorMask(red, green, blue, alpha);
 		#end
 	}
 
 	public function setCulling(triangleFaceToCull:Context3DTriangleFace):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__cull = triangleFaceToCull;
-		if (gl != null && __stageRenderState == null) __applyCulling();
+		if (gl != null && !__usesStageBuffers()) __applyCulling();
 		#end
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __applyCulling():Void
 	{
 		if (__cull == NONE) gl.disable(gl.CULL_FACE);
@@ -422,10 +436,10 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setDepthTest(depthMask:Bool, passCompareMode:Context3DCompareMode):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__depthMask = depthMask;
 		__depthMode = passCompareMode;
-		if (gl == null || __stageRenderState != null) return;
+		if (gl == null || __usesStageBuffers()) return;
 		gl.depthMask(__depthStencil && depthMask);
 		gl.depthFunc(__getGLCompareMode(passCompareMode));
 		#end
@@ -433,7 +447,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setProgram(program:Program3D):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null) return;
 		__program = program;
 		if (program != null && program.__format == AGAL)
@@ -447,11 +461,11 @@ import openfl.display3D._internal.Stage3DBuffers;
 				else state.copyFrom(defaults);
 			}
 		}
-		if (__stageRenderState == null) __bindProgram();
+		if (!__usesStageBuffers()) __bindProgram();
 		#end
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __bindProgram():Void
 	{
 		var handle = __program == null ? null : __program.__glProgram;
@@ -466,7 +480,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function setProgramConstantsFromByteArray(programType:Context3DProgramType, firstRegister:Int, numRegisters:Int, data:ByteArray,
 			byteArrayOffset:UInt):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__program != null && __program.__format == GLSL) return;
 		if (data == null || numRegisters == 0 || __program == null) return;
 		if (numRegisters == -1) numRegisters = Std.int((data.length - byteArrayOffset) / 16);
@@ -479,7 +493,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setProgramConstantsFromMatrix(programType:Context3DProgramType, firstRegister:Int, matrix:Matrix3D, transposedMatrix:Bool = false):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__program != null && __program.__format == GLSL) return;
 		var source = matrix.rawData;
 		var target = __registers(programType);
@@ -490,7 +504,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setProgramConstantsFromVector(programType:Context3DProgramType, firstRegister:Int, data:Vector<Float>, numRegisters:Int = -1):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__program != null && __program.__format == GLSL) return;
 		if (numRegisters == -1) numRegisters = Std.int(data.length / 4);
 		var target = __registers(programType);
@@ -500,14 +514,14 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setRenderToBackBuffer():Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__renderTexture = null;
 		#end
 	}
 
 	public function setRenderToTexture(texture:TextureBase, enableDepthAndStencil:Bool = false, antiAlias:Int = 0, surfaceSelector:Int = 0):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null) return;
 		if (texture == null)
 		{
@@ -526,7 +540,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setSamplerStateAt(sampler:Int, wrap:Context3DWrapMode, filter:Context3DTextureFilter, mipfilter:Context3DMipFilter):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (sampler < 0) return;
 		var state = __samplerStates[sampler];
 		if (state == null) __samplerStates[sampler] = new SamplerState(wrap, filter, mipfilter);
@@ -541,13 +555,13 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setScissorRectangle(rectangle:Rectangle):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__scissor = rectangle == null ? null : rectangle.clone();
-		if (gl != null && __stageRenderState == null) __applyScissor(false);
+		if (gl != null && !__usesStageBuffers()) __applyScissor(false);
 		#end
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __applyScissor(flipY:Bool):Void
 	{
 		if (__scissor == null) gl.disable(gl.SCISSOR_TEST);
@@ -564,12 +578,12 @@ import openfl.display3D._internal.Stage3DBuffers;
 			actionOnBothPass:Context3DStencilAction = KEEP, actionOnDepthFail:Context3DStencilAction = KEEP,
 			actionOnDepthPassStencilFail:Context3DStencilAction = KEEP):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__stencilMode = compareMode;
 		var state = {stencilFail: actionOnDepthPassStencilFail, depthFail: actionOnDepthFail, pass: actionOnBothPass};
 		if (triangleFace == FRONT || triangleFace == FRONT_AND_BACK) __stencilFront = state;
 		if (triangleFace == BACK || triangleFace == FRONT_AND_BACK) __stencilBack = state;
-		if (gl == null || __stageRenderState != null) return;
+		if (gl == null || __usesStageBuffers()) return;
 		gl.stencilOpSeparate(__getGLTriangleFace(triangleFace), __getGLStencilAction(actionOnDepthPassStencilFail),
 			__getGLStencilAction(actionOnDepthFail), __getGLStencilAction(actionOnBothPass));
 		gl.stencilFunc(__getGLCompareMode(compareMode), __stencilReference, __stencilReadMask);
@@ -578,11 +592,11 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setStencilReferenceValue(referenceValue:UInt, readMask:UInt = 0xFF, writeMask:UInt = 0xFF):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__stencilReference = referenceValue;
 		__stencilReadMask = readMask;
 		__stencilWriteMask = writeMask;
-		if (gl == null || __stageRenderState != null) return;
+		if (gl == null || __usesStageBuffers()) return;
 		gl.stencilMask(writeMask);
 		gl.stencilFunc(__getGLCompareMode(__stencilMode), referenceValue, readMask);
 		#end
@@ -590,22 +604,22 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function setTextureAt(sampler:Int, texture:TextureBase):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (sampler >= 0) __textures[sampler] = texture;
 		#end
 	}
 
 	public function setVertexBufferAt(index:Int, buffer:VertexBuffer3D, bufferOffset:Int = 0, format:Context3DVertexBufferFormat = FLOAT_4):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (gl == null || index < 0) return;
-		if (__stageRenderState != null)
+		if (__usesStageBuffers())
 			__vertices[index] = {buffer: buffer, offset: bufferOffset, format: format};
 		else __applyVertexBuffer(index, buffer, bufferOffset, format);
 		#end
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __applyVertexBuffer(index:Int, buffer:VertexBuffer3D, bufferOffset:Int, format:Context3DVertexBufferFormat):Void
 	{
 		if (buffer == null)
@@ -835,7 +849,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	}
 }
 
-#if (lime || (js && html5))
+#if (lime || (js && html5) || openfl_flight_native_host)
 private typedef StencilState = {stencilFail:Context3DStencilAction, depthFail:Context3DStencilAction, pass:Context3DStencilAction};
 #end
 #else

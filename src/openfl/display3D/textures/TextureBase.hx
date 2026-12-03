@@ -3,12 +3,12 @@ package openfl.display3D.textures;
 #if !flash
 #if (js && flight_esm)
 import flight.esm.types.texture_contract.Types.TextureLike as FlightTexture;
-#else
+#elseif !openfl_flight_native_host
 import flight.types.TextureLike as FlightTexture;
 #end
 import openfl.display3D.Context3D;
 import openfl.events.EventDispatcher;
-#if (lime || (js && html5))
+#if (lime || (js && html5) || openfl_flight_native_host)
 import haxe.Timer;
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLFramebuffer;
@@ -34,12 +34,14 @@ import openfl.utils._internal.ArrayBufferView;
 class TextureBase extends EventDispatcher
 {
 	@:noCompletion private var __context:Context3D;
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightTexture:FlightTexture;
+	#end
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __optimizeForRenderToTexture:Bool;
 	@:noCompletion private var __streamingLevels:Int;
 	@:noCompletion private var __width:Int;
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	private var __glTexture:GLTexture;
 	private var __alphaTexture:TextureBase;
 	private var __framebuffer:GLFramebuffer;
@@ -64,7 +66,7 @@ class TextureBase extends EventDispatcher
 
 	public function dispose():Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__alphaTexture != null)
 		{
 			__alphaTexture.dispose();
@@ -84,11 +86,13 @@ class TextureBase extends EventDispatcher
 			__glTexture = null;
 		}
 		#end
+		#if !openfl_flight_native_host
 		__flightTexture = null;
+		#end
 		__context = null;
 	}
 
-	#if (lime || (js && html5))
+	#if (lime || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private function __getTexture():GLTexture
 	{
 		return __glTexture;
@@ -132,8 +136,16 @@ class TextureBase extends EventDispatcher
 		var binding = __glTarget == gl.TEXTURE_2D ? gl.TEXTURE_BINDING_2D : gl.TEXTURE_BINDING_CUBE_MAP;
 		var previous:GLTexture = gl.getParameter(binding);
 		var target = side == null ? __glTarget : gl.TEXTURE_CUBE_MAP_POSITIVE_X + side;
+		#if openfl_flight_native_host
+		final view:haxe.io.ArrayBufferView = cast data;
+		final length = width * height * 4.0;
+		if (width < 0 || height < 0 || (view != null && view.byteLength < length)) throw new Error("Invalid texture data size.");
+		final pixels = view == null ? null : view.buffer.sub(view.byteOffset, Std.int(length));
+		#else
+		final pixels = data;
+		#end
 		gl.bindTexture(__glTarget, __glTexture);
-		gl.texImage2D(target, level, __glInternalFormat, width, height, 0, __glFormat, gl.UNSIGNED_BYTE, data);
+		gl.texImage2D(target, level, __glInternalFormat, width, height, 0, __glFormat, gl.UNSIGNED_BYTE, pixels);
 		gl.bindTexture(__glTarget, previous);
 		if (level == 0)
 		{
@@ -201,11 +213,11 @@ class TextureBase extends EventDispatcher
 				var buffer = Stage3DGL.byteBuffer(block.bytes);
 				var length = Std.int(splitAlpha ? block.bytes.length / 2 : block.bytes.length);
 				gl.bindTexture(__glTarget, __glTexture);
-				gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, new UInt8Array(buffer, 0, length));
+				gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, #if openfl_flight_native_host buffer.sub(0, length) #else new UInt8Array(buffer, 0, length) #end);
 				if (splitAlpha)
 				{
 					gl.bindTexture(__glTarget, newAlpha.__glTexture);
-					gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, new UInt8Array(buffer, length, length));
+					gl.compressedTexImage2D(target, block.level, block.format, block.width, block.height, 0, #if openfl_flight_native_host buffer.sub(length, length) #else new UInt8Array(buffer, length, length) #end);
 				}
 				if (cube && block.level == 0) __baseFaces |= 1 << block.side;
 			}
@@ -309,7 +321,7 @@ class TextureBase extends EventDispatcher
 	}
 	#end
 }
-#if (lime || (js && html5))
+#if (lime || (js && html5) || openfl_flight_native_host)
 private typedef CompressedATFBlock =
 {
 	var side:Int;

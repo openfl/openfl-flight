@@ -95,6 +95,17 @@ class Stage3D extends EventDispatcher
 			__dispatchCreate();
 			return;
 		}
+		#elseif openfl_flight_native_host
+		final window = __stage.window;
+		final gl = window == null ? null : window.__openDesktopGl();
+		if (gl != null)
+		{
+			context3D = new Context3D(__stage, null, this);
+			context3D.__attachGL(gl, gl);
+			window.__desktopStage3DRender = window.__renderStage3D;
+			__dispatchCreate();
+			return;
+		}
 		#elseif lime
 		if (__stage.window != null)
 		{

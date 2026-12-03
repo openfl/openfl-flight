@@ -3,7 +3,7 @@ package openfl.display3D.textures;
 #if !flash
 #if (js && flight_esm)
 import flight.esm.Texture as FlightTexture;
-#else
+#elseif !openfl_flight_native_host
 import flight.Texture as FlightTexture;
 #end
 import openfl.display.BitmapData;
@@ -11,7 +11,7 @@ import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#if (lime || (js && html5))
+#if (lime || (js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
 #end
@@ -35,22 +35,24 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 		__height = size;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__initGLTexture(true)) return;
 		#end
 		// createCubeTexture() copies its default face array through JavaScript-style
 		// Array.slice dispatch, which is unavailable on Flight's pure-eval runtime.
 		// The generic public factory produces the same cube entity without that copy.
+		#if !openfl_flight_native_host
 		__flightTexture = cast FlightTexture.createTexture(cast {
 			dimension: "cube",
 			sampler: FlightTexture.createSampler({mipmaps: streamingLevels > 0}),
 			sources: null
 		});
+		#end
 	}
 
 	public function uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:UInt, async:Bool = false):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		__uploadATF(data, byteArrayOffset, async);
 		#end
 	}
@@ -61,26 +63,28 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 		var size = __size >> miplevel;
 		if (size == 0) return;
 		if (side > 5) throw new openfl.errors.IllegalOperationError();
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__glTexture != null)
 		{
 			__uploadGLBitmap(source, size, size, miplevel, side);
 			return;
 		}
 		#end
+		#if !openfl_flight_native_host
 		if (miplevel == 0 && __flightTexture != null) FlightTexture.setCubeTextureFace(cast __flightTexture, side, source.__flightBitmap);
+		#end
 	}
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, side:UInt, miplevel:UInt = 0):Void
 	{
-		#if (lime || (js && html5))
-		if (data != null && __glTexture != null) uploadFromTypedArray(new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset), side, miplevel);
+		#if (lime || (js && html5) || openfl_flight_native_host)
+		if (data != null && __glTexture != null) uploadFromTypedArray(#if openfl_flight_native_host UInt8Array.fromBytes(Stage3DGL.byteBuffer(data), byteArrayOffset) #else new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset) #end, side, miplevel);
 		#end
 	}
 
 	public function uploadFromTypedArray(data:ArrayBufferView, side:UInt, miplevel:UInt = 0):Void
 	{
-		#if (lime || (js && html5))
+		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (data == null || __glTexture == null || miplevel >= 32) return;
 		var size = __size >> miplevel;
 		if (size == 0) return;
