@@ -561,9 +561,11 @@ class Window #if lime extends LimeWindow #end
 	private function __onWebFrame(delta:Int):Void
 	{
 		final currentStage = __advanceDisplayFrame(delta);
-		if (currentStage == null) return;
+		if (currentStage == null || !__webWindow.frame.canRender()) return;
 		final gl = __webWindow.frame.context;
-		if (gl != null && (context == null || gl.isContextLost())) return;
+		if (gl != null && context == null) return;
+		currentStage.__renderBeforeDraw();
+		if (stage != currentStage) return;
 		openfl.display._internal.FlightWebCaptureMasks.updateStage(currentStage);
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);
@@ -580,8 +582,6 @@ class Window #if lime extends LimeWindow #end
 		currentStage.__dispatchPendingMouseEvent();
 		if (stage != currentStage) return null;
 		currentStage.__advanceFrame();
-		if (stage != currentStage) return null;
-		currentStage.__renderBeforeDraw();
 		return stage == currentStage ? currentStage : null;
 	}
 	#end
@@ -695,6 +695,8 @@ class Window #if lime extends LimeWindow #end
 		final current = __advanceDisplayFrame(delta);
 		if (current == null) return false;
 		if (__width <= 0 || __height <= 0) return true;
+		current.__renderBeforeDraw();
+		if (stage != current) return false;
 		openfl.display._internal.FlightDesktopDisplayNodes.updateMasks(current);
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);

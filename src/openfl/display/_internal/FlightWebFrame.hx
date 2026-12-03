@@ -71,16 +71,21 @@ class FlightWebFrame
 		bitmapCaches = new FlightWebBitmapCaches(state, renderOptions);
 	}
 
+	public function canRender():Bool
+	{
+		return alternate != null || (state != null && !context.isContextLost());
+	}
+
 	/** Draws the Stage background, an optional Stage3D layer, and then the 2D display list. **/
 	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix, ?displayRoot:DisplayObject):Void
 	{
+		if (!canRender()) return;
 		if (displayRoot != null) syncTiles(displayRoot);
 		if (alternate != null)
 		{
 			alternate.render(root, backgroundColor, transform);
 			return;
 		}
-		if (state == null || context.isContextLost()) return;
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
 		if (displayRoot != null) bitmapCaches.update(displayRoot);

@@ -263,7 +263,11 @@ class DisplayAdvancedScenario
 		child.addEventListener(Event.RENDER, function(_:Event):Void
 		{
 			renders++;
-			if (renders == 1) stage.invalidate();
+			if (renders == 1)
+			{
+				child.alpha = 0.25;
+				stage.invalidate();
+			}
 		});
 		stage.invalidate();
 		var invalidateDirty = stage.__renderDirty;
@@ -271,6 +275,8 @@ class DisplayAdvancedScenario
 		stage.__invalidated = false;
 		stage.__renderDirty = false;
 		stage.__broadcastEvent(new Event(Event.RENDER));
+		stage.__update(false, true);
+		final firstRenderAlpha = child.__worldAlpha;
 		if (stage.__invalidated)
 		{
 			stage.__invalidated = false;
@@ -279,6 +285,7 @@ class DisplayAdvancedScenario
 		}
 		#else
 		stage.__renderBeforeDraw();
+		final firstRenderAlpha = child.__worldAlpha;
 		stage.__renderBeforeDraw();
 		stage.__renderBeforeDraw();
 		#end
@@ -287,6 +294,7 @@ class DisplayAdvancedScenario
 			propertyDirty: propertyDirty,
 			childInvalidate: childInvalidate,
 			invalidateDirty: invalidateDirty,
+			firstRenderAlpha: firstRenderAlpha,
 			renders: renders,
 			invalidatedAfter: stage.__invalidated
 		};

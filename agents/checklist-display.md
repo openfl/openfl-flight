@@ -144,11 +144,10 @@ Legend:
 - [x] The adapter broadcasts `ENTER_FRAME`, `FRAME_CONSTRUCTED`, and
   `EXIT_FRAME` in that order, then advances descendants, matching the reference
   frame phase order.
-- [ ] **Owner builder2.** Reference `invalidate()` sets both invalidation and render dirtiness; a
-  render pass clears invalidation before broadcasting `RENDER`, and a listener may invalidate the
-  next pass. The broadcast is gated by an actual `shouldRender` decision. Adapter `invalidate()`
-  sets only its flag and broadcasts on the next `__advanceFrame` regardless of renderability, while
-  unrelated display dirtiness also sets the flag, conflating two lifecycles.
+- [x] `Stage.invalidate()` requests one `RENDER` broadcast before the
+  renderer update. The advanced display fixture checks listener mutations
+  and reinvalidation. The browser eligibility probe verifies that context
+  loss preserves the pending invalidation.
 - [x] Stage walks the live broadcast registry with one event and local
   dispatch. The advanced event fixture records event identity, registration
   and removal during broadcast, and detached listeners.

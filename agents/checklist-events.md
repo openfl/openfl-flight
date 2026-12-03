@@ -271,9 +271,9 @@ routers for those paths. The current core programmatic router is close to the
   `__enterFrame(deltaTime)` timeline advance. The adapter uses the same order.
 - [x] `invalidate()` coalesces in a Boolean. One `RENDER` broadcast clears it;
   callers must invalidate again for another event.
-- [ ] **Owner builder2.** OpenFL sends `RENDER` immediately before renderer update/draw only when
-  the Stage is invalidated and that frame is actually eligible to render. The adapter sends it from
-  `__advanceFrame` before render-state preparation, even if preparation later cancels the render.
+- [x] `RENDER` precedes the display update. The browser eligibility probe
+  loses the real WebGL context and verifies that subsequent frames retain
+  the invalidation without a broadcast.
 - [x] The Flight browser GL renderer invokes individual
   `RenderEvent.RENDER_OPENGL` callbacks during the object's draw pass.
   `PublicRenderEventWebSmoke` verifies the renderer, concatenated transforms,

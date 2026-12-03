@@ -1008,13 +1008,14 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 
 	@:noCompletion private function __renderBeforeDraw():Void
 	{
-		if (__invalidated && __renderDirty)
+		if (!__renderDirty) return;
+		__clearRenderDirty();
+		if (__invalidated)
 		{
 			__invalidated = false;
-			__update(false, true);
-			__clearRenderDirty();
 			__broadcastEvent(new Event(Event.RENDER));
 		}
+		__update(false, true);
 	}
 
 	#if openfl_flight_native_host

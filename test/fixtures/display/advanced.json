@@ -68,6 +68,7 @@
   "stageInvalidation": {
     "invalidateDirty": true,
     "propertyDirty": false,
+    "firstRenderAlpha": 0.25,
     "childInvalidate": {
       "stageDirty": true,
       "renderBroadcastRequested": false,
