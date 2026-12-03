@@ -181,6 +181,10 @@ class Scenarios {
 				run: harness.scenarios.DisplayAdvancedScenario.run
 			},
 			{
+				name: "display/render-invalidation",
+				run: harness.scenarios.DisplayAdvancedScenario.runInvalidation
+			},
+			{
 				name: "display3d/core",
 				run: harness.scenarios.Display3DScenario.run
 			},

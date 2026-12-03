@@ -11,6 +11,7 @@ import openfl.display.GraphicsGradientFill;
 import openfl.display.GraphicsPath;
 import openfl.display.IGraphicsData;
 import openfl.display.SimpleButton;
+import openfl.display.Shader;
 import openfl.display.Sprite;
 import openfl.display.Stage;
 import openfl.display.Window;
@@ -41,6 +42,45 @@ class DisplayAdvancedScenario
 			graphics: testGraphics(),
 			bitmapData: testBitmapData(),
 			simpleButton: testSimpleButton()
+		};
+	}
+
+	public static function runInvalidation():Dynamic
+	{
+		final parent = new Sprite();
+		final child = new Sprite();
+		final mask = new Sprite();
+		parent.addChild(child);
+		parent.addChild(mask);
+		function check(change:Void->Void):Array<Bool>
+		{
+			@:privateAccess child.__renderDirty = false;
+			@:privateAccess parent.__renderDirty = false;
+			change();
+			return [@:privateAccess child.__renderDirty, @:privateAccess parent.__renderDirty];
+		}
+		final matrix = new Matrix(2, 0, 0, 2);
+		final grid = new Rectangle(2, 3, 12, 15);
+		final filter = new BlurFilter(4, 6);
+		final shader = new Shader();
+		return {
+			cache: check(() -> child.cacheAsBitmap = true),
+			sameCache: check(() -> child.cacheAsBitmap = true),
+			cacheMatrix: check(() -> child.cacheAsBitmapMatrix = matrix),
+			sameCacheMatrix: check(() -> child.cacheAsBitmapMatrix = matrix),
+			addMask: check(() -> child.mask = mask),
+			sameMask: check(() -> child.mask = mask),
+			removeMask: check(() -> child.mask = null),
+			emptyFilters: check(() -> child.filters = []),
+			addFilter: check(() -> child.filters = [filter]),
+			removeFilter: check(() -> child.filters = null),
+			sameEmptyFilters: check(() -> child.filters = null),
+			addShader: check(() -> child.shader = shader),
+			sameShader: check(() -> child.shader = shader),
+			addScaleGrid: check(() -> child.scale9Grid = grid),
+			equalScaleGrid: check(() -> child.scale9Grid = grid.clone()),
+			removeScaleGrid: check(() -> child.scale9Grid = null),
+			sameEmptyScaleGrid: check(() -> child.scale9Grid = null)
 		};
 	}
 

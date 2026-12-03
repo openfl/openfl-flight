@@ -89,9 +89,10 @@ Legend:
 - [x] Browser non-color-matrix filters implicitly create a cache. The same
   offscreen browser pass also captures filters in `BitmapData.draw`.
 - [ ] **Owner builder2.** Add native display caching and implicit filter caches.
-- [ ] **Owner builder2.** Reference mask/cache/filter/shader/scale9 setters all dirty the
-  renderer-dependent state. Several adapter setters retain values without an appearance
-  invalidation, so later Flight rendering need not observe the mutation at the same boundary.
+- [x] Mask, cache, filter, shader, and scale9 setters dirty the object and its
+  render ancestry when OpenFL does. The
+  [render invalidation fixture](../test/fixtures/display/render-invalidation.json)
+  also records the repeated and empty assignments that are no-ops.
 
 ## `DisplayObjectContainer`
 

@@ -1439,6 +1439,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function set_filters(value:Array<BitmapFilter>):Array<BitmapFilter>
 	{
+		if (__filters == null && (value == null || value.length == 0)) return value;
 		__filters = value == null || value.length == 0 ? null : [for (filter in value)
 		{
 			if (filter == null) throw new TypeError("Parameter filter must be non-null.");
@@ -1596,6 +1597,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private function get_scale9Grid():Rectangle return __scale9Grid == null ? null : __scale9Grid.clone();
 	@:noCompletion private function set_scale9Grid(value:Rectangle):Rectangle
 	{
+		if (__scale9Grid == value || (__scale9Grid != null && __scale9Grid.equals(value))) return value;
 		__scale9Grid = value == null ? null : value.clone();
 		__setRenderDirty();
 		return value;

@@ -1,0 +1,70 @@
+{
+  "removeScaleGrid": [
+    true,
+    true
+  ],
+  "addShader": [
+    true,
+    true
+  ],
+  "cacheMatrix": [
+    true,
+    true
+  ],
+  "equalScaleGrid": [
+    false,
+    false
+  ],
+  "sameMask": [
+    false,
+    false
+  ],
+  "sameEmptyScaleGrid": [
+    false,
+    false
+  ],
+  "sameEmptyFilters": [
+    false,
+    false
+  ],
+  "addMask": [
+    true,
+    true
+  ],
+  "removeFilter": [
+    true,
+    true
+  ],
+  "removeMask": [
+    true,
+    true
+  ],
+  "addFilter": [
+    true,
+    true
+  ],
+  "sameCache": [
+    false,
+    false
+  ],
+  "cache": [
+    true,
+    true
+  ],
+  "sameShader": [
+    true,
+    true
+  ],
+  "emptyFilters": [
+    false,
+    false
+  ],
+  "sameCacheMatrix": [
+    true,
+    true
+  ],
+  "addScaleGrid": [
+    true,
+    true
+  ]
+}
