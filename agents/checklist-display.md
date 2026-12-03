@@ -23,21 +23,20 @@ Legend:
   zero, its origin translates render coordinates, and its rectangle becomes a
   Flight clip used by hit collection. Public logical bounds remain independent
   of the clip.
-- [ ] **Owner builder2.** The reference has distinct `__getBounds`, `__getFilterBounds`, and
-  `__getRenderBounds` walks. In particular, a `scrollRect` substitutes its transformed rectangle for
-  render bounds, filters expand render bounds, and render bounds omit masks and either-axis-zero
-  children. The adapter has only the logical `__getBounds` walk.
-- [ ] **Owner builder2.** Reference `__hitTest` first rejects an invisible hit owner and any object
-  marked `__isMask`, applies the owner's mask with precise `__hitTestMask`, and only then tests
-  graphics. The adapter's boolean helper tests `scrollRect`, graphics, and fallback local bounds,
-  but does not enforce visibility, `__isMask`, or shape-mask clipping itself.
+- [x] Logical, render, and filter bounds use distinct traversals. The
+  [advanced display fixture](../test/fixtures/display/advanced.json) covers
+  transformed scroll rectangles, excluded mask and single-axis-zero render
+  bounds, unioned filter extensions, and filter bounds on empty content.
+- [x] Point hits check visibility, mask ownership, the precise mask hit,
+  and the scroll rectangle before shape or bitmap geometry. The
+  [container fixture](../test/fixtures/display/container.json) records
+  masked descendants and a clipped Bitmap.
 - [ ] **Owner builder2.** A mask is single-owner in both implementations, but the adapter only
   updates `__mask`/`__maskTarget`. It never toggles the reference's `__isMask` state, invalidates
   the mask transform/render state, suppresses the mask from normal rendering, or attaches equivalent
   shape-mask clipping to Flight.
-- [ ] **Owner builder2.** `root` is `Lib.current` for any staged reference object. The adapter
-  instead returns the topmost child below its `Stage`, which can differ when a stage has more than
-  one root-level child.
+- [x] A staged object's `root` is `Lib.current`. The advanced display fixture
+  covers a child outside the document branch.
 
 ### Dirty and derived render state
 
@@ -45,16 +44,15 @@ Legend:
   `__renderParent` or `parent`, and optionally queues an update. The adapter turns every render
   dirtiness request directly into `stage.__invalidated`, so ordinary visual mutation can cause a
   `RENDER` broadcast that OpenFL reserves for `Stage.invalidate()`.
-- [ ] **Owner builder2.** Reference `__setTransformDirty` recursively invalidates descendant world
-  transforms, dirties the render ancestry, and lazily rebuilds dirty ancestors in root-to-leaf order
-  when a world transform is requested. Flight computes world matrices, but the adapter has no
-  equivalent logical dirty propagation or update ordering.
+- [x] Transform dirtiness propagates to render ancestors and world-transform
+  dirtiness propagates to descendants. The advanced display fixture checks
+  a child before and after rebuilding its world transform.
 - [ ] **Owner builder2.** Reference `__update` derives renderability from visibility, both nonzero
   scales, mask status, and render-parent mask status; it also composes world alpha/color transform
   and inherits normal/null blend mode, shader, and scale9 state. The adapter synchronizes local
   Flight fields only, with no compatibility state for those derived/inherited values.
-- [ ] **Owner builder2.** Reference alpha assignment maps `NaN` to zero before clamping to `[0, 1]`.
-  The adapter range-clamps ordinary numbers but leaves `NaN` unchanged.
+- [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
+  The advanced display fixture captures the NaN case.
 - [ ] **Owner builder2.** Reference `null` and `NORMAL` blend modes inherit the render parent's world
   blend mode during update. The adapter normalizes `null` to `NORMAL` and assigns it directly to
   each Flight node, losing that inheritance rule.
@@ -65,9 +63,8 @@ Legend:
   fresh array,
   and a nonempty filter list forces the `cacheAsBitmap` getter to `true`.
   `ColorMatrixFilter` is attached as a Flight color adjustment.
-- [ ] **Owner builder2.** A null member in a nonempty `filters` array fails when the reference calls
-  `clone()`; the adapter silently retains that null slot and skips it when synchronizing Flight
-  effects.
+- [x] A null entry in a nonempty filter array fails during assignment. The
+  advanced display fixture checks the error.
 - [x] Browser display nodes can render Flight's Blur, Bevel, Convolution,
   DropShadow, and inner and outer Glow descriptors through a retained cache.
   Public Stage pixels cover a GlowFilter running in order with a color matrix,
@@ -128,17 +125,16 @@ Legend:
 
 ### Bounds and interactive selection
 
-- [ ] **Owner builder2.** Logical container bounds include masks and skip a child only when both
-  scales are zero; render/filter bounds skip masks and a child when either scale is zero. The
-  adapter has no logical/render distinction and does not reproduce these scale/mask exclusions.
-- [ ] **Owner builder2.** `getObjectsUnderPoint` is produced by the reference's reverse visual hit
-  walk and returned in display order, including recursive hits while respecting masks, clips,
-  visibility, and precise-vs-bounds behavior. The adapter does a separate recursive collection and
-  misses the mask contracts, so ordering and membership are not yet fully equivalent.
-- [ ] **Owner builder2.** Reference interactive hit testing builds a root-to-target stack in reverse
-  visual order, respects `mouseEnabled` and `mouseChildren` during the walk, and collapses a child
-  hit to its container when `mouseChildren` is false. The adapter first collects geometric hits and
-  reconstructs a target in `Stage`, which does not preserve all stack-selection rules.
+- [x] Logical bounds include mask children and single-axis-zero children.
+  Render and filter bounds omit them. The advanced display fixture compares
+  both walks with OpenFL 9.5.2.
+- [x] `getObjectsUnderPoint` collects descendants in display order and
+  preserves mask, clip, visibility, and Sprite hit-area behavior. The
+  container fixture records nested hits and ancestor graphics fallback.
+- [x] Interactive Stage hit testing walks front to back and honors
+  `mouseEnabled` and `mouseChildren` while selecting the hit. The public
+  input probe checks overlapping disabled branches, plus capture and
+  bubbling through the selected hit stack.
 - [x] Stage-reference propagation and per-frame `__enterFrame` traversal visit
   descendants in ascending child order.
 

@@ -341,7 +341,7 @@ class DisplayObjectContainer extends InteractiveObject
 	public function getObjectsUnderPoint(point:Point):Array<DisplayObject>
 	{
 		var result:Array<DisplayObject> = [];
-		__collectObjectsUnderPoint(point, result);
+		__hitTestChildren(point.x, point.y, false, result);
 		result.reverse();
 		return result;
 	}
@@ -525,20 +525,37 @@ class DisplayObjectContainer extends InteractiveObject
 		FlightNode.swapNodeChildrenAt(cast __flightNode, index1 + offset, index2 + offset);
 	}
 
-	@:noCompletion private function __collectObjectsUnderPoint(point:Point, result:Array<DisplayObject>):Void
+	@:noCompletion private function __hitTestChildren(x:Float, y:Float, shapeFlag:Bool, result:Array<DisplayObject>):Bool
 	{
-		if (!__isPointInScrollRect(point.x, point.y)) return;
-		var i = __children.length;
-		while (--i >= 0)
+		final sprite = Std.downcast(this, Sprite);
+		final hitArea = sprite == null ? null : sprite.hitArea;
+		if (__allowsHit(x, y))
 		{
-			var child = __children[i];
-			if (!child.visible) continue;
-			if ((child is DisplayObjectContainer)) cast(child, DisplayObjectContainer).__collectObjectsUnderPoint(point, result);
-			var ownHit = child.__isPointInScrollRect(point.x, point.y) && child.__graphics != null
-				? child.__graphics.__hitTest(point.x, point.y, false)
-				: !(child is DisplayObjectContainer) && child.__hitTest(point.x, point.y, false);
-			if (ownHit) result.push(child);
+			var descendantHit = false;
+			var i = __children.length;
+			while (--i >= 0)
+			{
+				final child = __children[i];
+				final container = Std.downcast(child, DisplayObjectContainer);
+				final hit = container == null ? child.__hitTest(x, y, shapeFlag) : container.__hitTestChildren(x, y, shapeFlag, result);
+				if (!hit) continue;
+				if (result == null) return true;
+				if (container == null) result.push(child);
+				descendantHit = true;
+			}
+			// A Sprite can add descendants to the result while leaving an
+			// ancestor eligible to add its own graphics.
+			if (descendantHit) return sprite == null;
+			if (hitArea == null && super.__hitTest(x, y, shapeFlag))
+			{
+				if (result != null) result.push(this);
+				return true;
+			}
 		}
+		if (!visible || hitArea == null || hitArea == this || hitArea.mouseEnabled) return false;
+		if (!(@:privateAccess Stage.__mouseHit(hitArea, x, y, true, shapeFlag)).hit) return false;
+		if (result != null) result.push(this);
+		return true;
 	}
 
 	@:noCompletion private inline function __flightChildOffset():Int
@@ -607,7 +624,6 @@ class DisplayObjectContainer extends InteractiveObject
 	{
 		super.__getFilterBounds(rect, matrix);
 		if (__scrollRect != null) return;
-		var hasBounds = !rect.isEmpty();
 		for (child in __children)
 		{
 			if (child.__scaleX == 0 || child.__scaleY == 0 || child.__isMask) continue;
@@ -615,11 +631,7 @@ class DisplayObjectContainer extends InteractiveObject
 			childMatrix.concat(matrix);
 			var childRect = new Rectangle();
 			child.__getFilterBounds(childRect, childMatrix);
-			if (!childRect.isEmpty())
-			{
-				if (hasBounds) rect.copyFrom(rect.union(childRect)); else rect.copyFrom(childRect);
-				hasBounds = true;
-			}
+			@:privateAccess rect.__expand(childRect.x, childRect.y, childRect.width, childRect.height);
 		}
 	}
 
@@ -663,11 +675,7 @@ class DisplayObjectContainer extends InteractiveObject
 
 	@:noCompletion private override function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
-		if (!__isPointInScrollRect(x, y)) return false;
-		if (super.__hitTest(x, y, shapeFlag)) return true;
-		var i = __children.length;
-		while (--i >= 0) if (__children[i].__hitTest(x, y, shapeFlag)) return true;
-		return false;
+		return __hitTestChildren(x, y, shapeFlag, null);
 	}
 
 	@:noCompletion private override function __hitTestMask(x:Float, y:Float):Bool

@@ -21,6 +21,29 @@
     "hiddenTop": [
       "bottom",
       "nestedChild"
+    ],
+    "maskedOut": [
+      "painted"
+    ],
+    "hiddenBranch": [],
+    "insideBitmapMask": [
+      "bitmap"
+    ],
+    "branchOwnGraphics": [
+      "branch"
+    ],
+    "maskedChild": [
+      "painted",
+      "leaf"
+    ],
+    "withHitArea": [
+      "owner"
+    ],
+    "bitmapEdge": [
+      "painted"
+    ],
+    "outsideBitmapMask": [
+      "painted"
     ]
   },
   "getChildByName": {

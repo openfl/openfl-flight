@@ -1139,22 +1139,17 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private function __getFilterBounds(rect:Rectangle, matrix:Matrix):Void
 	{
 		__getRenderBounds(rect, matrix);
-		if (__filters == null || rect.isEmpty()) return;
-		var left = 0;
-		var top = 0;
-		var right = 0;
-		var bottom = 0;
+		if (__filters == null) return;
+		final extension = new Rectangle();
 		for (filter in __filters)
 		{
-			left += filter.__leftExtension;
-			top += filter.__topExtension;
-			right += filter.__rightExtension;
-			bottom += filter.__bottomExtension;
+			@:privateAccess extension.__expand(-filter.__leftExtension, -filter.__topExtension,
+				filter.__leftExtension + filter.__rightExtension, filter.__topExtension + filter.__bottomExtension);
 		}
-		rect.x -= left;
-		rect.y -= top;
-		rect.width += left + right;
-		rect.height += top + bottom;
+		rect.x += extension.x;
+		rect.y += extension.y;
+		rect.width += extension.width;
+		rect.height += extension.height;
 	}
 
 	@:noCompletion private function __getLocalBounds(rect:Rectangle):Void
@@ -1200,7 +1195,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		else
 		{
 			var transformed = __transformRectangle(__scrollRect, matrix);
-			if (rect.isEmpty()) rect.copyFrom(transformed); else rect.copyFrom(rect.union(transformed));
+			@:privateAccess rect.__expand(transformed.x, transformed.y, transformed.width, transformed.height);
 		}
 	}
 
@@ -1228,12 +1223,15 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
-		if (!__visible || __isMask) return false;
-		if (__mask != null && !__mask.__hitTestMask(x, y)) return false;
-		if (!__isPointInScrollRect(x, y)) return false;
+		if (!__allowsHit(x, y)) return false;
 		if (__graphics != null && __graphics.__hitTest(x, y, shapeFlag)) return true;
 		if (!__localBounds.isEmpty()) return __transformRectangle(__localBounds, __getRenderTransform()).contains(x, y);
 		return false;
+	}
+
+	@:noCompletion private function __allowsHit(x:Float, y:Float):Bool
+	{
+		return __visible && !__isMask && (__mask == null || __mask.__hitTestMask(x, y)) && __isPointInScrollRect(x, y);
 	}
 
 	@:noCompletion private function __hitTestMask(x:Float, y:Float):Bool

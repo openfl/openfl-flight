@@ -1,5 +1,7 @@
 package harness.scenarios;
 
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.geom.Point;
@@ -357,10 +359,54 @@ class DisplayContainerScenario {
 		var outside = objectNames(container.getObjectsUnderPoint(new Point(100, 100)));
 		top.visible = false;
 		var hiddenTop = objectNames(container.getObjectsUnderPoint(new Point(15, 15)));
+
+		final painted = filledSprite("painted", 0, 0, 80, 80);
+		final branch = filledSprite("branch", 0, 0, 40, 40);
+		final leaf = filledSprite("leaf", 7, 7, 15, 15);
+		final mask = filledSprite("mask", 10, 10, 15, 15);
+		branch.addChild(leaf);
+		painted.addChild(branch);
+		painted.addChild(mask);
+		branch.mask = mask;
+		final maskedChild = objectNames(painted.getObjectsUnderPoint(new Point(15, 15)));
+		final maskedOut = objectNames(painted.getObjectsUnderPoint(new Point(8, 8)));
+		final branchOwnGraphics = objectNames(painted.getObjectsUnderPoint(new Point(23, 23)));
+		branch.visible = false;
+		final hiddenBranch = objectNames(branch.getObjectsUnderPoint(new Point(15, 15)));
+
+		final hitOwner = new Sprite();
+		hitOwner.name = "owner";
+		final hitArea = filledSprite("area", 50, 50, 20, 20);
+		hitArea.visible = false;
+		hitArea.mouseEnabled = false;
+		painted.addChild(hitOwner);
+		painted.addChild(hitArea);
+		hitOwner.hitArea = hitArea;
+		final withHitArea = objectNames(painted.getObjectsUnderPoint(new Point(55, 55)));
+
+		final bitmap = new Bitmap(new BitmapData(12, 12, false, 0xFFFF0000));
+		bitmap.name = "bitmap";
+		bitmap.x = 30;
+		bitmap.y = 50;
+		painted.addChild(bitmap);
+		final bitmapEdge = objectNames(painted.getObjectsUnderPoint(new Point(30, 54)));
+		final bitmapMask = filledSprite("bitmapMask", 32, 52, 5, 5);
+		painted.addChild(bitmapMask);
+		bitmap.mask = bitmapMask;
+		final insideBitmapMask = objectNames(painted.getObjectsUnderPoint(new Point(34, 54)));
+		final outsideBitmapMask = objectNames(painted.getObjectsUnderPoint(new Point(39, 54)));
 		return {
 			overlap: overlap,
 			outside: outside,
-			hiddenTop: hiddenTop
+			hiddenTop: hiddenTop,
+			maskedChild: maskedChild,
+			maskedOut: maskedOut,
+			branchOwnGraphics: branchOwnGraphics,
+			hiddenBranch: hiddenBranch,
+			withHitArea: withHitArea,
+			bitmapEdge: bitmapEdge,
+			insideBitmapMask: insideBitmapMask,
+			outsideBitmapMask: outsideBitmapMask
 		};
 	}
 

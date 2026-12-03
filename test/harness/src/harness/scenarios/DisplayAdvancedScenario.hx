@@ -18,6 +18,7 @@ import openfl.display.Window;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
 import openfl.filters.BlurFilter;
+import openfl.filters.DropShadowFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -178,12 +179,30 @@ class DisplayAdvancedScenario
 		container.addChild(mask);
 		container.addChild(owner);
 		container.addChild(flat);
+		final shadow = new DropShadowFilter(10, 0, 0, 1, 4, 4, 1, 1);
+		final multipleFilters = filledSprite(20, 10);
+		multipleFilters.filters = [new BlurFilter(8, 6), shadow];
+		final emptyFiltered = new Sprite();
+		emptyFiltered.filters = [new BlurFilter(6, 8)];
+		final layered = filledSprite(12, 8);
+		final filteredChild = filledSprite(10, 10);
+		filteredChild.x = 20;
+		filteredChild.y = 8;
+		filteredChild.filters = [shadow];
+		layered.addChild(filteredChild);
+		layered.filters = [new BlurFilter(4, 6)];
+		final prefilled = new Rectangle(-4, -6, 0, 15);
+		sprite.__getRenderBounds(prefilled, new Matrix(2, 0, 0, 3, 10, 20));
 		return {
 			logical: rect(logical),
 			render: rect(render),
 			filter: rect(filter),
 			containerLogical: rect(container.getBounds(container)),
-			containerRender: rect(privateBounds(container, "render"))
+			containerRender: rect(privateBounds(container, "render")),
+			filterUnion: rect(privateBounds(multipleFilters, "filter")),
+			emptyFiltered: rect(privateBounds(emptyFiltered, "filter")),
+			childAndParentFilters: rect(privateBounds(layered, "filter")),
+			scrollRectRenderUnion: rect(prefilled)
 		};
 	}
 

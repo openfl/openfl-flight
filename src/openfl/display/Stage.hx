@@ -1311,7 +1311,8 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		return cancelTab;
 	}
 
-	@:noCompletion private function __mouseHit(object:DisplayObject, stageX:Float, stageY:Float, asHitArea:Bool = false):StagePointerHit
+	@:noCompletion private static function __mouseHit(object:DisplayObject, stageX:Float, stageY:Float, asHitArea:Bool = false,
+		shapeFlag:Bool = true):StagePointerHit
 	{
 		final container = Std.downcast(object, DisplayObjectContainer);
 		final interactive = Std.downcast(object, InteractiveObject);
@@ -1328,7 +1329,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			if (container == null)
 			{
 				final button = Std.downcast(object, SimpleButton);
-				final hit = button == null ? object.__hitTest(stageX, stageY, true) : button.__hitTestInteractive(stageX, stageY, true);
+				final hit = button == null ? object.__hitTest(stageX, stageY, shapeFlag) : button.__hitTestInteractive(stageX, stageY, shapeFlag);
 				return {hit: hit, target: hit && enabled ? interactive : null};
 			}
 
@@ -1336,7 +1337,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			var i = container.__children.length;
 			while (--i >= 0)
 			{
-				var result = __mouseHit(container.__children[i], stageX, stageY);
+				var result = __mouseHit(container.__children[i], stageX, stageY, false, shapeFlag);
 				if (result.hit)
 				{
 					descendantHit = true;
@@ -1344,13 +1345,14 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 					if (result.target != null) return result;
 				}
 			}
-			if (descendantHit || ((sprite == null || sprite.hitArea == null) && object.__graphics != null && object.__graphics.__hitTest(stageX, stageY, true)))
+			if (descendantHit || ((sprite == null || sprite.hitArea == null) && object.__graphics != null
+				&& object.__graphics.__hitTest(stageX, stageY, shapeFlag)))
 				return {hit: true, target: enabled ? interactive : null};
 		}
 
 		// A designated hit area supplies geometry even when its own display object is hidden.
 		final area = sprite == null ? null : sprite.hitArea;
-		if (!asHitArea && area != null && area != sprite && !area.mouseEnabled && __mouseHit(area, stageX, stageY, true).hit)
+		if (!asHitArea && area != null && area != sprite && !area.mouseEnabled && __mouseHit(area, stageX, stageY, true, shapeFlag).hit)
 			return {hit: true, target: enabled ? interactive : null};
 		return {hit: false, target: null};
 	}

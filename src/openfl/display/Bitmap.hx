@@ -166,9 +166,9 @@ class Bitmap extends DisplayObject
 
 	@:noCompletion private override function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
-		if (!visible || __bitmapData == null) return false;
+		if (__bitmapData == null || !__allowsHit(x, y)) return false;
 		var local = globalToLocal(new Point(x, y));
-		return local.x >= 0 && local.y >= 0 && local.x <= __bitmapData.width && local.y <= __bitmapData.height;
+		return local.x > 0 && local.y > 0 && local.x <= __bitmapData.width && local.y <= __bitmapData.height;
 	}
 
 	// Get & Set Methods

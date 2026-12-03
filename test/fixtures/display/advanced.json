@@ -6,11 +6,29 @@
       "height": 45,
       "width": 32
     },
+    "emptyFiltered": {
+      "x": -20,
+      "y": -26,
+      "height": 52,
+      "width": 40
+    },
     "containerLogical": {
       "x": 0,
       "y": 0,
       "height": 30,
       "width": 110
+    },
+    "scrollRectRenderUnion": {
+      "x": -4,
+      "y": -6,
+      "height": 50,
+      "width": 26
+    },
+    "childAndParentFilters": {
+      "x": -14,
+      "y": -20,
+      "height": 58,
+      "width": 58
     },
     "render": {
       "x": 2,
@@ -29,6 +47,12 @@
       "y": 0,
       "height": 10,
       "width": 30
+    },
+    "filterUnion": {
+      "x": -26,
+      "y": -20,
+      "height": 50,
+      "width": 72
     }
   },
   "container": {
@@ -142,8 +166,8 @@
     },
     "curveBounds": {
       "x": -2,
-      "y": -30.8675134594812874,
-      "height": 82.8675134594812874,
+      "y": -30.867513459481287,
+      "height": 82.86751345948129,
       "width": 254
     }
   },

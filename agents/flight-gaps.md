@@ -49,6 +49,14 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   Canceling the uncaught error resumes dispatch. With handling disabled, the
   original error propagates.
 
+## Carried display bounds and point queries
+
+- `DisplayObject` and `DisplayObjectContainer` retain OpenFL 9.5.2's
+  filter-extension unions and separate logical and render bounds. The OpenFL
+  point query keeps a Sprite eligible to report its own graphics when a
+  nested Sprite has already added descendants to the hit list. Flight still
+  supplies geometry and world transforms.
+
 ## Carried desktop pointer bindings
 
 - `native/desktop-input/` adds a pointer subscriber to the pinned Flight
