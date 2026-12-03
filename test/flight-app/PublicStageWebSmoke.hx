@@ -29,6 +29,7 @@ import openfl.errors.Error;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
+import openfl.external.ExternalInterface;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DisplacementMapFilterMode;
@@ -49,6 +50,8 @@ class PublicStageWebSmoke
 	{
 		checkDetachedDraw();
 		checkVectorMaskDraw();
+		if (ExternalInterface.objectID != null) throw "ExternalInterface found an element before creating a Window.";
+		ExternalInterface.addCallback("beforeWindow", () -> false);
 		final app = new Application();
 		final window = app.createWindow({width: 160, height: 100, resizable: true, context: {background: 0x111111}});
 		final stage = window.stage;
@@ -56,6 +59,13 @@ class PublicStageWebSmoke
 		if (Lib.application != app || root.stage != stage || root.parent != stage)
 			throw "Lib.current is detached from the application Stage.";
 		final canvas:CanvasElement = cast Browser.document.querySelector("canvas");
+		canvas.id = "openfl-stage-probe";
+		ExternalInterface.addCallback("echoOpenFL", (value:String) -> value + " on Stage");
+		final echo = Reflect.field(canvas, "echoOpenFL");
+		if (!ExternalInterface.available || ExternalInterface.objectID != canvas.id || Reflect.hasField(canvas, "beforeWindow")
+			|| !Reflect.isFunction(echo) || Reflect.callMethod(canvas, echo, ["OpenFL"]) != "OpenFL on Stage"
+			|| ExternalInterface.call("document.getElementById", canvas.id) != canvas)
+			throw "ExternalInterface did not use the public browser Window element.";
 		checkUncaughtErrors(root);
 		checkInteractionMetadata(root, canvas);
 		checkMouseRouting(root, canvas);

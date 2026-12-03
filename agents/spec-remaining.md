@@ -121,12 +121,11 @@ OpenFL 9.5.2 sources.
 
 - [x] `available` is true only for HTML5, and mutable
   `marshallExceptions` starts false. The adapter preserves these flags.
-- [ ] **Owner builder2.** On reference HTML5, `objectID` returns the active Lime application window
-  element's ID when application, window, and element all exist; otherwise it is null. The adapter
-  always returns null.
-- [ ] **Owner builder2.** On reference HTML5, `addCallback(name, closure)` assigns the closure to
-  the window element property named by `name` when that element exists. The adapter is a no-op
-  because no Flight browser-element registration exists.
+- [x] On HTML5, `objectID` returns the window element's ID, with null before
+  a window exists. The Flight window uses its configured element or canvas.
+- [x] HTML5 `addCallback` assigns the closure to the window element. The
+  public browser Stage probe checks registration, invocation, and the
+  native JavaScript receiver for `call()`.
 - [x] `call(functionName, p1 ... p5)` returns null outside HTML5. On HTML5 it
   evaluates the requested JavaScript expression; unless the name matches a
   parenthesized expression, it rewrites the expression to bind the resolved

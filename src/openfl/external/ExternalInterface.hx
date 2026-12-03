@@ -163,10 +163,8 @@ import openfl.Lib;
 	public static function addCallback(functionName:String, closure:Dynamic):Void
 	{
 		#if (js && html5)
-		if (Lib.application != null && Lib.application.window != null && Lib.application.window.element != null)
-		{
-			untyped Lib.application.window.element[functionName] = closure;
-		}
+		final element = __getWindowElement();
+		if (element != null) Reflect.setField(element, functionName, closure);
 		#end
 	}
 
@@ -256,7 +254,11 @@ import openfl.Lib;
 		var fn:Dynamic;
 		try
 		{
+			#if flight_esm
+			fn = js.Syntax.code("(0, eval)({0})", functionName);
+			#else
 			fn = js.Lib.eval(functionName);
+			#end
 		}
 		catch (e)
 		{
@@ -302,14 +304,25 @@ import openfl.Lib;
 	private static function get_objectID():String
 	{
 		#if (js && html5)
-		if (Lib.application != null && Lib.application.window != null && Lib.application.window.element != null)
-		{
-			return Lib.application.window.element.id;
-		}
-		#end
-
+		return __getWindowElement()?.id;
+		#else
 		return null;
+		#end
 	}
+
+	#if (js && html5)
+	private static function __getWindowElement():js.html.Element
+	{
+		final window = Lib.application?.window;
+		if (window == null) return null;
+		#if openfl_flight_web
+		final element:js.html.Element = Reflect.field(@:privateAccess window.__attributes, "element");
+		return element ?? (@:privateAccess window.__webWindow)?.canvas;
+		#else
+		return window.element;
+		#end
+	}
+	#end
 }
 #else
 typedef ExternalInterface = flash.external.ExternalInterface;
