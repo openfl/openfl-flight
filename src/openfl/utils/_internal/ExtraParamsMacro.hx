@@ -73,6 +73,10 @@ class ExtraParamsMacro
 
 		Compiler.define("openfl", "9.5.2");
 		Compiler.define("openfl_flight_native_host");
+		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio.h"])))
+			Compiler.define("openfl_flight_desktop_audio");
+		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio_samples.h"])))
+			Compiler.define("openfl_flight_desktop_audio_samples");
 		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{
 			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);

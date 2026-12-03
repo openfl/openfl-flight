@@ -35,6 +35,10 @@ try {
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_audio.h')))
+      args.push('-D', 'openfl_flight_desktop_audio');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_audio_samples.h')))
+      args.push('-D', 'openfl_flight_desktop_audio_samples');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_dialog.h')))
       args.push('-D', 'openfl_flight_desktop_dialog');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))

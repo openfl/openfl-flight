@@ -1,0 +1,36 @@
+#include "openfl_desktop_audio_samples.h"
+
+int32_t HL_NAME(openfl_desktop_audio_samples_open)(vbyte *host, int32_t device) {
+    return openfl_desktop_audio_samples_open((FlightSdlServiceHost *)host, device);
+}
+DEFINE_PRIM(_I32, openfl_desktop_audio_samples_open, _BYTES _I32);
+
+bool HL_NAME(openfl_desktop_audio_samples_queue)(vbyte *host, int32_t stream, vbyte *samples, int32_t frames) {
+    return openfl_desktop_audio_samples_queue((FlightSdlServiceHost *)host, stream, samples, frames);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_audio_samples_queue, _BYTES _I32 _BYTES _I32);
+
+void HL_NAME(openfl_desktop_audio_samples_finish)(vbyte *host, int32_t stream) {
+    openfl_desktop_audio_samples_finish((FlightSdlServiceHost *)host, stream);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_finish, _BYTES _I32);
+
+void HL_NAME(openfl_desktop_audio_samples_close)(vbyte *host, int32_t stream) {
+    openfl_desktop_audio_samples_close((FlightSdlServiceHost *)host, stream);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_close, _BYTES _I32);
+
+int32_t HL_NAME(openfl_desktop_audio_samples_pending)(vbyte *host, int32_t stream) {
+    return openfl_desktop_audio_samples_pending((FlightSdlServiceHost *)host, stream);
+}
+DEFINE_PRIM(_I32, openfl_desktop_audio_samples_pending, _BYTES _I32);
+
+double HL_NAME(openfl_desktop_audio_samples_position)(vbyte *host, int32_t stream) {
+    return openfl_desktop_audio_samples_position((FlightSdlServiceHost *)host, stream);
+}
+DEFINE_PRIM(_F64, openfl_desktop_audio_samples_position, _BYTES _I32);
+
+void HL_NAME(openfl_desktop_audio_samples_transform)(vbyte *host, int32_t stream, float gain, float pan) {
+    openfl_desktop_audio_samples_transform((FlightSdlServiceHost *)host, stream, gain, pan);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_transform, _BYTES _I32 _F32 _F32);

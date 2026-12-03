@@ -1,0 +1,176 @@
+diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
+--- a/crates/flight-host-sdl/src/native_services.rs
++++ b/crates/flight-host-sdl/src/native_services.rs
+@@ -11,6 +11,8 @@
+     feature = "timers"
+ ))]
+ use std::collections::BTreeMap;
++#[cfg(feature = "audio")]
++use std::collections::VecDeque;
+ use std::fmt;
+ #[cfg(all(unix, feature = "filesystem"))]
+ use std::io::{Read, Seek, SeekFrom, Write};
+@@ -266,6 +268,7 @@
+     devices: BTreeMap<i32, AudioDeviceState>,
+     graphs: BTreeMap<i32, (AudioDeviceHandle, f32)>,
+     pending_callbacks: Vec<(i32, Arc<dyn Fn() + Send + Sync>)>,
++    sample_streams: BTreeMap<i32, AudioSampleStream>,
+     sources: BTreeMap<i32, AudioSourceState>,
+ }
+
+@@ -288,6 +291,16 @@
+     playing: bool,
+     position: f64,
+     route: Option<AudioRoute>,
++}
++
++#[cfg(feature = "audio")]
++struct AudioSampleStream {
++    device: AudioDeviceHandle,
++    frames: VecDeque<[f32; 2]>,
++    rendered_frames: u64,
++    gain: f32,
++    pan: f32,
++    ended: bool,
+ }
+
+ #[cfg(feature = "audio")]
+@@ -920,6 +933,7 @@
+             devices: BTreeMap::new(),
+             graphs: BTreeMap::new(),
+             pending_callbacks: Vec::new(),
++            sample_streams: BTreeMap::new(),
+             sources: BTreeMap::new(),
+         }),
+         #[cfg(feature = "audio")]
+@@ -1310,6 +1324,7 @@
+         return;
+     }
+     audio.buffers.retain(|_, buffer| buffer.device != device);
++    audio.sample_streams.retain(|_, stream| stream.device != device);
+     audio.sources.retain(|_, source| source.device != device);
+     let graphs: Vec<i32> = audio
+         .graphs
+@@ -1642,6 +1657,18 @@
+             }
+             audio.sources.insert(source_id, source);
+         }
++        for stream in audio.sample_streams.values_mut().filter(|stream| stream.device == device) {
++            let left_gain = stream.gain * (1.0 - stream.pan.max(0.0));
++            let right_gain = stream.gain * (1.0 + stream.pan.min(0.0));
++            for frame in output.chunks_exact_mut(2) {
++                let Some([left, right]) = stream.frames.pop_front() else {
++                    break;
++                };
++                frame[0] += left * left_gain;
++                frame[1] += right * right_gain;
++                stream.rendered_frames += 1;
++            }
++        }
+         for sample in &mut output {
+             *sample = sample.clamp(-1.0, 1.0);
+         }
+@@ -1666,6 +1693,95 @@
+         audio.pending_callbacks.extend(ended);
+     }
+     return output;
++}
++
++#[cfg(feature = "audio")]
++pub fn create_sdl_service_audio_sample_stream(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
++    let mut audio = host.state.audio.lock().unwrap();
++    if !audio.devices.contains_key(&device.0) {
++        return 0;
++    }
++    let id = allocate_audio_handle(&host.state);
++    if id == 0 {
++        return 0;
++    }
++    audio.sample_streams.insert(
++        id,
++        AudioSampleStream {
++            device,
++            frames: VecDeque::new(),
++            rendered_frames: 0,
++            gain: 1.0,
++            pan: 0.0,
++            ended: false,
++        },
++    );
++    return id;
++}
++
++#[cfg(feature = "audio")]
++pub fn queue_sdl_service_audio_samples(host: &SdlServiceHost, id: i32, samples: &[f32]) -> bool {
++    let mut audio = host.state.audio.lock().unwrap();
++    let Some(stream) = audio.sample_streams.get_mut(&id) else {
++        return false;
++    };
++    if stream.ended || samples.len() % 2 != 0 || stream.frames.len() + samples.len() / 2 > 16384 {
++        return false;
++    }
++    stream.frames.extend(samples.chunks_exact(2).map(|pair| {
++        let finite = |sample: f32| if sample.is_finite() { sample } else { 0.0 };
++        [finite(pair[0]), finite(pair[1])]
++    }));
++    return true;
++}
++
++#[cfg(feature = "audio")]
++pub fn finish_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
++    if let Some(stream) = host.state.audio.lock().unwrap().sample_streams.get_mut(&id) {
++        stream.ended = true;
++    }
++}
++
++#[cfg(feature = "audio")]
++pub fn close_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
++    host.state.audio.lock().unwrap().sample_streams.remove(&id);
++}
++
++#[cfg(feature = "audio")]
++pub fn get_sdl_service_audio_sample_stream_pending(host: &SdlServiceHost, id: i32) -> i32 {
++    let audio = host.state.audio.lock().unwrap();
++    let Some(stream) = audio.sample_streams.get(&id) else {
++        return -2;
++    };
++    if audio.devices.get(&stream.device.0).is_none_or(|device| {
++        matches!(device.status, SdlAudioDeviceStatus::Failed(_) | SdlAudioDeviceStatus::Invalid)
++    }) {
++        return -2;
++    }
++    if stream.ended && stream.frames.is_empty() {
++        return -1;
++    }
++    return stream.frames.len() as i32;
++}
++
++#[cfg(feature = "audio")]
++pub fn get_sdl_service_audio_sample_stream_position(host: &SdlServiceHost, id: i32) -> f64 {
++    let audio = host.state.audio.lock().unwrap();
++    let Some(stream) = audio.sample_streams.get(&id) else {
++        return 0.0;
++    };
++    let Some(device) = audio.devices.get(&stream.device.0) else {
++        return 0.0;
++    };
++    return stream.rendered_frames as f64 * 1000.0 / f64::from(device.sample_rate);
++}
++
++#[cfg(feature = "audio")]
++pub fn set_sdl_service_audio_sample_stream_transform(host: &SdlServiceHost, id: i32, gain: f32, pan: f32) {
++    if let Some(stream) = host.state.audio.lock().unwrap().sample_streams.get_mut(&id) {
++        stream.gain = if gain.is_finite() { gain } else { 0.0 };
++        stream.pan = if pan.is_finite() { pan.clamp(-1.0, 1.0) } else { 0.0 };
++    }
+ }
+
+ #[cfg(all(unix, feature = "preferences"))]
+@@ -2321,6 +2437,7 @@
+             let mut audio = self.audio.lock().unwrap();
+             audio.commands.clear();
+             audio.pending_callbacks.clear();
++            audio.sample_streams.clear();
+             audio.sources.clear();
+             audio.buffers.clear();
+             audio.buses.clear();

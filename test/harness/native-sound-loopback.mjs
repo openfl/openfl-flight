@@ -5,27 +5,12 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createMonoPcmWave } from './pcm-wave.mjs';
 
 const [command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('Supply the command for NativeSoundLoadingProbe');
 
-const samples = 800;
-const wav = Buffer.alloc(44 + samples * 2);
-wav.write('RIFF', 0);
-wav.writeUInt32LE(wav.length - 8, 4);
-wav.write('WAVEfmt ', 8);
-wav.writeUInt32LE(16, 16);
-wav.writeUInt16LE(1, 20);
-wav.writeUInt16LE(1, 22);
-wav.writeUInt32LE(8000, 24);
-wav.writeUInt32LE(16000, 28);
-wav.writeUInt16LE(2, 32);
-wav.writeUInt16LE(16, 34);
-wav.write('data', 36);
-wav.writeUInt32LE(samples * 2, 40);
-for (let index = 0; index < samples; index++) {
-  wav.writeInt16LE(index % 2 === 0 ? 12000 : -12000, 44 + index * 2);
-}
+const wav = createMonoPcmWave(8000, 800, frame => frame % 2 === 0 ? 12000 : -12000);
 
 const work = await mkdtemp(join(tmpdir(), 'openfl-audio-'));
 const requests = [];

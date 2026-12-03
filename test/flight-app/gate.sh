@@ -140,6 +140,8 @@ node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/prob
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/cpp"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/cpp"
 font="$PWD/assets/fonts/NotoSerif-Regular.ttf"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-text-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
@@ -154,6 +156,10 @@ for backend in sdl winit; do
     node test/harness/native-sound-loopback.mjs xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/sound-loading/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     node test/harness/native-sound-loopback.mjs xvfb-run -a "$out/sound-loading/cpp/NativeSoundLoadingProbe"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/sound-playback/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    node test/harness/native-sound-capture.mjs xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/sound-playback/hl/app.hl"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    node test/harness/native-sound-capture.mjs xvfb-run -a "$out/sound-playback/cpp/NativeSoundPlaybackProbe"
 done
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"

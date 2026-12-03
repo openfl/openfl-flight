@@ -1,0 +1,96 @@
+use flight_sdk::AudioDeviceHandle;
+use flight_host_sdl::SdlServiceHost;
+
+fn with_host<T>(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    operation: impl FnOnce(&SdlServiceHost) -> T,
+) -> Option<T> {
+    crate::ffi_sdl_service_operation(|| {
+        let entry = crate::ffi_find_sdl_service_host(host.addr())?;
+        let owner = entry.host.try_borrow().ok()?;
+        Some(operation(owner.as_ref()?))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_open(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    device: i32,
+) -> i32 {
+    with_host(host, |owner| {
+        flight_host_sdl::create_sdl_service_audio_sample_stream(owner, AudioDeviceHandle(device))
+    })
+    .unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_audio_samples_queue(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+    samples: *const u8,
+    frames: i32,
+) -> bool {
+    let samples = samples.cast::<f32>();
+    if samples.is_null() || !samples.is_aligned() || !(1..=8192).contains(&frames) {
+        return false;
+    }
+    let input = unsafe { std::slice::from_raw_parts(samples, frames as usize * 2) };
+    with_host(host, |owner| {
+        flight_host_sdl::queue_sdl_service_audio_samples(owner, stream, input)
+    })
+    .unwrap_or(false)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_finish(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::finish_sdl_service_audio_sample_stream(owner, stream)
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_close(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::close_sdl_service_audio_sample_stream(owner, stream)
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_pending(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+) -> i32 {
+    with_host(host, |owner| {
+        flight_host_sdl::get_sdl_service_audio_sample_stream_pending(owner, stream)
+    })
+    .unwrap_or(-2)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_position(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+) -> f64 {
+    with_host(host, |owner| {
+        flight_host_sdl::get_sdl_service_audio_sample_stream_position(owner, stream)
+    })
+    .unwrap_or(0.0)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_transform(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+    gain: f32,
+    pan: f32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::set_sdl_service_audio_sample_stream_transform(owner, stream, gain, pan)
+    });
+}

@@ -19,6 +19,10 @@ import openfl.media._internal.FlightNativeAudioCodecs;
 import openfl.events.SecurityErrorEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLLoaderDataFormat;
+#if openfl_flight_desktop_audio
+import flight.AudioChannel as FlightAudioChannel;
+import openfl.display._internal.FlightDesktopHost;
+#end
 #else
 import flight.Audio as FlightAudio;
 import flight.Media as FlightMedia;
@@ -42,6 +46,9 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.IOErrorEvent;
 import openfl.events.ProgressEvent;
+#if openfl_flight_desktop_audio_samples
+import openfl.events.SampleDataEvent;
+#end
 import openfl.net.URLRequest;
 import openfl.utils.ByteArray;
 import openfl.utils.Endian;
@@ -426,15 +433,15 @@ class Sound extends EventDispatcher
 
 	public function play(startTime:Float = 0.0, loops:Int = 0, sndTransform:SoundTransform = null):SoundChannel
 	{
-		#if (flight >= "0.6.0" && (hl || cpp))
-		// The desktop package has no binding for opening a playback device.
-		return null;
-		#else
 		if (SoundMixer.__soundChannels.length >= SoundMixer.MAX_ACTIVE_CHANNELS) return null;
 
 		var channelPosition = __urlLoading ? 0 : startTime;
+		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
 		var flightChannel = __flightResource == null ? null : __playFlightResource(__flightResource, startTime, loops, sndTransform);
 		var channel = new SoundChannel(this, flightChannel, sndTransform, channelPosition);
+		#else
+		var channel = new SoundChannel(this, sndTransform, channelPosition);
+		#end
 		if (__urlLoading)
 		{
 			// OpenFL 9.5.2 retains only the most recently requested source while a
@@ -442,21 +449,33 @@ class Sound extends EventDispatcher
 			// are never bound to that load's eventual resource.
 			__pendingChannels = [{ channel: channel, loops: loops, startTime: startTime }];
 		}
-		return channel;
+		#if openfl_flight_desktop_audio_samples
+		else if (__flightResource == null && hasEventListener(SampleDataEvent.SAMPLE_DATA))
+		{
+			channel.__startSampleData();
+		}
 		#end
+		return channel;
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
+	#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private function __playFlightResource(resource:FlightAudioResource, startTime:Float, loops:Int,
 			sndTransform:SoundTransform):FlightAudioChannel
 	{
+		final transform = sndTransform == null ? new SoundTransform() : sndTransform;
+		#if openfl_flight_desktop_audio
+		final host = FlightDesktopHost.current;
+		if (host == null) return null;
+		final pan = SoundMixer.__soundTransform.pan + transform.pan;
+		return host.playAudio(resource, startTime, SoundMixer.__soundTransform.volume * transform.volume, Math.max(-1, Math.min(1, pan)),
+			loops > 1 ? loops - 1 : 0);
+		#else
 		#if (js && flight_esm)
 		var sampleRate = FlightAudio.getAudioResourceSampleRate(resource);
 		if (sampleRate < 3000 || sampleRate > 768000) return null;
 		#end
 		var audioDevice = SoundMixer.__getFlightAudioDevice();
 		if (audioDevice == null) return null;
-		var transform = sndTransform == null ? new SoundTransform() : sndTransform;
 		var backend = SoundMixer.__getFlightAudioDeviceBackend();
 		if (backend == null) return null;
 		return FlightMedia.playAudioResource(backend, audioDevice, resource, {
@@ -464,6 +483,7 @@ class Sound extends EventDispatcher
 			gain: SoundMixer.__soundTransform.volume * transform.volume,
 			loops: loops > 1 ? loops - 1 : 0
 		});
+		#end
 	}
 
 	#end
@@ -492,9 +512,9 @@ class Sound extends EventDispatcher
 		dispatchEvent(new Event(Event.COMPLETE));
 		if (generation != __loadGeneration) return;
 
-		#if !(flight >= "0.6.0" && (hl || cpp))
 		var pending = __pendingChannels;
 		__pendingChannels = [];
+		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
 		for (item in pending)
 		{
 			var channel:SoundChannel = item.channel;
@@ -621,6 +641,14 @@ class Sound extends EventDispatcher
 	#if (js && html5)
 	@:noCompletion private function get_sampleRate():Int
 	{
+		#if flight_esm
+		final device = SoundMixer.__getFlightAudioDevice();
+		if (device != null)
+		{
+			final context:js.html.audio.AudioContext = untyped FlightHostWeb.webHostAudioDevice.getDeviceAudioContext(device);
+			if (context != null) return Std.int(context.sampleRate);
+		}
+		#end
 		return 44100;
 	}
 	#end

@@ -65,6 +65,13 @@ import flight.hostLime.LimeAudio;
 
 	@:noCompletion private static var __soundChannels:Array<SoundChannel> = new Array();
 	@:noCompletion private static var __soundTransform:SoundTransform = #if (mute || mute_sound) new SoundTransform(0) #else new SoundTransform() #end;
+	#if openfl_flight_desktop_audio
+	@:allow(openfl.display._internal.FlightDesktopHost)
+	private static function __pollDesktopAudio():Void
+	{
+		for (channel in __soundChannels.copy()) channel.__pollDesktopAudio();
+	}
+	#end
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __flightAudioDevice:FlightAudioDevice;
 	@:noCompletion private static var __flightAudioDeviceBackend:FlightAudioDeviceBackend;

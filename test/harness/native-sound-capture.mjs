@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createMonoPcmWave } from './pcm-wave.mjs';
+
+const commandLine = process.argv.slice(2);
+const staticOnly = commandLine[0] === '--static';
+if (staticOnly) commandLine.shift();
+const [command, ...args] = commandLine;
+if (!command) throw new Error('Supply the command for NativeSoundPlaybackProbe');
+
+const work = await mkdtemp(join(tmpdir(), 'openfl-audio-capture-'));
+const output = join(work, 'mixed.f32le');
+const clip = join(work, 'pending.wav');
+const sampleRate = 44100;
+let timer;
+try {
+  await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
+  const probe = spawn(command, [...args, clip], {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      SDL_AUDIO_DRIVER: 'disk',
+      SDL_AUDIO_DISK_OUTPUT_FILE: output,
+      SDL_AUDIO_DISK_TIMESCALE: '1',
+      SDL_AUDIO_FORMAT: 'F32LE',
+      SDL_AUDIO_CHANNELS: '2',
+      SDL_AUDIO_FREQUENCY: String(sampleRate),
+    },
+  });
+  timer = setTimeout(() => probe.kill(), 15000);
+  const [code, signal] = await once(probe, 'exit');
+  assert.equal(code, 0, 'NativeSoundPlaybackProbe exited with ' + (signal ?? code));
+
+  const audio = await readFile(output);
+  assert.equal(audio.length % 8, 0);
+  const tolerance = 0.0005;
+  const near = (value, expected) => Math.abs(value - expected) < tolerance;
+  let overlap = 0;
+  let looping = 0;
+  let pending = 0;
+  let abandoned = 0;
+  let streamed = 0;
+  let firstStreamFrame = -1;
+  let lastStreamFrame = -1;
+  for (let offset = 0; offset < audio.length; offset += 8) {
+    const left = audio.readFloatLE(offset);
+    const right = audio.readFloatLE(offset + 4);
+    assert(Number.isFinite(left) && Number.isFinite(right), 'SDL emitted a non-finite audio sample');
+    if (near(left, 0.0625) && near(right, 0.1875)) overlap++;
+    else if (near(left, 0.0625) && near(right, 0.0625)) looping++;
+    else if (near(left, 0) && near(right, -0.25)) pending++;
+    else if (near(left, -0.25) && near(right, 0)) abandoned++;
+    else if (near(left, 0.125) && near(right, -0.0625)) {
+      lastStreamFrame = offset / 8;
+      if (firstStreamFrame < 0) firstStreamFrame = lastStreamFrame;
+      streamed++;
+    }
+  }
+  const checkFrames = (label, actual, expected) => {
+    assert(Math.abs(actual - expected) <= 64, `${label} occupied ${actual} frames, expected ${expected}`);
+  };
+  checkFrames('Simultaneous panned clips', overlap, 1764);
+  checkFrames('The seeked clip and one repeat', looping + overlap, 14994);
+  checkFrames('The most recent pending clip', pending, 3528);
+  assert.equal(abandoned, 0, 'An earlier pending clip became audible');
+  if (!staticOnly) {
+    checkFrames('Three dynamic stereo blocks', streamed, 12288);
+    assert.equal(lastStreamFrame - firstStreamFrame + 1, streamed, 'The dynamic queue ran out between blocks');
+  }
+  console.log(`PASS captured SDL stereo PCM (${overlap} mixed, ${looping + overlap} looped, ${pending} pending, ${streamed} streamed frames)`);
+} finally {
+  clearTimeout(timer);
+  await rm(work, { recursive: true, force: true });
+}

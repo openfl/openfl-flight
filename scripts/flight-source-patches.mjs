@@ -3,6 +3,7 @@ export const flightSourceCommit = '6a8cec10890408e9b494b6c53bd2471a6b0433a0';
 export const webPatch = 'scripts/flight-wrap-web.patch';
 
 export const nativeManifestPatches = [
+  ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
   ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
