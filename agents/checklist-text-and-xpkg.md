@@ -161,15 +161,12 @@ differ.
   marks, surrogate pairs, and a format boundary within a word. OpenFL's engine
   has target-specific UTF8String and glyph-position adjustments that the
   current Haxe adapter does not normalize before calling Flight.
-- [ ] OpenFL 9.5.2 derives public TextField bounds and text bounds during its
-  layout pass. Flight computes RichText local bounds, but the adapter does not
-  copy those bounds into the owning OpenFL TextField (see the missing
-  `TextField.__getBounds` item above).
-- [ ] There is no explicit text measurement provider installed by openfl-flight.
-  The comparison harness consequently records `textWidth == 0` and cannot test
-  proportional layout. Host render setup may supply measurements on a live
-  target, but eager metrics before first render and consistency across GL,
-  Cairo, Canvas, and DOM need verification.
+- [x] The public field rectangle supplies display bounds. Flight layout
+  measures text bounds separately from the field rectangle.
+- [x] The browser and native desktop supply Flight with text measurement
+  providers. `NativeDesktopTextLayoutSmoke` checks actual widths and line
+  heights with a fixture font. The headless compatibility harness still
+  measures zero glyph widths.
 - [x] The Flight RichText node supplies the actual renderer-facing embedded/
   device family string and bold/italic selection rather than retaining the old
   target-specific TextEngine render branches.

@@ -89,6 +89,15 @@ for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_PUBLIC_STAGE=1 OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a test/display-smoke/check-native.sh "$out/public-stage-native/cpp/PublicDesktopStageProbe"
 done
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"
+font="$PWD/assets/fonts/NotoSerif-Regular.ttf"
+for backend in sdl winit; do
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-text-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a test/display-smoke/check-public-native-text.sh "$font" "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-text-native/hl/app.hl"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    xvfb-run -a test/display-smoke/check-public-native-text.sh "$font" "$out/public-text-native/cpp/PublicDesktopTextProbe"
+done
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"
