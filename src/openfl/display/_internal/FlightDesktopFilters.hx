@@ -7,11 +7,13 @@ import flight.SdlHostGlScene2DRenderProxies;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.display.DisplayObject;
+import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
+import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 
@@ -26,11 +28,13 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 /** Collects per-object filter passes in child-first order for the Flight frame. **/
 @:noCompletion
 @:unreflective
+@:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.filters.BitmapFilter)
 class FlightDesktopFilters
 {
 	private var handle:FilterHandle;
+	private final bitmaps:Array<BitmapHandle> = [];
 
 	public function new() {}
 
@@ -91,10 +95,12 @@ class FlightDesktopFilters
 		}));
 		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;
 		if (handle == null) handle = FilterAbi.create();
+		for (bitmap in bitmaps) FilterAbi.addBitmap(handle, bitmap);
+		bitmaps.resize(0);
 		FilterAbi.add(handle, source.__flightNode, data, packet.length);
 	}
 
-	private static function describe(filter:BitmapFilter):Dynamic
+	private function describe(filter:BitmapFilter):Dynamic
 	{
 		if (Std.isOfType(filter, ColorMatrixFilter))
 			return {kind: "matrix", matrix: (cast filter : ColorMatrixFilter).matrix};
@@ -146,6 +152,20 @@ class FlightDesktopFilters
 				preserveAlpha: convolution.preserveAlpha, clamp: true
 			};
 		}
+		if (filter is DisplacementMapFilter)
+		{
+			final displacement:DisplacementMapFilter = cast filter;
+			final bitmap = displacement.mapBitmap;
+			if (bitmap == null || bitmap.__flightBitmap == null || bitmap.width <= 0 || bitmap.height <= 0) return null;
+			final point = displacement.mapPoint;
+			final index = bitmaps.length;
+			bitmaps.push(bitmap.__flightBitmap);
+			return {
+				kind: "displacement", bitmap: index, x: point == null ? 0 : point.x, y: point == null ? 0 : point.y,
+				componentX: displacement.componentX, componentY: displacement.componentY, scaleX: displacement.scaleX, scaleY: displacement.scaleY,
+				mode: (displacement.mode : String), color: displacement.color, alpha: displacement.alpha
+			};
+		}
 		return null;
 	}
 }
@@ -160,6 +180,9 @@ private extern class FilterAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_add") #else @:native("openfl_desktop_filters_add") #end
 	static function add(filters:FilterHandle, node:FlightNode, packet:FilterBytes, length:Int):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_bitmap") #else @:native("openfl_desktop_filters_bitmap") #end
+	static function addBitmap(filters:FilterHandle, bitmap:BitmapHandle):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_gl") #else @:native("openfl_desktop_filters_prepare_gl") #end
 	static function prepareGl(filters:FilterHandle, state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies):Bool;

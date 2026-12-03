@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 void *openfl_desktop_filters_create(void);
+void openfl_desktop_filters_bitmap(void *filters, const void *bitmap);
 void openfl_desktop_filters_add(void *filters, const FlightNode *node, const uint8_t *data, int32_t length);
 bool openfl_desktop_filters_prepare_gl(void *filters, void *state, void *proxies);
 bool openfl_desktop_filters_prepare_wgpu(void *filters, void *state, void *proxies);

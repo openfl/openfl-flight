@@ -7,11 +7,14 @@ use flight_sdk::effects::{EffectRef, EffectValue, create_bevel_effect, create_co
     create_drop_shadow_effect, create_inner_glow_effect, create_inner_shadow_effect,
     create_outer_glow_effect};
 use flight_sdk::effects_gl::contract::{GlEffectContext, GlGaussianBlurOptions,
-    apply_color_matrix_pass_to_gl, apply_gaussian_blur_to_gl, get_gl_effect_runner,
+    apply_color_matrix_pass_to_gl, apply_gaussian_blur_to_gl, get_gl_effect_program, get_gl_effect_runner,
+    get_gl_effect_uniform_location,
     register_gl_bevel_effect, register_gl_convolution_effect, register_gl_drop_shadow_effect,
     register_gl_inner_glow_effect, register_gl_inner_shadow_effect, register_gl_outer_glow_effect};
 use flight_sdk::effects_wgpu::contract::{WgpuGaussianBlurOptions, apply_color_matrix_pass_to_wgpu, apply_gaussian_blur_to_wgpu};
-use flight_sdk::effects_wgpu::contract::{clear_wgpu_effect_target, get_wgpu_effect_runner, register_wgpu_bevel_effect,
+use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffectPipeline,
+    clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, get_wgpu_effect_pass_state,
+    get_wgpu_effect_runner, register_wgpu_bevel_effect,
     register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
 use flight_sdk::node::contract::AdjustmentRef;
@@ -20,8 +23,9 @@ use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::*;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::*;
+use flight_sdk::texture::TextureColorSpace;
 use flight_sdk::{
-    Matrix, Node2DRef, NodeRef, Rectangle, Ref, RenderCache, RenderProxies2D, RenderState,
+    Bitmap, Matrix, Node2DRef, NodeRef, Rectangle, Ref, RenderCache, RenderProxies2D, RenderState,
     RenderTargetClear, RenderTargetDescriptor, compute_node_root_local_bounds_rectangle,
     create_matrix, create_rectangle, create_render_cache, get_entity_id, get_node_children,
     get_node_color_adjustments, get_node_local_matrix, inverse_matrix,
@@ -34,6 +38,7 @@ use serde_json::Value;
 enum FilterPass {
     Blur { x: f32, y: f32 },
     ColorMatrix(Vec<f32>),
+    Displacement(Displacement),
     Effect(EffectRef),
 }
 
@@ -54,11 +59,13 @@ struct Entry {
 #[derive(Default)]
 struct Filters {
     pending: Vec<Request>,
+    bitmaps: Vec<Option<Ref<Bitmap>>>,
     entries: HashMap<u64, Entry>,
     gl_scratch: [Option<GlTextureRenderTarget>; 3],
     wgpu_scratch: [Option<Ref<WgpuTextureRenderTarget>>; 3],
     gl_pool: Option<GlTextureRenderTargetPool>,
     wgpu_pool: Option<WgpuRenderTargetPool>,
+    wgpu_displacement: Option<WgpuDualSourceEffectPipeline>,
 }
 
 struct CacheGeometry {
@@ -68,6 +75,199 @@ struct CacheGeometry {
     placement: Matrix,
     bounds: Rectangle,
 }
+
+struct Displacement {
+    bitmap: Ref<Bitmap>,
+    point: [f64; 2],
+    components: [i32; 2],
+    scales: [f32; 2],
+    mode: i32,
+    color: [f32; 4],
+}
+
+impl Displacement {
+    fn parse(value: &Value, bitmaps: &[Option<Ref<Bitmap>>]) -> Option<Self> {
+        let bitmap = bitmaps.get(value["bitmap"].as_u64()? as usize)?.as_ref()?.clone();
+        let channel = |key: &str| match value[key].as_i64() {
+            Some(1) => 0,
+            Some(2) => 1,
+            Some(4) => 2,
+            Some(8) => 3,
+            _ => -1,
+        };
+        let mode = match value["mode"].as_str() {
+            Some("clamp") => 0,
+            Some("color") => 1,
+            Some("ignore") => 2,
+            _ => 3,
+        };
+        let alpha = number(&value["alpha"]).clamp(0.0, 1.0) as f32;
+        let rgb = value["color"].as_i64().unwrap_or_default();
+        let color = |shift| ((rgb >> shift) & 255i64) as f32 * alpha / 255.0;
+        Some(Self {
+            bitmap,
+            point: [number(&value["x"]), number(&value["y"])],
+            components: [channel("componentX"), channel("componentY")],
+            scales: [number(&value["scaleX"]) as f32, number(&value["scaleY"]) as f32],
+            mode,
+            color: [color(16), color(8), color(0), alpha],
+        })
+    }
+
+    fn transforms(&self, geometry: &CacheGeometry) -> ([f32; 4], [f32; 2], [f32; 4]) {
+        let map = &geometry.placement;
+        let mut raster = identity();
+        inverse_matrix(&mut raster, map);
+        let coefficients = |m: &Matrix| [m.a as f32, m.c as f32, m.b as f32, m.d as f32];
+        let offset = [(map.tx - self.point[0]) as f32, (map.ty - self.point[1]) as f32];
+        (coefficients(map), offset, coefficients(&raster))
+    }
+
+    fn draw_gl(&self, state: &GlRenderState, source: &GlTextureRenderTarget, dest: &GlTextureRenderTarget,
+        geometry: &CacheGeometry,
+    ) -> Result<(), String> {
+        // Map channels are byte data. The upload must preserve their encoded values.
+        let bitmap = self.bitmap.read().unwrap();
+        let map = bind_gl_bitmap_texture(state, &bitmap, None, Some(false), false, TextureColorSpace::Linear)?;
+        let program = get_gl_effect_program(state, "openfl.displacement", DISPLACEMENT_GLSL)?;
+        let uniform = |name| get_gl_effect_uniform_location(state, &program, name);
+        let components = uniform("u_components");
+        let scales = uniform("u_scales");
+        let map_matrix = uniform("u_mapMatrix");
+        let map_offset = uniform("u_mapOffset");
+        let displacement_matrix = uniform("u_displacementMatrix");
+        let mode = uniform("u_mode");
+        let color = uniform("u_color");
+        let (raster_to_map, offset, object_to_raster) = self.transforms(geometry);
+        draw_gl_fullscreen_pass(state, &program, &[source.texture, map], Some(dest), |gl, _| unsafe {
+            gl.uniform_2_i32(components.as_ref(), self.components[0], self.components[1]);
+            gl.uniform_2_f32_slice(scales.as_ref(), &self.scales);
+            gl.uniform_4_f32_slice(map_matrix.as_ref(), &raster_to_map);
+            gl.uniform_2_f32_slice(map_offset.as_ref(), &offset);
+            gl.uniform_4_f32_slice(displacement_matrix.as_ref(), &object_to_raster);
+            gl.uniform_1_i32(mode.as_ref(), self.mode);
+            gl.uniform_4_f32_slice(color.as_ref(), &self.color);
+        })
+    }
+
+    fn draw_wgpu(&self, state: &mut WgpuRenderState, source: &WgpuTextureRenderTarget, dest: &WgpuTextureRenderTarget,
+        geometry: &CacheGeometry, pipeline: &mut Option<WgpuDualSourceEffectPipeline>,
+    ) {
+        let map = bind_wgpu_bitmap_texture(state, &self.bitmap.read().unwrap(), Some(false), Some(false), Some(TextureColorSpace::Linear));
+        let pipeline = pipeline.get_or_insert_with(|| create_wgpu_dual_source_effect_pipeline(
+            state, DISPLACEMENT_WGSL, Some(WgpuEffectBlendMode::Replace),
+        ));
+        let device = get_wgpu_render_state_native_device(state);
+        let resources = get_wgpu_effect_pass_state(state);
+        let bind = |view| device.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &resources.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&resources.sampler) },
+            ],
+        });
+        let source_group = bind(&source.view);
+        let map_group = bind(&map.read().unwrap().view);
+        let (raster_to_map, offset, object_to_raster) = self.transforms(geometry);
+        let slot = (resources.acquire_slot)(state);
+        (resources.write_slot)(state, slot, &mut |floats, ints| {
+            floats[0..4].copy_from_slice(&raster_to_map);
+            floats[4..8].copy_from_slice(&object_to_raster);
+            floats[8..12].copy_from_slice(&self.color);
+            floats[12..14].copy_from_slice(&offset);
+            floats[14..16].copy_from_slice(&self.scales);
+            ints[16..18].copy_from_slice(&self.components);
+            ints[18] = self.mode;
+        });
+        let mut pass = (resources.begin_pass)(state, Some(dest), wgpu::LoadOp::Load);
+        pass.set_pipeline(&pipeline.pipeline);
+        pass.set_bind_group(0, &resources.uniform_bind_group, &[slot]);
+        pass.set_bind_group(1, &source_group, &[]);
+        pass.set_bind_group(2, &map_group, &[]);
+        pass.draw(0..6, 0..1);
+    }
+}
+
+// Bitmap rows are top-down. Both desktop render caches store their bottom row first.
+const DISPLACEMENT_GLSL: &str = r#"#version 300 es
+precision highp float;
+precision highp int;
+in vec2 v_texCoord;
+uniform sampler2D u_texture0;
+uniform sampler2D u_texture1;
+uniform ivec2 u_components;
+uniform vec2 u_scales;
+uniform vec4 u_mapMatrix;
+uniform vec2 u_mapOffset;
+uniform vec4 u_displacementMatrix;
+uniform int u_mode;
+uniform vec4 u_color;
+out vec4 result;
+vec2 transform(vec4 matrix, vec2 point) { return vec2(dot(matrix.xy, point), dot(matrix.zw, point)); }
+vec4 source(ivec2 top, ivec2 size) { return texelFetch(u_texture0, ivec2(top.x, size.y - 1 - top.y), 0); }
+void main() {
+    ivec2 size = textureSize(u_texture0, 0);
+    vec2 point = vec2(v_texCoord.x, 1.0 - v_texCoord.y) * vec2(size);
+    ivec2 mapPixel = ivec2(floor(transform(u_mapMatrix, point) + u_mapOffset));
+    vec2 channels = vec2(128.0);
+    if (all(greaterThanEqual(mapPixel, ivec2(0))) && all(lessThan(mapPixel, textureSize(u_texture1, 0)))) {
+        vec4 sampleColor = texelFetch(u_texture1, mapPixel, 0);
+        vec3 rgb = sampleColor.a > 0.0 ? clamp(sampleColor.rgb / sampleColor.a, 0.0, 1.0) : vec3(0.0);
+        vec4 rgba = round(vec4(rgb, sampleColor.a) * 255.0);
+        if (u_components.x >= 0) channels.x = rgba[u_components.x];
+        if (u_components.y >= 0) channels.y = rgba[u_components.y];
+    }
+    vec2 delta = transform(u_displacementMatrix, (channels - 128.0) * u_scales / 256.0);
+    ivec2 displaced = ivec2(floor(point + delta));
+    if (all(greaterThanEqual(displaced, ivec2(0))) && all(lessThan(displaced, size))) result = source(displaced, size);
+    else if (u_mode == 0) result = source(clamp(displaced, ivec2(0), size - 1), size);
+    else if (u_mode == 1) result = u_color;
+    else if (u_mode == 2) result = source(ivec2(point), size);
+    else result = source(ivec2(mod(vec2(displaced), vec2(size))), size);
+}"#;
+
+const DISPLACEMENT_WGSL: &str = r#"
+struct Uniforms {
+    mapMatrix: vec4f,
+    displacementMatrix: vec4f,
+    color: vec4f,
+    mapOffset: vec2f,
+    scales: vec2f,
+    components: vec2i,
+    mode: i32,
+}
+@group(0) @binding(0) var<uniform> uni: Uniforms;
+@group(1) @binding(0) var sourceTexture: texture_2d<f32>;
+@group(2) @binding(0) var mapTexture: texture_2d<f32>;
+fn transform(matrix: vec4f, point: vec2f) -> vec2f {
+    return vec2f(dot(matrix.xy, point), dot(matrix.zw, point));
+}
+fn source(top: vec2i, size: vec2i) -> vec4f {
+    return textureLoad(sourceTexture, vec2i(top.x, size.y - 1 - top.y), 0);
+}
+@fragment
+fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
+    let size = vec2i(textureDimensions(sourceTexture));
+    let point = vec2f(uv.x, 1.0 - uv.y) * vec2f(size);
+    let mapPixel = vec2i(floor(transform(uni.mapMatrix, point) + uni.mapOffset));
+    var channels = vec2f(128.0);
+    if all(mapPixel >= vec2i(0)) && all(mapPixel < vec2i(textureDimensions(mapTexture))) {
+        let sampleColor = textureLoad(mapTexture, mapPixel, 0);
+        var rgb = vec3f(0.0);
+        if sampleColor.a > 0.0 { rgb = clamp(sampleColor.rgb / sampleColor.a, vec3f(0.0), vec3f(1.0)); }
+        let rgba = round(vec4f(rgb, sampleColor.a) * 255.0);
+        if uni.components.x >= 0 { channels.x = rgba[uni.components.x]; }
+        if uni.components.y >= 0 { channels.y = rgba[uni.components.y]; }
+    }
+    let delta = transform(uni.displacementMatrix, (channels - 128.0) * uni.scales / 256.0);
+    let displaced = vec2i(floor(point + delta));
+    if all(displaced >= vec2i(0)) && all(displaced < size) { return source(displaced, size); }
+    if uni.mode == 0 { return source(clamp(displaced, vec2i(0), size - 1), size); }
+    if uni.mode == 1 { return uni.color; }
+    if uni.mode == 2 { return source(vec2i(point), size); }
+    return source((displaced % size + size) % size, size);
+}"#;
 
 // Flight composites the cached result with the object's opacity, color transform and blend mode.
 struct BakeAppearance<'a> {
@@ -105,7 +305,7 @@ fn number(value: &Value) -> f64 {
     value.as_f64().unwrap_or_default()
 }
 
-fn parse_pass(value: &Value) -> Option<FilterPass> {
+fn parse_pass(value: &Value, bitmaps: &[Option<Ref<Bitmap>>]) -> Option<FilterPass> {
     match value["kind"].as_str()? {
         "blur" => Some(FilterPass::Blur { x: number(&value["x"]) as f32, y: number(&value["y"]) as f32 }),
         "matrix" => {
@@ -116,6 +316,7 @@ fn parse_pass(value: &Value) -> Option<FilterPass> {
             }).collect();
             Some(FilterPass::ColorMatrix(matrix))
         }
+        "displacement" => Displacement::parse(value, bitmaps).map(FilterPass::Displacement),
         kind => parse_effect(kind, value).map(FilterPass::Effect),
     }
 }
@@ -154,16 +355,24 @@ pub extern "C" fn openfl_desktop_filters_create() -> *mut c_void {
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_filters_bitmap(filters: *mut c_void, bitmap: *const Ref<Bitmap>) {
+    let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
+    filters.bitmaps.push(unsafe { bitmap.as_ref() }.cloned());
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_filters_add(
     filters: *mut c_void, node: *const crate::FlightNode, data: *const u8, length: i32,
 ) {
     let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
+    let bitmaps = std::mem::take(&mut filters.bitmaps);
     let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
     let Some(appearance) = &node.node2d else { return };
     if data.is_null() || length <= 0 { return }
     let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return };
-    let passes = value["passes"].as_array().into_iter().flatten().filter_map(parse_pass).collect();
+    let passes = value["passes"].as_array().into_iter().flatten()
+        .filter_map(|value| parse_pass(value, &bitmaps)).collect();
     let padding = std::array::from_fn(|i| number(&value["padding"][i]));
     let matrix = value["matrix"].as_array().filter(|values| values.len() == 6).map(|values| {
         let [a, b, c, d, x, y] = std::array::from_fn(|i| number(&values[i]));
@@ -343,6 +552,7 @@ fn prepare_gl(
                             })?;
                         }
                         FilterPass::ColorMatrix(matrix) => apply_color_matrix_pass_to_gl(state, input, output, matrix)?,
+                        FilterPass::Displacement(filter) => filter.draw_gl(state, input, output, &size)?,
                         FilterPass::Effect(effect) => {
                             let effect = effect.read().unwrap();
                             let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
@@ -439,6 +649,9 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                     }
                     FilterPass::ColorMatrix(matrix) => {
                         apply_color_matrix_pass_to_wgpu(state, &input.read().unwrap(), &output.read().unwrap(), matrix);
+                    }
+                    FilterPass::Displacement(filter) => {
+                        filter.draw_wgpu(state, &input.read().unwrap(), &output.read().unwrap(), &size, &mut filters.wgpu_displacement);
                     }
                     FilterPass::Effect(effect) => {
                         let effect = effect.read().unwrap();
