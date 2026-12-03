@@ -1,0 +1,5 @@
+{
+  "defaults": true,
+  "countMatchesTarget": true,
+  "distinct": true
+}

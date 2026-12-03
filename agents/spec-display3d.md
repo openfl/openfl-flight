@@ -13,9 +13,9 @@ Legend:
 
 ## `Stage3D`
 
-- [ ] **Owner builder.** `Stage` creates its `stage3Ds` eagerly: the reference creates two on a
-  mobile build and four otherwise, while the adapter always creates four. `Stage3D.new(stage)`
-  itself is private/package-controlled.
+- [x] `Stage` creates two distinct Stage3D layers eagerly on mobile builds and four on other
+  builds. The constructor is private. The `display3d/eager-slots` fixture matches OpenFL 9.5.2
+  under both the default and `mobile` compiler definitions.
 - [x] A new instance has `context3D == null`, `visible == true`, and `x == y ==
   0`. `context3D` is externally read-only; `visible`, `x`, and `y` are mutable.
 - [ ] **Owner builder.** Compare pixel placement for fractional stage offsets, device scale, and

@@ -193,6 +193,10 @@ class Scenarios {
 				run: harness.scenarios.Display3DScenario.run
 			},
 			{
+				name: "display3d/eager-slots",
+				run: harness.scenarios.Display3DScenario.runEagerSlots
+			},
+			{
 				name: "display/movie-clip",
 				run: harness.scenarios.MovieClipScenario.run
 			},

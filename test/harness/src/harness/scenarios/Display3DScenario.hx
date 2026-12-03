@@ -36,6 +36,25 @@ import lime.graphics.RenderContextType;
 @:access(openfl.display.Stage3D)
 @:access(openfl.display3D.Context3D)
 class Display3DScenario {
+	public static function runEagerSlots():Dynamic {
+		final stage = createStage(320, 240);
+		final count = #if mobile 2 #else 4 #end;
+		var distinct = true;
+		var defaults = true;
+		for (index in 0...stage.stage3Ds.length) {
+			final layer = stage.stage3Ds[index];
+			for (earlier in 0...index) {
+				if (stage.stage3Ds[earlier] == layer) distinct = false;
+			}
+			if (layer.context3D != null || !layer.visible || layer.x != 0 || layer.y != 0) defaults = false;
+		}
+		return {
+			countMatchesTarget: stage.stage3Ds.length == count,
+			distinct: distinct,
+			defaults: defaults
+		};
+	}
+
 	public static function run():Dynamic {
 		var stage = createStage(320, 240);
 		if (Lib.current != null && Lib.current.parent == stage) stage.removeChild(Lib.current);
