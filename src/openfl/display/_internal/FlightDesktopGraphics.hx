@@ -26,8 +26,8 @@ private typedef BitmapPointer = cpp.ConstStar<cpp.Void>;
 @:unreflective
 class FlightDesktopGraphics
 {
-	public static var shaderPaint:(DisplayNode, Shader, Matrix)->Void;
-	public static var copyShaderPaint:(DisplayNode, DisplayNode)->Void;
+	public static var shaderPaint:(FlightDesktopNodeOwner, Shader, Matrix)->Void;
+	public static var copyShaderPaint:(FlightDesktopNodeOwner, FlightDesktopNodeOwner)->Void;
 
 	public static function createShape():DisplayNode
 	{

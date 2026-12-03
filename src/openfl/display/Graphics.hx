@@ -204,8 +204,8 @@ private typedef GraphicsCommandRecord =
 		if (__desktopShader == null) __splitDesktopShape(false); else __finishShaderFill();
 		__desktopShader = shader;
 		__desktopShaderMatrix = matrix == null ? null : matrix.clone();
-		FlightShape.shaderPaint(__flightShape, __desktopShader, __desktopShaderMatrix);
-		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 1);
+		FlightShape.shaderPaint(__shapeOwners[__shapeOwners.length - 1], __desktopShader, __desktopShaderMatrix);
+		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 0);
 		__fillActive = true;
 		__visible = true;
 		__invalidate();
@@ -262,7 +262,7 @@ private typedef GraphicsCommandRecord =
 			final mode = source.node2dBlendMode;
 			__flightShape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
 			FlightShape.copyShapeCommands(__flightShape, source);
-			if (FlightShape.copyShaderPaint != null) FlightShape.copyShaderPaint(source, __flightShape);
+			if (FlightShape.copyShaderPaint != null) FlightShape.copyShaderPaint(sourceGraphics.__shapeOwners[index], __shapeOwners[index]);
 		}
 		__desktopShader = sourceGraphics.__desktopShader;
 		__desktopShaderMatrix = sourceGraphics.__desktopShaderMatrix == null ? null : sourceGraphics.__desktopShaderMatrix.clone();
@@ -797,7 +797,7 @@ private typedef GraphicsCommandRecord =
 		final mode = previous.node2dBlendMode;
 		__flightShape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
 		if (copyFill && __desktopShader != null && FlightShape.shaderPaint != null)
-			FlightShape.shaderPaint(__flightShape, __desktopShader, __desktopShaderMatrix);
+			FlightShape.shaderPaint(__shapeOwners[__shapeOwners.length - 1], __desktopShader, __desktopShaderMatrix);
 	}
 	#end
 

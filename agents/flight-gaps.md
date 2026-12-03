@@ -64,8 +64,22 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   pairs the root and scene lifetimes and uses Flight's scene resize function.
 - `NativeDesktopPointerSmoke` paints bitmap children on that scene root
   and checks the presented pixels and pointer input on SDL and Winit. This
-  covers the host and scene carrier. Public desktop Stage uses the older
-  Flight display graph and still needs to migrate to the pinned package.
+  covers the host and scene carrier. OpenFL display wrappers retain their
+  own node handles when Flight removes the nodes from the scene. HashLink
+  and hxcpp finalizers release those handles when the wrappers are collected.
+- The pinned native facade exposes the render pass but omits the clear value
+  constructor. The scene overlay supplies the Stage background color to the
+  existing SDL and Winit render passes before either backend draws the list.
+
+## Carried native shape commands
+
+- `native/desktop-graphics/` submits retained fill, path, stroke and bitmap
+  commands to Flight's native Shape. A package patch exposes the number-array
+  token payload for gradients, paths, and triangles. OpenFL can use the
+  generated facade directly once it exposes the matching shape appenders.
+- `Graphics` keeps the current stroke when a shader or blend change starts a
+  new shape segment. The paint callback receives a retained node handle for
+  the segment that the native renderer will draw.
 
 ## Carried native window geometry binding
 
