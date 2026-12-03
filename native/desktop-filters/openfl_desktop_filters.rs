@@ -123,7 +123,7 @@ impl Displacement {
         (coefficients(map), offset, coefficients(&raster))
     }
 
-    fn draw_gl(&self, state: &GlRenderState, source: &GlTextureRenderTarget, dest: &GlTextureRenderTarget,
+    fn draw_gl(&self, state: &mut GlRenderState, source: &GlTextureRenderTarget, dest: &GlTextureRenderTarget,
         geometry: &CacheGeometry,
     ) -> Result<(), String> {
         // Map channels are byte data. The upload must preserve their encoded values.
