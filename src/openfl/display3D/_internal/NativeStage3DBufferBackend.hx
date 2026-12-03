@@ -1,9 +1,9 @@
 package openfl.display3D._internal;
 
 #if (openfl_flight_native_host && (hl || cpp) && !lime)
-/** Owns the two SDL GL Stage3D buffers and the multisample resolve surfaces. **/
+/** Owns SDL GL attachments and provides the operations used by Stage3DBuffers. **/
 @:noCompletion
-class NativeStage3DBuffers
+class NativeStage3DBufferBackend
 {
 	private static inline var READ_FRAMEBUFFER = 0x8CA8;
 	private static inline var DRAW_FRAMEBUFFER = 0x8CA9;
@@ -13,50 +13,47 @@ class NativeStage3DBuffers
 	private static inline var COLOR_BUFFER_BIT = 0x4000;
 	private static inline var NEAREST = 0x2600;
 
-	public final width:Int;
-	public final height:Int;
-	public final samples:Int;
 	private final gl:NativeStage3DGL;
 	private var vertexArray:Int;
-	private var back:Stage3DBufferTarget;
-	private var spare:Stage3DBufferTarget;
-	private var front:Stage3DBufferTarget;
 
-	public function new(gl:NativeStage3DGL, width:Int, height:Int, samples:Int, depthStencil:Bool)
+	public function new(gl:NativeStage3DGL)
 	{
 		this.gl = gl;
-		this.width = width;
-		this.height = height;
 		gl.makeCurrent();
-		this.samples = Std.int(Math.max(0, Math.min(samples, gl.getInteger(0x8D57)))); // MAX_SAMPLES
+		vertexArray = gl.createVertexArray();
+	}
+
+	public function allocate(width:Int, height:Int, antiAlias:Int, depthStencil:Bool):NativeStage3DBufferTarget
+	{
 		if (width <= 0 || height <= 0) throw new haxe.Exception("Stage3D back buffers need positive dimensions.");
+		final samples = Std.int(Math.max(0, Math.min(antiAlias, gl.getInteger(0x8D57)))); // MAX_SAMPLES
+		final previousDraw = gl.getInteger(DRAW_FRAMEBUFFER_BINDING);
 		final previousRenderbuffer = gl.getInteger(0x8CA7);
+		var target:NativeStage3DBufferTarget;
 		try
 		{
-			withFramebuffers((_, _) -> {
-				back = new Stage3DBufferTarget(gl, width, height, this.samples, depthStencil);
-				spare = new Stage3DBufferTarget(gl, width, height, this.samples, depthStencil);
-				vertexArray = gl.createVertexArray();
-			});
+			target = new NativeStage3DBufferTarget(gl, width, height, samples, depthStencil);
 		}
 		catch (error:Dynamic)
 		{
-			dispose();
+			gl.bindFramebuffer(DRAW_FRAMEBUFFER, previousDraw);
 			gl.bindRenderbuffer(0x8D41, previousRenderbuffer);
 			throw error;
 		}
+		gl.bindFramebuffer(DRAW_FRAMEBUFFER, previousDraw);
 		gl.bindRenderbuffer(0x8D41, previousRenderbuffer);
+		return target;
 	}
 
-	public function draw(callback:Void->Void):Void
+	public function draw(target:NativeStage3DBufferTarget, callback:Void->Void):Void
 	{
 		gl.makeCurrent();
 		final viewport = gl.getViewport();
 		final previousVertexArray = gl.getInteger(0x85B5);
 		final previousArrayBuffer = gl.getInteger(0x8894);
-		withFramebuffers((_, _) -> {
-			gl.bindFramebuffer(DRAW_FRAMEBUFFER, back.framebuffer);
-			gl.viewport(0, 0, width, height);
+		withFramebuffers(_ -> {
+			gl.bindFramebuffer(DRAW_FRAMEBUFFER, target.framebuffer);
+			gl.viewport(0, 0, target.width, target.height);
 			gl.bindVertexArray(vertexArray);
 			try
 			{
@@ -71,45 +68,43 @@ class NativeStage3DBuffers
 		});
 	}
 
-	public function present():Void
+	public function resolve(target:NativeStage3DBufferTarget):Void
 	{
+		if (target.readFramebuffer == target.framebuffer) return;
 		gl.makeCurrent();
-		withFramebuffers((_, _) -> resolveBack());
-		front = back;
-		back = spare;
-		spare = front;
+		withFramebuffers(_ -> {
+			blit(target.framebuffer, target.readFramebuffer, target.width, target.height, 0, 0, target.width, target.height);
+		});
 	}
 
-	public function readBack(callback:Void->Void):Void
+	public function read(target:NativeStage3DBufferTarget, callback:Void->Void):Void
 	{
 		gl.makeCurrent();
-		withFramebuffers((_, _) -> {
-			resolveBack();
-			gl.bindFramebuffer(READ_FRAMEBUFFER, back.readFramebuffer);
+		withFramebuffers(_ -> {
+			gl.bindFramebuffer(READ_FRAMEBUFFER, target.readFramebuffer);
 			callback();
 		});
 	}
 
-	/** Composites in pixel coordinates relative to the active destination's lower-left corner. **/
-	public function composite(x:Int, y:Int, width:Int, height:Int):Void
+	public function composite(target:NativeStage3DBufferTarget, x:Int, y:Int, width:Int, height:Int):Void
 	{
-		if (front == null || width <= 0 || height <= 0) return;
 		gl.makeCurrent();
-		withFramebuffers((_, drawFramebuffer) -> {
-			blit(front.readFramebuffer, drawFramebuffer, x, y, x + width, y + height);
+		withFramebuffers(drawFramebuffer -> {
+			blit(target.readFramebuffer, drawFramebuffer, target.width, target.height, x, y, x + width, y + height);
 		});
+	}
+
+	public function release(target:NativeStage3DBufferTarget):Void
+	{
+		gl.makeCurrent();
+		target.dispose();
 	}
 
 	public function dispose():Void
 	{
-		if (back == null && spare == null && vertexArray == 0) return;
+		if (vertexArray == 0) return;
 		gl.makeCurrent();
-		if (back != null) back.dispose();
-		if (spare != null) spare.dispose();
-		if (vertexArray != 0) gl.deleteVertexArray(vertexArray);
-		front = null;
-		back = null;
-		spare = null;
+		gl.deleteVertexArray(vertexArray);
 		vertexArray = 0;
 	}
 
@@ -120,28 +115,23 @@ class NativeStage3DBuffers
 		gl.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 	}
 
-	private function resolveBack():Void
-	{
-		if (back.readFramebuffer != back.framebuffer) blit(back.framebuffer, back.readFramebuffer, 0, 0, width, height);
-	}
-
-	private function blit(source:Int, target:Int, left:Int, bottom:Int, right:Int, top:Int):Void
+	private function blit(source:Int, target:Int, sourceWidth:Int, sourceHeight:Int, left:Int, bottom:Int, right:Int, top:Int):Void
 	{
 		final scissored = gl.isEnabled(SCISSOR_TEST);
 		if (scissored) gl.disable(SCISSOR_TEST);
 		gl.bindFramebuffer(READ_FRAMEBUFFER, source);
 		gl.bindFramebuffer(DRAW_FRAMEBUFFER, target);
-		gl.blitFramebuffer(0, 0, width, height, left, bottom, right, top, COLOR_BUFFER_BIT, NEAREST);
+		gl.blitFramebuffer(0, 0, sourceWidth, sourceHeight, left, bottom, right, top, COLOR_BUFFER_BIT, NEAREST);
 		if (scissored) gl.enable(SCISSOR_TEST);
 	}
 
-	private function withFramebuffers(callback:(Int, Int)->Void):Void
+	private function withFramebuffers(callback:Int->Void):Void
 	{
 		final previousRead = gl.getInteger(READ_FRAMEBUFFER_BINDING);
 		final previousDraw = gl.getInteger(DRAW_FRAMEBUFFER_BINDING);
 		try
 		{
-			callback(previousRead, previousDraw);
+			callback(previousDraw);
 		}
 		catch (error:Dynamic)
 		{
@@ -158,7 +148,8 @@ class NativeStage3DBuffers
 	}
 }
 
-private class Stage3DBufferTarget
+@:noCompletion
+class NativeStage3DBufferTarget
 {
 	private static inline var DRAW_FRAMEBUFFER = 0x8CA9;
 	private static inline var RENDERBUFFER = 0x8D41;
@@ -169,6 +160,9 @@ private class Stage3DBufferTarget
 	private static inline var FRAMEBUFFER_COMPLETE = 0x8CD5;
 
 	public final framebuffer:Int;
+	public final width:Int;
+	public final height:Int;
+	public final sampleCount:Int;
 	public final readFramebuffer:Int;
 	private final gl:NativeStage3DGL;
 	private var color:Int;
@@ -178,6 +172,9 @@ private class Stage3DBufferTarget
 	public function new(gl:NativeStage3DGL, width:Int, height:Int, samples:Int, enableDepthStencil:Bool)
 	{
 		this.gl = gl;
+		this.width = width;
+		this.height = height;
+		this.sampleCount = samples;
 		framebuffer = gl.createFramebuffer();
 		readFramebuffer = samples == 0 ? framebuffer : gl.createFramebuffer();
 

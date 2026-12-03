@@ -1771,12 +1771,15 @@ that resolver, the bridge checks for a current EGL context before falling
 back to desktop OpenGL. HashLink loads the binding as an hdll, and hxcpp
 links the same C source. `NativeStage3DCommandsSmoke` exercises AGAL compilation,
 buffers, indexed draws, camera transforms, mipmapped textures and pixel
-readback on both targets. `NativeStage3DBuffers` carries the Stage3D back/front
-swap and uses native framebuffer blits for multisample resolve and for
-composition into Flight's active SDL GL pass. The same smoke checks readback,
+readback on both targets. `Stage3DBuffers` shares the Stage3D back/front swap,
+readback and presentation across browser, Lime, and native SDL. Its native
+target backend uses framebuffer blits for multisample resolve and composition
+into Flight's active SDL GL pass. The same smoke checks readback,
 preservation of the presented buffer during the next draw, and the ordering
-under Flight's 2D display list. The public Stage3D path still needs to attach
-these commands and buffers. Flight's Winit display host supplies a WGPU target.
+under Flight's 2D display list. The Linux app gate runs that smoke with the
+default SDL context and with EGL forced through SDL. The public Stage3D path
+still needs to attach these commands and buffers. Flight's Winit display host
+supplies a WGPU target.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
 reference GL texture storage, raw mip uploads and sampler parameters. Bitmap

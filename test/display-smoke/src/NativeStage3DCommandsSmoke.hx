@@ -1,8 +1,8 @@
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D._internal.AGALConverter;
-import openfl.display3D._internal.NativeStage3DBuffers;
 import openfl.display3D._internal.NativeStage3DGL;
+import openfl.display3D._internal.Stage3DBuffers;
 import openfl.utils.ByteArray;
 
 @:access(openfl.display._internal.FlightDesktopHost)
@@ -20,8 +20,8 @@ class NativeStage3DCommandsSmoke
 			if (!host.drawGlScene(root, () -> drawTriangle(gl))) throw "Could not render the Flight SDL frame.";
 			if (!host.drawGlScene(root, () -> drawMipmappedTriangle(gl))) throw "Could not render the Flight SDL texture frame.";
 
-			final buffers = new NativeStage3DBuffers(gl, 16, 16, 4, true);
-			if (buffers.samples <= 1) throw "Expected a multisampled native Stage3D back buffer.";
+			final buffers = new Stage3DBuffers(gl, 16, 16, 4, true);
+			if ((@:privateAccess buffers.back.sampleCount) <= 1) throw "Expected a multisampled native Stage3D back buffer.";
 			buffers.draw(() -> {
 				gl.clearColor(1, 0, 0, 1);
 				gl.clear(0x4000);
