@@ -70,7 +70,7 @@ class FlightWebWindow
 
 	public function fitTo(element:Element, allowHighDPI:Bool):Void
 	{
-		Signals.connectSignal(window.onResize, cast () -> {
+		Signals.connectSignal(window.onResize, cast function():Void {
 			if (!allowHighDPI) window.devicePixelRatio = 1;
 			resize(Std.int(window.width), Std.int(window.height));
 		});

@@ -326,7 +326,7 @@ class Window #if lime extends LimeWindow #end
 		var element:js.html.Element = Reflect.field(__attributes, "element");
 		if (__flightWindow.resizable && element != null && element != canvas)
 			__webWindow.fitTo(element, Reflect.field(__attributes, "allowHighDPI") == true);
-		FlightSignals.connectSignal(__flightWindow.onResize, cast () -> {
+		FlightSignals.connectSignal(__flightWindow.onResize, cast function():Void {
 			if (stage != null) stage.__resize();
 		});
 		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));

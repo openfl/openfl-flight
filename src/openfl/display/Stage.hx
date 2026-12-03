@@ -702,8 +702,12 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private var __untransformedMouseX:Float;
 	@:noCompletion private var __untransformedMouseY:Float;
 
-	public function new(#if (commonjs || (openfljs && openfl_flight_web)) width:Dynamic = 0, height:Dynamic = 0, color:Null<Int> = null, documentClass:Class<Dynamic> = null,
-		windowAttributes:Dynamic = null #else window:Window, color:Null<Int> = null #end)
+	public function new(
+			#if (commonjs || (openfljs && openfl_flight_web))
+			width:Dynamic = 0, height:Dynamic = 0, color:Null<Int> = null, documentClass:Class<Dynamic> = null, windowAttributes:Dynamic = null
+			#else
+			window:Window, color:Null<Int> = null
+			#end)
 	{
 		super();
 		this.stage = this;
@@ -800,6 +804,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		#if (openfl_flight_web && (commonjs || openfljs))
 		if (documentClass != null)
 		{
+			var previousStage = DisplayObject.__initStageReference;
 			DisplayObject.__initStageReference = this;
 			var document:DisplayObject;
 			try
@@ -808,14 +813,12 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			}
 			catch (error:Dynamic)
 			{
-				DisplayObject.__initStageReference = null;
+				DisplayObject.__initStageReference = previousStage;
 				throw error;
 			}
-			DisplayObject.__initStageReference = null;
+			DisplayObject.__initStageReference = previousStage;
 			addChild(document);
-			var added = new Event(Event.ADDED_TO_STAGE);
-			document.__dispatchWithCapture(added);
-			document.__dispatchChildren(added);
+			document.dispatchEvent(new Event(Event.ADDED_TO_STAGE));
 		}
 		#end
 	}
