@@ -675,8 +675,8 @@ adapter does not add a new method for it.
   to own one host input source per Stage and make it available to StageText.
 
 - **StyleSheet CSS parsing**: Flight TextMarkup has no CSS text parser or
-  mutable stylesheet abstraction. OpenFL's limited CSS1 parsing remains in
-  the Haxe adapter.
+  mutable stylesheet abstraction. The carried OpenFL 9.5.2 parser supplies
+  this behavior.
 
 - **Screen display modes and safe-area geometry**: Flight Screen has no query
   for the complete supported-mode list required by OpenFL `Screen.modes`, and
@@ -693,25 +693,23 @@ adapter does not add a new method for it.
   for an explicit `TextInputSource`. Flight Text also exposes change and scroll
   signals, which the adapters can translate to OpenFL events. OpenFL's Stage
   surface does not yet retain or expose the host-local Flight `InputManager`,
-  however, so TextField and StageText can back their text, selection,
-  restrictions, formatting, focus state, and scene nodes with Flight but cannot
-  autonomously connect native keyboard/text ingress. The display bridge needs
-  to own one host input source per Stage and make it available to both classes.
+  however. The desktop host now exposes one ordered keyboard and text stream
+  from Flight ingress, and the native display bridge must route it to the
+  focused TextField or StageText.
 
 - **Embedded-versus-device text font selection**: Flight resolves registered
   font families for text formats but exposes no per-RichText policy equivalent
-  to OpenFL's `TextField.embedFonts`. The adapter preserves the flag and sends
-  the requested family and bold/italic properties to Flight, but it cannot
-  require an embedded face or suppress device-font fallback when the flag is
-  true.
+  to OpenFL's `TextField.embedFonts`. The adapter selects a registered embedded
+  family before handing the format to Flight, and transparent text represents
+  a missing embedded family. Glyph-level substitution within a selected family
+  remains owned by the host shaper.
 
 - **TextMarkup on non-JavaScript flight-hx targets**: Flight TextMarkup exposes
   the standard tags, entities, format ranges, and class-style resolver needed
   by `TextField.htmlText`. The current generated Haxe implementation calls the
   JavaScript-only `String.search` method while tokenizing a tag, causing
-  `parseTextMarkup()` to fail under the eval/interp target. TextField retains a
-  small adapter parser until the generated facade uses a portable string/regex
-  operation; StyleSheet CSS parsing remains the separate gap below.
+  `parseTextMarkup()` to fail under the eval/interp target. TextField uses the
+  carried OpenFL 9.5.2 HTML parser on all Haxe targets.
 
 ## Pending flight-hx Binding Regeneration
 
