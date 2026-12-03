@@ -125,7 +125,7 @@ class Window #if lime extends LimeWindow #end
 	@SuppressWarnings("checkstyle:Dynamic") public var onRender:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onTextEdit:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onTextInput:Dynamic;
-	@SuppressWarnings("checkstyle:Dynamic") public var __attributes:Dynamic;
+	@SuppressWarnings("checkstyle:Dynamic") private var __attributes:Dynamic;
 
 	@:noCompletion private var __frameRate:Float;
 	@:noCompletion private var __fullscreen:Bool;
