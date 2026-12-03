@@ -1,6 +1,18 @@
 package openfl.ui;
 
 #if !flash
+#if (js && flight_esm)
+import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Input as FlightInput;
+import flight.esm.signals.Contract as FlightSignals;
+import flight.esm.types.host.Types.InputIngressSource as FlightInputSource;
+import flight.esm.types.input.Types.InputGamepadAxisData as FlightGamepadAxisData;
+import flight.esm.types.input.Types.InputGamepadButtonData as FlightGamepadButtonData;
+import flight.esm.types.input.Types.InputGamepadConnectData as FlightGamepadConnectData;
+import flight.esm.types.input.Types.InputManagerRaw as FlightInputManager;
+import js.Browser;
+import js.html.GamepadMappingType;
+#elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.Input as FlightInput;
 import flight.Signals as FlightSignals;
 import flight.types.InputGamepadAxisData as FlightGamepadAxisData;
@@ -8,10 +20,6 @@ import flight.types.InputGamepadButtonData as FlightGamepadButtonData;
 import flight.types.InputGamepadConnectData as FlightGamepadConnectData;
 import flight.types.InputIngressSource as FlightInputSource;
 import flight.types.InputManager as FlightInputManager;
-import openfl.events.Event;
-import openfl.events.EventDispatcher;
-import openfl.events.EventType;
-import openfl.events.GameInputEvent;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
 import js.Browser;
@@ -23,6 +31,11 @@ import flight.hostLime.HostLime as FlightHostLime;
 import flight.hostLime.LimeInput as FlightLimeInput;
 import lime.app.Application as LimeApplication;
 #end
+#end
+import openfl.events.Event;
+import openfl.events.EventDispatcher;
+import openfl.events.EventType;
+import openfl.events.GameInputEvent;
 
 /**
 	The GameInput class is the entry point into the GameInput API. You can use this API to
@@ -82,7 +95,9 @@ import lime.app.Application as LimeApplication;
 	/**
 		Indicates whether the current platform supports the GameInput API.
 	**/
-	public static var isSupported(default, null) = true;
+	public static var isSupported(default, null) = #if (js && flight_esm) Browser.supported
+		&& Reflect.isFunction(Reflect.field(Browser.navigator, "getGamepads"))
+		#elseif (flight >= "0.6.0" && (hl || cpp)) false #else true #end;
 
 	/**
 		Provides the number of connected input devices. When a device is connected, the
@@ -93,11 +108,15 @@ import lime.app.Application as LimeApplication;
 	@:noCompletion private static var __deviceList:Array<GameInputDevice> = new Array();
 	@:noCompletion private static var __instances:Array<GameInput> = [];
 	@:noCompletion private static var __devices:Map<Int, GameInputDevice> = new Map();
+	#if ((js && flight_esm) || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private static var __flightInputManager(get, never):FlightInputManager;
 	@:noCompletion private static var __flightInputManagerValue:FlightInputManager;
+	#if !(js && flight_esm)
 	@:noCompletion private static var __flightInputRelease:Void->Void;
 	@:noCompletion private static var __flightInputSource:FlightInputSource;
 	@:noCompletion private static var __flightInputSourceResolved:Bool;
+	#end
+	#end
 
 	@:noCompletion private static function __init__():Void {}
 
@@ -106,7 +125,7 @@ import lime.app.Application as LimeApplication;
 		super();
 
 		__instances.push(this);
-		#if (lime || harness_compare)
+		#if ((js && flight_esm) || ((lime || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 	}
@@ -115,7 +134,7 @@ import lime.app.Application as LimeApplication;
 	public override function addEventListener<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false, priority:Int = 0,
 			useWeakReference:Bool = false):Void
 	{
-		#if (lime || harness_compare)
+		#if ((js && flight_esm) || ((lime || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 		super.addEventListener(type, listener, useCapture, priority, useWeakReference);
@@ -144,7 +163,7 @@ import lime.app.Application as LimeApplication;
 	**/
 	public static function getDeviceAt(index:Int):GameInputDevice
 	{
-		#if (lime || harness_compare)
+		#if ((js && flight_esm) || ((lime || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 		if (index >= 0 && index < __deviceList.length)
@@ -155,6 +174,7 @@ import lime.app.Application as LimeApplication;
 		return null;
 	}
 
+	#if ((js && flight_esm) || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private static function __getDevice(gamepad:Int, name:String = null):GameInputDevice
 	{
 		if (__devices.exists(gamepad))
@@ -181,7 +201,7 @@ import lime.app.Application as LimeApplication;
 
 	@:noCompletion private static function __initializeFlightInput():Void
 	{
-		if (__flightInputManagerValue != null) return;
+		if (__flightInputManagerValue != null || !isSupported) return;
 
 		var manager = FlightInput.createInputManager();
 		__flightInputManagerValue = manager;
@@ -191,7 +211,22 @@ import lime.app.Application as LimeApplication;
 		FlightSignals.connectSignal(manager.onGamepadConnect, __onGamepadConnect);
 		FlightSignals.connectSignal(manager.onGamepadDisconnect, __onGamepadDisconnect);
 
-		#if (lime && !(js && html5))
+		#if (js && flight_esm)
+		var source:FlightInputSource = FlightHostWeb.createWebInputIngressSource(Browser.window);
+		FlightInput.attachGamepadInput(FlightHostWeb.webHostInputIngress, manager, source);
+		// The Flight host reports subsequent connection events. Enumerate devices that
+		// were already connected when the first OpenFL consumer attached.
+		// The Gamepad API can be disabled by the page's permissions policy.
+		var gamepads = try Browser.navigator.getGamepads() catch (_:Dynamic) [];
+		for (gamepad in gamepads)
+		{
+			if (gamepad != null && gamepad.connected) __onGamepadConnect({
+				gamepad: gamepad.index,
+				id: gamepad.id,
+				mapping: gamepad.mapping == GamepadMappingType.STANDARD ? "standard" : ""
+			});
+		}
+		#elseif (lime && !(js && html5))
 		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(manager);
 		#else
 		var source = __getFlightInputSource();
@@ -199,6 +234,7 @@ import lime.app.Application as LimeApplication;
 		#end
 	}
 
+	#if !(js && flight_esm)
 	@:noCompletion private static function __getFlightInputSource():FlightInputSource
 	{
 		if (__flightInputSource != null || __flightInputSourceResolved) return __flightInputSource;
@@ -226,6 +262,7 @@ import lime.app.Application as LimeApplication;
 
 		return __flightInputSource;
 	}
+	#end
 
 	@:noCompletion private static function __onGamepadAxisMove(data:FlightGamepadAxisData):Void
 	{
@@ -296,6 +333,13 @@ import lime.app.Application as LimeApplication;
 	@:noCompletion private static function __onGamepadConnect(data:FlightGamepadConnectData):Void
 	{
 		var gamepad = Std.int(data.gamepad);
+		#if (js && flight_esm)
+		if (__devices.exists(gamepad))
+		{
+			__getDevice(gamepad, data.id);
+			return;
+		}
+		#end
 		var device = __getDevice(gamepad, data.id);
 		if (device == null) return;
 
@@ -326,6 +370,7 @@ import lime.app.Application as LimeApplication;
 			}
 		}
 	}
+	#end
 }
 #else
 typedef GameInput = flash.ui.GameInput;

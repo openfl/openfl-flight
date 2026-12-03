@@ -2,23 +2,15 @@ package openfl.ui;
 
 #if !flash
 import openfl.Vector;
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-import flight.Input as FlightInput;
-import flight.Signals as FlightSignals;
-import flight.types.HasSystemPlatform as FlightPlatformHost;
-import flight.types.InputIngressSource as FlightInputSource;
-import flight.types.InputManager as FlightInputManager;
-import flight.types.InputPointerData as FlightPointerData;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
+#if (js && flight_esm)
+import flight.esm.HostWeb;
+import flight.esm.Platform;
+#elseif (js && html5)
 import js.Browser;
-#elseif clay
-import clay.Clay;
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif lime
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
 #end
+#if (harness_compare && !flight_esm)
+import flight.Input as FlightInput;
+import flight.types.InputManager as FlightInputManager;
 #end
 
 /**
@@ -126,13 +118,8 @@ import lime.app.Application as LimeApplication;
 	**/
 	public static var supportsTouchEvents(get, never):Bool;
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-	@:noCompletion private static var __activeTouchPoints:Map<Int, Bool>;
+	#if (harness_compare && !flight_esm)
 	@:noCompletion private static var __flightInputManager:FlightInputManager;
-	@:noCompletion private static var __flightInputSource:FlightInputSource;
-	@:noCompletion private static var __flightInputSourceResolved:Bool;
-	@:noCompletion private static var __platformHost:FlightPlatformHost;
-	@:noCompletion private static var __platformHostResolved:Bool;
 	#end
 
 	private static function __init__():Void
@@ -141,8 +128,8 @@ import lime.app.Application as LimeApplication;
 		supportedGestures = null;
 		supportsGestureEvents = false;
 		inputMode = MultitouchInputMode.TOUCH_POINT;
-		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-		__activeTouchPoints = new Map();
+		#if (harness_compare && !flight_esm)
+		__flightInputManager = FlightInput.createInputManager();
 		#end
 
 		#if openfljs
@@ -157,83 +144,12 @@ import lime.app.Application as LimeApplication;
 		#end
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-	@:noCompletion private static function __initializeFlightInput():Void
-	{
-		if (__flightInputManager != null) return;
-
-		__flightInputManager = FlightInput.createInputManager();
-		FlightSignals.connectSignal(__flightInputManager.onPointerDown, __onFlightPointerDown);
-		FlightSignals.connectSignal(__flightInputManager.onPointerMove, __onFlightPointerMove);
-		FlightSignals.connectSignal(__flightInputManager.onPointerUp, __onFlightPointerUp);
-		FlightSignals.connectSignal(__flightInputManager.onPointerCancel, __onFlightPointerUp);
-
-		var inputSource = __getFlightInputSource();
-		if (inputSource != null) FlightInput.attachPointerInput(__flightInputManager, inputSource, {preventDefault: false});
-	}
-
-	@:noCompletion private static function __getFlightPlatformHost():FlightPlatformHost
-	{
-		if (__platformHost != null || __platformHostResolved) return __platformHost;
-
-		#if (js && html5)
-		__platformHost = cast FlightHostWeb.webHost;
-		__platformHostResolved = true;
-		#elseif clay
-		__platformHost = cast FlightHostClay.createClayHost();
-		__platformHostResolved = true;
-		#elseif lime
-		if (LimeApplication.current != null)
-		{
-			__platformHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
-			__platformHostResolved = true;
-		}
-		#else
-		__platformHostResolved = true;
-		#end
-
-		return __platformHost;
-	}
-
-	@:noCompletion private static function __getFlightInputSource():FlightInputSource
-	{
-		if (__flightInputSource != null || __flightInputSourceResolved) return __flightInputSource;
-
-		#if (js && html5)
-		if (Browser.supported && Browser.document.documentElement != null)
-		{
-			__flightInputSource = cast Browser.document.documentElement;
-		}
-		__flightInputSourceResolved = true;
-		#elseif clay
-		__getFlightPlatformHost();
-		__flightInputSource = cast Clay.app;
-		__flightInputSourceResolved = true;
-		#elseif lime
-		if (LimeApplication.current != null && LimeApplication.current.window != null)
-		{
-			__getFlightPlatformHost();
-			__flightInputSource = cast LimeApplication.current.window;
-			__flightInputSourceResolved = true;
-		}
-		#else
-		__flightInputSourceResolved = true;
-		#end
-
-		return __flightInputSource;
-	}
-
-	#end
-
 	// Getters & Setters
 	@:noCompletion private static function get_supportsTouchEvents():Bool
 	{
-		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-		__initializeFlightInput();
-		#else
-		// TODO (Flight): attach the desktop input source once native pointer subscriptions are available.
-		#end
-		#if (js && html5)
+		#if (js && flight_esm)
+		return Platform.isPlatformTouch(HostWeb.webHostPlatform);
+		#elseif (js && html5)
 		return Browser.supported && Browser.document != null && Browser.document.documentElement != null
 			&& (Reflect.hasField(Browser.document.documentElement, "ontouchstart")
 				|| (Reflect.hasField(Browser.window, "DocumentTouch") && Std.isOfType(Browser.document, Reflect.field(Browser.window, "DocumentTouch"))));
@@ -244,26 +160,6 @@ import lime.app.Application as LimeApplication;
 		#end
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
-	@:noCompletion private static function __onFlightPointerDown(data:FlightPointerData):Void
-	{
-		if (data.pointerType != "touch") return;
-
-		__activeTouchPoints.set(Std.int(data.pointerId), true);
-	}
-
-	@:noCompletion private static function __onFlightPointerMove(data:FlightPointerData):Void
-	{
-		// OpenFL reports a platform capability rather than learning it from input.
-	}
-
-	@:noCompletion private static function __onFlightPointerUp(data:FlightPointerData):Void
-	{
-		if (data.pointerType != "touch") return;
-
-		__activeTouchPoints.remove(Std.int(data.pointerId));
-	}
-	#end
 }
 #else
 typedef Multitouch = flash.ui.Multitouch;
