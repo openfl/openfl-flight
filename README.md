@@ -54,5 +54,5 @@ package, and Flight stages the native runtime files alongside the build.
 Rebuild the desktop package when the Flight pin or its OpenFL patches change.
 The [patch register](agents/flight-gaps.md#flight-source-patches) lists the
 carried changes. The [integration gate](test/flight-app/gate.sh) applies all
-eight patches to clean pinned sources and tests wrapping in an app built
+registered patches to clean pinned sources and tests wrapping in an app built
 with the same haxelib commands.
