@@ -12,6 +12,7 @@ import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightBitmapArray;
 #end
 import openfl.errors.Error;
+import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
 
 #if (js && html5)
@@ -180,6 +181,48 @@ class Stage3DGL
 		}
 		#end
 		return pixels;
+	}
+
+	public static function readPixels(gl:GLContext, x:Int, y:Int, width:Int, height:Int, pixels:UInt8Array):Void
+	{
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		if (width < 0 || height < 0 || width * 4.0 * height > pixels.length) throw new Error("Invalid Stage3D readback size");
+		final view = pixels.view;
+		gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, view.buffer, view.byteOffset);
+		#else
+		gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		#end
+	}
+
+	public static function writeBitmapPixels(bitmap:BitmapHandle, pixels:UInt8Array, region:Rectangle, reverseRows:Bool, opaque:Bool):Void
+	{
+		final x = Std.int(region.x);
+		final y = Std.int(region.y);
+		final width = Std.int(region.width);
+		final height = Std.int(region.height);
+		final stride = width * 4;
+		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		for (row in 0...height)
+		{
+			final offset = (reverseRows ? height - row - 1 : row) * stride;
+			for (column in 0...width)
+			{
+				final pixel = offset + column * 4;
+				final alpha = opaque ? 0xFF : pixels[pixel + 3];
+				final color = (pixels[pixel] << 24) | (pixels[pixel + 1] << 16) | (pixels[pixel + 2] << 8) | alpha;
+				BitmapStorage.write(bitmap, x + column, y + row, color);
+			}
+		}
+		#else
+		final rgba = new FlightBitmapArray(stride * height);
+		for (row in 0...height)
+		{
+			final offset = (reverseRows ? height - row - 1 : row) * stride;
+			for (component in 0...stride)
+				rgba[row * stride + component] = opaque && (component & 3) == 3 ? 0xFF : pixels[offset + component];
+		}
+		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(bitmap, x, y, width, height), rgba);
+		#end
 	}
 
 	public static function floatsFromBytes(data:ByteArray, offset:Int, count:Int):Float32Array

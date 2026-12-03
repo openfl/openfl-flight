@@ -8,6 +8,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
+import openfl.display3D._internal.Stage3DGL.UInt8Array;
+import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
 
 @:access(openfl.display._internal.FlightDesktopHost)
@@ -39,7 +41,7 @@ class NativeStage3DCommandsSmoke
 				gl.clearColor(1, 0, 0, 1);
 				gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
 			});
-			buffers.readBack(() -> checkPixel(gl, 8, 8, "ff0000ff"));
+			buffers.readBack(() -> checkBitmapReadback(gl));
 			buffers.present();
 			buffers.draw(() -> {
 				gl.clearColor(0, 0, 1, 1);
@@ -200,5 +202,19 @@ class NativeStage3DCommandsSmoke
 		final rgba = Bytes.alloc(4);
 		gl.readPixels(x, y, 1, 1, 0x1908, 0x1401, rgba);
 		if (rgba.toHex() != expected) throw 'Expected $expected at ($x, $y), read ${rgba.toHex()}.';
+	}
+
+	private static function checkBitmapReadback(gl:GLContext):Void
+	{
+		final bytes = Bytes.ofHex("ab00000000cd");
+		final pixels = UInt8Array.fromBytes(bytes, 1, 4);
+		Stage3DGL.readPixels(gl, 8, 8, 1, 1, pixels);
+		if (bytes.get(0) != 0xAB || bytes.get(5) != 0xCD) throw "Stage3D readback wrote outside the destination view.";
+		final bitmap = BitmapStorage.createPremultiplied(2, 1, 0);
+		Stage3DGL.writeBitmapPixels(bitmap, pixels, new Rectangle(1, 0, 1, 1), false, false);
+		final actual = BitmapStorage.read(bitmap, 1, 0);
+		final untouched = BitmapStorage.read(bitmap, 0, 0);
+		BitmapStorage.dispose(bitmap);
+		if (actual != 0xFF0000FF || untouched != 0) throw "Stage3D readback changed the destination layout or channels.";
 	}
 }

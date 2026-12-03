@@ -1885,6 +1885,8 @@ so an asynchronous request cannot allocate resources in a different context.
 Texture-backed framebuffers use the reference color attachment, cube-face
 selection and depth/stencil allocation. `drawToBitmapData` reads the GL back
 buffer and writes the clipped pixels into the destination Flight bitmap.
+The browser path and native probe share this readback carrier. The SDL probe
+checks the bounds of a byte subview and the destination bitmap placement.
 The carried `ATFReader`, `ATFFormat`, `ATFGPUFormat` and `ATFType` files
 parse OpenFL 9.5.2's block-compressed Adobe Texture Format. The GL adapter
 selects an available DXT, PVRTC or ETC1 payload for upload to 2D and cube

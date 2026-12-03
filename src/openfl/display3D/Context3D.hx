@@ -21,13 +21,9 @@ import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
 #if (lime || (js && html5))
 #if (js && flight_esm)
-import flight.esm.Bitmap as FlightBitmap;
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlTextureRenderTarget as GlRenderTarget;
-import js.lib.Uint8Array as FlightBitmapArray;
 #else
-import flight.Bitmap as FlightBitmap;
-import flight._internal._UInt8ClampedArray as FlightBitmapArray;
 import flight.types.GlRenderState;
 import flight.types.GlRenderTarget;
 #end
@@ -336,24 +332,11 @@ import openfl.display3D._internal.Stage3DBuffers;
 		var pixels = new UInt8Array(width * height * 4);
 		var rowsReversed = __stageBuffers == null;
 		var y = rowsReversed ? backBufferHeight - sourceY - clipY - height : sourceY + clipY;
-		var read = function() gl.readPixels(sourceX + clipX, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		var read = function() Stage3DGL.readPixels(gl, sourceX + clipX, y, width, height, pixels);
 		if (__stageBuffers == null) read();
 		else __stageBuffers.readBack(read);
 
-		var rgba = new FlightBitmapArray(pixels.length);
-		var stride = width * 4;
-		var opaque = !destination.transparent;
-		for (row in 0...height)
-		{
-			var offset = (rowsReversed ? height - row - 1 : row) * stride;
-			var destOffset = row * stride;
-			for (component in 0...stride)
-			{
-				var value = opaque && (component & 3) == 3 ? 255 : pixels[offset + component];
-				rgba[destOffset + component] = value;
-			}
-		}
-		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(bitmap, destX + clipX, destY + clipY, width, height), rgba);
+		Stage3DGL.writeBitmapPixels(bitmap, pixels, new Rectangle(destX + clipX, destY + clipY, width, height), rowsReversed, !destination.transparent);
 		#end
 	}
 

@@ -175,9 +175,9 @@ class NativeStage3DGL
 		NativeGLAbi.uniformMatrix4fv(location, Std.int(matrices.length / 64), transpose, pointer(matrices));
 	}
 
-	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:Bytes):Void
+	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:Bytes, offset:Int = 0):Void
 	{
-		NativeGLAbi.readPixels(x, y, width, height, format, type, pointer(pixels));
+		NativeGLAbi.readPixels(x, y, width, height, format, type, pointer(pixels, offset));
 	}
 
 	public inline function createBuffer():Int return NativeGLAbi.create_buffer();
