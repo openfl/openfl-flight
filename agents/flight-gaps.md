@@ -404,8 +404,11 @@ adapter does not add a new method for it.
 - **Remaining BitmapData semantic adapters**: Flight's effect-only shadow,
   glow, bevel, and displacement primitives do not directly preserve OpenFL's
   source composition, offsets, knockout, bounds, and convolution fill-edge
-  rules. Display-object drawing still needs the portable rasterization bridge
-  below, and JPEG XR has no Flight encoder.
+  rules. The supported CPU filters follow the observed OpenFL 9.5.2 behavior
+  where the supplied source is validated and the destination is sampled.
+  The reference fixture covers this with distinct bitmaps and a color matrix.
+  Display-object drawing still needs the portable rasterization bridge below,
+  and JPEG XR has no Flight encoder.
 
 - **Shareable ByteArray atomics**: OpenFL's Flash-only
   `atomicCompareAndSwapIntAt` and `atomicCompareAndSwapLength` require a
@@ -785,8 +788,11 @@ the mapping work belongs in openfl-flight:
   `BitmapData.draw`. The browser path registers single-input GLSL ShaderFilter
   fragments with Flight's custom effect runner. A public Stage probe checks
   texture orientation, texture dimensions, and float uniforms. Flight runs its
-  own effect kernels. Exact coefficients, native filters, displacement,
-  gradients, and additional shader inputs still need coverage.
+  own effect kernels. A repository-owned displacement pass uses Flight's
+  fullscreen program and texture realization. The browser Stage verifies map
+  placement, channel extraction, all four edge modes and bitmap invalidation.
+  Exact coefficients, native filters, gradients, and additional shader inputs
+  still need coverage.
 
 ## Suspected Gaps
 

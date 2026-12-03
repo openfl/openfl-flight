@@ -26,6 +26,7 @@ import openfl.display.Bitmap;
 import openfl.display.DisplayObject;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.DisplacementMapFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -59,6 +60,7 @@ class FlightWebBitmapCaches
 	private var effectPool:GlTextureRenderTargetPool;
 	private var effectSource:GlTextureRenderTarget;
 	private var effectScratch:GlTextureRenderTarget;
+	private var displacement:FlightWebDisplacement;
 	private var maxTextureSize:Int;
 
 	public function new(owner:GlRenderState, options:GlRenderStateOptions)
@@ -141,8 +143,15 @@ class FlightWebBitmapCaches
 					if (EffectsContract.getGlCustomShaderSource(cacheState, key) == null)
 						EffectsGl.registerGlCustomShaderSource(cacheState, key, FlightWebShaderSource.filterFragment(shader));
 				}
-				if (runner != null) hasEffect = true;
-				if (runner != null || filter.__getFlightColorAdjustment() != null) passes.push({filter: filter, runner: runner});
+				final map = Std.isOfType(filter, DisplacementMapFilter) ? (cast filter : DisplacementMapFilter).mapBitmap : null;
+				final hasMap = map != null && map.__flightBitmap != null;
+				if (hasMap)
+				{
+					content.push(map.__flightBitmap);
+					content.push(map.__flightBitmap.version);
+				}
+				if (hasMap || runner != null) hasEffect = true;
+				if (hasMap || runner != null || filter.__getFlightColorAdjustment() != null) passes.push({filter: filter, runner: runner});
 			}
 			if (!hasEffect) passes.resize(0);
 		}
@@ -304,7 +313,20 @@ class FlightWebBitmapCaches
 					final effect = effects[index];
 					final output = (effects.length - index) % 2 == 1 ? target : effectScratch;
 					GlContract.clearGlRenderTarget(output, {color: [0, 0, 0, 0]});
-					if (effect.runner != null)
+					final context:flight.esm.types.render_gl.Types.GlEffectContext = {
+						state: cacheState,
+						source: input,
+						dest: output,
+						pool: effectPool,
+						sceneDepthTexture: null,
+						sceneVelocityTexture: null
+					};
+					if (Std.isOfType(effect.filter, DisplacementMapFilter))
+					{
+						if (displacement == null) displacement = new FlightWebDisplacement(cacheState);
+						displacement.draw(context, cast effect.filter, matrix, x, y);
+					}
+					else if (effect.runner != null)
 					{
 						var descriptor = effect.filter.__flightEffect;
 						if (Std.isOfType(effect.filter, ShaderFilter))
@@ -315,14 +337,7 @@ class FlightWebBitmapCaches
 							final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
 							descriptor = configured;
 						}
-						effect.runner({
-							state: cacheState,
-							source: input,
-							dest: output,
-							pool: effectPool,
-							sceneDepthTexture: null,
-							sceneVelocityTexture: null
-						}, descriptor);
+						effect.runner(context, descriptor);
 					}
 					else
 					{

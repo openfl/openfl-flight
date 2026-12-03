@@ -9,6 +9,7 @@ import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.BitmapDataChannel;
 import openfl.display.BlendMode;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.GraphicsShader;
@@ -27,6 +28,8 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.DisplacementMapFilter;
+import openfl.filters.DisplacementMapFilterMode;
 import openfl.filters.GlowFilter;
 import openfl.filters.BitmapFilterShader;
 import openfl.filters.ShaderFilter;
@@ -169,6 +172,7 @@ class PublicStageWebSmoke
 		checkGraphicsBlendOverride(window, root);
 		checkShaderFilter(window, root);
 		checkGraphicsShaderFill(window, root);
+		checkDisplacementMapFilter(window, root);
 		stage.invalidate();
 	}
 
@@ -413,6 +417,48 @@ class PublicStageWebSmoke
 					Browser.document.body.dataset.graphicsShaderFill = "pass";
 				default:
 			}
+		});
+	}
+
+	private static function checkDisplacementMapFilter(window:Window, root:DisplayObjectContainer):Void
+	{
+		final shape = new Shape();
+		shape.x = 147;
+		shape.y = 82;
+		final colors = [0x880000, 0x008800, 0x000088, 0x888800];
+		for (x in 0...colors.length)
+		{
+			shape.graphics.beginFill(colors[x]);
+			shape.graphics.drawRect(x, 0, 1, 4);
+		}
+		shape.graphics.endFill();
+		final map = new BitmapData(2, 4, false, 0x008000);
+		final filter = new DisplacementMapFilter(map, new Point(1, 0), BitmapDataChannel.RED, BitmapDataChannel.GREEN,
+			4, 0, DisplacementMapFilterMode.CLAMP, 0x884488, 1);
+		shape.filters = [filter];
+		root.addChild(shape);
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		final edgeColors = [colors[0], 0x884488, colors[1], colors[3], colors[3]];
+		final nextModes = [DisplacementMapFilterMode.COLOR, DisplacementMapFilterMode.IGNORE, DisplacementMapFilterMode.WRAP];
+		var step = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			if (step == edgeColors.length) return;
+			checkCachePixel(gl, 147, 83, colors[0]);
+			checkCachePixel(gl, 148, 83, edgeColors[step]);
+			checkCachePixel(gl, 149, 83, colors[0]);
+			checkCachePixel(gl, 150, 83, colors[3]);
+			if (step < nextModes.length)
+			{
+				filter.mode = nextModes[step];
+				shape.filters = [filter];
+			}
+			else if (step == 3) map.fillRect(map.rect, 0xFFFF8000);
+			else
+			{
+				root.removeChild(shape);
+				Browser.document.body.dataset.displacementMap = "pass";
+			}
+			step++;
 		});
 	}
 

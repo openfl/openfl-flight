@@ -84,8 +84,11 @@ Legend:
 - [x] Browser ShaderFilter executes a single-input legacy GLSL fragment shader
   through Flight's custom effect runner. The public smoke checks texture
   orientation and size, float uniforms, and reassignment.
-- [!] Native node effects and browser displacement, gradient, and multi-input
-  shader effects still need verified render paths.
+- [x] Browser displacement uses map placement, selected channels and all four
+  edge modes. Public Stage pixels also verify that changing the map refreshes
+  the filtered node.
+- [!] Native node effects and browser gradient and multi-input shader effects
+  still need verified render paths.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.
@@ -404,6 +407,9 @@ Legend:
   backing image so writes made through Cairo become visible to BitmapData.
 - [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
   The `display/bitmap-data` reference fixture checks a carry from blue into red.
+- [x] OpenFL 9.5.2 validates the supplied `BitmapData.applyFilter` source and
+  samples the destination bitmap. The `filters/properties` fixture checks
+  this with a distinct bitmap and a color matrix.
 - [!] Full OpenFL filter composition and JPEG XR encoding still need the
   adapters described under **Remaining BitmapData semantic adapters**.
 

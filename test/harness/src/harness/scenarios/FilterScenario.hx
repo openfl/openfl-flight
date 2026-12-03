@@ -209,6 +209,7 @@ class FilterScenario {
 			convolutionNoop: applyToPattern(new ConvolutionFilter(3, 3, [0.0, -1, 0, -1, 5, -1, 0, -1, 0])),
 			shaderNoop: applyToPattern(new ShaderFilter(new Shader())),
 			colorMatrixNonzeroRect: applyColorMatrixNonzeroRect(),
+			colorMatrixSeparateSource: applyColorMatrixSeparateSource(),
 			displacementIgnoresArguments: applyDisplacement()
 		};
 	}
@@ -228,6 +229,19 @@ class FilterScenario {
 			0, 0, 0, 1, 0
 		]));
 		return pixels(bitmap);
+	}
+
+	private static function applyColorMatrixSeparateSource():Array<String> {
+		var destination = new BitmapData(2, 1, false, 0xFF406080);
+		var source = new BitmapData(2, 1, false, 0xFF112233);
+		var filter = new ColorMatrixFilter([
+			0, 0, 1, 0, 0,
+			0, 1, 0, 0, 0,
+			1, 0, 0, 0, 0,
+			0, 0, 0, 1, 0
+		]);
+		destination.applyFilter(source, destination.rect, new Point(), filter);
+		return pixels(destination).concat(pixels(source));
 	}
 
 	private static function applyDisplacement():Array<String> {

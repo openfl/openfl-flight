@@ -153,23 +153,24 @@ class BitmapData implements IBitmapDrawable
 			original = new BitmapData(width, height, true, 0);
 			original.copyPixels(this, rect, destPoint);
 		}
-		var lastBitmap:BitmapData = sourceBitmapData;
+		// OpenFL 9.5.2 validates the supplied bitmap and applies the filter to the receiver.
+		var lastBitmap:BitmapData = this;
 
 		if (Std.isOfType(filter, BlurFilter))
 		{
 			var blur:BlurFilter = cast filter;
-			__applyBoxBlur(filtered, sourceBitmapData, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
+			__applyBoxBlur(filtered, this, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, BevelFilter))
 		{
 			var bevel:BevelFilter = cast filter;
-			__applyBoxBlur(filtered, sourceBitmapData, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
+			__applyBoxBlur(filtered, this, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, ColorMatrixFilter))
 		{
-			__applyOpenFLColorMatrix(filtered, sourceBitmapData, sourceRect, destPoint, cast filter);
+			__applyOpenFLColorMatrix(filtered, this, sourceRect, destPoint, cast filter);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, DisplacementMapFilter))
@@ -182,14 +183,14 @@ class BitmapData implements IBitmapDrawable
 			var shadow:DropShadowFilter = cast filter;
 			var radians = shadow.angle * Math.PI / 180;
 			var point = new Point(destPoint.x + Std.int(shadow.distance * Math.cos(radians)), destPoint.y + Std.int(shadow.distance * Math.sin(radians)));
-			__applyBoxBlur(filtered, sourceBitmapData, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
+			__applyBoxBlur(filtered, this, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
 			__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha);
 			lastBitmap = filtered;
 		}
 		else if (Std.isOfType(filter, GlowFilter))
 		{
 			var glow:GlowFilter = cast filter;
-			__applyBoxBlur(filtered, sourceBitmapData, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
+			__applyBoxBlur(filtered, this, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
 			__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
 			lastBitmap = filtered;
 		}

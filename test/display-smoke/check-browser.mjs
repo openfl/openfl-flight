@@ -130,6 +130,7 @@ try {
       await until(() => evaluate("document.body?.dataset.graphicsBlend === 'pass'"), 'ordered Graphics blend overrides');
       await until(() => evaluate("document.body?.dataset.shaderFilter === 'pass'"), 'display ShaderFilter GLSL and uniforms');
       await until(() => evaluate("document.body?.dataset.graphicsShaderFill === 'pass'"), 'Graphics shader paint pixels and cache refresh');
+      await until(() => evaluate("document.body?.dataset.displacementMap === 'pass'"), 'display displacement map and edge modes');
       await until(async () => {
         const pixels = await samplePixels(send, evaluate, canvas, [[28, 12], [90, 54], [85, 20], [130, 22], [86, 74], [99, 74]]);
         const expected = [[22, 75, 220], [17, 17, 17], [187, 48, 76], [240, 160, 64], [34, 204, 136], [17, 17, 17]];
