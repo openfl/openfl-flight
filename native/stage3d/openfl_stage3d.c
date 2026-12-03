@@ -18,31 +18,108 @@
 #endif
 
 typedef void (GL_CALL *GlProc)(void);
+typedef GlProc (*SdlGetProc)(const char *);
+typedef void *(*SdlGetCurrentContext)(void);
 
 #ifdef _WIN32
-static GlProc find_gl(const char *name)
+typedef GlProc (WINAPI *EglGetProc)(const char *);
+typedef void *(WINAPI *EglGetCurrentContext)(void);
+
+static SdlGetProc current_sdl_resolver(void)
 {
+    HMODULE module = GetModuleHandleW(L"SDL3.dll");
+    if (!module)
+        module = GetModuleHandleW(NULL);
+    if (!module)
+        return NULL;
+
+    SdlGetProc get_proc = (SdlGetProc)GetProcAddress(module, "SDL_GL_GetProcAddress");
+    SdlGetCurrentContext get_context = (SdlGetCurrentContext)GetProcAddress(module, "SDL_GL_GetCurrentContext");
+    return get_proc && get_context && get_context() ? get_proc : NULL;
+}
+
+static GlProc find_platform_gl(const char *name)
+{
+    HMODULE egl = GetModuleHandleW(L"libEGL.dll");
+    if (egl) {
+        EglGetCurrentContext current = (EglGetCurrentContext)GetProcAddress(egl, "eglGetCurrentContext");
+        if (current && current()) {
+            EglGetProc get_proc = (EglGetProc)GetProcAddress(egl, "eglGetProcAddress");
+            return get_proc ? get_proc(name) : NULL;
+        }
+    }
+
     static HMODULE library;
     if (!library)
         library = LoadLibraryW(L"opengl32.dll");
     if (!library)
         return NULL;
 
-    typedef PROC (WINAPI *GetProc)(LPCSTR);
-    GetProc get_proc = (GetProc)GetProcAddress(library, "wglGetProcAddress");
+    typedef PROC (WINAPI *WglGetProc)(LPCSTR);
+    WglGetProc get_proc = (WglGetProc)GetProcAddress(library, "wglGetProcAddress");
     PROC address = get_proc ? get_proc(name) : NULL;
     if (!address || (intptr_t)address == 1 || (intptr_t)address == 2 || (intptr_t)address == 3 || (intptr_t)address == -1)
         address = GetProcAddress(library, name);
     return (GlProc)address;
 }
 #else
-static GlProc find_gl(const char *name)
+static SdlGetProc sdl_resolver_from(void *module)
+{
+    SdlGetProc get_proc = (SdlGetProc)dlsym(module, "SDL_GL_GetProcAddress");
+    SdlGetCurrentContext get_context = (SdlGetCurrentContext)dlsym(module, "SDL_GL_GetCurrentContext");
+    return get_proc && get_context && get_context() ? get_proc : NULL;
+}
+
+static SdlGetProc current_sdl_resolver(void)
+{
+    /* Try the loaded SDL too, in case the host imported it with local scope. */
+    SdlGetProc get_proc = sdl_resolver_from(RTLD_DEFAULT);
+    if (get_proc)
+        return get_proc;
+
+#ifdef __APPLE__
+    const char *library = "libSDL3.0.dylib";
+#else
+    const char *library = "libSDL3.so.0";
+#endif
+    void *module = dlopen(library, RTLD_LAZY | RTLD_LOCAL | RTLD_NOLOAD);
+    if (!module)
+        return NULL;
+
+    get_proc = sdl_resolver_from(module);
+    dlclose(module);
+    return get_proc;
+}
+
+#ifndef __APPLE__
+typedef GlProc (*EglGetProc)(const char *);
+typedef void *(*EglGetCurrentContext)(void);
+typedef GlProc (*GlxGetProc)(const unsigned char *);
+
+static EglGetProc current_egl_resolver(void)
+{
+    static void *library;
+    if (!library)
+        library = dlopen("libEGL.so.1", RTLD_LAZY | RTLD_LOCAL);
+    if (!library)
+        return NULL;
+
+    EglGetCurrentContext current = (EglGetCurrentContext)dlsym(library, "eglGetCurrentContext");
+    return current && current() ? (EglGetProc)dlsym(library, "eglGetProcAddress") : NULL;
+}
+#endif
+
+static GlProc find_platform_gl(const char *name)
 {
     static void *library;
 #ifdef __APPLE__
     if (!library)
         library = dlopen("/System/Library/Frameworks/OpenGL.framework/OpenGL", RTLD_LAZY | RTLD_LOCAL);
 #else
+    EglGetProc egl = current_egl_resolver();
+    if (egl)
+        return egl(name);
+
     if (!library)
         library = dlopen("libGL.so.1", RTLD_LAZY | RTLD_LOCAL);
 #endif
@@ -50,8 +127,7 @@ static GlProc find_gl(const char *name)
         return NULL;
 
 #ifndef __APPLE__
-    typedef GlProc (*GetProc)(const unsigned char *);
-    GetProc get_proc = (GetProc)dlsym(library, "glXGetProcAddressARB");
+    GlxGetProc get_proc = (GlxGetProc)dlsym(library, "glXGetProcAddressARB");
     GlProc address = get_proc ? get_proc((const unsigned char *)name) : NULL;
     if (address)
         return address;
@@ -59,6 +135,13 @@ static GlProc find_gl(const char *name)
     return (GlProc)dlsym(library, name);
 }
 #endif
+
+static GlProc find_gl(SdlGetProc sdl, const char *name)
+{
+    /* The pinned desktop package can link SDL with hidden visibility. Only
+       use a platform loader when that SDL instance has no public resolver. */
+    return sdl ? sdl(name) : find_platform_gl(name);
+}
 
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \
     static glResult (GL_CALL *gl) types;
@@ -80,7 +163,8 @@ static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, co
 
 bool openfl_stage3d_load(void)
 {
-#define LOAD_GL(gl) if (!(gl = (void *)find_gl(#gl))) return false;
+    SdlGetProc sdl = current_sdl_resolver();
+#define LOAD_GL(gl) if (!(gl = (void *)find_gl(sdl, #gl))) return false;
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) LOAD_GL(gl)
 #define GL_VOID(name, gl, parameters, types, arguments, hlArgs) LOAD_GL(gl)
 #define GL_OBJECT(name, create, destroy) LOAD_GL(create) LOAD_GL(destroy)

@@ -1765,9 +1765,11 @@ flow. Flight's desktop SDL profile supplies a GL context and render-pass,
 readback and presentation functions on HashLink and hxcpp. The SDL frame
 adapter binds Flight's native 2D scene entry point and can run a Stage3D draw
 before the display list in that pass. The repository-owned command bridge in
-`native/stage3d` resolves OpenGL procedures after Flight makes the SDL
-context current. HashLink loads the binding as an hdll, and hxcpp links the
-same C source. `NativeStage3DCommandsSmoke` exercises AGAL compilation,
+`native/stage3d` asks the existing SDL instance for GL procedures after
+Flight makes the context current. When Flight statically links SDL and hides
+that resolver, the bridge checks for a current EGL context before falling
+back to desktop OpenGL. HashLink loads the binding as an hdll, and hxcpp
+links the same C source. `NativeStage3DCommandsSmoke` exercises AGAL compilation,
 buffers, indexed draws, camera transforms, mipmapped textures and pixel
 readback on both targets. `NativeStage3DBuffers` carries the Stage3D back/front
 swap and uses native framebuffer blits for multisample resolve and for
