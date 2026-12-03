@@ -8,6 +8,9 @@ import openfl.utils._internal.NativeWorkerLoop;
 #if openfl_flight_desktop_input
 import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 #end
+#if openfl_flight_desktop_keyboard
+import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
+#end
 #if openfl_flight_desktop_window
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
 #end
@@ -50,6 +53,10 @@ class FlightDesktopHost
 	#end
 	#if openfl_flight_desktop_gamepad
 	private var gamepads:FlightDesktopGamepad;
+	#end
+	#if openfl_flight_desktop_keyboard
+	private var keyboardInput:FlightDesktopKeyboardInput;
+	private var keyboardListener:FlightDesktopKeyboardEvent->Void;
 	#end
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
@@ -137,8 +144,28 @@ class FlightDesktopHost
 		#if openfl_flight_desktop_input
 		if (pointerInput != null) pointerInput.drain(event -> pointerListener(event));
 		#end
+		#if openfl_flight_desktop_keyboard
+		if (keyboardInput != null) keyboardInput.drain(event -> keyboardListener(event));
+		#end
 		return status == 0 && isOpen();
 	}
+
+	#if openfl_flight_desktop_keyboard
+	public function setKeyboardListener(listener:FlightDesktopKeyboardEvent->Void):Void
+	{
+		if (listener == null)
+		{
+			if (keyboardInput != null) keyboardInput.close();
+			keyboardInput = null;
+		}
+		else if (keyboardInput == null)
+		{
+			if (!isOpen()) throw new haxe.Exception("The Flight desktop window is closed.");
+			keyboardInput = FlightDesktopKeyboardInput.attach(sdlWindow, winitWindow);
+		}
+		keyboardListener = listener;
+	}
+	#end
 
 	#if openfl_flight_desktop_input
 	/** Delivers mouse events after each host pump, outside Flight's native window borrow. **/
@@ -227,6 +254,9 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
+		#if openfl_flight_desktop_keyboard
+		setKeyboardListener(null);
+		#end
 		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs) dialog.close();
 		dialogs = [];

@@ -81,7 +81,7 @@ impl Drop for DesktopPointerInput {
     }
 }
 
-fn find_window_input(
+pub(super) fn find_window_input(
     window: *const c_void,
     winit: bool,
 ) -> Option<(HostInputIngressCapability, InputIngressSource)> {

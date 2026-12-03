@@ -96,14 +96,12 @@ for all per-target results and the remaining geometry prerequisites.
 
 ### Native desktop locale provider
 
-`LocaleID.DEFAULT` resolves through `Capabilities.language` on non-Lime
-builds. Flight-hx `b3a8d979` exposes `getAppLocale` and
-`getAppSystemLocale` but the Winit and SDL service bindings do not supply
-their `HostAppLocaleCapability` argument. Expose that provider and the
-locale string contract on HL and hxcpp. Until then, `Capabilities.language`
-uses the existing OpenFL fallback. Screen resolution and DPI likewise keep
-their non-Lime fallback values while native Haxe lacks Winit's screen query
-and display metric capabilities.
+OpenFL's desktop package reads SDL's preferred locale on HashLink and hxcpp.
+`Capabilities.language` applies OpenFL's language mapping, and globalization
+operations using the default locale receive the full language and region.
+Flight-hx `b3a8d979` exposes `getAppLocale` and `getAppSystemLocale` without
+the native `HostAppLocaleCapability` provider required by those functions.
+That provider could replace the local SDL binding in a future refactor.
 
 ### Native SDL and Winit gamepad ingress
 

@@ -41,6 +41,10 @@ try {
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_gamepad.h')))
       args.push('-D', 'openfl_flight_desktop_gamepad');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_keyboard.h')))
+      args.push('-D', 'openfl_flight_desktop_keyboard');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_locale.h')))
+      args.push('-D', 'openfl_flight_desktop_locale');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_scene.h')))
       args.push('-D', 'openfl_flight_desktop_scene');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_window.h')))

@@ -612,11 +612,16 @@ import sys.io.Process;
 	@:noCompletion private static function get_language():String
 	{
 		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
-		// The native desktop host does not expose HostAppLocaleCapability.
+		#if openfl_flight_desktop_locale
+		var locale = openfl.system._internal.NativeDesktopLocale.get();
+		#else
+		var locale:String = null;
+		#end
 		#else
 		var host = __getFlightLocaleHost();
 		var locale = FlightApp.getAppLocale(host);
 		if (locale == null || locale == "") locale = FlightApp.getAppSystemLocale(host);
+		#end
 
 		if (locale != null && locale != "")
 		{
@@ -647,7 +652,6 @@ import sys.io.Process;
 			}
 		}
 
-		#end
 		return "en";
 	}
 
