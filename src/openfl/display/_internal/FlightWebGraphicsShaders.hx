@@ -66,6 +66,16 @@ class FlightWebGraphicsShaders
 		});
 	}
 
+	public static function attachBitmap(shape:FlightShape, bitmap:BitmapData, texture:Texture2D, matrix:Matrix):Void
+	{
+		final inverse = matrix == null ? new Matrix() : matrix.clone();
+		inverse.invert();
+		paints.set(shape, {
+			fragment: BITMAP_FRAGMENT, uniforms: null, bitmap: bitmap, texture: texture,
+			inverse: inverse, revision: -1, fills: [], strokes: []
+		});
+	}
+
 	public static function isShaderShape(shape:FlightShape):Bool return paints.has(shape);
 
 	public static function copy(source:FlightShape, dest:FlightShape):Void
@@ -114,10 +124,11 @@ class FlightWebGraphicsShaders
 			paint.revision = revision;
 			paint.fills = [];
 			paint.strokes = [];
-			final fills = Shape.getShapeFillRegions(shape.data.commands);
+			final commands = paint.fragment == BITMAP_FRAGMENT ? solidBitmapFillCommands(shape.data.commands) : shape.data.commands;
+			final fills = Shape.getShapeFillRegions(commands);
 			if (fills != null)
 				for (fill in fills) appendMesh(paint.fills, Path.tessellatePath(fill.path), fill.color, fill.alpha);
-			final strokes = Shape.getShapeStrokeRegions(shape.data.commands);
+			final strokes = Shape.getShapeStrokeRegions(commands);
 			if (strokes != null)
 				for (stroke in strokes) appendMesh(paint.strokes, Path.tessellateStrokePath(stroke.path, stroke.style), stroke.color, stroke.alpha);
 		}
@@ -160,6 +171,31 @@ class FlightWebGraphicsShaders
 		SceneContract.drawGlShapeMeshes(state, proxy, paint.strokes);
 	}
 
+	// The Canvas renderer consumes the original texture commands. The GL tessellator
+	// needs a solid fill to recover the same path before the bitmap brush is applied.
+	private static function solidBitmapFillCommands(commands:Array<Dynamic>):Array<Dynamic>
+	{
+		final result:Array<Dynamic> = [];
+		var index = 0;
+		while (index < commands.length)
+		{
+			final end = index + 2 + Std.int(commands[index + 1]);
+			if (commands[index] == "beginTextureFill")
+			{
+				result.push("beginFill");
+				result.push(2);
+				result.push(0xFFFFFF);
+				result.push(1);
+			}
+			else
+			{
+				for (token in index...end) result.push(commands[token]);
+			}
+			index = end;
+		}
+		return result;
+	}
+
 	private static function appendMesh(out:Array<GlShapeMesh>, mesh:PathMesh, color:Float, alpha:Float):Void
 	{
 		if (mesh != null && mesh.vertices.length <= 2 * 65536)
@@ -185,6 +221,14 @@ class FlightWebGraphicsShaders
 			}
 		}
 	}
+
+	private static inline final BITMAP_FRAGMENT = "#version 300 es
+		precision highp float;
+		in vec2 v_texCoord;
+		uniform sampler2D openfl_Texture;
+		uniform vec4 u_color;
+		out vec4 fragColor;
+		void main() { fragColor = texture(openfl_Texture, v_texCoord) * u_color.a; }";
 
 	private static final VERTEX = "#version 300 es
 		in vec2 a_position;

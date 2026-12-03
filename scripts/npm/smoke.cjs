@@ -145,6 +145,19 @@ async function testEsmIdentity() {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       assert.notEqual(common[name], undefined, group + "." + name);
+      if (group === 'display3D' && name === 'textures') {
+        const namespace = 'openfl/display3D/textures';
+        const commonTextures = require(path.join(root, 'lib', namespace));
+        const esmTextures = await import(pathToFileURL(path.join(root, 'lib-esm', namespace, 'index.js')));
+        assert.equal(common.textures, commonTextures);
+        assert.equal(esm.display3D.textures, esmTextures);
+        for (const texture of ['CubeTexture', 'RectangleTexture', 'Texture', 'TextureBase', 'VideoTexture']) {
+          const basename = path.join(namespace, texture + '.js');
+          assert.equal(commonTextures[texture], require(path.join(root, 'lib', basename)).default);
+          assert.equal(esmTextures[texture], (await import(pathToFileURL(path.join(root, 'lib-esm', basename)))).default);
+        }
+        continue;
+      }
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
       const commonDeep = require(path.join(root, 'lib/openfl', group, name + '.js'));
       assert.equal(esm[name], deep.default);

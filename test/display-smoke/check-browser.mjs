@@ -20,7 +20,7 @@ const publicText = process.argv[3] === '--public-text';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
-  `--user-data-dir=${profile}`, '--window-size=320,240',
+  `--user-data-dir=${profile}`, swfSample ? '--window-size=640,550' : '--window-size=320,240',
   '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
   ...(as3Startup ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url

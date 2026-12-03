@@ -105,12 +105,13 @@ private typedef GraphicsCommandRecord =
 		__visible = true;
 		var texture = __createBitmapTexture(bitmap, matrix, repeat, smooth);
 		if (texture == null) return;
-		#if openfl_flight_web
-		__finishShaderFill();
-		#end
 		if (__fillActive) FlightPath.appendPathClose(__flightPath);
 		__fillActive = true;
 		var paint = __bitmapPaints.get(cast texture);
+		#if openfl_flight_web
+		__splitShape(false);
+		FlightWebGraphicsShaders.attachBitmap(__flightShape, paint.bitmapData, cast texture, paint.matrix);
+		#end
 		FlightShape.appendShapeBeginTextureFill(__flightShape, texture, cast paint.matrix);
 	}
 
