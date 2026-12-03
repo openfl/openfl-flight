@@ -29,7 +29,7 @@ const packages = {
     'InteractiveObject', 'Loader', 'LoaderInfo', 'OpenGLRenderer', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
     'Tile', 'TileContainer', 'Tilemap', 'Tileset', ...displayEnums],
   display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D', ...display3DEnums],
-  filters: ['BevelFilter', 'BitmapFilter', 'BitmapFilterType', 'BlurFilter', 'ColorMatrixFilter', 'ConvolutionFilter', 'DropShadowFilter', 'GlowFilter'],
+  filters: ['BevelFilter', 'BitmapFilter', 'BitmapFilterType', 'BlurFilter', 'ColorMatrixFilter', 'ConvolutionFilter', 'DropShadowFilter', 'GlowFilter', 'ShaderFilter'],
   geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent', 'UncaughtErrorEvent', 'UncaughtErrorEvents'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],

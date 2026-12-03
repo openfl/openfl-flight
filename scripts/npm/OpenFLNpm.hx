@@ -16,6 +16,7 @@ import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.filters.ShaderFilter;
 import openfl.display.Graphics;
 import openfl.display.InteractiveObject;
 import openfl.display.Loader;
@@ -390,11 +391,12 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.filters.ConvolutionFilter);
 		NpmProperties.expose(openfl.filters.DropShadowFilter);
 		NpmProperties.expose(openfl.filters.GlowFilter);
+		NpmProperties.expose(openfl.filters.ShaderFilter);
 		return {
 			BevelFilter: BevelFilter, BitmapFilter: BitmapFilter,
 			BitmapFilterType: {FULL: BitmapFilterType.FULL, INNER: BitmapFilterType.INNER, OUTER: BitmapFilterType.OUTER},
 			BlurFilter: BlurFilter, ColorMatrixFilter: ColorMatrixFilter, ConvolutionFilter: ConvolutionFilter,
-			DropShadowFilter: DropShadowFilter, GlowFilter: GlowFilter
+			DropShadowFilter: DropShadowFilter, GlowFilter: GlowFilter, ShaderFilter: ShaderFilter
 		};
 	}
 
