@@ -8,12 +8,17 @@ import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.OpenGLRenderer;
+import openfl.display.CanvasRenderer;
+import openfl.display.DOMRenderer;
+import openfl.display.DisplayObjectShader;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BitmapFilterType;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
+import openfl.filters.DisplacementMapFilter;
+import openfl.filters.DisplacementMapFilterMode;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.filters.ShaderFilter;
@@ -27,6 +32,11 @@ import openfl.display.SimpleButton;
 import openfl.display.Sprite;
 import openfl.display.Stage;
 import openfl.display.Stage3D;
+import openfl.display3D.textures.CubeTexture;
+import openfl.display3D.textures.RectangleTexture;
+import openfl.display3D.textures.Texture;
+import openfl.display3D.textures.TextureBase;
+import openfl.display3D.textures.VideoTexture;
 import openfl.display3D.Context3D;
 import openfl.display3D.IndexBuffer3D;
 import openfl.display3D.Program3D;
@@ -113,6 +123,7 @@ import openfl.display3D.Context3DVertexBufferFormat;
 import openfl.display3D.Context3DWrapMode;
 import openfl.utils.Assets;
 import openfl.utils.AssetLibrary;
+import openfl.utils.AGALMiniAssembler;
 import openfl.net.NetStream;
 import openfl.net.NetConnection;
 import openfl.media.Video;
@@ -145,9 +156,15 @@ class OpenFLNpm {
 				UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
 			ui: {Mouse: Mouse, MouseCursor: mouseCursorExports()},
 			text: {TextField: TextField, TextFormat: TextFormat, TextFormatAlign: textAlignExports()},
-			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary}
+			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary, AGALMiniAssembler: AGALMiniAssembler}
 		};
 		#else
+		NpmProperties.expose(openfl.geom.Matrix3D);
+		NpmProperties.expose(openfl.geom.Vector3D);
+		js.Syntax.code("Object.defineProperty({0}, 'X_AXIS', { get: {1} })", Vector3D, () -> Vector3D.X_AXIS);
+		js.Syntax.code("Object.defineProperty({0}, 'Y_AXIS', { get: {1} })", Vector3D, () -> Vector3D.Y_AXIS);
+		js.Syntax.code("Object.defineProperty({0}, 'Z_AXIS', { get: {1} })", Vector3D, () -> Vector3D.Z_AXIS);
+
 		api = {
 			Vector: VectorData,
 			#if !npm_esm_core
@@ -208,7 +225,7 @@ class OpenFLNpm {
 			#end
 			utils: {
 				#if !npm_esm_core
-				getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary,
+				getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary, AGALMiniAssembler: AGALMiniAssembler,
 				#end
 				AssetManifest: AssetManifest,
 				ByteArray: ByteArrayData,
@@ -278,6 +295,7 @@ class OpenFLNpm {
 	private static function display3DExports():Dynamic {
 		NpmProperties.expose(openfl.display3D.Context3D);
 		return {Context3D: Context3D, IndexBuffer3D: IndexBuffer3D, Program3D: Program3D, VertexBuffer3D: VertexBuffer3D,
+			textures: {CubeTexture: CubeTexture, RectangleTexture: RectangleTexture, Texture: Texture, TextureBase: TextureBase, VideoTexture: VideoTexture},
 			Context3DBlendFactor: {
 				DESTINATION_ALPHA: Context3DBlendFactor.DESTINATION_ALPHA,
 				DESTINATION_COLOR: Context3DBlendFactor.DESTINATION_COLOR,
@@ -389,6 +407,7 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.filters.BlurFilter);
 		NpmProperties.expose(openfl.filters.ColorMatrixFilter);
 		NpmProperties.expose(openfl.filters.ConvolutionFilter);
+		NpmProperties.expose(openfl.filters.DisplacementMapFilter);
 		NpmProperties.expose(openfl.filters.DropShadowFilter);
 		NpmProperties.expose(openfl.filters.GlowFilter);
 		NpmProperties.expose(openfl.filters.ShaderFilter);
@@ -396,6 +415,9 @@ class OpenFLNpm {
 			BevelFilter: BevelFilter, BitmapFilter: BitmapFilter,
 			BitmapFilterType: {FULL: BitmapFilterType.FULL, INNER: BitmapFilterType.INNER, OUTER: BitmapFilterType.OUTER},
 			BlurFilter: BlurFilter, ColorMatrixFilter: ColorMatrixFilter, ConvolutionFilter: ConvolutionFilter,
+			DisplacementMapFilter: DisplacementMapFilter,
+			DisplacementMapFilterMode: {CLAMP: DisplacementMapFilterMode.CLAMP, COLOR: DisplacementMapFilterMode.COLOR,
+				IGNORE: DisplacementMapFilterMode.IGNORE, WRAP: DisplacementMapFilterMode.WRAP},
 			DropShadowFilter: DropShadowFilter, GlowFilter: GlowFilter, ShaderFilter: ShaderFilter
 		};
 	}
@@ -435,7 +457,7 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.text.TextFormat);
 		return {
 			Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject,
-			DisplayObjectContainer: DisplayObjectContainer, DisplayObjectRenderer: DisplayObjectRenderer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
+			DisplayObjectContainer: DisplayObjectContainer, DisplayObjectRenderer: DisplayObjectRenderer, DisplayObjectShader: DisplayObjectShader, CanvasRenderer: CanvasRenderer, DOMRenderer: DOMRenderer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
 			LoaderInfo: LoaderInfo, OpenGLRenderer: OpenGLRenderer, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
 			Sprite: Sprite, Stage: Stage, Stage3D: Stage3D, Tile: Tile, TileContainer: TileContainer,
 			Tilemap: Tilemap, Tileset: Tileset,

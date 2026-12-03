@@ -2,6 +2,9 @@ package openfl.display;
 
 #if !flash
 import openfl.display3D.Context3D;
+#if openfl_flight_web
+import openfl.display._internal.FlightWebOpenGLShaders;
+#end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 #if lime
@@ -20,6 +23,9 @@ class OpenGLRenderer extends DisplayObjectRenderer
 	@SuppressWarnings("checkstyle:Dynamic")
 	public var gl:#if lime WebGLRenderContext #else Dynamic #end;
 
+	#if openfl_flight_web
+	private var __webShaders:FlightWebOpenGLShaders;
+	#end
 	@:noCompletion private var __context3D:Context3D;
 	@:noCompletion private var __currentRenderTarget:BitmapData;
 	@:noCompletion private var __currentShader:Shader;
@@ -43,26 +49,61 @@ class OpenGLRenderer extends DisplayObjectRenderer
 		#end
 	}
 
-	public function applyAlpha(alpha:Float):Void {}
-	public function applyBitmapData(bitmapData:BitmapData, smooth:Bool, repeat:Bool = false):Void {}
-	public function applyColorTransform(colorTransform:ColorTransform):Void {}
-	public function applyHasColorTransform(enabled:Bool):Void {}
-	public function applyMatrix(matrix:Array<Float>):Void {}
+	public function applyAlpha(alpha:Float):Void
+	{
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.setAlpha(alpha);
+		#end
+	}
+	public function applyBitmapData(bitmapData:BitmapData, smooth:Bool, repeat:Bool = false):Void
+	{
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.setBitmap(bitmapData, smooth, repeat);
+		#end
+	}
+	public function applyColorTransform(colorTransform:ColorTransform):Void
+	{
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.setColorTransform(colorTransform);
+		#end
+	}
+	public function applyHasColorTransform(enabled:Bool):Void
+	{
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.setHasColorTransform(enabled);
+		#end
+	}
+	public function applyMatrix(matrix:Array<Float>):Void
+	{
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.setMatrix(matrix);
+		#end
+	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
 	public function getMatrix(transform:Matrix):#if lime Matrix4 #else Dynamic #end
 	{
-		// TODO (Flight): translate OpenFL matrices for the Flight graphics backend.
+		#if openfl_flight_web
+		if (__webShaders != null) return __webShaders.getMatrix(transform);
+		#end
 		return null;
 	}
 
 	public function setShader(shader:Shader):Void
 	{
 		__currentShader = shader;
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.setShader(shader);
+		#end
 	}
 
 	public function setViewport():Void {}
-	public function updateShader():Void {}
+	public function updateShader():Void
+	{
+		#if openfl_flight_web
+		if (__webShaders != null) __webShaders.update();
+		#end
+	}
 	public function useAlphaArray():Void {}
 	public function useColorTransformArray():Void {}
 

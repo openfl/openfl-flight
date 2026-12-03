@@ -813,7 +813,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		}
 		super.addEventListener(type, listener, useCapture, priority, useWeakReference);
 		#if openfl_flight_web
-		if (type == RenderEvent.RENDER_OPENGL && __flightRenderEventNode == null && hasEventListener(type))
+		if ((type == RenderEvent.RENDER_OPENGL || type == RenderEvent.RENDER_CANVAS || type == RenderEvent.RENDER_DOM)
+			&& __flightRenderEventNode == null && hasEventListener(type))
 		{
 			__flightRenderEventNode = FlightWebRenderEvents.add(this);
 			__setRenderDirty();
@@ -1024,7 +1025,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 				}
 			case RenderEvent.CLEAR_DOM, RenderEvent.RENDER_CAIRO, RenderEvent.RENDER_CANVAS, RenderEvent.RENDER_DOM, RenderEvent.RENDER_OPENGL:
 				#if openfl_flight_web
-				if (type == RenderEvent.RENDER_OPENGL && __flightRenderEventNode != null && !hasEventListener(type))
+				if (__flightRenderEventNode != null && !hasEventListener(RenderEvent.RENDER_OPENGL)
+					&& !hasEventListener(RenderEvent.RENDER_CANVAS) && !hasEventListener(RenderEvent.RENDER_DOM))
 				{
 					FlightWebRenderEvents.remove(this, __flightRenderEventNode);
 					__flightRenderEventNode = null;
@@ -1240,7 +1242,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __setStageReference(value:Stage):Void
 	{
+		#if openfl_flight_web
+		final previousStage = stage;
+		#end
 		stage = value;
+		#if openfl_flight_web
+		if (previousStage != null && previousStage != value) FlightWebRenderEvents.clearDom(this);
+		#end
 	}
 
 	@:noCompletion private function __setTransformDirty():Void

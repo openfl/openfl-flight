@@ -2,6 +2,9 @@ import flight.esm.Signals;
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext as GL;
 import js.lib.Uint8Array;
+import js.lib.Float32Array;
+import openfl.display.BitmapData;
+import openfl.display.DisplayObjectShader;
 import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.OpenGLRenderer;
@@ -47,6 +50,36 @@ class PublicRenderEventWebSmoke
 		}
 		object.addEventListener(RenderEvent.RENDER_OPENGL, draw);
 
+		final textured = new Sprite();
+		textured.x = 55;
+		textured.y = 6;
+		parent.addChild(textured);
+		final bitmap = new BitmapData(4, 4, false, 0x2060C0);
+		final shader = new DisplayObjectShader();
+		var vertices:js.html.webgl.Buffer = null;
+		textured.addEventListener(RenderEvent.RENDER_OPENGL, event -> {
+			final renderer = cast(event.renderer, OpenGLRenderer);
+			final gl:GL = cast renderer.gl;
+			renderer.setShader(shader);
+			renderer.applyAlpha(1);
+			renderer.applyColorTransform(event.objectColorTransform);
+			renderer.applyBitmapData(bitmap, false);
+			renderer.applyMatrix(renderer.getMatrix(event.objectMatrix));
+			renderer.updateShader();
+			if (vertices == null)
+			{
+				vertices = gl.createBuffer();
+				gl.bindBuffer(GL.ARRAY_BUFFER, vertices);
+				gl.bufferData(GL.ARRAY_BUFFER, new Float32Array([
+					0, 0, 0, 0, 4, 0, 1, 0, 0, 4, 0, 1, 4, 4, 1, 1
+				]), GL.STATIC_DRAW);
+			}
+			else gl.bindBuffer(GL.ARRAY_BUFFER, vertices);
+			gl.vertexAttribPointer(shader.data.openfl_Position.index, 2, GL.FLOAT, false, 16, 0);
+			gl.vertexAttribPointer(shader.data.openfl_TextureCoord.index, 2, GL.FLOAT, false, 16, 8);
+			gl.drawArrays(GL.TRIANGLE_STRIP, 0, 4);
+		});
+
 		var frames = 0;
 		Signals.connectSignal(cast window.onRender, (gl:GL) -> {
 			switch (frames++)
@@ -54,6 +87,9 @@ class PublicRenderEventWebSmoke
 				case 0:
 					final custom = pixel(gl, 21, 20);
 					final over = pixel(gl, 25, 20);
+					final shaderPixel = pixel(gl, 61, 11);
+					if (shaderPixel[0] != 52 || shaderPixel[1] != 96 || shaderPixel[2] != 192)
+						throw "DisplayObjectShader did not render the bitmap with its inherited color transform.";
 					if (renders != 1 || custom[0] != 255 || custom[1] != 0 || over[1] != 255)
 						throw "Custom drawing must appear above the object and below its children.";
 					object.removeEventListener(RenderEvent.RENDER_OPENGL, draw);

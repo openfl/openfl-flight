@@ -34,13 +34,19 @@ class CanvasRenderer extends DisplayObjectRenderer
 	@SuppressWarnings("checkstyle:Dynamic")
 	public function applySmoothing(context:#if lime Canvas2DRenderContext #else Dynamic #end, value:Bool):Void
 	{
-		// TODO (Flight): configure canvas image smoothing.
+		#if openfl_flight_web
+		if (context == null) context = this.context;
+		if (context != null) context.imageSmoothingEnabled = value;
+		#end
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
 	public function setTransform(transform:Matrix, context:#if lime Canvas2DRenderContext #else Dynamic #end = null):Void
 	{
-		// TODO (Flight): apply the transform to the canvas backend.
+		#if openfl_flight_web
+		if (context == null) context = this.context;
+		if (context != null) context.setTransform(transform.a, transform.b, transform.c, transform.d, transform.tx, transform.ty);
+		#end
 	}
 
 	@:noCompletion private function __renderDrawable(object:IBitmapDrawable):Void {}

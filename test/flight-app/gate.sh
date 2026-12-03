@@ -19,6 +19,10 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
+for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke; do
+  node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+  node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+done
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
@@ -63,8 +67,9 @@ node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"
 node scripts/npm/check-royale.mjs "$out/npm"
 node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
-  demos/BunnyMark demos/PiratePig \
+  demos/BunnyMark demos/HerokuShaders demos/PiratePig \
   features/display/AddingAnimation features/display/DisplayingABitmap features/display/DrawingShapes \
+  features/display/CustomRendering features/display3D/HelloTriangle features/display3D/Stage3DCamera features/display3D/Stage3DMipmap \
   features/display/SimpleTilemap features/display/UsingBitmapData \
   features/events/CreatingAMainLoop features/events/CreatingCustomEvents \
   features/events/HandlingKeyboardEvents features/events/HandlingMouseEvents \

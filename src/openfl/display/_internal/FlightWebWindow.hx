@@ -31,7 +31,7 @@ class FlightWebWindow
 	private var inFrame:Bool;
 	private var closed:Bool;
 
-	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, ?title:String)
+	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, ?title:String, ?mode:String, ?domElement:Element)
 	{
 		this.canvas = canvas;
 		window = App.createAppWindow();
@@ -42,7 +42,7 @@ class FlightWebWindow
 		{
 			if (title != null) App.setWindowTitle(HostWeb.webHostWindowAppearance, window, title);
 			resize(width, height);
-			frame = new FlightWebFrame(canvas);
+			frame = new FlightWebFrame(canvas, null, mode, domElement);
 		}
 		catch (error:Dynamic)
 		{

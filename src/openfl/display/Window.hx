@@ -307,13 +307,31 @@ class Window #if lime extends LimeWindow #end
 		if (width <= 0) width = element == null ? Browser.window.innerWidth : element.clientWidth;
 		if (height <= 0) height = element == null ? Browser.window.innerHeight : element.clientHeight;
 		var pixelRatio = Reflect.field(attributes, "allowHighDPI") == true ? Browser.window.devicePixelRatio : 1.0;
+		var mode:String = Reflect.field(attributes, "renderer");
+		if (mode == null)
+		{
+			var contextAttributes = Reflect.field(attributes, "context");
+			if (contextAttributes != null) mode = Reflect.field(contextAttributes, "type");
+		}
+		var domElement:js.html.Element = null;
+		if (mode == "dom")
+		{
+			domElement = Browser.document.createDivElement();
+			var parent = canvas.parentElement;
+			if (parent == null) throw new haxe.Exception("DOM rendering requires a container for the Stage.");
+			if (Browser.window.getComputedStyle(parent).position == "static") parent.style.position = "relative";
+			domElement.style.cssText = "position:absolute;left:0;top:0;overflow:hidden;pointer-events:none;";
+			parent.insertBefore(domElement, canvas);
+			canvas.style.position = "relative";
+		}
 		try
 		{
-			__webWindow = new FlightWebWindow(canvas, width, height, pixelRatio, __title);
+			__webWindow = new FlightWebWindow(canvas, width, height, pixelRatio, __title, mode, domElement);
 		}
 		catch (error:Dynamic)
 		{
 			if (__ownsWebCanvas) canvas.remove();
+			if (domElement != null) domElement.remove();
 			throw error;
 		}
 		__flightWindow = __webWindow.window;

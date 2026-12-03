@@ -90,7 +90,7 @@ try {
     await delay(200);
     console.log('OPENFL_AS3_RESULT ' + JSON.stringify(await state()));
   } else if (renderEvent) {
-    await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public OpenGL RenderEvent');
+    await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent');
     console.log('PASS Lime-free public RenderEvent and custom draw order');
   } else if (stage3D) {
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');

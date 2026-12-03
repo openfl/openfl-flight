@@ -11,6 +11,7 @@ import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlRenderStateOptions;
 import flight.esm.types.render_gl.Types.GlScreenRenderTarget;
 import js.html.CanvasElement;
+import js.html.Element;
 import js.html.webgl.WebGL2RenderingContext;
 import js.Syntax;
 import openfl.display.DisplayObject;
@@ -24,10 +25,16 @@ class FlightWebFrame
 	private var state:GlRenderState;
 	private var target:GlScreenRenderTarget;
 	private var bitmapCaches:FlightWebBitmapCaches;
+	private var alternate:FlightWebAlternateFrame;
 
-	public function new(canvas:CanvasElement, ?options:GlContextOptions)
+	public function new(canvas:CanvasElement, ?options:GlContextOptions, ?mode:String, ?domElement:Element)
 	{
-		var gl = HostWeb.createWebGlContext(canvas, options);
+		if (mode == "canvas" || mode == "dom")
+		{
+			alternate = new FlightWebAlternateFrame(canvas, domElement);
+			return;
+		}
+		var gl = HostWeb.createWebGlContext(canvas, options == null ? {} : options);
 		context = cast gl;
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
@@ -42,6 +49,11 @@ class FlightWebFrame
 	/** Draws the Stage background, an optional Stage3D layer, and then the 2D display list. **/
 	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix, ?displayRoot:DisplayObject):Void
 	{
+		if (alternate != null)
+		{
+			alternate.render(root, backgroundColor, transform);
+			return;
+		}
 		if (state == null || context.isContextLost()) return;
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
@@ -66,6 +78,11 @@ class FlightWebFrame
 
 	public function close():Void
 	{
+		if (alternate != null)
+		{
+			alternate.close();
+			alternate = null;
+		}
 		if (state == null) return;
 		bitmapCaches.close();
 		RenderGl.destroyGlRenderState(state);
