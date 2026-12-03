@@ -17,6 +17,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/s
 node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromium}" "$out/file-reference/app.mjs"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text"
 node test/flight-app/check-web.mjs "$out/public-text" --public-text
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src BrowserEmbeddedFontSmoke "$out/embedded-font" assets/fonts
+node test/flight-app/check-web.mjs "$out/embedded-font" --embedded-font
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"

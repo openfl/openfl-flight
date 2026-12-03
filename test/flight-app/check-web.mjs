@@ -11,6 +11,7 @@ const routes = new Map([
   ['/index.html', 'text/html'],
   ['/app.mjs', 'application/javascript'],
   ['/assets/message.txt', 'text/plain'],
+  ['/assets/NotoSerif-Regular.ttf', 'font/ttf'],
 ]);
 const server = createServer(async (request, response) => {
   const contentType = routes.get(request.url);

@@ -17,6 +17,7 @@ const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
+const embeddedFont = process.argv[3] === '--embedded-font';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -119,6 +120,9 @@ try {
     const result = await until(() => evaluate('document.body?.dataset.stage3dBuffers'), 'Stage3D back buffers');
     assert.equal(result, 'pass');
     console.log('PASS Lime-free WebGL2 Stage3D buffers and composition');
+  } else if (embeddedFont) {
+    await until(() => evaluate("document.body?.dataset.embeddedFont === 'pass'"), 'Public embedded font selection');
+    console.log('PASS Lime-free embedded font loading and per-field selection');
   } else if (publicText) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public TextField layout and focus');
