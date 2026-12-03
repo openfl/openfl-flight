@@ -1823,7 +1823,9 @@ flow, VertexBuffer3D and IndexBuffer3D uploads, and Context3D clear, program
 selection, vertex attributes and indexed draw commands. These commands share
 the browser's WebGL context and retain the optional Lime desktop GL binding.
 AGAL vector and matrix registers use the reference uniform lookup and upload
-flow. Flight's desktop SDL profile supplies a GL context and render-pass,
+flow. The public browser `Program3D` and SDL native probe share uniform
+reflection, register upload and sampler binding discovery. Flight's desktop
+SDL profile supplies a GL context and render-pass,
 readback and presentation functions on HashLink and hxcpp. The SDL frame
 adapter binds Flight's native 2D scene entry point and can run a Stage3D draw
 before the display list in that pass. The repository-owned command bridge in

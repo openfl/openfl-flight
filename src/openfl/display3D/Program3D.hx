@@ -4,12 +4,12 @@ package openfl.display3D;
 import openfl.utils.ByteArray;
 #if (lime || (js && html5))
 import openfl.display3D._internal.Stage3DGL;
-import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.display3D._internal.Stage3DGL.GLUniformLocation;
-import openfl.display3D._internal.Stage3DGL.Float32Array;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.AGALConverter;
+import openfl.display3D._internal.AGALProgramBindings;
+import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 #end
 
 /** Represents a vertex/fragment shader pair owned by a Context3D. **/
@@ -24,7 +24,7 @@ import openfl.display3D._internal.AGALConverter;
 	@:noCompletion private var __format:Context3DProgramFormat;
 	#if (lime || (js && html5))
 	@:noCompletion private var __glProgram:GLProgram;
-	private var __registerUniforms:Array<AGALRegisterUniform> = [];
+	private var __bindings:AGALProgramBindings;
 	private var __samplerStates:Array<SamplerState> = [];
 	private var __samplerUniforms:Array<AGALSamplerUniform> = [];
 	private var __glslVertexSource:String;
@@ -44,7 +44,7 @@ import openfl.display3D._internal.AGALConverter;
 		#if (lime || (js && html5))
 		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
-		__registerUniforms = [];
+		__bindings = null;
 		__samplerUniforms = [];
 		__samplerStates = [];
 		__glslVertexSource = null;
@@ -137,85 +137,20 @@ import openfl.display3D._internal.AGALConverter;
 		var program = Stage3DGL.linkProgram(__context.__activeGL(), vertexSource, fragmentSource, __format == AGAL);
 		dispose();
 		__glProgram = program;
-		if (__format == AGAL) __collectRegisters();
-	}
-
-	private function __collectRegisters():Void
-	{
-		var gl = __context.gl;
-		var count:Int = gl.getProgramParameter(__glProgram, gl.ACTIVE_UNIFORMS);
-		var registerName = ~/^([vf])c([0-9]+)(\[0\])?$/;
-		var samplerName = ~/^sampler([0-9]+)$/;
-		for (index in 0...count)
+		if (__format == AGAL)
 		{
-			var uniform = gl.getActiveUniform(__glProgram, index);
-			if (uniform == null) continue;
-			if (samplerName.match(uniform.name))
-			{
-				__samplerUniforms.push({
-					slot: Std.parseInt(samplerName.matched(1)),
-					target: uniform.type == gl.SAMPLER_CUBE ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D,
-					location: gl.getUniformLocation(__glProgram, uniform.name),
-					alpha: gl.getUniformLocation(__glProgram, uniform.name + "_alpha"),
-					alphaEnabled: gl.getUniformLocation(__glProgram, uniform.name + "_alphaEnabled")
-				});
-				continue;
-			}
-			if (!registerName.match(uniform.name)) continue;
-			var matrix = uniform.type == gl.FLOAT_MAT4;
-			var size = uniform.size * (matrix ? 16 : 4);
-			__registerUniforms.push(new AGALRegisterUniform(gl.getUniformLocation(__glProgram, uniform.name),
-				registerName.matched(1) == "v", Std.parseInt(registerName.matched(2)) * 4, matrix, size));
+			__bindings = new AGALProgramBindings(__context.gl, program);
+			__samplerUniforms = __bindings.samplers;
 		}
 	}
 
 	private function __flushRegisters(vertexRegisters:Array<Null<Float>>, fragmentRegisters:Array<Null<Float>>):Void
 	{
-		for (uniform in __registerUniforms)
-			uniform.flush(__context.gl, uniform.vertex ? vertexRegisters : fragmentRegisters);
+		if (__bindings != null) __bindings.flush(__context.gl, vertexRegisters, fragmentRegisters);
 	}
 	#end
 
 }
-#if (lime || (js && html5))
-private typedef AGALSamplerUniform =
-{
-	var slot:Int;
-	var target:Int;
-	var location:GLUniformLocation;
-	var alpha:GLUniformLocation;
-	var alphaEnabled:GLUniformLocation;
-}
-
-private class AGALRegisterUniform
-{
-	public final vertex:Bool;
-	private final location:GLUniformLocation;
-	private final offset:Int;
-	private final matrix:Bool;
-	private final values:Float32Array;
-
-	public function new(location:GLUniformLocation, vertex:Bool, offset:Int, matrix:Bool, size:Int)
-	{
-		this.location = location;
-		this.vertex = vertex;
-		this.offset = offset;
-		this.matrix = matrix;
-		values = new Float32Array(size);
-	}
-
-	public function flush(gl:GLContext, registers:Array<Null<Float>>):Void
-	{
-		for (index in 0...values.length)
-		{
-			var value = registers[offset + index];
-			values[index] = value == null ? 0 : value;
-		}
-		if (matrix) gl.uniformMatrix4fv(location, false, values);
-		else gl.uniform4fv(location, values);
-	}
-}
-#end
 #else
 typedef Program3D = flash.display3D.Program3D;
 #end

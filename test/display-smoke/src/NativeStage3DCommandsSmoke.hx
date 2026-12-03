@@ -2,6 +2,7 @@ import haxe.io.ArrayBufferView;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D._internal.AGALConverter;
+import openfl.display3D._internal.AGALProgramBindings;
 import openfl.display3D._internal.Stage3DBuffers;
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;
@@ -80,7 +81,7 @@ class NativeStage3DCommandsSmoke
 			"a001000000a1010000000000000f03000000e4010000000000000000000000"); // mov oc, fc0
 		gl.useProgram(program);
 		gl.uniform4f(gl.getUniformLocation(program, "vcPositionScale"), 1, 1, 1, 1);
-		gl.uniform4fv(gl.getUniformLocation(program, "fc0"), floats([1, 0, 0, 1]));
+		new AGALProgramBindings(gl, program).flush(gl, [], [1, 0, 0, 1]);
 		final attribute = gl.getActiveAttrib(program, 0);
 		if (attribute == null || attribute.name != "va0" || gl.getAttribLocation(program, attribute.name) != 0)
 			throw "Native Stage3D did not report the linked vertex attribute.";
@@ -105,12 +106,15 @@ class NativeStage3DCommandsSmoke
 			"a001000000a1001800000000000f03000000e400000000000000e4010000000000000000000f04010000e4000000000000000000000000", // m44 op, va0, vc0; mov v0, va1
 			"a001000000a1012800000000000f03000000e4040000000000000005001012"); // tex oc, v0, fs0 <2d,repeat,linear,miplinear>
 		gl.useProgram(program);
-		final camera = [0.25, 0.0, 0.0, 0.5, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+		final camera:Array<Null<Float>> = [0.25, 0.0, 0.0, 0.5, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
 		final matrix = gl.getUniformLocation(program, "vc0");
 		if (matrix < 0) throw "The native program omitted the camera matrix uniform.";
-		gl.uniformMatrix4fv(matrix, false, floats(camera));
+		final bindings = new AGALProgramBindings(gl, program);
+		bindings.flush(gl, camera, []);
 		gl.uniform4f(gl.getUniformLocation(program, "vcPositionScale"), 1, 1, 1, 1);
-		gl.uniform1i(gl.getUniformLocation(program, "sampler0"), 0);
+		if (bindings.samplers.length != 1 || bindings.samplers[0].slot != 0 || bindings.samplers[0].target != gl.TEXTURE_2D)
+			throw "The shared AGAL bindings did not report the mipmap sampler.";
+		gl.uniform1i(bindings.samplers[0].location, 0);
 		final texture = gl.createTexture();
 		final texture2D = 0x0DE1;
 		gl.activeTexture(0x84C0);
