@@ -6,6 +6,7 @@ import openfl.events.Event;
 import openfl.events.FocusEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.TextEvent;
+import openfl.text.Font;
 import openfl.text.TextField;
 import openfl.text.TextFieldType;
 import openfl.text.TextFormat;
@@ -15,11 +16,19 @@ class PublicTextWebSmoke
 {
 	static function main():Void
 	{
+		Font.loadFromFile("assets/NotoSerif-Regular.ttf").onComplete(font -> {
+			Font.registerFont(font);
+			run(font.fontName);
+		}).onError(error -> throw error);
+	}
+
+	private static function run(fontName:String):Void
+	{
 		final app = new Application();
 		final window = app.createWindow({width: 160, height: 100, resizable: false, context: {background: 0x102030}});
 		final stage = window.stage;
-		TextFieldAutoSizeProbe.check("sans-serif");
-		TextFieldQueryProbe.check("sans-serif");
+		TextFieldAutoSizeProbe.check(fontName, true);
+		TextFieldQueryProbe.check(fontName, true);
 		final field = new TextField();
 		field.x = 10;
 		field.y = 8;
