@@ -92,7 +92,7 @@ class Shader
 	{
 		if (__data == null) __data = new ShaderData(null);
 
-		if (__glFragmentSource != null && __glVertexSource != null && (program == null || __glSourceDirty))
+		if (__glFragmentSource != null && (program == null || __glSourceDirty))
 		{
 			__initGL();
 		}
@@ -107,6 +107,8 @@ class Shader
 			glProgram = null;
 
 			__inputBitmapData = [];
+			__texture = null;
+			__bitmap = null;
 			__paramBool = [];
 			__paramFloat = [];
 			__paramInt = [];
@@ -139,6 +141,7 @@ class Shader
 			var isUniform = storageType == "uniform";
 			if (StringTools.startsWith(type, "sampler"))
 			{
+				if (Lambda.exists(__inputBitmapData, input -> input.name == name)) continue;
 				var input = new ShaderInput<BitmapData>();
 				input.name = name;
 				input.__isUniform = isUniform;
@@ -270,6 +273,17 @@ class Shader
 		var options:Dynamic = uniforms == null ? {shaderKey: __flightShaderKey} : {shaderKey: __flightShaderKey, uniforms: uniforms};
 		__flightEffect = cast FlightEffects.createCustomShaderEffect(cast options);
 	}
+
+	#if (openfl_flight_web || openfl_flight_desktop_tiles)
+	@:noCompletion private function __getFlightTileInputs():Array<ShaderInput<BitmapData>>
+	{
+		if (__texture == null || __inputBitmapData[0] == __texture) return __inputBitmapData;
+		final inputs = [__texture];
+		for (input in __inputBitmapData)
+			if (input != __texture) inputs.push(input);
+		return inputs;
+	}
+	#end
 
 	@:noCompletion private function __getFlightUniforms():Dynamic
 	{

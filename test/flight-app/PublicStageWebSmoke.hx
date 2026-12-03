@@ -225,7 +225,9 @@ class PublicStageWebSmoke
 		map.addTile(group);
 		group.addTile(new Tile(0));
 		final shaded = new Tile(1, 14);
-		shaded.shader = new SwizzleTileShader();
+		final tileShader = new MultiInputTileShader();
+		tileShader.overlay.input = new BitmapData(1, 1, true, 0xFF001000);
+		shaded.shader = tileShader;
 		map.addTile(shaded);
 		final subtract = new Tile(0, 21);
 		subtract.blendMode = BlendMode.SUBTRACT;
@@ -248,7 +250,8 @@ class PublicStageWebSmoke
 				case 0:
 					checkCachePixel(gl, 77, 93, 0x603020);
 					checkCachePixel(gl, 84, 93, 0x0A3020);
-					checkCachePixel(gl, 91, 93, 0x604020);
+					checkCachePixel(gl, 89, 93, 0x807060);
+					checkCachePixel(gl, 91, 93, 0x605020);
 					checkCachePixel(gl, 98, 93, 0x204040);
 					checkCachePixel(gl, 105, 93, 0x807060);
 					checkCachePixel(gl, 112, 93, 0x204060);
@@ -523,7 +526,9 @@ class PublicStageWebSmoke
 		bitmap.setPixel32(0, 0, 0xFF800000);
 		bitmap.setPixel32(1, 0, 0xFF008000);
 		final shader = new SwizzleGraphicsShader();
+		final overlay = new BitmapData(1, 1, true, 0xFF001100);
 		shader.bitmap.input = bitmap;
+		shader.overlay.input = overlay;
 		shape.graphics.beginShaderFill(shader, new Matrix(2, 0, 0, 2, 2, 0));
 		shape.graphics.drawRect(2, 0, 4, 4);
 		shape.graphics.endFill();
@@ -537,14 +542,18 @@ class PublicStageWebSmoke
 			switch (step++)
 			{
 				case 0:
-					checkCachePixel(gl, 16, 60, 0x000080);
-					checkCachePixel(gl, 18, 60, 0x008000);
-					checkCachePixel(gl, 16, 62, 0x303030);
+					checkCachePixel(gl, 16, 60, 0x111111);
+					checkCachePixel(gl, 17, 60, 0x001180);
+					checkCachePixel(gl, 19, 60, 0x009100);
+					checkCachePixel(gl, 17, 62, 0x304130);
 					checkCachePixel(gl, 22, 60, 0xAA8844);
-					checkCachePixel(gl, 20, 60, 0x111111);
+					checkCachePixel(gl, 21, 60, 0x111111);
 					bitmap.setPixel32(0, 0, 0xFF880044);
 				case 1:
-					checkCachePixel(gl, 16, 60, 0x440088);
+					checkCachePixel(gl, 17, 60, 0x441188);
+					overlay.setPixel32(0, 0, 0xFF000022);
+				case 2:
+					checkCachePixel(gl, 17, 60, 0x4400AA);
 					root.removeChild(shape);
 					Browser.document.body.dataset.graphicsShaderFill = "pass";
 				default:
@@ -860,8 +869,39 @@ class PublicStageWebSmoke
 
 private class SwizzleGraphicsShader extends GraphicsShader
 {
+	@:glVertexSource("#pragma header
+		varying vec2 paintCoord;
+		void main() {
+			#pragma body
+			paintCoord = openfl_TextureCoord;
+			gl_Position = openfl_Matrix * (openfl_Position + vec4(1.0, 0.0, 0.0, 0.0));
+		}")
 	@:glFragmentSource("#pragma header
-		void main() { gl_FragColor = texture2D(bitmap, openfl_TextureCoordv).bgra; }")
+		varying vec2 paintCoord;
+		uniform sampler2D overlay;
+		void main() {
+			vec4 sampled = texture2D(bitmap, paintCoord).bgra;
+			gl_FragColor = vec4(sampled.rgb + texture2D(overlay, paintCoord).rgb, sampled.a);
+		}")
+	public function new()
+	{
+		super();
+	}
+}
+
+private class MultiInputTileShader extends DisplayObjectShader
+{
+	@:glVertexSource("#pragma header
+		void main() {
+			#pragma body
+			gl_Position = openfl_Matrix * (openfl_Position + vec4(1.0, 0.0, 0.0, 0.0));
+		}")
+	@:glFragmentSource("#pragma header
+		uniform sampler2D overlay;
+		void main() {
+			vec4 sampled = texture2D(openfl_Texture, openfl_TextureCoordv).bgra;
+			gl_FragColor = vec4(sampled.rgb + texture2D(overlay, openfl_TextureCoordv).rgb, sampled.a) * openfl_Alphav;
+		}")
 	public function new()
 	{
 		super();

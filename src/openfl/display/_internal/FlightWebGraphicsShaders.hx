@@ -9,6 +9,7 @@ import flight.esm.Texture;
 import flight.esm.render.Contract as RenderContract;
 import flight.esm.render_gl.Contract as GlContract;
 import flight.esm.scene2d_gl.Contract as SceneContract;
+import flight.esm.types.adjustments_contract.Types.ColorScaleBias;
 import flight.esm.types.bitmap.Types.Bitmap as FlightBitmap;
 import flight.esm.types.effects_contract.Types.CustomShaderEffect;
 import flight.esm.types.path.Types.PathMesh;
@@ -25,12 +26,15 @@ import js.lib.Uint16Array;
 import js.lib.WeakMap;
 import openfl.display.BitmapData;
 import openfl.display.Shader;
+import openfl.display.ShaderInput;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
 private typedef ShaderPaint =
 {
+	final vertex:String;
 	final fragment:String;
+	final inputs:Array<ShaderTexture>;
 	final uniforms:Dynamic;
 	final bitmap:BitmapData;
 	final texture:Texture2D;
@@ -38,6 +42,13 @@ private typedef ShaderPaint =
 	var revision:Float;
 	var fills:Array<GlShapeMesh>;
 	var strokes:Array<GlShapeMesh>;
+}
+
+private typedef ShaderTexture =
+{
+	final name:String;
+	final bitmap:BitmapData;
+	final texture:Texture2D;
 }
 
 private typedef TilePaint =
@@ -56,21 +67,25 @@ class FlightWebGraphicsShaders
 {
 	private static final paints = new WeakMap<ShaderPaint>();
 	private static final tilePaints = new WeakMap<TilePaint>();
+	private static final nearestInputs = new WeakMap<Texture2D>();
+	private static final linearInputs = new WeakMap<Texture2D>();
 
 	public static function attach(shape:FlightShape, shader:Shader, matrix:Matrix):Void
 	{
 		final effect:CustomShaderEffect = cast shader.__getFlightEffect();
-		final input = shader.__inputBitmapData[0];
+		final inputs = getShaderTextures(shader);
+		final input = inputs[0];
 		final inverse = matrix == null ? new Matrix() : matrix.clone();
 		inverse.invert();
-		final texture = input == null ? null : Texture.createTexture2D({
-			sampler: input.filter == LINEAR ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler()
-		});
+		final customVertex = shader.glVertexSource != null;
 		paints.set(shape, {
-			fragment: FlightWebShaderSource.paintFragment(shader.glFragmentSource),
+			vertex: customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, false) : FlightWebShaderSource.paintVertex,
+			fragment: customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, false)
+				: FlightWebShaderSource.paintFragment(shader.glFragmentSource),
+			inputs: inputs,
 			uniforms: effect.uniforms,
-			bitmap: input == null ? null : input.input,
-			texture: texture,
+			bitmap: input == null ? null : input.bitmap,
+			texture: input == null ? null : input.texture,
 			inverse: inverse,
 			revision: -1,
 			fills: [],
@@ -83,7 +98,7 @@ class FlightWebGraphicsShaders
 		final inverse = matrix == null ? new Matrix() : matrix.clone();
 		inverse.invert();
 		paints.set(shape, {
-			fragment: BITMAP_FRAGMENT, uniforms: null, bitmap: bitmap, texture: texture,
+			vertex: FlightWebShaderSource.paintVertex, fragment: BITMAP_FRAGMENT, inputs: [], uniforms: null, bitmap: bitmap, texture: texture,
 			inverse: inverse, revision: -1, fills: [], strokes: []
 		});
 	}
@@ -112,15 +127,35 @@ class FlightWebGraphicsShaders
 	{
 		final paint = paints.get(source);
 		if (paint != null) paints.set(dest, {
-			fragment: paint.fragment, uniforms: paint.uniforms, bitmap: paint.bitmap, texture: paint.texture,
+			vertex: paint.vertex, fragment: paint.fragment, inputs: paint.inputs, uniforms: paint.uniforms, bitmap: paint.bitmap, texture: paint.texture,
 			inverse: paint.inverse, revision: -1, fills: [], strokes: []
 		});
 	}
 
-	public static function inputBitmap(shape:{}):FlightBitmap
+	public static function recordInputs(node:{}, out:Array<Dynamic>):Void
 	{
-		final paint = paints.get(shape);
-		return paint == null || paint.bitmap == null ? null : paint.bitmap.__flightBitmap;
+		final paint = paints.get(node);
+		if (paint != null)
+		{
+			recordBitmap(paint.bitmap, out);
+			for (i in 1...paint.inputs.length) recordBitmap(paint.inputs[i].bitmap, out);
+		}
+		final tile = tilePaints.get(node);
+		if (tile != null)
+		{
+			recordBitmap(tile.bitmap, out);
+			if (tile.shader.__glSourceDirty) tile.shader.__init();
+			final inputs = tile.shader.__getFlightTileInputs();
+			for (i in 1...inputs.length) recordBitmap(inputs[i].input, out);
+		}
+	}
+
+	private static function recordBitmap(bitmap:BitmapData, out:Array<Dynamic>):Void
+	{
+		final source:FlightBitmap = bitmap == null ? null : bitmap.__flightBitmap;
+		if (source == null) return;
+		out.push(source);
+		out.push(source.version);
 	}
 
 	public static function enable(state:GlRenderState):Void
@@ -182,13 +217,14 @@ class FlightWebGraphicsShaders
 		if (paint.fills.length > 0)
 		{
 			final gl:Dynamic = state.gl;
-			final binding = getBinding(state, programs, paint.fragment);
+			final binding = getBinding(state, programs, paint.vertex, paint.fragment);
 			final program = binding.program;
 			SceneContract.drawGlShapeMeshBatch(state, proxy, paint.fills, binding, _ -> {
 				final bitmap = paint.bitmap == null ? null : paint.bitmap.__flightBitmap;
 				final width = bitmap == null ? 1 : bitmap.width;
 				final height = bitmap == null ? 1 : bitmap.height;
-				gl.activeTexture(gl.TEXTURE0);
+				bindExtraTextures(state, program, paint.inputs, 1);
+				if (paint.inputs.length > 0) gl.uniform1i(gl.getUniformLocation(program, paint.inputs[0].name), 0);
 				if (paint.texture != null && bitmap != null)
 				{
 					Texture.setTextureSource(paint.texture, bitmap);
@@ -199,6 +235,7 @@ class FlightWebGraphicsShaders
 				final inverse = paint.inverse;
 				gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), inverse.a / width, inverse.c / width, inverse.tx / width);
 				gl.uniform3f(gl.getUniformLocation(program, "u_brushY"), inverse.b / height, inverse.d / height, inverse.ty / height);
+				setColorTransform(gl, program, null);
 				setFloatUniforms(gl, program, paint.uniforms);
 			});
 		}
@@ -211,40 +248,102 @@ class FlightWebGraphicsShaders
 		final bitmap = paint.bitmap.__flightBitmap;
 		if (bitmap == null || sprite.data.texture == null) return;
 		final gl:Dynamic = state.gl;
-		final binding = getBinding(state, programs, FlightWebShaderSource.tileFragment(paint.shader.glFragmentSource));
+		final shader = paint.shader;
+		final customVertex = shader.glVertexSource != null;
+		final vertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, true) : FlightWebShaderSource.paintVertex;
+		final fragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, true)
+			: FlightWebShaderSource.tileFragment(shader.glFragmentSource);
+		final binding = getBinding(state, programs, vertex, fragment);
 		final program = binding.program;
 		SceneContract.drawGlShapeMeshBatch(state, proxy, [paint.mesh], binding, _ -> {
-			gl.activeTexture(gl.TEXTURE0);
+			final effect:CustomShaderEffect = cast shader.__getFlightEffect();
+			final inputs = getShaderTextures(shader, true);
+			final atlasInput = inputs.length == 0 ? "openfl_Texture" : inputs[0].name;
+			bindExtraTextures(state, program, inputs, 1);
 			GlContract.resolveGlTexture(state, sprite.data.texture, false, "srgb");
+			gl.uniform1i(gl.getUniformLocation(program, atlasInput), 0);
 			gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), bitmap.width, bitmap.height);
 			gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), 1 / bitmap.width, 0, paint.rect.x / bitmap.width);
 			gl.uniform3f(gl.getUniformLocation(program, "u_brushY"), 0, 1 / bitmap.height, paint.rect.y / bitmap.height);
-			final effect:CustomShaderEffect = cast paint.shader.__getFlightEffect();
 			setFloatUniforms(gl, program, effect.uniforms);
-			final color = proxy.colorScaleBias;
-			gl.uniform1i(gl.getUniformLocation(program, "openfl_HasColorTransform"), color == null ? 0 : 1);
-			if (color != null)
-			{
-				gl.uniform4f(gl.getUniformLocation(program, "openfl_ColorMultiplierv"), color.redScale, color.greenScale, color.blueScale, color.alphaScale);
-				gl.uniform4f(gl.getUniformLocation(program, "openfl_ColorOffsetv"), color.redBias, color.greenBias, color.blueBias, color.alphaBias);
-			}
+			setColorTransform(gl, program, proxy.colorScaleBias);
 		});
 	}
 
-	private static function getBinding(state:GlRenderState, programs:Map<String, GlShapeMeshBinding>, fragment:String):GlShapeMeshBinding
+	private static function setColorTransform(gl:Dynamic, program:Dynamic, color:ColorScaleBias):Void
 	{
-		var binding = programs.get(fragment);
+		final r = color == null ? 1.0 : color.redScale;
+		final g = color == null ? 1.0 : color.greenScale;
+		final b = color == null ? 1.0 : color.blueScale;
+		final a = color == null ? 1.0 : color.alphaScale;
+		final dr = color == null ? 0.0 : color.redBias;
+		final dg = color == null ? 0.0 : color.greenBias;
+		final db = color == null ? 0.0 : color.blueBias;
+		final da = color == null ? 0.0 : color.alphaBias;
+		gl.uniform1i(gl.getUniformLocation(program, "openfl_HasColorTransform"), color == null ? 0 : 1);
+		gl.uniform4f(gl.getUniformLocation(program, "openfl_ColorMultiplierv"), r, g, b, a);
+		gl.uniform4f(gl.getUniformLocation(program, "openfl_ColorOffsetv"), dr, dg, db, da);
+		gl.uniform4f(gl.getUniformLocation(program, "openfl_ColorMultiplier"), r, g, b, a);
+		gl.uniform4f(gl.getUniformLocation(program, "openfl_ColorOffset"), dr * 255, dg * 255, db * 255, da * 255);
+	}
+
+	private static function getShaderTextures(shader:Shader, tile:Bool = false):Array<ShaderTexture>
+	{
+		final inputs = tile ? shader.__getFlightTileInputs() : shader.__inputBitmapData;
+		return [for (input in inputs) {
+			name: input.name, bitmap: input.input, texture: getInputTexture(input)
+		}];
+	}
+
+	private static function getInputTexture(input:ShaderInput<BitmapData>):Texture2D
+	{
+		final linear = input.filter == LINEAR;
+		final cache = linear ? linearInputs : nearestInputs;
+		var texture = cache.get(input);
+		if (texture == null)
+		{
+			texture = Texture.createTexture2D({sampler: linear ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler()});
+			cache.set(input, texture);
+		}
+		return texture;
+	}
+
+	private static function bindExtraTextures(state:GlRenderState, program:Dynamic, inputs:Array<ShaderTexture>, start:Int):Void
+	{
+		final gl:Dynamic = state.gl;
+		for (unit in start...inputs.length)
+		{
+			final input = inputs[unit];
+			final location = gl.getUniformLocation(program, input.name);
+			if (location == null) continue;
+			gl.activeTexture(gl.TEXTURE0 + unit);
+			final bitmap = input.bitmap == null ? null : input.bitmap.__flightBitmap;
+			if (bitmap != null)
+			{
+				Texture.setTextureSource(input.texture, bitmap);
+				GlContract.resolveGlTexture(state, input.texture, false, "srgb");
+			}
+			else GlContract.bindGlTextureRealization(state, null);
+			gl.uniform1i(location, unit);
+		}
+		gl.activeTexture(gl.TEXTURE0);
+	}
+
+	private static function getBinding(state:GlRenderState, programs:Map<String, GlShapeMeshBinding>, vertex:String, fragment:String):GlShapeMeshBinding
+	{
+		final key = vertex + "\u0000" + fragment;
+		var binding = programs.get(key);
 		if (binding != null) return binding;
 		final gl:Dynamic = state.gl;
 		final stock = SceneContract.ensureGlShapeMeshProgram(state);
-		final program = GlContract.createGlProgram(state.gl, FlightWebShaderSource.paintVertex, fragment, "OpenFL display shader");
+		final program = GlContract.createGlProgram(state.gl, vertex, fragment, "OpenFL display shader");
 		binding = {
 			program: program, vertexBuffer: stock.vertexBuffer, indexBuffer: stock.indexBuffer,
 			positionLocation: gl.getAttribLocation(program, "a_position"),
 			matrixLocation: gl.getUniformLocation(program, "u_matrix"),
 			colorLocation: gl.getUniformLocation(program, "u_color")
 		};
-		programs.set(fragment, binding);
+		programs.set(key, binding);
 		return binding;
 	}
 

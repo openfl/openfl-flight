@@ -372,12 +372,7 @@ class FlightWebBitmapCaches
 		out.push(Node.getNodeLocalContentRevision(node));
 		out.push(Node.getNodeLocalBoundsRevision(node));
 		out.push(Node.getNodeChildrenRevision(node));
-		final shaderBitmap = FlightWebGraphicsShaders.inputBitmap(node);
-		if (shaderBitmap != null)
-		{
-			out.push(shaderBitmap);
-			out.push(shaderBitmap.version);
-		}
+		FlightWebGraphicsShaders.recordInputs(node, out);
 		if (root)
 		{
 			out.push((cast node : DisplayNode).clip);

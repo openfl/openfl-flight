@@ -24,6 +24,52 @@ class FlightWebShaderSource
 		return convert(source, "in vec2 v_texCoord;\nuniform vec4 u_color;", "openfl_TextureCoordv = v_texCoord;", false, true);
 	}
 
+	public static function displayVertex(source:String, tile:Bool):String
+	{
+		final attribute = ~/\battribute\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+(openfl_\w+)\s*;/g;
+		final varying = ~/\bvarying\b/g;
+		final matrix = ~/\buniform\s+mat4\s+openfl_Matrix\s*;/g;
+		final sample = ~/\btexture2D\b/g;
+		final main = ~/\bvoid\s+main\s*\(/;
+		var translated = stripVersion(source);
+		translated = attribute.replace(translated, "");
+		translated = varying.replace(translated, "out");
+		translated = matrix.replace(translated, "");
+		translated = sample.replace(translated, "texture");
+		translated = main.replace(translated, "void openfl_vertexMain(");
+		return "#version 300 es\nprecision highp float;\n"
+			+ "in vec2 a_position;\nuniform mat3 u_matrix;\nuniform vec3 u_brushX;\nuniform vec3 u_brushY;\nuniform vec4 u_color;\n"
+			+ "uniform vec4 openfl_ColorMultiplier;\nuniform vec4 openfl_ColorOffset;\n"
+			+ (tile ? "#define openfl_Alpha u_color.a\n" : "#define openfl_Alpha 1.0\n")
+			+ "vec4 openfl_Position;\nvec2 openfl_TextureCoord;\nmat4 openfl_Matrix;\n" + translated
+			+ "\nvoid main() {\n"
+			+ "  vec3 local = vec3(a_position, 1.0);\n"
+			+ "  openfl_Position = vec4(a_position, 0.0, 1.0);\n"
+			+ "  openfl_TextureCoord = vec2(dot(u_brushX, local), dot(u_brushY, local));\n"
+			+ "  openfl_Matrix = mat4(vec4(u_matrix[0].xy, 0.0, 0.0), vec4(u_matrix[1].xy, 0.0, 0.0),"
+			+ " vec4(0.0, 0.0, 1.0, 0.0), vec4(u_matrix[2].xy, 0.0, 1.0));\n"
+			+ "  openfl_vertexMain();\n}\n";
+	}
+
+	public static function displayFragment(source:String, tile:Bool):String
+	{
+		final varying = ~/\bvarying\b/g;
+		final sample = ~/\btexture2D\b/g;
+		final output = ~/\bgl_FragColor\b/g;
+		final main = ~/\bvoid\s+main\s*\(/;
+		var translated = varying.replace(stripVersion(source), "in");
+		translated = sample.replace(translated, "texture");
+		translated = output.replace(translated, "openfl_fragmentColor");
+		translated = main.replace(translated, "void openfl_fragmentMain(");
+		return "#version 300 es\nprecision highp float;\nuniform vec4 u_color;\nout vec4 openfl_fragmentColor;\n"
+			+ translated + "\nvoid main() { openfl_fragmentMain();" + (tile ? "" : " openfl_fragmentColor *= u_color.a;") + " }";
+	}
+
+	private static function stripVersion(source:String):String
+	{
+		return ~/^\s*#version[^\r\n]*[\r\n]+/.replace(source, "");
+	}
+
 	public static final paintVertex = "#version 300 es
 		in vec2 a_position;
 		uniform mat3 u_matrix;
