@@ -44,6 +44,9 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 	@:noCompletion private var __position:Float;
 	@:noCompletion private var __sound:Sound;
 	@:noCompletion private var __soundTransform:SoundTransform;
+	#if openfl_flight_desktop_audio
+	private final __repeatFrom:Int;
+	#end
 	#if openfl_flight_desktop_audio_samples
 	private var __sampleStream:FlightDesktopAudioSamples;
 	private var __providedFrames:Float = 0;
@@ -60,11 +63,15 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 	}
 	#end
 
-	@:noCompletion private function new(sound:Sound, soundTransform:SoundTransform = null, position:Float = 0):Void
+	@:noCompletion private function new(sound:Sound, soundTransform:SoundTransform = null, position:Float = 0
+			#if openfl_flight_desktop_audio , repeatFrom:Int = 0 #end):Void
 	{
 		super(this);
 		__sound = sound;
 		__position = position;
+		#if openfl_flight_desktop_audio
+		__repeatFrom = repeatFrom;
+		#end
 		__isValid = true;
 		leftPeak = 1;
 		rightPeak = 1;
@@ -155,7 +162,9 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 			return;
 		}
 		__flightChannel = channel;
-		#if (js && flight_esm)
+		#if openfl_flight_desktop_audio
+		if (__repeatFrom > 0) FlightDesktopAudio.repeatFrom(channel, __repeatFrom);
+		#elseif (js && flight_esm)
 		var signals = FlightMedia.enableAudioChannelSignals(channel);
 		FlightSignals.connectSignal(signals.onComplete, function(_) __flight_onComplete());
 		#elseif !openfl_flight_desktop_audio
@@ -196,7 +205,7 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 		if (__sampleStream != null) return __sampleStream.position();
 		#end
 		#if openfl_flight_desktop_audio
-		if (__flightChannel != null) return FlightDesktopAudio.position(__flightChannel);
+		if (__flightChannel != null) return Std.int(FlightDesktopAudio.position(__flightChannel));
 		#elseif !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null) return FlightMedia.getAudioChannelCurrentTime(__flightChannel);
 		#end
@@ -208,7 +217,7 @@ import openfl.media._internal.FlightDesktopAudioSamples;
 		if (!__isValid) return 0;
 		__position = value;
 		#if openfl_flight_desktop_audio
-		if (__flightChannel != null) FlightDesktopAudio.seek(__flightChannel, value);
+		if (__flightChannel != null) FlightDesktopAudio.seek(__flightChannel, Std.int(value), __repeatFrom);
 		#elseif !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null) FlightMedia.setAudioChannelCurrentTime(__flightChannel, value);
 		#end

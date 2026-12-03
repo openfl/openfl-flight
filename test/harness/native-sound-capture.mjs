@@ -64,7 +64,7 @@ try {
     assert(Math.abs(actual - expected) <= 64, `${label} occupied ${actual} frames, expected ${expected}`);
   };
   checkFrames('Simultaneous panned clips', overlap, 1764);
-  checkFrames('The seeked clip and one repeat', looping + overlap, 14994);
+  checkFrames('The clip and one repeat from the initial offset', looping + overlap, 14112);
   checkFrames('The most recent pending clip', pending, 3528);
   assert.equal(abandoned, 0, 'An earlier pending clip became audible');
   if (!staticOnly) {

@@ -432,7 +432,8 @@ class Sound extends EventDispatcher
 	{
 		if (SoundMixer.__soundChannels.length >= SoundMixer.MAX_ACTIVE_CHANNELS) return null;
 
-		final channel = new SoundChannel(this, sndTransform, __urlLoading ? 0 : startTime);
+		final channel = new SoundChannel(this, sndTransform, __urlLoading ? 0 : startTime
+			#if openfl_flight_desktop_audio , loops > 1 ? Std.int(startTime) : 0 #end);
 		if (__urlLoading)
 		{
 			// OpenFL 9.5.2 retains only the most recently requested source while a
@@ -464,7 +465,7 @@ class Sound extends EventDispatcher
 		final host = FlightDesktopHost.current;
 		if (host == null) return null;
 		final pan = SoundMixer.__soundTransform.pan + transform.pan;
-		return host.playAudio(resource, startTime, SoundMixer.__soundTransform.volume * transform.volume, Math.max(-1, Math.min(1, pan)),
+		return host.playAudio(resource, Std.int(startTime), SoundMixer.__soundTransform.volume * transform.volume, Math.max(-1, Math.min(1, pan)),
 			loops > 1 ? loops - 1 : 0);
 		#else
 		#if (js && flight_esm)

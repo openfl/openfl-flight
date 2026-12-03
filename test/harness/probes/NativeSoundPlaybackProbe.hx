@@ -35,7 +35,7 @@ class NativeSoundPlaybackProbe
 		final a = makeTone(7938, 0.25);
 		final b = makeTone(1764, 0.5);
 		final started = Sys.time();
-		final first = a.play(20, 2, new SoundTransform(0.5, 0.25));
+		final first = a.play(20.75, 2, new SoundTransform(0.5, 0.25));
 		final second = b.play(0, 1, new SoundTransform());
 		if (first == null || second == null) throw "Sound did not create both playback channels.";
 		second.soundTransform = new SoundTransform(0.5, 1.25);
@@ -56,10 +56,10 @@ class NativeSoundPlaybackProbe
 			if (!advanced || !secondCompleted || Sys.time() - started < 0.28 || first.position != 0)
 				throw "The channels did not advance, overlap, repeat, and complete in playback order.";
 
-			final stopped = a.play(0, 10);
+			final stopped = a.play(100, 10);
 			stopped.addEventListener(Event.SOUND_COMPLETE, _ -> throw "Explicit stop dispatched a natural completion.");
 			stopped.position = 80;
-			if (stopped.position < 75) throw "The native channel did not seek.";
+			if (Math.abs(stopped.position - 80) > 5) throw "The native channel did not seek before its repeat offset.";
 			SoundMixer.stopAll();
 			if (stopped.position != 0) throw "SoundMixer.stopAll retained the playback channel.";
 			final closed = a.play(20);

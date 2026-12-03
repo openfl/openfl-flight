@@ -48,9 +48,17 @@ class FlightDesktopAudio
 		return MediaAbi.getAudioChannelCurrentTime(cast channel);
 	}
 
-	public static inline function seek(channel:AudioChannel, position:Float):Void
+	public static inline function repeatFrom(channel:AudioChannel, start:Float):Void
 	{
+		MediaAbi.setAudioChannelLoopRegion(cast channel, start, MediaAbi.getAudioChannelDuration(cast channel));
+	}
+
+	public static function seek(channel:AudioChannel, position:Float, repeatStart:Float):Void
+	{
+		// A seek can precede the offset used for subsequent repeats.
+		if (repeatStart > 0) MediaAbi.clearAudioChannelLoopRegion(cast channel);
 		MediaAbi.setAudioChannelCurrentTime(cast channel, position);
+		if (repeatStart > 0) repeatFrom(channel, repeatStart);
 	}
 
 	public static inline function transform(channel:AudioChannel, gain:Float, pan:Float):Void

@@ -84,8 +84,8 @@ are not part of the portable API.
   local volume, and starts now or after a pending URL load.
 - `[x]` The executable 9.5.2 path repeats `loops - 1` times for values
   greater than one. Values `0` and `1` both play once, and `2` plays twice.
-  The native PCM capture includes a clip that starts at 20 ms and repeats
-  once from the beginning, together with a clip that plays once.
+  The native PCM capture includes a clip that starts at the truncated
+  20 ms offset on both passes, together with a clip that plays once.
 - `[x]` During a URL load, only the most recent pending channel starts.
   The PCM capture gives the two pending channels opposite pans and checks
   that only the last channel is audible.
