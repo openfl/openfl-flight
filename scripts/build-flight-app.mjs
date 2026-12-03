@@ -39,6 +39,8 @@ try {
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_scene.h')))
       args.push('-D', 'openfl_flight_desktop_scene');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_window.h')))
+      args.push('-D', 'openfl_flight_desktop_window');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
   }

@@ -57,6 +57,16 @@ if [ "$pixels_ready" = false ]; then
 fi
 
 if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
+  dimensions=$(identify -format '%wx%h' "$work/frame.png")
+  grown_area=$(convert "$work/frame.png" -format '%[hex:p{181,105}]' info:)
+  case "$dimensions:$grown_area" in
+    200x120:111111*) ;;
+    *)
+      cat "$work/probe.log" >&2
+      printf 'Unexpected resized frame: dimensions=%s new pixel=%s\n' "$dimensions" "$grown_area" >&2
+      exit 1
+      ;;
+  esac
   # X11 represents one detent as a scroll-button press. Winit treats both
   # edges of a synthetic scroll-button click as separate wheel events.
   xdotool mousemove --window "$window" 85 28 click 1 mousedown 4

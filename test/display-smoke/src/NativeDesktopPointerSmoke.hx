@@ -16,8 +16,10 @@ class NativeDesktopPointerSmoke
 		var failure:Null<haxe.Exception> = null;
 		try
 		{
-			NativeBitmapSceneContent.addBitmap(root, 0, 0, 160, 100, 0x111111);
+			NativeBitmapSceneContent.addBitmap(root, 0, 0, 200, 120, 0x111111);
 			NativeBitmapSceneContent.addBitmap(root, 76, 20, 30, 24, 0x29A86F);
+			if (!host.pump() || !host.renderScene(root)) throw "Flight did not submit the first frame.";
+			checkResize(host, scene);
 			host.setPointerListener(event -> {
 				if (event.x != 85 || event.y != 28) return;
 				switch (event.action)
@@ -32,7 +34,7 @@ class NativeDesktopPointerSmoke
 					default:
 				}
 			});
-			if (!host.pump() || !host.renderScene(root)) throw "Flight did not submit the first frame.";
+			if (!host.pump() || !host.renderScene(root)) throw "Flight did not present the resized scene.";
 			Sys.println("OPENFL_FLIGHT_NATIVE_FRAME_READY");
 			final deadline = Sys.time() + 10;
 			host.run(_ -> actions.indexOf(WHEEL) < 0 && Sys.time() < deadline, () -> 100);
@@ -45,6 +47,25 @@ class NativeDesktopPointerSmoke
 		host.close();
 		scene.close();
 		if (failure != null) throw failure;
-		Sys.println('PASS native $backend motion, press, release, and wheel coordinates');
+		Sys.println('PASS native $backend window resize, motion, press, release, and wheel coordinates');
+	}
+
+	static function checkResize(host:FlightDesktopHost, scene:FlightDesktopScene):Void
+	{
+		var bounds = host.getBounds();
+		if (bounds.width != 160 || bounds.height != 100) throw 'Unexpected initial window size $bounds';
+		host.resize(200, 120);
+		final deadline = Sys.time() + 4;
+		while (host.pump() && Sys.time() < deadline)
+		{
+			bounds = host.getBounds();
+			if (bounds.width == 200 && bounds.height == 120)
+			{
+				scene.resize(bounds.width, bounds.height);
+				return;
+			}
+			Sys.sleep(0.01);
+		}
+		throw 'The native window did not resize to 200 by 120. Reported bounds $bounds';
 	}
 }

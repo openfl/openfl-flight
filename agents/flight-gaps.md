@@ -67,6 +67,17 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   covers the host and scene carrier. Public desktop Stage uses the older
   Flight display graph and still needs to migrate to the pinned package.
 
+## Carried native window geometry binding
+
+- `native/desktop-window/` exposes Flight's SDL and Winit window geometry
+  capabilities through C and HashLink. `FlightDesktopHost` reads the logical
+  bounds and requests a resize through those capabilities. The SDL frame
+  replaces its screen target when the host reports new dimensions.
+- `NativeDesktopPointerSmoke` requests a real window resize, waits for the
+  reported bounds, and renders into the grown window. The X11 runner samples
+  a newly exposed pixel as well as the existing content and tests pointer
+  delivery on the resized surface. The probe uses scale 1.
+
 ## Carried SimpleButton interaction
 
 - `SimpleButton` evaluates a hit state's local transform in the button's

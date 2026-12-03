@@ -28,6 +28,10 @@ class FlightSdlGlFrame
 	private var target:SdlHostGlScreenRenderTarget;
 	private var state:SdlHostGlRenderState;
 	private var proxies:SdlHostGlScene2DRenderProxies;
+	#if openfl_flight_desktop_window
+	private var width:Int;
+	private var height:Int;
+	#end
 
 	private function new() {}
 
@@ -56,8 +60,27 @@ class FlightSdlGlFrame
 		frame.target = target;
 		frame.state = state;
 		frame.proxies = proxies;
+		#if openfl_flight_desktop_window
+		frame.width = width;
+		frame.height = height;
+		#end
 		return frame;
 	}
+
+	#if openfl_flight_desktop_window
+	public function resize(width:Int, height:Int):Bool
+	{
+		if (width == this.width && height == this.height) return true;
+		if (!makeSdlHostGlContextCurrent(host)) return false;
+		var resized = createGlScreenRenderTarget(host, width, height);
+		if (resized == null) return false;
+		freeGlScreenRenderTarget(target);
+		target = resized;
+		this.width = width;
+		this.height = height;
+		return true;
+	}
+	#end
 
 	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
 	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool

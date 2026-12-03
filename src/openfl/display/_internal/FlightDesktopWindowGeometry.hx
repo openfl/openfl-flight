@@ -1,0 +1,84 @@
+package openfl.display._internal;
+
+#if openfl_flight_desktop_window
+import haxe.io.Bytes;
+
+typedef FlightDesktopWindowBounds =
+{
+	final x:Int;
+	final y:Int;
+	final width:Int;
+	final height:Int;
+}
+
+#if hl
+private typedef GeometryHandle = hl.Bytes;
+private typedef WindowHandle = hl.Bytes;
+private typedef RecordPointer = hl.Bytes;
+#else
+@:include("openfl_desktop_window.h")
+@:native("DesktopWindowGeometry")
+@:unreflective
+private extern class NativeGeometry {}
+
+private typedef GeometryHandle = cpp.Star<NativeGeometry>;
+private typedef WindowHandle = cpp.ConstStar<cpp.Void>;
+private typedef RecordPointer = cpp.Star<cpp.UInt8>;
+#end
+
+/** Accesses the host's logical window geometry outside its native event pump. */
+@:allow(openfl.display._internal.FlightDesktopHost)
+@:noCompletion
+class FlightDesktopWindowGeometry
+{
+	private final record = Bytes.alloc(16);
+	private var geometry:GeometryHandle;
+
+	private function new() {}
+
+	private static function attach(sdl:flight.SdlGlHost, winit:flight.WinitHost):FlightDesktopWindowGeometry
+	{
+		var binding = new FlightDesktopWindowGeometry();
+		var window:WindowHandle = winit == null ? cast sdl : cast winit;
+		binding.geometry = DesktopWindowAbi.attach(window, winit != null);
+		if (binding.geometry == null) throw new haxe.Exception("Flight could not provide desktop window geometry.");
+		return binding;
+	}
+
+	private function getBounds():FlightDesktopWindowBounds
+	{
+		var destination:RecordPointer = #if hl record.getData() #else cpp.Pointer.arrayElem(record.getData(), 0).ptr #end;
+		if (!DesktopWindowAbi.read(geometry, destination)) throw new haxe.Exception("Flight could not read the desktop window bounds.");
+		return {x: record.getInt32(0), y: record.getInt32(4), width: record.getInt32(8), height: record.getInt32(12)};
+	}
+
+	private function resize(width:Int, height:Int):Void
+	{
+		if (!DesktopWindowAbi.resize(geometry, width, height)) throw new haxe.Exception("Flight could not resize the desktop window.");
+	}
+
+	private function close():Void
+	{
+		DesktopWindowAbi.free(geometry);
+		geometry = null;
+	}
+}
+
+#if cpp
+@:include("openfl_desktop_window.h")
+#end
+private extern class DesktopWindowAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_window_geometry") #else @:native("openfl_desktop_window_geometry") #end
+	static function attach(window:WindowHandle, winit:Bool):GeometryHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_read") #else @:native("openfl_desktop_window_read") #end
+	static function read(geometry:GeometryHandle, destination:RecordPointer):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_resize") #else @:native("openfl_desktop_window_resize") #end
+	static function resize(geometry:GeometryHandle, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_geometry_free") #else @:native("openfl_desktop_window_geometry_free") #end
+	static function free(geometry:GeometryHandle):Void;
+}
+#end

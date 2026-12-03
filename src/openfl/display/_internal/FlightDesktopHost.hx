@@ -8,6 +8,9 @@ import openfl.utils._internal.NativeWorkerLoop;
 #if openfl_flight_desktop_input
 import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 #end
+#if openfl_flight_desktop_window
+import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
+#end
 
 enum abstract FlightDesktopBackend(String)
 {
@@ -35,6 +38,9 @@ class FlightDesktopHost
 	private var services:SdlServiceHost;
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
+	#if openfl_flight_desktop_window
+	private var windowGeometry:FlightDesktopWindowGeometry;
+	#end
 	#if openfl_flight_desktop_input
 	private var pointerInput:FlightDesktopPointerInput;
 	private var pointerListener:FlightDesktopPointerEvent->Void;
@@ -73,6 +79,9 @@ class FlightDesktopHost
 				case SDL: openSdl(title, visible);
 				case WINIT: openWinit(title, visible);
 			}
+			#if openfl_flight_desktop_window
+			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);
+			#end
 		}
 		catch (error:haxe.Exception)
 		{
@@ -128,6 +137,21 @@ class FlightDesktopHost
 	}
 	#end
 
+	#if openfl_flight_desktop_window
+	public function getBounds():FlightDesktopWindowBounds
+	{
+		if (windowGeometry == null) throw new haxe.Exception("The Flight desktop window is closed.");
+		return windowGeometry.getBounds();
+	}
+
+	public function resize(width:Int, height:Int):Void
+	{
+		if (windowGeometry == null) throw new haxe.Exception("The Flight desktop window is closed.");
+		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
+		windowGeometry.resize(width, height);
+	}
+	#end
+
 	/** Advances the frame callback after each native event pump until the window or callback exits. **/
 	public function run(onFrame:Int->Bool, getFrameRate:Void->Float):Void
 	{
@@ -163,6 +187,14 @@ class FlightDesktopHost
 
 	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
 	{
+		#if openfl_flight_desktop_window
+		var bounds = getBounds();
+		if (bounds.width > 0 && bounds.height > 0)
+		{
+			if (glFrame == null) glFrame = FlightSdlGlFrame.create(sdlWindow, bounds.width, bounds.height);
+			else if (!glFrame.resize(bounds.width, bounds.height)) return false;
+		}
+		#end
 		if (glFrame == null) glFrame = FlightSdlGlFrame.create(sdlWindow, width, height);
 		return glFrame.render(root, beforeDisplayList, transform);
 	}
@@ -187,6 +219,13 @@ class FlightDesktopHost
 			wgpuFrame.close();
 			wgpuFrame = null;
 		}
+		#if openfl_flight_desktop_window
+		if (windowGeometry != null)
+		{
+			windowGeometry.close();
+			windowGeometry = null;
+		}
+		#end
 
 		if (sdlWindow != null)
 		{
