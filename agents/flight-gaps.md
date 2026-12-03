@@ -402,50 +402,16 @@ a Neko pass or certify cpp.
 
 ### Original Context3D public-surface audit
 
-The notes below record the Flight facade before the repository-owned GL
-bridge. The [carried Stage3D implementation](#carried-openfl-stage3d-implementation)
-describes the public browser path and the verified SDL command and buffer
-pipeline. Wiring the public native Stage3D and Window lifecycle remains open.
-
-The 22 command TODOs were audited against the current generated Flight facade.
-`configureBackBuffer()` can preserve its observable OpenFL dimensions now, and
-`dispose()` can clear adapter-local bridge state. The other commands stay
-deterministic stubs until the named public seam exists; they are classified
-explicitly in source rather than being left as unqualified TODOs.
-
-| Context3D method | Classification | Public Flight seam verdict |
-| --- | --- | --- |
-| `clear` | blocked on GL draw seam | `beginGlRenderPass()`/`endGlRenderPass()` do not expose attachment-clear commands; an active-state seam with clear operations is required. |
-| `configureBackBuffer` | implementable now (metadata); GPU work blocked on GL draw seam | Width and height are retained now. The render-state/target attachment still cannot be acquired or configured publicly. |
-| `dispose` | adapter stub | Local bridge state can be cleared, but Flight exposes no Context3D-owned render-state/resource lifetime to release or recreate. |
-| `drawToBitmapData` | blocked on texture bridges | No public render-target readback converts the active GL target into an OpenFL `BitmapData`. |
-| `drawTriangles` | blocked on GL draw seam | An active-state callback is necessary but not sufficient: arbitrary indexed program/buffer drawing is required; a fullscreen-pass helper does not cover it. |
-| `present` | blocked on GL draw seam | Flight can present a known render target, but Context3D cannot publicly acquire or retain that target. |
-| `setBlendFactors` | blocked on GL draw seam | Requires public active-state blend mutation. |
-| `setColorMask` | blocked on GL draw seam | Requires public active-state color-write-mask mutation. |
-| `setCulling` | blocked on GL draw seam | Requires public active-state culling mutation. |
-| `setDepthTest` | blocked on GL draw seam | Requires public active-state depth-write and comparison mutation. |
-| `setProgram` | blocked on GL draw seam | Requires both a Program3D-to-Flight shader bridge and public active-state binding. |
-| `setProgramConstantsFromByteArray` | blocked on GL draw seam | Requires an AGAL register-buffer bridge and active-state binding. |
-| `setProgramConstantsFromMatrix` | blocked on GL draw seam | Requires an AGAL register-buffer bridge and active-state binding. |
-| `setProgramConstantsFromVector` | blocked on GL draw seam | Requires an AGAL register-buffer bridge and active-state binding. |
-| `setRenderToBackBuffer` | blocked on GL draw seam | Requires a public Context3D render-state/back-buffer binding. |
-| `setRenderToTexture` | blocked on texture bridges | Flight sampled textures have no public conversion to a render target compatible with this command. |
-| `setSamplerStateAt` | blocked on GL draw seam | Flight can create typed samplers, but cannot bind them by Context3D sampler slot on an active state. |
-| `setScissorRectangle` | blocked on GL draw seam | Requires public active-state scissor mutation. |
-| `setStencilActions` | blocked on GL draw seam | Requires public per-face stencil-action mutation. |
-| `setStencilReferenceValue` | blocked on GL draw seam | Requires public stencil reference/read-mask/write-mask mutation. |
-| `setTextureAt` | blocked on GL draw seam | Flight textures can be resolved only with an active state; public texture-slot binding is also absent. |
-| `setVertexBufferAt` | blocked on GL draw seam | Requires a VertexBuffer3D-to-Flight buffer/layout bridge and public active-state binding. |
-
-The creation methods were audited alongside the command TODOs. `createTexture`,
-`createCubeTexture`, `createRectangleTexture`, and `createVideoTexture` all
-produce Flight-owned texture entities. Cube creation uses Flight's generic
-public texture factory because the convenience `createCubeTexture()` helper's
-JavaScript-style face-array copy is not portable to Flight's pure-eval runtime.
-`createProgram`, `createIndexBuffer`, and `createVertexBuffer` construct the
-OpenFL resource shells, but remain adapter stubs until Flight exposes the
-program and independently bindable buffer bridges described above.
+The original audit recorded the missing resource and command primitives in the
+pinned facade. The [carried Stage3D implementation](#carried-openfl-stage3d-implementation)
+now owns programs, buffers, texture uploads, back buffers, and the command
+state used by the public WebGL and SDL GL routes. The [public desktop
+Stage probe](../test/flight-app/PublicDesktopStageProbe.hx) covers SDL
+Context3D composition, readback and bitmap texture upload. The [Stage3D
+composition probe](../test/harness/probes/Stage3DCompositionProbe.hx) covers
+browser render-to-texture and display-list interleaving. The original facade
+findings are historical. Remaining edge cases and WGPU work belong to the
+[owner-ranked compatibility queue](remaining-work.md).
 
 `setFillMode` is not part of the OpenFL 9.5.2 `Context3D` public surface, so the
 adapter does not add a new method for it.
@@ -513,13 +479,13 @@ adapter does not add a new method for it.
   manifest compatibility code interprets the bytes and resolves the asset root.
   The native synchronous path uses the Haxe filesystem.
 
-- **SWF-specific loader metadata and sandboxes**: Flight image resource
-  references preserve embedded bytes or external URIs and MIME resolution
-  state, but they expose no ActionScript or SWF version, nominal SWF frame
-  rate, application-domain ownership, security-domain relationship, sandbox
-  bridge, or definition-to-loader metadata. `LoaderInfo` retains the Flight
-  image reference while using OpenFL-compatible defaults and an adapter-local
-  definition registry for those SWF-only surfaces.
+- **SWF-specific loader metadata and sandboxes**: The portable image loader
+  matches 9.5.2 in leaving SWF sandbox relationships unsupported and using
+  defaults for image loads. The executable OpenFL 9.5.2 npm runtime
+  `lib/_gen/openfl/display/LoaderInfo.js` initializes `childAllowsParent`
+  and carries no SWF sandbox loader or bridge logic. The browser SWFLite
+  bundle path is covered separately by NyanCat and UsingSWFAssets in the
+  [Flight app gate](../test/flight-app/gate.sh).
 
 - **URLLoader/URLStream cancellation, chunks, and early response metadata**:
   The browser Flight ESM adapter passes its abort signal to `sendNetRequest`.
@@ -557,7 +523,7 @@ adapter does not add a new method for it.
   equivalent of Flash Player's quota-increase dialog, `minDiskSpace`
   reservation, or `NetStatusEvent` result after a pending flush. Flight also
   has no remote shared-object protocol for `connect`, `send`, `setDirty`, or
-  synchronization; those methods remain compatibility stubs and `getRemote`
+  synchronization; those methods match the portable 9.5.2 unsupported remote contract and `getRemote`
   returns `null` like OpenFL 9.5.2's unsupported implementation.
 
 - **Raw TCP flight-hx binding on native hosts**: The upstream Flight update
@@ -1029,9 +995,11 @@ on HL and C++, without relying on casts to Haxe structural objects.
 
 ### Native reference handles and destruction
 
-**Status: open, BLOCKED-ON-GAP for Step 3.** Producer/FFI inspection at Flight-hx
-`e2771783be94ae973295d77cd3c178b5df74ca2d` establishes a representation/lifetime
-gap beyond the missing property setters above:
+**Historical audit.** The producer at Flight-hx
+`e2771783be94ae973295d77cd3c178b5df74ca2d` exposed the inconsistent reference
+carriers below. The desktop overlays now use typed node owners and explicit
+ownership at the public display boundary. The public Stage and TextField gate
+exercises the carried route on SDL and Winit with HashLink and hxcpp.
 
 - `flight_create_sprite` allocates `Box<Ref<Sprite>>`, and
   `flight_create_display_object` allocates `Box<Ref<DisplayObject>>`. Hierarchy
@@ -1491,7 +1459,9 @@ identity createMatrix4 plus appendScaleMatrix4 probe produces the correct
 2/3/4 diagonal. A scoped Matrix3D port prototype first fails the unchanged fixture
 at append[10] (expected 4, got 0), localizing the constructor prerequisite rather
 than changing matrix ordering to compensate. The unsuccessful prototype is not
-part of the adapter port. Matrix3D and its Utils3D dependents are BLOCKED-ON-GAP.
+part of the adapter port. This raw-call failure is historical for the adapter.
+The carried Matrix3D and Utils3D paths passed on the three supported targets
+in the verification recorded below.
 
 **Precise ask:** repair the large-arity Single argument marshalling in the HL
 binding/runtime so all 16 values reach Flight unchanged. Verify both HL and C++

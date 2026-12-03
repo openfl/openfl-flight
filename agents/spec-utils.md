@@ -7,8 +7,7 @@ types.
 Status describes `src/openfl/utils/`:
 
 - `[x]` implements the executable OpenFL 9.5.2 contract.
-- `[ ]` is missing, divergent, or unclear.
-- `[!]` is blocked by the cited public Flight gap in `agents/flight-gaps.md`.
+- `[ ]` An open adapter task with an assigned owner.
 
 ## `ByteArray`
 
@@ -114,13 +113,12 @@ Status describes `src/openfl/utils/`:
 - `[x]` LZMA uses Flight 0.6's LZMA-alone codec, with Lime as the fallback on
   older Flight builds that include Lime's codec. Compression moves to the end
   of the encoded bytes and decompression resets position to zero.
-- `[ ]` Invalid compressed input is documented to throw `IOError`. The Flight
-  decoder failure surface and adapter do not consistently translate every
-  invalid stream into that OpenFL error.
-- `[!]` `shareable`, `atomicCompareAndSwapIntAt`, and
-  `atomicCompareAndSwapLength` are Flash 11.4-only declarations. They operate
-  on shared memory atomically on Flash and are deliberately absent off Flash;
-  see **Shareable ByteArray atomics**.
+- `[ ]` **Owner builder3.** Invalid compressed input is documented to throw `IOError`. The Flight
+  decoder failure surface and adapter do not consistently translate every invalid stream into that
+  OpenFL error.
+- `[ ]` **Owner builder3.** `shareable`, `atomicCompareAndSwapIntAt`, and
+  `atomicCompareAndSwapLength` are Flash 11.4-only declarations. They operate on shared memory
+  atomically on Flash and are deliberately absent off Flash; see **Shareable ByteArray atomics**.
 - `[x]` UTF uses Haxe Bytes to preserve target-specific OpenFL decoding,
   including termination at embedded NUL in JavaScript. See
   **ByteArray UTF-8 compatibility**.
@@ -206,14 +204,14 @@ Status describes `src/openfl/utils/`:
   getters consult it only when `useCache` and `cache.enabled` are true, reject
   invalid disposed cached bitmap data where detectable, then cache a
   successfully resolved asset.
-- `[ ]` The adapter also consults a manually populated bitmap/font/sound cache
-  without Lime, while stock 9.5.2 compiles those cache checks only into its Lime
-  tools path and otherwise returns its ordinary fallback.
+- `[ ]` **Owner builder3.** The adapter also consults a manually populated bitmap/font/sound cache
+  without Lime, while stock 9.5.2 compiles those cache checks only into its Lime tools path and
+  otherwise returns its ordinary fallback.
 - `[x]` `exists(id,type = null)`, `isLocal(id,type = null,useCache = true)`, and
   `list(type = null)` query the Lime registry on a Lime build.
-- `[ ]` Without Lime, 9.5.2 returns false from `exists`/`isLocal` and an empty
-  list. The adapter instead has a registered-library resolver supporting
-  `library:symbol` IDs (and the default library when unqualified).
+- `[ ]` **Owner builder3.** Without Lime, 9.5.2 returns false from `exists`/`isLocal` and an empty
+  list. The adapter instead has a registered-library resolver supporting `library:symbol` IDs (and
+  the default library when unqualified).
 - `[x]` `getBitmapData` returns a cached/resolved BitmapData or null;
   platform-dependent instances may share backing image data. `getBytes`
   returns the binary ByteArray or null. `getText` and `getPath` return a string
@@ -222,7 +220,7 @@ Status describes `src/openfl/utils/`:
   empty Font when no font resolves. `getSound` returns cached/resolved Sound or
   null. `getMusic` attempts a streaming-friendly Vorbis path where compiled,
   otherwise aliases `getSound`.
-- `[!]` Flight has no progressively buffered music source, so `getMusic` uses a
+- `[ ]` **Owner builder3.** Flight has no progressively buffered music source, so `getMusic` uses a
   decoded Sound. See **OpenFL asset registry and streaming music**.
 - `[x]` `getMovieClip("library:symbol")` resolves an AssetLibrary, requires a
   local `MOVIE_CLIP`, and returns the clip; missing library/symbol or an
@@ -237,9 +235,9 @@ Status describes `src/openfl/utils/`:
   Library change propagation dispatches `Event.CHANGE`. `registerBinding` and
   `unregisterBinding` map generated class names to an AssetLibrary;
   `initBinding` binds a current/future Sprite constructor or logs when absent.
-- `[ ]` Without Lime, 9.5.2's library register/get/has/unload paths are
-  no-ops/null/false. The adapter deliberately makes those operations functional
-  with an in-process map, expanding the executable no-Lime contract.
+- `[ ]` **Owner builder3.** Without Lime, 9.5.2's library register/get/has/unload paths are
+  no-ops/null/false. The adapter deliberately makes those operations functional with an in-process
+  map, expanding the executable no-Lime contract.
 - `[x]` Static `addEventListener`, `removeEventListener`, `hasEventListener`, and
   `dispatchEvent` delegate to one private global EventDispatcher. Adding a
   listener also hooks Lime's change signal once.
@@ -273,10 +271,10 @@ Status describes `src/openfl/utils/`:
   invalid manifest loading is an error Future. On no-Lime builds these factories
   return null (or completed-null Futures), `bind` returns false, and movie-clip
   access returns null.
-- `[ ]` Most other AssetLibrary query/load/unload methods are not declared at
-  all by no-Lime 9.5.2 because they are inherited from Lime inside compile
-  guards. The adapter adds `exists`, `getPath`, `isLocal`, `list`, and `unload`
-  stubs so the no-Lime asset registry has a usable surface.
+- `[ ]` **Owner builder3.** Most other AssetLibrary query/load/unload methods are not declared at
+  all by no-Lime 9.5.2 because they are inherited from Lime inside compile guards. The adapter adds
+  `exists`, `getPath`, `isLocal`, `list`, and `unload` stubs so the no-Lime asset registry has a
+  usable surface.
 - `[x]` AssetManifest `addBitmapData`, `addBytes`, `addFont`, `addSound`, and
   `addText` append preload entries, defaulting ID to path/name or the first sound
   path. `parse` and `fromBytes` read the serialized assets of version 2 and JSON
@@ -359,12 +357,11 @@ Status describes `src/openfl/utils/`:
   `orthoRH` implementation contains `1 / (zNear - zNear)`, producing an
   infinite depth coefficient; the unchanged adapter preserves this observable
   defect.
-- `[ ]` Without Lime, stock 9.5.2 `Future` is a minimal shell: `withValue` and
-  `withError` set terminal fields; `onComplete`, `onError`, and `onProgress` do
-  nothing; `ready` returns itself; `result` returns value; and `then` returns a
-  new unresolved Future. The adapter improves immediate and queued listener
-  delivery for Promise use but retains the unresolved `then`; with Lime, both
-  versions alias the full Lime Future.
+- `[ ]` **Owner builder3.** Without Lime, stock 9.5.2 `Future` is a minimal shell: `withValue` and
+  `withError` set terminal fields; `onComplete`, `onError`, and `onProgress` do nothing; `ready`
+  returns itself; `result` returns value; and `then` returns a new unresolved Future. The adapter
+  improves immediate and queued listener delivery for Promise use but retains the unresolved `then`;
+  with Lime, both versions alias the full Lime Future.
 - `[x]` `Promise` owns a read-only Future. `complete` wins unless already
   errored, `error` wins unless already completed, both synchronously notify the
   appropriate listeners, and `progress` notifies only while pending.

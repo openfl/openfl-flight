@@ -9,10 +9,7 @@ of `openfl.errors`, `openfl.sensors`, `openfl.printing`, `openfl.external`,
 Legend:
 
 - [x] The adapter preserves the observable OpenFL 9.5.2 behavior.
-- [ ] The adapter is missing, divergent, or exports behavior beyond the
-  reference implementation.
-- [!] The behavior is blocked by a confirmed entry in `agents/flight-gaps.md`;
-  the exact gap title is shown in bold.
+- [ ] An open adapter task with an assigned owner.
 
 ## `openfl.errors`
 
@@ -44,9 +41,9 @@ OpenFL 9.5.2 sources.
   the first Lime accelerometer and installs one static update callback; the
   adapter asks Flight once, creates and attaches one Flight sensor set, and
   connects its accelerometer signal. Subsequent reads reuse the cached result.
-- [ ] The reference can discover any Lime accelerometer. The adapter currently
-  supplies a real sensor host only on HTML5; native Lime and Clay hosts are
-  represented by a fallback that reports no motion support.
+- [ ] **Owner builder3.** The reference can discover any Lime accelerometer. The adapter currently
+  supplies a real sensor host only on HTML5; native Lime and Clay hosts are represented by a
+  fallback that reports no motion support.
 - [x] Shared readings begin at `x = 0`, `y = 1`, `z = 0`. Each native/Flight
   reading replaces all three. A new instance initializes support, starts with
   `muted = false`, and requests the default 34 ms interval.
@@ -67,15 +64,14 @@ OpenFL 9.5.2 sources.
   from construction, and makes `setRequestedUpdateInterval(Float)` a no-op.
   The adapter's reachable native behavior remains the same because its only
   sensor-host fallback reports orientation unsupported.
-- [ ] The reference is a plain class. The adapter extends `EventDispatcher`
-  and contains an otherwise unreachable Flight-enabled path that attaches an
-  orientation sensor, converts Euler values to a `[w, x, y, z]` quaternion,
-  and dispatches `DeviceRotationEvent.UPDATE` using the reading timestamp or
-  `Timer.stamp() * 1000`. Enabling a real host would therefore expand the
-  public behavior beyond the reference stub.
-- [!] **Sensor cadence and mobile location policy**: even on that extended
-  path `setRequestedUpdateInterval` remains a no-op because Flight has no
-  update-frequency control on `attachSensors`.
+- [ ] **Owner builder3.** The reference is a plain class. The adapter extends `EventDispatcher` and
+  contains an otherwise unreachable Flight-enabled path that attaches an orientation sensor,
+  converts Euler values to a `[w, x, y, z]` quaternion, and dispatches `DeviceRotationEvent.UPDATE`
+  using the reading timestamp or `Timer.stamp() * 1000`. Enabling a real host would therefore expand
+  the public behavior beyond the reference stub.
+- [ ] **Owner builder3.** **Sensor cadence and mobile location policy**: even on that extended path
+  `setRequestedUpdateInterval` remains a no-op because Flight has no update-frequency control on
+  `attachSensors`.
 
 ### `Geolocation`
 
@@ -84,23 +80,21 @@ OpenFL 9.5.2 sources.
   `"threeKilometers"`. Initial state is best accuracy, `locationAlways =
   false`, `pausesLocationUpdatesAutomatically = true`, `muted = false`, and
   `permissionStatus = UNKNOWN`.
-- [ ] The 9.5.2 sys class is not an `EventDispatcher`, always reports
-  unsupported, always throws `IllegalOperationError("Not supported")` on
-  construction, and leaves permission and interval requests as no-ops. The
-  adapter extends `EventDispatcher`, enables Flight geolocation where a host
-  supports it, and begins a watch during successful construction.
-- [ ] Flight positions dispatch `GeolocationEvent.UPDATE` with latitude,
-  longitude, altitude, horizontal/vertical accuracy, speed, and heading, but
-  the adapter replaces the host timestamp with `Timer.stamp() * 1000`.
-- [ ] `requestPermission()` maps Flight reasons `granted` and `denied` to the
-  corresponding status and all other reasons to `UNKNOWN`; a changed status
-  dispatches `PermissionEvent.PERMISSION_STATUS`, denial sets `muted`, and the
-  watch is restarted. These are useful extensions, not 9.5.2 stub behavior.
-- [!] **Sensor cadence and mobile location policy**: requested positive update
-  intervals become Flight `maximumAgeMs` cache tolerances, not event cadence;
-  `locationAlways` and `pausesLocationUpdatesAutomatically` are ignored, and
-  Flight cannot query or subscribe to OS permission state or distinguish
-  always from while-in-use grants.
+- [ ] **Owner builder3.** The 9.5.2 sys class is not an `EventDispatcher`, always reports
+  unsupported, always throws `IllegalOperationError("Not supported")` on construction, and leaves
+  permission and interval requests as no-ops. The adapter extends `EventDispatcher`, enables Flight
+  geolocation where a host supports it, and begins a watch during successful construction.
+- [ ] **Owner builder3.** Flight positions dispatch `GeolocationEvent.UPDATE` with latitude,
+  longitude, altitude, horizontal/vertical accuracy, speed, and heading, but the adapter replaces
+  the host timestamp with `Timer.stamp() * 1000`.
+- [ ] **Owner builder3.** `requestPermission()` maps Flight reasons `granted` and `denied` to the
+  corresponding status and all other reasons to `UNKNOWN`; a changed status dispatches
+  `PermissionEvent.PERMISSION_STATUS`, denial sets `muted`, and the watch is restarted. These are
+  useful extensions, not 9.5.2 stub behavior.
+- [ ] **Owner builder3.** **Sensor cadence and mobile location policy**: requested positive update
+  intervals become Flight `maximumAgeMs` cache tolerances, not event cadence; `locationAlways` and
+  `pausesLocationUpdatesAutomatically` are ignored, and Flight cannot query or subscribe to OS
+  permission state or distinguish always from while-in-use grants.
 
 ## `openfl.printing`
 
@@ -112,29 +106,27 @@ OpenFL 9.5.2 sources.
 - [x] `PrintJob` exposes mutable `orientation` and read-only `pageHeight`,
   `pageWidth`, `paperHeight`, and `paperWidth`. Construction does not initialize
   them explicitly, so the orientation is null and dimensions are zero.
-- [ ] Reference `PrintJob.isSupported` is true for HTML5 and false elsewhere.
-  The adapter reports false on every target because Flight has no printing
-  host API.
-- [ ] On reference HTML5, `start()` marks the job active, clears its page
-  bitmap list, and returns true. `addPage()` then rasterizes either the supplied
-  rectangle or `sprite.getBounds(sprite)` into a transparent, zero-filled
-  bitmap using ceiling dimensions; options and frame number are ignored.
-  The adapter always returns false and never captures a page.
-- [ ] Reference `send()` is inert before a successful start. Afterwards on
-  HTML5 it opens a 500 by 500 browser window, inserts print-only page breaks,
-  appends PNG images for canvas-backed pages, and focuses/prints after 500 ms.
-  It does not reset the started state. Adapter `send()` is always a no-op.
+- [ ] **Owner builder3.** Reference `PrintJob.isSupported` is true for HTML5 and false elsewhere.
+  The adapter reports false on every target because Flight has no printing host API.
+- [ ] **Owner builder3.** On reference HTML5, `start()` marks the job active, clears its page bitmap
+  list, and returns true. `addPage()` then rasterizes either the supplied rectangle or
+  `sprite.getBounds(sprite)` into a transparent, zero-filled bitmap using ceiling dimensions;
+  options and frame number are ignored. The adapter always returns false and never captures a page.
+- [ ] **Owner builder3.** Reference `send()` is inert before a successful start. Afterwards on HTML5
+  it opens a 500 by 500 browser window, inserts print-only page breaks, appends PNG images for
+  canvas-backed pages, and focuses/prints after 500 ms. It does not reset the started state. Adapter
+  `send()` is always a no-op.
 
 ## `openfl.external.ExternalInterface`
 
 - [x] `available` is true only for HTML5, and mutable
   `marshallExceptions` starts false. The adapter preserves these flags.
-- [ ] On reference HTML5, `objectID` returns the active Lime application
-  window element's ID when application, window, and element all exist;
-  otherwise it is null. The adapter always returns null.
-- [ ] On reference HTML5, `addCallback(name, closure)` assigns the closure to
-  the window element property named by `name` when that element exists. The
-  adapter is a no-op because no Flight browser-element registration exists.
+- [ ] **Owner builder2.** On reference HTML5, `objectID` returns the active Lime application window
+  element's ID when application, window, and element all exist; otherwise it is null. The adapter
+  always returns null.
+- [ ] **Owner builder2.** On reference HTML5, `addCallback(name, closure)` assigns the closure to
+  the window element property named by `name` when that element exists. The adapter is a no-op
+  because no Flight browser-element registration exists.
 - [x] `call(functionName, p1 ... p5)` returns null outside HTML5. On HTML5 it
   evaluates the requested JavaScript expression; unless the name matches a
   parenthesized expression, it rewrites the expression to bind the resolved
@@ -158,42 +150,33 @@ OpenFL 9.5.2 sources.
   reference; a non-null path is assigned through `nativePath`. The inherited
   `creationDate`, `modificationDate`, `name`, `size`, `type`, and `extension`
   are refreshed lazily from filesystem metadata, while `icon` is always null.
-- [!] Inherited `download`, `load`, `save`, and `upload` retain the
-  `FileReference` transport behavior. Flight cannot abort an already-issued
-  request, and the compatibility layer can only suppress its stale completion.
-  That limitation is **FileReference network transfers and cancellation**.
-  `File` replaces inherited `browse` and `cancel` as specified below.
+- [ ] **Owner builder3.** Verify cancel and reentry for inherited FileReference transfers on File.
+  The local dialog and HTTP loopback cover file selection and bytes.
 - [x] `lineEnding` is CRLF on Windows and LF elsewhere; `separator` is
   backslash on Windows and slash elsewhere. `workingDirectory` is `Sys.getCwd()`
   with trailing separators removed.
-- [!] **Filesystem metadata, locations, and synchronous contracts**:
-  reference well-known directories come from Lime, while Flight may return no
-  application, application-storage, desktop, documents, or user path. Adapter
-  fallbacks use Lime when present and otherwise program/current/home paths, so
-  they need not equal the 9.5.2 values. Flight also lacks the full metadata,
-  permission, hidden-file, real-path, symlink, watch, backup, package, and
+- [ ] **Owner builder3.** **Filesystem metadata, locations, and synchronous contracts**: reference
+  well-known directories come from Lime, while Flight may return no application,
+  application-storage, desktop, documents, or user path. Adapter fallbacks use Lime when present and
+  otherwise program/current/home paths, so they need not equal the 9.5.2 values. Flight also lacks
+  the full metadata, permission, hidden-file, real-path, symlink, watch, backup, package, and
   downloaded-file contract.
-- [ ] Reference `exists`/`isDirectory` query Haxe `FileSystem`. Reference
-  `isHidden` uses Windows `attrib` output there and a leading dot elsewhere.
-  The adapter uses Flight stat data and treats a leading dot as hidden on every
-  target. It additionally exports `isSymbolicLink` and `spaceAvailable`, which
-  are not public members of the supplied OpenFL 9.5.2 `File` source.
-- [ ] Reference `nativePath` resolves `app:` and `app-storage:` prefixes,
-  expands `%VAR%` on Windows, appends a separator to trailing drive colons,
-  rejects unrooted non-Windows paths without a directory component, refreshes
-  stats, and applies native separators. Its URL setter then strips five
-  characters regardless of the recognized scheme. The adapter deliberately
-  preserves schemes, strips their actual lengths, and makes `app:` read-only.
-- [ ] Reference `url` emits `file://` plus a URL-encoded slash-normalized path;
-  `parent` derives the directory and returns null at the filesystem root.
-  Adapter outputs `app:`/`app-storage:` for its tracked virtual roots, an
-  intentional extension tied to its corrected scheme handling.
-- [!] **Filesystem metadata, locations, and synchronous contracts**:
-  `getFileBytes`, `getFileText`, `saveBytes`, and `saveText` are immediate,
-  throwing Haxe filesystem calls in the reference. The adapter implements them
-  through Flight promises and can preserve that synchronous API only when the
-  host promise settles immediately; a truly asynchronous response becomes an
-  `IOError` rather than blocking.
+- [ ] **Owner builder3.** Reference `exists`/`isDirectory` query Haxe `FileSystem`. Reference
+  `isHidden` uses Windows `attrib` output there and a leading dot elsewhere. The adapter uses Flight
+  stat data and treats a leading dot as hidden on every target. It additionally exports
+  `isSymbolicLink` and `spaceAvailable`, which are not public members of the supplied OpenFL 9.5.2
+  `File` source.
+- [ ] **Owner builder3.** Reference `nativePath` resolves `app:` and `app-storage:` prefixes,
+  expands `%VAR%` on Windows, appends a separator to trailing drive colons, rejects unrooted
+  non-Windows paths without a directory component, refreshes stats, and applies native separators.
+  Its URL setter then strips five characters regardless of the recognized scheme. The adapter
+  deliberately preserves schemes, strips their actual lengths, and makes `app:` read-only.
+- [ ] **Owner builder3.** Reference `url` emits `file://` plus a URL-encoded slash-normalized path;
+  `parent` derives the directory and returns null at the filesystem root. Adapter outputs
+  `app:`/`app-storage:` for its tracked virtual roots, an intentional extension tied to its
+  corrected scheme handling.
+- [ ] **Owner builder3.** Compare synchronous File byte/text helpers, errors and the virtual-root
+  contract. The native path uses system file operations.
 
 ### `File`: dialogs and path operations
 
@@ -204,25 +187,21 @@ OpenFL 9.5.2 sources.
   selection leaves it unchanged and supplies newly constructed files.
 - [x] `browse(typeFilter)` calls `browseForOpen("Open", typeFilter)` and always
   returns false, rather than reporting whether a dialog was shown.
-- [!] **Native file-dialog option and result contract skew**: maintained Flight
-  hosts and generated bindings disagree about `title`/`defaultPath` options
-  and raw handles versus wrapped outcomes. The adapter sets optional fields
-  reflectively and accepts both result forms, but cannot guarantee the exact
-  native dialog contract.
-- [ ] Reference `cancel()` unconditionally calls the current background
-  worker's `cancel()` and dispatches `Event.CANCEL`, even when that access may
-  fail because no worker exists; it does not cancel a file dialog. Adapter
-  instead invalidates pending work generations and dispatches cancel only for
-  a pending dialog, without cancelling already-issued host I/O.
+- [ ] **Owner builder3.** Verify File dialog title, default path, filters and selection results
+  against 9.5.2 on both hosts. FileReference picker and transfers have loopback coverage.
+- [ ] **Owner builder3.** Reference `cancel()` unconditionally calls the current background worker's
+  `cancel()` and dispatches `Event.CANCEL`, even when that access may fail because no worker exists;
+  it does not cancel a file dialog. Adapter instead invalidates pending work generations and
+  dispatches cancel only for a pending dialog, without cancelling already-issued host I/O.
 - [x] `canonicalize()` removes `.` and paired `..` segments and walks existing
   directory listings to recover filesystem casing. It rewrites this object's
   path and does not guarantee symlink resolution.
 - [x] `clone()` creates an empty `File`, reflectively copies all accessible
   instance fields/properties while swallowing individual failures, and does not
   copy event registrations or filesystem content.
-- [ ] Reference `resolvePath(path)` simply concatenates this path, one native
-  separator, and `path`. Adapter normalizes segments, retains known schemes,
-  and returns already-absolute paths directly.
+- [ ] **Owner builder3.** Reference `resolvePath(path)` simply concatenates this path, one native
+  separator, and `path`. Adapter normalizes segments, retains known schemes, and returns
+  already-absolute paths directly.
 - [x] `getRelativePath(ref, useDotDot = false)` normalizes separators and
   returns the shared-tail relative path. It returns null when no common prefix
   exists or walking upward would be required while `useDotDot` is false.
@@ -238,21 +217,20 @@ OpenFL 9.5.2 sources.
   Delete-directory optionally recurses; delete-file removes a file;
   create-directory recursively creates; directory listing throws `IOError`
   3007 for a non-directory and returns child `File` objects.
-- [ ] Reference move is copy followed by deletion. Adapter first attempts a
-  Flight rename and falls back to copy/delete. Adapter also adds explicit null,
-  existence, destination, and read-only checks, so error timing/messages can
-  differ from the reference.
-- [ ] Reference `openWithDefaultApplication()` delegates to Lime
-  `System.openFile`. Adapter prefers a Flight shell launch when available and
-  has native command fallbacks, changing both availability and failure modes.
-- [ ] Reference `copyToAsync`, delete async variants, listing async, and
-  `moveToAsync` use `BackgroundWorker`, producing `COMPLETE`, result-specific
-  events, or `IOErrorEvent`. Adapter's `__runAsync` executes the corresponding
-  operation synchronously before dispatching; it is asynchronous in name only.
-- [!] **Filesystem metadata, locations, and synchronous contracts**: Flight
-  exposes promise-based file operations but not a general sync backend; the
-  adapter's sync and nominally async compatibility layers therefore cannot
-  reproduce reference blocking and worker scheduling on every host.
+- [ ] **Owner builder3.** Reference move is copy followed by deletion. Adapter first attempts a
+  Flight rename and falls back to copy/delete. Adapter also adds explicit null, existence,
+  destination, and read-only checks, so error timing/messages can differ from the reference.
+- [ ] **Owner builder3.** Reference `openWithDefaultApplication()` delegates to Lime
+  `System.openFile`. Adapter prefers a Flight shell launch when available and has native command
+  fallbacks, changing both availability and failure modes.
+- [ ] **Owner builder3.** Reference `copyToAsync`, delete async variants, listing async, and
+  `moveToAsync` use `BackgroundWorker`, producing `COMPLETE`, result-specific events, or
+  `IOErrorEvent`. Adapter's `__runAsync` executes the corresponding operation synchronously before
+  dispatching; it is asynchronous in name only.
+- [ ] **Owner builder3.** **Filesystem metadata, locations, and synchronous contracts**: Flight
+  exposes promise-based file operations but not a general sync backend; the adapter's sync and
+  nominally async compatibility layers therefore cannot reproduce reference blocking and worker
+  scheduling on every host.
 
 ### `FileStream`
 
@@ -264,31 +242,27 @@ OpenFL 9.5.2 sources.
   `WRITE` creates parents and truncates, `APPEND` writes at the end, and
   `UPDATE` opens read/write at position zero. Invalid opens become `IOError`.
   `close()` closes without an event; reopening first closes the prior handle.
-- [!] **Native filesystem streaming and read-ahead**: maintained native Flight
-  hosts return no usable stream handles and Flight lacks seek, truncate, and
-  random-access semantics. The adapter therefore loads a whole-file
-  `ByteArray`, mutates it in memory, and flushes snapshots, rather than matching
-  the reference's true file handle and cursor behavior.
+- [ ] **Owner builder3.** **Native filesystem streaming and read-ahead**: maintained native Flight
+  hosts return no usable stream handles and Flight lacks seek, truncate, and random-access
+  semantics. The adapter therefore loads a whole-file `ByteArray`, mutates it in memory, and flushes
+  snapshots, rather than matching the reference's true file handle and cursor behavior.
 - [x] `position` controls the byte cursor and `bytesAvailable` is remaining
   bytes. `endian` affects numeric methods. Boolean, signed/unsigned byte,
   short, int, float, double, UTF, UTF-bytes, byte-array, and multi-byte methods
   otherwise follow `IDataInput`/`IDataOutput` and `ByteArray` semantics;
   `length = 0` in byte-array methods means all remaining bytes.
-- [ ] Reference `openAsync(READ)` uses a background worker and reads in
-  4,096,000-byte pages governed by `readAhead`, dispatching progressive
-  `ProgressEvent.PROGRESS` values before `COMPLETE`. Adapter loads the complete
-  file first, dispatches one completed progress sample, then `COMPLETE`, so
-  `readAhead` has no effective streaming role.
-- [ ] Reference asynchronous writes stream to an output handle and report real
-  pending/total progress. Adapter rewrites buffered snapshots and reports zero
-  pending bytes; close waits for its queued flush and then dispatches `CLOSE`.
-- [ ] `readMultiByte`/`writeMultiByte` ignore the requested character set on
-  the adapter's buffered path and use UTF-8. `truncate()` resizes the in-memory
-  buffer and rewrites it rather than truncating an open random-access handle.
-- [!] **Object wire formats**: reference `readObject`/`writeObject` support the
-  selected `ByteArray.objectEncoding`. Adapter supports its length-prefixed
-  HXSF/JSON fallback but explicitly throws or no-ops for AMF0 and AMF3 because
-  those wire codecs are unavailable.
+- [ ] **Owner builder3.** Reference `openAsync(READ)` uses a background worker and reads in
+  4,096,000-byte pages governed by `readAhead`, dispatching progressive `ProgressEvent.PROGRESS`
+  values before `COMPLETE`. Adapter loads the complete file first, dispatches one completed progress
+  sample, then `COMPLETE`, so `readAhead` has no effective streaming role.
+- [ ] **Owner builder3.** Reference asynchronous writes stream to an output handle and report real
+  pending/total progress. Adapter rewrites buffered snapshots and reports zero pending bytes; close
+  waits for its queued flush and then dispatches `CLOSE`.
+- [ ] **Owner builder3.** `readMultiByte`/`writeMultiByte` ignore the requested character set on the
+  adapter's buffered path and use UTF-8. `truncate()` resizes the in-memory buffer and rewrites it
+  rather than truncating an open random-access handle.
+- [ ] **Owner builder3.** Verify FileStream object framing and cursor behavior for all encodings.
+  ByteArray AMF0 and AMF3 codecs are available and independently covered.
 
 ## `openfl.security`
 
@@ -397,11 +371,11 @@ All six adapter files in this package are byte-for-byte identical to OpenFL
 - [x] `registerCommandHandler` and `unregisterCommandHandler` always return
   false. `sendMetric` and `sendSpanMetric` are no-ops. Hidden
   `TelemetryCommandName` values are `.event` and `.render`.
-- [ ] In a telemetry-enabled build, reference Stage initialization constructs
-  `HxTelemetry` from Lime application metadata and its internal timing/stack
-  hooks use that instance. Adapter initialization is empty pending Flight
-  application metadata, even though `connected` still reports true, so those
-  internal Stage hooks can lack an initialized telemetry object.
+- [ ] **Owner builder2.** In a telemetry-enabled build, reference Stage initialization constructs
+  `HxTelemetry` from Lime application metadata and its internal timing/stack hooks use that
+  instance. Adapter initialization is empty pending Flight application metadata, even though
+  `connected` still reports true, so those internal Stage hooks can lack an initialized telemetry
+  object.
 
 ## `openfl.permissions.PermissionStatus`
 

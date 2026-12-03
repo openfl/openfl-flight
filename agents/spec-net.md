@@ -7,8 +7,7 @@ inherit Flash Player/AIR behavior.
 Status describes `src/openfl/net/`:
 
 - `[x]` implements the executable OpenFL 9.5.2 contract.
-- `[ ]` is missing, divergent, or unclear.
-- `[!]` is blocked by the cited public Flight gap in `agents/flight-gaps.md`.
+- `[ ]` An open adapter task with an assigned owner.
 
 Declarations commented out or enclosed in `#if false` are documented as
 Flash-only/absent, not treated as portable 9.5.2 methods. This matters for much
@@ -41,9 +40,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` Native `manageCookies` rejects domain cookies scoped to a public suffix.
   An exact public-suffix origin can set a host-only cookie. The bundled list
   includes ICANN and private rules, wildcards, and exceptions.
-- `[ ]` `authenticate` and `cacheResponse` occur in the broader AIR API but are
-  not declared by non-Flash OpenFL 9.5.2. `digest` and `useRedirectedURL` are
-  likewise compiled out. The adapter intentionally does not add them.
+- `[ ]` **Owner builder3.** `authenticate` and `cacheResponse` occur in the broader AIR API but are
+  not declared by non-Flash OpenFL 9.5.2. `digest` and `useRedirectedURL` are likewise compiled out.
+  The adapter intentionally does not add them.
 - `[x]` `URLRequestHeader.new(name = "", value = "")` stores its two mutable
   strings without validation. Header restrictions are enforced, if at all, by
   the transport.
@@ -77,14 +76,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   9.5.2 handlers never assign those values to the public `bytesLoaded` and
   `bytesTotal` fields; they remain zero. The current adapter preserves this
   quirk. Missing/unknown content length appears as a zero event total.
-- `[!]` `close()` cancels Lime's HTTP request in 9.5.2. The current method
-  invalidates callbacks, so no later progress/completion/error is observed, but
-  cannot abort the Flight transport. Calling it with no active load is a no-op
-  rather than the documented invalid-stream exception. See **URLLoader/URLStream
-  cancellation, chunks, and early response metadata**.
-- `[!]` Flight's public default HTTP backend is available on the web host;
-  native operation depends on a maintained Lime/Clay host installing a backend.
-  See the same gap entry.
+- `[ ]` **Owner builder3.** Browser and native URLLoader have transport lifecycle support. Add
+  focused cases for aborting in flight and calling close without an active request.
+- `[x]` Native HTTP uses the system transport and dispatches through the Flight desktop host.
+  Evidence — [Native URLLoader loopback](../test/harness/README.md).
 - `[x]` `URLLoaderDataFormat` string values are `BINARY = "binary"`, `TEXT =
   "text"`, and `VARIABLES = "variables"` (legacy integer values 0, 1, 2).
 
@@ -101,10 +96,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` On success, the complete response becomes the internal `ByteArray`, a
   final progress event is dispatched, then `Event.COMPLETE`. `bytesAvailable`
   is `data.length - data.position` or zero with no data.
-- `[!]` The documentation promises incremental readable chunks, but 9.5.2's
-  internal URLLoader normally has no `data` until completion. Flight progress
-  has counts but no chunk and likewise cannot make bytes readable early. See
-  **URLLoader/URLStream cancellation, chunks, and early response metadata**.
+- `[ ]` **Owner builder3.** Compare when URLStream becomes readable during progress. The portable
+  9.5.2 URLLoader generally publishes the completed body, so a streaming extension requires a
+  reference case.
 - `[x]` `connected` always returns `false` in portable 9.5.2 and in the adapter;
   it is not a loading-state property.
 - `[x]` `readBoolean`, `readByte`, `readBytes`, `readDouble`, `readFloat`,
@@ -120,8 +114,8 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   the 9.5.2 getter and setter dereference null; the adapter setter safely
   remembers the value but the getter retains the null-data quirk. During/after
   load, byte-order changes affect all numeric reads.
-- `[!]` `close()` removes listeners and clears readable data in 9.5.2; the
-  adapter also suppresses stale callbacks but cannot abort Flight transport.
+- `[ ]` **Owner builder3.** Verify URLStream close during download, readable-data disposal, and
+  suppression of queued callbacks against 9.5.2.
 
 ### `URLVariables`
 
@@ -176,9 +170,8 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` `close()` closes and cleans the transport and polling. Calling close on
   an invalid/already closed native socket may throw `IOError`, matching the
   9.5.2 implementation's platform-dependent path.
-- `[!]` A native raw TCP Flight binding is not exposed, so sys targets retain
-  `sys.net.Socket`; browsers necessarily use WebSocket framing. See **Raw TCP
-  flight-hx binding on native hosts**.
+- `[ ]` **Owner builder3.** Native Socket uses the system TCP transport. Verify remaining public
+  Socket lifecycle and error parity with real loopback connections.
 
 ### `XMLSocket`
 
@@ -192,14 +185,13 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   flushes. Incoming UTF-8 text is accumulated across packets, split at null
   delimiters, and each complete message dispatches `DataEvent.DATA`; delimiters
   are not included and an incomplete tail is retained.
-- `[!]` On HTML5 this framing travels over WebSocket, not a traditional raw TCP
-  XMLSocket server. See **XMLSocket servers on HTML5**.
+- `[ ]` **Owner builder3.** Verify HTML5 XMLSocket framing and error behavior against the published
+  package and a supported WebSocket host.
 
 ### `DatagramSocket`
 
-- `[!]` The class exists only for non-HTML5 sys builds. `isSupported` is true
-  there and false/absent on unsupported targets. Flight has no UDP capability,
-  so the adapter retains `sys.net.UdpSocket`; see **UDP datagram sockets**.
+- `[ ]` **Owner builder3.** Native DatagramSocket uses the system UDP transport. Verify
+  unsupported-target availability and real native send/receive lifecycle parity.
 - `[x]` `new()` creates a nonblocking unbound, unconnected UDP socket.
   `bind(localPort = 0, localAddress = "0.0.0.0")` synchronously validates the
   0..65535 port, binds, fills `localAddress/localPort`, and sets `bound`. An
@@ -251,11 +243,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   dates, byte size, and dot-prefixed `type`; `extension` returns the suffix
   without a dot or null. Browser metadata may not provide creation separately,
   so 9.5.2 uses modification time for both.
-- `[ ]` `browse(typeFilter = null)` clears prior selected data/path, converts
-  `FileFilter` patterns, opens a single-select host dialog, returns true when
-  that operation is accepted, then dispatches `Event.SELECT` or `Event.CANCEL`.
-  Unsupported 9.5.2 targets return false; the current no-host path returns true
-  without an event, a divergence that remains unclear.
+- `[x]` FileReference opens the desktop picker and the selected file supports multipart upload and
+  binary downloads. The browser loopback covers its HTTP transfers. Exact filter/reset compatibility
+  remains a separate case. Evidence — [FileReference
+  loopback](../test/display-smoke/file-reference-loopback.mjs).
 - `[x]` `load()` reads the selected file into `data` as a ByteArray and
   dispatches `Event.COMPLETE`, or `IOErrorEvent.IO_ERROR` on an asynchronous
   browser/host failure. Despite the API prose, portable 9.5.2 does not dispatch
@@ -286,9 +277,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   accepted, and dispatches cancel or one select after all references and
   available metadata are ready. Every selected item is a separate FileReference;
   callers must upload/load them individually.
-- `[ ]` Unsupported-target return behavior has the same no-host true/no-event
-  divergence as single-file browse. Host statistic failures dispatch `ioError`
-  in the adapter rather than selecting references with partial metadata.
+- `[ ]` **Owner builder3.** Unsupported-target return behavior has the same no-host true/no-event
+  divergence as single-file browse. Host statistic failures dispatch `ioError` in the adapter rather
+  than selecting references with partial metadata.
 
 ## Shared objects
 
@@ -309,15 +300,15 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   successful local write. `minDiskSpace` is ignored. The Flight adapter returns
   `PENDING` if host persistence rejects/fails while retaining a process-local
   copy; 9.5.2's native file path normally reports `FLUSHED`.
-- `[!]` There is no quota prompt and no later `NetStatusEvent` resolving a
-  pending flush; see **SharedObject quota prompts and remote synchronization**.
+- `[x]` No quota prompt or asynchronous quota-resolution event matches the portable 9.5.2
+  SharedObject behavior. The divergence in the return value on failed local persistence remains
+  documented above. Evidence — OpenFL 9.5.2 npm runtime `lib/_gen/openfl/net/SharedObject.js`.
 - `[x]` `clear()` replaces `data` with a fresh empty object and deletes the
   persisted value. Existing external references to the previous data object do
   not become the new store. `close()` is a no-op.
-- `[!]` Non-strict `getRemote()` returns null; `connect`, `send`, and `setDirty`
-  are no-op stubs. Portable 9.5.2 provides no remote synchronization, and Flight
-  has no replacement. The documented `netStatus`, `asyncError`, and `sync`
-  lifecycles therefore never occur for this implementation.
+- `[x]` Remote SharedObject matches 9.5.2. `getRemote` returns null and `connect`, `send`, and
+  `setDirty` have no remote effects. Evidence — OpenFL 9.5.2 npm runtime
+  `lib/_gen/openfl/net/SharedObject.js`.
 - `[x]` `SharedObjectFlushStatus` values are `FLUSHED = "flushed"` and `PENDING
   = "pending"` (legacy 0 and 1). `ObjectEncoding.defaultObjectEncoding` is
   mutable and defaults to `HXSF` off Flash.
@@ -356,8 +347,8 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` `play(url, p1..p5)` is functional only on HTML5: it applies global times
   local volume, assigns a string to video `src` or another value to `srcObject`,
   and calls play. Extra arguments are ignored. Other targets do nothing.
-- `[!]` Cross-target decoding/frame delivery is unavailable; see **Cross-target
-  NetStream video source**.
+- `[ ]` **Owner builder3.** Native Video exposes bounds and stream association. Implement the
+  adapter-owned native decoder and frame delivery for NetStream.
 - `[x]` `pause()` pauses, `resume()` plays, and `togglePause()` switches the
   element state on HTML5; all are no-ops elsewhere. `seek(seconds)` clamps to
   `[0, duration]`, dispatches `NetStream.SeekStart.Notify`, assigns currentTime,
@@ -379,11 +370,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   canplaythrough, durationchange, pause, playing, seeking, timeupdate, error,
   and complete. `loadedmetadata` calls `client.onMetaData` with width, height,
   and duration. Missing handlers and exceptions are swallowed.
-- `[ ]` `appendBytes`, `appendBytesAction`, `publish`, attach camera/audio,
-  server streaming, and related status codes are all enclosed in `#if false` in
-  non-Flash 9.5.2. They are Flash-only and absent from the adapter. There is no
-  portable `audioCodec`/`videoCodec` discovery; note that 9.5.2 spells the
-  latter field `videoCode`.
+- `[ ]` **Owner builder3.** `appendBytes`, `appendBytesAction`, `publish`, attach camera/audio,
+  server streaming, and related status codes are all enclosed in `#if false` in non-Flash 9.5.2.
+  They are Flash-only and absent from the adapter. There is no portable `audioCodec`/`videoCodec`
+  discovery; note that 9.5.2 spells the latter field `videoCode`.
 
 ### Encoding and small value contracts
 

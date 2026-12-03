@@ -1,6 +1,6 @@
 # `openfl.geom` behavioral specification (OpenFL 9.5.2)
 
-This is a source-level behavioral reference for OpenFL 9.5.2, not an API-signature inventory. The pinned library resolved locally to `/tmp/tmp.OcIrt2boMR/openfl/src/openfl/geom/`; behavior below follows executable source when comments disagree with it. Status is a second layer: `[x]` means the adapter preserves the contract, `[ ]` means it is missing, different, or still unclear, and `[!]` means parity is blocked by the named Flight gap.
+This is a source-level behavioral reference for OpenFL 9.5.2, not an API-signature inventory. The pinned library resolved locally to `/tmp/tmp.OcIrt2boMR/openfl/src/openfl/geom/`; behavior below follows executable source when comments disagree with it. Status is a second layer: `[x]` means the adapter preserves the contract, `[ ]` means it is missing, different, or still unclear. Open items carry an owner.
 
 Unless an entry says otherwise, numeric arguments are neither clamped nor validated, exact floating-point equality is used, and `NaN`/infinity follow target arithmetic. All `ToOutput` methods reuse and return a non-null output object and allocate one when `output == null`.
 
@@ -75,11 +75,18 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
 
 - [x] `rawData` is a directly writable Vector in column-major layout: indices `0..3` are column 0 and translation is at `12,13,14`. Despite its comment, assigning a short or singular Vector is not validated. The constructor copies an input only when its length is exactly 16; null or any other length produces identity.
 - [x] `determinant` evaluates the full 4×4 determinant on each access. `position` gets a new `(rawData[12],rawData[13],rawData[14],0)` and its setter changes only those three slots.
-- [ ] With a normal 16-element receiver, `clone`, `copyFrom`, and `copyToMatrix3D` copy values without sharing the source Vector. The exact edge contracts differ: upstream `copyFrom` and `copyToMatrix3D` replace the destination's `rawData` reference with a copy of the source of any length, while the adapter writes the first 16 values through Flight into the existing destination Vector. Upstream `clone()` feeds a copy back through the constructor, so malformed-length rawData yields identity; the adapter instead materializes Flight's 16-value view.
+- [ ] **Owner builder.** With a normal 16-element receiver, `clone`, `copyFrom`, and
+  `copyToMatrix3D` copy values without sharing the source Vector. The exact edge contracts differ:
+  upstream `copyFrom` and `copyToMatrix3D` replace the destination's `rawData` reference with a copy
+  of the source of any length, while the adapter writes the first 16 values through Flight into the
+  existing destination Vector. Upstream `clone()` feeds a copy back through the constructor, so
+  malformed-length rawData yields identity; the adapter instead materializes Flight's 16-value view.
 - [x] `copyColumnFrom/To(0..3)` copy all four Vector3D components to/from the corresponding contiguous column. Invalid signed columns silently do nothing. `copyRowFrom/To(0..3)` use indices `row,row+4,row+8,row+12`; invalid rows silently do nothing.
 - [x] `copyRawDataFrom(v,index,transpose)` copies `v.length-index` values into `rawData` starting at destination zero; it does not cap at 16 and leaves uncopied receiver elements intact. With transpose true it transposes the receiver before the partial copy and transposes it back afterward.
 - [x] `copyRawDataTo(v,index,transpose)` writes every element of the receiver's current `rawData.length` starting at the destination index, extending the destination as needed. With transpose true it temporarily transposes the receiver, writes, then restores it.
-- [ ] `identity()` replaces `rawData` with a new 16-element identity Vector, so external references to the old Vector no longer observe the upstream matrix. The adapter writes identity into the existing Vector and therefore preserves its reference.
+- [ ] **Owner builder.** `identity()` replaces `rawData` with a new 16-element identity Vector, so
+  external references to the old Vector no longer observe the upstream matrix. The adapter writes
+  identity into the existing Vector and therefore preserves its reference.
 - [x] `transpose()` swaps rows and columns in place, including translation/projective slots.
 
 ### Multiplication and incremental transforms
@@ -96,7 +103,10 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
 - [x] `transformVector(v)` and `transformVectorToOutput` apply the full 4×4 matrix with implicit input `w=1`; result `w` is the fourth-row dot product. They do not use `v.w`. `deltaTransformVector(v)` and `deltaTransformVectorToOutput` use implicit input `w=0`, excluding ordinary translation but retaining projective fourth-row terms.
 - [x] `transformVectors(vin,vout)` consumes complete triples only, transforms each with implicit `w=1`, and writes results at the same numeric indices in `vout`; one or two trailing input values are ignored.
 - [x] Static `interpolate(a,b,percent)`, static `interpolateToOutput`, and mutating `interpolateTo` linearly interpolate each of the 16 raw elements. They do not decompose or use quaternions despite API prose, and percentages outside `[0,1]` extrapolate.
-- [!] `invert()` regards `abs(determinant)>1e-11` as invertible; otherwise it returns false and leaves the matrix unchanged. The adapter preserves the OpenFL precheck, but Flight `inverseMatrix4` rejects determinants at or below `1e-6`, so the interval `(1e-11,1e-6]` incorrectly returns false. Blocker: **Inverse matrix determinant threshold**.
+- [ ] **Owner builder.** `invert()` regards `abs(determinant)>1e-11` as invertible; otherwise it
+  returns false and leaves the matrix unchanged. The adapter preserves the OpenFL precheck, but
+  Flight `inverseMatrix4` rejects determinants at or below `1e-6`, so the interval `(1e-11,1e-6]`
+  incorrectly returns false.
 
 ### Decomposition and orientation
 
@@ -105,7 +115,10 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
 - [x] Axis-angle decomposition stores the unit axis in `x,y,z` and angle `acos((trace-1)/2)` in `w`; a zero antisymmetric length yields a zero axis. Quaternion decomposition uses the trace/largest-diagonal branches and returns the quaternion in all four fields.
 - [x] `decomposeToOutput(style,output)` has the same numbers and allocates missing vectors. Executable source reuses `output[0]` for position, temporarily uses `output[1]` as scale and `output[2]` as rotation, then assigns the final order `[position,rotation,scale]`. Consequently caller-supplied rotation/scale objects exchange slots and roles; the adapter preserves this source quirk.
 - [x] `recompose(components,style)` requires at least three entries and returns false without changing the receiver when any scale component is zero. Null components, scale, or rotation can throw despite the prose. Euler inputs are radians; axis-angle uses the supplied (not normalized) axis `xyz` plus angle `w`; any other style is treated as quaternion. For valid components the adapter preserves the formulas and returns true.
-- [ ] A successful upstream `recompose` first calls `identity()`, replacing the `rawData` Vector before filling it. The adapter produces the same 16 values but writes through the existing Vector, so a previously retained rawData reference observes the adapter mutation but not the upstream one.
+- [ ] **Owner builder.** A successful upstream `recompose` first calls `identity()`, replacing the
+  `rawData` Vector before filling it. The adapter produces the same 16 values but writes through the
+  existing Vector, so a previously retained rawData reference observes the adapter mutation but not
+  the upstream one.
 - [x] Reflection decomposition is adapter-remapped from Flight's negative-X convention to OpenFL's negative-Z convention. This is local compatibility logic, not a remaining blocker.
 - [x] `pointAt(pos,at,up)` preserves OpenFL 9.5.2's known-broken implementation. Defaults are `at=(0,0,-1)` and `up=(0,-1,0)`; it normalizes `dir=at-pos`, orthogonalizes `up`, chooses a fallback perpendicular if parallel, and writes basis values into columns while writing `pos` into indices `3,7,11` rather than normal translation slots. Degenerate `pos==at` produces a largely zero basis rather than throwing.
 
@@ -117,7 +130,8 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
 - [x] `matrix3D` returns null unless 3D mode is active; otherwise it constructs a fresh 4×4 embedding of the same 2D affine matrix. Setting non-null `matrix3D` enables 3D mode, disables 2D mode, and retains only raw slots `0,1,4,5,12,13`; all other 3D information is discarded. Setting null only disables 3D mode.
 - [x] `concatenatedMatrix` returns a fresh clone of the current world affine transform in 2D mode and null in 3D mode. Parent order follows display ancestry; caller mutation cannot affect the DisplayObject.
 - [x] `colorTransform` gets a deep value copy. A non-null assignment copies all eight fields, mirrors its `alphaMultiplier` into `displayObject.alpha`, and dirties rendering only when values differ. Assigning null reaches the copy path and fails rather than clearing the transform.
-- [ ] Color transforms propagate through OpenFL's private render-world ColorTransform: the child local transform is copied, then ancestor transforms are combined for rendering. The public `concatenatedColorTransform` field itself is never refreshed by 9.5.2 and remains the mutable identity object created by the constructor. The adapter matches that public quirk but currently has no live Flight-node path applying the local/ancestor RGB transform, so rendered propagation is missing (alpha still propagates through DisplayObject alpha).
+- [ ] **Owner builder.** Browser and SDL rendering apply RGB color transforms. Verify ancestor/child
+  composition and the reference public concatenatedColorTransform identity behavior on all backends.
 - [x] `pixelBounds` is a read-only reference initialized to `(0,0,0,0)` and never updated by the 9.5.2 non-Flash implementation, even on-stage; callers can still mutate the returned Rectangle directly. The adapter preserves this source behavior.
 - [x] Matrix and ColorTransform assignment store values, never retain caller objects. Assigning a whole DisplayObject `transform` is handled by DisplayObject: null throws, local matrix/color values are copied, and the Transform wrapper remains owned by the destination object.
 

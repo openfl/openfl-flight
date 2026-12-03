@@ -28,3 +28,5 @@ its Flight mapping, open questions, and parity status.
 - (planned) `packages/geom.md` — geometry adapter: OpenFL ↔ Flight mapping
 - [Event model bridge](packages/events.md) — OpenFL event flow over Flight signals and interaction input
 - [Display rendering record](packages/display.md) — Flight scene-node ownership and `DisplayObjectRenderer` audit
+
+[Owner-ranked remaining compatibility work](remaining-work.md)

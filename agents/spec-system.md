@@ -8,10 +8,7 @@ conditionals and deliberate stubs.
 Legend:
 
 - [x] The adapter preserves the observable OpenFL 9.5.2 behavior.
-- [ ] The adapter is missing, divergent, or exports behavior beyond the
-  reference implementation.
-- [!] The behavior is blocked by a confirmed entry in `agents/flight-gaps.md`;
-  the exact gap title is shown in bold.
+- [ ] An open adapter task with an assigned owner.
 
 ## `ApplicationDomain`
 
@@ -72,13 +69,13 @@ Legend:
 
 ### Process, application loop, and clipboard
 
-- [ ] Reference `exit(code)` forwards the numeric status to Lime
-  `System.exit`. The adapter asks the current Flight host to quit and discards
-  the code; without a supported host it is a no-op.
-- [ ] In non-strict builds reference `pause()` and `resume()` only call the
-  OpenFL `notImplemented` hook. The adapter pauses/resumes the authoritative
-  Flight Application loop on sys builds. This is an intentional extension; the
-  required Flight handle is recorded as resolved in `agents/flight-gaps.md`.
+- [ ] **Owner builder3.** Reference `exit(code)` forwards the numeric status to Lime `System.exit`.
+  The adapter asks the current Flight host to quit and discards the code; without a supported host
+  it is a no-op.
+- [ ] **Owner builder3.** In non-strict builds reference `pause()` and `resume()` only call the
+  OpenFL `notImplemented` hook. The adapter pauses/resumes the authoritative Flight Application loop
+  on sys builds. This is an intentional extension; the required Flight handle is recorded as
+  resolved in `agents/flight-gaps.md`.
 - [x] `setClipboard(string)` is void and writes the supplied string to the
   platform clipboard. The adapter routes the write through Flight when a web,
   Clay, or active Lime host exists and otherwise does nothing, matching the
@@ -109,17 +106,16 @@ Legend:
   includes `TW` or `Hant`, otherwise `zh-CN`; another known language becomes
   `xu`; absence falls back to `en`. The adapter obtains locale through Flight
   but preserves this mapping.
-- [ ] Reference `cpuArchitecture` is compile-time `ARM` only on a real mobile
-  device and `x86` otherwise. The adapter first maps Flight architecture text
-  to `ARM`, `PowerPC`, `SPARC`, or `x86`, then uses the reference fallback.
-- [ ] Reference `manufacturer` is `OpenFL Macintosh`, `OpenFL Linux`, or
-  `"OpenFL " + Lime platformName` (and null without Lime). Adapter derives it
-  from Flight OS data, returning `OpenFL` when no name exists and normalizing
-  Mac only.
-- [ ] Reference `os` reports iOS/tvOS device model, `Mac OS <version>`, Linux
-  plus `uname -r` when available, or Lime's platform label; it is null without
-  Lime. Adapter combines Flight `osName`/`osVersion`, normalizes Mac, and returns
-  an empty string when unavailable.
+- [ ] **Owner builder3.** Reference `cpuArchitecture` is compile-time `ARM` only on a real mobile
+  device and `x86` otherwise. The adapter first maps Flight architecture text to `ARM`, `PowerPC`,
+  `SPARC`, or `x86`, then uses the reference fallback.
+- [ ] **Owner builder3.** Reference `manufacturer` is `OpenFL Macintosh`, `OpenFL Linux`, or
+  `"OpenFL " + Lime platformName` (and null without Lime). Adapter derives it from Flight OS data,
+  returning `OpenFL` when no name exists and normalizing Mac only.
+- [ ] **Owner builder3.** Reference `os` reports iOS/tvOS device model, `Mac OS <version>`, Linux
+  plus `uname -r` when available, or Lime's platform label; it is null without Lime. Adapter
+  combines Flight `osName`/`osVersion`, normalizes Mac, and returns an empty string when
+  unavailable.
 - [x] `version` starts with target code `WIN`, `MAC`, `LNX`, `IOS`, `TVO`,
   `AND`, `QNX`, `MOZ`, `WEB`, or fallback `OFL`, then appends the OpenFL define
   with dots changed to commas and final `,0` when present. The adapter also
@@ -128,24 +124,23 @@ Legend:
 
 ### Screen, process, touch, and server report
 
-- [ ] Reference desktop/web `screenDPI` is `72 * window.scale`; mobile selects
-  the closest of 120, 160, 240, 320, 480, 640, 800, or 960 to the active display
-  DPI. Adapter prefers Flight device density, then screen DPI, then 72 times a
-  reported scale/pixel ratio.
-- [ ] Reference `screenResolutionX/Y` use active display mode times window scale,
-  then stage dimensions, and return zero without Lime/Stage. Adapter prefers
-  Flight physical metrics, derives physical size from logical metrics and
-  scale, and finally returns deterministic 800 by 600 without host metrics.
-- [ ] Reference `supports64BitProcesses` is true when `desktop` is defined and
-  false otherwise. Adapter uses Flight pointer width when known and otherwise
-  returns true for any desktop or sys build.
-- [ ] Reference `touchscreenType` is the constant `FINGER` on every target.
-  Adapter reports `STYLUS` for a Flight stylus, otherwise `FINGER` for a touch
-  platform and `NONE` for a non-touch platform.
-- [ ] Reference `serverString` is the empty string. Adapter constructs a stable
-  ampersand-delimited capability report containing audio/video/accessibility,
-  printing/debug, version/manufacturer/resolution/DPI/color/aspect, OS/locale,
-  player type, local-file/TLS, and `WD=f` fields with values URL-encoded.
+- [ ] **Owner builder3.** Reference desktop/web `screenDPI` is `72 * window.scale`; mobile selects
+  the closest of 120, 160, 240, 320, 480, 640, 800, or 960 to the active display DPI. Adapter
+  prefers Flight device density, then screen DPI, then 72 times a reported scale/pixel ratio.
+- [ ] **Owner builder3.** Reference `screenResolutionX/Y` use active display mode times window
+  scale, then stage dimensions, and return zero without Lime/Stage. Adapter prefers Flight physical
+  metrics, derives physical size from logical metrics and scale, and finally returns deterministic
+  800 by 600 without host metrics.
+- [ ] **Owner builder3.** Reference `supports64BitProcesses` is true when `desktop` is defined and
+  false otherwise. Adapter uses Flight pointer width when known and otherwise returns true for any
+  desktop or sys build.
+- [ ] **Owner builder3.** Reference `touchscreenType` is the constant `FINGER` on every target.
+  Adapter reports `STYLUS` for a Flight stylus, otherwise `FINGER` for a touch platform and `NONE`
+  for a non-touch platform.
+- [ ] **Owner builder3.** Reference `serverString` is the empty string. Adapter constructs a stable
+  ampersand-delimited capability report containing audio/video/accessibility, printing/debug,
+  version/manufacturer/resolution/DPI/color/aspect, OS/locale, player type, local-file/TLS, and
+  `WD=f` fields with values URL-encoded.
 
 ## `TouchscreenType`
 

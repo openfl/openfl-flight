@@ -8,10 +8,7 @@ differ.
 
 - `[x]` handled: the current adapter has the required state and behavior, or
   deliberately matches the 9.5.2 source behavior.
-- `[ ]` missing/unclear: adapter work or a focused parity test is still needed.
-- `[!]` Flight gap: the adapter cannot complete the behavior through the
-  current public Flight surface. These entries correspond to the durable gap
-  descriptions in `agents/flight-gaps.md`.
+- `[ ]` **Owner builder3.** missing/unclear: adapter work or a focused parity test is still needed.
 
 ## TextField content, layout state, and invalidation
 
@@ -31,32 +28,32 @@ differ.
 - [x] RichText setters advance Flight content/appearance/bounds revisions, so
   text, format, dimension, background, border, and wrapping changes invalidate
   the actual render node without needing the old OpenFL renderer dirty flags.
-- [ ] The OpenFL-side `Stage.__invalidated` flag is not set by most TextField
-  setters. Flight rendering sees the revisions, but explicit `Event.RENDER`
-  invalidation semantics have not been demonstrated for these mutations.
+- [ ] **Owner builder3.** The OpenFL-side `Stage.__invalidated` flag is not set by most TextField
+  setters. Flight rendering sees the revisions, but explicit `Event.RENDER` invalidation semantics
+  have not been demonstrated for these mutations.
 - [x] The TextField rectangle follows its size for display bounds and hit tests.
   `text/text-field-behavior` verifies translated default and resized field hits
   against OpenFL 9.5.2.
 - [x] `autoSize` recomputes field dimensions from text metrics and retains the
   left, center, or right anchor used when the mode is selected.
-- [ ] Auto-size parity is only covered for the basic fixture path. Empty text,
-  `wordWrap`, scaled fields, later x/width mutations, border gutters, and
-  multi-format/HTML content need focused comparisons; the current implementation
-  recomputes eagerly instead of using OpenFL's layout-dirty pass.
+- [ ] **Owner builder3.** Auto-size parity is only covered for the basic fixture path. Empty text,
+  `wordWrap`, scaled fields, later x/width mutations, border gutters, and multi-format/HTML content
+  need focused comparisons; the current implementation recomputes eagerly instead of using OpenFL's
+  layout-dirty pass.
 - [x] `multiline`, `wordWrap`, width, and height feed the Flight layout and
   RichText node; scaled width/height setters retain local unscaled dimensions.
-- [ ] Changing `multiline` from true to false does not normalize existing line
-  breaks. The current `__withoutLineBreak` helper is unused, so the single-line
-  normalization behavior remains unverified.
+- [ ] **Owner builder3.** Changing `multiline` from true to false does not normalize existing line
+  breaks. The current `__withoutLineBreak` helper is unused, so the single-line normalization
+  behavior remains unverified.
 
 ## TextField selection, scrolling, interaction, and events
 
 - [x] `setSelection`, selection getters, and `caretIndex` retain OpenFL 9.5.2's
   raw indices, including reversed and out-of-range values, while forwarding the
   selection to Flight TextInput.
-- [ ] OpenFL 9.5.2 scrolls the caret into view from `setSelection`; the current
-  method only sets the Flight selection. Programmatic selection scrolling and
-  selection rendering therefore need an adapter call/test.
+- [ ] **Owner builder3.** OpenFL 9.5.2 scrolls the caret into view from `setSelection`; the current
+  method only sets the Flight selection. Programmatic selection scrolling and selection rendering
+  therefore need an adapter call/test.
 - [x] `scrollH` and `scrollV` are rounded and clamped by Flight, mirrored back
   through the scroll signal, and dispatch `Event.SCROLL` only when the effective
   value changes. Maximum and bottom scroll values are layout-derived.
@@ -66,10 +63,10 @@ differ.
   apply the current horizontal and vertical scroll offsets:
   `getCharBoundaries`, `getCharIndexAtPoint`, `getLineIndexAtPoint`,
   `getLineIndexOfChar`, line offset/length/text/metrics, and paragraph queries.
-- [ ] Query parity is incomplete for proportional fonts, wrapped whitespace,
-  tabs, surrogate pairs/non-ASCII strings, mixed-size runs, empty trailing
-  lines, and scrolled coordinates. The headless fixtures use zero glyph widths,
-  so they do not validate glyph x positions or point-to-character boundaries.
+- [ ] **Owner builder3.** Query parity is incomplete for proportional fonts, wrapped whitespace,
+  tabs, surrogate pairs/non-ASCII strings, mixed-size runs, empty trailing lines, and scrolled
+  coordinates. The headless fixtures use zero glyph widths, so they do not validate glyph x
+  positions or point-to-character boundaries.
 - [x] Native keyboard and text ingress delivers ordered key and committed text
   events through both desktop hosts. `NativeDesktopKeyboardSmoke` exercises
   SDL and Winit with HashLink and hxcpp.
@@ -79,7 +76,7 @@ differ.
   `FOCUS_OUT` events to a TextField.
 - [x] `PublicDesktopTextProbe` verifies word and line selection from double
   and triple clicks on the public Stage path.
-- [ ] Native drag selection and wheel scrolling need a dedicated host test.
+- [ ] **Owner builder3.** Native drag selection and wheel scrolling need a dedicated host test.
 - [x] Desktop mouse-up dispatches bubbling `TextEvent.LINK` for `event:` URLs.
   `PublicDesktopTextProbe` verifies the event from a real anchor click.
 - [x] Desktop TextField hyperlinks delegate external URLs to the SDL system
@@ -96,7 +93,7 @@ differ.
 - [x] `PublicDesktopTextProbe` verifies native clipboard shortcuts and
   keyboard selection on the public Stage path. The frame probe round-trips
   UTF-8 clipboard text on both native hosts.
-- [ ] Native caret blink timing and selection collapse on focus loss need
+- [ ] **Owner builder3.** Native caret blink timing and selection collapse on focus loss need
   dedicated assertions.
 - [x] `restrict`, `maxChars`, password mode/character, `selectable`, mouse-wheel
   enablement, and multiline mode are retained and passed to Flight.
@@ -115,13 +112,12 @@ differ.
   mapped to and from Flight: alignment, margins/indent, bold/italic/underline/
   strikethrough, color, family/size, kerning/leading/letter spacing, bullets,
   tab stops, URL, and target.
-- [ ] `getTextFormat(begin, end)` returns only the format at `begin`. OpenFL
-  9.5.2 compares every intersecting range and sets each mixed property to
-  `null`; mixed-range reads are therefore incorrect.
-- [ ] The current one-range-per-character synchronization is observably usable
-  but loses OpenFL's compact run structure. Unicode indexing and edits across
-  multi-code-unit characters need explicit coverage before this representation
-  can be considered equivalent.
+- [ ] **Owner builder3.** `getTextFormat(begin, end)` returns only the format at `begin`. OpenFL
+  9.5.2 compares every intersecting range and sets each mixed property to `null`; mixed-range reads
+  are therefore incorrect.
+- [ ] **Owner builder3.** The current one-range-per-character synchronization is observably usable
+  but loses OpenFL's compact run structure. Unicode indexing and edits across multi-code-unit
+  characters need explicit coverage before this representation can be considered equivalent.
 
 ## HTML text and StyleSheet
 
@@ -159,11 +155,10 @@ differ.
 - [x] Explicit newlines and ordinary space wrapping follow the same broad
   pipeline as OpenFL 9.5.2, including gutter-based measurements and a final
   line.
-- [ ] Exact breaking parity is unclear around hyphens, tabs used as break
-  opportunities, repeated/leading/trailing whitespace, CR/CRLF, combining
-  marks, surrogate pairs, and a format boundary within a word. OpenFL's engine
-  has target-specific UTF8String and glyph-position adjustments that the
-  current Haxe adapter does not normalize before calling Flight.
+- [ ] **Owner builder3.** Exact breaking parity is unclear around hyphens, tabs used as break
+  opportunities, repeated/leading/trailing whitespace, CR/CRLF, combining marks, surrogate pairs,
+  and a format boundary within a word. OpenFL's engine has target-specific UTF8String and
+  glyph-position adjustments that the current Haxe adapter does not normalize before calling Flight.
 - [x] The public field rectangle supplies display bounds. Flight layout
   measures text bounds separately from the field rectangle.
 - [x] The browser and native desktop supply Flight with text measurement
@@ -191,15 +186,13 @@ differ.
   with device `.ttf` files, preserving the reference implementation path.
 - [x] Font name state is mirrored into the Flight font entity, and async Lime
   font adoption updates that name.
-- [ ] The old TextEngine matched an exact registered `fontName`, then an exact
-  full font path or path basename on native, and selected registered family
-  variants named ` Bold`, ` Italic`, or ` Bold Italic`. The current TextField
-  sends only the requested family/style to Flight; path/basename fallback and
-  equivalent variant matching have not been demonstrated.
-- [ ] `registerFont` only forwards to the render backend when a native
-  Lime/Cairo font has non-null source data. HTML5, non-Cairo native, late-loaded
-  font data, duplicate names/styles, and registration before initialization
-  need target tests.
+- [ ] **Owner builder3.** The old TextEngine matched an exact registered `fontName`, then an exact
+  full font path or path basename on native, and selected registered family variants named ` Bold`,
+  ` Italic`, or ` Bold Italic`. The current TextField sends only the requested family/style to
+  Flight; path/basename fallback and equivalent variant matching have not been demonstrated.
+- [ ] **Owner builder3.** `registerFont` only forwards to the render backend when a native
+  Lime/Cairo font has non-null source data. HTML5, non-Cairo native, late-loaded font data,
+  duplicate names/styles, and registration before initialization need target tests.
 - [x] The adapter resolves registered embedded families and style variants
   before supplying the RichText format when `embedFonts` is enabled.
 
@@ -217,23 +210,22 @@ differ.
 - [x] `getRect` delegates to `getBounds`, matching OpenFL 9.5.2's current source
   implementation even though the API documentation distinguishes stroke
   handling.
-- [ ] Bounds coverage is incomplete for masks, zero-axis scales, empty/line-only
-  children, `scrollRect`, filters' render bounds, TextField, and disposed
-  bitmaps. Current `Rectangle.isEmpty` union gating can also discard degenerate
-  geometry that the 9.5.2 `__expand` path retains.
+- [ ] **Owner builder.** Bounds coverage is incomplete for masks, zero-axis scales, empty/line-only
+  children, `scrollRect`, filters' render bounds, TextField, and disposed bitmaps. Current
+  `Rectangle.isEmpty` union gating can also discard degenerate geometry that the 9.5.2 `__expand`
+  path retains.
 - [x] `Transform.colorTransform` is clone-on-read and copy-on-write, and setting
   its alpha multiplier updates `DisplayObject.alpha` as the current harness
   expects.
-- [ ] RGB color multipliers/offsets on `Transform.colorTransform` are not
-  attached to the Flight node, so they are state-only and do not affect normal
-  rendering.
-- [ ] `concatenatedColorTransform` and `pixelBounds` are constructed once and
-  never refreshed. The existing fixtures capture OpenFL's pre-render identity/
-  empty quirk, but after an update/render pass OpenFL 9.5.2 populates these from
-  world color state and stage pixel bounds; the adapter cannot do so today.
-- [ ] Assigning a `Transform` whose active representation is `matrix3D` does not
-  transfer the 3D/matrix mutual-exclusion state to the destination. The current
-  setter reads only `value.matrix` and its color transform.
+- [ ] **Owner builder.** Extend existing browser and SDL RGB transform checks to exact ancestor
+  composition and remaining backend combinations.
+- [ ] **Owner builder.** `concatenatedColorTransform` and `pixelBounds` are constructed once and
+  never refreshed. The existing fixtures capture OpenFL's pre-render identity/ empty quirk, but
+  after an update/render pass OpenFL 9.5.2 populates these from world color state and stage pixel
+  bounds; the adapter cannot do so today.
+- [ ] **Owner builder.** Assigning a `Transform` whose active representation is `matrix3D` does not
+  transfer the 3D/matrix mutual-exclusion state to the destination. The current setter reads only
+  `value.matrix` and its color transform.
 
 ## Display filters and cacheAsBitmap
 
@@ -248,22 +240,18 @@ differ.
   Flight effect descriptors synchronized.
 - [x] `ColorMatrixFilter` values are attached to the Flight node as ordered
   color adjustments, so this filter family participates in normal rendering.
-- [!] Flight can construct blur, bevel, glow, shadow, convolution, and shader
-  `RenderEffect` descriptors, but exposes no public per-Node2D effect-list
-  attachment. Those assigned filters cannot participate in display rendering.
-- [ ] OpenFL's internal filter/render bounds expand by each filter's left/top/
-  right/bottom extensions. The adapter has no `__getFilterBounds` or equivalent
-  expansion path, so cached/offscreen allocation and clipping cannot honor the
-  filters even though public `getBounds` correctly remains unexpanded.
-- [!] `cacheAsBitmap` retains public state but has no general implementation.
-  Flight exposes no public portable operation that rasterizes an arbitrary
-  Node2D subtree into a bitmap, which is required for the cache surface and for
-  cache invalidation on child/transform/filter changes.
-- [ ] Full filter render-order contracts are not met: OpenFL applies the list in
-  order to a flattened object subtree, with color transform/blend/cache/mask
-  composition around that surface. Only the directly attached color adjustments
-  currently execute; mixed and repeated filters need the node-effect and
-  offscreen seams above.
+- [ ] **Owner builder.** Browser filters reach live nodes, including blur, bevel, glow, shadow,
+  convolution and shader. Complete native attachment and exact browser filter parity.
+- [ ] **Owner builder.** OpenFL's internal filter/render bounds expand by each filter's left/top/
+  right/bottom extensions. The adapter has no `__getFilterBounds` or equivalent expansion path, so
+  cached/offscreen allocation and clipping cannot honor the filters even though public `getBounds`
+  correctly remains unexpanded.
+- [ ] **Owner builder.** Browser subtree caching is implemented and tested by PublicStageWebSmoke.
+  Implement native caching and verify pending allocation, invalidation and filter interactions.
+- [ ] **Owner builder.** Full filter render-order contracts are not met: OpenFL applies the list in
+  order to a flattened object subtree, with color transform/blend/cache/mask composition around that
+  surface. Only the directly attached color adjustments currently execute; mixed and repeated
+  filters need the node-effect and offscreen seams above.
 
 ## BitmapData.draw and Bitmap display interaction
 
@@ -275,33 +263,30 @@ differ.
   Bitmap instances continue to share the same underlying BitmapData content.
 - [x] Bitmap smoothing selects Flight's clamp-linear sampler when true and the
   pixel-art/nearest sampler when false.
-- [ ] `smoothing` is a plain field with no setter; changing it rebuilds the
-  sampler only during `Bitmap.__enterFrame`. Immediate render invalidation and
-  rendering without an intervening frame are not guaranteed. This is a likely
-  interaction point for the observed bitmap smoothing discrepancy.
+- [ ] **Owner builder.** `smoothing` is a plain field with no setter; changing it rebuilds the
+  sampler only during `Bitmap.__enterFrame`. Immediate render invalidation and rendering without an
+  intervening frame are not guaranteed. This is a likely interaction point for the observed bitmap
+  smoothing discrepancy.
 - [x] `BitmapData.draw(BitmapData, ...)` applies the supplied matrix in
   destination coordinates, uses nearest/bilinear sampling from `smoothing`,
   applies the explicit color transform, clips in destination space, and
   composites with the mapped blend mode.
-- [ ] `BitmapData.draw(DisplayObject, ...)` incorrectly includes the root source
-  object's own local transform. OpenFL 9.5.2 treats the source as library-local
-  and applies only the method's matrix to the root, while retaining descendant
-  transforms.
-- [ ] The portable bitmap-only display-tree flattener handles nested Bitmaps,
-  transforms, alpha, visibility, and blend modes, but ignores masks,
-  `scrollRect`, object color transforms, filters, shaders, opaque backgrounds,
-  and cache surfaces. Encountering vector graphics abandons that path.
-- [!] Native Cairo can rasterize the remaining Flight scene subtree, but Flight
-  has no portable arbitrary-Node2D-to-bitmap operation. DisplayObject drawing on
-  non-Cairo targets and exact filtered/cached composition remain blocked on
-  that offscreen bridge.
-- [ ] The Cairo fallback still needs coordinate/order parity checks for the
-  source root transform, supplied matrix, scroll rectangle, filters, and source
-  visibility restoration against the 9.5.2 software renderer.
-- [ ] Disposing BitmapData clears its adapter handle, dimensions, rect, and
-  readability, but existing Bitmap instances retain their Flight texture and a
-  copied pre-disposal local bound. They are not notified or resynchronized, so
-  stale pixels/bounds may continue to render until `bitmapData` is reassigned.
+- [ ] **Owner builder.** `BitmapData.draw(DisplayObject, ...)` incorrectly includes the root source
+  object's own local transform. OpenFL 9.5.2 treats the source as library-local and applies only the
+  method's matrix to the root, while retaining descendant transforms.
+- [ ] **Owner builder.** The portable bitmap-only display-tree flattener handles nested Bitmaps,
+  transforms, alpha, visibility, and blend modes, but ignores masks, `scrollRect`, object color
+  transforms, filters, shaders, opaque backgrounds, and cache surfaces. Encountering vector graphics
+  abandons that path.
+- [ ] **Owner builder.** Implement native mixed-tree BitmapData capture using the owned render path.
+  Verify filtered, cached and Cairo composition and resource lifetime.
+- [ ] **Owner builder.** The Cairo fallback still needs coordinate/order parity checks for the
+  source root transform, supplied matrix, scroll rectangle, filters, and source visibility
+  restoration against the 9.5.2 software renderer.
+- [ ] **Owner builder.** Disposing BitmapData clears its adapter handle, dimensions, rect, and
+  readability, but existing Bitmap instances retain their Flight texture and a copied pre-disposal
+  local bound. They are not notified or resynchronized, so stale pixels/bounds may continue to
+  render until `bitmapData` is reassigned.
 - [x] Calls made directly on disposed BitmapData generally return the same
   inert/null/zero forms enforced by the current readable/handle guards; the
   outstanding defect is propagation to display objects that already reference
@@ -309,19 +294,19 @@ differ.
 
 ## Highest-value follow-up coverage
 
-- [ ] Add a live-measurement TextField fixture with a known font, mixed format
+- [ ] **Owner builder3.** Add a live-measurement TextField fixture with a known font, mixed format
   runs, wrapping, tabs, Unicode, character bounds, and point queries.
-- [ ] Add HTML/StyleSheet fixtures covering all 9.5.2 tags, attributes,
+- [ ] **Owner builder3.** Add HTML/StyleSheet fixtures covering all 9.5.2 tags, attributes,
   entities, nested tags, tag/class/compound/a:link selectors, and link events.
-- [ ] Add Stage input fixtures for focus, keyboard editing, pointer selection,
-  `TEXT_INPUT` cancellation, bubbling `CHANGE`, restrictions, maxChars,
-  clipboard operations, and caret scrolling.
-- [ ] Add rendered transform/filter fixtures after an actual frame to cover
-  concatenated color, pixel bounds, filter order/expansion, and cache
-  invalidation rather than only public property storage.
-- [ ] Add BitmapData draw fixtures with a transformed root source, nested
-  children, mask/scrollRect/color transform/filter/blend composition, smoothing
-  changes, and disposal while one or more Bitmaps retain the data.
+- [ ] **Owner builder2.** Add Stage input fixtures for focus, keyboard editing, pointer selection,
+  `TEXT_INPUT` cancellation, bubbling `CHANGE`, restrictions, maxChars, clipboard operations, and
+  caret scrolling.
+- [ ] **Owner builder.** Add rendered transform/filter fixtures after an actual frame to cover
+  concatenated color, pixel bounds, filter order/expansion, and cache invalidation rather than only
+  public property storage.
+- [ ] **Owner builder.** Add BitmapData draw fixtures with a transformed root source, nested
+  children, mask/scrollRect/color transform/filter/blend composition, smoothing changes, and
+  disposal while one or more Bitmaps retain the data.
 
 ## Verification
 

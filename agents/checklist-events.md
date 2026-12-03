@@ -6,13 +6,12 @@ Audited against the OpenFL 9.5.2 sources in `openfl/events`,
 public documentation alone.
 
 - `[x]` handled by the current adapter
-- `[ ]` missing, divergent, or still needs a compatibility capture
-- `[!]` blocked on a named Flight capability
+- `[ ]` An open adapter task with an assigned owner.
 
 The main distinction is between programmatic `DisplayObject.dispatchEvent()`
 and native input routed by `Stage`. OpenFL uses related but observably different
 routers for those paths. The current core programmatic router is close to the
-9.5.2 source; the native Stage router is only a small subset.
+9.5.2 source. Public Stage now receives native host input, with the edge cases below still open.
 
 ## 1. EventDispatcher core
 
@@ -40,12 +39,11 @@ routers for those paths. The current core programmatic router is close to the
   Other non-Flash targets retain a strong callback. A collected callback is
   removed lazily while dispatching; before that cleanup the type bucket can
   still make `hasEventListener` true.
-- [ ] OpenFL 9.5.2 source implements `willTrigger(type)` as local
-  `hasEventListener(type)`, despite documentation promising an ancestor search.
-  The adapter deliberately searches DisplayObject ancestors (and an aggregate
-  DisplayObject target), as recorded by `events/dispatcher-capture`. This is a
-  documented project decision, not strict source parity, and should not be
-  described as the upstream implementation.
+- [ ] **Owner builder2.** OpenFL 9.5.2 source implements `willTrigger(type)` as local
+  `hasEventListener(type)`, despite documentation promising an ancestor search. The adapter
+  deliberately searches DisplayObject ancestors (and an aggregate DisplayObject target), as recorded
+  by `events/dispatcher-capture`. This is a documented project decision, not strict source parity,
+  and should not be described as the upstream implementation.
 
 ### Mutation and reentrancy
 
@@ -62,11 +60,8 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Duplicate detection still applies during dispatch. Remove then re-add
   creates a new registration at its priority position and does not restore it to
   the active snapshot.
-- [!] Replacing the adapter-owned `DispatchIterator` with Flight signals while
-  retaining these guarantees is blocked on a mutation-safe, per-emission Flight
-  signal frame. Raw Flight signal arrays have index-dependent mutation and a
-  shared cancellation flag; see `agents/flight-upstream.md`, “Signals:
-  mutation-safe iteration during emit.”
+- [ ] **Owner builder2.** Preserve listener mutation and reentrancy semantics when changing the
+  dispatch iterator. The adapter owns the per-emission iteration state.
 
 ### Targeting, phases, cancellation, and return values
 
@@ -108,10 +103,9 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Programmatically dispatching a MouseEvent or TouchEvent from a
   DisplayObject recomputes `stageX`/`stageY` from that object's local coordinates
   before routing.
-- [ ] `DisplayObject.dispatchEvent(null)` returns false in the adapter, while the
-  9.5.2 source dereferences null and fails. Generic `EventDispatcher` still
-  fails before its private null guard. Null-event behavior needs an explicit
-  compatibility capture if it matters.
+- [ ] **Owner builder2.** `DisplayObject.dispatchEvent(null)` returns false in the adapter, while
+  the 9.5.2 source dereferences null and fails. Generic `EventDispatcher` still fails before its
+  private null guard. Null-event behavior needs an explicit compatibility capture if it matters.
 - [x] With Stage uncaught-error handling enabled, listener failures reach the
   document's `LoaderInfo.uncaughtErrorEvents`. A canceled error lets the
   original dispatch continue and a failure from an uncaught-error listener
@@ -120,14 +114,12 @@ routers for those paths. The current core programmatic router is close to the
 
 ### Native Stage router difference
 
-- [ ] OpenFL's `Stage.__dispatchStack` uses a stack ordered root through target,
-  assigns `target` from the last element, and checks propagation cancellation
-  between every capture and bubble node. The adapter has no equivalent Stage
-  router.
-- [ ] Current native mouse and keyboard handlers call
-  `target.dispatchEvent(event)` instead. That selects the programmatic router,
-  including its capture-cancellation quirk, rather than the stricter
-  `Stage.__dispatchStack` behavior.
+- [ ] **Owner builder2.** OpenFL's `Stage.__dispatchStack` uses a stack ordered root through target,
+  assigns `target` from the last element, and checks propagation cancellation between every capture
+  and bubble node. The adapter has no equivalent Stage router.
+- [ ] **Owner builder2.** Current native mouse and keyboard handlers call
+  `target.dispatchEvent(event)` instead. That selects the programmatic router, including its
+  capture-cancellation quirk, rather than the stricter `Stage.__dispatchStack` behavior.
 
 ## 2. Mouse event dispatch
 
@@ -142,11 +134,11 @@ routers for those paths. The current core programmatic router is close to the
   the hit falls through. The cross-package display/events fixture covers the
   expected flag combinations, although it does not invoke the native Stage
   handler itself.
-- [ ] OpenFL performs those checks during one recursive hit walk, including
-  masks, scroll rectangles, Sprite `hitArea`, visibility, and non-interactive
-  descendants. The adapter first calls `getObjectsUnderPoint` and resolves flags
-  afterward; its collection bypasses parts of the OpenFL interactive hit path.
-  Nested masks/hit areas and overlapping disabled branches need captures.
+- [ ] **Owner builder2.** OpenFL performs those checks during one recursive hit walk, including
+  masks, scroll rectangles, Sprite `hitArea`, visibility, and non-interactive descendants. The
+  adapter first calls `getObjectsUnderPoint` and resolves flags afterward; its collection bypasses
+  parts of the OpenFL interactive hit path. Nested masks/hit areas and overlapping disabled branches
+  need captures.
 - [x] If no interactive display object is hit, Stage is the fallback target and
   the stack is `[stage]`.
 - [x] Stage transforms window coordinates through its inverse display matrix
@@ -161,9 +153,8 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Flight browser events deliver Stage and local coordinates, primary
   `buttonDown`, and the originating modifier keys. `PublicStageWebSmoke`
   checks a pending Shift movement flushed by an Alt mouse-down.
-- [ ] Relative motion still needs public Stage wiring. Wheel, move coalescing,
-  cursor resolution, context-menu cancellation and release outside have browser
-  smoke coverage.
+- [ ] **Owner builder2.** Relative motion still needs public Stage wiring. Wheel, move coalescing,
+  cursor resolution, context-menu cancellation and release outside have browser smoke coverage.
 - [x] Stage wheel listeners can cancel the originating host action with
   `preventDefault()`. Lime cancels its signal and the Flight web adapter
   cancels the DOM wheel event. `PublicStageWebSmoke` verifies canceled and
@@ -179,10 +170,10 @@ routers for those paths. The current core programmatic router is close to the
   the clicks are less than 500 ms apart, then clears the accumulated click.
   `PublicStageWebSmoke` checks two clicks on one target, target changes, and
   disabled targets.
-- [ ] On Lime 8.1+, raw down/up events may receive `window.clickCount`; synthesized
-  click/double-click events in this source are created with `clickCount == 0`.
-  The adapter has no corresponding raw count.
-- [ ] OpenFL dispatch order is the original down/up/move event first, then any
+- [ ] **Owner builder2.** On Lime 8.1+, raw down/up events may receive `window.clickCount`;
+  synthesized click/double-click events in this source are created with `clickCount == 0`. The
+  adapter has no corresponding raw count.
+- [ ] **Owner builder2.** OpenFL dispatch order is the original down/up/move event first, then any
   synthesized click, then hover-transition events. This sequencing is absent.
 
 ### Over/out and roll transitions
@@ -191,10 +182,10 @@ routers for those paths. The current core programmatic router is close to the
   non-bubbling `ROLL_OUT` to departed members, non-bubbling `ROLL_OVER` to new
   members, then bubbling `MOUSE_OVER` on the new path. The browser smoke checks
   the order on a movement between branches and verifies direct ancestor targets.
-- [ ] Generated over/out events leave `relatedObject` null in the 9.5.2 source.
-  Roll-event `localX`/`localY` are computed in the old/new leaf target's space
-  even when the roll event targets an ancestor. These surprising details need
-  fixtures before a future bridge is implemented.
+- [ ] **Owner builder2.** Generated over/out events leave `relatedObject` null in the 9.5.2 source.
+  Roll-event `localX`/`localY` are computed in the old/new leaf target's space even when the roll
+  event targets an ancestor. These surprising details need fixtures before a future bridge is
+  implemented.
 - [x] Stage rechecks its hover target on pending mouse processing. The browser
   smoke hides the hovered Sprite and observes `MOUSE_OUT` at the same pointer
   position with a null `relatedObject`.
@@ -208,25 +199,20 @@ routers for those paths. The current core programmatic router is close to the
   `cancelable == true` in this source, despite an adjacent source comment about
   Flash Player events. Character code, converted key code, and key location are
   derived before routing.
-- [ ] The adapter does not reproduce OpenFL's macOS control/command folding and
+- [ ] **Owner builder2.** The adapter does not reproduce OpenFL's macOS control/command folding and
   routes through public DisplayObject dispatch rather than the Stage stack.
-- [ ] When a keyboard event is default-prevented, OpenFL cancels the matching
-  Lime `onKeyDown` or `onKeyUp` signal. The adapter ignores the dispatch result,
-  so host default behavior continues (in addition to the Flight browser blocker
-  described above).
-- [ ] On `KEY_UP`, Space or Enter synthesizes a mouse `CLICK` for a focused
-  Sprite when `buttonMode` is true and `focusRect == true`. The adapter omits
-  this keyboard activation path.
-- [ ] After an unprevented `KEY_DOWN`, OpenFL generates bubbling/cancelable
-  `COPY`, `CUT`, `PASTE`, or `SELECT_ALL` events for the matching Ctrl/Command
-  shortcut on a focused non-TextField. The adapter omits these events.
-- [!] `TEXT_INPUT` is not synthesized inside `__onKey`; OpenFL receives the
-  platform's separate text-input callback, constructs
-  `TextEvent(TEXT_INPUT, true, true, text)`, routes it to focus or Stage, and
-  cancels the platform callback when prevented. The current Window exposes a
-  text-input signal but Stage does not register or route it. The intended Flight
-  architecture also lacks Stage ownership of a host-local `InputManager`; see
-  `agents/flight-gaps.md`, “TextField and StageText host input ownership.”
+- [ ] **Owner builder2.** Verify host-level key-down and key-up default cancellation, including
+  browser events and native SDL/Winit. Text insertion cancellation has separate coverage.
+- [ ] **Owner builder2.** On `KEY_UP`, Space or Enter synthesizes a mouse `CLICK` for a focused
+  Sprite when `buttonMode` is true and `focusRect == true`. The adapter omits this keyboard
+  activation path.
+- [ ] **Owner builder2.** After an unprevented `KEY_DOWN`, OpenFL generates bubbling/cancelable
+  `COPY`, `CUT`, `PASTE`, or `SELECT_ALL` events for the matching Ctrl/Command shortcut on a focused
+  non-TextField. The adapter omits these events.
+- [x] Separate host text input reaches focused TextField on browser and native Stage. Bubbling
+  listeners can cancel insertion. Evidence —
+  [PublicTextWebSmoke](../test/flight-app/PublicTextWebSmoke.hx) and
+  [PublicDesktopTextProbe](../test/flight-app/PublicDesktopTextProbe.hx).
 
 ## 4. Focus and tab behavior
 
@@ -236,35 +222,33 @@ routers for those paths. The current core programmatic router is close to the
 - [x] The old object's `FOCUS_OUT.relatedObject` is the new focus; the new
   object's `FOCUS_IN.relatedObject` is the old focus. Clearing focus supplies
   null to the old object.
-- [ ] OpenFL routes those focus events through `Stage.__dispatchStack`; the
-  adapter calls public `dispatchEvent`. Listener order is the same without
-  cancellation, but capture-phase stop behavior differs as described above.
-- [ ] Mouse-down focus changes first send a bubbling/cancelable
-  `MOUSE_FOCUS_CHANGE` to the old focus with the proposed target as
-  `relatedObject`. Only if it is not prevented does OpenFL apply the target's
-  `mouseEnabled && tabEnabled` focus eligibility. Current mouse dispatch never
-  changes focus and omits this veto event.
-- [ ] Tab focus changes first send bubbling/cancelable `KEY_FOCUS_CHANGE` on the
-  old focus with the proposed next object and Shift state. Preventing it retains
-  focus and cancels the platform Tab. This path is absent.
-- [ ] OpenFL gathers tab candidates depth-first in child-index order. A container
-  contributes itself when `tabEnabled`, then descends only when `tabChildren` is
-  true. `MovieClip.enabled == false` suppresses that subtree's candidate logic.
-  Current `DisplayObjectContainer` has no recursive `__tabTest`, so Stage's
-  candidate list is effectively empty.
-- [ ] Candidates are sorted by ascending `tabIndex`. If any nonnegative index
-  exists, all `-1` candidates are discarded. Forward/Shift-Tab traversal wraps,
-  tries siblings when the current focus is outside the candidate list, and
-  avoids selecting the current object again. None of this traversal is present.
+- [ ] **Owner builder2.** OpenFL routes those focus events through `Stage.__dispatchStack`; the
+  adapter calls public `dispatchEvent`. Listener order is the same without cancellation, but
+  capture-phase stop behavior differs as described above.
+- [ ] **Owner builder2.** Mouse-down focus changes first send a bubbling/cancelable
+  `MOUSE_FOCUS_CHANGE` to the old focus with the proposed target as `relatedObject`. Only if it is
+  not prevented does OpenFL apply the target's `mouseEnabled && tabEnabled` focus eligibility.
+  Current mouse dispatch never changes focus and omits this veto event.
+- [ ] **Owner builder2.** Tab focus changes first send bubbling/cancelable `KEY_FOCUS_CHANGE` on the
+  old focus with the proposed next object and Shift state. Preventing it retains focus and cancels
+  the platform Tab. This path is absent.
+- [ ] **Owner builder2.** OpenFL gathers tab candidates depth-first in child-index order. A
+  container contributes itself when `tabEnabled`, then descends only when `tabChildren` is true.
+  `MovieClip.enabled == false` suppresses that subtree's candidate logic. Current
+  `DisplayObjectContainer` has no recursive `__tabTest`, so Stage's candidate list is effectively
+  empty.
+- [ ] **Owner builder2.** Candidates are sorted by ascending `tabIndex`. If any nonnegative index
+  exists, all `-1` candidates are discarded. Forward/Shift-Tab traversal wraps, tries siblings when
+  the current focus is outside the candidate list, and avoids selecting the current object again.
+  None of this traversal is present.
 - [x] `tabIndex` state and validation exist: `-1` means unspecified and values
   below `-1` throw. `tabEnabled` defaults false for a plain InteractiveObject;
   class overrides may opt in.
-- [ ] `ACTIVATE`/`DEACTIVATE` are independent broadcast events, not substitutes
-  for object `FOCUS_IN`/`FOCUS_OUT`. OpenFL broadcasts them on window focus in
-  and focus out (and deactivates on close/module exit). The adapter registers
-  broadcast listeners but does not wire Stage to Window focus/close signals, so
-  automatic activation events do not fire.
-- [ ] OpenFL caches focus around mobile/window focus loss and may restore it on
+- [ ] **Owner builder2.** `ACTIVATE`/`DEACTIVATE` are independent broadcast events, not substitutes
+  for object `FOCUS_IN`/`FOCUS_OUT`. OpenFL broadcasts them on window focus in and focus out (and
+  deactivates on close/module exit). The adapter registers broadcast listeners but does not wire
+  Stage to Window focus/close signals, so automatic activation events do not fire.
+- [ ] **Owner builder2.** OpenFL caches focus around mobile/window focus loss and may restore it on
   focus-in. The adapter has no cached-focus state.
 
 ## 5. Frame and render broadcasts
@@ -276,28 +260,26 @@ routers for those paths. The current core programmatic router is close to the
   a listener), not display-list walk order. Reordering or reparenting the display
   list does not reorder the registry. Detached objects with `stage == null` are
   eligible too.
-- [ ] OpenFL iterates the live registry and invokes the private local dispatcher
-  with one shared Event. The adapter iterates `dispatchers.copy()`, creates a new
-  Event per object, and calls public `dispatchEvent()`. Removal/addition during a
-  broadcast, Event identity/target retention, and mutation leakage therefore
-  differ.
-- [ ] Calling public dispatch also introduces ancestor capture listeners in the
-  adapter. OpenFL's private broadcast dispatch is local-only; broadcast events
-  have neither capture nor bubble traversal.
+- [ ] **Owner builder2.** OpenFL iterates the live registry and invokes the private local dispatcher
+  with one shared Event. The adapter iterates `dispatchers.copy()`, creates a new Event per object,
+  and calls public `dispatchEvent()`. Removal/addition during a broadcast, Event identity/target
+  retention, and mutation leakage therefore differ.
+- [ ] **Owner builder2.** Calling public dispatch also introduces ancestor capture listeners in the
+  adapter. OpenFL's private broadcast dispatch is local-only; broadcast events have neither capture
+  nor bubble traversal.
 - [x] Per rendered frame, source order is `ENTER_FRAME`, then
   `FRAME_CONSTRUCTED`, then `EXIT_FRAME`, followed by the recursive internal
   `__enterFrame(deltaTime)` timeline advance. The adapter uses the same order.
 - [x] `invalidate()` coalesces in a Boolean. One `RENDER` broadcast clears it;
   callers must invalidate again for another event.
-- [ ] OpenFL sends `RENDER` immediately before renderer update/draw only when the
-  Stage is invalidated and that frame is actually eligible to render. The
-  adapter sends it from `__advanceFrame` before render-state preparation, even
-  if preparation later cancels the render.
+- [ ] **Owner builder2.** OpenFL sends `RENDER` immediately before renderer update/draw only when
+  the Stage is invalidated and that frame is actually eligible to render. The adapter sends it from
+  `__advanceFrame` before render-state preparation, even if preparation later cancels the render.
 - [x] The Flight browser GL renderer invokes individual
   `RenderEvent.RENDER_OPENGL` callbacks during the object's draw pass.
   `PublicRenderEventWebSmoke` verifies the renderer, concatenated transforms,
   visibility, removal, and the layering of actual pixels.
-- [ ] Connect automatic custom render callbacks to the other renderers.
+- [ ] **Owner builder2.** Connect automatic custom render callbacks to the other renderers.
 
 ## 6. Display-list lifecycle events
 
@@ -321,20 +303,18 @@ routers for those paths. The current core programmatic router is close to the
   produces `REMOVED`, `REMOVED_FROM_STAGE`, `ADDED`, and `ADDED_TO_STAGE` in
   that order. Reindexing a child already in the same parent produces none of
   these events.
-- [ ] OpenFL reuses one Event while recursively dispatching to descendants and
-  overwrites its target per direct child. The adapter creates a fresh base Event
-  for every child. Event identity, final target/currentTarget, default state,
-  and stop-propagation leakage across siblings therefore differ.
-- [ ] Both implementations traverse live child arrays and retain precomputed
-  add/remove decisions across callbacks. A listener that removes, reparents, or
-  inserts children during `ADDED_TO_STAGE`/`REMOVED_FROM_STAGE` can change which
-  later descendants are visited or cause the outer operation to continue with
-  stale assumptions. Exact mutation cases need reference captures before this
-  behavior is frozen.
-- [ ] OpenFL clears Stage focus when the directly removed child owns it before
-  finishing `REMOVED_FROM_STAGE`. The adapter removal path does not clear
-  focus. Descendant-focus behavior is unclear in the 9.5.2 source and should be
-  captured.
+- [ ] **Owner builder2.** OpenFL reuses one Event while recursively dispatching to descendants and
+  overwrites its target per direct child. The adapter creates a fresh base Event for every child.
+  Event identity, final target/currentTarget, default state, and stop-propagation leakage across
+  siblings therefore differ.
+- [ ] **Owner builder2.** Both implementations traverse live child arrays and retain precomputed
+  add/remove decisions across callbacks. A listener that removes, reparents, or inserts children
+  during `ADDED_TO_STAGE`/`REMOVED_FROM_STAGE` can change which later descendants are visited or
+  cause the outer operation to continue with stale assumptions. Exact mutation cases need reference
+  captures before this behavior is frozen.
+- [ ] **Owner builder2.** OpenFL clears Stage focus when the directly removed child owns it before
+  finishing `REMOVED_FROM_STAGE`. The adapter removal path does not clear focus. Descendant-focus
+  behavior is unclear in the 9.5.2 source and should be captured.
 
 ## 7. Event.clone() contract
 
@@ -347,10 +327,10 @@ routers for those paths. The current core programmatic router is close to the
   OpenFL 9.5.2 `Event.clone()` explicitly copies `target`, `currentTarget`, and
   `eventPhase`. Most subclass overrides do the same. Public redispatch then
   overwrites target/currentTarget as listeners are invoked.
-- [ ] The requested “clone should not preserve target/currentTarget” contract
-  conflicts with the inspected 9.5.2 source and current captured MouseEvent
-  behavior. Any policy change requires a direct post-dispatch clone fixture;
-  it should not be made from documentation alone.
+- [ ] **Owner builder2.** The requested “clone should not preserve target/currentTarget” contract
+  conflicts with the inspected 9.5.2 source and current captured MouseEvent behavior. Any policy
+  change requires a direct post-dispatch clone fixture; it should not be made from documentation
+  alone.
 - [x] Cancellation flags, default-prevented state, and `updateAfterEvent` flags
   are not copied; the clone keeps fresh constructor/default internal state.
 - [x] In the non-pooled eval capture, an untouched Event's internal
@@ -424,21 +404,19 @@ Every row below is source-matched (`[x]`). “Metadata” means
 - [x] Existing harness coverage is strong for local registration, priorities,
   capture/target/bubble phases, cancellation, mutation/reentrancy, redispatch,
   basic focus changes, lifecycle events, and subclass construction/cloning.
-- [ ] Add native Stage input fixtures before implementing its missing router:
-  overlapping/disabled hit branches, masks and hit areas, raw coordinate and
-  modifier fields, click/release-outside/double-click, hover transition order,
-  keyboard default cancellation, text input, and tab focus vetoes.
-- [ ] Add broadcast fixtures for registration order, removal/addition during
-  broadcast, ancestor capture exclusion, shared Event identity, and detached
-  objects.
-- [ ] Add lifecycle mutation fixtures for child insertion/removal/reparenting
-  during recursive added/removed stage events and for focus inside a removed
-  subtree.
-- [ ] Add clone fixtures after dispatch for base Event, one metadata-preserving
-  subclass, one metadata-omitting subclass, each no-override subclass, and
-  HTTP/Mouse/Touch omitted fields.
+- [ ] **Owner builder2.** Extend the existing public Stage input fixtures with overlapping/disabled
+  branches, masks, hit areas, modifiers, release-outside and double-click, hover ordering, and focus
+  vetoes.
+- [ ] **Owner builder2.** Add broadcast fixtures for registration order, removal/addition during
+  broadcast, ancestor capture exclusion, shared Event identity, and detached objects.
+- [ ] **Owner builder2.** Add lifecycle mutation fixtures for child insertion/removal/reparenting
+  during recursive added/removed stage events and for focus inside a removed subtree.
+- [ ] **Owner builder2.** Add clone fixtures after dispatch for base Event, one metadata-preserving
+  subclass, one metadata-omitting subclass, each no-override subclass, and HTTP/Mouse/Touch omitted
+  fields.
 - [x] `NativeDesktopPointerSmoke` covers real pointer motion, button transitions,
   and wheel events across SDL and Winit on HashLink and hxcpp.
-- [ ] Complete public Stage pointer/hover/click conversion on the native route.
-  Feed the native host events into the same Stage dispatch path as the web
-  host and verify targeting and cancellation through a public native window.
+- [x] Public native Stage receives host coordinates, resize and a real X11 click on SDL and Winit.
+  The remaining hover and complex targeting cases are listed above. Evidence —
+  [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx) and the [Flight app
+  gate](../test/flight-app/gate.sh).
