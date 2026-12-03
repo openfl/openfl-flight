@@ -5,14 +5,21 @@ import { createRequire } from 'node:module';
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const [samplesArg, generatorArg, npmArg, outputArg, ...selected] = process.argv.slice(2);
+const [samplesArg, generatorArg, npmArg, outputArg, ...options] = process.argv.slice(2);
 const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, outputArg]
   .map(filename => filename && path.resolve(filename));
+const references = options.filter(option => option.startsWith('--reference='));
+if (references.length > 1 || references[0] === '--reference=') throw new Error('Pass one --reference=<OpenFL 9.5.2 package>');
+const reference = references.length ? path.resolve(references[0].slice('--reference='.length)) : null;
+const selected = options.filter(option => !option.startsWith('--reference='));
+if (reference) {
+  const { name, version } = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
+  if (name !== 'openfl' || version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
+}
 const sdk = process.env.ROYALE_HOME;
 if (!sdk || !output) throw new Error('Set ROYALE_HOME and pass <samples checkout> <generator checkout> <npm package> <output dir>');
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java';
 const template = path.join(generator, 'generators/app/templates/as3');
-const swc = path.join(npm, 'dist/openfl.swc');
 const available = readdirSync(samples, { recursive: true, withFileTypes: true })
   .filter(entry => entry.name === 'asconfig.json' && entry.isFile())
   .map(entry => [path.relative(samples, entry.parentPath), entry.parentPath]);
@@ -29,21 +36,31 @@ let next = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {
   while (next < projects.length) {
     const index = next++;
-    results[index] = await check(...projects[index]);
+    const candidate = await check(...projects[index], npm, output);
+    if (reference) {
+      const { result, detail } = await check(...projects[index], reference, path.join(output, 'reference'));
+      candidate.reference = { result, detail };
+    }
+    results[index] = candidate;
   }
 }));
 writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
 for (const result of results) console.log(result.result, result.name, result.detail);
 if (results.some(result => result.result !== 'PASS')) process.exitCode = 1;
 
-async function check(name, project) {
+async function check(name, project, npm, output) {
+  const swc = path.join(npm, 'dist/openfl.swc');
   const config = JSON.parse(readFileSync(path.join(project, 'asconfig.json')));
   const directory = path.join(output, name);
   mkdirSync(directory, { recursive: true });
   const template = path.join(directory, 'template.html');
   const markup = readFileSync(path.join(project, config.compilerOptions['html-template']), 'utf8');
   writeFileSync(template, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
-window.addEventListener("error", event => { document.documentElement.dataset.openflError ||= event.message; });
+window.addEventListener("error", event => {
+  if (event.message) document.documentElement.dataset.openflError ||= event.message;
+  else if (event.target instanceof HTMLScriptElement)
+    document.documentElement.dataset.openflError ||= "Failed to load script " + new URL(event.target.src).pathname;
+}, true);
 window.addEventListener("unhandledrejection", event => { document.documentElement.dataset.openflError ||= String(event.reason); });
 </script>`));
   const resolveDependency = createRequire(path.join(project, 'asconfig.json')).resolve;
@@ -94,7 +111,11 @@ window.addEventListener("unhandledrejection", event => { document.documentElemen
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const browserError = browser.text.match(/data-openfl-error="([^"]*)"/)?.[1];
   if (browser.code !== 0 || browserError || !/<canvas\b/i.test(browser.text)) {
-    return { name, result: 'browser failure', detail: browserError || 'Chromium did not initialize the OpenFL canvas. See browser.log.' };
+    const consoleErrors = [...new Set(browser.text.split('\n')
+      .map(line => line.match(/:ERROR:CONSOLE\(\d+\)\] (.+?)(?:, source:|$)/)?.[1]).filter(Boolean))];
+    const detail = browserError || consoleErrors.join(' | ') ||
+      (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
+    return { name, result: 'browser failure', detail };
   }
   return { name, result: 'PASS', detail: 'Royale build and Chromium canvas startup' };
 }
@@ -122,7 +143,7 @@ async function checkBrowser(web, project) {
     await once(server, 'listening');
     return await run(process.env.CHROMIUM ?? 'chromium', [
       '--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-      '--virtual-time-budget=3000', '--dump-dom', `http://127.0.0.1:${server.address().port}/index.html`,
+      '--enable-logging=stderr', '--virtual-time-budget=3000', '--dump-dom', `http://127.0.0.1:${server.address().port}/index.html`,
     ], project);
   } finally {
     server.close();
