@@ -1371,6 +1371,9 @@ class BitmapData implements IBitmapDrawable
 		if (source == null) return true;
 		if (source.__graphics != null) return false;
 		if (!source.__visible || source.__alpha <= 0) return true;
+		#if openfl_flight_web
+		if (Std.isOfType(source, openfl.media.Video)) return false;
+		#end
 		var transform = parentMatrix.clone();
 		if (includeLocalTransform)
 		{
