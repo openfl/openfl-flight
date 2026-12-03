@@ -127,7 +127,7 @@ identical parsed JSON.
 ### `5f79bd7f123c` · 2026-12-02 · Integrate ByteArray LZMA compression
 
 - **Verified by guarded recapture** · `test/fixtures/utils/byte-array-lzma.json` · `/compressed`, `/positionAfterUncompress`, `/positionAtEnd`, `/referenceMatches`, `/roundTripLength`, `/roundTripMatches`
-- **Unverified provenance** · `test/fixtures/utils/byte-array.json` · `/lzmaCompression/compressError`, `/lzmaCompression/lengthChanged`, `/lzmaCompression/positionAfterCompress`, `/lzmaCompression/positionAfterUncompress`, `/lzmaCompression/uncompressError`
+- **Verified by guarded recapture** · `test/fixtures/utils/byte-array.json` · `/lzmaCompression/compressError`, `/lzmaCompression/lengthChanged`, `/lzmaCompression/positionAfterCompress`, `/lzmaCompression/positionAfterUncompress`, `/lzmaCompression/uncompressError`
 
 ### `6c2ed7e994cd` · 2026-12-02 · Integrate ByteArray AMF0 and AMF3 object encoding
 
@@ -198,13 +198,19 @@ overlay and independently confirmed Timer with asynchronous polling.
   guarded reference observations.
 - The NativeApplication capture path returns its own expected values. It
   cannot establish independent reference provenance.
-- HashLink reproduced the File reference's caught Null Access. The
-  committed operation fixture remains unverified.
-- ByteArray returned the expected strings on HashLink and NUL bytes on
-  Eval. The committed correct strings remain in place while hxcpp recapture runs.
-- The Capabilities output reported manufacturer `OpenFL` and the empty
-  OS string in Eval and in a standalone HashLink build. hxcpp recapture
-  is pending.
+- Standalone HashLink captured a caught Null Access in reference File.
+  With Lime CFFI enabled, all File operations completed. The reference
+  reported `deletedFileExists: true`, while a diagnostic confirmed the
+  file was gone through `sys.FileSystem.exists`. The committed fixture
+  expects `false` pending review. The standalone hxcpp File run segfaulted
+  before producing observations.
+- ByteArray returned the expected strings on HashLink and hxcpp, and
+  NUL bytes on Eval. The committed strings retain the native result.
+- Capabilities reports manufacturer `OpenFL` and the empty OS string in
+  Eval and standalone HashLink and hxcpp. With the `linux` define used
+  by Lime's Linux builds, both native runtimes report `OpenFL Linux` and
+  the kernel release prefixed with `Linux `. The shared fixture records
+  the Eval defaults.
 
 ## New fixture keys
 
