@@ -42,7 +42,8 @@ class PublicTextWebSmoke
 		field.addEventListener(Event.CHANGE, _ -> {
 			changes.push(field.text);
 		});
-		field.addEventListener(TextEvent.TEXT_INPUT, event -> {
+		stage.addEventListener(TextEvent.TEXT_INPUT, event -> {
+			if (event.target != field || !event.bubbles || !event.cancelable) throw "Unexpected bubbling text input event";
 			input.push(event.text);
 			if (field.text != "Hi") throw "TEXT_INPUT followed the text mutation";
 			if (event.text == "x") event.preventDefault();

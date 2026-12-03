@@ -516,6 +516,13 @@ class TextField extends InteractiveObject
 	@:noCompletion private override function __allowsStageClipboardShortcuts():Bool return __type != TextFieldType.INPUT;
 	#end
 
+	@:noCompletion private function __dispatchTextInput(value:String):Bool
+	{
+		final event = new TextEvent(TextEvent.TEXT_INPUT, true, true, value);
+		dispatchEvent(event);
+		return !event.isDefaultPrevented();
+	}
+
 	#if (js && flight_esm)
 	@:noCompletion private function __setFlightInputFocus(focused:Bool):Void
 	{
@@ -529,7 +536,7 @@ class TextField extends InteractiveObject
 		value = ~/\r\n?/g.replace(value, "\n");
 		if (!__multiline) value = StringTools.replace(value, "\n", "");
 		final insertion = applyTextInputRestriction(__flightText, value, selectionEndIndex - selectionBeginIndex);
-		if (insertion == "" || !dispatchEvent(new TextEvent(TextEvent.TEXT_INPUT, true, true, insertion))) return;
+		if (insertion == "" || !__dispatchTextInput(insertion)) return;
 
 		replaceSelectedTextInput(__flightText, insertion);
 		__flight_onTextFieldChange(null, false);
@@ -656,7 +663,7 @@ class TextField extends InteractiveObject
 		value = ~/\r\n?/g.replace(value, "\n");
 		if (!__multiline) value = StringTools.replace(value, "\n", "");
 		final insertion = FlightDesktopText.filter(__flightText, value, selectionEndIndex - selectionBeginIndex);
-		if (insertion == "" || !dispatchEvent(new TextEvent(TextEvent.TEXT_INPUT, true, true, insertion))) return;
+		if (insertion == "" || !__dispatchTextInput(insertion)) return;
 		final begin = selectionBeginIndex;
 		final end = selectionEndIndex;
 		FlightDesktopText.insert(__flightText, insertion);
@@ -746,7 +753,7 @@ class TextField extends InteractiveObject
 		if (sendInputEvent)
 		{
 			var inserted = __insertedText(event == null ? __text : event.previousText, value);
-			if (inserted != "" && !dispatchEvent(new TextEvent(TextEvent.TEXT_INPUT, true, true, inserted)))
+			if (inserted != "" && !__dispatchTextInput(inserted))
 			{
 				setRichTextString(__flightText, __text);
 				return;
