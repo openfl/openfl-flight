@@ -534,9 +534,11 @@ adapter does not add a new method for it.
   cache matrix positioning and invalidation. The cache uses the same GL
   context as the window and releases its target when disabled or detached.
   The browser Stage probe verifies raster dimensions, retained translation,
-  drawable changes and release. The interpreter retains the reference's
-  empty result for a headless shape draw. Native capture and caching still
-  need their render target and public display integration.
+  drawable changes and release. Chromium verifies detached shape capture
+  before an Application exists, including quarter-turn transforms and clip
+  rectangles. The interpreter retains the reference's empty result for a
+  headless shape draw, and the browser fixture records the rendered pixels.
+  Display masks, native capture and native caching still need integration.
 
 - **Audio peak metering**: Flight exposes no left/right peak levels for
   playing audio channels. `SoundChannel.leftPeak` and `rightPeak` remain

@@ -45,6 +45,7 @@ class PublicStageWebSmoke
 {
 	static function main():Void
 	{
+		checkDetachedDraw();
 		final app = new Application();
 		final window = app.createWindow({width: 160, height: 100, resizable: true, context: {background: 0x111111}});
 		final stage = window.stage;
@@ -174,6 +175,27 @@ class PublicStageWebSmoke
 		checkGraphicsShaderFill(window, root);
 		checkDisplacementMapFilter(window, root);
 		stage.invalidate();
+	}
+
+	private static function checkDetachedDraw():Void
+	{
+		final parent = new Sprite();
+		parent.x = 60;
+		parent.y = 70;
+		parent.scrollRect = new Rectangle(1, 0, 5, 4);
+		final child = new Shape();
+		child.x = 1;
+		child.graphics.beginFill(0xAA2200);
+		child.graphics.drawRect(0, 0, 9, 4);
+		child.graphics.endFill();
+		parent.addChild(child);
+		final bitmap = new BitmapData(10, 12, true, 0);
+		bitmap.draw(parent, new Matrix(0, 1, -1, 0, 6, 2), new ColorTransform(0, 1, 1, 1, 0, 0, 0xBB),
+			null, new Rectangle(0, 0, 10, 6));
+		if (bitmap.getPixel32(4, 3) != 0xFF0022BB || bitmap.getPixel32(7, 3) != 0
+			|| bitmap.getPixel32(4, 7) != 0 || parent.x != 60 || parent.y != 70)
+			throw "BitmapData.draw did not preserve rotated clipping for a detached display tree.";
+		Browser.document.body.dataset.detachedDraw = "pass";
 	}
 
 	private static function checkCache(window:Window, root:DisplayObjectContainer):Void

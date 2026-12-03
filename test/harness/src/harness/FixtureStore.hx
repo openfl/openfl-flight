@@ -13,7 +13,15 @@ class FixtureStore {
 			throw 'Fixture not found: $fixturePath (run capture mode first)';
 		}
 
-		return Json.parse(Host.readText(fixturePath));
+		var fixture:Dynamic = Json.parse(Host.readText(fixturePath));
+		#if harness_browser_esm
+		var browserPath = path(name + ".browser");
+		if (Host.exists(browserPath)) {
+			var browser:Dynamic = Json.parse(Host.readText(browserPath));
+			for (field in Reflect.fields(browser)) Reflect.setField(fixture, field, Reflect.field(browser, field));
+		}
+		#end
+		return fixture;
 	}
 
 	public static function write(name:String, value:Dynamic):Void {

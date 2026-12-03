@@ -124,6 +124,7 @@ try {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');
     if (publicStage) {
+      await until(() => evaluate("document.body?.dataset.detachedDraw === 'pass'"), 'detached display tree capture');
       await until(() => evaluate("document.body?.dataset.bitmapDecode === 'pass'"), 'BitmapData image decoding');
       await until(() => evaluate("document.body?.dataset.bitmapCache === 'pass'"), 'public bitmap cache lifetime');
       await until(() => evaluate("document.body?.dataset.nodeFilters === 'pass'"), 'ordered display object filters');

@@ -1404,7 +1404,7 @@ class BitmapData implements IBitmapDrawable
 		}
 
 		#if openfl_flight_web
-		if (width == 0 || height == 0 || source.__flightNode == null || Application.current == null || Application.current.window == null) return null;
+		if (width == 0 || height == 0 || source.__flightNode == null || js.Syntax.code("typeof document === 'undefined'")) return null;
 		source.__syncFlightNode();
 		if (__captureFrame == null || __captureFrame.context.isContextLost())
 		{
@@ -1417,6 +1417,10 @@ class BitmapData implements IBitmapDrawable
 		var transform = source.__transform.clone();
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
+		// Flight's visibility test treats two zero diagonal terms as zero scale.
+		// An invertible quarter-turn can have the same diagonal.
+		if (transform.a == 0 && transform.d == 0 && transform.b * transform.c != 0)
+			transform.a = transform.d = 2.220446049250313e-16;
 		var node = source.__flightNode;
 		var adjustments = FlightNode.getNodeColorAdjustments(node);
 		var discardColor = __hasLocalColorTransform(source) && adjustments != null && adjustments.length > 0;
