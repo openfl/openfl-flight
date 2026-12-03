@@ -162,10 +162,11 @@ differ.
 - [x] Explicit newlines and ordinary space wrapping follow the same broad
   pipeline as OpenFL 9.5.2, including gutter-based measurements and a final
   line.
-- [ ] **Owner builder3.** Exact breaking parity is unclear around hyphens, tabs used as break
-  opportunities, repeated/leading/trailing whitespace, CR/CRLF, combining marks, surrogate pairs,
-  and a format boundary within a word. OpenFL's engine has target-specific UTF8String and
-  glyph-position adjustments that the current Haxe adapter does not normalize before calling Flight.
+- [x] The Flight wrapping patches match ten measured OpenFL 9.5.2 cases in
+  Rust and TypeScript, including hyphens, tabs, leading and repeated spaces,
+  CR/CRLF, combining marks, supplementary characters, and words spanning a
+  format boundary. The public known-font probe also checks overwide words
+  preceding whitespace and hard breaks in Chromium, SDL, and Winit.
 - [x] The public field rectangle supplies display bounds. Flight layout
   measures text bounds separately from the field rectangle.
 - [x] The browser and native desktop supply Flight with text measurement
@@ -193,13 +194,15 @@ differ.
   with device `.ttf` files, preserving the reference implementation path.
 - [x] Font name state is mirrored into the Flight font entity, and async Lime
   font adoption updates that name.
-- [ ] **Owner builder3.** The old TextEngine matched an exact registered `fontName`, then an exact
-  full font path or path basename on native, and selected registered family variants named ` Bold`,
-  ` Italic`, or ` Bold Italic`. The current TextField sends only the requested family/style to
-  Flight; path/basename fallback and equivalent variant matching have not been demonstrated.
-- [ ] **Owner builder3.** `registerFont` only forwards to the render backend when a native
-  Lime/Cairo font has non-null source data. HTML5, non-Cairo native, late-loaded font data,
-  duplicate names/styles, and registration before initialization need target tests.
+- [x] TextField looks up registered names, desktop paths and basenames, and
+  family variants with the ` Bold`, ` Italic`, and ` Bold Italic` suffixes.
+  The native probe measures the exact path, basename, and a newly registered
+  Bold variant in SDL and Winit with HashLink and hxcpp.
+- [x] Font keeps its loaded Flight family alongside the public name.
+  `PublicDesktopTextProbe` registers an actual font before creating the
+  host, checks duplicate registration order, and observes the changed
+  metrics when a variant is registered later. `BrowserEmbeddedFontSmoke`
+  checks the late variant through the public async file loader.
 - [x] The adapter resolves registered embedded families and style variants
   before supplying the RichText format when `embedFonts` is enabled.
 
@@ -297,8 +300,10 @@ differ.
 
 ## Highest-value follow-up coverage
 
-- [ ] **Owner builder3.** Add a live-measurement TextField fixture with a known font, mixed format
-  runs, wrapping, tabs, Unicode, character bounds, and point queries.
+- [x] The shared `TextFieldQueryProbe` uses the bundled Noto Serif in the
+  browser and native public TextField probes. Its measured assertions cover
+  mixed format runs, wrapping, tabs, accented and supplementary characters,
+  character bounds, and point queries.
 - [ ] **Owner builder3.** Add HTML/StyleSheet fixtures covering all 9.5.2 tags, attributes,
   entities, nested tags, tag/class/compound/a:link selectors, and link events.
 - [ ] **Owner builder2.** Add Stage input fixtures for focus, keyboard editing, pointer selection,
