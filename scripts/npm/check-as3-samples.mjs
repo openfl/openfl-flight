@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [samplesArg, generatorArg, npmArg, outputArg, ...options] = process.argv.slice(2);
 const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, outputArg]
@@ -19,6 +20,7 @@ if (reference) {
 const sdk = process.env.ROYALE_HOME;
 if (!sdk || !output) throw new Error('Set ROYALE_HOME and pass <samples checkout> <generator checkout> <npm package> <output dir>');
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java';
+const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
 const template = path.join(generator, 'generators/app/templates/as3');
 const available = readdirSync(samples, { recursive: true, withFileTypes: true })
   .filter(entry => entry.name === 'asconfig.json' && entry.isFile())
@@ -109,11 +111,11 @@ window.addEventListener("unhandledrejection", event => { document.documentElemen
   }
   const browser = await checkBrowser(web, project);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
-  const browserError = browser.text.match(/data-openfl-error="([^"]*)"/)?.[1];
-  if (browser.code !== 0 || browserError || browser.missingBundle || !/<canvas\b/i.test(browser.text)) {
-    const consoleErrors = [...new Set(browser.text.split('\n')
-      .map(line => line.match(/:CONSOLE:\d+\] "(.+?)", source:/)?.[1]).filter(Boolean))];
-    const detail = browserError || browser.missingBundle || consoleErrors.join(' | ') ||
+  const serializedStartup = browser.text.match(/^OPENFL_AS3_RESULT (.+)$/m)?.[1];
+  const startup = serializedStartup && JSON.parse(serializedStartup);
+  if (browser.code !== 0 || startup?.error || browser.missingBundle || !startup?.canvas) {
+    const probeError = browser.text.match(/^Error: (.+)$/m)?.[1];
+    const detail = startup?.error || browser.missingBundle || probeError ||
       (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
     return { name, result: 'browser failure', detail };
   }
@@ -143,10 +145,8 @@ async function checkBrowser(web, project) {
   server.listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
-    const browser = await run(process.env.CHROMIUM ?? 'chromium', [
-      '--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-      '--enable-logging=stderr', '--virtual-time-budget=3000', '--dump-dom', `http://127.0.0.1:${server.address().port}/index.html`,
-    ], project);
+    const url = `http://127.0.0.1:${server.address().port}/index.html`;
+    const browser = await run(process.execPath, [browserProbe, url, '--as3-startup'], project);
     return { ...browser, missingBundle };
   } finally {
     server.close();

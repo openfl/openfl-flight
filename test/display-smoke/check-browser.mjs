@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
+const as3Startup = process.argv[3] === '--as3-startup';
 const canvasOnly = process.argv[3] === '--canvas';
 const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
@@ -19,6 +20,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, '--window-size=320,240',
   '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
+  ...(as3Startup ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
@@ -69,10 +71,23 @@ try {
     return result.result.value;
   }
 
-  await send('Emulation.setDeviceMetricsOverride', {
-    width: 160, height: 100, deviceScaleFactor: 1, mobile: false
-  });
-  if (stage3D) {
+  if (!as3Startup) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 160, height: 100, deviceScaleFactor: 1, mobile: false
+    });
+  }
+  if (as3Startup) {
+    const state = () => evaluate(`({
+      canvas: document.querySelector('canvas') !== null,
+      error: document.documentElement?.dataset.openflError
+    })`);
+    await until(async () => {
+      const startup = await state();
+      return startup.canvas || startup.error;
+    }, 'Royale sample canvas or startup error');
+    await delay(200);
+    console.log('OPENFL_AS3_RESULT ' + JSON.stringify(await state()));
+  } else if (stage3D) {
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
     console.log('PASS HTML5 Stage3D presentation and display list order');
   } else if (stage3DVideo) {
