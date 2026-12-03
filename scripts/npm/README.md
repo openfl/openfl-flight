@@ -1,11 +1,13 @@
-# OpenFL 9.5.2 npm compatibility subset
+# OpenFL 9.5.2 npm compatibility package
 
 Use Node 22 and Haxe 4.3.7. Prepare the pinned Flight-hx checkout with
 `npm ci` and `npm run rehydrate`. Extract the published OpenFL 9.5.2 npm
 archive into a separate directory, with its `package.json` at the root.
 
 ```sh
-node scripts/npm/build.mjs /path/to/flight-hx /path/to/extracted/openfl-9.5.2
+export FLIGHT_HX_ROOT=/path/to/flight-hx
+node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" /path/to/extracted/openfl-9.5.2
+node scripts/check-public-api.mjs /path/to/extracted/openfl-9.5.2 build/npm/npm-public-api-diff.txt --npm-artifact build/npm/openfl
 node scripts/npm/smoke.cjs build/npm/openfl
 export ROYALE_HOME=/path/to/royale-asjs
 node scripts/npm/build-swc.mjs build/npm/openfl
@@ -15,8 +17,10 @@ node scripts/npm/check-royale.mjs build/npm/openfl
 
 The artifact uses the `openfl` package name for local compatibility testing.
 It includes the normal `dist/openfl.js` and `dist/openfl.min.js` names,
-CommonJS barrels and class modules under `lib/openfl`, and original
-OpenFL 9.5.2 declarations for the exported subset. CommonJS root and deep module
+the published CommonJS modules and declarations under `lib/openfl`, and
+corresponding ESM modules and declarations under `lib-esm/openfl`. The API
+gate checks published module paths and TypeScript declarations in each format.
+CommonJS root and deep module
 imports share the same constructors. The browser bundles initialize the
 `openfl` global. Haxe compiles the classes with `openfljs`, which retains
 JavaScript property accessors. The smoke covers JavaScript subclassing and
@@ -28,7 +32,7 @@ encoding, compression, and endianness constants. ByteArray supports AMF0,
 AMF3, and LZMA in both CommonJS and browser bundles. `ByteArray.loadFromFile`
 and `AssetManifest.loadFromFile` report URL loading progress and errors through
 the returned Future. The SWC build uses Royale 0.9.12 and the shipped
-AS3 declarations for the same subset.
+AS3 declarations for the published modules.
 
 ## Royale acceptance
 
@@ -36,12 +40,10 @@ The SDK needs compile-time Flash-compatible AS3 signatures and a mapping from
 the generated JavaScript to the replacement OpenFL runtime. Validate that
 mapping with the SDK's actual Royale configuration, including property
 access, superclass initialization, and constructor identity across imports.
-The subset builds `dist/openfl.swc`. A standalone Royale 0.9.12 consumer
+The package builds `dist/openfl.swc`. A standalone Royale 0.9.12 consumer
 compiled an AS3 class extending `openfl.geom.Point` with the SWC on its
 external-library path. Chromium executed the generated subclass using
-Royale's Closure bootstrap and the local `dist/openfl.js` bundle. The
-SDK-specific linking and runtime check, the rest of the public modules and
-the unmodified Starling 2.8 run are pending.
+Royale's Closure bootstrap and the local `dist/openfl.js` bundle. The unmodified Starling 2.8 run still requires a local AS3 source checkout.
 
 ## ESM and CommonJS identity
 
@@ -115,8 +117,8 @@ node scripts/npm/check-as3-samples.mjs /path/to/openfl-samples-as3 /path/to/gene
 ```
 
 The audit lists every file and SWC entry and compares manifest fields.
-The candidate distributes the implemented runtime subset, the SWF exporter,
-and linked source maps with gzip and Brotli variants of the minified bundle.
+The candidate distributes the compatibility runtime, the SWF exporter, and
+linked source maps with gzip and Brotli variants of the minified bundle.
 The required gate runs all 22 AS3 projects and the standalone Royale ByteArray
 consumer. For the two SWF samples, each package generates its own bundles
 before Chromium checks the resulting display and the NyanCat animation.
