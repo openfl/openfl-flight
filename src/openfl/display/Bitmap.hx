@@ -147,15 +147,18 @@ class Bitmap extends DisplayObject
 
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
-		if (__shouldSmooth() != __textureSmoothing)
-		{
-			__syncBitmapData();
-		}
+		__syncBitmapSampling();
 
 		if (__bitmapData != null && __bitmapData.image != null && __bitmapData.image.version != __imageVersion)
 		{
 			__setRenderDirty();
 		}
+	}
+
+	@:noCompletion private override function __update(transformOnly:Bool, updateChildren:Bool):Void
+	{
+		if (!transformOnly) __syncBitmapSampling();
+		super.__update(transformOnly, updateChildren);
 	}
 
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
@@ -237,6 +240,11 @@ class Bitmap extends DisplayObject
 	private inline function __shouldSmooth():Bool
 	{
 		return smoothing && (stage == null || stage.quality != StageQuality.LOW);
+	}
+
+	private inline function __syncBitmapSampling():Void
+	{
+		if (__shouldSmooth() != __textureSmoothing) __syncBitmapData();
 	}
 }
 #else

@@ -40,29 +40,32 @@ class PublicStageSamplingWebSmoke
 		final frame = (@:privateAccess window.__webWindow).frame;
 		final gl = frame.context;
 		final sample = new Uint8Array(4);
-		var low = true;
+		var phase = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
 			for (x in [9, 27])
 			{
 				gl.readPixels(x, gl.drawingBufferHeight - 47, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, sample);
-				if (low)
+				if (phase == 0 || (phase == 2 && x == 9))
 				{
-					if (sample[0] != 255 || sample[2] != 0) throw 'LOW did not use nearest sampling at x=$x.';
+					if (sample[0] != 255 || sample[2] != 0) throw 'Expected nearest sampling in phase $phase at x=$x.';
 				}
 				else if (sample[0] <= 64 || sample[0] >= 192 || sample[2] <= 64 || sample[2] >= 192)
 				{
-					throw 'HIGH did not restore linear sampling at x=$x.';
+					throw 'Expected linear sampling in phase $phase at x=$x.';
 				}
 			}
-			if (low)
+			switch (phase++)
 			{
-				if (!bitmap.smoothing || !tiles.smoothing) throw "LOW changed a public smoothing value.";
-				low = false;
-				stage.quality = StageQuality.HIGH;
-				return;
+				case 0:
+					if (Reflect.field(bitmap, "smoothing") != true || !tiles.smoothing) throw "LOW changed a public smoothing value.";
+					stage.quality = StageQuality.HIGH;
+				case 1:
+					Reflect.setField(bitmap, "smoothing", false);
+				case 2:
+					if (bitmap.smoothing || Reflect.field(bitmap, "smoothing") != false) throw "Bitmap smoothing did not retain the reflected assignment.";
+					window.close();
+					Browser.document.body.dataset.renderEvent = "pass";
 			}
-			window.close();
-			Browser.document.body.dataset.renderEvent = "pass";
 		});
 	}
 }
