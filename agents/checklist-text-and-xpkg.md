@@ -69,8 +69,9 @@ differ.
   and the geometry of blank lines. `text/text-field-behavior` captures empty
   text, consecutive CR and LF breaks, and trailing line counts for dynamic and
   input fields, including the final caret line.
-- [ ] **Owner builder3.** Match measured hit and character bounds across UTF-16
-  surrogate pairs.
+- [x] `TextFieldQueryProbe` verifies UTF-16 character bounds and whole-glyph
+  hits across a supplementary character and checks the following glyph after
+  replacing that character.
 - [x] Native keyboard and text ingress delivers ordered key and committed text
   events through both desktop hosts. `NativeDesktopKeyboardSmoke` exercises
   SDL and Winit with HashLink and hxcpp.

@@ -153,8 +153,8 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   that Flight's glyph groups leave out, including the final caret line.
   Flight's shaper emits one advance per Unicode scalar. The desktop layout
   binding and browser query adapter add the UTF-16 continuation positions
-  expected by character bounds and point queries without changing the
-  renderer's shaped glyph positions.
+  expected by character bounds and point queries. The renderer continues to
+  consume the original shaped layout.
 
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,
