@@ -665,7 +665,7 @@ import sys.io.Process;
 		var name = lime.system.System.platformName;
 		return "OpenFL" + (name != null ? " " + name : "");
 		#else
-		return null;
+		return "OpenFL";
 		#end
 	}
 
@@ -693,7 +693,7 @@ import sys.io.Process;
 		return label != null ? label : "";
 		#end
 		#else
-		return null;
+		return "";
 		#end
 	}
 

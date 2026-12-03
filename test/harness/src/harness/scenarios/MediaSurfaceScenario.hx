@@ -75,16 +75,18 @@ class MediaSurfaceScenario
 		var video = new Video();
 		var stream = new NetStream(null);
 		video.attachNetStream(stream);
-		video.smoothing = true;
+		Reflect.setField(video, "smoothing", true);
 		#if harness_capture
 		var linear = video.smoothing ? "linear" : "nearest";
 		#else
+		video.__enterFrame(0);
 		var linear = video.__flightTexture.sampler.magFilter;
 		#end
-		video.smoothing = false;
+		Reflect.setField(video, "smoothing", false);
 		#if harness_capture
 		var nearest = video.smoothing ? "linear" : "nearest";
 		#else
+		video.__enterFrame(0);
 		var nearest = video.__flightTexture.sampler.magFilter;
 		#end
 		video.clear();

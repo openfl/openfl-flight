@@ -68,7 +68,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [133](spec-geom.md?plain=1#L133)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [373](spec-remaining.md?plain=1#L373)
 
-## builder3 (58 items)
+## builder3 (56 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -87,7 +87,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `openfl.printing` · `spec-remaining.md` · [109](spec-remaining.md?plain=1#L109), [111](spec-remaining.md?plain=1#L111), [115](spec-remaining.md?plain=1#L115)
 - `openfl.filesystem` · `spec-remaining.md` · [152](spec-remaining.md?plain=1#L152), [157](spec-remaining.md?plain=1#L157), [163](spec-remaining.md?plain=1#L163), [168](spec-remaining.md?plain=1#L168), [173](spec-remaining.md?plain=1#L173), [177](spec-remaining.md?plain=1#L177), [189](spec-remaining.md?plain=1#L189), [191](spec-remaining.md?plain=1#L191), [201](spec-remaining.md?plain=1#L201), [219](spec-remaining.md?plain=1#L219), [222](spec-remaining.md?plain=1#L222), [225](spec-remaining.md?plain=1#L225), [229](spec-remaining.md?plain=1#L229), [244](spec-remaining.md?plain=1#L244), [253](spec-remaining.md?plain=1#L253), [257](spec-remaining.md?plain=1#L257), [260](spec-remaining.md?plain=1#L260), [263](spec-remaining.md?plain=1#L263)
 - `System` · `spec-system.md` · [72](spec-system.md?plain=1#L72), [75](spec-system.md?plain=1#L75)
-- `Capabilities` · `spec-system.md` · [109](spec-system.md?plain=1#L109), [112](spec-system.md?plain=1#L112), [115](spec-system.md?plain=1#L115), [127](spec-system.md?plain=1#L127), [130](spec-system.md?plain=1#L130), [134](spec-system.md?plain=1#L134), [137](spec-system.md?plain=1#L137), [140](spec-system.md?plain=1#L140)
+- `Capabilities` · `spec-system.md` · [109](spec-system.md?plain=1#L109), [127](spec-system.md?plain=1#L127), [130](spec-system.md?plain=1#L130), [134](spec-system.md?plain=1#L134), [137](spec-system.md?plain=1#L137), [140](spec-system.md?plain=1#L140)
 - `Multitouch` · `spec-ui.md` · [57](spec-ui.md?plain=1#L57), [61](spec-ui.md?plain=1#L61)
 - `ByteArray` · `spec-utils.md` · [116](spec-utils.md?plain=1#L116), [119](spec-utils.md?plain=1#L119)
 - Asset registry · `spec-utils.md` · [207](spec-utils.md?plain=1#L207), [212](spec-utils.md?plain=1#L212), [223](spec-utils.md?plain=1#L223), [238](spec-utils.md?plain=1#L238)

@@ -25,7 +25,8 @@ class PublicStageSamplingWebSmoke
 
 		final pixels = new BitmapData(2, 1, false, 0xFFFF0000);
 		pixels.setPixel(1, 0, 0x0000FF);
-		final bitmap = new Bitmap(pixels, null, true);
+		final bitmap = new Bitmap(pixels);
+		Reflect.setField(bitmap, "smoothing", true);
 		bitmap.x = 4;
 		bitmap.y = 44;
 		bitmap.scaleX = bitmap.scaleY = 6;

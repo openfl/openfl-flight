@@ -109,13 +109,13 @@ Legend:
 - [ ] **Owner builder3.** Reference `cpuArchitecture` is compile-time `ARM` only on a real mobile
   device and `x86` otherwise. The adapter first maps Flight architecture text to `ARM`, `PowerPC`,
   `SPARC`, or `x86`, then uses the reference fallback.
-- [ ] **Owner builder3.** Reference `manufacturer` is `OpenFL Macintosh`, `OpenFL Linux`, or
-  `"OpenFL " + Lime platformName` (and null without Lime). Adapter derives it from Flight OS data,
-  returning `OpenFL` when no name exists and normalizing Mac only.
-- [ ] **Owner builder3.** Reference `os` reports iOS/tvOS device model, `Mac OS <version>`, Linux
-  plus `uname -r` when available, or Lime's platform label; it is null without Lime. Adapter
-  combines Flight `osName`/`osVersion`, normalizes Mac, and returns an empty string when
-  unavailable.
+- [x] `manufacturer` uses the Macintosh and Linux compile-time labels or
+  the Lime platform name where available. Its fallback `OpenFL` matches
+  the guarded standalone reference captures.
+- [x] `os` uses the device model, Mac OS version, Linux kernel version or
+  platform label when the corresponding platform information is available.
+  The guarded standalone Eval and HashLink captures produce the empty
+  string when platform information is absent.
 - [x] `version` starts with target code `WIN`, `MAC`, `LNX`, `IOS`, `TVO`,
   `AND`, `QNX`, `MOZ`, `WEB`, or fallback `OFL`, then appends the OpenFL define
   with dots changed to commas and final `,0` when present. The adapter also

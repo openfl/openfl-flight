@@ -49,7 +49,8 @@ class PublicDesktopStageProbe
 
 		final sample = new BitmapData(2, 1, false, 0xFFFF0000);
 		sample.setPixel(1, 0, 0x0000FF);
-		final sampledBitmap = new Bitmap(sample, null, true);
+		final sampledBitmap = new Bitmap(sample);
+		Reflect.setField(sampledBitmap, "smoothing", true);
 		sampledBitmap.x = 4;
 		sampledBitmap.y = 44;
 		sampledBitmap.scaleX = sampledBitmap.scaleY = 6;

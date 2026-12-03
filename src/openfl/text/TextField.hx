@@ -89,6 +89,7 @@ import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 import openfl.text._internal.HTMLParser;
 import openfl.text._internal.TextFormatRange;
+import openfl.text._internal.UTF8String;
 import openfl.Vector;
 
 #if openfl_flight_desktop_text
@@ -125,7 +126,7 @@ class TextField extends InteractiveObject
 	public var displayAsPassword(get, set):Bool;
 	public var embedFonts(get, set):Bool;
 	public var gridFitType(get, set):GridFitType;
-	public var htmlText(get, set):String;
+	public var htmlText(get, set):UTF8String;
 	public var length(get, never):Int;
 	public var maxChars(get, set):Int;
 	public var maxScrollH(get, never):Int;
@@ -133,7 +134,7 @@ class TextField extends InteractiveObject
 	public var mouseWheelEnabled(get, set):Bool;
 	public var multiline(get, set):Bool;
 	public var numLines(get, never):Int;
-	public var restrict(get, set):String;
+	public var restrict(get, set):UTF8String;
 	public var scrollH(get, set):Int;
 	public var scrollV(get, set):Int;
 	public var selectable(get, set):Bool;
@@ -141,7 +142,7 @@ class TextField extends InteractiveObject
 	public var selectionEndIndex(get, never):Int;
 	public var sharpness(get, set):Float;
 	public var styleSheet(get, set):StyleSheet;
-	public var text(get, set):String;
+	public var text(get, set):UTF8String;
 	public var textColor(get, set):Int;
 	public var textHeight(get, never):Float;
 	public var textWidth(get, never):Float;

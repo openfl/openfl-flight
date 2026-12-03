@@ -66,13 +66,6 @@ import lime.graphics.cairo.CairoImageSurface;
 import js.html.CanvasElement;
 #end
 
-#if !lime
-private typedef Image = Dynamic;
-#end
-#if !(js && html5)
-private typedef CanvasElement = Dynamic;
-#end
-
 /**
 	Provides the OpenFL bitmap API while platform pixel storage, codecs, filters,
 	and rendering are implemented through Flight.
@@ -765,9 +758,9 @@ class BitmapData implements IBitmapDrawable
 		#end
 	}
 
+	#if (js && html5)
 	public static function fromCanvas(canvas:CanvasElement, transparent:Bool = true):BitmapData
 	{
-		#if (js && html5)
 		if (canvas == null) return null;
 		#if (flight >= "0.6.0" && flight_esm)
 		if (canvas.width == 0 || canvas.height == 0) return null;
@@ -779,10 +772,8 @@ class BitmapData implements IBitmapDrawable
 		var result = new BitmapData(Std.int(bitmap.width), Std.int(bitmap.height), transparent, 0);
 		result.__writeStraightRegion(bitmap, 0, 0, result.width, result.height);
 		return result;
-		#else
-		return null;
-		#end
 	}
+	#end
 
 	public static function fromFile(path:String):BitmapData
 	{
@@ -805,9 +796,9 @@ class BitmapData implements IBitmapDrawable
 	}
 	#end
 
+	#if lime
 	public static function fromImage(image:Image, transparent:Bool = true):BitmapData
 	{
-		#if lime
 		if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return null;
 		var source = image.getPixels(new lime.math.Rectangle(0, 0, image.width, image.height), lime.graphics.PixelFormat.RGBA32);
 		if (source == null) return null;
@@ -833,10 +824,8 @@ class BitmapData implements IBitmapDrawable
 		#end
 		result.image = image;
 		return result;
-		#else
-		return null;
-		#end
 	}
+	#end
 
 	public static function fromTexture(texture:TextureBase):BitmapData
 	{

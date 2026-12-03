@@ -34,7 +34,7 @@ import openfl.net.NetStream;
 class Video extends DisplayObject
 {
 	public var deblocking:Int;
-	public var smoothing(get, set):Bool;
+	public var smoothing:Bool;
 	public var videoHeight(get, never):Int;
 	public var videoWidth(get, never):Int;
 
@@ -44,7 +44,9 @@ class Video extends DisplayObject
 	@:noCompletion private var __flightTexture:FlightTextureData;
 	#end
 	@:noCompletion private var __stream:NetStream;
-	@:noCompletion private var __smoothing:Bool;
+	#if !openfl_flight_native_host
+	private var __appliedSmoothing = false;
+	#end
 	@:noCompletion private var __width:Float;
 	#if (js && flight_esm)
 	private var __videoSprite:FlightSpriteData;
@@ -90,9 +92,17 @@ class Video extends DisplayObject
 		#end
 	}
 
-	#if (js && flight_esm)
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
+		#if !openfl_flight_native_host
+		if (__appliedSmoothing != smoothing)
+		{
+			__appliedSmoothing = smoothing;
+			__flightTexture.sampler = smoothing ? FlightTexture.createClampLinearSampler() : FlightTexture.createPixelArtSampler();
+			__setRenderDirty();
+		}
+		#end
+		#if (js && flight_esm)
 		var video = __stream == null ? null : __stream.__video;
 		if (video == null || video.currentTime == __frameTime
 			|| !FlightTexture.isVideoTextureFrameReady(FlightHostWeb.webHostVideo, __flightTexture)) return;
@@ -101,8 +111,10 @@ class Video extends DisplayObject
 		__syncVideoSize();
 		FlightNode.invalidateNodeAppearance(cast __videoSprite);
 		__setRenderDirty();
+		#end
 	}
 
+	#if (js && flight_esm)
 	private function __syncVideoSize():Void
 	{
 		var width = videoWidth;
@@ -121,11 +133,6 @@ class Video extends DisplayObject
 		// intact. NetStream.close()/attachNetStream(null) own detachment.
 	}
 
-	public override function hitTestPoint(x:Float, y:Float, shapeFlag:Bool = false):Bool
-	{
-		return stage != null && __hitTest(x, y, shapeFlag);
-	}
-
 	@:noCompletion private function get_videoHeight():Int
 	{
 		#if openfl_flight_native_host
@@ -142,25 +149,6 @@ class Video extends DisplayObject
 		#else
 		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceWidth(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
 		#end
-	}
-
-	@:noCompletion private function get_smoothing():Bool
-	{
-		return __smoothing;
-	}
-
-	@:noCompletion private function set_smoothing(value:Bool):Bool
-	{
-		if (__smoothing == value) return value;
-		__smoothing = value;
-		#if !openfl_flight_native_host
-		if (__flightTexture != null)
-		{
-			__flightTexture.sampler = value ? FlightTexture.createClampLinearSampler() : FlightTexture.createPixelArtSampler();
-			__setRenderDirty();
-		}
-		#end
-		return value;
 	}
 
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
