@@ -691,8 +691,9 @@ class Window #if lime extends LimeWindow #end
 	private function __dispatchDesktopKey(current:Stage, key:FlightDesktopKey, down:Bool):Void
 	{
 		final type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
-		final charCode = openfl.ui.Keyboard.__getCharCode(key.keyCode, key.shift, false);
-		final event = current.__dispatchKey(type, charCode, key.keyCode, key.location, key.control, key.alt, key.shift, key.command);
+		final keyCode = openfl.ui._internal.FlightKeyCodes.toOpenFL(key.keyCode);
+		final charCode = openfl.ui.Keyboard.__getCharCode(keyCode, key.shift, false);
+		final event = current.__dispatchKey(type, charCode, keyCode, key.location, key.control, key.alt, key.shift, key.command);
 		__suppressDesktopText = down && (event.isDefaultPrevented() || current.__cancelKeySignal
 			|| (stage == current && current.focus != null && current.focus.__editDesktopText(key)));
 	}

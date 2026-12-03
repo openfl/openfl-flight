@@ -114,12 +114,10 @@ routers for those paths. The current core programmatic router is close to the
 
 ### Native Stage router difference
 
-- [ ] **Owner builder2.** OpenFL's `Stage.__dispatchStack` uses a stack ordered root through target,
-  assigns `target` from the last element, and checks propagation cancellation between every capture
-  and bubble node. The adapter has no equivalent Stage router.
-- [ ] **Owner builder2.** Current native mouse and keyboard handlers call
-  `target.dispatchEvent(event)` instead. That selects the programmatic router, including its
-  capture-cancellation quirk, rather than the stricter `Stage.__dispatchStack` behavior.
+- [x] Public host pointer and keyboard input uses the root-to-target Stage stack.
+  `PublicStageTouchProbe` checks target identity, touch capture/target/bubble,
+  stopping a raw mouse event during capture, and keyboard capture and bubbling
+  on Chromium, SDL, and Winit.
 
 ## 2. Mouse event dispatch
 
@@ -152,8 +150,10 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Flight browser events deliver Stage and local coordinates, primary
   `buttonDown`, and the originating modifier keys. `PublicStageWebSmoke`
   checks a pending Shift movement flushed by an Alt mouse-down.
-- [ ] **Owner builder2.** Relative motion still needs public Stage wiring. Wheel, move coalescing,
-  cursor resolution, context-menu cancellation and release outside have browser smoke coverage.
+- [x] Relative movement does not publish a separate Stage event, matching
+  OpenFL 9.5.2's no-op Stage relative-motion handler. The native host hook
+  consumes the relative action without dispatching it, and
+  `PublicStageTouchProbe` covers the absolute move on SDL and Winit.
 - [x] Stage wheel listeners can cancel the originating host action with
   `preventDefault()`. Lime cancels its signal and the Flight web adapter
   cancels the DOM wheel event. `PublicStageWebSmoke` verifies canceled and
@@ -198,16 +198,20 @@ routers for those paths. The current core programmatic router is close to the
   `cancelable == true` in this source, despite an adjacent source comment about
   Flash Player events. Character code, converted key code, and key location are
   derived before routing.
-- [ ] **Owner builder2.** The adapter does not reproduce OpenFL's macOS control/command folding and
-  routes through public DisplayObject dispatch rather than the Stage stack.
-- [ ] **Owner builder2.** Verify host-level key-down and key-up default cancellation, including
-  browser events and native SDL/Winit. Text insertion cancellation has separate coverage.
-- [ ] **Owner builder2.** On `KEY_UP`, Space or Enter synthesizes a mouse `CLICK` for a focused
-  Sprite when `buttonMode` is true and `focusRect == true`. The adapter omits this keyboard
-  activation path.
-- [ ] **Owner builder2.** After an unprevented `KEY_DOWN`, OpenFL generates bubbling/cancelable
-  `COPY`, `CUT`, `PASTE`, or `SELECT_ALL` events for the matching Ctrl/Command shortcut on a focused
-  non-TextField. The adapter omits these events.
+- [x] Stage folds Control and Command into `ctrlKey` on macOS and preserves
+  the separate flags. Both desktop hosts convert Flight key codes to
+  OpenFL values before routing. The public probe uses real Ctrl shortcuts
+  and capture and bubble listeners on Chromium, SDL, and Winit.
+- [x] `PublicStageTouchProbe` verifies cancellation reaches DOM key-down and
+  key-up. On SDL and Winit it verifies canceled key-down suppresses TextField
+  insertion and key-up reaches a cancelable Stage route.
+- [x] A focused Sprite with `buttonMode` and `focusRect` synthesizes a click
+  before the Space or Enter key-up. The public probe asserts the order for
+  Space on Chromium, SDL, and Winit.
+- [x] Stage dispatches the matching `COPY`, `CUT`, `PASTE`, or `SELECT_ALL`
+  event for unprevented Ctrl/Command shortcuts on focused non-TextField
+  objects. The public probe checks bubbling/cancelable COPY and suppression
+  of CUT after a capture listener prevents key-down.
 - [x] Separate host text input reaches focused TextField on browser and native Stage. Bubbling
   listeners can cancel insertion. Evidence —
   [PublicTextWebSmoke](../test/flight-app/PublicTextWebSmoke.hx) and
@@ -227,9 +231,10 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Mouse-down offers a bubbling/cancelable `MOUSE_FOCUS_CHANGE` to the old focus
   before applying target focus eligibility. `PublicStageTouchProbe` checks both
   a vetoed and an accepted transition on Chromium, SDL, and Winit.
-- [ ] **Owner builder2.** Tab focus changes first send bubbling/cancelable `KEY_FOCUS_CHANGE` on the
-  old focus with the proposed next object and Shift state. Preventing it retains focus and cancels
-  the platform Tab. This path is absent.
+- [x] Tab offers a bubbling/cancelable `KEY_FOCUS_CHANGE` to the old focus
+  with the proposed target and Shift state. The public probe vetoes the first
+  transition and accepts the second on Chromium, SDL, and Winit. Chromium's
+  underlying Tab events are canceled in both cases.
 - [ ] **Owner builder2.** OpenFL gathers tab candidates depth-first in child-index order. A
   container contributes itself when `tabEnabled`, then descends only when `tabChildren` is true.
   `MovieClip.enabled == false` suppresses that subtree's candidate logic. Current

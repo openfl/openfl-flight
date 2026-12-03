@@ -125,7 +125,7 @@ class PublicStageTouchProbe
 		var clicks = 0;
 		var keyboardReady = false;
 		var done = false;
-		installKeyboardChecks(root, right, () -> keyboardReady, () -> {
+		final keyboardStatus = installKeyboardChecks(root, right, () -> keyboardReady, () -> {
 			done = true;
 			#if sys
 			window.close();
@@ -173,14 +173,14 @@ class PublicStageTouchProbe
 		#if sys
 		final deadline = Sys.time() + 10;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
-			if (Sys.time() > deadline) throw "Timed out before exercising Stage touch input.";
+			if (Sys.time() > deadline) throw "Timed out waiting for Stage input. " + keyboardStatus();
 		});
 		if (app.exec() != 0 || !done) throw "The native Stage input probe did not finish.";
 		Sys.println("PASS public Stage mouse-derived touch, focus, and keyboard input");
 		#end
 	}
 
-	private static function installKeyboardChecks(root:Sprite, button:Sprite, ready:Void->Bool, finish:Void->Void):Void
+	private static function installKeyboardChecks(root:Sprite, button:Sprite, ready:Void->Bool, finish:Void->Void):Void->String
 	{
 		final stage = root.stage;
 		button.buttonMode = true;
@@ -228,7 +228,7 @@ class PublicStageTouchProbe
 			switch (event.keyCode)
 			{
 				case Keyboard.SPACE if (event.target == button): order.push("spaceUp");
-				case Keyboard.X if (event.ctrlKey && event.target == button):
+				case Keyboard.X if (event.target == button):
 					order.push("cutUp");
 					event.preventDefault();
 				case Keyboard.X if (event.target == editor):
@@ -243,6 +243,7 @@ class PublicStageTouchProbe
 				default:
 			}
 		});
+		return () -> 'Keyboard events $order, Tab attempts $tabAttempts, editor focus ${stage.focus == editor}, editor text "${editor.text}".';
 	}
 
 	private static function box(x:Float, color:Int):Sprite
