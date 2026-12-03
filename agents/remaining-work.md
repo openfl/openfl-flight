@@ -15,11 +15,11 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [330](checklist-display.md?plain=1#L330)
 - `BitmapData` · `checklist-display.md` · [399](checklist-display.md?plain=1#L399)
 - `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
-- `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [35](spec-display3d.md?plain=1#L35)
-- `Context3D` · `spec-display3d.md` · [52](spec-display3d.md?plain=1#L52), [71](spec-display3d.md?plain=1#L71), [94](spec-display3d.md?plain=1#L94), [101](spec-display3d.md?plain=1#L101), [103](spec-display3d.md?plain=1#L103), [105](spec-display3d.md?plain=1#L105), [106](spec-display3d.md?plain=1#L106), [123](spec-display3d.md?plain=1#L123), [125](spec-display3d.md?plain=1#L125), [127](spec-display3d.md?plain=1#L127)
-- Programs and buffers · `spec-display3d.md` · [144](spec-display3d.md?plain=1#L144), [145](spec-display3d.md?plain=1#L145), [148](spec-display3d.md?plain=1#L148), [153](spec-display3d.md?plain=1#L153), [161](spec-display3d.md?plain=1#L161), [163](spec-display3d.md?plain=1#L163), [165](spec-display3d.md?plain=1#L165)
-- Textures · `spec-display3d.md` · [172](spec-display3d.md?plain=1#L172), [177](spec-display3d.md?plain=1#L177), [179](spec-display3d.md?plain=1#L179), [181](spec-display3d.md?plain=1#L181), [183](spec-display3d.md?plain=1#L183)
-- Context3D value types · `spec-display3d.md` · [228](spec-display3d.md?plain=1#L228)
+- `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33), [39](spec-display3d.md?plain=1#L39)
+- `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56), [75](spec-display3d.md?plain=1#L75), [98](spec-display3d.md?plain=1#L98), [105](spec-display3d.md?plain=1#L105), [107](spec-display3d.md?plain=1#L107), [109](spec-display3d.md?plain=1#L109), [110](spec-display3d.md?plain=1#L110), [127](spec-display3d.md?plain=1#L127), [129](spec-display3d.md?plain=1#L129), [131](spec-display3d.md?plain=1#L131)
+- Programs and buffers · `spec-display3d.md` · [148](spec-display3d.md?plain=1#L148), [149](spec-display3d.md?plain=1#L149), [152](spec-display3d.md?plain=1#L152), [157](spec-display3d.md?plain=1#L157), [165](spec-display3d.md?plain=1#L165), [167](spec-display3d.md?plain=1#L167), [169](spec-display3d.md?plain=1#L169)
+- Textures · `spec-display3d.md` · [176](spec-display3d.md?plain=1#L176), [181](spec-display3d.md?plain=1#L181), [183](spec-display3d.md?plain=1#L183), [185](spec-display3d.md?plain=1#L185), [187](spec-display3d.md?plain=1#L187)
+- Context3D value types · `spec-display3d.md` · [232](spec-display3d.md?plain=1#L232)
 
 ### 2. Broader parity
 
@@ -32,7 +32,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [260](checklist-text-and-xpkg.md?plain=1#L260)
 - BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [273](checklist-text-and-xpkg.md?plain=1#L273), [281](checklist-text-and-xpkg.md?plain=1#L281), [284](checklist-text-and-xpkg.md?plain=1#L284), [288](checklist-text-and-xpkg.md?plain=1#L288), [290](checklist-text-and-xpkg.md?plain=1#L290), [293](checklist-text-and-xpkg.md?plain=1#L293)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [313](checklist-text-and-xpkg.md?plain=1#L313), [316](checklist-text-and-xpkg.md?plain=1#L316)
-- `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56)
+- `Context3D` · `spec-display3d.md` · [60](spec-display3d.md?plain=1#L60)
 - `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28), [35](spec-filters.md?plain=1#L35)
 - `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47), [51](spec-filters.md?plain=1#L51)
 - `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [62](spec-filters.md?plain=1#L62), [66](spec-filters.md?plain=1#L66)
@@ -78,7 +78,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 - TextField selection, scrolling, interaction, and events · `checklist-text-and-xpkg.md` · [85](checklist-text-and-xpkg.md?plain=1#L85), [102](checklist-text-and-xpkg.md?plain=1#L102)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [308](checklist-text-and-xpkg.md?plain=1#L308)
-- Textures · `spec-display3d.md` · [188](spec-display3d.md?plain=1#L188), [190](spec-display3d.md?plain=1#L190)
+- Textures · `spec-display3d.md` · [192](spec-display3d.md?plain=1#L192), [194](spec-display3d.md?plain=1#L194)
 - `Sound` · `spec-media.md` · [27](spec-media.md?plain=1#L27), [38](spec-media.md?plain=1#L38), [41](spec-media.md?plain=1#L41), [53](spec-media.md?plain=1#L53), [56](spec-media.md?plain=1#L56), [58](spec-media.md?plain=1#L58), [60](spec-media.md?plain=1#L60), [64](spec-media.md?plain=1#L64), [67](spec-media.md?plain=1#L67), [71](spec-media.md?plain=1#L71), [77](spec-media.md?plain=1#L77), [88](spec-media.md?plain=1#L88), [92](spec-media.md?plain=1#L92), [95](spec-media.md?plain=1#L95), [98](spec-media.md?plain=1#L98), [101](spec-media.md?plain=1#L101)
 - `SoundChannel` · `spec-media.md` · [120](spec-media.md?plain=1#L120)
 - `SoundMixer` · `spec-media.md` · [138](spec-media.md?plain=1#L138), [144](spec-media.md?plain=1#L144), [148](spec-media.md?plain=1#L148)
