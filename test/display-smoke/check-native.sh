@@ -32,17 +32,19 @@ if ! grep -q '^OPENFL_FLIGHT_NATIVE_FRAME_READY$' "$work/probe.log"; then
   exit 1
 fi
 
-window=$(xdotool search --onlyvisible --any --name --class \
-  '^(OpenFL Flight frame smoke|Native(DesktopPointer|DisplayFrame)Smoke|PublicDesktopStageProbe)$' | head -n 1)
-if [ -z "$window" ]; then
-  cat "$work/probe.log" >&2
-  printf '%s\n' 'The native smoke window was not visible to X11.' >&2
-  exit 1
-fi
 # Sample the displayed window after the GPU completes a submitted frame.
 pixels_ready=false
 for _ in $(seq 1 30); do
-  import -window "$window" "$work/frame.png"
+  window=$(xdotool search --onlyvisible --pid "$probe" | head -n 1)
+  if [ -z "$window" ]; then
+    window=$(xdotool search --onlyvisible --any --name --class \
+      '^(OpenFL Flight frame smoke|Native(DesktopPointer|DisplayFrame)Smoke|PublicDesktopStageProbe)$' | head -n 1)
+  fi
+  if [ -z "$window" ] || ! import -window "$window" "$work/frame.png" 2>/dev/null; then
+    if ! kill -0 "$probe" 2>/dev/null; then break; fi
+    sleep 0.05
+    continue
+  fi
   background=$(convert "$work/frame.png" -format '%[hex:p{20,22}]' info:)
   bitmap=$(convert "$work/frame.png" -format '%[hex:p{85,28}]' info:)
   if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
@@ -56,6 +58,11 @@ for _ in $(seq 1 30); do
     bitmap_data=994010
     tile=2255CC
   fi
+  if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
+    dimensions=$(identify -format '%wx%h' "$work/frame.png")
+    grown_area=$(convert "$work/frame.png" -format '%[hex:p{181,105}]' info:)
+    case "$dimensions:$grown_area" in 200x120:111111*) ;; *) sleep 0.05; continue ;; esac
+  fi
   case "$background:$bitmap:$bitmap_data:$tile" in
     111111*:29A86F*:994010*:2255CC*) pixels_ready=true; break ;;
   esac
@@ -63,21 +70,12 @@ for _ in $(seq 1 30); do
 done
 if [ "$pixels_ready" = false ]; then
   cat "$work/probe.log" >&2
-  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s\n' "$background" "$bitmap" "$bitmap_data" "$tile" "${stage3d:-}" >&2
+  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s dimensions=%s resized pixel=%s\n' \
+    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${dimensions:-}" "${grown_area:-}" >&2
   exit 1
 fi
 
 if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
-  dimensions=$(identify -format '%wx%h' "$work/frame.png")
-  grown_area=$(convert "$work/frame.png" -format '%[hex:p{181,105}]' info:)
-  case "$dimensions:$grown_area" in
-    200x120:111111*) ;;
-    *)
-      cat "$work/probe.log" >&2
-      printf 'Unexpected resized frame: dimensions=%s new pixel=%s\n' "$dimensions" "$grown_area" >&2
-      exit 1
-      ;;
-  esac
   if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
     xdotool mousemove --window "$window" 85 28 click 1
   else
