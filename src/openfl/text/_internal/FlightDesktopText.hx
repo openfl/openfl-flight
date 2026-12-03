@@ -113,7 +113,8 @@ class FlightDesktopText
 	public static function readClipboard():String
 	{
 		final host = FlightDesktopHost.current;
-		if (host == null) return "";
+		// The SDL service executes requests before pumping the selection events that advertise external formats.
+		if (host == null || !flight.HostSdlServices.pumpSdlServiceHost(host.services)) return "";
 		var bytes = Bytes.alloc(256);
 		var length = DesktopTextAbi.readClipboard(host.services, pointer(bytes), bytes.length);
 		while (length > bytes.length)

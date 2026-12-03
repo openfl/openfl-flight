@@ -216,10 +216,11 @@ Legend:
   event per browser-confirmed transition, source rectangle changes during
   fullscreen, and browser-originated exit. Verify fullscreen transitions
   reported by the SDL and Winit hosts.
-- [ ] **Owner builder2.** `frameRate` delegates to the host window and its
-  scheduler. Browser pixels verify `Stage.quality` changes bitmap sampling
-  from nearest to linear while preserving the bitmap's public smoothing
-  value. Verify desktop pixels and the remaining shape and text paths.
+- [x] `frameRate` delegates to the host window and its scheduler. Chromium,
+  SDL GLX/EGL, and Winit verify `Stage.quality` changes Bitmap and Tilemap
+  sampling from nearest to linear while preserving their public smoothing.
+- [ ] **Owner builder2.** Apply and verify Stage quality for the remaining
+  Graphics and TextField rendering paths.
 - [x] Stage transform/position/size setters remain immutable or throw the
   expected `IllegalOperationError` for prohibited interactive properties.
 

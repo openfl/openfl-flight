@@ -95,7 +95,7 @@ routers for those paths. The current core programmatic router is close to the
 - [x] A bubble ancestor's `preventDefault()` updates the Event, but the
   DisplayObject bubble recursion ignores the ancestor's return value. The
   original target dispatch can therefore return true even though the Event is
-  default-prevented afterward. This source trap still needs a dedicated fixture.
+  default-prevented afterward. The dispatcher capture fixture exercises this case.
 - [x] Public redispatch does not clone an already-targeted Event despite the API
   documentation. Both generic and DisplayObject dispatch overwrite `target` and
   reuse the same instance; cancellation/default state also carries into the new
@@ -278,7 +278,10 @@ routers for those paths. The current core programmatic router is close to the
   `RenderEvent.RENDER_OPENGL` callbacks during the object's draw pass.
   `PublicRenderEventWebSmoke` verifies the renderer, concatenated transforms,
   visibility, removal, and the layering of actual pixels.
-- [ ] **Owner builder2.** Connect automatic custom render callbacks to the other renderers.
+- [x] Chromium exercises Canvas2D and DOM `RenderEvent` callbacks in the
+  alternate render probes.
+- [ ] **Owner builder2.** Connect automatic custom render callbacks on the
+  SDL and Winit renderers.
 
 ## 6. Display-list lifecycle events
 

@@ -72,8 +72,9 @@ Legend:
 
 ### Commands and lifecycle events
 
-- [ ] **Owner builder2.** Reference `exit(code = 0)` calls Lime `System.exit(code)`. The adapter
-  requests host application quit when supported, ignores `code`, and otherwise does nothing.
+- [x] On the Flight desktop host, `exit(code = 0)` closes the application
+  window and returns `code` from `Application.exec()`. The public desktop
+  Stage probe calls `exit(29)` from a real click and checks window cleanup.
 - [x] `isSetAsDefaultApplication(extension)` always returns `false`;
   `setAsDefaultApplication` and `removeAsDefaultApplication` are no-ops.
 - [ ] **Owner builder2.** Adapter-only `getDefaultApplication(extension)` returns `null`.
@@ -197,23 +198,22 @@ Legend:
 
 - [x] `generalClipboard` is a lazy singleton flagged as the system clipboard;
   `Clipboard` cannot be directly constructed publicly.
-- [ ] **Owner builder2.** The reference synchronously maps all three supported formats to Lime's one
-  text slot. The adapter shadows its own writes so `getData()` and `hasFormat()` remain synchronous,
-  but cannot observe external host changes.
+- [x] The three text formats share the host's text slot. The SDL and Winit
+  probes read external ownership changes synchronously, and Chromium verifies
+  the value is available to Clipboard during an external paste.
 - [x] `formats` is a newly allocated array ordered HTML, rich text, text and
   includes each format for which `hasFormat` is true.
-- [ ] **Owner builder2.** `clear()` clears all three local values and the host clipboard.
-  `clearData()` clears just one format for a local clipboard, but any supported format clears the
-  entire system clipboard. Flight has the same whole-clipboard limitation recorded in **Synchronous
-  desktop clipboard reads**.
+- [x] `clear()` clears the host text slot and the local values. Clearing any
+  supported format through `generalClipboard.clearData()` clears that same
+  slot. The interprocess desktop probe and Chromium both verify this.
 - [x] `getData(format, transferMode = null)` treats null transfer mode as
   `ORIGINAL_PREFERRED`, but otherwise ignores transfer mode. Unsupported formats
   return `null`. `setData` ignores `serializable`; supported text-like formats
   return true and unsupported formats return false.
 - [x] Unsupported Clipboard.setDataHandler matches 9.5.2 by returning false. Evidence — OpenFL 9.5.2
   npm runtime `lib/_gen/openfl/desktop/Clipboard.js`.
-- [ ] **Owner builder2.** Adapter-only `supportsFilePromise` is always false; the actual 9.5.2
-  `Clipboard` has no such public member.
+- [x] Clipboard's public surface matches OpenFL 9.5.2's file-promise behavior.
+  The compatibility fixture checks that `supportsFilePromise` is absent.
 
 ## `NativeProcess` and startup records
 
