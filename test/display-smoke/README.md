@@ -50,3 +50,20 @@ The probe builds a Flight scene with explicitly owned bitmap-backed nodes,
 presents it through the Winit host, and checks mouse ingress through Flight's
 input state. The runner verifies the compositor pixels. This exercises the
 native host and frame path independently of OpenFL Stage, Graphics and Bitmap.
+
+## SDL and Winit pointer probe
+
+The desktop input package layers this repository's binding onto the pinned
+Flight-hx checkout. Build it using the HashLink SDK headers that match the
+runtime:
+
+```sh
+node scripts/build-flight-desktop.mjs /path/to/flight-hx /path/to/hashlink/src build/flight-desktop
+node scripts/build-flight-app.mjs hl build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/hl
+node scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/cpp
+```
+
+The integration gate runs `check-native.sh` on both outputs under Xvfb with
+`OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`. It
+verifies the presented pixels and checks that physical motion, press, release,
+and one wheel detent reach the binding with the expected local coordinates.

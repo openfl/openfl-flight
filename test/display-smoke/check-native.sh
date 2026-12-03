@@ -15,7 +15,8 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-"$@" "$work/storage" > "$work/probe.log" 2>&1 &
+# The probe sends input through X11 even when an SDL Wayland compositor is available.
+SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
 for _ in $(seq 1 100); do
   if grep -q '^OPENFL_FLIGHT_NATIVE_FRAME_READY$' "$work/probe.log"; then break; fi
@@ -31,8 +32,13 @@ if ! grep -q '^OPENFL_FLIGHT_NATIVE_FRAME_READY$' "$work/probe.log"; then
   exit 1
 fi
 
-window=$(xdotool search --name '^OpenFL Flight frame smoke$' | head -n 1)
-[ -n "$window" ]
+window=$(xdotool search --onlyvisible --any --name --class \
+  '^(OpenFL Flight frame smoke|Native(DesktopPointer|DisplayFrame)Smoke)$' | head -n 1)
+if [ -z "$window" ]; then
+  cat "$work/probe.log" >&2
+  printf '%s\n' 'The native smoke window was not visible to X11.' >&2
+  exit 1
+fi
 # Sample the displayed window after the GPU completes a submitted frame.
 pixels_ready=false
 for _ in $(seq 1 30); do
@@ -51,7 +57,9 @@ if [ "$pixels_ready" = false ]; then
 fi
 
 if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
-  xdotool mousemove --window "$window" 85 28 click 1 click 4
+  # X11 represents one detent as a scroll-button press. Winit treats both
+  # edges of a synthetic scroll-button click as separate wheel events.
+  xdotool mousemove --window "$window" 85 28 click 1 mousedown 4
 else
   xdotool mousemove --window "$window" 85 28 mousedown 1
 fi
@@ -60,4 +68,7 @@ if ! wait "$probe"; then
   exit 1
 fi
 probe=
+if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
+  xdotool mouseup 4
+fi
 cat "$work/probe.log"

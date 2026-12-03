@@ -51,10 +51,15 @@ class FlightDesktopPointerInput
 	private final record = Bytes.alloc(48);
 	private var input:PointerInputHandle;
 
-	private function new(window:NativeWindowHandle, winit:Bool)
+	private function new() {}
+
+	private static function attach(sdl:flight.SdlGlHost, winit:flight.WinitHost):FlightDesktopPointerInput
 	{
-		input = DesktopPointerAbi.attach(window, winit);
-		if (input == null) throw new haxe.Exception("Could not subscribe to Flight desktop pointer events.");
+		var subscription = new FlightDesktopPointerInput();
+		var window:NativeWindowHandle = winit == null ? cast sdl : cast winit;
+		subscription.input = DesktopPointerAbi.attach(window, winit != null);
+		if (subscription.input == null) throw new haxe.Exception("Could not subscribe to Flight desktop pointer events.");
+		return subscription;
 	}
 
 	private function drain(listener:FlightDesktopPointerEvent->Void):Void

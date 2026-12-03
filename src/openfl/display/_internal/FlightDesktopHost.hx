@@ -122,8 +122,7 @@ class FlightDesktopHost
 		else if (pointerInput == null)
 		{
 			if (!isOpen()) throw new haxe.Exception("The Flight desktop window is closed.");
-			pointerInput = backend == WINIT ? new FlightDesktopPointerInput(cast winitWindow, true)
-				: new FlightDesktopPointerInput(cast sdlWindow, false);
+			pointerInput = FlightDesktopPointerInput.attach(sdlWindow, winitWindow);
 		}
 		pointerListener = listener;
 	}

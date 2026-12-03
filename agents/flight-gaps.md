@@ -44,6 +44,18 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   Canceling the uncaught error resumes dispatch. With handling disabled, the
   original error propagates.
 
+## Carried desktop pointer bindings
+
+- `native/desktop-input/` adds a pointer subscriber to the pinned Flight
+  producer and the HashLink adapter. Both SDL and Winit use Flight's
+  pointer, relative motion, and wheel ingress. The binding queues events
+  and lets Haxe drain them outside the native window borrow.
+- `scripts/build-flight-desktop.mjs` applies the native overlay in a
+  temporary checkout. The upstream web and npm build can still use the
+  clean Flight-hx source. `NativeDesktopPointerSmoke` checks the same
+  physical motion, button transitions, and wheel coordinates on both
+  backends with HashLink and hxcpp.
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

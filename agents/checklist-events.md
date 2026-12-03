@@ -438,8 +438,8 @@ Every row below is source-matched (`[x]`). “Metadata” means
 - [ ] Add clone fixtures after dispatch for base Event, one metadata-preserving
   subclass, one metadata-omitting subclass, each no-override subclass, and
   HTTP/Mouse/Touch omitted fields.
-- [!] Implement native pointer/hover/click conversion only after Flight exposes
-  a resolved-interaction ingress hook that runs once before its own bubbling.
-  Implement host-native cancellation only after Flight exposes a deferred
-  default-prevention decision. These are the two architectural blockers; the
-  remaining unchecked items are adapter work or fixture decisions.
+- [x] `NativeDesktopPointerSmoke` covers real pointer motion, button transitions,
+  and wheel events across SDL and Winit on HashLink and hxcpp.
+- [ ] Complete public Stage pointer/hover/click conversion on the native route.
+  Feed the native host events into the same Stage dispatch path as the web
+  host and verify targeting and cancellation through a public native window.
