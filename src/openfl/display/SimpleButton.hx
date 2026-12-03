@@ -66,7 +66,7 @@ class SimpleButton extends InteractiveObject
 		`enabled` and `mouseEnabled` properties to
 		`false`.
 	**/
-	public var enabled(get, set):Bool;
+	public var enabled(#if openfljs get #else default #end, set):Bool;
 
 	/**
 		Specifies a display object that is used as the hit testing object for the
@@ -122,10 +122,12 @@ class SimpleButton extends InteractiveObject
 		You can change the `useHandCursor` property at any time; the
 		modified button immediately uses the new cursor behavior.
 	**/
-	public var useHandCursor(get, set):Bool;
+	public var useHandCursor(#if openfljs get #else default #end, set):Bool;
 
+	#if openfljs
 	private var __enabled:Bool;
 	private var __useHandCursor:Bool;
+	#end
 
 	@:noCompletion private static var __constructor:SimpleButton->Void;
 
@@ -291,20 +293,29 @@ class SimpleButton extends InteractiveObject
 	}
 
 	// Getters & Setters
+	#if openfljs
 	private function get_enabled():Bool return __enabled;
+	private function get_useHandCursor():Bool return __useHandCursor;
+	#end
 
 	private function set_enabled(value:Bool):Bool
 	{
+		#if openfljs
 		__enabled = value;
+		#else
+		enabled = value;
+		#end
 		__syncCursor();
 		return value;
 	}
 
-	private function get_useHandCursor():Bool return __useHandCursor;
-
 	private function set_useHandCursor(value:Bool):Bool
 	{
+		#if openfljs
 		__useHandCursor = value;
+		#else
+		useHandCursor = value;
+		#end
 		__syncCursor();
 		return value;
 	}

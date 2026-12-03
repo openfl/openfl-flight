@@ -7,6 +7,9 @@ import openfl.media.SoundTransform;
 
 class SimpleButtonScenario {
 	public static function run():Dynamic {
+		#if ((hl || cpp) && !openfljs)
+		SimpleButtonReflectionScenario.main();
+		#end
 		var defaultButton = new SimpleButton();
 		var defaults = {
 			enabled: defaultButton.enabled,
