@@ -261,6 +261,14 @@ Build `URLLoaderCancellationProbe` from the same source directory with the web
 package. Run the browser transport check with
 `node test/harness/native-http-host.mjs --browser chromium <bundle>`.
 
+### Native TCP sockets
+
+The desktop gate builds and runs `NativeSocketLoopback` on HashLink and hxcpp
+with SDL and Winit. It uses two loopback exchanges and a refused connection to
+check endpoints, buffering, local close, reuse, peer close and error delivery
+on the calling thread. The guarded OpenFL 9.5.2 HashLink probe drives reference
+polling with `ENTER_FRAME`.
+
 ### Native sound playback
 
 The desktop consumer gate builds `NativeSoundPlaybackProbe` for HashLink

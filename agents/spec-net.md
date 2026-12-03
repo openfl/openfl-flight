@@ -171,8 +171,8 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` `close()` closes and cleans the transport and polling. Calling close on
   an invalid/already closed native socket may throw `IOError`, matching the
   9.5.2 implementation's platform-dependent path.
-- `[ ]` **Owner builder3.** Native Socket uses the system TCP transport. Verify remaining public
-  Socket lifecycle and error parity with real loopback connections.
+- `[x]` `NativeSocketLoopback` checks native TCP endpoints, idle close and
+  invalid-port errors, flush, reuse, peer close and refused connection.
 
 ### `XMLSocket`
 
