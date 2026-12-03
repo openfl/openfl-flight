@@ -174,3 +174,40 @@ diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-
              audio.sources.clear();
              audio.buffers.clear();
              audio.buses.clear();
+diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
+--- a/crates/flight-ffi/host_seam.rs
++++ b/crates/flight-ffi/host_seam.rs
+@@ -188,5 +188,33 @@
+ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
++    (
++        "close_sdl_service_audio_sample_stream",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
++    (
++        "create_sdl_service_audio_sample_stream",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
++    (
++        "finish_sdl_service_audio_sample_stream",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
++    (
++        "get_sdl_service_audio_sample_stream_pending",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
++    (
++        "get_sdl_service_audio_sample_stream_position",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
++    (
++        "queue_sdl_service_audio_samples",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
++    (
++        "set_sdl_service_audio_sample_stream_transform",
++        "the OpenFL desktop audio bridge owns the stream handle",
++    ),
+     ("capture_sdl_service_audio", SDL_RUST_SERVICE_CAPABILITY),
+     ("create_sdl_service_host", SDL_RUST_SERVICE_CAPABILITY),
+     (
+         "create_sdl_service_host_options",

@@ -34,7 +34,7 @@ Flight-hx producer manifest.
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
 | [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `6a8cec1` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
-| [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
+| [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `6a8cec1` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
