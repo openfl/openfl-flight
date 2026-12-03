@@ -1,0 +1,32 @@
+#ifndef OPENFL_STAGE3D_GL_H
+#define OPENFL_STAGE3D_GL_H
+
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+bool openfl_stage3d_load(void);
+void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length);
+
+#define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \
+    result openfl_stage3d_##name parameters;
+#define GL_VOID(name, gl, parameters, types, arguments, hlArgs) \
+    void openfl_stage3d_##name parameters;
+#define GL_OBJECT(name, create, destroy) \
+    int openfl_stage3d_create_##name(void); \
+    void openfl_stage3d_delete_##name(int object);
+#define GL_PARAMETER(name, gl) int openfl_stage3d_get_##name##_parameter(int object, int parameter);
+#define GL_LOG(name, gl) int openfl_stage3d_get_##name##_log(int object, unsigned char *buffer, int capacity);
+#include "commands.h"
+#undef GL_VALUE
+#undef GL_VOID
+#undef GL_OBJECT
+#undef GL_PARAMETER
+#undef GL_LOG
+
+#ifdef __cplusplus
+}
+#endif
+#endif

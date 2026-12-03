@@ -1,0 +1,57 @@
+/* The GL arguments follow Khronos glcorearb.h. Function parameters use the
+   Haxe ABI where it differs, notably Float, booleans, and byte pointers. */
+GL_VALUE(int, getError, unsigned int, glGetError, (void), (void), (), _I32, _NO_ARG)
+GL_VALUE(int, createShader, unsigned int, glCreateShader, (int type), (unsigned int), (type), _I32, _I32)
+GL_VOID(compileShader, glCompileShader, (int shader), (unsigned int), (shader), _I32)
+GL_VOID(deleteShader, glDeleteShader, (int shader), (unsigned int), (shader), _I32)
+GL_VALUE(int, createProgram, unsigned int, glCreateProgram, (void), (void), (), _I32, _NO_ARG)
+GL_VOID(attachShader, glAttachShader, (int program, int shader), (unsigned int, unsigned int), (program, shader), _I32 _I32)
+GL_VOID(linkProgram, glLinkProgram, (int program), (unsigned int), (program), _I32)
+GL_VOID(useProgram, glUseProgram, (int program), (unsigned int), (program), _I32)
+GL_VOID(deleteProgram, glDeleteProgram, (int program), (unsigned int), (program), _I32)
+GL_VOID(bindAttribLocation, glBindAttribLocation, (int program, int index, const unsigned char *name),
+    (unsigned int, unsigned int, const char *), (program, index, (const char *)name), _I32 _I32 _BYTES)
+GL_VALUE(int, getUniformLocation, int, glGetUniformLocation, (int program, const unsigned char *name),
+    (unsigned int, const char *), (program, (const char *)name), _I32, _I32 _BYTES)
+GL_VOID(uniform1i, glUniform1i, (int location, int value), (int, int), (location, value), _I32 _I32)
+GL_VOID(uniform4f, glUniform4f, (int location, double x, double y, double z, double w),
+    (int, float, float, float, float), (location, (float)x, (float)y, (float)z, (float)w), _I32 _F64 _F64 _F64 _F64)
+GL_VOID(uniformMatrix4fv, glUniformMatrix4fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(bindBuffer, glBindBuffer, (int target, int buffer), (unsigned int, unsigned int), (target, buffer), _I32 _I32)
+GL_VOID(bufferData, glBufferData, (int target, int size, const unsigned char *data, int usage),
+    (unsigned int, ptrdiff_t, const void *, unsigned int), (target, size, data, usage), _I32 _I32 _BYTES _I32)
+GL_VOID(bufferSubData, glBufferSubData, (int target, int offset, int size, const unsigned char *data),
+    (unsigned int, ptrdiff_t, ptrdiff_t, const void *), (target, offset, size, data), _I32 _I32 _I32 _BYTES)
+GL_VOID(bindVertexArray, glBindVertexArray, (int array), (unsigned int), (array), _I32)
+GL_VOID(enableVertexAttribArray, glEnableVertexAttribArray, (int index), (unsigned int), (index), _I32)
+GL_VOID(disableVertexAttribArray, glDisableVertexAttribArray, (int index), (unsigned int), (index), _I32)
+GL_VOID(vertexAttribPointer, glVertexAttribPointer, (int index, int size, int type, bool normalized, int stride, int offset),
+    (unsigned int, int, unsigned int, unsigned char, int, const void *),
+    (index, size, type, normalized, stride, (const void *)(intptr_t)offset), _I32 _I32 _I32 _BOOL _I32 _I32)
+GL_VOID(drawElements, glDrawElements, (int mode, int count, int type, int offset),
+    (unsigned int, int, unsigned int, const void *), (mode, count, type, (const void *)(intptr_t)offset), _I32 _I32 _I32 _I32)
+GL_VOID(viewport, glViewport, (int x, int y, int width, int height), (int, int, int, int), (x, y, width, height), _I32 _I32 _I32 _I32)
+GL_VOID(clearColor, glClearColor, (double red, double green, double blue, double alpha),
+    (float, float, float, float), ((float)red, (float)green, (float)blue, (float)alpha), _F64 _F64 _F64 _F64)
+GL_VOID(clear, glClear, (int mask), (unsigned int), (mask), _I32)
+GL_VOID(enable, glEnable, (int capability), (unsigned int), (capability), _I32)
+GL_VOID(disable, glDisable, (int capability), (unsigned int), (capability), _I32)
+GL_VOID(activeTexture, glActiveTexture, (int texture), (unsigned int), (texture), _I32)
+GL_VOID(bindTexture, glBindTexture, (int target, int texture), (unsigned int, unsigned int), (target, texture), _I32 _I32)
+GL_VOID(texParameteri, glTexParameteri, (int target, int parameter, int value), (unsigned int, unsigned int, int),
+    (target, parameter, value), _I32 _I32 _I32)
+GL_VOID(texImage2D, glTexImage2D, (int target, int level, int internalFormat, int width, int height, int border, int format, int type,
+    const unsigned char *pixels), (unsigned int, int, int, int, int, int, unsigned int, unsigned int, const void *),
+    (target, level, internalFormat, width, height, border, format, type, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)
+GL_VOID(generateMipmap, glGenerateMipmap, (int target), (unsigned int), (target), _I32)
+GL_VOID(readPixels, glReadPixels, (int x, int y, int width, int height, int format, int type, unsigned char *pixels),
+    (int, int, int, int, unsigned int, unsigned int, void *), (x, y, width, height, format, type, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)
+
+GL_OBJECT(buffer, glGenBuffers, glDeleteBuffers)
+GL_OBJECT(vertexArray, glGenVertexArrays, glDeleteVertexArrays)
+GL_OBJECT(texture, glGenTextures, glDeleteTextures)
+GL_PARAMETER(shader, glGetShaderiv)
+GL_PARAMETER(program, glGetProgramiv)
+GL_LOG(shader, glGetShaderInfoLog)
+GL_LOG(program, glGetProgramInfoLog)

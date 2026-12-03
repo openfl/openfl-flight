@@ -1759,9 +1759,14 @@ AGAL vector and matrix registers use the reference uniform lookup and upload
 flow. Flight's desktop SDL profile supplies a GL context and render-pass,
 readback and presentation functions on HashLink and hxcpp. The SDL frame
 adapter binds Flight's native 2D scene entry point and can run a Stage3D draw
-before the display list in that pass. Native Context3D still needs raw GL
-shader, buffer and draw commands. Flight's Winit display host supplies a WGPU
-target.
+before the display list in that pass. The repository-owned command bridge in
+`native/stage3d` resolves OpenGL procedures after Flight makes the SDL
+context current. HashLink loads the binding as an hdll, and hxcpp links the
+same C source. `NativeStage3DCommandsSmoke` exercises AGAL compilation,
+buffers, indexed draws, camera transforms, mipmapped textures and pixel
+readback on both targets. The public Stage3D path still needs to use these
+commands and own the SDL back buffers. Flight's Winit display host supplies a
+WGPU target.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
 reference GL texture storage, raw mip uploads and sampler parameters. Bitmap
