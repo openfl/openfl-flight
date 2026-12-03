@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -10,79 +11,91 @@ const snapshot = path.join(repo, 'test/fixtures/openfl-9.5.2-public-api.json');
 const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
-const [npmDirectory, reportPath, mode] = process.argv.slice(2);
-if (!npmDirectory || !reportPath || (mode && mode !== '--write-snapshot')) {
-  throw new Error('Usage: node scripts/check-public-api.mjs <npm reference> <report file> [--write-snapshot]');
+const [npmDirectory, reportPath, mode, npmArtifact] = process.argv.slice(2);
+if (!npmDirectory || !reportPath || (mode === '--npm-artifact' ? !npmArtifact : (npmArtifact || (mode && mode !== '--write-snapshot')))) {
+  throw new Error('Usage: node scripts/check-public-api.mjs <npm reference> <report file> [--write-snapshot | --npm-artifact <built package>]');
 }
 const npmRoot = path.resolve(npmDirectory);
 const npm = JSON.parse(readFileSync(path.join(npmRoot, 'package.json'), 'utf8'));
 if (npm.name !== 'openfl' || npm.version !== '9.5.2') throw new Error('Use the published OpenFL 9.5.2 npm reference.');
 
-const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
-const js = ['-js', '/dev/null', '-D', 'html5'];
-const web = [...js, '-D', 'flight_esm', '-D', 'openfl_flight_web'];
-const desktop = ['-D', 'desktop', '-D', 'openfl_flight_native_host', '-D', 'openfl_flight_desktop_text'];
-const profiles = {
-  javascript: { reference: js, adapter: web },
-  hashlink: { reference: ['-hl', '/dev/null', '-D', 'desktop'], adapter: ['-hl', '/dev/null', ...desktop] },
-  hxcpp: { reference: ['-cpp', '/dev/null', '-D', 'desktop'], adapter: ['-cpp', '/dev/null', ...desktop] },
-  flash: { reference: ['-swf', '/dev/null'], adapter: ['-swf', '/dev/null'] },
-  air: { reference: ['-swf', '/dev/null', '-D', 'air'], adapter: ['-swf', '/dev/null', '-D', 'air'] },
-  mobile: { reference: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'], adapter: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'] },
-  eval: { reference: [], adapter: [] },
-};
-
-let reference;
-if (sourceDirectory) {
-  const root = realpathSync(sourceDirectory);
-  const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
-  if (metadata.name !== 'openfl' || metadata.version !== '9.5.2' || root === realpathSync(repo)) {
-    throw new Error('OPENFL_952_HAXELIB must point to the actual OpenFL 9.5.2 source, outside the adapter checkout.');
-  }
-  const rootSource = path.join(root, metadata.classPath || 'src', 'openfl');
-  const sourceSha256 = sourceDigest(rootSource);
-  verifyDigest(sourceSha256);
-  reference = { version: '9.5.2', sourceSha256, profiles: collectProfiles(rootSource, 'reference') };
-} else if (existsSync(snapshot)) {
-  reference = JSON.parse(readFileSync(snapshot, 'utf8'));
-  if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => {
-    const surface = reference.profiles?.[profile];
-    return !surface?.declarations || !Array.isArray(surface.secondaryTypes);
-  }))
-    throw new Error('OpenFL public API snapshot is missing a required profile or has the wrong version.');
-  verifyDigest(reference.sourceSha256);
-}
-if (mode === '--write-snapshot') {
-  if (!sourceDirectory) throw new Error('Set OPENFL_952_HAXELIB to the actual release source before creating the snapshot.');
-  writeFileSync(snapshot, JSON.stringify(reference, null, 2) + '\n');
-}
-
 const differences = [];
 const advisory = [];
-if (reference) {
-  const actual = collectProfiles(publicRoot, 'adapter');
-  for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
-  if (!sourceDirectory) {
-    const declarations = await collectTypeScript(path.join(npmRoot, 'lib/openfl'));
-    compare('npm TypeScript', { declarations }, actual.javascript, true, false);
+if (mode === '--npm-artifact') {
+  const published = { declarations: await collectTypeScript(path.join(npmRoot, 'lib/openfl')) };
+  for (const [profile, directory] of [['npm CommonJS TypeScript', 'lib'], ['npm ESM TypeScript', 'lib-esm']]) {
+    const built = { declarations: await collectTypeScript(path.join(npmArtifact, directory, 'openfl')) };
+    compare(profile, published, built);
   }
+  writeReport('PASS OpenFL 9.5.2 npm TypeScript declarations');
 } else {
-  differences.push('INCOMPLETE: Full OpenFL 9.5.2 haxelib source or its generated snapshot is required.');
-  differences.push('The following published npm comparisons lack the full Haxe platform surface.');
-  const shipped = path.join(npmRoot, 'lib/openfl');
-  const externs = collect(shipped, js);
-  const actual = collect(publicRoot, web);
-  compare('npm Haxe externs', externs, actual, true);
-  compare('npm TypeScript', await collectTypeScript(shipped), actual, true);
+  checkHaxe();
 }
-const report = [
-  differences.length ? differences.join('\n') : 'PASS OpenFL 9.5.2 public declarations',
-  ...(advisory.length ? ['Non-failing differences', advisory.join('\n')] : []),
-].join('\n\n') + '\n';
-mkdirSync(path.dirname(path.resolve(reportPath)), { recursive: true });
-writeFileSync(reportPath, report);
-console.log(differences.length ? `OpenFL public API check failed. Full diff: ${reportPath}` : report.trim());
-if (differences.length) process.exitCode = 1;
+
+function checkHaxe() {
+  const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
+  const js = ['-js', '/dev/null', '-D', 'html5'];
+  const web = [...js, '-D', 'flight_esm', '-D', 'openfl_flight_web'];
+  const desktop = ['-D', 'desktop', '-D', 'openfl_flight_native_host', '-D', 'openfl_flight_desktop_text'];
+  const profiles = {
+    javascript: { reference: js, adapter: web },
+    hashlink: { reference: ['-hl', '/dev/null', '-D', 'desktop'], adapter: ['-hl', '/dev/null', ...desktop] },
+    hxcpp: { reference: ['-cpp', '/dev/null', '-D', 'desktop'], adapter: ['-cpp', '/dev/null', ...desktop] },
+    flash: { reference: ['-swf', '/dev/null'], adapter: ['-swf', '/dev/null'] },
+    air: { reference: ['-swf', '/dev/null', '-D', 'air'], adapter: ['-swf', '/dev/null', '-D', 'air'] },
+    mobile: { reference: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'], adapter: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'] },
+    eval: { reference: ['--interp'], adapter: ['--interp'] },
+  };
+
+  let reference;
+  if (sourceDirectory) {
+    const root = realpathSync(sourceDirectory);
+    const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
+    if (metadata.name !== 'openfl' || metadata.version !== '9.5.2' || root === realpathSync(repo)) {
+      throw new Error('OPENFL_952_HAXELIB must point to the actual OpenFL 9.5.2 source, outside the adapter checkout.');
+    }
+    const rootSource = path.join(root, metadata.classPath || 'src', 'openfl');
+    const sourceSha256 = sourceDigest(rootSource);
+    verifyDigest(sourceSha256);
+    reference = { version: '9.5.2', sourceSha256, profiles: collectProfiles(profiles, rootSource, 'reference') };
+  } else if (existsSync(snapshot)) {
+    reference = JSON.parse(readFileSync(snapshot, 'utf8'));
+    if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => {
+      const surface = reference.profiles?.[profile];
+      return !surface?.declarations || !Array.isArray(surface.secondaryTypes);
+    }))
+      throw new Error('OpenFL public API snapshot is missing a required profile or has the wrong version.');
+    verifyDigest(reference.sourceSha256);
+  }
+  if (mode === '--write-snapshot') {
+    if (!sourceDirectory) throw new Error('Set OPENFL_952_HAXELIB to the actual release source before creating the snapshot.');
+    writeFileSync(snapshot, JSON.stringify(reference, null, 2) + '\n');
+  }
+
+  if (reference) {
+    const actual = collectProfiles(profiles, publicRoot, 'adapter');
+    for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
+  } else {
+    differences.push('INCOMPLETE: Full OpenFL 9.5.2 haxelib source or its generated snapshot is required.');
+    differences.push('The following published npm comparisons lack the full Haxe platform surface.');
+    const shipped = path.join(npmRoot, 'lib/openfl');
+    const externs = collect(shipped, js);
+    const actual = collect(publicRoot, web);
+    compare('npm Haxe externs', externs, actual, true);
+  }
+  writeReport('PASS OpenFL 9.5.2 public Haxe declarations');
+}
+
+function writeReport(passMessage) {
+  const report = [
+    differences.length ? differences.join('\n') : passMessage,
+    ...(advisory.length ? ['Non-failing differences', advisory.join('\n')] : []),
+  ].join('\n\n') + '\n';
+  mkdirSync(path.dirname(path.resolve(reportPath)), { recursive: true });
+  writeFileSync(reportPath, report);
+  console.log(differences.length ? `OpenFL public API check failed. Full diff: ${reportPath}` : report.trim());
+  if (differences.length) process.exitCode = 1;
+}
 
 function publicFiles(root, suffix) {
   return readdirSync(root, { recursive: true, withFileTypes: true })
@@ -116,13 +129,14 @@ function verifyDigest(digest) {
     throw new Error('OpenFL public API source hash does not match the verified capture source pin.');
 }
 
-function collectProfiles(root, side) {
+function collectProfiles(profiles, root, side) {
   return Object.fromEntries(Object.entries(profiles).map(([profile, flags]) => [profile, collect(root, flags[side])]));
 }
 
 function collect(root, flags) {
   const surface = {};
   const secondaryTypes = new Set();
+  const defines = compilerDefines(flags);
   for (const file of publicFiles(root, '.hx')) {
     const source = readFileSync(file, 'utf8');
     const output = spawnSync(process.env.HAXE_COMMAND || 'haxe', [...flags, '--display', file + '@0@module-symbols'], {
@@ -131,7 +145,7 @@ function collect(root, flags) {
     if (output.status !== 0) throw new Error(`Could not parse ${file}: ${output.stderr || output.error}`);
     const result = JSON.parse(output.stdout.trim() || output.stderr.trim());
     const symbols = result.flatMap(module => module.symbols || []);
-    const { tokens, starts } = scan(source);
+    const { tokens, starts } = scan(source, defines);
     const types = new Map();
     for (const symbol of symbols) {
       const start = offset(symbol.range.start, starts);
@@ -161,15 +175,133 @@ function collect(root, flags) {
     secondaryTypes: [...secondaryTypes].sort() };
 }
 
-function scan(source) {
+function compilerDefines(flags) {
+  const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-api-defines-'));
+  try {
+    writeFileSync(path.join(temporary, 'OpenflApiDefines.hx'), `class OpenflApiDefines {
+      static function main() {}
+      public static macro function report() {
+        Sys.println(haxe.Json.stringify(haxe.macro.Context.getDefines()));
+        return macro null;
+      }
+    }`);
+    const output = spawnSync(process.env.HAXE_COMMAND || 'haxe',
+      [...flags, '-cp', temporary, '-main', 'OpenflApiDefines', '--macro', 'OpenflApiDefines.report()', '--no-output'],
+      { cwd: repo, encoding: 'utf8' });
+    if (output.status !== 0) throw new Error(output.stderr || output.error);
+    return JSON.parse(output.stdout);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+function scan(source, defines) {
   const starts = [0];
   for (let i = 0; i < source.length; i++) if (source[i] === '\n') starts.push(i + 1);
   const tokens = [];
-  const token = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|^[ \t]*#\s*(?:if|elseif|else|end|error|line)\b[^\n]*|#(?:if|elseif)\s+(?:\([^\n]*?\)|!?[\w.]+)|#(?:else|end)\b|~\/(?:\\.|[^\/\n])+\/[a-z]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@:[\w.]+|[A-Za-z_$][\w$]*|\d+(?:\.\d+)?|->|[^\s]/gm;
-  for (const match of source.matchAll(token)) {
-    if (!/^\s*(?:\/\/|\/\*|#)/.test(match[0])) tokens.push({ text: match[0], start: match.index, end: match.index + match[0].length });
+  const branches = [];
+  let active = true;
+  const token = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|#(?:if|elseif|else|end|error|line)\b|~\/(?:\\.|[^\/\n])+\/[a-z]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@:[\w.]+|[A-Za-z_$][\w$]*|0x[\da-fA-F]+|\d+(?:\.\d+)?|->|[^\s]/g;
+  let match;
+  while ((match = token.exec(source))) {
+    const value = match[0];
+    if (value === '#if' || value === '#elseif') {
+      const condition = conditionalText(source.slice(token.lastIndex));
+      token.lastIndex += condition.length;
+      if (value === '#if') branches.push({ parent: active, matched: false });
+      const branch = branches.at(-1);
+      active = branch.parent && !branch.matched && evaluateCondition(condition, defines);
+      branch.matched ||= active;
+    } else if (value === '#else') {
+      const branch = branches.at(-1);
+      active = branch.parent && !branch.matched;
+      branch.matched = true;
+    } else if (value === '#end') {
+      active = branches.pop().parent;
+    } else if (value === '#error' || value === '#line') {
+      const newline = source.indexOf('\n', token.lastIndex);
+      token.lastIndex = newline === -1 ? source.length : newline;
+    } else if (active && !value.startsWith('//') && !value.startsWith('/*')) {
+      tokens.push({ text: value, start: match.index, end: token.lastIndex });
+    }
   }
   return { tokens, starts };
+}
+
+function conditionalText(text) {
+  const first = text.match(/^\s*[!]*\s*(?:[\w.]+|\()/)?.[0];
+  if (!first) throw new Error('Cannot read Haxe conditional: ' + text.slice(0, 100));
+  if (!first.endsWith('(')) return first;
+  let depth = 1;
+  const tokens = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[()]/g;
+  tokens.lastIndex = first.length;
+  let token;
+  while ((token = tokens.exec(text))) {
+    if (token[0] === '(') depth++;
+    if (token[0] === ')' && --depth === 0) return text.slice(0, tokens.lastIndex);
+  }
+  throw new Error('Unterminated Haxe conditional: ' + text.slice(0, 100));
+}
+
+function evaluateCondition(condition, defines) {
+  const tokens = condition.match(/&&|\|\||==|!=|<=|>=|[()!<>]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[\w.-]+/g) ?? [];
+  let cursor = 0;
+  function expression() {
+    let value = conjunct();
+    while (tokens[cursor] === '||') {
+      cursor++;
+      const right = conjunct();
+      value = value || right;
+    }
+    return value;
+  }
+  function conjunct() {
+    let value = comparison();
+    while (tokens[cursor] === '&&') {
+      cursor++;
+      const right = comparison();
+      value = value && right;
+    }
+    return value;
+  }
+  function comparison() {
+    const left = operand();
+    const operator = tokens[cursor];
+    if (!['==', '!=', '<', '>', '<=', '>='].includes(operator)) return left;
+    cursor++;
+    const right = operand();
+    const numeric = /^\d+(?:\.\d+)*$/;
+    const order = numeric.test(left) && numeric.test(right)
+      ? compareNumbers(String(left), String(right)) : String(left ?? '').localeCompare(String(right ?? ''));
+    return { '==': order === 0, '!=': order !== 0, '<': order < 0, '>': order > 0, '<=': order <= 0, '>=': order >= 0 }[operator];
+  }
+  function operand() {
+    const value = tokens[cursor++];
+    if (value === '!') return !operand();
+    if (value === '(') {
+      const result = expression();
+      if (tokens[cursor++] !== ')') throw new Error('Malformed Haxe conditional: ' + condition);
+      return result;
+    }
+    if (/^["']/.test(value)) return value.slice(1, -1);
+    if (value === 'true' || value === 'false') return value === 'true';
+    if (/^\d/.test(value)) return value;
+    return defines[value] ?? defines[value?.replaceAll('-', '_')];
+  }
+  const result = expression();
+  if (cursor !== tokens.length) throw new Error('Unsupported Haxe conditional: ' + condition);
+  return Boolean(result);
+}
+
+function compareNumbers(left, right) {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  if (a.length <= 2 && b.length <= 2) return Number(left) - Number(right);
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
 }
 
 function offset(position, starts) {
@@ -203,17 +335,28 @@ function declaration(tokens, start, end) {
   }
   const header = [];
   const levels = [];
+  let parametersClosed = false;
+  let returnType = false;
   for (let index = low; index < tokens.length && tokens[index].start < end; index++) {
     const value = tokens[index].text;
     if (levels.length === 0) {
       const previous = header.at(-1);
+      if (parametersClosed) {
+        if (!returnType && value === ':') returnType = true;
+        else if (!returnType || !continuesType(previous, value)) break;
+      }
       if ([';', 'return', 'throw', 'switch'].includes(value)) break;
       if (value === '=' && !header.includes('typedef')) break;
       if (value === '{' && ![':', '->', '='].includes(previous)) break;
     }
     if (['(', '[', '<', '{'].includes(value)) levels.push(value);
     const opening = { ')': '(', ']': '[', '>': '<', '}': '{' }[value];
-    if (opening && levels.at(-1) === opening) levels.pop();
+    if (opening && levels.at(-1) === opening) {
+      levels.pop();
+      if (value === ')' && !levels.length && !returnType && /^(?:\w+ )*function$/.test(header.slice(0, header.indexOf('function') + 1).join(' '))) {
+        parametersClosed = true;
+      }
+    }
     header.push(value);
   }
   const signature = header.join(' ');
@@ -221,24 +364,31 @@ function declaration(tokens, start, end) {
   return before.length ? signature + ' [' + before.join(' ') + ']' : signature;
 }
 
+function continuesType(previous, value) {
+  return [':', '.', '->', '?'].includes(previous) || ['.', '->', '<'].includes(value);
+}
+
 function add(surface, name, signature) {
   const signatures = surface[name] ??= [];
   if (!signatures.includes(signature)) signatures.push(signature);
 }
 
-function compare(profile, expected, actual, incomplete = false, reportUnverified = true) {
+function compare(profile, expected, actual, incomplete = false) {
   const reference = expected.declarations;
   const flight = actual.declarations;
   const internal = new Set([...(expected.secondaryTypes ?? []), ...(actual.secondaryTypes ?? [])]);
   for (const [name, signatures] of Object.entries(reference)) {
     if (signatures.every(isHidden)) internal.add(name);
   }
+  for (const [name, signatures] of Object.entries(flight)) {
+    if (!(name in reference) && (name.split('.').at(-1).startsWith('__') || signatures.every(isHidden))) internal.add(name);
+  }
 
   function report(kind, name, detail) {
     const owner = name.slice(0, name.lastIndexOf('.'));
     const entry = `${kind} [${profile}] ${name}${detail}`;
     if (internal.has(name) || internal.has(owner)) advisory.push(entry + ' [internal]');
-    else if (isAllowed(name, kind, reference[name], flight[name])) {
+    else if (isAllowed(profile, name, kind, reference[name], flight[name])) {
       advisory.push(entry + ` [${allowList[name].reason}]`);
     } else differences.push(entry);
   }
@@ -255,15 +405,17 @@ function compare(profile, expected, actual, incomplete = false, reportUnverified
     }
   }
   for (const [name, signatures] of Object.entries(flight)) {
-    if (!(name in reference) && (!incomplete || (reportUnverified && profile === 'npm TypeScript'))) {
-      report(incomplete ? 'UNVERIFIED' : 'ADDED', name, `: ${signatures.join(' | ')}`);
+    if (!(name in reference) && !incomplete) {
+      report('ADDED', name, `: ${signatures.join(' | ')}`);
     }
   }
 }
 
-function isAllowed(name, kind, expected, actual) {
+function isAllowed(profile, name, kind, expected, actual) {
   const exception = allowList[name];
-  if (!exception?.kinds.includes(kind)) return false;
+  if (!exception) return false;
+  if (profile.startsWith('npm ') && kind === 'MISSING' && exception.npmMissing) return true;
+  if (!exception.kinds.includes(kind)) return false;
   if (!exception.signatures) return true;
   return JSON.stringify(comparable(expected)) === JSON.stringify([exception.signatures.openfl])
     && JSON.stringify(comparable(actual)) === JSON.stringify([exception.signatures.flight]);
@@ -293,12 +445,12 @@ async function collectTypeScript(root) {
   for (const file of publicFiles(root, '.d.ts')) {
     const text = readFileSync(file, 'utf8');
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-    const namespace = 'openfl.' + path.relative(root, path.dirname(file)).split(path.sep).filter(Boolean).join('.');
+    const namespace = ['openfl', ...path.relative(root, path.dirname(file)).split(path.sep).filter(Boolean)].join('.');
     source.forEachChild(visit);
     function visit(node) {
       if ([ts.SyntaxKind.ClassDeclaration, ts.SyntaxKind.InterfaceDeclaration, ts.SyntaxKind.EnumDeclaration].includes(node.kind)
           && node.name) {
-        const owner = [namespace.replace(/\.$/, ''), node.name.getText(source)].join('.');
+        const owner = namespace + '.' + node.name.getText(source);
         add(surface, owner, node.name.getText(source));
         for (const member of node.members) {
           if (member.modifiers?.some(modifier => [ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword].includes(modifier.kind))) continue;
@@ -306,6 +458,9 @@ async function collectTypeScript(root) {
           if (name && !name.startsWith('__')) add(surface, owner + '.' + name, member.getText(source).replace(/\s+/g, ' '));
         }
         return;
+      }
+      if ((ts.isFunctionDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name) {
+        add(surface, namespace + '.' + node.name.getText(source), node.getText(source).replace(/\s+/g, ' '));
       }
       node.forEachChild(visit);
     }

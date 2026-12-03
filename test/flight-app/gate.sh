@@ -180,6 +180,8 @@ for backend in sdl winit; do
     node test/harness/native-sound-capture.mjs xvfb-run -a "$out/sound-playback/cpp/NativeSoundPlaybackProbe"
 done
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
+npm_api_status=0
+node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/npm-public-api-diff.txt" --npm-artifact "$out/npm" || npm_api_status=$?
 node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"
 node scripts/npm/check-royale.mjs "$out/npm"
@@ -191,4 +193,5 @@ node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERA
   features/events/CreatingAMainLoop features/events/CreatingCustomEvents \
   features/events/HandlingKeyboardEvents features/events/HandlingMouseEvents \
   features/media/PlayingSound features/media/PlayingVideo features/text/AddingText generator-openfl/as3
-exit "$api_status"
+if [ "$api_status" -ne 0 ]; then exit "$api_status"; fi
+exit "$npm_api_status"
