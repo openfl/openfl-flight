@@ -44,6 +44,13 @@ node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smo
 LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl"
 xvfb-run -a test/display-smoke/check-native.sh "$out/cpp/NativeDisplayFrameSmoke"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDesktopPointerSmoke "$out/pointer/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDesktopPointerSmoke "$out/pointer/cpp"
+for backend in sdl winit; do
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/pointer/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/pointer/hl/app.hl"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a test/display-smoke/check-native.sh "$out/pointer/cpp/NativeDesktopPointerSmoke"
+done
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"

@@ -5,6 +5,9 @@ import flight.SdlGlHost;
 import flight.SdlServiceHost;
 import flight.WinitHost;
 import openfl.utils._internal.NativeWorkerLoop;
+#if openfl_flight_desktop_input
+import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+#end
 
 enum abstract FlightDesktopBackend(String)
 {
@@ -32,6 +35,10 @@ class FlightDesktopHost
 	private var services:SdlServiceHost;
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
+	#if openfl_flight_desktop_input
+	private var pointerInput:FlightDesktopPointerInput;
+	private var pointerListener:FlightDesktopPointerEvent->Void;
+	#end
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
 	public var renderTarget(default, null):flight.WinitHostRenderTarget;
@@ -97,8 +104,30 @@ class FlightDesktopHost
 		// Services can still have completions to deliver on the final window turn.
 		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
 		NativeWorkerLoop.pumpDesktopLoop();
+		#if openfl_flight_desktop_input
+		if (pointerInput != null) pointerInput.drain(event -> pointerListener(event));
+		#end
 		return status == 0 && isOpen();
 	}
+
+	#if openfl_flight_desktop_input
+	/** Delivers mouse events after each host pump, outside Flight's native window borrow. **/
+	public function setPointerListener(listener:FlightDesktopPointerEvent->Void):Void
+	{
+		if (listener == null)
+		{
+			if (pointerInput != null) pointerInput.close();
+			pointerInput = null;
+		}
+		else if (pointerInput == null)
+		{
+			if (!isOpen()) throw new haxe.Exception("The Flight desktop window is closed.");
+			pointerInput = backend == WINIT ? new FlightDesktopPointerInput(cast winitWindow, true)
+				: new FlightDesktopPointerInput(cast sdlWindow, false);
+		}
+		pointerListener = listener;
+	}
+	#end
 
 	/** Advances the frame callback after each native event pump until the window or callback exits. **/
 	public function run(onFrame:Int->Bool, getFrameRate:Void->Float):Void
@@ -146,6 +175,9 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
+		#if openfl_flight_desktop_input
+		setPointerListener(null);
+		#end
 		if (glFrame != null)
 		{
 			glFrame.close();

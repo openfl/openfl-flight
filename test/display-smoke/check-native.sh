@@ -50,7 +50,11 @@ if [ "$pixels_ready" = false ]; then
   exit 1
 fi
 
-xdotool mousemove --window "$window" 85 28 mousedown 1
+if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
+  xdotool mousemove --window "$window" 85 28 click 1 click 4
+else
+  xdotool mousemove --window "$window" 85 28 mousedown 1
+fi
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
   exit 1

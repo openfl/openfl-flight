@@ -38,11 +38,8 @@ jobs:
           npm ci
           npm run rehydrate
           npm run package:haxelib -- --externs-only --out "$RUNNER_TEMP/web.zip"
-          npm run generate -- --host-profile desktop --allow-network
-          npm run native:build -- --profile dev --host-profile desktop --allow-network --hl-include "$RUNNER_TEMP/hashlink/src"
-          npm run package:haxelib -- --host-profile desktop --out "$RUNNER_TEMP/desktop.zip"
           unzip -q "$RUNNER_TEMP/web.zip" -d "$RUNNER_TEMP/flight-web"
-          unzip -q "$RUNNER_TEMP/desktop.zip" -d "$RUNNER_TEMP/flight-desktop"
+          node "$GITHUB_WORKSPACE/scripts/build-flight-desktop.mjs" "$PWD" "$RUNNER_TEMP/hashlink/src" "$RUNNER_TEMP/flight-desktop" --allow-network
       - name: Prepare the npm reference and Royale
         run: |
           npm install --prefix "$RUNNER_TEMP/royale" @apache-royale/royale-js@0.9.12

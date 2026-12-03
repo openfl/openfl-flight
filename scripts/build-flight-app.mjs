@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -35,6 +35,8 @@ try {
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
+      args.push('-D', 'openfl_flight_desktop_input');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
   }
