@@ -94,8 +94,13 @@ try {
     const pointer = { x: canvas.x + 28, y: canvas.y + 12, button: 'left', clickCount: 1 };
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pointer });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer });
+    if (publicStage) {
+      assert.equal(await evaluate("document.body?.dataset.flightApp"), 'ready');
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pointer, clickCount: 2 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer, clickCount: 2 });
+    }
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Flight web pointer ingress');
-    console.log(publicStage ? 'PASS Lime-free public Sprite, Bitmap, Shape and Tilemap pixels, Stage events and pointer input'
+    console.log(publicStage ? 'PASS Lime-free public Sprite, Bitmap, Shape and Tilemap pixels, Stage events and click order'
       : 'PASS Lime-free browser asset, WebGL frame, and mouse input');
   } else {
     await checkDisplay(send, evaluate, canvasOnly);
@@ -119,11 +124,15 @@ async function checkDisplay(send, evaluate, canvasOnly) {
     pixels = await samplePixels(send, evaluate, rect, samples);
     return closeColor(pixels[0], [228, 67, 50]) && closeColor(pixels[1], [41, 168, 111]) && closeColor(pixels[2], [17, 17, 17]);
   }, () => `Graphics, Bitmap and Stage background pixels (sampled ${JSON.stringify(pixels)})`);
-  for (const type of ['mousePressed', 'mouseReleased']) {
-    await send('Input.dispatchMouseEvent', { type, x: rect.left + 20, y: rect.top + 22, button: 'left', clickCount: 1 });
+  for (const clickCount of [1, 2]) {
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await send('Input.dispatchMouseEvent', { type, x: rect.left + 20, y: rect.top + 22, button: 'left', clickCount });
+    }
   }
   await until(() => evaluate("document.body.getAttribute('data-openfl-mouse-down') === 'graphics'"), 'OpenFL mouse-down on Graphics');
-  console.log(`PASS HTML5 ${canvasOnly ? 'Canvas2D' : 'WebGL'} Graphics, Bitmap, and mouse input`);
+  assert.equal(await evaluate("document.body.getAttribute('data-openfl-clicks')"),
+    'mouseUp,click,mouseUp,click,doubleClick');
+  console.log(`PASS HTML5 ${canvasOnly ? 'Canvas2D' : 'WebGL'} Graphics, Bitmap, and mouse click order`);
 }
 
 async function samplePixels(send, evaluate, rect, samples) {

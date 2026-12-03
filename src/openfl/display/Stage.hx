@@ -683,6 +683,8 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private var __logicalWidth:Int;
 	@:noCompletion private var __macKeyboard:Bool;
 	@:noCompletion private var __mouseClickCount:Int;
+	private var __lastClickTarget:InteractiveObject;
+	private var __lastClickTime:Int;
 	@:noCompletion private var __mouseDownLeft:InteractiveObject;
 	@:noCompletion private var __mouseDownMiddle:InteractiveObject;
 	@:noCompletion private var __mouseDownRight:InteractiveObject;
@@ -1373,6 +1375,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 						if (allowChange) focus = target.__allowMouseFocus() ? target : null;
 					}
 					__mouseDownLeft = target;
+					if (__lastClickTarget != target) __lastClickTarget = null;
 					__primaryMouseButtonDown = true;
 					MouseEvent.__buttonDown = true;
 					supportsClickCount = true;
@@ -1414,6 +1417,24 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		{
 			var clickEvent = __createMouseEvent(clickType, target, target, true, false, button, 0);
 			__dispatchStack(clickEvent, stack);
+			if (clickType == MouseEvent.CLICK)
+			{
+				if (target.doubleClickEnabled)
+				{
+					var now = openfl.Lib.getTimer();
+					if (target == __lastClickTarget && now - __lastClickTime < 500)
+					{
+						__lastClickTarget = null;
+						__dispatchStack(__createMouseEvent(MouseEvent.DOUBLE_CLICK, target, target, true, false, button, 0), stack);
+					}
+					else
+					{
+						__lastClickTarget = target;
+						__lastClickTime = now;
+					}
+				}
+				else __lastClickTarget = null;
+			}
 		}
 
 		#if lime

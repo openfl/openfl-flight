@@ -1,5 +1,13 @@
+#if openfl_flight_web
+import flight.esm.Signals;
+import flight.esm.types.signals.Types.SignalConnection;
+import js.lib.Uint8Array as UInt8Array;
+import openfl.Lib;
+import openfl.display.Application;
+#else
 import lime.graphics.RenderContext;
 import lime.utils.UInt8Array;
+#end
 import openfl.Vector;
 import openfl.display.BitmapData;
 import openfl.display.Sprite;
@@ -13,6 +21,15 @@ class Stage3DCompositionProbe extends Sprite
 {
 	private var layer:Stage3D;
 	private var frame = 0;
+	#if openfl_flight_web
+	private var renderConnection:SignalConnection;
+
+	static function main():Void
+	{
+		new Application().createWindow({width: 160, height: 100, context: {background: 0x111111}});
+		Lib.current.addChild(new Stage3DCompositionProbe());
+	}
+	#end
 
 	public function new()
 	{
@@ -59,12 +76,15 @@ class Stage3DCompositionProbe extends Sprite
 		capture.dispose();
 		context.present();
 		texture.dispose();
-		stage.window.onRender.add(check, false, -100);
+		#if openfl_flight_web
+		renderConnection = Signals.connectSignalTracked(cast stage.window.onRender, check);
+		#else
+		stage.window.onRender.add(checkLime, false, -100);
+		#end
 	}
 
-	private function check(render:RenderContext):Void
+	private function check(gl:Dynamic):Void
 	{
-		var gl = render.webgl;
 		var scale = stage.window.scale;
 		var height = Std.int(stage.window.height * scale);
 		var pixel = new UInt8Array(4);
@@ -93,7 +113,13 @@ class Stage3DCompositionProbe extends Sprite
 			case 3:
 				expect(70, 41, 17, 17, 17);
 				if (gl.getError() != gl.NO_ERROR) throw "Stage3D presentation reported a GL error";
-				stage.window.onRender.remove(check);
+				#if openfl_flight_web
+				Signals.disconnectSignalConnection(renderConnection);
+				stage.window.close();
+				if (layer.context3D != null) throw "Closing the window left the Stage3D context open";
+				#else
+				stage.window.onRender.remove(checkLime);
+				#end
 				trace("Stage3D presented behind the display list");
 				#if js
 				js.Browser.document.body.setAttribute("data-stage3d-composition", "pass");
@@ -102,4 +128,7 @@ class Stage3DCompositionProbe extends Sprite
 				#end
 		}
 	}
+	#if !openfl_flight_web
+	private function checkLime(render:RenderContext):Void check(render.webgl);
+	#end
 }

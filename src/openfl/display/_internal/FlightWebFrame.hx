@@ -18,6 +18,7 @@ import js.Syntax;
 class FlightWebFrame
 {
 	public var context(default, null):WebGL2RenderingContext;
+	@:allow(openfl.display.Stage3D)
 	private var state:GlRenderState;
 	private var target:GlScreenRenderTarget;
 

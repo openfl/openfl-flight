@@ -84,7 +84,18 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private function __createContext():Void
 	{
-		#if lime
+		#if openfl_flight_web
+		var window = __stage.window;
+		var frame = window == null ? null : window.__webWindow.frame;
+		if (frame != null && frame.context != null && !frame.context.isContextLost())
+		{
+			context3D = new Context3D(__stage, null, this);
+			context3D.__attachGL(frame.context, frame.context);
+			context3D.__stageRenderState = frame.state;
+			__dispatchCreate();
+			return;
+		}
+		#elseif lime
 		if (__stage.window != null)
 		{
 			var renderContext:RenderContext = __stage.window.context;

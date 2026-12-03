@@ -26,6 +26,7 @@ class PublicStageWebSmoke
 		final sprite = new Sprite();
 		sprite.x = 6;
 		sprite.y = 3;
+		sprite.doubleClickEnabled = true;
 		sprite.graphics.beginFill(0x164BDC);
 		sprite.graphics.drawRect(8, 6, 45, 30);
 		sprite.graphics.endFill();
@@ -48,8 +49,20 @@ class PublicStageWebSmoke
 			{
 				throw 'Wrong hit target or coordinates ${event.stageX},${event.stageY},${event.localX},${event.localY}';
 			}
-			Browser.document.body.dataset.flightApp = "pass";
 		});
+		final clicks = new Array<String>();
+		for (type in [MouseEvent.MOUSE_UP, MouseEvent.CLICK, MouseEvent.DOUBLE_CLICK])
+		{
+			sprite.addEventListener(type, event -> {
+				if (event.target != sprite || event.currentTarget != sprite || event.buttonDown) throw "Unexpected click state";
+				clicks.push(event.type);
+				if (event.type == MouseEvent.DOUBLE_CLICK)
+				{
+					if (clicks.join(",") != "mouseUp,click,mouseUp,click,doubleClick") throw 'Unexpected click order $clicks';
+					Browser.document.body.dataset.flightApp = "pass";
+				}
+			});
+		}
 		root.addChild(sprite);
 
 		final bitmapData = new BitmapData(18, 14, true, 0xff994010);

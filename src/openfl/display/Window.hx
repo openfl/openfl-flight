@@ -375,6 +375,10 @@ class Window #if lime extends LimeWindow #end
 		canvas.removeEventListener("blur", __onWebBlur);
 		canvas.removeEventListener("pointerleave", __onWebLeave);
 		canvas.removeEventListener("contextmenu", __onWebContextMenu);
+		for (layer in stage.stage3Ds)
+		{
+			if (layer.context3D != null) layer.context3D.dispose(false);
+		}
 		if (__ownsWebCanvas) canvas.remove();
 		if (stage != null && openfl.Lib.current.parent == stage) stage.removeChild(openfl.Lib.current);
 		if (application.window == this) application.window = null;
@@ -411,7 +415,8 @@ class Window #if lime extends LimeWindow #end
 		currentStage.__renderBeforeDraw();
 		if (stage != currentStage) return;
 		var transform = currentStage.__displayMatrix;
-		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, null, cast transform);
+		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform);
+		FlightSignals.emitSignal(cast onRender, context);
 	}
 	#end
 
@@ -568,7 +573,7 @@ class Window #if lime extends LimeWindow #end
 		{
 			__applyFlightGlEffects(stage);
 			renderGlBackground(__flightRenderState);
-			__renderStage3D(context);
+			if (context.webgl != null) __renderStage3D();
 			renderGlScene2D(__flightRenderState, stage.__scene.root);
 			__restoreFlightGlCacheTargets(stage);
 		}
@@ -583,10 +588,11 @@ class Window #if lime extends LimeWindow #end
 		return false;
 	}
 
-	private function __renderStage3D(context:RenderContext):Void
+	#end
+
+	#if (openfl_flight_web || (lime && !flash))
+	private function __renderStage3D():Void
 	{
-		var gl = context.webgl;
-		if (gl == null) return;
 		for (layer in stage.stage3Ds)
 		{
 			var context3D = layer.context3D;
@@ -596,11 +602,14 @@ class Window #if lime extends LimeWindow #end
 			var width = Std.int(target.width * context3D.__stagePresentationScale);
 			var height = Std.int(target.height * context3D.__stagePresentationScale);
 			var x = Std.int(layer.x * scale);
-			var y = Std.int((this.height - layer.y) * scale) - height;
+			var top = #if openfl_flight_web __webWindow.canvas.height - layer.y * scale #else (this.height - layer.y) * scale #end;
+			var y = Std.int(top) - height;
 			context3D.__stageBuffers.composite(x, y, width, height);
 		}
 	}
+	#end
 
+	#if (lime && !flash)
 	@:noCompletion private function __syncFlightCSSFilters(obj:DisplayObject):Void
 	{
 		if (obj.__flightNode != null)

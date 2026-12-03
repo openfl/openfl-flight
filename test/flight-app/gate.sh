@@ -17,6 +17,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
+node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
