@@ -20,6 +20,7 @@ import lime.graphics.RenderContextType;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.events.RenderEvent)
 @:access(openfl.geom.ColorTransform)
+@:access(openfl.geom.Transform)
 class DisplayObjectRenderer extends EventDispatcher
 {
 	@:noCompletion private var __allowSmoothing:Bool;
@@ -73,14 +74,20 @@ class DisplayObjectRenderer extends EventDispatcher
 		// TODO (Flight): dispatch the drawable to a Flight renderer.
 	}
 
-	@:noCompletion private function __renderEvent(displayObject:DisplayObject):Void
+	@:noCompletion private function __renderEvent(displayObject:DisplayObject, ?renderMatrix:Matrix):Void
 	{
 		if (displayObject == null || displayObject.__customRenderEvent == null || !displayObject.visible) return;
 
 		var event = displayObject.__customRenderEvent;
 		event.allowSmoothing = __allowSmoothing;
-		event.objectMatrix.copyFrom(displayObject.__getRenderTransform());
+		event.objectMatrix.copyFrom(renderMatrix == null ? displayObject.__getRenderTransform() : renderMatrix);
 		event.objectColorTransform.__copyFrom(displayObject.transform.colorTransform);
+		var ancestor:DisplayObject = displayObject.parent;
+		while (ancestor != null)
+		{
+			if (ancestor.__objectTransform != null) event.objectColorTransform.__combine(ancestor.__objectTransform.__colorTransform);
+			ancestor = ancestor.parent;
+		}
 		event.renderer = this;
 
 		if ((this is OpenGLRenderer))

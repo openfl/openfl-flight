@@ -14,6 +14,7 @@ const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
+const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
@@ -88,6 +89,9 @@ try {
     }, 'Royale sample canvas or startup error');
     await delay(200);
     console.log('OPENFL_AS3_RESULT ' + JSON.stringify(await state()));
+  } else if (renderEvent) {
+    await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public OpenGL RenderEvent');
+    console.log('PASS Lime-free public RenderEvent and custom draw order');
   } else if (stage3D) {
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
     console.log('PASS HTML5 Stage3D presentation and display list order');

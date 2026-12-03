@@ -417,7 +417,7 @@ class SimpleButton extends InteractiveObject
 			{
 				FlightNode.removeNodeChild(cast flightParent, cast value.__flightNode);
 			}
-			FlightNode.addNodeChild(cast __flightNode, cast value.__flightNode);
+			FlightNode.addNodeChildAt(cast __flightNode, cast value.__flightNode, 0);
 			if (stage != null) value.__setStageReference(stage);
 		}
 		__setRenderDirty();

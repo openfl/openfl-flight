@@ -65,6 +65,15 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   window translates the OpenFL values through Flight's cursor backend,
   including explicit cursor and visibility changes.
 
+## Carried custom browser GL drawing
+
+- `FlightWebRenderEvents` places a renderer node immediately after the
+  object's visual content and before its display-list children. That node
+  flushes Flight's pending batches, provides the active GL renderer
+  to the OpenFL 9.5.2 event callback, and restores Flight's GL state
+  before subsequent drawing. The code uses the public Flight renderer
+  registry and removes the node with the final listener.
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

@@ -9,6 +9,7 @@ import flight.esm.Interaction as FlightInteraction;
 import flight.esm.Node as FlightNode;
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.types.adjustments_contract.Types.Adjustment as FlightAdjustment;
+import openfl.display._internal.FlightWebRenderEvents;
 #else
 import flight.Clip as FlightClip;
 import flight.Adjustments as FlightAdjustments;
@@ -701,6 +702,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __cacheAsBitmapMatrix:Matrix;
 	@:noCompletion private var __children:Array<DisplayObject>;
 	@:noCompletion private var __customRenderEvent:RenderEvent;
+	#if openfl_flight_web
+	private var __flightRenderEventNode:DisplayNode;
+	#end
 	@:noCompletion private var __filters:Array<BitmapFilter>;
 	@:noCompletion private var __flightCSSFilter:String;
 	@:noCompletion private var __flightCSSFilterBound:Bool;
@@ -808,6 +812,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			default:
 		}
 		super.addEventListener(type, listener, useCapture, priority, useWeakReference);
+		#if openfl_flight_web
+		if (type == RenderEvent.RENDER_OPENGL && __flightRenderEventNode == null && hasEventListener(type))
+		{
+			__flightRenderEventNode = FlightWebRenderEvents.add(this);
+			__setRenderDirty();
+		}
+		#end
 	}
 
 	public override function dispatchEvent(event:Event):Bool
@@ -1012,6 +1023,14 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 					if (dispatchers != null) dispatchers.remove(this);
 				}
 			case RenderEvent.CLEAR_DOM, RenderEvent.RENDER_CAIRO, RenderEvent.RENDER_CANVAS, RenderEvent.RENDER_DOM, RenderEvent.RENDER_OPENGL:
+				#if openfl_flight_web
+				if (type == RenderEvent.RENDER_OPENGL && __flightRenderEventNode != null && !hasEventListener(type))
+				{
+					FlightWebRenderEvents.remove(this, __flightRenderEventNode);
+					__flightRenderEventNode = null;
+					__setRenderDirty();
+				}
+				#end
 				if (!hasEventListener(RenderEvent.CLEAR_DOM)
 					&& !hasEventListener(RenderEvent.RENDER_CAIRO)
 					&& !hasEventListener(RenderEvent.RENDER_CANVAS)

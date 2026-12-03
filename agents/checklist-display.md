@@ -162,9 +162,9 @@ Legend:
 - [x] Stage provides the document's `UncaughtErrorEvents` to listener dispatch.
   `PublicStageWebSmoke` verifies error identity, cancellation, continued
   dispatch, and protection against recursive uncaught-error events.
-- [!] Flight has no per-node callback at the point OpenFL automatically invokes
-  renderer-backed `RenderEvent` listeners. Blocked by **Custom render-event
-  lifecycle**.
+- [x] Flight browser GL invokes renderer-backed `RenderEvent` listeners in
+  display-list order. `PublicRenderEventWebSmoke` draws through the active GL
+  context and verifies the result and subsequent listener removal.
 
 ### Focus and keyboard
 

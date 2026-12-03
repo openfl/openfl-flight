@@ -295,10 +295,11 @@ routers for those paths. The current core programmatic router is close to the
   Stage is invalidated and that frame is actually eligible to render. The
   adapter sends it from `__advanceFrame` before render-state preparation, even
   if preparation later cancels the render.
-- [!] Automatic beta `RenderEvent` callbacks for individual custom-rendered
-  objects require a per-node Flight render-lifecycle bridge. This is distinct
-  from the standard Stage `Event.RENDER` broadcast; see `agents/flight-gaps.md`,
-  “Custom render-event lifecycle.”
+- [x] The Flight browser GL renderer invokes individual
+  `RenderEvent.RENDER_OPENGL` callbacks during the object's draw pass.
+  `PublicRenderEventWebSmoke` verifies the renderer, concatenated transforms,
+  visibility, removal, and the layering of actual pixels.
+- [ ] Connect automatic custom render callbacks to the other renderers.
 
 ## 6. Display-list lifecycle events
 

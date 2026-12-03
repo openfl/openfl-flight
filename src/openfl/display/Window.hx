@@ -9,6 +9,7 @@ import flight.esm.types.app.Types.AppWindow as FlightApplicationWindow;
 import flight.esm.types.input.Types.InputPointerData;
 import js.Browser;
 import js.html.CanvasElement;
+import openfl.display._internal.FlightWebRenderEvents;
 import openfl.display._internal.FlightWebTextInput;
 import openfl.display._internal.FlightWebWindow;
 import openfl.events.KeyboardEvent;
@@ -324,6 +325,7 @@ class Window #if lime extends LimeWindow #end
 
 	private function __startWebWindow():Void
 	{
+		FlightWebRenderEvents.install(__webWindow.frame, stage);
 		var canvas = __webWindow.canvas;
 		var input = __webWindow.input;
 		var element:js.html.Element = Reflect.field(__attributes, "element");
