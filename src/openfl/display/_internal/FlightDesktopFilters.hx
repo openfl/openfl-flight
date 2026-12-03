@@ -34,7 +34,7 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 class FlightDesktopFilters
 {
 	private var handle:FilterHandle;
-	private final bitmaps:Array<BitmapHandle> = [];
+	private var bitmapCount = 0;
 
 	public function new() {}
 
@@ -95,9 +95,8 @@ class FlightDesktopFilters
 		}));
 		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;
 		if (handle == null) handle = FilterAbi.create();
-		for (bitmap in bitmaps) FilterAbi.addBitmap(handle, bitmap);
-		bitmaps.resize(0);
 		FilterAbi.add(handle, source.__flightNode, data, packet.length);
+		bitmapCount = 0;
 	}
 
 	private function describe(filter:BitmapFilter):Dynamic
@@ -158,15 +157,20 @@ class FlightDesktopFilters
 			final bitmap = displacement.mapBitmap;
 			if (bitmap == null || bitmap.__flightBitmap == null || bitmap.width <= 0 || bitmap.height <= 0) return null;
 			final point = displacement.mapPoint;
-			final index = bitmaps.length;
-			bitmaps.push(bitmap.__flightBitmap);
 			return {
-				kind: "displacement", bitmap: index, x: point == null ? 0 : point.x, y: point == null ? 0 : point.y,
+				kind: "displacement", bitmap: addBitmap(bitmap.__flightBitmap), x: point == null ? 0 : point.x, y: point == null ? 0 : point.y,
 				componentX: displacement.componentX, componentY: displacement.componentY, scaleX: displacement.scaleX, scaleY: displacement.scaleY,
 				mode: (displacement.mode : String), color: displacement.color, alpha: displacement.alpha
 			};
 		}
 		return null;
+	}
+
+	private function addBitmap(bitmap:BitmapHandle):Int
+	{
+		if (handle == null) handle = FilterAbi.create();
+		FilterAbi.addBitmap(handle, bitmap);
+		return bitmapCount++;
 	}
 }
 
