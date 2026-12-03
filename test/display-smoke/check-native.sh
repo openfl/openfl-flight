@@ -50,10 +50,15 @@ for _ in $(seq 1 30); do
   if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
     bitmap_data=$(convert "$work/frame.png" -format '%[hex:p{124,28}]' info:)
     tile=$(convert "$work/frame.png" -format '%[hex:p{149,26}]' info:)
+    paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
+    paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
+    expected_paint=111111
     if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
       stage3d=$(convert "$work/frame.png" -format '%[hex:p{44,56}]' info:)
       case "$stage3d" in FF00FF*) ;; *) sleep 0.05; continue ;; esac
+      expected_paint=605020
     fi
+    case "$paint:$paint_left" in "$expected_paint"*:111111*) ;; *) sleep 0.05; continue ;; esac
   else
     bitmap_data=994010
     tile=2255CC
@@ -70,8 +75,8 @@ for _ in $(seq 1 30); do
 done
 if [ "$pixels_ready" = false ]; then
   cat "$work/probe.log" >&2
-  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s dimensions=%s resized pixel=%s\n' \
-    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${dimensions:-}" "${grown_area:-}" >&2
+  printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s\n' \
+    "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" >&2
   exit 1
 fi
 

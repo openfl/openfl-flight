@@ -1,0 +1,27 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -1221,11 +1221,17 @@
+ impl WgpuCanvasContext for WinitCanvasContext {
+     fn configure(&self, configuration: &WgpuCanvasConfiguration) {
+-        if let Some(surface) = self
+-            .creator_thread_state()
+-            .and_then(|state| state.surface())
+-        {
+-            configure_wgpu_native_surface(&surface, configuration);
+-        }
++        let Some(state) = self.creator_thread_state() else {
++            return;
++        };
++        let Some(surface) = state.surface() else {
++            return;
++        };
++        let mut configuration = configuration.clone();
++        let capabilities = surface.get_capabilities(&state.gpu._adapter);
++        if !capabilities.alpha_modes.contains(&configuration.alpha_mode) {
++            configuration.alpha_mode = wgpu::CompositeAlphaMode::Auto;
++        }
++        configure_wgpu_native_surface(&surface, &configuration);
+     }
+
+     // A zero live extent (minimized, or a zero backing size) and a released surface both skip the

@@ -87,6 +87,8 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   capabilities through C and HashLink. `FlightDesktopHost` reads the logical
   bounds and requests a resize through those capabilities. The SDL frame
   replaces its screen target when the host reports new dimensions.
+- When Winit reconfigures its surface, it preserves a supported alpha mode
+  and lets WGPU select a mode when the driver cannot honor the requested one.
 - `NativeDesktopPointerSmoke` requests a real window resize, waits for the
   reported bounds, and renders into the grown window. The X11 runner samples
   a newly exposed pixel as well as the existing content and tests pointer
@@ -569,10 +571,10 @@ adapter does not add a new method for it.
   units. Chromium verifies a custom vertex stage, two bitmap inputs with
   matrix sampling, and cache invalidation when either bitmap changes. SDL
   uses the same GLSL adapter for Flight shape fills and retains bitmap
-  references when copying a paint. The native shape probes cover this copy
-  on HashLink and hxcpp. The public native Graphics path still needs the
-  typed display graph, and WGPU GLSL and uniform types beyond floating-point
-  values remain open.
+  references when copying a paint. The public desktop Stage probe checks
+  the displaced, two-sampler fill after clearing its source shape. Winit
+  retains the transparent shape contour while WGPU GLSL remains open.
+  Uniform types beyond floating-point values remain open.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line

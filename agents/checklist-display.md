@@ -282,12 +282,12 @@ Legend:
   GLSL. The public Stage smoke covers subclass metadata, a custom vertex
   stage, two bitmap inputs, matrix sampling, clipping, a succeeding solid
   fill, and changes to either input inside a retained cache.
-- [x] The SDL Shape renderer uses the same GLSL adapter for shader fills.
-  Native shape pixel probes on HashLink and hxcpp check custom vertex
-  displacement, a second bitmap sampler and copied paint after releasing
-  the source shape.
-- [!] End-to-end public native shader fills still depend on the typed
-  desktop display graph. WGPU GLSL and additional uniform types remain open.
+- [x] The public desktop Stage smoke checks `Graphics.beginShaderFill()` and
+  `Graphics.copyFrom()` together. SDL pixels verify vertex displacement and
+  a second bitmap sampler after the source shape is cleared. Winit displays
+  the transparent geometry placeholder. The probe also checks a public
+  `BitmapData.copyPixels()` with a clipped alpha mask.
+- [!] WGPU GLSL and additional uniform types remain open.
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
   Flight Shape segments. The public Stage smoke checks normal/add/normal
   pixels, active fill reuse, copying, and clearing.
@@ -428,9 +428,10 @@ Legend:
   premultiplied or power-of-two clone. Flight owns format conversion at its
   texture resolver instead; exact dimensions/format behavior for those build
   flags has not been captured.
-- [!] Synchronous `fromBase64`, `fromBytes`, and `fromFile` use the verified
-  native Flight codec bridge. The public native factories still need to be
-  exercised once the native display graph compiles.
+- [x] The public native `fromBytes` factory round-trips PNG data produced by
+  `BitmapData.encode()` on HashLink and hxcpp.
+- [!] Synchronous `fromBase64` and `fromFile` use the native Flight codec
+  bridge and still need direct public factory coverage.
 - [x] Stage3D caches the quad and scale-nine buffers for the context, grid,
   and target dimensions. The public composition smoke verifies quad and
   scale-nine buffer sizes, reuse, and a pixel drawn from the uploaded grid.

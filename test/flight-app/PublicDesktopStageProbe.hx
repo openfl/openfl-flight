@@ -2,6 +2,7 @@ import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.GraphicsShader;
 import openfl.display.Sprite;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
@@ -9,6 +10,7 @@ import openfl.display.Tileset;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
+import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
 class PublicDesktopStageProbe
@@ -43,6 +45,28 @@ class PublicDesktopStageProbe
 		tiles.y = 20;
 		tiles.addTile(new Tile(0));
 		root.addChild(tiles);
+
+		final masked = new BitmapData(2, 1, true, 0);
+		final mask = new BitmapData(2, 1, true, 0xFF000000);
+		masked.copyPixels(atlas, new Rectangle(0, 0, 2, 1), new Point(-1, 0), mask);
+		if (masked.getPixel32(0, 0) != 0xFF2255CC || masked.getPixel32(1, 0) != 0)
+			throw "Public BitmapData did not clip the masked copy.";
+		masked.dispose();
+		mask.dispose();
+
+		final shader = new DesktopPaintShader();
+		shader.bitmap.input = new BitmapData(2, 2, true, 0xFF204060);
+		shader.overlay.input = new BitmapData(2, 2, true, 0xFF001000);
+		final original = new Sprite();
+		original.graphics.beginShaderFill(shader);
+		original.graphics.drawRect(0, 0, 12, 10);
+		original.graphics.endFill();
+		final painted = new Sprite();
+		painted.x = 110;
+		painted.y = 52;
+		painted.graphics.copyFrom(original.graphics);
+		original.graphics.clear();
+		root.addChild(painted);
 
 		var contextReady = backend != "sdl";
 		if (!contextReady)
@@ -111,4 +135,20 @@ class PublicDesktopStageProbe
 		if (app.exec() != 0 || !presented || !clicked || app.window != null) throw "The public desktop window loop did not complete.";
 		Sys.println('PASS public desktop Stage on $backend');
 	}
+}
+
+private class DesktopPaintShader extends GraphicsShader
+{
+	@:glVertexSource("#pragma header
+		void main() {
+			#pragma body
+			gl_Position = openfl_Matrix * (openfl_Position + vec4(1.0, 0.0, 0.0, 0.0));
+		}")
+	@:glFragmentSource("#pragma header
+		uniform sampler2D overlay;
+		void main() {
+			vec4 sampled = texture2D(bitmap, openfl_TextureCoordv).bgra;
+			gl_FragColor = vec4(sampled.rgb + texture2D(overlay, openfl_TextureCoordv).rgb, sampled.a);
+		}")
+	public function new() super();
 }

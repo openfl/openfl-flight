@@ -44,7 +44,8 @@ try {
   }
   const wgpuBlend = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-tiles/wgpu-subtract.patch'), 'utf8').trimEnd();
   const shapeCommands = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-graphics/shape-command-numbers.patch'), 'utf8').trimEnd();
-  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, wgpuBlend, shapeCommands, ''].join('\n'));
+  const winitAlpha = readFileSync(path.resolve(import.meta.dirname, '../native/desktop-window/winit-surface-alpha.patch'), 'utf8').trimEnd();
+  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, wgpuBlend, shapeCommands, winitAlpha, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   manifest.patches.push(patchName);
