@@ -1,0 +1,175 @@
+use flight_sdk::bitmap::contract::*;
+use flight_sdk::image_codec::{DecodedImage, ImageEncodeOptions};
+use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
+use flight_sdk::Ref;
+use serde_json::Value;
+
+fn region(bitmap: &Ref<Bitmap>, bounds: &Value) -> BitmapRegion {
+    let size = bitmap.read().unwrap();
+    let width = bounds[2].as_i64().unwrap_or(size.width as i64).clamp(0, i32::MAX as i64) as i32;
+    let height = bounds[3].as_i64().unwrap_or(size.height as i64).clamp(0, i32::MAX as i64) as i32;
+    create_bitmap_region(bitmap, bounds[0].as_i64().unwrap_or(0) as i32,
+        bounds[1].as_i64().unwrap_or(0) as i32, width, height)
+}
+
+fn channel(value: &Value) -> ImageChannel {
+    match value.as_i64() {
+        Some(1) => ImageChannel::Green,
+        Some(2) => ImageChannel::Blue,
+        Some(3) => ImageChannel::Alpha,
+        _ => ImageChannel::Red,
+    }
+}
+
+fn blend(value: &Value) -> BitmapCompositeMode {
+    match value.as_str() {
+        Some("Add") => BitmapCompositeMode::Add,
+        Some("Darken") => BitmapCompositeMode::Darken,
+        Some("Difference") => BitmapCompositeMode::Difference,
+        Some("DestinationOut") => BitmapCompositeMode::DestinationOut,
+        Some("HardLight") => BitmapCompositeMode::HardLight,
+        Some("Invert") => BitmapCompositeMode::Invert,
+        Some("Lighten") => BitmapCompositeMode::Lighten,
+        Some("Multiply") => BitmapCompositeMode::Multiply,
+        Some("Overlay") => BitmapCompositeMode::Overlay,
+        Some("Screen") => BitmapCompositeMode::Screen,
+        Some("Subtract") => BitmapCompositeMode::Subtract,
+        _ => BitmapCompositeMode::Normal,
+    }
+}
+
+fn threshold(value: &Value) -> Option<ThresholdOperation> {
+    Some(match value.as_str()? {
+        "<" => ThresholdOperation::LessThan,
+        "<=" => ThresholdOperation::LessThanOrEqual,
+        ">" => ThresholdOperation::GreaterThan,
+        ">=" => ThresholdOperation::GreaterThanOrEqual,
+        "==" => ThresholdOperation::Equal,
+        "!=" => ThresholdOperation::NotEqual,
+        _ => return None,
+    })
+}
+
+fn displace(dest: &mut BitmapRegion, source: &BitmapRegion, map: BitmapRegion, args: &Value) -> Option<()> {
+    let size = (source.width as usize).checked_mul(source.height as usize)?.checked_mul(4)?;
+    let mut pixels = vec![0; size];
+    let mode = match args[4].as_str() {
+        Some("clamp") => DisplacementMode::Clamp,
+        Some("ignore") => DisplacementMode::Ignore,
+        Some("color") => DisplacementMode::Color,
+        _ => DisplacementMode::Wrap,
+    };
+    let options = BitmapDisplacementMapOptions {
+        map,
+        component_x: args[0].as_u64().map(|n| n as u32),
+        component_y: args[1].as_u64().map(|n| n as u32),
+        scale_x: args[2].as_f64().map(|n| n as f32),
+        scale_y: args[3].as_f64().map(|n| n as f32),
+        edge_mode: None,
+        mode: Some(mode),
+        fill_color: args[5].as_i64().map(|n| n as u32),
+    };
+    displace_bitmap(&mut pixels, source, &options);
+    write_bitmap_pixels(dest, &pixels);
+    Some(())
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
+    source: *const Ref<Bitmap>, dest: *const Ref<Bitmap>, map: *const Ref<Bitmap>,
+    data: *const u8, length: i32, output: *mut u8, output_length: i32,
+) -> i32 {
+    if data.is_null() || length <= 0 { return -1; }
+    let Ok(request) = serde_json::from_slice::<Value>(unsafe { std::slice::from_raw_parts(data, length as usize) }) else { return -1; };
+    let Some(source) = (unsafe { source.as_ref() }) else { return -1; };
+    let source = region(source, &request["source"]);
+    let args = &request["args"];
+    let integer = |index: usize| args[index].as_i64().unwrap_or(0) as u32;
+    let real = |index: usize| args[index].as_f64().unwrap_or(0.0);
+    let write_words = |words: &[u32]| {
+        let length = words.len() * 4;
+        if output.is_null() || output_length < length as i32 { return false; }
+        let output = unsafe { std::slice::from_raw_parts_mut(output, length) };
+        for (word, bytes) in words.iter().zip(output.chunks_exact_mut(4)) {
+            bytes.copy_from_slice(&word.to_le_bytes());
+        }
+        true
+    };
+
+    let operation = request["operation"].as_str();
+    if operation == Some("bounds") {
+        let Some(bounds) = get_bitmap_color_bounds_rectangle(&source, integer(0), integer(1), args[2].as_bool().unwrap_or(true))
+            else { return 0; };
+        return if write_words(&[bounds.x as i32 as u32, bounds.y as i32 as u32, bounds.width as u32, bounds.height as u32]) { 1 } else { -1 };
+    }
+    if operation == Some("histogram") {
+        let bins = get_bitmap_histogram(&source);
+        let words: Vec<u32> = bins.red.into_iter().chain(bins.green).chain(bins.blue).chain(bins.alpha).collect();
+        return if write_words(&words) { 0 } else { -1 };
+    }
+
+    let Some(dest) = (unsafe { dest.as_ref() }) else { return -1; };
+    let mut dest = region(dest, &request["dest"]);
+    match operation {
+        Some("copy") => copy_bitmap_pixels(&mut dest, &source, args[0].as_bool().unwrap_or(false)),
+        Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
+        Some("transform") => {
+            let matrix: [f64; 6] = std::array::from_fn(real);
+            let sample = if args[6].as_bool() == Some(true) { BitmapResizeMode::Bilinear } else { BitmapResizeMode::Nearest };
+            transform_bitmap(&mut dest, &source, &matrix, BitmapEdgeMode::Transparent, sample);
+        }
+        Some("colorTransform") => {
+            let mut color = create_color_scale_bias();
+            set_color_scale_bias(&mut color, real(0) as f32, real(1) as f32, real(2) as f32, real(3) as f32,
+                real(4) as f32, real(5) as f32, real(6) as f32, real(7) as f32);
+            apply_bitmap_color_scale_bias(&mut dest, &source, &color);
+        }
+        Some("composite") => composite_bitmap_region(&mut dest, &source, blend(&args[0])),
+        Some("merge") => merge_bitmap(&mut dest, &source, real(0) as f32, real(1) as f32, real(2) as f32, real(3) as f32),
+        Some("threshold") => {
+            let Some(operation) = threshold(&args[0]) else { return -1; };
+            return apply_bitmap_threshold(&mut dest, &source, operation, integer(1), integer(2), integer(3),
+                args[4].as_bool().unwrap_or(false)) as i32;
+        }
+        Some("displace") => {
+            let Some(map) = (unsafe { map.as_ref() }) else { return -1; };
+            if displace(&mut dest, &source, region(map, &request["map"]), args).is_none() { return -1; }
+        }
+        _ => return -1,
+    }
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_encode(
+    bitmap: *const Ref<Bitmap>, jpeg: bool, quality: f32,
+) -> *mut Box<[u8]> {
+    let Some(bitmap) = (unsafe { bitmap.as_ref() }) else { return std::ptr::null_mut(); };
+    let bitmap = bitmap.read().unwrap();
+    let image = DecodedImage {
+        data: bitmap.data.to_vec().into_boxed_slice(), width: bitmap.width as usize, height: bitmap.height as usize,
+    };
+    let mime = if jpeg { "image/jpeg" } else { "image/png" };
+    let host = flight_host_image_codecs::create_image_codecs_host(None);
+    flight_host_image_codecs::encode_image_with_image_codecs_host(&host, &image, mime,
+        Some(&ImageEncodeOptions { quality: Some(quality) }))
+        .map_or(std::ptr::null_mut(), |bytes| Box::into_raw(Box::new(bytes)))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_encoded_length(bytes: *const Box<[u8]>) -> i32 {
+    unsafe { bytes.as_ref() }.and_then(|bytes| i32::try_from(bytes.len()).ok()).unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_read_encoded(bytes: *const Box<[u8]>, output: *mut u8, length: i32) -> bool {
+    let Some(bytes) = (unsafe { bytes.as_ref() }) else { return false; };
+    if output.is_null() || length < 0 || bytes.len() != length as usize { return false; }
+    unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), output, bytes.len()); }
+    true
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_free_encoded(bytes: *mut Box<[u8]>) {
+    if !bytes.is_null() { drop(unsafe { Box::from_raw(bytes) }); }
+}

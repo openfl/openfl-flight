@@ -8,6 +8,8 @@ import flight.esm.ImageCodec;
 import js.lib.Uint8Array as FlightUInt8ClampedArray;
 import js.lib.Uint8Array as FlightUInt8Array;
 import openfl.utils.Promise;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+import openfl.display._internal.NativeBitmapOperations as FlightBitmap;
 #else
 import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
@@ -338,6 +340,13 @@ class BitmapData implements IBitmapDrawable
 		}
 		var sourceBitmap = __toStraightBitmap(source);
 		var mapBitmap = __toStraightBitmap(filter.mapBitmap);
+		var bitmap = __toStraightBitmap(destination);
+		#if (flight >= "0.6.0" && (hl || cpp))
+		FlightBitmap.displaceBitmap(FlightBitmap.createBitmapRegion(bitmap), FlightBitmap.createBitmapRegion(sourceBitmap),
+			FlightBitmap.createBitmapRegion(mapBitmap, filter.mapPoint == null ? 0 : filter.mapPoint.x, filter.mapPoint == null ? 0 : filter.mapPoint.y),
+			__flightChannel(filter.componentX), __flightChannel(filter.componentY), filter.scaleX, filter.scaleY, Std.string(filter.mode),
+			__argbToFlight((Std.int(filter.alpha * 255) << 24) | (filter.color & 0xFFFFFF), false));
+		#else
 		var output = new FlightUInt8ClampedArray(source.width * source.height * 4);
 		FlightBitmap.displaceBitmap(output, FlightBitmap.createBitmapRegion(sourceBitmap), {
 			map: FlightBitmap.createBitmapRegion(mapBitmap, filter.mapPoint == null ? 0 : filter.mapPoint.x, filter.mapPoint == null ? 0 : filter.mapPoint.y),
@@ -348,9 +357,12 @@ class BitmapData implements IBitmapDrawable
 			mode: cast Std.string(filter.mode),
 			fillColor: __argbToFlight((Std.int(filter.alpha * 255) << 24) | (filter.color & 0xFFFFFF), false)
 		});
-		var bitmap = __toStraightBitmap(destination);
 		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(bitmap), output);
+		#end
 		destination.__writeStraightRegion(bitmap, 0, 0, source.width, source.height);
+		BitmapStorage.dispose(bitmap);
+		BitmapStorage.dispose(mapBitmap);
+		BitmapStorage.dispose(sourceBitmap);
 	}
 
 	@:noCompletion private static function __isNeutralDisplacementMap(filter:DisplacementMapFilter):Bool
@@ -432,6 +444,8 @@ class BitmapData implements IBitmapDrawable
 				setPixel32(Std.int(clipped.x) + x, Std.int(clipped.y) + y, __flightToArgb(Std.int(BitmapStorage.read(destination, x, y)), false));
 			}
 		}
+		BitmapStorage.dispose(source);
+		BitmapStorage.dispose(destination);
 	}
 
 	public function compare(otherBitmapData:BitmapData):Dynamic
@@ -444,7 +458,14 @@ class BitmapData implements IBitmapDrawable
 
 		var source = __toStraightBitmap(this);
 		var other = __toStraightBitmap(otherBitmapData);
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final equal = FlightBitmap.equalBitmaps(source, other);
+		BitmapStorage.dispose(source);
+		BitmapStorage.dispose(other);
+		if (equal) return 0;
+		#else
 		if (FlightBitmap.compareBitmap(source, other) == null) return 0;
+		#end
 
 		var result = new BitmapData(width, height, transparent || otherBitmapData.transparent, 0);
 		for (y in 0...height)
@@ -480,12 +501,15 @@ class BitmapData implements IBitmapDrawable
 		var regionWidth = Std.int(Math.max(0, sourceRect.width));
 		var regionHeight = Std.int(Math.max(0, sourceRect.height));
 		if (regionWidth == 0 || regionHeight == 0) return;
-		var source = FlightBitmap.createBitmapRegion(__toStraightBitmap(sourceBitmapData), Std.int(sourceRect.x), Std.int(sourceRect.y), regionWidth,
+		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
+		var source = FlightBitmap.createBitmapRegion(sourceBitmap, Std.int(sourceRect.x), Std.int(sourceRect.y), regionWidth,
 			regionHeight);
 		var destinationBitmap = __toStraightBitmap(this);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
 		FlightBitmap.copyBitmapChannel(destination, __flightChannel(destChannel), source, __flightChannel(sourceChannel));
 		__writeStraightRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
+		BitmapStorage.dispose(sourceBitmap);
+		BitmapStorage.dispose(destinationBitmap);
 	}
 
 	public function copyPixels(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, alphaBitmapData:BitmapData = null, alphaPoint:Point = null,
@@ -506,6 +530,7 @@ class BitmapData implements IBitmapDrawable
 			var source = FlightBitmap.createBitmapRegion(sourceHandle, sourceX, sourceY, regionWidth, regionHeight);
 			var destination = FlightBitmap.createBitmapRegion(__bitmap, destinationX, destinationY, regionWidth, regionHeight);
 			FlightBitmap.copyBitmapPixels(destination, source, false);
+			if (sourceBitmapData == this) BitmapStorage.dispose(sourceHandle);
 			return;
 		}
 
@@ -538,6 +563,8 @@ class BitmapData implements IBitmapDrawable
 				}
 			}
 			__writeStraightRegion(destinationBitmap, 0, 0, width, height);
+			BitmapStorage.dispose(sourceBitmap);
+			BitmapStorage.dispose(destinationBitmap);
 			return;
 		}
 
@@ -546,6 +573,8 @@ class BitmapData implements IBitmapDrawable
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight);
 		FlightBitmap.copyBitmapPixels(destination, source, mergeAlpha);
 		__writeStraightRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight);
+		BitmapStorage.dispose(sourceBitmap);
+		BitmapStorage.dispose(destinationBitmap);
 	}
 
 	public function dispose():Void
@@ -581,6 +610,7 @@ class BitmapData implements IBitmapDrawable
 		if (!readable || __bitmap == null || source == null) return;
 		var sourceBitmapData:BitmapData;
 		var bitmapMatrix = matrix;
+		var ownsSourceBitmap = false;
 		if (Std.isOfType(source, BitmapData))
 		{
 			sourceBitmapData = cast source;
@@ -588,6 +618,7 @@ class BitmapData implements IBitmapDrawable
 		else if (Std.isOfType(source, DisplayObject))
 		{
 			sourceBitmapData = __drawDisplayObject(cast source, matrix, smoothing);
+			ownsSourceBitmap = true;
 			bitmapMatrix = null;
 		}
 		else
@@ -595,26 +626,37 @@ class BitmapData implements IBitmapDrawable
 			return;
 		}
 		if (sourceBitmapData == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null) return;
+		var clipped = clipRect == null ? rect : __clipRectangle(clipRect);
+		if (clipped == null)
+		{
+			if (ownsSourceBitmap) sourceBitmapData.dispose();
+			return;
+		}
 		var inverse = bitmapMatrix == null ? new Matrix() : bitmapMatrix.clone();
 		inverse.invert();
 		var transformed = BitmapStorage.create(width, height, 0);
-		FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(__toStraightBitmap(sourceBitmapData)),
+		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
+		if (ownsSourceBitmap) sourceBitmapData.dispose();
+		FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(sourceBitmap),
 			[inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty], "transparent", smoothing ? "bilinear" : "nearest");
+		BitmapStorage.dispose(sourceBitmap);
 		if (colorTransform != null)
 		{
 			var transformedBitmapData = new BitmapData(width, height, true, 0);
 			transformedBitmapData.__writeStraightRegion(transformed, 0, 0, width, height);
 			transformedBitmapData.colorTransform(transformedBitmapData.rect, colorTransform);
+			BitmapStorage.dispose(transformed);
 			transformed = __toStraightBitmap(transformedBitmapData);
+			transformedBitmapData.dispose();
 		}
 
-		var clipped = clipRect == null ? rect : __clipRectangle(clipRect);
-		if (clipped == null) return;
 		var destinationBitmap = __toStraightBitmap(this);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, clipped.x, clipped.y, clipped.width, clipped.height);
 		var transformedRegion = FlightBitmap.createBitmapRegion(transformed, clipped.x, clipped.y, clipped.width, clipped.height);
 		FlightBitmap.compositeBitmapRegion(destination, transformedRegion, __flightBlendMode(blendMode));
 		__writeStraightRegion(destinationBitmap, Std.int(clipped.x), Std.int(clipped.y), Std.int(clipped.width), Std.int(clipped.height));
+		BitmapStorage.dispose(transformed);
+		BitmapStorage.dispose(destinationBitmap);
 	}
 
 	public function drawWithQuality(source:IBitmapDrawable, matrix:Matrix = null, colorTransform:ColorTransform = null, blendMode:BlendMode = null,
@@ -650,18 +692,22 @@ class BitmapData implements IBitmapDrawable
 			var cropped = BitmapStorage.create(regionWidth, regionHeight, 0);
 			FlightBitmap.copyBitmapPixels(FlightBitmap.createBitmapRegion(cropped),
 				FlightBitmap.createBitmapRegion(source, Math.round(rect.x), Math.round(rect.y), regionWidth, regionHeight), false);
+			BitmapStorage.dispose(source);
 			source = cropped;
 		}
 
 		#if (js && flight_esm && flight >= "0.6.0")
 		var encoded = FlightBitmap.encodeBitmap(flight.esm.HostWeb.webHostBitmapEncode, source, format, quality);
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		var encoded = FlightBitmap.encodeBitmap(source, format, quality);
+		BitmapStorage.dispose(source);
 		#else
 		var encoded:FlightUInt8Array = FlightBitmap.encodeBitmap(cast Application.__flightHost, source, format, quality);
 		#end
 		if (encoded == null) return null;
 		if (byteArray == null) byteArray = new ByteArray();
 		for (index in 0...encoded.length)
-			byteArray.writeByte(encoded[index]);
+			byteArray.writeByte(#if (flight >= "0.6.0" && (hl || cpp)) encoded.get(index) #else encoded[index] #end);
 		return byteArray;
 	}
 
@@ -758,6 +804,15 @@ class BitmapData implements IBitmapDrawable
 		if (source == null) return null;
 
 		var result = new BitmapData(image.width, image.height, transparent, 0);
+		#if (flight >= "0.6.0" && (hl || cpp))
+		for (y in 0...image.height)
+			for (x in 0...image.width)
+			{
+				final i = (y * image.width + x) * 4;
+				final alpha = transparent ? source.get(i + 3) : 0xFF;
+				result.setPixel32(x, y, (alpha << 24) | (source.get(i) << 16) | (source.get(i + 1) << 8) | source.get(i + 2));
+			}
+		#else
 		var straightPixels = new FlightUInt8ClampedArray(image.width * image.height * 4);
 		for (i in 0...straightPixels.length)
 		{
@@ -766,6 +821,7 @@ class BitmapData implements IBitmapDrawable
 		var pixels = new FlightUInt8ClampedArray(straightPixels.length);
 		FlightBitmap.premultiplyBitmapPixels(pixels, straightPixels, straightPixels.length);
 		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), pixels);
+		#end
 		result.image = image;
 		return result;
 		#else
@@ -803,6 +859,7 @@ class BitmapData implements IBitmapDrawable
 		var bitmap = __toStraightBitmap(this);
 		var bounds = FlightBitmap.getBitmapColorBoundsRectangle(FlightBitmap.createBitmapRegion(bitmap), __argbToFlight(mask, false),
 			__argbToFlight(color, false), findColor);
+		BitmapStorage.dispose(bitmap);
 		return bounds == null ? new Rectangle() : new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
 	}
 
@@ -940,8 +997,9 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable || __bitmap == null) return [for (_ in 0...4) [for (_ in 0...256) 0]];
 		var source = hRect == null ? rect : hRect;
-		var histogram = FlightBitmap.getBitmapHistogram(FlightBitmap.createBitmapRegion(__toStraightBitmap(this), source.x, source.y, source.width,
-			source.height));
+		var bitmap = __toStraightBitmap(this);
+		var histogram = FlightBitmap.getBitmapHistogram(FlightBitmap.createBitmapRegion(bitmap, source.x, source.y, source.width, source.height));
+		BitmapStorage.dispose(bitmap);
 		return [
 			[for (value in histogram.red) Std.int(value)],
 			[for (value in histogram.green) Std.int(value)],
@@ -1103,6 +1161,9 @@ class BitmapData implements IBitmapDrawable
 				BitmapStorage.write(destinationBitmap, destinationX, destinationY, mergedColor);
 			}
 		__writeStraightRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
+		BitmapStorage.dispose(originalDestination);
+		BitmapStorage.dispose(sourceBitmap);
+		BitmapStorage.dispose(destinationBitmap);
 	}
 
 	public function noise(randomSeed:Int, low:Int = 0, high:Int = 255, channelOptions:Int = 7, grayScale:Bool = false):Void
@@ -1180,6 +1241,7 @@ class BitmapData implements IBitmapDrawable
 		var source = FlightBitmap.createBitmapRegion(sourceBitmap, 0, 0, width, height);
 		var destination = FlightBitmap.createBitmapRegion(__bitmap, x, y, width, height);
 		FlightBitmap.copyBitmapPixels(destination, source, false);
+		BitmapStorage.dispose(sourceBitmap);
 	}
 
 	public function setPixel(x:Int, y:Int, color:Int):Void
@@ -1262,6 +1324,8 @@ class BitmapData implements IBitmapDrawable
 				if (bitmapX < 0 || bitmapY < 0 || bitmapX >= width || bitmapY >= height) continue;
 				setPixel32(bitmapX, bitmapY, Std.int(BitmapStorage.read(destinationBitmap, bitmapX, bitmapY)));
 			}
+		BitmapStorage.dispose(sourceBitmap);
+		BitmapStorage.dispose(destinationBitmap);
 		return Std.int(changed);
 	}
 
@@ -1296,9 +1360,9 @@ class BitmapData implements IBitmapDrawable
 		return right <= left || bottom <= top ? null : new Rectangle(left, top, right - left, bottom - top);
 	}
 
-	@:noCompletion private static function __flightChannel(channel:BitmapDataChannel):Float
+	@:noCompletion private static function __flightChannel(channel:BitmapDataChannel):#if (flight >= "0.6.0" && (hl || cpp)) Int #else Float #end
 	{
-		#if (js && flight_esm && flight >= "0.6.0")
+		#if (flight >= "0.6.0" && ((js && flight_esm) || hl || cpp))
 		return switch (channel)
 		{
 			case BitmapDataChannel.GREEN: 1;
@@ -1397,12 +1461,18 @@ class BitmapData implements IBitmapDrawable
 		var flattened = BitmapStorage.create(width, height, 0);
 		if (__drawBitmapDisplayTree(flattened, source, matrix == null ? new Matrix() : matrix, 1, smoothing, false))
 		{
+			var result = new BitmapData(width, height, true, 0);
+			#if (flight >= "0.6.0" && (hl || cpp))
+			flight.Bitmap.convertBitmapAlphaType(flattened, flight.AlphaType.Premultiplied);
+			result.__replaceBitmap(flattened);
+			#else
 			var premultiplied = new FlightUInt8ClampedArray(flattened.data.length);
 			FlightBitmap.premultiplyBitmapPixels(premultiplied, flattened.data, flattened.data.length);
-			var result = new BitmapData(width, height, true, 0);
 			FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), premultiplied);
+			#end
 			return result;
 		}
+		BitmapStorage.dispose(flattened);
 
 		#if openfl_flight_web
 		if (width == 0 || height == 0 || source.__flightNode == null || js.Syntax.code("typeof document === 'undefined'")) return null;
@@ -1537,9 +1607,10 @@ class BitmapData implements IBitmapDrawable
 			var inverse = transform.clone();
 			inverse.invert();
 			var transformed = BitmapStorage.create(width, height, 0);
-			FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed),
-				FlightBitmap.createBitmapRegion(__toStraightBitmap(bitmap.__bitmapData)),
+			var bitmapSource = __toStraightBitmap(bitmap.__bitmapData);
+			FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(bitmapSource),
 				[inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty], "transparent", smoothing ? "bilinear" : "nearest");
+			BitmapStorage.dispose(bitmapSource);
 			if (alpha < 1)
 			{
 				var faded = BitmapStorage.create(width, height, 0);
@@ -1553,10 +1624,12 @@ class BitmapData implements IBitmapDrawable
 					blueBias: 0.0,
 					alphaBias: 0.0
 				});
+				BitmapStorage.dispose(transformed);
 				transformed = faded;
 			}
 			FlightBitmap.compositeBitmapRegion(FlightBitmap.createBitmapRegion(destination), FlightBitmap.createBitmapRegion(transformed),
 				__flightBlendMode(source.__blendMode));
+			BitmapStorage.dispose(transformed);
 			return true;
 		}
 
