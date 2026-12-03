@@ -110,18 +110,17 @@ Legend:
 
 ### Availability and construction
 
-- [ ] **Owner builder2.** Reference `isSupported` is true only for a `sys && desktop` build. The
-  adapter reports true for every configuration in which this sys-gated class compiles.
-  `supportsMenu` and `supportsTransparency` are false in both.
-- [ ] **Owner builder2.** The reference constructor dereferences `initOptions`, so `new
-  NativeWindow(null)` fails. The adapter substitutes a new default options object.
+- [x] `NativeWindow.isSupported` is true for desktop builds. The desktop
+  fixture checks the support flags, including menu and transparency.
+- [x] The constructor rejects null options. The desktop fixture calls
+  `new NativeWindow(null)`.
 - [ ] **Owner builder2.** A reference-created secondary window begins hidden at 400 by 228 pixels on
   current Lime, uses software rendering, takes `resizable` and borderless chrome from the options,
   and records ownership. The adapter opens a hidden Flight application window with the same size and
   resizable/chrome intent, additionally passes requested transparency, and creates a compatibility
   `Window`/`Stage` shell when it is not wrapping an existing `Window`.
-- [ ] **Owner builder2.** Reference `type` remains its private default `NORMAL` even when another
-  option value was supplied. The adapter returns the supplied option type.
+- [x] A window's `type` remains `NORMAL` even when a different option is
+  supplied. The desktop fixture uses `UTILITY` to exercise this case.
 - [x] Construction installs the stage's `nativeWindow`, appends to
   `NativeApplication.openedWindows`, records the child in its owner's private
   list, snapshots initial bounds/state, and connects host activation, focus,

@@ -148,7 +148,7 @@ class Bitmap extends DisplayObject
 
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
-		if (smoothing != __textureSmoothing)
+		if (__shouldSmooth() != __textureSmoothing)
 		{
 			__syncBitmapData();
 		}
@@ -230,12 +230,12 @@ class Bitmap extends DisplayObject
 
 	@:noCompletion private function __syncBitmapData():Void
 	{
-		__textureSmoothing = smoothing;
+		__textureSmoothing = __shouldSmooth();
 		var bitmap = __bitmapData == null ? null : __bitmapData.__flightBitmap;
 		#if (flight >= "0.6.0" && (hl || cpp))
-		BitmapSpriteTexture.assign(cast __flightNode, bitmap, smoothing);
+		BitmapSpriteTexture.assign(cast __flightNode, bitmap, __textureSmoothing);
 		#else
-		__flightTexture = BitmapSpriteTexture.assign(cast __flightNode, bitmap, smoothing);
+		__flightTexture = BitmapSpriteTexture.assign(cast __flightNode, bitmap, __textureSmoothing);
 		#end
 		if (bitmap == null)
 		{
@@ -246,6 +246,11 @@ class Bitmap extends DisplayObject
 			__setLocalBounds(new Rectangle(0, 0, __bitmapData.width, __bitmapData.height));
 		}
 		__setRenderDirty();
+	}
+
+	private inline function __shouldSmooth():Bool
+	{
+		return smoothing && (stage == null || stage.quality != StageQuality.LOW);
 	}
 }
 #else

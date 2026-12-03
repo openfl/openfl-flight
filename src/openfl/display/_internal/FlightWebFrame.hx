@@ -76,6 +76,12 @@ class FlightWebFrame
 		return alternate != null || (state != null && !context.isContextLost());
 	}
 
+	public function setSmoothing(allowSmoothing:Bool):Void
+	{
+		if (state != null) state.allowSmoothing = allowSmoothing;
+		if (alternate != null && alternate.canvasState != null) alternate.canvasState.allowSmoothing = allowSmoothing;
+	}
+
 	/** Draws the Stage background, an optional Stage3D layer, and then the 2D display list. **/
 	public function render(root:DisplayNode, backgroundColor:Int, ?beforeDisplayList:Void->Void, ?transform:Matrix, ?displayRoot:DisplayObject):Void
 	{

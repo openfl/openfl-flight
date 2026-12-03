@@ -211,9 +211,10 @@ Legend:
 - [ ] **Owner builder2.** `fullScreenSourceRect` changes immediately run resize; host fullscreen
   callbacks synchronize `displayState` and emit `FullScreenEvent`. Adapter clones/stores the
   rectangle and can request window fullscreen, but has no callback/event synchronization.
-- [ ] **Owner builder2.** Reference `frameRate` delegates to the host window and `quality` changes
-  renderer smoothing. Adapter properties are state-only and do not affect Flight scheduling or
-  sampling.
+- [ ] **Owner builder2.** `frameRate` delegates to the host window and its
+  scheduler. Browser pixels verify `Stage.quality` changes bitmap sampling
+  from nearest to linear while preserving the bitmap's public smoothing
+  value. Verify desktop pixels and the remaining shape and text paths.
 - [x] Stage transform/position/size setters remain immutable or throw the
   expected `IllegalOperationError` for prohibited interactive properties.
 

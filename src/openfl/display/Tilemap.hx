@@ -47,7 +47,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 		__group = new TileContainer();
 		__group.tileset = tileset;
 		#if !flash
-		__group.__setSmoothing(smoothing);
+		__group.__setSmoothing(smoothing && (stage == null || stage.quality != StageQuality.LOW));
 		TileNodes.add(__flightNode, __group.__flightNode);
 		__width = width;
 		__height = height;

@@ -5,6 +5,7 @@ import openfl.display.BitmapData;
 import openfl.display.GraphicsShader;
 import openfl.display.Shape;
 import openfl.display.Sprite;
+import openfl.display.StageQuality;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
 import openfl.display.Tileset;
@@ -37,6 +38,17 @@ class PublicDesktopStageProbe
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage || stage.nativeWindow.stage != stage)
 			throw "The public desktop application did not attach its document and native window to Stage.";
+		stage.frameRate = 45;
+		if (window.frameRate != 45) throw "Stage frameRate did not reach the desktop window.";
+		stage.quality = StageQuality.LOW;
+
+		final sample = new BitmapData(2, 1, false, 0xFFFF0000);
+		sample.setPixel(1, 0, 0x0000FF);
+		final sampledBitmap = new Bitmap(sample, null, true);
+		sampledBitmap.x = 4;
+		sampledBitmap.y = 44;
+		sampledBitmap.scaleX = sampledBitmap.scaleY = 6;
+		root.addChild(sampledBitmap);
 
 		final sprite = new Sprite();
 		sprite.x = 76;
@@ -135,6 +147,7 @@ class PublicDesktopStageProbe
 				filtered.filters = [];
 				if (filtered.cacheAsBitmap) throw "Removing filters did not release the implicit cache.";
 				mask.x = 21;
+				stage.quality = StageQuality.HIGH;
 				stage.invalidate();
 			}
 			if (event.stageX == 28 && event.stageY == 114) masked.mask = null;
