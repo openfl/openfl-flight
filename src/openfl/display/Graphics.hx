@@ -15,6 +15,10 @@ import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
 #if openfl_flight_web
 import openfl.display._internal.FlightWebGraphicsShaders;
 #end
+#elseif openfl_flight_native_host
+import openfl.display._internal.FlightDesktopDisplayNodes as FlightNode;
+import openfl.display._internal.FlightDesktopGraphics as FlightShape;
+import openfl.display._internal.FlightDesktopNodeOwner;
 #else
 import flight.Geometry as FlightGeometry;
 import flight.Interaction as FlightInteraction;
@@ -26,11 +30,18 @@ import flight.types.Path as FlightPathData;
 import flight.types.Shape as FlightShapeData;
 import flight.types.Texture2D as FlightTextureData;
 #end
+#if !openfl_flight_native_host
 import haxe.ds.ObjectMap;
+#end
 import openfl.Vector;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
+#if openfl_flight_native_host
+private typedef FlightShapeData = openfl.display._internal.DisplayNode;
+#end
+
+#if !openfl_flight_native_host
 private typedef GraphicsBitmapPaint =
 {
 	var bitmapData:BitmapData;
@@ -38,6 +49,7 @@ private typedef GraphicsBitmapPaint =
 	var repeat:Bool;
 	var smooth:Bool;
 }
+#end
 
 private typedef GraphicsCommandRecord =
 {
@@ -58,15 +70,22 @@ private typedef GraphicsCommandRecord =
 @:access(openfl.display.GraphicsPath)
 @:final class Graphics
 {
+	#if !openfl_flight_native_host
 	@:noCompletion private var __bitmapPaints:ObjectMap<{}, GraphicsBitmapPaint>;
+	@:noCompletion private var __flightPath:FlightPathData;
+	#else
+	private var __shapeOwners:Array<FlightDesktopNodeOwner>;
+	private var __segmentRootOwner:FlightDesktopNodeOwner;
+	private var __desktopShader:Shader;
+	private var __desktopShaderMatrix:Matrix;
+	#end
 	@:noCompletion private var __dirty:Bool;
 	@:noCompletion private var __owner:DisplayObject;
 	@:noCompletion private var __positionX:Float;
 	@:noCompletion private var __positionY:Float;
 	@:noCompletion private var __fillActive:Bool;
-	@:noCompletion private var __flightPath:FlightPathData;
 	@:noCompletion private var __flightShape:FlightShapeData;
-	#if openfl_flight_web
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __shapeSegments:Array<FlightShapeData>;
 	private var __segmentRoot:openfl.display._internal.DisplayNode;
 	#end
@@ -86,13 +105,18 @@ private typedef GraphicsCommandRecord =
 		__transformDirty = true;
 		__strokePadding = 0;
 		__records = [];
+		#if !openfl_flight_native_host
 		__bitmapPaints = new ObjectMap();
 		FlightShape.registerDefaultShapeBoundsCommands();
 		FlightInteraction.registerDefaultHitTests();
 		FlightInteraction.registerShapeHitTest();
 		__flightPath = FlightPath.createPath();
+		#end
 		__flightShape = FlightShape.createShape();
-		#if openfl_flight_web
+		#if openfl_flight_native_host
+		__shapeOwners = [new FlightDesktopNodeOwner(__flightShape)];
+		#end
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__shapeSegments = [__flightShape];
 		#end
 		FlightNode.addNodeChildAt(owner.__flightNode, __flightShape, 0);
@@ -103,9 +127,15 @@ private typedef GraphicsCommandRecord =
 		var storedMatrix = matrix == null ? null : matrix.clone();
 		__record("beginBitmapFill", [bitmap, storedMatrix, repeat, smooth]);
 		__visible = true;
+		#if openfl_flight_native_host
+		if (bitmap == null || bitmap.__flightBitmap == null) return;
+		__finishShaderFill();
+		__fillActive = true;
+		FlightShape.bitmapPaint(__flightShape, bitmap.__flightBitmap, matrix, repeat, smooth, false);
+		#else
 		var texture = __createBitmapTexture(bitmap, matrix, repeat, smooth);
 		if (texture == null) return;
-		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		__closeFlightPath();
 		__fillActive = true;
 		var paint = __bitmapPaints.get(cast texture);
 		#if openfl_flight_web
@@ -113,16 +143,17 @@ private typedef GraphicsCommandRecord =
 		FlightWebGraphicsShaders.attachBitmap(__flightShape, paint.bitmapData, cast texture, paint.matrix);
 		#end
 		FlightShape.appendShapeBeginTextureFill(__flightShape, texture, cast paint.matrix);
+		#end
 	}
 
 	public function beginFill(color:Int = 0, alpha:Float = 1):Void
 	{
 		__record("beginFill", [color & 0xFFFFFF, alpha]);
-		#if openfl_flight_web
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__finishShaderFill();
 		#end
 		if (alpha > 0) __visible = true;
-		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		__closeFlightPath();
 		__fillActive = true;
 		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(color), alpha);
 	}
@@ -140,7 +171,7 @@ private typedef GraphicsCommandRecord =
 		}
 		if (alphas.length < colors.length || ratios.length < colors.length) return;
 		__record("beginGradientFill", [type, colors, alphas, ratios, matrix, spreadMethod, interpolationMethod, focalPointRatio]);
-		#if openfl_flight_web
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__finishShaderFill();
 		#end
 		for (alpha in alphas) if (alpha > 0)
@@ -148,7 +179,7 @@ private typedef GraphicsCommandRecord =
 			__visible = true;
 			break;
 		}
-		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		__closeFlightPath();
 		__fillActive = true;
 		FlightShape.appendShapeBeginGradientFill(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
 			cast spreadMethod, cast interpolationMethod, focalPointRatio);
@@ -160,9 +191,19 @@ private typedef GraphicsCommandRecord =
 		__record("beginShaderFill", [shader, matrix]);
 		#if openfl_flight_web
 		if (shader.glFragmentSource == null) return;
-		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		__closeFlightPath();
 		__splitShape(false);
 		FlightWebGraphicsShaders.attach(__flightShape, shader, matrix);
+		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 1);
+		__fillActive = true;
+		__visible = true;
+		__invalidate();
+		#elseif openfl_flight_native_host
+		if (shader.glFragmentSource == null || FlightShape.shaderPaint == null) return;
+		if (__desktopShader == null) __splitDesktopShape(false); else __finishShaderFill();
+		__desktopShader = shader;
+		__desktopShaderMatrix = matrix == null ? null : matrix.clone();
+		FlightShape.shaderPaint(__flightShape, __desktopShader, __desktopShaderMatrix);
 		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 1);
 		__fillActive = true;
 		__visible = true;
@@ -177,11 +218,13 @@ private typedef GraphicsCommandRecord =
 		__fillActive = false;
 		__records = [];
 		__visible = false;
-		__flightPath = FlightPath.createPath();
 		__lineBounds = null;
 		__strokePadding = 0;
+		#if !openfl_flight_native_host
+		__flightPath = FlightPath.createPath();
 		__bitmapPaints = new ObjectMap();
-		#if openfl_flight_web
+		#end
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__resetShapeSegments();
 		#end
 		FlightShape.clearShapeCommands(__flightShape);
@@ -195,7 +238,7 @@ private typedef GraphicsCommandRecord =
 		if (sourceGraphics == null || sourceGraphics == this) return;
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightPath.copyPath(__flightPath, sourceGraphics.__flightPath);
-		#else
+		#elseif !openfl_flight_native_host
 		FlightPath.copyPath(sourceGraphics.__flightPath, __flightPath);
 		#end
 		#if openfl_flight_web
@@ -209,9 +252,23 @@ private typedef GraphicsCommandRecord =
 			FlightShape.copyShapeCommands(__flightShape, source);
 			FlightWebGraphicsShaders.copy(source, __flightShape);
 		}
+		#elseif openfl_flight_native_host
+		__resetShapeSegments();
+		for (index in 0...sourceGraphics.__shapeSegments.length)
+		{
+			final source = sourceGraphics.__shapeSegments[index];
+			if (index > 0) __addShapeSegment();
+			final mode = source.node2dBlendMode;
+			__flightShape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
+			FlightShape.copyShapeCommands(__flightShape, source);
+			if (FlightShape.copyShaderPaint != null) FlightShape.copyShaderPaint(source, __flightShape);
+		}
+		__desktopShader = sourceGraphics.__desktopShader;
+		__desktopShaderMatrix = sourceGraphics.__desktopShaderMatrix == null ? null : sourceGraphics.__desktopShaderMatrix.clone();
 		#else
 		FlightShape.copyShapeCommands(__flightShape, sourceGraphics.__flightShape);
 		#end
+		#if !openfl_flight_native_host
 		__bitmapPaints = new ObjectMap();
 		for (texture in sourceGraphics.__bitmapPaints.keys())
 		{
@@ -223,6 +280,7 @@ private typedef GraphicsCommandRecord =
 				smooth: paint.smooth
 			});
 		}
+		#end
 		__positionX = sourceGraphics.__positionX;
 		__positionY = sourceGraphics.__positionY;
 		__fillActive = sourceGraphics.__fillActive;
@@ -238,7 +296,9 @@ private typedef GraphicsCommandRecord =
 	public function cubicCurveTo(controlX1:Float, controlY1:Float, controlX2:Float, controlY2:Float, anchorX:Float, anchorY:Float):Void
 	{
 		__record("cubicCurveTo", [controlX1, controlY1, controlX2, controlY2, anchorX, anchorY]);
+		#if !openfl_flight_native_host
 		FlightPath.appendPathCubicCurveTo(__flightPath, controlX1, controlY1, controlX2, controlY2, anchorX, anchorY);
+		#end
 		__positionX = anchorX;
 		__positionY = anchorY;
 		FlightShape.appendShapeCubicCurveTo(__flightShape, controlX1, controlY1, controlX2, controlY2, anchorX, anchorY);
@@ -251,7 +311,7 @@ private typedef GraphicsCommandRecord =
 		__appendPathCurveTo(controlX, controlY, anchorX, anchorY);
 		__positionX = anchorX;
 		__positionY = anchorY;
-		#if (js && flight_esm && flight >= "0.6.0")
+		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
 		FlightShape.appendShapeQuadraticCurveTo(__flightShape, controlX, controlY, anchorX, anchorY);
 		#else
 		FlightShape.appendShapeCurveTo(__flightShape, controlX, controlY, anchorX, anchorY);
@@ -262,7 +322,9 @@ private typedef GraphicsCommandRecord =
 	public function drawCircle(x:Float, y:Float, radius:Float):Void
 	{
 		__record("drawCircle", [x, y, radius]);
+		#if !openfl_flight_native_host
 		FlightPath.appendPathCircle(__flightPath, x, y, radius);
+		#end
 		FlightShape.appendShapeCircle(__flightShape, x, y, radius);
 		__invalidate();
 	}
@@ -270,8 +332,10 @@ private typedef GraphicsCommandRecord =
 	public function drawEllipse(x:Float, y:Float, width:Float, height:Float):Void
 	{
 		__record("drawEllipse", [x, y, width, height]);
+		#if !openfl_flight_native_host
 		FlightPath.appendPathEllipse(__flightPath, x + width / 2, y + height / 2, width / 2, height / 2);
-		#if (js && flight_esm && flight >= "0.6.0")
+		#end
+		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
 		FlightShape.appendShapeEllipse(__flightShape, x + width / 2, y + height / 2, width / 2, height / 2);
 		#else
 		FlightShape.appendShapeEllipse(__flightShape, x, y, width, height);
@@ -346,11 +410,15 @@ private typedef GraphicsCommandRecord =
 				{
 					case GraphicsPathCommand.MOVE_TO:
 						__record("moveTo", [data[dataIndex], data[dataIndex + 1]]);
+						#if !openfl_flight_native_host
 						FlightPath.appendPathMoveTo(__flightPath, data[dataIndex], data[dataIndex + 1]);
+						#end
 					dataIndex += 2;
 					case GraphicsPathCommand.LINE_TO:
 						__record("lineTo", [data[dataIndex], data[dataIndex + 1]]);
+					#if !openfl_flight_native_host
 					FlightPath.appendPathLineTo(__flightPath, data[dataIndex], data[dataIndex + 1]);
+					#end
 					dataIndex += 2;
 					case GraphicsPathCommand.CURVE_TO:
 						__record("curveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]]);
@@ -358,16 +426,22 @@ private typedef GraphicsCommandRecord =
 					dataIndex += 4;
 					case GraphicsPathCommand.CUBIC_CURVE_TO:
 						__record("cubicCurveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3], data[dataIndex + 4], data[dataIndex + 5]]);
+					#if !openfl_flight_native_host
 					FlightPath.appendPathCubicCurveTo(__flightPath, data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3],
 						data[dataIndex + 4], data[dataIndex + 5]);
+					#end
 					dataIndex += 6;
 					case GraphicsPathCommand.WIDE_MOVE_TO:
 						__record("moveTo", [data[dataIndex + 2], data[dataIndex + 3]]);
+					#if !openfl_flight_native_host
 					FlightPath.appendPathMoveTo(__flightPath, data[dataIndex + 2], data[dataIndex + 3]);
+					#end
 					dataIndex += 4;
 					case GraphicsPathCommand.WIDE_LINE_TO:
 						__record("lineTo", [data[dataIndex + 2], data[dataIndex + 3]]);
+					#if !openfl_flight_native_host
 					FlightPath.appendPathLineTo(__flightPath, data[dataIndex + 2], data[dataIndex + 3]);
+					#end
 					dataIndex += 4;
 				default:
 			}
@@ -423,15 +497,21 @@ private typedef GraphicsCommandRecord =
 
 			var points = [tx, ty, a * width + tx, b * width + ty, a * width + c * height + tx, b * width + d * height + ty,
 				c * height + tx, d * height + ty];
+			#if !openfl_flight_native_host
 			FlightPath.appendPathMoveTo(__flightPath, points[0], points[1]);
+			#end
 			FlightShape.appendShapeMoveTo(__flightShape, points[0], points[1]);
 			for (point in 1...4)
 			{
+				#if !openfl_flight_native_host
 				FlightPath.appendPathLineTo(__flightPath, points[point * 2], points[point * 2 + 1]);
+				#end
 				FlightShape.appendShapeLineTo(__flightShape, points[point * 2], points[point * 2 + 1]);
 			}
+			#if !openfl_flight_native_host
 			FlightPath.appendPathLineTo(__flightPath, points[0], points[1]);
 			FlightPath.appendPathClose(__flightPath);
+			#end
 			FlightShape.appendShapeLineTo(__flightShape, points[0], points[1]);
 		}
 		__invalidate();
@@ -441,7 +521,9 @@ private typedef GraphicsCommandRecord =
 	{
 		if (width == 0 && height == 0) return;
 		__record("drawRect", [x, y, width, height]);
+		#if !openfl_flight_native_host
 		FlightPath.appendPathRectangle(__flightPath, x, y, width, height);
+		#end
 		FlightShape.appendShapeRectangle(__flightShape, x, y, width, height);
 		__invalidate();
 	}
@@ -449,8 +531,10 @@ private typedef GraphicsCommandRecord =
 	public function drawRoundRect(x:Float, y:Float, width:Float, height:Float, ellipseWidth:Float, ellipseHeight:Null<Float> = null):Void
 	{
 		__record("drawRoundRect", [x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight]);
-		#if (js && flight_esm && flight >= "0.6.0")
+		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
+		#if !openfl_flight_native_host
 		FlightPath.appendPathRoundedRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
+		#end
 		__appendRoundedRectangle(x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight);
 		#else
 		FlightPath.appendPathRoundRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
@@ -463,9 +547,11 @@ private typedef GraphicsCommandRecord =
 			bottomLeftRadius:Float, bottomRightRadius:Float):Void
 	{
 		__record("drawRoundRectComplex", [x, y, width, height, topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius]);
-		#if (js && flight_esm && flight >= "0.6.0")
+		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
+		#if !openfl_flight_native_host
 		FlightPath.appendPathRoundedRectangleWithCornerRadii(__flightPath, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius,
 			bottomLeftRadius);
+		#end
 		FlightShape.appendShapeRoundedRectangleWithCornerRadii(__flightShape, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius,
 			bottomLeftRadius);
 		#else
@@ -477,16 +563,23 @@ private typedef GraphicsCommandRecord =
 		__invalidate();
 	}
 
+	private inline function __closeFlightPath():Void
+	{
+		#if !openfl_flight_native_host
+		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		#end
+	}
+
 	@:noCompletion private inline function __appendPathCurveTo(controlX:Float, controlY:Float, x:Float, y:Float):Void
 	{
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightPath.appendPathQuadraticCurveTo(__flightPath, controlX, controlY, x, y);
-		#else
+		#elseif !openfl_flight_native_host
 		FlightPath.appendPathCurveTo(__flightPath, controlX, controlY, x, y);
 		#end
 	}
 
-	#if (js && flight_esm && flight >= "0.6.0")
+	#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
 	@:noCompletion private function __appendRoundedRectangle(x:Float, y:Float, width:Float, height:Float, ellipseWidth:Float, ellipseHeight:Float):Void
 	{
 		var left = Math.min(x, x + width);
@@ -525,10 +618,10 @@ private typedef GraphicsCommandRecord =
 	public function endFill():Void
 	{
 		__record("endFill", []);
-		if (__fillActive) FlightPath.appendPathClose(__flightPath);
+		__closeFlightPath();
 		__fillActive = false;
 		FlightShape.appendShapeEndFill(__flightShape);
-		#if openfl_flight_web
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__finishShaderFill();
 		#end
 	}
@@ -536,10 +629,15 @@ private typedef GraphicsCommandRecord =
 	public function lineBitmapStyle(bitmap:BitmapData, matrix:Matrix = null, repeat:Bool = true, smooth:Bool = false):Void
 	{
 		__record("lineBitmapStyle", [bitmap, matrix == null ? null : matrix.clone(), repeat, smooth]);
+		#if openfl_flight_native_host
+		if (bitmap == null || bitmap.__flightBitmap == null) return;
+		FlightShape.bitmapPaint(__flightShape, bitmap.__flightBitmap, matrix, repeat, smooth, true);
+		#else
 		var texture = __createBitmapTexture(bitmap, matrix, repeat, smooth);
 		if (texture == null) return;
 		var paint = __bitmapPaints.get(cast texture);
 		FlightShape.appendShapeLineTextureStyle(__flightShape, texture, cast paint.matrix);
+		#end
 	}
 
 	public function lineGradientStyle(type:GradientType, colors:Array<Int>, alphas:Array<Float>, ratios:Array<Int>, matrix:Matrix = null,
@@ -585,7 +683,9 @@ private typedef GraphicsCommandRecord =
 			__inflateLineBounds(x + __strokePadding * 2, y + __strokePadding);
 		}
 		__record("lineTo", [x, y]);
+		#if !openfl_flight_native_host
 		FlightPath.appendPathLineTo(__flightPath, x, y);
+		#end
 		__positionX = x;
 		__positionY = y;
 		FlightShape.appendShapeLineTo(__flightShape, x, y);
@@ -595,7 +695,9 @@ private typedef GraphicsCommandRecord =
 	public function moveTo(x:Float, y:Float):Void
 	{
 		__record("moveTo", [x, y]);
+		#if !openfl_flight_native_host
 		FlightPath.appendPathMoveTo(__flightPath, x, y);
+		#end
 		__positionX = x;
 		__positionY = y;
 		FlightShape.appendShapeMoveTo(__flightShape, x, y);
@@ -611,6 +713,10 @@ private typedef GraphicsCommandRecord =
 		if (__flightShape.blendMode == mode) return;
 		__splitShape(true);
 		__flightShape.blendMode = mode;
+		__invalidate();
+		#elseif openfl_flight_native_host
+		__splitDesktopShape(true);
+		FlightNode.setBlendMode(__flightShape, blendMode);
 		__invalidate();
 		#else
 		__flightShape.blendMode = switch (blendMode)
@@ -672,17 +778,47 @@ private typedef GraphicsCommandRecord =
 		__flightShape.blendMode = previous.blendMode;
 		if (copyFill) FlightWebGraphicsShaders.copy(previous, __flightShape);
 	}
+	#elseif openfl_flight_native_host
+	private function __finishShaderFill():Void
+	{
+		if (__desktopShader == null) return;
+		__splitDesktopShape(false);
+		__desktopShader = null;
+		__desktopShaderMatrix = null;
+	}
 
+	private function __splitDesktopShape(copyFill:Bool):Void
+	{
+		final previous = __flightShape;
+		__addShapeSegment();
+		FlightShape.copyActiveStyles(__flightShape, previous, copyFill);
+		FlightShape.appendShapeMoveTo(__flightShape, __positionX, __positionY);
+		final mode = previous.node2dBlendMode;
+		__flightShape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
+		if (copyFill && __desktopShader != null && FlightShape.shaderPaint != null)
+			FlightShape.shaderPaint(__flightShape, __desktopShader, __desktopShaderMatrix);
+	}
+	#end
+
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private function __addShapeSegment():Void
 	{
 		if (__segmentRoot == null)
 		{
 			FlightNode.removeNodeChild(__owner.__flightNode, __flightShape);
+			#if openfl_flight_native_host
+			__segmentRoot = flight.Scene2D.createDisplayObject();
+			__segmentRootOwner = new FlightDesktopNodeOwner(__segmentRoot);
+			#else
 			__segmentRoot = FlightScene2D.createDisplayObject();
+			#end
 			FlightNode.addNodeChildAt(__owner.__flightNode, __segmentRoot, 0);
 			FlightNode.addNodeChildAt(__segmentRoot, __flightShape, 0);
 		}
 		__flightShape = FlightShape.createShape();
+		#if openfl_flight_native_host
+		__shapeOwners.push(new FlightDesktopNodeOwner(__flightShape));
+		#end
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeSegments.length);
 		__shapeSegments.push(__flightShape);
 	}
@@ -690,14 +826,26 @@ private typedef GraphicsCommandRecord =
 	private function __resetShapeSegments():Void
 	{
 		__flightShape = __shapeSegments[0];
+		#if openfl_flight_native_host
+		__flightShape.setNode2dBlendMode(4, false);
+		__desktopShader = null;
+		__desktopShaderMatrix = null;
+		#else
 		__flightShape.blendMode = null;
 		FlightNode.invalidateNodeAppearance(__flightShape);
+		#end
 		if (__segmentRoot == null) return;
 		FlightNode.removeNodeChild(__segmentRoot, __flightShape);
 		FlightNode.removeNodeChild(__owner.__flightNode, __segmentRoot);
 		FlightNode.addNodeChildAt(__owner.__flightNode, __flightShape, 0);
 		__segmentRoot = null;
 		__shapeSegments = [__flightShape];
+		#if openfl_flight_native_host
+		__segmentRootOwner.close();
+		__segmentRootOwner = null;
+		for (index in 1...__shapeOwners.length) __shapeOwners[index].close();
+		__shapeOwners.resize(1);
+		#end
 	}
 	#end
 
@@ -781,6 +929,7 @@ private typedef GraphicsCommandRecord =
 		return value == null ? null : new Matrix(value.a, value.b, value.c, value.d, value.tx, value.ty);
 	}
 
+	#if !openfl_flight_native_host
 	@:noCompletion private function __createBitmapTexture(bitmap:BitmapData, matrix:Matrix, repeat:Bool, smooth:Bool):FlightTextureData
 	{
 		if (bitmap == null || bitmap.__flightBitmap == null) return null;
@@ -800,9 +949,20 @@ private typedef GraphicsCommandRecord =
 		});
 		return texture;
 	}
+	#end
 
 	@:noCompletion private function __getBounds(rect:Rectangle, matrix:Matrix, includeStroke:Bool = true):Void
 	{
+		#if openfl_flight_native_host
+		final bounds = flight.Geometry.createRectangle(0, 0, 0, 0);
+		for (shape in __shapeSegments)
+		{
+			if (!flight.Shape.getShapeBounds(bounds, shape, includeStroke ? 1 : 0) || (bounds.width == 0 && bounds.height == 0)) continue;
+			final transformed = DisplayObject.__transformRectangle(new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), matrix);
+			rect.copyFrom(rect.union(transformed));
+		}
+		flight.Geometry.freeRectangle(bounds);
+		#else
 		var bounds = FlightGeometry.createRectangle();
 		if (!FlightPath.getPathBounds(__flightPath, bounds)) return;
 		if (includeStroke && __strokePadding > 0)
@@ -819,6 +979,7 @@ private typedef GraphicsCommandRecord =
 			var transformedLine = DisplayObject.__transformRectangle(__lineBounds, matrix);
 			rect.copyFrom(rect.union(transformedLine));
 		}
+		#end
 	}
 
 	@:noCompletion private function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
@@ -835,8 +996,14 @@ private typedef GraphicsCommandRecord =
 			}
 			return false;
 		}
+		#elseif openfl_flight_native_host
+		final bounds = new Rectangle();
+		__getBounds(bounds, __owner.__getRenderTransform());
+		return bounds.contains(x, y);
 		#end
+		#if !openfl_flight_native_host
 		return FlightInteraction.hitTestNodeRegion(__flightShape, x, y, #if ((js && html5) || lime_cffi) shapeFlag #else false #end);
+		#end
 	}
 
 	@:noCompletion private function __invalidate():Void

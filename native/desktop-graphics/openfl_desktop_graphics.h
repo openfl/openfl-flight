@@ -1,0 +1,18 @@
+#ifndef OPENFL_DESKTOP_GRAPHICS_H
+#define OPENFL_DESKTOP_GRAPHICS_H
+
+#include "flight_ffi.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+bool openfl_desktop_graphics_command(const FlightNode *node, const uint8_t *bytes, uint32_t length, const void *bitmap);
+bool openfl_desktop_graphics_copy(const FlightNode *target, const FlightNode *source);
+bool openfl_desktop_graphics_copy_styles(const FlightNode *target, const FlightNode *source, bool copy_fill);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
