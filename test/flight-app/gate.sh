@@ -163,6 +163,8 @@ node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/prob
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/cpp"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/cpp"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/cpp"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/hl"
@@ -181,6 +183,10 @@ for backend in sdl winit; do
     xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/socket-native/hl/app.hl" "$out/socket-native"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a "$out/socket-native/cpp/NativeSocketLoopback" "$out/socket-native"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/datagram-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/datagram-native/hl/app.hl" "$out/datagram-native"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    xvfb-run -a "$out/datagram-native/cpp/NativeDatagramSocketLoopback" "$out/datagram-native"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/sound-loading/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     node test/harness/native-sound-loopback.mjs xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/sound-loading/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \

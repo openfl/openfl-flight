@@ -191,8 +191,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 
 ### `DatagramSocket`
 
-- `[ ]` **Owner builder3.** Native DatagramSocket uses the system UDP transport. Verify
-  unsupported-target availability and real native send/receive lifecycle parity.
+- `[x]` Native `DatagramSocket` uses the system UDP transport. HashLink and
+  hxcpp deliver packets through the Flight desktop loop. The type is absent
+  on HTML5, matching OpenFL 9.5.2.
 - `[x]` `new()` creates a nonblocking unbound, unconnected UDP socket.
   `bind(localPort = 0, localAddress = "0.0.0.0")` synchronously validates the
   0..65535 port, binds, fills `localAddress/localPort`, and sets `bound`. An

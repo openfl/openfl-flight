@@ -642,8 +642,9 @@ adapter does not add a new method for it.
 - **UDP datagram sockets**: Flight Socket accepts a WebSocket URL and exposes a
   connection-oriented message channel. It has no UDP endpoint, local bind,
   `sendTo`/`readFrom`, peer-address metadata, or datagram delivery semantics.
-  `DatagramSocket` therefore retains OpenFL's `sys.net.UdpSocket` transport on
-  native targets and remains unavailable on HTML5.
+  `DatagramSocket` retains OpenFL's `sys.net.UdpSocket` transport. The
+  Flight desktop loop owns receive polling on HashLink and hxcpp. The
+  type is unavailable on HTML5.
 
 - **DNS resolution**. OpenFL queries configured name servers through
   Haxe's sys TCP socket. It parses DNS resource records and dispatches the

@@ -3,7 +3,13 @@ package openfl.net;
 #if (!flash && !html5)
 import haxe.io.Bytes;
 import haxe.io.Error;
+#if (hl || cpp)
+import openfl.utils._internal.NativeWorkerLoop;
+import sys.thread.EventLoop;
+import sys.thread.EventLoop.EventHandler;
+#else
 import haxe.Timer;
+#end
 import openfl.errors.ArgumentError;
 import openfl.errors.IOError;
 import openfl.errors.IllegalOperationError;
@@ -103,7 +109,12 @@ class DatagramSocket extends EventDispatcher
 	@:noCompletion private var __iBytes:Bytes = Bytes.alloc(4096);
 	@:noCompletion private var __buffer:ByteArray;
 	@:noCompletion private var __localAddress:String;
+	#if (hl || cpp)
+	@:noCompletion private var __pollLoop:EventLoop;
+	@:noCompletion private var __pollTimer:EventHandler;
+	#else
 	@:noCompletion private var __pollTimer:Timer;
+	#end
 
 	/**
 		Creates a DatagramSocket object
@@ -366,14 +377,24 @@ class DatagramSocket extends EventDispatcher
 	@:noCompletion private function __startPolling():Void
 	{
 		if (__pollTimer != null) return;
+		#if (hl || cpp)
+		__pollLoop = NativeWorkerLoop.current();
+		__pollTimer = __pollLoop.repeat(function() __onFrameUpdate(null), 10);
+		#else
 		__pollTimer = new Timer(10);
 		__pollTimer.run = function():Void __onFrameUpdate(null);
+		#end
 	}
 
 	@:noCompletion private function __stopPolling():Void
 	{
 		if (__pollTimer == null) return;
+		#if (hl || cpp)
+		__pollLoop.cancel(__pollTimer);
+		__pollLoop = null;
+		#else
 		__pollTimer.stop();
+		#end
 		__pollTimer = null;
 	}
 
