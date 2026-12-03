@@ -410,6 +410,8 @@ class Window #if lime extends LimeWindow #end
 			(down, charCode, keyCode, location, control, alt, shift, command) -> {
 				var currentStage = stage;
 				if (currentStage == null) return false;
+				currentStage.__dispatchPendingMouseEvent();
+				if (stage != currentStage) return false;
 				var type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
 				return currentStage.__dispatchKey(type, charCode, keyCode, location, control, alt, shift, command).isDefaultPrevented()
 					|| currentStage.__cancelKeySignal;

@@ -156,8 +156,31 @@ try {
       await pointer('mousePressed', 90, 'left', 1);
       await pointer('mouseReleased', 90, 'left', 0);
     }
-    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Mouse-derived touch and click sequence');
-    console.log('PASS public Stage mouse-derived touch');
+    await until(() => evaluate("document.body?.dataset.flightApp === 'keyboard'"), 'Mouse-derived touch and click sequence');
+    await evaluate(`(() => {
+      window.stageKeyDefaults = [];
+      for (const type of ['keydown', 'keyup']) {
+        window.addEventListener(type, event => {
+          if (event.code === 'KeyX' || (event.code === 'Tab' && type === 'keydown')) {
+            window.stageKeyDefaults.push([event.code, type, event.defaultPrevented]);
+          }
+        });
+      }
+    })()`);
+    for (const [key, code, keyCode, modifiers] of [
+      ['c', 'KeyC', 67, 2], ['x', 'KeyX', 88, 2], [' ', 'Space', 32, 0],
+      ['Tab', 'Tab', 9, 0], ['Tab', 'Tab', 9, 0], ['a', 'KeyA', 65, 0], ['x', 'KeyX', 88, 0]
+    ]) {
+      for (const type of ['rawKeyDown', 'keyUp']) {
+        await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: keyCode, modifiers });
+      }
+    }
+    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public Stage keyboard and Tab focus sequence');
+    assert.deepEqual(await evaluate('window.stageKeyDefaults'), [
+      ['KeyX', 'keydown', true], ['KeyX', 'keyup', true], ['Tab', 'keydown', true],
+      ['Tab', 'keydown', true], ['KeyX', 'keydown', true], ['KeyX', 'keyup', true]
+    ]);
+    console.log('PASS public Stage mouse-derived touch, focus, and keyboard input');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');

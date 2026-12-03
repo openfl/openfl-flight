@@ -31,6 +31,16 @@ if [ -z "$window" ] || ! xdotool windowfocus --sync "$window" \
   cat "$work/probe.log" >&2
   exit 1
 fi
+for _ in $(seq 1 100); do
+  if grep -q '^OPENFL_STAGE_KEYBOARD_READY$' "$work/probe.log"; then break; fi
+  if ! kill -0 "$probe" 2>/dev/null; then break; fi
+  sleep 0.05
+done
+if ! grep -q '^OPENFL_STAGE_KEYBOARD_READY$' "$work/probe.log" \
+  || ! xdotool key --delay 70 ctrl+c ctrl+x space Tab Tab a x; then
+  cat "$work/probe.log" >&2
+  exit 1
+fi
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
   exit 1

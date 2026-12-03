@@ -4,9 +4,13 @@ import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.EventPhase;
 import openfl.events.FocusEvent;
+import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
 import openfl.events.TouchEvent;
 import openfl.geom.Rectangle;
+import openfl.text.TextField;
+import openfl.text.TextFieldType;
+import openfl.ui.Keyboard;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 
@@ -119,14 +123,24 @@ class PublicStageTouchProbe
 		});
 
 		var clicks = 0;
+		var keyboardReady = false;
+		var done = false;
+		installKeyboardChecks(root, right, () -> keyboardReady, () -> {
+			done = true;
+			#if sys
+			window.close();
+			#else
+			js.Browser.document.body.dataset.flightApp = "pass";
+			#end
+		});
 		stage.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
-			if (clicks != 1) return;
+			if (keyboardReady || clicks != 1) return;
 			if (event.target != right || event.eventPhase != EventPhase.CAPTURING_PHASE)
 				throw "The Stage capture phase did not see the hit target.";
 			event.stopPropagation();
 		}, true);
 		right.addEventListener(MouseEvent.CLICK, _ -> {
-			if (++clicks != 2) return;
+			if (keyboardReady || ++clicks != 2) return;
 			if (stage.focus != right || focusChanges != 2 || rightDowns != 1 || leftReleases != 1)
 				throw "Wrong mouse focus, capture stop, or release-outside behavior.";
 			final expected = [
@@ -138,10 +152,11 @@ class PublicStageTouchProbe
 				"touchTap:capture", "touchTap:right", "touchTap:bubble"
 			];
 			if (events.join(",") != expected.join(",")) throw "Unexpected Stage touch sequence " + events.join(",");
+			keyboardReady = true;
 			#if sys
-			window.close();
+			Sys.println("OPENFL_STAGE_KEYBOARD_READY");
 			#else
-			js.Browser.document.body.dataset.flightApp = "pass";
+			js.Browser.document.body.dataset.flightApp = "keyboard";
 			#end
 		});
 
@@ -160,9 +175,74 @@ class PublicStageTouchProbe
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (Sys.time() > deadline) throw "Timed out before exercising Stage touch input.";
 		});
-		if (app.exec() != 0 || clicks != 2) throw "The native Stage touch probe did not finish.";
-		Sys.println("PASS public Stage mouse-derived touch");
+		if (app.exec() != 0 || !done) throw "The native Stage input probe did not finish.";
+		Sys.println("PASS public Stage mouse-derived touch, focus, and keyboard input");
 		#end
+	}
+
+	private static function installKeyboardChecks(root:Sprite, button:Sprite, ready:Void->Bool, finish:Void->Void):Void
+	{
+		final stage = root.stage;
+		button.buttonMode = true;
+		button.focusRect = true;
+		button.tabIndex = 2;
+		final editor = new TextField();
+		editor.x = 20;
+		editor.y = 70;
+		editor.width = 90;
+		editor.height = 24;
+		editor.type = TextFieldType.INPUT;
+		editor.tabIndex = 4;
+		root.addChild(editor);
+
+		final order:Array<String> = [];
+		button.addEventListener(Event.COPY, event -> {
+			if (!ready() || !event.bubbles || !event.cancelable || event.target != button) throw "Unexpected Stage COPY.";
+			order.push("copy");
+		});
+		button.addEventListener(Event.CUT, _ -> throw "A prevented key dispatched CUT.");
+		button.addEventListener(MouseEvent.CLICK, _ -> {
+			if (order.length != 0 && order[order.length - 1] == "spaceDown") order.push("spaceClick");
+		});
+		var tabAttempts = 0;
+		button.addEventListener(FocusEvent.KEY_FOCUS_CHANGE, event -> {
+			if (event.relatedObject != editor || event.shiftKey || !event.cancelable || stage.focus != button)
+				throw "Unexpected Tab focus target.";
+			order.push("tab");
+			if (++tabAttempts == 1) event.preventDefault();
+		});
+		root.addEventListener(KeyboardEvent.KEY_DOWN, event -> {
+			if (!ready()) return;
+			switch (event.keyCode)
+			{
+				case Keyboard.SPACE if (event.target == button): order.push("spaceDown");
+				case Keyboard.X:
+					if (event.eventPhase != EventPhase.CAPTURING_PHASE || !event.cancelable) throw "Wrong keyboard capture.";
+					order.push(event.ctrlKey && event.target == button ? "cutDown" : "editDown");
+					event.preventDefault();
+				default:
+			}
+		}, true);
+		root.addEventListener(KeyboardEvent.KEY_UP, event -> {
+			if (!ready()) return;
+			switch (event.keyCode)
+			{
+				case Keyboard.SPACE if (event.target == button): order.push("spaceUp");
+				case Keyboard.X if (event.ctrlKey && event.target == button):
+					order.push("cutUp");
+					event.preventDefault();
+				case Keyboard.X if (event.target == editor):
+					order.push("editUp");
+					event.preventDefault();
+					haxe.Timer.delay(() -> {
+						if (stage.focus != editor || editor.text != "a"
+							|| order.join(",") != "copy,cutDown,cutUp,spaceDown,spaceClick,spaceUp,tab,tab,editDown,editUp")
+							throw 'Wrong keyboard or Tab sequence $order with editor text ${editor.text}.';
+						finish();
+					}, 10);
+				default:
+			}
+		});
 	}
 
 	private static function box(x:Float, color:Int):Sprite
