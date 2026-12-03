@@ -1,7 +1,10 @@
 import haxe.Timer;
 import openfl.events.Event;
+import openfl.events.ProgressEvent;
 import openfl.events.SampleDataEvent;
 import openfl.media.Sound;
+import openfl.utils.ByteArray;
+import openfl.utils.Endian;
 
 class WebSoundSamplesProbe
 {
@@ -12,6 +15,7 @@ class WebSoundSamplesProbe
 		#if harness_reference_audio
 		lime.media.AudioManager.init();
 		#end
+		checkPcmSlice();
 		final output:Dynamic = js.Syntax.code("globalThis.openflAudioProbe");
 		final sound = new Sound();
 		var requests = 0;
@@ -58,5 +62,23 @@ class WebSoundSamplesProbe
 			event.data.writeFloat(0.25);
 			event.data.writeFloat(-0.125);
 		}
+	}
+
+	static function checkPcmSlice():Void
+	{
+		final bytes = new ByteArray(8);
+		bytes.endian = Endian.LITTLE_ENDIAN;
+		for (sample in [1, 8192, -4096, 2]) bytes.writeShort(sample);
+		bytes.endian = Endian.BIG_ENDIAN;
+		bytes.position = 2;
+		final sound = new Sound();
+		var countsMatch = false;
+		sound.addEventListener(ProgressEvent.PROGRESS, event -> {
+			countsMatch = event.bytesLoaded == 4 && event.bytesTotal == 4;
+		});
+		sound.loadPCMFromByteArray(bytes, 2, "short", false, 1000);
+		if (!countsMatch || bytes.position != 2 || sound.length != 2)
+			throw "Browser PCM slicing changed the source offset, progress counts, or duration.";
+		sound.close();
 	}
 }

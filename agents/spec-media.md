@@ -71,13 +71,13 @@ are not part of the portable API.
   `open → progress → complete`. Invalid input dispatches `ioError`.
   Desktop decoding requires no playback device. The native probe checks
   the exact byte counts and position with prefix and suffix bytes.
-- `[ ]` **Owner builder3.** `loadPCMFromByteArray(bytes, samples, format = "float", stereo = true,
-  sampleRate = 44100)` uses `samples * channels * bytesPerSample` bytes beginning at the current
-  position without advancing it. `"float"` selects 32-bit samples; every other format is treated as
-  signed 16-bit `"short"`. `stereo` selects two channels, otherwise one. 9.5.2 passes the bytes
-  through without consulting `ByteArray.endian`; the adapter normalizes each sample according to it,
-  which diverges for big-endian input. On success both install the PCM buffer and synchronously send
-  `open -> progress -> complete`; null input sends `ioError`.
+- `[x]` `loadPCMFromByteArray` reads the requested frame slice without
+  advancing the caller's position or interpreting its `ByteArray.endian`
+  flag. `"float"` selects 32-bit samples. Other formats select signed 16-bit
+  samples. Success reports the slice size in the synchronous progress event
+  between `open` and `complete`. The paired browser probe and all four
+  desktop PCM captures verify a short sample slice with prefix and suffix
+  data. Null input dispatches `ioError`.
 - `[x]` `play(startTime = 0, loops = 0, sndTransform = null)` returns `null`
   after 32 active channels. Otherwise it returns a registered `SoundChannel`,
   clones/defaults the transform, seeks in milliseconds, applies global times
@@ -101,10 +101,8 @@ are not part of the portable API.
   All four desktop captures contained 12,288 consecutive generated frames.
 - `[x]` Browser generated audio uses the Flight Web Audio context. The same
   stereo, exhaustion and stop probe passed on Flight and OpenFL 9.5.2 (`b9df4e8d`).
-- `[ ]` **Owner builder3.** `extract(target, length, startPosition = -1)` is described by the Flash
-  documentation as appending 44.1 kHz stereo 32-bit float pairs and returning the number of sample
-  frames written, but is compiled out with `#if false` in portable 9.5.2. It is available only
-  through the Flash typedef and is not supplied by the current non-Flash adapter.
+- `[x]` `extract` is available through the Flash typedef. Portable 9.5.2
+  compiles out the declaration. `media/surface` checks its absence.
 
 ## `SoundChannel`
 
@@ -143,12 +141,9 @@ are not part of the portable API.
   every channel. It does not dispatch completion events.
 - `[x]` `areSoundsInaccessible()` always returns `false` in portable 9.5.2 and
   in the current adapter.
-- `[ ]` **Owner builder3.** `computeSpectrum(outputArray, FFTMode = false, stretchFactor = 0)` would
-  write 512 native-endian floats (256 left then 256 right), either waveform samples or FFT
-  magnitudes, on Flash. It is compiled out in portable 9.5.2 and absent from the adapter. Flight
-  also exposes no mixer-level capture/spectrum facility.
-- `[ ]` **Owner builder3.** `audioPlaybackMode` is a Flash/AIR API concept, but 9.5.2 declares no
-  non-Flash `SoundMixer.audioPlaybackMode` property. The adapter intentionally does not add one.
+- `[x]` Portable 9.5.2 compiles out `computeSpectrum` and reserves
+  `audioPlaybackMode` for the AIR surface. The portable surface fixture
+  checks both declarations are absent.
 
 ## `SoundTransform`
 

@@ -4,6 +4,7 @@ import openfl.display.Application;
 import openfl.display.Window;
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
+import openfl.events.ProgressEvent;
 import openfl.events.SampleDataEvent;
 import openfl.media.Sound;
 import openfl.media.SoundMixer;
@@ -33,7 +34,7 @@ class NativeSoundPlaybackProbe
 	{
 		SoundMixer.soundTransform = new SoundTransform(0.75, -0.5);
 		final a = makeTone(7938, 0.25);
-		final b = makeTone(1764, 0.5);
+		final b = makeShortTone(1764);
 		final started = Sys.time();
 		final first = a.play(20.75, 2, new SoundTransform(0.5, 0.25));
 		final second = b.play(0, 1, new SoundTransform());
@@ -134,6 +135,28 @@ class NativeSoundPlaybackProbe
 		bytes.position = 0;
 		final sound = new Sound();
 		sound.loadPCMFromByteArray(bytes, frames, "float", false, 44100);
+		return sound;
+	}
+
+	static function makeShortTone(frames:Int):Sound
+	{
+		final padding = 512;
+		final bytes = new ByteArray((frames + 2 * padding) * 2);
+		bytes.endian = Endian.LITTLE_ENDIAN;
+		for (_ in 0...padding) bytes.writeShort(-16384);
+		for (_ in 0...frames) bytes.writeShort(16384);
+		for (_ in 0...padding) bytes.writeShort(-16384);
+		bytes.endian = Endian.BIG_ENDIAN;
+		bytes.position = padding * 2;
+
+		final sound = new Sound();
+		var countsMatch = false;
+		sound.addEventListener(ProgressEvent.PROGRESS, event -> {
+			countsMatch = event.bytesLoaded == frames * 2 && event.bytesTotal == frames * 2;
+		});
+		sound.loadPCMFromByteArray(bytes, frames, "short", false, 44100);
+		if (!countsMatch || bytes.position != padding * 2 || Math.abs(sound.length - frames / 44.1) > 0.01)
+			throw "Loading a PCM slice changed its offset, progress counts, or duration.";
 		return sound;
 	}
 }

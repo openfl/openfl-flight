@@ -390,28 +390,27 @@ class Sound extends EventDispatcher
 			return;
 		}
 
-		var bitsPerSample = format == "float" ? 32 : 16;
-		var channels = stereo ? 2 : 1;
-		var bytesLength = Std.int(samples * channels * (bitsPerSample / 8));
+		final bitsPerSample = format == "float" ? 32 : 16;
+		final channels = stereo ? 2 : 1;
+		final requestedBytes = Std.int(samples * channels * (bitsPerSample / 8));
+		final offset = bytes.position;
+		final available = bytes.length - offset;
+		// A zero length chooses the rest of the bytes. At position zero the
+		// reference keeps the existing buffer if it is smaller than requested.
+		final bytesLength = requestedBytes == 0 || (offset == 0 && requestedBytes >= available) ? available : requestedBytes;
+		final rate = Std.int(sampleRate);
 		#if (flight >= "0.6.0" && (hl || cpp))
-		if (samples <= 0 || samples > Std.int((bytes.length - bytes.position) / (channels * (bitsPerSample / 8))) || sampleRate <= 0
-			|| !Math.isFinite(sampleRate))
+		if (bytesLength < 0 || bytesLength > available || rate <= 0 || !Math.isFinite(sampleRate))
 		{
 			dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, "Invalid PCM samples or sample rate"));
 			return;
 		}
+		#else
+		if (bytesLength < 0 || bytesLength > available) throw haxe.io.Error.OutsideBounds;
 		#end
-		var source = Bytes.alloc(bytesLength);
-		var bytesPerSample = Std.int(bitsPerSample / 8);
-		for (sample in 0...Std.int(bytesLength / bytesPerSample))
-		{
-			for (byte in 0...bytesPerSample)
-			{
-				source.set(sample * bytesPerSample + byte, bytes[bytes.position + sample * bytesPerSample + byte]);
-			}
-		}
 
-		var resource = __createFlightPCMResource(source, bitsPerSample, channels, sampleRate);
+		final source:Bytes = bytes;
+		final resource = __createFlightPCMResource(source.sub(offset, bytesLength), bitsPerSample, channels, rate);
 		#if (flight >= "0.6.0" && (hl || cpp))
 		if (resource == null)
 		{
@@ -424,7 +423,7 @@ class Sound extends EventDispatcher
 		__flightResource = resource;
 		__urlLoading = false;
 		dispatchEvent(new Event(Event.OPEN));
-		dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, bytes.length, bytes.length));
+		dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, bytesLength, bytesLength));
 		dispatchEvent(new Event(Event.COMPLETE));
 	}
 
