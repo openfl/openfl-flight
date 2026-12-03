@@ -53,7 +53,10 @@ class PublicStageTouchProbe
 		root.addChild(rightBranch);
 		// Each front branch covers the right point geometrically, but cannot take the hit.
 		final disabled = box(80, 0xFFFFFF);
-		disabled.mouseEnabled = disabled.mouseChildren = false;
+		if (Reflect.field(disabled, "mouseEnabled") != true) throw "Reflection did not read mouseEnabled.";
+		Reflect.setField(disabled, "mouseEnabled", false);
+		if (disabled.mouseEnabled) throw "Reflection did not write mouseEnabled.";
+		disabled.mouseChildren = false;
 		root.addChild(disabled);
 		final masked = box(80, 0xFFFFFF);
 		final mask = box(120, 0xFFFFFF);

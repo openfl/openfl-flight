@@ -22,6 +22,7 @@ import openfl.display.NativeWindowType;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
+@:access(openfl.display.NativeWindow)
 class DesktopScenario {
 	public static function run():Dynamic {
 		var nativeApplication = NativeApplication.nativeApplication;

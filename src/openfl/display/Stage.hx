@@ -50,7 +50,7 @@ import lime.ui.Window;
 #if (js && html5)
 import js.html.Element;
 #elseif js
-typedef Element = Dynamic;
+private typedef Element = Dynamic;
 #end
 
 #if !openfl_debug

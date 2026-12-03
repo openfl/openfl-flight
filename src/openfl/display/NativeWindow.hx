@@ -874,7 +874,7 @@ class NativeWindow extends EventDispatcher
 		@see `NativeWindow.width`
 		@see `NativeWindow.height`
 	**/
-	public var minSize(get, set):Point;
+	private var minSize(get, set):Point;
 
 	@:noCompletion private function get_minSize():Point
 	{
@@ -933,7 +933,7 @@ class NativeWindow extends EventDispatcher
 		@see `NativeWindow.width`
 		@see `NativeWindow.height`
 	**/
-	public var maxSize(get, set):Point;
+	private var maxSize(get, set):Point;
 
 	@:noCompletion private function get_maxSize():Point
 	{
