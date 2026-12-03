@@ -3,8 +3,10 @@ import openfl.display.Application;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.EventPhase;
+import openfl.events.FocusEvent;
 import openfl.events.MouseEvent;
 import openfl.events.TouchEvent;
+import openfl.geom.Rectangle;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 
@@ -26,8 +28,28 @@ class PublicStageTouchProbe
 		final root = Lib.current;
 		final left = box(20, 0x29A86F);
 		final right = box(80, 0x994010);
+		left.tabEnabled = right.tabEnabled = true;
 		root.addChild(left);
 		root.addChild(right);
+		// Each front branch covers the right point geometrically, but cannot take the hit.
+		final disabled = box(80, 0xFFFFFF);
+		disabled.mouseEnabled = disabled.mouseChildren = false;
+		root.addChild(disabled);
+		final masked = box(80, 0xFFFFFF);
+		final mask = box(120, 0xFFFFFF);
+		root.addChild(masked);
+		root.addChild(mask);
+		masked.mask = mask;
+		final clipped = box(80, 0xFFFFFF);
+		clipped.scrollRect = new Rectangle(0, 0, 5, 40);
+		root.addChild(clipped);
+
+		final hitArea = box(0, 0xFFFFFF);
+		hitArea.y = 0;
+		hitArea.visible = false;
+		hitArea.mouseEnabled = false;
+		right.addChild(hitArea);
+		right.hitArea = hitArea;
 		Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
 
 		final events:Array<String> = [];
@@ -82,9 +104,31 @@ class PublicStageTouchProbe
 			Multitouch.inputMode = MultitouchInputMode.NONE;
 		});
 
+		var focusChanges = 0;
+		left.addEventListener(FocusEvent.MOUSE_FOCUS_CHANGE, event -> {
+			if (event.relatedObject != right || !event.cancelable || !event.bubbles || stage.focus != left)
+				throw "Wrong old focus or proposed target in MOUSE_FOCUS_CHANGE.";
+			if (++focusChanges == 1) event.preventDefault();
+		});
+		var leftReleases = 0;
+		left.addEventListener(MouseEvent.RELEASE_OUTSIDE, _ -> leftReleases++);
+		var rightDowns = 0;
+		right.addEventListener(MouseEvent.MOUSE_DOWN, _ -> {
+			if (stage.focus != left) throw "The vetoed mouse focus change took effect.";
+			rightDowns++;
+		});
+
 		var clicks = 0;
+		stage.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
+			if (clicks != 1) return;
+			if (event.target != right || event.eventPhase != EventPhase.CAPTURING_PHASE)
+				throw "The Stage capture phase did not see the hit target.";
+			event.stopPropagation();
+		}, true);
 		right.addEventListener(MouseEvent.CLICK, _ -> {
 			if (++clicks != 2) return;
+			if (stage.focus != right || focusChanges != 2 || rightDowns != 1 || leftReleases != 1)
+				throw "Wrong mouse focus, capture stop, or release-outside behavior.";
 			final expected = [
 				"touchBegin:capture", "touchBegin:left", "touchBegin:bubble",
 				"touchMove:right", "touchOut:left", "touchRollOut:left", "touchRollOver:right", "touchOver:right",

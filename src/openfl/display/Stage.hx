@@ -1301,42 +1301,25 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		return cancelTab;
 	}
 
-	@:noCompletion private function __mouseHit(object:DisplayObject, stageX:Float, stageY:Float):Dynamic
+	@:noCompletion private function __mouseHit(object:DisplayObject, stageX:Float, stageY:Float, asHitArea:Bool = false):StagePointerHit
 	{
-		if (object == null || !object.visible || object.__maskTarget != null || !object.__isPointInScrollRect(stageX, stageY))
+		final container = Std.downcast(object, DisplayObjectContainer);
+		final interactive = Std.downcast(object, InteractiveObject);
+		final sprite = Std.downcast(object, Sprite);
+		final enabled = interactive != null && interactive.mouseEnabled;
+		if ((!asHitArea && !object.visible) || object.__isMask
+			|| (!asHitArea && interactive != null && !enabled && (container == null || !container.mouseChildren)))
 		{
 			return {hit: false, target: null};
 		}
-		if (object.mask != null && !object.mask.__hitTestMask(stageX, stageY)) return {hit: false, target: null};
 
-		var container:DisplayObjectContainer = (object is DisplayObjectContainer) ? cast object : null;
-		var sprite:Sprite = (object is Sprite) ? cast object : null;
-		var ownHit = sprite != null && sprite.hitArea != null
-			? sprite.hitArea.__hitTest(stageX, stageY, true)
-			: (container == null ? ((object is SimpleButton) ? cast(object, SimpleButton).__hitTestInteractive(stageX, stageY, true) : object.__hitTest(stageX,
-				stageY, true)) : object.__graphics != null && object.__graphics.__hitTest(stageX, stageY, true));
-
-		if (container != null)
+		if (object.__isPointInScrollRect(stageX, stageY) && (object.mask == null || object.mask.__hitTestMask(stageX, stageY)))
 		{
-			if (!container.mouseChildren)
+			if (container == null)
 			{
-				var branchHit = ownHit;
-				if (!branchHit)
-				{
-					var i = container.__children.length;
-					while (--i >= 0)
-					{
-						if (__mouseHit(container.__children[i], stageX, stageY).hit)
-						{
-							branchHit = true;
-							break;
-						}
-					}
-				}
-				return {
-					hit: branchHit,
-					target: branchHit && (container is InteractiveObject) && cast(container, InteractiveObject).mouseEnabled ? cast container : null
-				};
+				final button = Std.downcast(object, SimpleButton);
+				final hit = button == null ? object.__hitTest(stageX, stageY, true) : button.__hitTestInteractive(stageX, stageY, true);
+				return {hit: hit, target: hit && enabled ? interactive : null};
 			}
 
 			var descendantHit = false;
@@ -1347,14 +1330,19 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 				if (result.hit)
 				{
 					descendantHit = true;
+					if (!container.mouseChildren) break;
 					if (result.target != null) return result;
 				}
 			}
-			ownHit = ownHit || descendantHit;
+			if (descendantHit || ((sprite == null || sprite.hitArea == null) && object.__graphics != null && object.__graphics.__hitTest(stageX, stageY, true)))
+				return {hit: true, target: enabled ? interactive : null};
 		}
 
-		var interactive:InteractiveObject = (object is InteractiveObject) ? cast object : null;
-		return {hit: ownHit, target: ownHit && interactive != null && interactive.mouseEnabled ? interactive : null};
+		// A designated hit area supplies geometry even when its own display object is hidden.
+		final area = sprite == null ? null : sprite.hitArea;
+		if (!asHitArea && area != null && area != sprite && !area.mouseEnabled && __mouseHit(area, stageX, stageY, true).hit)
+			return {hit: true, target: enabled ? interactive : null};
+		return {hit: false, target: null};
 	}
 
 	@:noCompletion private function __resolveMouseTarget(stageX:Float, stageY:Float):InteractiveObject
@@ -2050,6 +2038,12 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__logicalHeight = height;
 		__resize();
 	}
+}
+
+private typedef StagePointerHit =
+{
+	final hit:Bool;
+	final target:InteractiveObject;
 }
 #else
 typedef Stage = flash.display.Stage;
