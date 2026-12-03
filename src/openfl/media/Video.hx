@@ -10,7 +10,7 @@ import flight.esm.Video as FlightVideo;
 import flight.esm.types.scene2d_contract.Types.Sprite as FlightSpriteData;
 import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
 import flight.esm.types.video.Types.VideoResource as FlightVideoResource;
-#else
+#elseif !openfl_flight_native_host
 import flight.Scene2D as FlightScene2D;
 import flight.Texture as FlightTexture;
 import flight.Video as FlightVideo;
@@ -23,10 +23,7 @@ import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 import openfl.net.NetStream;
 
-/**
-	A display-list surface for video playback. Frame decoding and rendering are
-	left as a Flight integration point.
-**/
+/** A display-list surface for frames supplied by a `NetStream`. **/
 #if !openfl_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
@@ -42,8 +39,10 @@ class Video extends DisplayObject
 	public var videoWidth(get, never):Int;
 
 	@:noCompletion private var __height:Float;
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightResource:FlightVideoResource;
 	@:noCompletion private var __flightTexture:FlightTextureData;
+	#end
 	@:noCompletion private var __stream:NetStream;
 	@:noCompletion private var __smoothing:Bool;
 	@:noCompletion private var __width:Float;
@@ -59,6 +58,7 @@ class Video extends DisplayObject
 		__height = height;
 		smoothing = false;
 		deblocking = 0;
+		#if !openfl_flight_native_host
 		__flightResource = FlightVideo.createVideoResource();
 		__flightTexture = FlightTexture.createVideoTexture(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource, {sampler: FlightTexture.createPixelArtSampler()});
 		#if (js && flight_esm)
@@ -68,6 +68,7 @@ class Video extends DisplayObject
 		#else
 		var sprite:FlightSpriteData = FlightScene2D.createSprite({data: {texture: __flightTexture}});
 		__flightNode = sprite;
+		#end
 		#end
 		__syncFlightNode();
 	}
@@ -127,12 +128,20 @@ class Video extends DisplayObject
 
 	@:noCompletion private function get_videoHeight():Int
 	{
+		#if openfl_flight_native_host
+		return 0;
+		#else
 		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceHeight(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
+		#end
 	}
 
 	@:noCompletion private function get_videoWidth():Int
 	{
+		#if openfl_flight_native_host
+		return 0;
+		#else
 		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceWidth(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
+		#end
 	}
 
 	@:noCompletion private function get_smoothing():Bool
@@ -144,11 +153,13 @@ class Video extends DisplayObject
 	{
 		if (__smoothing == value) return value;
 		__smoothing = value;
+		#if !openfl_flight_native_host
 		if (__flightTexture != null)
 		{
 			__flightTexture.sampler = value ? FlightTexture.createClampLinearSampler() : FlightTexture.createPixelArtSampler();
 			__setRenderDirty();
 		}
+		#end
 		return value;
 	}
 
