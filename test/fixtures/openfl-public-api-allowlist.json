@@ -63,5 +63,7 @@
   "openfl.utils.AssetManifest.name": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true},
   "openfl.utils.AssetManifest.rootPath": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true},
   "openfl.utils.AssetManifest.serialize": {"kinds": ["ADDED"], "reason": "Lime AssetManifest supplies serialize on the reference path."},
-  "openfl.utils.AssetManifest.version": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true}
+  "openfl.utils.AssetManifest.version": {"kinds": ["ADDED"], "reason": "The Lime-free manifest declares this inherited Lime manifest field.", "npmMissing": true},
+  "openfl.utils.clearInterval": {"kinds": ["ADDED"], "profiles": ["npm CommonJS TypeScript", "npm ESM TypeScript"], "reason": "The published utils barrel already exports this JavaScript function. Flight supplies its missing declaration file."},
+  "openfl.utils.setInterval": {"kinds": ["ADDED"], "profiles": ["npm CommonJS TypeScript", "npm ESM TypeScript"], "reason": "The published utils barrel already exports this JavaScript function. Flight supplies its missing declaration file."}
 }
