@@ -79,7 +79,8 @@ try {
   if (as3Startup) {
     const state = () => evaluate(`({
       canvas: document.querySelector('canvas') !== null,
-      error: document.documentElement?.dataset.openflError
+      error: document.documentElement?.dataset.openflError,
+      stack: document.documentElement?.dataset.openflStack
     })`);
     await until(async () => {
       const startup = await state();

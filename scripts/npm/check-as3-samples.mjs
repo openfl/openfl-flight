@@ -59,11 +59,15 @@ async function check(name, project, npm, output) {
   const markup = readFileSync(path.join(project, config.compilerOptions['html-template']), 'utf8');
   writeFileSync(template, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
 window.addEventListener("error", event => {
-  if (event.message) document.documentElement.dataset.openflError ||= event.message;
+  if (event.message) reportOpenFLError(event.error || event.message);
   else if (event.target instanceof HTMLScriptElement)
     document.documentElement.dataset.openflError ||= "Failed to load script " + new URL(event.target.src).pathname;
 }, true);
-window.addEventListener("unhandledrejection", event => { document.documentElement.dataset.openflError ||= String(event.reason); });
+window.addEventListener("unhandledrejection", event => reportOpenFLError(event.reason));
+function reportOpenFLError(error) {
+  document.documentElement.dataset.openflError ||= String(error);
+  if (error?.stack) document.documentElement.dataset.openflStack ||= error.stack.split("\\n").slice(0, 8).join("\\n");
+}
 </script>`));
   const resolveDependency = createRequire(path.join(project, 'asconfig.json')).resolve;
   const resolveSampleDependency = createRequire(path.join(samples, 'package.json')).resolve;
@@ -115,7 +119,7 @@ window.addEventListener("unhandledrejection", event => { document.documentElemen
   const startup = serializedStartup && JSON.parse(serializedStartup);
   if (browser.code !== 0 || startup?.error || browser.missingBundle || !startup?.canvas) {
     const probeError = browser.text.match(/^Error: (.+)$/m)?.[1];
-    const detail = startup?.error || browser.missingBundle || probeError ||
+    const detail = startup?.stack || startup?.error || browser.missingBundle || probeError ||
       (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
     return { name, result: 'browser failure', detail };
   }
