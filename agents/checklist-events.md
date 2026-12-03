@@ -165,24 +165,21 @@ routers for those paths. The current core programmatic router is close to the
 - [ ] Only mouse down, move, and up are wired by the current Stage. Wheel,
   relative motion, leave, context-menu/default handling, pending move
   coalescing, cursor resolution, and release-outside behavior are absent.
-- [!] OpenFL can cancel the originating Lime signal after a cancelable event is
-  default-prevented. Flight DOM input currently decides `preventDefault` before
-  emitting and exposes no deferred native-default callback; see
-  `agents/flight-upstream.md`, “Input: dynamic preventDefault support.”
+- [x] Stage wheel listeners can cancel the originating host action with
+  `preventDefault()`. Lime cancels its signal and the Flight web adapter
+  cancels the DOM wheel event. `PublicStageWebSmoke` verifies canceled and
+  uncanceled DOM wheel events, coordinates, and signed deltas.
 
 ### Click and double-click synthesis
 
-- [!] OpenFL remembers the down target separately for left, middle, and right
-  buttons. Up on the same target generates `CLICK`, `MIDDLE_CLICK`, or
-  `RIGHT_CLICK`; left up elsewhere dispatches `RELEASE_OUTSIDE` to the original
-  down target. The adapter generates none of these. Flight Interaction owns this
-  state but lacks the required one-shot pre-bubble ingress hook.
-- [!] Left double-click requires `target.doubleClickEnabled`, the same target as
-  the previous click, and elapsed time strictly below 500 ms. There is no
-  coordinate-distance threshold. A successful double-click clears the stored
-  target/time; a non-enabled target also clears them. Flight has no per-node
-  equivalent for `doubleClickEnabled`, and resolved interaction ingress remains
-  unavailable.
+- [x] Stage tracks each button's down target. It synthesizes the corresponding
+  click on release over that target and sends `RELEASE_OUTSIDE` to the original
+  left-button target on release elsewhere. `PublicStageWebSmoke` interleaves the
+  three buttons across two targets.
+- [x] Stage synthesizes left double-click for the same enabled target when
+  the clicks are less than 500 ms apart, then clears the accumulated click.
+  `PublicStageWebSmoke` checks two clicks on one target, target changes, and
+  disabled targets.
 - [ ] On Lime 8.1+, raw down/up events may receive `window.clickCount`; synthesized
   click/double-click events in this source are created with `clickCount == 0`.
   The adapter has no corresponding raw count.
@@ -191,16 +188,10 @@ routers for those paths. The current core programmatic router is close to the
 
 ### Over/out and roll transitions
 
-- [!] When the hit target changes, OpenFL dispatches bubbling `MOUSE_OUT` on the
-  old stack, direct non-bubbling `ROLL_OUT` on departed stack members, direct
-  non-bubbling `ROLL_OVER` on newly entered members, then bubbling `MOUSE_OVER`
-  on the new stack. The explicit source comment requires `MOUSE_OVER` after
-  `ROLL_OVER`. None of this state or dispatch exists in the adapter; Flight's
-  direct roll signals cannot be observed exactly once through its current
-  bubble-only API.
-- [ ] Source semantics distinguish the transitions: `MOUSE_OVER`/`MOUSE_OUT`
-  propagate through the Stage stack; `ROLL_OVER`/`ROLL_OUT` target each changed
-  object directly with `bubbles == false`. The adapter implements neither path.
+- [x] On a target change, Stage dispatches bubbling `MOUSE_OUT` on the old path,
+  non-bubbling `ROLL_OUT` to departed members, non-bubbling `ROLL_OVER` to new
+  members, then bubbling `MOUSE_OVER` on the new path. The browser smoke checks
+  the order on a movement between branches and verifies direct ancestor targets.
 - [ ] Generated over/out events leave `relatedObject` null in the 9.5.2 source.
   Roll-event `localX`/`localY` are computed in the old/new leaf target's space
   even when the roll event targets an ancestor. These surprising details need

@@ -11,6 +11,7 @@ import flight.esm.types.host.Types.InputIngressSource;
 import flight.esm.types.input.Types.InputManagerRaw;
 import js.html.CanvasElement;
 import js.html.Element;
+import js.html.WheelEvent;
 import js.lib.Promise;
 
 /** Binds an OpenFL canvas to the Flight browser window, frame loop and input source. **/
@@ -24,6 +25,8 @@ class FlightWebWindow
 	public final inputSource:InputIngressSource;
 
 	private final loop:AppLoop;
+	private final wheelSource:InputIngressSource;
+	private var activeWheelEvent:WheelEvent;
 	private var onFrame:Int->Void;
 	private var inFrame:Bool;
 	private var closed:Bool;
@@ -50,7 +53,8 @@ class FlightWebWindow
 		input = Input.createInputManager();
 		inputSource = HostWeb.createWebInputIngressSource(canvas);
 		Input.attachPointerInput(HostWeb.webHostInputIngress, input, inputSource, {preventDefault: false});
-		Input.attachWheelInput(HostWeb.webHostInputIngress, input, inputSource, {preventDefault: false});
+		wheelSource = createWheelSource();
+		Input.attachWheelInput(HostWeb.webHostInputIngress, input, wheelSource, {preventDefault: false});
 		loop = App.createAppLoop();
 		Signals.connectSignal(loop.onRender, cast renderFrame);
 		Signals.connectSignal(window.onClose, cast release);
@@ -98,6 +102,38 @@ class FlightWebWindow
 		return closed || App.closeWindow(HostWeb.webHostWindowLifecycle, window);
 	}
 
+	/** Cancels the browser event while Flight is delivering its wheel signal. **/
+	public function cancelWheelDefault():Void
+	{
+		if (activeWheelEvent != null) activeWheelEvent.preventDefault();
+	}
+
+	private function createWheelSource():InputIngressSource
+	{
+		var listener:WheelEvent->Void = null;
+		return HostWeb.createWebInputIngressSource(cast {
+			addEventListener: function(type:String, dispatch:WheelEvent->Void):Void {
+				// Flight chooses passive listeners when it leaves browser defaults enabled.
+				// OpenFL needs the same translation with cancellation decided by its listener.
+				listener = event -> {
+					var previous = activeWheelEvent;
+					activeWheelEvent = event;
+					try dispatch(event) catch (error:Dynamic)
+					{
+						activeWheelEvent = previous;
+						throw error;
+					}
+					activeWheelEvent = previous;
+				};
+				canvas.addEventListener(type, listener, {passive: false});
+			},
+			removeEventListener: function(type:String, _:WheelEvent->Void):Void {
+				canvas.removeEventListener(type, listener);
+				listener = null;
+			}
+		});
+	}
+
 	private function renderFrame():Void
 	{
 		if (closed) return;
@@ -114,7 +150,7 @@ class FlightWebWindow
 	{
 		closed = true;
 		Input.detachPointerInput(input, inputSource);
-		Input.detachWheelInput(input, inputSource);
+		Input.detachWheelInput(input, wheelSource);
 		if (inFrame)
 		{
 			// Flight schedules the next tick after returning from onRender.

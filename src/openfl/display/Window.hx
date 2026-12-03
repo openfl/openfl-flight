@@ -332,12 +332,7 @@ class Window #if lime extends LimeWindow #end
 		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));
 		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
 		FlightSignals.connectSignal(input.onPointerMove, event -> __onWebPointer(event, 0));
-		FlightSignals.connectSignal(input.onWheel, event -> {
-			if (stage == null) return;
-			__onWebPointer(event, 0);
-			stage.__dispatchPendingMouseEvent();
-			stage.__onMouseWheel(event.deltaY);
-		});
+		FlightSignals.connectSignal(input.onWheel, __onWebWheel);
 		__webTextInput = new FlightWebTextInput(input, __webWindow.inputSource, canvas,
 			(down, charCode, keyCode, location, control, alt, shift, command) -> {
 				var currentStage = stage;
@@ -401,6 +396,17 @@ class Window #if lime extends LimeWindow #end
 			stage.__dispatchPendingMouseEvent();
 			if (stage != null) stage.__onMouseButton(x, y, Std.int(event.button), action == 1, 1);
 		}
+	}
+
+	private function __onWebWheel(event:InputPointerData):Void
+	{
+		var currentStage = stage;
+		if (currentStage == null) return;
+		currentStage.__dispatchPendingMouseEvent();
+		if (stage != currentStage) return;
+		currentStage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
+		var delta = event.wheelMode == "pixels" ? -event.deltaY * scale : -event.deltaY;
+		if (currentStage.__onMouseWheel(delta).isDefaultPrevented()) __webWindow.cancelWheelDefault();
 	}
 
 	private function __onWebFrame(delta:Int):Void

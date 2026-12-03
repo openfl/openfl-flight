@@ -24,6 +24,18 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   the exports and validating Royale linking are tracked in
   [the npm build notes](../scripts/npm/README.md).
 
+## Carried Stage mouse behavior
+
+- `Stage` carries the OpenFL 9.5.2 per-button down targets, click and
+  release-outside synthesis, timed double clicks, and hover/roll dispatch.
+  These use the OpenFL display-list hit stack, including direct roll events
+  on ancestors. `PublicStageWebSmoke` exercises the shared Stage router.
+- `FlightWebWindow` keeps Flight's DOM wheel translation and supplies a
+  non-passive listener that retains the original event during synchronous
+  dispatch. The public Stage preserves the OpenFL 9.5.2 wheel direction and
+  pixel scaling and cancels the browser default when an OpenFL wheel listener
+  calls `preventDefault()`.
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

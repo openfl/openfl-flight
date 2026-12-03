@@ -1,4 +1,7 @@
 import js.Browser;
+import js.html.CanvasElement;
+import js.html.PointerEvent;
+import js.html.WheelEvent;
 import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
@@ -25,6 +28,7 @@ class PublicStageWebSmoke
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage)
 			throw "Lib.current is detached from the application Stage.";
+		checkMouseRouting(root, cast Browser.document.querySelector("canvas"));
 
 		final sprite = new Sprite();
 		sprite.x = 6;
@@ -110,5 +114,87 @@ class PublicStageWebSmoke
 		tiles.y = 70;
 		root.addChild(tiles);
 		stage.invalidate();
+	}
+
+	static function checkMouseRouting(root:Sprite, canvas:CanvasElement):Void
+	{
+		final captured = new Array<String>();
+		final branches = [new Sprite(), new Sprite()];
+		final leaves = [new Sprite(), new Sprite()];
+		for (i in 0...2)
+		{
+			final branch = branches[i];
+			final leaf = leaves[i];
+			branch.x = i * 60;
+			leaf.graphics.beginFill(0);
+			leaf.graphics.drawRect(0, 0, 30, 30);
+			branch.addChild(leaf);
+			root.addChild(branch);
+			for (type in [MouseEvent.ROLL_OVER, MouseEvent.ROLL_OUT])
+			{
+				branch.addEventListener(type, event -> {
+					if (event.bubbles || event.target != branch) throw "Roll events must target the changed ancestor directly.";
+					captured.push(type + " parent" + i);
+				});
+			}
+			for (type in [MouseEvent.MOUSE_MOVE, MouseEvent.MOUSE_OVER, MouseEvent.MOUSE_OUT, MouseEvent.ROLL_OVER, MouseEvent.ROLL_OUT,
+				MouseEvent.CLICK, MouseEvent.MIDDLE_CLICK, MouseEvent.RIGHT_CLICK, MouseEvent.RELEASE_OUTSIDE, MouseEvent.DOUBLE_CLICK])
+				leaf.addEventListener(type, _ -> captured.push(type + " leaf" + i));
+		}
+
+		final bounds = canvas.getBoundingClientRect();
+		function pointer(type:String, x:Int, button:Int = 0):Void
+		{
+			canvas.dispatchEvent(new PointerEvent(type,
+				{clientX: Std.int(bounds.left + x), clientY: Std.int(bounds.top + 10), pointerType: "mouse", button: button}));
+		}
+		function wheel(delta:Int):WheelEvent
+		{
+			final event = new WheelEvent("wheel", {cancelable: true, deltaY: delta, deltaMode: 1});
+			final dispatched = canvas.dispatchEvent(event);
+			if (dispatched == event.defaultPrevented) throw "Browser did not return the wheel cancellation state.";
+			return event;
+		}
+
+		leaves[1].addEventListener(MouseEvent.MOUSE_WHEEL, event -> {
+			if (!event.cancelable || event.target != leaves[1] || event.localX != 10 || event.localY != 10)
+				throw "Wheel dispatch used the wrong target or coordinates.";
+			if (event.delta == -3) event.preventDefault();
+			else if (event.delta != 2) throw "Wheel dispatch used the wrong delta.";
+		});
+
+		pointer("pointermove", 10);
+		wheel(1);
+		captured.resize(0);
+		pointer("pointermove", 70);
+		if (!wheel(3).defaultPrevented || wheel(-2).defaultPrevented)
+			throw "Stage wheel cancellation did not preserve the originating DOM event default.";
+		final expected = "mouseMove leaf1,mouseOut leaf0,rollOut parent0,rollOut leaf0,rollOver parent1,rollOver leaf1,mouseOver leaf1";
+		if (captured.join(",") != expected) throw 'Unexpected mouse transition order $captured';
+
+		captured.resize(0);
+		pointer("pointerdown", 10);
+		pointer("pointerdown", 70, 1);
+		pointer("pointerdown", 70, 2);
+		pointer("pointerup", 70, 1);
+		pointer("pointerup", 70, 2);
+		pointer("pointerup", 70);
+		final clicks = captured.filter(type -> !StringTools.startsWith(type, "roll") && !StringTools.startsWith(type, "mouse"));
+		if (clicks.join(",") != "middleClick leaf1,rightClick leaf1,releaseOutside leaf0") throw 'Unexpected button release order $clicks';
+
+		captured.resize(0);
+		leaves[0].doubleClickEnabled = true;
+		leaves[1].doubleClickEnabled = true;
+		pointer("pointerdown", 10);
+		pointer("pointerup", 10);
+		pointer("pointerdown", 70);
+		pointer("pointerup", 70);
+		leaves[1].doubleClickEnabled = false;
+		pointer("pointerdown", 70);
+		pointer("pointerup", 70);
+		pointer("pointerdown", 70);
+		pointer("pointerup", 70);
+		if (captured.contains("doubleClick leaf1")) throw "Double click crossed targets or reached a disabled target.";
+		for (branch in branches) root.removeChild(branch);
 	}
 }
