@@ -25,11 +25,16 @@ class FlightDesktopGamepad
 	private var handle:GamepadHandle;
 	private var record = Bytes.alloc(128);
 
-	private function new()
+	private static function attach():FlightDesktopGamepad
 	{
-		handle = GamepadAbi.attach();
-		if (handle == null) throw new haxe.Exception("SDL could not initialize desktop gamepads");
+		final handle = GamepadAbi.attach();
+		if (handle == null) return null;
+		final gamepad = new FlightDesktopGamepad();
+		gamepad.handle = handle;
+		return gamepad;
 	}
+
+	private function new() {}
 
 	private function pump():Void
 	{

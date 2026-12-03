@@ -86,12 +86,12 @@ class FlightDesktopHost
 			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);
 			#end
 			#if openfl_flight_desktop_gamepad
-			gamepads = new FlightDesktopGamepad();
+			gamepads = FlightDesktopGamepad.attach();
 			#end
 			current = this;
 			NativeWorkerLoop.openDesktopLoop();
 			#if openfl_flight_desktop_gamepad
-			gamepads.pump();
+			if (gamepads != null) gamepads.pump();
 			#end
 		}
 		catch (error:haxe.Exception)

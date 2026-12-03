@@ -75,9 +75,15 @@ Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the
 same desktop package and run it on SDL and Winit. Pass an existing directory
 as the first argument for the host's storage. The smoke verifies that
 gamepad support is reported and the host pumps and shuts down with no gamepad
-required. With `OPENFL_FLIGHT_TEST_GAMEPAD=virtual`, it also waits for a
-virtual SDL controller named `OpenFL Virtual Gamepad`, checks the left trigger
-at half and zero, checks the south button press and release, and checks removal.
+required. On Linux, the fixture runner also drives virtual hotplug, checks the
+analog trigger and button states, and forces a gamepad-attach failure. Pass the
+copy of the Flight shared library loaded by the probe. SDL3 headers must match
+the bundled library.
+
+```sh
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-gamepad.sh \
+  build/gamepad/cpp/libflight_ffi.so "$SDL3_INCLUDE" build/gamepad/cpp/NativeDesktopGamepadSmoke
+```
 
 `NativeDesktopGamepadBridgeSmoke.c` creates an SDL virtual controller and
 drives the native bridge without a window or external hardware. On Linux,

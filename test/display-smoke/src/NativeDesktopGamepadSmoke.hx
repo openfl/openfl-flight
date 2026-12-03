@@ -10,11 +10,19 @@ class NativeDesktopGamepadSmoke
 	static function main():Void
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "sdl" ? FlightDesktopBackend.SDL : FlightDesktopBackend.WINIT;
+		final mode = Sys.getEnv("OPENFL_FLIGHT_TEST_GAMEPAD");
 		final host = new FlightDesktopHost("OpenFL Flight gamepad smoke", 160, 100, true, Sys.args()[0], "openfl-gamepad-smoke", backend);
 		try
 		{
 			if (!GameInput.isSupported || !host.pump()) throw "Native gamepad host failed to start.";
-			if (Sys.getEnv("OPENFL_FLIGHT_TEST_GAMEPAD") == "virtual") checkVirtualGamepad(host);
+			switch (mode)
+			{
+				case "virtual": checkVirtualGamepad(host);
+				case "fail":
+					if (GameInput.numDevices != 0 || @:privateAccess host.gamepads != null)
+						throw "The gamepad attach failure was not exercised.";
+				default:
+			}
 		}
 		catch (error:Dynamic)
 		{
@@ -23,7 +31,7 @@ class NativeDesktopGamepadSmoke
 		}
 		host.close();
 		if (GameInput.numDevices != 0) throw "Desktop shutdown retained a connected gamepad.";
-		Sys.println('PASS native $backend gamepad host');
+		Sys.println('PASS native $backend gamepad host (${mode ?? "startup"})');
 	}
 
 	static function checkVirtualGamepad(host:FlightDesktopHost):Void
