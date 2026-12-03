@@ -3,6 +3,7 @@ import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.display.Tile;
@@ -11,6 +12,7 @@ import openfl.display.Tileset;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
 import openfl.geom.Rectangle;
+import openfl.utils.ByteArray;
 
 class PublicStageWebSmoke
 {
@@ -68,6 +70,20 @@ class PublicStageWebSmoke
 		final bitmapData = new BitmapData(18, 14, true, 0xff994010);
 		bitmapData.fillRect(new Rectangle(2, 2, 10, 10), 0xffbb304c);
 		if (bitmapData.getPixel32(5, 5) != 0xffbb304c) throw "BitmapData pixel mutation failed";
+		final encoded = bitmapData.encode(bitmapData.rect, new PNGEncoderOptions());
+		if (encoded == null) throw "BitmapData PNG encoding failed";
+		final position = encoded.position;
+		final rawAlpha = new ByteArray();
+		for (_ in 0...(bitmapData.width * bitmapData.height)) rawAlpha.writeByte(128);
+		BitmapData.loadFromBytes(encoded, rawAlpha).onError(error -> throw error).onComplete(masked -> {
+			if (masked.width != bitmapData.width || masked.height != bitmapData.height || (masked.getPixel32(5, 5) >>> 24) != 128
+				|| encoded.position != position || rawAlpha.position != rawAlpha.length) throw "BitmapData PNG alpha decode failed";
+			final base64 = haxe.crypto.Base64.encode(encoded);
+			BitmapData.loadFromBase64(base64, "image/png").onError(error -> throw error).onComplete(decoded -> {
+				if (decoded.getPixel32(5, 5) != 0xffbb304c) throw "BitmapData base64 decode changed the pixel";
+				Browser.document.body.dataset.bitmapDecode = "pass";
+			});
+		});
 		final bitmap = new Bitmap(bitmapData);
 		bitmap.x = 80;
 		bitmap.y = 15;

@@ -85,6 +85,7 @@ try {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset');
     if (publicStage) {
+      await until(() => evaluate("document.body?.dataset.bitmapDecode === 'pass'"), 'BitmapData image decoding');
       await until(async () => {
         const pixels = await samplePixels(send, evaluate, canvas, [[28, 12], [90, 54], [85, 20], [130, 22], [86, 74], [99, 74]]);
         const expected = [[22, 75, 220], [17, 17, 17], [187, 48, 76], [240, 160, 64], [34, 204, 136], [17, 17, 17]];
@@ -100,7 +101,7 @@ try {
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer, clickCount: 2 });
     }
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Flight web pointer ingress');
-    console.log(publicStage ? 'PASS Lime-free public Sprite, Bitmap, Shape and Tilemap pixels, Stage events and click order'
+    console.log(publicStage ? 'PASS Lime-free public display pixels, image decoding, Stage events and click order'
       : 'PASS Lime-free browser asset, WebGL frame, and mouse input');
   } else {
     await checkDisplay(send, evaluate, canvasOnly);

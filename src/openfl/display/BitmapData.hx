@@ -3,8 +3,11 @@ package openfl.display;
 #if !flash
 #if (js && flight_esm && flight >= "0.6.0")
 import flight.esm.Bitmap as FlightBitmap;
+import flight.esm.HostWeb;
+import flight.esm.ImageCodec;
 import js.lib.Uint8Array as FlightUInt8ClampedArray;
 import js.lib.Uint8Array as FlightUInt8Array;
+import openfl.utils.Promise;
 #else
 import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
@@ -879,18 +882,72 @@ class BitmapData implements IBitmapDrawable
 
 	public static function loadFromBase64(base64:String, type:String):Future<BitmapData>
 	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		if (base64 == null) return cast Future.withError("No encoded bitmap data");
+		try
+		{
+			return __loadWebBitmap(ByteArray.fromBytes(haxe.crypto.Base64.decode(base64)), null, type);
+		}
+		catch (error:Dynamic)
+		{
+			return cast Future.withError(error);
+		}
+		#else
 		return cast Future.withError("Flight bitmap decoding is not implemented");
+		#end
 	}
 
 	public static function loadFromBytes(bytes:ByteArray, rawAlpha:ByteArray = null):Future<BitmapData>
 	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		return __loadWebBitmap(bytes, rawAlpha);
+		#else
 		return cast Future.withError("Flight bitmap decoding is not implemented");
+		#end
 	}
 
 	public static function loadFromFile(path:String):Future<BitmapData>
 	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		return ByteArray.loadFromFile(path).then(bytes -> loadFromBytes(bytes));
+		#else
 		return cast Future.withError("Flight bitmap decoding is not implemented");
+		#end
 	}
+
+	#if (js && flight_esm && flight >= "0.6.0")
+	@:noCompletion private static function __loadWebBitmap(bytes:ByteArray, rawAlpha:ByteArray, ?mimeType:String):Future<BitmapData>
+	{
+		if (bytes == null || bytes.length == 0) return cast Future.withError("No encoded bitmap data");
+		var data:haxe.io.Bytes = bytes;
+		var input = new FlightUInt8Array(data.getData(), 0, data.length);
+		var alpha:haxe.io.Bytes = rawAlpha;
+		if (alpha != null) alpha = alpha.sub(0, alpha.length);
+		var promise = new Promise<BitmapData>();
+		ImageCodec.decodeImage(HostWeb.webHostImageDecode, input, mimeType).then(decoded -> {
+			if (decoded == null) throw new Error("Unable to decode the bitmap image");
+			var width = Std.int(decoded.width);
+			var height = Std.int(decoded.height);
+			var pixels = decoded.data;
+			if (alpha != null)
+			{
+				if (alpha.length < width * height) throw new Error("Bitmap alpha data is shorter than the image");
+				for (index in 0...width * height)
+					pixels[index * 4 + 3] = alpha.get(index);
+			}
+			var result = new BitmapData(width, height, true, 0);
+			var premultiplied = new FlightUInt8Array(pixels.length);
+			FlightBitmap.premultiplyBitmapPixels(premultiplied, pixels, pixels.length);
+			FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), premultiplied);
+			promise.complete(result);
+			return null;
+		}).catchError(error -> {
+			promise.error(error);
+			return null;
+		});
+		return promise.future;
+	}
+	#end
 
 	public function lock():Void {}
 
