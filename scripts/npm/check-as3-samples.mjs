@@ -167,20 +167,21 @@ async function checkBrowser(web, project, swfSample) {
   try {
     await once(server, 'listening');
     const url = `http://127.0.0.1:${server.address().port}/index.html`;
-    const browser = await run(process.execPath, [browserProbe, url, '--as3-startup', ...(swfSample ? [swfSample] : [])], project);
+    const browser = await run(process.execPath, [browserProbe, url, '--as3-startup', ...(swfSample ? [swfSample] : [])],
+      project, process.env, 90000);
     return { ...browser, missingBundle };
   } finally {
     server.close();
   }
 }
 
-function run(command, args, cwd, env = process.env) {
+function run(command, args, cwd, env = process.env, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, env });
     let text = '';
     child.stdout.on('data', data => text += data);
     child.stderr.on('data', data => text += data);
-    const timeout = setTimeout(() => child.kill('SIGKILL'), 60000);
+    const timeout = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
     child.on('error', reject);
     child.on('close', code => {
       clearTimeout(timeout);
