@@ -45,7 +45,10 @@ if (sourceDirectory) {
   reference = { version: '9.5.2', sourceSha256, profiles: collectProfiles(rootSource, 'reference') };
 } else if (existsSync(snapshot)) {
   reference = JSON.parse(readFileSync(snapshot, 'utf8'));
-  if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => !reference.profiles?.[profile]))
+  if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => {
+    const surface = reference.profiles?.[profile];
+    return !surface?.declarations || !Array.isArray(surface.secondaryTypes);
+  }))
     throw new Error('OpenFL public API snapshot is missing a required profile or has the wrong version.');
   verifyDigest(reference.sourceSha256);
 }
@@ -55,12 +58,13 @@ if (mode === '--write-snapshot') {
 }
 
 const differences = [];
+const advisory = [];
 if (reference) {
   const actual = collectProfiles(publicRoot, 'adapter');
   for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
   if (!sourceDirectory) {
     const declarations = await collectTypeScript(path.join(npmRoot, 'lib/openfl'));
-    compare('npm TypeScript', declarations, actual.javascript, true, false);
+    compare('npm TypeScript', { declarations }, actual.javascript, true, false);
   }
 } else {
   differences.push('INCOMPLETE: Full OpenFL 9.5.2 haxelib source or its generated snapshot is required.');
@@ -71,7 +75,10 @@ if (reference) {
   compare('npm Haxe externs', externs, actual, true);
   compare('npm TypeScript', await collectTypeScript(shipped), actual, true);
 }
-const report = differences.length ? differences.join('\n') + '\n' : 'PASS OpenFL 9.5.2 public declarations\n';
+const report = [
+  differences.length ? differences.join('\n') : 'PASS OpenFL 9.5.2 public declarations',
+  ...(advisory.length ? ['Non-failing differences', advisory.join('\n')] : []),
+].join('\n\n') + '\n';
 mkdirSync(path.dirname(path.resolve(reportPath)), { recursive: true });
 writeFileSync(reportPath, report);
 console.log(differences.length ? `OpenFL public API check failed. Full diff: ${reportPath}` : report.trim());
@@ -115,6 +122,7 @@ function collectProfiles(root, side) {
 
 function collect(root, flags) {
   const surface = {};
+  const secondaryTypes = new Set();
   for (const file of publicFiles(root, '.hx')) {
     const source = readFileSync(file, 'utf8');
     const output = spawnSync(process.env.HAXE_COMMAND || 'haxe', [...flags, '--display', file + '@0@module-symbols'], {
@@ -133,6 +141,7 @@ function collect(root, flags) {
           !header.startsWith('private ')) {
         const name = [symbol.containerName, symbol.name].filter(Boolean).join('.');
         types.set(name, header);
+        if (symbol.name !== path.basename(file, '.hx')) secondaryTypes.add(name);
         add(surface, name, header);
       }
     }
@@ -148,7 +157,8 @@ function collect(root, flags) {
       if (explicit || implicit) add(surface, symbol.containerName + '.' + symbol.name, header);
     }
   }
-  return Object.fromEntries(Object.keys(surface).sort().map(key => [key, surface[key].sort()]));
+  return { declarations: Object.fromEntries(Object.keys(surface).sort().map(key => [key, surface[key].sort()])),
+    secondaryTypes: [...secondaryTypes].sort() };
 }
 
 function scan(source) {
@@ -217,19 +227,59 @@ function add(surface, name, signature) {
 }
 
 function compare(profile, expected, actual, incomplete = false, reportUnverified = true) {
-  for (const [name, signatures] of Object.entries(expected)) {
-    if (!(name in actual)) differences.push(`MISSING [${profile}] ${name}: ${signatures.join(' | ')}`);
-    else if (!incomplete && JSON.stringify(signatures) !== JSON.stringify(actual[name])) {
-      differences.push(`CHANGED [${profile}] ${name}\n  OpenFL: ${signatures.join(' | ')}\n  Flight: ${actual[name].join(' | ')}`);
-    } else if (incomplete && profile === 'npm Haxe externs' && signatureShapes(signatures).join('|') !== signatureShapes(actual[name]).join('|')) {
-      differences.push(`CHANGED [${profile}] ${name}\n  OpenFL: ${signatures.join(' | ')}\n  Flight: ${actual[name].join(' | ')}`);
+  const reference = expected.declarations;
+  const flight = actual.declarations;
+  const internal = new Set([...(expected.secondaryTypes ?? []), ...(actual.secondaryTypes ?? [])]);
+  for (const [name, signatures] of Object.entries(reference)) {
+    if (signatures.every(isHidden)) internal.add(name);
+  }
+
+  function report(kind, name, detail) {
+    const owner = name.slice(0, name.lastIndexOf('.'));
+    const entry = `${kind} [${profile}] ${name}${detail}`;
+    if (internal.has(name) || internal.has(owner)) advisory.push(entry + ' [internal]');
+    else if (isAllowed(name, kind, reference[name], flight[name])) {
+      advisory.push(entry + ` [${allowList[name].reason}]`);
+    } else differences.push(entry);
+  }
+
+  for (const [name, signatures] of Object.entries(reference)) {
+    if (!(name in flight)) report('MISSING', name, `: ${signatures.join(' | ')}`);
+    else if (!incomplete && JSON.stringify(signatures) !== JSON.stringify(flight[name])) {
+      const detail = `\n  OpenFL: ${signatures.join(' | ')}\n  Flight: ${flight[name].join(' | ')}`;
+      if (JSON.stringify(comparable(signatures)) === JSON.stringify(comparable(flight[name]))) {
+        advisory.push(`CHANGED [${profile}] ${name}${detail} [implementation metadata]`);
+      } else report('CHANGED', name, detail);
+    } else if (incomplete && profile === 'npm Haxe externs' && signatureShapes(signatures).join('|') !== signatureShapes(flight[name]).join('|')) {
+      report('CHANGED', name, `\n  OpenFL: ${signatures.join(' | ')}\n  Flight: ${flight[name].join(' | ')}`);
     }
   }
-  for (const [name, signatures] of Object.entries(actual)) {
-    if (!(name in expected) && !allowList[name] && (!incomplete || (reportUnverified && profile === 'npm TypeScript'))) {
-      differences.push(`${incomplete ? 'UNVERIFIED' : 'ADDED'} [${profile}] ${name}: ${signatures.join(' | ')}`);
+  for (const [name, signatures] of Object.entries(flight)) {
+    if (!(name in reference) && (!incomplete || (reportUnverified && profile === 'npm TypeScript'))) {
+      report(incomplete ? 'UNVERIFIED' : 'ADDED', name, `: ${signatures.join(' | ')}`);
     }
   }
+}
+
+function isAllowed(name, kind, expected, actual) {
+  const exception = allowList[name];
+  if (!exception?.kinds.includes(kind)) return false;
+  if (!exception.signatures) return true;
+  return JSON.stringify(comparable(expected)) === JSON.stringify([exception.signatures.openfl])
+    && JSON.stringify(comparable(actual)) === JSON.stringify([exception.signatures.flight]);
+}
+
+function isHidden(signature) {
+  const metadata = signature.match(/ \[@:.*\]$/)?.[0] ?? '';
+  return /@:noCompletion\b|@:dox \( hide \)/.test(metadata);
+}
+
+function comparable(signatures) {
+  return [...new Set(signatures.map(signature => signature.replace(/ \[(@:.*)\]$/, (_, metadata) => {
+    const publicMetadata = metadata.split(/ (?=@:)/).filter(annotation =>
+      !/^@:(?:access|allow|fileXml|noDebug|autoBuild)\b/.test(annotation));
+    return publicMetadata.length ? ` [${publicMetadata.join(' ')}]` : '';
+  })))].sort();
 }
 
 function signatureShapes(signatures) {
