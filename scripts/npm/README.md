@@ -68,8 +68,8 @@ and audio code.
 | ESM consumer | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |
 | Point from geometry barrel | 35,636 | 8,502 |
-| ByteArray deep import | 164,613 | 44,195 |
-| Point and ByteArray | 200,797 | 52,460 |
+| ByteArray deep import | 166,146 | 44,440 |
+| Point and ByteArray | 202,330 | 52,772 |
 
 The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
 bytes and the ByteArray consumer at 170,000 minified bytes and 46,000
@@ -100,13 +100,13 @@ Pass `--reference` to record the published 9.5.2 outcome and diagnostic
 alongside each candidate result.
 Install project dependencies such as Actuate in the sample checkout before
 running it. Browser tests on the published package additionally need pako
-and howler there. The Flight package passes 6 of 22 projects. The
-required gate runs BunnyMark, DisplayingABitmap, DrawingShapes,
-CreatingAMainLoop, CreatingCustomEvents, and the AS3 generator template,
-alongside the standalone Royale ByteArray consumer.
+and howler there. The required gate runs the 15 Flight projects that
+passed compilation and canvas startup in the 22-project comparison, plus
+the standalone Royale ByteArray consumer.
 
-The remaining projects depend on additional APIs, including asset loading
-and media, or hit compiler or browser startup errors. The published package
-passed 15 of 22 projects in the comparison. Its three Stage3D examples hit
-Royale Vector type errors, UsingSWFAssets failed compilation, and
-HerokuShaders, PiratePig, and PlayingSound failed browser startup.
+OpenFL 9.5.2 also passed 15 projects in that run. Both packages hit Royale
+Vector errors in the three Stage3D samples and compile errors in
+UsingSWFAssets. Both reported a missing bundle manifest for NyanCat.
+CustomRendering passed only on the published package, while the generator
+template passed only on Flight in this run. HerokuShaders failed
+compilation on Flight and browser startup on the published package.
