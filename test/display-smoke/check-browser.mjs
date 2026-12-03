@@ -21,6 +21,7 @@ const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const embeddedFont = process.argv[3] === '--embedded-font';
 const consumerWrap = process.argv[3] === '--consumer-wrap';
+const assetStartup = process.argv[3] === '--asset-startup';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
@@ -133,6 +134,9 @@ try {
   } else if (consumerWrap) {
     await until(() => evaluate("document.body?.dataset.consumerWrap === 'pass'"), 'haxelib TextField wrapping');
     console.log('PASS haxelib Chromium TextField wrapping');
+  } else if (assetStartup) {
+    await until(() => evaluate("document.body?.dataset.assetStartup === 'pass'"), 'Asset library startup');
+    console.log('PASS Lime-free manifest startup, deferred assets, and unload');
   } else if (publicText) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public TextField layout and focus');
