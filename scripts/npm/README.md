@@ -68,7 +68,9 @@ retains only its expected runtime module. The esbuild metafiles in
 | ByteArray deep import | 164,579 | 44,184 |
 | Point and ByteArray | 200,763 | 52,439 |
 
-The combined entry retains both compilations and their Haxe helpers. The
+The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
+bytes as display APIs are added. The combined entry retains both compilations
+and their Haxe helpers. The
 minified UMD measures 194,407 bytes and 50,760 bytes gzipped.
 
 ## Published package and AS3 comparison

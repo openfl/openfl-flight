@@ -171,7 +171,12 @@ module.exports = function() {
     const usedRuntime = module => modules.some(filename => filename.endsWith(`/lib-esm/_gen/${module}.js`));
     assertConsumer(name, usedRuntime);
     const bytes = result.outputFiles[0].contents;
-    reports[`consumer-${name}`] = { bytes: bytes.length, gzip: gzipSync(bytes).length, metafile: result.metafile };
+    const gzip = gzipSync(bytes).length;
+    // The Point baseline is 35,636 bytes minified and 8,502 bytes gzipped.
+    if (name === 'geom' && (bytes.length > 40_000 || gzip > 10_000)) {
+      throw new Error(`Point consumer exceeds its budget: ${bytes.length} minified bytes, ${gzip} gzipped`);
+    }
+    reports[`consumer-${name}`] = { bytes: bytes.length, gzip, metafile: result.metafile };
   }
   put('bundle-report.json', JSON.stringify(reports, null, 2) + '\n');
   console.log(`Built OpenFL npm compatibility subset in ${output}`);
