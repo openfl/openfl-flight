@@ -57,6 +57,10 @@ class Scenarios {
 				run: harness.scenarios.DisplayEventsIntegrationScenario.run
 			},
 			{
+				name: "integration/display-lifecycle-mutation",
+				run: harness.scenarios.DisplayEventsIntegrationScenario.runLifecycleMutation
+			},
+			{
 				name: "integration/display-geom",
 				run: harness.scenarios.DisplayGeomIntegrationScenario.run
 			},

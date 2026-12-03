@@ -306,18 +306,16 @@ routers for those paths. The current core programmatic router is close to the
   produces `REMOVED`, `REMOVED_FROM_STAGE`, `ADDED`, and `ADDED_TO_STAGE` in
   that order. Reindexing a child already in the same parent produces none of
   these events.
-- [ ] **Owner builder2.** OpenFL reuses one Event while recursively dispatching to descendants and
-  overwrites its target per direct child. The adapter creates a fresh base Event for every child.
-  Event identity, final target/currentTarget, default state, and stop-propagation leakage across
-  siblings therefore differ.
-- [ ] **Owner builder2.** Both implementations traverse live child arrays and retain precomputed
-  add/remove decisions across callbacks. A listener that removes, reparents, or inserts children
-  during `ADDED_TO_STAGE`/`REMOVED_FROM_STAGE` can change which later descendants are visited or
-  cause the outer operation to continue with stale assumptions. Exact mutation cases need reference
-  captures before this behavior is frozen.
-- [ ] **Owner builder2.** OpenFL clears Stage focus when the directly removed child owns it before
-  finishing `REMOVED_FROM_STAGE`. The adapter removal path does not clear focus. Descendant-focus
-  behavior is unclear in the 9.5.2 source and should be captured.
+- [x] Recursive stage lifecycle dispatch reuses one Event while assigning
+  a new target to each child. The [OpenFL 9.5.2 fixture](../test/fixtures/integration/display-lifecycle-mutation.json)
+  compares shared identity, final target/currentTarget, and stop propagation
+  on a noncancelable removal event.
+- [x] The lifecycle mutation fixture captures insertion, sibling removal, and
+  reparenting during ADDED_TO_STAGE, plus sibling reordering during
+  REMOVED_FROM_STAGE. The adapter matches the reference visit order.
+- [x] The lifecycle mutation fixture confirms direct removal sends FOCUS_OUT
+  before REMOVED_FROM_STAGE. Removing a subtree retains focus on its
+  descendant after all stage references clear, matching OpenFL 9.5.2.
 
 ## 7. Event.clone() contract
 

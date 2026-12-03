@@ -7,6 +7,7 @@ import openfl.display.Stage;
 import openfl.display.StageScaleMode;
 import openfl.display.Window;
 import openfl.events.Event;
+import openfl.events.FocusEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
 import openfl.geom.Point;
@@ -26,6 +27,96 @@ class DisplayEventsIntegrationScenario
 			stageResize: testStageResize(),
 			stageDispatchStack: testStageDispatchStack(),
 			nativeKeyboardRouter: testNativeKeyboardRouter()
+		};
+	}
+
+	public static function runLifecycleMutation():Dynamic
+	{
+		return {adding: testMutationOnAdd(), removing: testMutationOnRemove()};
+	}
+
+	private static function testMutationOnAdd():Dynamic
+	{
+		final stage = createStage(320, 240);
+		final branch = namedSprite("branch");
+		final destination = namedSprite("destination");
+		final first = namedSprite("first");
+		final removed = namedSprite("removed");
+		final moved = namedSprite("moved");
+		final inserted = namedSprite("inserted");
+		branch.addChild(first);
+		branch.addChild(removed);
+		branch.addChild(moved);
+		stage.addChild(destination);
+		final visits:Array<Array<Dynamic>> = [];
+		var shared:Event = null;
+		branch.addEventListener(Event.ADDED_TO_STAGE, event -> {
+			if (event.target == branch) shared = event;
+		});
+		first.addEventListener(Event.ADDED_TO_STAGE, event -> {
+			visits.push(["first", event == shared, objectName(event.target)]);
+			branch.removeChild(removed);
+			destination.addChild(moved);
+			branch.addChild(inserted);
+		});
+		removed.addEventListener(Event.REMOVED_FROM_STAGE, event -> visits.push(["remove", event == shared, objectName(removed.parent)]));
+		moved.addEventListener(Event.ADDED_TO_STAGE, event -> visits.push(["move", event == shared, objectName(moved.parent)]));
+		inserted.addEventListener(Event.ADDED_TO_STAGE, event -> visits.push(["insert", event == shared, objectName(inserted.parent)]));
+		stage.addChild(branch);
+		return {
+			visits: visits,
+			children: [for (i in 0...branch.numChildren) branch.getChildAt(i).name],
+			removedFromStage: removed.stage == null,
+			movedWithinStage: moved.parent == destination && moved.stage == stage,
+			lastTarget: objectName(shared.target),
+			lastCurrentTarget: objectName(shared.currentTarget)
+		};
+	}
+
+	private static function testMutationOnRemove():Dynamic
+	{
+		final stage = createStage(320, 240);
+		final branch = namedSprite("branch");
+		final first = namedSprite("first");
+		final focused = namedSprite("focused");
+		final last = namedSprite("last");
+		branch.addChild(first);
+		branch.addChild(focused);
+		branch.addChild(last);
+		stage.addChild(branch);
+		stage.focus = focused;
+		final visits:Array<Array<Dynamic>> = [];
+		var shared:Event = null;
+		branch.addEventListener(Event.REMOVED_FROM_STAGE, event -> {
+			shared = event;
+			visits.push(["branch", branch.stage == stage, stage.focus == focused]);
+		});
+		first.addEventListener(Event.REMOVED_FROM_STAGE, event -> {
+			visits.push(["first", event == shared, first.stage == stage]);
+			branch.setChildIndex(focused, branch.numChildren);
+		});
+		last.addEventListener(Event.REMOVED_FROM_STAGE, event -> {
+			visits.push(["last", event == shared, last.stage == stage]);
+			event.stopPropagation();
+		});
+		focused.addEventListener(Event.REMOVED_FROM_STAGE, event -> visits.push(["focused", event == shared, focused.stage == stage]));
+		stage.removeChild(branch);
+		final focusWasRetained = stage.focus == focused;
+		final direct = namedSprite("direct");
+		final directFocusEvents:Array<String> = [];
+		stage.addChild(direct);
+		stage.focus = direct;
+		direct.addEventListener(FocusEvent.FOCUS_OUT, _ -> directFocusEvents.push("focusOut"));
+		direct.addEventListener(Event.REMOVED_FROM_STAGE, _ -> directFocusEvents.push("removed"));
+		stage.removeChild(direct);
+		return {
+			visits: visits,
+			lastTarget: objectName(shared.target),
+			parentOfFocused: objectName(focused.parent),
+			stageCleared: first.stage == null && focused.stage == null && last.stage == null,
+			descendantFocusRetained: focusWasRetained,
+			directFocusEvents: directFocusEvents,
+			directFocusCleared: stage.focus == null
 		};
 	}
 

@@ -117,8 +117,9 @@ Legend:
   removal events. The adapter leaves a detached object focused.
 - [x] `removeChildren(begin, end)` validates the range and repeatedly removes
   at `begin`, so removal events occur in original ascending child order.
-- [ ] **Owner builder2.** OpenFL 9.5.2 accepts `setChildIndex(child, numChildren)` and inserts at the
-  top after removing the child. The adapter rejects `index >= numChildren`.
+- [x] `setChildIndex(child, numChildren)` moves the child to the top as in OpenFL
+  9.5.2. The display advanced and lifecycle mutation fixtures cover the
+  endpoint, including during a removal callback.
 - [x] Null/self/stage/invalid-index addition cases are rejected,
   `contains(this)` is true, and name lookup returns the first bottommost match.
 - [ ] **Owner builder2.** The adapter adds a recursive-containment `#2024` guard, while the actual

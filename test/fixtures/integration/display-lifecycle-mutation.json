@@ -1,0 +1,72 @@
+{
+  "adding": {
+    "lastCurrentTarget": "inserted",
+    "lastTarget": "inserted",
+    "visits": [
+      [
+        "first",
+        true,
+        "first"
+      ],
+      [
+        "remove",
+        false,
+        "branch"
+      ],
+      [
+        "move",
+        false,
+        "destination"
+      ],
+      [
+        "insert",
+        false,
+        "branch"
+      ],
+      [
+        "insert",
+        true,
+        "branch"
+      ]
+    ],
+    "movedWithinStage": true,
+    "children": [
+      "first",
+      "inserted"
+    ],
+    "removedFromStage": true
+  },
+  "removing": {
+    "lastTarget": "focused",
+    "visits": [
+      [
+        "branch",
+        true,
+        true
+      ],
+      [
+        "first",
+        true,
+        true
+      ],
+      [
+        "last",
+        true,
+        true
+      ],
+      [
+        "focused",
+        true,
+        true
+      ]
+    ],
+    "parentOfFocused": "branch",
+    "directFocusEvents": [
+      "focusOut",
+      "removed"
+    ],
+    "directFocusCleared": true,
+    "stageCleared": true,
+    "descendantFocusRetained": true
+  }
+}
