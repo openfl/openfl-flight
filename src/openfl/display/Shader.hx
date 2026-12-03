@@ -86,12 +86,12 @@ class Shader
 	#if (openfl_flight_desktop_graphics && openfl_flight_desktop_tiles)
 	@:noCompletion private static function __init__():Void
 	{
-		FlightDesktopGraphics.shaderPaint = (node, shader, matrix) -> {
+		FlightDesktopGraphics.shaderPaint = (owner, shader, matrix) -> {
 			final inverse = matrix == null ? new Matrix() : matrix.clone();
 			inverse.invert();
-			shader.__attachDesktopShader(node, inverse);
+			shader.__attachDesktopShader(owner.node, inverse);
 		};
-		FlightDesktopGraphics.copyShaderPaint = (source, target) -> FlightDesktopTiles.copyShapeShader(source, target);
+		FlightDesktopGraphics.copyShaderPaint = (source, target) -> FlightDesktopTiles.copyShapeShader(source.node, target.node);
 	}
 	#end
 
