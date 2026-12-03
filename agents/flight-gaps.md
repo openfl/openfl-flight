@@ -28,21 +28,26 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 
 All rows target Flight `6a8cec10890408e9b494b6c53bd2471a6b0433a0`
 through Flight-hx `b3a8d979db12cfc592d23488f2b74899c5e3ede9`. The web
-patch applies to the clean Flight source. Native patches apply after the
+patches apply to the clean Flight source. Native patches apply after the
 Flight-hx producer manifest.
 
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
 | [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `6a8cec1` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
+| [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
+| [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `6a8cec1` | `PublicDesktopStageProbe` |
+| [cache-clip.patch](../native/desktop-filters/cache-clip.patch) | `flight-scene2d-gl/src/{gl_cache.rs,gl_clip.rs}`, `flight-scene2d-wgpu/src/wgpu_clip.rs` | Clip bitmap caches in display-object coordinates and allocate stencil storage for SDL caches | `6a8cec1` | `PublicDesktopStageProbe` |
+| [inherited-appearance.patch](../native/desktop-filters/inherited-appearance.patch) | `flight-render/src/{render_appearance.rs,enable_color_adjustments.rs}` | Inherit display blend modes and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/{types.rs,gl_clip_contours.rs}`, `flight-host-sdl/src/sdl_host.rs` | Clip masked geometry on SDL GL, including inside a `scrollRect` | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX and EGL |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Mix generated stereo SampleData alongside decoded Sound clips | `6a8cec1` | `NativeSoundPlaybackProbe` and the SDL disk audio capture |
 | [wgpu-subtract.patch](../native/desktop-tiles/wgpu-subtract.patch) | `flight-render-wgpu/src/wgpu_shader.rs` | Use destination-minus-source Tilemap blending | `6a8cec1` | `NativeTileRenderingSmoke` |
 | [winit-focus-keys.patch](../native/desktop-keyboard/winit-focus-keys.patch) | `flight-host-winit/src/winit_host.rs` | Deliver raw keys through window focus and keyboard shortcuts | `6a8cec1` | `PublicStageTouchProbe`, `PublicDesktopTextProbe` on Winit |
 | [winit-surface-alpha.patch](../native/desktop-window/winit-surface-alpha.patch) | `flight-host-winit/src/winit_host.rs` | Preserve window alpha for offscreen readback and opaque presentation | `6a8cec1` | `NativeDisplayFrameSmoke` on Winit |
+| [fullscreen-state.patch](../native/desktop-window/fullscreen-state.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Report fullscreen from the native window before changing public Stage state | `6a8cec1` | `PublicStageFullscreenDesktopProbe` on SDL GLX/EGL and Winit |
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/{Cargo.toml,text_host_section.rs}`, `flight-host-text/src/{opentype_backend.rs,text_host.rs}`, `flight-render-gl/src/{gl_texture_upload.rs,gl_draw.rs}`, `flight-host/src/platform_handles.rs` | Shape and draw native text with the registered font on Flight canvas | `6a8cec1` | `PublicDesktopTextProbe` on SDL and Winit |
 
 When landing or re-pinning a producer patch, update the register and
@@ -676,8 +681,10 @@ adapter does not add a new method for it.
   headless shape draw, and the browser fixture records the rendered pixels.
   The browser Stage uses the same vector contours and retains its clip
   when the geometry is unchanged. The Stage probe checks cached targets,
-  clip changes, and removal in presented pixels. Bitmap alpha masks and
-  native capture still need integration.
+  clip changes, and removal in presented pixels. The OpenFL 9.5.2 Context3D
+  Bitmap mask covers its transformed bounds, including transparent source
+  pixels. Chromium, SDL GLX/EGL, and Winit verify this for cached and uncached
+  masks. Native `BitmapData.draw` capture still needs integration.
 
 - **Audio peak metering**. `SoundChannel.leftPeak` and `rightPeak` both
   return `1` in the portable OpenFL 9.5.2 implementation. Flight has no

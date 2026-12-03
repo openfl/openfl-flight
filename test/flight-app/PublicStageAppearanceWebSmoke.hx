@@ -59,7 +59,7 @@ class PublicStageAppearanceWebSmoke
 		{
 			gl.readPixels(x, gl.drawingBufferHeight - y - 1, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, pixel);
 			if (Math.abs(pixel[0] - red) > 1 || Math.abs(pixel[1] - green) > 1 || Math.abs(pixel[2] - blue) > 1)
-				throw 'Unexpected Stage pixel at x=$x: ${pixel[0]}, ${pixel[1]}, ${pixel[2]}.';
+				throw 'Unexpected Stage pixel at ($x, $y). Expected ($red, $green, $blue) and read (${pixel[0]}, ${pixel[1]}, ${pixel[2]}).';
 		}
 		var inherited = true;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {

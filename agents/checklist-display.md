@@ -34,8 +34,11 @@ Legend:
 - [x] Mask assignment tracks a single owner and updates both objects. Public
   Stage pixels verify vector clipping, scrollRect intersection, movement, and
   restoration after removing a mask in Chromium, SDL GLX/EGL, and Winit.
-- [ ] **Owner builder2.** Use bitmap alpha when a display mask supplies an
-  alpha-bearing bitmap, including cached masks.
+- [x] A display mask backed by a Bitmap uses its transformed bounds. OpenFL
+  9.5.2's Context3D mask renderer uses an opaque texture. The guarded
+  reference window and the Chromium, SDL GLX/EGL, and Winit Stage probes
+  verify the same clip over opaque, partial-alpha, and transparent bitmap
+  pixels for both cached and uncached objects.
 - [x] A staged object's `root` is `Lib.current`. The advanced display fixture
   covers a child outside the document branch.
 
@@ -55,7 +58,8 @@ Legend:
 - [x] Browser display objects inherit the render parent's blend mode for
   `null` and `NORMAL`. Chromium checks pixels from a Shape and Bitmap inside
   a multiply group, a child's explicit add mode, and resetting the parent.
-- [ ] **Owner builder2.** Apply inherited display blend modes on SDL and Winit.
+- [x] `PublicDesktopStageProbe` verifies inherited multiply, a child's
+  explicit add, and clearing the parent's blend mode on SDL GLX/EGL and Winit.
 
 ### Cache, filters, and exposed object ownership
 

@@ -126,12 +126,12 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
 - [x] `matrix3D` returns null unless 3D mode is active; otherwise it constructs a fresh 4×4 embedding of the same 2D affine matrix. Setting non-null `matrix3D` enables 3D mode, disables 2D mode, and retains only raw slots `0,1,4,5,12,13`; all other 3D information is discarded. Setting null only disables 3D mode.
 - [x] `concatenatedMatrix` returns a fresh clone of the current world affine transform in 2D mode and null in 3D mode. Parent order follows display ancestry; caller mutation cannot affect the DisplayObject.
 - [x] `colorTransform` gets a deep value copy. A non-null assignment copies all eight fields, mirrors its `alphaMultiplier` into `displayObject.alpha`, and dirties rendering only when values differ. Assigning null reaches the copy path and fails rather than clearing the transform.
-- [x] Chromium matches the measured OpenFL Bitmap pixels when a child and
-  its parent apply both RGB multipliers and offsets. The appearance probe
-  also checks a live parent change and the identity and ownership of the
+- [x] Chromium, SDL GLX/EGL, and Winit match the measured OpenFL Bitmap pixels
+  when a child and its parent apply both RGB multipliers and offsets. The
+  appearance probes check a live parent change and the identity and ownership of the
   public `concatenatedColorTransform` object.
-- [ ] **Owner builder2.** Verify ancestor color composition on SDL and Winit
-  and the reference behavior of solid Graphics paints.
+- [ ] **Owner builder2.** Match and verify reference ancestor color
+  composition for solid Graphics paints.
 - [x] `pixelBounds` is a read-only reference initialized to `(0,0,0,0)` and never updated by the 9.5.2 non-Flash implementation, even on-stage; callers can still mutate the returned Rectangle directly. The adapter preserves this source behavior.
 - [x] Matrix and ColorTransform assignment store values, never retain caller objects. Assigning a whole DisplayObject `transform` is handled by DisplayObject: null throws, local matrix/color values are copied, and the Transform wrapper remains owned by the destination object.
 
