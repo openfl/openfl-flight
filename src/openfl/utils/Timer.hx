@@ -109,6 +109,7 @@ class Timer extends EventDispatcher
 						   specified number of times and then stops.
 		@throws Error if the delay specified is negative or not a finite number
 	**/
+	#if cpp @:keep #end
 	public function new(delay:Float, repeatCount:Int = 0):Void
 	{
 		if (Math.isNaN(delay) || delay < 0)
