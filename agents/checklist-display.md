@@ -109,13 +109,12 @@ Legend:
 - [x] On removal, bubbling `REMOVED` occurs while `parent` and `stage` still
   identify the old tree; `REMOVED_FROM_STAGE` is sent before recursive stage
   references are cleared and before `parent` becomes null.
-- [ ] **Owner builder2.** Reference descendant broadcast reuses one event object, rewrites its
-  target for each child, and stops traversal when dispatch is canceled. Adapter `__dispatchChildren`
-  allocates a new base `Event` per direct child and ignores the dispatch result, changing event
-  identity, subclass payload, and cancellation behavior for `ADDED_TO_STAGE` and
-  `REMOVED_FROM_STAGE`.
-- [ ] **Owner builder2.** Removing the exact object held by `stage.focus` clears focus before the
-  removal events. The adapter leaves a detached object focused.
+- [x] Descendant stage-event broadcasts reuse the event and retarget it
+  during traversal. The lifecycle mutation fixture measures cancellation
+  and remaining listeners against OpenFL 9.5.2.
+- [x] Removing the object held by `stage.focus` clears focus before
+  `REMOVED_FROM_STAGE`. The lifecycle mutation fixture also records the
+  distinct behavior when an ancestor of the focused object is removed.
 - [x] `removeChildren(begin, end)` validates the range and repeatedly removes
   at `begin`, so removal events occur in original ascending child order.
 - [x] `setChildIndex(child, numChildren)` moves the child to the top as in OpenFL
@@ -173,13 +172,13 @@ Legend:
 - [ ] **Owner builder2.** The reference retains a cached focus for host activate/deactivate and
   dispatches focus events through an explicitly built interactive stack. The adapter has no
   cache/activation restoration and relies on general event bubbling.
-- [ ] **Owner builder2.** Mouse-driven focus first sends cancellable `MOUSE_FOCUS_CHANGE` and obeys
-  `allowMouseFocus`; Tab navigation sends cancellable `KEY_FOCUS_CHANGE`. The adapter never performs
-  either focus transition.
-- [ ] **Owner builder2.** Reference key handling flushes pending mouse motion, publishes modifier
-  state, targets focus-or-stage through a capture stack, honors host cancellation, synthesizes
-  focused button clicks for Space/Enter, performs explicit/tab-index traversal with Shift wrapping,
-  and maps editing shortcuts. Adapter handling only constructs and dispatches `KEY_DOWN`/`KEY_UP`.
+- [x] Mouse and Tab focus transitions send cancellable focus-change events.
+  The public input probe checks veto and acceptance on Chromium, SDL, and
+  Winit.
+- [x] Keyboard input flushes pending motion and routes through the focus
+  stack with host modifiers. The public input probe covers cancellation,
+  button-click synthesis, and editing shortcuts. The advanced event fixture
+  checks Shift-Tab wrapping and sibling fallback.
 
 ### Pointer, drag, resize, and window state
 
@@ -503,8 +502,9 @@ observable internal boundaries worth preserving:
 
 - [ ] **Owner builder.** Capture `Stage.invalidate()` versus ordinary property/Graphics mutation,
   including reinvalidation from a `RENDER` listener and shared broadcast-event identity.
-- [ ] **Owner builder2.** Capture removal of the focused child, descendant `REMOVED_FROM_STAGE`
-  cancellation/identity, and the accepted `setChildIndex(child, numChildren)` endpoint.
+- [x] The [lifecycle mutation fixture](../test/fixtures/integration/display-lifecycle-mutation.json)
+  records focused-child removal, descendant removal cancellation and
+  identity, and `setChildIndex(child, numChildren)`.
 - [ ] **Owner builder.** Capture reversed alpha-only `compare`, overlapping/self `copyPixels`,
   alpha-mask intersection, color-bounds alpha normalization, and texture dimension/format behavior
   under power-of-two build flags.

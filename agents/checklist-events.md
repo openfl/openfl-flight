@@ -224,9 +224,9 @@ routers for those paths. The current core programmatic router is close to the
 - [x] The old object's `FOCUS_OUT.relatedObject` is the new focus; the new
   object's `FOCUS_IN.relatedObject` is the old focus. Clearing focus supplies
   null to the old object.
-- [ ] **Owner builder2.** OpenFL routes those focus events through `Stage.__dispatchStack`; the
-  adapter calls public `dispatchEvent`. Listener order is the same without cancellation, but
-  capture-phase stop behavior differs as described above.
+- [x] Stage uses its strict input stack for focus events. The
+  [advanced event fixture](../test/fixtures/events/advanced.json) captures
+  a capture listener stopping the route before the next ancestor and target.
 - [x] Mouse-down offers a bubbling/cancelable `MOUSE_FOCUS_CHANGE` to the old focus
   before applying target focus eligibility. `PublicStageTouchProbe` checks both
   a vetoed and an accepted transition on Chromium, SDL, and Winit.
@@ -234,15 +234,13 @@ routers for those paths. The current core programmatic router is close to the
   with the proposed target and Shift state. The public probe vetoes the first
   transition and accepts the second on Chromium, SDL, and Winit. Chromium's
   underlying Tab events are canceled in both cases.
-- [ ] **Owner builder2.** OpenFL gathers tab candidates depth-first in child-index order. A
-  container contributes itself when `tabEnabled`, then descends only when `tabChildren` is true.
-  `MovieClip.enabled == false` suppresses that subtree's candidate logic. Current
-  `DisplayObjectContainer` has no recursive `__tabTest`, so Stage's candidate list is effectively
-  empty.
-- [ ] **Owner builder2.** Candidates are sorted by ascending `tabIndex`. If any nonnegative index
-  exists, all `-1` candidates are discarded. Forward/Shift-Tab traversal wraps, tries siblings when
-  the current focus is outside the candidate list, and avoids selecting the current object again.
-  None of this traversal is present.
+- [x] Stage collects tab candidates depth-first. The advanced event fixture
+  records container order and excludes disabled MovieClip branches and
+  children of containers with `tabChildren == false`.
+- [x] Explicit tab indices sort the traversal and exclude unspecified indices.
+  The advanced event fixture drives Tab and Shift-Tab through the keyboard
+  handler, checking sibling fallback, both wrap directions, and retention of
+  focus when the current object is the sole indexed candidate.
 - [x] `tabIndex` state and validation exist: `-1` means unspecified and values
   below `-1` throw. `tabEnabled` defaults false for a plain InteractiveObject;
   class overrides may opt in.
@@ -404,9 +402,9 @@ Every row below is source-matched (`[x]`). “Metadata” means
 - [x] Existing harness coverage is strong for local registration, priorities,
   capture/target/bubble phases, cancellation, mutation/reentrancy, redispatch,
   basic focus changes, lifecycle events, and subclass construction/cloning.
-- [ ] **Owner builder2.** Extend the existing public Stage input fixtures with overlapping/disabled
-  branches, masks, hit areas, modifiers, release-outside and double-click, hover ordering, and focus
-  vetoes.
+- [x] The public Stage browser and touch probes cover overlapping branches,
+  masks, hit areas, modifiers, release-outside and double-click, hover
+  ordering, and focus vetoes.
 - [ ] **Owner builder2.** Add broadcast fixtures for registration order, removal/addition during
   broadcast, ancestor capture exclusion, shared Event identity, and detached objects.
 - [ ] **Owner builder2.** Add lifecycle mutation fixtures for child insertion/removal/reparenting

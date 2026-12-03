@@ -157,20 +157,18 @@ class EventAdvancedScenario
 		var log:Array<String> = [];
 		focused.addEventListener(Event.ACTIVATE, function(_:Event):Void log.push("activate"));
 		focused.addEventListener(Event.DEACTIVATE, function(_:Event):Void log.push("deactivate"));
+		focused.addEventListener(FocusEvent.FOCUS_OUT, function(_:FocusEvent):Void log.push("focusOut"));
 		#if harness_capture
-		@:privateAccess stage.__broadcastEvent(new Event(Event.DEACTIVATE));
-		stage.focus = null;
-		@:privateAccess stage.__broadcastEvent(new Event(Event.ACTIVATE));
-		var cached = "focused";
+		@:privateAccess stage.__onLimeWindowFocusOut(stage.window);
+		@:privateAccess stage.__onLimeWindowFocusIn(stage.window);
 		#else
 		@:privateAccess stage.__windowFocusOut();
 		@:privateAccess stage.__windowFocusIn();
-		var cached = objectName(@:privateAccess stage.__cacheFocus);
 		#end
 		return {
 			log: log.join(","),
 			focus: objectName(stage.focus),
-			cached: cached
+			cached: objectName(@:privateAccess stage.__cacheFocus)
 		};
 	}
 
@@ -539,9 +537,28 @@ class EventAdvancedScenario
 		var firstSpecified = 0;
 		while (firstSpecified < candidates.length && candidates[firstSpecified].tabIndex == -1) firstSpecified++;
 		if (firstSpecified > 0 && firstSpecified < candidates.length) candidates.splice(0, firstSpecified);
+		function step(shift:Bool):Dynamic
+		{
+			var canceled = dispatchKey(stage, KeyboardEvent.KEY_DOWN, 9, Keyboard.TAB, 9, false, false, shift, false);
+			return {focus: objectName(stage.focus), canceled: canceled};
+		}
+		stage.focus = first;
+		var sibling = step(false);
+		var forwardWrap = step(false);
+		var backwardWrap = step(true);
+		stage.focus = excluded;
+		var closedBranch = step(true);
+		group.tabEnabled = false;
+		stage.focus = nested;
+		var onlyCandidate = step(false);
 		return {
 			raw: raw,
-			indexed: names(candidates)
+			indexed: names(candidates),
+			sibling: sibling,
+			forwardWrap: forwardWrap,
+			backwardWrap: backwardWrap,
+			closedBranch: closedBranch,
+			onlyCandidate: onlyCandidate
 		};
 	}
 

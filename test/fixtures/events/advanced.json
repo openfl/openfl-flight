@@ -55,6 +55,22 @@
     "focus": "target"
   },
   "tabCandidates": {
+    "backwardWrap": {
+      "canceled": false,
+      "focus": "group"
+    },
+    "onlyCandidate": {
+      "canceled": false,
+      "focus": "nested"
+    },
+    "sibling": {
+      "canceled": true,
+      "focus": "group"
+    },
+    "forwardWrap": {
+      "canceled": false,
+      "focus": "nested"
+    },
     "raw": [
       "root",
       "first",
@@ -65,10 +81,14 @@
     "indexed": [
       "nested",
       "group"
-    ]
+    ],
+    "closedBranch": {
+      "canceled": true,
+      "focus": "group"
+    }
   },
   "windowFocus": {
-    "log": "deactivate,activate",
+    "log": "deactivate,focusOut,activate",
     "cached": "focused",
     "focus": null
   },
