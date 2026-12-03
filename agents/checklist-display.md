@@ -406,8 +406,9 @@ Legend:
 - [x] `enabled` suppresses the internal visual/cursor transition logic but does
   not disable event listeners; callers still need `mouseEnabled = false` to
   suppress interaction delivery, as in the reference.
-- [x] SimpleButton falls back to its current visual when `hitTestState` is
-  null. The public browser smoke checks both routes.
+- [x] Stage pointer hit testing falls back to the current SimpleButton visual
+  when `hitTestState` is null. Public `hitTestPoint()` returns false for the
+  same null state. The browser smoke and `display/advanced` capture both.
 - [x] SimpleButton evaluates transformed hit states in the button's space.
   `PublicStageWebSmoke` checks an active visual, a detached state, and a
   state retained in a different display list.

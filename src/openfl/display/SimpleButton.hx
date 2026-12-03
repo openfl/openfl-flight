@@ -236,7 +236,7 @@ class SimpleButton extends InteractiveObject
 
 	@:noCompletion private override function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
-		return __hitTestInteractive(x, y, shapeFlag);
+		return __hitTestState != null && __hitTestInteractive(x, y, shapeFlag);
 	}
 
 	@:noCompletion private function __hitTestInteractive(x:Float, y:Float, shapeFlag:Bool):Bool

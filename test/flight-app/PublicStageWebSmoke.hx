@@ -157,7 +157,7 @@ class PublicStageWebSmoke
 		root.addChild(otherParent);
 		if (!button.hitTestPoint(point.x, point.y, true)) throw "The transformed hit state was missed after reparenting.";
 		button.hitTestState = null;
-		if (!button.hitTestPoint(point.x, point.y, true)) throw "The current visual must provide the default hit state.";
+		if (button.hitTestPoint(point.x, point.y, true)) throw "OpenFL hitTestPoint requires an explicit hit state.";
 
 		final bounds = canvas.getBoundingClientRect();
 		canvas.dispatchEvent(new PointerEvent("pointermove",
@@ -223,6 +223,7 @@ class PublicStageWebSmoke
 
 		errors.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, nested);
 		errors.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, handle);
+		errors.addEventListener("uncaughtErrorProbe", _ -> {});
 		dispatcher.addEventListener("probe", _ -> throw failure);
 		dispatcher.addEventListener("probe", _ -> continued++);
 		dispatcher.dispatchEvent(new Event("probe"));
