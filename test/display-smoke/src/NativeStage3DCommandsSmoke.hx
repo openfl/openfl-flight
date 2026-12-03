@@ -34,6 +34,11 @@ class NativeStage3DCommandsSmoke
 			if (version.length == 0 || viewport[0] < 32 || viewport[1] < 32) throw "Native Stage3D did not report its GL driver or limits.";
 			final context = @:privateAccess new Context3D(null);
 			@:privateAccess context.__attachGL(gl, gl);
+			if (Context3D.supportsVideoTexture) throw "The native Context3D advertised VideoTexture support.";
+			var videoError:String = null;
+			try context.createVideoTexture() catch (error:openfl.errors.Error) videoError = error.message;
+			if (videoError != "Video textures are not supported on this platform")
+				throw "Native VideoTexture creation did not reject the unsupported target.";
 			final driver = 'OpenGL Vendor=${gl.getParameter(gl.VENDOR)} Version=$version Renderer=${gl.getParameter(gl.RENDERER)} GLSL=${gl.getParameter(gl.SHADING_LANGUAGE_VERSION)}';
 			if (context.driverInfo != driver) throw "Native Context3D did not report the queried GL driver strings.";
 			if (gl.getExtension("NVX_gpu_memory_info") == null && context.totalGPUMemory != 0)

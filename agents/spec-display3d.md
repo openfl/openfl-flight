@@ -192,13 +192,18 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 
 ### `VideoTexture`
 
-- [ ] **Owner builder3.** Verify dimensions, changing frames and TEXTURE_READY timing against the
-  HTML5 reference.
-- [ ] **Owner builder3.** Native video can retain the stream association. Confirm the 9.5.2
-  unsupported-target contract and align native VideoTexture creation and playback policy.
+- [x] HTML5 `VideoTexture` publishes dimensions with `TEXTURE_READY`, including
+  a deferred event when attaching a stream with a decoded frame. A stream
+  that becomes playable reports new frames until the texture consumes that
+  frame time. The OpenFL 9.5.2 event and upload capture matches the Flight
+  browser bundle. The browser gate checks two sampled canvas video frames.
+- [x] Native `Context3D.supportsVideoTexture` is false. The factory throws
+  `Error("Video textures are not supported on this platform")`, matching the
+  `display3d/core` reference fixture and the live SDL Context3D probe.
 - [x] `attachNetStream(null)` detaches the old association. Adapter
-  `dispose()` clears the stream, destroys the Flight video texture, disposes
-  the video resource, then nulls the base handle.
+  `dispose()` clears the stream and releases the texture's borrowed video
+  resource. Neither operation changes the NetStream's source. Detaching
+  retains the last published dimensions and clears the sampled texture.
 
 ## Context3D value types
 

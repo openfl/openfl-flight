@@ -48,9 +48,23 @@ class Stage3DVideoTextureProbe
 		var netStream = new NetStream(connection);
 		@:privateAccess netStream.__video.muted = true;
 		var ready = false;
+		var readyWhenAttached = false;
 		var firstFrame = false;
 		texture.addEventListener(Event.TEXTURE_READY, function(event:Event):Void {
-			ready = texture.videoWidth == 4 && texture.videoHeight == 4;
+			if (event.bubbles || event.cancelable || texture.videoWidth != 4 || texture.videoHeight != 4)
+				throw "VideoTexture readiness did not expose the decoded frame dimensions.";
+			if (ready) return;
+			ready = true;
+			var readyTexture = context.createVideoTexture();
+			readyTexture.addEventListener(Event.TEXTURE_READY, _ -> {
+				if (readyTexture.videoWidth != 4 || readyTexture.videoHeight != 4)
+					throw "An already-ready stream did not expose its dimensions after attachment.";
+				readyWhenAttached = true;
+				readyTexture.dispose();
+			});
+			readyTexture.attachNetStream(netStream);
+			if (readyWhenAttached || readyTexture.videoWidth != null || readyTexture.videoHeight != null)
+				throw "Ready dimensions were exposed synchronously when attaching a ready stream.";
 		});
 		texture.attachNetStream(netStream);
 		netStream.play(cast stream);
@@ -61,7 +75,7 @@ class Stage3DVideoTextureProbe
 			painter.fillStyle = firstFrame ? "#00ff00" : "#0000ff";
 			painter.fillRect(0, 0, 4, 4);
 			Syntax.code("{0}.requestFrame()", track);
-			if (!ready) return;
+			if (!readyWhenAttached) return;
 			context.drawTriangles(indices);
 			gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
 			if (!firstFrame && pixel[0] < 12 && pixel[1] < 12 && pixel[2] > 235) firstFrame = true;
@@ -70,8 +84,10 @@ class Stage3DVideoTextureProbe
 				texture.attachNetStream(null);
 				context.drawTriangles(indices);
 				gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-				if (texture.videoWidth != 0 || texture.videoHeight != 0 || (pixel[0] | pixel[1] | pixel[2]) != 0 || gl.getError() != gl.NO_ERROR)
+				if (texture.videoWidth != 4 || texture.videoHeight != 4 || (pixel[0] | pixel[1] | pixel[2]) != 0 || gl.getError() != gl.NO_ERROR)
 					throw "Detached VideoTexture retained its video frame";
+				if ((@:privateAccess netStream.__video.srcObject) != stream)
+					throw "Detaching a VideoTexture stopped its borrowed NetStream.";
 				timer.stop();
 				track.stop();
 				netStream.close();

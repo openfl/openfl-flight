@@ -107,16 +107,13 @@ exits zero.
 
 ## HTML5 VideoTexture
 
-The probe makes a local video stream from a canvas, samples two successive
-frames through the AGAL shader, and checks that detaching clears the texture.
+The probe makes a local canvas video stream and samples two successive frames
+through an AGAL shader. It checks deferred readiness when a second texture
+attaches to the already-ready stream and verifies that detaching clears the
+sampled texture while preserving the stream source and the last dimensions.
 
 ```sh
-mkdir -p build/test/stage3d-video
-haxe -cp src -cp test/harness/probes -lib flight \
-  -D openfl -D html5 -main Stage3DVideoTextureProbe \
-  -dce full -js build/test/stage3d-video/probe.js
-printf '%s\n' '<!doctype html><body><script src="probe.js"></script></body>' \
-  > build/test/stage3d-video/index.html
-node test/display-smoke/check-browser.mjs \
-  "file://$PWD/build/test/stage3d-video/index.html" --stage3d-video
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes \
+  Stage3DVideoTextureProbe build/test/stage3d-video
+node test/flight-app/check-web.mjs build/test/stage3d-video --stage3d-video
 ```

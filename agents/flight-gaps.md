@@ -2082,5 +2082,7 @@ uniform locations. OpenFL 9.5.2 leaves the GLSL constant setters empty.
 
 HTML5 `VideoTexture` keeps the Flight video resource for readiness and
 dimensions. The standard Flight GL resolver table has no video entry. The
-adapter carries OpenFL's ready events and updates the sampled GL texture from
-the HTML video when its frame time or dimensions change.
+adapter carries OpenFL's ready-event timing and updates the sampled GL
+texture when the HTML video's frame time changes. The resource borrows the
+NetStream element, so replacing or disposing the texture leaves playback
+under the stream's control.
