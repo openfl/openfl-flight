@@ -2039,7 +2039,10 @@ reference GL texture storage, raw mip uploads and sampler parameters. Browser
 `Stage3DGL`. The native probe checks RGBA and BGRA byte order before uploading
 and drawing the mipmapped texture.
 The AGAL converter supplies each program's sampler defaults and GL bindings
-resolve from its active `samplerN` uniforms. Stage3D presents a pair of Flight
+resolve from its active `samplerN` uniforms. The adapter applies the reference's
+word alignment and inferred count for ByteArray register uploads. It fills
+missing values with NaN to reproduce the observed overwrite without reading
+past the source bytes. Stage3D presents a pair of Flight
 GL render targets through Flight's fullscreen pass. The carried OpenFL pieces
 are the back-to-front swap, positioned composition and draw-state restoration.
 The browser frame probe places the presented front buffer between Flight's

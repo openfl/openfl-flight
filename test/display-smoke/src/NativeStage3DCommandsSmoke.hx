@@ -3,6 +3,7 @@ import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D.Context3D;
+import openfl.display3D.IndexBuffer3D;
 import openfl.display3D._internal.AGALConverter;
 import openfl.display3D._internal.AGALProgramBindings;
 import openfl.display3D._internal.Stage3DBuffers;
@@ -10,6 +11,7 @@ import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
+import openfl.geom.Matrix3D;
 import openfl.geom.Rectangle;
 import openfl.utils.AGALMiniAssembler;
 import openfl.utils.ByteArray;
@@ -101,12 +103,12 @@ class NativeStage3DCommandsSmoke
 		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
 		context.setProgram(program);
 		context.setVertexBufferAt(0, vertices);
-		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 1.0, 1.0, 1.0]));
-
 		final cube = context.createCubeTexture(4, BGRA, true);
 		context.setRenderToTexture(cube, false, 4, 0);
 		context.setDepthTest(false, NEVER);
 		context.setStencilActions(FRONT_AND_BACK, NEVER);
+		checkRegisterUploads(context, gl, indices);
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 1.0, 1.0, 1.0]));
 		context.drawTriangles(indices);
 		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "ffffffff"));
 		context.clear(1, 0, 0, 1);
@@ -134,6 +136,33 @@ class NativeStage3DCommandsSmoke
 		vertices.dispose();
 		program.dispose();
 		if (gl.getError() != 0) throw "The cube render targets reported a GL error.";
+	}
+
+	private static function checkRegisterUploads(context:Context3D, gl:GLContext, indices:IndexBuffer3D):Void
+	{
+		final bytes = ByteArray.fromBytes(floats([1, 0, 0, 1, 0, 0, 1, 1]));
+		bytes.position = 3;
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([0.0, 1.0, 0.0, 1.0]));
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, 0, bytes, 16);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "00ff00ff"));
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, -1, bytes, 16);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "00ff00ff"));
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, 1, bytes, 17);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "0000ffff"));
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, -1, bytes, 0);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "ff0000ff"));
+		if (bytes.position != 3) throw "Register uploads changed the ByteArray cursor.";
+		final matrix = new Matrix3D(Vector.ofArray([0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]));
+		context.setProgramConstantsFromMatrix(FRAGMENT, 0, matrix, false);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "00ff00ff"));
+		context.setProgramConstantsFromMatrix(FRAGMENT, 0, matrix, true);
+		context.drawTriangles(indices);
+		@:privateAccess context.__withDrawTarget(() -> checkPixel(gl, 2, 2, "0000ffff"));
 	}
 
 	private static function drawTriangle(gl:GLContext):Void

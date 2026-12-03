@@ -14,10 +14,14 @@ import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.display.Stage3D;
 import openfl.display3D.Context3D;
+import openfl.display3D.IndexBuffer3D;
+import openfl.display3D.Program3D;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
+import openfl.geom.Matrix3D;
 import openfl.geom.Rectangle;
 import openfl.utils.AGALMiniAssembler;
+import openfl.utils.ByteArray;
 
 class Stage3DCompositionProbe extends Sprite
 {
@@ -69,12 +73,16 @@ class Stage3DCompositionProbe extends Sprite
 		context.clear(0, 0, 1, 1);
 		var program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
 		context.setProgram(program);
-		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 0.0, 0.0, 1.0]));
 		var vertices = context.createVertexBuffer(3, 4);
 		vertices.uploadFromVector(Vector.ofArray([-0.8, -0.5, 0., 1., 0.8, -0.5, 0., 1., 0., 0.8, 0., 1.]), 0, 3);
 		context.setVertexBufferAt(0, vertices);
 		var indices = context.createIndexBuffer(3);
 		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		#if openfl_flight_web
+		checkRegisterUploads(context, program, indices);
+		context.clear(0, 0, 1, 1);
+		#end
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 0.0, 0.0, 1.0]));
 		context.drawTriangles(indices);
 		var texture = context.createRectangleTexture(16, 16, BGRA, true);
 		context.setRenderToTexture(texture);
@@ -93,6 +101,48 @@ class Stage3DCompositionProbe extends Sprite
 	}
 
 	#if openfl_flight_web
+	private function checkRegisterUploads(context:Context3D, program:Program3D, indices:IndexBuffer3D):Void
+	{
+		final storage = haxe.io.Bytes.alloc(32);
+		final values = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+		for (index in 0...values.length) storage.setFloat(index * 4, values[index]);
+		final bytes = ByteArray.fromBytes(storage);
+		bytes.position = 3;
+		final pixel = new BitmapData(1, 1, true, 0);
+		final region = new Rectangle(40, 21, 1, 1);
+		function checkColor(expected:UInt):Void
+		{
+			context.drawTriangles(indices);
+			context.drawToBitmapData(pixel, region);
+			if (pixel.getPixel32(0, 0) != expected) throw 'Incorrect Stage3D register color ${StringTools.hex(pixel.getPixel32(0, 0), 8)}.';
+		}
+
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([0.0, 1.0, 0.0, 1.0]));
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, 0, bytes, 16);
+		checkColor(0xFF00FF00);
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, -1, bytes, 16);
+		checkColor(0xFF00FF00);
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, 1, bytes, 17);
+		checkColor(0xFF0000FF);
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, -1, bytes, 0);
+		checkColor(0xFFFF0000);
+		if (bytes.position != 3) throw "Register uploads changed the ByteArray cursor.";
+		final matrix = new Matrix3D(Vector.ofArray([0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]));
+		context.setProgramConstantsFromMatrix(FRAGMENT, 0, matrix, false);
+		checkColor(0xFF00FF00);
+		context.setProgramConstantsFromMatrix(FRAGMENT, 0, matrix, true);
+		checkColor(0xFF0000FF);
+		final late = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc2");
+		context.setProgram(late);
+		context.setProgramConstantsFromVector(FRAGMENT, 2, Vector.ofArray([0.0, 1.0, 0.0, 1.0]));
+		checkColor(0xFF00FF00);
+		context.setProgramConstantsFromByteArray(FRAGMENT, 0, -1, bytes, 0);
+		checkColor(0x00000000);
+		context.setProgram(program);
+		late.dispose();
+		pixel.dispose();
+	}
+
 	private function checkCubeTargets(context:Context3D):Void
 	{
 		final gl = @:privateAccess context.gl;

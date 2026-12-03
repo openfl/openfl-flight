@@ -491,11 +491,18 @@ import openfl.display3D._internal.Stage3DBuffers;
 		#if (lime || (js && html5) || openfl_flight_native_host)
 		if (__program != null && __program.__format == GLSL) return;
 		if (data == null || numRegisters == 0 || __program == null) return;
-		if (numRegisters == -1) numRegisters = Std.int((data.length - byteArrayOffset) / 16);
-		if (numRegisters <= 0) return;
-		var values = Stage3DGL.floatsFromBytes(data, byteArrayOffset, numRegisters * 4);
+		// OpenFL 9.5.2 computes the inferred count from words and rounds the read offset down to a word.
+		var words = data.length >> 2;
+		if (numRegisters == -1) numRegisters = words - byteArrayOffset;
+		final maxRegisters = 128;
+		if (numRegisters <= 0 || firstRegister < 0 || firstRegister >= maxRegisters) return;
+		var offset = Std.int(byteArrayOffset / 4);
+		var count = Std.int(Math.min(numRegisters, maxRegisters - firstRegister)) * 4;
+		var copied = Std.int(Math.min(count, words - offset));
+		var values = copied > 0 ? Stage3DGL.floatsFromBytes(data, offset * 4, copied) : null;
 		var target = __registers(programType);
-		for (i in 0...values.length) target[firstRegister * 4 + i] = values[i];
+		// A partial upload still overwrites the requested registers. Read only from the byte view.
+		for (i in 0...count) target[firstRegister * 4 + i] = i < copied ? values[i] : Math.NaN;
 		#end
 	}
 

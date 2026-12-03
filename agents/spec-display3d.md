@@ -108,8 +108,12 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 - [x] `setProgram` binds a linked AGAL/GLSL program on the tested GL paths. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
-- [ ] **Owner builder.** GL paths populate register banks. Compare ByteArray offsets, a zero
-  register count, inferred counts, and transposed matrices separately.
+- [x] AGAL ByteArray register uploads match the measured OpenFL 9.5.2 word-aligned offsets,
+  zero and inferred counts, and unchanged source cursor. Chromium also verifies that an
+  underfilled inferred upload overwrites the previous register. Both GL probes verify
+  normal and transposed matrix uploads. Evidence —
+  [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
+  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 - [x] Cube render targets retain each face and preserve the previous back buffer. WebGL
   verifies the optional depth and stencil attachments. Native SDL verifies that depth
   and stencil each reject a draw when enabled. Cube targets stay single-sampled for a
