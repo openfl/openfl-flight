@@ -141,7 +141,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
+  for (const group of ['display', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));
@@ -161,6 +161,10 @@ async function testEsmIdentity() {
     assert.equal(runtime.Font.fromBytes(new runtime.ByteArray()), null);
   }
   for (const runtime of [openfl, esm]) {
+    const sprite = new runtime.Sprite();
+    assert.ok(sprite instanceof runtime.DisplayObjectContainer);
+    assert.ok(sprite instanceof runtime.EventDispatcher);
+    assert.ok(sprite.localToGlobal(new runtime.Point()) instanceof runtime.Point);
     assert.ok(new runtime.GameInput() instanceof runtime.EventDispatcher);
     const sound = new runtime.Sound();
     assert.ok(sound instanceof runtime.EventDispatcher);

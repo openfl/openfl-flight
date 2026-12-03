@@ -1,6 +1,6 @@
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,11 +18,14 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
 
 const packages = {
+  display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Graphics',
+    'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage',
+    'Tile', 'TileContainer', 'Tilemap', 'Tileset'],
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
-  events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'GameInputEvent', 'IOErrorEvent', 'ProgressEvent', 'TextEvent', 'TimerEvent'],
+  events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform'],
   net: ['ObjectEncoding'],
-  text: ['Font', 'FontStyle', 'FontType'],
+  text: ['Font', 'FontStyle', 'FontType', 'TextField', 'TextFormat'],
   ui: ['GameInput', 'GameInputControl', 'GameInputDevice', 'Multitouch', 'MultitouchInputMode'],
   utils: ['AssetManifest', 'ByteArray', 'CompressionAlgorithm', 'Endian', 'Timer'],
 };
@@ -33,6 +36,10 @@ const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
 const enumExports = new Set(['EventPhase', 'ObjectEncoding', 'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian']);
 const types = Object.entries(packages).flatMap(([group, names]) => names.filter(name => !enumExports.has(name)).map(name => `openfl.${group}.${name}`));
 
+const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent']);
+const displayText = new Set(['TextField', 'TextFormat']);
+const displayTypes = types.filter(type => type.startsWith('openfl.display.') ||
+  displayEvents.has(type.split('.').at(-1)) || displayText.has(type.split('.').at(-1)));
 const mediaTypes = types.filter(type => type.startsWith('openfl.media.'));
 const inputTypes = types.filter(type => type.startsWith('openfl.ui.') || type === 'openfl.events.GameInputEvent');
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-'));
@@ -90,19 +97,41 @@ try {
 
   await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d');
   put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
-  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
+  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type) && !displayTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
   put('lib-esm/_gen/core.js', readFileSync(runtime));
   await compile('esm-font', ['openfl.text.Font'], 'npm_esm_font');
   put('lib-esm/_gen/font.js', 'import core from "./core.js";\nconst $openflFontByteArray = core.utils.ByteArray;\n' + readFileSync(runtime, 'utf8'));
-  async function compileWithSharedEvents(module, keptTypes, define, eventNames) {
-    const pairs = eventNames.map(name => [name, `openflShared${name}`]);
-    await compile(`esm-${module}`, keptTypes, define,
-      Object.fromEntries(pairs.map(([name, binding]) => [`openfl.events.${name}`, binding])));
-    const bindings = pairs.map(([name, binding]) => `const ${binding} = core.events.${name};`).join('\n');
-    put(`lib-esm/_gen/${module}.js`, 'import core from "./core.js";\n' + bindings + '\n' + readFileSync(runtime, 'utf8'));
+  async function compileWithSharedRuntime(module, keptTypes, dependencies) {
+    const imports = [];
+    const bindings = [];
+    const externs = {};
+    for (const [dependency, groups] of Object.entries(dependencies)) {
+      const variable = `openflRuntime${imports.length}`;
+      imports.push(`import ${variable} from "./${dependency}.js";`);
+      for (const [group, names] of Object.entries(groups)) {
+        for (const name of names) {
+          const binding = `openflShared${name}`;
+          externs[`openfl.${group}.${name}`] = binding;
+          bindings.push(`const ${binding} = ${variable}.${group}.${name};`);
+        }
+      }
+    }
+    await compile(`esm-${module}`, keptTypes, `npm_esm_${module}`, externs);
+    put(`lib-esm/_gen/${module}.js`, [...imports, ...bindings, readFileSync(runtime, 'utf8')].join('\n'));
   }
-  await compileWithSharedEvents('input', inputTypes, 'npm_esm_input', ['Event', 'EventDispatcher']);
-  await compileWithSharedEvents('media', mediaTypes, 'npm_esm_media', ['Event', 'EventDispatcher', 'IOErrorEvent', 'ProgressEvent']);
+  await compileWithSharedRuntime('input', inputTypes, { core: { events: ['Event', 'EventDispatcher'] } });
+  await compileWithSharedRuntime('media', mediaTypes, { core: {
+    events: ['Event', 'EventDispatcher', 'IOErrorEvent', 'ProgressEvent'],
+  } });
+  await compileWithSharedRuntime('display', displayTypes, {
+    core: {
+      events: ['Event', 'EventDispatcher', 'ErrorEvent', 'IOErrorEvent', 'ProgressEvent', 'TextEvent'],
+      geom: ['Matrix3D', 'Utils3D', 'Vector3D'],
+    },
+    'geometry-2d': { geom: [...geometry2D] },
+    font: { text: ['Font'] },
+    media: { media: ['SoundTransform'] },
+  });
   put('lib-esm/package.json', JSON.stringify({
     type: 'module', sideEffects: ['./openfl/utils/AssetLibrary.js'],
   }, null, 2) + '\n');
@@ -110,6 +139,7 @@ try {
   const rootExports = [];
   const declarations = new Set();
   const esmDeclarations = new Set();
+  const externs = new Set();
   for (const [group, names] of Object.entries(packages)) {
     put(`lib/openfl/${group}/index.js`, `module.exports = require('../../../dist/openfl.min.js').${group};\n`);
     put(`lib/openfl/${group}/index.d.ts`, names.map(name => `export { default as ${name} } from "./${name}";`).join('\n') + '\n');
@@ -129,6 +159,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
+        : group === 'display' || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};
@@ -136,7 +167,7 @@ export default api.${group}.${name};
       put(`lib-esm/openfl/${subpath}.js`, `export { default${enumExports.has(name) ? `, default as ${name}` : ''} } from "../../_gen/openfl/${generatedPath}.js";\n`);
       copyEsmDeclarations(`lib/openfl/${subpath}.d.ts`, esmDeclarations);
       copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
-      copy(`lib/openfl/${subpath}.as`);
+      copyAs3(`lib/openfl/${subpath}.as`, externs);
     }
   }
   put('lib/openfl/Vector.js', "module.exports = require('../_gen/openfl/Vector.js');\n");
@@ -159,10 +190,10 @@ module.exports = function() {
 };
 `);
   copyDeclarations('lib/openfl/Vector.d.ts', declarations);
-  copy('lib/openfl/Vector.as');
-  copy('lib/openfl/events/IEventDispatcher.as');
+  copyAs3('lib/openfl/Vector.as', externs);
+  copyAs3('lib/openfl/events/IEventDispatcher.as', externs);
   for (const dependency of ['net/IDynamicPropertyOutput', 'net/IDynamicPropertyWriter', 'utils/Future', 'utils/IDataInput', 'utils/IDataOutput']) {
-    copy(`lib/openfl/${dependency}.as`);
+    copyAs3(`lib/openfl/${dependency}.as`, externs);
   }
   rootExports.push('export { default as Vector } from "./Vector";');
   put('lib/openfl/index.js', "module.exports = require('../../dist/openfl.min.js');\n");
@@ -210,8 +241,23 @@ module.exports = function() {
 }
 
 function assertConsumer(name, usedRuntime) {
-  if (usedRuntime('font') || usedRuntime('media') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
+  if (usedRuntime('display') || usedRuntime('font') || usedRuntime('display') || usedRuntime('media') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
     throw new Error(`Unexpected ESM runtime modules in the ${name} consumer`);
+  }
+}
+
+function copyAs3(filename, seen) {
+  if (seen.has(filename)) return;
+  seen.add(filename);
+  const source = readFileSync(path.join(reference, filename), 'utf8');
+  put(filename, source);
+  const declarations = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, '');
+  const qualified = [...declarations.matchAll(/\bopenfl(?:\.\w+)+/gu)]
+    .map(([name]) => 'lib/' + name.replaceAll('.', '/') + '.as');
+  const local = [...declarations.matchAll(/\b[A-Z][\w]+\b/gu)]
+    .map(([name]) => path.join(path.dirname(filename), name + '.as'));
+  for (const dependency of new Set([...qualified, ...local])) {
+    if (existsSync(path.join(reference, dependency))) copyAs3(dependency, seen);
   }
 }
 

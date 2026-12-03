@@ -4,16 +4,23 @@ import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSy
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [samples, generator, npm, output] = process.argv.slice(2).map(filename => path.resolve(filename));
+const [samplesArg, generatorArg, npmArg, outputArg, ...selected] = process.argv.slice(2);
+const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, outputArg]
+  .map(filename => filename && path.resolve(filename));
 const sdk = process.env.ROYALE_HOME;
 if (!sdk || !output) throw new Error('Set ROYALE_HOME and pass <samples checkout> <generator checkout> <npm package> <output dir>');
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java';
 const template = path.join(generator, 'generators/app/templates/as3');
 const swc = path.join(npm, 'dist/openfl.swc');
-const projects = readdirSync(samples, { recursive: true, withFileTypes: true })
+const available = readdirSync(samples, { recursive: true, withFileTypes: true })
   .filter(entry => entry.name === 'asconfig.json' && entry.isFile())
   .map(entry => [path.relative(samples, entry.parentPath), entry.parentPath]);
-projects.push(['generator-openfl/as3', template]);
+available.push(['generator-openfl/as3', template]);
+const selection = new Set(selected);
+const projects = selection.size ? available.filter(([name]) => selection.has(name)) : available;
+if (selection.size && projects.length !== selection.size) {
+  throw new Error(`Unknown AS3 sample: ${selected.filter(name => !projects.some(([project]) => name === project)).join(', ')}`);
+}
 projects.sort(([left], [right]) => left.localeCompare(right));
 mkdirSync(output, { recursive: true });
 const results = new Array(projects.length);
@@ -34,8 +41,10 @@ async function check(name, project) {
   mkdirSync(directory, { recursive: true });
   const template = path.join(directory, 'template.html');
   const markup = readFileSync(path.join(project, config.compilerOptions['html-template']), 'utf8');
-  writeFileSync(template, markup.replace('<%= name %>', 'OpenFL').replace('</head>',
-    '<script>window.addEventListener("error", () => document.documentElement.dataset.openflError = "true");</script></head>'));
+  writeFileSync(template, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
+window.addEventListener("error", event => { document.documentElement.dataset.openflError ||= event.message; });
+window.addEventListener("unhandledrejection", event => { document.documentElement.dataset.openflError ||= String(event.reason); });
+</script>`));
   const resolveDependency = createRequire(path.join(project, 'asconfig.json')).resolve;
   const resolveSampleDependency = createRequire(path.join(samples, 'package.json')).resolve;
   let libraries;
@@ -75,12 +84,14 @@ async function check(name, project) {
     }
   }
   const browser = await run(process.env.CHROMIUM ?? 'chromium', [
-    '--headless', '--allow-file-access-from-files', '--virtual-time-budget=3000',
+    '--headless', '--allow-file-access-from-files', '--use-gl=angle', '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader', '--virtual-time-budget=3000',
     '--dump-dom', pathToFileURL(path.join(web, 'index.html')).href,
   ], project);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
-  if (browser.code !== 0 || /data-openfl-error="true"/.test(browser.text) || !/<canvas\b/i.test(browser.text)) {
-    return { name, result: 'browser failure', detail: 'Chromium did not initialize the OpenFL canvas. See browser.log.' };
+  const browserError = browser.text.match(/data-openfl-error="([^"]*)"/)?.[1];
+  if (browser.code !== 0 || browserError || !/<canvas\b/i.test(browser.text)) {
+    return { name, result: 'browser failure', detail: browserError || 'Chromium did not initialize the OpenFL canvas. See browser.log.' };
   }
   return { name, result: 'PASS', detail: 'Royale build and Chromium canvas startup' };
 }
