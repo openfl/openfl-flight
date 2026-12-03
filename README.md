@@ -56,3 +56,26 @@ The [patch register](agents/flight-gaps.md#flight-source-patches) lists the
 carried changes. The [integration gate](test/flight-app/gate.sh) applies all
 registered patches to clean pinned sources and tests wrapping in an app built
 with the same haxelib commands.
+
+## Check the public API
+
+The integration gate compares public Haxe declarations across browser,
+desktop, Flash/AIR, mobile, and eval profiles. It reports missing and changed
+declarations and additions absent from the
+[allowlist](test/fixtures/openfl-public-api-allowlist.json). Property accessors
+and declaration metadata are part of the comparison. Files in underscore-prefixed
+implementation packages and private types are outside the public surface.
+
+Set `OPENFL_952_HAXELIB` to an unmodified OpenFL 9.5.2 haxelib checkout if
+the exact package is unavailable through `haxelib libpath openfl:9.5.2`.
+Use that source to produce the portable snapshot from the OpenFL adapter root.
+
+```sh
+node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" build/public-api-diff.txt --write-snapshot
+```
+
+The comparison writes its report even when drift makes the command fail.
+Commit the generated `test/fixtures/openfl-9.5.2-public-api.json` to enable
+offline checks without the full source checkout. When both the source and
+snapshot are unavailable, the gate writes an incomplete report from the npm
+release's Haxe externs and TypeScript declarations and returns a failure.

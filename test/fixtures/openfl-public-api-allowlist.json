@@ -1,0 +1,5 @@
+{
+  "openfl.display.Application.exec": "Lime normally exposes the application loop through inheritance; the Lime-free Flight application provides it directly.",
+  "openfl.display.Application.meta": "The Lime-free application exposes the metadata inherited from Lime on the reference path.",
+  "openfl.utils.AssetLibrary.load": "The Lime-free asset library provides the asynchronous load operation supplied through Lime inheritance."
+}

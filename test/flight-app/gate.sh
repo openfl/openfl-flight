@@ -11,6 +11,8 @@ set -eu
 
 cd "$(dirname "$0")/../.."
 out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
+api_status=0
+node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt" || api_status=$?
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
@@ -165,3 +167,4 @@ node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERA
   features/events/CreatingAMainLoop features/events/CreatingCustomEvents \
   features/events/HandlingKeyboardEvents features/events/HandlingMouseEvents \
   features/media/PlayingSound features/media/PlayingVideo features/text/AddingText generator-openfl/as3
+exit "$api_status"
