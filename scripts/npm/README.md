@@ -75,7 +75,7 @@ The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
 bytes and the ByteArray consumer at 170,000 minified bytes and 46,000
 gzipped bytes as display APIs are added. The combined entry retains both compilations
 and their Haxe helpers. The
-minified UMD measures 204,302 bytes and 54,812 bytes gzipped.
+minified UMD measures 236,011 bytes and 64,114 bytes gzipped.
 
 ## Published package and AS3 comparison
 
