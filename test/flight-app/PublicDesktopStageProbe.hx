@@ -153,12 +153,49 @@ class PublicDesktopStageProbe
 		root.addChild(mask);
 		masked.mask = mask;
 
+		final backdrop = new Shape();
+		backdrop.graphics.beginFill(0x666666);
+		backdrop.graphics.drawRect(36, 101, 24, 10);
+		backdrop.graphics.endFill();
+		root.addChild(backdrop);
+		final blendParent = new Sprite();
+		blendParent.blendMode = MULTIPLY;
+		final blendBranch = new Sprite();
+		blendParent.addChild(blendBranch);
+		root.addChild(blendParent);
+		final inheritedBlend = new Bitmap(new BitmapData(10, 10, false, 0xFFAA6655));
+		inheritedBlend.x = 37;
+		inheritedBlend.y = 101;
+		inheritedBlend.blendMode = null;
+		blendBranch.addChild(inheritedBlend);
+		final explicitBlend = new Bitmap(new BitmapData(10, 10, false, 0xFF441111));
+		explicitBlend.x = 49;
+		explicitBlend.y = 101;
+		explicitBlend.blendMode = ADD;
+		blendBranch.addChild(explicitBlend);
+		final colorParent = new Sprite();
+		colorParent.x = 62;
+		colorParent.y = 101;
+		colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 8);
+		final colored = new Bitmap(new BitmapData(10, 10, false, 0xFFA05028));
+		colored.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
+		colorParent.addChild(colored);
+		root.addChild(colorParent);
+		final concatenated = colored.transform.concatenatedColorTransform;
+		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)
+			throw "The public concatenated color transform did not start at identity.";
+		concatenated.redOffset = 250;
+
 		stage.addEventListener(MouseEvent.CLICK, event -> {
 			if (event.stageX == 163 && event.stageY == 85)
 			{
 				filtered.filters = [];
 				if (filtered.cacheAsBitmap) throw "Removing filters did not release the implicit cache.";
 				mask.x = 21;
+				blendParent.blendMode = NORMAL;
+				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
+				if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
+					throw "Rendering replaced the public concatenated color transform.";
 				stage.quality = StageQuality.HIGH;
 				stage.invalidate();
 			}
