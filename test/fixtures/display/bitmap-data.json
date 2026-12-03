@@ -249,6 +249,7 @@
   },
   "paletteMap": {
     "outside": -16711165,
+    "crossChannel": -16711680,
     "height": 1,
     "width": 3
   },

@@ -379,9 +379,10 @@ Legend:
 - [!] Cairo surface conversion and OpenFL quad/scale9 Stage3D cache buffers have
   no matching public Flight types. Blocked by **BitmapData platform and Stage3D
   cache types**.
-- [!] Full OpenFL filter composition, full 32-bit cross-channel palette-map
-  summation, and JPEG XR encoding are not representable by the current Flight
-  adapters. Blocked by **Remaining BitmapData semantic adapters**.
+- [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
+  The `display/bitmap-data` reference fixture checks a carry from blue into red.
+- [!] Full OpenFL filter composition and JPEG XR encoding still need the
+  adapters described under **Remaining BitmapData semantic adapters**.
 
 ## `SimpleButton`
 

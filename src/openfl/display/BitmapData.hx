@@ -1043,18 +1043,19 @@ class BitmapData implements IBitmapDrawable
 		var regionWidth = Std.int(Math.max(0, sourceRect.width));
 		var regionHeight = Std.int(Math.max(0, sourceRect.height));
 		if (regionWidth == 0 || regionHeight == 0) return;
-		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
-		var destinationBitmap = __toStraightBitmap(this);
-		var redMap:Array<Float> = redArray == null ? null : [for (value in redArray) (value >>> 16) & 0xFF];
-		var greenMap:Array<Float> = greenArray == null ? null : [for (value in greenArray) (value >>> 8) & 0xFF];
-		var blueMap:Array<Float> = blueArray == null ? null : [for (value in blueArray) value & 0xFF];
-		var alphaMap:Array<Float> = alphaArray == null ? null : [for (value in alphaArray) (value >>> 24) & 0xFF];
-		var source = FlightBitmap.createBitmapRegion(sourceBitmap, sourceRect.x, sourceRect.y, regionWidth, regionHeight);
-		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, destPoint.x, destPoint.y, regionWidth, regionHeight);
-		FlightBitmap.applyBitmapPaletteMap(destination, source, redMap, greenMap, blueMap, alphaMap);
-		__writeStraightRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
-		// Flight maps channels independently. OpenFL's additional cross-channel
-		// effects from summing full 32-bit table entries cannot be represented.
+		var pixels = sourceBitmapData.getPixels(sourceRect);
+		for (index in 0...(regionWidth * regionHeight))
+		{
+			var color = pixels.readUnsignedInt();
+			var red = redArray == null ? color & 0x00FF0000 : redArray[(color >>> 16) & 0xFF];
+			var green = greenArray == null ? color & 0x0000FF00 : greenArray[(color >>> 8) & 0xFF];
+			var blue = blueArray == null ? color & 0x000000FF : blueArray[color & 0xFF];
+			var alpha = alphaArray == null ? color & 0xFF000000 : alphaArray[(color >>> 24) & 0xFF];
+			pixels.position = index * 4;
+			pixels.writeUnsignedInt(red + green + blue + alpha);
+		}
+		pixels.position = 0;
+		setPixels(new Rectangle(destPoint.x, destPoint.y, regionWidth, regionHeight), pixels);
 	}
 
 	public function perlinNoise(baseX:Float, baseY:Float, numOctaves:UInt, randomSeed:Int, stitch:Bool, fractalNoise:Bool, channelOptions:UInt = 7,

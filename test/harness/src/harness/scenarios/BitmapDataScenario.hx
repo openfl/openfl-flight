@@ -328,10 +328,17 @@ class BitmapDataScenario {
 		var alpha = [for (value in 0...256) (255 - value) << 24];
 		destination.paletteMap(source, source.rect, new Point(1, 0), red, green, blue, alpha);
 
+		var crossChannel = new BitmapData(1, 1, false, 0);
+		var lowContribution = [for (_ in 0...256) 0x00FF80];
+		var highContribution = [for (_ in 0...256) 0x000080];
+		var noContribution = [for (_ in 0...256) 0];
+		crossChannel.paletteMap(crossChannel, crossChannel.rect, new Point(), lowContribution, highContribution, noContribution);
+
 		return {
 			width: destination.width,
 			height: destination.height,
-			outside: destination.getPixel32(0, 0)
+			outside: destination.getPixel32(0, 0),
+			crossChannel: crossChannel.getPixel32(0, 0)
 		};
 	}
 

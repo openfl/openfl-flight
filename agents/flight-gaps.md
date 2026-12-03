@@ -330,12 +330,17 @@ adapter does not add a new method for it.
   vertex buffers. `getSurface()`, `getIndexBuffer()`, and `getVertexBuffer()`
   therefore remain unavailable rather than returning unrelated handle types.
 
+- **BitmapData palette map**: OpenFL 9.5.2 sums full packed ARGB table
+  entries, while Flight maps individual channels. The adapter carries the
+  reference summation over the public pixel snapshot and write operations.
+  The `display/bitmap-data` fixture checks contributions that carry between
+  channels.
+
 - **Remaining BitmapData semantic adapters**: Flight's effect-only shadow,
   glow, bevel, and displacement primitives do not directly preserve OpenFL's
   source composition, offsets, knockout, bounds, and convolution fill-edge
   rules. Display-object drawing still needs the portable rasterization bridge
-  below, full 32-bit cross-channel palette-map summation is not representable by
-  Flight's independent channel maps, and JPEG XR has no Flight encoder.
+  below, and JPEG XR has no Flight encoder.
 
 - **Shareable ByteArray atomics**: OpenFL's Flash-only
   `atomicCompareAndSwapIntAt` and `atomicCompareAndSwapLength` require a
