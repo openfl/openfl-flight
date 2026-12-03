@@ -761,12 +761,14 @@ the mapping work belongs in openfl-flight:
 
 - **Desktop/AIR metadata**: AIR-platform-specific. Adapter uses stubs.
 
-- **Per-node render effects**: Flight handles per-node blur/glow/shadow/bevel
-  through an explicit capture-and-compose lane, not through
-  `displayObject.filters`. `ColorMatrixFilter` maps through Flight's
-  `addNodeColorAdjustment`. The new `computeRenderEffectCaptureGeometry`
-  helper (in progress) reduces boilerplate. The adapter maps OpenFL's filter
-  array to Flight's explicit lane.
+- **Per-node render effects**: The browser adapter uses Flight's explicit
+  capture-and-compose lane for Blur, Bevel, Convolution, DropShadow, and inner
+  and outer Glow. It applies passes in filter-list order, including intervening
+  color matrices, and reuses the same cached targets for nested display lists.
+  Chromium verifies the order and captures a nested filtered node through
+  `BitmapData.draw`. Flight runs its own effect kernels. Exact coefficients,
+  native filters, browser shader, displacement, and gradient filters still
+  need coverage.
 
 ## Suspected Gaps
 

@@ -77,16 +77,20 @@ Legend:
 - [ ] A null member in a nonempty `filters` array fails when the reference calls
   `clone()`; the adapter silently retains that null slot and skips it when
   synchronizing Flight effects.
-- [!] Non-color-matrix display filters cannot affect a node even though their
-  Flight descriptors are synchronized. Blocked by **Per-node render-effect
-  attachment**.
+- [x] Browser display nodes can render Flight's Blur, Bevel, Convolution,
+  DropShadow, and inner and outer Glow descriptors through a retained cache.
+  Public Stage pixels cover a GlowFilter running in order with a color matrix,
+  including a filtered child of a cached parent and removal of the filter list.
+- [!] Native node effects and browser ShaderFilter, displacement, and gradient
+  effects still need verified render paths.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.
 - [x] `cacheAsBitmapMatrix` clones on assignment and returns the stored
   matrix directly from the getter, covered by the public Stage smoke.
-- [!] Add native display caching and implicit cache creation for the
-  non-color-matrix filter pipeline.
+- [x] Browser non-color-matrix filters implicitly create a cache. The same
+  offscreen browser pass also captures filters in `BitmapData.draw`.
+- [!] Add native display caching and implicit filter caches.
 - [ ] Reference mask/cache/filter/shader/scale9 setters all dirty the
   renderer-dependent state. Several adapter setters retain values without an
   appearance invalidation, so later Flight rendering need not observe the

@@ -126,6 +126,7 @@ try {
     if (publicStage) {
       await until(() => evaluate("document.body?.dataset.bitmapDecode === 'pass'"), 'BitmapData image decoding');
       await until(() => evaluate("document.body?.dataset.bitmapCache === 'pass'"), 'public bitmap cache lifetime');
+      await until(() => evaluate("document.body?.dataset.nodeFilters === 'pass'"), 'ordered display object filters');
       await until(async () => {
         const pixels = await samplePixels(send, evaluate, canvas, [[28, 12], [90, 54], [85, 20], [130, 22], [86, 74], [99, 74]]);
         const expected = [[22, 75, 220], [17, 17, 17], [187, 48, 76], [240, 160, 64], [34, 204, 136], [17, 17, 17]];

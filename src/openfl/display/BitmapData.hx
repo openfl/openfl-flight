@@ -1432,7 +1432,7 @@ class BitmapData implements IBitmapDrawable
 				var gl = __captureFrame.context;
 				gl.clearColor(0, 0, 0, 0);
 				gl.clear(WebGL2RenderingContext.COLOR_BUFFER_BIT);
-			}, cast transform);
+			}, cast transform, source);
 		}
 		catch (error:Dynamic)
 		{

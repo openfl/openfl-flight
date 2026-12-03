@@ -24,6 +24,8 @@ import openfl.errors.Error;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
+import openfl.filters.ColorMatrixFilter;
+import openfl.filters.GlowFilter;
 import openfl.geom.ColorTransform;
 import openfl.events.UncaughtErrorEvent;
 import openfl.geom.Matrix;
@@ -159,6 +161,7 @@ class PublicStageWebSmoke
 		tiles.y = 70;
 		root.addChild(tiles);
 		checkCache(window, root);
+		checkNodeFilters(window, root);
 		stage.invalidate();
 	}
 
@@ -223,6 +226,58 @@ class PublicStageWebSmoke
 		gl.readPixels(x, gl.drawingBufferHeight - y - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 		if (((pixels[0] << 16) | (pixels[1] << 8) | pixels[2]) != color || pixels[3] != 0xFF)
 			throw "The cached shape changed its displayed pixel.";
+	}
+
+	private static function checkNodeFilters(window:Window, root:DisplayObjectContainer):Void
+	{
+		final group = new Sprite();
+		group.x = 130;
+		group.y = 64;
+		group.cacheAsBitmap = true;
+		final shape = new Shape();
+		shape.graphics.beginFill(0x00CC00);
+		shape.graphics.drawRect(0, 0, 10, 10);
+		shape.graphics.endFill();
+		group.addChild(shape);
+		final glow = new GlowFilter(0xFF0000, 1, 6, 6, 2);
+		final matrix = new ColorMatrixFilter([
+			0, 0, 0, 0, 0,
+			0, 1, 0, 0, 0,
+			1, 0, 1, 0, 0,
+			0, 0, 0, 1, 0
+		]);
+		shape.filters = [glow, matrix];
+		root.addChild(group);
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		final pixels = new Uint8Array(4);
+		var step = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			if (step > 2) return;
+			gl.readPixels(128, gl.drawingBufferHeight - 69 - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+			switch (step++)
+			{
+				case 0:
+					if (!shape.cacheAsBitmap || pixels[2] < pixels[0] + 12)
+						throw 'The filtered child did not paint its blue glow outside the cached parent bounds: $pixels';
+					checkCachePixel(gl, 134, 68, 0x00CC00);
+					final capture = new BitmapData(20, 20, true, 0);
+					capture.draw(group, new Matrix(1, 0, 0, 1, 5, 5));
+					final halo = capture.getPixel32(3, 10);
+					if (halo >>> 24 == 0 || (halo & 0xFF) <= (halo >>> 16 & 0xFF) || capture.getPixel32(10, 10) != 0xFF00CC00)
+						throw "BitmapData.draw did not capture the nested display filters.";
+					shape.filters = [matrix, glow];
+				case 1:
+					if (pixels[0] < pixels[2] + 12) throw 'Filter order did not change the glow color: $pixels';
+					shape.filters = [];
+				case 2:
+					if (shape.cacheAsBitmap || pixels[0] != 0x11 || pixels[1] != 0x11 || pixels[2] != 0x11)
+						throw 'Removing filters did not restore the uncached child: $pixels';
+					checkCachePixel(gl, 134, 68, 0x00CC00);
+					root.removeChild(group);
+					Browser.document.body.dataset.nodeFilters = "pass";
+				default:
+			}
+		});
 	}
 
 	static function checkInteractionMetadata(root:Sprite, canvas:CanvasElement):Void
