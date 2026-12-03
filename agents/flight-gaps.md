@@ -333,7 +333,12 @@ a Neko pass or certify cpp.
   `BitmapData.fromTexture()` aliases are supported; cross-context readback is
   not.
 
-### Context3D public-surface audit
+### Original Context3D public-surface audit
+
+The notes below record the Flight facade before the repository-owned GL
+bridge. The [carried Stage3D implementation](#carried-openfl-stage3d-implementation)
+describes the public browser path and the verified SDL command and buffer
+pipeline. Wiring the public native Stage3D and Window lifecycle remains open.
 
 The 22 command TODOs were audited against the current generated Flight facade.
 `configureBackBuffer()` can preserve its observable OpenFL dimensions now, and
@@ -774,8 +779,9 @@ the mapping work belongs in openfl-flight:
   Player-specific features. Flight Storage provides the underlying storage
   primitive; quota dialogs and remote sync are compatibility stubs.
 
-- **AGAL / Context3D command model**: AGAL is not worth supporting. The GL
-  draw seam (in progress) provides the underlying primitive.
+- **AGAL / Context3D command model**: OpenFL translates AGAL to GLSL and
+  binds the linked registers and samplers. The browser implementation and
+  SDL probe share these operations through the GL command adapter.
 
 - **SimpleButton menu tracking / sounds**: Flash-specific interaction idioms.
   The adapter retains the properties as no-ops.
