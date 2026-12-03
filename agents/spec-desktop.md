@@ -54,21 +54,12 @@ Legend:
 - [x] `startAtLogin` is a mutable Boolean initialized to false. The native
   application fixture checks writes while `supportsStartAtLogin` is false.
 
-### Adapter-only AIR surface
+### Internal AIR compatibility helpers
 
-- [ ] **Owner builder2.** `applicationDescriptor`, `publisherID`, `runtimeVersion`, and
-  `runtimePatchLevel` are not public members of the actual 9.5.2 class. The adapter adds
-  deterministic values `null`, `null`, `null`, and `0`; Flight has no corresponding metadata.
-- [ ] **Owner builder2.** `idleThreshold` is an adapter-only property initialized to 300 seconds.
-  Its setter accepts 5 through 86400 inclusive and otherwise throws `ArgumentError`; the reference
-  has no such member or idle timer.
-- [ ] **Owner builder2.** `menu` is an adapter-only mutable `Dynamic` initialized to `null`; there
-  is no `NativeMenu` type or host conversion.
-- [ ] **Owner builder2.** `systemIdleMode` is adapter-only state initialized to `NORMAL`. It accepts
-  only `NORMAL` and `KEEP_AWAKE`, throwing `ArgumentError` otherwise; the web host also
-  acquires/releases Flight's display-sleep lock. Other targets retain state without a host effect.
-  The missing cross-host contract belongs to **Desktop application metadata and shell
-  capabilities**.
+- [x] The verified 9.5.2 surface omits `applicationDescriptor`, `publisherID`,
+  `runtimeVersion`, `runtimePatchLevel`, `idleThreshold`, `menu`, and `systemIdleMode`.
+  Flight keeps their compatibility behavior private and verifies it through the
+  native application harness.
 
 ### Commands and lifecycle events
 
@@ -77,13 +68,8 @@ Legend:
   Stage probe calls `exit(29)` from a real click and checks window cleanup.
 - [x] `isSetAsDefaultApplication(extension)` always returns `false`;
   `setAsDefaultApplication` and `removeAsDefaultApplication` are no-ops.
-- [ ] **Owner builder2.** Adapter-only `getDefaultApplication(extension)` returns `null`.
-  Implementing all four association operations is
-- [ ] **Owner builder2.** Adapter-only `activate(window = null)` asks the supported host to focus
-  the application, then calls `window.activate()` when supplied. The reference has no
-  application-level `activate` method.
-- [ ] **Owner builder2.** Adapter-only `clear`, `copy`, `cut`, `paste`, and `selectAll` always
-  return `false`; there is no focused edit-command router.
+- [x] `getDefaultApplication`, `activate`, `clear`, `copy`, `cut`, `paste`, and
+  `selectAll` are private in the adapter, matching the verified 9.5.2 public surface.
 - [ ] **Owner builder2.** The reference class itself does not connect host lifecycle signals. Its
   windows cause application `ACTIVATE` and `DEACTIVATE`; the adapter additionally dispatches
   `ACTIVATE` from Flight's app activation signal, so a host/window activation may be observable
@@ -151,8 +137,9 @@ Legend:
 - [x] `transparent` always returns `false` in both implementations, regardless
   of `NativeWindowInitOptions.transparent`.
 - [x] `minSize` and `maxSize` return new `Point` values and setters truncate and
-  forward both components. In the reference these members exist only with Lime
-  8.1 or newer; the adapter exposes them unconditionally within the class gate.
+  forward both components. Their declarations are public with Lime 8.1 or newer
+  and private on the Lime-free path. The native window harness exercises the
+  internal size handling.
 
 ### Operations and event order
 
