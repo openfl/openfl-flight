@@ -132,7 +132,7 @@ try {
     console.log('PASS browser-confirmed fullscreen transitions and Stage source rectangle');
   } else if (publicClipboard) {
     await send('Browser.grantPermissions', { origin: new URL(url).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-    await until(() => evaluate("document.body.dataset.clipboard === 'ready'"), 'OpenFL clipboard');
+    await until(() => evaluate("document.body?.dataset.clipboard === 'ready'"), 'OpenFL clipboard');
     await send('Runtime.evaluate', { expression: "document.getElementById('clipboard-write').click()", userGesture: true });
     await until(() => evaluate("navigator.clipboard.readText().then(text => text === '<b>adapter clipboard</b>')"), 'OpenFL system clipboard write');
     await evaluate("document.querySelector('canvas').focus(); navigator.clipboard.writeText('external replacement あ')");
