@@ -1,5 +1,6 @@
 package harness;
 
+#if macro
 import haxe.Json;
 import haxe.crypto.Sha256;
 import haxe.io.Path;
@@ -9,6 +10,7 @@ import sys.FileSystem;
 import sys.io.File;
 
 using Lambda;
+#end
 
 class CaptureProvenance {
 	public static macro function requireReference():ExprOf<String> {
@@ -40,6 +42,7 @@ class CaptureProvenance {
 		return macro $v{resolved};
 	}
 
+	#if macro
 	private static function canonical(path:String):String {
 		return StringTools.replace(FileSystem.fullPath(path), "\\", "/");
 	}
@@ -58,4 +61,5 @@ class CaptureProvenance {
 		final manifest = [for (file in files) file + "\x00" + Sha256.make(File.getBytes(Path.join([root, file]))).toHex()];
 		return Sha256.encode(manifest.join("\n"));
 	}
+	#end
 }
