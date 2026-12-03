@@ -25,7 +25,7 @@ node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromiu
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes URLLoaderCancellationProbe "$out/url-loader"
 node test/harness/native-http-host.mjs --browser "${CHROMIUM:-chromium}" "$out/url-loader/app.mjs"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebXMLSocketProbe "$out/xml-socket"
-node test/harness/web-xml-socket.mjs "$out/xml-socket/app.mjs"
+node test/harness/web-xml-socket.mjs --browser "${CHROMIUM:-chromium}" "$out/xml-socket/app.mjs"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebSoundSamplesProbe "$out/web-sound-samples"
 node test/harness/web-sound-capture.mjs "$out/web-sound-samples/app.mjs"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text" assets/fonts
