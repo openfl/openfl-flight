@@ -1374,7 +1374,8 @@ class Window #if lime extends LimeWindow #end
 		fullscreen = value;
 		__fullscreen = value;
 		#if openfl_flight_web
-		if (stage != null) FlightApplication.setWindowFullscreen(FlightHostWeb.webHostWindowFullscreen, __flightWindow, value);
+		if (stage != null && __flightWindow.fullscreen != value)
+			FlightHostWeb.webHostWindowFullscreen.setFullscreen(__flightWindow, value);
 		#else
 		if (__flightWindow != null) FlightApplication.setWindowFullscreen(cast __flightHost, __flightWindow, value);
 		#end

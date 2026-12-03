@@ -212,9 +212,10 @@ Legend:
   OpenFL 9.5.2 matrices and events at 1.5× scale. `PublicStageTouchProbe`
   verifies real pointer coordinates with a bottom-right-aligned viewport on
   Chromium, SDL, and Winit.
-- [ ] **Owner builder2.** `fullScreenSourceRect` changes immediately run resize; host fullscreen
-  callbacks synchronize `displayState` and emit `FullScreenEvent`. Adapter clones/stores the
-  rectangle and can request window fullscreen, but has no callback/event synchronization.
+- [ ] **Owner builder2.** `PublicStageFullscreenWebSmoke` verifies one Stage
+  event per browser-confirmed transition, source rectangle changes during
+  fullscreen, and browser-originated exit. Verify fullscreen transitions
+  reported by the SDL and Winit hosts.
 - [ ] **Owner builder2.** `frameRate` delegates to the host window and its
   scheduler. Browser pixels verify `Stage.quality` changes bitmap sampling
   from nearest to linear while preserving the bitmap's public smoothing

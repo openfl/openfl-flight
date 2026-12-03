@@ -17,6 +17,7 @@ const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
+const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const embeddedFont = process.argv[3] === '--embedded-font';
@@ -115,6 +116,19 @@ try {
       await delay(200);
     }
     console.log('OPENFL_AS3_RESULT ' + JSON.stringify(await state()));
+  } else if (publicStageFullscreen) {
+    const position = await until(() => evaluate(`(() => {
+      const button = document.getElementById('fullscreen-button');
+      if (!button) return null;
+      const bounds = button.getBoundingClientRect();
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    })()`), 'Stage fullscreen button');
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...position, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...position, button: 'left', clickCount: 1 });
+    await until(() => evaluate("document.body.dataset.fullscreen === 'entered'"), 'Stage entered fullscreen');
+    await evaluate('document.exitFullscreen()');
+    await until(() => evaluate("document.body.dataset.fullscreen === 'pass'"), 'Stage exited fullscreen');
+    console.log('PASS browser-confirmed fullscreen transitions and Stage source rectangle');
   } else if (renderEvent) {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent');
     console.log('PASS Lime-free public RenderEvent and custom draw order');
