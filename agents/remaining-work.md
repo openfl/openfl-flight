@@ -12,9 +12,9 @@ source checkout is the prerequisite for identifying measured Starling blockers.
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
-- `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [341](checklist-display.md?plain=1#L341)
-- `BitmapData` · `checklist-display.md` · [410](checklist-display.md?plain=1#L410)
-- `SimpleButton` · `checklist-display.md` · [471](checklist-display.md?plain=1#L471)
+- `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [342](checklist-display.md?plain=1#L342)
+- `BitmapData` · `checklist-display.md` · [411](checklist-display.md?plain=1#L411)
+- `SimpleButton` · `checklist-display.md` · [472](checklist-display.md?plain=1#L472)
 - `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33)
 - `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56), [78](spec-display3d.md?plain=1#L78), [101](spec-display3d.md?plain=1#L101), [108](spec-display3d.md?plain=1#L108), [110](spec-display3d.md?plain=1#L110), [112](spec-display3d.md?plain=1#L112), [113](spec-display3d.md?plain=1#L113), [130](spec-display3d.md?plain=1#L130), [132](spec-display3d.md?plain=1#L132), [134](spec-display3d.md?plain=1#L134)
 - Programs and buffers · `spec-display3d.md` · [151](spec-display3d.md?plain=1#L151), [152](spec-display3d.md?plain=1#L152), [155](spec-display3d.md?plain=1#L155), [160](spec-display3d.md?plain=1#L160), [168](spec-display3d.md?plain=1#L168), [170](spec-display3d.md?plain=1#L170), [172](spec-display3d.md?plain=1#L172)
@@ -28,11 +28,11 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
   and WGPU device loss on Winit. Follow the browser sequence for Stage3D disposal,
   recreation, and `Event.CONTEXT3D_CREATE`. A forced-loss smoke on each host
   verifies resource invalidation and event order.
-- `Graphics` · `checklist-display.md` · [242](checklist-display.md?plain=1#L242), [246](checklist-display.md?plain=1#L246), [249](checklist-display.md?plain=1#L249), [253](checklist-display.md?plain=1#L253), [256](checklist-display.md?plain=1#L256), [263](checklist-display.md?plain=1#L263), [267](checklist-display.md?plain=1#L267), [271](checklist-display.md?plain=1#L271), [283](checklist-display.md?plain=1#L283), [287](checklist-display.md?plain=1#L287), [298](checklist-display.md?plain=1#L298), [303](checklist-display.md?plain=1#L303), [308](checklist-display.md?plain=1#L308), [311](checklist-display.md?plain=1#L311), [315](checklist-display.md?plain=1#L315)
-- `BitmapData` · `checklist-display.md` · [364](checklist-display.md?plain=1#L364), [381](checklist-display.md?plain=1#L381), [389](checklist-display.md?plain=1#L389), [392](checklist-display.md?plain=1#L392), [398](checklist-display.md?plain=1#L398), [402](checklist-display.md?plain=1#L402), [415](checklist-display.md?plain=1#L415), [423](checklist-display.md?plain=1#L423), [430](checklist-display.md?plain=1#L430)
-- `SimpleButton` · `checklist-display.md` · [459](checklist-display.md?plain=1#L459)
-- Renderer-owned side effects noted, not adopted · `checklist-display.md` · [492](checklist-display.md?plain=1#L492), [496](checklist-display.md?plain=1#L496), [503](checklist-display.md?plain=1#L503)
-- Highest-value fixture gaps · `checklist-display.md` · [509](checklist-display.md?plain=1#L509), [514](checklist-display.md?plain=1#L514), [517](checklist-display.md?plain=1#L517)
+- `Graphics` · `checklist-display.md` · [243](checklist-display.md?plain=1#L243), [247](checklist-display.md?plain=1#L247), [250](checklist-display.md?plain=1#L250), [254](checklist-display.md?plain=1#L254), [257](checklist-display.md?plain=1#L257), [264](checklist-display.md?plain=1#L264), [268](checklist-display.md?plain=1#L268), [272](checklist-display.md?plain=1#L272), [284](checklist-display.md?plain=1#L284), [288](checklist-display.md?plain=1#L288), [299](checklist-display.md?plain=1#L299), [304](checklist-display.md?plain=1#L304), [309](checklist-display.md?plain=1#L309), [312](checklist-display.md?plain=1#L312), [316](checklist-display.md?plain=1#L316)
+- `BitmapData` · `checklist-display.md` · [365](checklist-display.md?plain=1#L365), [382](checklist-display.md?plain=1#L382), [390](checklist-display.md?plain=1#L390), [393](checklist-display.md?plain=1#L393), [399](checklist-display.md?plain=1#L399), [403](checklist-display.md?plain=1#L403), [416](checklist-display.md?plain=1#L416), [424](checklist-display.md?plain=1#L424), [431](checklist-display.md?plain=1#L431)
+- `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
+- Renderer-owned side effects noted, not adopted · `checklist-display.md` · [493](checklist-display.md?plain=1#L493), [497](checklist-display.md?plain=1#L497), [504](checklist-display.md?plain=1#L504)
+- Highest-value fixture gaps · `checklist-display.md` · [510](checklist-display.md?plain=1#L510), [515](checklist-display.md?plain=1#L515), [518](checklist-display.md?plain=1#L518)
 - Display and geometry interactions · `checklist-text-and-xpkg.md` · [227](checklist-text-and-xpkg.md?plain=1#L227), [234](checklist-text-and-xpkg.md?plain=1#L234), [236](checklist-text-and-xpkg.md?plain=1#L236), [240](checklist-text-and-xpkg.md?plain=1#L240)
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
 - BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [276](checklist-text-and-xpkg.md?plain=1#L276), [284](checklist-text-and-xpkg.md?plain=1#L284), [287](checklist-text-and-xpkg.md?plain=1#L287), [291](checklist-text-and-xpkg.md?plain=1#L291), [293](checklist-text-and-xpkg.md?plain=1#L293), [296](checklist-text-and-xpkg.md?plain=1#L296)
@@ -53,18 +53,18 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
-- `DisplayObject` · `checklist-display.md` · [85](checklist-display.md?plain=1#L85)
+- `DisplayObject` · `checklist-display.md` · [86](checklist-display.md?plain=1#L86)
 
 ### 2. Broader parity
 
 - `DisplayObject` · `checklist-display.md` · [53](checklist-display.md?plain=1#L53)
-- `DisplayObjectContainer` · `checklist-display.md` · [129](checklist-display.md?plain=1#L129)
-- `Stage` · `checklist-display.md` · [198](checklist-display.md?plain=1#L198), [227](checklist-display.md?plain=1#L227)
+- `DisplayObjectContainer` · `checklist-display.md` · [130](checklist-display.md?plain=1#L130)
+- `Stage` · `checklist-display.md` · [199](checklist-display.md?plain=1#L199), [228](checklist-display.md?plain=1#L228)
 - 5. Frame and render broadcasts · `checklist-events.md` · [281](checklist-events.md?plain=1#L281)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [316](checklist-text-and-xpkg.md?plain=1#L316)
 - `NativeApplication` · `spec-desktop.md` · [73](spec-desktop.md?plain=1#L73), [77](spec-desktop.md?plain=1#L77)
 - `NativeWindow` · `spec-desktop.md` · [104](spec-desktop.md?plain=1#L104), [146](spec-desktop.md?plain=1#L146)
-- `Transform` · `spec-geom.md` · [133](spec-geom.md?plain=1#L133)
+- `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [373](spec-remaining.md?plain=1#L373)
 
 ## builder3 (56 items)
