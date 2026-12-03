@@ -187,6 +187,9 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __wordWrap:Bool;
 	#if openfl_flight_desktop_text
 	@:noCompletion private var __desktopSelectionStage:Stage;
+	@:noCompletion private var __desktopCaretActive:Bool = false;
+	@:noCompletion private var __desktopCaretVisible:Bool = false;
+	@:noCompletion private var __desktopCaretDeadline:Float = 0;
 	#end
 
 	public function new()
@@ -265,6 +268,8 @@ class TextField extends InteractiveObject
 		#if openfl_flight_desktop_text
 		if (__flightText.node2dX != __offsetX) __flightText.node2dX = __offsetX;
 		if (__flightText.node2dY != __offsetY) __flightText.node2dY = __offsetY;
+		if (__desktopCaretActive && haxe.Timer.stamp() >= __desktopCaretDeadline)
+			__setDesktopCaretVisible(!__desktopCaretVisible);
 		#else
 		if (__flightText.x != __offsetX || __flightText.y != __offsetY)
 		{
@@ -476,6 +481,7 @@ class TextField extends InteractiveObject
 		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
 		#if openfl_flight_desktop_text
 		__syncDesktopScroll();
+		if (__desktopCaretActive) __setDesktopCaretVisible(true);
 		#end
 	}
 
@@ -563,11 +569,21 @@ class TextField extends InteractiveObject
 	@:noCompletion private override function __setDesktopInputFocus(focused:Bool):Void
 	{
 		FlightDesktopText.focus(__flightText, focused && (__type == TextFieldType.INPUT || __selectable));
+		__desktopCaretActive = focused && __type == TextFieldType.INPUT;
+		__setDesktopCaretVisible(__desktopCaretActive);
 		if (!focused && __selectionIndex != __caretIndex)
 		{
 			__selectionIndex = __caretIndex;
 			setTextInputSelection(__flightText, __caretIndex, __caretIndex);
 		}
+		__setRenderDirty();
+	}
+
+	@:noCompletion private function __setDesktopCaretVisible(visible:Bool):Void
+	{
+		__desktopCaretVisible = visible;
+		__desktopCaretDeadline = haxe.Timer.stamp() + 0.6;
+		FlightDesktopText.setCaretColor(__flightText, visible ? __nodeColor(textColor) : 0);
 		__setRenderDirty();
 	}
 
@@ -688,6 +704,7 @@ class TextField extends InteractiveObject
 		}
 		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
 		__syncDesktopScroll();
+		if (__desktopCaretActive) __setDesktopCaretVisible(true);
 		__setRenderDirty();
 		if (changed) dispatchEvent(new Event(Event.CHANGE, true));
 	}

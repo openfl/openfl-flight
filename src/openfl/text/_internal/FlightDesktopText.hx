@@ -114,6 +114,16 @@ class FlightDesktopText
 	}
 
 	public static inline function focus(node:FlightNode, focused:Bool):Void DesktopTextAbi.focus(node, focused);
+
+	public static function setCaretColor(node:FlightNode, color:Int):Void
+	{
+		final state = DesktopTextAbi.inputState(node);
+		if (state == null) return;
+		state.caretColor = color;
+		flight.Text.freeTextInputStateRef(state);
+		flight.Node.invalidateNodeAppearance(node);
+	}
+
 	public static inline function lineHeight(layout:TextLayoutResult, index:Int):Float return DesktopTextAbi.lineHeight(layout, index);
 	public static inline function scroll(node:FlightNode, vertical:Bool):Int return Std.int(DesktopTextAbi.scroll(node, vertical));
 
@@ -155,6 +165,9 @@ private extern class DesktopTextAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_focus") #else @:native("openfl_desktop_text_focus") #end
 	static function focus(node:FlightNode, focused:Bool):Void;
+
+	#if hl @:hlNative("flight", "flight_get_text_input_state") #else @:native("flight_get_text_input_state") #end
+	static function inputState(node:FlightNode):flight.TextInputState;
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_key") #else @:native("openfl_desktop_text_key") #end
 	static function key(node:FlightNode, bytes:BytePointer, length:Int):Bool;
