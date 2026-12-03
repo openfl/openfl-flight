@@ -356,6 +356,7 @@ private class NativeProcessSession
 		Thread.create(() -> readPipe(false, workers, onData, onError));
 		Thread.create(() -> writePipe(workers, onWritten, onError));
 		Thread.create(() -> {
+			#if (hl || cpp)
 			var code:Null<Int> = null;
 			while (code == null)
 			{
@@ -372,6 +373,13 @@ private class NativeProcessSession
 				state.release();
 				if (code == null) Sys.sleep(0.01);
 			}
+			#else
+			// Some Haxe sys targets only offer the blocking process wait.
+			final code = try child.exitCode() catch (_:Dynamic) -1;
+			state.acquire();
+			finished = true;
+			state.release();
+			#end
 			input.add(CloseInput);
 			// Readers post their final data before releasing the lock. EXIT is queued last.
 			for (_ in 0...3) workers.wait();
@@ -567,7 +575,7 @@ private class OutboundPipe implements IDataOutput
 	public function reset(send:Bytes->Void):Void
 	{
 		this.send = send;
-		byteOrder = BIG_ENDIAN;
+		byteOrder = LITTLE_ENDIAN;
 	}
 
 	private function requireInput():Void
@@ -593,7 +601,11 @@ private class OutboundPipe implements IDataOutput
 		final bytes = new ByteArray();
 		bytes.endian = byteOrder;
 		encode(bytes);
-		if (bytes.length > 0) send(bytes);
+		if (bytes.length > 0)
+		{
+			final storage:Bytes = bytes;
+			send(storage.length == bytes.length ? storage : storage.sub(0, bytes.length));
+		}
 	}
 
 	public function writeBoolean(value:Bool):Void writeWith(bytes -> bytes.writeBoolean(value));

@@ -232,24 +232,23 @@ Legend:
 
 ## `NativeProcess` and startup records
 
-- [!] The reference sys/Haxe-4 implementation reports `isSupported = true`,
-  launches `sys.io.Process`, exposes working standard pipes, polls output/error
-  on worker threads, and delivers progress, IO-error, and exit events on
-  `ENTER_FRAME`. The adapter reports false and `start(info)` is a no-op. Blocked
-  by **Native child-process flight-hx binding**.
+- [x] `isSupported` is `true`. The adapter launches `sys.io.Process`, exposes
+  working standard pipes, and delivers data, progress, IO-error, and exit on
+  the initiating thread. Native echo/cat smoke exercises the worker path on
+  HashLink and hxcpp with the actual `File` path class.
+- [!] The complete public native application build still needs the
+  `Icon.bitmaps` dependency on native `BitmapData` and its display graph.
 - [x] A newly constructed adapter process has `running == false` and stable
   `standardInput`, `standardOutput`, and `standardError` wrapper identities.
   `closeInput()` and `exit(force = false)` do nothing when no process is active;
   `force` is ignored even by the reference implementation.
-- [x] Reading/writing the wrappers before a process is active throws `Error`
-  ID 3212. With process support absent they never become usable in the adapter.
+- [x] Reading or writing the wrappers before process start throws `Error`
+  ID 3212.
 - [x] `NativeProcessStartupInfo.new()` leaves its public `arguments`,
   `executable`, and `workingDirectory` fields at null. Reference `start` copies
   arguments in order, temporarily applies `workingDirectory`, then restores the
   caller's current directory.
-- [!] Reference process object IO supports AMF0/AMF3/HXSF/JSON. The unreachable
-  adapter wrappers retain HXSF/JSON but not AMF. This narrower serialization
-  issue is also covered by **Object wire formats**.
+- [x] The pipe wrappers use `ByteArray` for AMF0, AMF3, HXSF and JSON.
 
 ## Icons and updater
 

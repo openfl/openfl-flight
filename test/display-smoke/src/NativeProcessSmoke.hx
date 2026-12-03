@@ -5,6 +5,8 @@ import openfl.events.IOErrorEvent;
 import openfl.events.NativeProcessExitEvent;
 import openfl.events.ProgressEvent;
 import openfl.filesystem.File;
+import openfl.net.ObjectEncoding;
+import openfl.utils.ByteArray;
 import sys.thread.Thread;
 
 class NativeProcessSmoke
@@ -16,6 +18,7 @@ class NativeProcessSmoke
 		final info = new NativeProcessStartupInfo();
 		final output = new StringBuf();
 		final error = new StringBuf();
+		final binary = new ByteArray();
 		final data = "line with spaces and é\n";
 		var sent:Float = 0;
 		var exitCount = 0;
@@ -29,7 +32,8 @@ class NativeProcessSmoke
 
 		process.addEventListener(ProgressEvent.STANDARD_OUTPUT_DATA, event -> {
 			if (Thread.current() != mainThread || !process.running) throw "stdout callback left the initiating thread.";
-			output.add(out.readUTFBytes(out.bytesAvailable));
+			if (exitCount == 2) out.readBytes(binary, binary.length);
+			else output.add(out.readUTFBytes(out.bytesAvailable));
 		});
 		process.addEventListener(ProgressEvent.STANDARD_ERROR_DATA, event -> {
 			if (Thread.current() != mainThread || !process.running) throw "stderr callback left the initiating thread.";
@@ -55,9 +59,35 @@ class NativeProcessSmoke
 				process.start(info);
 				process.closeInput();
 			}
-			else if (event.exitCode != 0 || output.toString() != data + haxe.io.Path.removeTrailingSlashes(directory) + " / argument with spaces")
+			else if (exitCount == 2)
 			{
-				throw "The restarted process failed to preserve cwd or arguments.";
+				if (event.exitCode != 0 || output.toString() != data + haxe.io.Path.removeTrailingSlashes(directory) + " / argument with spaces")
+					throw "The restarted process failed to preserve cwd or arguments.";
+				info.executable = new File("/bin/cat");
+				info.arguments = null;
+				process.start(info);
+				input.objectEncoding = ObjectEncoding.AMF3;
+				input.endian = BIG_ENDIAN;
+				input.writeBoolean(false);
+				input.writeUTF("é");
+				input.writeObject({name: "pipe"});
+				process.closeInput();
+			}
+			else if (exitCount == 3)
+			{
+				binary.position = 0;
+				binary.endian = BIG_ENDIAN;
+				binary.objectEncoding = ObjectEncoding.AMF3;
+				if (event.exitCode != 0 || binary.readBoolean() || binary.readUTF() != "é" || binary.readObject().name != "pipe")
+					throw "The binary pipe altered its payload.";
+				info.executable = new File("/bin/sleep");
+				info.arguments = Vector.ofValues("5");
+				process.start(info);
+				process.exit(true);
+			}
+			else if (!Math.isNaN(event.exitCode))
+			{
+				throw "A forced process exit did not report Math.NaN.";
 			}
 		});
 
@@ -71,12 +101,12 @@ class NativeProcessSmoke
 		process.closeInput();
 
 		final deadline = Sys.time() + 10;
-		while (exitCount < 2 && Sys.time() < deadline)
+		while (exitCount < 4 && Sys.time() < deadline)
 		{
 			mainThread.events.progress();
 			Sys.sleep(0.01);
 		}
-		if (exitCount != 2) throw "Timed out waiting for two native exits.";
-		Sys.println("PASS native stdin, stdout, stderr, cwd, arguments, and restart");
+		if (exitCount != 4) throw "Timed out waiting for native exits.";
+		Sys.println("PASS native stdin, stdout, stderr, cwd, arguments, binary payload, restart, and forced exit");
 	}
 }
