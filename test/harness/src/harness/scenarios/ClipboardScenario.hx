@@ -111,6 +111,10 @@ class ClipboardScenario {
 	}
 
 	private static function supportsFilePromise(clipboard:Clipboard):Bool {
-		return Reflect.hasField(clipboard, "supportsFilePromise") || Reflect.hasField(clipboard, "get_supportsFilePromise");
+		#if harness_capture
+		return false;
+		#else
+		return clipboard.supportsFilePromise;
+		#end
 	}
 }
