@@ -1,7 +1,16 @@
+import openfl.desktop.ClipboardFormats;
+import openfl.desktop.ClipboardTransferMode;
+import openfl.globalization.LastOperationStatus;
+import openfl.security.CertificateStatus;
 
+#if !npm_esm_compat_enums
 #if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 import openfl.Lib;
+import openfl.display.Application;
 import openfl.display.Bitmap;
+import openfl.display.BlendMode;
+import openfl.display.ShaderParameterType;
+import openfl.display.Window;
 import openfl.geom.ColorTransform;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObject;
@@ -57,6 +66,7 @@ import openfl.ui.MouseCursor;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
 #end
+import openfl.desktop.Clipboard;
 import openfl.events.Event;
 #if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 import openfl.events.GameInputEvent;
@@ -132,11 +142,19 @@ import openfl.media.Video;
 import openfl.events.AsyncErrorEvent;
 import openfl.events.NetStatusEvent;
 
+#end
+
 class OpenFLNpm {
 	public static var api(default, null):Dynamic;
 
 	public static function main():Void {
-		#if npm_geometry_2d
+		#if npm_esm_compat_enums
+		api = {
+			desktop: {ClipboardFormats: clipboardFormatsExports(), ClipboardTransferMode: clipboardTransferModeExports()},
+			globalization: {LastOperationStatus: lastOperationStatusExports()},
+			security: {CertificateStatus: certificateStatusExports()}
+		};
+		#elseif npm_geometry_2d
 		api = {geom: {Matrix: Matrix, Point: Point, Rectangle: Rectangle}};
 		#elseif npm_esm_font
 		api = {text: fontExports()};
@@ -147,6 +165,7 @@ class OpenFLNpm {
 		#elseif npm_esm_display
 		api = {
 			Lib: Lib,
+			desktop: {Clipboard: Clipboard},
 			geom: {ColorTransform: ColorTransform},
 			media: {Video: Video},
 			net: {NetConnection: NetConnection, NetStream: NetStream},
@@ -169,6 +188,17 @@ class OpenFLNpm {
 		api = {
 			Vector: VectorData,
 			#if !npm_esm_core
+			desktop: {
+				Clipboard: Clipboard,
+				ClipboardFormats: clipboardFormatsExports(),
+				ClipboardTransferMode: clipboardTransferModeExports()
+			},
+			globalization: {
+				LastOperationStatus: lastOperationStatusExports()
+			},
+			security: {
+				CertificateStatus: certificateStatusExports()
+			},
 			Lib: Lib,
 			#end
 			#if npm_esm_core
@@ -241,6 +271,52 @@ class OpenFLNpm {
 		};
 		#end
 	}
+	private static function clipboardFormatsExports():Dynamic return {
+		HTML_FORMAT: ClipboardFormats.HTML_FORMAT,
+		RICH_TEXT_FORMAT: ClipboardFormats.RICH_TEXT_FORMAT,
+		TEXT_FORMAT: ClipboardFormats.TEXT_FORMAT
+	};
+
+	private static function clipboardTransferModeExports():Dynamic return {
+		CLONE_ONLY: ClipboardTransferMode.CLONE_ONLY,
+		CLONE_PREFERRED: ClipboardTransferMode.CLONE_PREFERRED,
+		ORIGINAL_ONLY: ClipboardTransferMode.ORIGINAL_ONLY,
+		ORIGINAL_PREFERRED: ClipboardTransferMode.ORIGINAL_PREFERRED
+	};
+
+	private static function lastOperationStatusExports():Dynamic return {
+		BUFFER_OVERFLOW_ERROR: LastOperationStatus.BUFFER_OVERFLOW_ERROR,
+		ERROR_CODE_UNKNOWN: LastOperationStatus.ERROR_CODE_UNKNOWN,
+		ILLEGAL_ARGUMENT_ERROR: LastOperationStatus.ILLEGAL_ARGUMENT_ERROR,
+		INDEX_OUT_OF_BOUNDS_ERROR: LastOperationStatus.INDEX_OUT_OF_BOUNDS_ERROR,
+		INVALID_ATTR_VALUE: LastOperationStatus.INVALID_ATTR_VALUE,
+		INVALID_CHAR_FOUND: LastOperationStatus.INVALID_CHAR_FOUND,
+		MEMORY_ALLOCATION_ERROR: LastOperationStatus.MEMORY_ALLOCATION_ERROR,
+		NO_ERROR: LastOperationStatus.NO_ERROR,
+		NUMBER_OVERFLOW_ERROR: LastOperationStatus.NUMBER_OVERFLOW_ERROR,
+		PARSE_ERROR: LastOperationStatus.PARSE_ERROR,
+		PATTERN_SYNTAX_ERROR: LastOperationStatus.PATTERN_SYNTAX_ERROR,
+		PLATFORM_API_FAILED: LastOperationStatus.PLATFORM_API_FAILED,
+		TRUNCATED_CHAR_FOUND: LastOperationStatus.TRUNCATED_CHAR_FOUND,
+		UNEXPECTED_TOKEN: LastOperationStatus.UNEXPECTED_TOKEN,
+		UNSUPPORTED_ERROR: LastOperationStatus.UNSUPPORTED_ERROR,
+		USING_DEFAULT_WARNING: LastOperationStatus.USING_DEFAULT_WARNING,
+		USING_FALLBACK_WARNING: LastOperationStatus.USING_FALLBACK_WARNING
+	};
+
+	private static function certificateStatusExports():Dynamic return {
+		EXPIRED: CertificateStatus.EXPIRED,
+		INVALID: CertificateStatus.INVALID,
+		INVALID_CHAIN: CertificateStatus.INVALID_CHAIN,
+		NOT_YET_VALID: CertificateStatus.NOT_YET_VALID,
+		PRINCIPAL_MISMATCH: CertificateStatus.PRINCIPAL_MISMATCH,
+		REVOKED: CertificateStatus.REVOKED,
+		TRUSTED: CertificateStatus.TRUSTED,
+		UNKNOWN: CertificateStatus.UNKNOWN,
+		UNTRUSTED_SIGNERS: CertificateStatus.UNTRUSTED_SIGNERS
+	};
+
+	#if !npm_esm_compat_enums
 	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_input && !npm_esm_media && !npm_esm_display)
 	private static function fontExports():Dynamic {
 		return {
@@ -458,7 +534,7 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.text.TextField);
 		NpmProperties.expose(openfl.text.TextFormat);
 		return {
-			Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject,
+			Application: Application, Bitmap: Bitmap, BitmapData: BitmapData, DisplayObject: DisplayObject, Window: Window,
 			DisplayObjectContainer: DisplayObjectContainer, DisplayObjectRenderer: DisplayObjectRenderer, DisplayObjectShader: DisplayObjectShader, CanvasRenderer: CanvasRenderer, DOMRenderer: DOMRenderer, Graphics: Graphics, InteractiveObject: InteractiveObject, Loader: Loader,
 			LoaderInfo: LoaderInfo, MovieClip: MovieClip, OpenGLRenderer: OpenGLRenderer, Shader: Shader, Shape: Shape, SimpleButton: SimpleButton,
 			Sprite: Sprite, Stage: Stage, Stage3D: Stage3D, Tile: Tile, TileContainer: TileContainer,
@@ -468,6 +544,46 @@ class OpenFLNpm {
 				BLUE: BitmapDataChannel.BLUE,
 				GREEN: BitmapDataChannel.GREEN,
 				RED: BitmapDataChannel.RED
+			},
+			BlendMode: {
+				ADD: BlendMode.ADD,
+				ALPHA: BlendMode.ALPHA,
+				DARKEN: BlendMode.DARKEN,
+				DIFFERENCE: BlendMode.DIFFERENCE,
+				ERASE: BlendMode.ERASE,
+				HARDLIGHT: BlendMode.HARDLIGHT,
+				INVERT: BlendMode.INVERT,
+				LAYER: BlendMode.LAYER,
+				LIGHTEN: BlendMode.LIGHTEN,
+				MULTIPLY: BlendMode.MULTIPLY,
+				NORMAL: BlendMode.NORMAL,
+				OVERLAY: BlendMode.OVERLAY,
+				SCREEN: BlendMode.SCREEN,
+				SHADER: BlendMode.SHADER,
+				SUBTRACT: BlendMode.SUBTRACT
+			},
+			ShaderParameterType: {
+				BOOL: ShaderParameterType.BOOL,
+				BOOL2: ShaderParameterType.BOOL2,
+				BOOL3: ShaderParameterType.BOOL3,
+				BOOL4: ShaderParameterType.BOOL4,
+				FLOAT: ShaderParameterType.FLOAT,
+				FLOAT2: ShaderParameterType.FLOAT2,
+				FLOAT3: ShaderParameterType.FLOAT3,
+				FLOAT4: ShaderParameterType.FLOAT4,
+				INT: ShaderParameterType.INT,
+				INT2: ShaderParameterType.INT2,
+				INT3: ShaderParameterType.INT3,
+				INT4: ShaderParameterType.INT4,
+				MATRIX2X2: ShaderParameterType.MATRIX2X2,
+				MATRIX2X3: ShaderParameterType.MATRIX2X3,
+				MATRIX2X4: ShaderParameterType.MATRIX2X4,
+				MATRIX3X2: ShaderParameterType.MATRIX3X2,
+				MATRIX3X3: ShaderParameterType.MATRIX3X3,
+				MATRIX3X4: ShaderParameterType.MATRIX3X4,
+				MATRIX4X2: ShaderParameterType.MATRIX4X2,
+				MATRIX4X3: ShaderParameterType.MATRIX4X3,
+				MATRIX4X4: ShaderParameterType.MATRIX4X4
 			},
 			// The npm deep module uses names while the AS3 extern uses Flash abbreviations.
 			StageAlign: {
@@ -490,4 +606,5 @@ class OpenFLNpm {
 	}
 	#end
 
+	#end
 }

@@ -141,7 +141,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['display', 'display3D', 'filters', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
+  for (const group of ['desktop', 'display', 'display3D', 'filters', 'geom', 'globalization', 'events', 'media', 'net', 'security', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       assert.notEqual(common[name], undefined, group + "." + name);
@@ -172,6 +172,13 @@ async function testEsmIdentity() {
   assert.equal(commonLib, openfl.Lib);
   assert.equal(esmLib.default, esm.Lib);
   for (const runtime of [openfl, esm]) {
+    assert.equal(runtime.BlendMode.MULTIPLY, 'multiply');
+    assert.equal(runtime.ShaderParameterType.MATRIX3X4, 'matrix3x4');
+    assert.equal(runtime.ClipboardFormats.TEXT_FORMAT, 'air:text');
+    assert.equal(runtime.ClipboardTransferMode.CLONE_ONLY, 'cloneOnly');
+    assert.equal(runtime.LastOperationStatus.NO_ERROR, 'noError');
+    assert.equal(runtime.CertificateStatus.NOT_YET_VALID, 'notYetValid');
+    assert.ok(runtime.Clipboard.generalClipboard instanceof runtime.Clipboard);
     assert.ok(runtime.OpenGLRenderer.prototype instanceof runtime.DisplayObjectRenderer);
     assert.ok(runtime.UncaughtErrorEvents.prototype instanceof runtime.EventDispatcher);
     assert.equal(runtime.UncaughtErrorEvent.UNCAUGHT_ERROR, 'uncaughtError');
