@@ -23,6 +23,7 @@ import openfl.ui._internal.FlightKeyCodes;
 	private final target:Element;
 	private final onKey:(Bool, Int, Int, KeyLocation, Bool, Bool, Bool, Bool) -> Bool;
 	private final onText:String -> Void;
+	private final onEdit:InputKeyboardData -> Bool;
 	private final keyDown:SlotId;
 	private final keyUp:SlotId;
 	private final textInput:SlotId;
@@ -31,13 +32,14 @@ import openfl.ui._internal.FlightKeyCodes;
 	private var disposed:Bool;
 
 	public function new(manager:InputManagerRaw, source:InputIngressSource, target:Element,
-			onKey:(Bool, Int, Int, KeyLocation, Bool, Bool, Bool, Bool) -> Bool, onText:String -> Void)
+			onKey:(Bool, Int, Int, KeyLocation, Bool, Bool, Bool, Bool) -> Bool, onText:String -> Void, ?onEdit:InputKeyboardData -> Bool)
 	{
 		this.manager = manager;
 		this.source = source;
 		this.target = target;
 		this.onKey = onKey;
 		this.onText = onText;
+		this.onEdit = onEdit;
 
 		// Flight dispatches synchronously, so the original DOM event is available to cancel.
 		captureKey = event -> {
@@ -82,6 +84,11 @@ import openfl.ui._internal.FlightKeyCodes;
 		final printable = character >= 32 && !letters.hasNext();
 
 		if (onKey(down, charCode, keyCode, location, data.ctrlKey, data.altKey, data.shiftKey, data.metaKey))
+		{
+			if (event != null) event.preventDefault();
+			return;
+		}
+		if (down && !disposed && onEdit != null && (event == null || !event.isComposing) && onEdit(data))
 		{
 			if (event != null) event.preventDefault();
 			return;
