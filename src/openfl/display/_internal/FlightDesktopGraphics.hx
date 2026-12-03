@@ -23,6 +23,7 @@ private typedef BitmapPointer = cpp.ConstStar<cpp.Void>;
 
 /** Appends OpenFL drawing commands to the native Flight Shape. **/
 @:noCompletion
+@:unreflective
 class FlightDesktopGraphics
 {
 	public static var shaderPaint:(DisplayNode, Shader, Matrix)->Void;

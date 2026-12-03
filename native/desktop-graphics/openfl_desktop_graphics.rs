@@ -2,12 +2,9 @@ use std::ffi::c_void;
 use std::sync::{Arc, RwLock};
 
 use flight_sdk::{Bitmap, Ref, Texture, create_matrix};
-use flight_sdk::shape::{GradientType, InterpolationMethod, Shape, ShapeCommandToken, TriangleCulling,
-    append_shape_begin_gradient_fill, append_shape_draw_triangles, append_shape_elliptical_arc_to,
-    append_shape_line_gradient_style, append_shape_path, append_shape_rounded_rectangle_with_corner_radii,
-    clear_shape_commands, copy_shape_commands, register_default_shape_bounds_commands};
+use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, append_shape_elliptical_arc_to,
+    append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, register_default_shape_bounds_commands};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d};
-use flight_sdk::{PathWinding, SpreadMethod};
 use serde_json::Value;
 
 fn token(value: &Value, texture: Option<&Ref<Texture>>) -> Option<ShapeCommandToken> {
@@ -16,6 +13,9 @@ fn token(value: &Value, texture: Option<&Ref<Texture>>) -> Option<ShapeCommandTo
         Value::Bool(value) => ShapeCommandToken::Boolean(*value),
         Value::Number(value) => ShapeCommandToken::Number(value.as_f64()?),
         Value::String(value) => ShapeCommandToken::String(value.clone()),
+        Value::Array(values) => ShapeCommandToken::Numbers(ShapeCommandNumbers {
+            values: values.iter().map(|value| value.as_f64().unwrap_or(f64::NAN)).collect(),
+        }),
         Value::Object(value) if value.contains_key("texture") => ShapeCommandToken::Texture(texture?.clone()),
         Value::Object(value) if value.contains_key("matrix") => {
             let matrix = value.get("matrix")?.as_array()?;
@@ -25,10 +25,6 @@ fn token(value: &Value, texture: Option<&Ref<Texture>>) -> Option<ShapeCommandTo
         Value::Object(value) if value.contains_key("nan") => ShapeCommandToken::Number(f64::NAN),
         _ => return None,
     });
-}
-
-fn numbers(value: &Value) -> Option<Vec<f64>> {
-    value.as_array().map(|values| values.iter().map(|value| value.as_f64().unwrap_or(f64::NAN)).collect())
 }
 
 #[unsafe(no_mangle)]
@@ -47,35 +43,6 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
             register_default_shape_bounds_commands(&state);
         } else if command == "clear" {
             clear_shape_commands(&shape);
-        } else if command == "drawPath" {
-            let (Some(commands), Some(data)) = (numbers(&arguments[0]), numbers(&arguments[1])) else { return false; };
-            let commands: Vec<u8> = commands.into_iter().map(|value| value as u8).collect();
-            let winding = if arguments[2].as_str() == Some("nonZero") { PathWinding::NonZero } else { PathWinding::EvenOdd };
-            append_shape_path(&shape, &commands, &data, Some(winding));
-        } else if command == "drawTriangles" {
-            let Some(vertices) = numbers(&arguments[0]) else { return false; };
-            let culling = match arguments[3].as_str() {
-                Some("positive") => TriangleCulling::Positive,
-                Some("negative") => TriangleCulling::Negative,
-                _ => TriangleCulling::None,
-            };
-            append_shape_draw_triangles(&shape, &vertices, numbers(&arguments[1]).as_deref(), numbers(&arguments[2]).as_deref(), Some(culling));
-        } else if command == "beginGradientFill" || command == "lineGradientStyle" {
-            let (Some(colors), Some(alphas), Some(ratios)) = (numbers(&arguments[1]), numbers(&arguments[2]), numbers(&arguments[3])) else { return false; };
-            let colors: Vec<u32> = colors.into_iter().map(|value| value as u32).collect();
-            let matrix = match token(&arguments[4], None) {
-                Some(ShapeCommandToken::Matrix(matrix)) => Some(matrix),
-                _ => None,
-            };
-            let gradient = if arguments[0].as_str() == Some("radial") { GradientType::Radial } else { GradientType::Linear };
-            let spread = match arguments[5].as_str() {
-                Some("reflect") => SpreadMethod::Reflect,
-                Some("repeat") => SpreadMethod::Repeat,
-                _ => SpreadMethod::Pad,
-            };
-            let interpolation = if arguments[6].as_str() == Some("linearRGB") { InterpolationMethod::LinearRgb } else { InterpolationMethod::Rgb };
-            let append = if command == "beginGradientFill" { append_shape_begin_gradient_fill } else { append_shape_line_gradient_style };
-            append(&shape, gradient, &colors, &alphas, &ratios, matrix.as_ref(), Some(spread), Some(interpolation), arguments[7].as_f64());
         } else if command == "ellipticalArcTo" {
             if arguments.len() != 7 { return false; }
             let number = |index: usize| arguments[index].as_f64().unwrap_or(0.0);

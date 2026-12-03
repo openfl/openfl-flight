@@ -1,0 +1,8 @@
+diff --git a/crates/flight-shape/src/lib.rs b/crates/flight-shape/src/lib.rs
+--- a/crates/flight-shape/src/lib.rs
++++ b/crates/flight-shape/src/lib.rs
+@@ -148,3 +148,4 @@
+ pub use contract::ShapeTessellationExplanation;
+ pub use contract::ShapeTessellationStatus;
+ pub use contract::TriangleCulling;
++pub use types::ShapeCommandNumbers;
