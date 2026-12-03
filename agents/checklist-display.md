@@ -31,10 +31,11 @@ Legend:
   and the scroll rectangle before shape or bitmap geometry. The
   [container fixture](../test/fixtures/display/container.json) records
   masked descendants and a clipped Bitmap.
-- [ ] **Owner builder2.** Mask assignment tracks a single owner and updates
-  both objects. Browser Stage pixels verify vector clipping, scrollRect
-  intersection, movement, and restoration after removing a mask. Complete
-  native clipping and bitmap alpha masks.
+- [x] Mask assignment tracks a single owner and updates both objects. Public
+  Stage pixels verify vector clipping, scrollRect intersection, movement, and
+  restoration after removing a mask in Chromium, SDL GLX/EGL, and Winit.
+- [ ] **Owner builder2.** Use bitmap alpha when a display mask supplies an
+  alpha-bearing bitmap, including cached masks.
 - [x] A staged object's `root` is `Lib.current`. The advanced display fixture
   covers a child outside the document branch.
 
@@ -74,9 +75,11 @@ Legend:
 - [x] Browser displacement uses map placement, selected channels and all four
   edge modes. Public Stage pixels also verify that changing the map refreshes
   the filtered node.
-- [ ] **Owner builder2.** Browser blur, shadow, glow, bevel, convolution, displacement and selected
-  shader effects are rendered. Complete native node effects and verify browser gradient and
-  multi-input filter parity separately.
+- [x] Native display nodes render Blur, DropShadow, Glow, Bevel, Convolution,
+  and ColorMatrix through Flight. The SDL and Winit Stage probe checks order,
+  a filtered child of a cached parent, and removal of filters.
+- [ ] **Owner builder2.** Complete native displacement and custom shader
+  filters. Verify gradient and multi-input filter parity in the browser.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.
@@ -84,7 +87,8 @@ Legend:
   matrix directly from the getter, covered by the public Stage smoke.
 - [x] Browser non-color-matrix filters implicitly create a cache. The same
   offscreen browser pass also captures filters in `BitmapData.draw`.
-- [ ] **Owner builder2.** Add native display caching and implicit filter caches.
+- [x] Native display caching and implicit filter caches are exercised by
+  `PublicDesktopStageProbe` on SDL GLX/EGL and Winit.
 - [x] Mask, cache, filter, shader, and scale9 setters dirty the object and its
   render ancestry when OpenFL does. The
   [render invalidation fixture](../test/fixtures/display/render-invalidation.json)

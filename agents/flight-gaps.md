@@ -2087,3 +2087,14 @@ adapter carries OpenFL's ready-event timing and updates the sampled GL
 texture when the HTML video's frame time changes. The resource borrows the
 NetStream element, so replacing or disposing the texture leaves playback
 under the stream's control.
+
+### Stage vector masks and bitmap sampling
+
+The Stage adapter carries OpenFL's mask ownership and render visibility rules.
+The desktop bridge turns Flight Shape commands into contours in the target's
+local coordinates and intersects them with the target's scroll rectangle
+before installing a Flight ClipRegion. SDL's core GL context uses a stencil
+buffer, a dedicated vertex array and core-profile shaders for the clip pass.
+The generated native texture API has sampler factories but does not expose
+sampler assignment on textures. The bitmap overlay sets the sampler on new
+Flight textures so a Stage quality change reaches Bitmap and Tilemap rendering.
