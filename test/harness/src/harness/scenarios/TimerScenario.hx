@@ -102,10 +102,9 @@ class TimerScenario {
 		while (!done()) {
 			if (haxe.Timer.stamp() >= deadline) throw "Timer scenario timed out";
 			Sys.sleep(0.002);
+			@:privateAccess haxe.MainLoop.tick();
 			#if target.threaded
 			sys.thread.Thread.current().events.progress();
-			#else
-			@:privateAccess haxe.MainLoop.tick();
 			#end
 		}
 	}
