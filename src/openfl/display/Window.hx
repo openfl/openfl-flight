@@ -12,6 +12,7 @@ import js.html.CanvasElement;
 import openfl.display._internal.FlightWebTextInput;
 import openfl.display._internal.FlightWebWindow;
 import openfl.events.KeyboardEvent;
+import openfl.ui.MouseCursor;
 #else
 import flight.Application as FlightApplication;
 import flight.Sdk.*;
@@ -126,6 +127,7 @@ class Window #if lime extends LimeWindow #end
 	#if openfl_flight_web
 	private var __webWindow:FlightWebWindow;
 	private var __webTextInput:FlightWebTextInput;
+	private var __webCursor:flight.esm.types.interaction.Types.CursorBackend;
 	private var __ownsWebCanvas:Bool;
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
@@ -315,6 +317,7 @@ class Window #if lime extends LimeWindow #end
 		}
 		__flightWindow = __webWindow.window;
 		context = __webWindow.frame.context;
+		__webCursor = FlightHostWeb.allocateWebCursorBackend(canvas);
 		__frameRate = Reflect.hasField(attributes, "frameRate") ? Reflect.field(attributes, "frameRate") : 60.0;
 		canvas.tabIndex = 0;
 	}
@@ -359,6 +362,24 @@ class Window #if lime extends LimeWindow #end
 	private function __onWebContextMenu(event:js.html.Event):Void
 	{
 		if (stage != null && !stage.showDefaultContextMenu) event.preventDefault();
+	}
+
+	private function __setWebCursor(value:MouseCursor):Void
+	{
+		__webCursor.setCursor(switch (value)
+		{
+			case null: "none";
+			case MouseCursor.BUTTON: "pointer";
+			case MouseCursor.HAND: "move";
+			case MouseCursor.IBEAM: "text";
+			case "crosshair", "wait": (value : String);
+			case "resize_nesw": "nesw-resize";
+			case "resize_ns": "ns-resize";
+			case "resize_nwse": "nwse-resize";
+			case "resize_we": "ew-resize";
+			case "waitarrow": "progress";
+			default: "default";
+		});
 	}
 
 	private function __onWebClose():Void

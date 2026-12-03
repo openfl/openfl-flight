@@ -41,6 +41,7 @@ import openfl.ui.MouseCursor;
 #end
 @:access(openfl.display.MovieClip)
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Stage)
 @:access(openfl.geom.Matrix)
 @:access(openfl.geom.Rectangle)
 class SimpleButton extends InteractiveObject
@@ -65,7 +66,7 @@ class SimpleButton extends InteractiveObject
 		`enabled` and `mouseEnabled` properties to
 		`false`.
 	**/
-	public var enabled:Bool;
+	public var enabled(get, set):Bool;
 
 	/**
 		Specifies a display object that is used as the hit testing object for the
@@ -121,7 +122,10 @@ class SimpleButton extends InteractiveObject
 		You can change the `useHandCursor` property at any time; the
 		modified button immediately uses the new cursor behavior.
 	**/
-	public var useHandCursor:Bool;
+	public var useHandCursor(get, set):Bool;
+
+	private var __enabled:Bool;
+	private var __useHandCursor:Bool;
 
 	@:noCompletion private static var __constructor:SimpleButton->Void;
 
@@ -232,11 +236,7 @@ class SimpleButton extends InteractiveObject
 
 	@:noCompletion private override function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
-		if (!visible || __isMask || !mouseEnabled) return false;
-		if (mask != null && !mask.__hitTestMask(x, y)) return false;
-		if (__hitTestState == null) return false;
-		var local = globalToLocal(new Point(x, y));
-		return __hitTestState.__hitTest(local.x, local.y, shapeFlag);
+		return __hitTestInteractive(x, y, shapeFlag);
 	}
 
 	@:noCompletion private function __hitTestInteractive(x:Float, y:Float, shapeFlag:Bool):Bool
@@ -245,7 +245,18 @@ class SimpleButton extends InteractiveObject
 		if (mask != null && !mask.__hitTestMask(x, y)) return false;
 		var state = __hitTestState == null ? __currentState : __hitTestState;
 		if (state == null) return false;
-		var local = globalToLocal(new Point(x, y));
+		var stateParent = FlightNode.getNodeParent(cast state.__flightNode);
+		if (cast stateParent == __flightNode) return state.__hitTest(x, y, shapeFlag);
+
+		// Hit states have button-local transforms even if their nodes belong to
+		// another display list. Test in the coordinate space the state uses.
+		var point = new Point(x, y);
+		var local = globalToLocal(point);
+		if (stateParent != null)
+		{
+			FlightNode.convertNodeVector2LocalToGlobal(cast point, cast stateParent, cast local);
+			local = point;
+		}
 		return state.__hitTest(local.x, local.y, shapeFlag);
 	}
 
@@ -280,6 +291,24 @@ class SimpleButton extends InteractiveObject
 	}
 
 	// Getters & Setters
+	private function get_enabled():Bool return __enabled;
+
+	private function set_enabled(value:Bool):Bool
+	{
+		__enabled = value;
+		__syncCursor();
+		return value;
+	}
+
+	private function get_useHandCursor():Bool return __useHandCursor;
+
+	private function set_useHandCursor(value:Bool):Bool
+	{
+		__useHandCursor = value;
+		__syncCursor();
+		return value;
+	}
+
 	@:noCompletion private function get_downState():DisplayObject
 	{
 		return __downState;
@@ -399,6 +428,7 @@ class SimpleButton extends InteractiveObject
 	@:noCompletion private function __syncCursor():Void
 	{
 		FlightInteraction.setNodeCursor(cast __flightNode, useHandCursor && !__ignoreEvent && enabled ? "pointer" : null);
+		if (stage != null) stage.__refreshMouseCursor();
 	}
 
 	@:noCompletion private override function __getCursor():MouseCursor
@@ -442,6 +472,13 @@ class SimpleButton extends InteractiveObject
 
 	@:noCompletion private function __this_onMouseOver(event:MouseEvent):Void
 	{
+		if (event.buttonDown && stage != null && stage.__tracksMenuRelease(this))
+		{
+			__ignoreEvent = false;
+			__currentState = downState;
+			__syncCursor();
+			return;
+		}
 		if (event.buttonDown)
 		{
 			__ignoreEvent = true;

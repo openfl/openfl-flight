@@ -56,6 +56,15 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   physical motion, button transitions, and wheel coordinates on both
   backends with HashLink and hxcpp.
 
+## Carried SimpleButton interaction
+
+- `SimpleButton` evaluates a hit state's local transform in the button's
+  coordinate space. The Stage mouse router carries menu-style hover and
+  release behavior without requiring an independent Flight hit test.
+- Button property changes immediately refresh the Stage cursor. The web
+  window translates the OpenFL values through Flight's cursor backend,
+  including explicit cursor and visibility changes.
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

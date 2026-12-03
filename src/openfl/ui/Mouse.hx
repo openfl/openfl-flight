@@ -101,6 +101,9 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 		{
 			window.cursor = null;
 		}
+		#elseif openfl_flight_web
+		var stage = openfl.Lib.current.stage;
+		if (stage != null) stage.__refreshMouseCursor();
 		#end
 	}
 
@@ -192,7 +195,12 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 		}
 		#end
 
-		return __cursor = value;
+		__cursor = value;
+		#if openfl_flight_web
+		var stage = openfl.Lib.current.stage;
+		if (stage != null) stage.__refreshMouseCursor();
+		#end
+		return value;
 	}
 }
 #else

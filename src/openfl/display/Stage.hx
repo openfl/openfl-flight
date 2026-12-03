@@ -1404,7 +1404,12 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 					if (__mouseDownLeft != null)
 					{
 						if (__mouseDownLeft == target) clickType = MouseEvent.CLICK;
-						else __mouseDownLeft.dispatchEvent(__createMouseEvent(MouseEvent.RELEASE_OUTSIDE, this, this, true, false, button, 0));
+						else
+						{
+							var menuRelease = __tracksMenuRelease(target);
+							__mouseDownLeft.dispatchEvent(__createMouseEvent(MouseEvent.RELEASE_OUTSIDE, this, this, true, false, button, 0));
+							if (menuRelease) clickType = MouseEvent.CLICK;
+						}
 						__mouseDownLeft = null;
 					}
 					supportsClickCount = true;
@@ -1450,21 +1455,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			}
 		}
 
-		#if lime
-		if (Mouse.__cursor == MouseCursor.AUTO && !Mouse.__hidden && window != null)
-		{
-			var cursor:MouseCursor = __mouseDownLeft == null ? null : __mouseDownLeft.__getCursor();
-			if (cursor == null)
-			{
-				for (item in stack)
-				{
-					cursor = item.__getCursor();
-					if (cursor != null) break;
-				}
-			}
-			window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
-		}
-		#end
+		__refreshMouseCursor(stack);
 
 		if (target != __mouseOverTarget && __mouseOverTarget != null)
 		{
@@ -1509,6 +1500,42 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		}
 		__updateDrag();
 		return rawEvent;
+	}
+
+	private function __tracksMenuRelease(target:InteractiveObject):Bool
+	{
+		var pressed = Std.downcast(__mouseDownLeft, SimpleButton);
+		if (pressed == null || !pressed.enabled || !pressed.trackAsMenu || pressed == target) return false;
+		var hovered = Std.downcast(target, SimpleButton);
+		return hovered == null ? (target is MovieClip) : hovered.enabled;
+	}
+
+	private function __refreshMouseCursor(?stack:Array<DisplayObject>):Void
+	{
+		#if (lime || openfl_flight_web)
+		if (window == null) return;
+		if (Mouse.__hidden || Mouse.__cursor != MouseCursor.AUTO)
+		{
+			#if openfl_flight_web
+			@:privateAccess window.__setWebCursor(Mouse.__hidden ? null : Mouse.__cursor);
+			#end
+			return;
+		}
+		var cursor:MouseCursor = __mouseDownLeft == null ? null : __mouseDownLeft.__getCursor();
+		if (cursor == null)
+		{
+			for (item in (stack == null ? __mouseOutStack : stack))
+			{
+				cursor = item.__getCursor();
+				if (cursor != null) break;
+			}
+		}
+		#if lime
+		window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
+		#else
+		@:privateAccess window.__setWebCursor(cursor == null ? MouseCursor.ARROW : cursor);
+		#end
+		#end
 	}
 
 	@:noCompletion private function __dispatchPendingMouseEvent():Void

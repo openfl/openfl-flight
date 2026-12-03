@@ -406,20 +406,21 @@ Legend:
 - [x] `enabled` suppresses the internal visual/cursor transition logic but does
   not disable event listeners; callers still need `mouseEnabled = false` to
   suppress interaction delivery, as in the reference.
-- [ ] When `hitTestState` is null, OpenFL falls back to the current visual for
-  hit testing. Adapter `__hitTest` returns false immediately.
-- [!] A detached transformed `hitTestState` cannot be evaluated in the button's
-  local render-parent space with current Flight hit-area semantics. Blocked by
-  **Detached button hit-state transforms**.
+- [x] SimpleButton falls back to its current visual when `hitTestState` is
+  null. The public browser smoke checks both routes.
+- [x] SimpleButton evaluates transformed hit states in the button's space.
+  `PublicStageWebSmoke` checks an active visual, a detached state, and a
+  state retained in a different display list.
 - [ ] Reference button hit testing also gates visibility, mask status, the
   button's mask, and `mouseEnabled`, then rewrites a hit-state stack entry back
   to the button. Adapter hit testing inherits the generic missing mask/stack
   behavior.
-- [!] Direct mutation of `enabled` or `useHandCursor` cannot update the Flight
-  cursor until pointer activity runs the adapter synchronizer. Blocked by
-  **Immediate cursor-property synchronization**.
-- [!] `trackAsMenu` is retained but has no menu-style release interaction.
-  Blocked by **SimpleButton menu tracking**.
+- [x] Assigning `enabled` or `useHandCursor` refreshes the hovered button's
+  cursor immediately. The browser smoke checks both properties while the
+  pointer is stationary and verifies `Mouse.hide()` and `Mouse.show()`.
+- [x] With `trackAsMenu`, dragging from an enabled button to another enabled
+  entry selects its down state and releasing clicks that entry. The browser
+  smoke verifies this alongside ordinary release-outside behavior.
 - [!] `soundTransform` is defensively copied on set/get, but state transition
   sounds are not bound. Blocked by **SimpleButton sounds**.
 - [ ] SimpleButton installs Flight pointer signals while `Stage` separately

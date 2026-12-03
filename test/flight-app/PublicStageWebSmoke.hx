@@ -8,6 +8,7 @@ import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.PNGEncoderOptions;
 import openfl.display.Shape;
+import openfl.display.SimpleButton;
 import openfl.display.Sprite;
 import openfl.display.Tile;
 import openfl.display.Tilemap;
@@ -18,7 +19,9 @@ import openfl.events.EventDispatcher;
 import openfl.events.MouseEvent;
 import openfl.events.UncaughtErrorEvent;
 import openfl.geom.Matrix;
+import openfl.geom.Point;
 import openfl.geom.Rectangle;
+import openfl.ui.Mouse;
 import openfl.utils.ByteArray;
 
 class PublicStageWebSmoke
@@ -33,6 +36,7 @@ class PublicStageWebSmoke
 			throw "Lib.current is detached from the application Stage.";
 		checkUncaughtErrors(root);
 		checkMouseRouting(root, cast Browser.document.querySelector("canvas"));
+		checkButton(root, cast Browser.document.querySelector("canvas"));
 
 		final sprite = new Sprite();
 		sprite.x = 6;
@@ -118,6 +122,88 @@ class PublicStageWebSmoke
 		tiles.y = 70;
 		root.addChild(tiles);
 		stage.invalidate();
+	}
+
+	static function checkButton(root:Sprite, canvas:CanvasElement):Void
+	{
+		function artwork():Shape
+		{
+			final shape = new Shape();
+			shape.x = 14;
+			shape.scaleX = 2;
+			shape.graphics.beginFill(0xBF0040);
+			shape.graphics.drawRect(0, 0, 10, 10);
+			shape.graphics.endFill();
+			return shape;
+		}
+
+		final visual = artwork();
+		final button = new SimpleButton(visual, null, visual, visual);
+		button.x = 40;
+		button.y = 50;
+		button.rotation = 90;
+		root.addChild(button);
+		final point = button.localToGlobal(new Point(23, 5));
+		if (!button.hitTestPoint(point.x, point.y, true) || button.hitTestPoint(41, 51, true))
+			throw "The current visual hit state must be tested in its effective coordinate space.";
+
+		final detached = artwork();
+		button.hitTestState = detached;
+		if (!button.hitTestPoint(point.x, point.y, true)) throw "The transformed detached hit state was missed.";
+		final otherParent = new Sprite();
+		otherParent.x = 200;
+		otherParent.scaleY = 2;
+		otherParent.addChild(detached);
+		root.addChild(otherParent);
+		if (!button.hitTestPoint(point.x, point.y, true)) throw "The transformed hit state was missed after reparenting.";
+		button.hitTestState = null;
+		if (!button.hitTestPoint(point.x, point.y, true)) throw "The current visual must provide the default hit state.";
+
+		final bounds = canvas.getBoundingClientRect();
+		canvas.dispatchEvent(new PointerEvent("pointermove",
+			{clientX: Math.round(bounds.left + point.x), clientY: Math.round(bounds.top + point.y), pointerType: "mouse"}));
+		canvas.dispatchEvent(new WheelEvent("wheel"));
+		if (canvas.style.cursor != "pointer") throw "The button cursor did not reach the browser.";
+		button.useHandCursor = false;
+		if (canvas.style.cursor != "default") throw "Changing useHandCursor must refresh a stationary pointer.";
+		button.useHandCursor = true;
+		button.enabled = false;
+		if (canvas.style.cursor != "default") throw "Disabling a hovered button must refresh the pointer.";
+		button.enabled = true;
+		Mouse.hide();
+		if (canvas.style.cursor != "none") throw "The hovered button must honor Mouse.hide().";
+		Mouse.show();
+		if (canvas.style.cursor != "pointer") throw "Showing the pointer must restore the button cursor.";
+
+		final menuUp = artwork();
+		final menuDown = artwork();
+		final entry = new SimpleButton(menuUp, null, menuDown, menuUp);
+		entry.x = 82;
+		entry.y = 65;
+		root.addChild(entry);
+		var entryClicks = 0;
+		var outsideReleases = 0;
+		entry.addEventListener(MouseEvent.CLICK, _ -> entryClicks++);
+		button.addEventListener(MouseEvent.RELEASE_OUTSIDE, _ -> outsideReleases++);
+		function dispatch(type:String, x:Float, y:Float):Void
+		{
+			canvas.dispatchEvent(new PointerEvent(type,
+				{clientX: Math.round(bounds.left + x), clientY: Math.round(bounds.top + y), pointerType: "mouse", button: 0}));
+		}
+		button.trackAsMenu = true;
+		dispatch("pointerdown", point.x, point.y);
+		dispatch("pointermove", 105, 70);
+		canvas.dispatchEvent(new WheelEvent("wheel"));
+		if (@:privateAccess entry.__currentState != menuDown) throw "Dragging into a menu entry must show its down state.";
+		dispatch("pointerup", 105, 70);
+		if (entryClicks != 1 || outsideReleases != 1) throw "A menu release must reach the hovered entry and the original target.";
+		button.trackAsMenu = false;
+		dispatch("pointerdown", point.x, point.y);
+		dispatch("pointerup", 105, 70);
+		if (entryClicks != 1 || outsideReleases != 2) throw "A normal release must not click a different button.";
+		root.removeChild(entry);
+		root.removeChild(otherParent);
+		root.removeChild(button);
 	}
 
 	static function checkUncaughtErrors(root:Sprite):Void
