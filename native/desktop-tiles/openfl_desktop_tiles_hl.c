@@ -1,11 +1,14 @@
 
 #include "openfl_desktop_tiles.h"
+#include <string.h>
 
-HL_PRIM void HL_NAME(openfl_desktop_tile_color)(vbyte *node, bool present, float red, float green, float blue, float alpha,
-    float red_offset, float green_offset, float blue_offset, float alpha_offset) {
-    openfl_desktop_tile_color((const FlightNode *)node, present, red, green, blue, alpha, red_offset, green_offset, blue_offset, alpha_offset);
+HL_PRIM void HL_NAME(openfl_desktop_tile_color)(vbyte *node, bool present, const vbyte *channels) {
+    float values[8];
+    memcpy(values, channels, sizeof(values));
+    openfl_desktop_tile_color((const FlightNode *)node, present, values[0], values[1], values[2], values[3],
+        values[4], values[5], values[6], values[7]);
 }
-DEFINE_PRIM(_VOID, openfl_desktop_tile_color, _BYTES _BOOL _F32 _F32 _F32 _F32 _F32 _F32 _F32 _F32);
+DEFINE_PRIM(_VOID, openfl_desktop_tile_color, _BYTES _BOOL _BYTES);
 
 HL_PRIM void HL_NAME(openfl_desktop_tile_subtract)(vbyte *node) {
     openfl_desktop_tile_subtract((const FlightNode *)node);

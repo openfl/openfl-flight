@@ -32,7 +32,21 @@ class FlightDesktopTiles
 	public static inline function color(node:FlightNode, present:Bool, red:Single, green:Single, blue:Single, alpha:Single,
 			redOffset:Single, greenOffset:Single, blueOffset:Single, alphaOffset:Single):Void
 	{
+		#if hl
+		// Carry all eight floats together so HashLink does not pass them in separate argument registers.
+		final channels = new hl.Bytes(32);
+		channels.setF32(0, red);
+		channels.setF32(4, green);
+		channels.setF32(8, blue);
+		channels.setF32(12, alpha);
+		channels.setF32(16, redOffset);
+		channels.setF32(20, greenOffset);
+		channels.setF32(24, blueOffset);
+		channels.setF32(28, alphaOffset);
+		TileAbi.color(node, present, channels);
+		#else
 		TileAbi.color(node, present, red, green, blue, alpha, redOffset, greenOffset, blueOffset, alphaOffset);
+		#end
 	}
 }
 
@@ -50,8 +64,13 @@ private extern class TileAbi
 	#if hl @:hlNative("flight", "openfl_desktop_tile_subtract") #else @:native("openfl_desktop_tile_subtract") #end
 	static function subtract(node:FlightNode):Void;
 
-	#if hl @:hlNative("flight", "openfl_desktop_tile_color") #else @:native("openfl_desktop_tile_color") #end
+	#if hl
+	@:hlNative("flight", "openfl_desktop_tile_color")
+	static function color(node:FlightNode, present:Bool, channels:hl.Bytes):Void;
+	#else
+	@:native("openfl_desktop_tile_color")
 	static function color(node:FlightNode, present:Bool, red:Single, green:Single, blue:Single, alpha:Single,
 		redOffset:Single, greenOffset:Single, blueOffset:Single, alphaOffset:Single):Void;
+	#end
 }
 #end

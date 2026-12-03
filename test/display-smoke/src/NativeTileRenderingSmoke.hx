@@ -22,6 +22,12 @@ class NativeTileRenderingSmoke
 		final atlas = BitmapStorage.createPremultiplied(12, 6, 0x603020FF);
 		final color = new ColorTransform(0, 1, 1, 1, 10);
 		final options:TileRenderOptions = {alphaEnabled: false, blendModeEnabled: true, colorTransformEnabled: true};
+		var faded:FlightNode = null;
+		var tinted:FlightNode = null;
+		var shaded:FlightNode = null;
+		var subtract:FlightNode = null;
+		var hidden:FlightNode = null;
+		var failure:Null<haxe.Exception> = null;
 		try
 		{
 			for (y in 0...6)
@@ -29,72 +35,64 @@ class NativeTileRenderingSmoke
 			NativeBitmapSceneContent.addBitmap(root, 0, 0, 48, 16, 0x807060);
 			TileNodes.add(root, group);
 			TileNodes.setClip(group, 39, 6);
-			final faded = addTile(group, atlas, 0, 0);
-			final tinted = addTile(group, atlas, 7, 0);
-			final shaded = addTile(group, atlas, 14, 6);
-			final subtract = addTile(group, atlas, 21, 0);
-			final hidden = addTile(group, atlas, 28, 6);
-			final edge = addTile(group, atlas, 36, 6);
-			try
-			{
-				TileNodes.setAppearance(faded, 0.25, null, true, options);
-				TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
-				TileNodes.setAppearance(hidden, 0, null, true, options);
-				TileNodes.setColor(tinted, color);
-				final source = "varying vec2 openfl_TextureCoordv;
-					varying float openfl_Alphav;
-					uniform sampler2D openfl_Texture;
-					uniform float gain;
-					void main() { gl_FragColor = texture2D(openfl_Texture, openfl_TextureCoordv).bgra * openfl_Alphav * gain; }";
-				FlightDesktopTiles.setShader(shaded, source, {gain: 1.0});
+			faded = TileAtlasScene.addTile(group, atlas, 0, 0);
+			tinted = TileAtlasScene.addTile(group, atlas, 7, 0);
+			shaded = TileAtlasScene.addTile(group, atlas, 14, 6);
+			subtract = TileAtlasScene.addTile(group, atlas, 21, 0);
+			hidden = TileAtlasScene.addTile(group, atlas, 28, 6);
+			TileAtlasScene.addTile(group, atlas, 36, 6).free();
+			TileNodes.setAppearance(faded, 0.25, null, true, options);
+			TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
+			TileNodes.setAppearance(hidden, 0, null, true, options);
+			TileNodes.setColor(tinted, color);
+			final source = "varying vec2 openfl_TextureCoordv;
+				varying float openfl_Alphav;
+				uniform sampler2D openfl_Texture;
+				uniform float gain;
+				void main() { gl_FragColor = texture2D(openfl_Texture, openfl_TextureCoordv).bgra * openfl_Alphav * gain; }";
+			FlightDesktopTiles.setShader(shaded, source, {gain: 1.0});
 
-				final gl = new GLContext(host);
-				if (!host.drawGlScene(root, () -> {})) throw "Could not render Flight's SDL tile scene.";
-				checkPixel(gl, 2, 0x603020);
-				checkPixel(gl, 9, 0x0A3020);
-				checkPixel(gl, 16, 0x604020);
-				checkPixel(gl, 23, 0x204040);
-				checkPixel(gl, 30, 0x807060);
-				checkPixel(gl, 37, 0x204060);
-				checkPixel(gl, 40, 0x807060);
+			final gl = new GLContext(host);
+			if (!host.drawGlScene(root, () -> {})) throw "Could not render Flight's SDL tile scene.";
+			checkPixel(gl, 2, 0x603020);
+			checkPixel(gl, 9, 0x0A3020);
+			checkPixel(gl, 16, 0x604020);
+			checkPixel(gl, 23, 0x204040);
+			checkPixel(gl, 30, 0x807060);
+			checkPixel(gl, 37, 0x204060);
+			checkPixel(gl, 40, 0x807060);
 
-				options.blendModeEnabled = false;
-				TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
-				TileNodes.setColor(tinted, null);
-				FlightDesktopTiles.setShader(shaded, null, null);
-				TileNodes.setClip(group, 42, 6);
-				if (!host.drawGlScene(root, () -> {})) throw "Could not update Flight's SDL tile scene.";
-				checkPixel(gl, 9, 0x603020);
-				checkPixel(gl, 16, 0x204060);
-				checkPixel(gl, 23, 0x603020);
-				checkPixel(gl, 40, 0x204060);
-				if (gl.getError() != 0) throw "The SDL tile renderer reported a GL error.";
-			}
-			catch (error:Dynamic)
-			{
-				for (tile in [faded, tinted, shaded, subtract, hidden, edge]) tile.free();
-				throw error;
-			}
-			for (tile in [faded, tinted, shaded, subtract, hidden, edge]) tile.free();
+			options.blendModeEnabled = false;
+			TileNodes.setAppearance(subtract, 1, SUBTRACT, true, options);
+			TileNodes.setColor(tinted, null);
+			FlightDesktopTiles.setShader(shaded, null, null);
+			TileNodes.setClip(group, 42, 6);
+			if (!host.drawGlScene(root, () -> {})) throw "Could not update Flight's SDL tile scene.";
+			checkPixel(gl, 9, 0x603020);
+			checkPixel(gl, 16, 0x204060);
+			checkPixel(gl, 23, 0x603020);
+			checkPixel(gl, 40, 0x204060);
+
+			TileNodes.setColor(tinted, new ColorTransform(0, 1, 1, 1, 10, 0, 0, -255));
+			if (!host.drawGlScene(root, () -> {})) throw "Could not render the tile alpha offset.";
+			checkPixel(gl, 9, 0x807060);
+			if (gl.getError() != 0) throw "The SDL tile renderer reported a GL error.";
 		}
-		catch (error:Dynamic)
+		catch (error:haxe.Exception)
 		{
-			close(host, atlas, root, group);
-			throw error;
+			failure = error;
 		}
-		close(host, atlas, root, group);
+		FlightNode.freeNullable(faded);
+		FlightNode.freeNullable(tinted);
+		FlightNode.freeNullable(shaded);
+		FlightNode.freeNullable(subtract);
+		FlightNode.freeNullable(hidden);
+		group.free();
+		root.free();
+		host.close();
+		BitmapStorage.dispose(atlas);
+		if (failure != null) throw failure;
 		Sys.println("PASS SDL tile alpha, color transform, shader, subtract blend, and Tilemap clipping");
-	}
-
-	private static function addTile(group:FlightNode, bitmap:BitmapHandle, x:Int, sourceX:Int):FlightNode
-	{
-		final sprite = flight.Scene2D.createSprite();
-		final local = flight.Geometry.createMatrix(1, 0, 0, 1, x, 0);
-		flight.Node.setNodeLocalMatrix(sprite, local);
-		flight.Geometry.freeMatrix(local);
-		BitmapSpriteTexture.assign(sprite, bitmap, false, new Rectangle(sourceX, 0, 6, 6));
-		TileNodes.add(group, sprite);
-		return sprite;
 	}
 
 	private static function checkPixel(gl:GLContext, x:Int, expected:Int):Void
@@ -104,12 +102,18 @@ class NativeTileRenderingSmoke
 		final result = pixel.get(0) << 16 | pixel.get(1) << 8 | pixel.get(2);
 		if (result != expected) throw 'Tile pixel at x=$x was ${StringTools.hex(result, 6)}, expected ${StringTools.hex(expected, 6)}.';
 	}
+}
 
-	private static function close(host:FlightDesktopHost, bitmap:BitmapHandle, root:FlightNode, group:FlightNode):Void
+private class TileAtlasScene
+{
+	public static function addTile(group:FlightNode, atlas:BitmapHandle, x:Int, sourceX:Int):FlightNode
 	{
-		group.free();
-		root.free();
-		host.close();
-		BitmapStorage.dispose(bitmap);
+		final sprite = flight.Scene2D.createSprite();
+		final local = flight.Geometry.createMatrix(1, 0, 0, 1, x, 0);
+		flight.Node.setNodeLocalMatrix(sprite, local);
+		flight.Geometry.freeMatrix(local);
+		BitmapSpriteTexture.assign(sprite, atlas, false, new Rectangle(sourceX, 0, 6, 6));
+		TileNodes.add(group, sprite);
+		return sprite;
 	}
 }
