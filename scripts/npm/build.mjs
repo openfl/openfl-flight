@@ -37,6 +37,10 @@ const displayEnums = ['BitmapDataChannel', 'BlendMode', 'ShaderParameterType', '
 const desktopEnums = ['ClipboardFormats', 'ClipboardTransferMode'];
 const globalizationEnums = ['LastOperationStatus'];
 const securityEnums = ['CertificateStatus'];
+const utilityDeclarations = {
+  clearInterval: 'export default function clearInterval(id: number): void;',
+  setInterval: 'export default function setInterval(closure: (...args: any[]) => void, delay: number, args?: any[]): number;',
+};
 const compatibilityEnums = new Set([...desktopEnums, ...globalizationEnums, ...securityEnums]);
 const display3DEnums = [
   'Context3DBlendFactor', 'Context3DBufferUsage', 'Context3DClearMask', 'Context3DCompareMode',
@@ -213,7 +217,8 @@ try {
     const groupPath = group.replaceAll('.', '/');
     const nested = groupPath !== group;
     const up = '../'.repeat(groupPath.split('/').length - 1);
-    const declarationNames = names.filter(name => existsSync(path.join(referenceModules, groupPath, name + '.d.ts')));
+    const declarationNames = names.filter(name => existsSync(path.join(referenceModules, groupPath, name + '.d.ts')) ||
+      (group === 'utils' && Object.hasOwn(utilityDeclarations, name)));
     const textureExports = group === 'display3D' ? 'export * as textures from "./textures/index.js";\n' : '';
     put(`lib/openfl/${groupPath}/index.js`, `module.exports = require('${up}../../../dist/openfl.min.js').${group};\n`);
     put(`lib/openfl/${groupPath}/index.d.ts`, declarationNames.map(name => `export { default as ${name} } from "./${name}";`).join('\n') + '\n' + textureExports);
@@ -241,7 +246,11 @@ exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name
 export default api.${group}.${name};
 `);
       put(`lib-esm/openfl/${subpath}.js`, `export { default${enumExports.has(name) ? `, default as ${name}` : ''} } from "${up}../../_gen/openfl/${generatedPath}.js";\n`);
-      if (declarationNames.includes(name)) {
+      if (group === 'utils' && Object.hasOwn(utilityDeclarations, name)) {
+        for (const directory of ['lib', 'lib-esm']) {
+          put(`${directory}/openfl/${subpath}.d.ts`, utilityDeclarations[name] + '\n');
+        }
+      } else if (declarationNames.includes(name)) {
         copyEsmDeclarations(`lib/openfl/${subpath}.d.ts`, esmDeclarations);
         copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
       }
@@ -270,8 +279,8 @@ export default api.${name};
   copyDeclarations('lib/openfl/Lib.d.ts', declarations);
   copyEsmDeclarations('lib/openfl/Lib.d.ts', esmDeclarations);
   copyAs3('lib/openfl/Lib.as', externs);
-  rootExports.push('export { default as Lib } from "./Lib";');
-  esmRoot.push('export { default as Lib } from "./Lib.js";');
+  rootExports.push('export { default as Lib } from "./Lib";', 'export { default as Assets } from "./utils/Assets";');
+  esmRoot.push('export { default as Lib } from "./Lib.js";', 'export { default as Assets } from "./utils/Assets.js";');
   put('lib/openfl/Vector.js', "module.exports = require('../_gen/openfl/Vector.js');\n");
   put('lib/_gen/openfl/Vector.js', `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../dist/openfl.min.js').Vector;\n`);

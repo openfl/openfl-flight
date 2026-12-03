@@ -152,7 +152,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['desktop', 'display', 'display3D', 'filters', 'geom', 'globalization', 'events', 'media', 'net', 'security', 'text', 'ui', 'utils']) {
+  for (const group of ['desktop', 'display', 'display3D', 'errors', 'events', 'external', 'filters', 'geom', 'globalization', 'media', 'net', 'printing', 'profiler', 'security', 'sensors', 'system', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       assert.notEqual(common[name], undefined, group + "." + name);
