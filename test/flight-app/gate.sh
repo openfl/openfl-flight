@@ -41,5 +41,9 @@ node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"
 node scripts/npm/check-royale.mjs "$out/npm"
 node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
-  demos/BunnyMark features/display/DisplayingABitmap features/display/DrawingShapes \
-  features/events/CreatingAMainLoop features/events/CreatingCustomEvents generator-openfl/as3
+  demos/BunnyMark demos/PiratePig \
+  features/display/AddingAnimation features/display/DisplayingABitmap features/display/DrawingShapes \
+  features/display/SimpleTilemap features/display/UsingBitmapData \
+  features/events/CreatingAMainLoop features/events/CreatingCustomEvents \
+  features/events/HandlingKeyboardEvents features/events/HandlingMouseEvents \
+  features/media/PlayingSound features/media/PlayingVideo features/text/AddingText generator-openfl/as3
