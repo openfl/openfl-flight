@@ -112,12 +112,12 @@ pub unsafe extern "C" fn openfl_desktop_window_fullscreen(geometry: *const Deskt
         if geometry.winit {
             let entry = crate::ffi_find_winit_host(geometry.native_window.addr())?;
             let host = entry.host.as_ref()?.try_borrow().ok()?;
-            return Some(flight_host_winit::is_winit_host_fullscreen(&host));
+            return Some(host.is_fullscreen());
         }
         let token = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast())?;
         crate::ffi_with_sdl_gl_registry(|registry| {
             let entry = registry.hosts.get(&token)?;
-            Some(flight_host_sdl::is_sdl_host_fullscreen(&entry.host))
+            Some(entry.host.is_fullscreen())
         }).flatten()
     })).ok().flatten().unwrap_or(false);
 }
