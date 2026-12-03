@@ -58,6 +58,9 @@ class PublicDesktopStageProbe
 				final image = new BitmapData(1, 1, false);
 				context.drawToBitmapData(image);
 				if (image.getPixel32(0, 0) != 0xFFFF00FF) throw "Stage3D did not read back the active SDL back buffer.";
+				final texture = context.createTexture(1, 1, BGRA, false);
+				texture.uploadFromBitmapData(image);
+				texture.dispose();
 				image.dispose();
 				context.present();
 				contextReady = true;
