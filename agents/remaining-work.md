@@ -6,13 +6,12 @@ integration and AS3 regression priorities. The paired sample gate passed 22 of
 22 on Flight and 17 of 22 on OpenFL 9.5.2. A local unmodified Starling 2.8 AS3
 source checkout is the prerequisite for identifying measured Starling blockers.
 
-## builder (134 items)
+## builder (111 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
-- `DisplayObject` · `checklist-display.md` · [92](checklist-display.md?plain=1#L92)
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [326](checklist-display.md?plain=1#L326)
 - `BitmapData` · `checklist-display.md` · [395](checklist-display.md?plain=1#L395)
 - `SimpleButton` · `checklist-display.md` · [456](checklist-display.md?plain=1#L456)
@@ -24,8 +23,6 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 ### 2. Broader parity
 
-- `DisplayObject` · `checklist-display.md` · [26](checklist-display.md?plain=1#L26), [30](checklist-display.md?plain=1#L30), [34](checklist-display.md?plain=1#L34), [38](checklist-display.md?plain=1#L38), [44](checklist-display.md?plain=1#L44), [48](checklist-display.md?plain=1#L48), [52](checklist-display.md?plain=1#L52), [56](checklist-display.md?plain=1#L56), [58](checklist-display.md?plain=1#L58), [68](checklist-display.md?plain=1#L68), [81](checklist-display.md?plain=1#L81), [91](checklist-display.md?plain=1#L91)
-- `DisplayObjectContainer` · `checklist-display.md` · [120](checklist-display.md?plain=1#L120), [124](checklist-display.md?plain=1#L124), [130](checklist-display.md?plain=1#L130), [133](checklist-display.md?plain=1#L133), [137](checklist-display.md?plain=1#L137)
 - `Graphics` · `checklist-display.md` · [227](checklist-display.md?plain=1#L227), [231](checklist-display.md?plain=1#L231), [234](checklist-display.md?plain=1#L234), [238](checklist-display.md?plain=1#L238), [241](checklist-display.md?plain=1#L241), [248](checklist-display.md?plain=1#L248), [252](checklist-display.md?plain=1#L252), [256](checklist-display.md?plain=1#L256), [268](checklist-display.md?plain=1#L268), [272](checklist-display.md?plain=1#L272), [283](checklist-display.md?plain=1#L283), [288](checklist-display.md?plain=1#L288), [293](checklist-display.md?plain=1#L293), [296](checklist-display.md?plain=1#L296), [300](checklist-display.md?plain=1#L300)
 - `BitmapData` · `checklist-display.md` · [349](checklist-display.md?plain=1#L349), [366](checklist-display.md?plain=1#L366), [374](checklist-display.md?plain=1#L374), [377](checklist-display.md?plain=1#L377), [383](checklist-display.md?plain=1#L383), [387](checklist-display.md?plain=1#L387), [400](checklist-display.md?plain=1#L400), [408](checklist-display.md?plain=1#L408), [415](checklist-display.md?plain=1#L415)
 - `SimpleButton` · `checklist-display.md` · [444](checklist-display.md?plain=1#L444)
@@ -45,15 +42,14 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `DropShadowFilter` · `spec-filters.md` · [122](spec-filters.md?plain=1#L122), [127](spec-filters.md?plain=1#L127), [129](spec-filters.md?plain=1#L129), [133](spec-filters.md?plain=1#L133), [136](spec-filters.md?plain=1#L136)
 - `GlowFilter` · `spec-filters.md` · [144](spec-filters.md?plain=1#L144), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
-- `Matrix3D` · `spec-geom.md` · [78](spec-geom.md?plain=1#L78), [87](spec-geom.md?plain=1#L87), [106](spec-geom.md?plain=1#L106), [118](spec-geom.md?plain=1#L118)
-- `Transform` · `spec-geom.md` · [133](spec-geom.md?plain=1#L133)
 
-## builder2 (72 items)
+## builder2 (95 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
+- `DisplayObject` · `checklist-display.md` · [92](checklist-display.md?plain=1#L92)
 - `Stage` · `checklist-display.md` · [184](checklist-display.md?plain=1#L184), [204](checklist-display.md?plain=1#L204)
 - Highest-value fixture gaps · `checklist-display.md` · [503](checklist-display.md?plain=1#L503)
 - 1. EventDispatcher core · `checklist-events.md` · [120](checklist-events.md?plain=1#L120)
@@ -65,7 +61,8 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 
 ### 2. Broader parity
 
-- `DisplayObjectContainer` · `checklist-display.md` · [111](checklist-display.md?plain=1#L111), [116](checklist-display.md?plain=1#L116)
+- `DisplayObject` · `checklist-display.md` · [26](checklist-display.md?plain=1#L26), [30](checklist-display.md?plain=1#L30), [34](checklist-display.md?plain=1#L34), [38](checklist-display.md?plain=1#L38), [44](checklist-display.md?plain=1#L44), [48](checklist-display.md?plain=1#L48), [52](checklist-display.md?plain=1#L52), [56](checklist-display.md?plain=1#L56), [58](checklist-display.md?plain=1#L58), [68](checklist-display.md?plain=1#L68), [81](checklist-display.md?plain=1#L81), [91](checklist-display.md?plain=1#L91)
+- `DisplayObjectContainer` · `checklist-display.md` · [111](checklist-display.md?plain=1#L111), [116](checklist-display.md?plain=1#L116), [120](checklist-display.md?plain=1#L120), [124](checklist-display.md?plain=1#L124), [130](checklist-display.md?plain=1#L130), [133](checklist-display.md?plain=1#L133), [137](checklist-display.md?plain=1#L137)
 - `Stage` · `checklist-display.md` · [151](checklist-display.md?plain=1#L151), [156](checklist-display.md?plain=1#L156), [171](checklist-display.md?plain=1#L171), [174](checklist-display.md?plain=1#L174), [177](checklist-display.md?plain=1#L177), [189](checklist-display.md?plain=1#L189), [199](checklist-display.md?plain=1#L199), [208](checklist-display.md?plain=1#L208), [211](checklist-display.md?plain=1#L211)
 - Highest-value fixture gaps · `checklist-display.md` · [496](checklist-display.md?plain=1#L496)
 - 1. EventDispatcher core · `checklist-events.md` · [42](checklist-events.md?plain=1#L42), [63](checklist-events.md?plain=1#L63), [106](checklist-events.md?plain=1#L106), [117](checklist-events.md?plain=1#L117)
@@ -77,6 +74,8 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `NativeApplication` · `spec-desktop.md` · [51](spec-desktop.md?plain=1#L51), [53](spec-desktop.md?plain=1#L53), [59](spec-desktop.md?plain=1#L59), [62](spec-desktop.md?plain=1#L62), [65](spec-desktop.md?plain=1#L65), [67](spec-desktop.md?plain=1#L67), [75](spec-desktop.md?plain=1#L75), [79](spec-desktop.md?plain=1#L79), [81](spec-desktop.md?plain=1#L81), [84](spec-desktop.md?plain=1#L84), [86](spec-desktop.md?plain=1#L86), [90](spec-desktop.md?plain=1#L90)
 - `NativeWindow` · `spec-desktop.md` · [113](spec-desktop.md?plain=1#L113), [116](spec-desktop.md?plain=1#L116), [118](spec-desktop.md?plain=1#L118), [123](spec-desktop.md?plain=1#L123), [159](spec-desktop.md?plain=1#L159)
 - Clipboard · `spec-desktop.md` · [201](spec-desktop.md?plain=1#L201), [206](spec-desktop.md?plain=1#L206), [216](spec-desktop.md?plain=1#L216)
+- `Matrix3D` · `spec-geom.md` · [78](spec-geom.md?plain=1#L78), [87](spec-geom.md?plain=1#L87), [106](spec-geom.md?plain=1#L106), [118](spec-geom.md?plain=1#L118)
+- `Transform` · `spec-geom.md` · [133](spec-geom.md?plain=1#L133)
 - `openfl.external.ExternalInterface` · `spec-remaining.md` · [124](spec-remaining.md?plain=1#L124), [127](spec-remaining.md?plain=1#L127)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [374](spec-remaining.md?plain=1#L374)
 

@@ -23,39 +23,39 @@ Legend:
   zero, its origin translates render coordinates, and its rectangle becomes a
   Flight clip used by hit collection. Public logical bounds remain independent
   of the clip.
-- [ ] **Owner builder.** The reference has distinct `__getBounds`, `__getFilterBounds`, and
+- [ ] **Owner builder2.** The reference has distinct `__getBounds`, `__getFilterBounds`, and
   `__getRenderBounds` walks. In particular, a `scrollRect` substitutes its transformed rectangle for
   render bounds, filters expand render bounds, and render bounds omit masks and either-axis-zero
   children. The adapter has only the logical `__getBounds` walk.
-- [ ] **Owner builder.** Reference `__hitTest` first rejects an invisible hit owner and any object
+- [ ] **Owner builder2.** Reference `__hitTest` first rejects an invisible hit owner and any object
   marked `__isMask`, applies the owner's mask with precise `__hitTestMask`, and only then tests
   graphics. The adapter's boolean helper tests `scrollRect`, graphics, and fallback local bounds,
   but does not enforce visibility, `__isMask`, or shape-mask clipping itself.
-- [ ] **Owner builder.** A mask is single-owner in both implementations, but the adapter only
+- [ ] **Owner builder2.** A mask is single-owner in both implementations, but the adapter only
   updates `__mask`/`__maskTarget`. It never toggles the reference's `__isMask` state, invalidates
   the mask transform/render state, suppresses the mask from normal rendering, or attaches equivalent
   shape-mask clipping to Flight.
-- [ ] **Owner builder.** `root` is `Lib.current` for any staged reference object. The adapter
+- [ ] **Owner builder2.** `root` is `Lib.current` for any staged reference object. The adapter
   instead returns the topmost child below its `Stage`, which can differ when a stage has more than
   one root-level child.
 
 ### Dirty and derived render state
 
-- [ ] **Owner builder.** Reference `__setRenderDirty` marks the object, propagates to
+- [ ] **Owner builder2.** Reference `__setRenderDirty` marks the object, propagates to
   `__renderParent` or `parent`, and optionally queues an update. The adapter turns every render
   dirtiness request directly into `stage.__invalidated`, so ordinary visual mutation can cause a
   `RENDER` broadcast that OpenFL reserves for `Stage.invalidate()`.
-- [ ] **Owner builder.** Reference `__setTransformDirty` recursively invalidates descendant world
+- [ ] **Owner builder2.** Reference `__setTransformDirty` recursively invalidates descendant world
   transforms, dirties the render ancestry, and lazily rebuilds dirty ancestors in root-to-leaf order
   when a world transform is requested. Flight computes world matrices, but the adapter has no
   equivalent logical dirty propagation or update ordering.
-- [ ] **Owner builder.** Reference `__update` derives renderability from visibility, both nonzero
+- [ ] **Owner builder2.** Reference `__update` derives renderability from visibility, both nonzero
   scales, mask status, and render-parent mask status; it also composes world alpha/color transform
   and inherits normal/null blend mode, shader, and scale9 state. The adapter synchronizes local
   Flight fields only, with no compatibility state for those derived/inherited values.
-- [ ] **Owner builder.** Reference alpha assignment maps `NaN` to zero before clamping to `[0, 1]`.
+- [ ] **Owner builder2.** Reference alpha assignment maps `NaN` to zero before clamping to `[0, 1]`.
   The adapter range-clamps ordinary numbers but leaves `NaN` unchanged.
-- [ ] **Owner builder.** Reference `null` and `NORMAL` blend modes inherit the render parent's world
+- [ ] **Owner builder2.** Reference `null` and `NORMAL` blend modes inherit the render parent's world
   blend mode during update. The adapter normalizes `null` to `NORMAL` and assigns it directly to
   each Flight node, losing that inheritance rule.
 
@@ -65,7 +65,7 @@ Legend:
   fresh array,
   and a nonempty filter list forces the `cacheAsBitmap` getter to `true`.
   `ColorMatrixFilter` is attached as a Flight color adjustment.
-- [ ] **Owner builder.** A null member in a nonempty `filters` array fails when the reference calls
+- [ ] **Owner builder2.** A null member in a nonempty `filters` array fails when the reference calls
   `clone()`; the adapter silently retains that null slot and skips it when synchronizing Flight
   effects.
 - [x] Browser display nodes can render Flight's Blur, Bevel, Convolution,
@@ -78,7 +78,7 @@ Legend:
 - [x] Browser displacement uses map placement, selected channels and all four
   edge modes. Public Stage pixels also verify that changing the map refreshes
   the filtered node.
-- [ ] **Owner builder.** Browser blur, shadow, glow, bevel, convolution, displacement and selected
+- [ ] **Owner builder2.** Browser blur, shadow, glow, bevel, convolution, displacement and selected
   shader effects are rendered. Complete native node effects and verify browser gradient and
   multi-input filter parity separately.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
@@ -88,8 +88,8 @@ Legend:
   matrix directly from the getter, covered by the public Stage smoke.
 - [x] Browser non-color-matrix filters implicitly create a cache. The same
   offscreen browser pass also captures filters in `BitmapData.draw`.
-- [ ] **Owner builder.** Add native display caching and implicit filter caches.
-- [ ] **Owner builder.** Reference mask/cache/filter/shader/scale9 setters all dirty the
+- [ ] **Owner builder2.** Add native display caching and implicit filter caches.
+- [ ] **Owner builder2.** Reference mask/cache/filter/shader/scale9 setters all dirty the
   renderer-dependent state. Several adapter setters retain values without an appearance
   invalidation, so later Flight rendering need not observe the mutation at the same boundary.
 
@@ -117,24 +117,24 @@ Legend:
   removal events. The adapter leaves a detached object focused.
 - [x] `removeChildren(begin, end)` validates the range and repeatedly removes
   at `begin`, so removal events occur in original ascending child order.
-- [ ] **Owner builder.** OpenFL 9.5.2 accepts `setChildIndex(child, numChildren)` and inserts at the
+- [ ] **Owner builder2.** OpenFL 9.5.2 accepts `setChildIndex(child, numChildren)` and inserts at the
   top after removing the child. The adapter rejects `index >= numChildren`.
 - [x] Null/self/stage/invalid-index addition cases are rejected,
   `contains(this)` is true, and name lookup returns the first bottommost match.
-- [ ] **Owner builder.** The adapter adds a recursive-containment `#2024` guard, while the actual
+- [ ] **Owner builder2.** The adapter adds a recursive-containment `#2024` guard, while the actual
   OpenFL 9.5.2 `addChildAt` source only guards self and Stage. This is safer but not
   source-equivalent behavior for an ancestor-cycle attempt.
 
 ### Bounds and interactive selection
 
-- [ ] **Owner builder.** Logical container bounds include masks and skip a child only when both
+- [ ] **Owner builder2.** Logical container bounds include masks and skip a child only when both
   scales are zero; render/filter bounds skip masks and a child when either scale is zero. The
   adapter has no logical/render distinction and does not reproduce these scale/mask exclusions.
-- [ ] **Owner builder.** `getObjectsUnderPoint` is produced by the reference's reverse visual hit
+- [ ] **Owner builder2.** `getObjectsUnderPoint` is produced by the reference's reverse visual hit
   walk and returned in display order, including recursive hits while respecting masks, clips,
   visibility, and precise-vs-bounds behavior. The adapter does a separate recursive collection and
   misses the mask contracts, so ordering and membership are not yet fully equivalent.
-- [ ] **Owner builder.** Reference interactive hit testing builds a root-to-target stack in reverse
+- [ ] **Owner builder2.** Reference interactive hit testing builds a root-to-target stack in reverse
   visual order, respects `mouseEnabled` and `mouseChildren` during the walk, and collapses a child
   hit to its container when `mouseChildren` is false. The adapter first collects geometric hits and
   reconstructs a target in `Stage`, which does not preserve all stack-selection rules.
