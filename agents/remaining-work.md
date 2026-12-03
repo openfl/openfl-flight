@@ -67,7 +67,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `openfl.external.ExternalInterface` · `spec-remaining.md` · [124](spec-remaining.md?plain=1#L124), [127](spec-remaining.md?plain=1#L127)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [374](spec-remaining.md?plain=1#L374)
 
-## builder3 (90 items)
+## builder3 (89 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -76,7 +76,6 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - TextEngine replacement: line construction, glyphs, and bounds · `checklist-text-and-xpkg.md` · [165](checklist-text-and-xpkg.md?plain=1#L165)
 - Font registration, enumeration, and matching · `checklist-text-and-xpkg.md` · [196](checklist-text-and-xpkg.md?plain=1#L196), [200](checklist-text-and-xpkg.md?plain=1#L200)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [300](checklist-text-and-xpkg.md?plain=1#L300)
-- URL requests and loading · `spec-net.md` · [79](spec-net.md?plain=1#L79)
 - Asset registry · `spec-utils.md` · [274](spec-utils.md?plain=1#L274)
 - Remaining public utility types · `spec-utils.md` · [360](spec-utils.md?plain=1#L360)
 
@@ -89,10 +88,10 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `SoundChannel` · `spec-media.md` · [120](spec-media.md?plain=1#L120)
 - `SoundMixer` · `spec-media.md` · [138](spec-media.md?plain=1#L138), [144](spec-media.md?plain=1#L144), [148](spec-media.md?plain=1#L148)
 - `Video` · `spec-media.md` · [178](spec-media.md?plain=1#L178), [185](spec-media.md?plain=1#L185)
-- URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [99](spec-net.md?plain=1#L99), [117](spec-net.md?plain=1#L117)
-- Stream and datagram sockets · `spec-net.md` · [173](spec-net.md?plain=1#L173), [188](spec-net.md?plain=1#L188), [193](spec-net.md?plain=1#L193)
-- Local files · `spec-net.md` · [280](spec-net.md?plain=1#L280)
-- `NetConnection`, `NetStream`, and companions · `spec-net.md` · [350](spec-net.md?plain=1#L350), [373](spec-net.md?plain=1#L373)
+- URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [101](spec-net.md?plain=1#L101), [119](spec-net.md?plain=1#L119)
+- Stream and datagram sockets · `spec-net.md` · [175](spec-net.md?plain=1#L175), [190](spec-net.md?plain=1#L190), [195](spec-net.md?plain=1#L195)
+- Local files · `spec-net.md` · [282](spec-net.md?plain=1#L282)
+- `NetConnection`, `NetStream`, and companions · `spec-net.md` · [352](spec-net.md?plain=1#L352), [375](spec-net.md?plain=1#L375)
 - `openfl.sensors` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44), [67](spec-remaining.md?plain=1#L67), [72](spec-remaining.md?plain=1#L72), [83](spec-remaining.md?plain=1#L83), [87](spec-remaining.md?plain=1#L87), [90](spec-remaining.md?plain=1#L90), [94](spec-remaining.md?plain=1#L94)
 - `openfl.printing` · `spec-remaining.md` · [109](spec-remaining.md?plain=1#L109), [111](spec-remaining.md?plain=1#L111), [115](spec-remaining.md?plain=1#L115)
 - `openfl.filesystem` · `spec-remaining.md` · [153](spec-remaining.md?plain=1#L153), [158](spec-remaining.md?plain=1#L158), [164](spec-remaining.md?plain=1#L164), [169](spec-remaining.md?plain=1#L169), [174](spec-remaining.md?plain=1#L174), [178](spec-remaining.md?plain=1#L178), [190](spec-remaining.md?plain=1#L190), [192](spec-remaining.md?plain=1#L192), [202](spec-remaining.md?plain=1#L202), [220](spec-remaining.md?plain=1#L220), [223](spec-remaining.md?plain=1#L223), [226](spec-remaining.md?plain=1#L226), [230](spec-remaining.md?plain=1#L230), [245](spec-remaining.md?plain=1#L245), [254](spec-remaining.md?plain=1#L254), [258](spec-remaining.md?plain=1#L258), [261](spec-remaining.md?plain=1#L261), [264](spec-remaining.md?plain=1#L264)
