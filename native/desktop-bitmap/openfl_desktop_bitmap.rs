@@ -3,7 +3,7 @@ use std::ffi::c_void;
 use flight_sdk::bitmap::contract::*;
 use flight_sdk::image_codec::{DecodedImage, ImageEncodeOptions};
 use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
-use flight_sdk::texture::{Texture, create_clamp_linear_sampler, create_pixel_art_sampler};
+use flight_sdk::texture::{Texture, TextureUvTransform, create_clamp_linear_sampler, create_pixel_art_sampler};
 use flight_sdk::Ref;
 use serde_json::Value;
 
