@@ -217,7 +217,9 @@ overlay and independently confirmed Timer with asynchronous polling.
   captures report manufacturer `OpenFL` and an empty OS string. With
   the `linux` define used by Lime's Linux builds, HashLink and hxcpp
   report `OpenFL Linux` and the kernel release prefixed with `Linux `.
-  The shared fixture records the Eval defaults.
+  The native Flight probe with the same Linux define matched both
+  values on HashLink and hxcpp. The shared fixture records the Eval
+  defaults.
 
 ## New fixture keys
 
