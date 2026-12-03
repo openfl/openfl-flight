@@ -8,6 +8,7 @@
 extern "C" {
 #endif
 
+void openfl_desktop_bitmap_texture_smoothing(const void *texture, bool smoothing);
 int32_t openfl_desktop_bitmap_operation(const void *source, const void *dest, const void *map,
     const uint8_t *data, int32_t length, uint8_t *output, int32_t output_length);
 void *openfl_desktop_bitmap_encode(const void *bitmap, bool jpeg, float quality);

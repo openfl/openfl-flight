@@ -1,5 +1,10 @@
 #include "openfl_desktop_bitmap.h"
 
+HL_PRIM void HL_NAME(openfl_desktop_bitmap_texture_smoothing)(const vbyte *texture, bool smoothing) {
+    openfl_desktop_bitmap_texture_smoothing(texture, smoothing);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_bitmap_texture_smoothing, _BYTES _BOOL);
+
 HL_PRIM int HL_NAME(openfl_desktop_bitmap_operation)(const vbyte *source, const vbyte *dest, const vbyte *map,
     const vbyte *data, int length, vbyte *output, int output_length) {
     return openfl_desktop_bitmap_operation(source, dest, map, data, length, output, output_length);

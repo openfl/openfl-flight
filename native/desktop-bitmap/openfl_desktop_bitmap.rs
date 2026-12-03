@@ -1,8 +1,18 @@
+use std::ffi::c_void;
+
 use flight_sdk::bitmap::contract::*;
 use flight_sdk::image_codec::{DecodedImage, ImageEncodeOptions};
 use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
+use flight_sdk::texture::{Texture, create_clamp_linear_sampler, create_pixel_art_sampler};
 use flight_sdk::Ref;
 use serde_json::Value;
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_texture_smoothing(texture: *const c_void, smoothing: bool) {
+    let Some(texture) = (unsafe { texture.cast::<Ref<Texture>>().as_ref() }) else { return };
+    let mut texture = texture.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    texture.texture_fields_mut().sampler = if smoothing { create_clamp_linear_sampler() } else { create_pixel_art_sampler() };
+}
 
 fn region(bitmap: &Ref<Bitmap>, bounds: &Value) -> BitmapRegion {
     let size = bitmap.read().unwrap();
