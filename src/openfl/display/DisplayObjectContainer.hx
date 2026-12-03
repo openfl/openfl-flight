@@ -3,6 +3,8 @@ package openfl.display;
 #if !flash
 #if openfl_flight_web
 import flight.esm.Node as FlightNode;
+#elseif openfl_flight_native_host
+import openfl.display._internal.FlightDesktopDisplayNodes as FlightNode;
 #else
 import flight.Node as FlightNode;
 #end

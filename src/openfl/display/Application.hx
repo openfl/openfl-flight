@@ -3,7 +3,7 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.HostWeb;
 import flight.esm.types.host_web.Types.WebHost as FlightHost;
-#else
+#elseif !openfl_flight_native_host
 import flight.types.ApplicationWindow as FlightApplicationWindow;
 import flight.types.Host as FlightHost;
 import flight.types.WindowBackend as FlightWindowBackend;
@@ -42,13 +42,21 @@ import openfl.events.InvokeEvent;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.LoaderInfo)
 @:access(openfl.display.Window)
+#if openfl_flight_native_host
+@:allow(openfl.display.NativeWindow)
+@:allow(openfl.desktop.NativeApplication)
+#end
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
 @:access(openfl.display.NativeWindowInitOptions)
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
 class Application #if lime extends LimeApplication #end
 {
+	#if openfl_flight_native_host
+	private var __desktopExitCode:Int;
+	#else
 	@:noCompletion private static var __flightHost:FlightHost;
+	#end
 
 	#if lime
 	public static var current(get, never):Application;
@@ -65,10 +73,49 @@ class Application #if lime extends LimeApplication #end
 	@SuppressWarnings("checkstyle:Dynamic")
 	public function createWindow(attributes:Dynamic):Window
 	{
+		#if openfl_flight_native_host
+		var created = __createDesktopWindow(attributes);
+		var options = new NativeWindowInitOptions();
+		options.__window = created;
+		if (attributes != null && Reflect.hasField(attributes, "resizable")) options.resizable = Reflect.field(attributes, "resizable") == true;
+		new NativeWindow(options);
+		return created;
+		#else
 		var created = new Window(this, attributes);
 		if (window == null) window = created;
 		return created;
+		#end
 	}
+	#if openfl_flight_native_host
+	private function __createDesktopWindow(attributes:Dynamic):Window
+	{
+		final previous = current;
+		current = this;
+		try
+		{
+			final created = new Window(this, attributes);
+			if (window == null) window = created;
+			return created;
+		}
+		catch (error:Dynamic)
+		{
+			current = previous;
+			throw error;
+		}
+	}
+
+	public function exec():Int
+	{
+		if (window != null) window.__execDesktop();
+		return __desktopExitCode;
+	}
+
+	private function __requestDesktopExit(code:Int):Void
+	{
+		__desktopExitCode = code;
+		if (window != null) window.close();
+	}
+	#end
 	#end
 
 	public function new()
@@ -82,6 +129,7 @@ class Application #if lime extends LimeApplication #end
 		// TODO (Flight): connect the application to Flight's display root.
 	}
 
+	#if !openfl_flight_native_host
 	@:noCompletion private static function __getFlightHost(application:Application):FlightHost
 	{
 		if (__flightHost != null) return __flightHost;
@@ -133,6 +181,7 @@ class Application #if lime extends LimeApplication #end
 			restore: function(_window:FlightApplicationWindow):Void {}
 		};
 	}
+	#end
 	#end
 
 	#if lime

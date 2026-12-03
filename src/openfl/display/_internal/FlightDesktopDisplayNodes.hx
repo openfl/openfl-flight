@@ -1,0 +1,88 @@
+package openfl.display._internal;
+
+#if openfl_flight_native_host
+import flight.FlightNode;
+import openfl.display.BlendMode;
+import openfl.geom.Matrix;
+import openfl.geom.Rectangle;
+
+/** Borrows display nodes and releases the owned results of Flight's tree operations. **/
+@:noCompletion
+class FlightDesktopDisplayNodes
+{
+	public static inline function addNodeChildAt(parent:DisplayNode, child:DisplayNode, index:Int):Void
+		FlightNode.freeNullable(flight.Node.addNodeChildAt(parent, child, index));
+
+	public static inline function removeNodeChild(parent:DisplayNode, child:DisplayNode):Void
+		FlightNode.freeNullable(flight.Node.removeNodeChild(parent, child));
+
+	public static inline function setNodeChildIndex(parent:DisplayNode, child:DisplayNode, index:Int):Void
+		flight.Node.setNodeChildIndex(parent, child, index);
+
+	public static inline function swapNodeChildren(parent:DisplayNode, first:DisplayNode, second:DisplayNode):Void
+		flight.Node.swapNodeChildren(parent, first, second);
+
+	public static inline function swapNodeChildrenAt(parent:DisplayNode, first:Int, second:Int):Void
+		flight.Node.swapNodeChildrenAt(parent, first, second);
+
+	public static function getWorldTransform(node:DisplayNode):Matrix
+	{
+		final native = flight.Node.getNodeWorldMatrix(node);
+		final result = new Matrix(native.a, native.b, native.c, native.d, native.tx, native.ty);
+		flight.Geometry.freeMatrix(native);
+		return result;
+	}
+
+	public static function setLocalTransform(node:DisplayNode, matrix:Matrix):Void
+	{
+		final native = flight.Geometry.createMatrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+		flight.Node.setNodeLocalMatrix(node, native);
+		flight.Geometry.freeMatrix(native);
+	}
+
+	public static function setClip(node:DisplayNode, rectangle:Rectangle):Void
+	{
+		if (rectangle == null)
+		{
+			flight.Scene2D.setNode2dClip(node, null);
+			return;
+		}
+		final bounds = flight.Geometry.createRectangle(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
+		final clip = flight.Clip.createClipRegionFromRectangle(bounds);
+		flight.Geometry.freeRectangle(bounds);
+		flight.Scene2D.setNode2dClip(node, clip);
+		flight.Clip.freeClipRegionRef(clip);
+	}
+
+	public static function overlaps(first:DisplayNode, second:DisplayNode):Bool
+	{
+		final rectangle = flight.Geometry.createRectangle(0, 0, 0, 0);
+		flight.Interaction.getNode2dOverlapRectangle(rectangle, first, second);
+		final overlaps = rectangle.width > 0 && rectangle.height > 0;
+		flight.Geometry.freeRectangle(rectangle);
+		return overlaps;
+	}
+
+	public static function setBlendMode(node:DisplayNode, blendMode:BlendMode):Void
+	{
+		#if openfl_flight_desktop_tiles
+		if (blendMode == SUBTRACT)
+		{
+			FlightDesktopTiles.subtract(node);
+			return;
+		}
+		#end
+		// Flight's wire values match its closed blend-mode table, not OpenFL's enum.
+		final mode = switch (blendMode)
+		{
+			case ADD: 0;
+			case DARKEN: 1;
+			case LIGHTEN: 2;
+			case MULTIPLY: 3;
+			case SCREEN: 5;
+			default: 4;
+		};
+		node.setNode2dBlendMode(mode, true);
+	}
+}
+#end

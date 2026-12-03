@@ -6,6 +6,8 @@ import flight.esm.Interaction as FlightInteraction;
 import flight.esm.Node as FlightNode;
 import flight.esm.Signals as FlightSignals;
 import flight.esm.types.interaction.Types.PointerEventData as FlightPointerEventData;
+#elseif openfl_flight_native_host
+import openfl.display._internal.FlightDesktopDisplayNodes;
 #else
 import flight.Interaction as FlightInteraction;
 import flight.Node as FlightNode;
@@ -194,11 +196,13 @@ class SimpleButton extends InteractiveObject
 		addEventListener(MouseEvent.MOUSE_OUT, __this_onMouseOut);
 		addEventListener(MouseEvent.MOUSE_OVER, __this_onMouseOver);
 		addEventListener(MouseEvent.MOUSE_UP, __this_onMouseUp);
+		#if !openfl_flight_native_host
 		var signals = FlightInteraction.enableInteractionSignals(__flightNode);
 		FlightSignals.connectSignal(signals.onPointerDown, __flight_onPointerDown);
 		FlightSignals.connectSignal(signals.onPointerOut, __flight_onPointerOut);
 		FlightSignals.connectSignal(signals.onPointerOver, __flight_onPointerOver);
 		FlightSignals.connectSignal(signals.onPointerUp, __flight_onPointerUp);
+		#end
 
 		__tabEnabled = true;
 		__syncFlightFocusable();
@@ -247,6 +251,21 @@ class SimpleButton extends InteractiveObject
 		if (mask != null && !mask.__hitTestMask(x, y)) return false;
 		var state = __hitTestState == null ? __currentState : __hitTestState;
 		if (state == null) return false;
+		#if openfl_flight_native_host
+		final parentNode = flight.Node.getNodeParent(state.__flightNode);
+		if (flight.FlightNode.same(parentNode, __flightNode))
+		{
+			flight.FlightNode.freeNullable(parentNode);
+			return state.__hitTest(x, y, shapeFlag);
+		}
+		var local = globalToLocal(new Point(x, y));
+		if (parentNode != null)
+		{
+			local = FlightDesktopDisplayNodes.getWorldTransform(parentNode).transformPoint(local);
+			parentNode.free();
+		}
+		return state.__hitTest(local.x, local.y, shapeFlag);
+		#else
 		var stateParent = FlightNode.getNodeParent(cast state.__flightNode);
 		if (cast stateParent == __flightNode) return state.__hitTest(x, y, shapeFlag);
 
@@ -260,6 +279,7 @@ class SimpleButton extends InteractiveObject
 			local = point;
 		}
 		return state.__hitTest(local.x, local.y, shapeFlag);
+		#end
 	}
 
 	@:noCompletion private override function __setStageReference(stage:Stage):Void
@@ -345,7 +365,9 @@ class SimpleButton extends InteractiveObject
 		if (__hitTestState == hitTestState) return hitTestState;
 		var previous = __hitTestState;
 		__hitTestState = hitTestState;
+		#if !openfl_flight_native_host
 		FlightInteraction.setNodeHitArea(cast __flightNode, hitTestState == null ? null : cast hitTestState.__flightNode);
+		#end
 		if (stage != null)
 		{
 			if (previous != null && previous != __currentState) previous.__setStageReference(null);
@@ -411,10 +433,19 @@ class SimpleButton extends InteractiveObject
 			value.parent.removeChild(value);
 		}
 
+		#if openfl_flight_native_host
+		if (previous != null)
+		{
+			final previousParent = flight.Node.getNodeParent(previous.__flightNode);
+			if (flight.FlightNode.same(previousParent, __flightNode)) FlightDesktopDisplayNodes.removeNodeChild(__flightNode, previous.__flightNode);
+			flight.FlightNode.freeNullable(previousParent);
+		}
+		#else
 		if (previous != null && cast FlightNode.getNodeParent(cast previous.__flightNode) == __flightNode)
 		{
 			FlightNode.removeNodeChild(cast __flightNode, cast previous.__flightNode);
 		}
+		#end
 		if (stage != null && previous != null && previous != __hitTestState)
 		{
 			previous.__setStageReference(null);
@@ -423,12 +454,19 @@ class SimpleButton extends InteractiveObject
 		__currentState = value;
 		if (value != null)
 		{
+			#if openfl_flight_native_host
+			final parent = flight.Node.getNodeParent(value.__flightNode);
+			if (parent != null && !flight.FlightNode.same(parent, __flightNode)) FlightDesktopDisplayNodes.removeNodeChild(parent, value.__flightNode);
+			flight.FlightNode.freeNullable(parent);
+			FlightDesktopDisplayNodes.addNodeChildAt(__flightNode, value.__flightNode, 0);
+			#else
 			var flightParent = FlightNode.getNodeParent(cast value.__flightNode);
 			if (flightParent != null && cast flightParent != __flightNode)
 			{
 				FlightNode.removeNodeChild(cast flightParent, cast value.__flightNode);
 			}
 			FlightNode.addNodeChildAt(cast __flightNode, cast value.__flightNode, 0);
+			#end
 			if (stage != null) value.__setStageReference(stage);
 		}
 		__setRenderDirty();
@@ -438,7 +476,9 @@ class SimpleButton extends InteractiveObject
 
 	@:noCompletion private function __syncCursor():Void
 	{
+		#if !openfl_flight_native_host
 		FlightInteraction.setNodeCursor(cast __flightNode, useHandCursor && !__ignoreEvent && enabled ? "pointer" : null);
+		#end
 		if (stage != null) stage.__refreshMouseCursor();
 	}
 
@@ -447,6 +487,7 @@ class SimpleButton extends InteractiveObject
 		return (useHandCursor && !__ignoreEvent && enabled) ? BUTTON : null;
 	}
 
+	#if !openfl_flight_native_host
 	@:noCompletion private function __dispatchFlightMouse(type:String, data:FlightPointerEventData):Void
 	{
 		dispatchEvent(new MouseEvent(type, true, false, data.localX, data.localY, null, data.ctrlKey, data.altKey, data.shiftKey, data.buttons != 0));
@@ -459,6 +500,7 @@ class SimpleButton extends InteractiveObject
 	@:noCompletion private function __flight_onPointerOver(data:FlightPointerEventData):Void __dispatchFlightMouse(MouseEvent.MOUSE_OVER, data);
 
 	@:noCompletion private function __flight_onPointerUp(data:FlightPointerEventData):Void __dispatchFlightMouse(MouseEvent.MOUSE_UP, data);
+	#end
 
 	// Event Handlers
 	@:noCompletion private function __this_onMouseDown(event:MouseEvent):Void

@@ -13,6 +13,7 @@ import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKeyboard
 #end
 #if openfl_flight_desktop_window
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
+import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 #end
 
 enum abstract FlightDesktopBackend(String)
@@ -198,7 +199,18 @@ class FlightDesktopHost
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
 		windowGeometry.resize(width, height);
 	}
+
+	public inline function isActive():Bool return windowGeometry != null && windowGeometry.isActive();
+
+	public inline function setTitle(title:String):Bool return windowGeometry != null && windowGeometry.title(title);
+
+	public inline function windowCommand(command:FlightDesktopWindowCommand, first:Int = 0, second:Int = 0):Bool
+		return windowGeometry != null && windowGeometry.command(command, first, second);
 	#end
+
+	/** Selects the SDL context used by both native Context3D and the display-list pass. **/
+	public function makeGlContextCurrent():Bool
+		return sdlWindow != null && flight.HostSdl.makeSdlHostGlContextCurrent(sdlWindow);
 
 	/** Advances the frame callback after each native event pump until the window or callback exits. **/
 	public function run(onFrame:Int->Bool, getFrameRate:Void->Float):Void

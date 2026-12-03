@@ -5,6 +5,8 @@ package openfl.display;
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Signals as FlightSignals;
 import flight.esm.types.scene2d_contract.Types.Scene2D as FlightScene;
+#elseif openfl_flight_native_host
+import openfl.display._internal.FlightDesktopScene as FlightScene;
 #else
 import flight.Scene2D as FlightScene2D;
 import flight.Signals as FlightSignals;
@@ -779,9 +781,14 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			#end
 		}
 
+		#if openfl_flight_native_host
+		__scene = new FlightScene(stageWidth, stageHeight);
+		__flightNode = __scene.takeRoot();
+		#else
 		__scene = FlightScene2D.createScene2D();
 		__flightNode = __scene.root;
 		FlightScene2D.setScene2DSize(__scene, stageWidth, stageHeight);
+		#end
 		for (stage3D in stage3Ds) stage3D.__resize(stageWidth, stageHeight);
 		this.color = color;
 		#if (openfl_flight_web && (commonjs || openfljs))
@@ -810,7 +817,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		{
 			addChild(openfl.Lib.current);
 		}
-		#if !lime
+		#if (!lime && !openfl_flight_native_host)
 		if (window != null && window.onFullscreen != null)
 		{
 			FlightSignals.connectSignal(cast window.onFullscreen, cast __onFlightWindowFullscreen);
@@ -988,6 +995,15 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			__broadcastEvent(new Event(Event.RENDER));
 		}
 	}
+
+	#if openfl_flight_native_host
+	private function __closeDesktopScene():Void
+	{
+		if (__scene == null) return;
+		__scene.close();
+		__scene = null;
+	}
+	#end
 
 	@:noCompletion private function __getFlightBackgroundColor():Float
 	{
@@ -1598,6 +1614,19 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__dispatchEvent(new Event(Event.MOUSE_LEAVE));
 	}
 
+	#if openfl_flight_native_host
+	private function __cancelDesktopPointer():Void
+	{
+		__mouseDownLeft = null;
+		__mouseDownMiddle = null;
+		__mouseDownRight = null;
+		__lastClickTarget = null;
+		__primaryMouseButtonDown = false;
+		MouseEvent.__buttonDown = false;
+		__onWindowLeave();
+	}
+	#end
+
 	#if lime
 	@:noCompletion private function __registerLimeModule(application:Application):Void
 	{
@@ -1889,7 +1918,11 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 					__applyScaleAndAlign(windowWidth, windowHeight, scale, scale);
 			}
 		}
+		#if openfl_flight_native_host
+		__scene.resize(stageWidth, stageHeight);
+		#else
 		FlightScene2D.setScene2DSize(__scene, stageWidth, stageHeight);
+		#end
 		for (stage3D in stage3Ds) stage3D.__resize(stageWidth, stageHeight);
 		if (oldWidth != stageWidth || oldHeight != stageHeight)
 		{

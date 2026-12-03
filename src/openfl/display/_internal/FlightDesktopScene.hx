@@ -34,6 +34,14 @@ class FlightDesktopScene
 		DesktopSceneAbi.resize(scene, width, height);
 	}
 
+	/** Transfers the root handle while the native scene retains its own node reference. **/
+	public function takeRoot():FlightNode
+	{
+		final node = root;
+		root = null;
+		return node;
+	}
+
 	public function close():Void
 	{
 		if (scene == null) return;

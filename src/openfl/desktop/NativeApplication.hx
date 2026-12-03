@@ -1,6 +1,7 @@
 package openfl.desktop;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
+#if !openfl_flight_native_host
 import flight.App as FlightApp;
 import flight.Application as FlightApplication;
 import flight.Power as FlightPower;
@@ -8,6 +9,7 @@ import flight.Signals as FlightSignals;
 import flight.types.App as FlightAppData;
 import flight.types.Application as FlightApplicationData;
 import flight.types.Host as FlightHost;
+#end
 import openfl.display.Application;
 import openfl.display.NativeWindow;
 import openfl.Lib;
@@ -170,9 +172,11 @@ class NativeApplication extends EventDispatcher
 	#end
 
 	@:noCompletion private var __activeWindow:NativeWindow;
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightApp:FlightAppData;
 	@:noCompletion private var __flightApplication:FlightApplicationData;
 	@:noCompletion private var __flightHost:FlightHost;
+	#end
 	@:noCompletion private var __idleThreshold:Int = 300;
 	@:noCompletion private var __systemIdleMode:SystemIdleMode = SystemIdleMode.NORMAL;
 
@@ -383,17 +387,20 @@ class NativeApplication extends EventDispatcher
 		{
 			throw new ArgumentError("Invalid systemIdleMode");
 		}
+		#if !openfl_flight_native_host
 		if (__hasFlightPowerHost())
 		{
 			if (value == SystemIdleMode.KEEP_AWAKE) FlightPower.acquirePowerKeepAwake(cast __flightHost, "PreventDisplaySleep");
 			else FlightPower.releasePowerKeepAwake(cast __flightHost);
 		}
+		#end
 		return __systemIdleMode = value;
 	}
 
 	private function new()
 	{
 		super();
+		#if !openfl_flight_native_host
 		__flightHost = Application.__getFlightHost(cast Application.current);
 		__flightApp = FlightApp.createApp();
 		FlightSignals.connectSignal(__flightApp.onActivate, function():Void dispatchEvent(new Event(Event.ACTIVATE)));
@@ -407,6 +414,7 @@ class NativeApplication extends EventDispatcher
 		});
 		__flightApplication = FlightApplication.createApplication();
 		FlightApplication.enableApplicationLifecycleSignals(__flightApplication);
+		#end
 	}
 
 	/**
@@ -414,7 +422,11 @@ class NativeApplication extends EventDispatcher
 	**/
 	public function activate(window:NativeWindow = null):Void
 	{
+		#if openfl_flight_native_host
+		if (window == null && Application.current != null && Application.current.window != null) Application.current.window.focus();
+		#else
 		if (__hasFlightAppFocusHost()) FlightApp.focusApp(cast __flightHost);
+		#end
 		if (window != null) window.activate();
 	}
 
@@ -449,6 +461,8 @@ class NativeApplication extends EventDispatcher
 	{
 		#if lime
 		lime.system.System.exit(code);
+		#elseif openfl_flight_native_host
+		if (Application.current != null) Application.current.__requestDesktopExit(code);
 		#else
 		if (__hasFlightAppQuitHost()) FlightApp.quitApp(cast __flightHost);
 		#end

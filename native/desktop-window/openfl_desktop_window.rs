@@ -1,23 +1,30 @@
 use std::ffi::c_void;
 
-use flight_sdk::{AppWindow, HostWindowGeometryCapability, Ref, WindowBounds};
+use flight_sdk::{AppLifecycleState, AppWindow, HostLifecycleCapability, HostWindowCapabilities, Ref, WindowBounds};
 
 pub struct DesktopWindowGeometry {
-    host: HostWindowGeometryCapability,
+    host: HostWindowCapabilities,
+    lifecycle: HostLifecycleCapability,
     window: Ref<AppWindow>,
 }
 
-fn find_geometry(window: *const c_void, winit: bool) -> Option<HostWindowGeometryCapability> {
+fn find_window(window: *const c_void, winit: bool) -> Option<(HostWindowCapabilities, HostLifecycleCapability)> {
     if winit {
         let entry = crate::ffi_find_winit_host(window.addr())?;
         let host = entry.host.as_ref()?.try_borrow().ok()?;
-        return flight_host_winit::get_winit_host_window_geometry_capability(&host).cloned();
+        return Some((
+            flight_host_winit::get_winit_host_window_capabilities(&host).clone(),
+            flight_host_winit::get_winit_host_lifecycle_capability(&host).clone(),
+        ));
     }
 
     let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
     return crate::ffi_with_sdl_gl_registry(|registry| {
         let entry = registry.hosts.get(&token)?;
-        return flight_host_sdl::get_sdl_host_window_geometry_capability(&entry.host).cloned();
+        return Some((
+            flight_host_sdl::get_sdl_host_window_capabilities(&entry.host).clone(),
+            flight_host_sdl::get_sdl_host_lifecycle_capability(&entry.host).clone(),
+        ));
     })
     .flatten();
 }
@@ -28,9 +35,10 @@ pub extern "C" fn openfl_desktop_window_geometry(
     winit: bool,
 ) -> *mut DesktopWindowGeometry {
     std::panic::catch_unwind(|| {
-        let Some(host) = find_geometry(window, winit) else { return std::ptr::null_mut() };
+        let Some((host, lifecycle)) = find_window(window, winit) else { return std::ptr::null_mut() };
+        if host.geometry.is_none() { return std::ptr::null_mut(); }
         let window = flight_sdk::create_app_window();
-        return Box::into_raw(Box::new(DesktopWindowGeometry { host, window }));
+        return Box::into_raw(Box::new(DesktopWindowGeometry { host, lifecycle, window }));
     })
     .unwrap_or(std::ptr::null_mut())
 }
@@ -48,7 +56,7 @@ pub unsafe extern "C" fn openfl_desktop_window_read(
 
     let mut bounds = WindowBounds::default();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        (geometry.host.get_bounds)(&mut bounds, &geometry.window);
+        (geometry.host.geometry.as_ref().unwrap().get_bounds)(&mut bounds, &geometry.window);
     }));
     if result.is_err() {
         return false;
@@ -68,9 +76,64 @@ pub unsafe extern "C" fn openfl_desktop_window_resize(
 ) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        (geometry.host.set_size)(&geometry.window, width as f32, height as f32);
+        (geometry.host.geometry.as_ref().unwrap().set_size)(&geometry.window, width as f32, height as f32);
     }))
     .is_ok();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWindowGeometry) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        (geometry.lifecycle.get_state)() == AppLifecycleState::Active
+    })).unwrap_or(false);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_title(
+    geometry: *const DesktopWindowGeometry,
+    title: *const u8,
+    length: u32,
+) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    let Some(appearance) = geometry.host.appearance.as_ref() else { return false };
+    if title.is_null() && length != 0 { return false; }
+    let bytes = if length == 0 { &[] } else { unsafe { std::slice::from_raw_parts(title, length as usize) } };
+    let Ok(title) = std::str::from_utf8(bytes) else { return false; };
+    return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        (appearance.set_title)(&geometry.window, title);
+    })).is_ok();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_command(
+    geometry: *const DesktopWindowGeometry,
+    command: u32,
+    first: i32,
+    second: i32,
+) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    let host = &geometry.host;
+    let window = &geometry.window;
+    return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        match command {
+            0 => (host.geometry.as_ref()?.set_position)(window, first as f32, second as f32),
+            1 => (host.focus.as_ref()?.focus)(window),
+            2 => (host.fullscreen.as_ref()?.set_fullscreen)(window, first != 0),
+            3 => {
+                let visible = host.visibility.as_ref()?;
+                if first != 0 { (visible.show)(window); } else { (visible.hide)(window); }
+            }
+            4 => (host.state.as_ref()?.minimize)(window),
+            5 => (host.state.as_ref()?.maximize)(window),
+            6 => (host.state.as_ref()?.restore)(window),
+            7 => (host.size_constraints.as_ref()?.set_minimum_size)(window, first as f32, second as f32),
+            8 => (host.size_constraints.as_ref()?.set_maximum_size)(window, first as f32, second as f32),
+            9 => (host.size_constraints.as_ref()?.set_resizable.as_ref()?)(window, first != 0),
+            _ => return None,
+        }
+        return Some(());
+    })).ok().flatten().is_some();
 }
 
 #[unsafe(no_mangle)]

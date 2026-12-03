@@ -16,6 +16,21 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_resize)(vbyte *geometry, int width, i
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_resize, _BYTES _I32 _I32);
 
+HL_PRIM bool HL_NAME(openfl_desktop_window_active)(vbyte *geometry) {
+    return openfl_desktop_window_active((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_active, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_title)(vbyte *geometry, vbyte *title, int length) {
+    return openfl_desktop_window_title((const DesktopWindowGeometry *)geometry, title, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_title, _BYTES _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_command)(vbyte *geometry, int command, int first, int second) {
+    return openfl_desktop_window_command((const DesktopWindowGeometry *)geometry, command, first, second);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_command, _BYTES _I32 _I32 _I32);
+
 HL_PRIM void HL_NAME(openfl_desktop_window_geometry_free)(vbyte *geometry) {
     openfl_desktop_window_geometry_free((DesktopWindowGeometry *)geometry);
 }

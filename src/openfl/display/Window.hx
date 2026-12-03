@@ -14,6 +14,13 @@ import openfl.display._internal.FlightWebTextInput;
 import openfl.display._internal.FlightWebWindow;
 import openfl.events.KeyboardEvent;
 import openfl.ui.MouseCursor;
+#elseif openfl_flight_native_host
+import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
+import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import openfl.display3D._internal.NativeStage3DGL;
+import openfl.events.Event;
 #else
 import flight.Application as FlightApplication;
 import flight.Sdk.*;
@@ -58,6 +65,9 @@ import lime.ui.WindowAttributes;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.InteractiveObject)
 @:access(openfl.display.Stage)
+#if openfl_flight_native_host
+@:access(openfl.display.NativeWindow)
+#end
 @:access(openfl.display3D.Context3D)
 @SuppressWarnings("checkstyle:FieldDocComment")
 class Window #if lime extends LimeWindow #end
@@ -130,6 +140,12 @@ class Window #if lime extends LimeWindow #end
 	private var __webTextInput:FlightWebTextInput;
 	private var __webCursor:flight.esm.types.interaction.Types.CursorBackend;
 	private var __ownsWebCanvas:Bool;
+	#elseif openfl_flight_native_host
+	private var __desktopHost:FlightDesktopHost;
+	@:noCompletion public var __desktopStage3DRender:Void->Void;
+	private var __desktopActive = false;
+	private var __inDesktopDraw = false;
+	private var __closeAfterDesktopDraw = false;
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
@@ -139,7 +155,9 @@ class Window #if lime extends LimeWindow #end
 	#end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
 	@:noCompletion private var __flightGlTexturePool:Dynamic;
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightWindow:FlightApplicationWindow;
+	#end
 	@:noCompletion private var __usingCanvas:Bool;
 	#if (lime_cairo && !js)
 	@:noCompletion private static final __flightBitmapCanvases:ObjectMap<FlightBitmapHandle,
@@ -175,6 +193,9 @@ class Window #if lime extends LimeWindow #end
 		#end
 
 		#if !flash
+		#if openfl_flight_native_host
+		__openDesktopWindow(normalizedAttributes);
+		#else
 		#if openfl_flight_web
 		__openWebWindow(normalizedAttributes);
 		#else
@@ -249,8 +270,13 @@ class Window #if lime extends LimeWindow #end
 		#end
 		#end
 		#end
+		#end
 
 		#if (!flash && !macro)
+		#if openfl_flight_native_host
+		try
+		{
+		#end
 		#if (commonjs || (openfljs && openfl_flight_web))
 		stage = Reflect.field(normalizedAttributes, "stage");
 		if (stage != null) stage.window = this;
@@ -272,7 +298,7 @@ class Window #if lime extends LimeWindow #end
 			catch (e) {}
 		}
 
-		stage.__setLogicalSize(Std.int(__flightWindow.width), Std.int(__flightWindow.height));
+		stage.__setLogicalSize(width, height);
 
 		if (Reflect.hasField(normalizedAttributes, "resizable") && !Reflect.field(normalizedAttributes, "resizable"))
 		{
@@ -283,6 +309,14 @@ class Window #if lime extends LimeWindow #end
 		application.addModule(stage);
 		#elseif openfl_flight_web
 		__startWebWindow();
+		#elseif openfl_flight_native_host
+			__desktopHost.setPointerListener(__onDesktopPointer);
+		}
+		catch (error:Dynamic)
+		{
+			__closeDesktopWindow();
+			throw error;
+		}
 		#end
 		#else
 		// TODO (Flight): attach the Flash display root when that backend exists.
@@ -454,18 +488,174 @@ class Window #if lime extends LimeWindow #end
 
 	private function __onWebFrame(delta:Int):Void
 	{
-		var currentStage = stage;
+		final currentStage = __advanceDisplayFrame(delta);
 		if (currentStage == null) return;
-		currentStage.__deltaTime = delta;
-		currentStage.__dispatchPendingMouseEvent();
-		if (stage != currentStage) return;
-		currentStage.__advanceFrame();
-		if (stage != currentStage) return;
-		currentStage.__renderBeforeDraw();
-		if (stage != currentStage) return;
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);
 		FlightSignals.emitSignal(cast onRender, context);
+	}
+	#end
+
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __advanceDisplayFrame(delta:Int):Stage
+	{
+		final currentStage = stage;
+		if (currentStage == null) return null;
+		currentStage.__deltaTime = delta;
+		currentStage.__dispatchPendingMouseEvent();
+		if (stage != currentStage) return null;
+		currentStage.__advanceFrame();
+		if (stage != currentStage) return null;
+		currentStage.__renderBeforeDraw();
+		return stage == currentStage ? currentStage : null;
+	}
+	#end
+
+	#if openfl_flight_native_host
+	@:noCompletion public function __openDesktopGl():NativeStage3DGL
+	{
+		if (__desktopHost == null || __desktopHost.backend != FlightDesktopBackend.SDL) return null;
+		return new NativeStage3DGL(__desktopHost);
+	}
+
+	private function __openDesktopWindow(attributes:Dynamic):Void
+	{
+		__width = Reflect.field(attributes, "width") ?? 800;
+		__height = Reflect.field(attributes, "height") ?? 600;
+		__frameRate = Reflect.field(attributes, "frameRate") ?? 60.0;
+		__visible = Reflect.field(attributes, "visible") != false;
+		var root:String = Reflect.field(attributes, "storageRoot");
+		final name = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(Sys.programPath()));
+		if (root == null) root = openfl.filesystem.File.applicationStorageDirectory.resolvePath(name).nativePath;
+		root = sys.FileSystem.absolutePath(root);
+		if (!sys.FileSystem.exists(root)) sys.FileSystem.createDirectory(root);
+		final backend:FlightDesktopBackend = cast Reflect.field(attributes, "flightBackend");
+		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend);
+		if (Reflect.hasField(attributes, "resizable"))
+			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);
+	}
+
+	private function __execDesktop():Void
+	{
+		if (__desktopHost == null) return;
+		try
+		{
+			__desktopHost.run(__onDesktopFrame, () -> __frameRate);
+		}
+		catch (error:Dynamic)
+		{
+			__closeDesktopWindow();
+			throw error;
+		}
+		close();
+	}
+
+	private function __syncDesktopBounds():Void
+	{
+		final current = stage;
+		if (current == null || __desktopHost == null) return;
+		final bounds = __desktopHost.getBounds();
+		final moved = __x != bounds.x || __y != bounds.y;
+		final resized = __width != bounds.width || __height != bounds.height;
+		__x = bounds.x;
+		__y = bounds.y;
+		__width = bounds.width;
+		__height = bounds.height;
+		if (resized) current.__resize();
+		if (stage == current && current.nativeWindow != null)
+		{
+			if (moved) current.nativeWindow.window_onMove(__x, __y);
+			if (stage == current && resized) current.nativeWindow.window_onResize(__width, __height);
+		}
+	}
+
+	private function __onDesktopPointer(event:FlightDesktopPointerEvent):Void
+	{
+		__syncDesktopBounds();
+		final current = stage;
+		if (current == null) return;
+		if (event.action != MOVE)
+		{
+			current.__dispatchPendingMouseEvent();
+			if (stage != current) return;
+		}
+		current.__setMouseModifiers(event.control, event.alt, event.shift, event.command);
+		switch (event.action)
+		{
+			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale);
+			case DOWN, UP: current.__onMouseButton(event.x * scale, event.y * scale, event.button, event.action == DOWN, 1);
+			case WHEEL: current.__onMouseWheel(event.wheelPixels ? -event.deltaY * scale : -event.deltaY);
+			case CANCEL: current.__cancelDesktopPointer();
+			case RELATIVE_MOVE:
+		}
+	}
+
+	private function __onDesktopFrame(delta:Int):Bool
+	{
+		__syncDesktopBounds();
+		if (stage == null) return false;
+		final active = __desktopHost.isActive();
+		if (active != __desktopActive)
+		{
+			__desktopActive = active;
+			final current = stage;
+			if (active) current.__windowFocusIn(); else current.__windowFocusOut();
+			if (stage == current && current.nativeWindow != null)
+			{
+				if (active) current.nativeWindow.window_onFocusIn(); else current.nativeWindow.window_onFocusOut();
+			}
+		}
+		final current = __advanceDisplayFrame(delta);
+		if (current == null) return false;
+		if (__width <= 0 || __height <= 0) return true;
+		final m = current.__displayMatrix;
+		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
+		__inDesktopDraw = true;
+		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
+		var rendered:Bool;
+		try
+		{
+			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform);
+		}
+		catch (error:Dynamic)
+		{
+			__inDesktopDraw = false;
+			flight.Geometry.freeMatrix(transform);
+			throw error;
+		}
+		__inDesktopDraw = false;
+		flight.Geometry.freeMatrix(transform);
+		if (__closeAfterDesktopDraw)
+		{
+			__closeDesktopWindow();
+			return false;
+		}
+		if (!rendered) throw new haxe.Exception("Flight could not present the desktop frame.");
+		return true;
+	}
+
+	private function __closeDesktopWindow():Void
+	{
+		if (__desktopHost == null) return;
+		if (__inDesktopDraw)
+		{
+			__closeAfterDesktopDraw = true;
+			return;
+		}
+		final current = stage;
+		if (current != null)
+		{
+			if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
+			for (layer in current.stage3Ds) if (layer.context3D != null) layer.context3D.dispose(false);
+			current.__closeDesktopScene();
+		}
+		__desktopHost.close();
+		__desktopHost = null;
+		__desktopStage3DRender = null;
+		if (application.window == this) application.window = null;
+		stage = null;
+		context = null;
+		if (current != null && current.nativeWindow != null) current.nativeWindow.window_onClose();
 	}
 	#end
 
@@ -845,6 +1035,8 @@ class Window #if lime extends LimeWindow #end
 		super.focus();
 		#elseif openfl_flight_web
 		if (stage != null) __webWindow.canvas.focus();
+		#elseif openfl_flight_native_host
+		if (__desktopHost != null) __desktopHost.windowCommand(FlightDesktopWindowCommand.FOCUS);
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.focusWindow(cast __flightHost, __flightWindow);
 		#end
@@ -857,10 +1049,12 @@ class Window #if lime extends LimeWindow #end
 		super.move(x, y);
 		#elseif openfl_flight_web
 		if (stage != null) FlightApplication.setWindowPosition(FlightHostWeb.webHostWindowGeometry, __flightWindow, x, y);
+		#elseif openfl_flight_native_host
+		if (__desktopHost != null) __desktopHost.windowCommand(FlightDesktopWindowCommand.MOVE, x, y);
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, x, y);
 		#end
-		#if !lime
+		#if (!lime && !openfl_flight_native_host)
 		__x = x;
 		__y = y;
 		#end
@@ -877,10 +1071,12 @@ class Window #if lime extends LimeWindow #end
 			__webWindow.resize(width, height);
 			FlightSignals.emitSignal(cast onResize, null);
 		}
+		#elseif openfl_flight_native_host
+		if (__desktopHost != null) __desktopHost.resize(width, height);
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, width, height);
 		#end
-		#if !lime
+		#if (!lime && !openfl_flight_native_host)
 		__width = width;
 		__height = height;
 		#end
@@ -903,6 +1099,9 @@ class Window #if lime extends LimeWindow #end
 		#if openfl_flight_web
 		__webWindow.close();
 		return;
+		#elseif openfl_flight_native_host
+		if (stage.nativeWindow == null || stage.nativeWindow.__desktopCanClose()) __closeDesktopWindow();
+		return;
 		#elseif !flash
 		if (__flightWindow != null)
 		{
@@ -916,7 +1115,96 @@ class Window #if lime extends LimeWindow #end
 		stage = null;
 	}
 
-	#if !lime
+	#if openfl_flight_native_host
+	private inline function get_frameRate():Float return __frameRate;
+	private inline function set_frameRate(value:Float):Float return __frameRate = value;
+	private inline function get_fullscreen():Bool return __fullscreen;
+	private function set_fullscreen(value:Bool):Bool
+	{
+		if (__fullscreen != value && __desktopHost != null
+			&& __desktopHost.windowCommand(FlightDesktopWindowCommand.FULLSCREEN, value ? 1 : 0))
+		{
+			__fullscreen = value;
+			if (stage != null) stage.__syncWindowFullscreen();
+		}
+		return __fullscreen;
+	}
+	private inline function get_width():Int return __width;
+	private function set_width(value:Int):Int
+	{
+		resize(value, __height);
+		return value;
+	}
+	private inline function get_height():Int return __height;
+	private function set_height(value:Int):Int
+	{
+		resize(__width, value);
+		return value;
+	}
+	private inline function get_scale():Float return __scale;
+	private function set_scale(value:Float):Float
+	{
+		__scale = value;
+		if (stage != null) stage.__resize();
+		return value;
+	}
+	private inline function get_textInputEnabled():Bool return __textInputEnabled;
+	private inline function set_textInputEnabled(value:Bool):Bool return __textInputEnabled = value;
+	private inline function get_x():Int return __x;
+	private function set_x(value:Int):Int
+	{
+		move(value, __y);
+		return value;
+	}
+	private inline function get_y():Int return __y;
+	private function set_y(value:Int):Int
+	{
+		move(__x, value);
+		return value;
+	}
+	private inline function get_title():String return __title;
+	private function set_title(value:String):String
+	{
+		if (__desktopHost != null && __desktopHost.setTitle(value)) __title = value;
+		return __title;
+	}
+	private inline function get_visible():Bool return __visible;
+	private function set_visible(value:Bool):Bool
+	{
+		if (__desktopHost != null && __desktopHost.windowCommand(FlightDesktopWindowCommand.VISIBLE, value ? 1 : 0)) __visible = value;
+		return __visible;
+	}
+	private inline function get_minimized():Bool return __minimized;
+	private function set_minimized(value:Bool):Bool
+	{
+		if (__minimized != value && __desktopHost != null
+			&& __desktopHost.windowCommand(value ? FlightDesktopWindowCommand.MINIMIZE : FlightDesktopWindowCommand.RESTORE))
+		{
+			__minimized = value;
+			if (value) __maximized = false;
+			if (stage != null && stage.nativeWindow != null)
+			{
+				if (value) stage.nativeWindow.window_onMinimize(); else stage.nativeWindow.window_onRestore();
+			}
+		}
+		return __minimized;
+	}
+	private inline function get_maximized():Bool return __maximized;
+	private function set_maximized(value:Bool):Bool
+	{
+		if (__maximized != value && __desktopHost != null
+			&& __desktopHost.windowCommand(value ? FlightDesktopWindowCommand.MAXIMIZE : FlightDesktopWindowCommand.RESTORE))
+		{
+			__maximized = value;
+			if (value) __minimized = false;
+			if (stage != null && stage.nativeWindow != null)
+			{
+				if (value) stage.nativeWindow.window_onMaximize(); else stage.nativeWindow.window_onRestore();
+			}
+		}
+		return __maximized;
+	}
+	#elseif !lime
 	@:noCompletion private function get_frameRate():Float return __flightWindow == null ? frameRate : __frameRate;
 	@:noCompletion private function set_frameRate(value:Float):Float
 	{

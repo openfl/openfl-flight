@@ -10,6 +10,10 @@ import flight.esm.Node as FlightNode;
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.types.adjustments_contract.Types.Adjustment as FlightAdjustment;
 import openfl.display._internal.FlightWebRenderEvents;
+#elseif openfl_flight_native_host
+import openfl.display._internal.FlightDesktopDisplayNodes;
+import openfl.display._internal.FlightDesktopNodeOwner;
+import openfl.display._internal.TileNodes;
 #else
 import flight.Clip as FlightClip;
 import flight.Adjustments as FlightAdjustments;
@@ -708,7 +712,21 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __filters:Array<BitmapFilter>;
 	@:noCompletion private var __flightCSSFilter:String;
 	@:noCompletion private var __flightCSSFilterBound:Bool;
+	#if openfl_flight_native_host
+	@:noCompletion private var __flightNode(get, set):DisplayNode;
+	private var __nativeNodeOwner:FlightDesktopNodeOwner;
+
+	private inline function get___flightNode():DisplayNode return __nativeNodeOwner == null ? null : __nativeNodeOwner.node;
+
+	private function set___flightNode(node:DisplayNode):DisplayNode
+	{
+		if (__nativeNodeOwner != null) __nativeNodeOwner.close();
+		__nativeNodeOwner = node == null ? null : new FlightDesktopNodeOwner(node);
+		return node;
+	}
+	#else
 	@:noCompletion private var __flightNode:DisplayNode;
+	#end
 	@:noCompletion private var __flightRenderCache:Dynamic;
 	@:noCompletion private var __flightRenderCacheBound:Bool;
 	@:noCompletion private var __flightEffectsScratchA:Dynamic;
@@ -769,7 +787,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		__worldColorTransform = new ColorTransform();
 		__worldTransform = new Matrix();
 		__worldTransformInvalid = true;
-		__flightNode = FlightScene2D.createSprite();
+		__flightNode = #if openfl_flight_native_host flight.Scene2D.createSprite() #else FlightScene2D.createSprite() #end;
 		name = "instance" + (++__instanceCount);
 		__syncFlightNode();
 
@@ -943,9 +961,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		if (obj == null) return false;
 		if (__hasFlightBoundsContent() && obj.__hasFlightBoundsContent())
 		{
+			#if openfl_flight_native_host
+			return FlightDesktopDisplayNodes.overlaps(__flightNode, obj.__flightNode);
+			#else
 			var overlap = FlightGeometry.createRectangle();
 			FlightInteraction.getNode2DOverlapRectangle(__flightNode, obj.__flightNode, overlap);
 			return overlap.width > 0 && overlap.height > 0;
+			#end
 		}
 		return getBounds(null).intersects(obj.getBounds(null));
 	}
@@ -1006,9 +1028,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	**/
 	public function localToGlobal(point:Point):Point
 	{
+		#if openfl_flight_native_host
+		return __getRenderTransform().transformPoint(point);
+		#else
 		var result = new Point();
 		FlightNode.convertNodeVector2LocalToGlobal(cast result, cast __flightNode, cast point);
 		return result;
+		#end
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
@@ -1180,13 +1206,23 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __getRenderTransform():Matrix
 	{
+		#if openfl_flight_native_host
+		return FlightDesktopDisplayNodes.getWorldTransform(__flightNode);
+		#else
 		var matrix = FlightNode.getNodeWorldMatrix(cast __flightNode);
 		return new Matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+		#end
 	}
 
 	@:noCompletion private function __globalToLocal(global:Point, local:Point):Point
 	{
+		#if openfl_flight_native_host
+		final matrix = __getRenderTransform();
+		matrix.invert();
+		local.copyFrom(matrix.transformPoint(global));
+		#else
 		FlightNode.convertNodeVector2GlobalToLocal(cast local, cast __flightNode, cast global);
+		#end
 		return local;
 	}
 
@@ -1322,18 +1358,29 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private function __syncFlightNode():Void
 	{
 		if (__flightNode == null) return;
+		#if openfl_flight_native_host
+		__flightNode.node2dAlpha = __alpha;
+		FlightDesktopDisplayNodes.setBlendMode(__flightNode, __blendMode);
+		__flightNode.node2dVisible = __visible;
+		#else
 		__flightNode.alpha = __alpha;
 		__flightNode.blendMode = cast __blendMode;
-		__flightNode.name = __name;
 		__flightNode.visible = __visible;
+		#end
+		__flightNode.name = __name;
 		var renderTransform = __transform.clone();
 		if (__scrollRect != null)
 		{
 			renderTransform.tx -= __scrollRect.x * renderTransform.a + __scrollRect.y * renderTransform.c;
 			renderTransform.ty -= __scrollRect.x * renderTransform.b + __scrollRect.y * renderTransform.d;
 		}
+		#if openfl_flight_native_host
+		FlightDesktopDisplayNodes.setLocalTransform(__flightNode, renderTransform);
+		flight.Node.invalidateNodeAppearance(__flightNode);
+		#else
 		FlightNode.setNodeLocalMatrix(cast __flightNode, cast renderTransform);
 		FlightNode.invalidateNodeAppearance(cast __flightNode);
+		#end
 	}
 
 	@:noCompletion private static function __transformRectangle(source:Rectangle, matrix:Matrix):Rectangle
@@ -1428,6 +1475,12 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __syncFlightColorAdjustments():Void
 	{
+		#if openfl_flight_native_host
+		var color = __objectTransform == null ? null : __objectTransform.__colorTransform.__clone();
+		if (color != null) color.alphaMultiplier = 1;
+		TileNodes.setColor(__flightNode, color);
+		flight.Node.invalidateNodeAppearance(__flightNode);
+		#else
 		var adjustments:Array<FlightAdjustment> = [];
 		if (__objectTransform != null && !__objectTransform.__colorTransform.__isDefault(false))
 		{
@@ -1455,6 +1508,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		}
 		FlightNode.setNodeColorAdjustments(cast __flightNode, adjustments.length == 0 ? null : adjustments);
 		FlightNode.invalidateNodeAppearance(cast __flightNode);
+		#end
 	}
 
 	@:keep @:noCompletion private function get_height():Float
@@ -1576,9 +1630,13 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			if (__scrollRect.width < 0) __scrollRect.width = 0;
 			if (__scrollRect.height < 0) __scrollRect.height = 0;
 		}
+		#if openfl_flight_native_host
+		FlightDesktopDisplayNodes.setClip(__flightNode, __scrollRect);
+		#else
 		var previousClip = __flightNode.clip;
 		__flightNode.clip = __scrollRect == null ? null : FlightClip.createClipRegionFromRectangle(cast __scrollRect);
 		if (previousClip != null) FlightClip.releaseClipRegion(previousClip);
+		#end
 		__setTransformDirty();
 		return value;
 	}

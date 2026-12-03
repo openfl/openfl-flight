@@ -11,6 +11,20 @@ typedef FlightDesktopWindowBounds =
 	final height:Int;
 }
 
+enum abstract FlightDesktopWindowCommand(Int) to Int
+{
+	var MOVE = 0;
+	var FOCUS = 1;
+	var FULLSCREEN = 2;
+	var VISIBLE = 3;
+	var MINIMIZE = 4;
+	var MAXIMIZE = 5;
+	var RESTORE = 6;
+	var MINIMUM_SIZE = 7;
+	var MAXIMUM_SIZE = 8;
+	var RESIZABLE = 9;
+}
+
 #if hl
 private typedef GeometryHandle = hl.Bytes;
 private typedef WindowHandle = hl.Bytes;
@@ -57,6 +71,18 @@ class FlightDesktopWindowGeometry
 		if (!DesktopWindowAbi.resize(geometry, width, height)) throw new haxe.Exception("Flight could not resize the desktop window.");
 	}
 
+	private inline function isActive():Bool return DesktopWindowAbi.active(geometry);
+
+	private function title(value:String):Bool
+	{
+		final text = Bytes.ofString(value == null ? "" : value);
+		final data:RecordPointer = text.length == 0 ? null : #if hl text.getData() #else cpp.Pointer.arrayElem(text.getData(), 0).ptr #end;
+		return DesktopWindowAbi.title(geometry, data, text.length);
+	}
+
+	private inline function command(operation:FlightDesktopWindowCommand, first:Int, second:Int):Bool
+		return DesktopWindowAbi.command(geometry, operation, first, second);
+
 	private function close():Void
 	{
 		DesktopWindowAbi.free(geometry);
@@ -77,6 +103,15 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_resize") #else @:native("openfl_desktop_window_resize") #end
 	static function resize(geometry:GeometryHandle, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_active") #else @:native("openfl_desktop_window_active") #end
+	static function active(geometry:GeometryHandle):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_title") #else @:native("openfl_desktop_window_title") #end
+	static function title(geometry:GeometryHandle, title:RecordPointer, length:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_command") #else @:native("openfl_desktop_window_command") #end
+	static function command(geometry:GeometryHandle, operation:Int, first:Int, second:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry_free") #else @:native("openfl_desktop_window_geometry_free") #end
 	static function free(geometry:GeometryHandle):Void;

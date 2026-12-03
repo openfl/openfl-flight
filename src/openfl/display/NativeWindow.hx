@@ -1,10 +1,14 @@
 package openfl.display;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
+#if openfl_flight_native_host
+import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+#else
 import flight.Application as FlightApplication;
 import flight.Signals as FlightSignals;
 import flight.types.ApplicationWindow as FlightApplicationWindow;
 import flight.types.Host as FlightHost;
+#end
 import openfl.desktop.NativeApplication;
 import openfl.display.Stage;
 import openfl.display.Window;
@@ -72,6 +76,9 @@ import openfl.geom.Rectangle;
 @:access(openfl.desktop.NativeApplication)
 @:access(openfl.display.NativeWindowInitOptions)
 @:access(openfl.display.Stage)
+#if openfl_flight_native_host
+@:access(openfl.display.Window)
+#end
 class NativeWindow extends EventDispatcher
 {
 	@:noCompletion private static var ERROR_CLOSED = "Cannot perform operation on closed window.";
@@ -140,8 +147,14 @@ class NativeWindow extends EventDispatcher
 
 	@:noCompletion private var __initOptions:NativeWindowInitOptions;
 	@:noCompletion private var __window:Window;
+	#if openfl_flight_native_host
+	private var __flightWindow:Window;
+	private var __desktopMinSize = new Point();
+	private var __desktopMaxSize = new Point(-1, -1);
+	#else
 	@:noCompletion private var __flightHost:FlightHost;
 	@:noCompletion private var __flightWindow:FlightApplicationWindow;
+	#end
 	@:noCompletion private var __type:NativeWindowType = NORMAL;
 	@:noCompletion private var __closed:Bool = false;
 	@:noCompletion private var __previousX:Int;
@@ -179,6 +192,16 @@ class NativeWindow extends EventDispatcher
 		__initOptions = initOptions;
 
 		var nativeApplication = NativeApplication.nativeApplication;
+		#if openfl_flight_native_host
+		__window = __initOptions.__window;
+		if (__window == null)
+		{
+			final app = Application.current ?? new Application();
+			__window = app.__createDesktopWindow({width: 400, height: 228, resizable: __initOptions.resizable, visible: false});
+		}
+		__flightWindow = __window;
+		if (__initOptions.owner != null) __initOptions.owner.__ownedWindows.push(this);
+		#else
 		__flightHost = nativeApplication.__flightHost;
 		__flightWindow = FlightApplication.createApplicationWindow();
 		FlightApplication.registerApplicationWindow(nativeApplication.__flightApplication, __flightWindow);
@@ -208,6 +231,7 @@ class NativeWindow extends EventDispatcher
 		}
 
 		__window = __initOptions.__window == null ? __createWindowShell(initialWidth, initialHeight) : __initOptions.__window;
+		#end
 		__previousX = Std.int(__flightWindow.x);
 		__previousY = Std.int(__flightWindow.y);
 		__previousWidth = Std.int(__flightWindow.width);
@@ -216,6 +240,7 @@ class NativeWindow extends EventDispatcher
 		__window.stage.nativeWindow = this;
 		nativeApplication.__openedWindows.push(this);
 
+		#if !openfl_flight_native_host
 		FlightSignals.connectSignal(__flightWindow.onActivate, window_onActivate);
 		FlightSignals.connectSignal(__flightWindow.onDeactivate, window_onDeactivate);
 		FlightSignals.connectSignal(__flightWindow.onFocusIn, window_onFocusIn);
@@ -227,6 +252,7 @@ class NativeWindow extends EventDispatcher
 		FlightSignals.connectSignal(__flightWindow.onRestore, window_onRestore);
 		FlightSignals.connectSignal(__flightWindow.onCloseRequest, __flight_onCloseRequest);
 		FlightSignals.connectSignal(__flightWindow.onClose, window_onClose);
+		#end
 	}
 
 	/**
@@ -309,8 +335,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		return __window.x = Std.int(value);
+		#else
 		FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, Std.int(value), __flightWindow.y);
 		return __flightWindow.x;
+		#end
 	}
 
 	/**
@@ -352,8 +382,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		return __window.y = Std.int(value);
+		#else
 		FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, __flightWindow.x, Std.int(value));
 		return __flightWindow.y;
+		#end
 	}
 
 	/**
@@ -400,8 +434,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		return __window.width = Std.int(value);
+		#else
 		FlightApplication.setWindowSize(cast __flightHost, __flightWindow, Std.int(value), __flightWindow.height);
 		return __flightWindow.width;
+		#end
 	}
 
 	/**
@@ -450,8 +488,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		return __window.height = Std.int(value);
+		#else
 		FlightApplication.setWindowSize(cast __flightHost, __flightWindow, __flightWindow.width, Std.int(value));
 		return __flightWindow.height;
+		#end
 	}
 
 	/**
@@ -515,9 +557,15 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		__window.move(Std.int(value.x), Std.int(value.y));
+		__window.resize(Std.int(value.width), Std.int(value.height));
+		return value.clone();
+		#else
 		FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
 		FlightApplication.setWindowSize(cast __flightHost, __flightWindow, Std.int(value.width), Std.int(value.height));
 		return new Rectangle(__flightWindow.x, __flightWindow.y, __flightWindow.width, __flightWindow.height);
+		#end
 	}
 
 	/**
@@ -543,8 +591,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		return __window.title = value;
+		#else
 		FlightApplication.setWindowTitle(cast __flightHost, __flightWindow, value);
 		return __flightWindow.title;
+		#end
 	}
 
 	/**
@@ -583,9 +635,13 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		return __window.visible = value;
+		#else
 		if (value) FlightApplication.showWindow(cast __flightHost, __flightWindow);
 		else FlightApplication.hideWindow(cast __flightHost, __flightWindow);
 		return __flightWindow.visible;
+		#end
 	}
 
 	/**
@@ -642,7 +698,7 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
-		return __active || __flightWindow.focused;
+		return __active #if !openfl_flight_native_host || __flightWindow.focused #end;
 	}
 
 	/**
@@ -826,7 +882,7 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
-		return new Point(__flightWindow.minWidth, __flightWindow.minHeight);
+		return #if openfl_flight_native_host __desktopMinSize.clone() #else new Point(__flightWindow.minWidth, __flightWindow.minHeight) #end;
 	}
 
 	@:noCompletion private function set_minSize(value:Point):Point
@@ -835,7 +891,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		if (__window.__desktopHost.windowCommand(FlightDesktopWindowCommand.MINIMUM_SIZE, Std.int(value.x), Std.int(value.y)))
+			__desktopMinSize.copyFrom(value);
+		#else
 		FlightApplication.setWindowMinimumSize(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
+		#end
 		return value;
 	}
 
@@ -880,7 +941,7 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
-		return new Point(__flightWindow.maxWidth, __flightWindow.maxHeight);
+		return #if openfl_flight_native_host __desktopMaxSize.clone() #else new Point(__flightWindow.maxWidth, __flightWindow.maxHeight) #end;
 	}
 
 	@:noCompletion private function set_maxSize(value:Point):Point
@@ -889,7 +950,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		if (__window.__desktopHost.windowCommand(FlightDesktopWindowCommand.MAXIMUM_SIZE, Std.int(value.x), Std.int(value.y)))
+			__desktopMaxSize.copyFrom(value);
+		#else
 		FlightApplication.setWindowMaximumSize(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
+		#end
 		return value;
 	}
 
@@ -913,8 +979,12 @@ class NativeWindow extends EventDispatcher
 			throw new Error(ERROR_CLOSED, 3200);
 		}
 		visible = true;
+		#if openfl_flight_native_host
+		__window.focus();
+		#else
 		FlightApplication.focusWindow(cast __flightHost, __flightWindow);
 		window_onFocusIn();
+		#end
 	}
 
 	/**
@@ -952,7 +1022,11 @@ class NativeWindow extends EventDispatcher
 			throw new Error(ERROR_CLOSED, 3200);
 		}
 		__skipClosingEvent = true;
+		#if openfl_flight_native_host
+		__window.close();
+		#else
 		FlightApplication.closeWindow(cast __flightHost, __flightWindow);
+		#end
 	}
 
 	/**
@@ -987,8 +1061,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		__window.minimized = true;
+		#else
 		if (__flightWindow.maximized) FlightApplication.restoreWindow(cast __flightHost, __flightWindow);
 		FlightApplication.minimizeWindow(cast __flightHost, __flightWindow);
+		#end
 	}
 
 	/**
@@ -1026,8 +1104,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		__window.maximized = true;
+		#else
 		if (__flightWindow.minimized) FlightApplication.restoreWindow(cast __flightHost, __flightWindow);
 		FlightApplication.maximizeWindow(cast __flightHost, __flightWindow);
+		#end
 	}
 
 	/**
@@ -1051,7 +1133,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
+		#if openfl_flight_native_host
+		if (__window.minimized) __window.minimized = false;
+		else if (__window.maximized) __window.maximized = false;
+		#else
 		FlightApplication.restoreWindow(cast __flightHost, __flightWindow);
+		#end
 	}
 
 	/**
@@ -1072,6 +1159,9 @@ class NativeWindow extends EventDispatcher
 		return __ownedWindows.copy();
 	}
 
+	#if openfl_flight_native_host
+	private function __desktopCanClose():Bool return __skipClosingEvent || dispatchEvent(new Event(Event.CLOSING, false, true));
+	#else
 	@:noCompletion private static function __createWindowShell(width:Int, height:Int):Window
 	{
 		var shell:Dynamic = Type.createEmptyInstance(Window);
@@ -1107,6 +1197,7 @@ class NativeWindow extends EventDispatcher
 	{
 		window_onResize(__flightWindow.width, __flightWindow.height);
 	}
+	#end
 
 	@:noCompletion private function window_onActivate():Void
 	{
@@ -1172,9 +1263,11 @@ class NativeWindow extends EventDispatcher
 		var afterBounds = new Rectangle(__flightWindow.x, __flightWindow.y, __flightWindow.width, __flightWindow.height);
 		__previousWidth = Std.int(__flightWindow.width);
 		__previousHeight = Std.int(__flightWindow.height);
+		#if !openfl_flight_native_host
 		__window.width = __previousWidth;
 		__window.height = __previousHeight;
 		__window.stage.__setLogicalSize(__previousWidth, __previousHeight);
+		#end
 		dispatchEvent(new NativeWindowBoundsEvent(NativeWindowBoundsEvent.RESIZE, false, false, beforeBounds, afterBounds));
 	}
 
@@ -1230,10 +1323,14 @@ class NativeWindow extends EventDispatcher
 			nativeApplication.__openedWindows.splice(index, 1);
 		}
 		if (nativeApplication.__activeWindow == this) nativeApplication.__activeWindow = null;
+		#if !openfl_flight_native_host
 		FlightApplication.unregisterApplicationWindow(nativeApplication.__flightApplication, __flightWindow);
 		FlightApplication.disposeApplicationWindow(__flightWindow);
+		#end
 		dispatchEvent(new Event(Event.CLOSE));
+		#if !openfl_flight_native_host
 		if (nativeApplication.autoExit && nativeApplication.__openedWindows.length == 0) nativeApplication.exit();
+		#end
 	}
 }
 #else

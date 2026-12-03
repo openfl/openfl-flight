@@ -4,7 +4,7 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.Interaction as FlightInteraction;
 import flight.esm.types.input.Types.InputKeyboardData;
-#else
+#elseif !openfl_flight_native_host
 import flight.Interaction as FlightInteraction;
 #end
 import openfl.errors.RangeError;
@@ -171,9 +171,15 @@ class InteractiveObject extends DisplayObject
 		needsSoftKeyboard = false;
 		__tabEnabled = null;
 		__tabIndex = -1;
+		#if openfl_flight_native_host
+		flight.Interaction.setNodeHitTestEnabled(__flightNode, true);
+		flight.Interaction.setNodeFocusable(__flightNode, false);
+		flight.Interaction.setNodeTabIndex(__flightNode, -1);
+		#else
 		FlightInteraction.setNodeHitTestEnabled(cast __flightNode, true);
 		FlightInteraction.setNodeFocusable(cast __flightNode, false);
 		FlightInteraction.setNodeTabIndex(cast __flightNode, -1);
+		#end
 	}
 
 	#if !openfl_strict
@@ -209,7 +215,11 @@ class InteractiveObject extends DisplayObject
 
 	@:noCompletion private function __syncFlightFocusable():Void
 	{
+		#if openfl_flight_native_host
+		flight.Interaction.setNodeFocusable(__flightNode, tabEnabled);
+		#else
 		FlightInteraction.setNodeFocusable(cast __flightNode, tabEnabled);
+		#end
 	}
 
 	@:noCompletion private function __tabTest(stack:Array<InteractiveObject>):Void
@@ -222,7 +232,11 @@ class InteractiveObject extends DisplayObject
 	@:noCompletion private function set_mouseEnabled(value:Bool):Bool
 	{
 		__mouseEnabled = value;
+		#if openfl_flight_native_host
+		flight.Interaction.setNodeHitTestEnabled(__flightNode, value);
+		#else
 		FlightInteraction.setNodeHitTestEnabled(cast __flightNode, value);
+		#end
 		return value;
 	}
 
@@ -247,7 +261,11 @@ class InteractiveObject extends DisplayObject
 		{
 			if (value < -1) throw new RangeError("Parameter tabIndex must be a non-negative number; got " + value);
 			__tabIndex = value;
+			#if openfl_flight_native_host
+			flight.Interaction.setNodeTabIndex(__flightNode, value);
+			#else
 			FlightInteraction.setNodeTabIndex(cast __flightNode, value);
+			#end
 			dispatchEvent(new openfl.events.Event(openfl.events.Event.TAB_INDEX_CHANGE, true, false));
 		}
 		return __tabIndex;
