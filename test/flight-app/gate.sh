@@ -15,6 +15,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Brow
 node test/flight-app/check-web.mjs "$out/web"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference"
 node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromium}" "$out/file-reference/app.mjs"
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes URLLoaderCancellationProbe "$out/url-loader"
+node test/harness/native-http-host.mjs --browser "${CHROMIUM:-chromium}" "$out/url-loader/app.mjs"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text" assets/fonts
 node test/flight-app/check-web.mjs "$out/public-text" --public-text
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src BrowserEmbeddedFontSmoke "$out/embedded-font" assets/fonts
@@ -107,12 +109,18 @@ for backend in sdl winit; do
 done
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
 font="$PWD/assets/fonts/NotoSerif-Regular.ttf"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-text-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a test/display-smoke/check-public-native-text.sh "$font" "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-text-native/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a test/display-smoke/check-public-native-text.sh "$font" "$out/public-text-native/cpp/PublicDesktopTextProbe"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/url-loader-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    node test/harness/native-http-host.mjs xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/url-loader-native/hl/app.hl"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    node test/harness/native-http-host.mjs xvfb-run -a "$out/url-loader-native/cpp/NativeURLLoaderLoopback"
 done
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 node scripts/npm/smoke.cjs "$out/npm"

@@ -7,8 +7,13 @@ import { createServer as https } from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 
-const [command, ...args] = process.argv.slice(2);
-if (!command) throw new Error('Supply the command for the compiled NativeURLLoaderLoopback probe');
+const parameters = process.argv.slice(2);
+const browser = parameters[0] === '--browser';
+const [command, ...args] = browser ? parameters.slice(1) : parameters;
+if (!command || (browser && args.length !== 1)) {
+  throw new Error('Supply a native probe command or --browser <Chromium> <app.mjs>');
+}
+const bundle = browser ? readFileSync(args[0]) : null;
 
 let cancelled = false;
 const sessionCookie = process.env.OPENFL_TEST_CERTIFICATE
@@ -23,6 +28,15 @@ const server = process.env.OPENFL_TEST_CERTIFICATE
 server.on('request', async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   switch (url.pathname) {
+    case '/':
+      if (browser) {
+        response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><body><script type="module" src="/app.mjs"></script>');
+      } else response.writeHead(404).end();
+      break;
+    case '/app.mjs':
+      if (browser) response.writeHead(200, { 'Content-Type': 'text/javascript' }).end(bundle);
+      else response.writeHead(404).end();
+      break;
     case '/cookie/login':
       response.writeHead(303, {
         Location: '/cookie/verify',
@@ -82,6 +96,9 @@ server.on('request', async (request, response) => {
       response.on('close', () => { cancelled = true; });
       response.writeHead(200, { 'Content-Length': 131072 }).write(Buffer.alloc(65536));
       break;
+    case '/after-cancel':
+      response.writeHead(200, { 'Content-Length': 6 }).end('reused');
+      break;
     case '/truncated':
       request.socket.end('HTTP/1.1 200 OK\r\nContent-Type: text/plain');
       break;
@@ -96,11 +113,19 @@ await once(server, 'listening');
 try {
   const protocol = process.env.OPENFL_TEST_CERTIFICATE ? 'https' : 'http';
   const base = protocol + '://localhost:' + server.address().port;
-  const child = spawn(command, [...args, base, storage], { stdio: 'inherit' });
+  const browserArgs = ['--headless', '--no-first-run', '--disable-dev-shm-usage', '--dump-dom',
+    '--virtual-time-budget=8000', `--user-data-dir=${path.join(storage, 'chromium')}`, base];
+  if (process.env.HARNESS_CHROMIUM_NO_SANDBOX === '1') browserArgs.unshift('--no-sandbox');
+  const child = browser
+    ? spawn(command, browserArgs, { stdio: ['ignore', 'pipe', 'inherit'] })
+    : spawn(command, [...args, base, storage], { stdio: 'inherit' });
+  let output = '';
+  child.stdout?.setEncoding('utf8').on('data', chunk => { output += chunk; });
   const timeout = setTimeout(() => child.kill('SIGKILL'), 12000);
   try {
-    const [status] = await once(child, 'exit');
+    const [status] = await once(child, 'close');
     assert.equal(status, 0);
+    if (browser) assert.match(output, /data-url-loader-cancel="pass"/);
     assert.equal(cancelled, true);
   } finally {
     clearTimeout(timeout);

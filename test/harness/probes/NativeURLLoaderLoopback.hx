@@ -1,7 +1,6 @@
 import openfl.events.Event;
 import openfl.events.HTTPStatusEvent;
 import openfl.events.IOErrorEvent;
-import openfl.events.ProgressEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLLoaderDataFormat;
 import openfl.net.URLRequest;
@@ -15,6 +14,7 @@ import sys.thread.Thread;
 
 #if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 #end
 
 class NativeURLLoaderLoopback
@@ -29,7 +29,8 @@ class NativeURLLoaderLoopback
 		if (certificate != null) sys.ssl.Socket.DEFAULT_CA = sys.ssl.Certificate.loadFile(certificate);
 		#end
 		#if openfl_flight_native_host
-		var host = new FlightDesktopHost("Native HTTP test", 160, 100, true, args[1], "http-test");
+		var backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "winit" ? FlightDesktopBackend.WINIT : FlightDesktopBackend.SDL;
+		var host = new FlightDesktopHost("Native HTTP test", 160, 100, true, args[1], "http-test", backend);
 		#end
 		var done = false;
 		var owner = Thread.current();
@@ -157,17 +158,11 @@ class NativeURLLoaderLoopback
 
 	static function verifyCancellation(base:String, next:Void->Void):Void
 	{
-		var loader = new URLLoader();
-		loader.addEventListener(Event.COMPLETE, function(_) throw new haxe.Exception("A cancelled URLLoader emitted COMPLETE"));
-		loader.addEventListener(IOErrorEvent.IO_ERROR, function(event) throw new haxe.Exception(event.text));
-		loader.addEventListener(ProgressEvent.PROGRESS, function(event)
+		URLLoaderCancellationProbe.check(base, function()
 		{
-			if (event.bytesLoaded != 65536 || event.bytesTotal != 131072) throw new haxe.Exception("Incorrect HTTP progress");
-			loader.close();
 			var truncated = new URLLoader();
 			truncated.addEventListener(IOErrorEvent.IO_ERROR, function(_) next());
 			truncated.load(new URLRequest(base + "/truncated"));
 		});
-		loader.load(new URLRequest(base + "/cancel"));
 	}
 }
