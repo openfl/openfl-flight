@@ -87,10 +87,11 @@ class XPackageScenario
 		#else
 		var initialFilter = bitmap.__flightTexture.sampler.magFilter;
 		#end
-		bitmap.smoothing = true;
+		Reflect.setField(bitmap, "smoothing", true);
 		#if harness_capture
 		var smoothedFilter = bitmap.smoothing ? "linear" : "nearest";
 		#else
+		bitmap.__enterFrame(0);
 		var smoothedFilter = bitmap.__flightTexture.sampler.magFilter;
 		#end
 		var before = bitmap.getBounds(bitmap);
