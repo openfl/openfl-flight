@@ -28,7 +28,12 @@ class Stage3DSdlHostProbe
 		try
 		{
 			if (host.backend != FlightDesktopBackend.SDL || FlightDesktopHost.current != host) throw "SDL GL is not the default desktop host.";
-			if (!host.pump()) throw "Flight SDL did not pump the desktop loop.";
+			var frameCount = 0;
+			host.run(delta -> {
+				if (delta < 0) throw "The desktop frame clock ran backwards.";
+				return ++frameCount < 2;
+			}, () -> 60);
+			if (frameCount != 2) throw "Flight SDL did not run the desktop frame loop.";
 			NativeBitmapSceneContent.addBitmap(root, 0, 0, 32, 32, 0x0000FF);
 			NativeBitmapSceneContent.addBitmap(root, 12, 12, 8, 8, 0xFF0000);
 			if (!host.drawGlScene(root)) throw "Flight could not render the GL display list";

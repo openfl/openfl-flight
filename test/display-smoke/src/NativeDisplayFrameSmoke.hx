@@ -28,16 +28,12 @@ class NativeDisplayFrameSmoke
 
 			final deadline = Sys.time() + 10;
 			var sawClick = false;
-			while (Sys.time() < deadline && host.pump())
-			{
+			host.run(_ -> {
+				if (Sys.time() >= deadline) return false;
 				if (!host.renderScene(root)) throw "Flight failed to submit a frame.";
-				if (flight.Input.isInputPointerButtonDown(state, 0, 0))
-				{
-					sawClick = true;
-					break;
-				}
-				Sys.sleep(0.01);
-			}
+				sawClick = flight.Input.isInputPointerButtonDown(state, 0, 0);
+				return !sawClick;
+			}, () -> 100);
 			if (!sawClick) throw "The Flight host did not deliver a mouse button press.";
 		}
 		catch (error:haxe.Exception)

@@ -100,6 +100,24 @@ class FlightDesktopHost
 		return status == 0 && isOpen();
 	}
 
+	/** Advances the frame callback after each native event pump until the window or callback exits. **/
+	public function run(onFrame:Int->Bool, getFrameRate:Void->Float):Void
+	{
+		var previous = haxe.Timer.stamp();
+		while (pump())
+		{
+			var frameTime = haxe.Timer.stamp();
+			if (!onFrame(Std.int((frameTime - previous) * 1000)) || !isOpen()) return;
+			previous = frameTime;
+			var frameRate = getFrameRate();
+			if (frameRate > 0)
+			{
+				var remaining = frameTime + 1 / frameRate - haxe.Timer.stamp();
+				if (remaining > 0) Sys.sleep(remaining);
+			}
+		}
+	}
+
 	/** Draws and presents an existing Flight scene. SDL can compose a Stage3D layer before 2D. **/
 	public function renderScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix):Bool
 	{
