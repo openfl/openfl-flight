@@ -233,6 +233,78 @@ class NativeStage3DGL
 	{
 		NativeGLAbi.generateMipmap(target);
 	}
+
+	public inline function bindFramebuffer(target:Int, framebuffer:Int):Void
+	{
+		NativeGLAbi.bindFramebuffer(target, framebuffer);
+	}
+
+	public inline function bindRenderbuffer(target:Int, renderbuffer:Int):Void
+	{
+		NativeGLAbi.bindRenderbuffer(target, renderbuffer);
+	}
+
+	public inline function renderbufferStorage(target:Int, format:Int, width:Int, height:Int):Void
+	{
+		NativeGLAbi.renderbufferStorage(target, format, width, height);
+	}
+
+	public inline function renderbufferStorageMultisample(target:Int, samples:Int, format:Int, width:Int, height:Int):Void
+	{
+		NativeGLAbi.renderbufferStorageMultisample(target, samples, format, width, height);
+	}
+
+	public inline function framebufferRenderbuffer(target:Int, attachment:Int, renderbufferTarget:Int, renderbuffer:Int):Void
+	{
+		NativeGLAbi.framebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer);
+	}
+
+	public inline function checkFramebufferStatus(target:Int):Int
+	{
+		return NativeGLAbi.checkFramebufferStatus(target);
+	}
+
+	public inline function blitFramebuffer(srcLeft:Int, srcBottom:Int, srcRight:Int, srcTop:Int, dstLeft:Int, dstBottom:Int, dstRight:Int, dstTop:Int, mask:Int, filter:Int):Void
+	{
+		NativeGLAbi.blitFramebuffer(srcLeft, srcBottom, srcRight, srcTop, dstLeft, dstBottom, dstRight, dstTop, mask, filter);
+	}
+
+	public inline function isEnabled(capability:Int):Bool
+	{
+		return NativeGLAbi.isEnabled(capability);
+	}
+
+	public inline function createFramebuffer():Int
+	{
+		return NativeGLAbi.create_framebuffer();
+	}
+
+	public inline function deleteFramebuffer(framebuffer:Int):Void
+	{
+		NativeGLAbi.delete_framebuffer(framebuffer);
+	}
+
+	public inline function createRenderbuffer():Int
+	{
+		return NativeGLAbi.create_renderbuffer();
+	}
+
+	public inline function deleteRenderbuffer(renderbuffer:Int):Void
+	{
+		NativeGLAbi.delete_renderbuffer(renderbuffer);
+	}
+
+	public inline function getInteger(parameter:Int):Int
+	{
+		return NativeGLAbi.getInteger(parameter);
+	}
+
+	public function getViewport():Array<Int>
+	{
+		final viewport = Bytes.alloc(16);
+		NativeGLAbi.getViewport(pointer(viewport));
+		return [viewport.getInt32(0), viewport.getInt32(4), viewport.getInt32(8), viewport.getInt32(12)];
+	}
 }
 
 private typedef NativeGLBytes = #if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end;
@@ -377,6 +449,48 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "generateMipmap") #else @:native("openfl_stage3d_generateMipmap") #end
 	static function generateMipmap(target:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "bindFramebuffer") #else @:native("openfl_stage3d_bindFramebuffer") #end
+	static function bindFramebuffer(target:Int, framebuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "bindRenderbuffer") #else @:native("openfl_stage3d_bindRenderbuffer") #end
+	static function bindRenderbuffer(target:Int, renderbuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "renderbufferStorage") #else @:native("openfl_stage3d_renderbufferStorage") #end
+	static function renderbufferStorage(target:Int, format:Int, width:Int, height:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "renderbufferStorageMultisample") #else @:native("openfl_stage3d_renderbufferStorageMultisample") #end
+	static function renderbufferStorageMultisample(target:Int, samples:Int, format:Int, width:Int, height:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "framebufferRenderbuffer") #else @:native("openfl_stage3d_framebufferRenderbuffer") #end
+	static function framebufferRenderbuffer(target:Int, attachment:Int, renderbufferTarget:Int, renderbuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "checkFramebufferStatus") #else @:native("openfl_stage3d_checkFramebufferStatus") #end
+	static function checkFramebufferStatus(target:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "blitFramebuffer") #else @:native("openfl_stage3d_blitFramebuffer") #end
+	static function blitFramebuffer(srcLeft:Int, srcBottom:Int, srcRight:Int, srcTop:Int, dstLeft:Int, dstBottom:Int, dstRight:Int, dstTop:Int, mask:Int, filter:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "isEnabled") #else @:native("openfl_stage3d_isEnabled") #end
+	static function isEnabled(capability:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "create_framebuffer") #else @:native("openfl_stage3d_create_framebuffer") #end
+	static function create_framebuffer():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "delete_framebuffer") #else @:native("openfl_stage3d_delete_framebuffer") #end
+	static function delete_framebuffer(framebuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "create_renderbuffer") #else @:native("openfl_stage3d_create_renderbuffer") #end
+	static function create_renderbuffer():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "delete_renderbuffer") #else @:native("openfl_stage3d_delete_renderbuffer") #end
+	static function delete_renderbuffer(renderbuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getInteger") #else @:native("openfl_stage3d_getInteger") #end
+	static function getInteger(parameter:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getViewport") #else @:native("openfl_stage3d_getViewport") #end
+	static function getViewport(out:NativeGLBytes):Void;
 
 }
 #end

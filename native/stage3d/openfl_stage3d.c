@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #ifdef OPENFL_HASHLINK
 #define HL_NAME(name) openfl_stage3d_##name
@@ -74,6 +75,7 @@ static GlProc find_gl(const char *name)
 #undef GL_PARAMETER
 #undef GL_LOG
 
+static void (GL_CALL *glGetIntegerv)(unsigned int, int *);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
 
 bool openfl_stage3d_load(void)
@@ -86,6 +88,7 @@ bool openfl_stage3d_load(void)
 #define GL_LOG(name, gl) LOAD_GL(gl)
 #include "commands.h"
     LOAD_GL(glShaderSource)
+    LOAD_GL(glGetIntegerv)
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
@@ -93,6 +96,32 @@ bool openfl_stage3d_load(void)
 #undef GL_LOG
 #undef LOAD_GL
     return true;
+}
+
+int openfl_stage3d_getInteger(int parameter)
+{
+    /* glGetIntegerv can also write vectors or variable-length arrays. */
+    switch (parameter) {
+    case 0x8894: /* ARRAY_BUFFER_BINDING */
+    case 0x85B5: /* VERTEX_ARRAY_BINDING */
+    case 0x8CA6: /* DRAW_FRAMEBUFFER_BINDING */
+    case 0x8CA7: /* RENDERBUFFER_BINDING */
+    case 0x8CAA: /* READ_FRAMEBUFFER_BINDING */
+    case 0x8D57: /* MAX_SAMPLES */
+        break;
+    default:
+        return 0;
+    }
+    int value = 0;
+    glGetIntegerv(parameter, &value);
+    return value;
+}
+
+void openfl_stage3d_getViewport(unsigned char *out)
+{
+    int viewport[4] = {0};
+    glGetIntegerv(0x0BA2, viewport);
+    memcpy(out, viewport, sizeof viewport);
 }
 
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length)
@@ -122,6 +151,8 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_I32, getInteger, _I32);
+DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, shaderSource, _I32 _BYTES _I32);
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \
     DEFINE_PRIM(hlResult, name, hlArgs);

@@ -1,6 +1,7 @@
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D._internal.AGALConverter;
+import openfl.display3D._internal.NativeStage3DBuffers;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.utils.ByteArray;
 
@@ -18,6 +19,36 @@ class NativeStage3DCommandsSmoke
 			final gl = new NativeStage3DGL(host);
 			if (!host.drawGlScene(root, () -> drawTriangle(gl))) throw "Could not render the Flight SDL frame.";
 			if (!host.drawGlScene(root, () -> drawMipmappedTriangle(gl))) throw "Could not render the Flight SDL texture frame.";
+
+			final buffers = new NativeStage3DBuffers(gl, 16, 16, 4, true);
+			if (buffers.samples <= 1) throw "Expected a multisampled native Stage3D back buffer.";
+			buffers.draw(() -> {
+				gl.clearColor(1, 0, 0, 1);
+				gl.clear(0x4000);
+			});
+			buffers.readBack(() -> checkPixel(gl, 8, 8, "ff0000ff"));
+			buffers.present();
+			buffers.draw(() -> {
+				gl.clearColor(0, 0, 1, 1);
+				gl.clear(0x4000);
+			});
+			NativeBitmapSceneContent.addBitmap(root, 12, 12, 8, 8, 0x00FF00);
+			function compose():Void
+			{
+				gl.clearColor(0, 0, 0, 1);
+				gl.clear(0x4000);
+				buffers.composite(6, 6, 20, 20);
+			}
+			if (!host.drawGlScene(root, compose)) throw "Could not composite the SDL Stage3D front buffer.";
+			checkPixel(gl, 1, 1, "000000ff");
+			checkPixel(gl, 8, 8, "ff0000ff");
+			checkPixel(gl, 16, 16, "00ff00ff");
+			buffers.present();
+			if (!host.drawGlScene(root, compose)) throw "Could not composite the next SDL Stage3D front buffer.";
+			checkPixel(gl, 8, 8, "0000ffff");
+			checkPixel(gl, 16, 16, "00ff00ff");
+			if (gl.getError() != 0) throw "The Stage3D GL composition reported an error.";
+			buffers.dispose();
 			if (!flight.HostSdl.presentSdlHostGl(host.sdlWindow)) throw "Could not present the Stage3D draw.";
 		}
 		catch (error:Dynamic)
@@ -28,7 +59,7 @@ class NativeStage3DCommandsSmoke
 		}
 		root.free();
 		host.close();
-		Sys.println("PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, and readback");
+		Sys.println("PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, and multisample composition");
 	}
 
 	private static function drawTriangle(gl:NativeStage3DGL):Void
@@ -82,6 +113,8 @@ class NativeStage3DCommandsSmoke
 
 	private static function drawIndexed(gl:NativeStage3DGL, textured:Bool, check:Void->Void):Void
 	{
+		final previousVertexArray = gl.getInteger(0x85B5);
+		final previousArrayBuffer = gl.getInteger(0x8894);
 		final vertexArray = gl.createVertexArray();
 		final vertexBuffer = gl.createBuffer();
 		final indexBuffer = gl.createBuffer();
@@ -108,6 +141,8 @@ class NativeStage3DCommandsSmoke
 		gl.drawElements(0x0004, 3, 0x1403, 0);
 		check();
 		if (gl.getError() != 0) throw "The Stage3D GL commands reported an error.";
+		gl.bindVertexArray(previousVertexArray);
+		gl.bindBuffer(0x8892, previousArrayBuffer);
 		gl.deleteBuffer(indexBuffer);
 		gl.deleteBuffer(vertexBuffer);
 		if (uvBuffer != 0) gl.deleteBuffer(uvBuffer);

@@ -1764,9 +1764,12 @@ before the display list in that pass. The repository-owned command bridge in
 context current. HashLink loads the binding as an hdll, and hxcpp links the
 same C source. `NativeStage3DCommandsSmoke` exercises AGAL compilation,
 buffers, indexed draws, camera transforms, mipmapped textures and pixel
-readback on both targets. The public Stage3D path still needs to use these
-commands and own the SDL back buffers. Flight's Winit display host supplies a
-WGPU target.
+readback on both targets. `NativeStage3DBuffers` carries the Stage3D back/front
+swap and uses native framebuffer blits for multisample resolve and for
+composition into Flight's active SDL GL pass. The same smoke checks readback,
+preservation of the presented buffer during the next draw, and the ordering
+under Flight's 2D display list. The public Stage3D path still needs to attach
+these commands and buffers. Flight's Winit display host supplies a WGPU target.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
 reference GL texture storage, raw mip uploads and sampler parameters. Bitmap

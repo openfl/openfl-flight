@@ -55,3 +55,23 @@ GL_PARAMETER(shader, glGetShaderiv)
 GL_PARAMETER(program, glGetProgramiv)
 GL_LOG(shader, glGetShaderInfoLog)
 GL_LOG(program, glGetProgramInfoLog)
+
+GL_VOID(bindFramebuffer, glBindFramebuffer, (int target, int framebuffer),
+    (unsigned int, unsigned int), (target, framebuffer), _I32 _I32)
+GL_VOID(bindRenderbuffer, glBindRenderbuffer, (int target, int renderbuffer),
+    (unsigned int, unsigned int), (target, renderbuffer), _I32 _I32)
+GL_VOID(renderbufferStorage, glRenderbufferStorage, (int target, int format, int width, int height),
+    (unsigned int, unsigned int, int, int), (target, format, width, height), _I32 _I32 _I32 _I32)
+GL_VOID(renderbufferStorageMultisample, glRenderbufferStorageMultisample, (int target, int samples, int format, int width, int height),
+    (unsigned int, int, unsigned int, int, int), (target, samples, format, width, height), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(framebufferRenderbuffer, glFramebufferRenderbuffer, (int target, int attachment, int renderbufferTarget, int renderbuffer),
+    (unsigned int, unsigned int, unsigned int, unsigned int), (target, attachment, renderbufferTarget, renderbuffer), _I32 _I32 _I32 _I32)
+GL_VALUE(int, checkFramebufferStatus, unsigned int, glCheckFramebufferStatus, (int target), (unsigned int), (target), _I32, _I32)
+GL_VOID(blitFramebuffer, glBlitFramebuffer, (int srcLeft, int srcBottom, int srcRight, int srcTop, int dstLeft, int dstBottom, int dstRight,
+    int dstTop, int mask, int filter), (int, int, int, int, int, int, int, int, unsigned int, unsigned int),
+    (srcLeft, srcBottom, srcRight, srcTop, dstLeft, dstBottom, dstRight, dstTop, mask, filter),
+    _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32)
+GL_VALUE(bool, isEnabled, unsigned char, glIsEnabled, (int capability), (unsigned int), (capability), _BOOL, _I32)
+
+GL_OBJECT(framebuffer, glGenFramebuffers, glDeleteFramebuffers)
+GL_OBJECT(renderbuffer, glGenRenderbuffers, glDeleteRenderbuffers)

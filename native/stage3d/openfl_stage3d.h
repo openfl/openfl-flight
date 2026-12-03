@@ -8,6 +8,8 @@ extern "C" {
 #endif
 
 bool openfl_stage3d_load(void);
+int openfl_stage3d_getInteger(int parameter);
+void openfl_stage3d_getViewport(unsigned char *out);
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length);
 
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \
