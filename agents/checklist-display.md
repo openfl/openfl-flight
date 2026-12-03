@@ -207,10 +207,13 @@ Legend:
   object while computing `dropTarget`, and stops the global drag regardless of the caller. The
   adapter only stores object/bounds and conditionally clears them; it never moves or updates
   `dropTarget`.
-- [ ] **Owner builder2.** Resize derives a stage display matrix from window scale, `scaleMode`,
-  `align`, full-screen source rect, and HDPI, updates backend sizes, and emits `RESIZE` for
-  logical-size change. Adapter logical resize only changes Flight scene dimensions and dispatches
-  `RESIZE`; `scaleMode`/`align` do not affect a transform.
+- [x] Stage sizes the display matrix from window scale, scale mode, alignment,
+  and the fullscreen source rectangle. It sends physical viewport dimensions to
+  Stage3D and dispatches RESIZE for logical size changes.
+  [The Stage layout fixture](../test/fixtures/display/stage-layout.json) records
+  OpenFL 9.5.2 matrices and events at 1.5× scale. `PublicStageTouchProbe`
+  verifies real pointer coordinates with a bottom-right-aligned viewport on
+  Chromium, SDL, and Winit.
 - [ ] **Owner builder2.** `fullScreenSourceRect` changes immediately run resize; host fullscreen
   callbacks synchronize `displayState` and emit `FullScreenEvent`. Adapter clones/stores the
   rectangle and can request window fullscreen, but has no callback/event synchronization.

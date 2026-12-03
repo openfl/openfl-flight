@@ -389,6 +389,10 @@ a Neko pass or certify cpp.
   synthetic contact. The adapter keeps the mouse stream available for
   listeners that use mouse events and ends the contact if the host cancels it.
 
+- **Stage layout**: Stage carries OpenFL's logical viewport alignment and
+  fullscreen source-rectangle transforms. It passes the resulting matrix to
+  Flight's scene renderer and uses the inverse for host input coordinates.
+
 - **Native gamepad attachment**: `native/desktop-gamepad` polls the desktop
   package's bundled SDL gamepad subsystem from the shared SDL and Winit
   host. The HashLink and hxcpp bridge enumerates controllers and forwards

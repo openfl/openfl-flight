@@ -797,7 +797,6 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		__flightNode = __scene.root;
 		FlightScene2D.setScene2DSize(__scene, stageWidth, stageHeight);
 		#end
-		for (stage3D in stage3Ds) stage3D.__resize(stageWidth, stageHeight);
 		this.color = color;
 		#if (openfl_flight_web && (commonjs || openfljs))
 		if (window == null)
@@ -821,6 +820,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		}
 		#end
 
+		__resize();
 		if (openfl.Lib.current.stage == null)
 		{
 			addChild(openfl.Lib.current);
