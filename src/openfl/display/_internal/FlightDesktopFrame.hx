@@ -20,6 +20,7 @@ private typedef Pass = cpp.Star<RenderPassHandle>;
 
 /** Owns the renderer and per-scene proxies for a live Winit host. */
 @:noCompletion
+@:unreflective
 class FlightDesktopFrame
 {
 	private var state:WgpuRenderState;

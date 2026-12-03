@@ -713,15 +713,15 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __flightCSSFilter:String;
 	@:noCompletion private var __flightCSSFilterBound:Bool;
 	#if openfl_flight_native_host
-	@:noCompletion private var __flightNode(get, set):DisplayNode;
+	@:noCompletion @:unreflective private var __flightNode(get, set):DisplayNode;
 	private var __nativeNodeOwner:FlightDesktopNodeOwner;
 
-	private inline function get___flightNode():DisplayNode return __nativeNodeOwner == null ? null : __nativeNodeOwner.node;
+	@:unreflective private inline function get___flightNode():DisplayNode return __nativeNodeOwner == null ? null : __nativeNodeOwner.node;
 
-	private function set___flightNode(node:DisplayNode):DisplayNode
+	@:unreflective private function set___flightNode(node:DisplayNode):DisplayNode
 	{
 		if (__nativeNodeOwner != null) __nativeNodeOwner.close();
-		__nativeNodeOwner = node == null ? null : new FlightDesktopNodeOwner(node);
+		__nativeNodeOwner = node == null ? null : FlightDesktopNodeOwner.adopt(node);
 		return node;
 	}
 	#else

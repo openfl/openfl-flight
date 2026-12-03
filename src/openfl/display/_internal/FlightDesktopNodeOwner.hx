@@ -3,6 +3,7 @@ package openfl.display._internal;
 #if openfl_flight_native_host
 /** Owns one native node carrier while OpenFL exposes the typed handle to Flight. **/
 @:noCompletion
+@:unreflective
 class FlightDesktopNodeOwner
 {
 	public var node(default, null):DisplayNode;
@@ -10,14 +11,18 @@ class FlightDesktopNodeOwner
 	private var owner:hl.Bytes;
 	#end
 
-	public function new(node:DisplayNode)
+	private function new() {}
+
+	public static function adopt(node:DisplayNode):FlightDesktopNodeOwner
 	{
-		this.node = node;
+		final result = new FlightDesktopNodeOwner();
+		result.node = node;
 		#if hl
-		owner = NodeOwnerAbi.adopt(node);
+		result.owner = NodeOwnerAbi.adopt(node);
 		#else
-		cpp.vm.Gc.setFinalizer(this, cpp.Function.fromStaticFunction(release));
+		cpp.vm.Gc.setFinalizer(result, cpp.Function.fromStaticFunction(release));
 		#end
+		return result;
 	}
 
 	public function close():Void

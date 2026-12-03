@@ -84,10 +84,12 @@ private typedef GraphicsCommandRecord =
 	@:noCompletion private var __positionX:Float;
 	@:noCompletion private var __positionY:Float;
 	@:noCompletion private var __fillActive:Bool;
-	@:noCompletion private var __flightShape:FlightShapeData;
+	@:noCompletion @:unreflective private var __flightShape:FlightShapeData;
 	#if (openfl_flight_web || openfl_flight_native_host)
+	@:unreflective private var __segmentRoot:openfl.display._internal.DisplayNode;
+	#end
+	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
-	private var __segmentRoot:openfl.display._internal.DisplayNode;
 	#end
 	@:noCompletion private var __lineBounds:Rectangle;
 	@:noCompletion private var __records:Array<GraphicsCommandRecord>;
@@ -114,9 +116,8 @@ private typedef GraphicsCommandRecord =
 		#end
 		__flightShape = FlightShape.createShape();
 		#if openfl_flight_native_host
-		__shapeOwners = [new FlightDesktopNodeOwner(__flightShape)];
-		#end
-		#if (openfl_flight_web || openfl_flight_native_host)
+		__shapeOwners = [FlightDesktopNodeOwner.adopt(__flightShape)];
+		#elseif openfl_flight_web
 		__shapeSegments = [__flightShape];
 		#end
 		FlightNode.addNodeChildAt(owner.__flightNode, __flightShape, 0);
@@ -254,9 +255,9 @@ private typedef GraphicsCommandRecord =
 		}
 		#elseif openfl_flight_native_host
 		__resetShapeSegments();
-		for (index in 0...sourceGraphics.__shapeSegments.length)
+		for (index in 0...sourceGraphics.__shapeOwners.length)
 		{
-			final source = sourceGraphics.__shapeSegments[index];
+			final source = sourceGraphics.__shapeOwners[index].node;
 			if (index > 0) __addShapeSegment();
 			final mode = source.node2dBlendMode;
 			__flightShape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
@@ -808,7 +809,7 @@ private typedef GraphicsCommandRecord =
 			FlightNode.removeNodeChild(__owner.__flightNode, __flightShape);
 			#if openfl_flight_native_host
 			__segmentRoot = flight.Scene2D.createDisplayObject();
-			__segmentRootOwner = new FlightDesktopNodeOwner(__segmentRoot);
+			__segmentRootOwner = FlightDesktopNodeOwner.adopt(__segmentRoot);
 			#else
 			__segmentRoot = FlightScene2D.createDisplayObject();
 			#end
@@ -817,20 +818,23 @@ private typedef GraphicsCommandRecord =
 		}
 		__flightShape = FlightShape.createShape();
 		#if openfl_flight_native_host
-		__shapeOwners.push(new FlightDesktopNodeOwner(__flightShape));
-		#end
+		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeOwners.length);
+		__shapeOwners.push(FlightDesktopNodeOwner.adopt(__flightShape));
+		#else
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeSegments.length);
 		__shapeSegments.push(__flightShape);
+		#end
 	}
 
 	private function __resetShapeSegments():Void
 	{
-		__flightShape = __shapeSegments[0];
 		#if openfl_flight_native_host
+		__flightShape = __shapeOwners[0].node;
 		__flightShape.setNode2dBlendMode(4, false);
 		__desktopShader = null;
 		__desktopShaderMatrix = null;
 		#else
+		__flightShape = __shapeSegments[0];
 		__flightShape.blendMode = null;
 		FlightNode.invalidateNodeAppearance(__flightShape);
 		#end
@@ -839,12 +843,13 @@ private typedef GraphicsCommandRecord =
 		FlightNode.removeNodeChild(__owner.__flightNode, __segmentRoot);
 		FlightNode.addNodeChildAt(__owner.__flightNode, __flightShape, 0);
 		__segmentRoot = null;
-		__shapeSegments = [__flightShape];
 		#if openfl_flight_native_host
 		__segmentRootOwner.close();
 		__segmentRootOwner = null;
 		for (index in 1...__shapeOwners.length) __shapeOwners[index].close();
 		__shapeOwners.resize(1);
+		#else
+		__shapeSegments = [__flightShape];
 		#end
 	}
 	#end
@@ -955,9 +960,9 @@ private typedef GraphicsCommandRecord =
 	{
 		#if openfl_flight_native_host
 		final bounds = flight.Geometry.createRectangle(0, 0, 0, 0);
-		for (shape in __shapeSegments)
+		for (owner in __shapeOwners)
 		{
-			if (!flight.Shape.getShapeBounds(bounds, shape, includeStroke ? 1 : 0) || (bounds.width == 0 && bounds.height == 0)) continue;
+			if (!flight.Shape.getShapeBounds(bounds, owner.node, includeStroke ? 1 : 0) || (bounds.width == 0 && bounds.height == 0)) continue;
 			final transformed = DisplayObject.__transformRectangle(new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), matrix);
 			rect.copyFrom(rect.union(transformed));
 		}

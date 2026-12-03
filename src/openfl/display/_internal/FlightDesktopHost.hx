@@ -30,6 +30,7 @@ enum abstract FlightDesktopBackend(String)
 @:cppFileCode('#include "flight_ffi.h"')
 #end
 @:noCompletion
+@:unreflective
 class FlightDesktopHost
 {
 	public static var current(default, null):FlightDesktopHost;

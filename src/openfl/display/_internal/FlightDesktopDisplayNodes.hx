@@ -8,6 +8,7 @@ import openfl.geom.Rectangle;
 
 /** Borrows display nodes and releases the owned results of Flight's tree operations. **/
 @:noCompletion
+@:unreflective
 class FlightDesktopDisplayNodes
 {
 	public static inline function addNodeChildAt(parent:DisplayNode, child:DisplayNode, index:Int):Void

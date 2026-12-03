@@ -11,6 +11,7 @@ private typedef SceneHandle = cpp.Star<cpp.Void>;
 
 /** Owns a native Flight Scene2D and the handle to its display root. */
 @:noCompletion
+@:unreflective
 class FlightDesktopScene
 {
 	public var root(default, null):FlightNode;
