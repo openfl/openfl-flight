@@ -50,10 +50,10 @@
     "afterAncestorRemove": false,
     "targetHasLocal": true,
     "genericBefore": false,
-    "targetWillTriggerAncestor": true,
+    "targetWillTriggerAncestor": false,
     "targetHasAncestor": false,
     "targetWillTriggerLocal": true,
-    "aggregateWillTriggerAncestor": true,
+    "aggregateWillTriggerAncestor": false,
     "genericAfter": true
   },
   "captureSameListener": {
