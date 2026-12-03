@@ -141,7 +141,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
-  for (const group of ['display', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
+  for (const group of ['display', 'display3D', 'geom', 'events', 'media', 'net', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
       const deep = await import(pathToFileURL(path.join(root, 'lib-esm/openfl', group, name + '.js')));

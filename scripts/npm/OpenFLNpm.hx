@@ -14,6 +14,11 @@ import openfl.display.Shape;
 import openfl.display.SimpleButton;
 import openfl.display.Sprite;
 import openfl.display.Stage;
+import openfl.display.Stage3D;
+import openfl.display3D.Context3D;
+import openfl.display3D.IndexBuffer3D;
+import openfl.display3D.Program3D;
+import openfl.display3D.VertexBuffer3D;
 import openfl.display.Tile;
 import openfl.display.TileContainer;
 import openfl.display.Tilemap;
@@ -85,6 +90,7 @@ class OpenFLNpm {
 		#elseif npm_esm_display
 		api = {
 			display: displayExports(),
+			display3D: display3DExports(),
 			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent},
 			text: {TextField: TextField, TextFormat: TextFormat},
 			utils: {getTimer: Lib.getTimer}
@@ -132,6 +138,7 @@ class OpenFLNpm {
 			text: fontExports(),
 			media: mediaExports(),
 			display: displayExports(),
+			display3D: display3DExports(),
 			#end
 			#if !npm_esm_core
 			ui: inputExports(),
@@ -188,11 +195,17 @@ class OpenFLNpm {
 	#end
 
 	#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+	private static function display3DExports():Dynamic {
+		NpmProperties.expose(openfl.display3D.Context3D);
+		return {Context3D: Context3D, IndexBuffer3D: IndexBuffer3D, Program3D: Program3D, VertexBuffer3D: VertexBuffer3D};
+	}
+
 	private static function displayExports():Dynamic {
 		NpmProperties.expose(openfl.display.DisplayObject);
 		NpmProperties.expose(openfl.display.InteractiveObject);
 		NpmProperties.expose(openfl.display.DisplayObjectContainer);
 		NpmProperties.expose(openfl.display.Stage);
+		NpmProperties.expose(openfl.display.Stage3D);
 		NpmProperties.expose(openfl.display.Sprite);
 		NpmProperties.expose(openfl.display.Shape);
 		NpmProperties.expose(openfl.display.Bitmap);

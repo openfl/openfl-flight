@@ -19,8 +19,9 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
 
 const packages = {
   display: ['Bitmap', 'BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Graphics',
-    'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage',
+    'InteractiveObject', 'Loader', 'LoaderInfo', 'Shader', 'Shape', 'SimpleButton', 'Sprite', 'Stage', 'Stage3D',
     'Tile', 'TileContainer', 'Tilemap', 'Tileset'],
+  display3D: ['Context3D', 'IndexBuffer3D', 'Program3D', 'VertexBuffer3D'],
   geom: ['Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
   events: ['ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform'],
@@ -38,7 +39,7 @@ const types = Object.entries(packages).flatMap(([group, names]) => names.filter(
 
 const displayEvents = new Set(['FocusEvent', 'KeyboardEvent', 'MouseEvent', 'RenderEvent']);
 const displayText = new Set(['TextField', 'TextFormat']);
-const displayTypes = types.filter(type => type.startsWith('openfl.display.') ||
+const displayTypes = types.filter(type => (type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.')) ||
   displayEvents.has(type.split('.').at(-1)) || displayText.has(type.split('.').at(-1)));
 const mediaTypes = types.filter(type => type.startsWith('openfl.media.'));
 const inputTypes = types.filter(type => type.startsWith('openfl.ui.') || type === 'openfl.events.GameInputEvent');
@@ -160,7 +161,7 @@ exports.${name} = exports.default = require('../../../dist/openfl.min.js').${gro
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('../../../../dist/openfl.min.js').${group}.${name};\n`);
       const runtimeModule = group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || name === 'getTimer' || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || group === 'display3D' || name === 'getTimer' || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "../../${runtimeModule}.js";
 export default api.${group}.${name};
