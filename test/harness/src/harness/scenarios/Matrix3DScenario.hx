@@ -6,6 +6,46 @@ import openfl.geom.Orientation3D;
 import openfl.geom.Vector3D;
 
 class Matrix3DScenario {
+	public static function runInversion():Dynamic
+	{
+		function invert(scale:Float):Dynamic
+		{
+			final matrix = new Matrix3D(Vector.ofArray([
+				scale, 0, 0, scale * 0.5,
+				0, 1, 0, 0,
+				0, 0, 1, 0,
+				0, 2, 3, 1
+			]));
+			final data = matrix.rawData;
+			final success = matrix.invert();
+			return {
+				success: success,
+				sameData: matrix.rawData == data,
+				unchangedScale: data[0] == scale || (Math.isNaN(data[0]) && Math.isNaN(scale)),
+				inverseScale: success ? data[0] * scale : 0,
+				projectiveColumn: [data[1], data[2], success ? data[3] : 0],
+				inverseTranslation: [data[13], data[14]]
+			};
+		}
+		final positioned = new Matrix3D();
+		final raw = positioned.rawData;
+		raw[0] = 0.1;
+		positioned.position = new Vector3D(0.2, 0.3, 0.4);
+		final position = positioned.position;
+		return {
+			small: invert(Math.pow(2, -28)),
+			nearLimit: invert(-Math.pow(2, -36)),
+			atLimit: invert(1e-11),
+			singular: invert(0),
+			notANumber: invert(Math.NaN),
+			exactPosition: {
+				sameData: raw == positioned.rawData,
+				otherValueUnchanged: raw[0] == 0.1,
+				position: [position.x, position.y, position.z, position.w]
+			}
+		};
+	}
+
 	public static function run():Dynamic {
 		var identity = new Matrix3D();
 

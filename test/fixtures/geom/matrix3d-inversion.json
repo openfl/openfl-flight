@@ -1,0 +1,87 @@
+{
+  "nearLimit": {
+    "inverseTranslation": [
+      -2,
+      -3
+    ],
+    "success": true,
+    "projectiveColumn": [
+      1,
+      1.5,
+      -0.5
+    ],
+    "unchangedScale": false,
+    "sameData": true,
+    "inverseScale": 1
+  },
+  "singular": {
+    "inverseTranslation": [
+      2,
+      3
+    ],
+    "success": false,
+    "projectiveColumn": [
+      0,
+      0,
+      0
+    ],
+    "unchangedScale": true,
+    "sameData": true,
+    "inverseScale": 0
+  },
+  "atLimit": {
+    "inverseTranslation": [
+      2,
+      3
+    ],
+    "success": false,
+    "projectiveColumn": [
+      0,
+      0,
+      0
+    ],
+    "unchangedScale": true,
+    "sameData": true,
+    "inverseScale": 0
+  },
+  "exactPosition": {
+    "otherValueUnchanged": true,
+    "position": [
+      0.2,
+      0.3,
+      0.4,
+      0
+    ],
+    "sameData": true
+  },
+  "small": {
+    "inverseTranslation": [
+      -2,
+      -3
+    ],
+    "success": true,
+    "projectiveColumn": [
+      1,
+      1.5,
+      -0.5
+    ],
+    "unchangedScale": false,
+    "sameData": true,
+    "inverseScale": 1
+  },
+  "notANumber": {
+    "inverseTranslation": [
+      2,
+      3
+    ],
+    "success": false,
+    "projectiveColumn": [
+      0,
+      0,
+      0
+    ],
+    "unchangedScale": true,
+    "sameData": true,
+    "inverseScale": 0
+  }
+}

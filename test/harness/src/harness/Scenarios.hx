@@ -137,6 +137,10 @@ class Scenarios {
 				run: harness.scenarios.Matrix3DScenario.run
 			},
 			{
+				name: "geom/matrix3d-inversion",
+				run: harness.scenarios.Matrix3DScenario.runInversion
+			},
+			{
 				name: "geom/perspective-projection",
 				run: harness.scenarios.PerspectiveProjectionScenario.run
 			},

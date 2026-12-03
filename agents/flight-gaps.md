@@ -1753,6 +1753,10 @@ emits the corresponding declarations.
 
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 
+`Matrix3D` carries the OpenFL 9.5.2 Float determinant, direct position
+accessors, and inverse cofactors for matrices Flight cannot invert at its
+larger singularity cutoff. Ordinary inversion still uses Flight.
+
 Ask 3 (**upstream-accepted / pending**) at Flight-hx `86c9c6f`. On 2026-11-18,
 the user confirmed Flight geometry will move to Float64 upstream. Close this
 ask when a new pinned build passes the exact native precision probes. The

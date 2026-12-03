@@ -928,21 +928,57 @@ class Matrix3D
 	**/
 	public function invert():Bool
 	{
-		return Matrix3DScope.run(scope -> {
-			if (Math.abs(determinant) <= 0.00000000001)
-			{
-				return false;
-			}
+		final determinant = get_determinant();
+		final magnitude = Math.abs(determinant);
+		if (!(magnitude > 1e-11)) return false;
 
-			var matrix = __toFlightMatrix4(scope);
-			if (!flight.Geometry.inverseMatrix4(matrix, scope.matrixSource(matrix)))
-			{
-				return false;
-			}
-
+		// Flight uses a larger singularity cutoff than OpenFL. Keep the usual
+		// native operation and use the reference cofactors for the remaining range.
+		if (magnitude > 1e-6 && Math.isFinite(magnitude) && Matrix3DScope.run(scope -> {
+			final matrix = __toFlightMatrix4(scope);
+			if (!flight.Geometry.inverseMatrix4(matrix, scope.matrixSource(matrix))) return false;
 			__copyFromFlightMatrix4(matrix);
 			return true;
-		});
+		}))
+		{
+			return true;
+		}
+
+		final d = 1 / determinant;
+		var m11:Float = rawData[0];
+		var m21:Float = rawData[4];
+		var m31:Float = rawData[8];
+		var m41:Float = rawData[12];
+		var m12:Float = rawData[1];
+		var m22:Float = rawData[5];
+		var m32:Float = rawData[9];
+		var m42:Float = rawData[13];
+		var m13:Float = rawData[2];
+		var m23:Float = rawData[6];
+		var m33:Float = rawData[10];
+		var m43:Float = rawData[14];
+		var m14:Float = rawData[3];
+		var m24:Float = rawData[7];
+		var m34:Float = rawData[11];
+		var m44:Float = rawData[15];
+
+		rawData[0] = d * (m22 * (m33 * m44 - m43 * m34) - m32 * (m23 * m44 - m43 * m24) + m42 * (m23 * m34 - m33 * m24));
+		rawData[1] = -d * (m12 * (m33 * m44 - m43 * m34) - m32 * (m13 * m44 - m43 * m14) + m42 * (m13 * m34 - m33 * m14));
+		rawData[2] = d * (m12 * (m23 * m44 - m43 * m24) - m22 * (m13 * m44 - m43 * m14) + m42 * (m13 * m24 - m23 * m14));
+		rawData[3] = -d * (m12 * (m23 * m34 - m33 * m24) - m22 * (m13 * m34 - m33 * m14) + m32 * (m13 * m24 - m23 * m14));
+		rawData[4] = -d * (m21 * (m33 * m44 - m43 * m34) - m31 * (m23 * m44 - m43 * m24) + m41 * (m23 * m34 - m33 * m24));
+		rawData[5] = d * (m11 * (m33 * m44 - m43 * m34) - m31 * (m13 * m44 - m43 * m14) + m41 * (m13 * m34 - m33 * m14));
+		rawData[6] = -d * (m11 * (m23 * m44 - m43 * m24) - m21 * (m13 * m44 - m43 * m14) + m41 * (m13 * m24 - m23 * m14));
+		rawData[7] = d * (m11 * (m23 * m34 - m33 * m24) - m21 * (m13 * m34 - m33 * m14) + m31 * (m13 * m24 - m23 * m14));
+		rawData[8] = d * (m21 * (m32 * m44 - m42 * m34) - m31 * (m22 * m44 - m42 * m24) + m41 * (m22 * m34 - m32 * m24));
+		rawData[9] = -d * (m11 * (m32 * m44 - m42 * m34) - m31 * (m12 * m44 - m42 * m14) + m41 * (m12 * m34 - m32 * m14));
+		rawData[10] = d * (m11 * (m22 * m44 - m42 * m24) - m21 * (m12 * m44 - m42 * m14) + m41 * (m12 * m24 - m22 * m14));
+		rawData[11] = -d * (m11 * (m22 * m34 - m32 * m24) - m21 * (m12 * m34 - m32 * m14) + m31 * (m12 * m24 - m22 * m14));
+		rawData[12] = -d * (m21 * (m32 * m43 - m42 * m33) - m31 * (m22 * m43 - m42 * m23) + m41 * (m22 * m33 - m32 * m23));
+		rawData[13] = d * (m11 * (m32 * m43 - m42 * m33) - m31 * (m12 * m43 - m42 * m13) + m41 * (m12 * m33 - m32 * m13));
+		rawData[14] = -d * (m11 * (m22 * m43 - m42 * m23) - m21 * (m12 * m43 - m42 * m13) + m41 * (m12 * m23 - m22 * m13));
+		rawData[15] = d * (m11 * (m22 * m33 - m32 * m23) - m21 * (m12 * m33 - m32 * m13) + m31 * (m12 * m23 - m22 * m13));
+		return true;
 	}
 
 	/**
@@ -1541,30 +1577,25 @@ class Matrix3D
 	// Getters & Setters
 	private function get_determinant():Float
 	{
-		return Matrix3DScope.run(scope -> {
-			return flight.Geometry.getMatrix4Determinant(__toFlightMatrix4(scope));
-		});
+		return (rawData[0] * rawData[5] - rawData[4] * rawData[1]) * (rawData[10] * rawData[15] - rawData[14] * rawData[11])
+			- (rawData[0] * rawData[9] - rawData[8] * rawData[1]) * (rawData[6] * rawData[15] - rawData[14] * rawData[7])
+			+ (rawData[0] * rawData[13] - rawData[12] * rawData[1]) * (rawData[6] * rawData[11] - rawData[10] * rawData[7])
+			+ (rawData[4] * rawData[9] - rawData[8] * rawData[5]) * (rawData[2] * rawData[15] - rawData[14] * rawData[3])
+			- (rawData[4] * rawData[13] - rawData[12] * rawData[5]) * (rawData[2] * rawData[11] - rawData[10] * rawData[3])
+			+ (rawData[8] * rawData[13] - rawData[12] * rawData[9]) * (rawData[2] * rawData[7] - rawData[6] * rawData[3]);
 	}
 
 	private function get_position():Vector3D
 	{
-		return Matrix3DScope.run(scope -> {
-			var result = new Vector3D();
-			var nativeResult = scope.vector3(result);
-			flight.Geometry.getMatrix4Position(nativeResult, __toFlightMatrix4(scope));
-			scope.copyVector3(result, nativeResult);
-			return result;
-		});
+		return new Vector3D(rawData[12], rawData[13], rawData[14]);
 	}
 
 	private function set_position(val:Vector3D):Vector3D
 	{
-		return Matrix3DScope.run(scope -> {
-			var matrix = __toFlightMatrix4(scope);
-			flight.Geometry.setMatrix4Position(matrix, scope.vector3(val));
-			__copyFromFlightMatrix4(matrix);
-			return val;
-		});
+		rawData[12] = val.x;
+		rawData[13] = val.y;
+		rawData[14] = val.z;
+		return val;
 	}
 }
 
