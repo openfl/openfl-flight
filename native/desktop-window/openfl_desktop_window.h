@@ -10,6 +10,7 @@ extern "C" {
 
 typedef struct DesktopWindowGeometry DesktopWindowGeometry;
 
+bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 DesktopWindowGeometry *openfl_desktop_window_geometry(const void *window, bool winit);
 /* destination must have space for four little-endian 32-bit integers. */
 bool openfl_desktop_window_read(const DesktopWindowGeometry *geometry, uint8_t *destination);

@@ -1,6 +1,11 @@
 
 #include "openfl_desktop_window.h"
 
+HL_PRIM bool HL_NAME(openfl_desktop_open_url)(vbyte *url, int length) {
+    return length > 0 && openfl_desktop_open_url(url, (uint32_t)length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_open_url, _BYTES _I32);
+
 HL_PRIM vbyte *HL_NAME(openfl_desktop_window_geometry)(vbyte *window, bool winit) {
     return (vbyte *)openfl_desktop_window_geometry(window, winit);
 }

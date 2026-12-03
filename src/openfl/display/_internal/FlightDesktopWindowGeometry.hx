@@ -50,6 +50,14 @@ class FlightDesktopWindowGeometry
 
 	private function new() {}
 
+	public static function openURL(value:String):Bool
+	{
+		if (value == null || value == "") return false;
+		final url = Bytes.ofString(value);
+		final data:RecordPointer = #if hl url.getData() #else cpp.Pointer.arrayElem(url.getData(), 0).ptr #end;
+		return DesktopWindowAbi.openURL(data, url.length);
+	}
+
 	private static function attach(sdl:flight.SdlGlHost, winit:flight.WinitHost):FlightDesktopWindowGeometry
 	{
 		var binding = new FlightDesktopWindowGeometry();
@@ -95,6 +103,9 @@ class FlightDesktopWindowGeometry
 #end
 private extern class DesktopWindowAbi
 {
+	#if hl @:hlNative("flight", "openfl_desktop_open_url") #else @:native("openfl_desktop_open_url") #end
+	static function openURL(url:RecordPointer, length:Int):Bool;
+
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry") #else @:native("openfl_desktop_window_geometry") #end
 	static function attach(window:WindowHandle, winit:Bool):GeometryHandle;
 

@@ -33,15 +33,19 @@ class PublicDesktopTextProbe
 		final link = new TextField();
 		link.x = 20;
 		link.y = 70;
+		link.width = 190;
 		link.height = 36;
 		link.selectable = false;
 		link.embedFonts = true;
 		link.defaultTextFormat = new TextFormat(font.fontName, 24);
-		link.htmlText = '<a href="event:opened">Link</a>';
+		link.htmlText = '<a href="https://example.invalid/open?note=%E2%98%83&next=2">External</a>   <a href="event:opened">Link</a>';
 		root.addChild(link);
 		final firstGlyph = link.getCharBoundaries(0);
-		if (firstGlyph == null || firstGlyph.width < 3) throw "Could not lay out the anchor glyph.";
-		final linkX = Std.int(link.x + firstGlyph.x + firstGlyph.width / 3);
+		final eventGlyph = link.getCharBoundaries(link.text.indexOf("Link"));
+		if (firstGlyph == null || eventGlyph == null || firstGlyph.width < 3 || eventGlyph.width < 3)
+			throw "Could not lay out the anchor glyphs.";
+		final externalX = Std.int(link.x + firstGlyph.x + firstGlyph.width / 3);
+		final eventX = Std.int(link.x + eventGlyph.x + eventGlyph.width / 3);
 		final linkY = Std.int(link.y + firstGlyph.y + firstGlyph.height / 2);
 
 		var focused = false;
@@ -76,7 +80,7 @@ class PublicDesktopTextProbe
 			if (!ready)
 			{
 				ready = true;
-				Sys.println('OPENFL_PUBLIC_TEXT_READY $linkX $linkY');
+				Sys.println('OPENFL_PUBLIC_TEXT_READY $externalX $eventX $linkY');
 			}
 		});
 

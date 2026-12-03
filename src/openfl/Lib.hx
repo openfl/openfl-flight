@@ -442,7 +442,7 @@ class Lib
 
 		#if flash
 		return flash.Lib.getURL(request, window);
-		#elseif lime
+		#elseif (lime || openfl_flight_desktop_window)
 		var uri = request.url;
 
 		if (Type.typeof(request.data) == Type.ValueType.TObject)
@@ -466,7 +466,11 @@ class Lib
 			}
 		}
 
+		#if lime
 		System.openURL(uri, window);
+		#else
+		openfl.display._internal.FlightDesktopWindowGeometry.openURL(uri);
+		#end
 		#end
 	}
 

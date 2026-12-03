@@ -1,6 +1,20 @@
-use std::ffi::c_void;
+use std::ffi::{CString, c_char, c_void};
 
 use flight_sdk::{AppLifecycleState, AppWindow, HostLifecycleCapability, HostWindowCapabilities, Ref, WindowBounds};
+
+unsafe extern "C" {
+    fn SDL_OpenURL(url: *const c_char) -> bool;
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_open_url(url: *const u8, length: u32) -> bool {
+    if url.is_null() || length == 0 {
+        return false;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(url, length as usize) };
+    let Ok(url) = CString::new(bytes) else { return false };
+    unsafe { SDL_OpenURL(url.as_ptr()) }
+}
 
 pub struct DesktopWindowGeometry {
     host: HostWindowCapabilities,

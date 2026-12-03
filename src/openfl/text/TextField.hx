@@ -639,8 +639,11 @@ class TextField extends InteractiveObject
 		final index = getCharIndexAtPoint(event.localX, event.localY);
 		if (index < 0 || index >= __formatByCharacter.length) return;
 		final url = __formatByCharacter[index].url;
-		if (url != null && StringTools.startsWith(url, "event:"))
+		if (url == null || url == "") return;
+		if (StringTools.startsWith(url, "event:"))
 			dispatchEvent(new TextEvent(TextEvent.LINK, true, false, url.substr(6)));
+		else
+			openfl.Lib.getURL(new openfl.net.URLRequest(url));
 	}
 
 	@:noCompletion private function __desktopStopSelectingText(?event:MouseEvent):Void
