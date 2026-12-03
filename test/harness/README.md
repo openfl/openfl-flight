@@ -11,10 +11,13 @@ haxe test/harness/capture.hxml
 
 Capture mode pins Lime 8.3.2, the release paired with OpenFL 9.5.2. Both
 haxelibs must be installed before running the command.
-Check `haxelib path openfl:9.5.2` resolves the reference 9.5.2 source: a local
-`haxelib dev openfl` can shadow the explicit version. Use an isolated registry
-when keeping the adapter dev registration active. Compile-only capture checks
-must not execute capture mode or rewrite fixtures.
+Capture logs print the resolved OpenFL source path. Capture rejects the
+adapter checkout and packages without a matching OpenFL 9.5.2 manifest.
+Use an isolated haxelib registry when keeping the adapter dev registration
+active. When recorded, `test/harness/openfl-9.5.2-source.sha256` also
+pins the resolved source tree. See the
+[fixture provenance audit](../../agents/fixture-provenance.md) before
+regenerating any existing fixture.
 
 The interpreter capture skips `utils/byte-array-amf` because OpenFL 9.5.2
 cannot reliably copy the encoded bytes on that target. Capture it on HashLink.

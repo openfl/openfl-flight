@@ -3,6 +3,7 @@ package harness;
 class Main {
 	public static function main():Void {
 		#if harness_capture
+		Host.println("OpenFL capture reference: " + CaptureProvenance.requireReference());
 		capture();
 		#elseif harness_compare
 		compare();
