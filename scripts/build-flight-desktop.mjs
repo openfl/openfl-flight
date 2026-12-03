@@ -51,6 +51,7 @@ try {
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   for (const [source, destination] of [
+    ['desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
     ['desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
     ['desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
   ]) {

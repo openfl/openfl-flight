@@ -1,0 +1,101 @@
+diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl/src/gl_cache.rs
+--- a/crates/flight-scene2d-gl/src/gl_cache.rs
++++ b/crates/flight-scene2d-gl/src/gl_cache.rs
+@@ -9,7 +9,7 @@
+ use flight_geometry::{create_matrix, create_rectangle};
+ use flight_node::{NodeRef, compute_node_root_local_bounds_rectangle};
+ use flight_render::{
+-    NodeRenderer, RenderCache, RenderCacheRefreshOptions, RenderProxies2D, RenderProxy2D,
++    BatchFormat, NodeRenderer, RenderCache, RenderCacheRefreshOptions, RenderProxies2D, RenderProxy2D,
+     RenderTargetDescriptor, RenderTargetPadding, RenderTargetSize, compute_render_cache_transform,
+     compute_render_target_size, compute_scene_2d_render_target_transform, get_render_proxy_cache,
+     noop_renderer_data, prepare_scene_2d_render, register_render_cache_node_renderer,
+@@ -17,18 +17,23 @@
+ use flight_render_gl::{
+     GlRenderState, GlRenderStateOptions, GlTextureRenderTarget, begin_gl_render_pass,
+     create_gl_render_state, create_gl_texture_render_target, destroy_gl_texture_render_target,
+-    draw_gl_texture_render_target_result, end_gl_render_pass, get_gl_current_render_pass,
+-    register_gl_render_state_teardown, resize_gl_texture_render_target,
++    end_gl_render_pass, register_gl_render_state_teardown, resize_gl_texture_render_target,
++    resolve_gl_quad_material_renderer,
+ };
+ use glow::HasContext;
+
++use crate::gl_color_adjustment_material_feature::get_gl_render_proxy_color_adjustment;
+ use crate::gl_node2d::render_gl_scene2d;
+-use crate::gl_quad_batch_writer::flush_gl_quad_batch_writer;
++use crate::gl_quad_batch_writer::{
++    QUAD_BATCH_INSTANCE_FLOATS, ensure_gl_quad_batch_shader, pack_gl_quad_batch_material_instance,
++    prepare_gl_quad_batch_write, record_gl_quad_batch_color_scale_bias,
++    write_gl_quad_batch_affine_instance,
++};
+ use crate::scene2d_gl_runtime::ensure_scene2d_gl_runtime;
+ use crate::types::GlRenderCacheTargetEntry;
+
+ pub static GL_RENDER_CACHE_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
+-    format: None,
++    format: Some(BatchFormat::Quad),
+     create_data: noop_renderer_data::<GlRenderState>,
+     destroy_data: None,
+     is_dirty: None,
+@@ -63,22 +68,45 @@
+     let Some(target) = get_gl_render_cache_target(state, &cache.read().unwrap()) else {
+         return;
+     };
+-    // Drain pending batched geometry before the immediate composite quad; without the flush the
+-    // cached result draws ahead of geometry submitted earlier in the walk.
+-    flush_gl_quad_batch_writer(state);
+-    let Some(pass) = get_gl_current_render_pass(state) else {
+-        return;
+-    };
+-    // The proxy transform already carries the cache placement transform (folded in by the adapter),
+-    // so the target composites with an identity offset.
+-    let identity = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+-    let _ = draw_gl_texture_render_target_result(
++    let target = target.borrow();
++    let Some(material_renderer) = resolve_gl_quad_material_renderer(state, None) else {
++        return;
++    };
++    ensure_gl_quad_batch_shader(state);
++    let instance = prepare_gl_quad_batch_write(
+         state,
+-        &pass,
+-        render_proxy,
+-        &target.borrow(),
+-        &identity,
+-    );
++        target.texture,
++        false,
++        None,
++        render_proxy.blend_mode.as_ref(),
++        None,
++        material_renderer,
++        1,
++        None,
++    );
++    // The adapter has folded the cache placement into the proxy transform. Render targets have
++    // bottom-origin UVs, and the standard quad batch applies the proxy's effective color transform.
++    write_gl_quad_batch_affine_instance(
++        &mut state.gl_runtime.borrow_mut().quad_batch_writer_instance_data,
++        instance * QUAD_BATCH_INSTANCE_FLOATS,
++        &render_proxy.transform_2d,
++        f64::from(target.axes.width),
++        f64::from(target.axes.height),
++        0.0,
++        1.0,
++        1.0,
++        0.0,
++        0.0,
++        -1.0,
++        render_proxy.alpha,
++    );
++    pack_gl_quad_batch_material_instance(state, None, instance);
++    record_gl_quad_batch_color_scale_bias(
++        state,
++        get_gl_render_proxy_color_adjustment(render_proxy).as_ref(),
++        instance,
++    );
++    state.gl_runtime.borrow_mut().quad_batch_writer_count += 1;
+ }
+
+ pub fn enable_gl_render_cache(state: &mut GlRenderState) {

@@ -119,8 +119,7 @@ class PublicDesktopStageProbe
 
 		final tinted = redSquare(74);
 		tinted.y = 100;
-		tinted.alpha = 0.5;
-		tinted.transform.colorTransform = new ColorTransform(0.5);
+		tinted.transform.colorTransform = new ColorTransform(0.5, 1, 1, 0.5);
 		tinted.filters = [new ColorMatrixFilter()];
 		root.addChild(tinted);
 
