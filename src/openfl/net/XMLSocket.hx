@@ -6,7 +6,9 @@ import openfl.events.Event;
 import openfl.events.IOErrorEvent;
 import openfl.events.EventDispatcher;
 import openfl.events.ProgressEvent;
+#if !js
 import openfl.utils.ByteArray;
+#end
 
 /**
 	The XMLSocket class implements client sockets that let the OpenFL
@@ -103,7 +105,9 @@ class XMLSocket extends EventDispatcher
 	**/
 	public var timeout:Int;
 
+	#if !js
 	@:noCompletion private var __inputBuffer:ByteArray;
+	#end
 	@:noCompletion private var __socket:Socket;
 
 	/**
@@ -137,7 +141,9 @@ class XMLSocket extends EventDispatcher
 	{
 		super();
 
+		#if !js
 		__inputBuffer = new ByteArray();
+		#end
 
 		if (host != null)
 		{
@@ -157,7 +163,9 @@ class XMLSocket extends EventDispatcher
 		__removeSocketListeners();
 		__socket.close();
 		connected = false;
+		#if !js
 		__inputBuffer.clear();
+		#end
 	}
 
 	/**
@@ -207,7 +215,9 @@ class XMLSocket extends EventDispatcher
 	public function connect(host:String, port:Int):Void
 	{
 		connected = false;
+		#if !js
 		__inputBuffer.clear();
+		#end
 
 		if (__socket != null)
 		{
@@ -259,7 +269,9 @@ class XMLSocket extends EventDispatcher
 	@:noCompletion private function __onClose(_):Void
 	{
 		connected = false;
+		#if !js
 		__inputBuffer.clear();
+		#end
 		dispatchEvent(new Event(Event.CLOSE));
 	}
 
@@ -277,6 +289,9 @@ class XMLSocket extends EventDispatcher
 
 	@:noCompletion private function __onSocketData(_):Void
 	{
+		#if js
+		dispatchEvent(new DataEvent(DataEvent.DATA, false, false, __socket.readUTFBytes(__socket.bytesAvailable)));
+		#else
 		var bytesAvailable = __socket.bytesAvailable;
 
 		for (i in 0...bytesAvailable)
@@ -297,6 +312,7 @@ class XMLSocket extends EventDispatcher
 				__inputBuffer.writeByte(byte);
 			}
 		}
+		#end
 	}
 
 	@:noCompletion private function __removeSocketListeners():Void

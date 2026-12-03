@@ -1184,9 +1184,7 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 
 	@:noCompletion private function socket_onError(e):Void
 	{
-		#if (js && html5)
-		if (__flightSocket != null) __cleanSocket();
-		#end
+		// The browser can dispatch close after reporting the transport error.
 		dispatchEvent(new Event(IOErrorEvent.IO_ERROR));
 	}
 

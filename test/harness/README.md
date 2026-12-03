@@ -261,6 +261,11 @@ Build `URLLoaderCancellationProbe` from the same source directory with the web
 package. Run the browser transport check with
 `node test/harness/native-http-host.mjs --browser chromium <bundle>`.
 
+The web gate runs `WebXMLSocketProbe` with Node's WebSocket client and a
+loopback server. It checks the trailing null byte on send, message boundaries
+for incoming text and binary data, remote close, and the error and close
+sequence after a rejected handshake.
+
 ### Native TCP sockets
 
 The desktop gate builds and runs `NativeSocketLoopback` on HashLink and hxcpp

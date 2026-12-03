@@ -176,18 +176,18 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 
 ### `XMLSocket`
 
-- `[x]` `new(host = null, port = 80)` creates an internal Socket, registers
-  forwarding listeners, initializes `connected = false`, and optionally begins
-  connecting. `timeout` is copied to the Socket when connecting.
-- `[x]` The internal `connect`, `close`, `ioError`, `securityError`, and
-  `socketData` lifecycle is forwarded. Connect sets `connected = true`; close
-  sets it false.
-- `[x]` `send(object)` writes `Std.string(object)` followed by one null byte and
-  flushes. Incoming UTF-8 text is accumulated across packets, split at null
-  delimiters, and each complete message dispatches `DataEvent.DATA`; delimiters
-  are not included and an incomplete tail is retained.
-- `[ ]` **Owner builder3.** Verify HTML5 XMLSocket framing and error behavior against the published
-  package and a supported WebSocket host.
+- `[x]` `new(host = null, port = 80)` optionally begins connecting.
+  `connect` creates the internal Socket and registers listeners. Flight
+  applies a positive `timeout` to that Socket.
+- `[x]` `connect` and `close` update the connection state. Browser
+  WebSocket failures dispatch `ioError` and forward the transport's
+  subsequent `close` event.
+- `[x]` `send(object)` writes `Std.string(object)` followed by one null byte
+  and flushes. Native reception accumulates UTF-8 bytes across TCP reads and
+  dispatches each null-terminated message. HTML5 reads each WebSocket message
+  through `readUTFBytes` and dispatches it immediately.
+- `[x]` The WebSocket loopback matches the published OpenFL 9.5.2 npm
+  package, the guarded Haxe release, and Flight ESM.
 
 ### `DatagramSocket`
 
