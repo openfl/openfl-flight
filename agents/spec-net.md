@@ -40,9 +40,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 - `[x]` Native `manageCookies` rejects domain cookies scoped to a public suffix.
   An exact public-suffix origin can set a host-only cookie. The bundled list
   includes ICANN and private rules, wildcards, and exceptions.
-- `[ ]` **Owner builder3.** `authenticate` and `cacheResponse` occur in the broader AIR API but are
-  not declared by non-Flash OpenFL 9.5.2. `digest` and `useRedirectedURL` are likewise compiled out.
-  The adapter intentionally does not add them.
+- `[x]` The portable `URLRequest.hx` matches the verified 9.5.2 source.
+  The AIR alias supplies `authenticate` and `cacheResponse` where supported.
+  The portable `digest` and `useRedirectedURL` declarations are comments.
 - `[x]` `URLRequestHeader.new(name = "", value = "")` stores its two mutable
   strings without validation. Header restrictions are enforced, if at all, by
   the transport.
@@ -72,10 +72,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   and other unsuccessful statuses as `ioError`. A successful response stores
   `data` before `complete`; an unsuccessful response may store decoded data
   before its error event in the current adapter.
-- `[x]` Although progress event objects carry byte counts, the executable
-  9.5.2 handlers never assign those values to the public `bytesLoaded` and
-  `bytesTotal` fields; they remain zero. The current adapter preserves this
-  quirk. Missing/unknown content length appears as a zero event total.
+- `[x]` Progress event objects carry byte counts. The executable 9.5.2
+  handlers leave `URLLoader.bytesLoaded` and `bytesTotal` at zero; the Flight
+  loader also exposes transport counts through these public fields. Missing
+  or unknown content length appears as a zero event total.
 - `[x]` `URLLoaderCancellationProbe` checks idle and repeated close, aborts
   a stalled response during progress, and reuses the loader for a second
   request. The loopback runner verifies that the server observes the abort.
@@ -87,20 +87,20 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 
 ### `URLStream`
 
-- `[x]` `new()` creates an empty stream whose intended byte order is
-  `Endian.BIG_ENDIAN`. `objectEncoding` is a mutable field and otherwise has
-  the target's default null/zero initialization until assigned.
+- `[x]` `new()` creates an empty stream. A loaded body takes the byte order
+  of its `ByteArray`. `objectEncoding` is mutable and has the target's
+  default null/zero initialization until assigned.
 - `[x]` `load(request)` starts a binary request. Portable 9.5.2 listens only to
   its internal loader's `progress`, `complete`, `ioError`, and `securityError`;
   it does **not** forward `open`, `httpStatus`, or `httpResponseStatus`, despite
   those events appearing in the API prose. The adapter matches this event
   surface.
-- `[x]` On success, the complete response becomes the internal `ByteArray`, a
-  final progress event is dispatched, then `Event.COMPLETE`. `bytesAvailable`
-  is `data.length - data.position` or zero with no data.
-- `[ ]` **Owner builder3.** Compare when URLStream becomes readable during progress. The portable
-  9.5.2 URLLoader generally publishes the completed body, so a streaming extension requires a
-  reference case.
+- `[x]` Before the first response completes, progress reports transport
+  counts and the stream has zero readable bytes. On success the complete
+  response becomes the internal `ByteArray`, a final `0/0` progress event
+  makes it readable, then `Event.COMPLETE` fires. When reusing a stream, a
+  previous completed body stays available until the replacement completes.
+  `bytesAvailable` is `data.length - data.position` or zero with no data.
 - `[x]` `connected` always returns `false` in portable 9.5.2 and in the adapter;
   it is not a loading-state property.
 - `[x]` `readBoolean`, `readByte`, `readBytes`, `readDouble`, `readFloat`,
@@ -109,15 +109,14 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   exactly to the current internal ByteArray, consuming its position and throwing
   `EOFError` for insufficient data. Calling while data is null fails by null
   access rather than a purpose-built IOError.
-- `[x]` `readObject()` returns null unconditionally in the executable portable
-  9.5.2 source; the adapter retains that stub. The `objectEncoding` value is
-  copied to loaded data but not used by this method.
-- `[x]` `endian` reads/writes the internal ByteArray. Before the first `load`,
-  the 9.5.2 getter and setter dereference null; the adapter setter safely
-  remembers the value but the getter retains the null-data quirk. During/after
-  load, byte-order changes affect all numeric reads.
-- `[ ]` **Owner builder3.** Verify URLStream close during download, readable-data disposal, and
-  suppression of queued callbacks against 9.5.2.
+- `[x]` `readObject()` returns null unconditionally in portable 9.5.2 and in
+  the adapter.
+- `[x]` `endian` reads and writes the current ByteArray. The getter and
+  setter fail by null access until there is a body.
+- `[x]` `close()` removes loader listeners and discards readable data.
+  Closing while a download is pending also cancels the Flight request.
+  Closing from the synthetic final progress listener still allows the
+  already-completed response's synchronous `complete` event to fire.
 
 ### `URLVariables`
 

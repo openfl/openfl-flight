@@ -251,9 +251,11 @@ the same checks over HTTPS, set `OPENFL_TEST_CERTIFICATE` and
 `OPENFL_TEST_PRIVATE_KEY` to a test PEM certificate for localhost and its key.
 The loopback checks cookie reuse across redirects and loader instances,
 `manageCookies` opt-out, expiry, and behavior on HTTP and HTTPS. It also
-checks that an in-flight response disconnects when closed and that the same
-loader can complete a replacement request. Set `OPENFL_FLIGHT_TEST_BACKEND`
-to `winit` to use Winit.
+checks that closing either a URLLoader or URLStream disconnects the in-flight
+response and that the same object can complete a replacement request.
+URLStream also checks when the body becomes readable and when close takes
+effect during the final progress notification. Set
+`OPENFL_FLIGHT_TEST_BACKEND` to `winit` to use Winit.
 
 Build `URLLoaderCancellationProbe` from the same source directory with the web
 package. Run the browser transport check with

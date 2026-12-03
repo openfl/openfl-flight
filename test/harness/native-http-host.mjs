@@ -15,7 +15,7 @@ if (!command || (browser && args.length !== 1)) {
 }
 const bundle = browser ? readFileSync(args[0]) : null;
 
-let cancelled = false;
+const cancelled = new Set();
 const sessionCookie = process.env.OPENFL_TEST_CERTIFICATE
   ? 'session=active; transport=tls'
   : 'session=active';
@@ -93,7 +93,8 @@ server.on('request', async (request, response) => {
       break;
     }
     case '/cancel':
-      response.on('close', () => { cancelled = true; });
+    case '/stream-cancel':
+      response.on('close', () => { cancelled.add(url.pathname); });
       response.writeHead(200, { 'Content-Length': 131072 }).write(Buffer.alloc(65536));
       break;
     case '/after-cancel':
@@ -126,7 +127,7 @@ try {
     const [status] = await once(child, 'close');
     assert.equal(status, 0);
     if (browser) assert.match(output, /data-url-loader-cancel="pass"/);
-    assert.equal(cancelled, true);
+    assert.deepEqual(cancelled, new Set(['/cancel', '/stream-cancel']));
   } finally {
     clearTimeout(timeout);
   }

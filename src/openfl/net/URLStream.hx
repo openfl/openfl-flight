@@ -106,11 +106,7 @@ class URLStream extends EventDispatcher implements IDataInput
 
 	// @:require(flash11_4) public var position:Float;
 	@:noCompletion private var __data:ByteArray;
-	@:noCompletion private var __endian:Endian;
-	@:noCompletion private var __loadGeneration:Int = 0;
 	@:noCompletion private var __loader:URLLoader;
-	@:noCompletion private var __loaded:Float = 0;
-	@:noCompletion private var __total:Float = 0;
 
 	#if openfljs
 	@:noCompletion private static function __init__()
@@ -130,13 +126,8 @@ class URLStream extends EventDispatcher implements IDataInput
 	{
 		super();
 
-		__endian = Endian.BIG_ENDIAN;
 		__loader = new URLLoader();
 		__loader.dataFormat = URLLoaderDataFormat.BINARY;
-		__loader.addEventListener(Event.COMPLETE, function(_) __onComplete());
-		__loader.addEventListener(ProgressEvent.PROGRESS, function(event) __onProgress(event));
-		__loader.addEventListener(IOErrorEvent.IO_ERROR, function(event) dispatchEvent(event.clone()));
-		__loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, function(event) dispatchEvent(event.clone()));
 	}
 
 	/**
@@ -148,7 +139,7 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function close():Void
 	{
-		__loadGeneration++;
+		__removeEventListeners();
 		__data = null;
 		__loader.close();
 	}
@@ -283,13 +274,8 @@ class URLStream extends EventDispatcher implements IDataInput
 	**/
 	public function load(request:URLRequest):Void
 	{
-		__loadGeneration++;
-		__loaded = 0;
-		__total = 0;
-		__data = new ByteArray();
-		__data.endian = __endian;
-		__data.objectEncoding = objectEncoding;
-
+		__removeEventListeners();
+		__addEventListeners();
 		__loader.load(request);
 	}
 
@@ -597,23 +583,48 @@ class URLStream extends EventDispatcher implements IDataInput
 	}
 
 	// @:require(flash11_4) public function stop ():Void;
-	@:noCompletion private function __onProgress(event:ProgressEvent):Void
+	@:noCompletion private function __addEventListeners():Void
 	{
-		__loaded = event.bytesLoaded;
-		__total = event.bytesTotal;
-		dispatchEvent(event.clone());
+		__loader.addEventListener(Event.COMPLETE, loader_onComplete);
+		__loader.addEventListener(IOErrorEvent.IO_ERROR, loader_onIOError);
+		__loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, loader_onSecurityError);
+		__loader.addEventListener(ProgressEvent.PROGRESS, loader_onProgressEvent);
 	}
 
-	@:noCompletion private function __onComplete():Void
+	@:noCompletion private function __removeEventListeners():Void
 	{
-		var generation = __loadGeneration;
+		__loader.removeEventListener(Event.COMPLETE, loader_onComplete);
+		__loader.removeEventListener(IOErrorEvent.IO_ERROR, loader_onIOError);
+		__loader.removeEventListener(SecurityErrorEvent.SECURITY_ERROR, loader_onSecurityError);
+		__loader.removeEventListener(ProgressEvent.PROGRESS, loader_onProgressEvent);
+	}
+
+	@:noCompletion private function loader_onComplete(event:Event):Void
+	{
+		__removeEventListeners();
 		__data = __loader.data;
-		__data.endian = __endian;
-		__data.objectEncoding = objectEncoding;
-		var loaded = __loaded > 0 ? __loaded : __data.length;
-		var total = __total > 0 ? __total : loaded;
-		dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, loaded, total));
-		if (generation == __loadGeneration) dispatchEvent(new Event(Event.COMPLETE));
+
+		// OpenFL 9.5.2's loader leaves its counters at zero.
+		dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, 0, 0));
+		dispatchEvent(new Event(Event.COMPLETE));
+	}
+
+	@:noCompletion private function loader_onIOError(event:IOErrorEvent):Void
+	{
+		__removeEventListeners();
+		dispatchEvent(event);
+	}
+
+	@:noCompletion private function loader_onSecurityError(event:SecurityErrorEvent):Void
+	{
+		__removeEventListeners();
+		dispatchEvent(event);
+	}
+
+	@:noCompletion private function loader_onProgressEvent(event:ProgressEvent):Void
+	{
+		__data = __loader.data;
+		dispatchEvent(event);
 	}
 
 	@:noCompletion private inline function __readBuffer():ByteArray
@@ -645,9 +656,7 @@ class URLStream extends EventDispatcher implements IDataInput
 
 	private function set_endian(value:Endian):Endian
 	{
-		__endian = value;
-		if (__data != null) __data.endian = value;
-		return value;
+		return __readBuffer().endian = value;
 	}
 }
 #else

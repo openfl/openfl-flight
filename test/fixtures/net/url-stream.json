@@ -57,5 +57,33 @@
     "first": 258,
     "objectEncoding": 10,
     "availableAfterFirst": 1
+  },
+  "progressLifecycle": {
+    "endianSetUnavailable": true,
+    "events": [
+      {
+        "loaded": 1,
+        "available": 0,
+        "target": true,
+        "total": 2
+      },
+      {
+        "loaded": 1,
+        "available": 0,
+        "target": true,
+        "total": 2
+      },
+      {
+        "loaded": 0,
+        "available": 2,
+        "target": true,
+        "total": 0
+      },
+      {
+        "complete": true,
+        "available": 0
+      }
+    ],
+    "endianUnavailable": true
   }
 }

@@ -24,6 +24,7 @@ class URLStreamScenario
 			dataInput: testDataInput(),
 			loadStart: testLoadStart(),
 			completedBody: testCompletedBody(),
+			progressLifecycle: testProgressLifecycle(),
 			primitiveReads: testPrimitiveReads(),
 			requestMapping: testRequestMapping()
 		};
@@ -180,9 +181,7 @@ class URLStreamScenario
 		data.position = 0;
 		var loader = @:privateAccess stream.__loader;
 		loader.data = data;
-		loader.bytesLoaded = 3;
-		loader.bytesTotal = 3;
-		@:privateAccess stream.loader_onComplete(new Event(Event.COMPLETE));
+		loader.dispatchEvent(new Event(Event.COMPLETE));
 		#end
 
 		return {
@@ -192,6 +191,38 @@ class URLStreamScenario
 			readBack: [stream.readUnsignedByte(), stream.readUnsignedByte(), stream.readUnsignedByte()],
 			responseStatus: responseStatus
 		};
+	}
+
+	private static function testProgressLifecycle():Dynamic
+	{
+		var stream = new URLStream();
+		var loader = @:privateAccess stream.__loader;
+		var request = new URLRequest("data:application/octet-stream;base64,AQI=");
+		var events:Array<Dynamic> = [];
+		stream.addEventListener(ProgressEvent.PROGRESS, function(event)
+		{
+			events.push({loaded: event.bytesLoaded, total: event.bytesTotal, available: stream.bytesAvailable, target: event.target == stream});
+			if (event.bytesLoaded == 0) stream.close();
+		});
+		stream.addEventListener(Event.COMPLETE, function(_) events.push({complete: true, available: stream.bytesAvailable}));
+
+		stream.load(request);
+		var endianUnavailable = errorClass(function()
+		{
+			var value = stream.endian;
+		}) != null;
+		var endianSetUnavailable = errorClass(function():Void stream.endian = Endian.BIG_ENDIAN) != null;
+		loader.dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, 1, 2));
+		stream.close();
+		loader.dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, 2, 2));
+		loader.dispatchEvent(new Event(Event.COMPLETE));
+
+		stream.load(request);
+		loader.dispatchEvent(new ProgressEvent(ProgressEvent.PROGRESS, false, false, 1, 2));
+		loader.data = ByteArray.fromBytes(Bytes.ofHex("0102"));
+		loader.dispatchEvent(new Event(Event.COMPLETE));
+
+		return {endianUnavailable: endianUnavailable, endianSetUnavailable: endianSetUnavailable, events: events};
 	}
 
 	private static function testRequestMapping():Dynamic

@@ -589,16 +589,13 @@ adapter does not add a new method for it.
   The browser Flight ESM adapter passes its abort signal to `sendNetRequest`.
   `URLLoader.close()` cancels the request in that build, and `URLStream.close()`
   closes its internal loader. The legacy adapter suppresses stale callbacks.
-  Flight internally reads response streams
-  and emits byte counts, but progress signals contain no downloaded chunk and
-  `NetResponse.body` is available only after completion; `URLStream` therefore
-  cannot expose bytes incrementally during progress. Flight also exposes status
-  and headers only with the completed body, so OpenFL's earlier
-  `httpResponseStatus` timing cannot be reproduced. `URLLoader` preserves the
-  final status/event ordering through `flight.Net`; OpenFL 9.5.2 `URLStream`
-  itself forwards only progress, completion, and error events from its internal
-  loader, so the adapter deliberately retains its lack of `open`, `httpStatus`,
-  and `httpResponseStatus` events and properties. The current native Flight
+  Flight internally reads response streams and emits counts. Portable OpenFL
+  9.5.2 also publishes the binary body only when the request completes.
+  `URLStream` makes that body available with a final `0/0` progress event
+  before `complete`. It forwards progress, completion and error, matching
+  the listener set of the 9.5.2 implementation. `URLLoader` sends both HTTP
+  status events after the body arrives, matching the portable 9.5.2 event
+  order. The current native Flight
   package exposes the HTTP host in Haxe. Sending requests through that host
   still needs the native C completion and request bindings in the Haxe facade.
   Native HashLink and hxcpp builds share Haxe's HTTP client, TLS sockets and

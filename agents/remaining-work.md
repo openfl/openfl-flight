@@ -67,7 +67,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [373](spec-remaining.md?plain=1#L373)
 
-## builder3 (55 items)
+## builder3 (52 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -78,10 +78,9 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 - `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63)
 - `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)
-- URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [101](spec-net.md?plain=1#L101), [119](spec-net.md?plain=1#L119)
-- Stream and datagram sockets · `spec-net.md` · [175](spec-net.md?plain=1#L175), [190](spec-net.md?plain=1#L190), [195](spec-net.md?plain=1#L195)
-- Local files · `spec-net.md` · [282](spec-net.md?plain=1#L282)
-- `NetConnection`, `NetStream`, and companions · `spec-net.md` · [352](spec-net.md?plain=1#L352), [375](spec-net.md?plain=1#L375)
+- Stream and datagram sockets · `spec-net.md` · [174](spec-net.md?plain=1#L174), [189](spec-net.md?plain=1#L189), [194](spec-net.md?plain=1#L194)
+- Local files · `spec-net.md` · [281](spec-net.md?plain=1#L281)
+- `NetConnection`, `NetStream`, and companions · `spec-net.md` · [351](spec-net.md?plain=1#L351), [374](spec-net.md?plain=1#L374)
 - `openfl.sensors` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44), [67](spec-remaining.md?plain=1#L67), [72](spec-remaining.md?plain=1#L72), [83](spec-remaining.md?plain=1#L83), [87](spec-remaining.md?plain=1#L87), [90](spec-remaining.md?plain=1#L90), [94](spec-remaining.md?plain=1#L94)
 - `openfl.printing` · `spec-remaining.md` · [109](spec-remaining.md?plain=1#L109), [111](spec-remaining.md?plain=1#L111), [115](spec-remaining.md?plain=1#L115)
 - `openfl.filesystem` · `spec-remaining.md` · [152](spec-remaining.md?plain=1#L152), [157](spec-remaining.md?plain=1#L157), [163](spec-remaining.md?plain=1#L163), [168](spec-remaining.md?plain=1#L168), [173](spec-remaining.md?plain=1#L173), [177](spec-remaining.md?plain=1#L177), [189](spec-remaining.md?plain=1#L189), [191](spec-remaining.md?plain=1#L191), [201](spec-remaining.md?plain=1#L201), [219](spec-remaining.md?plain=1#L219), [222](spec-remaining.md?plain=1#L222), [225](spec-remaining.md?plain=1#L225), [229](spec-remaining.md?plain=1#L229), [244](spec-remaining.md?plain=1#L244), [253](spec-remaining.md?plain=1#L253), [257](spec-remaining.md?plain=1#L257), [260](spec-remaining.md?plain=1#L260), [263](spec-remaining.md?plain=1#L263)
