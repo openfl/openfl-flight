@@ -39,8 +39,16 @@ class PublicStageTouchProbe
 		final left = box(20, 0x29A86F);
 		final right = box(80, 0x994010);
 		left.tabEnabled = right.tabEnabled = true;
-		root.addChild(left);
-		root.addChild(right);
+		final leftBranch = new Sprite();
+		leftBranch.x = 16;
+		left.x = 4;
+		leftBranch.addChild(left);
+		root.addChild(leftBranch);
+		final rightBranch = new Sprite();
+		rightBranch.x = 76;
+		right.x = 4;
+		rightBranch.addChild(right);
+		root.addChild(rightBranch);
 		// Each front branch covers the right point geometrically, but cannot take the hit.
 		final disabled = box(80, 0xFFFFFF);
 		disabled.mouseEnabled = disabled.mouseChildren = false;
@@ -122,6 +130,28 @@ class PublicStageTouchProbe
 		});
 		var leftReleases = 0;
 		left.addEventListener(MouseEvent.RELEASE_OUTSIDE, _ -> leftReleases++);
+		final mouseOrder:Array<String> = [];
+		right.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
+			if (event.buttonDown && mouseOrder.length == 0) mouseOrder.push("move");
+		});
+		left.addEventListener(MouseEvent.MOUSE_OUT, event -> {
+			if (event.relatedObject != null || event.localX != 70) throw "Wrong mouse-out related target or coordinates.";
+			mouseOrder.push("out");
+		});
+		leftBranch.addEventListener(MouseEvent.ROLL_OUT, event -> {
+			if (event.target != leftBranch || event.localX != 70 || event.relatedObject != null || event.bubbles)
+				throw "Wrong roll-out leaf coordinates or ancestor target.";
+			mouseOrder.push("rollOut");
+		});
+		rightBranch.addEventListener(MouseEvent.ROLL_OVER, event -> {
+			if (event.target != rightBranch || event.localX != 10 || event.relatedObject != null || event.bubbles)
+				throw "Wrong roll-over leaf coordinates or ancestor target.";
+			mouseOrder.push("rollOver");
+		});
+		right.addEventListener(MouseEvent.MOUSE_OVER, event -> {
+			if (event.relatedObject != null || event.localX != 10) throw "Wrong mouse-over related target or coordinates.";
+			mouseOrder.push("over");
+		});
 		var rightDowns = 0;
 		right.addEventListener(MouseEvent.MOUSE_DOWN, _ -> {
 			if (stage.focus != left) throw "The vetoed mouse focus change took effect.";
@@ -130,6 +160,11 @@ class PublicStageTouchProbe
 
 		var clicks = 0;
 		var keyboardReady = false;
+		final rawClickCounts:Array<Int> = [];
+		right.addEventListener(MouseEvent.MOUSE_UP, event -> {
+			rawClickCounts.push(event.clickCount);
+			mouseOrder.push("up");
+		});
 		var done = false;
 		var activated = false;
 		var closeDeactivated = false;
@@ -154,10 +189,15 @@ class PublicStageTouchProbe
 				throw "The Stage capture phase did not see the hit target.";
 			event.stopPropagation();
 		}, true);
-		right.addEventListener(MouseEvent.CLICK, _ -> {
-			if (keyboardReady || ++clicks != 2) return;
+		right.addEventListener(MouseEvent.CLICK, event -> {
+			if (keyboardReady) return;
+			if (event.clickCount != 0) throw "A Stage click inherited the host button count.";
+			mouseOrder.push("click");
+			if (++clicks != 2) return;
 			if (stage.focus != right || focusChanges != 2 || rightDowns != 1 || leftReleases != 1)
 				throw "Wrong mouse focus, capture stop, or release-outside behavior.";
+			if (rawClickCounts.join(",") != "1,1,2" || mouseOrder.join(",") != "move,out,rollOut,rollOver,over,up,up,click,up,click")
+				throw 'Wrong raw click counts or mouse order $rawClickCounts, $mouseOrder.';
 			final expected = [
 				"touchBegin:capture", "touchBegin:left", "touchBegin:bubble",
 				"touchMove:right", "touchOut:left", "touchRollOut:left", "touchRollOver:right", "touchOver:right",

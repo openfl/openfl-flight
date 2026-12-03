@@ -169,11 +169,11 @@ routers for those paths. The current core programmatic router is close to the
   the clicks are less than 500 ms apart, then clears the accumulated click.
   `PublicStageWebSmoke` checks two clicks on one target, target changes, and
   disabled targets.
-- [ ] **Owner builder2.** On Lime 8.1+, raw down/up events may receive `window.clickCount`;
-  synthesized click/double-click events in this source are created with `clickCount == 0`. The
-  adapter has no corresponding raw count.
-- [ ] **Owner builder2.** OpenFL dispatch order is the original down/up/move event first, then any
-  synthesized click, then hover-transition events. This sequencing is absent.
+- [x] Raw down/up events use the window's per-button click count on all Flight
+  hosts. Synthesized clicks retain a count of zero. The physical input probe
+  checks the counts across a cross-target release and two rapid clicks.
+- [x] The public probe checks movement before hover transitions and raw
+  releases before any synthesized click on Chromium, SDL, and Winit.
 
 ### Over/out and roll transitions
 
@@ -181,10 +181,9 @@ routers for those paths. The current core programmatic router is close to the
   non-bubbling `ROLL_OUT` to departed members, non-bubbling `ROLL_OVER` to new
   members, then bubbling `MOUSE_OVER` on the new path. The browser smoke checks
   the order on a movement between branches and verifies direct ancestor targets.
-- [ ] **Owner builder2.** Generated over/out events leave `relatedObject` null in the 9.5.2 source.
-  Roll-event `localX`/`localY` are computed in the old/new leaf target's space even when the roll
-  event targets an ancestor. These surprising details need fixtures before a future bridge is
-  implemented.
+- [x] Generated over/out events leave `relatedObject` null. Roll coordinates
+  remain in the old or new leaf's space when the event targets an ancestor.
+  The public probe uses separately translated branches to check both cases.
 - [x] Stage rechecks its hover target on pending mouse processing. The browser
   smoke hides the hovered Sprite and observes `MOUSE_OUT` at the same pointer
   position with a null `relatedObject`.

@@ -188,11 +188,11 @@ Legend:
   a same-target tap, a release across targets, and suppression in `NONE`.
   The required gate runs real input on Chromium and both native hosts.
 
-- [ ] **Owner builder2.** Reference pointer dispatch derives one hit stack, preserves related
-  targets, and orders `MOUSE_OUT`, ancestor `ROLL_OUT`, ancestor `ROLL_OVER`, then `MOUSE_OVER`. It
-  tracks each mouse button's down target, synthesizes click/right/middle/double-click or
-  `RELEASE_OUTSIDE`, and honors wheel/default cancellation. Adapter handling emits only the incoming
-  down/move/up event at a reconstructed target.
+- [x] Stage routes pointer events on its hit stack and orders MOUSE_OUT,
+  ancestor ROLL_OUT, ancestor ROLL_OVER, then MOUSE_OVER. The public input
+  probe verifies those transitions, host click counts, and release outside
+  on Chromium, SDL, and Winit. The public browser Stage probe also checks
+  right/middle/double-click synthesis and cancellation of the DOM wheel.
 - [ ] **Owner builder2.** `MouseEvent.updateAfterEvent()` triggers `__renderAfterEvent`, and cursor
   selection walks the active hit stack/down target. Both adapter hooks are absent; wheel and
   leave-window input are also not registered.

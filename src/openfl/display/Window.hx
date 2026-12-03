@@ -143,6 +143,7 @@ class Window #if lime extends LimeWindow #end
 	#if !flash
 	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __closing = false;
+	private final __pointerClicks:Map<Int, {x:Float, y:Float, timeStamp:Float, count:Int}> = [];
 	#end
 	#if openfl_flight_web
 	private var __webWindow:FlightWebWindow;
@@ -156,7 +157,6 @@ class Window #if lime extends LimeWindow #end
 	private var __suppressDesktopText:Bool;
 	#end
 	private var __desktopActive = false;
-	private final __desktopClicks:Map<Int, {x:Float, y:Float, timeStamp:Float, count:Int}> = [];
 	private var __inDesktopDraw = false;
 	private var __closeAfterDesktopDraw = false;
 	#else
@@ -406,7 +406,11 @@ class Window #if lime extends LimeWindow #end
 		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
 		FlightSignals.connectSignal(input.onPointerMove, event -> __onWebPointer(event, 0));
 		FlightSignals.connectSignal(input.onPointerCancel, event -> {
-			if (stage != null && event.pointerType == "mouse") stage.__cancelPointer();
+			if (stage != null && event.pointerType == "mouse")
+			{
+				__pointerClicks.clear();
+				stage.__cancelPointer();
+			}
 		});
 		FlightSignals.connectSignal(input.onWheel, __onWebWheel);
 		__webTextInput = new FlightWebTextInput(input, __webWindow.inputSource, canvas,
@@ -432,7 +436,11 @@ class Window #if lime extends LimeWindow #end
 	}
 
 	private function __onWebFocus(_:js.html.Event):Void if (stage != null) stage.__windowFocusIn();
-	private function __onWebBlur(_:js.html.Event):Void if (stage != null) stage.__windowFocusOut();
+	private function __onWebBlur(_:js.html.Event):Void
+	{
+		__pointerClicks.clear();
+		if (stage != null) stage.__windowFocusOut();
+	}
 	private function __onWebLeave(_:js.html.Event):Void if (stage != null) stage.__onWindowLeave();
 	private function __onWebContextMenu(event:js.html.Event):Void
 	{
@@ -498,7 +506,12 @@ class Window #if lime extends LimeWindow #end
 		}
 		currentStage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
 		if (action == 0) currentStage.__queueMouseMove(x, y);
-		else currentStage.__onMouseButton(x, y, Std.int(event.button), action == 1, 1);
+		else
+		{
+			final button = Std.int(event.button);
+			final pressed = action == 1;
+			currentStage.__onMouseButton(x, y, button, pressed, __pointerClickCount(button, event.x, event.y, event.timeStamp, pressed));
+		}
 	}
 
 	private function __onWebWheel(event:InputPointerData):Void
@@ -611,20 +624,11 @@ class Window #if lime extends LimeWindow #end
 			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale);
 			case DOWN, UP:
 				final pressed = event.action == DOWN;
-				final click = __desktopClicks.get(event.button);
-				var count = click == null ? 1 : click.count;
-				if (pressed)
-				{
-					// Flight normalizes pointer timestamps to milliseconds on both hosts.
-					final consecutive = click != null && event.timeStamp >= click.timeStamp && event.timeStamp - click.timeStamp < 500
-						&& Math.abs(event.x - click.x) <= 32 && Math.abs(event.y - click.y) <= 32;
-					count = consecutive ? Std.int(Math.min(count + 1, 255)) : 1;
-					__desktopClicks.set(event.button, {x: event.x, y: event.y, timeStamp: event.timeStamp, count: count});
-				}
+				final count = __pointerClickCount(event.button, event.x, event.y, event.timeStamp, pressed);
 				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count);
 			case WHEEL: current.__onMouseWheel(event.wheelPixels ? -event.deltaY * scale : -event.deltaY);
 			case CANCEL:
-				__desktopClicks.clear();
+				__pointerClicks.clear();
 				current.__cancelPointer();
 			case RELATIVE_MOVE:
 		}
@@ -641,7 +645,7 @@ class Window #if lime extends LimeWindow #end
 			final current = stage;
 			if (active) current.__windowFocusIn(); else
 			{
-				__desktopClicks.clear();
+				__pointerClicks.clear();
 				current.__windowFocusOut();
 			}
 			if (stage == current && current.nativeWindow != null)
@@ -737,6 +741,18 @@ class Window #if lime extends LimeWindow #end
 	#end
 
 	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __pointerClickCount(button:Int, x:Float, y:Float, timeStamp:Float, pressed:Bool):Int
+	{
+		final last = __pointerClicks.get(button);
+		if (!pressed) return last == null ? 1 : last.count;
+		// Flight supplies normalized milliseconds on all three hosts.
+		final consecutive = last != null && timeStamp >= last.timeStamp && timeStamp - last.timeStamp < 500
+			&& Math.abs(x - last.x) <= 32 && Math.abs(y - last.y) <= 32;
+		final count = consecutive ? Std.int(Math.min(last.count + 1, 255)) : 1;
+		__pointerClicks.set(button, {x: x, y: y, timeStamp: timeStamp, count: count});
+		return count;
+	}
+
 	private function __deactivateClosingStage(current:Stage):haxe.Exception
 	{
 		try
