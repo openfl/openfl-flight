@@ -44,7 +44,10 @@ try {
 <script src="./Main.js"></script>
 <script>new Main(); document.body.dataset.result = "pass";</script>
 `);
-  const dom = run(process.env.CHROMIUM ?? 'chromium', ['--headless', '--dump-dom', pathToFileURL(html).href]);
+  const dom = run(process.env.CHROMIUM ?? 'chromium', [
+    '--headless', '--user-data-dir=' + path.join(temp, 'chromium'), '--disable-background-networking',
+    '--dump-dom', pathToFileURL(html).href,
+  ]);
   assert.match(dom, /data-result="pass"/);
   console.log('PASS Royale SWC JSModule retention and minified OpenFL browser consumer');
 } finally {
