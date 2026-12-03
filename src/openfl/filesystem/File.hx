@@ -1,6 +1,14 @@
 package openfl.filesystem;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
+#if (flight >= "0.6.0" && (hl || cpp))
+#if openfl_flight_desktop_dialog
+import openfl.display._internal.FlightDesktopFileDialog;
+import openfl.display._internal.FlightDesktopFileDialog.FlightDesktopFileDialogMode;
+#end
+import openfl.utils._internal.NativeWorkerLoop;
+import sys.thread.Thread;
+#else
 import flight.App as FlightApp;
 import flight.Dialog as FlightDialog;
 import flight.FileSystem as FlightFileSystem;
@@ -19,6 +27,7 @@ import flight.types.HasDialogFileOpen as FlightOpenDialogHost;
 import flight.types.HasDialogFileSave as FlightSaveDialogHost;
 import flight.types.HasStorageFileSystem as FlightFileSystemHost;
 import flight.types.Host as FlightHost;
+#end
 import haxe.io.Bytes;
 import haxe.io.Path;
 #if lime
@@ -46,6 +55,11 @@ import flight.hostClay.HostClay as FlightHostClay;
 import flight.hostLime.HostLime as FlightHostLime;
 import flight.hostLime.LimeFileSystem as FlightLimeFileSystem;
 import lime.app.Application as LimeApplication;
+#end
+
+#if (flight >= "0.6.0" && (hl || cpp))
+private typedef FlightFileEntry = {name:String, path:String, isDirectory:Bool};
+private typedef FlightFileStat = {size:Float, modifiedTime:Float, createdTime:Float, isDirectory:Bool, isSymlink:Bool};
 #end
 
 /**
@@ -448,9 +462,17 @@ class File extends FileReference
 	 */
 	public static inline function getFileBytes(path:String):ByteArray
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		try
+		{
+			return ByteArray.fromBytes(SysFile.getBytes(path));
+		}
+		catch (_:Dynamic) throw new Error("File does not exist.", 3003);
+		#else
 		var source:FlightUInt8Array = __resolveFlight(FlightFileSystem.readBinaryFile(__getFlightFileSystemHost(), path), null);
 		if (source == null) throw new Error("File does not exist.", 3003);
 		return ByteArray.fromBytes(__flightBytes(source));
+		#end
 	}
 
 	/**
@@ -461,9 +483,17 @@ class File extends FileReference
 	 */
 	public static inline function getFileText(path:String):String
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		try
+		{
+			return SysFile.getContent(path);
+		}
+		catch (_:Dynamic) throw new Error("File does not exist.", 3003);
+		#else
 		var result = __resolveFlight(FlightFileSystem.readTextFile(__getFlightFileSystemHost(), path), null);
 		if (result == null) throw new Error("File does not exist.", 3003);
 		return result;
+		#end
 	}
 
 	/**
@@ -474,12 +504,20 @@ class File extends FileReference
 	 */
 	public static inline function saveBytes(path:String, bytes:ByteArray):Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		try
+		{
+			SysFile.saveBytes(path, bytes);
+		}
+		catch (_:Dynamic) throw new Error("File could not be written.");
+		#else
 		var sourceBytes:Bytes = bytes;
 		var source = new FlightUInt8Array(sourceBytes);
 		if (!__resolveFlight(FlightFileSystem.writeBinaryFile(__getFlightFileSystemHost(), path, source), false))
 		{
 			throw new Error("File could not be written.");
 		}
+		#end
 	}
 
 	/**
@@ -490,10 +528,18 @@ class File extends FileReference
 	 */
 	public static inline function saveText(path:String, text:String):Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		try
+		{
+			SysFile.saveContent(path, text);
+		}
+		catch (_:Dynamic) throw new Error("File could not be written.");
+		#else
 		if (!__resolveFlight(FlightFileSystem.writeTextFile(__getFlightFileSystemHost(), path, text), false))
 		{
 			throw new Error("File could not be written.");
 		}
+		#end
 	}
 
 	@:noCompletion private static var __driveLetters:Array<String> =
@@ -509,8 +555,11 @@ class File extends FileReference
 		];
 		#end
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __flightFileSystemHost:FlightFileSystemHost;
 	@:noCompletion private static var __flightHost:FlightHost;
+	#end
+
 	@:noCompletion private var __dialogPending:Bool = false;
 	@:noCompletion private var __fileWorker:Dynamic;
 	@:noCompletion private var __fileStatsDirty:Bool = false;
@@ -621,6 +670,13 @@ class File extends FileReference
 	public function browseForDirectory(title:String):Void
 	{
 		__beginDialog();
+		#if (flight >= "0.6.0" && (hl || cpp))
+		#if openfl_flight_desktop_dialog
+		__openDesktopDialog(FOLDER, false, null);
+		#else
+		__dispatchDialogError("The desktop file picker is unavailable.");
+		#end
+		#else
 		var host = __getFlightHost();
 		if (host == null)
 		{
@@ -640,6 +696,7 @@ class File extends FileReference
 			if (generation == __fileOperationGeneration) __dispatchDialogError(error);
 			return null;
 		});
+		#end
 	}
 
 	/**
@@ -800,6 +857,13 @@ class File extends FileReference
 	public function browseForSave(title:String):Void
 	{
 		__beginDialog();
+		#if (flight >= "0.6.0" && (hl || cpp))
+		#if openfl_flight_desktop_dialog
+		__openDesktopDialog(SAVE, false, null);
+		#else
+		__dispatchDialogError("The desktop file picker is unavailable.");
+		#end
+		#else
 		var host = __getFlightHost();
 		if (host == null)
 		{
@@ -822,6 +886,7 @@ class File extends FileReference
 			if (generation == __fileOperationGeneration) __dispatchDialogError(error);
 			return null;
 		});
+		#end
 	}
 
 	/**
@@ -1014,7 +1079,7 @@ class File extends FileReference
 		{
 			var parent = target.parent;
 			if (parent != null && !parent.exists) parent.createDirectory();
-			if (!__resolveFlight(FlightFileSystem.copyFile(__getFlightFileSystemHost(), __path, target.__path), false))
+			if (!(#if (flight >= "0.6.0" && (hl || cpp)) try { SysFile.copy(__path, target.__path); true; } catch (_:Dynamic) false #else __resolveFlight(FlightFileSystem.copyFile(__getFlightFileSystemHost(), __path, target.__path), false) #end))
 			{
 				throw new Error("File or directory does not exist.", 3003);
 			}
@@ -1094,7 +1159,7 @@ class File extends FileReference
 	public function createDirectory():Void
 	{
 		__ensureWritable();
-		if (!__resolveFlight(FlightFileSystem.makeDirectory(__getFlightFileSystemHost(), __path), false))
+		if (!(#if (flight >= "0.6.0" && (hl || cpp)) try { SysFileSystem.createDirectory(__path); true; } catch (_:Dynamic) false #else __resolveFlight(FlightFileSystem.makeDirectory(__getFlightFileSystemHost(), __path), false) #end))
 		{
 			throw new Error("Directory could not be created.");
 		}
@@ -1127,7 +1192,7 @@ class File extends FileReference
 	public function deleteDirectory(deleteDirectoryContents:Bool = false):Void
 	{
 		__ensureWritable();
-		if (!__resolveFlight(FlightFileSystem.removeDirectory(__getFlightFileSystemHost(), __path, deleteDirectoryContents), false))
+		if (!(#if (flight >= "0.6.0" && (hl || cpp)) try { if (deleteDirectoryContents) __removeSystemTree(__path); else SysFileSystem.deleteDirectory(__path); true; } catch (_:Dynamic) false #else __resolveFlight(FlightFileSystem.removeDirectory(__getFlightFileSystemHost(), __path, deleteDirectoryContents), false) #end))
 		{
 			throw new Error("Folder is not empty.", 3010);
 		}
@@ -1174,7 +1239,7 @@ class File extends FileReference
 	public function deleteFile():Void
 	{
 		__ensureWritable();
-		if (!__resolveFlight(FlightFileSystem.removeFile(__getFlightFileSystemHost(), __path), false))
+		if (!(#if (flight >= "0.6.0" && (hl || cpp)) try { SysFileSystem.deleteFile(__path); true; } catch (_:Dynamic) false #else __resolveFlight(FlightFileSystem.removeFile(__getFlightFileSystemHost(), __path), false) #end))
 		{
 			throw new Error("File does not exist.", 3003);
 		}
@@ -1223,7 +1288,7 @@ class File extends FileReference
 			throw new Error("Not a directory.", 3007);
 		}
 
-		var entries = __resolveFlight(FlightFileSystem.readDirectory(__getFlightFileSystemHost(), __path), []);
+		var entries = (#if (flight >= "0.6.0" && (hl || cpp)) try __systemDirectoryEntries(__path) catch (_:Dynamic) [] #else __resolveFlight(FlightFileSystem.readDirectory(__getFlightFileSystemHost(), __path), []) #end);
 		return [for (entry in entries) __fileFromEntry(entry)];
 	}
 
@@ -1300,6 +1365,27 @@ class File extends FileReference
 		__fileWorker.run();
 		#else
 		var generation = ++__fileOperationGeneration;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final path = __path;
+		final loop = NativeWorkerLoop.current();
+		loop.promise();
+		Thread.create(() -> {
+			try
+			{
+				final entries = __systemDirectoryEntries(path);
+				loop.runPromised(() -> {
+					if (generation == __fileOperationGeneration)
+						dispatchEvent(new FileListEvent(FileListEvent.DIRECTORY_LISTING, [for (entry in entries) __fileFromEntry(entry)]));
+				});
+			}
+			catch (error:Dynamic)
+			{
+				loop.runPromised(() -> {
+					if (generation == __fileOperationGeneration) __dispatchFileIOError(error);
+				});
+			}
+		});
+		#else
 		FlightFileSystem.readDirectory(__getFlightFileSystemHost(), __path).then(function(entries:Array<FlightFileEntry>):Array<FlightFileEntry>
 		{
 			if (generation == __fileOperationGeneration)
@@ -1312,6 +1398,7 @@ class File extends FileReference
 			if (generation == __fileOperationGeneration) __dispatchFileIOError(error);
 			return [];
 		});
+		#end
 		#end
 	}
 
@@ -1701,9 +1788,30 @@ class File extends FileReference
 		__dialogPending = true;
 	}
 
+	#if openfl_flight_desktop_dialog
+	private function __openDesktopDialog(mode:FlightDesktopFileDialogMode, multiple:Bool, filters:Array<FileFilter>):Void
+	{
+		final generation = ++__fileOperationGeneration;
+		if (!FlightDesktopFileDialog.show(mode, multiple, mode == SAVE ? name : null, filters, (paths, error) -> {
+			if (generation != __fileOperationGeneration) return;
+			if (error != null) __dispatchDialogError(error);
+			else if (paths.length == 0) __dispatchCancel();
+			else if (multiple) __dispatchSelectMultiple(paths);
+			else __dispatchSelect(paths[0]);
+		})) __dispatchDialogError("The desktop file picker is unavailable.");
+	}
+	#end
+
 	@:noCompletion private function __beginOpenDialog(title:String, typeFilter:Array<FileFilter>, multiple:Bool):Void
 	{
 		__beginDialog();
+		#if (flight >= "0.6.0" && (hl || cpp))
+		#if openfl_flight_desktop_dialog
+		__openDesktopDialog(OPEN, multiple, typeFilter);
+		#else
+		__dispatchDialogError("The desktop file picker is unavailable.");
+		#end
+		#else
 		var host = __getFlightHost();
 		if (host == null)
 		{
@@ -1737,8 +1845,10 @@ class File extends FileReference
 			if (generation == __fileOperationGeneration) __dispatchDialogError(error);
 			return null;
 		});
+		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __directoryDialogHandle(result:Dynamic):FlightFileDialogHandle
 	{
 		if (result == null) return null;
@@ -1750,6 +1860,7 @@ class File extends FileReference
 		if (Reflect.hasField(result, "kind")) return cast result;
 		return cast Reflect.field(result, "handle");
 	}
+	#end
 
 	@:noCompletion private function __ensureWritable():Void
 	{
@@ -1767,9 +1878,26 @@ class File extends FileReference
 	@:noCompletion private static function __flightStat(path:String):FlightFileStat
 	{
 		if (path == null || path == "") return null;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		try
+		{
+			if (!SysFileSystem.exists(path)) return null;
+			final stat = SysFileSystem.stat(path);
+			return {
+				size: stat.size,
+				isDirectory: SysFileSystem.isDirectory(path),
+				modifiedTime: stat.mtime.getTime(),
+				createdTime: stat.ctime.getTime(),
+				isSymlink: false
+			};
+		}
+		catch (_:Dynamic) return null;
+		#else
 		return __resolveFlight(FlightFileSystem.statFile(__getFlightFileSystemHost(), path), null);
+		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __getFlightFileSystemHost():FlightFileSystemHost
 	{
 		var host = __getFlightHost();
@@ -1891,6 +2019,7 @@ class File extends FileReference
 		backend.getFileSystemUsage = function():FlightPromise<Null<FlightFileSystemUsage>> return __flightDone(null);
 		return backend;
 	}
+	#end
 
 	@:noCompletion private static function __canAccessSystemFile(path:String, mode:String):Bool
 	{
@@ -1914,6 +2043,7 @@ class File extends FileReference
 		catch (_) false;
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static inline function __flightBytes(data:FlightUInt8Array):Bytes
 	{
 		var bytes = Bytes.alloc(data.length);
@@ -1925,6 +2055,7 @@ class File extends FileReference
 	{
 		return FlightPromise.resolve(value);
 	}
+	#end
 
 	@:noCompletion private static function __removeSystemTree(path:String):Void
 	{
@@ -1945,6 +2076,7 @@ class File extends FileReference
 		}];
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __getFlightHost():FlightHost
 	{
 		if (__flightHost != null) return __flightHost;
@@ -1984,6 +2116,7 @@ class File extends FileReference
 		if (!settled) throw new IllegalOperationError("The Flight filesystem backend cannot satisfy this synchronous operation.");
 		return result;
 	}
+	#end
 
 	@:noCompletion private function __runAsync(operation:Void->Void):Void
 	{
@@ -2029,6 +2162,7 @@ class File extends FileReference
 		#end
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __saveDialogHandle(result:Dynamic):FlightFileDialogHandle
 	{
 		if (result == null) return null;
@@ -2065,13 +2199,14 @@ class File extends FileReference
 		}
 		return result;
 	}
+	#end
 
 	@:noCompletion private function __canonicalize(cpath:String, seg:String):String
 	{
 		var items:Array<String> = null;
 		try
 		{
-			var entries = __resolveFlight(FlightFileSystem.readDirectory(__getFlightFileSystemHost(), Path.directory(cpath)), []);
+			var entries = (#if (flight >= "0.6.0" && (hl || cpp)) try __systemDirectoryEntries(Path.directory(cpath)) catch (_:Dynamic) [] #else __resolveFlight(FlightFileSystem.readDirectory(__getFlightFileSystemHost(), Path.directory(cpath)), []) #end);
 			items = [for (entry in entries) entry.name];
 		}
 		catch (e) {}
@@ -2230,7 +2365,7 @@ class File extends FileReference
 
 		var tempPath = "";
 
-		while (new File(tempPath = FlightFileSystem.joinFilePath(path, "ofl" + Math.round(0xFFFFFF * Math.random()))).exists)
+		while (new File(tempPath = (#if (flight >= "0.6.0" && (hl || cpp)) Path.join([path, "ofl" + Math.round(0xFFFFFF * Math.random())]) #else FlightFileSystem.joinFilePath(path, "ofl" + Math.round(0xFFFFFF * Math.random())) #end)).exists)
 		{
 			// repeat
 		}
@@ -2277,19 +2412,38 @@ class File extends FileReference
 			modificationDate = null;
 			size = 0;
 		}
-		var flightExtension = FlightFileSystem.getFileExtensionName(path.split("\\").join("/"));
+		var flightExtension = (#if (flight >= "0.6.0" && (hl || cpp)) Path.extension(path.split("\\").join("/")) #else FlightFileSystem.getFileExtensionName(path.split("\\").join("/")) #end);
 		var normalizedExtension = StringTools.startsWith(flightExtension, ".") ? flightExtension.substr(1) : flightExtension;
 		extension = normalizedExtension;
 		type = normalizedExtension;
-		name = FlightFileSystem.getFileBaseName(path.split("\\").join("/"));
+		name = (#if (flight >= "0.6.0" && (hl || cpp)) Path.withoutDirectory(path.split("\\").join("/")) #else FlightFileSystem.getFileBaseName(path.split("\\").join("/")) #end);
 		__fileStatsDirty = false;
 	}
 
+	#if (flight >= "0.6.0" && (hl || cpp))
+	private static function __nativeSpecialDirectory(kind:String):String
+	{
+		final home = Sys.getEnv(#if windows "USERPROFILE" #else "HOME" #end) ?? Sys.getCwd();
+		if (kind == null) return home;
+		if (kind == "appData")
+		{
+			return #if windows Sys.getEnv("APPDATA") ?? home
+			#elseif mac Path.join([home, "Library", "Application Support"])
+			#else Sys.getEnv("XDG_DATA_HOME") ?? Path.join([home, ".local", "share"]) #end;
+		}
+		return Path.join([home, kind]);
+	}
+	#end
+
 	@:noCompletion private static function get_applicationDirectory():File
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		var path = Path.directory(Sys.programPath());
+		#else
 		var host = __getFlightHost();
 		var appHost:FlightAppPathHost = cast host;
 		var path = host == null ? "" : FlightApp.getAppPath(appHost);
+		#end
 		#if lime
 		if (path == null || path == "") path = System.applicationDirectory;
 		#else
@@ -2302,9 +2456,13 @@ class File extends FileReference
 
 	@:noCompletion private static function get_applicationStorageDirectory():File
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		var path = __nativeSpecialDirectory("appData");
+		#else
 		var host = __getFlightHost();
 		var appHost:FlightAppPathHost = cast host;
 		var path = host == null ? "" : FlightApp.getAppDirectoryPath(appHost, "userData");
+		#end
 		#if lime
 		if (path == null || path == "") path = System.applicationStorageDirectory;
 		#else
@@ -2317,7 +2475,7 @@ class File extends FileReference
 
 	@:noCompletion private static function get_documentsDirectory():File
 	{
-		var path = FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "documents");
+		var path = #if (flight >= "0.6.0" && (hl || cpp)) __nativeSpecialDirectory("Documents") #else FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "documents") #end;
 		#if lime
 		if (path == null || path == "") path = System.documentsDirectory;
 		#else
@@ -2328,7 +2486,7 @@ class File extends FileReference
 
 	@:noCompletion private static function get_desktopDirectory():File
 	{
-		var path = FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "desktop");
+		var path = #if (flight >= "0.6.0" && (hl || cpp)) __nativeSpecialDirectory("Desktop") #else FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "desktop") #end;
 		#if lime
 		if (path == null || path == "") path = System.desktopDirectory;
 		#else
@@ -2339,7 +2497,7 @@ class File extends FileReference
 
 	@:noCompletion private static function get_userDirectory():File
 	{
-		var path = FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "home");
+		var path = #if (flight >= "0.6.0" && (hl || cpp)) __nativeSpecialDirectory(null) #else FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "home") #end;
 		#if lime
 		if (path == null || path == "") path = System.userDirectory;
 		#else
@@ -2550,7 +2708,7 @@ class File extends FileReference
 	{
 		var path = Path.removeTrailingSlashes(__path).split("\\").join("/");
 		if (path == "" || path == "/" || ~/^[A-Za-z]:$/.match(path)) return null;
-		var parentPath = FlightFileSystem.getFileDirectoryName(path);
+		var parentPath = (#if (flight >= "0.6.0" && (hl || cpp)) Path.directory(path) #else FlightFileSystem.getFileDirectoryName(path) #end);
 		if (StringTools.startsWith(path, "/")) parentPath = "/" + parentPath;
 		if (parentPath == "" || parentPath == path) return null;
 		var result = new File(parentPath);
