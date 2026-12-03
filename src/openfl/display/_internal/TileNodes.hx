@@ -61,11 +61,7 @@ class TileNodes
 	public static function setAppearance(node:DisplayNode, alpha:Float, blendMode:BlendMode, visible:Bool, options:TileRenderOptions):Void
 	{
 		final renderAlpha = options == null || options.alphaEnabled ? alpha : 1.0;
-		final renderBlend = options != null && !options.blendModeEnabled ? null : switch (blendMode)
-		{
-			case null, ADD, MULTIPLY, SCREEN, SUBTRACT, NORMAL: blendMode;
-			default: BlendMode.NORMAL;
-		};
+		final renderBlend = options != null && !options.blendModeEnabled ? null : blendMode;
 		// The reference culls zero-alpha tiles before checking tileAlphaEnabled.
 		final renderVisible = visible && alpha > 0;
 		#if (flight >= "0.6.0" && (hl || cpp))
@@ -80,11 +76,13 @@ class TileNodes
 		#end
 		final mode = switch (renderBlend)
 		{
+			case null: -1;
 			case ADD: 0;
+			case DARKEN: 1;
+			case LIGHTEN: 2;
 			case MULTIPLY: 3;
-			case NORMAL: 4;
 			case SCREEN: 5;
-			default: -1;
+			default: 4;
 		};
 		node.setNode2dBlendMode(mode, mode >= 0);
 		#else

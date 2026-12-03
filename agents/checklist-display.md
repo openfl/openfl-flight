@@ -336,6 +336,8 @@ Legend:
 - [x] The browser Stage smoke checks reverse-subtract blend pixels and a
   tile crossing the Tilemap's right edge before and after resizing. Its
   `BitmapData.draw` check also covers the clip and alpha flag.
+- [x] The Canvas smoke checks that a tile with alpha disabled draws at full
+  opacity and is clipped to the Tilemap width.
 - [!] The public Lime-free native display graph still needs its Flight 0.6
   type migration. `NativeTileRenderingSmoke` exercises the shared tile
   node operations through the SDL renderer.

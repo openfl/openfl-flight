@@ -30,8 +30,10 @@ class FlightWebAlternateFrame
 		{
 			surface = Surface.createCanvasSurfaceFromNativeHandle(HostWeb.webHostCanvas, canvas);
 			if (surface == null) throw new haxe.Exception("Flight could not acquire a Canvas2D surface.");
-			canvasState = Scene2DCanvas.createCanvasRenderState(Syntax.code("({...{0}, canvasHost: {1}})",
-				Scene2DCanvas.canvasScene2DRenderPreset, HostWeb.webHostCanvas));
+			final textureResolvers = Scene2DCanvas.createCanvasTextureResolvers(HostWeb.webHostCanvas);
+			Scene2DCanvas.registerCanvasBitmapTextureResolver(HostWeb.webHostImage, textureResolvers);
+			canvasState = Scene2DCanvas.createCanvasRenderState(Syntax.code("({...{0}, canvasHost: {1}, canvasTextureResolvers: {2}})",
+				Scene2DCanvas.canvasScene2DRenderPreset, HostWeb.webHostCanvas, textureResolvers));
 			Scene2DCanvas.enableCanvasClip(canvasState);
 			target = Scene2DCanvas.createCanvasScreenRenderTarget(surface);
 		}

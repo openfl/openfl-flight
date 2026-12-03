@@ -58,7 +58,7 @@ class PublicAlternateRenderEventWebSmoke
 				final pixel = canvas.getContext2d().getImageData(9, 5, 1, 1).data;
 				if (pixel[0] != 250 || pixel[1] != 5) throw "Custom Canvas drawing was missing.";
 				final tiles = canvas.getContext2d().getImageData(32, 12, 6, 1).data;
-				if (tiles[0] != 0x22 || tiles[1] != 0xAA || tiles[2] != 0x55 || tiles[4 * 4 + 1] == 0xAA)
+				if (tiles[0] != 0x22 || tiles[1] != 0xAA || tiles[2] != 0x55 || tiles[16] != 0xFF || tiles[17] != 0xFF || tiles[18] != 0xFF)
 					throw "Canvas Tilemap did not disable tile alpha and clip the overflowing tile.";
 			}
 			else if (!cleared)
