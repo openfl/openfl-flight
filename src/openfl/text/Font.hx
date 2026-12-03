@@ -66,6 +66,7 @@ class Font #if lime extends LimeFont #end
 
 	#if (flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __textHost:TextHost;
+	@:noCompletion private static var __desktopFontFamilies:Map<String, Bool> = new Map();
 	@:noCompletion private var __fontName:String;
 	#else
 	@:noCompletion private var __flightFont:FlightFontData;
@@ -178,7 +179,9 @@ class Font #if lime extends LimeFont #end
 		final data = (bytes : Bytes).getData();
 		final pointer:TextHostPointer = #if hl cast data.bytes #else cast cpp.Pointer.ofArray(data).raw #end;
 		final host = __getTextHost();
-		return host != null && loadFontBytesWithTextHost(host, font.fontName, pointer, bytes.length, null) ? font : null;
+		if (host == null || !loadFontBytesWithTextHost(host, font.fontName, pointer, bytes.length, null)) return null;
+		__desktopFontFamilies.set(font.fontName.toLowerCase(), true);
+		return font;
 		#else
 		var font = new Font();
 		#if lime
@@ -337,6 +340,7 @@ class Font #if lime extends LimeFont #end
 		if (registered != null) return Future.withValue(registered);
 		final host = __getTextHost();
 		if (host == null || !discoverSystemFontWithTextHost(host, path)) return cast Future.withError("Cannot find font family " + path);
+		__desktopFontFamilies.set(path.toLowerCase(), true);
 		final font = new Font(path);
 		font.fontType = FontType.DEVICE;
 		return Future.withValue(font);
@@ -425,6 +429,36 @@ class Font #if lime extends LimeFont #end
 		// The font registry belongs to the process and is shared across windows.
 		if (__textHost == null) __textHost = createTextHost(null);
 		return __textHost;
+	}
+
+	@:noCompletion private static function __loadDesktopFamily(family:String):Bool
+	{
+		final key = family.toLowerCase();
+		if (__desktopFontFamilies.exists(key)) return __desktopFontFamilies.get(key);
+		final host = __getTextHost();
+		final loaded = host != null && discoverSystemFontWithTextHost(host, family);
+		__desktopFontFamilies.set(key, loaded);
+		return loaded;
+	}
+
+	@:allow(openfl.text.TextField)
+	@:noCompletion private static function __desktopTextFamily(family:String, bold:Bool, italic:Bool):String
+	{
+		final fallback = switch (family.toLowerCase())
+		{
+			case "_serif", "serif", "times new roman": ["Times New Roman", "Liberation Serif", "DejaVu Serif"];
+			case "_typewriter", "monospace", "courier new": ["Courier New", "Liberation Mono", "DejaVu Sans Mono"];
+			default: ["Arial", "Liberation Sans", "DejaVu Sans"];
+		};
+		for (name in [family].concat(fallback))
+		{
+			final stem = StringTools.replace(name, " Regular", "");
+			if (bold && italic && __loadDesktopFamily(stem + " Bold Italic")) return stem + " Bold Italic";
+			if (bold && __loadDesktopFamily(stem + " Bold")) return stem + " Bold";
+			if (italic && __loadDesktopFamily(stem + " Italic")) return stem + " Italic";
+			if (__loadDesktopFamily(name)) return name;
+		}
+		return family;
 	}
 	#end
 

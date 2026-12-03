@@ -130,3 +130,17 @@ preferred locale list and the smoke checks OpenFL's language and region.
 SDL_PREFERRED_LOCALES=zh_TW,fr_FR build/locale/cpp/NativeLocaleSmoke zh TW zh-TW
 SDL_PREFERRED_LOCALES=pt_BR,en_US build/locale/cpp/NativeLocaleSmoke pt BR pt
 ```
+
+## Desktop RichText smoke
+
+Build `NativeDesktopTextLayoutSmoke` and `NativeDesktopTextFrameSmoke` for
+HashLink and hxcpp with the desktop package. The first checks native layout,
+selection, format runs, and keyboard editing. The frame probe reads the
+visible glyph and background colors under Xvfb and exercises the UTF-8 SDL
+clipboard on each host.
+
+```sh
+build/text-layout/cpp/NativeDesktopTextLayoutSmoke "$PWD/assets/fonts/NotoSerif-Regular.ttf"
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-text.sh \
+  "$PWD/assets/fonts/NotoSerif-Regular.ttf" build/text-frame/cpp/NativeDesktopTextFrameSmoke
+```

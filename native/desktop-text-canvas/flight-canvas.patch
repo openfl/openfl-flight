@@ -1,0 +1,151 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -884,6 +884,7 @@
+  "quote",
+  "serde_json",
+  "syn 2.0.119",
++ "tiny-skia",
+  "wgpu",
+ ]
+
+diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
+--- a/crates/flight-ffi/Cargo.toml
++++ b/crates/flight-ffi/Cargo.toml
+@@ -61,7 +61,7 @@
+ # Links and scans flight-host-text: an opaque native text host and the shaper and font-loading
+ # capabilities it lends to the SDK's text consumers, in the header's FLIGHT_HOST_TEXT section.
+ host-text = ["dep:flight-host-text"]
+-host-winit = ["dep:flight-host-winit"]
++host-winit = ["dep:flight-host-winit", "dep:tiny-skia", "dep:wgpu"]
+
+ [dependencies]
+ flight-host-audio-codecs = { path = "../flight-host-audio-codecs", version = "0.6.0", optional = true }
+@@ -76,6 +76,8 @@
+ serde_json = { version = "1", default-features = false, features = ["std"] }
+ wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop"], optional = true }
+
++tiny-skia = { version = "0.11.4", default-features = false, features = ["std"], optional = true }
++
+ [dev-dependencies]
+ cc = "1.11.2"
+ quote = "1"
+diff --git a/crates/flight-host-text/src/opentype_backend.rs b/crates/flight-host-text/src/opentype_backend.rs
+--- a/crates/flight-host-text/src/opentype_backend.rs
++++ b/crates/flight-host-text/src/opentype_backend.rs
+@@ -255,7 +255,7 @@
+     return Ok(result);
+ }
+
+-fn create_outline_source(face: &Arc<FontFace>) -> Option<Arc<flight_font::GlyphOutlineSource>> {
++pub(crate) fn create_outline_source(face: &Arc<FontFace>) -> Option<Arc<flight_font::GlyphOutlineSource>> {
+     let backend = backend_face(face)?;
+     let outline_backend = backend.clone();
+     let advance_backend = backend.clone();
+diff --git a/crates/flight-host-text/src/text_host.rs b/crates/flight-host-text/src/text_host.rs
+--- a/crates/flight-host-text/src/text_host.rs
++++ b/crates/flight-host-text/src/text_host.rs
+@@ -540,6 +540,15 @@
+     return catch_operation(|| opentype_backend::get_font_variation_axes(face)).unwrap_or_default();
+ }
+
++/// Returns the shaped face's glyph outlines for a native canvas.
++pub fn get_text_host_font_outlines(
++    host: &TextHost,
++    family: &str,
++) -> Option<Arc<flight_font::GlyphOutlineSource>> {
++    let face = find_face(&host.state, Some(family)).ok()?;
++    opentype_backend::create_outline_source(&face)
++}
++
+ /// Borrowed glyph-raster group. Retained callbacks fail closed after disposal or drop.
+ pub fn get_text_host_glyph_capabilities(host: &TextHost) -> &HostGlyphCapabilities {
+     return &host.glyphs;
+diff --git a/crates/flight-render-gl/src/gl_texture_upload.rs b/crates/flight-render-gl/src/gl_texture_upload.rs
+--- a/crates/flight-render-gl/src/gl_texture_upload.rs
++++ b/crates/flight-render-gl/src/gl_texture_upload.rs
+@@ -13,6 +13,16 @@
+     pub pixels: Arc<Vec<u8>>,
+     pub ready: bool,
+     pub width: u32,
++}
++
++/// Pixels refreshed by a host for each texture upload.
++pub struct GlLiveImageSource(pub Arc<dyn Fn() -> GlImageSourceToken + Send + Sync>);
++
++pub(crate) fn resolve_gl_image_source(source: &flight_host::HostImageSource) -> Option<GlImageSourceToken> {
++    if let Some(pixels) = source.handle.downcast_ref::<GlImageSourceToken>() {
++        return Some(pixels.clone());
++    }
++    source.handle.downcast_ref::<GlLiveImageSource>().map(|source| (source.0)())
+ }
+
+ pub fn upload_gl_texture_data(
+@@ -84,16 +94,11 @@
+     image: &ImageResource,
+     internal_format: Option<u32>,
+ ) -> Result<(), String> {
+-    let Some(source) = image
+-        .source
+-        .handle
+-        .as_ref()
+-        .downcast_ref::<GlImageSourceToken>()
+-    else {
++    let Some(source) = resolve_gl_image_source(&image.source) else {
+         return Err(
+             "uploadGlTextureImageResource: host image is not a GlImageSourceToken".to_string(),
+         );
+     };
+-    upload_gl_texture_element(gl, target, source, internal_format);
++    upload_gl_texture_element(gl, target, &source, internal_format);
+     return Ok(());
+ }
+diff --git a/crates/flight-render-gl/src/gl_draw.rs b/crates/flight-render-gl/src/gl_draw.rs
+--- a/crates/flight-render-gl/src/gl_draw.rs
++++ b/crates/flight-render-gl/src/gl_draw.rs
+@@ -265,12 +265,7 @@
+                 glow::RGBA
+             });
+             if should_premultiply {
+-                let Some(source) = image
+-                    .source
+-                    .handle
+-                    .as_ref()
+-                    .downcast_ref::<GlImageSourceToken>()
+-                else {
++                let Some(source) = crate::gl_texture_upload::resolve_gl_image_source(&image.source) else {
+                     return Err(
+                         "uploadGlTextureImageResource: host image is not a GlImageSourceToken"
+                             .to_string(),
+@@ -279,7 +274,7 @@
+                 upload_gl_texture_element_premultiplied(
+                     &state.gl,
+                     glow::TEXTURE_2D,
+-                    source,
++                    &source,
+                     internal_format,
+                 );
+                 return Ok(());
+diff --git a/crates/flight-ffi/text_host_section.rs b/crates/flight-ffi/text_host_section.rs
+--- a/crates/flight-ffi/text_host_section.rs
++++ b/crates/flight-ffi/text_host_section.rs
+@@ -128,6 +128,7 @@
+             "get_text_host_glyph_capabilities",
+             "no C consumer takes the glyph rasterizer",
+         ),
++        ("get_text_host_font_outlines", "used by the Rust native canvas provider"),
+         ("measure_font_with_text_host", DIRECT_TEXT),
+         (
+             "rasterize_glyph_with_text_host",
+diff --git a/crates/flight-host/src/platform_handles.rs b/crates/flight-host/src/platform_handles.rs
+--- a/crates/flight-host/src/platform_handles.rs
++++ b/crates/flight-host/src/platform_handles.rs
+@@ -17,7 +17,7 @@
+ /// property assignment (`set_fill_style(s)` → `fillStyle = s`). The web target is the browser
+ /// object itself; native 2D providers (tiny-skia / Cairo hosts, D19) implement it, and tests use a
+ /// recording fake. Every member takes `&self`: a context is a shared host object.
+-pub trait Canvas2DContext: Send + Sync {
++pub trait Canvas2DContext: Send + Sync + Any {
+     fn begin_path(&self);
+     fn clear_rect(&self, x: f64, y: f64, width: f64, height: f64);
+     fn clip(&self);

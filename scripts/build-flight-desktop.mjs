@@ -11,9 +11,9 @@ if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--a
 const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
-const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-input', 'desktop-gamepad', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-window', 'desktop-tiles', 'desktop-graphics'].map(directory => ({
+const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-window'].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
-  name: `openfl_${directory.replace('-', '_')}`,
+  name: `openfl_${directory.replaceAll('-', '_')}`,
 }));
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
 
@@ -48,6 +48,13 @@ try {
   writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, wgpuBlend, shapeCommands, winitAlpha, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  for (const [source, destination] of [
+    ['desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
+    ['desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
+  ]) {
+    copyFileSync(path.resolve(import.meta.dirname, '../native', source), path.join(checkout, destination));
+    manifest.patches.push(destination);
+  }
   manifest.patches.push(patchName);
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 

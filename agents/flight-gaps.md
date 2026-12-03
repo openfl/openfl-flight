@@ -134,6 +134,17 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
   `NativeDesktopKeyboardSmoke` sends an X11 key and checks the press, committed
   text, and release in both backends.
 
+- `native/desktop-text` creates a Flight RichText node with the native text
+  host's shaper. It carries Haxe format ranges and UTF-8 strings across the
+  HashLink and hxcpp ABI and uses Flight for layout, restrictions, caret and
+  selection editing, and scroll geometry. Desktop clipboard operations use
+  Flight's SDL clipboard capability on the window owner's thread.
+- `native/desktop-text-canvas` supplies the canvas surfaces and live image
+  resources required by Flight's own GL and WGPU RichText renderers. Flight
+  shapes each run and supplies glyph outlines. The canvas uses tiny-skia to
+  rasterize those outlines, fills, decoration, and selection. The same canvas
+  exposes a pixel surface and path conversion to a Flight shape rasterizer.
+
 ## Carried custom browser GL drawing
 
 - `FlightWebRenderEvents` places a renderer node immediately after the

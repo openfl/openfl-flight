@@ -1,0 +1,18 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -1618,7 +1618,13 @@
+             } else {
+                 AppLifecycleState::Inactive
+             }),
+-            WindowEvent::KeyboardInput { event, .. } => self.dispatch_keyboard(event),
++            WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
++                // A held key restored on focus must not produce a second committed character.
++                // Synthetic releases still resynchronize the app when it loses focus.
++                if !is_synthetic || !is_winit_press(event.state) {
++                    self.dispatch_keyboard(event);
++                }
++            }
+             WindowEvent::ModifiersChanged(modifiers) => {
+                 *self.state.modifiers.lock().unwrap() = modifiers.state();
+             }

@@ -2,13 +2,13 @@ package openfl.text;
 
 #if !flash
 #if (js && flight_esm)
-import flight.esm.Geometry as FlightGeometry;
+import flight.esm.Geometry.*;
 import flight.esm.HostWeb as FlightHostWeb;
-import flight.esm.Node as FlightNode;
+import flight.esm.Node.*;
 import flight.esm.Scene2DGl as FlightScene2DGl;
-import flight.esm.Text as FlightText;
-import flight.esm.Textinput as FlightTextInput;
-import flight.esm.Textlayout as FlightTextLayout;
+import flight.esm.Text.*;
+import flight.esm.Textinput.*;
+import flight.esm.Textlayout.*;
 import flight.esm.signals.Contract as FlightSignals;
 import flight.esm.text.Contract as FlightTextMetrics;
 import flight.esm.types.input.Types.InputKeyboardData;
@@ -20,13 +20,60 @@ import flight.esm.types.textinput_contract.Types.HandleTextInputKeyboardOptions;
 import flight.esm.types.textlayout.Types.TextLayoutResult as FlightTextLayoutResult;
 import flight.esm.types.textshaper.Types.TextMeasureFunction;
 import openfl.events.FocusEvent;
+#elseif openfl_flight_desktop_text
+import flight.FlightNode as FlightRichText;
+import flight.Geometry.createRectangle;
+import flight.Geometry.freeRectangle;
+import flight.Node.addNodeChild;
+import flight.Text.getRichTextBottomScrollV;
+import flight.Text.getRichTextLineCount;
+import flight.Text.getRichTextMaxScrollH;
+import flight.Text.getRichTextMaxScrollV;
+import flight.Text.getRichTextTextHeight;
+import flight.Text.getRichTextTextWidth;
+import flight.Text.setRichTextBackground;
+import flight.Text.setRichTextBackgroundColor;
+import flight.Text.setRichTextBorder;
+import flight.Text.setRichTextBorderColor;
+import flight.Text.setRichTextCondenseWhite;
+import flight.Text.setRichTextHeight;
+import flight.Text.setRichTextMaxChars;
+import flight.Text.setRichTextMouseWheelEnabled;
+import flight.Text.setRichTextMultiline;
+import flight.Text.setRichTextScrollH;
+import flight.Text.setRichTextScrollV;
+import flight.Text.setRichTextSelectable;
+import flight.Text.setRichTextTextColor;
+import flight.Text.setRichTextWidth;
+import flight.Text.setRichTextWordWrap;
+import flight.Textinput.getTextInputCaretIndex;
+import flight.Textinput.getTextInputCharacterIndexAtPoint;
+import flight.Textinput.getTextInputSelectionBeginIndex;
+import flight.Textinput.getTextInputSelectionEndIndex;
+import flight.Textinput.scrollTextInputCaretIntoView;
+import flight.Textinput.selectLineAtTextInputIndex;
+import flight.Textinput.selectWordAtTextInputIndex;
+import flight.Textinput.setTextInputSelection;
+import flight.Textlayout.computeRichTextCharIndexAtPoint;
+import flight.Textlayout.computeRichTextLineMetrics;
+import flight.Textlayout.freeTextLineMetrics;
+import flight.Textlayout.getRichTextCharBoundaries;
+import flight.Textlayout.getRichTextLineIndexAtPoint;
+import flight.Textlayout.getRichTextLineIndexOfChar;
+import flight.Textlayout.getRichTextLineOffset;
+import flight.TextLayoutResult as FlightTextLayoutResult;
+import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
+import openfl.display.Stage;
+import openfl.events.MouseEvent;
+import openfl.geom.Point;
+import openfl.text._internal.FlightDesktopText;
 #else
-import flight.Geometry as FlightGeometry;
-import flight.TextLayout as FlightTextLayout;
-import flight.Node as FlightNode;
+import flight.Geometry.*;
+import flight.TextLayout.*;
+import flight.Node.*;
 import flight.Signals as FlightSignals;
-import flight.Text as FlightText;
-import flight.TextInput as FlightTextInput;
+import flight.Text.*;
+import flight.TextInput.*;
 import flight.types.TextFormat as FlightTextFormat;
 import flight.types.TextLayoutResult as FlightTextLayoutResult;
 import flight.types.TextMeasureFunction;
@@ -45,6 +92,10 @@ import openfl.geom.Rectangle;
 import openfl.text._internal.HTMLParser;
 import openfl.text._internal.TextFormatRange;
 import openfl.Vector;
+
+#if openfl_flight_desktop_text
+private typedef FlightTextFormat = Dynamic;
+#end
 
 /**
 	The TextField class is used to create display objects for text display and
@@ -134,6 +185,9 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __textFormat:TextFormat;
 	@:noCompletion private var __type:TextFieldType;
 	@:noCompletion private var __wordWrap:Bool;
+	#if openfl_flight_desktop_text
+	@:noCompletion private var __desktopSelectionStage:Stage;
+	#end
 
 	public function new()
 	{
@@ -177,17 +231,27 @@ class TextField extends InteractiveObject
 		__type = TextFieldType.DYNAMIC;
 		__wordWrap = false;
 
-		__flightText = FlightText.createRichText();
-		FlightNode.addNodeChild(cast __flightNode, cast __flightText);
-		var signals = FlightText.enableTextFieldSignals(__flightText);
+		#if openfl_flight_desktop_text
+		__flightText = FlightDesktopText.create();
+		addNodeChild(__flightNode, __flightText);
+		addEventListener(MouseEvent.MOUSE_DOWN, __desktopSelectText);
+		addEventListener(MouseEvent.MOUSE_WHEEL, event -> {
+			if (__mouseWheelEnabled && !event.isDefaultPrevented()) scrollV -= event.delta;
+		});
+		addEventListener(Event.REMOVED_FROM_STAGE, _ -> __desktopStopSelectingText());
+		#else
+		__flightText = createRichText();
+		addNodeChild(cast __flightNode, cast __flightText);
+		var signals = enableTextFieldSignals(__flightText);
 		FlightSignals.connectSignal(signals.onTextFieldChange, cast __flight_onTextFieldChange);
 		FlightSignals.connectSignal(signals.onTextFieldLink, cast __flight_onTextFieldLink);
 		FlightSignals.connectSignal(signals.onTextFieldScroll, cast __flight_onTextFieldScroll);
-		FlightTextInput.enableTextInput(__flightText, {
+		enableTextInput(__flightText, {
 			displayAsPassword: __displayAsPassword,
 			passwordCharacter: __passwordChar,
 			restrict: __toFlightRestrict(__restrict)
 		});
+		#end
 		#if (js && flight_esm)
 		FlightScene2DGl.enableGlTextInput();
 		addEventListener(FocusEvent.FOCUS_IN, _ -> __setFlightInputFocus(true));
@@ -198,12 +262,17 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
+		#if openfl_flight_desktop_text
+		if (__flightText.node2dX != __offsetX) __flightText.node2dX = __offsetX;
+		if (__flightText.node2dY != __offsetY) __flightText.node2dY = __offsetY;
+		#else
 		if (__flightText.x != __offsetX || __flightText.y != __offsetY)
 		{
 			__flightText.x = __offsetX;
 			__flightText.y = __offsetY;
-			FlightNode.invalidateNodeLocalTransform(cast __flightText);
+			invalidateNodeLocalTransform(cast __flightText);
 		}
+		#end
 		super.__enterFrame(deltaTime);
 	}
 
@@ -222,7 +291,7 @@ class TextField extends InteractiveObject
 		__syncFlightContent();
 		if (wasAtBottom)
 		{
-			FlightText.setRichTextScrollV(__flightText, maxScrollV, __createTextLayout());
+			__updateFlightLayout(layout -> setRichTextScrollV(__flightText, maxScrollV, layout));
 			// OpenFL reports the assigned scrollV until it next changes, even though
 			// appending while pinned advances the rendered bottom line.
 			__scrollV = previousScrollV;
@@ -233,25 +302,38 @@ class TextField extends InteractiveObject
 	public function getCharBoundaries(charIndex:Int):Rectangle
 	{
 		if (charIndex < 0 || charIndex >= __text.length) return null;
-		var layout = __createTextLayout();
-		var bounds = FlightGeometry.createRectangle();
-		if (!FlightTextLayout.getRichTextCharBoundaries(bounds, layout, charIndex)) return null;
-		var result = new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
-		var lineIndex = Std.int(FlightTextLayout.getRichTextLineIndexOfChar(layout, charIndex));
-		if (lineIndex >= 0 && lineIndex < layout.lineAscents.length)
-		{
-			result.height = layout.lineAscents[lineIndex] + layout.lineDescents[lineIndex];
-		}
-		result.x -= __scrollH;
-		result.y -= __scrollYOffset(layout);
-		return result;
+		return __withFlightLayout(layout -> {
+			var bounds = createRectangle(#if openfl_flight_desktop_text 0, 0, 0, 0 #end);
+			final found = getRichTextCharBoundaries(bounds, layout, charIndex);
+			var result = found ? new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) : null;
+			#if openfl_flight_desktop_text
+			freeRectangle(bounds);
+			#end
+			if (!found) return null;
+			var lineIndex = Std.int(getRichTextLineIndexOfChar(layout, charIndex));
+			#if openfl_flight_desktop_text
+			final metrics = computeRichTextLineMetrics(layout, lineIndex);
+			if (metrics != null)
+			{
+				result.height = metrics.ascent + metrics.descent;
+				freeTextLineMetrics(metrics);
+			}
+			#else
+			if (lineIndex >= 0 && lineIndex < layout.lineAscents.length)
+			{
+				result.height = layout.lineAscents[lineIndex] + layout.lineDescents[lineIndex];
+			}
+			#end
+			result.x -= __scrollH;
+			result.y -= __scrollYOffset(layout);
+			return result;
+		});
 	}
 
 	public function getCharIndexAtPoint(x:Float, y:Float):Int
 	{
 		if (x <= 2 || y <= 0 || x > __fieldWidth + 4 || y > __fieldHeight + 4) return -1;
-		var layout = __createTextLayout();
-		var index = Std.int(FlightTextLayout.computeRichTextCharIndexAtPoint(layout, x + __scrollH, y + __scrollYOffset(layout)));
+		var index = __withFlightLayout(layout -> Std.int(computeRichTextCharIndexAtPoint(layout, x + __scrollH, y + __scrollYOffset(layout))));
 		var bounds = getCharBoundaries(index);
 		if (bounds == null || x < bounds.x || x > bounds.right || y < bounds.y || y > bounds.bottom) return -1;
 		return index;
@@ -260,61 +342,70 @@ class TextField extends InteractiveObject
 	public function getFirstCharInParagraph(charIndex:Int):Int
 	{
 		if (charIndex < 0 || charIndex > __text.length) return -1;
-		return Std.int(FlightTextLayout.getRichTextFirstCharInParagraph(__text, charIndex));
+		return charIndex == 0 ? 0 : __text.lastIndexOf("\n", charIndex - 1) + 1;
 	}
 
 	public function getLineIndexAtPoint(x:Float, y:Float):Int
 	{
 		if (x <= 2 || y <= 0 || x > __fieldWidth + 4 || y > __fieldHeight + 4) return -1;
-		var layout = __createTextLayout();
-		return Std.int(FlightTextLayout.getRichTextLineIndexAtPoint(layout, y + __scrollYOffset(layout)));
+		return __withFlightLayout(layout -> Std.int(getRichTextLineIndexAtPoint(layout, y + __scrollYOffset(layout))));
 	}
 
 	public function getLineIndexOfChar(charIndex:Int):Int
 	{
 		if (charIndex < 0 || charIndex > __text.length) return -1;
-		return Std.int(FlightTextLayout.getRichTextLineIndexOfChar(__createTextLayout(), charIndex));
+		return __withFlightLayout(layout -> Std.int(getRichTextLineIndexOfChar(layout, charIndex)));
 	}
 
 	public function getLineLength(lineIndex:Int):Int
 	{
 		if (lineIndex < 0 || lineIndex >= numLines) return 0;
-		var layout = __createTextLayout();
-		var start = Std.int(FlightTextLayout.getRichTextLineOffset(layout, lineIndex));
-		var end = lineIndex + 1 < numLines ? Std.int(FlightTextLayout.getRichTextLineOffset(layout, lineIndex + 1)) : __text.length;
-		return end - start;
+		return __withFlightLayout(layout -> {
+			var start = Std.int(getRichTextLineOffset(layout, lineIndex));
+			var end = lineIndex + 1 < numLines ? Std.int(getRichTextLineOffset(layout, lineIndex + 1)) : __text.length;
+			return end - start;
+		});
 	}
 
 	public function getLineMetrics(lineIndex:Int):TextLineMetrics
 	{
 		if (getLineText(lineIndex) == null) throw new RangeError();
-		var metrics = FlightTextLayout.computeRichTextLineMetrics(__createTextLayout(), lineIndex);
-		if (metrics == null) throw new RangeError();
-		return new TextLineMetrics(metrics.x, metrics.width, metrics.height, metrics.ascent, metrics.descent, metrics.leading);
+		return __withFlightLayout(layout -> {
+			var metrics = computeRichTextLineMetrics(layout, lineIndex);
+			if (metrics == null) throw new RangeError();
+			var result = new TextLineMetrics(metrics.x, metrics.width, metrics.height, metrics.ascent, metrics.descent, metrics.leading);
+			#if openfl_flight_desktop_text
+			freeTextLineMetrics(metrics);
+			#end
+			return result;
+		});
 	}
 
 	public function getLineOffset(lineIndex:Int):Int
 	{
 		if (lineIndex < 0) throw new RangeError();
 		if (lineIndex >= numLines) return -1;
-		return Std.int(FlightTextLayout.getRichTextLineOffset(__createTextLayout(), lineIndex));
+		return __withFlightLayout(layout -> Std.int(getRichTextLineOffset(layout, lineIndex)));
 	}
 
 	public function getLineText(lineIndex:Int):String
 	{
 		if (lineIndex < 0) throw new RangeError();
 		if (lineIndex >= numLines) return null;
-		var layout = __createTextLayout();
-		var start = Std.int(FlightTextLayout.getRichTextLineOffset(layout, lineIndex));
-		var end = lineIndex + 1 < numLines ? Std.int(FlightTextLayout.getRichTextLineOffset(layout, lineIndex + 1)) : __text.length;
-		return __text.substring(start, end);
+		return __withFlightLayout(layout -> {
+			var start = Std.int(getRichTextLineOffset(layout, lineIndex));
+			var end = lineIndex + 1 < numLines ? Std.int(getRichTextLineOffset(layout, lineIndex + 1)) : __text.length;
+			return __text.substring(start, end);
+		});
 	}
 
 	public function getParagraphLength(charIndex:Int):Int
 	{
 		if (charIndex < 0 || charIndex > __text.length) return -1;
-		if (charIndex >= __text.length) return __text.length - getFirstCharInParagraph(charIndex) + 1;
-		return Std.int(FlightTextLayout.getRichTextParagraphLength(__text, charIndex));
+		final start = getFirstCharInParagraph(charIndex);
+		if (charIndex == __text.length) return __text.length - start + 1;
+		final next = __text.indexOf("\n", start);
+		return (next == -1 ? __text.length : next + 1) - start;
 	}
 
 	public function getTextFormat(beginIndex:Int = -1, endIndex:Int = -1):TextFormat
@@ -378,11 +469,14 @@ class TextField extends InteractiveObject
 	{
 		__selectionIndex = beginIndex;
 		__caretIndex = endIndex;
-		FlightTextInput.setTextInputSelection(__flightText, __selectionIndex, __caretIndex);
+		setTextInputSelection(__flightText, __selectionIndex, __caretIndex);
 		#if (js && flight_esm)
 		__syncFlightSelection();
 		#end
-		FlightTextInput.scrollTextInputCaretIntoView(__flightText, __createTextLayout(), __fieldWidth, __fieldHeight);
+		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
+		#if openfl_flight_desktop_text
+		__syncDesktopScroll();
+		#end
 	}
 
 	public function setTextFormat(format:TextFormat, beginIndex:Int = -1, endIndex:Int = -1):Void
@@ -404,14 +498,14 @@ class TextField extends InteractiveObject
 		__updateAutoSize();
 	}
 
-	#if (js && flight_esm)
-	#if openfl_flight_web
+	#if (openfl_flight_web || openfl_flight_desktop_text)
 	@:noCompletion private override function __allowsStageClipboardShortcuts():Bool return __type != TextFieldType.INPUT;
 	#end
 
+	#if (js && flight_esm)
 	@:noCompletion private function __setFlightInputFocus(focused:Bool):Void
 	{
-		FlightTextInput.getTextInputState(__flightText).focused = focused && __type == TextFieldType.INPUT;
+		getTextInputState(__flightText).focused = focused && __type == TextFieldType.INPUT;
 		__setRenderDirty();
 	}
 
@@ -420,10 +514,10 @@ class TextField extends InteractiveObject
 		if (__type != TextFieldType.INPUT || value == null || value == "") return;
 		value = ~/\r\n?/g.replace(value, "\n");
 		if (!__multiline) value = StringTools.replace(value, "\n", "");
-		final insertion = FlightTextInput.applyTextInputRestriction(__flightText, value, selectionEndIndex - selectionBeginIndex);
+		final insertion = applyTextInputRestriction(__flightText, value, selectionEndIndex - selectionBeginIndex);
 		if (insertion == "" || !dispatchEvent(new TextEvent(TextEvent.TEXT_INPUT, true, true, insertion))) return;
 
-		FlightTextInput.replaceSelectedTextInput(__flightText, insertion);
+		replaceSelectedTextInput(__flightText, insertion);
 		__flight_onTextFieldChange(null, false);
 	}
 
@@ -455,34 +549,177 @@ class TextField extends InteractiveObject
 			case "Home", "End", "ArrowUp", "ArrowDown": options.layout = __createTextLayout();
 			default:
 		}
-		final handled = FlightTextInput.handleTextInputKeyboard(__flightText, data, options);
+		final handled = handleTextInputKeyboard(__flightText, data, options);
 		if (handled)
 		{
 			__syncFlightSelection();
 			__flight_onTextFieldChange(null, false);
-			FlightTextInput.scrollTextInputCaretIntoView(__flightText, __createTextLayout(), __fieldWidth, __fieldHeight);
+			scrollTextInputCaretIntoView(__flightText, __createTextLayout(), __fieldWidth, __fieldHeight);
 			__setRenderDirty();
 		}
 		return handled;
 	}
+	#elseif openfl_flight_desktop_text
+	@:noCompletion private override function __setDesktopInputFocus(focused:Bool):Void
+	{
+		FlightDesktopText.focus(__flightText, focused && (__type == TextFieldType.INPUT || __selectable));
+		if (!focused && __selectionIndex != __caretIndex)
+		{
+			__selectionIndex = __caretIndex;
+			setTextInputSelection(__flightText, __caretIndex, __caretIndex);
+		}
+		__setRenderDirty();
+	}
+
+	@:noCompletion private override function __allowMouseFocus():Bool
+	{
+		return mouseEnabled && (__selectable || __type == TextFieldType.INPUT);
+	}
+
+	@:noCompletion private function __desktopSelectText(event:MouseEvent):Void
+	{
+		if ((!__selectable && __type != TextFieldType.INPUT) || event.isDefaultPrevented()) return;
+		final index = __desktopTextIndex(event);
+		switch (event.clickCount)
+		{
+			case 2: selectWordAtTextInputIndex(__flightText, index);
+			case 3: selectLineAtTextInputIndex(__flightText, index);
+			default: setSelection(event.shiftKey ? __selectionIndex : index, index);
+		}
+		__syncDesktopEdit(__selectionIndex, __caretIndex);
+		__desktopStopSelectingText();
+		__desktopSelectionStage = stage;
+		if (__desktopSelectionStage != null)
+		{
+			__desktopSelectionStage.addEventListener(MouseEvent.MOUSE_MOVE, __desktopDragText);
+			__desktopSelectionStage.addEventListener(MouseEvent.MOUSE_UP, __desktopStopSelectingText);
+		}
+	}
+
+	@:noCompletion private function __desktopDragText(event:MouseEvent):Void
+	{
+		setSelection(__selectionIndex, __desktopTextIndex(event));
+		__setRenderDirty();
+	}
+
+	@:noCompletion private function __desktopStopSelectingText(?event:MouseEvent):Void
+	{
+		if (__desktopSelectionStage == null) return;
+		__desktopSelectionStage.removeEventListener(MouseEvent.MOUSE_MOVE, __desktopDragText);
+		__desktopSelectionStage.removeEventListener(MouseEvent.MOUSE_UP, __desktopStopSelectingText);
+		__desktopSelectionStage = null;
+	}
+
+	@:noCompletion private function __desktopTextIndex(event:MouseEvent):Int
+	{
+		final point = globalToLocal(new Point(event.stageX, event.stageY));
+		return __withFlightLayout(layout -> getTextInputCharacterIndexAtPoint(__flightText, layout, point.x + __scrollH, point.y + __scrollYOffset(layout)));
+	}
+
+	@:noCompletion private override function __insertDesktopText(value:String):Void
+	{
+		if (__type != TextFieldType.INPUT || value == null || value == "") return;
+		value = ~/\r\n?/g.replace(value, "\n");
+		if (!__multiline) value = StringTools.replace(value, "\n", "");
+		final insertion = FlightDesktopText.filter(__flightText, value, selectionEndIndex - selectionBeginIndex);
+		if (insertion == "" || !dispatchEvent(new TextEvent(TextEvent.TEXT_INPUT, true, true, insertion))) return;
+		final begin = selectionBeginIndex;
+		final end = selectionEndIndex;
+		FlightDesktopText.insert(__flightText, insertion);
+		__syncDesktopEdit(begin, end);
+	}
+
+	@:noCompletion private override function __editDesktopText(key:FlightDesktopKey):Bool
+	{
+		if (__type != TextFieldType.INPUT) return false;
+		if (key.key == "Enter")
+		{
+			if (!__multiline) return false;
+			__insertDesktopText("\n");
+			return true;
+		}
+		final begin = selectionBeginIndex;
+		final end = selectionEndIndex;
+		if (key.command || (key.control && !key.alt))
+		{
+			switch (key.key.toLowerCase())
+			{
+				case "c", "x":
+					if (!__displayAsPassword && begin != end && FlightDesktopText.writeClipboard(__text.substring(begin, end)) && key.key.toLowerCase() == "x")
+					{
+						FlightDesktopText.insert(__flightText, "");
+						__syncDesktopEdit(begin, end);
+					}
+					return true;
+				case "v":
+					__insertDesktopText(FlightDesktopText.readClipboard());
+					return true;
+				default:
+			}
+		}
+		if (!FlightDesktopText.key(__flightText, key)) return false;
+		__syncDesktopEdit(begin, end);
+		return true;
+	}
+
+	@:noCompletion private function __syncDesktopEdit(begin:Int, end:Int):Void
+	{
+		final value = FlightDesktopText.read(__flightText);
+		__caretIndex = getTextInputCaretIndex(__flightText);
+		final selectionStart = getTextInputSelectionBeginIndex(__flightText);
+		final selectionEnd = getTextInputSelectionEndIndex(__flightText);
+		__selectionIndex = __caretIndex == selectionStart ? selectionEnd : selectionStart;
+		final changed = __text != value;
+		if (changed)
+		{
+			if (begin == end && value.length < __text.length)
+			{
+				begin = __caretIndex;
+				end = begin + __text.length - value.length;
+			}
+			final added = value.length - __text.length + end - begin;
+			final inserted = [for (_ in 0...added) __textFormat.clone()];
+			__formatByCharacter = __formatByCharacter.slice(0, begin).concat(inserted).concat(__formatByCharacter.slice(end));
+			__text = __htmlText = value;
+			__isHTML = false;
+			setRichTextMultiline(__flightText, __effectiveMultiline());
+			__syncFlightFormats();
+			__updateAutoSize();
+		}
+		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
+		__syncDesktopScroll();
+		__setRenderDirty();
+		if (changed) dispatchEvent(new Event(Event.CHANGE, true));
+	}
+
+	@:noCompletion private function __syncDesktopScroll():Void
+	{
+		final horizontal = FlightDesktopText.scroll(__flightText, false);
+		final vertical = FlightDesktopText.scroll(__flightText, true);
+		if (__scrollH == horizontal && __scrollV == vertical) return;
+		__scrollH = horizontal;
+		__scrollV = vertical;
+		dispatchEvent(new Event(Event.SCROLL));
+	}
 	#end
 
+	#if !openfl_flight_desktop_text
 	@:noCompletion private function __flight_onTextFieldChange(event:FlightTextFieldChangeEvent, sendInputEvent:Bool = true):Void
 	{
-		var value = FlightText.getRichTextString(__flightText);
+		var value = getRichTextString(__flightText);
 		if (value == __text) return;
 		if (sendInputEvent)
 		{
 			var inserted = __insertedText(event == null ? __text : event.previousText, value);
 			if (inserted != "" && !dispatchEvent(new TextEvent(TextEvent.TEXT_INPUT, true, true, inserted)))
 			{
-				FlightText.setRichTextString(__flightText, __text);
+				setRichTextString(__flightText, __text);
 				return;
 			}
 		}
 		__text = value;
 		#if (js && flight_esm)
-		FlightText.setRichTextMultiline(__flightText, __effectiveMultiline());
+		setRichTextMultiline(__flightText, __effectiveMultiline());
 		#end
 		__htmlText = __text;
 		__isHTML = false;
@@ -490,7 +727,7 @@ class TextField extends InteractiveObject
 		for (i in 0...__text.length)
 		{
 			var flightFormat:FlightTextFormat = {};
-			FlightText.getRichTextFormatRangeAt(flightFormat, __flightText, i);
+			getRichTextFormatRangeAt(flightFormat, __flightText, i);
 			__formatByCharacter.push(__fromFlightTextFormat(flightFormat));
 		}
 		__syncFlightSelection();
@@ -500,7 +737,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private function __syncFlightSelection():Void
 	{
-		var input = FlightTextInput.getTextInputState(__flightText);
+		var input = getTextInputState(__flightText);
 		if (input != null)
 		{
 			__selectionIndex = Std.int(input.selectionIndex);
@@ -533,67 +770,92 @@ class TextField extends InteractiveObject
 		__scrollV = Std.int(__flightText.data.scrollV);
 		dispatchEvent(new Event(Event.SCROLL));
 	}
+	#end
 
 	@:noCompletion private function __syncFlightText():Void
 	{
-		FlightText.setRichTextBackground(__flightText, __background);
-		FlightText.setRichTextBackgroundColor(__flightText, __toFlightColor(__backgroundColor));
-		FlightText.setRichTextBorder(__flightText, __border);
-		FlightText.setRichTextBorderColor(__flightText, __toFlightColor(__borderColor));
-		FlightText.setRichTextCondenseWhite(__flightText, condenseWhite);
-		FlightText.setRichTextHeight(__flightText, __fieldHeight);
-		FlightText.setRichTextMaxChars(__flightText, __maxChars == 0 ? -1 : __maxChars);
-		FlightText.setRichTextMouseWheelEnabled(__flightText, __mouseWheelEnabled);
-		FlightText.setRichTextMultiline(__flightText, __effectiveMultiline());
-		FlightText.setRichTextSelectable(__flightText, __selectable);
-		FlightText.setRichTextTextColor(__flightText, __toFlightColor(textColor));
-		FlightText.setRichTextWidth(__flightText, __fieldWidth);
-		FlightText.setRichTextWordWrap(__flightText, __wordWrap);
+		setRichTextBackground(__flightText, __background);
+		setRichTextBackgroundColor(__flightText, __nodeColor(__backgroundColor));
+		setRichTextBorder(__flightText, __border);
+		setRichTextBorderColor(__flightText, __nodeColor(__borderColor));
+		setRichTextCondenseWhite(__flightText, condenseWhite);
+		setRichTextHeight(__flightText, __fieldHeight);
+		setRichTextMaxChars(__flightText, __maxChars == 0 ? -1 : __maxChars);
+		setRichTextMouseWheelEnabled(__flightText, __mouseWheelEnabled);
+		setRichTextMultiline(__flightText, __effectiveMultiline());
+		setRichTextSelectable(__flightText, __selectable);
+		setRichTextTextColor(__flightText, __nodeColor(textColor));
+		setRichTextWidth(__flightText, __fieldWidth);
+		setRichTextWordWrap(__flightText, __wordWrap);
 		__syncFlightInputOptions();
 		__syncFlightContent();
 	}
 
 	@:noCompletion private function __syncFlightContent():Void
 	{
-		FlightText.setRichTextMultiline(__flightText, __effectiveMultiline());
-		FlightText.setRichTextString(__flightText, __text);
+		setRichTextMultiline(__flightText, __effectiveMultiline());
+		#if openfl_flight_desktop_text
+		FlightDesktopText.write(__flightText, __text);
+		#else
+		setRichTextString(__flightText, __text);
+		#end
 		__syncFlightFormats();
-		FlightTextInput.setTextInputSelection(__flightText, __selectionIndex, __caretIndex);
+		setTextInputSelection(__flightText, __selectionIndex, __caretIndex);
 		__setRenderDirty();
 	}
 
 	@:noCompletion private function __syncFlightFormats():Void
 	{
-		FlightText.setRichTextDefaultTextFormat(__flightText, __toFlightTextFormat(__textFormat));
-		FlightText.clearRichTextFormatRanges(__flightText);
+		#if openfl_flight_desktop_text
+		final ranges:Array<Array<Dynamic>> = [];
+		for (index in 0...__formatByCharacter.length)
+			ranges.push([index, index + 1, __toFlightTextFormat(__formatByCharacter[index])]);
+		FlightDesktopText.setFormats(__flightText, __toFlightTextFormat(__textFormat), ranges);
+		#else
+		setRichTextDefaultTextFormat(__flightText, __toFlightTextFormat(__textFormat));
+		clearRichTextFormatRanges(__flightText);
 		for (i in 0...__text.length)
 		{
 			var format = i < __formatByCharacter.length ? __formatByCharacter[i] : __textFormat;
-			FlightText.setRichTextFormatRange(__flightText, __toFlightTextFormat(format), i, i + 1);
+			setRichTextFormatRange(__flightText, __toFlightTextFormat(format), i, i + 1);
 		}
+		#end
 		__setRenderDirty();
 	}
 
 	@:noCompletion private function __syncFlightInputOptions():Void
 	{
-		FlightTextInput.enableTextInput(__flightText, {
+		#if openfl_flight_desktop_text
+		FlightDesktopText.setOptions(__flightText, __displayAsPassword, __passwordChar, __toFlightRestrict(__restrict));
+		#else
+		enableTextInput(__flightText, {
 			displayAsPassword: __displayAsPassword,
 			passwordCharacter: __passwordChar,
 			restrict: __toFlightRestrict(__restrict)
 		});
+		#end
 	}
 
 	@:noCompletion private function __scrollYOffset(layout:FlightTextLayoutResult):Float
 	{
 		var result = 0.0;
+		#if openfl_flight_desktop_text
+		for (i in 0...(__scrollV - 1)) result += FlightDesktopText.lineHeight(layout, i);
+		#else
 		var count = Std.int(Math.min(__scrollV - 1, layout.lineHeights.length));
 		for (i in 0...count) result += layout.lineHeights[i];
+		#end
 		return result;
 	}
 
 	@:noCompletion private function __toFlightColor(value:Int):Float
 	{
 		return (value & 0xFFFFFF) * 256.0 + 0xFF;
+	}
+
+	@:noCompletion private inline function __nodeColor(value:Int):#if openfl_flight_desktop_text Int #else Float #end
+	{
+		return #if openfl_flight_desktop_text (value << 8) | 0xFF #else __toFlightColor(value) #end;
 	}
 
 	@:noCompletion private function __toFlightRestrict(value:String):String
@@ -603,9 +865,23 @@ class TextField extends InteractiveObject
 		return value;
 	}
 
+	@:noCompletion private inline function __withFlightLayout<T>(read:FlightTextLayoutResult->T):T
+	{
+		return #if openfl_flight_desktop_text FlightDesktopText.withLayout(__flightText, read) #else read(__createTextLayout()) #end;
+	}
+
+	@:noCompletion private inline function __updateFlightLayout(update:FlightTextLayoutResult->Void):Void
+	{
+		__withFlightLayout(layout -> {
+			update(layout);
+			return true;
+		});
+	}
+
+	#if !openfl_flight_desktop_text
 	@:noCompletion private function __createTextLayout():FlightTextLayoutResult
 	{
-		var layout = FlightTextLayout.createTextLayoutResult();
+		var layout = createTextLayoutResult();
 		var measure = __getFlightTextMeasure();
 		if (measure == null)
 		{
@@ -613,23 +889,23 @@ class TextField extends InteractiveObject
 		}
 
 		#if (js && flight_esm)
-		FlightTextLayout.computeTextLayout(layout, FlightText.buildRichTextLayoutParams(cast __flightText, measure));
+		computeTextLayout(layout, buildRichTextLayoutParams(cast __flightText, measure));
 		#else
 		var ranges = [];
 		if (__formatByCharacter.length == 0)
 		{
-			ranges.push(FlightTextLayout.createTextFormatRange(__toFlightTextFormat(__textFormat), 0, __text.length));
+			ranges.push(createTextFormatRange(__toFlightTextFormat(__textFormat), 0, __text.length));
 		}
 		else
 		{
 			for (i in 0...__text.length)
 			{
 				var format = i < __formatByCharacter.length ? __formatByCharacter[i] : __textFormat;
-				ranges.push(FlightTextLayout.createTextFormatRange(__toFlightTextFormat(format), i, i + 1));
+				ranges.push(createTextFormatRange(__toFlightTextFormat(format), i, i + 1));
 			}
 		}
 
-		FlightTextLayout.computeTextLayout(layout, {
+		computeTextLayout(layout, {
 			text: __text,
 			formatRanges: ranges,
 			width: __fieldWidth,
@@ -645,11 +921,12 @@ class TextField extends InteractiveObject
 	@:noCompletion private static function __getFlightTextMeasure():TextMeasureFunction
 	{
 		#if (js && flight_esm)
-		return FlightTextLayout.getTextLayoutMeasureProvider(FlightHostWeb.webHostTextShaper);
+		return getTextLayoutMeasureProvider(FlightHostWeb.webHostTextShaper);
 		#else
-		return cast FlightTextLayout.getTextLayoutMeasureProvider();
+		return cast getTextLayoutMeasureProvider();
 		#end
 	}
+	#end
 
 	@:noCompletion private inline function __effectiveMultiline():Bool
 	{
@@ -700,9 +977,16 @@ class TextField extends InteractiveObject
 				result.italic = false;
 			}
 		}
+		#if openfl_flight_desktop_text
+		else
+		{
+			result.font = Font.__desktopTextFamily(format.font ?? __textFormat.font, format.bold == true, format.italic == true);
+		}
+		#end
 		return result;
 	}
 
+	#if !openfl_flight_desktop_text
 	@:noCompletion private function __fromFlightTextFormat(format:FlightTextFormat):TextFormat
 	{
 		var result = new TextFormat();
@@ -739,6 +1023,7 @@ class TextField extends InteractiveObject
 		if (Reflect.field(value, "url") != null) result.url = Reflect.field(value, "url");
 		return result;
 	}
+	#end
 
 	@:noCompletion private function __updateAutoSize():Void
 	{
@@ -752,8 +1037,8 @@ class TextField extends InteractiveObject
 		}
 		__fieldWidth = newWidth;
 		__fieldHeight = textHeight + 4;
-		FlightText.setRichTextWidth(__flightText, __fieldWidth);
-		FlightText.setRichTextHeight(__flightText, __fieldHeight);
+		setRichTextWidth(__flightText, __fieldWidth);
+		setRichTextHeight(__flightText, __fieldHeight);
 		__setRenderDirty();
 	}
 
@@ -795,32 +1080,36 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_background():Bool return __background;
 	@:noCompletion private function set_background(value:Bool):Bool
 	{
-		FlightText.setRichTextBackground(__flightText, value);
+		setRichTextBackground(__flightText, value);
 		__setRenderDirty();
 		return __background = value;
 	}
 	@:noCompletion private function get_backgroundColor():Int return __backgroundColor;
 	@:noCompletion private function set_backgroundColor(value:Int):Int
 	{
-		FlightText.setRichTextBackgroundColor(__flightText, __toFlightColor(value));
+		setRichTextBackgroundColor(__flightText, __nodeColor(value));
 		__setRenderDirty();
 		return __backgroundColor = value;
 	}
 	@:noCompletion private function get_border():Bool return __border;
 	@:noCompletion private function set_border(value:Bool):Bool
 	{
-		FlightText.setRichTextBorder(__flightText, value);
+		setRichTextBorder(__flightText, value);
 		__setRenderDirty();
 		return __border = value;
 	}
 	@:noCompletion private function get_borderColor():Int return __borderColor;
 	@:noCompletion private function set_borderColor(value:Int):Int
 	{
-		FlightText.setRichTextBorderColor(__flightText, __toFlightColor(value));
+		setRichTextBorderColor(__flightText, __nodeColor(value));
 		__setRenderDirty();
 		return __borderColor = value;
 	}
-	@:noCompletion private function get_bottomScrollV():Int return Std.int(FlightTextMetrics.computeRichTextBottomScrollV(__flightText.data, __createTextLayout()));
+	@:noCompletion private function get_bottomScrollV():Int
+	{
+		return Std.int(#if openfl_flight_desktop_text getRichTextBottomScrollV(__flightText)
+			#else FlightTextMetrics.computeRichTextBottomScrollV(__flightText.data, __createTextLayout()) #end);
+	}
 	@:noCompletion private function get_caretIndex():Int return __caretIndex;
 	@:noCompletion private function get_defaultTextFormat():TextFormat return __textFormat.clone();
 	@:noCompletion private function set_defaultTextFormat(value:TextFormat):TextFormat
@@ -865,7 +1154,7 @@ class TextField extends InteractiveObject
 			for (index in range.start...range.end) __formatByCharacter[index] = range.format.clone();
 		}
 		__selectionIndex = __caretIndex = __text.length;
-		FlightText.setRichTextCondenseWhite(__flightText, condenseWhite);
+		setRichTextCondenseWhite(__flightText, condenseWhite);
 		__syncFlightContent();
 		__updateAutoSize();
 		return __text;
@@ -875,32 +1164,38 @@ class TextField extends InteractiveObject
 	@:noCompletion private function set_maxChars(value:Int):Int
 	{
 		__maxChars = value;
-		FlightText.setRichTextMaxChars(__flightText, value == 0 ? -1 : value);
+		setRichTextMaxChars(__flightText, value == 0 ? -1 : value);
 		return value;
 	}
 	@:noCompletion private function get_maxScrollH():Int
 	{
-		return Std.int(FlightTextMetrics.computeRichTextMaxScrollH(__flightText.data, __createTextLayout()));
+		return Std.int(#if openfl_flight_desktop_text getRichTextMaxScrollH(__flightText)
+			#else FlightTextMetrics.computeRichTextMaxScrollH(__flightText.data, __createTextLayout()) #end);
 	}
 	@:noCompletion private function get_maxScrollV():Int
 	{
-		return Std.int(FlightTextMetrics.computeRichTextMaxScrollV(__flightText.data, __createTextLayout()));
+		return Std.int(#if openfl_flight_desktop_text getRichTextMaxScrollV(__flightText)
+			#else FlightTextMetrics.computeRichTextMaxScrollV(__flightText.data, __createTextLayout()) #end);
 	}
 	@:noCompletion private function get_mouseWheelEnabled():Bool return __mouseWheelEnabled;
 	@:noCompletion private function set_mouseWheelEnabled(value:Bool):Bool
 	{
-		FlightText.setRichTextMouseWheelEnabled(__flightText, value);
+		setRichTextMouseWheelEnabled(__flightText, value);
 		return __mouseWheelEnabled = value;
 	}
 	@:noCompletion private function get_multiline():Bool return __multiline;
 	@:noCompletion private function set_multiline(value:Bool):Bool
 	{
 		__multiline = value;
-		FlightText.setRichTextMultiline(__flightText, __effectiveMultiline());
+		setRichTextMultiline(__flightText, __effectiveMultiline());
 		__setRenderDirty();
 		return value;
 	}
-	@:noCompletion private function get_numLines():Int return Std.int(FlightTextMetrics.computeRichTextLineCount(__createTextLayout()));
+	@:noCompletion private function get_numLines():Int
+	{
+		return #if openfl_flight_desktop_text getRichTextLineCount(__flightText)
+			#else Std.int(FlightTextMetrics.computeRichTextLineCount(__createTextLayout())) #end;
+	}
 	@:noCompletion private function get_restrict():String return __restrict;
 	@:noCompletion private function set_restrict(value:String):String
 	{
@@ -911,19 +1206,25 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_scrollH():Int return __scrollH;
 	@:noCompletion private function set_scrollH(value:Int):Int
 	{
-		FlightText.setRichTextScrollH(__flightText, value, __createTextLayout());
+		__updateFlightLayout(layout -> setRichTextScrollH(__flightText, value, layout));
+		#if openfl_flight_desktop_text
+		__syncDesktopScroll();
+		#end
 		return __scrollH;
 	}
 	@:noCompletion private function get_scrollV():Int return __scrollV;
 	@:noCompletion private function set_scrollV(value:Int):Int
 	{
-		FlightText.setRichTextScrollV(__flightText, value, __createTextLayout());
+		__updateFlightLayout(layout -> setRichTextScrollV(__flightText, value, layout));
+		#if openfl_flight_desktop_text
+		__syncDesktopScroll();
+		#end
 		return __scrollV;
 	}
 	@:noCompletion private function get_selectable():Bool return __selectable;
 	@:noCompletion private function set_selectable(value:Bool):Bool
 	{
-		FlightText.setRichTextSelectable(__flightText, value);
+		setRichTextSelectable(__flightText, value);
 		__setRenderDirty();
 		return __selectable = value;
 	}
@@ -960,21 +1261,31 @@ class TextField extends InteractiveObject
 	{
 		__textFormat.color = value;
 		for (format in __formatByCharacter) format.color = value;
-		FlightText.setRichTextTextColor(__flightText, __toFlightColor(value));
+		setRichTextTextColor(__flightText, __nodeColor(value));
 		__syncFlightFormats();
 		return value;
 	}
 	@:noCompletion private function get_textHeight():Float
 	{
+		#if openfl_flight_desktop_text
+		final result = getRichTextTextHeight(__flightText);
+		if (numLines != 1) return result;
+		return result + Math.max(0, getLineMetrics(0).leading);
+		#else
 		var layout = __createTextLayout();
 		var result = FlightTextMetrics.computeRichTextTextHeight(layout);
 		if (layout.numLines == 1 && layout.lineLeadings.length > 0 && layout.lineLeadings[0] > 0) result += layout.lineLeadings[0];
 		return result;
+		#end
 	}
 	@:noCompletion private function get_textWidth():Float
 	{
+		#if openfl_flight_desktop_text
+		return getRichTextTextWidth(__flightText);
+		#else
 		if (__getFlightTextMeasure() == null) return 0;
 		return FlightTextMetrics.computeRichTextTextWidth(__createTextLayout());
+		#end
 	}
 	@:noCompletion private function get_type():TextFieldType return __type;
 	@:noCompletion private function set_type(value:TextFieldType):TextFieldType
@@ -985,6 +1296,8 @@ class TextField extends InteractiveObject
 			__type = type;
 			#if (js && flight_esm)
 			__setFlightInputFocus(stage != null && stage.focus == this);
+			#elseif openfl_flight_desktop_text
+			__setDesktopInputFocus(stage != null && stage.focus == this);
 			#end
 			if (__tabEnabled == null) __syncFlightFocusable();
 		}
@@ -995,7 +1308,7 @@ class TextField extends InteractiveObject
 	{
 		var scale = Math.abs(scaleY);
 		__fieldHeight = scale == 0 ? value : value / scale;
-		FlightText.setRichTextHeight(__flightText, __fieldHeight);
+		setRichTextHeight(__flightText, __fieldHeight);
 		__setRenderDirty();
 		return value;
 	}
@@ -1004,7 +1317,7 @@ class TextField extends InteractiveObject
 	{
 		var scale = Math.abs(scaleX);
 		__fieldWidth = scale == 0 ? value : value / scale;
-		FlightText.setRichTextWidth(__flightText, __fieldWidth);
+		setRichTextWidth(__flightText, __fieldWidth);
 		__setRenderDirty();
 		return value;
 	}
@@ -1025,7 +1338,7 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_wordWrap():Bool return __wordWrap;
 	@:noCompletion private function set_wordWrap(value:Bool):Bool
 	{
-		FlightText.setRichTextWordWrap(__flightText, value);
+		setRichTextWordWrap(__flightText, value);
 		__setRenderDirty();
 		return __wordWrap = value;
 	}

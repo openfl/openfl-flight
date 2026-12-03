@@ -1,0 +1,31 @@
+#ifndef OPENFL_DESKTOP_TEXT_H
+#define OPENFL_DESKTOP_TEXT_H
+
+#include "flight_ffi.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct FlightTextHost FlightTextHost;
+typedef struct FlightSdlServiceHost FlightSdlServiceHost;
+
+FlightNode *openfl_desktop_text_create(FlightTextHost *host);
+bool openfl_desktop_text_formats(const FlightNode *node, const uint8_t *bytes, int32_t length);
+bool openfl_desktop_text_options(const FlightNode *node, const uint8_t *bytes, int32_t length);
+void openfl_desktop_text_focus(const FlightNode *node, bool focused);
+bool openfl_desktop_text_key(const FlightNode *node, const uint8_t *bytes, int32_t length);
+double openfl_desktop_text_line_height(const void *layout, int32_t index);
+bool openfl_desktop_text_set_string(const FlightNode *node, const uint8_t *bytes, int32_t length);
+void openfl_desktop_text_insert(const FlightNode *node, const uint8_t *bytes, int32_t length);
+int32_t openfl_desktop_text_string(const FlightNode *node, uint8_t *bytes, int32_t capacity);
+int32_t openfl_desktop_text_restrict(const FlightNode *node, const uint8_t *input, int32_t length, int32_t replacing, uint8_t *output, int32_t capacity);
+double openfl_desktop_text_scroll(const FlightNode *node, bool vertical);
+int32_t openfl_desktop_text_read_clipboard(FlightSdlServiceHost *host, uint8_t *bytes, int32_t capacity);
+bool openfl_desktop_text_write_clipboard(FlightSdlServiceHost *host, const uint8_t *bytes, int32_t length);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

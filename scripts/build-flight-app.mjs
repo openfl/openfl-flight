@@ -47,6 +47,10 @@ try {
       args.push('-D', 'openfl_flight_desktop_locale');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_scene.h')))
       args.push('-D', 'openfl_flight_desktop_scene');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_text.h')))
+      args.push('-D', 'openfl_flight_desktop_text');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_text_canvas.h')))
+      args.push('-D', 'openfl_flight_desktop_text_canvas');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_window.h')))
       args.push('-D', 'openfl_flight_desktop_window');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_tiles.h')))
