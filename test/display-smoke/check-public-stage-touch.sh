@@ -26,8 +26,8 @@ for _ in $(seq 1 100); do
 done
 
 if [ -z "$window" ] || ! xdotool windowfocus --sync "$window" \
-  mousemove --window "$window" 30 30 sleep 0.05 mousedown 1 \
-  mousemove --window "$window" 90 30 sleep 0.06 mouseup 1 click --repeat 2 1; then
+  mousemove --window "$window" 70 30 sleep 0.05 mousedown 1 \
+  mousemove --window "$window" 130 30 sleep 0.06 mouseup 1 click --repeat 2 1; then
   cat "$work/probe.log" >&2
   exit 1
 fi

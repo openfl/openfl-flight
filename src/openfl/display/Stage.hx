@@ -1974,14 +1974,26 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		var oldHeight = stageHeight;
 		var windowScale = window == null || window.scale <= 0 ? 1.0 : window.scale;
 		__contentsScaleFactor = windowScale;
-		var windowWidth = window == null ? stageWidth : Math.round(window.width * windowScale);
-		var windowHeight = window == null ? stageHeight : Math.round(window.height * windowScale);
+		var windowWidth = window == null ? stageWidth : Std.int(window.width * windowScale);
+		var windowHeight = window == null ? stageHeight : Std.int(window.height * windowScale);
 		__displayMatrix.identity();
-		if (__logicalWidth == 0 || __logicalHeight == 0 || scaleMode == StageScaleMode.NO_SCALE || windowWidth == 0 || windowHeight == 0)
+		if (window != null && window.fullscreen && __fullScreenSourceRect != null)
 		{
+			stageWidth = Std.int(__fullScreenSourceRect.width);
+			stageHeight = Std.int(__fullScreenSourceRect.height);
+			__displayMatrix.translate(-__fullScreenSourceRect.x, -__fullScreenSourceRect.y);
+			if (stageWidth != 0 && stageHeight != 0) __displayMatrix.scale(windowWidth / stageWidth, windowHeight / stageHeight);
+		}
+		else if (__logicalWidth == 0 || __logicalHeight == 0 || scaleMode == StageScaleMode.NO_SCALE || windowWidth == 0 || windowHeight == 0)
+		{
+			#if openfl_dpi_aware
+			stageWidth = windowWidth;
+			stageHeight = windowHeight;
+			#else
 			stageWidth = Math.round(windowWidth / windowScale);
 			stageHeight = Math.round(windowHeight / windowScale);
 			__displayMatrix.scale(windowScale, windowScale);
+			#end
 		}
 		else
 		{
@@ -2004,7 +2016,8 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		#else
 		FlightScene2D.setScene2DSize(__scene, stageWidth, stageHeight);
 		#end
-		for (stage3D in stage3Ds) stage3D.__resize(stageWidth, stageHeight);
+		for (stage3D in stage3Ds) stage3D.__resize(windowWidth, windowHeight);
+		__setRenderDirty();
 		if (oldWidth != stageWidth || oldHeight != stageHeight)
 		{
 			__setTransformDirty();

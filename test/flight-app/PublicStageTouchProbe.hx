@@ -1,6 +1,8 @@
 import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Sprite;
+import openfl.display.StageAlign;
+import openfl.display.StageScaleMode;
 import openfl.events.Event;
 import openfl.events.EventPhase;
 import openfl.events.FocusEvent;
@@ -21,7 +23,7 @@ class PublicStageTouchProbe
 		final app = new Application();
 		final window = app.createWindow({
 			title: "OpenFL Stage touch probe",
-			width: 160, height: 100,
+			width: 200, height: 100,
 			#if sys
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND"),
 			storageRoot: Sys.args()[0],
@@ -29,6 +31,10 @@ class PublicStageTouchProbe
 			context: {background: 0x111111}
 		});
 		final stage = window.stage;
+		@:privateAccess stage.__setLogicalSize(160, 100);
+		stage.align = StageAlign.BOTTOM_RIGHT;
+		stage.scaleMode = StageScaleMode.SHOW_ALL;
+		if (stage.stageWidth != 160 || stage.stageHeight != 100) throw "Unexpected logical stage size.";
 		final root = Lib.current;
 		final left = box(20, 0x29A86F);
 		final right = box(80, 0x994010);

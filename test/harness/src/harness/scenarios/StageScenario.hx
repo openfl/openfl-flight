@@ -140,6 +140,48 @@ class StageScenario {
 		return new Stage(cast window, color);
 	}
 
+	public static function runLayout():Dynamic {
+		final stage = createStage(320, 240, 0);
+		final sizes:Array<Array<Int>> = [];
+		stage.addEventListener(Event.RESIZE, _ -> sizes.push([stage.stageWidth, stage.stageHeight]));
+		final defaultLayout = layout(stage);
+		stage.align = StageAlign.BOTTOM_RIGHT;
+		stage.scaleMode = StageScaleMode.SHOW_ALL;
+		@:privateAccess stage.__setLogicalSize(160, 90);
+		final showAll = layout(stage);
+		stage.scaleMode = StageScaleMode.NO_BORDER;
+		final noBorder = layout(stage);
+		stage.scaleMode = StageScaleMode.EXACT_FIT;
+		final exactFit = layout(stage);
+		stage.fullScreenSourceRect = new Rectangle(20, 12, 80, 60);
+		final windowedCrop = layout(stage);
+		setFullscreenForLayout(stage, true);
+		@:privateAccess stage.__resize();
+		final fullScreenCrop = layout(stage);
+		setFullscreenForLayout(stage, false);
+		@:privateAccess stage.__resize();
+		final restored = layout(stage);
+		stage.scaleMode = StageScaleMode.NO_SCALE;
+		return {
+			defaultLayout: defaultLayout, showAll: showAll, noBorder: noBorder, exactFit: exactFit,
+			windowedCrop: windowedCrop, fullScreenCrop: fullScreenCrop, restored: restored,
+			unscaled: layout(stage), resizeEvents: sizes
+		};
+	}
+
+	private static function layout(stage:Stage):Dynamic {
+		final matrix = @:privateAccess stage.__displayMatrix;
+		return {size: [stage.stageWidth, stage.stageHeight], matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]};
+	}
+
+	private static function setFullscreenForLayout(stage:Stage, value:Bool):Void {
+		#if harness_capture
+		@:privateAccess stage.window.__fullscreen = value;
+		#else
+		stage.window.fullscreen = value;
+		#end
+	}
+
 	public static function runFocus():Dynamic {
 		var stage = createStage(320, 240, 0);
 		var group = new Sprite();

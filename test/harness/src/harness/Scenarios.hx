@@ -165,6 +165,10 @@ class Scenarios {
 				run: harness.scenarios.StageScenario.run
 			},
 			{
+				name: "display/stage-layout",
+				run: harness.scenarios.StageScenario.runLayout
+			},
+			{
 				name: "display/focus",
 				run: harness.scenarios.StageScenario.runFocus
 			},
