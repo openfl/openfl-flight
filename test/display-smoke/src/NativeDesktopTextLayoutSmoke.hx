@@ -16,7 +16,8 @@ class NativeDesktopTextLayoutSmoke
 			FlightDesktopText.write(node, "Hello\nworld");
 			FlightDesktopText.setFormats(node, {font: font.fontName, size: 17}, [[6, 11, {font: font.fontName, size: 23}]]);
 			FlightDesktopText.setOptions(node, false, "*", "a-z");
-			FlightDesktopText.withLayout(node, layout -> {
+			FlightDesktopText.withLayout(node, wrapped -> {
+				final layout:flight.TextLayoutResult = wrapped;
 				if (layout.numLines != 2 || layout.textWidth <= 10 || layout.textHeight <= 30) throw "Unexpected native text layout metrics.";
 				if (flight.Textlayout.getRichTextLineOffset(layout, 1) != 6) throw "Unexpected second line offset.";
 				if (FlightDesktopText.lineHeight(layout, 1) <= FlightDesktopText.lineHeight(layout, 0)) throw "The second line did not use its run size.";

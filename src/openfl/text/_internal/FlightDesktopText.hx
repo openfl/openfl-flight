@@ -17,6 +17,25 @@ private typedef BytePointer = hl.Bytes;
 private typedef BytePointer = cpp.Star<cpp.UInt8>;
 #end
 
+@:unreflective
+private class DesktopTextLayoutHandle
+{
+	public var value:TextLayoutResult;
+	public function new() {}
+}
+
+/** Keeps the native pointer out of hxcpp's dynamic callback arguments. **/
+@:noCompletion
+abstract DesktopTextLayout(DesktopTextLayoutHandle)
+{
+	public inline function new(value:TextLayoutResult)
+	{
+		this = new DesktopTextLayoutHandle();
+		this.value = value;
+	}
+	@:to public inline function toNative():TextLayoutResult return this.value;
+}
+
 @:access(openfl.text.Font)
 @:access(openfl.display._internal.FlightDesktopHost)
 @:noCompletion
@@ -127,12 +146,12 @@ class FlightDesktopText
 	public static inline function lineHeight(layout:TextLayoutResult, index:Int):Float return DesktopTextAbi.lineHeight(layout, index);
 	public static inline function scroll(node:FlightNode, vertical:Bool):Int return Std.int(DesktopTextAbi.scroll(node, vertical));
 
-	public static inline function withLayout<T>(node:FlightNode, read:TextLayoutResult->T):T
+	public static function withLayout<T>(node:FlightNode, read:DesktopTextLayout->T):T
 	{
 		final layout = DesktopTextAbi.layout(node);
 		try
 		{
-			final result = read(layout);
+			final result = read(new DesktopTextLayout(layout));
 			flight.Textlayout.freeTextLayoutResultRef(layout);
 			return result;
 		}

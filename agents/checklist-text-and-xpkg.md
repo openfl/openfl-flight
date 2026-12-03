@@ -71,19 +71,15 @@ differ.
   tabs, surrogate pairs/non-ASCII strings, mixed-size runs, empty trailing
   lines, and scrolled coordinates. The headless fixtures use zero glyph widths,
   so they do not validate glyph x positions or point-to-character boundaries.
-- [!] Flight has selectable-text and editable-text managers, pointer selection,
-  keyboard editing, focus, restrictions, and a `TextInputSource` connector, but
-  the OpenFL Stage bridge owns no host-local Flight input manager/source. Native
-  keyboard and text ingress therefore cannot autonomously reach a TextField.
-- [ ] `TextField.type` and `tabEnabled` retain the public dynamic/input state,
-  but changing type does not focus/blur a Flight TextInput manager or install
-  the OpenFL focus/input lifecycle that 9.5.2 starts and stops.
+- [x] Native keyboard and text ingress delivers ordered key and committed text
+  events through both desktop hosts. `NativeDesktopKeyboardSmoke` exercises
+  SDL and Winit with HashLink and hxcpp.
+- [!] The native TextField overrides the shared Stage focus and edit hooks.
+  The combined public Stage application still needs end-to-end verification.
 - [x] Generic Stage focus assignment dispatches bubbling OpenFL `FOCUS_IN` and
   `FOCUS_OUT` events to a TextField.
-- [ ] Mouse selection is not wired. The current TextField installs no mouse
-  down/move/up/wheel listeners and does not route OpenFL pointer coordinates to
-  Flight's selectable/editable text managers; single/double/triple-click and
-  drag selection are absent.
+- [ ] Native pointer handlers route clicks, drag selection, and wheel scroll
+  into the text layout. Verify the mouse events through the public Stage path.
 - [ ] Link interaction is not wired. Flight exposes
   `dispatchRichTextLinkAtPoint` and `onTextFieldLink`, but TextField neither
   connects the link signal nor converts it to OpenFL `TextEvent.LINK`.
@@ -91,21 +87,18 @@ differ.
   selection, and auto-size, then produces OpenFL `Event.CHANGE`; a programmatic
   assignment is ignored by the callback after the adapter has already updated
   its shadow string.
-- [ ] Input `Event.CHANGE` must bubble in the OpenFL 9.5.2 path, but the current
-  Flight callback constructs the non-bubbling default `Event.CHANGE`.
-- [ ] OpenFL's cancellable, bubbling `TextEvent.TEXT_INPUT` is not emitted before
-  Flight edits. The current change signal is post-mutation and cannot implement
-  cancellation by itself.
+- [x] Input changes dispatch bubbling `Event.CHANGE`. Desktop and browser
+  insertion check the cancellable `TextEvent.TEXT_INPUT` before editing.
 - [x] Flight-originated scroll changes produce OpenFL `Event.SCROLL`; the event
   is non-bubbling, matching the 9.5.2 setter path.
-- [ ] Cursor blink, selection collapse on focus loss, clipboard shortcuts, and
-  keyboard caret navigation are present in the 9.5.2 TextField event handlers
-  but have no OpenFL-to-Flight interaction bridge in the current class.
+- [ ] Native TextField handles caret blink, selection collapse on focus loss,
+  clipboard shortcuts, and keyboard caret navigation. The clipboard probe
+  round-trips UTF-8 on both hosts. Verify shortcut routing and caret behavior
+  in the public Stage application.
 - [x] `restrict`, `maxChars`, password mode/character, `selectable`, mouse-wheel
   enablement, and multiline mode are retained and passed to Flight.
-- [!] Their user-editing effect remains blocked with host input. In addition,
-  OpenFL `TEXT_INPUT` cancellation would require an adapter-level pre-edit seam,
-  even after Stage owns the Flight manager.
+- [x] `NativeDesktopTextLayoutSmoke` verifies selection, restrictions, and
+  keyboard editing using the native Flight text state on HashLink and hxcpp.
 
 ## TextFormat ranges and defaults
 

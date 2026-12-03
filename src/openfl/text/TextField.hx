@@ -61,12 +61,12 @@ import flight.Textlayout.getRichTextCharBoundaries;
 import flight.Textlayout.getRichTextLineIndexAtPoint;
 import flight.Textlayout.getRichTextLineIndexOfChar;
 import flight.Textlayout.getRichTextLineOffset;
-import flight.TextLayoutResult as FlightTextLayoutResult;
 import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.display.Stage;
 import openfl.events.MouseEvent;
 import openfl.geom.Point;
 import openfl.text._internal.FlightDesktopText;
+import openfl.text._internal.FlightDesktopText.DesktopTextLayout as FlightTextLayoutResult;
 #else
 import flight.Geometry.*;
 import flight.TextLayout.*;
