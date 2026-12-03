@@ -1,4 +1,5 @@
 import openfl.Lib;
+import openfl.desktop.NativeApplication;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
@@ -38,6 +39,10 @@ class PublicDesktopStageProbe
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage || stage.nativeWindow.stage != stage)
 			throw "The public desktop application did not attach its document and native window to Stage.";
+		final nativeApplication = NativeApplication.nativeApplication;
+		app.meta.set("packageName", "test.openfl.desktop-stage");
+		if (nativeApplication.applicationID != "test.openfl.desktop-stage") throw "NativeApplication did not read the live package name.";
+		nativeApplication.addEventListener(Event.EXITING, _ -> throw "The native exit request dispatched EXITING.");
 		stage.frameRate = 45;
 		if (window.frameRate != 45) throw "Stage frameRate did not reach the desktop window.";
 		stage.quality = StageQuality.LOW;
@@ -273,10 +278,10 @@ class PublicDesktopStageProbe
 			if (event.target != sprite || event.stageX != 85 || event.stageY != 28 || event.localX != 9 || event.localY != 8)
 				throw "The desktop click did not reach the transformed Sprite.";
 			clicked = true;
-			window.close();
+			nativeApplication.exit(29);
 		});
 		haxe.Timer.delay(() -> window.resize(200, 120), 20);
-		if (app.exec() != 0 || !presented || !clicked || app.window != null) throw "The public desktop window loop did not complete.";
+		if (app.exec() != 29 || !presented || !clicked || app.window != null) throw "The native exit request did not close the window and return its code.";
 		Sys.println('PASS public desktop Stage on $backend');
 	}
 
