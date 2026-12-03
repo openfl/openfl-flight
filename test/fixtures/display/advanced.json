@@ -68,6 +68,11 @@
   "stageInvalidation": {
     "invalidateDirty": true,
     "propertyDirty": false,
+    "childInvalidate": {
+      "stageDirty": true,
+      "renderBroadcastRequested": false,
+      "childDirty": true
+    },
     "invalidatedAfter": false,
     "renders": 2,
     "propertyInvalidated": false

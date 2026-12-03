@@ -1000,7 +1000,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	**/
 	public function invalidate():Void
 	{
-		if (stage != null) stage.__invalidated = true;
+		__setRenderDirty();
 	}
 
 	/**

@@ -40,10 +40,9 @@ Legend:
 
 ### Dirty and derived render state
 
-- [ ] **Owner builder2.** Reference `__setRenderDirty` marks the object, propagates to
-  `__renderParent` or `parent`, and optionally queues an update. The adapter turns every render
-  dirtiness request directly into `stage.__invalidated`, so ordinary visual mutation can cause a
-  `RENDER` broadcast that OpenFL reserves for `Stage.invalidate()`.
+- [x] Render dirtiness propagates through the render ancestry. The advanced
+  display fixture checks that a property mutation and explicit
+  `DisplayObject.invalidate()` leave the Stage RENDER request clear.
 - [x] Transform dirtiness propagates to render ancestors and world-transform
   dirtiness propagates to descendants. The advanced display fixture checks
   a child before and after rebuilding its world transform.
@@ -150,9 +149,9 @@ Legend:
   next pass. The broadcast is gated by an actual `shouldRender` decision. Adapter `invalidate()`
   sets only its flag and broadcasts on the next `__advanceFrame` regardless of renderability, while
   unrelated display dirtiness also sets the flag, conflating two lifecycles.
-- [ ] **Owner builder2.** Reference broadcast dispatch reuses the supplied event and walks the live
-  broadcast-listener registry. The adapter copies the dispatcher array and creates a new base event
-  per receiver, changing identity, subclass fields, and listener-mutation behavior.
+- [x] Stage walks the live broadcast registry with one event and local
+  dispatch. The advanced event fixture records event identity, registration
+  and removal during broadcast, and detached listeners.
 - [x] Stage provides the document's `UncaughtErrorEvents` to listener dispatch.
   `PublicStageWebSmoke` verifies error identity, cancellation, continued
   dispatch, and protection against recursive uncaught-error events.

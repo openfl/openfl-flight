@@ -251,6 +251,14 @@ class DisplayAdvancedScenario
 		child.x = 10;
 		var propertyInvalidated = stage.__invalidated;
 		var propertyDirty = stage.__renderDirty;
+		stage.__renderDirty = false;
+		child.__renderDirty = false;
+		child.invalidate();
+		final childInvalidate = {
+			childDirty: child.__renderDirty,
+			stageDirty: stage.__renderDirty,
+			renderBroadcastRequested: stage.__invalidated
+		};
 		var renders = 0;
 		child.addEventListener(Event.RENDER, function(_:Event):Void
 		{
@@ -277,6 +285,7 @@ class DisplayAdvancedScenario
 		return {
 			propertyInvalidated: propertyInvalidated,
 			propertyDirty: propertyDirty,
+			childInvalidate: childInvalidate,
 			invalidateDirty: invalidateDirty,
 			renders: renders,
 			invalidatedAfter: stage.__invalidated

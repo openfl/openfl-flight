@@ -262,13 +262,11 @@ routers for those paths. The current core programmatic router is close to the
   a listener), not display-list walk order. Reordering or reparenting the display
   list does not reorder the registry. Detached objects with `stage == null` are
   eligible too.
-- [ ] **Owner builder2.** OpenFL iterates the live registry and invokes the private local dispatcher
-  with one shared Event. The adapter iterates `dispatchers.copy()`, creates a new Event per object,
-  and calls public `dispatchEvent()`. Removal/addition during a broadcast, Event identity/target
-  retention, and mutation leakage therefore differ.
-- [ ] **Owner builder2.** Calling public dispatch also introduces ancestor capture listeners in the
-  adapter. OpenFL's private broadcast dispatch is local-only; broadcast events have neither capture
-  nor bubble traversal.
+- [x] Stage broadcasts one event through the live registry. The advanced
+  event fixture captures listener addition and removal during dispatch,
+  shared identity, and final target metadata.
+- [x] Broadcast events dispatch locally. The advanced event fixture
+  verifies ancestor capture listeners are excluded.
 - [x] Per rendered frame, source order is `ENTER_FRAME`, then
   `FRAME_CONSTRUCTED`, then `EXIT_FRAME`, followed by the recursive internal
   `__enterFrame(deltaTime)` timeline advance. The adapter uses the same order.
@@ -407,8 +405,8 @@ Every row below is source-matched (`[x]`). “Metadata” means
 - [x] The public Stage browser and touch probes cover overlapping branches,
   masks, hit areas, modifiers, release-outside and double-click, hover
   ordering, and focus vetoes.
-- [ ] **Owner builder2.** Add broadcast fixtures for registration order, removal/addition during
-  broadcast, ancestor capture exclusion, shared Event identity, and detached objects.
+- [x] The advanced event fixture measures registration order, mutations,
+  capture exclusion, shared identity, and delivery to detached objects.
 - [ ] **Owner builder2.** Add lifecycle mutation fixtures for child insertion/removal/reparenting
   during recursive added/removed stage events and for focus inside a removed subtree.
 - [ ] **Owner builder2.** Add clone fixtures after dispatch for base Event, one metadata-preserving
