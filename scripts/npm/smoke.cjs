@@ -188,6 +188,11 @@ async function testEsmIdentity() {
     assert.ok(runtime.Font.fromBytes(new runtime.ByteArray()) instanceof runtime.Font);
   }
   for (const runtime of [openfl, esm]) {
+    const format = new runtime.TextFormat('sans-serif', 18, 0, true, false);
+    assert.equal(format.font, 'sans-serif');
+    assert.equal(format.size, 18);
+    assert.equal(format.bold, true);
+    assert.equal(format.italic, false);
     const sprite = new runtime.Sprite();
     assert.ok(sprite instanceof runtime.DisplayObjectContainer);
     assert.ok(sprite instanceof runtime.EventDispatcher);

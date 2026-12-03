@@ -17,7 +17,7 @@ class NpmProperties
 					if (!field.isPublic) continue;
 					switch (field.kind)
 					{
-						case FVar(read, write) if (read == AccCall || write == AccCall):
+						case FVar(read, write) if (read == AccCall || (write == AccCall && read != AccNormal)):
 							final name = field.name;
 							final getter = read == AccCall
 								? macro js.Syntax.code("function() { return this[{0}](); }", $v{"get_" + name})
