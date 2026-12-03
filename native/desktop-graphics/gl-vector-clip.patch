@@ -1,0 +1,80 @@
+diff --git a/crates/flight-scene2d-gl/src/types.rs b/crates/flight-scene2d-gl/src/types.rs
+--- a/crates/flight-scene2d-gl/src/types.rs
++++ b/crates/flight-scene2d-gl/src/types.rs
+@@ -90,6 +90,7 @@
+ pub(crate) struct GlClipProgram {
+     pub(crate) program: glow::NativeProgram,
+     pub(crate) buffer: glow::NativeBuffer,
++    pub(crate) vertex_array: glow::NativeVertexArray,
+     pub(crate) position_location: u32,
+     pub(crate) world_matrix_location: Option<glow::NativeUniformLocation>,
+     pub(crate) projection_location: Option<glow::NativeUniformLocation>,
+diff --git a/crates/flight-scene2d-gl/src/gl_clip_contours.rs b/crates/flight-scene2d-gl/src/gl_clip_contours.rs
+--- a/crates/flight-scene2d-gl/src/gl_clip_contours.rs
++++ b/crates/flight-scene2d-gl/src/gl_clip_contours.rs
+@@ -24,8 +24,8 @@
+
+ // Position-only program: transform contour points (clip-local) by the node world transform, then by
+ // the backend's pixels->clip projection. Fragment writes nothing — color is masked off.
+-const VERTEX_SOURCE: &str = "
+-attribute vec2 a_position;
++const VERTEX_SOURCE: &str = "#version 330 core
++in vec2 a_position;
+ uniform mat3 u_worldMatrix;   // node world transform2D (a,b,c,d,tx,ty) lifted to mat3
+ uniform mat3 u_projection;    // device pixels -> clip space (same one the sprite/shape shaders use)
+ void main() {
+@@ -34,9 +34,9 @@
+ }
+ ";
+
+-const FRAGMENT_SOURCE: &str = "
+-precision mediump float;
+-void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0); }
++const FRAGMENT_SOURCE: &str = "#version 330 core
++out vec4 out_color;
++void main() { out_color = vec4(0.0); }
+ ";
+
+ // flight-lint: allow(f64) clip contours are the exact f64 coordinate arrays flight-clip stores
+@@ -44,6 +44,9 @@
+     let gl = &state.gl;
+     // SAFETY: the clip buffer belongs to this context; uploads and draws occur on the GL thread.
+     unsafe {
++        let previous_vao = gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING);
++        let previous_buffer = gl.get_parameter_buffer(glow::ARRAY_BUFFER_BINDING);
++        gl.bind_vertex_array(Some(program.vertex_array));
+         gl.bind_buffer(glow::ARRAY_BUFFER, Some(program.buffer));
+         gl.enable_vertex_attrib_array(program.position_location);
+         gl.vertex_attrib_pointer_f32(program.position_location, 2, glow::FLOAT, false, 0, 0);
+@@ -60,6 +63,8 @@
+             // handles correctness.
+             gl.draw_arrays(glow::TRIANGLE_FAN, 0, (contour.len() >> 1) as i32);
+         }
++        gl.bind_vertex_array(previous_vao);
++        gl.bind_buffer(glow::ARRAY_BUFFER, previous_buffer);
+     }
+ }
+
+@@ -74,6 +79,9 @@
+     let clip_program = unsafe {
+         GlClipProgram {
+             program,
++            vertex_array: gl
++                .create_vertex_array()
++                .unwrap_or_else(|error| throw_error(&format!("pushGlClipContours: {error}"))),
+             buffer: gl
+                 .create_buffer()
+                 .unwrap_or_else(|error| throw_error(&format!("pushGlClipContours: {error}"))),
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -1119,7 +1119,8 @@
+         .unwrap_or(true);
+     let stencil = attributes
+         .and_then(|attributes| attributes.stencil)
+-        .unwrap_or(false);
++        // The OpenFL scene uses stencil for vector masks.
++        .unwrap_or(true);
+     let accelerated = attributes
+         .and_then(|attributes| attributes.fail_if_major_performance_caveat)
+         .unwrap_or(false);

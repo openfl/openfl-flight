@@ -40,7 +40,7 @@ for _ in $(seq 1 30); do
     window=$(xdotool search --onlyvisible --any --name --class \
       '^(OpenFL Flight frame smoke|Native(DesktopPointer|DisplayFrame)Smoke|PublicDesktopStageProbe)$' | head -n 1)
   fi
-  if [ -z "$window" ] || ! import -window "$window" "$work/frame.png" 2>/dev/null; then
+  if [ -z "$window" ] || ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then
     if ! kill -0 "$probe" 2>/dev/null; then break; fi
     sleep 0.05
     continue
@@ -92,8 +92,10 @@ fi
 if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
   if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
     xdotool mousemove --window "$window" 163 85 click 1
+    restored=
+    moved_mask=
     for _ in $(seq 1 30); do
-      import -window "$window" "$work/frame.png" 2>/dev/null
+      if ! kill -0 "$probe" 2>/dev/null || ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then break; fi
       restored=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]' info:)
       moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
       case "$restored:$moved_mask" in FF0000*:111111*:111111*:33AA55*:111111*) break ;; esac
@@ -104,8 +106,9 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       *) cat "$work/probe.log" >&2; printf 'Filter removal and mask movement produced pixels %s and %s\n' "$restored" "$moved_mask" >&2; exit 1 ;;
     esac
     xdotool mousemove --window "$window" 28 114 click 1
+    unmasked=
     for _ in $(seq 1 30); do
-      import -window "$window" "$work/frame.png" 2>/dev/null
+      if ! kill -0 "$probe" 2>/dev/null || ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then break; fi
       unmasked=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,105}]:%[hex:p{30,114}]' info:)
       case "$unmasked" in 33AA55*:DD3311*:111111*) break ;; esac
       sleep 0.05

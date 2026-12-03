@@ -2,11 +2,11 @@ use std::ffi::c_void;
 use std::sync::{Arc, RwLock};
 
 use flight_sdk::{
-    Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Ref, Texture, append_path_rectangle,
-    as_node2d_ref, create_clip_region_from_contours, create_clip_region_from_rectangle,
-    create_matrix, create_path, create_rectangle, equals_clip_region, flatten_path,
-    get_node_children, get_node_local_bounds_rectangle, get_node_world_matrix,
-    intersect_clip_regions, inverse_matrix, multiply_matrix, set_node2d_clip, transform_path,
+    Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Ref, Texture, append_path_polygon,
+    append_path_rectangle, as_node2d_ref, create_clip_region_from_contours, create_matrix,
+    create_path, equals_clip_region, flatten_path, get_node_children,
+    get_node_local_bounds_rectangle, get_node_world_matrix, intersect_paths, inverse_matrix,
+    martinez_path_boolean_kernel, multiply_matrix, set_node2d_clip, transform_path,
 };
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, register_default_shape_bounds_commands};
@@ -51,22 +51,31 @@ pub unsafe extern "C" fn openfl_desktop_graphics_apply_mask(
     let Some(target) = (unsafe { crate::ffi_node_handle(target) }) else { return false };
     let Some(mask) = (unsafe { crate::ffi_node_handle(mask) }) else { return false };
     let Some(target_2d) = as_node2d_ref(&target.node) else { return false };
-    let mut inverse = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
-    let mut contours = Vec::new();
-    if detached || inverse_matrix(&mut inverse, &get_node_world_matrix(&target.node)) {
-        collect_mask_contours(&mask.node, &inverse, &mut contours);
-    }
-    let mut clip = create_clip_region_from_contours(&contours, PathWinding::NonZero);
-    if let Some(scroll) = unsafe { scroll.cast::<Ref<ClipRegion>>().as_ref() } {
-        let intersection = create_clip_region_from_rectangle(&create_rectangle(0.0, 0.0, 0.0, 0.0));
-        intersect_clip_regions(&intersection, &clip, scroll);
-        clip = intersection;
-    }
-    let previous = target_2d.read().unwrap().node2d_fields().clip.clone();
-    if !previous.is_some_and(|previous| equals_clip_region(&previous, &clip)) {
-        set_node2d_clip(&target_2d, Some(clip));
-    }
-    true
+    let scroll = unsafe { scroll.cast::<Ref<ClipRegion>>().as_ref() };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut inverse = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+        let mut contours = Vec::new();
+        if detached || inverse_matrix(&mut inverse, &get_node_world_matrix(&target.node)) {
+            collect_mask_contours(&mask.node, &inverse, &mut contours);
+        }
+        if let Some(scroll) = scroll {
+            let rect = scroll.read().unwrap().rect.clone();
+            let mut mask_path = create_path(Some(PathWinding::NonZero));
+            for contour in &contours {
+                append_path_polygon(&mut mask_path, contour);
+            }
+            let mut viewport = create_path(None);
+            append_path_rectangle(&mut viewport, rect.x, rect.y, rect.width, rect.height);
+            let mut intersection = create_path(None);
+            intersect_paths(&mut intersection, martinez_path_boolean_kernel(), &mask_path, &viewport, None);
+            contours = flatten_path(&intersection, None);
+        }
+        let clip = create_clip_region_from_contours(&contours, PathWinding::NonZero);
+        let previous = target_2d.read().unwrap().node2d_fields().clip.clone();
+        if !previous.is_some_and(|previous| equals_clip_region(&previous, &clip)) {
+            set_node2d_clip(&target_2d, Some(clip));
+        }
+    })).is_ok()
 }
 
 fn token(value: &Value, texture: Option<&Ref<Texture>>) -> Option<ShapeCommandToken> {
