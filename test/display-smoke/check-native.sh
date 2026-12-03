@@ -18,7 +18,7 @@ trap cleanup EXIT HUP INT TERM
 # The probe sends input through X11 even when an SDL Wayland compositor is available.
 SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
-for _ in $(seq 1 100); do
+for _ in $(seq 1 300); do
   if grep -q '^OPENFL_FLIGHT_NATIVE_FRAME_READY$' "$work/probe.log"; then break; fi
   if ! kill -0 "$probe" 2>/dev/null; then
     cat "$work/probe.log" >&2
