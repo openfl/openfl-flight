@@ -136,6 +136,11 @@ Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09
 
 ## Carried desktop keyboard and text binding
 
+- `TextField` resolves auto-size when layout is needed, following the OpenFL
+  9.5.2 width and right or center anchor calculation. Flight still measures
+  the text. The public text probes exercise wrapping, scale, and layout changes
+  with real glyph advances.
+
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,
   composition updates, and releases through the HashLink and hxcpp ABIs.

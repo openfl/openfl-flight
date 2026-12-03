@@ -59,7 +59,9 @@ class TextFieldScenario {
 			dimensions: testDimensions(),
 			autoSize: testAutoSize(),
 			autoSizeMutations: testAutoSizeMutations(),
+			autoSizeWrappingAndScale: testAutoSizeWrappingAndScale(),
 			layout: testLayout(),
+			multilineToggle: testMultilineToggle(),
 			selection: testSelection(),
 			defaultTextFormat: testDefaultTextFormat(),
 			type: testType(),
@@ -198,6 +200,46 @@ class TextFieldScenario {
 			scrollV: field.scrollV,
 			maxScrollV: field.maxScrollV
 		};
+	}
+
+	private static function testAutoSizeWrappingAndScale():Dynamic {
+		var field = new TextField();
+		field.x = 30;
+		field.scaleX = 2;
+		field.scaleY = 1.5;
+		field.width = 100;
+		field.height = 40;
+		var fixed = captureSize(field);
+		field.multiline = true;
+		field.wordWrap = true;
+		field.autoSize = TextFieldAutoSize.RIGHT;
+		field.htmlText = '<font size="20">one</font><br><font size="12">two</font>';
+		var wrapped = captureSize(field);
+		field.x = 120;
+		field.width = 75;
+		field.border = true;
+		var resized = captureSize(field);
+		field.wordWrap = false;
+		var unwrapped = captureSize(field);
+		field.text = "";
+		var empty = captureSize(field);
+		return {fixed: fixed, wrapped: wrapped, resized: resized, unwrapped: unwrapped, empty: empty};
+	}
+
+	private static function captureSize(field:TextField):Dynamic {
+		var width = field.width;
+		var height = field.height;
+		return {x: field.x, width: width, height: height, textWidth: field.textWidth, textHeight: field.textHeight};
+	}
+
+	private static function testMultilineToggle():Dynamic {
+		var field = new TextField();
+		field.text = "one\ntwo";
+		var initiallySingleLine = field.numLines;
+		field.multiline = true;
+		var multiline = field.numLines;
+		field.multiline = false;
+		return {text: field.text, initiallySingleLine: initiallySingleLine, multiline: multiline, afterToggle: field.numLines};
 	}
 
 	private static function testDefaultTextFormat():Dynamic {

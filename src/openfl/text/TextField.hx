@@ -154,7 +154,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private var __antiAliasType:AntiAliasType;
 	@:noCompletion private var __autoSize:TextFieldAutoSize;
-	@:noCompletion private var __autoSizeAnchor:Float;
+	@:noCompletion private var __autoSizeDirty:Bool;
 	@:noCompletion private var __background:Bool;
 	@:noCompletion private var __backgroundColor:Int;
 	@:noCompletion private var __border:Bool;
@@ -205,7 +205,7 @@ class TextField extends InteractiveObject
 
 		__antiAliasType = null;
 		__autoSize = TextFieldAutoSize.NONE;
-		__autoSizeAnchor = 0;
+		__autoSizeDirty = false;
 		__background = false;
 		__backgroundColor = 0xFFFFFF;
 		__border = false;
@@ -273,6 +273,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
+		__resolveAutoSize();
 		#if openfl_flight_desktop_text
 		if (__flightText.node2dX != __offsetX) __flightText.node2dX = __offsetX;
 		if (__flightText.node2dY != __offsetY) __flightText.node2dY = __offsetY;
@@ -309,7 +310,7 @@ class TextField extends InteractiveObject
 			// appending while pinned advances the rendered bottom line.
 			__scrollV = previousScrollV;
 		}
-		__updateAutoSize();
+		__invalidateAutoSize();
 	}
 
 	public function getCharBoundaries(charIndex:Int):Rectangle
@@ -345,6 +346,7 @@ class TextField extends InteractiveObject
 
 	public function getCharIndexAtPoint(x:Float, y:Float):Int
 	{
+		__resolveAutoSize();
 		if (x <= 2 || y <= 0 || x > __fieldWidth + 4 || y > __fieldHeight + 4) return -1;
 		var index = __withFlightLayout(layout -> Std.int(computeRichTextCharIndexAtPoint(layout, x + __scrollH, y + __scrollYOffset(layout))));
 		var bounds = getCharBoundaries(index);
@@ -360,6 +362,7 @@ class TextField extends InteractiveObject
 
 	public function getLineIndexAtPoint(x:Float, y:Float):Int
 	{
+		__resolveAutoSize();
 		if (x <= 2 || y <= 0 || x > __fieldWidth + 4 || y > __fieldHeight + 4) return -1;
 		return __withFlightLayout(layout -> Std.int(getRichTextLineIndexAtPoint(layout, y + __scrollYOffset(layout))));
 	}
@@ -475,7 +478,7 @@ class TextField extends InteractiveObject
 		__isHTML = false;
 		__selectionIndex = __caretIndex = Std.int(Math.min(beginIndex + newText.length, __text.length));
 		__syncFlightContent();
-		__updateAutoSize();
+		__invalidateAutoSize();
 	}
 
 	public function setSelection(beginIndex:Int, endIndex:Int):Void
@@ -509,7 +512,7 @@ class TextField extends InteractiveObject
 		if (beginIndex < 0 || endIndex <= 0 || endIndex < beginIndex || beginIndex >= max || endIndex > max) throw new RangeError();
 		for (i in beginIndex...endIndex) __formatByCharacter[i].__merge(format);
 		__syncFlightFormats();
-		__updateAutoSize();
+		__invalidateAutoSize();
 	}
 
 	#if (openfl_flight_web || openfl_flight_desktop_text)
@@ -728,7 +731,7 @@ class TextField extends InteractiveObject
 			__isHTML = false;
 			setRichTextMultiline(__flightText, __effectiveMultiline());
 			__syncFlightFormats();
-			__updateAutoSize();
+			__invalidateAutoSize();
 		}
 		__updateFlightLayout(layout -> scrollTextInputCaretIntoView(__flightText, layout, __fieldWidth, __fieldHeight));
 		__syncDesktopScroll();
@@ -776,7 +779,7 @@ class TextField extends InteractiveObject
 			__formatByCharacter.push(__fromFlightTextFormat(flightFormat));
 		}
 		__syncFlightSelection();
-		__updateAutoSize();
+		__invalidateAutoSize();
 		dispatchEvent(new Event(Event.CHANGE, true));
 	}
 
@@ -911,6 +914,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private inline function __withFlightLayout<T>(read:FlightTextLayoutResult->T):T
 	{
+		__resolveAutoSize();
 		return #if openfl_flight_desktop_text FlightDesktopText.withLayout(__flightText, read) #else read(__createTextLayout()) #end;
 	}
 
@@ -1069,17 +1073,26 @@ class TextField extends InteractiveObject
 	}
 	#end
 
-	@:noCompletion private function __updateAutoSize():Void
+	@:noCompletion private function __invalidateAutoSize():Void
 	{
+		__autoSizeDirty = __autoSize != TextFieldAutoSize.NONE;
+	}
+
+	@:noCompletion private function __resolveAutoSize():Void
+	{
+		if (!__autoSizeDirty) return;
+		__autoSizeDirty = false;
 		if (__autoSize == TextFieldAutoSize.NONE) return;
-		var newWidth = textWidth + 4;
-		if (__text != "") switch (__autoSize)
+		final previousWidth = __fieldWidth;
+		final width = __wordWrap ? previousWidth : textWidth + 4;
+		final height = textHeight + 4;
+		if (width != previousWidth) switch (__autoSize)
 		{
-			case RIGHT: x = __autoSizeAnchor - newWidth;
-			case CENTER: x = __autoSizeAnchor - newWidth * 0.5;
+			case RIGHT: x += previousWidth - width;
+			case CENTER: x += (previousWidth - width) * 0.5;
 			default:
 		}
-		__setFieldSize(newWidth, textHeight + 4);
+		__setFieldSize(width, height);
 	}
 
 	@:noCompletion private function __setFieldSize(width:Float, height:Float):Void
@@ -1094,6 +1107,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
 	{
+		__resolveAutoSize();
 		var bounds = new Rectangle(0, 0, __fieldWidth, __fieldHeight);
 		bounds.__transform(bounds, matrix);
 		rect.copyFrom(bounds);
@@ -1101,12 +1115,14 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private override function __hasBoundsContent():Bool
 	{
+		__resolveAutoSize();
 		return __fieldWidth > 0 && __fieldHeight > 0;
 	}
 
-	@:noCompletion private function __withoutLineBreak(value:String):String
+	@:noCompletion private override function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
-		return StringTools.endsWith(value, "\n") ? value.substr(0, value.length - 1) : value;
+		__resolveAutoSize();
+		return super.__hitTest(x, y, shapeFlag);
 	}
 
 	@:noCompletion private function get_antiAliasType():AntiAliasType return __antiAliasType;
@@ -1116,15 +1132,10 @@ class TextField extends InteractiveObject
 	{
 		if (value != __autoSize)
 		{
-			__autoSizeAnchor = switch (value)
-			{
-				case RIGHT: x + __fieldWidth;
-				case CENTER: x + __fieldWidth * 0.5;
-				default: x;
-			};
+			__autoSize = value;
+			__invalidateAutoSize();
+			__setRenderDirty();
 		}
-		__autoSize = value;
-		__updateAutoSize();
 		return value;
 	}
 	@:noCompletion private function get_background():Bool return __background;
@@ -1157,6 +1168,7 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_bottomScrollV():Int
 	{
+		__resolveAutoSize();
 		return Std.int(#if openfl_flight_desktop_text getRichTextBottomScrollV(__flightText)
 			#else FlightTextMetrics.computeRichTextBottomScrollV(__flightText.data, __createTextLayout()) #end);
 	}
@@ -1166,14 +1178,19 @@ class TextField extends InteractiveObject
 	{
 		if (value != null) __textFormat.__merge(value);
 		__syncFlightFormats();
-		__updateAutoSize();
+		__invalidateAutoSize();
 		return value;
 	}
 	@:noCompletion private function get_displayAsPassword():Bool return __displayAsPassword;
 	@:noCompletion private function set_displayAsPassword(value:Bool):Bool
 	{
-		__displayAsPassword = value;
-		__syncFlightInputOptions();
+		if (__displayAsPassword != value)
+		{
+			__displayAsPassword = value;
+			__syncFlightInputOptions();
+			__invalidateAutoSize();
+			__setRenderDirty();
+		}
 		return value;
 	}
 	@:noCompletion private function get_embedFonts():Bool return __embedFonts;
@@ -1183,7 +1200,7 @@ class TextField extends InteractiveObject
 		{
 			__embedFonts = value;
 			__syncFlightFormats();
-			__updateAutoSize();
+			__invalidateAutoSize();
 		}
 		return value;
 	}
@@ -1206,7 +1223,7 @@ class TextField extends InteractiveObject
 		__selectionIndex = __caretIndex = __text.length;
 		setRichTextCondenseWhite(__flightText, condenseWhite);
 		__syncFlightContent();
-		__updateAutoSize();
+		__invalidateAutoSize();
 		return __text;
 	}
 	@:noCompletion private function get_length():Int return __text.length;
@@ -1219,11 +1236,13 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_maxScrollH():Int
 	{
+		__resolveAutoSize();
 		return Std.int(#if openfl_flight_desktop_text getRichTextMaxScrollH(__flightText)
 			#else FlightTextMetrics.computeRichTextMaxScrollH(__flightText.data, __createTextLayout()) #end);
 	}
 	@:noCompletion private function get_maxScrollV():Int
 	{
+		__resolveAutoSize();
 		return Std.int(#if openfl_flight_desktop_text getRichTextMaxScrollV(__flightText)
 			#else FlightTextMetrics.computeRichTextMaxScrollV(__flightText.data, __createTextLayout()) #end);
 	}
@@ -1243,6 +1262,7 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_numLines():Int
 	{
+		__resolveAutoSize();
 		return #if openfl_flight_desktop_text getRichTextLineCount(__flightText)
 			#else Std.int(FlightTextMetrics.computeRichTextLineCount(__createTextLayout())) #end;
 	}
@@ -1303,7 +1323,7 @@ class TextField extends InteractiveObject
 		__formatByCharacter = [for (_ in 0...__text.length) __textFormat.clone()];
 		__selectionIndex = __caretIndex = 0;
 		__syncFlightContent();
-		__updateAutoSize();
+		__invalidateAutoSize();
 		return value;
 	}
 	@:noCompletion private function get_textColor():Int return __textFormat.color == null ? 0 : __textFormat.color;
@@ -1317,9 +1337,11 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_textHeight():Float
 	{
+		__resolveAutoSize();
+		if (__text == "" && __type != TextFieldType.INPUT) return 0;
 		#if openfl_flight_desktop_text
 		final result = getRichTextTextHeight(__flightText);
-		if (numLines != 1) return result;
+		if (__text == "" || numLines != 1) return result;
 		return result + Math.max(0, getLineMetrics(0).leading);
 		#else
 		var layout = __createTextLayout();
@@ -1330,6 +1352,7 @@ class TextField extends InteractiveObject
 	}
 	@:noCompletion private function get_textWidth():Float
 	{
+		__resolveAutoSize();
 		#if openfl_flight_desktop_text
 		return getRichTextTextWidth(__flightText);
 		#else
@@ -1350,22 +1373,37 @@ class TextField extends InteractiveObject
 			__setDesktopInputFocus(stage != null && stage.focus == this);
 			#end
 			if (__tabEnabled == null) __syncFlightFocusable();
+			__invalidateAutoSize();
 		}
 		return __type;
 	}
-	@:noCompletion private override function get_height():Float return __fieldHeight * Math.abs(scaleY);
+	@:noCompletion private override function get_height():Float
+	{
+		__resolveAutoSize();
+		return __fieldHeight * Math.abs(scaleY);
+	}
 	@:noCompletion private override function set_height(value:Float):Float
 	{
-		var scale = Math.abs(scaleY);
-		__setFieldSize(__fieldWidth, scale == 0 ? value : value / scale);
-		return value;
+		if (__fieldHeight != value)
+		{
+			__setFieldSize(__fieldWidth, value);
+			__invalidateAutoSize();
+		}
+		return value * Math.abs(scaleY);
 	}
-	@:noCompletion private override function get_width():Float return __fieldWidth * Math.abs(scaleX);
+	@:noCompletion private override function get_width():Float
+	{
+		__resolveAutoSize();
+		return __fieldWidth * Math.abs(scaleX);
+	}
 	@:noCompletion private override function set_width(value:Float):Float
 	{
-		var scale = Math.abs(scaleX);
-		__setFieldSize(scale == 0 ? value : value / scale, __fieldHeight);
-		return value;
+		if (__fieldWidth != value)
+		{
+			__setFieldSize(value, __fieldHeight);
+			__invalidateAutoSize();
+		}
+		return value * Math.abs(scaleX);
 	}
 	@:noCompletion private override function get_x():Float return __transform.tx + __offsetX;
 	@:noCompletion private override function set_x(value:Float):Float
@@ -1384,15 +1422,25 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_wordWrap():Bool return __wordWrap;
 	@:noCompletion private function set_wordWrap(value:Bool):Bool
 	{
-		setRichTextWordWrap(__flightText, value);
-		__setRenderDirty();
-		return __wordWrap = value;
+		if (__wordWrap != value)
+		{
+			__wordWrap = value;
+			setRichTextWordWrap(__flightText, value);
+			__invalidateAutoSize();
+			__setRenderDirty();
+		}
+		return value;
 	}
 	@:noCompletion private function get_passwordChar():String return __passwordChar;
 	@:noCompletion private function set_passwordChar(value:String):String
 	{
-		__passwordChar = value;
-		__syncFlightInputOptions();
+		if (__passwordChar != value)
+		{
+			__passwordChar = value;
+			__syncFlightInputOptions();
+			__invalidateAutoSize();
+			__setRenderDirty();
+		}
 		return value;
 	}
 }

@@ -34,17 +34,14 @@ differ.
 - [x] The TextField rectangle follows its size for display bounds and hit tests.
   `text/text-field-behavior` verifies translated default and resized field hits
   against OpenFL 9.5.2.
-- [x] `autoSize` recomputes field dimensions from text metrics and retains the
-  left, center, or right anchor used when the mode is selected.
-- [ ] **Owner builder3.** Auto-size parity is only covered for the basic fixture path. Empty text,
-  `wordWrap`, scaled fields, later x/width mutations, border gutters, and multi-format/HTML content
-  need focused comparisons; the current implementation recomputes eagerly instead of using OpenFL's
-  layout-dirty pass.
+- [x] `autoSize` resolves dimensions on a layout query or frame update. The
+  `text/text-field` fixture and public text probes cover scaled fields, wrapped
+  widths, subsequent x and width changes, HTML format runs, and empty gutters.
 - [x] `multiline`, `wordWrap`, width, and height feed the Flight layout and
   RichText node; scaled width/height setters retain local unscaled dimensions.
-- [ ] **Owner builder3.** Changing `multiline` from true to false does not normalize existing line
-  breaks. The current `__withoutLineBreak` helper is unused, so the single-line normalization
-  behavior remains unverified.
+- [x] OpenFL 9.5.2 retains explicit line breaks and their layout when
+  `multiline` changes. The `text/text-field` fixture checks both toggle
+  directions and preserves the original text.
 
 ## TextField selection, scrolling, interaction, and events
 

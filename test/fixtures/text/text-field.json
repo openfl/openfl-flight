@@ -72,6 +72,49 @@
       }
     }
   },
+  "autoSizeWrappingAndScale": {
+    "fixed": {
+      "textWidth": 0,
+      "x": 30,
+      "height": 60,
+      "textHeight": 0,
+      "width": 200
+    },
+    "unwrapped": {
+      "textWidth": 0,
+      "x": 191,
+      "height": 64.5,
+      "textHeight": 39,
+      "width": 8
+    },
+    "wrapped": {
+      "textWidth": 0,
+      "x": 30,
+      "height": 64.5,
+      "textHeight": 39,
+      "width": 200
+    },
+    "resized": {
+      "textWidth": 0,
+      "x": 120,
+      "height": 64.5,
+      "textHeight": 39,
+      "width": 150
+    },
+    "empty": {
+      "textWidth": 0,
+      "x": 191,
+      "height": 6,
+      "textHeight": 0,
+      "width": 8
+    }
+  },
+  "multilineToggle": {
+    "text": "one\ntwo",
+    "multiline": 2,
+    "initiallySingleLine": 2,
+    "afterToggle": 2
+  },
   "defaults": {
     "autoSize": 2,
     "wordWrap": false,

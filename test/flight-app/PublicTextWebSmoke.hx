@@ -18,6 +18,7 @@ class PublicTextWebSmoke
 		final app = new Application();
 		final window = app.createWindow({width: 160, height: 100, resizable: false, context: {background: 0x102030}});
 		final stage = window.stage;
+		TextFieldAutoSizeProbe.check("sans-serif");
 		final field = new TextField();
 		field.x = 10;
 		field.y = 8;
