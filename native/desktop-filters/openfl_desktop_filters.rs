@@ -327,31 +327,34 @@ fn prepare_gl(
                 Some(gl_scratch(state, temp_slot, &size)?)
             } else { None };
             let target = target.borrow();
-            let mut input = source;
-            for (index, pass) in request.passes.iter().enumerate() {
-                let output = if (request.passes.len() - index) % 2 == 1 { &*target } else { scratch.unwrap() };
-                clear_gl_render_target(output, &clear());
-                match pass {
-                    FilterPass::Blur { x, y } => {
-                        let temp = temp.unwrap();
-                        clear_gl_render_target(temp, &clear());
-                        apply_gaussian_blur_to_gl(state, input, output, temp, &GlGaussianBlurOptions {
-                            blur_x: Some(*x), blur_y: Some(*y),
-                        })?;
+            with_gl_render_state(state, |state| -> Result<(), String> {
+                let mut input = source;
+                for (index, pass) in request.passes.iter().enumerate() {
+                    let output = if (request.passes.len() - index) % 2 == 1 { &*target } else { scratch.unwrap() };
+                    clear_gl_render_target(output, &clear());
+                    match pass {
+                        FilterPass::Blur { x, y } => {
+                            let temp = temp.unwrap();
+                            clear_gl_render_target(temp, &clear());
+                            apply_gaussian_blur_to_gl(state, input, output, temp, &GlGaussianBlurOptions {
+                                blur_x: Some(*x), blur_y: Some(*y),
+                            })?;
+                        }
+                        FilterPass::ColorMatrix(matrix) => apply_color_matrix_pass_to_gl(state, input, output, matrix)?,
+                        FilterPass::Effect(effect) => {
+                            let effect = effect.read().unwrap();
+                            let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
+                                .ok_or_else(|| "Flight could not find the requested GL filter".to_owned())?;
+                            run(&mut GlEffectContext {
+                                state, source: input, dest: output, pool,
+                                scene_depth_texture: None, scene_velocity_texture: None,
+                            }, &*effect)?;
+                        }
                     }
-                    FilterPass::ColorMatrix(matrix) => apply_color_matrix_pass_to_gl(state, input, output, matrix)?,
-                    FilterPass::Effect(effect) => {
-                        let effect = effect.read().unwrap();
-                        let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
-                            .ok_or_else(|| "Flight could not find the requested GL filter".to_owned())?;
-                        run(&mut GlEffectContext {
-                            state, source: input, dest: output, pool,
-                            scene_depth_texture: None, scene_velocity_texture: None,
-                        }, &*effect)?;
-                    }
+                    input = output;
                 }
-                input = output;
-            }
+                Ok(())
+            })?;
         }
         use_render_cache(state, &request.node, cache);
     }
