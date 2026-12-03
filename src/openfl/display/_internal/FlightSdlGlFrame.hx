@@ -28,6 +28,9 @@ class FlightSdlGlFrame
 	private var target:SdlHostGlScreenRenderTarget;
 	private var state:SdlHostGlRenderState;
 	private var proxies:SdlHostGlScene2DRenderProxies;
+	#if openfl_flight_desktop_filters
+	private final filters = new FlightDesktopFilters();
+	#end
 	#if openfl_flight_desktop_window
 	private var width:Int;
 	private var height:Int;
@@ -89,9 +92,13 @@ class FlightSdlGlFrame
 	#end
 
 	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
-	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int):Bool
+	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
+		?displayRoot:openfl.display.DisplayObject):Bool
 	{
 		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
+		#if openfl_flight_desktop_filters
+		if (!filters.prepareGl(state, proxies, displayRoot)) return false;
+		#end
 		if (!prepareGlScene2dRender(state, cast proxies, root)) return false;
 		final clear = #if openfl_flight_desktop_scene FlightDesktopScene.createClear(background) #else null #end;
 		var pass = beginGlRenderPass(state, cast target, cast clear);
@@ -118,6 +125,9 @@ class FlightSdlGlFrame
 	{
 		if (state == null) return;
 		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context for cleanup.");
+		#if openfl_flight_desktop_filters
+		filters.closeGl(state);
+		#end
 		freeGlScreenRenderTarget(target);
 		SdlGlFrameAbi.destroyState(state, proxies);
 		freeGlScene2dRenderProxies(proxies);

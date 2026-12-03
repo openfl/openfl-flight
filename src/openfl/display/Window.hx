@@ -663,7 +663,7 @@ class Window #if lime extends LimeWindow #end
 		var rendered:Bool;
 		try
 		{
-			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color);
+			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current);
 		}
 		catch (error:Dynamic)
 		{

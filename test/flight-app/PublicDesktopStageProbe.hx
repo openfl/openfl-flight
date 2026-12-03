@@ -11,6 +11,8 @@ import openfl.display.Tileset;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
+import openfl.filters.BlurFilter;
+import openfl.filters.ColorMatrixFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -80,6 +82,35 @@ class PublicDesktopStageProbe
 		mixed.graphics.drawRect(28, 0, 28, 14);
 		mixed.graphics.endFill();
 		root.addChild(mixed);
+
+		final cache = new Sprite();
+		cache.x = 158;
+		cache.y = 80;
+		cache.cacheAsBitmap = true;
+		root.addChild(cache);
+		final matrix = new ColorMatrixFilter([
+			0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0,
+			2, 0, 0, 0, 0,
+			2, 0, 0, 0, 0
+		]);
+		final blur = new BlurFilter(2, 2);
+		final filtered = redSquare(0);
+		filtered.filters = [blur, matrix];
+		cache.addChild(filtered);
+		final reversed = redSquare(22);
+		reversed.filters = [matrix, blur];
+		cache.addChild(reversed);
+		if (!filtered.cacheAsBitmap || filtered.getBounds(filtered).width != 10)
+			throw "Filters did not preserve the public bounds and implicit cache contract.";
+		stage.addEventListener(MouseEvent.CLICK, event -> {
+			if (event.stageX == 163 && event.stageY == 85)
+			{
+				filtered.filters = [];
+				if (filtered.cacheAsBitmap) throw "Removing filters did not release the implicit cache.";
+				stage.invalidate();
+			}
+		});
 
 		final masked = new BitmapData(2, 1, true, 0);
 		final mask = new BitmapData(2, 1, true, 0xFF000000);
@@ -169,6 +200,16 @@ class PublicDesktopStageProbe
 		haxe.Timer.delay(() -> window.resize(200, 120), 20);
 		if (app.exec() != 0 || !presented || !clicked || app.window != null) throw "The public desktop window loop did not complete.";
 		Sys.println('PASS public desktop Stage on $backend');
+	}
+
+	static function redSquare(x:Int):Shape
+	{
+		final square = new Shape();
+		square.x = x;
+		square.graphics.beginFill(0xFF0000);
+		square.graphics.drawRect(0, 0, 10, 10);
+		square.graphics.endFill();
+		return square;
 	}
 }
 

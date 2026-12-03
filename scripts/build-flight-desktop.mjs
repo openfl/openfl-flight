@@ -11,7 +11,7 @@ if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--a
 const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
-const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-window'].map(directory => ({
+const overlays = ['desktop-bitmap', 'desktop-dialog', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-window'].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
   hasBindings: directory !== 'desktop-shape-rasterizer',

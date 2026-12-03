@@ -25,6 +25,9 @@ class FlightDesktopFrame
 {
 	private var state:WgpuRenderState;
 	private var proxies:OpaqueHandle;
+	#if openfl_flight_desktop_filters
+	private final filters = new FlightDesktopFilters();
+	#end
 
 	public function new(host:FlightDesktopHost)
 	{
@@ -46,10 +49,14 @@ class FlightDesktopFrame
 		#end
 	}
 
-	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix, ?background:Int):Bool
+	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix, ?background:Int,
+		?displayRoot:openfl.display.DisplayObject):Bool
 	{
 		if (state == null || target == null || root == null) return false;
 
+		#if openfl_flight_desktop_filters
+		if (!filters.prepareWgpu(state, proxies, displayRoot)) return false;
+		#end
 		DesktopFrameAbi.prepareScene(state, proxies, root);
 
 		// The outermost pass opens and submits its frame. The C ABI keeps
@@ -69,6 +76,9 @@ class FlightDesktopFrame
 	public function close():Void
 	{
 		if (state == null) return;
+		#if openfl_flight_desktop_filters
+		filters.closeWgpu(state);
+		#end
 		DesktopFrameAbi.destroyState(state, proxies);
 		DesktopFrameAbi.freeProxies(proxies);
 		DesktopFrameAbi.freeState(state);

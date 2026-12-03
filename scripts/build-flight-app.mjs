@@ -37,6 +37,8 @@ try {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_dialog.h')))
       args.push('-D', 'openfl_flight_desktop_dialog');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))
+      args.push('-D', 'openfl_flight_desktop_filters');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_gamepad.h')))

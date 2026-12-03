@@ -1,0 +1,176 @@
+package openfl.display._internal;
+
+#if (openfl_flight_desktop_filters && (hl || cpp))
+import flight.FlightNode;
+import flight.SdlHostGlRenderState;
+import flight.SdlHostGlScene2DRenderProxies;
+import flight.WgpuRenderState;
+import haxe.io.Bytes;
+import openfl.display.DisplayObject;
+import openfl.filters.BevelFilter;
+import openfl.filters.BitmapFilter;
+import openfl.filters.BlurFilter;
+import openfl.filters.ColorMatrixFilter;
+import openfl.filters.ConvolutionFilter;
+import openfl.filters.DropShadowFilter;
+import openfl.filters.GlowFilter;
+
+#if hl
+private typedef FilterHandle = hl.Bytes;
+private typedef FilterBytes = hl.Bytes;
+#else
+private typedef FilterHandle = cpp.Star<cpp.Void>;
+private typedef FilterBytes = cpp.Star<cpp.UInt8>;
+#end
+
+/** Collects per-object filter passes in child-first order for the Flight frame. **/
+@:noCompletion
+@:unreflective
+@:access(openfl.display.DisplayObject)
+@:access(openfl.filters.BitmapFilter)
+class FlightDesktopFilters
+{
+	private var handle:FilterHandle;
+
+	public function new() {}
+
+	public function prepareGl(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject):Bool
+	{
+		collect(root);
+		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
+	}
+
+	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
+	{
+		collect(root);
+		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
+	}
+
+	public function closeGl(state:SdlHostGlRenderState):Void
+	{
+		if (handle != null) FilterAbi.closeGl(handle, state);
+		handle = null;
+	}
+
+	public function closeWgpu(state:WgpuRenderState):Void
+	{
+		if (handle != null) FilterAbi.closeWgpu(handle, state);
+		handle = null;
+	}
+
+	private function collect(source:DisplayObject):Void
+	{
+		if (source == null || !source.visible) return;
+		if (source.__children != null)
+		{
+			for (child in source.__children) collect(child);
+		}
+
+		var passes:Array<Dynamic> = null;
+		final padding = [0, 0, 0, 0];
+		if (source.__filters != null)
+		{
+			for (filter in source.__filters)
+			{
+				final pass = describe(filter);
+				if (pass == null) continue;
+				if (passes == null) passes = [];
+				passes.push(pass);
+				padding[0] += filter.__leftExtension;
+				padding[1] += filter.__topExtension;
+				padding[2] += filter.__rightExtension;
+				padding[3] += filter.__bottomExtension;
+			}
+		}
+		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap) return;
+		final matrix = source.cacheAsBitmapMatrix;
+		final packet = Bytes.ofString(haxe.Json.stringify({
+			passes: passes,
+			padding: padding,
+			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]
+		}));
+		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;
+		if (handle == null) handle = FilterAbi.create();
+		FilterAbi.add(handle, source.__flightNode, data, packet.length);
+	}
+
+	private static function describe(filter:BitmapFilter):Dynamic
+	{
+		if (Std.isOfType(filter, ColorMatrixFilter))
+			return {kind: "matrix", matrix: (cast filter : ColorMatrixFilter).matrix};
+		if (Std.isOfType(filter, BlurFilter))
+		{
+			final blur:BlurFilter = cast filter;
+			return {kind: "blur", x: blur.blurX, y: blur.blurY};
+		}
+		if (Std.isOfType(filter, GlowFilter))
+		{
+			final glow:GlowFilter = cast filter;
+			return {
+				kind: glow.inner ? "InnerGlowEffect" : "OuterGlowEffect",
+				color: BitmapFilter.__flightColor(glow.color), alpha: glow.alpha,
+				blurX: glow.blurX, blurY: glow.blurY, strength: glow.strength, quality: glow.quality,
+				sourceMode: glow.knockout ? (glow.inner ? "hide" : "knockout") : "draw"
+			};
+		}
+		if (Std.isOfType(filter, DropShadowFilter))
+		{
+			final shadow:DropShadowFilter = cast filter;
+			return {
+				kind: shadow.inner ? "InnerShadowEffect" : "DropShadowEffect",
+				color: BitmapFilter.__flightColor(shadow.color), alpha: shadow.alpha,
+				blurX: shadow.blurX, blurY: shadow.blurY, angle: shadow.angle, distance: shadow.distance,
+				strength: shadow.strength, quality: shadow.quality,
+				sourceMode: shadow.hideObject || (shadow.inner && shadow.knockout) ? "hide" : (shadow.knockout ? "knockout" : "draw")
+			};
+		}
+		if (Std.isOfType(filter, BevelFilter))
+		{
+			final bevel:BevelFilter = cast filter;
+			return {
+				kind: "BevelEffect", bevelType: (bevel.type : String), angle: bevel.angle, distance: bevel.distance,
+				blurX: bevel.blurX, blurY: bevel.blurY, strength: bevel.strength, quality: bevel.quality,
+				highlightColor: BitmapFilter.__flightColor(bevel.highlightColor), highlightAlpha: bevel.highlightAlpha,
+				shadowColor: BitmapFilter.__flightColor(bevel.shadowColor), shadowAlpha: bevel.shadowAlpha,
+				sourceMode: bevel.knockout ? "knockout" : "draw"
+			};
+		}
+		if (Std.isOfType(filter, ConvolutionFilter))
+		{
+			final convolution:ConvolutionFilter = cast filter;
+			final kernel = convolution.matrix;
+			if (kernel == null || kernel.length < 9) return null;
+			return {
+				kind: "ConvolutionEffect", matrixX: 3, matrixY: 3, matrix: kernel.slice(0, 9),
+				divisor: convolution.divisor, bias: convolution.bias,
+				preserveAlpha: convolution.preserveAlpha, clamp: true
+			};
+		}
+		return null;
+	}
+}
+
+#if cpp
+@:include("openfl_desktop_filters.h")
+#end
+private extern class FilterAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_filters_create") #else @:native("openfl_desktop_filters_create") #end
+	static function create():FilterHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_add") #else @:native("openfl_desktop_filters_add") #end
+	static function add(filters:FilterHandle, node:FlightNode, packet:FilterBytes, length:Int):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_gl") #else @:native("openfl_desktop_filters_prepare_gl") #end
+	static function prepareGl(filters:FilterHandle, state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_wgpu") #else @:native("openfl_desktop_filters_prepare_wgpu") #end
+	static function prepareWgpu(filters:FilterHandle, state:WgpuRenderState, proxies:FilterHandle):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_close_gl") #else @:native("openfl_desktop_filters_close_gl") #end
+	static function closeGl(filters:FilterHandle, state:SdlHostGlRenderState):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_close_wgpu") #else @:native("openfl_desktop_filters_close_wgpu") #end
+	static function closeWgpu(filters:FilterHandle, state:WgpuRenderState):Void;
+}
+#end
