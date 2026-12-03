@@ -125,6 +125,11 @@ class NativeCookieJar
 		if (secureOnly && !secure) return null;
 		if (StringTools.startsWith(name, "__Secure-") && !secureOnly) return null;
 		if (StringTools.startsWith(name, "__Host-") && (!secureOnly || !hostOnly || !explicitRoot)) return null;
+		if (!hostOnly && PublicSuffixList.isPublicSuffix(domain))
+		{
+			if (domain != host) return null;
+			hostOnly = true;
+		}
 		if (maxAge != null) expiresAt = now + Math.min(maxAge, 253402300799.0) * 1000;
 		return {name: name, value: value, domain: domain, hostOnly: hostOnly, path: path, secure: secureOnly, expiresAt: expiresAt};
 	}

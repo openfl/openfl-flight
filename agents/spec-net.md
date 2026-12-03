@@ -38,6 +38,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   `manageCookies = true`, and `userAgent = null` are mutable static defaults
   copied only when a request is constructed; later default changes do not
   mutate existing requests.
+- `[x]` Native `manageCookies` rejects domain cookies scoped to a public suffix.
+  An exact public-suffix origin can set a host-only cookie. The bundled list
+  includes ICANN and private rules, wildcards, and exceptions.
 - `[ ]` `authenticate` and `cacheResponse` occur in the broader AIR API but are
   not declared by non-Flash OpenFL 9.5.2. `digest` and `useRedirectedURL` are
   likewise compiled out. The adapter intentionally does not add them.

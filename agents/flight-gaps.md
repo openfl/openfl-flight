@@ -504,8 +504,11 @@ adapter does not add a new method for it.
   transport and its process-wide session cookie store are migration
   candidates for Flight's Haxe request bindings. Native `manageCookies`
   applies cookie domain, path, expiry and secure matching. Explicit
-  `Cookie` headers take precedence, and domain matching currently has no
-  public suffix list. [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html#section-5)
+  `Cookie` headers take precedence. Native domain-cookie scoping uses a bundled
+  Public Suffix List snapshot dated 2025-03-28 with ICANN and private rules,
+  wildcard rules, exceptions, and internationalized A-labels. `NativeCookiePublicSuffixSmoke`
+  checks rejection at a public suffix and the host-only rule for an exact
+  public-suffix origin. [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html#section-5)
 
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
