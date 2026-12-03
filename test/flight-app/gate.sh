@@ -50,6 +50,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes 
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DVideoTextureProbe "$out/stage3d-video"
 node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
+node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 sh test/flight-app/check-haxelib-wrap.sh native "$out/consumer-wrap-native"

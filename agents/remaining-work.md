@@ -67,7 +67,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [373](spec-remaining.md?plain=1#L373)
 
-## builder3 (56 items)
+## builder3 (55 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -77,7 +77,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 ### 2. Broader parity
 
 - `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63)
-- `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175), [182](spec-media.md?plain=1#L182)
+- `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)
 - URL requests and loading · `spec-net.md` · [43](spec-net.md?plain=1#L43), [101](spec-net.md?plain=1#L101), [119](spec-net.md?plain=1#L119)
 - Stream and datagram sockets · `spec-net.md` · [175](spec-net.md?plain=1#L175), [190](spec-net.md?plain=1#L190), [195](spec-net.md?plain=1#L195)
 - Local files · `spec-net.md` · [282](spec-net.md?plain=1#L282)

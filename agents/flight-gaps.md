@@ -756,7 +756,8 @@ adapter does not add a new method for it.
   OpenFL's existing `NetStream` element to a Flight video texture. Native
   `Video` provides the public display bounds, surface properties, and stream
   attachment from the portable 9.5.2 implementation. `NativeVideoSurfaceSmoke`
-  checks those behaviors. Desktop `NetStream.play` still needs a media decoder
+  checks those behaviors. Browser `Video` also borrows the stream element
+  and leaves it playing on detach. Desktop `NetStream.play` needs a media decoder
   and a bridge from decoded frames to Flight's `VideoResource`.
 
 - **Sensor cadence and mobile location policy**: Flight Sensors cannot receive

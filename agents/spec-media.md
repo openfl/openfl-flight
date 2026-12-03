@@ -176,12 +176,12 @@ are not part of the portable API.
   desktop surface retains both properties but currently does not propagate either to texture
   sampling/decoding, so scaled video smoothing is not established.
 - `[x]` `attachNetStream(stream)` replaces the association; passing null
-  detaches it. On HTML5, 9.5.2 begins the attached element playing, while the
-  current adapter connects its HTML video element to a Flight video resource
-  and texture (playback is driven by `NetStream.play`).
-- `[ ]` **Owner builder3.** Verify intrinsic dimensions and metadata timing in browser playback.
-  Native Video surface creation is covered by NativeVideoSurfaceSmoke. Native frame delivery
-  requires the adapter decoder.
+  detaches it. HTML5 starts an attached open stream. Flight borrows the
+  video element, so detaching leaves the stream and its playback intact.
+- `[x]` Browser intrinsic dimensions are readable inside the
+  `onMetaData` callback before a frame is ready. The paired attachment
+  probe checks metadata, fixed display size, clear, detach and reattach.
+  Native surface creation is covered by `NativeVideoSurfaceSmoke`.
 - `[x]` Video.clear matches 9.5.2 by preserving the attached stream and dimensions. Evidence —
   OpenFL 9.5.2 npm runtime `lib/_gen/openfl/media/Video.js`.
 - `[x]` Bounds and hit tests use the logical rectangular surface, transformations,

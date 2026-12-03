@@ -79,16 +79,20 @@ class Video extends DisplayObject
 	{
 		__stream = netStream;
 		#if (js && html5)
-		var resource = netStream == null || netStream.__video == null
-			? FlightVideo.createVideoResource()
-			: FlightVideo.createVideoResource(cast netStream.__video);
-		FlightVideo.disposeVideoResource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
+		final element = netStream == null ? null : netStream.__video;
+		final resource = FlightVideo.createVideoResource(cast element);
+		FlightVideo.destroyVideoResource(#if flight_esm FlightHostWeb.webHostVideo, #end __flightResource);
 		__flightResource = resource;
-		FlightTexture.setVideoTextureSource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightTexture, resource);
+		FlightTexture.setVideoTextureSource(#if flight_esm FlightHostWeb.webHostVideo, #end __flightTexture, resource);
 		#if flight_esm
 		__frameTime = -1;
 		__setRenderDirty();
 		#end
+		if (element != null && !netStream.__closed)
+		{
+			final playback = element.play();
+			if (playback != null) playback.catchError(_ -> null);
+		}
 		#end
 	}
 
