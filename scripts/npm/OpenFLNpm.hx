@@ -1,5 +1,5 @@
 import openfl.events.Event;
-#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font)
+#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media)
 import openfl.events.GameInputEvent;
 #end
 import openfl.events.EventDispatcher;
@@ -15,11 +15,19 @@ import openfl.geom.Utils3D;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
+#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input)
+import openfl.media.ID3Info;
+import openfl.media.Sound;
+import openfl.media.SoundChannel;
+import openfl.media.SoundLoaderContext;
+import openfl.media.SoundMixer;
+import openfl.media.SoundTransform;
+#end
 import openfl.net.ObjectEncoding;
 import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
-#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font)
+#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media)
 import openfl.ui.GameInput;
 import openfl.ui.GameInputControl;
 import openfl.ui.GameInputDevice;
@@ -43,6 +51,8 @@ class OpenFLNpm {
 		api = {text: fontExports()};
 		#elseif npm_esm_input
 		api = {events: {GameInputEvent: GameInputEvent}, ui: inputExports()};
+		#elseif npm_esm_media
+		api = {media: mediaExports()};
 		#else
 		api = {
 			Vector: VectorData,
@@ -79,6 +89,7 @@ class OpenFLNpm {
 			},
 			#if !npm_esm_core
 			text: fontExports(),
+			media: mediaExports(),
 			#end
 			#if !npm_esm_core
 			ui: inputExports(),
@@ -105,7 +116,7 @@ class OpenFLNpm {
 			};
 	}
 
-	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font)
+	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media)
 	private static function inputExports():Dynamic {
 		return {
 				GameInput: GameInput,
@@ -118,4 +129,11 @@ class OpenFLNpm {
 			};
 	}
 	#end
+	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input)
+	private static function mediaExports():Dynamic {
+		return {ID3Info: ID3Info, Sound: Sound, SoundChannel: SoundChannel, SoundLoaderContext: SoundLoaderContext,
+			SoundMixer: SoundMixer, SoundTransform: SoundTransform};
+	}
+	#end
+
 }
