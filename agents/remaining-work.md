@@ -47,7 +47,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
-## builder2 (21 items)
+## builder2 (13 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -60,11 +60,10 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `DisplayObject` · `checklist-display.md` · [53](checklist-display.md?plain=1#L53)
 - `DisplayObjectContainer` · `checklist-display.md` · [129](checklist-display.md?plain=1#L129)
 - `Stage` · `checklist-display.md` · [198](checklist-display.md?plain=1#L198), [227](checklist-display.md?plain=1#L227)
-- 1. EventDispatcher core · `checklist-events.md` · [42](checklist-events.md?plain=1#L42)
-- 5. Frame and render broadcasts · `checklist-events.md` · [283](checklist-events.md?plain=1#L283)
+- 5. Frame and render broadcasts · `checklist-events.md` · [281](checklist-events.md?plain=1#L281)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [316](checklist-text-and-xpkg.md?plain=1#L316)
-- `NativeApplication` · `spec-desktop.md` · [59](spec-desktop.md?plain=1#L59), [62](spec-desktop.md?plain=1#L62), [65](spec-desktop.md?plain=1#L65), [67](spec-desktop.md?plain=1#L67), [80](spec-desktop.md?plain=1#L80), [82](spec-desktop.md?plain=1#L82), [85](spec-desktop.md?plain=1#L85), [87](spec-desktop.md?plain=1#L87), [91](spec-desktop.md?plain=1#L91)
-- `NativeWindow` · `spec-desktop.md` · [118](spec-desktop.md?plain=1#L118), [159](spec-desktop.md?plain=1#L159)
+- `NativeApplication` · `spec-desktop.md` · [73](spec-desktop.md?plain=1#L73), [77](spec-desktop.md?plain=1#L77)
+- `NativeWindow` · `spec-desktop.md` · [104](spec-desktop.md?plain=1#L104), [146](spec-desktop.md?plain=1#L146)
 - `Transform` · `spec-geom.md` · [133](spec-geom.md?plain=1#L133)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [373](spec-remaining.md?plain=1#L373)
 
