@@ -6,7 +6,7 @@ integration and AS3 regression priorities. The paired sample gate passed 22 of
 22 on Flight and 17 of 22 on OpenFL 9.5.2. A local unmodified Starling 2.8 AS3
 source checkout is the prerequisite for identifying measured Starling blockers.
 
-## builder (98 items)
+## builder (93 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -38,13 +38,13 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [276](checklist-text-and-xpkg.md?plain=1#L276), [284](checklist-text-and-xpkg.md?plain=1#L284), [287](checklist-text-and-xpkg.md?plain=1#L287), [291](checklist-text-and-xpkg.md?plain=1#L291), [293](checklist-text-and-xpkg.md?plain=1#L293), [296](checklist-text-and-xpkg.md?plain=1#L296)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [319](checklist-text-and-xpkg.md?plain=1#L319), [322](checklist-text-and-xpkg.md?plain=1#L322)
 - `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28), [35](spec-filters.md?plain=1#L35)
-- `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47), [51](spec-filters.md?plain=1#L51)
-- `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [62](spec-filters.md?plain=1#L62), [66](spec-filters.md?plain=1#L66)
-- `ColorMatrixFilter` · `spec-filters.md` · [80](spec-filters.md?plain=1#L80), [85](spec-filters.md?plain=1#L85)
+- `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47)
+- `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [66](spec-filters.md?plain=1#L66)
+- `ColorMatrixFilter` · `spec-filters.md` · [85](spec-filters.md?plain=1#L85)
 - `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
 - `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
-- `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132), [135](spec-filters.md?plain=1#L135)
-- `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150), [154](spec-filters.md?plain=1#L154)
+- `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132)
+- `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
 ## builder2 (13 items)
