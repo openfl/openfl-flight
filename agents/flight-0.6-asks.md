@@ -115,10 +115,8 @@ disconnection, axis movement, and button transitions, with stable device IDs
 and a detach operation. Provide enumeration or initial connection events for
 controllers already connected when the adapter starts.
 
-Acceptance on each native backend is to start with a connected controller,
-enumerate it once, receive axis and button updates, disconnect and reconnect
-it, and confirm no further updates arrive after detach. Once the shared
-OpenFL GameInput adapter can subscribe to the native host, restore
-`GameInput.isSupported` to `true` on that backend, including when no
-controller is connected. Until then, the native flag remains `false`.
+OpenFL now supplies this behavior through a local SDL polling bridge in the
+desktop package. A future Flight implementation should enumerate controllers
+already connected at startup, provide the original SDL button indices and
+analog trigger values, and detach without delivering subsequent events.
 [Recorded GameInput compatibility gap](flight-gaps.md#input-capability-and-subscriptions).

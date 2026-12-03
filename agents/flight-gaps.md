@@ -304,16 +304,13 @@ a Neko pass or certify cpp.
   neither API publishes a hardware maximum-contact count or recognizes the
   OpenFL gesture catalog.
 
-- **Native gamepad attachment and sample history**: Flight Input exposes
-  portable gamepad signals and browser attachment/polling. On Flight 0.6
-  HashLink and hxcpp desktop builds, `GameInput.isSupported` returns
-  `false`. OpenFL 9.5.2 reports `true` and uses Lime gamepads on desktop.
-  The pinned SDL GL package omits Haxe/C access to SDL's input ingress and
-  source. Winit's gamepad attachment is inert, even though it exposes input
-  ingress for other devices. Restore `true` on desktop hosts that supply
-  gamepad ingress and route their events through the shared GameInput path.
-  `GameInputDevice.startCachingSamples()` and `getCachedSamples()` remain
-  deterministic no-ops until Flight exposes sampled-control history.
+- **Native gamepad attachment**: `native/desktop-gamepad` polls the desktop
+  package's bundled SDL gamepad subsystem from the shared SDL and Winit
+  host. The HashLink and hxcpp bridge enumerates controllers and forwards
+  names, connection changes, six axes (including analog triggers), and
+  digital button transitions through `GameInput`. `isSupported` is always
+  `true` on the non-Flash implementation, matching OpenFL 9.5.2. Sample
+  caching preserves its 9.5.2 no-data behavior.
 
 - **Per-object interaction metadata**: Flight does not expose per-node
   equivalents for OpenFL's `doubleClickEnabled`, context-menu metadata, or
@@ -1288,11 +1285,12 @@ GameInput/Multitouch event ordering stays adapter-owned on top of that seam.
 Browser keyboard and text ingress, gamepad input, and the touch-device
 capability reach OpenFL through the pinned Flight ESM package. The browser
 and native adapters can share `FlightKeyCodes.toOpenFL` for Flight's SDL
-key-code values. The native SDL GL window has no C ABI input ingress/source
-accessors. Winit exposes both carriers and the manager's native connect
-functions accept C callbacks. The corresponding HashLink wrappers need a
-callback bridge before they can deliver Haxe events. Winit's gamepad
-attachment is inert in the producer.
+key-code values. The native gamepad overlay uses the bundled SDL gamepad
+subsystem on either host. Its ABI carries device add/remove, the SDL device
+name, the six signed axis values, and digital button transitions. Both
+native runtimes drain those records on their window pump. Replacing this
+overlay with Flight subscriptions is possible once the producer provides
+initial enumeration and the original SDL indices and analog trigger values.
 
 ## 2026-11-16 — Step 2 native value precision and byte-result contracts
 

@@ -45,6 +45,9 @@ class FlightDesktopHost
 	private var pointerInput:FlightDesktopPointerInput;
 	private var pointerListener:FlightDesktopPointerEvent->Void;
 	#end
+	#if openfl_flight_desktop_gamepad
+	private var gamepads:FlightDesktopGamepad;
+	#end
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
 	public var renderTarget(default, null):flight.WinitHostRenderTarget;
@@ -82,6 +85,14 @@ class FlightDesktopHost
 			#if openfl_flight_desktop_window
 			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);
 			#end
+			#if openfl_flight_desktop_gamepad
+			gamepads = new FlightDesktopGamepad();
+			#end
+			current = this;
+			NativeWorkerLoop.openDesktopLoop();
+			#if openfl_flight_desktop_gamepad
+			gamepads.pump();
+			#end
 		}
 		catch (error:haxe.Exception)
 		{
@@ -95,8 +106,6 @@ class FlightDesktopHost
 			}
 			throw error;
 		}
-		current = this;
-		NativeWorkerLoop.openDesktopLoop();
 	}
 
 	/** Pumps one OS turn and pending services. Returns false when the window requests exit or has closed. **/
@@ -113,6 +122,9 @@ class FlightDesktopHost
 		// Services can still have completions to deliver on the final window turn.
 		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
 		NativeWorkerLoop.pumpDesktopLoop();
+		#if openfl_flight_desktop_gamepad
+		if (gamepads != null) gamepads.pump();
+		#end
 		#if openfl_flight_desktop_input
 		if (pointerInput != null) pointerInput.drain(event -> pointerListener(event));
 		#end
@@ -206,6 +218,13 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
+		#if openfl_flight_desktop_gamepad
+		if (gamepads != null)
+		{
+			gamepads.close();
+			gamepads = null;
+		}
+		#end
 		#if openfl_flight_desktop_input
 		setPointerListener(null);
 		#end

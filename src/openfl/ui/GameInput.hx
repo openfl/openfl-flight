@@ -11,7 +11,6 @@ import flight.esm.types.input.Types.InputGamepadButtonData as FlightGamepadButto
 import flight.esm.types.input.Types.InputGamepadConnectData as FlightGamepadConnectData;
 import flight.esm.types.input.Types.InputManagerRaw as FlightInputManager;
 import js.Browser;
-import js.html.GamepadMappingType;
 #elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.Input as FlightInput;
 import flight.Signals as FlightSignals;
@@ -95,9 +94,7 @@ import openfl.events.GameInputEvent;
 	/**
 		Indicates whether the current platform supports the GameInput API.
 	**/
-	public static var isSupported(default, null) = #if (js && flight_esm) Browser.supported
-		&& Reflect.isFunction(Reflect.field(Browser.navigator, "getGamepads"))
-		#elseif (flight >= "0.6.0" && (hl || cpp)) false #else true #end;
+	public static var isSupported(default, null) = true;
 
 	/**
 		Provides the number of connected input devices. When a device is connected, the
@@ -108,6 +105,7 @@ import openfl.events.GameInputEvent;
 	@:noCompletion private static var __deviceList:Array<GameInputDevice> = new Array();
 	@:noCompletion private static var __instances:Array<GameInput> = [];
 	@:noCompletion private static var __devices:Map<Int, GameInputDevice> = new Map();
+	@:noCompletion private static var __connected:Map<Int, Bool> = new Map();
 	#if ((js && flight_esm) || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private static var __flightInputManager(get, never):FlightInputManager;
 	@:noCompletion private static var __flightInputManagerValue:FlightInputManager;
@@ -174,7 +172,6 @@ import openfl.events.GameInputEvent;
 		return null;
 	}
 
-	#if ((js && flight_esm) || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private static function __getDevice(gamepad:Int, name:String = null):GameInputDevice
 	{
 		if (__devices.exists(gamepad))
@@ -193,6 +190,7 @@ import openfl.events.GameInputEvent;
 		return device;
 	}
 
+	#if ((js && flight_esm) || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private static function get___flightInputManager():FlightInputManager
 	{
 		__initializeFlightInput();
@@ -201,15 +199,23 @@ import openfl.events.GameInputEvent;
 
 	@:noCompletion private static function __initializeFlightInput():Void
 	{
-		if (__flightInputManagerValue != null || !isSupported) return;
+		if (__flightInputManagerValue != null) return;
+		#if (js && flight_esm)
+		if (!Browser.supported || !Reflect.isFunction(Reflect.field(Browser.navigator, "getGamepads"))) return;
+		#end
 
 		var manager = FlightInput.createInputManager();
 		__flightInputManagerValue = manager;
-		FlightSignals.connectSignal(manager.onGamepadAxisMove, __onGamepadAxisMove);
-		FlightSignals.connectSignal(manager.onGamepadButtonDown, __onGamepadButtonDown);
-		FlightSignals.connectSignal(manager.onGamepadButtonUp, __onGamepadButtonUp);
-		FlightSignals.connectSignal(manager.onGamepadConnect, __onGamepadConnect);
-		FlightSignals.connectSignal(manager.onGamepadDisconnect, __onGamepadDisconnect);
+		FlightSignals.connectSignal(manager.onGamepadAxisMove, (data:FlightGamepadAxisData) ->
+			__onGamepadAxisMove(Std.int(data.gamepad), Std.int(data.axis), data.value));
+		FlightSignals.connectSignal(manager.onGamepadButtonDown, (data:FlightGamepadButtonData) ->
+			__onGamepadButton(Std.int(data.gamepad), Std.int(data.button), true));
+		FlightSignals.connectSignal(manager.onGamepadButtonUp, (data:FlightGamepadButtonData) ->
+			__onGamepadButton(Std.int(data.gamepad), Std.int(data.button), false));
+		FlightSignals.connectSignal(manager.onGamepadConnect, (data:FlightGamepadConnectData) ->
+			__onGamepadConnect(Std.int(data.gamepad), data.id));
+		FlightSignals.connectSignal(manager.onGamepadDisconnect, (data:FlightGamepadConnectData) ->
+			__onGamepadDisconnect(Std.int(data.gamepad)));
 
 		#if (js && flight_esm)
 		var source:FlightInputSource = FlightHostWeb.createWebInputIngressSource(Browser.window);
@@ -220,11 +226,7 @@ import openfl.events.GameInputEvent;
 		var gamepads = try Browser.navigator.getGamepads() catch (_:Dynamic) [];
 		for (gamepad in gamepads)
 		{
-			if (gamepad != null && gamepad.connected) __onGamepadConnect({
-				gamepad: gamepad.index,
-				id: gamepad.id,
-				mapping: gamepad.mapping == GamepadMappingType.STANDARD ? "standard" : ""
-			});
+			if (gamepad != null && gamepad.connected) __onGamepadConnect(gamepad.index, gamepad.id);
 		}
 		#elseif (lime && !(js && html5))
 		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(manager);
@@ -264,111 +266,70 @@ import openfl.events.GameInputEvent;
 	}
 	#end
 
-	@:noCompletion private static function __onGamepadAxisMove(data:FlightGamepadAxisData):Void
+	#end
+
+	@:noCompletion private static function __onGamepadAxisMove(gamepad:Int, axis:Int, value:Float):Void
 	{
-		var gamepad = Std.int(data.gamepad);
-		var axis = Std.int(data.axis);
 		var device = __getDevice(gamepad);
-		if (device == null) return;
-
-		if (device.enabled)
+		if (!device.enabled) return;
+		var control = device.__axis.get(axis);
+		if (control == null)
 		{
-			if (!device.__axis.exists(axis))
-			{
-				var control = new GameInputControl(device, "AXIS_" + axis, -1, 1);
-				device.__axis.set(axis, control);
-				device.__controls.push(control);
-			}
-
-			var control = device.__axis.get(axis);
-			control.value = data.value;
-			control.dispatchEvent(new Event(Event.CHANGE));
+			control = new GameInputControl(device, "AXIS_" + axis, -1, 1);
+			device.__axis.set(axis, control);
+			device.__controls.push(control);
 		}
+		control.value = value;
+		control.dispatchEvent(new Event(Event.CHANGE));
 	}
 
-	@:noCompletion private static function __onGamepadButtonDown(data:FlightGamepadButtonData):Void
+	@:noCompletion private static function __onGamepadButton(gamepad:Int, button:Int, pressed:Bool):Void
 	{
-		var gamepad = Std.int(data.gamepad);
-		var button = Std.int(data.button);
 		var device = __getDevice(gamepad);
-		if (device == null) return;
-
-		if (device.enabled)
+		if (!device.enabled) return;
+		var control = device.__button.get(button);
+		if (control == null)
 		{
-			if (!device.__button.exists(button))
-			{
-				var control = new GameInputControl(device, "BUTTON_" + button, 0, 1);
-				device.__button.set(button, control);
-				device.__controls.push(control);
-			}
-
-			var control = device.__button.get(button);
-			control.value = 1;
-			control.dispatchEvent(new Event(Event.CHANGE));
+			control = new GameInputControl(device, "BUTTON_" + button, 0, 1);
+			device.__button.set(button, control);
+			device.__controls.push(control);
 		}
+		control.value = pressed ? 1 : 0;
+		control.dispatchEvent(new Event(Event.CHANGE));
 	}
 
-	@:noCompletion private static function __onGamepadButtonUp(data:FlightGamepadButtonData):Void
+	@:noCompletion private static function __onGamepadConnect(gamepad:Int, name:String):Void
 	{
-		var gamepad = Std.int(data.gamepad);
-		var button = Std.int(data.button);
-		var device = __getDevice(gamepad);
-		if (device == null) return;
-
-		if (device.enabled)
-		{
-			if (!device.__button.exists(button))
-			{
-				var control = new GameInputControl(device, "BUTTON_" + button, 0, 1);
-				device.__button.set(button, control);
-				device.__controls.push(control);
-			}
-
-			var control = device.__button.get(button);
-			control.value = 0;
-			control.dispatchEvent(new Event(Event.CHANGE));
-		}
-	}
-
-	@:noCompletion private static function __onGamepadConnect(data:FlightGamepadConnectData):Void
-	{
-		var gamepad = Std.int(data.gamepad);
-		#if (js && flight_esm)
-		if (__devices.exists(gamepad))
-		{
-			__getDevice(gamepad, data.id);
-			return;
-		}
-		#end
-		var device = __getDevice(gamepad, data.id);
-		if (device == null) return;
-
+		var device = __getDevice(gamepad, name);
+		if (__connected.exists(gamepad)) return;
+		__connected.set(gamepad, true);
 		for (instance in __instances)
 		{
 			instance.dispatchEvent(new GameInputEvent(GameInputEvent.DEVICE_ADDED, true, false, device));
 		}
 	}
 
-	@:noCompletion private static function __onGamepadDisconnect(data:FlightGamepadConnectData):Void
+	@:noCompletion private static function __onGamepadDisconnect(gamepad:Int):Void
 	{
-		var gamepad = Std.int(data.gamepad);
 		var device = __devices.get(gamepad);
-
-		if (device != null)
+		if (device == null) return;
+		__connected.remove(gamepad);
+		__devices.remove(gamepad);
+		__deviceList.remove(device);
+		numDevices = __deviceList.length;
+		for (instance in __instances)
 		{
-			if (__devices.exists(gamepad))
-			{
-				__deviceList.remove(__devices.get(gamepad));
-				__devices.remove(gamepad);
-			}
-
-			numDevices = __deviceList.length;
-
-			for (instance in __instances)
-			{
-				instance.dispatchEvent(new GameInputEvent(GameInputEvent.DEVICE_REMOVED, true, false, device));
-			}
+			instance.dispatchEvent(new GameInputEvent(GameInputEvent.DEVICE_REMOVED, true, false, device));
 		}
+	}
+
+	#if openfl_flight_desktop_gamepad
+	@:noCompletion private static function __clearNativeDevices():Void
+	{
+		__deviceList.resize(0);
+		__devices.clear();
+		__connected.clear();
+		numDevices = 0;
 	}
 	#end
 }

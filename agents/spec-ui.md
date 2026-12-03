@@ -28,13 +28,13 @@ This is a complete source-level behavioral reference for the requested OpenFL 9.
 
 - [x] `isSupported` is a read-only static initialized to true unconditionally. `numDevices` is the current size of one process-global device list, initially zero. There is no capability probe.
 - [x] Every `new GameInput()` creates an independent EventDispatcher and appends it permanently to the global list of GameInput instances; there is no dispose/removal API.
-- [ ] Upstream device tracking is wired from Stage's Lime gamepad callbacks and can populate the global device list even before any GameInput instance is constructed; non-Lime builds have no corresponding source callback path. The adapter initializes and attaches its Flight input manager only from `new GameInput()`, but extends attachment to supported HTML5, Clay, and Lime hosts, so both initialization timing and target coverage differ.
+- [x] Native SDL and Winit hosts enumerate gamepads during host startup and can populate the global device list before a `GameInput` instance exists. Browser attachment uses Flight's gamepad manager.
 - [x] `getDeviceAt(index)` returns the device at a valid zero-based index and null for negative or out-of-range indices.
 - [x] Overridden `addEventListener` first registers the listener normally. When the type is `GameInputEvent.DEVICE_ADDED`, it immediately dispatches one bubbling, non-cancelable DEVICE_ADDED event for every device already present. Dispatch is through the GameInput dispatcher, so all already-registered listeners of that dispatcher receive the replay too—not just the newly added listener. Other event types have ordinary EventDispatcher behavior, including capture, priority, and weak-reference arguments.
 - [x] A host connect creates a `GameInputDevice`, appends it, updates `numDevices`, then sends a bubbling/non-cancelable DEVICE_ADDED event through every extant GameInput instance. Disconnect removes the matching device first, updates the count, and then broadcasts DEVICE_REMOVED with that removed device.
-- [ ] In OpenFL, an axis/button update for an unknown host id creates the device silently; DEVICE_ADDED is dispatched only by the later connect callback. The adapter's first axis/button update routes through `__getDevice` and immediately dispatches DEVICE_ADDED, changing event order/count.
+- [x] An axis or button update for an unknown host id creates the device silently. The connect callback later dispatches DEVICE_ADDED for the same device.
 - [x] Axis and button callbacks ignore values while the device is disabled. When enabled, they lazily create missing controls, update the control value even when unchanged, and dispatch a plain `Event.CHANGE` from that control (non-bubbling, non-cancelable).
-- [ ] OpenFL stores the host axis value verbatim, but normalizes a button-down callback to exactly 1 and button-up to exactly 0. The adapter stores Flight's value from both button signals; ordinary digital backends agree, but analog/noncanonical signal values differ.
+- [x] The adapter stores the host axis value and normalizes button-down to exactly 1 and button-up to exactly 0.
 
 ## `GameInputDevice`
 
@@ -42,8 +42,8 @@ This is a complete source-level behavioral reference for the requested OpenFL 9.
 - [x] Construction precreates six controls `AXIS_0` through `AXIS_5` with range `[-1,1]`, followed by fifteen `BUTTON_0` through `BUTTON_14` with range `[0,1]`. Thus `numControls` initially reports 21 and grows if host updates create higher-index controls.
 - [x] `getControlAt(i)` returns a control for a valid zero-based index and null for negative/out-of-range indices. Control ordering is the initial six axes, initial fifteen buttons, then controls in lazy-creation order.
 - [x] `sampleInterval` and `enabled` are unrestricted direct fields. Toggling them has no immediate side effect in the OpenFL class; enabled gates only subsequent host input updates.
-- [x] `startCachingSamples(numSamples,controls)` and `stopCachingSamples()` are empty. `getCachedSamples(data,append=false)` always returns zero and neither clears nor appends to the supplied ByteArray. The adapter preserves this literal 9.5.2 no-data contract; **Native gamepad attachment and sample history** blocks implementing the richer documented API, not source parity here.
-- [ ] The adapter creates devices through Flight host bridges, but its id/name derivation can expose the same host identifier for both rather than preserving OpenFL's separate Lime id and name values.
+- [x] `startCachingSamples(numSamples,controls)` and `stopCachingSamples()` are empty. `getCachedSamples(data,append=false)` always returns zero and neither clears nor appends to the supplied ByteArray.
+- [x] The desktop adapter uses the SDL joystick instance ID and gamepad name for the public `id` and `name` fields. Browser devices use the Flight gamepad index and browser device ID.
 
 ## `GameInputControl`
 

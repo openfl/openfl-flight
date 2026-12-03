@@ -68,3 +68,24 @@ The integration gate runs `check-native.sh` on both outputs under Xvfb with
 verifies the pixels rendered from the owned Scene2D root after a native
 window resize. It checks that physical motion, press, release, and one wheel
 detent reach the binding with the expected local coordinates.
+
+## SDL and Winit gamepad smoke
+
+Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the
+same desktop package and run it on SDL and Winit. Pass an existing directory
+as the first argument for the host's storage. The smoke verifies that
+gamepad support is reported and the host pumps and shuts down with no gamepad
+required. With `OPENFL_FLIGHT_TEST_GAMEPAD=virtual`, it also waits for a
+virtual SDL controller named `OpenFL Virtual Gamepad`, checks the left trigger
+at half and zero, checks the south button press and release, and checks removal.
+
+`NativeDesktopGamepadBridgeSmoke.c` creates an SDL virtual controller and
+drives the native bridge without a window or external hardware. On Linux,
+use the SDL3 headers and static archive from the Flight desktop build:
+
+```sh
+rustc --edition=2024 --crate-type staticlib native/desktop-gamepad/openfl_desktop_gamepad.rs -o build/libopenfl-gamepad.a
+cc -I "$SDL3_INCLUDE" -I native/desktop-gamepad test/display-smoke/src/NativeDesktopGamepadBridgeSmoke.c \
+  build/libopenfl-gamepad.a "$SDL3_STATIC" -lm -lpthread -ldl -o build/desktop-gamepad-smoke
+build/desktop-gamepad-smoke
+```
