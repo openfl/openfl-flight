@@ -377,9 +377,9 @@ Legend:
   premultiplied or power-of-two clone. Flight owns format conversion at its
   texture resolver instead; exact dimensions/format behavior for those build
   flags has not been captured.
-- [!] Synchronous `fromBase64`, `fromBytes`, and `fromFile` decoding cannot be
-  implemented over Flight's Promise-only codec surface. Blocked by
-  **Synchronous BitmapData image construction**.
+- [!] Synchronous `fromBase64`, `fromBytes`, and `fromFile` use the verified
+  native Flight codec bridge. The public native factories still need to be
+  exercised once the native display graph compiles.
 - [x] Stage3D caches the quad and scale-nine buffers for the context, grid,
   and target dimensions. The public composition smoke verifies quad and
   scale-nine buffer sizes, reuse, and a pixel drawn from the uploaded grid.

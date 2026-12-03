@@ -356,11 +356,13 @@ program and independently bindable buffer bridges described above.
 `setFillMode` is not part of the OpenFL 9.5.2 `Context3D` public surface, so the
 adapter does not add a new method for it.
 
-- **Synchronous BitmapData image construction**: Flight's public `ImageCodec`
-  decodes encoded bytes through Promises, while `BitmapData.fromBase64()`,
-  `fromBytes()`, and `fromFile()` are synchronous OpenFL factories. Flight also
-  exposes no public cross-target conversion from Lime `Image` to a Flight Image
-  resource, so `fromImage()` remains blocked on an image-handle bridge.
+- **Synchronous BitmapData image construction**: Flight's native PNG and JPEG
+  providers complete on the calling thread. The repository C bridge captures
+  that completion before returning to HashLink or hxcpp. `BitmapData` uses
+  the native bridge for its bytes, Base64 and local-path factories, and keeps
+  OpenFL's synchronous HTML5 result. The native smoke verifies the codec and
+  the write into shared Flight bitmap storage. Verification of the public
+  native class awaits the rest of the native display graph.
 
 - **BitmapData stage geometry**: `BitmapBufferGeometry` carries the reference
   quad and scale-nine layout, including the single-axis variants. BitmapData

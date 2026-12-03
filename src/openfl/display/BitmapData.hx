@@ -16,6 +16,10 @@ import flight._internal._UInt8Array as FlightUInt8Array;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
 import openfl.display._internal.BitmapBufferGeometry;
+#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+import openfl.display._internal.NativeImageCodecs;
+import openfl.display._internal.NativeImageCodecs.NativeDecodedImage;
+#end
 #if openfl_flight_web
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext;
@@ -676,16 +680,31 @@ class BitmapData implements IBitmapDrawable
 
 	public static function fromBase64(base64:String, type:String):BitmapData
 	{
-		// TODO (blocked: async-only Flight ImageCodec): this synchronous OpenFL
-		// factory cannot await Flight's Promise-based image decoder.
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		return __fromNativeImage(NativeImageCodecs.decodeBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
+		#elseif (lime && !(js && html5))
+		return fromImage(Image.fromBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
+		#else
 		return null;
+		#end
 	}
 
 	public static function fromBytes(bytes:ByteArray, rawAlpha:ByteArray = null):BitmapData
 	{
-		// TODO (blocked: async-only Flight ImageCodec): decoding encoded bytes is
-		// Promise-based, and Flight has no raw-alpha merge adapter.
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		return __fromNativeImage(NativeImageCodecs.decode(bytes), rawAlpha) ?? new BitmapData(0, 0, true, 0);
+		#elseif (lime && !(js && html5))
+		final image = Image.fromBytes(bytes);
+		if (image != null && image.buffer != null && rawAlpha != null)
+		{
+			final data = image.buffer.data;
+			for (index in 0...Std.int(Math.min(image.width * image.height, rawAlpha.bytesAvailable)))
+				data[index * 4 + 3] = rawAlpha.readUnsignedByte();
+		}
+		return fromImage(image) ?? new BitmapData(0, 0, true, 0);
+		#else
 		return null;
+		#end
 	}
 
 	public static function fromCanvas(canvas:CanvasElement, transparent:Bool = true):BitmapData
@@ -709,10 +728,24 @@ class BitmapData implements IBitmapDrawable
 
 	public static function fromFile(path:String):BitmapData
 	{
-		// TODO (blocked: asynchronous resource pipeline): Flight exposes no
-		// synchronous local-path read-and-decode operation for this factory.
+		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		return __fromNativeImage(NativeImageCodecs.decodeFile(path));
+		#elseif (lime && !(js && html5))
+		return fromImage(Image.fromFile(path));
+		#else
 		return null;
+		#end
 	}
+
+	#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+	@:noCompletion private static function __fromNativeImage(image:NativeDecodedImage, ?rawAlpha:ByteArray):BitmapData
+	{
+		if (image == null) return null;
+		final result = new BitmapData(image.width, image.height, true, 0);
+		NativeImageCodecs.writeBitmap(image, result.__bitmap, rawAlpha);
+		return result;
+	}
+	#end
 
 	public static function fromImage(image:Image, transparent:Bool = true):BitmapData
 	{

@@ -8,7 +8,7 @@ import openfl.display._internal.FlightDesktopHost;
 /** Raw GL commands on Flight's current SDL context. Resource names belong to that context. **/
 @:noCompletion
 @:access(openfl.display._internal.FlightDesktopHost)
-@:build(openfl.display3D._internal.NativeStage3DGLBuild.link())
+@:build(openfl.utils._internal.NativeBindingBuild.link("stage3d", "openfl_stage3d"))
 class NativeStage3DGL
 {
 	public final ACTIVE_ATTRIBUTES:Int = 0x8B89;
