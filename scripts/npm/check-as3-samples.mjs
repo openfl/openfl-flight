@@ -110,10 +110,10 @@ window.addEventListener("unhandledrejection", event => { document.documentElemen
   const browser = await checkBrowser(web, project);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const browserError = browser.text.match(/data-openfl-error="([^"]*)"/)?.[1];
-  if (browser.code !== 0 || browserError || !/<canvas\b/i.test(browser.text)) {
+  if (browser.code !== 0 || browserError || browser.missingBundle || !/<canvas\b/i.test(browser.text)) {
     const consoleErrors = [...new Set(browser.text.split('\n')
-      .map(line => line.match(/:ERROR:CONSOLE\(\d+\)\] (.+?)(?:, source:|$)/)?.[1]).filter(Boolean))];
-    const detail = browserError || consoleErrors.join(' | ') ||
+      .map(line => line.match(/:CONSOLE:\d+\] "(.+?)", source:/)?.[1]).filter(Boolean))];
+    const detail = browserError || browser.missingBundle || consoleErrors.join(' | ') ||
       (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
     return { name, result: 'browser failure', detail };
   }
@@ -123,6 +123,7 @@ window.addEventListener("unhandledrejection", event => { document.documentElemen
 async function checkBrowser(web, project) {
   const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff': 'font/woff' };
+  let missingBundle;
   const server = createServer((request, response) => {
     try {
       const uri = new URL(request.url, 'http://127.0.0.1');
@@ -135,16 +136,18 @@ async function checkBrowser(web, project) {
       response.writeHead(200, { 'Content-Type': contentTypes[path.extname(filename)] ?? 'application/octet-stream',
         'Content-Length': contents.length }).end(contents);
     } catch {
+      if (/\.bundle(?:\/library\.json)?(?:[?#]|$)/.test(request.url)) missingBundle = `Missing asset bundle manifest ${request.url} (HTTP 404)`;
       response.writeHead(404).end();
     }
   });
   server.listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
-    return await run(process.env.CHROMIUM ?? 'chromium', [
+    const browser = await run(process.env.CHROMIUM ?? 'chromium', [
       '--headless', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
       '--enable-logging=stderr', '--virtual-time-budget=3000', '--dump-dom', `http://127.0.0.1:${server.address().port}/index.html`,
     ], project);
+    return { ...browser, missingBundle };
   } finally {
     server.close();
   }

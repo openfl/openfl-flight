@@ -81,7 +81,7 @@ to `bundle-report.json`.
 
 ```sh
 node scripts/npm/audit-package.mjs /path/to/reference/package /path/to/packed/candidate package-audit.json
-node scripts/npm/check-as3-samples.mjs /path/to/openfl-samples-as3 /path/to/generator-openfl /path/to/packed/candidate build/as3-acceptance
+node scripts/npm/check-as3-samples.mjs /path/to/openfl-samples-as3 /path/to/generator-openfl /path/to/packed/candidate build/as3-acceptance --reference=/path/to/reference/package
 ```
 
 The audit lists every file and SWC entry and compares manifest fields.
@@ -96,6 +96,8 @@ metadata retention. The shipped reference externs do not declare per-class
 
 The sample runner reads the upstream `asconfig.json` settings, points them
 at the candidate SWC, and checks Chromium canvas startup after compilation.
+Pass `--reference` to record the published 9.5.2 outcome and diagnostic
+alongside each candidate result.
 Install project dependencies such as Actuate in the sample checkout before
 running it. Browser tests on the published package additionally need pako
 and howler there. The Flight package passes 6 of 22 projects. The
