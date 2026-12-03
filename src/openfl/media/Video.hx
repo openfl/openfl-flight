@@ -3,6 +3,7 @@ package openfl.media;
 #if !flash
 #if (js && flight_esm)
 import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.Node as FlightNode;
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Texture as FlightTexture;
 import flight.esm.Video as FlightVideo;
@@ -46,6 +47,10 @@ class Video extends DisplayObject
 	@:noCompletion private var __stream:NetStream;
 	@:noCompletion private var __smoothing:Bool;
 	@:noCompletion private var __width:Float;
+	#if (js && flight_esm)
+	private var __videoSprite:FlightSpriteData;
+	private var __frameTime:Float = -1;
+	#end
 
 	public function new(width:Int = 320, height:Int = 240):Void
 	{
@@ -57,12 +62,13 @@ class Video extends DisplayObject
 		__flightResource = FlightVideo.createVideoResource();
 		__flightTexture = FlightTexture.createVideoTexture(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource, {sampler: FlightTexture.createPixelArtSampler()});
 		#if (js && flight_esm)
-		var sprite:FlightSpriteData = FlightScene2D.createSprite();
-		sprite.data.texture = __flightTexture;
+		__videoSprite = FlightScene2D.createSprite();
+		__videoSprite.data.texture = __flightTexture;
+		FlightNode.addNodeChildAt(cast __flightNode, cast __videoSprite, 0);
 		#else
 		var sprite:FlightSpriteData = FlightScene2D.createSprite({data: {texture: __flightTexture}});
-		#end
 		__flightNode = sprite;
+		#end
 		__syncFlightNode();
 	}
 
@@ -76,8 +82,37 @@ class Video extends DisplayObject
 		FlightVideo.disposeVideoResource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource);
 		__flightResource = resource;
 		FlightTexture.setVideoTextureSource(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightTexture, resource);
+		#if flight_esm
+		__frameTime = -1;
+		__setRenderDirty();
+		#end
 		#end
 	}
+
+	#if (js && flight_esm)
+	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
+	{
+		var video = __stream == null ? null : __stream.__video;
+		if (video == null || video.currentTime == __frameTime
+			|| !FlightTexture.isVideoTextureFrameReady(FlightHostWeb.webHostVideo, __flightTexture)) return;
+		__frameTime = video.currentTime;
+		FlightTexture.advanceVideoTexture(FlightHostWeb.webHostVideo, __flightTexture);
+		__syncVideoSize();
+		FlightNode.invalidateNodeAppearance(cast __videoSprite);
+		__setRenderDirty();
+	}
+
+	private function __syncVideoSize():Void
+	{
+		var width = videoWidth;
+		var height = videoHeight;
+		if (width > 0 && height > 0)
+		{
+			var transform = new Matrix(__width / width, 0, 0, __height / height);
+			FlightNode.setNodeLocalMatrix(cast __videoSprite, cast transform);
+		}
+	}
+	#end
 
 	public function clear():Void
 	{
@@ -147,7 +182,11 @@ class Video extends DisplayObject
 	@:noCompletion private override function set_height(value:Float):Float
 	{
 		scaleY = 1;
-		return __height = value;
+		__height = value;
+		#if (js && flight_esm)
+		__syncVideoSize();
+		#end
+		return value;
 	}
 
 	@:noCompletion private override function get_width():Float
@@ -158,7 +197,11 @@ class Video extends DisplayObject
 	@:noCompletion private override function set_width(value:Float):Float
 	{
 		scaleX = 1;
-		return __width = value;
+		__width = value;
+		#if (js && flight_esm)
+		__syncVideoSize();
+		#end
+		return value;
 	}
 }
 #else
