@@ -261,20 +261,17 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   written verbatim; all other data is `Std.string` UTF-8. The dialog dispatches
   cancel, or `select` after the user chooses a destination, followed by
   `complete` after the write. Host failure dispatches `ioError` in the adapter.
-- `[!]` `download(request, defaultFileName = null)` in 9.5.2 combines binary
-  URLLoader and save-dialog lifecycles, forwarding `open/progress/ioError` and
-  dispatching `select/cancel/complete`. The adapter immediately dispatches
-  `ioError`; Flight cannot compose a cancellable request with a streamed save
-  destination. See **FileReference network transfers and cancellation**.
-- `[!]` `upload(request, uploadDataFieldName = "Filedata", testUpload = false)`
-  in 9.5.2 reads the selected file, rewrites the request as multipart POST,
-  forwards open/progress/response/error, maps HTTP 200 to complete, and emits
-  `DataEvent.UPLOAD_COMPLETE_DATA` with the response. The adapter immediately
-  emits `ioError`; Flight lacks this multipart/cancellation workflow. `testUpload`
-  is ignored by portable 9.5.2.
-- `[!]` `cancel()` does not itself dispatch `cancel`. Portable 9.5.2 calls the
-  active URLLoader's close; the adapter invalidates pending dialog/filesystem
-  completions but cannot cancel the host operation. See the same gap.
+- `[x]` `download(request, defaultFileName = null)` forwards binary URLLoader
+  events, saves a browser Blob or writes the selected native path, and emits
+  `complete` after the save. The native picker delivers `select` and `cancel`.
+- `[x]` `upload(request, uploadDataFieldName = "Filedata", testUpload = false)`
+  reads the selected file, rewrites the request as multipart POST, forwards
+  progress and status, maps HTTP 200 to complete, and dispatches
+  `DataEvent.UPLOAD_COMPLETE_DATA` with the response. It follows the portable
+  9.5.2 behavior for `testUpload`.
+- `[x]` `cancel()` closes the active URLLoader and suppresses callbacks from a
+  previous dialog or filesystem operation. Calling it directly does not
+  dispatch `cancel`.
 - `[x]` `FileFilter.new(description, extension, macType = null)` simply stores
   its three mutable strings. Extension syntax can contain semicolon-separated
   patterns such as `*.png;*.jpg`; `macType` is legacy metadata.

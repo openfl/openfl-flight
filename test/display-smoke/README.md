@@ -95,3 +95,18 @@ cc -I "$SDL3_INCLUDE" -I native/desktop-gamepad test/display-smoke/src/NativeDes
   build/libopenfl-gamepad.a "$SDL3_STATIC" -lm -lpthread -ldl -o build/desktop-gamepad-smoke
 build/desktop-gamepad-smoke
 ```
+
+## FileReference HTTP transfer smoke
+
+Build `FileReferenceTransferSmoke` with `scripts/build-flight-app.mjs` for
+the Flight web and desktop packages. The loopback server validates the
+multipart fields and original upload bytes. Run the browser probe with
+Chromium and the desktop probe on SDL and Winit with the SDL3 Zenity
+dialog driver. The runner supplies a deterministic Zenity executable to
+its child process and checks the downloaded bytes at the selected path.
+
+```sh
+node test/display-smoke/file-reference-loopback.mjs browser chromium build/file-reference/web/app.mjs
+OPENFL_FLIGHT_TEST_BACKEND=sdl xvfb-run -a node test/display-smoke/file-reference-loopback.mjs \
+  native build/file-reference/cpp/FileReferenceTransferSmoke
+```

@@ -597,14 +597,14 @@ adapter does not add a new method for it.
   background pause policy. `permissionStatus` updates only from prompt
   outcomes and geolocation watch errors.
 
-- **FileReference network transfers and cancellation**: Flight Dialog and
-  FileSystem back single- and multi-file selection, metadata, loading, and
-  saving, but their promise operations do not expose cancellation handles.
-  `FileReference` ignores stale completions after `cancel()` and reports an IO
-  error for its unsupported transfer entry points; true host-operation
-  cancellation and the combined download/save and multipart upload workflows
-  still require Flight primitives that compose dialog, filesystem, and network
-  operations.
+- **FileReference network transfers and cancellation**: `FileReference`
+  composes `URLLoader` with the browser's Flight file handles and a Blob
+  download, or with the native Flight SDL dialog service and Haxe system
+  file writes. The desktop dialog overlay exposes Flight's existing async
+  file and folder pickers to HashLink and hxcpp. Uploads send OpenFL's
+  multipart fields and forward progress, response status, completion, and
+  response data. `cancel()` closes the active URLLoader. A generation guard
+  suppresses callbacks from an OS picker already on screen.
 
 - **Filesystem metadata, locations, and synchronous contracts**: Flight
   FileSystem backs text/binary reads and writes, copies, moves, deletion,
