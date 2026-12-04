@@ -32,7 +32,7 @@ class FlightRunScript
 		final tools = Path.join([root, "tools"]);
 		final compilerArgs = [
 			"-cp", FileSystem.fullPath(support), "-cp", tools, "-cp", Path.join([tools, "platforms"]),
-			"-cp", Path.join([root, "src"]), "-lib", "hxp:1.3.1", "-lib", "format:3.8.0",
+			"-cp", Path.join([tools, "classpath"]), "-lib", "hxp:1.3.1", "-lib", "format:3.8.0",
 			"-D", "lime=8.3.2", "-D", "nocffi", "-D", "lime_flight_tools", "--run", "CommandLineTools"
 		];
 		Sys.putEnv("LIME_FLIGHT_ROOT", root);

@@ -77,8 +77,8 @@ class FlightPlatform extends PlatformTarget
 			{key: '"packageName"', value: Json.stringify(project.meta.packageName ?? "")},
 			{key: '"version"', value: Json.stringify(project.meta.version ?? "")}
 		];
+		write("ApplicationEntry.hx", {entry: Json.stringify(project.app.main)});
 		write("ApplicationMain.hx", {
-			entry: Json.stringify(project.app.main),
 			attributes: Json.stringify(Json.stringify(attributes)),
 			metadata: metadata
 		});

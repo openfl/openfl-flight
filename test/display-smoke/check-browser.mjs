@@ -19,6 +19,7 @@ const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
+const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
@@ -320,6 +321,9 @@ try {
     await pointer('mouseMoved', 120, 'none', 0, 89);
     await waitForPhase('pass', 'Public Stage SimpleButton and window closure');
     console.log('PASS public Stage touch, keyboard, window focus, drag, and button state');
+  } else if (sharedLimeBootstrap) {
+    await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Lime bootstrap shared window and metadata');
+    console.log('PASS Lime and OpenFL share the existing window, context and close events');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset', renderReadinessTimeout);
