@@ -1,0 +1,49 @@
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/FieldEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/FieldEmitter.java
+@@ -216,3 +216,5 @@
+             String vnodeString = getEmitter().stringifyNode(vnode);
++            if (getModel().inStaticInitializer)
++                requireStaticLanguage(fjs, vnodeString);
+             if (ndef.isStatic() && vnode instanceof FunctionCallNode)
+             {
+@@ -357,4 +359,5 @@
+-        	if (ndef.isStatic() && EmitterUtils.needsStaticInitializer(vnodeString, className) && !isPackageOrFileMember)
+-	        {
++            if (ndef.isStatic() && EmitterUtils.needsStaticInitializer(vnodeString, className) && !isPackageOrFileMember)
++            {
++                requireStaticLanguage(fjs, vnodeString);
+                 writeNewline();
+                 write(className);
+@@ -386,2 +389,14 @@
+         return false;
++    }
++
++    private void requireStaticLanguage(JSRoyaleEmitter emitter, String initializer)
++    {
++        if (System.getProperty("openfl.alias.swc") == null) return;
++        String language = org.apache.royale.compiler.internal.codegen.js.royale.JSRoyaleEmitterTokens.LANGUAGE_QNAME.getToken();
++        if (initializer.contains(language + ".") && !emitter.staticUsedNames.contains(language))
++        {
++            emitter.staticUsedNames.add(language);
++            getModel().needLanguage = true;
++            ((RoyaleJSProject)getProject()).needLanguage = true;
++        }
+     }
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/IdentifierEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/IdentifierEmitter.java
+@@ -348,4 +348,15 @@
+                 endMapping(node);
+             }
++            else if (parentNodeId == ASTNodeID.Op_LessThanID && Boolean.getBoolean("openfl.flash.checkedComparisons"))
++            {
++                // The non-strict Mode build emits bare comparison operands. Resolve a
++                // dynamic instance member without consulting the browser Window global.
++                startMapping(node);
++                write("(function (receiver, name) { " +
++                    "if (receiver != null && receiver !== globalThis && name in Object(receiver)) return receiver[name]; " +
++                    "throw new ReferenceError('Error #1065: Variable ' + name + ' is not defined.'); " +
++                    "})(this, '" + node.getName() + "')");
++                endMapping(node);
++            }
+             else
+             {

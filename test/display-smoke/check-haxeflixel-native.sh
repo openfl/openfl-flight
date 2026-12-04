@@ -13,7 +13,7 @@ SDL_VIDEODRIVER=x11 "$1" >"$work/probe.log" 2>&1 &
 probe=$!
 for attempt in $(seq 1 100); do
   if ! kill -0 "$probe" 2>/dev/null; then break; fi
-  window=$(xdotool search --all --onlyvisible --pid "$probe" --name "^$2$" 2>/dev/null | head -n 1)
+  window=$(xdotool search --onlyvisible --pid "$probe" 2>/dev/null | head -n 1)
   if [ -n "$window" ] && import -window "$window" "$work/frame.png" >/dev/null 2>&1; then
     colors=$(convert "$work/frame.png" -format '%k' info:)
     if [ "$colors" -gt 2 ]; then

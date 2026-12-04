@@ -61,6 +61,12 @@ try {
       ...['XMLJS.swc', 'CoreJS.swc'].map(filename => '-library-path+=' + path.join(libraries, filename)),
       '-source-path+=' + probe, '-output=' + output, path.join(probe, 'AliasIdentityProbe.as')]);
     const browser = path.join(output, 'bin/js-debug');
+    const nonstrictOutput = path.join(temp, 'nonstrict-probe');
+    run(java, [...compiler(swc, true), '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
+      ...compiler.externs, '-external-library-path+=' + swc, '-compiler.targets=JS',
+      '-compiler.strict=false', '-debug=true', '-output=' + nonstrictOutput, path.join(probe, 'NonStrictLookupProbe.as')]);
+    copyFileSync(path.join(nonstrictOutput, 'bin/js-debug/NonStrictLookupProbe.js'), path.join(browser, 'NonStrictLookupProbe.js'));
+
     copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(browser, 'openfl.min.js'));
     const probePage = path.join(browser, 'integration.html');
     writeFileSync(probePage, `<!doctype html><body>
@@ -71,6 +77,7 @@ try {
 <script src="./AliasSprite.js"></script>
 <script src="./EmbeddedFontProbe.js"></script>
 <script src="./EmbeddedAssetProbe.js"></script>
+<script src="./NonStrictLookupProbe.js"></script>
 <script src="./AliasIdentityProbe.js"></script>
 <script>
 window.addEventListener("error", event => { document.body.dataset.error = event.error?.stack || event.message; });
@@ -84,13 +91,23 @@ try {
   window.verifyVectorRegisters = context =>
     context.__vertexRegisters.length === 12 && context.__vertexRegisters.slice(8).join(",") === "1.25,-2.5,3.75,4.5" &&
     context.__fragmentRegisters.length === 20 && context.__fragmentRegisters.slice(12).join(",") === "1.25,-2.5,3.75,4.5,8,9,10,11";
+  const frame = document.createElement("iframe");
+  document.body.appendChild(frame);
+  if (window.length === 0) throw new Error("Non-strict lookup probe requires an ambient browser length");
+  const lookup = new NonStrictLookupProbe();
+  let unresolved;
+  try { lookup.readLength(); } catch (error) { unresolved = error; }
+  if (!(unresolved instanceof ReferenceError)) throw new Error("Unresolved AS3 lookup captured window.length");
+  lookup.length = 2;
+  if (!lookup.readLength()) throw new Error("Non-strict lookup did not read its instance member");
+  frame.remove();
   new AliasIdentityProbe();
   document.body.dataset.result = "pass";
 } catch (error) { document.body.dataset.error = error.stack; }
 </script>`);
     const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
     console.log(run(process.execPath, [browserProbe, pathToFileURL(probePage).href, '--royale-font']).trim());
-    console.log('PASS Royale Flash identity, numeric Vector interop, Error hierarchy and RegExp results');
+    console.log('PASS Royale Flash identity, numeric Vector interop, Error hierarchy, RegExp results and checked non-strict lookups');
   }
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });

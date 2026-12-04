@@ -552,7 +552,14 @@ and `Open.cpp`. The Mode log listed `Context3DElementType.cpp` and
 which invocation faulted.
 
 After switching to a dedicated cache, an eight-worker rerun compiled and
-linked both genuine reference demos. The compiler crash did not recur. Both
-processes failed the Xvfb artwork check. The logs report a missing ALSA default
-device, and a FlxInvaders retry with dummy audio also failed to produce a
-visible window. The Linux HashLink reference checks pass for both titles.
+linked both genuine reference demos. The compiler crash did not recur.
+The C++ processes mapped untitled X11 windows. The initial artwork probe
+required a title match and missed those windows. Querying the X11 window
+tree and capturing the software GLX framebuffer showed FlxInvaders artwork
+under both hxcpp and HashLink. Forcing EGL in the same Xvfb environment did
+not yield artwork under either runtime. No physical X11 display was
+available in the workspace.
+
+The corrected probe selects the visible X11 window by process ID. Both
+genuine C++ demos pass with the existing binaries and the same GLX approach
+used for the HashLink checks.

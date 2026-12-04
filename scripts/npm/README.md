@@ -164,16 +164,18 @@ Binary and XML embeds construct independent ByteArray instances. Java ImageIO
 decodes PNG, JPEG and GIF at compile time, so each Bitmap has its dimensions
 and pixels immediately. GIF embeds use the first frame. MP3 embeds construct
 a Sound and use the browser's asynchronous audio decoder. SWF symbol embeds
-remain open.
+remain open. The compiler records Royale Language as an eager dependency
+when a static field initializer emits a reference to it.
 
 Add the original AS3 Flixel Mode demo with
 `--flixel=/path/to/as3-flixel.tar.gz --flixel-mode=/path/to/as3-mode.tar.gz`
 and `--flash-aliases`. The source archive pins are in
 `test/harness/vendored-sources.json`. Use `flixel/mode` to select this
 entry alone. A successful browser run must create a Flixel state.
-`--mode-nonstrict` is a diagnostic option for that entry. The archive
-contains no original compiler settings, so the scored run uses Royale's
-strict default.
+Mode uses Royale's non-strict setting by default. Pass `--mode-nonstrict`
+to state it explicitly or `--mode-strict` to reproduce the strict diagnostics.
+The overlay guards Mode's unresolved comparison reads against accidental
+lookups on the browser Window.
 
 Run `node scripts/npm/check-royale.mjs build/npm/openfl --flash-aliases`
 to check assignment, casts, reflection, Stage return values, and

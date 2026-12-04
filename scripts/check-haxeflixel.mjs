@@ -128,7 +128,7 @@ async function check(profile, demo, target) {
   const bin = path.join(project, 'export', exportTarget, 'bin');
   const runtime = target === 'html5'
     ? await checkBrowser(bin, env)
-    : await run('xvfb-run', ['-a', native, path.join(bin, name), name], bin, env, 45000);
+    : await run('xvfb-run', ['-a', native, path.join(bin, name)], bin, env, 45000);
   writeFileSync(path.join(project, 'gate-runtime.log'), runtime.text);
   return { ...base, result: runtime.code === 0 ? 'PASS' : 'runtime failure',
     detail: runtime.code === 0 ? 'Rendered demo artwork' : runtime.text.trim().split('\n').slice(-3).join(' ') };

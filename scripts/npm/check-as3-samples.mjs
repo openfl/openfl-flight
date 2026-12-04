@@ -20,10 +20,12 @@ const modeArchive = archiveOption('--flixel-mode');
 if (!!flixelArchive !== !!modeArchive) throw new Error('Pass both --flixel=<framework archive> and --flixel-mode=<Mode archive>');
 const flashAliases = options.includes('--flash-aliases');
 const modeNonstrict = options.includes('--mode-nonstrict');
-if (modeNonstrict && !flixelArchive) throw new Error('--mode-nonstrict requires the Mode archive');
+const modeStrict = options.includes('--mode-strict');
+if (modeNonstrict && modeStrict) throw new Error('Use one AS3 Mode strictness option');
+if ((modeNonstrict || modeStrict) && !flixelArchive) throw new Error('Mode strictness options require the Mode archive');
 if (flashAliases && !starlingArchive && !flixelArchive) throw new Error('--flash-aliases requires --starling or --flixel');
 const selected = options.filter(option => !['--reference=', '--starling=', '--flixel=', '--flixel-mode='].some(flag => option.startsWith(flag))
-  && !['--flash-aliases', '--mode-nonstrict'].includes(option));
+  && !['--flash-aliases', '--mode-nonstrict', '--mode-strict'].includes(option));
 if (reference) {
   const { name, version } = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
   if (name !== 'openfl' || version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
@@ -139,8 +141,9 @@ function reportOpenFLError(error) {
   const mainClass = starling ? 'Demo_Web' : flixel ? 'Mode' : config.mainClass.replaceAll('.', '/');
   const main = path.join(sources[0], mainClass + '.as');
   const compilerOptions = external ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
-  if (flixel && modeNonstrict) compilerOptions.push('-compiler.strict=false');
-  const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc')) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
+  const nonstrict = flixel && !modeStrict;
+  if (nonstrict) compilerOptions.push('-compiler.strict=false');
+  const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc'), nonstrict) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
   const externs = external && flashCompiler ? flashCompiler.externs : [];
   const compiler = await run(java, [...launcher,
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',

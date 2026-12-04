@@ -11,7 +11,7 @@ export function embedFlashAliases(swc) {
 
 export function buildFlashAliasCompiler(sdk, java, output) {
   const checkout = process.env.ROYALE_COMPILER_SOURCE ?? path.resolve(sdk, '../royale-compiler');
-  const patches = ['flash-aliases.patch', 'embed-compatibility.patch'].map(filename => path.join(directory, filename));
+  const patches = ['flash-aliases.patch', 'embed-compatibility.patch', 'startup-compatibility.patch'].map(filename => path.join(directory, filename));
   const working = path.join(output, 'source');
   const classes = path.join(output, 'classes');
   mkdirSync(working, { recursive: true });
@@ -47,7 +47,8 @@ export function buildFlashAliasCompiler(sdk, java, output) {
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
     '-external-library-path=' + stockExterns,
     '-include-sources=' + path.join(directory, 'externs'), '-compiler.targets=SWF', '-output=' + flashExterns]);
-  const launcher = swc => ['-Dopenfl.alias.swc=' + swc, '-cp', [classes, classpath].join(path.delimiter),
+  const launcher = (swc, checkedComparisons = false) => ['-Dopenfl.alias.swc=' + swc,
+    ...(checkedComparisons ? ['-Dopenfl.flash.checkedComparisons=true'] : []), '-cp', [classes, classpath].join(path.delimiter),
     'org.apache.royale.compiler.clients.MXMLJSC'];
   launcher.externs = ['-external-library-path=' + stockExterns, '-external-library-path+=' + path.join(sdk, 'js/libs/GCL.swc'),
     '-external-library-path+=' + flashExterns];
