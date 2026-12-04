@@ -8,15 +8,13 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.sensors.Types.HostSensorsCapability as FlightSystemSensorsHost;
 import flight.esm.types.sensors.Types.MotionReading;
 import flight.esm.types.sensors.Types.Sensors as FlightSensorSet;
-#else
+#elseif (js && html5)
 import flight.Sensors as FlightSensors;
 import flight.Signals as FlightSignals;
 import flight.types.HasSystemSensors as FlightSystemSensorsHost;
 import flight.types.MotionReading;
 import flight.types.Sensors as FlightSensorSet;
-#if (js && html5)
 import flight.HostWeb as FlightHostWeb;
-#end
 #end
 import haxe.Timer;
 import openfl.errors.ArgumentError;
@@ -100,8 +98,9 @@ class Accelerometer extends EventDispatcher
 	@:noCompletion private static var defaultInterval:Int = 34;
 	@:noCompletion private static var initialized:Bool = false;
 	@:noCompletion private static var supported:Bool = false;
-	@:noCompletion private static var __flightHost:FlightSystemSensorsHost;
+	#if (js && (flight_esm || html5))
 	@:noCompletion private static var __flightSensors:FlightSensorSet;
+	#end
 
 	/**
 		Specifies whether the user has denied access to the accelerometer
@@ -164,8 +163,8 @@ class Accelerometer extends EventDispatcher
 				sensors[0].onUpdate.add(accelerometer_onUpdate);
 				supported = true;
 			}
-			#else
-			var host = __getFlightHost();
+			#elseif (js && (flight_esm || html5))
+			var host:FlightSystemSensorsHost = #if flight_esm FlightHostWeb.webHostSensors #else cast FlightHostWeb.webSystemHost #end;
 			supported = FlightSensors.hasAccelerometer(host);
 			if (supported)
 			{
@@ -176,22 +175,6 @@ class Accelerometer extends EventDispatcher
 			#end
 			initialized = true;
 		}
-	}
-
-	@:noCompletion private static function __getFlightHost():FlightSystemSensorsHost
-	{
-		if (__flightHost != null) return __flightHost;
-
-		#if (js && flight_esm)
-		__flightHost = FlightHostWeb.webHostSensors;
-		#elseif (js && html5)
-		__flightHost = cast FlightHostWeb.webSystemHost;
-		#else
-		// HostLime and HostClay do not currently expose Flight's sensors capability.
-		__flightHost = cast {system: {sensors: {isMotionSupported: function():Bool return false}}};
-		#end
-
-		return __flightHost;
 	}
 
 	/**
@@ -256,10 +239,12 @@ class Accelerometer extends EventDispatcher
 		currentZ = z;
 	}
 
+	#if (js && (flight_esm || html5))
 	@:noCompletion private static function accelerometer_onFlightUpdate(reading:MotionReading):Void
 	{
 		accelerometer_onUpdate(reading.x, reading.y, reading.z);
 	}
+	#end
 
 	// Getters & Setters
 	@:noCompletion private static function get_isSupported():Bool
