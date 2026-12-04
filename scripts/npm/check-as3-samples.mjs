@@ -154,6 +154,7 @@ function reportOpenFLError(error) {
   const mainClass = starling ? 'Demo_Web' : flixel ? 'Mode' : config.mainClass.replaceAll('.', '/');
   const main = path.join(sources[0], mainClass + '.as');
   const compilerOptions = external ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
+  if (starling && flashAliases) compilerOptions.push('-keep-as3-metadata+=Embed');
   const nonstrict = flixel && !modeStrict;
   if (nonstrict) compilerOptions.push('-compiler.strict=false');
   const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc'), nonstrict) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];

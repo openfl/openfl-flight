@@ -127,7 +127,8 @@ Include `--starling=/path/to/starling-v2.8.tar.gz` to add the official
 Starling 2.8 demo to the same score. The gate verifies the archive against
 `test/harness/starling-2.8-source.json`, compiles the unmodified standalone
 `Demo_Web` entry with Royale against `dist/openfl.swc`, and checks for Starling
-root creation in Chromium if compilation succeeds. Select just this entry by
+root creation in Chromium if compilation succeeds. The Flash alias run
+retains `Embed` metadata so Starling can read source URLs and MIME types. Select just this entry by
 passing `starling/v2.8` after the options. The score is written to
 `result.json` and Royale diagnostics are retained in each entry's
 `compile.log`.

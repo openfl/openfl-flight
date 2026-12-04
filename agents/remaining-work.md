@@ -9,6 +9,10 @@ AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
    creation with the Royale XML reflection bridge and E4X iteration
    overlay. The overlay's browser probe covers filters, descendants,
    attributes, children, wildcard children, and typed method results.
+   The next blocker is embedded asset instantiation. Starling receives
+   the constructor functions with retained source and MIME metadata.
+   Royale's Class check leaves them uninstantiated, and its asset
+   factories reject the functions.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
