@@ -195,10 +195,7 @@ class FlightWebBitmapCaches
 		for (pass in passes)
 		{
 			final filter = pass.filter;
-			rasterBounds.x -= filter.__leftExtension;
-			rasterBounds.y -= filter.__topExtension;
-			rasterBounds.width += filter.__leftExtension + filter.__rightExtension;
-			rasterBounds.height += filter.__topExtension + filter.__bottomExtension;
+			filter.__expandFlightBounds(rasterBounds);
 			content.push(filter);
 		}
 		final x = Math.floor(rasterBounds.x);

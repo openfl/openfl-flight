@@ -17,6 +17,7 @@ import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.filters.ShaderFilter;
+import openfl.geom.Rectangle;
 
 #if hl
 private typedef FilterHandle = hl.Bytes;
@@ -75,7 +76,7 @@ class FlightDesktopFilters
 		}
 
 		var passes:Array<Dynamic> = null;
-		final padding = [0, 0, 0, 0];
+		final extension = new Rectangle();
 		if (source.__filters != null)
 		{
 			for (filter in source.__filters)
@@ -84,17 +85,14 @@ class FlightDesktopFilters
 				if (pass == null) continue;
 				if (passes == null) passes = [];
 				passes.push(pass);
-				padding[0] += filter.__leftExtension;
-				padding[1] += filter.__topExtension;
-				padding[2] += filter.__rightExtension;
-				padding[3] += filter.__bottomExtension;
+				filter.__expandFlightBounds(extension);
 			}
 		}
 		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap) return;
 		final matrix = source.cacheAsBitmapMatrix;
 		final packet = Bytes.ofString(haxe.Json.stringify({
 			passes: passes,
-			padding: padding,
+			padding: [-extension.x, -extension.y, extension.width + extension.x, extension.height + extension.y],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]
 		}));
 		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;

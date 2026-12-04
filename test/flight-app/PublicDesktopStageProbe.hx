@@ -146,6 +146,11 @@ class PublicDesktopStageProbe
 		if (!filtered.cacheAsBitmap || filtered.getBounds(filtered).width != 10)
 			throw "Filters did not preserve the public bounds and implicit cache contract.";
 
+		final wideBlur = redSquare(146);
+		wideBlur.y = 92;
+		wideBlur.filters = [new BlurFilter(4, 0), matrix];
+		root.addChild(wideBlur);
+
 		final masked = new Shape();
 		masked.x = 10;
 		masked.y = 103;

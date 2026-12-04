@@ -14,8 +14,8 @@ import flight.types.RenderEffect;
 import flight.types.Adjustment;
 #end
 import openfl.geom.Point;
-import openfl.geom.Rectangle;
 #end
+import openfl.geom.Rectangle;
 
 /**
 	The BitmapFilter class is the base class for all image filter effects.
@@ -77,6 +77,14 @@ class BitmapFilter
 	@:noCompletion private function __getFlightColorAdjustment():Adjustment return null;
 	#end
 	@:noCompletion private function __getCSSFilter():String return null;
+
+	@:noCompletion private function __expandFlightBounds(bounds:Rectangle):Void
+	{
+		bounds.x -= __leftExtension;
+		bounds.y -= __topExtension;
+		bounds.width += __leftExtension + __rightExtension;
+		bounds.height += __topExtension + __bottomExtension;
+	}
 
 	@:noCompletion public static inline function __flightColor(color:Int, alpha:Float = 1):Float
 	{

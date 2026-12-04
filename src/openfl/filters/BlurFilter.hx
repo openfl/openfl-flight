@@ -1,6 +1,7 @@
 package openfl.filters;
 
 #if !flash
+import openfl.geom.Rectangle;
 #if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
@@ -54,6 +55,17 @@ import flight.Effects as FlightEffects;
 	{
 		var radius = Math.max(0, (__blurX + __blurY) / 2);
 		return radius > 0 ? 'blur(' + radius + 'px)' : null;
+	}
+
+	@:noCompletion private override function __expandFlightBounds(bounds:Rectangle):Void
+	{
+		// Flight samples each axis through three standard deviations.
+		final x = __blurX > 0 ? Math.fceil(__blurX * 3) + 2 : 0;
+		final y = __blurY > 0 ? Math.fceil(__blurY * 3) + 2 : 0;
+		bounds.x -= x;
+		bounds.y -= y;
+		bounds.width += x * 2;
+		bounds.height += y * 2;
 	}
 
 	@:noCompletion private inline function __padFor(value:Float):Int
