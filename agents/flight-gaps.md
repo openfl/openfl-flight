@@ -82,6 +82,39 @@ The shared host must deliver ordered audio and input observations to both
 facades with independent subscription lifetimes. The existing host ownership
 and implementation order are in the [shared host plan](lime-flight-plan.md).
 
+## Lime 8.3.2 graphics and math gaps
+
+The [public API snapshot](../test/fixtures/lime-8.3.2-public-api.json) has
+3,389 `lime.graphics` and 205 `lime.math` declaration keys in the hxcpp
+profile, plus three secondary types across the two packages. The JavaScript
+profile has 1,781 graphics and 205 math keys. Native graphics includes 242
+Cairo keys and 1,417 OpenGL keys, including 540 extension keys.
+The [HaxeFlixel and OpenFL inventory](lime-inventory.md) sets the initial
+order within this scope. Start with image loading, the window's render context,
+`GL.getParameter(GL.MAX_TEXTURE_SIZE)` and the geometry types they use.
+
+| Lime surface | Reusable Flight behavior | Gap to cover |
+| --- | --- | --- |
+| `Image` and `ImageBuffer` | [BitmapStorage](../src/openfl/display/_internal/BitmapStorage.hx) and the [native bitmap operations](../native/desktop-bitmap/) already operate on Flight bitmap handles. | Keep shared pixel storage behind both facades. Lime can supply and replace the typed byte array, create multiple offset images over one buffer, and inspect stride, format and alpha flags. Expose writes in both directions and synchronize Flight texture invalidation. Preserve each Lime image's own dirty flag and version, independent of the backing texture version. Native region wrappers currently take a copy in the OpenFL path. |
+| Image codecs and source types | The [native codec bridge](../src/openfl/display/_internal/NativeImageCodecs.hx) exposes Flight's PNG and JPEG codecs. The browser provides canvas and image sources. | Add the BMP encoder and cover Lime's synchronous and Future-based loading, format and alpha preservation, and Canvas, HTML image and Flash sources on their profiles. Keep source-object lifetime and file and Base64 errors at the Lime boundary. |
+| Render contexts | The [browser frame](../src/openfl/display/_internal/FlightWebFrame.hx) owns the WebGL context and rebuilds Flight state after restoration. The [SDL GL frame](../src/openfl/display/_internal/FlightSdlGlFrame.hx) already runs within Flight's GL render pass. | Expose context type, version and attributes, the supported Canvas, DOM, Cairo, Flash, GL and GLES views, and the active window's context through the shared host subscriptions. Verify selection, resize and context recreation with both facades in one process. Winit supplies a WGPU device and needs a GL context provider for the raw GL profiles. |
+| `GL`, GL/GLES and WebGL wrappers | [Stage3D's native bridge](../native/stage3d/openfl_stage3d.c) already resolves GL procedures for the current SDL GLX or EGL context. The browser host supplies browser WebGL objects. | Extend the shared command binding to cover GL state and queries, extension discovery and dispatch, transfers and readbacks with typed-array offsets, and native GL object ownership and deletion. Preserve the profile-specific context types, overloads and extension constants. Use the context's reported limits for `MAX_TEXTURE_SIZE`. |
+| Cairo | The legacy [bitmap adapter](../src/openfl/display/_internal/BitmapStorage.hx) exports native-endian premultiplied ARGB32 pixels to Cairo. | Add a shared Cairo binding for contexts, surfaces, patterns, state, compositing and glyphs. `CairoImageSurface.fromImage` passes the image bytes and buffer stride to Cairo, so the shared path needs stable backing storage and synchronized writes. Retain the native surface, pattern and FreeType font dependencies for their full lifetimes. |
+| `lime.math` | Flight and OpenFL already carry affine and 3D transform arithmetic and pixel packing. | Share compatible calculations below both facades. Preserve Lime's mutable column-major Float32 views for `Matrix3` and `Matrix4`, multiplication order, singular inverses and array offsets. Cover `Rectangle`, `Vector2`, `Vector4`, `ColorMatrix` and the `ARGB`, `BGRA` and `RGBA` channel layouts and conversions. |
+
+The pinned reference probe confirms that two offset images share writes to
+one buffer, a pixel write advances only the writing image's version, and a
+clone copies the pixels and retains the source version. A `Matrix3` converted
+to `Float32Array` shares storage with the matrix. Concatenation places
+translation in elements 6 and 7, and a singular inverse zeros the linear
+components and negates translation.
+
+Extend the [Lime API check](../scripts/check-public-api.mjs) and guarded
+behavior fixtures as each family lands. Reuse the native bitmap and Stage3D
+smokes to check the shared path with OpenFL alone, and use the paired
+HaxeFlixel gate for the two facades together. Runtime work starts when the
+[shared host subscriptions](lime-flight-plan.md) land.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage
