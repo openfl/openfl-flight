@@ -15,11 +15,15 @@ class SharedLimeBootstrapSmoke
 		attributes.storageRoot = Sys.args()[0];
 		attributes.flightBackend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		#end
-		final window = app.createWindow(attributes);
 		final metadata = ["company" => "Flight bootstrap probe"];
+		app.meta = metadata;
+		final window = app.createWindow(attributes);
+		final autoBound = lime.app.Application.current;
+		if (autoBound == null || autoBound.window == null || autoBound.meta != metadata)
+			throw "OpenFL startup did not publish its window and metadata to Lime.";
 		final limeApp = ApplicationBootstrap.bind(metadata #if html5, canvas #end);
 		final shared = limeApp.window;
-		if (lime.app.Application.current != limeApp || shared.application != limeApp || limeApp.meta != metadata || shared.context != window.context)
+		if (autoBound != limeApp || shared.application != limeApp || limeApp.meta != metadata || shared.context != window.context)
 			throw "The Lime facade did not bind the existing window and metadata.";
 		if (shared.width != 64 || shared.height != 40) throw "The Lime facade returned different window dimensions.";
 		if (ApplicationBootstrap.bind(metadata #if html5, canvas #end).window != shared || limeApp.windows.length != 1)
@@ -45,6 +49,10 @@ class SharedLimeBootstrapSmoke
 		future.then(value -> lime.app.Future.withValue(value * 2)).onComplete(value -> completed = value);
 		promise.complete(21);
 		if (completed != 42) throw "The two facades did not share the same Future contract.";
+		#if (lime_threads && !html5 && target.threaded)
+		final job = new lime.app.Future(() -> 42, true);
+		if (job.result(2000) != 42) throw "The threaded Lime Future did not deliver on the caller's event loop.";
+		#end
 		#end
 
 		#if html5

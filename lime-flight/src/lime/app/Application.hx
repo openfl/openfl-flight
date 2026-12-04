@@ -20,6 +20,19 @@ class Application extends Module
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
 
+	private static function __init__():Void
+	{
+		WindowHost.observeOpened((host, metadata) -> bindHost(host, metadata));
+	}
+
+	private static function bindHost(host:WindowHost, metadata:Map<String, String>):Application
+	{
+		final application = current == null ? new Application() : current;
+		if (metadata != null) application.meta = metadata;
+		application.bind(host);
+		return application;
+	}
+
 	public function new()
 	{
 		super();
@@ -31,14 +44,15 @@ class Application extends Module
 
 	public function addModule(module:IModule):Void
 	{
-		if (modules.contains(module)) return;
-		modules.push(module);
 		module.__registerLimeModule(this);
+		modules.push(module);
 	}
 
 	public function removeModule(module:IModule):Void
 	{
-		if (modules.remove(module)) module.__unregisterLimeModule(this);
+		if (module == null) return;
+		module.__unregisterLimeModule(this);
+		modules.remove(module);
 	}
 
 	public function update(deltaTime:Int):Void {}

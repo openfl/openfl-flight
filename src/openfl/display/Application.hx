@@ -80,10 +80,14 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 		options.__window = created;
 		if (attributes != null && Reflect.hasField(attributes, "resizable")) options.resizable = Reflect.field(attributes, "resizable") == true;
 		new NativeWindow(options);
+		created.__publishSharedWindow(meta);
 		return created;
 		#else
 		var created = new Window(this, attributes);
 		if (window == null) window = created;
+		#if openfl_flight_web
+		created.__publishSharedWindow(meta);
+		#end
 		return created;
 		#end
 	}

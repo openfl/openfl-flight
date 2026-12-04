@@ -896,6 +896,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		return count;
 	}
 
+	private function __publishSharedWindow(meta:Map<String, String>):Void __sharedWindow.publish(meta);
+
 	private inline function __windowMetrics():flighthost.WindowHost.WindowMetrics
 		return {width: width, height: height, scale: scale};
 
@@ -1460,21 +1462,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		return value;
 	}
 	private inline function get_textInputEnabled():Bool return __textInputEnabled;
-	private function set_textInputEnabled(value:Bool):Bool
-	{
-		#if openfl_flight_web
-		if (__webWindow != null && !__closing) __webWindow.input.setTextInputEnabled(value);
-		#end
-		return __textInputEnabled = value;
-	}
+	private inline function set_textInputEnabled(value:Bool):Bool return __textInputEnabled = value;
 
-	#if openfl_flight_web
-	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
-	{
-		if (__webWindow != null && !__closing) __webWindow.input.setTextInputRect(value);
-		return value;
-	}
-	#end
 	private inline function get_x():Int return __x;
 	private function set_x(value:Int):Int
 	{
@@ -1584,9 +1573,21 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	@:noCompletion private function get_textInputEnabled():Bool return __flightWindow == null ? textInputEnabled : __textInputEnabled;
 	@:noCompletion private function set_textInputEnabled(value:Bool):Bool
 	{
+		#if openfl_flight_web
+		if (__webWindow != null && !__closing) __webWindow.input.setTextInputEnabled(value);
+		#else
 		textInputEnabled = value;
+		#end
 		return __textInputEnabled = value;
 	}
+
+	#if openfl_flight_web
+	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
+	{
+		if (__webWindow != null && !__closing) __webWindow.input.setTextInputRect(value);
+		return value;
+	}
+	#end
 	@:noCompletion private function get_width():Int return __flightWindow == null ? width : Std.int(__flightWindow.width);
 	@:noCompletion private function set_width(value:Int):Int
 	{

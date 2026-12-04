@@ -15,10 +15,7 @@ class ApplicationBootstrap
 		#end
 		#if ((js && html5 && flight_esm) || (openfl_flight_native_host && (hl || cpp)))
 		if (input == null || input.window == null) throw new haxe.Exception("Create the Flight window before binding the Lime application.");
-		final application = Application.current == null ? new Application() : Application.current;
-		application.meta = metadata;
-		application.bind(input.window);
-		return application;
+		return Application.bindHost(input.window, metadata);
 		#else
 		throw new haxe.Exception("This target has no Flight window host.");
 		#end
