@@ -69,6 +69,10 @@ verifies the pixels rendered from the owned Scene2D root after a native
 window resize. It checks that physical motion, press, release, and one wheel
 detent reach the binding with the expected local coordinates.
 
+The public Stage input gate also reads the displayed X11 cursor after
+pointer and keyboard input. Its helper requires a C compiler with the X11
+and XFixes headers and libraries.
+
 ## SDL and Winit gamepad smoke
 
 Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the

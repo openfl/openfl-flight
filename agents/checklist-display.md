@@ -209,10 +209,15 @@ Legend:
   path after propagation. `PublicStageTouchProbe` checks that a requested
   `RENDER` follows bubbling and precedes the synthesized click without an
   intervening frame event. Chromium also checks the changed framebuffer pixel.
-- [ ] **Owner builder2.** Apply the cursor selected from the Stage hit stack
-  and mouse-down target to the SDL and Winit window. The Chromium route
-  already applies it. Browser and native hosts receive wheel input, and the
-  browser receives leave-window input. Verify desktop leave-window behavior.
+- [x] Stage applies the cursor selected from the mouse-down target, hit stack,
+  and explicit `Mouse.cursor`. Chromium checks CSS cursor styles. The native
+  Stage probe reads the displayed X11 cursor on SDL GLX, SDL EGL, and Winit.
+  It covers press retention, selectable text, links, a stationary SimpleButton,
+  and `Mouse.hide()` and `Mouse.show()`.
+- [ ] **Owner builder2.** Forward desktop pointer leave to Stage as
+  `Event.MOUSE_LEAVE`. A physical pointer exit produces the event on the
+  guarded OpenFL 9.5.2 build. SDL and Winit currently deliver the motion
+  without the leave event. Browser leave and wheel input are already routed.
 - [x] Public browser interaction metadata follows OpenFL 9.5.2. Stage uses
   the hit object's `doubleClickEnabled`, retains soft-keyboard fields on the
   focused object, and cancels the DOM context menu when

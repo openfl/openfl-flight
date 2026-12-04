@@ -473,6 +473,12 @@ a Neko pass or certify cpp.
   Stage finishes event propagation before drawing and advances its timeline
   on the regular frame schedule.
 
+- **Desktop system cursors**: Stage resolves the cursor from the mouse-down
+  target, the hit stack, or the explicit `Mouse.cursor`. The native Window
+  bridge uses SDL's system cursors and Winit's window cursor API for the
+  selected shape and visibility. The SDL binding owns its cursor handles
+  until the desktop window closes.
+
 - **Stage layout**: Stage carries OpenFL's logical viewport alignment and
   fullscreen source-rectangle transforms. It passes the resulting matrix to
   Flight's scene renderer and uses the inverse for host input coordinates.
