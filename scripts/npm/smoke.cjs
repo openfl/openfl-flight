@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { createServer } = require('node:http');
+const { endianness } = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 
@@ -192,6 +193,35 @@ async function testUtilityTimers(api) {
 
 function testByteArray(api, check) {
   const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
+  check.equal(ByteArray.defaultEndian, Endian.BIG_ENDIAN);
+  const initial = new ByteArray();
+  check.equal(initial.endian, Endian.BIG_ENDIAN);
+  initial.writeUnsignedInt(0x78da0102);
+  initial.position = 0;
+  check.deepEqual(Array.from({ length: 4 }, () => initial.readUnsignedByte()), [0x78, 0xda, 1, 2]);
+  // Zlib-compressed writeUTF("pad"), stored as four big-endian uint words.
+  function packedZlib(lastWord) {
+    const packed = new ByteArray();
+    for (const word of [0x789c6360, 0x2e484c01, 0x00028701, lastWord]) packed.writeUnsignedInt(word);
+    return packed;
+  }
+  for (const length of [13, 14, 15, 16]) {
+    const packed = packedZlib(0x39000000);
+    packed.length = length;
+    packed.uncompress();
+    check.equal(packed.position, 0);
+    check.equal(packed.readUTF(), 'pad');
+    check.equal(packed.bytesAvailable, 0);
+  }
+  const trailing = packedZlib(0x39abcdef);
+  trailing.writeUnsignedInt(0x12345678);
+  trailing.uncompress();
+  check.equal(trailing.readUTF(), 'pad');
+  const invalid = packedZlib(0x3a000000);
+  invalid.writeUnsignedInt(0x02870139);
+  invalid.uncompress();
+  check.equal(invalid.length, 20);
+
   const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
   check.equal(bytes.length, 3);
   check.equal(bytes[2], 255);
@@ -235,6 +265,16 @@ function testByteArray(api, check) {
   for (let index = 0; index < 256; ++index) check.equal(bytes.readUnsignedByte(), index % 4);
 }
 
+function testPublishedByteOrder(ByteArray) {
+  const bytes = new ByteArray();
+  const little = endianness() === 'LE';
+  assert.equal(bytes.endian, little ? 'littleEndian' : 'bigEndian');
+  bytes.writeUnsignedInt(0x78da0102);
+  bytes.position = 0;
+  assert.deepEqual(Array.from({ length: 4 }, () => bytes.readUnsignedByte()), little ? [2, 1, 0xda, 0x78] : [0x78, 0xda, 1, 2]);
+}
+
+if (referenceRoot) testPublishedByteOrder(require(path.join(referenceRoot, 'lib/openfl/utils/ByteArray.js')).default);
 testByteArray(openfl, assert);
 testAssetManifest(openfl, assert);
 testSimpleButton(openfl, assert);
@@ -254,6 +294,7 @@ for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
     vm.runInContext('globalThis.self = globalThis;', stock);
     vm.runInContext(readFileSync(path.join(referenceRoot, filename), 'utf8'), stock);
     stockDictionary = stock.openfl.Dictionary;
+    testPublishedByteOrder(stock.openfl.ByteArray);
   }
   testDictionarySurface(context.openfl.utils.Dictionary, stockDictionary);
   testDictionaryOps(context.openfl);

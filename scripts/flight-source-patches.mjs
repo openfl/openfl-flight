@@ -10,6 +10,7 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   ['packages/shape/src/scale9ShapeCommands.ts', 'scripts/flight-scale9-path-web.patch'],
   ['packages/effects-gl/src/glCustomShaderEffect.ts', 'scripts/flight-shader-filter-inputs-web.patch'],
+  ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];
 
 export const nativeManifestPatches = [
@@ -29,6 +30,7 @@ export const nativeManifestPatches = [
 ];
 
 export const nativeOverlayPatches = [
+  'native/compression/flight-zlib-stream.patch',
   'native/desktop-tiles/wgpu-subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-window/winit-surface-alpha.patch',

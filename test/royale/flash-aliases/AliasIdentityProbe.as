@@ -15,6 +15,8 @@ package {
     import flash.errors.IllegalOperationError;
     import flash.utils.getQualifiedClassName;
     import flash.utils.getDefinitionByName;
+    import flash.utils.ByteArray;
+    import flash.utils.Endian;
     import reflection.RoyaleNamedProbe;
     import flash.utils.describeType;
     public class AliasIdentityProbe {
@@ -55,11 +57,22 @@ package {
             checkNumericVectors();
             EmbeddedFontProbe.run();
             checkFlashBuiltins();
+            checkFlashByteArray();
             AccessorLeaf.run();
             E4XIterationProbe.run();
             if (!(DictionaryProbe is Class)) throw new Error("Dictionary probe was not linked");
             if (window["checkRoyaleReflection"]) checkRoyaleReflection();
             new EmbeddedAssetProbe().run();
+        }
+
+        private function checkFlashByteArray():void {
+            var compressed:ByteArray = new ByteArray();
+            if (compressed.endian !== Endian.BIG_ENDIAN) throw new Error("Flash byte-order default");
+            var words:Vector.<uint> = new <uint>[0x789c6360, 0x2e484c01, 0x00028701, 0x39000000];
+            for (var i:int = 0; i < words.length; ++i) compressed.writeUnsignedInt(words[i]);
+            compressed.uncompress();
+            if (compressed.position !== 0 || compressed.readUTF() !== "pad" || compressed.bytesAvailable !== 0)
+                throw new Error("Compressed uint words with alignment padding");
         }
 
         private function checkRoyaleReflection():void {

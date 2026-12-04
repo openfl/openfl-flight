@@ -65,6 +65,20 @@ The npm smoke checks `WEB 32,0,0,0`. Starling uses `playerType` in the diagnosti
 for an unavailable hardware rendering context and `isDebugger` for additional
 validation. The existing values satisfy those paths.
 
+## Flash ByteArray defaults and packed zlib
+
+The npm package initializes `ByteArray` in big-endian order on CJS, ESM and
+UMD for Flash compatibility. The standard Haxe library retains OpenFL 9.5.2's
+platform byte order unless built with `openfl_big_endian`. On the little-endian
+reference machine, the extracted npm package writes `02 01 DA 78` for
+`writeUnsignedInt(0x78DA0102)`. Flight's npm builds write `78 DA 01 02`. Starling's built-in
+Mini bitmap font relies on big-endian ordering when it writes compressed data
+as uint words. The Flight decoder reads the Adler-32 trailer immediately
+after the final DEFLATE block, checks it, and ignores any later bytes. This
+allows the packed font XML to be decoded and preserves rejection of malformed
+or missing checksums.
+[ActionScript ByteArray reference](https://airsdk.dev/reference/actionscript/3.0/flash/utils/ByteArray.html#endian)
+
 ## Flash remoting and streaming transports
 
 OpenFL 9.5.2 implements `NetConnection.connect(null)` for local HTTP media
