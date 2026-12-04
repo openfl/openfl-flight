@@ -311,8 +311,26 @@ try {
       events.find(event => event.type === 'touchBegin' && event.target === 'right').id);
     await contact('touchStart', first);
     await contact('touchCancel');
-    assert.deepEqual((await records()).slice(events.length).map(event => event.type), ['touchBegin', 'mouseDown', 'touchEnd']);
-    console.log('PASS two browser contacts, primary mouse compatibility, Stage coordinates, and touch cancellation');
+    const afterCancel = await records();
+    assert.deepEqual(afterCancel.slice(events.length).map(event => event.type), ['touchBegin', 'mouseDown', 'touchEnd']);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await send('Emulation.setDeviceMetricsOverride', { width: 240, height: 140, deviceScaleFactor: 2, mobile: false });
+    const scaled = await until(() => evaluate(`(() => {
+      const canvas = document.querySelector('canvas');
+      if (canvas.width !== 400 || canvas.height !== 200) return null;
+      canvas.style.transformOrigin = 'top left';
+      canvas.style.transform = 'translate(12px, 8px) scale(0.8)';
+      return canvas.getBoundingClientRect().toJSON();
+    })()`), 'Stage backing store at device pixel ratio 2');
+    assert.deepEqual([scaled.width, scaled.height], [160, 80]);
+    const position = { x: scaled.x + 56, y: scaled.y + 24, button: 'left', clickCount: 1 };
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...position });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...position });
+    const scaledMouse = (await records()).slice(afterCancel.length).filter(event => !event.type.startsWith('touch'));
+    assert.deepEqual(scaledMouse.map(event => [event.type, event.target, event.stageX, event.stageY, event.localX]), [
+      ['mouseDown', 'left', 30, 30, 10], ['mouseUp', 'left', 30, 30, 10], ['click', 'left', 30, 30, 10]
+    ]);
+    console.log('PASS two browser contacts, primary mouse compatibility, cancellation, and Stage coordinates with CSS scaling and DPR 2');
   } else if (publicStageTouch) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public Stage touch probe');

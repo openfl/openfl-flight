@@ -14,7 +14,7 @@ class PublicBrowserStageContactProbe
 {
 	static function main():Void
 	{
-		final window = new Application().createWindow({width: 200, height: 100});
+		final window = new Application().createWindow({width: 200, height: 100, allowHighDPI: true});
 		final stage = window.stage;
 		@:privateAccess stage.__setLogicalSize(160, 100);
 		stage.align = StageAlign.BOTTOM_RIGHT;
@@ -46,7 +46,9 @@ class PublicBrowserStageContactProbe
 				}));
 			}
 			for (type in [MouseEvent.MOUSE_DOWN, MouseEvent.MOUSE_UP, MouseEvent.CLICK])
-				sprite.addEventListener(type, event -> record({type: event.type, target: event.target.name}));
+				sprite.addEventListener(type, event -> record({
+					type: event.type, target: event.target.name, localX: event.localX, stageX: event.stageX, stageY: event.stageY
+				}));
 		}
 		stage.addEventListener(Event.ENTER_FRAME, _ -> Browser.document.body.dataset.contactReady = "1");
 	}
