@@ -143,7 +143,7 @@ function buildFailure(text) {
 }
 
 async function checkBrowser(bin, env) {
-  const mime = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json',
+  const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json',
     '.css': 'text/css', '.png': 'image/png', '.woff': 'font/woff', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
   const server = createServer((request, response) => {
     try {
