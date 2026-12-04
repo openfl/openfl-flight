@@ -375,10 +375,10 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   canplaythrough, durationchange, pause, playing, seeking, timeupdate, error,
   and complete. `loadedmetadata` calls `client.onMetaData` with width, height,
   and duration. Missing handlers and exceptions are swallowed.
-- `[ ]` **Owner builder3.** `appendBytes`, `appendBytesAction`, `publish`, attach camera/audio,
-  server streaming, and related status codes are all enclosed in `#if false` in non-Flash 9.5.2.
-  They are Flash-only and absent from the adapter. There is no portable `audioCodec`/`videoCodec`
-  discovery; note that 9.5.2 spells the latter field `videoCode`.
+- `[x]` The public signatures match the guarded 9.5.2 release across all
+  seven checked profiles. The Flash typedef supplies server and append-bytes
+  APIs. The portable codec fields remain at their defaults, including the
+  reference spelling `videoCode`.
 
 ### Encoding and small value contracts
 

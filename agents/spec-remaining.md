@@ -41,9 +41,9 @@ OpenFL 9.5.2 sources.
   the first Lime accelerometer and installs one static update callback; the
   adapter asks Flight once, creates and attaches one Flight sensor set, and
   connects its accelerometer signal. Subsequent reads reuse the cached result.
-- [ ] **Owner builder3.** The reference can discover any Lime accelerometer. The adapter currently
-  supplies a real sensor host only on HTML5; native Lime and Clay hosts are represented by a
-  fallback that reports no motion support.
+- [ ] **Owner builder3.** Lime builds use the release's sensor discovery.
+  HTML5 delegates to the Flight motion host. Native builds without Lime
+  report unsupported until a native motion host is available.
 - [x] Shared readings begin at `x = 0`, `y = 1`, `z = 0`. Each native/Flight
   reading replaces all three. A new instance initializes support, starts with
   `muted = false`, and requests the default 34 ms interval.
@@ -59,42 +59,22 @@ OpenFL 9.5.2 sources.
 
 ### `DeviceRotation`
 
-- [x] The 9.5.2 sys implementation reports `isSupported = false`, exposes
-  read-only `muted = false`, throws `IllegalOperationError("Not supported")`
-  from construction, and makes `setRequestedUpdateInterval(Float)` a no-op.
-  The adapter's reachable native behavior remains the same because its only
-  sensor-host fallback reports orientation unsupported.
-- [ ] **Owner builder3.** The reference is a plain class. The adapter extends `EventDispatcher` and
-  contains an otherwise unreachable Flight-enabled path that attaches an orientation sensor,
-  converts Euler values to a `[w, x, y, z]` quaternion, and dispatches `DeviceRotationEvent.UPDATE`
-  using the reading timestamp or `Timer.stamp() * 1000`. Enabling a real host would therefore expand
-  the public behavior beyond the reference stub.
-- [ ] **Owner builder3.** **Sensor cadence and mobile location policy**: even on that extended path
-  `setRequestedUpdateInterval` remains a no-op because Flight has no update-frequency control on
-  `attachSensors`.
+- [x] The class is identical to OpenFL 9.5.2, including the plain sys class
+  and AIR typedef. The sys implementation reports `isSupported = false`,
+  exposes read-only `muted = false`, throws `IllegalOperationError("Not supported")`
+  from construction, and has an inert `setRequestedUpdateInterval(Float)`.
 
 ### `Geolocation`
 
-- [x] The accuracy constants are exactly `"best"`, `"bestForNavigation"`,
-  `"hundredMeters"`, `"kilometer"`, `"nearestTenMeters"`, and
-  `"threeKilometers"`. Initial state is best accuracy, `locationAlways =
-  false`, `pausesLocationUpdatesAutomatically = true`, `muted = false`, and
+- [x] The class is identical to OpenFL 9.5.2. The accuracy constants are
+  `"best"`, `"bestForNavigation"`, `"hundredMeters"`, `"kilometer"`,
+  `"nearestTenMeters"`, and `"threeKilometers"`. Defaults include best
+  accuracy, `locationAlwaysUsePermission = false`,
+  `pausesLocationUpdatesAutomatically = true`, `muted = false`, and
   `permissionStatus = UNKNOWN`.
-- [ ] **Owner builder3.** The 9.5.2 sys class is not an `EventDispatcher`, always reports
-  unsupported, always throws `IllegalOperationError("Not supported")` on construction, and leaves
-  permission and interval requests as no-ops. The adapter extends `EventDispatcher`, enables Flight
-  geolocation where a host supports it, and begins a watch during successful construction.
-- [ ] **Owner builder3.** Flight positions dispatch `GeolocationEvent.UPDATE` with latitude,
-  longitude, altitude, horizontal/vertical accuracy, speed, and heading, but the adapter replaces
-  the host timestamp with `Timer.stamp() * 1000`.
-- [ ] **Owner builder3.** `requestPermission()` maps Flight reasons `granted` and `denied` to the
-  corresponding status and all other reasons to `UNKNOWN`; a changed status dispatches
-  `PermissionEvent.PERMISSION_STATUS`, denial sets `muted`, and the watch is restarted. These are
-  useful extensions, not 9.5.2 stub behavior.
-- [ ] **Owner builder3.** **Sensor cadence and mobile location policy**: requested positive update
-  intervals become Flight `maximumAgeMs` cache tolerances, not event cadence; `locationAlways` and
-  `pausesLocationUpdatesAutomatically` are ignored, and Flight cannot query or subscribe to OS
-  permission state or distinguish always from while-in-use grants.
+- [x] The plain sys class reports unsupported, throws
+  `IllegalOperationError("Not supported")` from construction, and leaves
+  permission and interval requests inert. AIR supplies the native class.
 
 ## `openfl.printing`
 
@@ -106,16 +86,15 @@ OpenFL 9.5.2 sources.
 - [x] `PrintJob` exposes mutable `orientation` and read-only `pageHeight`,
   `pageWidth`, `paperHeight`, and `paperWidth`. Construction does not initialize
   them explicitly, so the orientation is null and dimensions are zero.
-- [ ] **Owner builder3.** Reference `PrintJob.isSupported` is true for HTML5 and false elsewhere.
-  The adapter reports false on every target because Flight has no printing host API.
-- [ ] **Owner builder3.** On reference HTML5, `start()` marks the job active, clears its page bitmap
-  list, and returns true. `addPage()` then rasterizes either the supplied rectangle or
-  `sprite.getBounds(sprite)` into a transparent, zero-filled bitmap using ceiling dimensions;
-  options and frame number are ignored. The adapter always returns false and never captures a page.
-- [ ] **Owner builder3.** Reference `send()` is inert before a successful start. Afterwards on HTML5
-  it opens a 500 by 500 browser window, inserts print-only page breaks, appends PNG images for
-  canvas-backed pages, and focuses/prints after 500 ms. It does not reset the started state. Adapter
-  `send()` is always a no-op.
+- [x] `PrintJob.isSupported` is true on HTML5 and false on other portable
+  targets.
+- [x] On HTML5, `start()` resets the page list and returns true.
+  `addPage()` draws into a transparent bitmap sized from the supplied
+  rectangle or sprite bounds, rounding width and height up.
+- [x] After a successful start, `send()` opens a 500 by 500 browser window,
+  appends PNG images with print-only page breaks, and focuses and prints
+  the window after 500 ms. A paired browser probe exercised the window
+  and page lifecycle against OpenFL 9.5.2.
 
 ## `openfl.external.ExternalInterface`
 
