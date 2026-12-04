@@ -32,12 +32,63 @@ const as3Overrides = new Map([
     ['copyRawDataFrom(vector:openfl.Vector,', 'copyRawDataFrom(vector:*,'],
     ['copyRawDataTo(vector:openfl.Vector,', 'copyRawDataTo(vector:*,'],
   ]],
+  ['system/LoaderContext', [['public var checkPolicyFile:Boolean;',
+    'public var checkPolicyFile:Boolean;\n\tpublic var imageDecodingPolicy:String;']]],
+  ['system/System', [['public static function gc():void {}',
+    'public static function gc():void {}\n\tpublic static function pauseForGCIfCollectionImminent(imminence:Number = 0.75):void {}']]],
+  ['display3D/textures/VideoTexture', [['public function attachNetStream(',
+    'public function attachCamera(camera:openfl.media.Camera):void {}\n\tpublic function attachNetStream(']]],
 ].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
-for (const [filename, overrides] of as3Overrides) {
+const declarationOverrides = new Map([
+  ['system/LoaderContext', ['checkPolicyFile: boolean;',
+    'checkPolicyFile: boolean;\n\t\timageDecodingPolicy: "onDemand" | "onLoad";']],
+  ['system/System', ['static gc(): void;',
+    'static gc(): void;\n\t\tstatic pauseForGCIfCollectionImminent(imminence?: number): void;']],
+  ['display3D/textures/VideoTexture', ['attachNetStream(',
+    'attachCamera(camera: import("../../media/Camera.js").default | null): void;\n\t\tattachNetStream(']],
+].map(([name, override]) => [`lib/openfl/${name}.d.ts`, [override]]));
+const shimDeclarations = new Map([
+  ['lib/openfl/media/Camera.as', `package openfl.media {
+/** @externs */
+public class Camera extends openfl.events.EventDispatcher {
+	public static function get isSupported():Boolean { return false; }
+	public static function getCamera(name:String = null):Camera { return null; }
+}
+}
+`],
+  ['lib/openfl/media/Camera.d.ts', `import EventDispatcher from "../events/EventDispatcher";
+
+declare namespace openfl.media {
+	class Camera extends EventDispatcher {
+		private constructor();
+		static readonly isSupported: boolean;
+		static getCamera(name?: string): Camera | null;
+	}
+}
+export default openfl.media.Camera;
+`],
+  ['lib/openfl/system/ImageDecodingPolicy.as', `package openfl.system {
+/** @externs */
+public class ImageDecodingPolicy {
+	public static const ON_DEMAND:String = "onDemand";
+	public static const ON_LOAD:String = "onLoad";
+}
+}
+`],
+  ['lib/openfl/system/ImageDecodingPolicy.d.ts', `declare namespace openfl.system {
+	enum ImageDecodingPolicy {
+		ON_DEMAND = "onDemand",
+		ON_LOAD = "onLoad",
+	}
+}
+export default openfl.system.ImageDecodingPolicy;
+`],
+]);
+for (const [filename, overrides] of [...as3Overrides, ...declarationOverrides]) {
   const source = readFileSync(path.join(reference, filename), 'utf8');
   for (const [expected] of overrides) {
     if (source.split(expected).length !== 2) {
-      throw new Error(`Expected exactly one AS3 declaration in ${filename}: ${expected}`);
+      throw new Error(`Expected exactly one declaration in ${filename}: ${expected}`);
     }
   }
 }
@@ -226,7 +277,7 @@ try {
     const groupPath = group.replaceAll('.', '/');
     const nested = groupPath !== group;
     const up = '../'.repeat(groupPath.split('/').length - 1);
-    const declarationNames = names.filter(name => existsSync(path.join(referenceModules, groupPath, name + '.d.ts')) ||
+    const declarationNames = names.filter(name => hasDeclaration(`lib/openfl/${groupPath}/${name}.d.ts`) ||
       (group === 'utils' && Object.hasOwn(utilityDeclarations, name)));
     const textureExports = group === 'display3D' ? 'export * as textures from "./textures/index.js";\n' : '';
     put(`lib/openfl/${groupPath}/index.js`, `module.exports = require('${up}../../../dist/openfl.min.js').${group};\n`);
@@ -263,7 +314,7 @@ export default api.${group}.${name};
         copyEsmDeclarations(`lib/openfl/${subpath}.d.ts`, esmDeclarations);
         copyDeclarations(`lib/openfl/${subpath}.d.ts`, declarations);
       }
-      if (existsSync(path.join(referenceModules, subpath + '.as'))) copyAs3(`lib/openfl/${subpath}.as`, externs);
+      if (hasDeclaration(`lib/openfl/${subpath}.as`)) copyAs3(`lib/openfl/${subpath}.as`, externs);
     }
   }
   for (const { group, name } of extraModules.filter(module => !module.group)) {
@@ -373,8 +424,7 @@ function assertConsumer(name, usedRuntime) {
 function copyAs3(filename, seen) {
   if (seen.has(filename)) return;
   seen.add(filename);
-  let source = readFileSync(path.join(reference, filename), 'utf8');
-  for (const override of as3Overrides.get(filename) ?? []) source = source.replace(...override);
+  const source = readDeclaration(filename, as3Overrides);
   put(filename, source);
   const declarations = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, '');
   const qualified = [...declarations.matchAll(/\bopenfl(?:\.\w+)+/gu)]
@@ -382,14 +432,14 @@ function copyAs3(filename, seen) {
   const local = [...declarations.matchAll(/\b[A-Z][\w]+\b/gu)]
     .map(([name]) => path.join(path.dirname(filename), name + '.as'));
   for (const dependency of new Set([...qualified, ...local])) {
-    if (existsSync(path.join(reference, dependency))) copyAs3(dependency, seen);
+    if (hasDeclaration(dependency)) copyAs3(dependency, seen);
   }
 }
 
 function copyEsmDeclarations(filename, seen) {
   if (seen.has(filename)) return;
   seen.add(filename);
-  const source = readFileSync(path.join(reference, filename), 'utf8');
+  const source = readDeclaration(filename, declarationOverrides);
   const esModule = source.replace(/(\bfrom\s+)(["'])(\.\.?\/[^"']+)\2/gu, (_, keyword, quote, specifier) => {
     const target = relativeDeclaration(filename, specifier);
     if (target) copyEsmDeclarations(target.file, seen);
@@ -422,7 +472,7 @@ function copy(filename) {
 function copyDeclarations(filename, seen) {
   if (seen.has(filename)) return;
   seen.add(filename);
-  const source = readFileSync(path.join(reference, filename), 'utf8');
+  const source = readDeclaration(filename, declarationOverrides);
   put(filename, source);
   for (const [, specifier] of source.matchAll(/\bfrom\s+["'](\.\.?\/[^"']+)["']/gu)) {
     const target = relativeDeclaration(filename, specifier);
@@ -434,8 +484,18 @@ function relativeDeclaration(filename, specifier) {
   const stem = specifier.replace(/\.js$/u, '');
   const directory = path.dirname(filename);
   const file = path.normalize(path.join(directory, stem + '.d.ts'));
-  if (existsSync(path.join(reference, file))) return { file, specifier: stem + '.js' };
+  if (hasDeclaration(file)) return { file, specifier: stem + '.js' };
   const barrel = path.normalize(path.join(directory, stem, 'index.d.ts'));
   if (existsSync(path.join(reference, barrel))) return { file: barrel, specifier: stem + '/index.js' };
   return null;
+}
+
+function hasDeclaration(filename) {
+  return shimDeclarations.has(filename) || existsSync(path.join(reference, filename));
+}
+
+function readDeclaration(filename, overrides) {
+  let source = shimDeclarations.get(filename) ?? readFileSync(path.join(reference, filename), 'utf8');
+  for (const override of overrides.get(filename) ?? []) source = source.replace(...override);
+  return source;
 }

@@ -81,7 +81,7 @@ class Stage3DVideoTextureProbe
 			if (!firstFrame && pixel[0] < 12 && pixel[1] < 12 && pixel[2] > 235) firstFrame = true;
 			else if (firstFrame && pixel[0] < 12 && pixel[1] > 235 && pixel[2] < 12)
 			{
-				texture.attachNetStream(null);
+				texture.attachCamera(null);
 				context.drawTriangles(indices);
 				gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
 				if (texture.videoWidth != 4 || texture.videoHeight != 4 || (pixel[0] | pixel[1] | pixel[2]) != 0 || gl.getError() != gl.NO_ERROR)

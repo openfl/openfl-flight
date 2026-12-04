@@ -12,6 +12,8 @@ import flight.Video as FlightVideo;
 import flight.types.VideoResource as FlightVideoResource;
 #end
 import openfl.display3D.Context3D;
+import openfl.errors.Error;
+import openfl.media.Camera;
 import openfl.net.NetStream;
 #if (js && html5)
 import haxe.Timer;
@@ -57,6 +59,13 @@ import openfl.display3D._internal.Stage3DGL.GLTexture;
 		__width = __height = 1;
 		__initGLTexture(false, false);
 		#end
+	}
+
+	/** Detaches the video source when passed a null camera. **/
+	public function attachCamera(camera:Camera):Void
+	{
+		if (camera != null) throw new Error("Camera video textures are not supported on this platform");
+		attachNetStream(null);
 	}
 
 	public function attachNetStream(netStream:NetStream):Void

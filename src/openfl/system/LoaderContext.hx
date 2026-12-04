@@ -247,7 +247,7 @@ class LoaderContext
 	**/
 	public var checkPolicyFile:Bool;
 
-	#if false
+	#if openfl_flight_web
 	/**
 		Specifies whether to decode image data when it is used or when it is
 		loaded.
@@ -270,7 +270,7 @@ class LoaderContext
 		behavior after the image is decoded. The runtime can flush the decoded
 		data at any time and re-decode the image the next time it is required.
 	**/
-	// @:noCompletion @:dox(hide) @:require(flash11) public var imageDecodingPolicy:openfl.system.ImageDecodingPolicy;
+	public var imageDecodingPolicy:ImageDecodingPolicy;
 	#end
 	#if false
 	/**
@@ -424,6 +424,9 @@ class LoaderContext
 		this.checkPolicyFile = checkPolicyFile;
 		this.securityDomain = securityDomain;
 		this.applicationDomain = applicationDomain;
+		#if openfl_flight_web
+		imageDecodingPolicy = ImageDecodingPolicy.ON_DEMAND;
+		#end
 
 		allowCodeImport = true;
 		allowLoadBytesCodeExecution = true;

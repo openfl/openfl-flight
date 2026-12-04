@@ -146,7 +146,11 @@ class SystemScenario {
 				security: [Security.LOCAL_TRUSTED, Security.LOCAL_WITH_FILE, Security.LOCAL_WITH_NETWORK, Security.REMOTE]
 			},
 			loaderContext: {
-				disabledMembersAbsent: !Reflect.hasField(defaultLoaderContext, "imageDecodingPolicy")
+				disabledMembersAbsent: #if openfl_flight_web
+					defaultLoaderContext.imageDecodingPolicy == ImageDecodingPolicy.ON_DEMAND
+					#else
+					!Reflect.hasField(defaultLoaderContext, "imageDecodingPolicy")
+					#end
 					&& !Reflect.hasField(defaultLoaderContext, "requestedContentParent")
 					&& !Reflect.hasField(defaultLoaderContext, "uncaughtErrorEvents"),
 				defaults: {

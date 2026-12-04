@@ -5,16 +5,18 @@ package openfl.display;
 import flight.esm.Image as FlightImage;
 import flight.esm.types.image_contract.Types.ImageResourceReference as FlightImageResourceReference;
 import js.lib.Uint8Array as FlightUInt8Array;
-#elseif openfl_flight_native_host
+import openfl.system.ImageDecodingPolicy;
+#elseif !openfl_flight_native_host
+import flight.Image as FlightImage;
+import flight.types.ImageResourceReference as FlightImageResourceReference;
+import flight._internal._UInt8Array as FlightUInt8Array;
+#end
+#if (openfl_flight_native_host || openfl_flight_web)
 import openfl.events.HTTPStatusEvent;
 import openfl.events.ProgressEvent;
 import openfl.events.SecurityErrorEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLLoaderDataFormat;
-#else
-import flight.Image as FlightImage;
-import flight.types.ImageResourceReference as FlightImageResourceReference;
-import flight._internal._UInt8Array as FlightUInt8Array;
 #end
 import openfl.errors.Error;
 import openfl.events.Event;
@@ -37,10 +39,11 @@ class Loader extends DisplayObjectContainer
 	public var contentLoaderInfo(default, null):LoaderInfo;
 	public var uncaughtErrorEvents(default, null):UncaughtErrorEvents;
 
-	#if openfl_flight_native_host
+	#if (openfl_flight_native_host || openfl_flight_web)
 	private var __urlLoader:URLLoader;
-	private var __loadGeneration:Int;
-	#else
+	private var __loadGeneration:Int = 0;
+	#end
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightImageReference:FlightImageResourceReference;
 	#end
 	@:noCompletion private var __unloaded:Bool;
@@ -66,9 +69,10 @@ class Loader extends DisplayObjectContainer
 	#if !openfl_strict
 	public function close():Void
 	{
-		#if openfl_flight_native_host
-		__stopNativeLoad();
-		#else
+		#if (openfl_flight_native_host || openfl_flight_web)
+		__stopImageLoad();
+		#end
+		#if !openfl_flight_native_host
 		__flightImageReference = null;
 		#end
 	}
@@ -82,7 +86,13 @@ class Loader extends DisplayObjectContainer
 			__dispatchError("URLRequest must not be null");
 			return;
 		}
+		#if (openfl_flight_native_host || openfl_flight_web)
+		final generation = __loadGeneration;
+		#end
 		contentLoaderInfo.dispatchEvent(new Event(Event.OPEN));
+		#if (openfl_flight_native_host || openfl_flight_web)
+		if (generation != __loadGeneration) return;
+		#end
 		contentLoaderInfo.url = request.url;
 		__unloaded = false;
 
@@ -96,7 +106,7 @@ class Loader extends DisplayObjectContainer
 				var future = registeredLoader.load(request, context, contentLoaderInfo);
 				if (future != null)
 				{
-					future.onComplete(Loader_onComplete);
+					future.onComplete(content -> Loader_onComplete(content));
 					future.onProgress(Loader_onProgress);
 					future.onError(Loader_onError);
 					return;
@@ -105,13 +115,60 @@ class Loader extends DisplayObjectContainer
 		}
 
 		#if openfl_flight_native_host
+		__requestImage(request);
+		#else
+		#if openfl_flight_web
+		if (context != null && context.imageDecodingPolicy == ImageDecodingPolicy.ON_LOAD)
+		{
+			__requestImage(request);
+			return;
+		}
+		#end
+		__flightImageReference = FlightImage.createExternalImageResourceReference(request.url);
+		contentLoaderInfo.__setFlightResourceReference(__flightImageReference);
+		#end
+	}
+
+	public function loadBytes(buffer:ByteArray, context:LoaderContext = null):Void
+	{
+		if (buffer == null)
+		{
+			__dispatchError("ByteArray must not be null");
+			return;
+		}
+		#if openfl_flight_native_host
+		unload();
+		__unloaded = false;
+		__loadImageBytes(buffer);
+		#else
+		#if openfl_flight_web
+		if (context != null && context.imageDecodingPolicy == ImageDecodingPolicy.ON_LOAD)
+		{
+			unload();
+			__unloaded = false;
+			__loadImageBytes(buffer);
+			return;
+		}
+		__stopImageLoad();
+		#end
+		var bytes = new FlightUInt8Array(buffer.length);
+		for (i in 0...buffer.length) bytes[i] = buffer[i];
+		__flightImageReference = FlightImage.createEmbeddedImageResourceReference(bytes);
+		contentLoaderInfo.__setFlightResourceReference(__flightImageReference);
+		Loader_onComplete(new Bitmap(new BitmapData(0, 0)));
+		#end
+	}
+
+	#if (openfl_flight_native_host || openfl_flight_web)
+	private function __requestImage(request:URLRequest):Void
+	{
 		final loader = new URLLoader();
 		loader.dataFormat = URLLoaderDataFormat.BINARY;
 		__urlLoader = loader;
 		loader.addEventListener(Event.COMPLETE, _ -> {
 			if (__urlLoader != loader) return;
 			__urlLoader = null;
-			__loadNativeBytes(cast loader.data);
+			__loadImageBytes(cast loader.data);
 		});
 		loader.addEventListener(ProgressEvent.PROGRESS, (event:ProgressEvent) -> {
 			if (__urlLoader == loader) Loader_onProgress(Std.int(event.bytesLoaded), Std.int(event.bytesTotal));
@@ -130,34 +187,9 @@ class Loader extends DisplayObjectContainer
 			contentLoaderInfo.dispatchEvent(event.clone());
 		});
 		loader.load(request);
-		#else
-		__flightImageReference = FlightImage.createExternalImageResourceReference(request.url);
-		contentLoaderInfo.__setFlightResourceReference(__flightImageReference);
-		#end
 	}
 
-	public function loadBytes(buffer:ByteArray, context:LoaderContext = null):Void
-	{
-		if (buffer == null)
-		{
-			__dispatchError("ByteArray must not be null");
-			return;
-		}
-		#if openfl_flight_native_host
-		unload();
-		__unloaded = false;
-		__loadNativeBytes(buffer);
-		#else
-		var bytes = new FlightUInt8Array(buffer.length);
-		for (i in 0...buffer.length) bytes[i] = buffer[i];
-		__flightImageReference = FlightImage.createEmbeddedImageResourceReference(bytes);
-		contentLoaderInfo.__setFlightResourceReference(__flightImageReference);
-		Loader_onComplete(new Bitmap(new BitmapData(0, 0)));
-		#end
-	}
-
-	#if openfl_flight_native_host
-	private function __stopNativeLoad():Void
+	private function __stopImageLoad():Void
 	{
 		__loadGeneration++;
 		final loader = __urlLoader;
@@ -165,12 +197,28 @@ class Loader extends DisplayObjectContainer
 		if (loader != null) loader.close();
 	}
 
-	private function __loadNativeBytes(bytes:ByteArray):Void
+	private function __loadImageBytes(bytes:ByteArray):Void
 	{
 		final generation = __loadGeneration;
-		final bitmap = BitmapData.fromBytes(bytes);
+		#if openfl_flight_web
+		BitmapData.loadFromBytes(bytes).onComplete(bitmap -> __completeImage(bytes, bitmap, generation)).onError(error -> {
+			if (generation == __loadGeneration) __dispatchError(error);
+		});
+		#else
+		__completeImage(bytes, BitmapData.fromBytes(bytes), generation);
+		#end
+	}
+
+	private function __completeImage(bytes:ByteArray, bitmap:BitmapData, generation:Int):Void
+	{
+		if (generation != __loadGeneration)
+		{
+			if (bitmap != null) bitmap.dispose();
+			return;
+		}
 		if (bitmap == null || bitmap.width == 0 || bitmap.height == 0)
 		{
+			if (bitmap != null) bitmap.dispose();
 			__dispatchError("Invalid encoded image data");
 			return;
 		}
@@ -178,7 +226,8 @@ class Loader extends DisplayObjectContainer
 		contentLoaderInfo.width = bitmap.width;
 		contentLoaderInfo.height = bitmap.height;
 		if (contentLoaderInfo.bytesLoaded != bytes.length) Loader_onProgress(bytes.length, bytes.length);
-		if (generation == __loadGeneration) Loader_onComplete(new Bitmap(bitmap));
+		if (generation == __loadGeneration) Loader_onComplete(new Bitmap(bitmap), true);
+		else bitmap.dispose();
 	}
 	#end
 
@@ -208,8 +257,8 @@ class Loader extends DisplayObjectContainer
 
 	public function unload():Void
 	{
-		#if openfl_flight_native_host
-		__stopNativeLoad();
+		#if (openfl_flight_native_host || openfl_flight_web)
+		__stopImageLoad();
 		#end
 		if (!__unloaded)
 		{
@@ -248,7 +297,7 @@ class Loader extends DisplayObjectContainer
 		contentLoaderInfo.dispatchEvent(event);
 	}
 
-	@:noCompletion private function Loader_onComplete(content:DisplayObject):Void
+	@:noCompletion private function Loader_onComplete(content:DisplayObject, dispatchInit:Bool = false):Void
 	{
 		this.content = content;
 		if (content != null)
@@ -262,9 +311,13 @@ class Loader extends DisplayObjectContainer
 			}
 			super.addChildAt(content, 0);
 			#if openfl_flight_native_host
-			contentLoaderInfo.dispatchEvent(new Event(Event.INIT));
-			if (this.content != content) return;
+			dispatchInit = true;
 			#end
+			if (dispatchInit)
+			{
+				contentLoaderInfo.dispatchEvent(new Event(Event.INIT));
+				if (this.content != content) return;
+			}
 			contentLoaderInfo.dispatchEvent(new Event(Event.COMPLETE));
 		}
 	}

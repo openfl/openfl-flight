@@ -1,6 +1,6 @@
 package openfl.system;
 
-#if (!flash && sys && (!flash_doc_gen || air_doc_gen))
+#if (!flash && (sys || openfl_flight_web) && (!flash_doc_gen || air_doc_gen))
 #if !openfljs
 /**
 	The ImageDecodingPolicy class provides values for `imageDecodingPolicy` in
@@ -50,8 +50,6 @@ package openfl.system;
 	public var ON_LOAD = "onLoad";
 }
 #end
-#else
-#if air
+#elseif (flash && air)
 typedef ImageDecodingPolicy = flash.system.ImageDecodingPolicy;
-#end
 #end

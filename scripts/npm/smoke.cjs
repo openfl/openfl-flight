@@ -106,6 +106,56 @@ for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   vm.runInContext(`(${testSimpleButton.toString()})(openfl, assert)`, context);
 }
 
+async function testImageDecodingPolicy() {
+  const loader = new openfl.Loader();
+  const context = new openfl.LoaderContext();
+  assert.equal(context.imageDecodingPolicy, openfl.ImageDecodingPolicy.ON_DEMAND);
+  context.imageDecodingPolicy = openfl.ImageDecodingPolicy.ON_LOAD;
+  assert.equal(openfl.Camera.isSupported, false);
+  assert.equal(openfl.Camera.getCamera(), null);
+  openfl.System.pauseForGCIfCollectionImminent(0);
+
+  const bitmap = globalThis.createImageBitmap;
+  const canvas = globalThis.OffscreenCanvas;
+  try {
+    globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
+    globalThis.OffscreenCanvas = class {
+      getContext() {
+        return { drawImage() {}, getImageData: () => ({ data: Uint8ClampedArray.of(0x34, 0x56, 0x78, 0xff) }) };
+      }
+    };
+    const byteArray = openfl.ByteArray.fromArrayBuffer(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10).buffer);
+    const events = [];
+    const done = new Promise((resolve, reject) => {
+      loader.contentLoaderInfo.addEventListener(Event.INIT, () => events.push(Event.INIT));
+      loader.contentLoaderInfo.addEventListener(Event.COMPLETE, () => {
+        events.push(Event.COMPLETE);
+        resolve();
+      });
+      loader.contentLoaderInfo.addEventListener(openfl.IOErrorEvent.IO_ERROR, event => reject(new Error(event.text)));
+    });
+    loader.loadBytes(byteArray, context);
+    assert.equal(loader.content, null);
+    await done;
+    assert.deepEqual(events, [Event.INIT, Event.COMPLETE]);
+    assert.equal(loader.contentLoaderInfo.width, 1);
+    assert.equal(loader.content.bitmapData.getPixel32(0, 0) >>> 0, 0xff345678);
+
+    const canceled = new openfl.Loader();
+    canceled.contentLoaderInfo.addEventListener(Event.COMPLETE, () => events.push('stale'));
+    canceled.loadBytes(byteArray, context);
+    canceled.unload();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(canceled.content, null);
+    assert.deepEqual(events, [Event.INIT, Event.COMPLETE]);
+  } finally {
+    if (bitmap === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = bitmap;
+    if (canvas === undefined) delete globalThis.OffscreenCanvas;
+    else globalThis.OffscreenCanvas = canvas;
+  }
+}
+
 async function testFileLoading() {
   const payload = Buffer.from([0, 128, 255, 3]);
   const server = createServer((request, response) => {
@@ -277,7 +327,7 @@ async function testEsmIdentity() {
   assert.equal(bytesModule.default, esm.ByteArray);
 }
 
-Promise.all([testFileLoading(), testEsmIdentity()]).then(() => {
+Promise.all([testFileLoading(), testEsmIdentity(), testImageDecodingPolicy()]).then(() => {
   console.log('PASS npm module identity, global bundle, events, subclassing, ByteArray and asset manifests');
 }, error => {
   console.error(error);

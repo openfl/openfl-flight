@@ -278,7 +278,11 @@ import hl.Gc;
 	}
 	#end
 
-	// @:noCompletion @:dox(hide) @:require(flash11) public static function pauseForGCIfCollectionImminent (imminence:Float = 0.75):Void;
+	/** Hints that the application is at a suitable point for garbage collection. **/
+	public static function pauseForGCIfCollectionImminent(imminence:Float = 0.75):Void
+	{
+		if (imminence <= 0) gc();
+	}
 
 	#if !openfl_strict
 	/**

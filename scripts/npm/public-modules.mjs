@@ -48,6 +48,13 @@ export function publicRuntimeModules(ts, reference, source, packaged) {
     }
     modules.push({ group, name, subpath, expression, named: values !== null });
   }
+  modules.push({
+    group: 'media', name: 'Camera', subpath: 'media/Camera', named: false,
+    expression: 'NpmProperties.runtimeValue("openfl.media.Camera")',
+  }, {
+    group: 'system', name: 'ImageDecodingPolicy', subpath: 'system/ImageDecodingPolicy', named: true,
+    expression: '{ON_DEMAND: openfl.system.ImageDecodingPolicy.ON_DEMAND, ON_LOAD: openfl.system.ImageDecodingPolicy.ON_LOAD}',
+  });
   const groups = ['events', 'display', 'net', 'errors', 'system'];
   const rank = group => groups.includes(group) ? groups.indexOf(group) : groups.length;
   return modules.sort((left, right) => rank(left.group) - rank(right.group));
