@@ -75,12 +75,17 @@ try {
 <script src="./openfl.min.js"></script>
 <script src="./org/apache/royale/utils/Language.js"></script>
 <script src="./AliasSprite.js"></script>
+<script src="./reflection/RoyaleNamedProbe.js"></script>
+<script src="./AccessorBase.js"></script>
+<script src="./AccessorMiddle.js"></script>
+<script src="./AccessorLeaf.js"></script>
 <script src="./EmbeddedFontProbe.js"></script>
 <script src="./EmbeddedAssetProbe.js"></script>
 <script src="./NonStrictLookupProbe.js"></script>
 <script src="./AliasIdentityProbe.js"></script>
 <script>
 window.addEventListener("error", event => { document.body.dataset.error = event.error?.stack || event.message; });
+window.checkRoyaleReflection = ${process.argv.includes('--royale-reflection')};
 window.finishAssetEmbedding = () => { document.body.dataset.embeddedAssets = "pass"; };
 try {
   new openfl.display.Application().createWindow({width: 160, height: 100});
@@ -107,7 +112,7 @@ try {
 </script>`);
     const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
     console.log(run(process.execPath, [browserProbe, pathToFileURL(probePage).href, '--royale-font']).trim());
-    console.log('PASS Royale Flash identity, numeric Vector interop, Error hierarchy, RegExp results and checked non-strict lookups');
+    console.log('PASS Royale Flash identity, numeric Vector interop, Error hierarchy, RegExp results, checked non-strict lookups and inherited accessors');
   }
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });

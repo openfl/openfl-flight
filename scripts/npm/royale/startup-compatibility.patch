@@ -47,3 +47,15 @@
 +            }
              else
              {
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/AccessorEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/AccessorEmitter.java
+@@ -640,3 +640,8 @@
+         IAccessorNode accessorNode = (getterNode != null) ? getterNode : setterNode;
+-        if(!accessorNode.getDefinition().isOverride())
++        // The inherited descriptor already exposes this property to Closure.
++        // Reading the property on the subclass prototype can execute its getter.
++        IDefinition corresponding = System.getProperty("openfl.alias.swc") != null
++                ? SemanticUtils.resolveCorrespondingAccessor(accessorNode.getDefinition(), getProject()) : null;
++        if (!accessorNode.getDefinition().isOverride() &&
++                (corresponding == null || corresponding.getParent() == definition))
+         {

@@ -14,6 +14,8 @@ package {
     import flash.geom.Matrix3D;
     import flash.errors.IllegalOperationError;
     import flash.utils.getQualifiedClassName;
+    import flash.utils.getDefinitionByName;
+    import reflection.RoyaleNamedProbe;
     import flash.utils.describeType;
     public class AliasIdentityProbe {
         public function AliasIdentityProbe() {
@@ -51,7 +53,18 @@ package {
             checkNumericVectors();
             EmbeddedFontProbe.run();
             checkFlashBuiltins();
+            AccessorLeaf.run();
+            if (window["checkRoyaleReflection"]) checkRoyaleReflection();
             new EmbeddedAssetProbe().run();
+        }
+
+        private function checkRoyaleReflection():void {
+            var name:String = getQualifiedClassName(new RoyaleNamedProbe());
+            if (name == null || name.replace("::", ".") != "reflection.RoyaleNamedProbe"
+                || getQualifiedClassName(RoyaleNamedProbe) != name
+                || getDefinitionByName("reflection.RoyaleNamedProbe") !== RoyaleNamedProbe
+                || getDefinitionByName("reflection::RoyaleNamedProbe") !== RoyaleNamedProbe)
+                throw new Error("Royale class name and definition identity");
         }
 
         private function checkFlashBuiltins():void {

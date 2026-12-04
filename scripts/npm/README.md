@@ -166,6 +166,12 @@ and pixels immediately. GIF embeds use the first frame. MP3 embeds construct
 a Sound and use the browser's asynchronous audio decoder. SWF symbol embeds
 remain open. The compiler records Royale Language as an eager dependency
 when a static field initializer emits a reference to it.
+For inherited accessors it suppresses the Closure declaration that would
+read the property on the subclass prototype. Royale's descriptor already
+references the inherited getter or setter function. The Chromium probe checks
+getter-only, setter-only and paired overrides across three classes.
+Use `--flash-aliases --royale-reflection` to also check class names and
+definition lookup for a Royale-defined class and instance.
 
 Add the original AS3 Flixel Mode demo with
 `--flixel=/path/to/as3-flixel.tar.gz --flixel-mode=/path/to/as3-mode.tar.gz`

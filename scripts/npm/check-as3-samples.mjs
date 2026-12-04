@@ -110,7 +110,13 @@ async function check(name, project, packageRoot, output) {
   const directory = path.join(output, name);
   mkdirSync(directory, { recursive: true });
   const htmlTemplate = path.join(directory, 'template.html');
-  const markup = readFileSync(external ? path.join(template, 'template.html') : path.join(project, config.compilerOptions['html-template']), 'utf8');
+  let markup = readFileSync(external ? path.join(template, 'template.html') : path.join(project, config.compilerOptions['html-template']), 'utf8');
+  if (starling) {
+    markup = markup.replace('${body}', `<script>
+new openfl.display.Application().createWindow({width: 320, height: 480, frameRate: 60, background: 0x222222});
+openfl.Lib.current.addChild(new Demo_Web());
+</script>`);
+  }
   writeFileSync(htmlTemplate, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
 window.addEventListener("error", event => {
   if (event.message) reportOpenFLError(event.error || event.message);
