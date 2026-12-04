@@ -163,6 +163,23 @@ class NativeFileStream
 		return Std.int(Math.max(0, (asynchronous ? fileSize : measure()) - getPosition()));
 	}
 
+	private function readBufferedObject():Dynamic
+	{
+		final start = buffer.position;
+		var value:Dynamic;
+		try
+		{
+			value = buffer.readObject();
+		}
+		catch (error:Dynamic)
+		{
+			consume(buffer.position - start);
+			throw error;
+		}
+		consume(buffer.position - start);
+		return value;
+	}
+
 	public function close(notify:Bool, wait:Bool):String
 	{
 		if (!asynchronous) return closeFiles();
@@ -335,6 +352,8 @@ class NativeFileStream
 		{
 			final remaining = buffer.bytesAvailable;
 			final unread = remaining == 0 ? new ByteArray() : ByteArray.fromBytes((buffer : Bytes).sub(readPosition, remaining));
+			unread.objectEncoding = buffer.objectEncoding;
+			unread.endian = buffer.endian;
 			bufferStart += readPosition;
 			buffer = unread;
 		}

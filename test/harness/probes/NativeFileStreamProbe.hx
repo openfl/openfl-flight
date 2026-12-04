@@ -8,7 +8,9 @@ import openfl.events.ProgressEvent;
 import openfl.filesystem.File;
 import openfl.filesystem.FileMode;
 import openfl.filesystem.FileStream;
+import openfl.net.ObjectEncoding;
 import openfl.utils.ByteArray;
+import openfl.utils.Endian;
 import sys.io.File as SysFile;
 import sys.thread.Thread;
 
@@ -26,7 +28,7 @@ class NativeFileStreamProbe
 		var done = false;
 		try
 		{
-			verifyRead(directory, owner, () -> verifyWrites(directory, owner, () -> done = true));
+			verifyRead(directory, owner, () -> verifyWrites(directory, owner, () -> verifyObjects(directory, () -> done = true)));
 			final deadline = Sys.time() + 8;
 			while (!done && Sys.time() < deadline && host.pump()) Sys.sleep(0.005);
 			if (!done) throw new haxe.Exception("The native FileStream test timed out.");
@@ -139,5 +141,60 @@ class NativeFileStreamProbe
 		// Leave time for stale native callbacks to run before declaring success.
 		final loop = openfl.utils._internal.NativeWorkerLoop.current();
 		loop.run(done);
+	}
+
+	private static function verifyObjects(directory:File, done:Void->Void):Void
+	{
+		final file = directory.resolvePath("objects.bin");
+		final writer = new FileStream();
+		writer.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+		writer.addEventListener(Event.CLOSE, function(_)
+		{
+			final bytes = SysFile.getBytes(file.nativePath);
+			if (bytes.toHex() != "0800000079353a68656c6c6f020000006937")
+				throw "Asynchronous FileStream object bytes differ from OpenFL 9.5.2.";
+			final paged = Bytes.alloc(PAGE_SIZE + 6);
+			paged.blit(0, bytes, 0, 12);
+			paged.blit(PAGE_SIZE, bytes, 12, 6);
+			SysFile.saveBytes(file.nativePath, paged);
+
+			final reader = new FileStream();
+			reader.readAhead = 1;
+			reader.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+			reader.addEventListener(ProgressEvent.PROGRESS, function(event)
+			{
+				if (event.bytesLoaded == PAGE_SIZE)
+				{
+					if (reader.readObject() != "hello" || reader.position != 12)
+						throw "The first asynchronous object did not consume exactly one frame.";
+					reader.position = PAGE_SIZE;
+				}
+			});
+			reader.addEventListener(Event.COMPLETE, function(_)
+			{
+				if (reader.readObject() != 7 || reader.position != paged.length || reader.bytesAvailable != 0 || reader.endian != BIG_ENDIAN)
+					throw "The next page lost the asynchronous object encoding or byte order.";
+				reader.close();
+			});
+			reader.addEventListener(Event.CLOSE, _ -> done());
+			openWithObjectDefaults(reader, file, FileMode.READ);
+		});
+		openWithObjectDefaults(writer, file, FileMode.WRITE);
+		writer.writeObject("hello");
+		writer.writeObject(7);
+		writer.close();
+	}
+
+	private static function openWithObjectDefaults(stream:FileStream, file:File, mode:FileMode):Void
+	{
+		final encoding = ByteArray.defaultObjectEncoding;
+		final endian = ByteArray.defaultEndian;
+		ByteArray.defaultObjectEncoding = ObjectEncoding.LARGE_HXSF;
+		ByteArray.defaultEndian = Endian.LITTLE_ENDIAN;
+		stream.openAsync(file, mode);
+		ByteArray.defaultObjectEncoding = encoding;
+		ByteArray.defaultEndian = endian;
+		stream.objectEncoding = ObjectEncoding.AMF3;
+		stream.endian = Endian.BIG_ENDIAN;
 	}
 }

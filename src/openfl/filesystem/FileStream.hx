@@ -5,6 +5,10 @@ package openfl.filesystem;
 import haxe.io.Input;
 import haxe.io.Output;
 import openfl.filesystem._internal.NativeFileStream;
+import openfl.utils._internal.format.amf.AMFReader;
+import openfl.utils._internal.format.amf.AMFTools;
+import openfl.utils._internal.format.amf3.AMF3Reader;
+import openfl.utils._internal.format.amf3.AMF3Tools;
 import sys.FileSystem;
 import sys.io.File as SysFile;
 #else
@@ -164,6 +168,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	@:noCompletion private var __openedAsync:Bool;
 	@:noCompletion private var __pendingClose:Bool;
 	@:noCompletion private var __buffer:ByteArray;
+	@:noCompletion private var __bufferObjectEndian:Endian;
 	@:noCompletion private var __openGeneration:Int = 0;
 	@:noCompletion private var __openPending:Bool = false;
 	@:noCompletion private var __pageSize:Int = 4096000;
@@ -597,26 +602,33 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	{
 		__checkIfReadable();
 
-		switch (objectEncoding)
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (__nativeStream.asynchronous) return __nativeStream.readBufferedObject();
+		#else
+		if (__openedAsync) return __readLegacyBufferedObject();
+		#end
+
+		return switch (objectEncoding)
 		{
 			case AMF0, AMF3:
-				// Flight has no public AMF codec; see agents/flight-gaps.md.
-				throw new Error("AMF object decoding is not available");
+				#if (flight >= "0.6.0" && (hl || cpp))
+				__readNativeAMFObject();
+				#else
+				final bytes = ByteArray.fromBytes(__input.read(bytesAvailable));
+				bytes.objectEncoding = objectEncoding;
+				__positionDirty = true;
+				bytes.readObject();
+				#end
 
 			case HXSF:
-				var data = readUTF();
-				return Unserializer.run(data);
+				Unserializer.run(readUTF());
 
 			case JSON:
-				var data = readUTF();
-				return Json.parse(data);
+				Json.parse(readUTF());
 
 			default:
-				return null;
+				null;
 		}
-
-		__positionDirty = true;
-		return {};
 	}
 
 	/**
@@ -1060,6 +1072,27 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	}
 
 	#if (flight >= "0.6.0" && (hl || cpp))
+	private function __readNativeAMFObject():Dynamic
+	{
+		// Synchronous AMF reads consume the rest of the file in OpenFL 9.5.2.
+		final end = position + bytesAvailable;
+		final bigEndian = __input.bigEndian;
+		var value:Dynamic;
+		try
+		{
+			value = objectEncoding == AMF0 ? AMFTools.unwrapValue(new AMFReader(__input).read()) : AMF3Tools.decode(new AMF3Reader(__input).read());
+		}
+		catch (error:Dynamic)
+		{
+			__input.bigEndian = bigEndian;
+			position = end;
+			throw error;
+		}
+		__input.bigEndian = bigEndian;
+		position = end;
+		return value;
+	}
+
 	private function __openNative(file:File, mode:FileMode, asynchronous:Bool, path:String = null, truncate:Bool = true):Void
 	{
 		if (file == null || (mode != FileMode.READ && mode != FileMode.WRITE && mode != FileMode.APPEND && mode != FileMode.UPDATE))
@@ -1107,6 +1140,26 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		if (notify) dispatchEvent(new Event(Event.CLOSE));
 	}
 	#else
+	private function __readLegacyBufferedObject():Dynamic
+	{
+		final endian = __buffer.endian;
+		__buffer.endian = __bufferObjectEndian;
+		__positionDirty = true;
+		var value:Dynamic;
+		try
+		{
+			value = __buffer.readObject();
+		}
+		catch (error:Dynamic)
+		{
+			__buffer.endian = endian;
+			throw error;
+		}
+		__buffer.endian = endian;
+		__onInputConsumed();
+		return value;
+	}
+
 	@:noCompletion private function __getStreamBytesAvailable():Int
 	{
 		return __buffer == null ? 0 : __buffer.length - __buffer.position;
@@ -1286,6 +1339,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		var source = Bytes.alloc(bytes.length);
 		for (index in 0...bytes.length) source.set(index, bytes[index]);
 		__buffer = ByteArray.fromBytes(source);
+		__bufferObjectEndian = __buffer.endian;
 		__buffer.endian = BIG_ENDIAN;
 		__isWrite = __fileMode != FileMode.READ;
 		__isOpen = true;
@@ -1376,12 +1430,27 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 
 	@:noCompletion private function __writeObject(object:Dynamic):Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final asynchronous = __nativeStream.asynchronous;
+		final bufferObjectEncoding = __nativeStream.buffer.objectEncoding;
+		final bufferObjectEndian = __nativeStream.buffer.endian;
+		#else
+		final asynchronous = __openedAsync;
+		final bufferObjectEncoding = __buffer.objectEncoding;
+		final bufferObjectEndian = __bufferObjectEndian;
+		#end
+		if (asynchronous || objectEncoding == AMF0 || objectEncoding == AMF3)
+		{
+			final bytes = new ByteArray();
+			bytes.objectEncoding = asynchronous ? bufferObjectEncoding : objectEncoding;
+			bytes.endian = asynchronous ? bufferObjectEndian : endian;
+			bytes.writeObject(object);
+			writeBytes(bytes);
+			return;
+		}
+
 		switch (objectEncoding)
 		{
-			case AMF0, AMF3:
-				// Flight has no public AMF codec; see agents/flight-gaps.md.
-				throw new Error("AMF object encoding is not available");
-
 			case HXSF:
 				var value = Serializer.run(object);
 				writeUTF(value);

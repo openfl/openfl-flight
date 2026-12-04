@@ -9,6 +9,7 @@ import openfl.events.ProgressEvent;
 import openfl.net.ObjectEncoding;
 import openfl.utils.ByteArray;
 import openfl.utils.Endian;
+import sys.io.File as SysFile;
 
 class FileStreamScenario {
 	public static function run():Dynamic {
@@ -172,6 +173,7 @@ class FileStreamScenario {
 			var object:Dynamic = stream.readObject();
 			stream.close();
 			result.objectRoundTrip = {answer: object.answer, label: object.label};
+			result.objectEncodings = captureObjectEncodings(stream, objectFile);
 
 			var missingReadRejected = false;
 			try stream.open(root.resolvePath("missing.bin"), FileMode.READ) catch (_:Dynamic) missingReadRejected = true;
@@ -184,6 +186,39 @@ class FileStreamScenario {
 		if (root.exists) root.deleteDirectory(true);
 		result.cleaned = !root.exists;
 		return result;
+	}
+
+	private static function captureObjectEncodings(stream:FileStream, file:File):Array<Dynamic> {
+		final encodings:Array<ObjectEncoding> = [AMF0, AMF3, HXSF, LARGE_HXSF, JSON, LARGE_JSON];
+		return [for (encoding in encodings) {
+			stream.open(file, FileMode.WRITE);
+			stream.objectEncoding = encoding;
+			stream.endian = Endian.LITTLE_ENDIAN;
+			stream.writeObject("hello");
+			final firstEnd = stream.position;
+			stream.writeObject(7);
+			stream.close();
+
+			final bytes = SysFile.getBytes(file.nativePath);
+			stream.open(file, FileMode.READ);
+			stream.endian = Endian.LITTLE_ENDIAN;
+			final first:Dynamic = stream.readObject();
+			final positionAfterFirst = stream.position;
+			final remaining = stream.bytesAvailable;
+			final second:Dynamic = remaining > 0 ? stream.readObject() : null;
+			final littleEndian = stream.endian == Endian.LITTLE_ENDIAN;
+			stream.close();
+			{
+				encoding: (encoding:Int),
+				hex: bytes.toHex(),
+				firstEnd: firstEnd,
+				first: first,
+				positionAfterFirst: positionAfterFirst,
+				remaining: remaining,
+				second: second,
+				littleEndian: littleEndian
+			};
+		}];
 	}
 
 	#if (harness_compare && flight >= "0.6.0" && (hl || cpp))

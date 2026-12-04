@@ -20,6 +20,68 @@
     "objectEncoding": 10
   },
   "littleEndianShort": 4660,
+  "objectEncodings": [
+    {
+      "hex": "02000568656c6c6f00401c000000000000",
+      "remaining": 0,
+      "positionAfterFirst": 17,
+      "second": null,
+      "littleEndian": true,
+      "firstEnd": 8,
+      "first": "hello",
+      "encoding": 0
+    },
+    {
+      "hex": "060b68656c6c6f0407",
+      "remaining": 0,
+      "positionAfterFirst": 9,
+      "second": null,
+      "littleEndian": true,
+      "firstEnd": 7,
+      "first": "hello",
+      "encoding": 3
+    },
+    {
+      "hex": "080079353a68656c6c6f02006937",
+      "remaining": 4,
+      "positionAfterFirst": 10,
+      "second": 7,
+      "littleEndian": true,
+      "firstEnd": 10,
+      "first": "hello",
+      "encoding": 10
+    },
+    {
+      "hex": "",
+      "remaining": 0,
+      "positionAfterFirst": 0,
+      "second": null,
+      "littleEndian": true,
+      "firstEnd": 0,
+      "first": null,
+      "encoding": 11
+    },
+    {
+      "hex": "07002268656c6c6f22010037",
+      "remaining": 3,
+      "positionAfterFirst": 9,
+      "second": 7,
+      "littleEndian": true,
+      "firstEnd": 9,
+      "first": "hello",
+      "encoding": 12
+    },
+    {
+      "hex": "",
+      "remaining": 0,
+      "positionAfterFirst": 0,
+      "second": null,
+      "littleEndian": true,
+      "firstEnd": 0,
+      "first": null,
+      "encoding": 13
+    }
+  ],
   "bulkBytes": {
     "streamPosition": 2,
     "length": 2

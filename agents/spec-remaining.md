@@ -236,8 +236,10 @@ OpenFL 9.5.2 sources.
 - [x] The portable `readMultiByte` and `writeMultiByte` paths use UTF-8 as
   in 9.5.2. Native `truncate()` preserves the requested prefix and reopens
   the file at the resulting position.
-- [ ] **Owner builder3.** Verify FileStream object framing and cursor behavior for all encodings.
-  ByteArray AMF0 and AMF3 codecs are available and independently covered.
+- [x] Synchronous AMF0 and AMF3 reads consume through EOF. HXSF and JSON
+  consume one 16-bit length-prefixed frame. The large encodings are inert on
+  a synchronous stream. Asynchronous streams use the ByteArray encoding and
+  endian defaults from open time, including the 32-bit length variants.
 
 ## `openfl.security`
 

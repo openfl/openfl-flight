@@ -806,11 +806,10 @@ adapter does not add a new method for it.
 - **Native filesystem streaming and read-ahead**: Flight exposes file read and
   write stream factories plus ranged binary reads, but its maintained Lime host
   currently returns no stream handles and the public stream contract has no
-  seek, truncate, or random-access operation. `FileStream` therefore uses
-  whole-file Flight reads and serialized whole-buffer write snapshots. Its
-  asynchronous open still preserves the promise and event boundary, but a read
-  can report only one completed progress chunk and `readAhead` cannot control
-  incremental loading until Flight supplies a native streaming backend.
+  seek, truncate, or random-access operation. The Flight desktop adapter uses
+  native seekable files, a worker for paged reads and queued writes, and the
+  existing OpenFL ByteArray object codecs. The legacy Flight adapter uses
+  ranged reads and whole-buffer write snapshots.
 
 - **StageText host input ownership**: OpenFL's Stage surface does not yet
   retain or expose the host-local Flight `InputManager`, so StageText cannot
