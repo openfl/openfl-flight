@@ -71,6 +71,7 @@ class PublicStageAppearanceWebSmoke
 		BitmapMaskFixture.add(Lib.current, 4, 30, false);
 		BitmapMaskFixture.add(Lib.current, 4, 43, true);
 		final shader = new StageBitmapShaderFixture(Lib.current, 52, 31);
+		StageScale9BitmapFixture.add(Lib.current, 54, 43);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -84,6 +85,12 @@ class PublicStageAppearanceWebSmoke
 		var cached = false;
 		var shaderPhase = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			check(56, 153, 170, 17, 47);
+			check(62, 102, 102, 102, 47);
+			check(73, 255, 68, 51, 47);
+			check(78, 68, 204, 85, 47);
+			check(81, 17, 170, 153, 47);
+			check(62, 68, 204, 85, 56);
 			check(80, 0, 204, 68, 35);
 			check(92, 0, 204, 68, 35);
 			switch (shaderPhase++)

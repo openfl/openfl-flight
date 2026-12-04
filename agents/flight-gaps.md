@@ -133,6 +133,11 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
   and the bounds of the complete drawing. The desktop bridge maps retained
   shape commands through the same Flight operation. The Stage probes check
   the fixed corner bands and scaled center using rectangle and path commands.
+- Bitmap fills use the source and mapped fill bounds to scale their paint
+  matrix and keep the source texture phase. The guarded OpenFL 9.5.2 captures
+  clip nonrepeating paints on Canvas and WebGL and pad the texture edge on
+  native. The Stage probes use the corresponding behavior in Flight's WebGL,
+  Canvas, and native shape rendering paths.
 
 ## Carried desktop bitmap caches and filter passes
 

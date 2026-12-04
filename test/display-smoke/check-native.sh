@@ -94,6 +94,8 @@ for _ in $(seq 1 30); do
     case "$bitmap_masks" in 55CC33*:55CC33*:55CC33*:111111*:55CC33*:55CC33*:55CC33*:111111*) ;; *) sleep 0.05; continue ;; esac
     scale9=$(convert "$work/frame.png" -format '%[hex:p{129,47}]:%[hex:p{133,47}]:%[hex:p{146,47}]:%[hex:p{150,47}]:%[hex:p{164,46}]:%[hex:p{167,47}]:%[hex:p{170,47}]' info:)
     case "$scale9" in FF4433*:44CC55*:44CC55*:3366FF*:DD8844*:FF4433*:3366FF*) ;; *) sleep 0.05; continue ;; esac
+    scale9_bitmap=$(convert "$work/frame.png" -format '%[hex:p{175,48}]:%[hex:p{181,48}]:%[hex:p{192,48}]:%[hex:p{197,48}]:%[hex:p{199,48}]:%[hex:p{181,57}]' info:)
+    case "$scale9_bitmap" in 99AA11*:FF4433*:FF4433*:44CC55*:11AA99*:44CC55*) ;; *) sleep 0.05; continue ;; esac
     appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
     case "$appearance" in 442922*:AA7777*:782814*:C85028*:782814*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
@@ -132,6 +134,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'Bitmap shader pixels %s\n' "${bitmap_shader:-}" >&2
   printf 'scale9Grid pixels %s\n' "${scale9:-}" >&2
   printf 'Convolution edge and bias check %s\n' "${convolution:-}" >&2
+  printf 'scale9Grid bitmap fill pixels %s\n' "${scale9_bitmap:-}" >&2
   exit 1
 fi
 

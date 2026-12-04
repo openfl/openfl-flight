@@ -897,13 +897,12 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Bitmap, gradient, and shader paints carry their own coordinate spaces.
-		// Triangle vertices also need a separate remap.
+		// Gradient and shader paints, textured strokes, and triangles need their own remap.
 		for (record in __records)
 		{
 			switch (record.name)
 			{
-				case "beginBitmapFill", "beginGradientFill", "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
+				case "beginGradientFill", "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
 				default:
 			}
 		}
@@ -946,9 +945,9 @@ private typedef GraphicsCommandRecord =
 			final source = __shapeSegments[index];
 			final shape = FlightShape.createShape();
 			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
-			FlightWebGraphicsShaders.copy(source, shape);
 			shape.blendMode = source.blendMode;
 			FlightNode.invalidateContent(shape);
+			FlightWebGraphicsShaders.copyScale9(source, shape);
 			FlightNode.addNodeChildAt(renderRoot, shape, index);
 		}
 		#end

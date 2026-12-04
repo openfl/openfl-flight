@@ -39,6 +39,7 @@ private typedef ShaderPaint =
 	final bitmap:BitmapData;
 	final texture:Texture2D;
 	final inverse:Matrix;
+	final clipBitmap:Bool;
 	var revision:Float;
 	var fills:Array<GlShapeMesh>;
 	var strokes:Array<GlShapeMesh>;
@@ -87,19 +88,20 @@ class FlightWebGraphicsShaders
 			bitmap: input == null ? null : input.bitmap,
 			texture: input == null ? null : input.texture,
 			inverse: inverse,
+			clipBitmap: false,
 			revision: -1,
 			fills: [],
 			strokes: []
 		});
 	}
 
-	public static function attachBitmap(shape:FlightShape, bitmap:BitmapData, texture:Texture2D, matrix:Matrix):Void
+	public static function attachBitmap(shape:FlightShape, bitmap:BitmapData, texture:Texture2D, matrix:Matrix, clipBitmap:Bool = false):Void
 	{
 		final inverse = matrix == null ? new Matrix() : matrix.clone();
 		inverse.invert();
 		paints.set(shape, {
 			vertex: FlightWebShaderSource.paintVertex, fragment: BITMAP_FRAGMENT, inputs: [], uniforms: null, bitmap: bitmap, texture: texture,
-			inverse: inverse, revision: -1, fills: [], strokes: []
+			inverse: inverse, clipBitmap: clipBitmap, revision: -1, fills: [], strokes: []
 		});
 	}
 
@@ -128,8 +130,50 @@ class FlightWebGraphicsShaders
 		final paint = paints.get(source);
 		if (paint != null) paints.set(dest, {
 			vertex: paint.vertex, fragment: paint.fragment, inputs: paint.inputs, uniforms: paint.uniforms, bitmap: paint.bitmap, texture: paint.texture,
-			inverse: paint.inverse, revision: -1, fills: [], strokes: []
+			inverse: paint.inverse, clipBitmap: paint.clipBitmap, revision: -1, fills: [], strokes: []
 		});
+	}
+
+	public static function copyScale9(source:FlightShape, dest:FlightShape):Void
+	{
+		final paint = paints.get(source);
+		if (paint == null) return;
+		if (paint.fragment != BITMAP_FRAGMENT)
+		{
+			copy(source, dest);
+			return;
+		}
+		final repeat = paint.texture.sampler.wrapU == "repeat";
+		final before = new Rectangle();
+		final after = new Rectangle();
+		if (!Shape.getShapeBounds(cast before, source, "fill") || !Shape.getShapeBounds(cast after, dest, "fill")
+			|| before.isEmpty() || after.isEmpty() || paint.bitmap.width == 0 || paint.bitmap.height == 0)
+		{
+			copy(source, dest);
+			return;
+		}
+		final sx = after.width / before.width;
+		final sy = after.height / before.height;
+		final width = paint.bitmap.width;
+		final height = paint.bitmap.height;
+		final commands = dest.data.commands;
+		var index = 0;
+		while (index < commands.length)
+		{
+			if (commands[index] == "beginTextureFill")
+			{
+				final original:Matrix = cast commands[index + 3];
+				final matrix = original == null ? new Matrix() : new Matrix(original.a, original.b, original.c, original.d, original.tx, original.ty);
+				matrix.scale(sx, sy);
+				// Keep the texture phase at the start of the fill when its extent changes.
+				matrix.tx += after.x % (width * sx) - (before.x % width) * sx;
+				matrix.ty += after.y % (height * sy) - (before.y % height) * sy;
+				commands[index + 3] = cast matrix;
+				attachBitmap(dest, paint.bitmap, paint.texture, matrix, !repeat);
+				return;
+			}
+			index += 2 + Std.int(commands[index + 1]);
+		}
 	}
 
 	public static function recordInputs(node:{}, out:Array<Dynamic>):Void
@@ -232,6 +276,7 @@ class FlightWebGraphicsShaders
 				}
 				else GlContract.bindGlTextureRealization(state, null);
 				gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), width, height);
+				if (paint.fragment == BITMAP_FRAGMENT) gl.uniform1i(gl.getUniformLocation(program, "u_clipBitmap"), paint.clipBitmap ? 1 : 0);
 				final inverse = paint.inverse;
 				gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), inverse.a / width, inverse.c / width, inverse.tx / width);
 				gl.uniform3f(gl.getUniformLocation(program, "u_brushY"), inverse.b / height, inverse.d / height, inverse.ty / height);
@@ -402,9 +447,13 @@ class FlightWebGraphicsShaders
 		precision highp float;
 		in vec2 v_texCoord;
 		uniform sampler2D openfl_Texture;
+		uniform bool u_clipBitmap;
 		uniform vec4 u_color;
 		out vec4 fragColor;
-		void main() { fragColor = texture(openfl_Texture, v_texCoord) * u_color.a; }";
+		void main() {
+			if (u_clipBitmap && (any(lessThan(v_texCoord, vec2(0.0))) || any(greaterThanEqual(v_texCoord, vec2(1.0))))) discard;
+			fragColor = texture(openfl_Texture, v_texCoord) * u_color.a;
+		}";
 
 }
 #end

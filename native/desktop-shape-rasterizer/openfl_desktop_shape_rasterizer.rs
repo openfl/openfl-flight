@@ -277,7 +277,8 @@ fn texture(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     let source = get_texture_source(&*texture)?;
     let source = source.read().ok()?;
     let bitmap = (&*source as &dyn Any).downcast_ref::<Bitmap>()?;
-    let border = u32::from(!repeat);
+    let pad = matches!(args.get(2), Some(ShapeCommandToken::Boolean(true)));
+    let border = u32::from(!repeat && !pad);
     let mut pixels = Pixmap::new(bitmap.width.checked_add(border * 2)?, bitmap.height.checked_add(border * 2)?)?;
     let stride = pixels.width() as usize * 4;
     for y in 0..bitmap.height {

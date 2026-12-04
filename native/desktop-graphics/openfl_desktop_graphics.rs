@@ -1,3 +1,4 @@
+use std::any::Any;
 use std::ffi::c_void;
 use std::sync::{Arc, RwLock};
 
@@ -5,13 +6,14 @@ use flight_sdk::{
     Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Rectangle, Ref, Texture, append_path_polygon,
     append_path_rectangle, as_node2d_ref, create_clip_region_from_contours, create_matrix,
     create_path, equals_clip_region, flatten_path, get_node_children,
-    get_node_local_bounds_rectangle, get_node_world_matrix, intersect_paths, inverse_matrix,
+    get_node_local_bounds_rectangle, get_node_world_matrix, get_path_bounds, intersect_paths, inverse_matrix,
     martinez_path_boolean_kernel, multiply_matrix, set_node2d_clip, transform_path,
 };
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
     register_default_shape_bounds_commands};
-use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d};
+use flight_sdk::shape::contract::append_shape_geometry_command;
+use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
 use serde_json::Value;
 
 use crate::openfl_desktop_shape_rasterizer::append_mask_contours;
@@ -215,6 +217,63 @@ fn scale9_axis(start: f64, center: f64, size: f64, scale: f64) -> impl Fn(f64) -
     }
 }
 
+fn scale9_fill_bounds(mut commands: &[ShapeCommandToken]) -> Option<Rectangle> {
+    let mut path = create_path(None);
+    while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = commands {
+        let end = 2 + *count as usize;
+        if end > commands.len() { return None; }
+        append_shape_geometry_command(&mut path, name, &commands[..end], 2);
+        commands = &commands[end..];
+    }
+    let mut bounds = Rectangle::default();
+    (get_path_bounds(&path, &mut bounds) && bounds.width > 0.0 && bounds.height > 0.0).then_some(bounds)
+}
+
+fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &[ShapeCommandToken]) -> Option<Matrix> {
+    let ShapeCommandToken::Texture(texture) = source.get(2)? else { return None; };
+    let bitmap_source = get_texture_source(&*texture.read().ok()?)?;
+    let pixels = bitmap_source.read().ok()?;
+    let bitmap = (&*pixels as &dyn Any).downcast_ref::<Bitmap>()?;
+    let (width, height) = (f64::from(bitmap.width), f64::from(bitmap.height));
+    if width == 0.0 || height == 0.0 { return None; }
+    let before = scale9_fill_bounds(&source[4..])?;
+    let after = scale9_fill_bounds(&mapped[4..])?;
+    let sx = after.width / before.width;
+    let sy = after.height / before.height;
+    // Keep the texture phase at the start of the fill when its extent changes.
+    let dx = after.x % (width * sx) - (before.x % width) * sx;
+    let dy = after.y % (height * sy) - (before.y % height) * sy;
+    Some(match &source[3] {
+        ShapeCommandToken::Matrix(matrix) => create_matrix(matrix.a * sx, matrix.b * sy, matrix.c * sx, matrix.d * sy,
+            matrix.tx * sx + dx, matrix.ty * sy + dy),
+        _ => create_matrix(sx, 0.0, 0.0, sy, dx, dy),
+    })
+}
+
+fn map_scale9_bitmap_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken]) {
+    let mut start = None;
+    let mut fills = Vec::new();
+    let mut index = 0;
+    while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = &source[index..] {
+        let end = index + 2 + *count as usize;
+        if end > source.len() { return; }
+        if matches!(name.as_str(), "beginFill" | "beginTextureFill" | "beginGradientFill" | "endFill") {
+            if let Some(begin) = start.take() { fills.push(begin..index); }
+            if name == "beginTextureFill" && *count == 2.0 { start = Some(index); }
+        }
+        index = end;
+    }
+    if let Some(begin) = start { fills.push(begin..index); }
+    for fill in fills.into_iter().rev() {
+        if let Some(matrix) = map_scale9_bitmap_fill(&source[fill.clone()], &mapped[fill.clone()]) {
+            mapped[fill.start + 1] = ShapeCommandToken::Number(3.0);
+            mapped[fill.start + 3] = ShapeCommandToken::Matrix(matrix);
+            // The native reference extends a nonrepeating scale9 paint at the edge.
+            mapped.insert(fill.start + 4, ShapeCommandToken::Boolean(true));
+        }
+    }
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
     out: *const crate::FlightNode, source: *const crate::FlightNode, grid: *const Rectangle, bounds: *const Rectangle, scale_x: f64, scale_y: f64,
@@ -235,6 +294,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
             let source = source.read().unwrap();
             let mut target = target.write().unwrap();
             map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper);
+            map_scale9_bitmap_fills(&mut target.data.commands, &source.data.commands);
         }
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()
