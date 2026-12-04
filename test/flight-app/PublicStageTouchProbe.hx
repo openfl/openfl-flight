@@ -240,7 +240,7 @@ class PublicStageTouchProbe
 			{
 				if (updateOrder.join(",") != "target,bubble,render") throw 'updateAfterEvent dispatched in the wrong order: $updateOrder.';
 				#if !sys
-				final gl:RenderingContext = cast window.context;
+				final gl:RenderingContext = cast window.context.webgl;
 				final pixels = new js.lib.Uint8Array(4);
 				gl.readPixels(70, gl.drawingBufferHeight - 31, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, pixels);
 				final actual = pixels[0] << 16 | pixels[1] << 8 | pixels[2];

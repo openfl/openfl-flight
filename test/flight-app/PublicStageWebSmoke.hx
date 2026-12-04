@@ -55,6 +55,13 @@ class PublicStageWebSmoke
 		final app = new Application();
 		final window = app.createWindow({width: 160, height: 100, resizable: true, context: {background: 0x111111}});
 		final stage = window.stage;
+		// These unqualified cases must resolve exactly as they do in FlxG.initRenderMethod.
+		final tileRenderer = switch (stage.window.context.type)
+		{
+			case OPENGL, OPENGLES, WEBGL: true;
+			default: false;
+		};
+		if (!tileRenderer || window.context.webgl == null) throw "The browser Stage did not expose its WebGL context.";
 		final root = Lib.current;
 		if (Lib.application != app || root.stage != stage || root.parent != stage)
 			throw "Lib.current is detached from the application Stage.";

@@ -82,7 +82,11 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 {
 	#if (!lime || openfl_flight_native_host)
 	public var application(default, null):Application;
+	#if (openfl_flight_web || openfl_flight_native_host)
+	public var context:flighthost.RenderContext;
+	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var context:Dynamic;
+	#end
 	@SuppressWarnings("checkstyle:Dynamic") public var cursor:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var display:Dynamic;
 	@:isVar public var frameRate(get, set):Float;
@@ -190,7 +194,9 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		#else
 		this.application = application;
 		__attributes = normalizedAttributes;
+		#if !(openfl_flight_web || openfl_flight_native_host)
 		context = Reflect.hasField(normalizedAttributes, "context") ? Reflect.field(normalizedAttributes, "context") : null;
+		#end
 		cursor = null;
 		display = null;
 		__frameRate = cast null;
@@ -390,7 +396,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			throw error;
 		}
 		__flightWindow = __webWindow.window;
-		context = __webWindow.frame.context;
+		context = __webWindow.renderContext;
 		__webCursor = FlightHostWeb.allocateWebCursorBackend(canvas);
 		__frameRate = Reflect.hasField(attributes, "frameRate") ? Reflect.field(attributes, "frameRate") : 60.0;
 		canvas.tabIndex = 0;
@@ -479,7 +485,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		final current = stage;
 		if (current == null || __closing) return;
 		__webWindow.frame.restoreContext();
-		context = __webWindow.frame.context;
+		context = __webWindow.renderContext;
 		FlightWebRenderEvents.install(__webWindow.frame, current);
 		for (layer in current.stage3Ds)
 		{
@@ -672,6 +678,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		if (!sys.FileSystem.exists(root)) sys.FileSystem.createDirectory(root);
 		final backend:FlightDesktopBackend = cast Reflect.field(attributes, "flightBackend");
 		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend);
+		context = __desktopHost.renderContext;
 		if (Reflect.hasField(attributes, "resizable"))
 			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);
 	}

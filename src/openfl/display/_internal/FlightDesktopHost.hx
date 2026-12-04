@@ -5,6 +5,8 @@ import flight.SdlGlHost;
 import flight.SdlServiceHost;
 import flight.WinitHost;
 import flighthost.DesktopInput;
+import flighthost.RenderContext;
+import flighthost.RenderContextType;
 import openfl.utils._internal.NativeWorkerLoop;
 #if openfl_flight_desktop_audio
 import flight.AudioChannel;
@@ -41,6 +43,7 @@ class FlightDesktopHost
 
 	public var backend(default, null):FlightDesktopBackend;
 	public var input(default, null):DesktopInput;
+	public final renderContext:RenderContext;
 	private final width:Int;
 	private final height:Int;
 	private var winitWindow:WinitHost;
@@ -80,6 +83,7 @@ class FlightDesktopHost
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
 		this.width = width;
 		this.height = height;
+		renderContext = new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM);
 
 		// Check services before creating an OS window or consuming Winit's event loop.
 		services = flight.HostSdlServices.createSdlServiceHost(storageRoot, preferencesNamespace);

@@ -21,6 +21,11 @@ class NativeStageCloseSmoke
 			#end
 		});
 		final stage = window.stage;
+		#if openfl_flight_native_host
+		final expected = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "winit" ? "custom" : "opengl";
+		final context:String = stage.window.context.type;
+		if (context != expected) throw 'Unexpected render context $context for $expected';
+		#end
 		var deactivations = 0;
 		stage.addEventListener(Event.DEACTIVATE, _ -> {
 			deactivations++;

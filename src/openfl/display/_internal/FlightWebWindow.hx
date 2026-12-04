@@ -6,6 +6,7 @@ import flight.esm.HostWeb;
 import flight.esm.Signals;
 import flight.esm.types.app.Types.AppLoop;
 import flight.esm.types.app.Types.AppWindow;
+import flighthost.RenderContext;
 import flighthost.WebInput;
 import js.html.CanvasElement;
 import js.html.Element;
@@ -19,6 +20,7 @@ class FlightWebWindow
 	public final canvas:CanvasElement;
 	public final window:AppWindow;
 	public final frame:FlightWebFrame;
+	public final renderContext:RenderContext;
 	public final input:WebInput;
 	public var browserZoomFactor(default, null):Float = 1.0;
 
@@ -44,6 +46,13 @@ class FlightWebWindow
 			if (title != null) App.setWindowTitle(HostWeb.webHostWindowAppearance, window, title);
 			resize(width, height);
 			frame = new FlightWebFrame(canvas, null, mode, domElement);
+			final contextType:flighthost.RenderContextType = switch (mode)
+			{
+				case "canvas": CANVAS;
+				case "dom": DOM;
+				default: WEBGL;
+			};
+			renderContext = new RenderContext(contextType, frame.context);
 		}
 		catch (error:Dynamic)
 		{

@@ -7,6 +7,7 @@
   "openfl.display.Shader.glProgram": {"kinds": ["CHANGED"], "reason": "Flight exposes a Dynamic handle in place of the Lime GLProgram type.", "signatures": {"openfl": "public var glProgram ( default , null ) : GLProgram", "flight": "public var glProgram ( default , null ) : Dynamic"}},
   "openfl.display.Stage.browserZoomFactor": {"kinds": ["ADDED"], "reason": "Flash compatibility shim required by Starling's browser zoom support."},
   "openfl.display.Window.application": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
+  "openfl.display.Window.context": {"kinds": ["CHANGED"], "reason": "Flight hosts expose a typed render context so Lime-compatible renderer selection resolves enum cases.", "npmMissing": true},
   "openfl.display.Window.close": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
   "openfl.display.Window.focus": {"kinds": ["ADDED"], "reason": "The Lime-free window declares this member from lime.ui.Window directly.", "npmMissing": true},
   "openfl.display.Window.frameRate": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
