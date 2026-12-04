@@ -6,11 +6,11 @@ alias, font, Error and RegExp fixes. The font probe confirms registration and
 glyph pixels in Chromium. Original AS3 Flixel Mode compiles in the scored
 non-strict profile and fails during browser startup.
 
-1. **integration, Starling startup.** Royale now records the Language
-   dependency for eager field initializers, so the synthesized vectors load
-   correctly. The next browser failure is a bare reference to
-   `MeshBatch.prototype.numVertices` during module loading. It invokes the
-   inherited `Mesh` getter on the prototype, where `_vertexData` is null.
+1. **integration, Starling startup.** Royale preserves the inherited
+   getter and setter functions and skips the prototype read that invoked
+   the `MeshBatch.numVertices` getter during module loading. The browser
+   gate mounts the unmodified demo on an OpenFL stage. The canvas appears,
+   and the Starling root creation check times out after 30 seconds.
 2. **builder3, Mode class reflection.** The scored non-strict build reaches
    `FlxU.getClassName(new DebugPathDisplay())`. Royale emits class metadata
    for the plugin, and OpenFL's `getQualifiedClassName` returns null.
