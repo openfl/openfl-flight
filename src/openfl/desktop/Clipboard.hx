@@ -630,7 +630,7 @@ class Clipboard
 			__generalClipboard = new Clipboard();
 			__generalClipboard.__systemClipboard = true;
 			#if openfl_flight_web
-			ClipboardText.observe(__generalClipboard.__setSystemText);
+			ClipboardText.observe(text -> __generalClipboard.__setSystemText(text));
 			__generalClipboard.__setSystemText(ClipboardText.read());
 			#end
 		}
