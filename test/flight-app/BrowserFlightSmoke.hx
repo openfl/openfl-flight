@@ -156,7 +156,7 @@ class BrowserFlightSmoke
 		final peerKeys:Array<String> = [];
 		final signal = host.input.manager.onKeyDown;
 		final peer = Signals.connectSignal(signal, event -> { peerKeys.push(event.key); });
-		final keyboard = new FlightWebTextInput(host.input.manager, host.canvas, (down, character, key, location, _, _, _, _) -> {
+		final keyboard = new FlightWebTextInput(host.input, (down, character, key, location, _, _, _, _) -> {
 			if (down) keys.push({key: key, character: character, location: location});
 			return key == Keyboard.TAB;
 		}, value -> {

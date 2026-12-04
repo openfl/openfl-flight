@@ -45,6 +45,7 @@
   "openfl.display.Window.onTextEdit": {"kinds": ["ADDED"], "reason": "The Lime-free window declares this member from lime.ui.Window directly.", "npmMissing": true},
   "openfl.display.Window.onTextInput": {"kinds": ["ADDED"], "reason": "The Lime-free window declares this member from lime.ui.Window directly.", "npmMissing": true},
   "openfl.display.Window.resize": {"kinds": ["ADDED"], "reason": "The Lime-free window declares this member from lime.ui.Window directly.", "npmMissing": true},
+  "openfl.display.Window.setTextInputRect": {"kinds": ["ADDED"], "profiles": ["javascript"], "reason": "The Flight browser window exposes Lime's inherited text-input bounds operation for the shared editor.", "npmMissing": true},
   "openfl.display.Window.scale": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
   "openfl.display.Window.stage": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},
   "openfl.display.Window.textInputEnabled": {"kinds": ["CHANGED"], "reason": "The Lime-free window exposes this Lime Window field or method through the adapter.", "npmMissing": true},

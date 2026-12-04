@@ -1,4 +1,4 @@
-package lime._internal.macros;
+package flighthost;
 
 #if macro
 import haxe.macro.Context;
@@ -9,6 +9,17 @@ using haxe.macro.Tools;
 
 class EventMacro
 {
+	public static function alias():Type
+	{
+		return switch (Context.getLocalType())
+		{
+			case TInst(_, [parameter]):
+				TPath({pack: ["flighthost"], name: "Event", params: [TPType(parameter.toComplexType())]}).toType();
+			default:
+				Context.error("Event requires a listener type.", Context.currentPos());
+		};
+	}
+
 	public static function build()
 	{
 		var typeArgs;
@@ -53,7 +64,7 @@ class EventMacro
 
 		try
 		{
-			Context.getType("lime.app." + name);
+			Context.getType("flighthost." + name);
 		}
 		catch (e:Dynamic)
 		{
@@ -157,7 +168,7 @@ class EventMacro
 			Context.defineType(
 				{
 					pos: pos,
-					pack: ["lime", "app"],
+					pack: ["flighthost"],
 					name: name,
 					kind: TDClass(),
 					fields: fields,
@@ -167,7 +178,7 @@ class EventMacro
 				});
 		}
 
-		return TPath({pack: ["lime", "app"], name: name, params: [TPType(typeParam.toComplexType())]}).toType();
+		return TPath({pack: ["flighthost"], name: name, params: [TPType(typeParam.toComplexType())]}).toType();
 	}
 }
 #end

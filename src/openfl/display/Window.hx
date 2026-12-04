@@ -119,8 +119,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	@SuppressWarnings("checkstyle:Dynamic") public var onEnter:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onExpose:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onFullscreen:Dynamic;
+	#if (openfl_flight_web || openfl_flight_native_host)
+	public var onKeyDown:flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>;
+	public var onKeyUp:flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>;
+	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var onKeyDown:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onKeyUp:Dynamic;
+	#end
 	@SuppressWarnings("checkstyle:Dynamic") public var onLeave:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onMouseDown:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onMouseMove:Dynamic;
@@ -265,8 +270,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		onFullscreen = __flightWindow.onFullscreenChanged;
 		onEnter = FlightSignals.createSignal();
 		onExpose = FlightSignals.createSignal();
+		#if !openfl_flight_web
 		onKeyDown = FlightSignals.createSignal();
 		onKeyUp = FlightSignals.createSignal();
+		#end
 		onLeave = FlightSignals.createSignal();
 		onMouseDown = FlightSignals.createSignal();
 		onMouseMove = FlightSignals.createSignal();
@@ -430,7 +437,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			}
 		});
 		FlightSignals.connectSignal(input.onWheel, __onWebWheel);
-		__webTextInput = new FlightWebTextInput(input, canvas,
+		__webTextInput = new FlightWebTextInput(__webWindow.input,
 			(down, charCode, keyCode, location, control, alt, shift, command) -> {
 				var currentStage = stage;
 				if (currentStage == null) return false;
@@ -440,9 +447,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 				return currentStage.__dispatchKey(type, charCode, keyCode, location, control, alt, shift, command).isDefaultPrevented()
 					|| currentStage.__cancelKeySignal;
 			}, text -> {
-				if (stage != null && stage.focus != null) stage.focus.__insertFlightText(text);
+				__dispatchCommittedWindowText(text);
 				FlightSignals.emitSignal(cast onTextInput, text);
-			}, data -> stage != null && stage.focus != null && stage.focus.__editFlightText(data));
+			}, data -> stage != null && stage.focus != null && stage.focus.__editFlightText(data),
+			(down, data) -> __publishWindowKey(down, Std.int(data.keyCode), data.ctrlKey, data.altKey, data.shiftKey, data.metaKey));
 		__webWindow.input.events.subscribeFocus(__onWebFocus);
 		canvas.addEventListener("pointerleave", __onWebLeave);
 		canvas.addEventListener("contextmenu", __onWebContextMenu);
@@ -823,7 +831,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			case KeyDown(key): __dispatchDesktopKey(current, key, true);
 			case KeyUp(key): __dispatchDesktopKey(current, key, false);
 			case TextInput(text):
-				if (!__suppressDesktopText && current.focus != null) current.focus.__insertDesktopText(text);
+				if (!__suppressDesktopText) __dispatchCommittedWindowText(text);
 				__suppressDesktopText = false;
 			case TextEdit(_):
 		}
@@ -834,8 +842,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
 		final keyCode = openfl.ui._internal.FlightKeyCodes.toOpenFL(key.keyCode);
 		final charCode = openfl.ui.Keyboard.__getCharCode(keyCode, key.shift, false);
+		final hostCanceled = __publishWindowKey(down, key.keyCode, key.control, key.alt, key.shift, key.command);
+		if (stage != current) return;
 		final event = current.__dispatchKey(type, charCode, keyCode, key.location, key.control, key.alt, key.shift, key.command);
-		__suppressDesktopText = down && (event.isDefaultPrevented() || current.__cancelKeySignal
+		__suppressDesktopText = down && (hostCanceled || event.isDefaultPrevented() || current.__cancelKeySignal
 			|| (stage == current && current.focus != null && current.focus.__editDesktopText(key)));
 	}
 	#end
@@ -891,13 +901,58 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __makeSharedWindow(events:flighthost.WindowEvents):flighthost.WindowHost
 	{
-		return new flighthost.WindowHost(events, {
+		final keyDown = new flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>();
+		final keyUp = new flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>();
+		onKeyDown = keyDown;
+		onKeyUp = keyUp;
+		final host = new flighthost.WindowHost(events, {
 			measure: __windowMetrics,
 			context: () -> context,
 			resize: resize,
 			close: close,
+			textInputEnabled: () -> textInputEnabled,
+			setTextInputEnabled: value -> textInputEnabled = value,
+			#if openfl_flight_web
+			setTextInputRect: __webWindow.input.setTextInputRect,
+			#end
 			exitCode: #if openfl_flight_native_host () -> @:privateAccess application.__desktopExitCode #else () -> 0 #end
 		});
+		host.keyboard.subscribe(key -> {
+			if (key.down) keyDown.dispatch(key.code, key.modifier) else keyUp.dispatch(key.code, key.modifier);
+		});
+		return host;
+	}
+
+	private function __dispatchCommittedWindowText(text:String):Void
+	{
+		final current = stage;
+		if (current == null) return;
+		final focus = current.focus;
+		final field = Std.downcast(focus, openfl.text.TextField);
+		if (focus != null)
+		{
+			#if openfl_flight_web
+			focus.__insertFlightText(text);
+			#elseif openfl_flight_desktop_keyboard
+			focus.__insertDesktopText(text);
+			#end
+		}
+		if (__textInputEnabled && (field == null || field.type != openfl.text.TextFieldType.INPUT))
+		{
+			final target = focus == null ? current : focus;
+			target.dispatchEvent(new openfl.events.TextEvent(openfl.events.TextEvent.TEXT_INPUT, true, true, text));
+		}
+		__sharedWindow.textInput.dispatch(text);
+	}
+
+	private function __publishWindowKey(down:Bool, code:Int, control:Bool, alt:Bool, shift:Bool, command:Bool):Bool
+	{
+		final modifier = (control ? (flighthost.KeyModifier.CTRL : Int) : 0)
+			| (alt ? (flighthost.KeyModifier.ALT : Int) : 0)
+			| (shift ? (flighthost.KeyModifier.SHIFT : Int) : 0)
+			| (command ? (flighthost.KeyModifier.META : Int) : 0);
+		__sharedWindow.keyboard.dispatch({down: down, code: code, modifier: modifier});
+		return down ? onKeyDown.canceled : onKeyUp.canceled;
 	}
 
 	private function __deactivateClosingStage(current:Stage):haxe.Exception
@@ -1405,7 +1460,21 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		return value;
 	}
 	private inline function get_textInputEnabled():Bool return __textInputEnabled;
-	private inline function set_textInputEnabled(value:Bool):Bool return __textInputEnabled = value;
+	private function set_textInputEnabled(value:Bool):Bool
+	{
+		#if openfl_flight_web
+		if (__webWindow != null && !__closing) __webWindow.input.setTextInputEnabled(value);
+		#end
+		return __textInputEnabled = value;
+	}
+
+	#if openfl_flight_web
+	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
+	{
+		if (__webWindow != null && !__closing) __webWindow.input.setTextInputRect(value);
+		return value;
+	}
+	#end
 	private inline function get_x():Int return __x;
 	private function set_x(value:Int):Int
 	{
