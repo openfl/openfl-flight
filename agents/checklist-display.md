@@ -89,7 +89,11 @@ Legend:
   and Winit with HashLink and hxcpp.
 - [x] The OpenFL 9.5.2 Haxe release and its npm package omit
   `GradientBevelFilter` and `GradientGlowFilter` from their browser APIs.
-- [ ] **Owner builder2.** Complete native custom shader filters.
+- [x] SDL display `ShaderFilter` runs GLSL through Flight fullscreen passes.
+  The public Stage probe covers float, boolean and integer uniforms, texture
+  size, named bitmap inputs, live bitmap edits, and constant fragments.
+- [ ] **Owner builder2.** Add Winit GLSL support for `ShaderFilter` and verify
+  custom shader blend modes and filter extensions across hosts.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.

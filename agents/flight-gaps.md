@@ -995,8 +995,11 @@ the mapping work belongs in openfl-flight:
   Flight runs its own effect kernels. The adapter's displacement recipes use
   Flight's fullscreen passes, bitmap texture uploads, and native render cache.
   Browser and desktop Stage probes verify map placement, channel extraction,
-  all four documented edge modes, and bitmap invalidation. Native custom
-  shaders, gradient filters, and exact coefficients still need coverage.
+  all four documented edge modes, and bitmap invalidation. SDL adapts custom
+  GLSL to the same Flight fullscreen pass, with typed uniforms and pooled
+  bitmap input targets using the source texture's row order. Winit GLSL,
+  custom shader blending and extensions, and exact coefficients still need
+  coverage.
 
 ## Suspected Gaps
 
