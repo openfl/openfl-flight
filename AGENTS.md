@@ -70,7 +70,24 @@ are deliberate.
   - the `sideEffects` list;
   - `dist/openfl.swc`, built with `compc -keep-as3-metadata=JSModule` over `lib`.
   AS3 consumers use Apache Royale through that SWC. Acceptance tests are
-  openfl-samples-as3 and the generator-openfl AS3 template.
+  openfl-samples-as3, the generator-openfl AS3 template, and unmodified
+  Starling 2.8.
+
+- **End goal: an OpenFL LTS that behaves like Flash.** (User decision,
+  2026-12-04.) AS3 code written for Flash must compile and run unmodified.
+  `flash.*` names resolve to the same OpenFL classes, either through an
+  optional compatibility SWC or inside the OpenFL SWC. They must be true
+  aliases: no subclasses, one constructor, and `is`/`instanceof` agree in
+  both directions. To keep the target from moving:
+  - the OpenFL 9.5.2 public API and fixtures remain the baseline gate;
+  - Flash behavior replaces 9.5.2 behavior only where documented Flash
+    behavior differs and either an acceptance target needs it or the 9.5.2
+    behavior is a defect;
+  - each such divergence is recorded with its Flash reference in
+    `agents/flight-gaps.md` and covered by a test;
+  - `flash.*` definitions with no OpenFL counterpart (for example
+    `flash.media.Camera`) live in the `flash.*` layer, so no new `openfl.*`
+    public API is added.
 
 ## Ground rules
 
