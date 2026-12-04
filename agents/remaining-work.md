@@ -72,7 +72,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (28 items)
+## builder3 (26 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -92,10 +92,9 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `openfl.filesystem` · `spec-remaining.md` · [138](spec-remaining.md?plain=1#L138)
 - Streaming music · `spec-utils.md` · [219](spec-utils.md?plain=1#L219)
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
-- `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28), [35](spec-filters.md?plain=1#L35)
+- `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28)
 - `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47)
 - `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [66](spec-filters.md?plain=1#L66)
-- `ColorMatrixFilter` · `spec-filters.md` · [85](spec-filters.md?plain=1#L85)
 - `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
 - `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
 - `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132)

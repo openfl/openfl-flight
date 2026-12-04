@@ -32,10 +32,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   marks/increments image dirtiness even when the selected filter ultimately leaves pixels unchanged.
   The adapter's direct region operations do not reproduce this allocation, preservation,
   image-replacement, or no-op versioning pipeline.
-- [ ] **Owner builder.** A null filter passes the upstream readability guards and is then
-  dereferenced, whereas the adapter treats it as a no-op. Null sourceRect or destPoint behavior
-  depends on the selected upstream filter and commonly fails when the private implementation
-  dereferences it.
+- [x] After the source and receiver readability guards, a null filter throws. A BlurFilter
+  likewise throws for a null source rectangle or destination point. The guarded
+  `filters/properties` recapture and adapter comparison agree on all three cases.
 
 ## `BevelFilter`
 
@@ -82,9 +81,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   rectangle, the effect of an offset crossing a row boundary, and a supplied source that differs
   from the receiver.
 - [x] A valid 20-element matrix maps to a Flight ColorMatrixAdjustment and is attached as a DisplayObject color adjustment; null resets to identity.
-- [ ] **Owner builder.** Invalid lengths remain valid public state. OpenFL's shader still reads its
-  expected indices from that Array, whereas the adapter deliberately creates no Flight adjustment,
-  so display behavior for malformed matrices differs.
+- [x] Invalid lengths remain valid public state. Both Flight display paths skip the malformed
+  effect. OpenFL 9.5.2 still reads the missing coefficients during shader setup; see the defect
+  recorded in `flight-gaps.md`. The native Stage regression places a short matrix before convolution.
 - [x] Color matrices have zero internal bound extension and do not change public bounds.
 
 ## `ConvolutionFilter`
@@ -95,12 +94,12 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] OpenFL's display shader is always a fixed 3×3 sample kernel regardless of `matrixX`/`matrixY`. It sums nine samples, divides only when `divisor>0`, adds bias, optionally replaces result alpha with the center pixel, and clamps output channels. The public `clamp`, `color`, and `alpha` fields are not consumed by that shader.
 - [x] Desktop uses a fixed 3×3 display kernel. The public desktop Stage probe specifies different
   public dimensions and verifies that an off-center tap moves a one-pixel stripe.
-- [ ] **Owner builder.** Verify browser and desktop convolution edge, bias, divisor, and
-  live-update behavior against 9.5.2.
+- [ ] **Owner builder3.** A shared display descriptor handles bias, positive divisors and the edge
+  fill. Public desktop Stage probes verify these parameters and a divisor change on SDL and Winit.
+  Browser pixel parity and Winit color channels with `preserveAlpha=true` remain open.
 - [ ] **Owner builder.** OpenFL does not override the base bitmap-filter operation for convolution,
-  so `BitmapData.applyFilter` effectively leaves the source content. The adapter instead applies
-  convolution when `clamp=true` and parameters are valid, producing an effect where upstream does
-  not.
+  so `BitmapData.applyFilter` leaves the source content, as the `filters/properties` fixture
+  confirms for the adapter. The documented bitmap convolution remains an open reference defect.
 - [x] Convolution has zero internal edge extension in 9.5.2 and public bounds are unchanged.
 
 ## `DisplacementMapFilter`

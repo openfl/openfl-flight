@@ -151,6 +151,32 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
   texture upload, and compositing. The public desktop Stage probe checks
   solid, bitmap, and gradient regions of one Shape in the presented window.
 
+## Filter defects observed in OpenFL 9.5.2
+
+- A short `ColorMatrixFilter.matrix` is retained as public state and the reference
+  shader indexes coefficients through element 19. The Flash color matrix contract
+  specifies 20 coefficients. Flight skips malformed matrices on WebGL, SDL and
+  Winit. The desktop Stage check places one before a valid convolution and verifies
+  the output of that convolution. [Flash ColorMatrixFilter matrix](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ColorMatrixFilter.html#matrix)
+- The 9.5.2 convolution shader samples a 3×3 neighborhood but never consumes
+  `clamp`, `color` or `alpha`. The Flash convolution contract uses those
+  values to select out-of-bounds samples. The shared descriptor passes them to
+  Flight along with the 9.5.2 bias and divisor conversion. The desktop Stage check
+  verifies the color of an out-of-bounds tap. [Flash ConvolutionFilter clamp](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html#clamp)
+- The guarded bitmap fixture records convolution as a no-op. 9.5.2 inherits
+  the base bitmap implementation. Its displacement implementation likewise
+  ignores `sourceRect` and `destPoint`, and its color matrix path reads the
+  receiver with swapped destination translations. Those captured bitmap
+  semantics still match the adapter.
+- 9.5.2 can leave stale blur padding after a quality-only change, bevel
+  padding after a type-only change, shadow pass counts after an inner or
+  quality change, and glow pass counts after setters calculate from the old
+  values. The guarded `filters/properties` fixture captures those sequences.
+- The guarded displacement display capture returns the same leading edge for all
+  four modes. The Flash displacement contract defines four different modes. The
+  existing WebGL, SDL and Winit Stage probes check the mode-specific output and
+  changes to the map bitmap. [Flash DisplacementMapFilter mode](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DisplacementMapFilter.html#mode)
+
 ## Carried native window geometry binding
 
 - `native/desktop-window/` exposes Flight's SDL and Winit window geometry
