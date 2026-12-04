@@ -106,7 +106,7 @@ export async function exerciseStarling(send, evaluate, output) {
           const bounds = button.getBounds(star.stage);
           // Starling applies its default 15-point bottom gesture margin to
           // the WEB platform. Part of the Back button sits inside that margin.
-          const bottom = star.stage.stageHeight - (star.ignoreSystemGestures ? 15 : 0);
+          const bottom = star.stage.stageHeight - (star.discardSystemGestures ? 15 : 0);
           return { x: bounds.x, y: bounds.y, width: bounds.width, height: Math.min(bounds.bottom, bottom) - bounds.y };
         })()`);
         if (!back || back.height <= 0) throw new Error('Back button has no clickable area inside the viewport');
