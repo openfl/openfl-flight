@@ -5,13 +5,7 @@ import flight.AudioChannel;
 import flight.AudioResource;
 import flight.SdlServiceHost;
 
-#if hl
-import flight._hl._fn.Media as MediaAbi;
-private typedef ChannelPointer = hl.Bytes;
-#else
-import flight._cpp._fn.Media as MediaAbi;
-private typedef ChannelPointer = cpp.Star<cpp.Void>;
-#end
+private typedef ChannelPointer = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
 
 @:noCompletion
 class FlightDesktopAudio
@@ -30,41 +24,6 @@ class FlightDesktopAudio
 			loops:Int):AudioChannel
 	{
 		return cast DeviceAbi.play(host, device, resource, position, gain, pan, loops);
-	}
-
-	public static inline function dispose(channel:AudioChannel):Void
-	{
-		MediaAbi.destroyAudioChannel(cast channel);
-		MediaAbi.freeAudioChannelRef(channel);
-	}
-
-	public static inline function isPlaying(channel:AudioChannel):Bool
-	{
-		return MediaAbi.isAudioChannelPlaying(cast channel);
-	}
-
-	public static inline function position(channel:AudioChannel):Float
-	{
-		return MediaAbi.getAudioChannelCurrentTime(cast channel);
-	}
-
-	public static inline function repeatFrom(channel:AudioChannel, start:Float):Void
-	{
-		MediaAbi.setAudioChannelLoopRegion(cast channel, start, MediaAbi.getAudioChannelDuration(cast channel));
-	}
-
-	public static function seek(channel:AudioChannel, position:Float, repeatStart:Float):Void
-	{
-		// A seek can precede the offset used for subsequent repeats.
-		if (repeatStart > 0) MediaAbi.clearAudioChannelLoopRegion(cast channel);
-		MediaAbi.setAudioChannelCurrentTime(cast channel, position);
-		if (repeatStart > 0) repeatFrom(channel, repeatStart);
-	}
-
-	public static inline function transform(channel:AudioChannel, gain:Float, pan:Float):Void
-	{
-		MediaAbi.setAudioChannelGain(cast channel, gain);
-		MediaAbi.setAudioChannelPan(cast channel, pan);
 	}
 }
 

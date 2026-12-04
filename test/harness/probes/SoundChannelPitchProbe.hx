@@ -63,15 +63,22 @@ class SoundChannelPitchProbe
 			sound.close();
 			if (slowPosition < 25 || fastPosition < slowPosition * 2.5 || fastPosition > slowPosition * 5.5)
 				throw 'Playback rates did not change sample advancement ($slowPosition ms and $fastPosition ms).';
+			#if sys
+			Sys.println('PASS independent live pitch ($slowPosition ms and $fastPosition ms)');
+			#else
 			trace('PASS independent live pitch ($slowPosition ms and $fastPosition ms)');
+			#end
 			done();
 		});
 	}
 
 	static function afterPlayback(callback:Void->Void):Void
 	{
-		#if (html5 || pitch_reference)
+		#if html5
 		haxe.Timer.delay(callback, 250);
+		#elseif pitch_reference
+		Sys.sleep(0.25);
+		callback();
 		#else
 		final stage = openfl.Lib.current;
 		final end = haxe.Timer.stamp() + 0.25;
