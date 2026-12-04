@@ -149,15 +149,32 @@ class FlightWebBitmapCaches
 						EffectsGl.registerGlCustomShaderSource(cacheState, key, FlightWebShaderSource.filterFragment(shader));
 					FlightWebShaderFilterInputs.record(shaderFilter.__flightInputs, content);
 				}
-				final map = Std.isOfType(filter, DisplacementMapFilter) ? (cast filter : DisplacementMapFilter).mapBitmap : null;
+				final displacementFilter = Std.downcast(filter, DisplacementMapFilter);
+				final map = displacementFilter == null ? null : displacementFilter.mapBitmap;
 				final hasMap = map != null && map.__flightBitmap != null;
 				if (hasMap)
 				{
 					content.push(map.__flightBitmap);
 					content.push(map.__flightBitmap.version);
+					final point = displacementFilter.mapPoint;
+					content.push(point == null ? 0 : point.x);
+					content.push(point == null ? 0 : point.y);
+					content.push(displacementFilter.componentX);
+					content.push(displacementFilter.componentY);
+					content.push(displacementFilter.scaleX);
+					content.push(displacementFilter.scaleY);
+					content.push(displacementFilter.mode);
+					content.push(displacementFilter.color);
+					content.push(displacementFilter.alpha);
 				}
+				final adjustment = filter.__getFlightColorAdjustment();
 				if (hasMap || runner != null) hasEffect = true;
-				if (hasMap || runner != null || filter.__getFlightColorAdjustment() != null) passes.push({filter: filter, runner: runner});
+				if (hasMap || runner != null || adjustment != null)
+				{
+					passes.push({filter: filter, runner: runner});
+					content.push(effect);
+					content.push(adjustment);
+				}
 			}
 			if (!hasEffect) passes.resize(0);
 		}
@@ -189,6 +206,10 @@ class FlightWebBitmapCaches
 		final width = Math.ceil(rasterBounds.right) - x;
 		final height = Math.ceil(rasterBounds.bottom) - y;
 		if (width <= 0 || height <= 0 || width > maxTextureSize || height > maxTextureSize) return false;
+		content.push(x);
+		content.push(y);
+		content.push(width);
+		content.push(height);
 
 		var entry = entries.get(source);
 		if (entry == null)

@@ -471,7 +471,7 @@ class PublicStageWebSmoke
 		final pixels = new Uint8Array(4);
 		var step = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
-			if (step > 2) return;
+			if (step > 3) return;
 			gl.readPixels(128, gl.drawingBufferHeight - 69 - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 			switch (step++)
 			{
@@ -487,8 +487,11 @@ class PublicStageWebSmoke
 					shape.filters = [matrix, glow];
 				case 1:
 					if (pixels[0] < pixels[2] + 12) throw 'Filter order did not change the glow color: $pixels';
-					shape.filters = [];
+					(cast shape.filters[1] : GlowFilter).color = 0x0000FF;
 				case 2:
+					if (pixels[2] < pixels[0] + 12) throw 'Editing the stored glow did not refresh the cached parent: $pixels';
+					shape.filters = [];
+				case 3:
 					if (shape.cacheAsBitmap || pixels[0] != 0x11 || pixels[1] != 0x11 || pixels[2] != 0x11)
 						throw 'Removing filters did not restore the uncached child: $pixels';
 					checkCachePixel(gl, 134, 68, 0x00CC00);
