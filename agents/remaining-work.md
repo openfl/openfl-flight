@@ -56,8 +56,10 @@ separately cover whether the CLI can compile and run a project.
 1. **FlxInvaders HTML5 startup.** Builder3 built unmodified FlxInvaders
    3.3.1 with HaxeFlixel 6.2.1 and Haxe 4.3.7 through both Lime CLIs.
    Chromium verified the reference artwork. Flight creates a 640×480
-   canvas and enters manifest loading, then times out before
-   `ApplicationMain.start`. The attached Flight web pitch probe passed
+   canvas and decodes the preloaded audio. The first font fails before
+   `ApplicationMain.start`. The generated manifest gives
+   `flixel/fonts/nokiafc22.ttf` a stock asset class name without the path
+   to the TTF copied by the Flight build. The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.
 2. **integration, SDK packaging.** Verify the generated executables and
