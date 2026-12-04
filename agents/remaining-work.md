@@ -20,6 +20,10 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
    touch each open, render, and return from 11 of the 12 scenes. The Stage
    routes browser contacts and emits compatible mouse events for the
    primary contact. The Back probe clicks above Starling's gesture margin.
+   Chromium touch emulation reports one touch point. OpenFL reports
+   `supportsCursor=true`, `supportsTouchEvents=false`, and
+   `inputMode=touchPoint`. The scene walk covers touch-driven browser
+   input through the compatible primary mouse sequence.
 
    | Owner | Observed failure |
    | --- | --- |
