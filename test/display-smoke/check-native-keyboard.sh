@@ -18,18 +18,16 @@ trap cleanup EXIT HUP INT TERM
 : > "$work/probe.log"
 SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
-for _ in $(seq 1 100); do
-  if grep -q '^OPENFL_NATIVE_KEYBOARD_READY$' "$work/probe.log"; then break; fi
-  if ! kill -0 "$probe" 2>/dev/null; then
-    cat "$work/probe.log" >&2
-    exit 1
-  fi
-  sleep 0.04
-done
-if ! grep -q '^OPENFL_NATIVE_KEYBOARD_READY$' "$work/probe.log"; then
+wait_for_marker() {
+  for _ in $(seq 1 100); do
+    if grep -q "^$1\$" "$work/probe.log"; then return; fi
+    if ! kill -0 "$probe" 2>/dev/null; then break; fi
+    sleep 0.04
+  done
   cat "$work/probe.log" >&2
   exit 1
-fi
+}
+wait_for_marker OPENFL_NATIVE_KEYBOARD_READY
 
 window=
 for _ in $(seq 1 100); do
@@ -46,17 +44,11 @@ fi
 xdotool windowfocus --sync "$window"
 # Send the key while the host may still be processing the focus change.
 xdotool key a
-for _ in $(seq 1 100); do
-  if grep -q '^OPENFL_NATIVE_KEYBOARD_FOCUSED$' "$work/probe.log"; then break; fi
-  if ! kill -0 "$probe" 2>/dev/null; then break; fi
-  sleep 0.04
-done
-if ! grep -q '^OPENFL_NATIVE_KEYBOARD_FOCUSED$' "$work/probe.log"; then
-  cat "$work/probe.log" >&2
-  exit 1
-fi
+wait_for_marker OPENFL_NATIVE_KEYBOARD_FOCUSED
 # PointerRoot is X11's special focus value for returning focus to the screen.
 xdotool windowfocus --sync 1
+wait_for_marker OPENFL_NATIVE_KEYBOARD_BLURRED
+xdotool windowfocus --sync "$window"
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
   exit 1

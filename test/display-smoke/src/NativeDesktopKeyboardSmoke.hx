@@ -45,6 +45,8 @@ class NativeDesktopKeyboardSmoke
 			releaseFocus();
 			Sys.println("OPENFL_NATIVE_KEYBOARD_FOCUSED");
 			while (otherFocus.length < 2 && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
+			Sys.println("OPENFL_NATIVE_KEYBOARD_BLURRED");
+			while (otherFocus.length < 3 && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
 		}
 		catch (error:Dynamic)
 		{
@@ -54,7 +56,7 @@ class NativeDesktopKeyboardSmoke
 		host.close();
 		if (events.join(",") != "down,a,up") throw 'Unexpected $backend keyboard sequence $events';
 		if (otherEvents.join(",") != "down") throw 'Unexpected independent $backend keyboard sequence $otherEvents';
-		if (focus.join(",") != "true" || otherFocus.join(",") != "true,false") throw 'Unexpected $backend focus changes $focus and $otherFocus';
+		if (focus.join(",") != "true" || otherFocus.join(",") != "true,false,true,false") throw 'Unexpected $backend focus changes $focus and $otherFocus';
 		Sys.println('PASS native $backend shared keyboard, committed text and focus events');
 	}
 }

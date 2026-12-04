@@ -35,14 +35,19 @@ class WindowEvents
 	{
 		if (closed) return;
 		closed = true;
-		focused = false;
+		var failure:haxe.Exception = null;
+		if (focused)
+		{
+			focused = false;
+			try focus.dispatch(false) catch (error:haxe.Exception) failure = error;
+		}
 		focus.clear();
 		try closing.dispatch(true) catch (error:haxe.Exception)
 		{
-			closing.clear();
-			throw error;
+			if (failure == null) failure = error;
 		}
 		closing.clear();
+		if (failure != null) throw failure;
 	}
 
 	public function checkOpen():Void

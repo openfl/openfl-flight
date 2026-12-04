@@ -132,15 +132,17 @@ class BrowserFlightSmoke
 
 	static function checkBrowserPointer(host:FlightWebWindow):Void
 	{
-		final closed:Array<Int> = [];
-		host.input.events.subscribeClose(() -> closed.push(1));
-		host.input.events.subscribeClose(() -> closed.push(2));
+		final closed:Array<String> = [];
+		host.canvas.focus();
+		host.input.events.subscribeFocus(focused -> { if (!focused) closed.push("blur"); });
+		host.input.events.subscribeClose(() -> closed.push("left"));
+		host.input.events.subscribeClose(() -> closed.push("right"));
 		Signals.connectSignal(host.input.manager.onPointerDown, event -> {
 			final bounds = host.canvas.getBoundingClientRect();
 			if (event.pointerType == "mouse" && event.button == 0 && event.x - bounds.left == 28 && event.y - bounds.top == 12)
 			{
 				if (!host.close() || host.frame.context != null) throw "Flight browser window did not release its frame.";
-				if (closed.join(",") != "1,2" || WebInput.forCanvas(host.canvas) != null) throw 'Unexpected browser close callbacks $closed';
+				if (closed.join(",") != "blur,left,right" || WebInput.forCanvas(host.canvas) != null) throw 'Unexpected browser close callbacks $closed';
 				Browser.document.body.setAttribute("data-flight-app", "pass");
 			}
 		});

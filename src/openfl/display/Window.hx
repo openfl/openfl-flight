@@ -446,6 +446,8 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 
 	private function __onWebFocus(active:Bool):Void
 	{
+		// The Stage receives its close-specific deactivation from __onWebClose.
+		if (__webWindow.input.events.closed) return;
 		if (active)
 		{
 			if (stage != null) stage.__windowFocusIn();
@@ -748,6 +750,8 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 
 	private function __onDesktopFocus(active:Bool):Void
 	{
+		// The Stage receives its close-specific deactivation before desktop teardown.
+		if (__desktopHost.input.events.closed) return;
 		__syncDesktopBounds();
 		final current = stage;
 		if (current == null) return;
