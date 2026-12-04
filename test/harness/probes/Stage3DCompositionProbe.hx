@@ -14,6 +14,7 @@ import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.display.Stage3D;
 import openfl.display3D.Context3D;
+import openfl.display3D.Context3DClearMask;
 import openfl.display3D.IndexBuffer3D;
 import openfl.display3D.Program3D;
 import openfl.events.ErrorEvent;
@@ -102,7 +103,7 @@ class Stage3DCompositionProbe extends Sprite
 		context.present();
 		texture.dispose();
 		#if openfl_flight_web
-		renderConnection = Signals.connectSignalTracked(cast stage.window.onRender, check);
+		renderConnection = Signals.connectSignalTracked(cast stage.window.onRender, (render:flighthost.RenderContext) -> check(render.webgl));
 		#else
 		stage.window.onRender.add(checkLime, false, -100);
 		#end
@@ -282,8 +283,16 @@ class Stage3DCompositionProbe extends Sprite
 				layer.context3D.present();
 			case 2:
 				expect(70, 41, 0, 255, 255);
-				layer.visible = false;
+				layer.context3D.clear(0, 0, 0, 0, 1, 0, Context3DClearMask.DEPTH);
+				layer.context3D.present();
 			case 3:
+				expect(70, 41, 0, 0, 0);
+				layer.context3D.clear(0, 1, 1, 1);
+				layer.context3D.present();
+			case 4:
+				expect(70, 41, 0, 255, 255);
+				layer.visible = false;
+			case 5:
 				expect(70, 41, 17, 17, 17);
 				if (gl.getError() != gl.NO_ERROR) throw "Stage3D presentation reported a GL error";
 				#if openfl_flight_web
@@ -350,9 +359,9 @@ class Stage3DCompositionProbe extends Sprite
 			context.present();
 			layer.visible = true;
 		});
-		Signals.connectSignal(cast window.onRenderContextRestored, restored -> {
+		Signals.connectSignal(cast window.onRenderContextRestored, (restored:flighthost.RenderContext) -> {
 			final context = layer.context3D;
-			if (restored != gl || context == null || context == oldContext) throw "Render context restoration preceded Stage3D recreation.";
+			if (restored.webgl != gl || context == null || context == oldContext) throw "Render context restoration preceded Stage3D recreation.";
 			renderConnection = Signals.connectSignalTracked(cast window.onRender, _ -> {
 				Signals.disconnectSignalConnection(renderConnection);
 				final pixel = new UInt8Array(4);

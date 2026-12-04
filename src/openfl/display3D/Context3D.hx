@@ -176,7 +176,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		if (gl == null) return;
 		__activeGL();
 		__withDrawTarget(function() __clearGL(red, green, blue, alpha, depth, stencil, mask));
-		if (__renderTexture == null && __stageBuffers != null) __stageBufferCleared = true;
+		if ((mask & Context3DClearMask.COLOR) != 0 && __renderTexture == null && __stageBuffers != null) __stageBufferCleared = true;
 		#end
 	}
 

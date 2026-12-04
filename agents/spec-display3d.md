@@ -91,9 +91,10 @@ Legend:
 - [x] Indexed GL drawing uses the bound program, vertex layout, constants, and index data. Evidence
   — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
-- [x] `present` swaps the Stage3D buffers and composites with the display list. Evidence —
+- [x] `present` swaps the Stage3D buffers and composites with the display list. A depth-only
+  clear leaves the next presented color transparent, matching OpenFL 9.5.2. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
-  [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx).
+  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 - [x] `drawToBitmapData` reads Stage3D pixels into a Flight bitmap, including source rectangles and
   destination placement in the GL probes. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and

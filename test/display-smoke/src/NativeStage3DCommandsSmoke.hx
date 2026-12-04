@@ -2,6 +2,7 @@ import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D.Context3D;
+import openfl.display3D.Context3DClearMask;
 import openfl.display3D.IndexBuffer3D;
 import openfl.display3D._internal.AGALConverter;
 import openfl.display3D._internal.AGALProgramBindings;
@@ -146,7 +147,15 @@ class NativeStage3DCommandsSmoke
 		indices.dispose();
 		indices.dispose();
 		program.dispose();
-		if (gl.getError() != 0) throw "The cube render targets reported a GL error.";
+		context.present();
+		context.clear(0, 0, 1, 1);
+		context.present();
+		context.clear(0, 0, 0, 0, 1, 0, Context3DClearMask.DEPTH);
+		context.present();
+		// Read the presented image through the back buffer without another Context3D clear.
+		buffers.present();
+		buffers.readBack(() -> checkPixel(gl, 1, 1, "00000000"));
+		if (gl.getError() != 0) throw "The Context3D render targets reported a GL error.";
 	}
 
 	private static function checkRegisterUploads(context:Context3D, gl:GLContext, indices:IndexBuffer3D):Void
