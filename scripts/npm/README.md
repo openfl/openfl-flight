@@ -125,6 +125,11 @@ passing `starling/v2.8` after the options. The score is written to
 `result.json` and Royale diagnostics are retained in each entry's
 `compile.log`.
 
+The acceptance gate links the Royale SDK's `frameworks/js/libs/XMLJS.swc`
+and `CoreJS.swc`. XMLJS supplies the AS3 `XML` and `XMLList` types, and
+CoreJS supplies the debugging helpers they use. These libraries come from
+the local `ROYALE_HOME` checkout.
+
 The audit lists every file and SWC entry and compares manifest fields.
 The candidate distributes the compatibility runtime, the SWF exporter, and
 linked source maps with gzip and Brotli variants of the minified bundle.

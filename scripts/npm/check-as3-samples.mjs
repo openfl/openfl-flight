@@ -22,6 +22,7 @@ if (reference) {
 }
 const sdk = process.env.ROYALE_HOME;
 if (!sdk || !output) throw new Error('Set ROYALE_HOME and pass <samples checkout> <generator checkout> <npm package> <output dir>');
+const royaleLibraries = ['XMLJS.swc', 'CoreJS.swc'].map(filename => path.join(sdk, 'frameworks/js/libs', filename));
 const swfSamples = new Map([
   ['demos/NyanCat', ['assets/library.swf', 'assets/library.bundle']],
   ['features/display/UsingSWFAssets', ['assets/layout.swf', 'layout.bundle']],
@@ -108,6 +109,7 @@ function reportOpenFLError(error) {
   const compiler = await run(java, ['-jar', path.join(sdk, 'js/lib/mxmlc.jar'),
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
     '-output=' + directory, '-html-template=' + htmlTemplate, '-debug=true',
+    ...royaleLibraries.map(filename => '-library-path+=' + filename),
     ...libraries.map(filename => '-external-library-path+=' + filename),
     ...sources.map(source => '-source-path+=' + source), ...compilerOptions, main], project);
   writeFileSync(path.join(directory, 'compile.log'), compiler.text);
