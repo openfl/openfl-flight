@@ -60,6 +60,28 @@ When landing or re-pinning a producer patch, update the register and
 run the patch gate on clean pinned sources, rebuild the desktop package, and
 run the matching behavior probes. See the [Haxe consumer route](../README.md).
 
+## Lime 8.3.2 media and input device gaps
+
+The [Lime API snapshot](../test/fixtures/lime-8.3.2-public-api.json) records
+736 `lime.media` declaration keys in the hxcpp profile and 708 in the
+JavaScript profile. Both record 63 keys for `Gamepad`, `GamepadAxis`,
+`GamepadButton`, `Joystick`, `JoystickHatPosition` and `Touch`. The hxcpp
+media inventory includes 340 OpenAL, 58 Vorbis and 35 Howler keys. The
+HaxeFlixel coupling points determine implementation order within this scope.
+
+| Lime surface | Reusable Flight behavior | Gap to cover |
+| --- | --- | --- |
+| `AudioBuffer` and `AudioSource` | The [native decoder](../src/openfl/media/_internal/FlightNativeAudioCodecs.hx) loads bytes into a Flight audio resource. The [desktop channel](../src/openfl/media/_internal/FlightDesktopAudio.hx) supplies playback, position, seek, repeat regions, gain and pan. [Queued samples](../src/openfl/media/_internal/FlightDesktopAudioSamples.hx) share the SDL device. | Accept Lime-owned byte buffers and PCM formats, preserve `src` ownership and future completion, and expose the time/length/offset/loop policy of `AudioSource`. The current desktop facade also needs pause/resume, pitch and 3D positioning. Streaming sources need independent decode cursors and queued-buffer lifetime. |
+| `AudioManager`, `AudioContext` and OpenAL | Flight exposes an audio device and channel operations. | The current facade lacks Lime's public device/context lifecycle and the AL object and listener model. Implement buffer/source queues, spatial mixing, and effects and filter state in the shared audio backend. Keep browser and Flash context selection and lifetime at the API boundary. |
+| Vorbis and Howler | Flight's native path produces decoded resources. Browser playback can share the host audio context. | `VorbisFile` needs public metadata, packed and float reads, logical bitstream selection, seek/tell, and explicit cleanup. The browser `Howl` and `Howler` externs need a supported provider with the same lifecycle and playback events. |
+| `Gamepad` | The [desktop SDL producer](../native/desktop-gamepad/openfl_desktop_gamepad.rs) already supplies connect and disconnect records, names, six axes and 15 buttons through either desktop window host. [OpenFL browser gamepads](../src/openfl/ui/GameInput.hx) consume Flight's gamepad records. | Share one device inventory and subscription with OpenFL. Supply GUID lookup, mapping updates and rumble in the shared producer, and map browser standard controllers and vibration through the browser provider. |
+| `Joystick` | The desktop SDL service and browser navigator can enumerate devices. | The current controller poller needs raw joysticks, including unmapped devices, with per-device axis, button and hat counts and ordered changes. In the Lime facade, keep Joystick and Gamepad events and registries independent when both describe the same physical device. |
+| `Touch` | The browser can report individual contacts. The [desktop pointer queue](../src/openfl/display/_internal/FlightDesktopPointerInput.hx) already orders window-scoped pointer records. | The desktop pointer record needs a contact lane carrying device ID, contact ID, pressure, position and deltas. Lime keeps contact state across start, move and end, normalizes browser coordinates to the window, and dispatches cancellation on the browser route. Keep mouse synthesis in the facade so an actual contact reaches both facades once. |
+
+The shared host must deliver ordered audio and input observations to both
+facades with independent subscription lifetimes. The existing host ownership
+and implementation order are in the [shared host plan](lime-flight-plan.md).
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage
