@@ -5,12 +5,14 @@ OpenFL 9.5.2. A focused rerun on the newer Flight package passed unmodified
 AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
 `Demo_Web` compiles, and the font probe confirms registration and glyph pixels.
 
-1. **builder, Starling Stage3D startup.** With `Capabilities.version`
-   reporting `WEB 32,0,0,0`, the unmodified demo reaches
-   `Stage3D.requestContext3D("auto", "enhanced")`. The npm bundle then
-   throws `TypeError: t is not a function` inside a Haxe Timer callback
-   before any Stage3D create or error event or Starling initialization.
-   Two frames reached `nextFrame`.
+1. **builder3, Starling reflection XML.** With `Capabilities.version`
+   reporting `WEB 32,0,0,0`, Starling requests an enhanced Stage3D context,
+   receives a WebGL 2 context, and reaches `initializeRoot`. Asset loading
+   then fails at `typeXml.child("constant")` in `AssetManager.enqueue`.
+   The AS3 caller expects Royale XML from `describeType`. Flight returns a
+   Haxe Xml object. The previous Timer failure came from the trace hook
+   changing the receiver of the Stage3D request. The corrected hook
+   preserves the prototype method and its arity.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
