@@ -23,11 +23,19 @@ class FlightRunScript
 			return;
 		}
 
+		final support = Sys.getEnv("LIME_TOOLS_SUPPORT");
+		if (support == null || !FileSystem.exists(Path.join([support, "lime", "system", "CFFI.hx"])))
+		{
+			Sys.stderr().writeString("Set LIME_TOOLS_SUPPORT to the pinned Lime 8.3.2 src directory for the CLI's build-time helpers.\n");
+			Sys.exit(1);
+		}
 		final tools = Path.join([root, "tools"]);
 		final compilerArgs = [
-			"-cp", tools, "-cp", Path.join([tools, "platforms"]), "-cp", Path.join([root, "src"]),
-			"-lib", "hxp", "-lib", "format", "-D", "lime=8.3.2", "--run", "CommandLineTools"
+			"-cp", FileSystem.fullPath(support), "-cp", tools, "-cp", Path.join([tools, "platforms"]),
+			"-cp", Path.join([root, "src"]), "-lib", "hxp:1.3.1", "-lib", "format:3.8.0",
+			"-D", "lime=8.3.2", "-D", "nocffi", "-D", "lime_flight_tools", "--run", "CommandLineTools"
 		];
+		Sys.putEnv("LIME_FLIGHT_ROOT", root);
 		Sys.setCwd(caller);
 		Sys.exit(Sys.command("haxe", compilerArgs.concat(args).concat([caller])));
 	}

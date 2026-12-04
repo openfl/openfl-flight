@@ -621,13 +621,21 @@ class CommandLineTools
 					platform = new MacPlatform(command, project, targetFlags);
 
 				case LINUX:
+					#if lime_flight_tools
+					platform = new FlightPlatform(command, project, targetFlags);
+					#else
 					platform = new LinuxPlatform(command, project, targetFlags);
+					#end
 
 				case FLASH:
 					platform = new FlashPlatform(command, project, targetFlags);
 
 				case HTML5:
+					#if lime_flight_tools
+					platform = new FlightPlatform(command, project, targetFlags);
+					#else
 					platform = new HTML5Platform(command, project, targetFlags);
+					#end
 
 				// case FIREFOX:
 

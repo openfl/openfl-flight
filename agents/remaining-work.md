@@ -15,8 +15,10 @@ their effect on the two demos:
 1. **integration, Starling.** Global ArgumentError, Error.errorID and
    assignability from IllegalOperationError to Error, plus Royale's
    RegExpResult to Array coercion.
-2. **integration, AS3 Flixel Mode.** Function-scoped `length` diagnostics in
-   FlxObject and FlxTilemap. Mode's remaining compile log has four such errors.
+2. **integration, AS3 Flixel Mode.** Four unqualified `length` reads in
+   FlxObject and FlxTilemap. The pinned source has no declaration in those
+   functions. Resolve the upstream source discrepancy before changing the
+   compatibility compiler.
 3. **integration, font subsetting.** The browser receives full fonts when
    metadata specifies `unicodeRange`.
 Use the pinned archive and the command in the
@@ -37,12 +39,15 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-1. **builder3, CLI startup.** The reference renders FlxInvaders and Mode on
-   HTML5 and Linux HashLink. The candidate stops at `haxelib run lime` with
-   “does not have a run script” in all four rows.
-2. **builder3, application and window coupling.** Once the CLI starts, run the
-   same gate to expose compile and startup failures. The
-   [Lime inventory](lime-inventory.md) records the first types to wire.
+1. **builder3, application and window coupling.** The Flight CLI parses the
+   pinned FlxInvaders and Mode projects and produces ApplicationMain,
+   ManifestResources and copied assets. Haxe reports the missing
+   ApplicationBootstrap, Application and WindowAttributes facades.
+2. **builder, graphics backing.** RenderContext is among the first missing
+   types after project generation.
+3. **integration, SDK packaging.** Verify the generated apps once their
+   dependencies compile. The reference renders both demos on HTML5 and
+   Linux HashLink.
 
 The Linux C++ reference build hit a local `cc1plus` segmentation fault.
 The verified Linux rows use HashLink.

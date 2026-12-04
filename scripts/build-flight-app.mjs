@@ -3,9 +3,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import os from 'node:os';
 import path from 'node:path';
 
-const [target, packagePath, sourcePath, main, outputPath, assetsPath] = process.argv.slice(2);
+const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml] = process.argv.slice(2);
 if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
-  throw new Error('Usage: node scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir]');
+  throw new Error('Usage: node scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir] [project HXML]');
 }
 const root = path.resolve(import.meta.dirname, '..');
 const flight = path.resolve(packagePath);
@@ -18,6 +18,7 @@ if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_W
 }
 
 const args = [
+  ...(projectHxml ? [path.resolve(projectHxml)] : []),
   '-cp', path.join(root, 'src'), '-cp', path.join(root, 'shared/src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', 'flight=0.6.0', '-D', 'openfl=9.5.2',
   '-main', main, '-dce', 'full',
@@ -27,10 +28,11 @@ const compilerDirectory = mkdtempSync(path.join(os.tmpdir(), 'openfl-app-'));
 try {
   if (target === 'web') {
     const entry = path.join(compilerDirectory, 'entry.mjs');
+    if (projectHxml) args.push('-cp', path.join(flight, 'tools/esm'));
     args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
       '--macro', 'EsmGenerator.use()', '-js', entry);
-    run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
+    run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);
     run(process.execPath, [path.join(root, 'scripts/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
@@ -64,7 +66,7 @@ try {
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_graphics.h')))
       args.push('-D', 'openfl_flight_desktop_graphics');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
-    run(process.env.HAXE_COMMAND ?? 'haxe', args, compilerDirectory);
+    run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);
   }
   if (assetsPath) cpSync(path.resolve(assetsPath), path.join(output, 'assets'), { recursive: true });
 } finally {

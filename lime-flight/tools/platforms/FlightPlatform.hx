@@ -1,0 +1,165 @@
+import haxe.Json;
+import haxe.Template;
+import hxp.Haxelib;
+import hxp.Path;
+import hxp.System;
+import lime.tools.AssetHelper;
+import lime.tools.AssetType;
+import lime.tools.HTML5Helper;
+import lime.tools.HXProject;
+import lime.tools.Platform;
+import lime.tools.PlatformTarget;
+import sys.FileSystem;
+import sys.io.File;
+
+class FlightPlatform extends PlatformTarget
+{
+	static final replacedDefines = [
+		"lime-canvas", "lime-dom", "lime-webgl", "lime-howlerjs", "howlerjs", "lime-cffi", "lime-opengl",
+		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz"
+	];
+
+	final root:String;
+	final haxeDirectory:String;
+	final bin:String;
+	final sdk:String;
+	final runtime:String;
+	final executable:String;
+
+	public function new(command:String, project:HXProject, flags:Map<String, String>)
+	{
+		super(command, project, flags);
+		root = FileSystem.fullPath(Sys.getEnv("LIME_FLIGHT_ROOT"));
+		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
+		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
+		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path), outputTarget);
+		haxeDirectory = Path.combine(targetDirectory, "haxe");
+		bin = Path.combine(targetDirectory, "bin");
+		executable = outputPath(bin, project.app.file);
+		final flight = Haxelib.getPath(new Haxelib("flight"), true);
+		sdk = FileSystem.exists(Path.combine(flight, "haxelib.json")) ? flight : Path.directory(flight);
+	}
+
+	override function update():Void
+	{
+		System.mkdir(haxeDirectory);
+		System.mkdir(bin);
+		for (asset in project.assets)
+		{
+			if (asset.type == AssetType.TEMPLATE) continue;
+			final target = outputPath(bin, asset.targetPath);
+			System.mkdir(Path.directory(target));
+			AssetHelper.copyAssetIfNewer(asset, target);
+		}
+
+		final names = ["default"];
+		for (library in project.libraries)
+			if (library.name != "default") names.push(library.name);
+
+		var hxml = flags();
+		for (name in names)
+		{
+			final manifest = outputPath(haxeDirectory, name + ".json");
+			AssetHelper.createManifest(project, name, manifest);
+			hxml += '\n-resource "${manifest}@flight-manifest-${name}"';
+		}
+		write("ManifestResources.hx", {libraries: Json.stringify(names)});
+		var window = project.window;
+		final attributes = {
+			width: window.width, height: window.height, title: project.meta.title,
+			resizable: window.resizable, allowHighDPI: window.allowHighDPI,
+			frameRate: window.fps, background: window.background, fullscreen: window.fullscreen
+		};
+		final metadata = [
+			{key: '"name"', value: Json.stringify(project.meta.title ?? project.app.file)},
+			{key: '"file"', value: Json.stringify(project.app.file)},
+			{key: '"packageName"', value: Json.stringify(project.meta.packageName ?? "")},
+			{key: '"version"', value: Json.stringify(project.meta.version ?? "")}
+		];
+		write("ApplicationMain.hx", {
+			entry: Json.stringify(project.app.main),
+			attributes: Json.stringify(Json.stringify(attributes)),
+			metadata: metadata
+		});
+		File.saveContent(Path.combine(haxeDirectory, buildType + ".hxml"), hxml + "\n");
+	}
+
+	override function display():Void
+	{
+		Sys.println(flags());
+	}
+
+	override function build():Void
+	{
+		final script = Path.combine(Path.directory(root), "scripts/build-flight-app.mjs");
+		final hxml = Path.combine(haxeDirectory, buildType + ".hxml");
+		final output = runtime == "web" ? bin : Path.combine(targetDirectory, "obj");
+		final result = Sys.command("node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml]);
+		if (result != 0) Sys.exit(result);
+		if (runtime == "web") return;
+
+		final library = "libflight_ffi.so";
+		File.copy(Path.combine(sdk, "native/bin/Linux64/" + library), Path.combine(bin, library));
+		if (runtime == "hl")
+		{
+			File.copy(Path.combine(sdk, "ndll/Linux64/flight.hdll"), Path.combine(bin, "flight.hdll"));
+			File.copy(Path.combine(output, "app.hl"), Path.combine(bin, "app.hl"));
+			final launcher = Path.combine(root, "tools/templates/launch-hashlink.sh");
+			File.copy(launcher, executable);
+		}
+		else
+		{
+			File.copy(Path.combine(output, "ApplicationMain"), executable);
+		}
+		final chmod = Sys.command("chmod", ["+x", executable]);
+		if (chmod != 0) Sys.exit(chmod);
+	}
+
+	override function run():Void
+	{
+		if (runtime == "web")
+			HTML5Helper.launch(project, bin);
+		else
+		{
+			Sys.setCwd(bin);
+			final path = Sys.getEnv("LD_LIBRARY_PATH");
+			Sys.putEnv("LD_LIBRARY_PATH", path == null || path == "" ? bin : bin + ":" + path);
+			Sys.exit(Sys.command(executable, additionalArguments));
+		}
+	}
+
+	function flags():String
+	{
+		final context = project.templateContext;
+		final lines:Array<String> = context.HAXE_FLAGS.split("\n");
+		final kept = runtime == "web" ? ["lime-html5", "lime-threads", "no-compilation"]
+			: ["lime-native", "lime-threads", "lime-threads-deque", "no-compilation"];
+		final result = lines.filter(line -> {
+			if (line == "--macro openfl.utils._internal.ExtraParamsMacro.include()"
+				|| line == "--macro flight_hx.Package.configure()") return false;
+			if (!StringTools.startsWith(line, "-D ")) return true;
+			final name = line.substr(3).split("=")[0];
+			return !replacedDefines.contains(name);
+		});
+		for (define in kept)
+		{
+			final flag = "-D " + define;
+			if (!result.contains(flag)) result.push(flag);
+		}
+		return result.join("\n");
+	}
+
+	static function outputPath(directory:String, relative:String):String
+	{
+		final target = Path.normalize(Path.combine(directory, relative));
+		if (!StringTools.startsWith(target, directory + "/"))
+			throw 'Output path escapes project directory: ${relative}';
+		return target;
+	}
+
+	function write(filename:String, context:Dynamic):Void
+	{
+		final source = File.getContent(Path.combine(root, "tools/templates/" + filename));
+		File.saveContent(Path.combine(haxeDirectory, filename), new Template(source).execute(context));
+	}
+}

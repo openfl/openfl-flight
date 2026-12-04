@@ -52,7 +52,7 @@ class ExtraParamsMacro
 	{
 		#if (flight >= "0.6.0")
 		if (!Context.defined("html5") || !Context.defined("flight_esm")) return;
-		if (Context.defined("lime"))
+		if (Context.defined("lime") && !Context.defined("lime-flight"))
 		{
 			Context.fatalError("Flight ESM HTML5 uses the Lime-free OpenFL web host. See the haxelib build in README.md.",
 				Context.currentPos());

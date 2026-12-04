@@ -524,3 +524,19 @@ Set `HAXEFLIXEL_LINUX_RUNTIME=hl` to select HashLink using the installed Lime
 Linux dependencies. The HTML5 probe needs Chromium. The Linux probe needs
 Xvfb, xdotool and ImageMagick. The gate writes `result.json` and preserves the
 build and run logs for each pairing.
+
+## Flight CLI generated defines
+
+The Flight CLI preserves all project flags and classpaths from the vendored
+XML/HXP parser. It adds the following stock compatibility flags to the
+generated HXML and selects the Flight SDK compiler and host.
+
+| Route | Retained | Replaced |
+| --- | --- | --- |
+| HTML5 | `html5`, `web`, `openfl-html5`, `lime-html5`, `lime-threads`, `no-compilation`, `tools=8.3.2` | `lime-canvas`, `lime-dom`, `lime-webgl`, `lime-howlerjs`, `howlerjs` yield to `flight_esm` and `openfl_flight_web`. |
+| Linux | `linux`, `desktop`, `native`, `openfl-native`, `lime-native`, `lime-threads`, `lime-threads-deque`, `no-compilation`, `tools=8.3.2` | `lime-cffi`, `lime-opengl`, `lime-openal`, `lime-openalsoft`, `lime-vorbis`, `lime-curl`, `lime-cairo`, `lime-harfbuzz` yield to `openfl_flight_native_host` and the capabilities exposed by the desktop SDK. |
+
+Set `HXP_HAXELIB_ARCHIVE` and `FORMAT_HAXELIB_ARCHIVE` to the pinned local
+1.3.1 and 3.8.0 archives, and `FLIGHT_DESKTOP_HAXELIB` to the extracted
+Flight desktop SDK for the paired candidate Linux run. The gate verifies the
+archives and configures the CLI's isolated build-time source support.

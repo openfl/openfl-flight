@@ -100,5 +100,17 @@
     "commit": "cb6bdaeaf8d5ad921b0b08bdfbd9c45057316839",
     "archive": "https://codeload.github.com/AdamAtomic/Mode/tar.gz/cb6bdaeaf8d5ad921b0b08bdfbd9c45057316839",
     "sha256": "44806a1a0d338f2a5dea82f522d1ff98d37b59448dee16ce105278289c32ceb3"
+  },
+  "hxp": {
+    "version": "1.3.1",
+    "url": "https://lib.haxe.org/files/3.0/hxp-1,3,1.zip",
+    "sha256": "d1586369282541a7e762880dcadc3859b4b70196fa39b386203ec4c07da0e066",
+    "source": "Lime 8.3.2 CI and tools.hxml omit a version; selected this release for the isolated eval CLI."
+  },
+  "format": {
+    "version": "3.8.0",
+    "url": "https://lib.haxe.org/files/3.0/format-3,8,0.zip",
+    "sha256": "ea3a6725ee707d54965550d5331c8b1eab5c548c35b3680622fb0ffa15b509fd",
+    "source": "Lime 8.3.2 CI and tools.hxml omit a version; selected this release for the isolated eval CLI."
   }
 }

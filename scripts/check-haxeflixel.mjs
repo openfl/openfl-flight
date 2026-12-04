@@ -49,6 +49,16 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
   mkdirSync(temporary);
   const env = { ...process.env, HAXELIB_PATH: registry };
   if (process.env.HXCPP_HAXELIB) libraries.hxcpp = path.resolve(process.env.HXCPP_HAXELIB);
+  if (name === 'candidate') {
+    env.LIME_TOOLS_SUPPORT = path.join(limeReference, 'src');
+    for (const library of ['hxp', 'format']) {
+      const archive = process.env[library.toUpperCase() + '_HAXELIB_ARCHIVE'];
+      if (archive) {
+        verifyArchive(archive, library);
+        runSetup('haxelib', ['install', path.resolve(archive), '--quiet'], root, env);
+      }
+    }
+  }
   for (const [library, location] of Object.entries(libraries)) {
     runSetup('haxelib', ['dev', library, location], root, env);
   }
@@ -69,11 +79,15 @@ writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2)
 if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS')) process.exitCode = 1;
 
 function extract(filename, name) {
-  assert.equal(createHash('sha256').update(readFileSync(filename)).digest('hex'), pins[name].sha256, `${name} archive checksum`);
+  verifyArchive(filename, name);
   const directory = path.join(work, name);
   mkdirSync(directory);
   runSetup('tar', ['-xzf', filename, '--strip-components=1', '-C', directory], work);
   return directory;
+}
+
+function verifyArchive(filename, name) {
+  assert.equal(createHash('sha256').update(readFileSync(filename)).digest('hex'), pins[name].sha256, `${name} archive checksum`);
 }
 
 function verifyReference(directory, name, version) {
@@ -97,6 +111,9 @@ async function check(profile, demo, target) {
   const project = path.join(root, target, name);
   mkdirSync(path.dirname(project), { recursive: true });
   cpSync(path.join(demos, demo), project, { recursive: true });
+  if (profile === 'candidate' && target === 'linux' && process.env.FLIGHT_DESKTOP_HAXELIB) {
+    runSetup('haxelib', ['dev', 'flight', path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB)], root, env);
+  }
   const buildArgs = ['run', 'lime', 'build', target];
   if (target === 'linux' && linuxRuntime === 'hl') buildArgs.push('-hl');
   const build = await run('haxelib', buildArgs, project, { ...env, TMPDIR: temporary }, 600000);
@@ -148,12 +165,22 @@ function runSetup(command, args, cwd, env) {
 
 function run(command, args, cwd, env, timeout) {
   return new Promise(resolve => {
-    const child = spawn(command, args, { cwd, env });
+    const child = spawn(command, args, { cwd, env, detached: true });
     let text = '';
     child.stdout.on('data', value => text += value);
     child.stderr.on('data', value => text += value);
     child.on('error', error => text += error.message + '\n');
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeout);
+    const timer = setTimeout(() => {
+      text += `
+${command} exceeded its ${timeout / 1000}s timeout.
+`;
+      if (!child.pid) return;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+      }
+    }, timeout);
     child.on('close', code => {
       clearTimeout(timer);
       resolve({ code, text });
