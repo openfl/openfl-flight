@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
+const haxeflixel = process.argv[3] === '--haxeflixel';
 const starlingSample = as3Startup && process.argv[4] === 'starling/v2.8';
 const flixelSample = as3Startup && process.argv[4] === 'flixel/mode';
 const swfSample = as3Startup && !starlingSample && !flixelSample ? process.argv[4] : null;
@@ -31,9 +32,10 @@ const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const launchStarted = performance.now();
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
-  `--user-data-dir=${profile}`, swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
+  `--user-data-dir=${profile}`, haxeflixel ? '--window-size=800,650'
+    : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
-  ...(as3Startup ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(as3Startup || haxeflixel ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
@@ -85,13 +87,29 @@ try {
     return result.result.value;
   }
 
-  if (!as3Startup) {
+  if (!as3Startup && !haxeflixel) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: publicStageTouch ? 240 : 160, height: publicStageTouch ? 140 : 100,
       deviceScaleFactor: 1, mobile: false
     });
   }
-  if (as3Startup) {
+  if (haxeflixel) {
+    await until(async () => {
+      const canvas = await evaluate(`(() => {
+        const node = document.querySelector('canvas');
+        const rect = node?.getBoundingClientRect();
+        return rect?.width > 0 && rect?.height > 0 ? rect.toJSON() : null;
+      })()`);
+      if (!canvas) return false;
+      const points = Array.from({ length: 81 }, (_, index) => [
+        Math.round(canvas.width * ((index % 9) + 1) / 10),
+        Math.round(canvas.height * (Math.floor(index / 9) + 1) / 10),
+      ]);
+      const pixels = await samplePixels(send, evaluate, canvas, points);
+      return new Set(pixels.map(color => color.join(','))).size > 2;
+    }, 'HaxeFlixel canvas with rendered artwork', renderReadinessTimeout);
+    console.log('PASS HaxeFlixel HTML5 startup and artwork');
+  } else if (as3Startup) {
     const state = () => evaluate(`({
       canvas: document.querySelector('canvas') !== null,
       error: document.documentElement?.dataset.openflError,
