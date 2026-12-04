@@ -11,7 +11,7 @@ export function embedFlashAliases(swc) {
 
 export function buildFlashAliasCompiler(sdk, java, output) {
   const checkout = process.env.ROYALE_COMPILER_SOURCE ?? path.resolve(sdk, '../royale-compiler');
-  const patches = ['flash-aliases.patch', 'embed-compatibility.patch', 'startup-compatibility.patch'].map(filename => path.join(directory, filename));
+  const patches = ['flash-aliases.patch', 'embed-compatibility.patch', 'startup-compatibility.patch', 'reflection-metadata.patch'].map(filename => path.join(directory, filename));
   const working = path.join(output, 'source');
   const classes = path.join(output, 'classes');
   mkdirSync(working, { recursive: true });

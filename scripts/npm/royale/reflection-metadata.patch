@@ -1,0 +1,140 @@
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/PackageFooterEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/PackageFooterEmitter.java
+@@ -129,17 +129,17 @@
+ 			if (isInterface) write(JSRoyaleEmitterTokens.ROYALE_CLASS_INFO_INTERFACE_KIND);
+ 			else write(JSRoyaleEmitterTokens.ROYALE_CLASS_INFO_CLASS_KIND);
+-			//writeToken(ASEmitterTokens.SINGLE_QUOTE);
+-			
+-			if (isDynamic) {
+-				//only add the 'isDynamic' tag when it is needed
+-				write(ASEmitterTokens.SINGLE_QUOTE);
++			write(ASEmitterTokens.SINGLE_QUOTE);
++			if (!isInterface)
++			{
+ 				writeToken(ASEmitterTokens.COMMA);
+ 				write(JSRoyaleEmitterTokens.ROYALE_CLASS_INFO_IS_DYNAMIC);
+ 				writeToken(ASEmitterTokens.COLON);
+-				write(ASEmitterTokens.TRUE);
+-			} else {
+-				writeToken(ASEmitterTokens.SINGLE_QUOTE);
+-			}
+-			
++				write(Boolean.toString(isDynamic));
++				writeToken(ASEmitterTokens.COMMA);
++				write("isFinal");
++				writeToken(ASEmitterTokens.COLON);
++				write(Boolean.toString(tnode.hasModifier(ASModifier.FINAL)));
++			}
++
+ 		    write(ASEmitterTokens.BLOCK_CLOSE);
+ 		    write(ASEmitterTokens.SQUARE_CLOSE);
+@@ -211,4 +211,5 @@
+ 					reflectionKind,
+ 					varData,
++					constantData,
+ 					accessorData,
+ 					methodData,
+@@ -254,4 +255,5 @@
+ 
+ 	private ArrayList<VariableData> varData;
++	private ArrayList<VariableData> constantData;
+     private ArrayList<AccessorData> accessorData;
+     private ArrayList<MethodData> methodData;
+@@ -274,4 +276,5 @@
+     	}
+     	varData = new ArrayList<VariableData>();
++		constantData = new ArrayList<VariableData>();
+     	accessorData = new ArrayList<AccessorData>();
+     	methodData = new ArrayList<MethodData>();
+@@ -302,11 +305,20 @@
+             	IVariableNode varNode = (IVariableNode)dnode;
+                 String ns = varNode.getNamespace();
+-				boolean isConst = varNode.isConst();
+-				if (isConst) {
+-					//todo consider outputting consts, none output for now
++				if (getModel().suppressedExportNodes.contains(varNode))
+ 					continue;
+-				}
+-				//explicit exclusion from reflection data:
+-				if (getModel().suppressedExportNodes.contains(varNode)) {
++				if (varNode.isConst())
++				{
++					if (IASKeywordConstants.PUBLIC.equals(ns))
++					{
++						VariableData constant = new VariableData();
++						constant.name = varNode.getName();
++						constant.isStatic = isStatic;
++						ITypeDefinition type = varNode.getVariableTypeNode().resolveType(getProject());
++						constant.type = type == null ? "*" : fjs.formatQualifiedName(type.getQualifiedName(), true);
++						IMetaTagsNode tags = varNode.getMetaTags();
++						if (tags != null)
++							constant.metaData = tags.getAllTags();
++						constantData.add(constant);
++					}
+ 					continue;
+ 				}
+@@ -627,4 +639,12 @@
+     {
+ 
++        emitReflectionData(typeName, outputType, varData, Collections.<VariableData>emptyList(),
++                accessorData, methodData, metaData);
++    }
++
++    private void emitReflectionData(String typeName, ReflectionKind outputType,
++            List<VariableData> varData, List<VariableData> constants,
++            List<AccessorData> accessorData, List<MethodData> methodData, IMetaTagNode[] metaData)
++    {
+ 		emitReflectionDataStart(typeName);
+ 		boolean indented = false;
+@@ -742,4 +762,18 @@
+ 	 
+ 
++        if (!constants.isEmpty())
++        {
++            if (continueContent)
++                write(ASEmitterTokens.COMMA);
++            if (!indented)
++            {
++                indentPush();
++                indented = true;
++            }
++            writeNewline();
++            emitConstantReflection(typeName, constants);
++            continueContent = true;
++        }
++
+ 		if (accessorData.size() > 0) {
+ 			if (continueContent) {
+@@ -921,4 +955,32 @@
+     }
+     
++
++    private void emitConstantReflection(String typeName, List<VariableData> constants)
++    {
++        write("constants: function() {");
++        indentPush();
++        writeNewline();
++        write("return {");
++        indentPush();
++        for (int i = 0; i < constants.size(); i++)
++        {
++            VariableData constant = constants.get(i);
++            if (i > 0)
++                write(ASEmitterTokens.COMMA);
++            writeNewline();
++            write("'" + (constant.isStatic ? "|" : "") + formatJSStringValue(constant.name)
++                    + "': {type: '" + formatJSStringValue(constant.type)
++                    + "', access: 'readonly', declaredBy: '" + formatJSStringValue(typeName) + "'");
++            if (constant.metaData != null)
++                writeMetaData(constant.metaData, true, false);
++            write("}");
++        }
++        indentPop();
++        writeNewline();
++        write("};");
++        indentPop();
++        writeNewline();
++        write("}");
++    }
+ 
+ 	private void writeParameters(IParameterNode[] params)

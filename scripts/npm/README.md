@@ -143,6 +143,12 @@ its OpenFL definitions. The acceptance gate compiles a small Royale
 0.9.12 resolver overlay using the SDK's compiler sources and the JDK
 compiler module. Set `ROYALE_COMPILER_SOURCE` if the matching
 `royale-compiler` checkout is outside the SDK's parent directory.
+The reflection metadata overlay adds public declared constants to
+`ROYALE_REFLECTION_INFO().constants()`. Entries include declared type,
+read-only access, the declaring class, and retained metadata. The keys
+use Royale's `|` prefix for static members. Class records in
+`ROYALE_CLASS_INFO.names` include `isFinal` and `isDynamic`.
+
 Both packages in a paired Starling run use that resolver and the
 candidate's alias map. The ordinary AS3 entries use the stock compiler.
 
