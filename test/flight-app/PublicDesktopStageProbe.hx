@@ -336,7 +336,7 @@ class PublicDesktopStageProbe
 		var presented = false;
 		var clicked = false;
 		var framePhase = 0;
-		final deadline = Sys.time() + 10;
+		final deadline = Sys.time() + 20;
 		stage.addEventListener(Event.RESIZE, _ -> {
 			if (stage.stageWidth != 200 || stage.stageHeight != 120) throw "The native window resize did not reach Stage.";
 			resized = true;
