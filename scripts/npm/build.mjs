@@ -36,8 +36,10 @@ const as3Overrides = new Map([
     'public var checkPolicyFile:Boolean;\n\tpublic var imageDecodingPolicy:String;']]],
   ['system/System', [['public static function gc():void {}',
     'public static function gc():void {}\n\tpublic static function pauseForGCIfCollectionImminent(imminence:Number = 0.75):void {}']]],
-  ['display3D/textures/VideoTexture', [['public function attachNetStream(',
-    'public function attachCamera(camera:openfl.media.Camera):void {}\n\tpublic function attachNetStream(']]],
+  ['display3D/textures/VideoTexture', [
+    ['import openfl.net.NetStream;', 'import openfl.net.NetStream;\nimport openfl.media.Camera;'],
+    ['public function attachNetStream(', 'public function attachCamera(camera:Camera):void {}\n\tpublic function attachNetStream('],
+  ]],
 ].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
 const declarationOverrides = new Map([
   ['system/LoaderContext', ['checkPolicyFile: boolean;',
@@ -49,8 +51,9 @@ const declarationOverrides = new Map([
 ].map(([name, override]) => [`lib/openfl/${name}.d.ts`, [override]]));
 const shimDeclarations = new Map([
   ['lib/openfl/media/Camera.as', `package openfl.media {
+import openfl.events.EventDispatcher;
 /** @externs */
-public class Camera extends openfl.events.EventDispatcher {
+public class Camera extends EventDispatcher {
 	public static function get isSupported():Boolean { return false; }
 	public static function getCamera(name:String = null):Camera { return null; }
 }
