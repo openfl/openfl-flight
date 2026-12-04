@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildFlashAliasCompiler } from './royale-alias-compiler.mjs';
 
 const [samplesArg, generatorArg, npmArg, outputArg, ...options] = process.argv.slice(2);
 const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, outputArg]
@@ -15,7 +16,9 @@ if (references.length > 1 || references[0] === '--reference=') throw new Error('
 const reference = references.length ? path.resolve(references[0].slice('--reference='.length)) : null;
 const starlingOptions = options.filter(option => option.startsWith('--starling='));
 if (starlingOptions.length > 1 || starlingOptions[0] === '--starling=') throw new Error('Pass one --starling=<Starling v2.8 archive>');
-const selected = options.filter(option => !option.startsWith('--reference=') && !option.startsWith('--starling='));
+const flashAliases = options.includes('--flash-aliases');
+if (flashAliases && !starlingOptions.length) throw new Error('--flash-aliases requires --starling');
+const selected = options.filter(option => !option.startsWith('--reference=') && !option.startsWith('--starling=') && option !== '--flash-aliases');
 if (reference) {
   const { name, version } = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
   if (name !== 'openfl' || version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
@@ -53,6 +56,9 @@ if (selection.size && projects.length !== selection.size) {
   throw new Error(`Unknown AS3 sample: ${selected.filter(name => !projects.some(([project]) => name === project)).join(', ')}`);
 }
 projects.sort(([left], [right]) => left.localeCompare(right));
+const flashCompiler = flashAliases && projects.some(([name]) => name === starlingName)
+  ? buildFlashAliasCompiler(sdk, java, mkdtempSync(path.join(output, '.royale-aliases-')))
+  : null;
 const results = new Array(projects.length);
 let next = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {
@@ -70,8 +76,8 @@ writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2)
 for (const result of results) console.log(result.result, result.name, result.detail);
 if (results.some(result => result.result !== 'PASS')) process.exitCode = 1;
 
-async function check(name, project, npm, output) {
-  const swc = path.join(npm, 'dist/openfl.swc');
+async function check(name, project, packageRoot, output) {
+  const swc = path.join(packageRoot, 'dist/openfl.swc');
   const config = JSON.parse(readFileSync(path.join(project, 'asconfig.json')));
   const starling = name === starlingName;
   const directory = path.join(output, name);
@@ -106,7 +112,8 @@ function reportOpenFLError(error) {
   // The upstream project uses a SWF frame preloader. Compile its documented standalone demo entry.
   const main = path.join(sources[0], (starling ? 'Demo_Web' : config.mainClass.replaceAll('.', '/')) + '.as');
   const compilerOptions = starling ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
-  const compiler = await run(java, ['-jar', path.join(sdk, 'js/lib/mxmlc.jar'),
+  const launcher = starling && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc')) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
+  const compiler = await run(java, [...launcher,
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
     '-output=' + directory, '-html-template=' + htmlTemplate, '-debug=true',
     ...royaleLibraries.map(filename => '-library-path+=' + filename),
@@ -122,7 +129,7 @@ function reportOpenFLError(error) {
     return { name, result: 'compile failure', detail };
   }
   const web = path.join(directory, 'bin/js-debug');
-  copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
+  copyFileSync(path.join(packageRoot, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
   for (const [filename, specifier] of Object.entries({
     'pako.min.js': 'pako/dist/pako.min.js',
     'howler.min.js': 'howler/dist/howler.min.js',
@@ -148,7 +155,7 @@ function reportOpenFLError(error) {
     rmSync(bundle, { recursive: true, force: true });
     mkdirSync(path.dirname(bundle), { recursive: true });
     const env = { ...process.env, NODE_PATH: [path.join(samples, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
-    const exporter = await run(process.execPath, [path.join(npm, 'bin/openfl.js'), 'process', path.join(project, input), bundle], project, env);
+    const exporter = await run(process.execPath, [path.join(packageRoot, 'bin/openfl.js'), 'process', path.join(project, input), bundle], project, env);
     writeFileSync(path.join(directory, 'swf-build.log'), exporter.text);
     if (exporter.code !== 0 || !existsSync(path.join(bundle, 'library.json'))) {
       return { name, result: 'asset build failure', detail: 'OpenFL SWF exporter did not generate the bundle. See swf-build.log.' };

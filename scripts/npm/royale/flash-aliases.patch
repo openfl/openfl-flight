@@ -1,0 +1,74 @@
+--- a/org/apache/royale/compiler/internal/scopes/ASProjectScope.java
++++ b/org/apache/royale/compiler/internal/scopes/ASProjectScope.java
+@@ -683,14 +683,14 @@
+     public IDefinition[] findAllDefinitionsByName(Multiname multiname)
+     {
+         ArrayList<IDefinition> defs = new ArrayList<IDefinition>(1);
+-        getLocalProperty(project, defs, multiname.getBaseName(), multiname.getNamespaceSet());
++        getLocalProperty(project, defs, multiname.getBaseName(), OpenFLAliases.namespaces(project, multiname.getNamespaceSet()));
+         return defs.toArray(new IDefinition[defs.size()]);
+     }
+ 
+     public IDefinition findDefinitionByName(Multiname multiname, boolean ignoreAmbiguous)
+     {
+         ArrayList<IDefinition> defs = new ArrayList<IDefinition>(1);
+-        getLocalProperty(project, defs, multiname.getBaseName(), multiname.getNamespaceSet());
++        getLocalProperty(project, defs, multiname.getBaseName(), OpenFLAliases.namespaces(project, multiname.getNamespaceSet()));
+         if ((defs.size() == 1) || (ignoreAmbiguous && (defs.size() > 0)))
+             return defs.get(0);
+         return null;
+@@ -1635,7 +1635,7 @@
+ 
+     public void findDefinitionByName(Collection<IDefinition> defs, String baseName, Set<INamespaceDefinition> namespaceSet)
+     {
+-        getLocalProperty(project, defs, baseName, namespaceSet);
++        getLocalProperty(project, defs, baseName, OpenFLAliases.namespaces(project, namespaceSet));
+     }
+ 
+     /**
+@@ -1943,6 +1943,7 @@
+     // but that would have had worse performance. 
+     private void getLocalProperty(ICompilationUnit referencingCU, ICompilerProject project, Collection<IDefinition> defs, String baseName, Set<INamespaceDefinition> namespaceSet, boolean getContingents, INamespaceDefinition extraNamespace)
+     {
++        namespaceSet = OpenFLAliases.namespaces(project, namespaceSet);
+         IDefinitionSet defSet = getLocalDefinitionSetByName(baseName);
+         if (defSet != null)
+         {
+--- a/org/apache/royale/compiler/internal/scopes/ASScope.java
++++ b/org/apache/royale/compiler/internal/scopes/ASScope.java
+@@ -343,6 +343,7 @@
+      */
+     public boolean isPackageName(String p)
+     {
++        if (OpenFLAliases.isFlashPackage(p)) return true;
+         if (packageNames != null)
+         {
+             if (packageNames.contains(p))
+@@ -1629,6 +1630,16 @@
+             return null;
+ 
+         CompilerProject compilerProject = (CompilerProject)project;
++        if (qual.isPublicOrInternalNamespace() && OpenFLAliases.isMappedPackage(qual.getURI()))
++        {
++            ASProjectScope projectScope = compilerProject.getScope();
++            INamespaceDefinition canonical = compilerProject.getWorkspace().getPackageNamespaceDefinitionCache()
++                .get(OpenFLAliases.packageName(qual.getURI()), false);
++            List<IDefinition> definitions = new ArrayList<IDefinition>(1);
++            projectScope.findDefinitionByName(projectScope.getCompilationUnitForScope(this), definitions,
++                baseName, Collections.singleton(canonical), dt);
++            if (definitions.size() == 1) return filterWith(definitions.get(0), canEscapeWith);
++        }
+         ASScopeCache scopeCache = compilerProject.getCacheForScope(this);
+ 
+         IDefinition definition = scopeCache.findPropertyQualified(qual, baseName, dt);
+--- a/org/apache/royale/compiler/internal/tree/as/ImportNode.java
++++ b/org/apache/royale/compiler/internal/tree/as/ImportNode.java
+@@ -205,7 +205,7 @@
+     @Override
+     public String getImportName()
+     {
+-        return targetImportNode instanceof IIdentifierNode ? ((IIdentifierNode)targetImportNode).getName() : "";
++        return org.apache.royale.compiler.internal.scopes.OpenFLAliases.name(targetImportNode instanceof IIdentifierNode ? ((IIdentifierNode)targetImportNode).getName() : "");
+     }
+ 
+     @Override

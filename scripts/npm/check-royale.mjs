@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildFlashAliasCompiler } from './royale-alias-compiler.mjs';
 
 const sdk = process.env.ROYALE_HOME;
 const packagePath = process.argv[2];
@@ -50,6 +51,42 @@ try {
   ]);
   assert.match(dom, /data-result="pass"/);
   console.log('PASS Royale SWC JSModule retention and minified OpenFL browser consumer');
+  if (process.argv.includes('--flash-aliases')) {
+    const probe = fileURLToPath(new URL('../../test/royale/flash-aliases/', import.meta.url));
+    const output = path.join(temp, 'flash-probe');
+    const libraries = path.join(sdk, 'frameworks/js/libs');
+    const compiler = buildFlashAliasCompiler(sdk, java, path.join(temp, 'alias-compiler'));
+    run(java, [...compiler(swc), '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
+      '-external-library-path+=' + swc, '-compiler.targets=JS', '-debug=true', '-compiler.allow-import-aliases=true',
+      ...['XMLJS.swc', 'CoreJS.swc'].map(filename => '-library-path+=' + path.join(libraries, filename)),
+      '-source-path+=' + probe, '-output=' + output, path.join(probe, 'AliasIdentityProbe.as')]);
+    const browser = path.join(output, 'bin/js-debug');
+    copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(browser, 'openfl.min.js'));
+    const probePage = path.join(browser, 'integration.html');
+    writeFileSync(probePage, `<!doctype html><body>
+<script>window.CLOSURE_NO_DEPS = true;</script>
+<script src="./library/closure/goog/base.js"></script>
+<script src="./openfl.min.js"></script>
+<script src="./org/apache/royale/utils/Language.js"></script>
+<script src="./AliasSprite.js"></script>
+<script src="./AliasIdentityProbe.js"></script>
+<script>
+try {
+  new openfl.display.Application().createWindow({width: 160, height: 100});
+  window.verifyAliases = (a, b, sprite, stage) =>
+    a instanceof openfl.geom.Point && b instanceof openfl.geom.Point && a.constructor === b.constructor &&
+    sprite instanceof AliasSprite && sprite instanceof openfl.display.Sprite && stage instanceof openfl.display.Stage;
+  new AliasIdentityProbe();
+  document.body.dataset.result = "pass";
+} catch (error) { document.body.dataset.error = error.stack; }
+</script>`);
+    const probeDom = run(process.env.CHROMIUM ?? 'chromium', [
+      '--headless', '--enable-unsafe-swiftshader', '--user-data-dir=' + path.join(temp, 'chromium-alias'),
+      '--disable-background-networking', '--dump-dom', pathToFileURL(probePage).href,
+    ]);
+    assert.match(probeDom, /data-result="pass"/);
+    console.log('PASS Royale Flash and OpenFL constructor and type identity');
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
 }

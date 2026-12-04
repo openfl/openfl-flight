@@ -130,6 +130,20 @@ and `CoreJS.swc`. XMLJS supplies the AS3 `XML` and `XMLList` types, and
 CoreJS supplies the debugging helpers they use. These libraries come from
 the local `ROYALE_HOME` checkout.
 
+Pass `--flash-aliases` with `--starling` to exercise the Flash namespace
+mapping. The SWC build uses Python 3 to add an alias map generated from
+its OpenFL definitions. The acceptance gate compiles a small Royale
+0.9.12 resolver overlay using the SDK's compiler sources and the JDK
+compiler module. Set `ROYALE_COMPILER_SOURCE` if the matching
+`royale-compiler` checkout is outside the SDK's parent directory.
+Both packages in a paired Starling run use that resolver and the
+candidate's alias map. The ordinary AS3 entries use the stock compiler.
+
+Run `node scripts/npm/check-royale.mjs build/npm/openfl --flash-aliases`
+to check assignment, casts, reflection, Stage return values, and
+constructor identity in the browser. The resolver emits canonical
+`openfl.*` references. JavaScript consumers keep their existing entrypoints.
+
 The audit lists every file and SWC entry and compares manifest fields.
 The candidate distributes the compatibility runtime, the SWF exporter, and
 linked source maps with gzip and Brotli variants of the minified bundle.
