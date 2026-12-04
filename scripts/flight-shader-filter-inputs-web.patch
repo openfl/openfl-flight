@@ -1,15 +1,23 @@
 diff --git a/packages/effects-gl/src/glCustomShaderEffect.ts b/packages/effects-gl/src/glCustomShaderEffect.ts
 --- a/packages/effects-gl/src/glCustomShaderEffect.ts
 +++ b/packages/effects-gl/src/glCustomShaderEffect.ts
-@@ -29,5 +29,13 @@
+@@ -29,5 +29,21 @@
    const program = getGlEffectProgram(state, 'custom.' + effect.shaderKey, fragmentSource);
    const uniforms = effect.uniforms;
 -  drawGlFullscreenPass(state, program, [source.texture], dest, (gl, p) => {
-+  const namedInputs = (effect as CustomShaderEffect & {
++  const configured = effect as CustomShaderEffect & {
 +    openflInputs?: readonly { name: string; texture: WebGLTexture }[];
-+  }).openflInputs;
++    openflBlendMode?: string;
++  };
++  const namedInputs = configured.openflInputs;
 +  const textures = namedInputs?.map(input => input.texture) ?? [source.texture];
 +  drawGlFullscreenPass(state, program, textures, dest, (gl, p) => {
++    switch (configured.openflBlendMode) {
++      case 'add': gl.blendFunc(gl.ONE, gl.ONE); break;
++      case 'multiply': gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA); break;
++      case 'screen': gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); break;
++      case 'subtract': gl.blendFunc(gl.ONE, gl.ONE); gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); break;
++    }
 +    namedInputs?.forEach((input, unit) => {
 +      const location = getGlEffectUniformLocation(state, p, input.name);
 +      if (location !== null) gl.uniform1i(location, unit);

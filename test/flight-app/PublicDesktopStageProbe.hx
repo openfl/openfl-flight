@@ -73,7 +73,7 @@ class PublicDesktopStageProbe
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);
 		final displacementMap = addDisplacementFilters(root);
-		final shaderMap = backend == "sdl" ? addShaderFilter(root) : null;
+		final shaderMap = addShaderFilter(root);
 		final bitmapShader = backend == "sdl" ? new StageBitmapShaderFixture(root, 92, 86) : null;
 
 		final sprite = new Sprite();
@@ -460,12 +460,22 @@ class PublicDesktopStageProbe
 		shader.data.swizzle.value = [true];
 		shader.data.taps.value = [2, 3];
 		shader.data.gain.value = [1.0];
+		shader.data.basis.value = [1.0, 0.0, 0.0, 1.0];
 		shape.filters = [new ShaderFilter(shader)];
 		root.addChild(shape);
 		final constant = redSquare(146);
 		constant.y = 4;
-		constant.filters = [new ShaderFilter(new DesktopConstantFilter())];
+		final extension = new ShaderFilter(new DesktopConstantFilter());
+		extension.leftExtension = 2;
+		extension.topExtension = 1;
+		constant.filters = [extension];
 		root.addChild(constant);
+		final transparent = redSquare(158);
+		transparent.y = 4;
+		final multiply = new ShaderFilter(new DesktopConstantFilter());
+		multiply.blendMode = MULTIPLY;
+		transparent.filters = [multiply];
+		root.addChild(transparent);
 		return overlay;
 	}
 }
@@ -480,11 +490,12 @@ private class DesktopEffectShader extends BitmapFilterShader
 			uniform bool swizzle;
 			uniform ivec2 taps;
 			uniform float gain;
+			uniform mat2 basis;
 			void main() {
 				vec4 color = texture2D(openfl_Texture, openfl_TextureCoordv);
 				vec3 rgb = swizzle && taps.x == 2 ? color.bgr : color.rgb;
 				if (openfl_TextureSize.x != 8.0 || openfl_TextureSize.y != 12.0) rgb = vec3(1, 0, 1);
-				gl_FragColor = vec4(rgb * gain + texture2D(overlay, openfl_TextureCoordv).rgb, color.a);
+				gl_FragColor = vec4(rgb * gain + texture2D(overlay, basis * openfl_TextureCoordv).rgb, color.a);
 			}")
 	public function new() super();
 }

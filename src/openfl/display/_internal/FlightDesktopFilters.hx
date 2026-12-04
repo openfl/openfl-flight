@@ -45,13 +45,13 @@ class FlightDesktopFilters
 
 	public function prepareGl(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject):Bool
 	{
-		collect(root, true);
+		collect(root, false);
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
 	}
 
 	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
 	{
-		collect(root, false);
+		collect(root, true);
 		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
 	}
 
@@ -67,12 +67,12 @@ class FlightDesktopFilters
 		handle = null;
 	}
 
-	private function collect(source:DisplayObject, customShaders:Bool):Void
+	private function collect(source:DisplayObject, wgpu:Bool):Void
 	{
 		if (source == null || !source.visible) return;
 		if (source.__children != null)
 		{
-			for (child in source.__children) collect(child, customShaders);
+			for (child in source.__children) collect(child, wgpu);
 		}
 
 		var passes:Array<Dynamic> = null;
@@ -81,7 +81,7 @@ class FlightDesktopFilters
 		{
 			for (filter in source.__filters)
 			{
-				final pass = customShaders && (filter is ShaderFilter) ? describeShader(cast filter) : describe(filter);
+				final pass = (filter is ShaderFilter) ? describeShader(cast filter, wgpu) : describe(filter);
 				if (pass == null) continue;
 				if (passes == null) passes = [];
 				passes.push(pass);
@@ -169,10 +169,11 @@ class FlightDesktopFilters
 		return bitmapCount++;
 	}
 
-	private function describeShader(filter:ShaderFilter):Dynamic
+	private function describeShader(filter:ShaderFilter, wgpu:Bool):Dynamic
 	{
 		if (filter.__flightFragmentSource == null) return null;
-		final fragment = FlightWebShaderSource.desktopFilterFragment(filter.__flightFragmentSource);
+		final bindings = wgpu ? FlightWgpuShaderSource.filter(filter.__flightFragmentSource) : null;
+		final fragment = bindings == null ? FlightWebShaderSource.desktopFilterFragment(filter.__flightFragmentSource) : bindings.fragment;
 		final samplers = [];
 		for (index in 0...filter.__flightInputs.length)
 		{
@@ -187,7 +188,8 @@ class FlightDesktopFilters
 			samplers.push({name: input.name, source: source, bitmap: handle, nearest: input.filter == NEAREST,
 				repeatX: input.wrap == REPEAT || input.wrap == REPEAT_U_CLAMP_V, repeatY: input.wrap == REPEAT || input.wrap == CLAMP_U_REPEAT_V});
 		}
-		return {kind: "shader", key: "openfl.shader:" + fragment, fragment: fragment, samplers: samplers, uniforms: filter.__desktopUniforms};
+		return {kind: "shader", key: "openfl.shader:" + fragment, fragment: fragment, samplers: samplers,
+			textureBindings: bindings == null ? null : bindings.textures, uniforms: filter.__desktopUniforms, blend: (filter.blendMode : String)};
 	}
 }
 

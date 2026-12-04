@@ -387,6 +387,7 @@ class FlightWebBitmapCaches
 							final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
 							Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
 							final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
+							Reflect.setField(configured, "openflBlendMode", (shaderFilter.blendMode : String));
 							if (shaderInputs == null) shaderInputs = new FlightWebShaderFilterInputs(cacheState);
 							shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
 						}

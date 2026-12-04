@@ -116,11 +116,11 @@ for _ in $(seq 1 30); do
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
+    shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]:%[hex:p{150,9}]:%[hex:p{145,5}]:%[hex:p{161,9}]' info:)
+    case "$shader_filter" in 001880*:128002*:204080*:204080*:111111*) ;; *) sleep 0.05; continue ;; esac
     if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
       stage3d=$(convert "$work/frame.png" -format '%[hex:p{41,52}]:%[hex:p{40,52}]:%[hex:p{41,51}]:%[hex:p{44,56}]' info:)
       case "$stage3d" in FF00FF*:111111*:111111*:FF00FF*) ;; *) sleep 0.05; continue ;; esac
-      shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]:%[hex:p{150,9}]' info:)
-      case "$shader_filter" in 001880*:128002*:204080*) ;; *) sleep 0.05; continue ;; esac
       bitmap_shader=$(bitmap_shader_pixels)
       case "$bitmap_shader" in FF0000*:0000FF*:00CC44*:00CC44*) ;; *) sleep 0.05; continue ;; esac
       expected_paint=605020

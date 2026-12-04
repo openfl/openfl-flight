@@ -27,6 +27,7 @@ export const nativeManifestPatches = [
   ['native/desktop-window/fullscreen-state.patch', 'patches/flight/openfl-desktop-fullscreen-state.patch'],
   ['native/desktop-window/winit-system-cursor.patch', 'patches/flight/openfl-desktop-winit-system-cursor.patch'],
   ['native/desktop-input/host-pointer-leave.patch', 'patches/flight/openfl-desktop-pointer-leave.patch'],
+  ['native/desktop-filters/wgpu-glsl.patch', 'patches/flight/openfl-desktop-wgpu-glsl.patch'],
 ];
 
 export const nativeOverlayPatches = [

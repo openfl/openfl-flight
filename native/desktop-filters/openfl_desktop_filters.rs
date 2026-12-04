@@ -3,6 +3,7 @@ use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, RwLock};
 
+use crate::openfl_desktop_wgpu_filter::ShaderPipeline;
 use flight_sdk::effects::{EffectRef, EffectValue, create_bevel_effect, create_convolution_effect,
     create_drop_shadow_effect, create_inner_glow_effect, create_inner_shadow_effect,
     create_outer_glow_effect};
@@ -12,8 +13,8 @@ use flight_sdk::effects_gl::contract::{GlEffectContext, GlGaussianBlurOptions,
     register_gl_bevel_effect, register_gl_convolution_effect, register_gl_drop_shadow_effect,
     register_gl_inner_glow_effect, register_gl_inner_shadow_effect, register_gl_outer_glow_effect};
 use flight_sdk::effects_wgpu::contract::{WgpuGaussianBlurOptions, apply_color_matrix_pass_to_wgpu, apply_gaussian_blur_to_wgpu};
-use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffectPipeline,
-    clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, get_wgpu_effect_pass_state,
+use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffectPipeline, WgpuEffectPipeline,
+    clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, get_wgpu_effect_pass_state,
     get_wgpu_effect_runner, register_wgpu_bevel_effect,
     register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
@@ -67,6 +68,8 @@ struct Filters {
     gl_pool: Option<GlTextureRenderTargetPool>,
     wgpu_pool: Option<WgpuRenderTargetPool>,
     wgpu_displacement: Option<WgpuDualSourceEffectPipeline>,
+    wgpu_shaders: HashMap<(String, String, wgpu::TextureFormat), ShaderPipeline>,
+    wgpu_shader_flip: Option<WgpuEffectPipeline>,
 }
 
 struct CacheGeometry {
@@ -274,7 +277,9 @@ struct ShaderPass {
     key: String,
     fragment: String,
     samplers: Vec<ShaderSampler>,
+    texture_bindings: Vec<String>,
     uniforms: Value,
+    blend: String,
 }
 
 struct ShaderSampler {
@@ -301,7 +306,12 @@ impl ShaderPass {
                 repeat_y: sampler["repeatY"].as_bool().unwrap_or(false),
             })
         }).collect();
-        Some(Self { key, fragment, samplers, uniforms: value["uniforms"].clone() })
+        let texture_bindings = value["textureBindings"].as_array().map(|bindings| {
+            bindings.iter().filter_map(|binding| binding.as_str().map(str::to_owned)).collect()
+        }).unwrap_or_default();
+        Some(Self { key, fragment, samplers, texture_bindings, uniforms: value["uniforms"].clone(),
+            blend: value["blend"].as_str().unwrap_or("normal").to_owned(),
+        })
     }
 
     fn draw(&self, context: &mut GlEffectContext<'_>) -> Result<(), String> {
@@ -344,6 +354,20 @@ impl ShaderPass {
         }
         let texture_size = get_gl_effect_uniform_location(context.state, &program, "openfl_TextureSize");
         draw_gl_fullscreen_pass(context.state, &program, &textures, Some(context.dest), |gl, binding| unsafe {
+            match self.blend.as_str() {
+                "add" => gl.blend_func(glow::ONE, glow::ONE),
+                "multiply" => gl.blend_func(glow::DST_COLOR, glow::ONE_MINUS_SRC_ALPHA),
+                "screen" => gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_COLOR),
+                "subtract" | "darken" | "lighten" => {
+                    gl.blend_func(glow::ONE, glow::ONE);
+                    gl.blend_equation(match self.blend.as_str() {
+                        "subtract" => glow::FUNC_REVERSE_SUBTRACT,
+                        "darken" => glow::MIN,
+                        _ => glow::MAX,
+                    });
+                }
+                _ => {}
+            }
             for (location, unit) in &bindings {
                 gl.uniform_1_i32(Some(location), *unit);
             }
@@ -361,7 +385,89 @@ impl ShaderPass {
             }
         })
     }
+
+    fn draw_wgpu(
+        &self,
+        state: &mut WgpuRenderState,
+        source: &WgpuTextureRenderTarget,
+        destination: &WgpuTextureRenderTarget,
+        pipelines: &mut HashMap<(String, String, wgpu::TextureFormat), ShaderPipeline>,
+        flip: &mut Option<WgpuEffectPipeline>,
+    ) -> Result<(), String> {
+        let key = (self.key.clone(), self.blend.clone(), destination.format);
+        let pipeline = match pipelines.entry(key) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => entry.insert(ShaderPipeline::compile(
+                state, &self.fragment, self.texture_bindings.len(), destination.format, &self.blend,
+            )?),
+        };
+        let device = get_wgpu_render_state_native_device(state).device;
+        let address = |repeat| if repeat { wgpu::AddressMode::Repeat } else { wgpu::AddressMode::ClampToEdge };
+        let mut bindings = Vec::with_capacity(self.texture_bindings.len());
+        for name in &self.texture_bindings {
+            let sampler = self.samplers.iter().find(|sampler| sampler.name == *name);
+            let view = if sampler.is_some_and(|sampler| sampler.source) {
+                source.view.clone()
+            } else {
+                let bitmap = sampler.and_then(|sampler| sampler.bitmap.as_ref());
+                shader_wgpu_input(state, source, bitmap, flip)
+            };
+            let filter = if sampler.is_some_and(|sampler| sampler.nearest) { wgpu::FilterMode::Nearest } else { wgpu::FilterMode::Linear };
+            let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+                address_mode_u: address(sampler.is_some_and(|sampler| sampler.repeat_x)),
+                address_mode_v: address(sampler.is_some_and(|sampler| sampler.repeat_y)),
+                min_filter: filter, mag_filter: filter,
+                ..Default::default()
+            });
+            bindings.push((view, sampler));
+        }
+        pipeline.draw(state, source, destination, &bindings, &self.uniforms);
+        Ok(())
+    }
 }
+
+fn shader_wgpu_input(
+    state: &mut WgpuRenderState,
+    source: &WgpuTextureRenderTarget,
+    bitmap: Option<&Ref<Bitmap>>,
+    flip: &mut Option<WgpuEffectPipeline>,
+) -> wgpu::TextureView {
+    let bitmap = bitmap.map(|bitmap| bitmap.read().unwrap());
+    let (width, height) = bitmap.as_ref().map_or((1.0, 1.0), |bitmap| (f64::from(bitmap.width), f64::from(bitmap.height)));
+    let target = create_wgpu_texture_render_target(state, width, height, Some(source.format), Some(source.color_space), Some(1));
+    if let Some(bitmap) = bitmap {
+        let input = bind_wgpu_bitmap_texture(state, &bitmap, Some(false), Some(false), Some(TextureColorSpace::Linear));
+        // Bitmap uploads are top-down, while filter source textures store the bottom row first.
+        let flip = flip.get_or_insert_with(|| create_wgpu_effect_pipeline(
+            state, SHADER_REFLECT_ROWS_WGSL, Some(WgpuEffectBlendMode::Replace),
+        ));
+        let resources = get_wgpu_effect_pass_state(state);
+        let device = get_wgpu_render_state_native_device(state);
+        let group = device.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &resources.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&input.read().unwrap().view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&resources.sampler) },
+            ],
+        });
+        let mut pass = (resources.begin_pass)(state, Some(&target), wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT));
+        pass.set_pipeline(&flip.pipeline);
+        pass.set_bind_group(0, &resources.uniform_bind_group, &[0]);
+        pass.set_bind_group(1, &group, &[]);
+        pass.draw(0..6, 0..1);
+    }
+    target.view
+}
+
+const SHADER_REFLECT_ROWS_WGSL: &str = r#"
+@group(1) @binding(0) var bitmap: texture_2d<f32>;
+@fragment
+fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
+    let size = vec2i(textureDimensions(bitmap));
+    let sample = vec2i(position.xy);
+    return textureLoad(bitmap, vec2i(sample.x, size.y - 1 - sample.y), 0);
+}"#;
 
 fn upload_shader_uniform(gl: &glow::Context, location: &glow::NativeUniformLocation, kind: u32, values: &[f32]) {
     let location = Some(location);
@@ -809,7 +915,15 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                     FilterPass::Displacement(filter) => {
                         filter.draw_wgpu(state, &input.read().unwrap(), &output.read().unwrap(), &size, &mut filters.wgpu_displacement);
                     }
-                    FilterPass::Shader(_) => unreachable!("GL shader packets are only collected for SDL"),
+                    FilterPass::Shader(shader) => {
+                        let output = output.read().unwrap();
+                        if let Err(error) = shader.draw_wgpu(state, &input.read().unwrap(), &output,
+                            &mut filters.wgpu_shaders, &mut filters.wgpu_shader_flip)
+                        {
+                            eprintln!("Flight Winit ShaderFilter: {error}");
+                            clear_wgpu_effect_target(state, &output);
+                        }
+                    }
                     FilterPass::Effect(effect) => {
                         let effect = effect.read().unwrap();
                         if let Some(run) = get_wgpu_effect_runner(state, &effect.effect_fields().kind) {

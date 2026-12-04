@@ -614,6 +614,18 @@ class PublicStageWebSmoke
 				case 3:
 					checkCachePixel(gl, 153, 66, 0x003280);
 					checkCachePixel(gl, 153, 72, 0x128002);
+					final constant = new BitmapFilterShader();
+					constant.glFragmentSource = "void main() { gl_FragColor = vec4(0.125, 0.25, 0.5, 1.0); }";
+					final extension = new ShaderFilter(constant);
+					extension.leftExtension = 2;
+					shape.filters = [extension];
+				case 4:
+					checkCachePixel(gl, 148, 66, 0x204080);
+					final multiply:ShaderFilter = cast shape.filters[0];
+					multiply.blendMode = MULTIPLY;
+					shape.filters = [multiply];
+				case 5:
+					checkCachePixel(gl, 153, 66, 0x111111);
 					root.removeChild(shape);
 					Browser.document.body.dataset.shaderFilter = "pass";
 				default:

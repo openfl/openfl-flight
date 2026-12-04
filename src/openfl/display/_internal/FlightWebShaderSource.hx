@@ -5,13 +5,13 @@ package openfl.display._internal;
 @:noCompletion
 class FlightWebShaderSource
 {
-	public static function filterFragment(source:String):String
+	public static function filterFragment(source:String, samplerMacro:Bool = false):String
 	{
 		final webGl2 = ~/^\s*#version\s+300\s+es\b/;
 		if (webGl2.match(source)) return source;
 		// Flight's render targets use a bottom-origin UV. OpenFL's shader sees top-origin UV.
 		return convert(source, "in vec2 v_texCoord;",
-			"openfl_TextureCoordv = vec2(v_texCoord.x, 1.0 - v_texCoord.y);", true);
+			"openfl_TextureCoordv = vec2(v_texCoord.x, 1.0 - v_texCoord.y);", true, false, samplerMacro);
 	}
 
 	#if openfl_flight_desktop_filters
@@ -107,7 +107,8 @@ class FlightWebShaderSource
 			v_texCoord = vec2(dot(u_brushX, local), dot(u_brushY, local));
 		}";
 
-	private static function convert(source:String, inputs:String, setCoordinates:String, flipTexture:Bool, tile:Bool = false):String
+	private static function convert(source:String, inputs:String, setCoordinates:String, flipTexture:Bool, tile:Bool = false,
+			samplerMacro:Bool = false):String
 	{
 		final version = ~/^\s*#version[^\r\n]*[\r\n]+/;
 		final coordinate = ~/\bvarying\s+(?:(?:lowp|mediump|highp)\s+)?vec2\s+openfl_TextureCoordv\s*;/g;
@@ -126,8 +127,13 @@ class FlightWebShaderSource
 		translated = output.replace(translated, "openfl_fragmentColor");
 		translated = main.replace(translated, "void openfl_fragmentMain(");
 
-		final sample = flipTexture
-			? "vec4 openfl_sampleFilterInput(sampler2D image, vec2 point) { return texture(image, vec2(point.x, 1.0 - point.y)); }\n" : "";
+		var sample = "";
+		if (flipTexture)
+		{
+			sample = samplerMacro
+				? "#define openfl_sampleFilterInput(image, point) texture(image, vec2((point).x, 1.0 - (point).y))\n"
+				: "vec4 openfl_sampleFilterInput(sampler2D image, vec2 point) { return texture(image, vec2(point.x, 1.0 - point.y)); }\n";
+		}
 		final applyAlpha = flipTexture || tile ? "" : " openfl_fragmentColor *= u_color.a;";
 		final color = tile
 			? "#define openfl_Alphav u_color.a\nuniform vec4 openfl_ColorMultiplierv;\nuniform vec4 openfl_ColorOffsetv;\n"

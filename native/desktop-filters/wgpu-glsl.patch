@@ -1,0 +1,37 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index a3bf980..6e3a26d 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -3432,2 +3432,3 @@ dependencies = [
+  "once_cell",
++ "pp-rs",
+  "rustc-hash",
+@@ -3962,2 +3963,11 @@ dependencies = [
+
++[[package]]
++name = "pp-rs"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bb458bb7f6e250e6eb79d5026badc10a3ebb8f9a15d1fff0f13d17c71f4d6dee"
++dependencies = [
++ "unicode-xid",
++]
++
+ [[package]]
+@@ -4763,2 +4773,8 @@ checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+
++[[package]]
++name = "unicode-xid"
++version = "0.2.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
++
+ [[package]]
+diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
+index a7b495f..dcf680a 100644
+--- a/crates/flight-ffi/Cargo.toml
++++ b/crates/flight-ffi/Cargo.toml
+@@ -76,2 +76,2 @@ glow = { version = "0.18.0", optional = true }
+ serde_json = { version = "1", default-features = false, features = ["std"] }
+-wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop"], optional = true }
++wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop", "glsl", "naga-ir"], optional = true }
