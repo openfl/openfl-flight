@@ -101,6 +101,11 @@ for _ in $(seq 1 30); do
       sleep 0.05
       continue
     fi
+    scale9_gradient=$(convert "$work/frame.png" -format '%[hex:p{170,35}]:%[hex:p{195,35}]:%[hex:p{175,35}]:%[hex:p{185,35}]:%[hex:p{175,39}]:%[hex:p{185,39}]' info:)
+    if ! desktop_pixels_match "$scale9_gradient" CCCC00 00CCCC DF0020 60009F 2000DF 9F0060; then
+      sleep 0.05
+      continue
+    fi
     appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
     case "$appearance" in 442922*:AA7777*:782814*:C85028*:782814*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
@@ -140,6 +145,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'scale9Grid pixels %s\n' "${scale9:-}" >&2
   printf 'Convolution edge and bias check %s\n' "${convolution:-}" >&2
   printf 'scale9Grid bitmap fill pixels %s\n' "${scale9_bitmap:-}" >&2
+  printf 'scale9Grid linear gradient pixels %s\n' "${scale9_gradient:-}" >&2
   printf 'Blur extent check %s\n' "${blur_extent:-}" >&2
   exit 1
 fi

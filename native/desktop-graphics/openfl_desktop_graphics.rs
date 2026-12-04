@@ -250,7 +250,22 @@ fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &[ShapeCommandTo
     })
 }
 
-fn map_scale9_bitmap_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken]) {
+fn map_scale9_linear_gradient(matrix: &ShapeCommandToken, mapper: &ShapeScale9Mapper) -> Matrix {
+    const HALF_BOX: f64 = 819.2;
+    let (a, b, tx, ty) = match matrix {
+        ShapeCommandToken::Matrix(matrix) => (matrix.a, matrix.b, matrix.tx, matrix.ty),
+        _ => (1.0, 0.0, 0.0, 0.0),
+    };
+    let start_x = (mapper.map_x)(tx - a * HALF_BOX);
+    let start_y = (mapper.map_y)(ty - b * HALF_BOX);
+    let end_x = (mapper.map_x)(tx + a * HALF_BOX);
+    let end_y = (mapper.map_y)(ty + b * HALF_BOX);
+    let a = (end_x - start_x) / (2.0 * HALF_BOX);
+    let b = (end_y - start_y) / (2.0 * HALF_BOX);
+    create_matrix(a, b, -b, a, (start_x + end_x) / 2.0, (start_y + end_y) / 2.0)
+}
+
+fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper) {
     let mut start = None;
     let mut fills = Vec::new();
     let mut index = 0;
@@ -260,6 +275,12 @@ fn map_scale9_bitmap_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeC
         if matches!(name.as_str(), "beginFill" | "beginTextureFill" | "beginGradientFill" | "endFill") {
             if let Some(begin) = start.take() { fills.push(begin..index); }
             if name == "beginTextureFill" && *count == 2.0 { start = Some(index); }
+            if name == "beginGradientFill" && *count == 8.0
+                && matches!(&source[index + 2], ShapeCommandToken::String(kind) if kind == "linear")
+                && matches!(&source[index + 7], ShapeCommandToken::String(spread) if spread == "pad")
+            {
+                mapped[index + 6] = ShapeCommandToken::Matrix(map_scale9_linear_gradient(&source[index + 6], mapper));
+            }
         }
         index = end;
     }
@@ -294,7 +315,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
             let source = source.read().unwrap();
             let mut target = target.write().unwrap();
             map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper);
-            map_scale9_bitmap_fills(&mut target.data.commands, &source.data.commands);
+            map_scale9_fills(&mut target.data.commands, &source.data.commands, &mapper);
         }
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()

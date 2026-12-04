@@ -68,6 +68,7 @@ class PublicDesktopStageProbe
 		final sampledFill = new StageSamplingFixture(root);
 		StageScale9Fixture.add(root, 126, 42);
 		StageScale9BitmapFixture.add(root, 173, 44);
+		StageScale9GradientFixture.add(root, 168, 34);
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);
 		final displacementMap = addDisplacementFilters(root);

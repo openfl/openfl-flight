@@ -192,8 +192,13 @@ private typedef GraphicsCommandRecord =
 		}
 		__closeFlightPath();
 		__fillActive = true;
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightShape.appendShapeBeginGradientFill(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
+			cast matrix, cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
+		#else
 		FlightShape.appendShapeBeginGradientFill(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
 			cast spreadMethod, cast interpolationMethod, focalPointRatio);
+		#end
 	}
 
 	public function beginShaderFill(shader:Shader, matrix:Matrix = null):Void
@@ -897,12 +902,14 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Gradient and shader paints, textured strokes, and triangles need their own remap.
+		// Other gradient modes, shader paints, textured strokes, and triangles need their own remap.
 		for (record in __records)
 		{
 			switch (record.name)
 			{
-				case "beginGradientFill", "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
+				case "beginGradientFill":
+					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
+				case "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
 				default:
 			}
 		}

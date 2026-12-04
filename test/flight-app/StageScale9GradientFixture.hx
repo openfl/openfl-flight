@@ -1,0 +1,32 @@
+import openfl.display.DisplayObjectContainer;
+import openfl.display.Shape;
+import openfl.geom.Matrix;
+import openfl.geom.Rectangle;
+
+class StageScale9GradientFixture
+{
+	public static function add(root:DisplayObjectContainer, x:Float, y:Float):Void
+	{
+		final shape = new Shape();
+		shape.x = x;
+		shape.y = y;
+		for (row in 0...2)
+		{
+			final top = row * 4;
+			shape.graphics.beginFill(0xCCCC00);
+			shape.graphics.drawRect(0, top, 5, 3);
+			shape.graphics.endFill();
+			final matrix = new Matrix();
+			matrix.createGradientBox(5, 3, row * Math.PI, 5, top);
+			shape.graphics.beginGradientFill(LINEAR, [0xFF0000, 0x0000FF], [1, 1], [0, 255], matrix);
+			shape.graphics.drawRect(5, top, 5, 3);
+			shape.graphics.endFill();
+			shape.graphics.beginFill(0x00CCCC);
+			shape.graphics.drawRect(10, top, 5, 3);
+			shape.graphics.endFill();
+		}
+		shape.scaleX = 2;
+		shape.scale9Grid = new Rectangle(5, 2, 5, 3);
+		root.addChild(shape);
+	}
+}

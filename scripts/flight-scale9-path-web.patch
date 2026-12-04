@@ -1,7 +1,26 @@
 diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scale9ShapeCommands.ts
 --- a/packages/shape/src/scale9ShapeCommands.ts
 +++ b/packages/shape/src/scale9ShapeCommands.ts
-@@ -86,8 +86,10 @@
+@@ -1,3 +1,6 @@
++import { createMatrix } from '@flighthq/geometry/contract';
++import type { Matrix } from '@flighthq/geometry/contract';
++
+ import type { Scale9Mapper, ShapeCommandToken } from './contract.shape-types.ts';
+
+ // Rewrites a shape's command stream through a nine-slice mapper, so the corners of a scaled shape keep
+@@ -22,6 +25,11 @@
+     const argCount = out[i + 1] as number;
+
+     switch (key) {
++      case 'beginGradientFill':
++        if (out[i + 2] === 'linear' && out[i + 7] === 'pad') {
++          out[i + 6] = remapLinearGradient(out[i + 6] as Matrix | null, mapper);
++        }
++        break;
+       case 'moveTo':
+       case 'lineTo':
+         out[i + 2] = mapper.mapX(out[i + 2] as number);
+@@ -86,14 +94,32 @@
          out[i + 2] = mapper.mapX(out[i + 2] as number);
          out[i + 3] = mapper.mapY(out[i + 3] as number);
          break;
@@ -15,7 +34,29 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
          break;
 +      }
      }
-@@ -137,5 +139,3 @@
+
+     i += argCount + 2;
+   }
++}
++
++// OpenFL maps the two gradient endpoints through the same grid as the geometry.
++function remapLinearGradient(matrix: Matrix | null, mapper: Scale9Mapper): Matrix {
++  const halfBox = 819.2;
++  const x = (matrix?.a ?? 1) * halfBox;
++  const y = (matrix?.b ?? 0) * halfBox;
++  const tx = matrix?.tx ?? 0;
++  const ty = matrix?.ty ?? 0;
++  const startX = mapper.mapX(tx - x);
++  const startY = mapper.mapY(ty - y);
++  const endX = mapper.mapX(tx + x);
++  const endY = mapper.mapY(ty + y);
++  const a = (endX - startX) / (2 * halfBox);
++  const b = (endY - startY) / (2 * halfBox);
++  return createMatrix(a, b, -b, a, (startX + endX) / 2, (startY + endY) / 2);
+ }
+
+ function remapPathData(out: number[], source: readonly number[], cmds: readonly number[], mapper: Scale9Mapper): void {
+@@ -137,5 +163,3 @@
      }
    }
  }
