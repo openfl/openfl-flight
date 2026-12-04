@@ -130,7 +130,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (24 items)
+## builder3 (26 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -145,9 +145,21 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 ### 2. Broader parity
 
+In order of priority after the Starling and HaxeFlixel gates:
+
+1. `NetConnection.call` over HTTP. Use an `application/x-amf` POST with the
+   existing AMF0 and AMF3 `ByteArray` codecs and HTTP transports on browser
+   and desktop. Verify the request envelope and `Responder` result and status
+   callbacks against a local server.
+2. `LocalConnection.connect` and `send`. Use `BroadcastChannel` in the browser
+   and local IPC on desktop. Preserve connection name ownership, argument
+   order, and send status across two peers.
+3. `NetStream.send` and RTMP streaming. Record the browser transport limits
+   before adding support on runtimes that can reach an RTMP server.
+   [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
+
 - `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63)
 - `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)
-- `NetStream` · `spec-net.md` · [355](spec-net.md?plain=1#L355)
 - `Accelerometer` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44)
 - `openfl.filesystem` · `spec-remaining.md` · [138](spec-remaining.md?plain=1#L138)
 - Streaming music · `spec-utils.md` · [219](spec-utils.md?plain=1#L219)

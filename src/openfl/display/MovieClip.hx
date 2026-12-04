@@ -116,7 +116,17 @@ class MovieClip extends Sprite #if (openfl_dynamic && haxe_ver < "4.0.0") implem
 	**/
 	public function addFrameScript(index:Int, method:Void->Void):Void
 	{
+		#if (js && openfljs)
+		if (__timeline == null) return;
+		final pairs:Array<Dynamic> = openfl.utils._internal.JsRestArguments.collect(0);
+		for (pair in 0...(pairs.length >> 1))
+		{
+			final position = pair * 2;
+			__timeline.__addFrameScript(pairs[position], pairs[position + 1]);
+		}
+		#else
 		if (__timeline != null) __timeline.__addFrameScript(index, method);
+		#end
 	}
 
 	/**

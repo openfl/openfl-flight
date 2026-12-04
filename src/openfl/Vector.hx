@@ -2405,7 +2405,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	public function concat(?a:Vector<T>):VectorData<T>
 	{
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call (this, a)"));
+		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.apply(this, arguments)"));
 	}
 
 	public function copy():VectorData<T>
@@ -2499,7 +2499,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	{
 		if (!fixed)
 		{
-			return untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.push.call (this, x)");
+			return untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.push.apply(this, arguments)");
 		}
 		else
 		{
@@ -2556,7 +2556,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	public function splice(pos:Int, len:Int):VectorData<T>
 	{
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.splice.call (this, pos, len)"));
+		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.splice.apply(this, arguments)"));
 	}
 
 	public function toString():String
@@ -2568,7 +2568,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	{
 		if (!fixed)
 		{
-			untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.unshift.call (this, x)");
+			untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.unshift.apply(this, arguments)");
 		}
 	}
 

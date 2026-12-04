@@ -72,12 +72,12 @@ export function haxePublicModules(modules) {
     return api;
   }
 
-  private static function setTimeout(closure:Dynamic, delay:Int = 0, args:haxe.Rest<Dynamic>):UInt {
-    return openfl.Lib.setTimeout(closure, delay, args.toArray());
+  private static function setTimeout(closure:Dynamic, delay:Int = 0):UInt {
+    return openfl.Lib.setTimeout(closure, delay, openfl.utils._internal.JsRestArguments.collect(2));
   }
 
-  private static function setInterval(closure:Dynamic, delay:Int = 0, args:haxe.Rest<Dynamic>):UInt {
-    return openfl.Lib.setInterval(closure, delay, args.toArray());
+  private static function setInterval(closure:Dynamic, delay:Int = 0):UInt {
+    return openfl.Lib.setInterval(closure, delay, openfl.utils._internal.JsRestArguments.collect(2));
   }
 
   private static function set(api:Dynamic, path:String, name:String, value:Dynamic):Void {

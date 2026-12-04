@@ -40,6 +40,16 @@ arguments before forwarding them to the Haxe `Lib` timers. This preserves the
 event argument in Starling's deferred `dispatchEvent` call and lets both timer
 surfaces use the existing numeric IDs and cancellation logic.
 
+The npm SWC exposes Flash rest signatures for `ExternalInterface.call`,
+`MovieClip.addFrameScript`, `Event.formatToString`, and `SharedObject.send`.
+The `ExternalInterface.addCallback` signature takes a name and a function.
+The Royale probe exercises both external interface methods, native `Array`
+and `Function` calls, typed Flash vectors, and the npm OpenFL Vector's
+`concat`, `push`, `splice`, and `unshift`. The SWC also accepts the Flash
+rest signatures for browser security and media methods. Those calls use the
+runtime's existing local behavior. `AVM1Movie` is absent from the npm SWC.
+[ActionScript ExternalInterface reference](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExternalInterface.html)
+
 ## Flash Player compatibility version
 
 Starling 2.8 checks the major version before requesting Stage3D and requires
@@ -54,6 +64,18 @@ The recorded fixture divergence is `system/capabilities`, at
 The npm smoke checks `WEB 32,0,0,0`. Starling uses `playerType` in the diagnostic
 for an unavailable hardware rendering context and `isDebugger` for additional
 validation. The existing values satisfy those paths.
+
+## Flash remoting and streaming transports
+
+OpenFL 9.5.2 implements `NetConnection.connect(null)` for local HTTP media
+playback and reports success through `NetStatusEvent`. Its non-Flash source
+contains no working `NetConnection.call` or `NetStream.send`. The HTML5
+`NetStream.play` sets the attached video element's media source and starts
+playback. `SharedObject.send` is a no-op and `getRemote` returns null. HTTP AMF
+remoting can use regular browser and desktop HTTP transports. RTMP publishing
+and subscriber messaging require a native RTMP client or a server gateway
+because browser media, HTTP and WebSocket APIs cannot open an RTMP connection
+to a server. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
 
 ## Lime Application and Window startup
 

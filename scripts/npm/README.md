@@ -13,6 +13,7 @@ node scripts/npm/check-stage3d.mjs build/npm/openfl
 export ROYALE_HOME=/path/to/royale-asjs
 node scripts/npm/build-swc.mjs build/npm/openfl
 node scripts/npm/check-royale.mjs build/npm/openfl
+node scripts/npm/check-royale-rest.mjs build/npm/openfl
 (cd build/npm/openfl && npm pack)
 ```
 

@@ -22,7 +22,33 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
 const as3Overrides = new Map([
   ['display/GraphicsPath', [['public var data:openfl.Vector;', 'public var data:*;']]],
   ['display/OpenGLRenderer', [['public var gl:*;', 'public var gl:WebGLRenderingContext;']]],
-  ['display/MovieClip', [['public class MovieClip', 'public dynamic class MovieClip']]],
+  ['display/MovieClip', [
+    ['public class MovieClip', 'public dynamic class MovieClip'],
+    ['addFrameScript(index:int, method:Function)', 'addFrameScript(...arguments)'],
+  ]],
+  ['external/ExternalInterface', [[
+    'call(functionName:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
+    'call(functionName:String, ...arguments)',
+  ]]],
+  ['net/SharedObject', [['send(args:Array)', 'send(...arguments)']]],
+  ['net/NetConnection', [[
+    'connect(command:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
+    'connect(command:String, ...arguments)',
+  ]]],
+  ['net/NetStream', [[
+    'play(url:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
+    'play(...arguments)',
+  ]]],
+  ['system/Security', ['allowDomain', 'allowInsecureDomain'].map(name => [
+    `${name}(p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)`,
+    `${name}(...arguments)`,
+  ])],
+  ['Vector', [
+    ['concat(a:openfl.Vector = undefined)', 'concat(...arguments)'],
+    ['push(x:*)', 'push(...arguments)'],
+    ['splice(pos:int, len:int)', 'splice(pos:int, len:int, ...items)'],
+    ['unshift(x:*)', 'unshift(...arguments)'],
+  ]],
   ['display3D/VertexBuffer3D', [['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']]],
   ['display3D/IndexBuffer3D', [['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']]],
   ['display3D/Context3D', [[
@@ -46,7 +72,11 @@ const as3Overrides = new Map([
     ['public function get color():Object', 'public function get color():*'],
     ['public function set color(value:Object)', 'public function set color(value:*)'],
   ]],
-  ['events/Event', [['public static const CANCEL:', 'public static const BROWSER_ZOOM_CHANGE:String = "browserZoomChange";\n\tpublic static const CANCEL:']]],
+  ['events/Event', [
+    ['public static const CANCEL:', 'public static const BROWSER_ZOOM_CHANGE:String = "browserZoomChange";\n\tpublic static const CANCEL:'],
+    ['formatToString(className:String, p1:String = undefined, p2:String = undefined, p3:String = undefined, p4:String = undefined, p5:String = undefined)',
+      'formatToString(className:String, ...arguments)'],
+  ]],
 ].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
 const declarationOverrides = new Map([
   ['display/Stage', ['get contentsScaleFactor()', 'get browserZoomFactor(): number;\n\t\tget contentsScaleFactor()']],
@@ -59,6 +89,16 @@ const declarationOverrides = new Map([
     'attachCamera(camera: import("../../media/Camera.js").default | null): void;\n\t\tattachNetStream(']],
 ].map(([name, override]) => [`lib/openfl/${name}.d.ts`, [override]]));
 const shimDeclarations = new Map([
+  ['lib/openfl/utils/setInterval.as', `package openfl.utils {
+/** @externs */
+public function setInterval(closure:Function, delay:Number, ...arguments):uint { return 0; }
+}
+`],
+  ['lib/openfl/utils/clearInterval.as', `package openfl.utils {
+/** @externs */
+public function clearInterval(id:uint):void {}
+}
+`],
   ['lib/openfl/media/Camera.as', `package openfl.media {
 import openfl.events.EventDispatcher;
 /** @externs */

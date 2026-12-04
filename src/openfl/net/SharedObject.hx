@@ -154,6 +154,16 @@ class SharedObject extends EventDispatcher
 
 	public function send(args:Array<Dynamic>):Void
 	{
+		#if (js && openfljs)
+		final supplied:Array<Dynamic> = openfl.utils._internal.JsRestArguments.collect(0);
+		__send(supplied.length == 1 && (args is Array) ? args : supplied);
+		#else
+		__send(args);
+		#end
+	}
+
+	private function __send(args:Array<Dynamic>):Void
+	{
 		// Remote SharedObject messaging requires the synchronization protocol
 		// that is absent from Flight, so this remains the OpenFL no-op stub.
 	}

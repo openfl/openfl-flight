@@ -270,6 +270,9 @@ import openfl.Lib;
 			return null;
 		}
 
+		#if openfljs
+		return js.Syntax.code("Reflect.apply({0}, undefined, {1})", fn, openfl.utils._internal.JsRestArguments.collect(1));
+		#else
 		if (p1 == null)
 		{
 			callResponse = fn();
@@ -296,6 +299,7 @@ import openfl.Lib;
 		}
 
 		return callResponse;
+		#end
 		#else
 		return null;
 		#end
