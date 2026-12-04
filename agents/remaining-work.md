@@ -40,21 +40,20 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 0 | 3594 |
 | builder2 | 0 | 801 |
-| builder3 | 0 | 1259 |
+| builder3 | 212 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-1. **builder3, application and window coupling.** The Flight CLI parses the
-   pinned FlxInvaders and Mode projects and produces ApplicationMain,
-   ManifestResources and copied assets. Haxe reports the missing
-   ApplicationBootstrap, Application and WindowAttributes facades.
-2. **builder, graphics backing.** RenderContext is among the first missing
-   types after project generation.
-3. **integration, SDK packaging.** Verify the generated apps once their
-   dependencies compile. The reference renders both demos on HTML5 and
-   Linux HashLink.
+1. **builder3, input and async facades.** The Flight CLI parses both pinned
+   demos and generates startup code, asset manifests and copied assets.
+   Chromium verified the shared application/window binding independently.
+   The FlxInvaders HTML5 compile now reports missing `lime.ui.KeyCode`
+   and `lime.app.Promise`.
+2. **integration, SDK packaging.** Verify the generated executables and
+   rendered artwork once the application dependencies compile. The reference
+   renders both demos on HTML5 and Linux HashLink.
 
 The Linux C++ references compiled and linked on a dedicated-cache rerun.
 Both failed the Xvfb artwork check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
