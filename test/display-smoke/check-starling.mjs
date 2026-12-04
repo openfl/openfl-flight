@@ -243,9 +243,10 @@ function bitmapFontComparison(frame, scene) {
     const children = Array.from({length: scene.numChildren}, (_, index) => scene.getChildAt(index));
     const label = children.find(item => item.format?.font?.toLowerCase() === 'desyrel');
     if (!label) return { pass: false, reason: 'Desyrel TextField is absent' };
-    const [fontXml, atlas, screen] = await Promise.all([
+    const [fontXml, atlas, background, screen] = await Promise.all([
       fetch('./starling-expected/desyrel.fnt').then(response => response.text()),
       decode('./starling-expected/desyrel.png'),
+      decode('./starling-expected/background.jpg'),
       decode('data:image/png;base64,' + ${JSON.stringify(frame)})
     ]);
     const glyph = new DOMParser().parseFromString(fontXml, 'application/xml').querySelector('char[id="73"]');
@@ -254,23 +255,31 @@ function bitmapFontComparison(frame, scene) {
     const mask = [];
     for (let dy = 0; dy < height; dy++) {
       for (let dx = 0; dx < width; dx++) {
-        const alpha = atlas.pixels[((y + dy) * atlas.width + x + dx) * 4 + 3];
-        if (alpha > 200 || alpha < 10) mask.push([dx, dy, alpha > 200]);
+        const index = ((y + dy) * atlas.width + x + dx) * 4;
+        const alpha = atlas.pixels[index + 3];
+        if (alpha > 245 || alpha < 10) mask.push([dx, dy, index, alpha > 245]);
       }
     }
-    const ink = mask.filter(pixel => pixel[2]).length;
+    const ink = mask.filter(pixel => pixel[3]).length;
     const empty = mask.length - ink;
     let best = 0;
     for (let top = Math.ceil(label.y); top + height < Math.min(480, label.y + label.height); top++) {
       for (let left = Math.ceil(label.x); left + width < Math.min(320, label.x + label.width); left++) {
         let hits = 0;
         let misses = 0;
-        for (const [dx, dy, filled] of mask) {
+        for (const [dx, dy, index, filled] of mask) {
           const offset = (Math.floor((top + dy) * screen.height / 480) * screen.width
             + Math.floor((left + dx) * screen.width / 320)) * 4;
-          const white = Math.min(...screen.pixels.subarray(offset, offset + 3)) > 190;
-          if (filled && white) hits++;
-          if (!filled && !white) misses++;
+          const backdropOffset = (Math.floor((top + dy) * background.height / 480) * background.width
+            + Math.floor((left + dx) * background.width / 320)) * 4;
+          const expected = filled ? atlas.pixels : background.pixels;
+          const expectedOffset = filled ? index : backdropOffset;
+          const error = Math.max(...[0, 1, 2].map(channel =>
+            Math.abs(screen.pixels[offset + channel] - expected[expectedOffset + channel])));
+          if (error <= (filled ? 50 : 24)) {
+            if (filled) hits++;
+            else misses++;
+          }
         }
         best = Math.max(best, Math.min(hits / ink, empty > 0 ? misses / empty : 0));
       }
