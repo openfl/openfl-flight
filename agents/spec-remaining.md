@@ -128,8 +128,10 @@ OpenFL 9.5.2 sources.
   reference; a non-null path is assigned through `nativePath`. The inherited
   `creationDate`, `modificationDate`, `name`, `size`, `type`, and `extension`
   are refreshed lazily from filesystem metadata, while `icon` is always null.
-- [ ] **Owner builder3.** Verify cancel and reentry for inherited FileReference transfers on File.
-  The local dialog and HTTP loopback cover file selection and bytes.
+- [x] On an inherited upload without a file worker, `File.cancel()` retains
+  the 9.5.2 missing-worker error. Starting another upload through the same
+  `File` delivers completion for the replacement. Linux loopback probes
+  exercised both on HashLink and hxcpp.
 - [x] `lineEnding` is CRLF on Windows and LF elsewhere; `separator` is
   backslash on Windows and slash elsewhere. `workingDirectory` is `Sys.getCwd()`
   with trailing separators removed.
