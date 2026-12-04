@@ -76,6 +76,10 @@ try {
   window.verifyAliases = (a, b, sprite, stage) =>
     a instanceof openfl.geom.Point && b instanceof openfl.geom.Point && a.constructor === b.constructor &&
     sprite instanceof AliasSprite && sprite instanceof openfl.display.Sprite && stage instanceof openfl.display.Stage;
+  window.createVectorProbeContext = () => new openfl.display3D.Context3D(openfl.Lib.current.stage);
+  window.verifyVectorRegisters = context =>
+    context.__vertexRegisters.length === 12 && context.__vertexRegisters.slice(8).join(",") === "1.25,-2.5,3.75,4.5" &&
+    context.__fragmentRegisters.length === 20 && context.__fragmentRegisters.slice(12).join(",") === "1.25,-2.5,3.75,4.5,8,9,10,11";
   new AliasIdentityProbe();
   document.body.dataset.result = "pass";
 } catch (error) { document.body.dataset.error = error.stack; }
@@ -85,7 +89,7 @@ try {
       '--disable-background-networking', '--dump-dom', pathToFileURL(probePage).href,
     ]);
     assert.match(probeDom, /data-result="pass"/);
-    console.log('PASS Royale Flash and OpenFL constructor and type identity');
+    console.log('PASS Royale Flash and OpenFL type identity and numeric Vector interop');
   }
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });

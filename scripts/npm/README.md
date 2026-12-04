@@ -91,11 +91,11 @@ Each substitution requires the original declaration to occur exactly once.
   context and the Haxe and JavaScript APIs are unchanged.
 - `MovieClip` is dynamic, matching Flash and allowing AS3 to access named
   timeline instances directly.
-- `VertexBuffer3D.uploadFromVector` and `IndexBuffer3D.uploadFromVector`
-  accept `*` in the SWC so both OpenFL vectors and Royale's native AS3
-  vectors can supply the indexed data.
-- `Matrix3D.copyRawDataFrom` uses the same widening for matrix data. The
-  Haxe signatures of all three methods remain typed.
+- `VertexBuffer3D.uploadFromVector`, `IndexBuffer3D.uploadFromVector`, and
+  `Context3D.setProgramConstantsFromVector` accept `*` in the SWC so both
+  OpenFL vectors and Royale's native AS3 vectors can supply the indexed data.
+- `Matrix3D.copyRawDataFrom` and `Matrix3D.copyRawDataTo` accept both vector
+  forms in the SWC. The Haxe signatures retain their `Vector` types.
 
 ## SWF asset exporter
 

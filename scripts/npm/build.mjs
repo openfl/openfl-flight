@@ -20,16 +20,25 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
 
 const as3Overrides = new Map([
-  ['display/OpenGLRenderer', ['public var gl:*;', 'public var gl:WebGLRenderingContext;']],
-  ['display/MovieClip', ['public class MovieClip', 'public dynamic class MovieClip']],
-  ['display3D/VertexBuffer3D', ['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']],
-  ['display3D/IndexBuffer3D', ['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']],
-  ['geom/Matrix3D', ['copyRawDataFrom(vector:openfl.Vector,', 'copyRawDataFrom(vector:*,']],
-].map(([name, override]) => [`lib/openfl/${name}.as`, override]));
-for (const [filename, [expected]] of as3Overrides) {
+  ['display/OpenGLRenderer', [['public var gl:*;', 'public var gl:WebGLRenderingContext;']]],
+  ['display/MovieClip', [['public class MovieClip', 'public dynamic class MovieClip']]],
+  ['display3D/VertexBuffer3D', [['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']]],
+  ['display3D/IndexBuffer3D', [['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']]],
+  ['display3D/Context3D', [[
+    'setProgramConstantsFromVector(programType:String, firstRegister:int, data:openfl.Vector,',
+    'setProgramConstantsFromVector(programType:String, firstRegister:int, data:*,',
+  ]]],
+  ['geom/Matrix3D', [
+    ['copyRawDataFrom(vector:openfl.Vector,', 'copyRawDataFrom(vector:*,'],
+    ['copyRawDataTo(vector:openfl.Vector,', 'copyRawDataTo(vector:*,'],
+  ]],
+].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
+for (const [filename, overrides] of as3Overrides) {
   const source = readFileSync(path.join(reference, filename), 'utf8');
-  if (source.split(expected).length !== 2) {
-    throw new Error(`Expected exactly one AS3 declaration in ${filename}: ${expected}`);
+  for (const [expected] of overrides) {
+    if (source.split(expected).length !== 2) {
+      throw new Error(`Expected exactly one AS3 declaration in ${filename}: ${expected}`);
+    }
   }
 }
 
@@ -364,9 +373,8 @@ function assertConsumer(name, usedRuntime) {
 function copyAs3(filename, seen) {
   if (seen.has(filename)) return;
   seen.add(filename);
-  const original = readFileSync(path.join(reference, filename), 'utf8');
-  const override = as3Overrides.get(filename);
-  const source = override ? original.replace(...override) : original;
+  let source = readFileSync(path.join(reference, filename), 'utf8');
+  for (const override of as3Overrides.get(filename) ?? []) source = source.replace(...override);
   put(filename, source);
   const declarations = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, '');
   const qualified = [...declarations.matchAll(/\bopenfl(?:\.\w+)+/gu)]
