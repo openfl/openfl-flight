@@ -19,6 +19,7 @@ const stage3D = process.argv[3] === '--stage3d';
 const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
+const limeAudio = process.argv[3] === '--lime-audio';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
@@ -39,6 +40,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
   ...(as3Startup || haxeflixel || royaleFont ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
@@ -328,6 +330,13 @@ try {
     await pointer('mouseMoved', 120, 'none', 0, 89);
     await waitForPhase('pass', 'Public Stage SimpleButton and window closure');
     console.log('PASS public Stage touch, keyboard, window focus, drag, and button state');
+  } else if (limeAudio) {
+    await until(async () => {
+      const error = await evaluate("document.body?.dataset.error");
+      if (error) throw new Error(error);
+      return evaluate("document.body?.dataset.flightApp === 'pass'");
+    }, 'Lime audio playback and pitch', renderReadinessTimeout);
+    console.log(await evaluate("document.body.textContent"));
   } else if (sharedLimeBootstrap) {
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Lime bootstrap shared window and metadata');
     console.log('PASS Lime and OpenFL share the existing window, context and close events');

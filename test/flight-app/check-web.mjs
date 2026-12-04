@@ -11,6 +11,9 @@ const probeMode = process.argv[3] ?? '--flight-app';
 const routes = new Map([
   ['/index.html', 'text/html'],
   ['/app.mjs', 'application/javascript'],
+  ['/app.js', 'application/javascript'],
+  ['/howler.min.js', 'application/javascript'],
+  ['/assets/pitch.wav', 'audio/wav'],
   ['/assets/message.txt', 'text/plain'],
   ['/assets/NotoSerif-Regular.ttf', 'font/ttf'],
   ['/assets/preload.txt', 'text/plain'],
