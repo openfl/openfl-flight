@@ -1,4 +1,4 @@
-package openfl.utils._internal;
+package flighthost;
 
 #if macro
 import haxe.io.Path;
@@ -11,9 +11,9 @@ class NativeBindingBuild
 {
 	public static function link(subdirectory:String, module:String, ?flightDefine:String):Array<Field>
 	{
-		final source = Context.resolvePath("openfl/utils/_internal/NativeBindingBuild.hx");
-		final root = Path.directory(Path.directory(Path.directory(Path.directory(Path.directory(source)))));
-		final directory = FileSystem.absolutePath(Path.join([root, "native", subdirectory]));
+		final source = Context.resolvePath("flighthost/NativeBindingBuild.hx");
+		final root = Path.directory(Path.directory(Path.directory(Path.directory(source))));
+		final directory = FileSystem.absolutePath(Path.join([root, subdirectory]));
 		if (Context.defined("cpp"))
 		{
 			final escaped = StringTools.htmlEscape(directory, true);

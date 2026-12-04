@@ -12,6 +12,7 @@ class ExtraParamsMacro
 	{
 		restoreLegacyFlightVersion();
 		configureFlightWeb();
+		if (Context.defined("hl") || Context.defined("cpp")) includeSharedHost();
 		#if (flight >= "0.6.0")
 		#if (html5 && flight_esm)
 		if (Context.defined("openfl_flight_web"))
@@ -73,7 +74,6 @@ class ExtraParamsMacro
 			Context.fatalError("Register the patched OpenFL desktop Flight package with haxelib dev flight. See README.md.", Context.currentPos());
 
 		Compiler.define("openfl", "9.5.2");
-		includeSharedHost();
 		Compiler.define("openfl_flight_native_host");
 		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio.h"])))
 			Compiler.define("openfl_flight_desktop_audio");

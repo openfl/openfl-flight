@@ -24,7 +24,7 @@ class FlightNativeAudioCodecs
 	}
 }
 
-@:build(openfl.utils._internal.NativeBindingBuild.link("audio", "openfl_audio_codecs", "FLIGHT_HOST_AUDIO_CODECS"))
+@:build(flighthost.NativeBindingBuild.link("native/audio", "openfl_audio_codecs", "FLIGHT_HOST_AUDIO_CODECS"))
 #if cpp
 @:include("openfl_audio_codecs.h")
 #end

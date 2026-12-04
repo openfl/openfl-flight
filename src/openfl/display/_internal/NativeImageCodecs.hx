@@ -14,7 +14,7 @@ typedef NativeDecodedImage =
 
 /** Calls Flight's native PNG/JPEG decoder and takes an owned straight-RGBA snapshot. **/
 @:noCompletion
-@:build(openfl.utils._internal.NativeBindingBuild.link("bitmap", "openfl_image_codecs", "FLIGHT_HOST_IMAGE_CODECS"))
+@:build(flighthost.NativeBindingBuild.link("native/bitmap", "openfl_image_codecs", "FLIGHT_HOST_IMAGE_CODECS"))
 class NativeImageCodecs
 {
 	public static function decode(bytes:Bytes, ?mimeType:String):NativeDecodedImage

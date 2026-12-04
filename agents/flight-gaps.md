@@ -1028,16 +1028,15 @@ until bindings are regenerated. Recorded as landed pending exposure.
 - **Raw TCP sockets on native hosts**: `SocketBackend` byte-stream TCP types
   in `@flighthq/socket`. Socket adapter retains Haxe system transport.
 
-- **Native child processes**: `NativeProcess` carries OpenFL 9.5.2's
-  `sys.io.Process` implementation with independent stdout, stderr, and stdin
-  workers. It dispatches progress and exit on the initiating thread and
-  reuses `ByteArray` for typed pipe data and object encodings. The HashLink
-  bridge releases the collector while native pipe reads and writes block.
-  `NativeProcessSmoke` uses the public `File` and `Icon` types on HashLink and
-  hxcpp. It covers stdin, stdout, stderr, working directories, arguments,
-  typed binary data, restart, and forced exit.
-  Flight Shell bindings are an optional future replacement for the process
-  workers.
+- **Native child processes**. Flight Shell declares child process options, but
+  the pinned SDL and Winit hosts do not provide a process launcher. The shared
+  [process binding](../shared/native/process/flighthost_process.c) uses the
+  child's directory on POSIX and passes a current directory to CreateProcessW
+  on Windows. NativeProcess retains its OpenFL stream events, typed pipe data,
+  and exit ordering. The HashLink bridge releases the collector while native
+  pipe calls block. NativeProcessSmoke also launches two processes concurrently
+  while reading a relative file in the parent. The standalone launch and pipe
+  implementation can move to Flight when a desktop Shell provider is available.
 
 - **Per-channel audio pan**: `AudioChannel.pan` and `setSourcePan` on
   `AudioDeviceBackend`. SoundChannel pan remains a no-op.

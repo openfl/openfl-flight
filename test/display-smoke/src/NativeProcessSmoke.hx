@@ -5,8 +5,12 @@ import openfl.events.IOErrorEvent;
 import openfl.events.NativeProcessExitEvent;
 import openfl.events.ProgressEvent;
 import openfl.filesystem.File;
+import openfl.filesystem.FileMode;
+import openfl.filesystem.FileStream;
 import openfl.net.ObjectEncoding;
 import openfl.utils.ByteArray;
+import sys.thread.Deque;
+import sys.thread.Lock;
 import sys.thread.Thread;
 
 class NativeProcessSmoke
@@ -62,7 +66,7 @@ class NativeProcessSmoke
 			else if (exitCount == 2)
 			{
 				if (event.exitCode != 0 || output.toString() != data + haxe.io.Path.removeTrailingSlashes(sys.FileSystem.fullPath(directory)) + " / argument with spaces")
-					throw "The restarted process failed to preserve cwd or arguments.";
+					throw 'The restarted process failed to preserve cwd or arguments. Code: ${event.exitCode}, stdout: ${output.toString()}';
 				info.executable = new File("/bin/cat");
 				info.arguments = null;
 				process.start(info);
@@ -107,6 +111,101 @@ class NativeProcessSmoke
 			Sys.sleep(0.01);
 		}
 		if (exitCount != 4) throw "Timed out waiting for native exits.";
-		Sys.println("PASS native stdin, stdout, stderr, cwd, arguments, binary payload, restart, and forced exit");
+		checkConcurrentDirectories(directory);
+		Sys.println("PASS native pipes, restart, forced exit and concurrent working-directory isolation");
 	}
+
+	static function checkConcurrentDirectories(directory:String):Void
+	{
+		final root = sys.FileSystem.fullPath(directory);
+		final parent = haxe.io.Path.join([root, "parent"]);
+		final children = ["first", "second"];
+		final marker = "native-process-cwd.txt";
+		for (entry in ["parent"].concat(children))
+		{
+			final path = haxe.io.Path.join([root, entry]);
+			sys.FileSystem.createDirectory(path);
+			sys.io.File.saveContent(haxe.io.Path.join([path, marker]), entry);
+		}
+
+		final cwd = Sys.getCwd();
+		final start = new Lock();
+		final started = new Lock();
+		final launches = new Lock();
+		final stop = new Lock();
+		final reader = new Lock();
+		final errors = new Deque<String>();
+		Sys.setCwd(parent);
+
+		Thread.createWithEventLoop(() -> {
+			final stream = new FileStream();
+			var reads = 0;
+			try
+			{
+				do
+				{
+					stream.open(new File("./" + marker), FileMode.READ);
+					final data = stream.readUTFBytes(stream.bytesAvailable);
+					stream.close();
+					if (data != "parent") throw 'Relative FileStream opened the child directory: $data';
+					if (++reads == 1) started.release();
+				}
+				while (!stop.wait(0));
+			}
+			catch (failure:Dynamic)
+			{
+				errors.add(Std.string(failure));
+				if (reads == 0) started.release();
+			}
+			reader.release();
+		});
+
+		for (entry in children)
+		{
+			Thread.createWithEventLoop(() -> {
+				final info = new NativeProcessStartupInfo();
+				info.executable = new File("/bin/cat");
+				info.workingDirectory = new File(haxe.io.Path.join([root, entry]));
+				info.arguments = Vector.ofValues(marker);
+				final process = new NativeProcess();
+				var remaining = 32;
+				function launch():Void
+				{
+					try
+					{
+						process.start(info);
+						process.closeInput();
+					}
+					catch (failure:Dynamic)
+					{
+						errors.add(Std.string(failure));
+						launches.release();
+					}
+				}
+				process.addEventListener(NativeProcessExitEvent.EXIT, event -> {
+					final bytes = process.standardOutput;
+					final data = bytes.readUTFBytes(bytes.bytesAvailable);
+					if (event.exitCode != 0 || data != entry)
+					{
+						errors.add('Expected child in $entry, got $data (exit ${event.exitCode})');
+						launches.release();
+					}
+					else if (--remaining == 0) launches.release();
+					else launch();
+				});
+				start.wait();
+				launch();
+			});
+		}
+
+		if (!started.wait(5)) throw "The relative FileStream worker did not start.";
+		for (_ in children) start.release();
+		for (_ in children) if (!launches.wait(15)) throw "Timed out waiting for concurrent child processes.";
+		stop.release();
+		if (!reader.wait(5)) throw "The relative FileStream worker did not finish.";
+		Sys.setCwd(cwd);
+		final failure = errors.pop(false);
+		if (failure != null) throw failure;
+	}
+
 }

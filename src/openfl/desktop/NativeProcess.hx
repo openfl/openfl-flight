@@ -14,14 +14,16 @@ import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.IDataInput;
 import openfl.utils.IDataOutput;
-import sys.io.Process;
 import sys.thread.Deque;
 import sys.thread.EventLoop;
 import sys.thread.Lock;
 import sys.thread.Mutex;
 import sys.thread.Thread;
 #if (hl || cpp)
+import flighthost.ChildProcess;
 import openfl.utils._internal.NativeWorkerLoop;
+#else
+import sys.io.Process as ChildProcess;
 #end
 
 /**
@@ -69,7 +71,6 @@ class NativeProcess extends EventDispatcher
 	}
 
 	@:noCompletion private var __process:NativeProcessSession;
-	private static final __cwdMutex = new Mutex();
 
 	/**
 		Indicates if this native process is currently running. The process is
@@ -258,51 +259,42 @@ class NativeProcess extends EventDispatcher
 		});
 	}
 
-	private static function __spawn(executable:String, arguments:Array<String>, directory:String):Process
+	private static function __spawn(executable:String, arguments:Array<String>, directory:String):ChildProcess
 	{
-		if (executable == null || executable == "" || !sys.FileSystem.exists(executable) || sys.FileSystem.isDirectory(executable)
+		if (executable == null || executable == "" || executable.indexOf("\x00") != -1
+			|| !sys.FileSystem.exists(executable) || sys.FileSystem.isDirectory(executable)
 			|| (Sys.systemName() == "Windows" && StringTools.endsWith(executable.toLowerCase(), ".bat")))
 			throw new Error("The NativeProcess could not be started.", 3219);
 
-		// sys.io.Process inherits the caller's directory and has no cwd parameter.
-		__cwdMutex.acquire();
-		var previous:Null<String> = null;
-		var child:Process = null;
-		var failure:haxe.Exception = null;
 		try
 		{
+			executable = sys.FileSystem.absolutePath(executable);
 			if (directory != null)
 			{
-				previous = Sys.getCwd();
-				Sys.setCwd(directory);
+				if (directory.indexOf("\x00") != -1 || !sys.FileSystem.exists(directory) || !sys.FileSystem.isDirectory(directory))
+					throw new haxe.Exception("Invalid native process working directory.");
+				directory = sys.FileSystem.absolutePath(directory);
 			}
-			child = new Process(executable, arguments, false);
-		}
-		catch (error:haxe.Exception)
-		{
-			failure = error;
-		}
-		try
-		{
-			if (previous != null) Sys.setCwd(previous);
-		}
-		catch (error:haxe.Exception)
-		{
-			failure = error;
-		}
-		__cwdMutex.release();
-		if (failure != null)
-		{
-			if (child != null)
+			#if (hl || cpp)
+			return ChildProcess.spawn(executable, arguments, directory);
+			#else
+			if (directory == null || sys.FileSystem.fullPath(directory) == sys.FileSystem.fullPath(Sys.getCwd()))
+				return new ChildProcess(executable, arguments, false);
+			if (Sys.systemName() != "Windows")
 			{
-				child.kill();
-				child.exitCode();
-				child.close();
+				// Legacy sys runtimes use the shell's child directory and pass all user values as positional arguments.
+				return new ChildProcess("/bin/sh",
+					["-c", 'cd "$1" || exit 126; shift; exec "$@"', "openfl-process", directory, executable].concat(arguments), false);
 			}
-			throw new Error(failure.message, 3219);
+			throw new haxe.Exception("This runtime has no child-specific working-directory API.");
+			#end
 		}
-		return child;
+		catch (error:haxe.Exception)
+		{
+			throw new Error(error.message, 3219);
+		}
 	}
+
 }
 
 private enum NativeProcessInput
@@ -311,19 +303,16 @@ private enum NativeProcessInput
 	CloseInput;
 }
 
-#if (cpp && !windows)
-@:cppFileCode('#include <signal.h>\n#include <pthread.h>')
-#end
 private class NativeProcessSession
 {
 	public final input = new Deque<NativeProcessInput>();
-	private final child:Process;
+	private final child:ChildProcess;
 	private final loop:EventLoop;
 	private final state = new Mutex();
 	private var finished = false;
 	private var killed = false;
 
-	public function new(child:Process, loop:EventLoop)
+	public function new(child:ChildProcess, loop:EventLoop)
 	{
 		this.child = child;
 		this.loop = loop;
@@ -413,10 +402,6 @@ private class NativeProcessSession
 
 	private function writePipe(workers:Lock, onWritten:Int->Void, onError:(String, Dynamic)->Void):Void
 	{
-		#if (cpp && !windows)
-		// A child can close its stdin at any moment. Handle EPIPE on this worker.
-		untyped __cpp__('sigset_t child_input_signals; sigemptyset(&child_input_signals); sigaddset(&child_input_signals, SIGPIPE); pthread_sigmask(SIG_BLOCK, &child_input_signals, nullptr)');
-		#end
 		try
 		{
 			var open = true;
@@ -443,7 +428,11 @@ private class NativeProcessSession
 		}
 		try
 		{
+			#if (hl || cpp)
+			child.closeInput();
+			#else
 			child.stdin.close();
+			#end
 		}
 		catch (error:Dynamic)
 		{
@@ -454,15 +443,8 @@ private class NativeProcessSession
 
 	private function read(standardOutput:Bool, bytes:Bytes):Int
 	{
-		#if hl
-		// HashLink's pipe primitives block without releasing the GC rendezvous.
-		final handle = @:privateAccess child.p;
-		final data = bytes.getData().bytes;
-		final length = bytes.length;
-		hl.Gc.blocking(true);
-		final count = standardOutput ? HashLinkProcessPipe.readOutput(handle, data, 0, length) : HashLinkProcessPipe.readError(handle, data, 0, length);
-		hl.Gc.blocking(false);
-		return count;
+		#if (hl || cpp)
+		return child.read(standardOutput, bytes);
 		#else
 		return (standardOutput ? child.stdout : child.stderr).readBytes(bytes, 0, bytes.length);
 		#end
@@ -470,33 +452,13 @@ private class NativeProcessSession
 
 	private function write(bytes:Bytes, position:Int):Int
 	{
-		final length = bytes.length - position;
-		#if hl
-		final handle = @:privateAccess child.p;
-		final data = bytes.getData().bytes;
-		hl.Gc.blocking(true);
-		final count = HashLinkProcessPipe.writeInput(handle, data, position, length);
-		hl.Gc.blocking(false);
-		return count;
+		#if (hl || cpp)
+		return child.write(bytes, position);
 		#else
-		return child.stdin.writeBytes(bytes, position, length);
+		return child.stdin.writeBytes(bytes, position, bytes.length - position);
 		#end
 	}
 }
-
-#if hl
-private extern class HashLinkProcessPipe
-{
-	@:hlNative("std", "process_stdout_read")
-	static function readOutput(process:hl.Abstract<"hl_process">, bytes:hl.Bytes, position:Int, length:Int):Int;
-
-	@:hlNative("std", "process_stderr_read")
-	static function readError(process:hl.Abstract<"hl_process">, bytes:hl.Bytes, position:Int, length:Int):Int;
-
-	@:hlNative("std", "process_stdin_write")
-	static function writeInput(process:hl.Abstract<"hl_process">, bytes:hl.Bytes, position:Int, length:Int):Int;
-}
-#end
 
 private class InboundPipe implements IDataInput
 {
