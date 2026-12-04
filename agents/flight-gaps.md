@@ -77,6 +77,12 @@ as uint words. The Flight decoder reads the Adler-32 trailer immediately
 after the final DEFLATE block, checks it, and ignores any later bytes. This
 allows the packed font XML to be decoded and preserves rejection of malformed
 or missing checksums.
+
+The packaged Linux64 HashLink probe accepts a valid zlib stream with trailing
+bytes and rejects a corrupt checksum even when the suffix contains the correct
+one. The same SDK decodes the pinned Starling Mini bitmap and XML streams to
+32,768 and 16,943 bytes, respectively, matching Node zlib.
+
 [ActionScript ByteArray reference](https://airsdk.dev/reference/actionscript/3.0/flash/utils/ByteArray.html#endian)
 
 ## Flash remoting and streaming transports
