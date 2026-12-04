@@ -2468,17 +2468,34 @@ class File extends FileReference
 	}
 
 	#if (flight >= "0.6.0" && (hl || cpp))
+	private static var __nativeApplicationStoragePath:String;
+
 	private static function __nativeSpecialDirectory(kind:String):String
 	{
-		final home = Sys.getEnv(#if windows "USERPROFILE" #else "HOME" #end) ?? Sys.getCwd();
+		final platform = Sys.systemName();
+		final home = Sys.getEnv(platform == "Windows" ? "USERPROFILE" : "HOME") ?? Sys.getCwd();
 		if (kind == null) return home;
 		if (kind == "appData")
 		{
-			return #if windows Sys.getEnv("APPDATA") ?? home
-			#elseif mac Path.join([home, "Library", "Application Support"])
-			#else Sys.getEnv("XDG_DATA_HOME") ?? Path.join([home, ".local", "share"]) #end;
+			return switch (platform)
+			{
+				case "Windows": Sys.getEnv("APPDATA") ?? home;
+				case "Mac": Path.join([home, "Library", "Application Support"]);
+				default: Sys.getEnv("XDG_DATA_HOME") ?? Path.join([home, ".local", "share"]);
+			}
 		}
 		return Path.join([home, kind]);
+	}
+
+	private static function __getNativeApplicationStorageDirectory():String
+	{
+		if (__nativeApplicationStoragePath != null) return __nativeApplicationStoragePath;
+		final metadata = openfl.Lib.application?.meta;
+		final company = metadata?.get("company") ?? "MyCompany";
+		final application = metadata?.get("file") ?? "MyApplication";
+		final directory = Path.join([__nativeSpecialDirectory("appData"), company, application]);
+		SysFileSystem.createDirectory(directory);
+		return __nativeApplicationStoragePath = directory;
 	}
 	#end
 
@@ -2502,7 +2519,7 @@ class File extends FileReference
 	@:noCompletion private static function get_applicationStorageDirectory():File
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		var path = __nativeSpecialDirectory("appData");
+		var path = #if lime System.applicationStorageDirectory #else __getNativeApplicationStorageDirectory() #end;
 		#else
 		var host = __getFlightHost();
 		var appHost:FlightAppPathHost = cast host;

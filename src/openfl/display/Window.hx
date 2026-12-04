@@ -657,7 +657,7 @@ class Window #if lime extends LimeWindow #end
 		__visible = Reflect.field(attributes, "visible") != false;
 		var root:String = Reflect.field(attributes, "storageRoot");
 		final name = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(Sys.programPath()));
-		if (root == null) root = openfl.filesystem.File.applicationStorageDirectory.resolvePath(name).nativePath;
+		if (root == null) root = haxe.io.Path.join([@:privateAccess openfl.filesystem.File.__nativeSpecialDirectory("appData"), name]);
 		root = sys.FileSystem.absolutePath(root);
 		if (!sys.FileSystem.exists(root)) sys.FileSystem.createDirectory(root);
 		final backend:FlightDesktopBackend = cast Reflect.field(attributes, "flightBackend");

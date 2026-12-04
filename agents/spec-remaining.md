@@ -133,12 +133,11 @@ OpenFL 9.5.2 sources.
 - [x] `lineEnding` is CRLF on Windows and LF elsewhere; `separator` is
   backslash on Windows and slash elsewhere. `workingDirectory` is `Sys.getCwd()`
   with trailing separators removed.
-- [ ] **Owner builder3.** **Filesystem metadata, locations, and synchronous contracts**: reference
-  well-known directories come from Lime, while Flight may return no application,
-  application-storage, desktop, documents, or user path. Adapter fallbacks use Lime when present and
-  otherwise program/current/home paths, so they need not equal the 9.5.2 values. Flight also lacks
-  the full metadata, permission, hidden-file, real-path, symlink, watch, backup, package, and
-  downloaded-file contract.
+- [ ] **Owner builder3.** Verify native well-known directories on Windows and macOS,
+  including redirected desktop and documents folders.
+- [x] On Linux, File resolves application, desktop, documents and user paths.
+  Application storage uses the platform data root and OpenFL's company and
+  file metadata, with the reference defaults when metadata is absent.
 - [x] `exists` and `isDirectory` query Haxe `FileSystem`. `isHidden` uses the
   Windows attribute or a leading dot on other targets. The `File` declaration
   matches 9.5.2 for filesystem metadata.
