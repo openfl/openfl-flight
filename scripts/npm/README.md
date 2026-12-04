@@ -139,6 +139,12 @@ compiler module. Set `ROYALE_COMPILER_SOURCE` if the matching
 Both packages in a paired Starling run use that resolver and the
 candidate's alias map. The ordinary AS3 entries use the stock compiler.
 
+Add the original AS3 Flixel Mode demo with
+`--flixel=/path/to/as3-flixel.tar.gz --flixel-mode=/path/to/as3-mode.tar.gz`
+and `--flash-aliases`. The source archive pins are in
+`test/harness/vendored-sources.json`. Use `flixel/mode` to select this
+entry alone. A successful browser run must create a Flixel state.
+
 Run `node scripts/npm/check-royale.mjs build/npm/openfl --flash-aliases`
 to check assignment, casts, reflection, Stage return values, and
 constructor identity in the browser. The resolver emits canonical

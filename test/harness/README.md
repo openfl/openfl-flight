@@ -9,6 +9,15 @@ Capture reference fixtures with the pinned OpenFL release:
 haxe test/harness/capture.hxml
 ```
 
+Fixture capture verifies both the OpenFL 9.5.2 and Lime 8.3.2 source
+trees. A source tree with a matching version string and different bytes
+cannot be used as the reference.
+
+To regenerate the Lime API snapshot from the pinned release, run
+`node scripts/check-public-api.mjs --lime-reference /path/to/lime-8.3.2 build/lime-api.txt --write-snapshot`.
+Use `--lime-api /path/to/lime-flight build/lime-api.txt` to compare a
+candidate against the snapshot.
+
 Capture mode pins Lime 8.3.2, the release paired with OpenFL 9.5.2. Both
 haxelibs must be installed before running the command.
 Capture logs print the resolved OpenFL source path. Capture rejects the
