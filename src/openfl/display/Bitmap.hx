@@ -8,6 +8,11 @@ import openfl.display._internal.BitmapSpriteTexture.SpriteTextureHandle;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+#if openfl_flight_web
+import openfl.display._internal.FlightWebGraphicsShaders;
+#elseif openfl_flight_desktop_tiles
+import openfl.display._internal.FlightDesktopTiles;
+#end
 #if (js && html5)
 import js.html.ImageElement;
 #end
@@ -63,6 +68,7 @@ import js.html.ImageElement;
 #end
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.Graphics)
+@:access(openfl.display.Shader)
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
 @:access(openfl.geom.Rectangle)
@@ -159,7 +165,28 @@ class Bitmap extends DisplayObject
 	{
 		if (!transformOnly) __syncBitmapSampling();
 		super.__update(transformOnly, updateChildren);
+		#if openfl_flight_web
+		if (!transformOnly) FlightWebGraphicsShaders.attachSprite(cast __flightNode, __worldShader, __bitmapData, __localBounds);
+		#end
 	}
+
+	#if openfl_flight_desktop_tiles
+	private var __desktopShaderAttached:Bool = false;
+
+	@:noCompletion private function __syncDesktopShader():Void
+	{
+		if (__worldShader != null && __bitmapData != null)
+		{
+			__worldShader.__attachDesktopShader(__flightNode);
+			__desktopShaderAttached = true;
+		}
+		else if (__desktopShaderAttached)
+		{
+			FlightDesktopTiles.setShader(__flightNode, null, null);
+			__desktopShaderAttached = false;
+		}
+	}
+	#end
 
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
 	{

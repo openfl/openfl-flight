@@ -70,6 +70,7 @@ class PublicStageAppearanceWebSmoke
 		concatenated.redOffset = 250;
 		BitmapMaskFixture.add(Lib.current, 4, 30, false);
 		BitmapMaskFixture.add(Lib.current, 4, 43, true);
+		final shader = new StageBitmapShaderFixture(Lib.current, 52, 31);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -81,7 +82,30 @@ class PublicStageAppearanceWebSmoke
 		}
 		var inherited = true;
 		var cached = false;
+		var shaderPhase = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			check(80, 0, 204, 68, 35);
+			check(92, 0, 204, 68, 35);
+			switch (shaderPhase++)
+			{
+				case 0:
+					check(56, 255, 0, 0, 35);
+					check(68, 0, 0, 255, 35);
+					shader.parent.shader = null;
+				case 1:
+					check(56, 0, 204, 68, 35);
+					check(68, 0, 0, 255, 35);
+					shader.setParentTint([1, 1, 0]);
+				case 2:
+					check(56, 255, 255, 0, 35);
+					check(68, 0, 0, 255, 35);
+					shader.setParentTint([1, 0, 1]);
+					shader.explicit.shader = null;
+				case 3:
+					check(56, 255, 0, 255, 35);
+					check(68, 255, 0, 255, 35);
+				default:
+			}
 			check(55, 170, 119, 119);
 			if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 				throw "Rendering replaced the public concatenated color transform.";
@@ -114,6 +138,7 @@ class PublicStageAppearanceWebSmoke
 			check(75, 112, 40, 20);
 			check(90, 192, 80, 40);
 			check(102, 112, 40, 20);
+			if (shaderPhase < 4) return;
 			window.close();
 			Browser.document.body.dataset.renderEvent = "pass";
 		});

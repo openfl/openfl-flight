@@ -654,7 +654,7 @@ class Tile
 			}
 			__flightSprite.data.texture = __flightTexture;
 			#if openfl_flight_web
-			FlightWebGraphicsShaders.attachTile(__flightSprite, __shader == null ? __parentShader : __shader,
+			FlightWebGraphicsShaders.attachSprite(__flightSprite, __shader == null ? __parentShader : __shader,
 				sourceTileset == null ? null : sourceTileset.bitmapData, sourceRect);
 			#end
 			#end

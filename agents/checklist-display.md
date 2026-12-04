@@ -53,7 +53,9 @@ Legend:
 - [ ] **Owner builder2.** Stage computes renderability and world alpha, color,
   blend mode, shader, and scale9 state. The public Stage probes check scale9
   rectangles, paths, circles, and a center band that collapses when shrinking.
-  Scale9 paint mapping, triangles, and inherited shader rendering remain open.
+  Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
+  clearing the parent, and a parent shader uniform change. Scale9 paint
+  mapping, triangles, and Winit display shaders remain open.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for

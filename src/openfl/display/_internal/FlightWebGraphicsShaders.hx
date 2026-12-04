@@ -51,7 +51,7 @@ private typedef ShaderTexture =
 	final texture:Texture2D;
 }
 
-private typedef TilePaint =
+private typedef SpritePaint =
 {
 	final shader:Shader;
 	final bitmap:BitmapData;
@@ -66,7 +66,7 @@ private typedef TilePaint =
 class FlightWebGraphicsShaders
 {
 	private static final paints = new WeakMap<ShaderPaint>();
-	private static final tilePaints = new WeakMap<TilePaint>();
+	private static final spritePaints = new WeakMap<SpritePaint>();
 	private static final nearestInputs = new WeakMap<Texture2D>();
 	private static final linearInputs = new WeakMap<Texture2D>();
 
@@ -105,14 +105,14 @@ class FlightWebGraphicsShaders
 
 	public static function isShaderShape(shape:FlightShape):Bool return paints.has(shape);
 
-	public static function attachTile(sprite:FlightSprite, shader:Shader, bitmap:BitmapData, rect:Rectangle):Void
+	public static function attachSprite(sprite:FlightSprite, shader:Shader, bitmap:BitmapData, rect:Rectangle):Void
 	{
 		if (shader == null || shader.glFragmentSource == null || bitmap == null || rect == null || rect.width <= 0 || rect.height <= 0)
 		{
-			tilePaints.delete(sprite);
+			spritePaints.delete(sprite);
 			return;
 		}
-		final current = tilePaints.get(sprite);
+		final current = spritePaints.get(sprite);
 		if (current != null && current.shader == shader && current.bitmap == bitmap && current.rect.equals(rect)) return;
 		final mesh:GlShapeMesh = {
 			vertices: new Float32Array([0, 0, rect.width, 0, 0, rect.height, rect.width, rect.height]),
@@ -120,7 +120,7 @@ class FlightWebGraphicsShaders
 			color: 0xFFFFFF,
 			alpha: 1
 		};
-		tilePaints.set(sprite, {shader: shader, bitmap: bitmap, rect: rect.clone(), mesh: mesh});
+		spritePaints.set(sprite, {shader: shader, bitmap: bitmap, rect: rect.clone(), mesh: mesh});
 	}
 
 	public static function copy(source:FlightShape, dest:FlightShape):Void
@@ -140,12 +140,12 @@ class FlightWebGraphicsShaders
 			recordBitmap(paint.bitmap, out);
 			for (i in 1...paint.inputs.length) recordBitmap(paint.inputs[i].bitmap, out);
 		}
-		final tile = tilePaints.get(node);
-		if (tile != null)
+		final sprite = spritePaints.get(node);
+		if (sprite != null)
 		{
-			recordBitmap(tile.bitmap, out);
-			if (tile.shader.__glSourceDirty) tile.shader.__init();
-			final inputs = tile.shader.__getFlightTileInputs();
+			recordBitmap(sprite.bitmap, out);
+			if (sprite.shader.__glSourceDirty) sprite.shader.__init();
+			final inputs = sprite.shader.__getFlightTileInputs();
 			for (i in 1...inputs.length) recordBitmap(inputs[i].input, out);
 		}
 	}
@@ -184,9 +184,9 @@ class FlightWebGraphicsShaders
 			isDirty: spriteFallback.isDirty,
 			submit: (state, proxy) -> {
 				final sprite:FlightSprite = cast proxy.source;
-				final tile = tilePaints.get(sprite);
-				if (tile == null) spriteFallback.submit(state, proxy);
-				else drawTile(cast state, proxy, sprite, tile, programs);
+				final paint = spritePaints.get(sprite);
+				if (paint == null) spriteFallback.submit(state, proxy);
+				else drawSprite(cast state, proxy, sprite, paint, programs);
 			}
 		};
 		RenderContract.registerNodeRenderer(state, Scene2D.SpriteKind, cast sprites);
@@ -242,7 +242,7 @@ class FlightWebGraphicsShaders
 		SceneContract.drawGlShapeMeshes(state, proxy, paint.strokes);
 	}
 
-	private static function drawTile(state:GlRenderState, proxy:RenderProxy2D, sprite:FlightSprite, paint:TilePaint,
+	private static function drawSprite(state:GlRenderState, proxy:RenderProxy2D, sprite:FlightSprite, paint:SpritePaint,
 			programs:Map<String, GlShapeMeshBinding>):Void
 	{
 		final bitmap = paint.bitmap.__flightBitmap;

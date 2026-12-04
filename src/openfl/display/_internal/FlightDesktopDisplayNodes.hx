@@ -2,6 +2,9 @@ package openfl.display._internal;
 
 #if openfl_flight_native_host
 import flight.FlightNode;
+#if openfl_flight_desktop_tiles
+import openfl.display.Bitmap;
+#end
 import openfl.display.BlendMode;
 import openfl.display.DisplayObject;
 import openfl.geom.Matrix;
@@ -11,6 +14,7 @@ import openfl.geom.Rectangle;
 @:noCompletion
 @:unreflective
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Bitmap)
 class FlightDesktopDisplayNodes
 {
 	public static inline function addNodeChildAt(parent:DisplayNode, child:DisplayNode, index:Int):Void
@@ -50,9 +54,16 @@ class FlightDesktopDisplayNodes
 		if (clip != null) flight.Clip.freeClipRegionRef(clip);
 	}
 
-	public static function updateMasks(source:DisplayObject):Void
+	public static function prepareFrame(source:DisplayObject, useDisplayShaders:Bool):Void
 	{
 		if (source.__isMask) return;
+		#if openfl_flight_desktop_tiles
+		if (useDisplayShaders)
+		{
+			final bitmap = Std.downcast(source, Bitmap);
+			if (bitmap != null) bitmap.__syncDesktopShader();
+		}
+		#end
 		final mask = source.__mask;
 		if (mask != null)
 		{
@@ -62,7 +73,7 @@ class FlightDesktopDisplayNodes
 			if (!applied) throw new haxe.Exception("Flight could not apply the display object's mask.");
 		}
 		if (source.__children != null)
-			for (child in source.__children) updateMasks(child);
+			for (child in source.__children) prepareFrame(child, useDisplayShaders);
 	}
 
 	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion

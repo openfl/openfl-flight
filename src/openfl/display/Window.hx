@@ -763,10 +763,10 @@ class Window #if lime extends LimeWindow #end
 
 	private function __presentStage(current:Stage):Void
 	{
-		openfl.display._internal.FlightDesktopDisplayNodes.updateMasks(current);
+		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
+		openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current, gl);
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
-		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
 		var rendered:Bool;
 		try
 		{
