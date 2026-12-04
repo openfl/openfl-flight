@@ -11,6 +11,7 @@ enum abstract FlightDesktopPointerAction(Int) from Int
 	var CANCEL = 4;
 	var WHEEL = 5;
 	var RELATIVE_MOVE = 6;
+	var LEAVE = 7;
 }
 
 typedef FlightDesktopPointerEvent =

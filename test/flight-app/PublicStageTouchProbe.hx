@@ -269,13 +269,23 @@ class PublicStageTouchProbe
 		});
 
 		var ready = false;
+		var movedInWindow = false;
+		var leftWindow = false;
+		stage.addEventListener(MouseEvent.MOUSE_MOVE, _ -> movedInWindow = true);
+		stage.addEventListener(Event.MOUSE_LEAVE, event -> {
+			if (!ready || leftWindow) return;
+			if (!movedInWindow || event.target != stage || event.bubbles || event.cancelable)
+				throw "Incorrect Stage mouse leave event or order.";
+			leftWindow = true;
+			reportPhase("window-left");
+		});
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (ready) return;
 			ready = true;
 			reportPhase("ready");
 		});
 		#if sys
-		final deadline = Sys.time() + 10;
+		final deadline = Sys.time() + 20;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (Sys.time() > deadline) throw "Timed out waiting for Stage input. " + keyboardStatus();
 		});

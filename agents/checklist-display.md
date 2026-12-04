@@ -214,10 +214,10 @@ Legend:
   Stage probe reads the displayed X11 cursor on SDL GLX, SDL EGL, and Winit.
   It covers press retention, selectable text, links, a stationary SimpleButton,
   and `Mouse.hide()` and `Mouse.show()`.
-- [ ] **Owner builder2.** Forward desktop pointer leave to Stage as
-  `Event.MOUSE_LEAVE`. A physical pointer exit produces the event on the
-  guarded OpenFL 9.5.2 build. SDL and Winit currently deliver the motion
-  without the leave event. Browser leave and wheel input are already routed.
+- [x] Stage dispatches `Event.MOUSE_LEAVE` after the pending pointer move when
+  the cursor leaves the browser canvas, SDL window, or Winit window. The
+  public Stage probe moves the physical pointer across the boundary and
+  checks event order, target, and flags against the guarded OpenFL 9.5.2 behavior.
 - [x] Public browser interaction metadata follows OpenFL 9.5.2. Stage uses
   the hit object's `doubleClickEnabled`, retains soft-keyboard fields on the
   focused object, and cancels the DOM context menu when

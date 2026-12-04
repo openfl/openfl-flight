@@ -35,10 +35,13 @@ for _ in $(seq 1 100); do
   sleep 0.05
 done
 
-if [ -z "$window" ] || ! xdotool windowfocus --sync "$window" mousemove --window "$window" 70 30 sleep 0.1; then
+if [ -z "$window" ] || ! xdotool windowfocus --sync "$window" \
+  mousemove --window "$window" 180 70 sleep 0.05 mousemove 1000 700; then
   cat "$work/probe.log" >&2
   exit 1
 fi
+wait_for_marker WINDOW-LEFT
+xdotool mousemove --window "$window" 70 30 sleep 0.1
 initial_arrow=$("$work/cursor-image")
 xdotool mousedown 1 mousemove --window "$window" 130 30 sleep 0.06
 wait_for_marker LEFT-HELD

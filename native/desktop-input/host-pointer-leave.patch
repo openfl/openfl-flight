@@ -1,0 +1,104 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -254,6 +254,7 @@
+     screens: Mutex<Vec<ScreenInfo>>,
+     close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
+     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
++    cursor_leave_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
+     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
+     gl_subscriptions: Mutex<Vec<Arc<GlSubscription>>>,
+@@ -690,6 +691,7 @@
+         screens: Mutex::new(screens_from_video(&video)),
+         close_listeners: Mutex::new(Vec::new()),
+         lifecycle_listeners: Mutex::new(Vec::new()),
++        cursor_leave_listeners: Mutex::new(Vec::new()),
+         move_listeners: Mutex::new(Vec::new()),
+         resize_listeners: Mutex::new(Vec::new()),
+         gl_subscriptions: Mutex::new(Vec::new()),
+@@ -1050,6 +1052,17 @@
+     };
+ }
+ 
++impl SdlHost {
++    /// Observes departures of the native mouse cursor from this window.
++    pub fn on_cursor_leave(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.state.cursor_leave_listeners.lock().unwrap();
++        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        return release;
++    }
++}
++
+ fn active_listener<T: ?Sized + Send + Sync + 'static>(
+     callback: Arc<T>,
+ ) -> (Arc<Listener<T>>, AppUnsubscribe) {
+@@ -2319,6 +2332,14 @@
+     fn dispatch_window_event(&mut self, event: WindowEvent) {
+         match event {
+             WindowEvent::CloseRequested => self.dispatch_close_request(),
++            WindowEvent::MouseLeave => {
++                let listeners = self.state.cursor_leave_listeners.lock().unwrap().clone();
++                for listener in listeners {
++                    if listener.active.load(Ordering::Acquire) {
++                        (listener.callback)();
++                    }
++                }
++            }
+             WindowEvent::FocusGained => self.state.set_lifecycle(AppLifecycleState::Active),
+             WindowEvent::FocusLost => {
+                 self.state.set_lifecycle(AppLifecycleState::Inactive);
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -160,6 +160,7 @@
+     pointer_buttons: AtomicU32,
+     close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
+     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
++    cursor_leave_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
+     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
+ }
+@@ -785,6 +786,7 @@
+             pointer_buttons: AtomicU32::new(0),
+             close_listeners: Mutex::new(Vec::new()),
+             lifecycle_listeners: Mutex::new(Vec::new()),
++            cursor_leave_listeners: Mutex::new(Vec::new()),
+             move_listeners: Mutex::new(Vec::new()),
+             resize_listeners: Mutex::new(Vec::new()),
+         };
+@@ -848,6 +850,17 @@
+ /// Returns an owned reference to the host's canonical window surface.
+ pub fn create_winit_host_surface(host: &WinitHost) -> SurfaceRef {
+     return host.surface.clone();
++}
++
++impl WinitHost {
++    /// Observes departures of the native mouse cursor from this window.
++    pub fn on_cursor_leave(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.application.state.cursor_leave_listeners.lock().unwrap();
++        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        return release;
++    }
+ }
+ 
+ fn active_listener<T: ?Sized + Send + Sync + 'static>(
+@@ -1680,6 +1693,14 @@
+             WindowEvent::ModifiersChanged(modifiers) => {
+                 *self.state.modifiers.lock().unwrap() = modifiers.state();
+             }
++            WindowEvent::CursorLeft { .. } => {
++                let listeners = self.state.cursor_leave_listeners.lock().unwrap().clone();
++                for listener in listeners {
++                    if listener.active.load(Ordering::Acquire) {
++                        (listener.callback)();
++                    }
++                }
++            }
+             WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
+             WindowEvent::MouseInput { state, button, .. } => {
+                 self.dispatch_pointer_button(button, is_winit_press(state));

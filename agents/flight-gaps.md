@@ -479,6 +479,10 @@ a Neko pass or certify cpp.
   selected shape and visibility. The SDL binding owns its cursor handles
   until the desktop window closes.
 
+- Flight's native pointer ingress lacks a window-leave signal. The SDL and
+  Winit adapters add the host's cursor departure to OpenFL's existing desktop
+  input queue, keeping it ordered with pointer motion and button events.
+
 - **Stage layout**: Stage carries OpenFL's logical viewport alignment and
   fullscreen source-rectangle transforms. It passes the resulting matrix to
   Flight's scene renderer and uses the inverse for host input coordinates.

@@ -16,13 +16,14 @@ enum PointerAction {
     Cancel,
     Wheel,
     RelativeMove,
+    Leave,
 }
 
 type PointerQueue = Arc<Mutex<VecDeque<(PointerAction, InputPointerData)>>>;
 
 pub struct DesktopPointerInput {
     pending: PointerQueue,
-    releases: [InputIngressRelease; 3],
+    releases: [InputIngressRelease; 4],
 }
 
 fn pointer_slot(
@@ -44,7 +45,11 @@ fn ignore<T>() -> Arc<dyn Fn(&T) + Sync + Send> {
 }
 
 impl DesktopPointerInput {
-    fn new(ingress: &HostInputIngressCapability, source: &InputIngressSource) -> Self {
+    fn new(
+        ingress: &HostInputIngressCapability,
+        source: &InputIngressSource,
+        subscribe_leave: impl FnOnce(Arc<dyn Fn() + Send + Sync>) -> InputIngressRelease,
+    ) -> Self {
         let pending = PointerQueue::default();
         let sink = InputIngressSink {
             gamepad_axis_move: ignore(),
@@ -64,10 +69,19 @@ impl DesktopPointerInput {
             text_input: ignore(),
             wheel: pointer_slot(&pending, PointerAction::Wheel),
         };
+        let leave_queue = Arc::downgrade(&pending);
+        let leave = subscribe_leave(Arc::new(move || {
+            if let Some(pending) = leave_queue.upgrade()
+                && let Ok(mut queue) = pending.lock()
+            {
+                queue.push_back((PointerAction::Leave, InputPointerData::default()));
+            }
+        }));
         let releases = [
             (ingress.attach_pointer)(source, sink.clone(), None),
             (ingress.attach_relative_pointer)(source, sink.clone(), None),
             (ingress.attach_wheel)(source, sink, None),
+            leave,
         ];
         return Self { pending, releases };
     }
@@ -81,27 +95,39 @@ impl Drop for DesktopPointerInput {
     }
 }
 
-pub(super) fn find_window_input(
+fn with_window_host<T>(
     window: *const c_void,
     winit: bool,
-) -> Option<(HostInputIngressCapability, InputIngressSource)> {
+    sdl_host: impl FnOnce(&flight_host_sdl::SdlHost) -> T,
+    winit_host: impl FnOnce(&flight_host_winit::WinitHost) -> T,
+) -> Option<T> {
     if winit {
         let entry = crate::ffi_find_winit_host(window.addr())?;
         let host = entry.host.as_ref()?.try_borrow().ok()?;
-        return Some((
-            flight_host_winit::get_winit_host_input_ingress_capability(&host).clone(),
-            flight_host_winit::get_winit_host_input_source(&host).clone(),
-        ));
+        return Some(winit_host(&host));
     }
     let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
     return crate::ffi_with_sdl_gl_registry(|registry| {
         let entry = registry.hosts.get(&token)?;
-        return Some((
-            flight_host_sdl::get_sdl_host_input_ingress_capability(&entry.host).clone(),
-            flight_host_sdl::get_sdl_host_input_source(&entry.host).clone(),
-        ));
+        return Some(sdl_host(&entry.host));
     })
     .flatten();
+}
+
+pub(super) fn find_window_input(
+    window: *const c_void,
+    winit: bool,
+) -> Option<(HostInputIngressCapability, InputIngressSource)> {
+    return with_window_host(window, winit,
+        |host| (
+            flight_host_sdl::get_sdl_host_input_ingress_capability(host).clone(),
+            flight_host_sdl::get_sdl_host_input_source(host).clone(),
+        ),
+        |host| (
+            flight_host_winit::get_winit_host_input_ingress_capability(host).clone(),
+            flight_host_winit::get_winit_host_input_source(host).clone(),
+        ),
+    );
 }
 
 #[unsafe(no_mangle)]
@@ -110,9 +136,18 @@ pub extern "C" fn openfl_attach_desktop_pointer(
     winit: bool,
 ) -> *mut DesktopPointerInput {
     std::panic::catch_unwind(|| {
-        find_window_input(window, winit).map_or(std::ptr::null_mut(), |(ingress, source)| {
-            return Box::into_raw(Box::new(DesktopPointerInput::new(&ingress, &source)));
-        })
+        with_window_host(window, winit,
+            |host| DesktopPointerInput::new(
+                flight_host_sdl::get_sdl_host_input_ingress_capability(host),
+                flight_host_sdl::get_sdl_host_input_source(host),
+                |listener| host.on_cursor_leave(listener),
+            ),
+            |host| DesktopPointerInput::new(
+                flight_host_winit::get_winit_host_input_ingress_capability(host),
+                flight_host_winit::get_winit_host_input_source(host),
+                |listener| host.on_cursor_leave(listener),
+            ),
+        ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     })
     .unwrap_or(std::ptr::null_mut())
 }

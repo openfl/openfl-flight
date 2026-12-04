@@ -198,6 +198,9 @@ try {
       if (document.body.dataset.stageInputError) throw new Error(document.body.dataset.stageInputError);
       return document.body.dataset.flightApp === ${JSON.stringify(phase)};
     })()`), description);
+    await pointer('mouseMoved', 180, 'none', 0, 70);
+    await pointer('mouseMoved', 218, 'none', 0, 70);
+    await waitForPhase('window-left', 'Public Stage pointer leave after motion');
     await pointer('mouseMoved', 70, 'none', 0);
     await pointer('mousePressed', 70, 'left', 1);
     await pointer('mouseMoved', 130, 'none', 1);

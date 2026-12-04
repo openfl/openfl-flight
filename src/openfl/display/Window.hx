@@ -709,6 +709,11 @@ class Window #if lime extends LimeWindow #end
 		__syncDesktopBounds();
 		final current = stage;
 		if (current == null) return;
+		if (event.action == LEAVE)
+		{
+			current.__onWindowLeave();
+			return;
+		}
 		if (event.action != MOVE)
 		{
 			current.__dispatchPendingMouseEvent();
@@ -729,7 +734,7 @@ class Window #if lime extends LimeWindow #end
 			case CANCEL:
 				__pointerClicks.clear();
 				current.__cancelPointer();
-			case RELATIVE_MOVE:
+			case RELATIVE_MOVE, LEAVE:
 		}
 	}
 
