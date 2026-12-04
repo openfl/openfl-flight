@@ -25,13 +25,10 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] BitmapData.applyFilter validates the supplied source and samples the receiver, matching the
   captured 9.5.2 behavior. Null and bounds parity remain tracked separately. Evidence —
   `filters/properties` comparison fixture.
-- [ ] **Owner builder.** A filter that needs a second bitmap receives a transparent
-  destination-sized temporary; otherwise it writes to the receiver. A preserve-object filter also
-  snapshots the receiver, applies its effect, then draws the snapshot over the result. If the filter
-  returns the second temporary, that image replaces the receiver image. OpenFL finally
-  marks/increments image dirtiness even when the selected filter ultimately leaves pixels unchanged.
-  The adapter's direct region operations do not reproduce this allocation, preservation,
-  image-replacement, or no-op versioning pipeline.
+- [x] A filter that needs a second bitmap receives a transparent receiver-sized temporary.
+  Preserve-object filters snapshot the receiver and composite the snapshot over the result on
+  display targets. A returned temporary replaces the receiver's backing bitmap. Successful
+  applications invalidate the backing bitmap, including no-ops. Failures release both temporaries.
 - [x] After the source and receiver readability guards, a null filter throws. A BlurFilter
   likewise throws for a null source rectangle or destination point. The guarded
   `filters/properties` recapture and adapter comparison agree on all three cases.
@@ -62,12 +59,10 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   rounded half-radii and one to three iterations. It replaces the destination image with the
   blurred result. Interpreter and Chromium fixtures verify the full pixel pattern.
   The native bitmap operations smoke verifies edge and center pixels.
-- [ ] **Owner builder.** Internal padding per positive axis is `ceil(value*max(quality,1)*3)+2` in
-  Lime builds (`ceil(value)+2` otherwise), and zero for nonpositive blur. Source order produces a
-  quirk: blur is initially set while quality is still target-default zero; the later quality setter
-  calls the blur setters with unchanged values, so constructor padding is based on one pass. A
-  quality-only change likewise does not update padding. The adapter does not implement internal
-  filter-bound expansion.
+- [x] The rendered cache expands each positive blur axis for Flight's full sampling radius.
+  Both render paths allocate through the same expansion. The desktop Stage probe samples a
+  horizontal halo beyond the old cutoff. The 9.5.2 bookkeeping still exhibits stale padding
+  after changing quality alone, as captured by `filters/properties`.
 - [x] The public desktop Stage probe verifies blur on SDL and Winit and distinguishes blur
   before a color matrix from a color matrix before blur inside a cached parent.
 

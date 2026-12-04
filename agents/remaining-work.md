@@ -69,18 +69,17 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (26 items)
+## builder3 (24 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize font selection, text measurement and layout, plus asset and HTTP behavior that can affect startup.
 
-- **Starling compile blocker.** Verify the asset loader's
-  `ImageDecodingPolicy.ON_LOAD`, `LoaderContext.imageDecodingPolicy`,
-  camera types and `VideoTexture.attachCamera`, and
-  `System.pauseForGCIfCollectionImminent`. The demo also reaches Royale's
-  direct font-embedding restriction. Any required new OpenFL shim needs
-  an API allow-list entry and a recorded Flash behavior reference.
+- **Starling compile blocker.** The candidate supplies `ImageDecodingPolicy`,
+  `LoaderContext.imageDecodingPolicy`, `Camera`, `VideoTexture.attachCamera`, and
+  `System.pauseForGCIfCollectionImminent`. Rerun the canonical alias gate
+  with the unmodified demo. Royale's direct Ubuntu TTF embedding remains a
+  toolchain blocker.
 
 ### 2. Broader parity
 
@@ -91,9 +90,8 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `openfl.filesystem` · `spec-remaining.md` · [138](spec-remaining.md?plain=1#L138)
 - Streaming music · `spec-utils.md` · [219](spec-utils.md?plain=1#L219)
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
-- `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28)
 - `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47)
-- `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [66](spec-filters.md?plain=1#L66)
+- `BlurFilter` · `spec-filters.md` · [54](spec-filters.md?plain=1#L54)
 - `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
 - `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
 - `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132)

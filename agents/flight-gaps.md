@@ -156,6 +156,23 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
   texture upload, and compositing. The public desktop Stage probe checks
   solid, bitmap, and gradient regions of one Shape in the presented window.
 
+## Starling compatibility shims
+
+- The web `LoaderContext.imageDecodingPolicy` defaults to `ON_DEMAND`.
+  With `ON_LOAD`, `Loader` uses the Flight bitmap decoder and exposes the
+  decoded image before `INIT` and `COMPLETE`. The npm smoke injects a
+  deterministic decoded pixel and checks both completion and cancellation.
+  [Flash LoaderContext imageDecodingPolicy](https://airsdk.dev/reference/actionscript/3.0/flash/system/LoaderContext.html#imageDecodingPolicy)
+- The canonical `Camera` shim reports capture unavailable and returns null
+  from discovery. `VideoTexture.attachCamera(null)` detaches the current
+  input and leaves the borrowed NetStream playing. The Stage3D video probe
+  exercises that path. [Flash Camera](https://airsdk.dev/reference/actionscript/3.0/flash/media/Camera.html)
+  [Flash VideoTexture attachCamera](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/textures/VideoTexture.html#attachCamera())
+- `System.pauseForGCIfCollectionImminent(0)` forwards to the existing
+  collection operation on supported native runtimes. The browser accepts the
+  hint, as exercised by the npm smoke.
+  [Flash System pauseForGCIfCollectionImminent](https://airsdk.dev/reference/actionscript/3.0/flash/system/System.html#pauseForGCIfCollectionImminent())
+
 ## Filter defects observed in OpenFL 9.5.2
 
 - A short `ColorMatrixFilter.matrix` is retained as public state and the reference
