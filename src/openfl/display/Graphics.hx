@@ -897,6 +897,16 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
+		// Bitmap, gradient, and shader paints carry their own coordinate spaces.
+		// Triangle vertices also need a separate remap.
+		for (record in __records)
+		{
+			switch (record.name)
+			{
+				case "beginBitmapFill", "beginGradientFill", "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
+				default:
+			}
+		}
 		final bounds = new Rectangle();
 		__getBounds(bounds, new Matrix(), false);
 		if (bounds.isEmpty()) return;

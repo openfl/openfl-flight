@@ -68,7 +68,7 @@ class PublicStageWebSmoke
 			throw "ExternalInterface did not use the public browser Window element.";
 		checkUncaughtErrors(root);
 		checkInteractionMetadata(root, canvas);
-		StageScale9Fixture.add(root, 112, 30);
+		StageScale9Fixture.add(root, 94, 30);
 		checkMouseRouting(root, canvas);
 		checkScaledPointer(root, canvas);
 		checkButton(root, canvas);

@@ -273,11 +273,12 @@ try {
       await until(() => evaluate("document.body?.dataset.graphicsShaderFill === 'pass'"), 'Graphics shader paint pixels and cache refresh');
       await until(() => evaluate("document.body?.dataset.tileRendering === 'pass'"), 'Tilemap flags, shaders, blends and clipping');
       await until(() => evaluate("document.body?.dataset.displacementMap === 'pass'"), 'display displacement map and edge modes');
+      let scale9Pixels;
       await until(async () => {
-        const pixels = await samplePixels(send, evaluate, canvas, [[115, 35], [119, 35], [132, 35], [136, 35], [150, 34], [153, 35], [156, 35]]);
+        scale9Pixels = await samplePixels(send, evaluate, canvas, [[97, 35], [101, 35], [114, 35], [118, 35], [132, 34], [135, 35], [138, 35]]);
         const expected = [[255, 68, 51], [68, 204, 85], [68, 204, 85], [51, 102, 255], [221, 136, 68], [255, 68, 51], [51, 102, 255]];
-        return expected.every((color, index) => closeColor(pixels[index], color));
-      }, 'scale9Grid rectangle, path, and circle pixels');
+        return expected.every((color, index) => closeColor(scale9Pixels[index], color));
+      }, () => `scale9Grid pixels (sampled ${JSON.stringify(scale9Pixels)})`);
       await until(async () => {
         const pixels = await samplePixels(send, evaluate, canvas, [[28, 12], [90, 54], [85, 20], [130, 22], [86, 74], [99, 74]]);
         const expected = [[22, 75, 220], [17, 17, 17], [187, 48, 76], [240, 160, 64], [34, 204, 136], [17, 17, 17]];

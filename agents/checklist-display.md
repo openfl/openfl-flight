@@ -51,8 +51,9 @@ Legend:
   dirtiness propagates to descendants. The advanced display fixture checks
   a child before and after rebuilding its world transform.
 - [ ] **Owner builder2.** Stage computes renderability and world alpha, color,
-  blend mode, shader, and scale9 state. Verify the inherited color offsets,
-  shader rendering, and scale9 geometry on browser and both desktop hosts.
+  blend mode, shader, and scale9 state. The public Stage probes check scale9
+  rectangles, paths, circles, and a center band that collapses when shrinking.
+  Scale9 paint mapping, triangles, and inherited shader rendering remain open.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for
