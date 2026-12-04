@@ -71,10 +71,10 @@ are deliberate.
   - `dist/openfl.swc`, built with `compc -keep-as3-metadata=JSModule` over `lib`.
   AS3 consumers use Apache Royale through that SWC. Acceptance tests are
   openfl-samples-as3, the generator-openfl AS3 template, unmodified
-  Starling 2.8, and AS3 Flixel.
+  Starling 2.8, and Flixel.
 
 - **End goal: an OpenFL LTS that behaves like Flash.** (User decisions,
-  2026-12-04.) AS3 code written for Flash, such as Starling and Flixel, must
+  2026-12-04.) AS3 code written for Flash, such as Starling, must
   compile and run unmodified. `openfl.*` stays the canonical namespace. `flash.*`
   is only a mapping to the same OpenFL classes, either through an optional
   compatibility SWC or inside the OpenFL SWC. It defines no classes of its own.
