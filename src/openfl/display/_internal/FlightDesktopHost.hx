@@ -108,7 +108,7 @@ class FlightDesktopHost
 			input = DesktopInput.attach(sdlWindow, winitWindow);
 			current = this;
 			#if openfl_flight_desktop_audio
-			audio = new AudioDevice(services);
+			audio = AudioDevice.attach(services);
 			#end
 			NativeWorkerLoop.openDesktopLoop();
 			#if openfl_flight_desktop_text

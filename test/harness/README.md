@@ -329,6 +329,30 @@ Audio context. The same probe passes against OpenFL 9.5.2 with
 `harness_reference_audio` enabled. It checks the synchronous first request,
 stereo output, empty-stream completion and processor teardown.
 
+### Lime audio pitch
+
+Compile `probes/LimeAudioSourceProbe.hx` against the pinned Lime and OpenFL
+libraries with `-cp test/harness/src -D harness_capture`. Use
+`-D html5 -D lime_howlerjs` for JavaScript and load the pinned Lime
+`dependencies/howler.min.js` before the compiled script. For the Linux
+HashLink reference use `-D desktop -D linux -D lime_cffi -D lime_openal`
+with the stock `lime.hdll`. Compile the Flight candidate with
+`scripts/build-flight-app.mjs` and include `-cp lime-flight/src` in the
+project HXML.
+
+Use a two-second, mono, 16-bit, 44.1 kHz PCM WAV of a 441 Hz sine wave. Put
+it at `assets/pitch.wav` for the browser runner, or pass its path as the
+probe's first native argument.
+
+```sh
+node test/flight-app/check-web.mjs <app-dir> --lime-audio
+node test/harness/native-sound-pitch-capture.mjs <probe-command> <probe-args>
+```
+
+The reference probe checks sample advancement at both rates. The browser
+probe measures both frequencies from the Web Audio output. The SDL capture
+checks for 200 and 50 frames per cycle.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

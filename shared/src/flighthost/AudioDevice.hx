@@ -19,6 +19,7 @@ private typedef ChannelPointer = cpp.Star<cpp.Void>;
 
 /** Shared output for decoded audio and the desktop sample stream. **/
 @:noCompletion
+@:unreflective
 class AudioDevice
 {
 	public static function clock():Float
@@ -44,14 +45,18 @@ class AudioDevice
 	public static var desktop(default, null):AudioDevice;
 	public final update = new HostSignal<AudioDevice>();
 	public final closing = new HostSignal<AudioDevice>();
-	public final services:SdlServiceHost;
+	private var services:SdlServiceHost;
 	private var device:Int = 0;
 
-	public function new(services:SdlServiceHost)
+	public static function attach(services:SdlServiceHost):AudioDevice
 	{
-		this.services = services;
-		desktop = this;
+		final output = new AudioDevice();
+		output.services = services;
+		desktop = output;
+		return output;
 	}
+
+	private function new() {}
 
 	public function getHandle():Int
 	{
