@@ -109,7 +109,11 @@ class FlightPlatform extends PlatformTarget
 		}
 		else
 		{
-			File.copy(Path.combine(output, "ApplicationMain"), executable);
+			final binary = executable + ".bin";
+			File.copy(Path.combine(output, "ApplicationMain"), binary);
+			final chmod = Sys.command("chmod", ["+x", binary]);
+			if (chmod != 0) Sys.exit(chmod);
+			File.copy(Path.combine(root, "tools/templates/launch-hxcpp.sh"), executable);
 		}
 		final chmod = Sys.command("chmod", ["+x", executable]);
 		if (chmod != 0) Sys.exit(chmod);
@@ -122,8 +126,6 @@ class FlightPlatform extends PlatformTarget
 		else
 		{
 			Sys.setCwd(bin);
-			final path = Sys.getEnv("LD_LIBRARY_PATH");
-			Sys.putEnv("LD_LIBRARY_PATH", path == null || path == "" ? bin : bin + ":" + path);
 			Sys.exit(Sys.command(executable, additionalArguments));
 		}
 	}

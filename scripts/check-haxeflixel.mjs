@@ -122,7 +122,7 @@ async function check(profile, demo, target) {
   if (build.code !== 0) {
     const result = /run\.(?:n|hxml)|run script|missing executable file/i.test(build.text)
       ? 'CLI unavailable' : 'build failure';
-    return { ...base, result, detail: build.text.trim().split('\n').slice(-3).join(' ') };
+    return { ...base, result, detail: buildFailure(build.text) };
   }
   const exportTarget = target === 'linux' && linuxRuntime === 'hl' ? 'hl' : target;
   const bin = path.join(project, 'export', exportTarget, 'bin');
@@ -132,6 +132,14 @@ async function check(profile, demo, target) {
   writeFileSync(path.join(project, 'gate-runtime.log'), runtime.text);
   return { ...base, result: runtime.code === 0 ? 'PASS' : 'runtime failure',
     detail: runtime.code === 0 ? 'Rendered demo artwork' : runtime.text.trim().split('\n').slice(-3).join(' ') };
+}
+
+function buildFailure(text) {
+  const lines = text.replace(/\x1b\[[0-9;]*m/g, '').trim().split('\n');
+  const diagnostics = lines.filter(line =>
+    /Error:|Type not found|does not define type|exceeded its .*timeout/.test(line) &&
+    !/^\s*(at |throw new Error)/.test(line));
+  return (diagnostics.length ? diagnostics : lines).slice(0, 4).join(' ');
 }
 
 async function checkBrowser(bin, env) {
