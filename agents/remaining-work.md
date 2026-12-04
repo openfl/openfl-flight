@@ -9,10 +9,11 @@ AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
    creation with the Royale XML reflection bridge and E4X iteration
    overlay. The overlay's browser probe covers filters, descendants,
    attributes, children, wildcard children, and typed method results.
-   The next blocker is embedded asset instantiation. Starling receives
-   the constructor functions with retained source and MIME metadata.
-   Royale's Class check leaves them uninstantiated, and its asset
-   factories reject the functions.
+   The Embed classes pass Royale `is Class`, construction and reflection.
+   The canonical npm Dictionary and AS3 operations pass the paired probe.
+   In the combined Starling run, the texture-ready callback fails because
+   the Flash `setTimeout` call supplies its event as a rest argument and
+   the current Haxe timer entry consumes an argument array.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
@@ -60,8 +61,9 @@ separately cover whether the CLI can compile and run a project.
    `ApplicationMain.start`, `FlxGame.create`, and repeated draw calls.
    With the timer and inherited ESM property reflection fixes, the
    demo exits the splash and reaches `PlayState.create` and
-   `PlayState.update`. The artwork gate still fails because the display
-   shader submits a legacy `attribute` declaration to WebGL 2.
+   `PlayState.update`. After the GLSL fix, the candidate runs without a
+   shader error and displays thin lines and plain rectangles where the
+   stock build draws sprites. The artwork gate still fails.
    The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.

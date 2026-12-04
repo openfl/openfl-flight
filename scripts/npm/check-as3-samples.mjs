@@ -157,7 +157,7 @@ function reportOpenFLError(error) {
   if (starling && flashAliases) compilerOptions.push('-keep-as3-metadata+=Embed');
   const nonstrict = flixel && !modeStrict;
   if (nonstrict) compilerOptions.push('-compiler.strict=false');
-  const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc'), nonstrict) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
+  const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc'), nonstrict, packageRoot === npm) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
   const externs = external && flashCompiler ? flashCompiler.externs : [];
   const compiler = await run(java, [...launcher,
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',

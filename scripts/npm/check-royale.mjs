@@ -104,6 +104,7 @@ window.addEventListener("error", event => {
 <script src="./EmbeddedAssetProbe.js"></script>
 <script src="./NonStrictLookupProbe.js"></script>
 <script src="./E4XIterationProbe.js"></script>
+<script src="./DictionaryProbe.js"></script>
 <script src="./AliasIdentityProbe.js"></script>
 <script>
 window.checkRoyaleReflection = ${process.argv.includes('--royale-reflection')};
@@ -127,6 +128,7 @@ try {
   lookup.length = 2;
   if (!lookup.readLength()) throw new Error("Non-strict lookup did not read its instance member");
   frame.remove();
+  new DictionaryProbe();
   new AliasIdentityProbe();
   document.body.dataset.result = "pass";
 } catch (error) { document.body.dataset.error ||= error.stack; }

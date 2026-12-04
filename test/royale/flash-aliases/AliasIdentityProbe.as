@@ -57,6 +57,7 @@ package {
             checkFlashBuiltins();
             AccessorLeaf.run();
             E4XIterationProbe.run();
+            if (!(DictionaryProbe is Class)) throw new Error("Dictionary probe was not linked");
             if (window["checkRoyaleReflection"]) checkRoyaleReflection();
             new EmbeddedAssetProbe().run();
         }

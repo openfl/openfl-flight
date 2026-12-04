@@ -1,0 +1,219 @@
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/utils/EmitterUtils.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/utils/EmitterUtils.java
+@@ -59,4 +59,22 @@
+ public class EmitterUtils
+ {
++    public static final String OPENFL_DICTIONARY = "openfl[\"__royaleDictionaryOps\"]";
++
++    /** A typed or erased receiver that can contain OpenFL's runtime Dictionary. */
++    public static boolean mayBeOpenFLDictionary(IExpressionNode expression, ICompilerProject project)
++    {
++        if (!Boolean.getBoolean("openfl.dictionary.runtime") || isE4XIterationTarget(expression, project) || isXMLish(expression, project))
++            return false;
++        ITypeDefinition type = expression.resolveType(project);
++        if (type == null)
++            return true;
++        String name = type.getQualifiedName();
++        if ("openfl.utils.Dictionary".equals(name) || "*".equals(name) || "Object".equals(name))
++            return true;
++        return type instanceof IClassDefinition && type.isDynamic()
++                && !"Array".equals(name) && !"String".equals(name)
++                && !(type instanceof org.apache.royale.compiler.internal.definitions.AppliedVectorDefinition);
++    }
++
+ 
+     private static final Set<String> alwaysExcludeImports;
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/DynamicAccessEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/DynamicAccessEmitter.java
+@@ -30,4 +30,6 @@
+ import org.apache.royale.compiler.internal.codegen.js.royale.JSRoyaleEmitter;
+ import org.apache.royale.compiler.internal.codegen.js.royale.JSRoyaleEmitterTokens;
++import org.apache.royale.compiler.internal.codegen.js.utils.EmitterUtils;
++import org.apache.royale.compiler.tree.as.IFunctionCallNode;
+ import org.apache.royale.compiler.internal.definitions.AppliedVectorDefinition;
+ import org.apache.royale.compiler.internal.projects.RoyaleJSProject;
+@@ -56,4 +58,25 @@
+ 
+         IExpressionNode leftOperandNode = node.getLeftOperandNode();
++        if (leftOperandNode.getNodeID() != ASTNodeID.Op_AtID
++                && EmitterUtils.mayBeOpenFLDictionary(leftOperandNode, getProject())
++                && !((JSRoyaleEmitter)getEmitter()).isProxy(leftOperandNode))
++        {
++            IFunctionCallNode call = node.getParent() instanceof IFunctionCallNode
++                    ? (IFunctionCallNode) node.getParent() : null;
++            boolean method = call != null && call.getNameNode() == node;
++            boolean construct = method && call.isNewExpression();
++            if (construct) write("(");
++            startMapping(node);
++            write(EmitterUtils.OPENFL_DICTIONARY + (method && !construct ? "[\"method\"](" : "[\"get\"]("));
++            endMapping(node);
++            getWalker().walk(leftOperandNode);
++            write(", ");
++            getWalker().walk(node.getRightOperandNode());
++            write(")");
++            if (construct) write(")");
++            if (ASNodeUtils.hasParenClose(node))
++                write(ASEmitterTokens.PAREN_CLOSE);
++            return;
++        }
+         getWalker().walk(leftOperandNode);
+         if (leftOperandNode.getNodeID() == ASTNodeID.Op_AtID)
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/UnaryOperatorEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/UnaryOperatorEmitter.java
+@@ -33,4 +33,8 @@
+ import org.apache.royale.compiler.utils.ASNodeUtils;
+ 
++import org.apache.royale.compiler.internal.codegen.js.royale.JSRoyaleEmitter;
++import org.apache.royale.compiler.internal.codegen.js.utils.EmitterUtils;
++import org.apache.royale.compiler.tree.as.IDynamicAccessNode;
++
+ public class UnaryOperatorEmitter extends JSSubEmitter implements
+         ISubEmitter<IUnaryOperatorNode>
+@@ -52,4 +56,15 @@
+                 || node.getNodeID() == ASTNodeID.Op_PostDecrID);
+         
++        if (isAssignment)
++        {
++            String op = node.getOperator().getOperatorText();
++            boolean prefix = node.getNodeID() == ASTNodeID.Op_PreIncrID || node.getNodeID() == ASTNodeID.Op_PreDecrID;
++            if (emitDictionaryUnary(node, "reference", prefix ? op : "", prefix ? ".value" : ".value" + op))
++            {
++                if (ASNodeUtils.hasParenClose(node)) write(ASEmitterTokens.PAREN_CLOSE);
++                return;
++            }
++        }
++
+         if (isAssignment && (node.getOperandNode() instanceof MemberAccessExpressionNode)
+                 && (((MemberAccessExpressionNode)(node.getOperandNode())).getRightOperandNode() instanceof IdentifierNode)
+@@ -121,6 +136,25 @@
+     }
+ 
++    private boolean emitDictionaryUnary(IUnaryOperatorNode node, String operation, String prefix, String suffix)
++    {
++        if (!(node.getOperandNode() instanceof IDynamicAccessNode))
++            return false;
++        IDynamicAccessNode access = (IDynamicAccessNode)node.getOperandNode();
++        IExpressionNode receiver = access.getLeftOperandNode();
++        if (!EmitterUtils.mayBeOpenFLDictionary(receiver, getProject())
++                || ((JSRoyaleEmitter)getEmitter()).isProxy(receiver))
++            return false;
++        write(prefix + EmitterUtils.OPENFL_DICTIONARY + "[\"" + operation + "\"](");
++        getWalker().walk(receiver);
++        write(", ");
++        getWalker().walk(access.getRightOperandNode());
++        write(")" + suffix);
++        return true;
++    }
++
+     protected void emitDeleteOperator(IUnaryOperatorNode node)
+     {
++        if (emitDictionaryUnary(node, "remove", "", ""))
++            return;
+         startMapping(node);
+         writeToken(node.getOperator().getOperatorText());
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/BinaryOperatorEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/BinaryOperatorEmitter.java
+@@ -69,4 +69,6 @@
+                         .startsWith("!"));
+         ASTNodeID id = node.getNodeID();
++        if (emitDictionaryBinary(node, op, fjs))
++            return;
+         /*
+         if (id == ASTNodeID.Op_InID
+@@ -676,4 +678,42 @@
+ 	}
+     
++
++    private boolean emitDictionaryBinary(IBinaryOperatorNode node, String operator, JSRoyaleEmitter emitter)
++    {
++        IExpressionNode left = node.getLeftOperandNode();
++        IExpressionNode right = node.getRightOperandNode();
++        if (node.getNodeID() == ASTNodeID.Op_InID)
++        {
++            if ((node.getParent() != null && node.getParent().getParent() instanceof IForLoopNode)
++                    || !EmitterUtils.mayBeOpenFLDictionary(right, getProject()) || emitter.isProxy(right))
++                return false;
++            write(EmitterUtils.OPENFL_DICTIONARY + "[\"has\"](");
++            getWalker().walk(left);
++            write(", ");
++            getWalker().walk(right);
++            write(")");
++            return true;
++        }
++        if (!(left instanceof IDynamicAccessNode) || !operator.endsWith("=")
++                || "==".equals(operator) || "===".equals(operator) || "!=".equals(operator)
++                || "!==".equals(operator) || "<=".equals(operator) || ">=".equals(operator))
++            return false;
++        IDynamicAccessNode access = (IDynamicAccessNode)left;
++        IExpressionNode receiver = access.getLeftOperandNode();
++        if (!EmitterUtils.mayBeOpenFLDictionary(receiver, getProject()) || emitter.isProxy(receiver))
++            return false;
++        boolean simple = "=".equals(operator);
++        boolean parenthesize = !simple || ASNodeUtils.hasParenOpen(node);
++        if (parenthesize) write("(");
++        write(EmitterUtils.OPENFL_DICTIONARY + (simple ? "[\"set\"](" : "[\"reference\"]("));
++        getWalker().walk(receiver);
++        write(", ");
++        getWalker().walk(access.getRightOperandNode());
++        write(simple ? ", " : ").value " + operator + " ");
++        getEmitter().emitAssignmentCoercion(right, left.resolveType(getProject()));
++        if (simple) write(")");
++        if (parenthesize) write(")");
++        return true;
++    }
+ 
+     private void super_emitBinaryOperator(IBinaryOperatorNode node, boolean isAssignment)
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/ForLoopEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/ForLoopEmitter.java
+@@ -25,5 +25,7 @@
+ import org.apache.royale.compiler.internal.codegen.js.utils.EmitterUtils;
+ import org.apache.royale.compiler.tree.ASTNodeID;
++import org.apache.royale.compiler.internal.codegen.js.royale.JSRoyaleEmitter;
+ import org.apache.royale.compiler.tree.as.IASNode;
++import org.apache.royale.compiler.tree.as.IBinaryOperatorNode;
+ import org.apache.royale.compiler.tree.as.IContainerNode;
+ import org.apache.royale.compiler.tree.as.IForLoopNode;
+@@ -51,6 +53,15 @@
+         if (node0.getNodeID() == ASTNodeID.Op_InID)
+         {
+-            //for(in)
+-            getWalker().walk(cnode.getChild(0));
++            IBinaryOperatorNode in = (IBinaryOperatorNode)node0;
++            if (EmitterUtils.mayBeOpenFLDictionary(in.getRightOperandNode(), getProject())
++                    && !((JSRoyaleEmitter)getEmitter()).isProxy(in.getRightOperandNode()))
++            {
++                getWalker().walk(in.getLeftOperandNode());
++                write(" of " + EmitterUtils.OPENFL_DICTIONARY + "[\"keys\"](");
++                getWalker().walk(in.getRightOperandNode());
++                write(")");
++            }
++            else
++                getWalker().walk(node0);
+         }
+         else //for(;;)
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/ForEachEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/ForEachEmitter.java
+@@ -56,4 +56,23 @@
+         IExpressionNode rnode = bnode.getRightOperandNode();
+ 
++        if (EmitterUtils.mayBeOpenFLDictionary(rnode, getProject())
++                && !((JSRoyaleEmitter)getEmitter()).isProxy(rnode))
++        {
++            if (node.getParent().getNodeID() == ASTNodeID.BlockID
++                    && node.getParent().getParent().getNodeID() == ASTNodeID.LabledStatementID)
++            {
++                writeToken(((LabeledStatementNode)node.getParent().getParent()).getLabel());
++                writeToken(ASEmitterTokens.COLON);
++            }
++            write("for (");
++            getWalker().walk(childNode);
++            write(" of " + EmitterUtils.OPENFL_DICTIONARY + "[\"values\"](");
++            getWalker().walk(rnode);
++            write(")) ");
++            getWalker().walk(node.getStatementContentsNode());
++            writeNewline();
++            return;
++        }
++
+         final String iterName = getModel().getCurrentForeachName();
+         getModel().incForeachLoopCount();
