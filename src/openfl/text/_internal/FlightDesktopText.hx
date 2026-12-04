@@ -2,12 +2,10 @@ package openfl.text._internal;
 
 #if openfl_flight_desktop_text
 import flight.FlightNode;
-import flight.SdlServiceHost;
 import flight.TextHost;
 import flight.TextLayoutResult;
 import haxe.Json;
 import haxe.io.Bytes;
-import openfl.display._internal.FlightDesktopHost;
 import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.text.Font;
 
@@ -110,29 +108,6 @@ class FlightDesktopText
 		return DesktopTextAbi.key(node, pointer(bytes), bytes.length);
 	}
 
-	public static function readClipboard():String
-	{
-		final host = FlightDesktopHost.current;
-		// The SDL service executes requests before pumping the selection events that advertise external formats.
-		if (host == null || !flight.HostSdlServices.pumpSdlServiceHost(host.services)) return "";
-		var bytes = Bytes.alloc(256);
-		var length = DesktopTextAbi.readClipboard(host.services, pointer(bytes), bytes.length);
-		while (length > bytes.length)
-		{
-			bytes = Bytes.alloc(length);
-			length = DesktopTextAbi.readClipboard(host.services, pointer(bytes), bytes.length);
-		}
-		return bytes.getString(0, length);
-	}
-
-	public static function writeClipboard(value:String):Bool
-	{
-		final host = FlightDesktopHost.current;
-		if (host == null) return false;
-		final bytes = Bytes.ofString(value);
-		return DesktopTextAbi.writeClipboard(host.services, pointer(bytes), bytes.length);
-	}
-
 	public static inline function focus(node:FlightNode, focused:Bool):Void DesktopTextAbi.focus(node, focused);
 
 	public static function setCaretColor(node:FlightNode, color:Int):Void
@@ -209,12 +184,6 @@ private extern class DesktopTextAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_scroll") #else @:native("openfl_desktop_text_scroll") #end
 	static function scroll(node:FlightNode, vertical:Bool):Float;
-
-	#if hl @:hlNative("flight", "openfl_desktop_text_read_clipboard") #else @:native("openfl_desktop_text_read_clipboard") #end
-	static function readClipboard(host:SdlServiceHost, bytes:BytePointer, capacity:Int):Int;
-
-	#if hl @:hlNative("flight", "openfl_desktop_text_write_clipboard") #else @:native("openfl_desktop_text_write_clipboard") #end
-	static function writeClipboard(host:SdlServiceHost, bytes:BytePointer, length:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_layout") #else @:native("openfl_desktop_text_layout") #end
 	static function layout(node:FlightNode):TextLayoutResult;

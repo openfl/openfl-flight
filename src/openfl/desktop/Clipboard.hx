@@ -2,13 +2,11 @@ package openfl.desktop;
 
 #if !flash
 import openfl.utils.Object;
+#if (openfl_flight_desktop_text || openfl_flight_web)
+import flighthost.ClipboardText;
 #if openfl_flight_desktop_text
 import openfl.display._internal.FlightDesktopHost;
-import openfl.text._internal.FlightDesktopText;
-#elseif openfl_flight_web
-import flight.esm.HostWeb as FlightHostWeb;
-import js.Browser;
-import js.html.ClipboardEvent;
+#end
 #else
 import flight.Clipboard as FlightClipboard;
 import flight.types.HasClipboardFormats as FlightClipboardFormatsHost;
@@ -179,10 +177,8 @@ class Clipboard
 	{
 		if (__systemClipboard)
 		{
-			#if openfl_flight_desktop_text
-			FlightDesktopText.writeClipboard("");
-			#elseif openfl_flight_web
-			FlightHostWeb.webHostClipboardText.writeText("").catchError(_ -> false);
+			#if (openfl_flight_desktop_text || openfl_flight_web)
+			ClipboardText.write(null);
 			#else
 			var host:FlightClipboardTextHost = cast __getHost();
 			if (host != null) FlightClipboard.clearClipboard(host);
@@ -288,8 +284,7 @@ class Clipboard
 		if (__systemClipboard && FlightDesktopHost.current != null)
 		{
 			if (!__isTextFormat(format)) return null;
-			final text = FlightDesktopText.readClipboard();
-			return text == "" ? null : text;
+			return ClipboardText.read();
 		}
 		#end
 
@@ -446,11 +441,11 @@ class Clipboard
 			#if openfl_flight_desktop_text
 			if (FlightDesktopHost.current != null)
 			{
-				FlightDesktopText.writeClipboard(data == null ? "" : Std.string(data));
+				ClipboardText.write(data == null ? null : Std.string(data));
 				return true;
 			}
 			#elseif openfl_flight_web
-			FlightHostWeb.webHostClipboardText.writeText(data == null ? "" : Std.string(data)).catchError(_ -> false);
+			ClipboardText.write(data == null ? null : Std.string(data));
 			#else
 			var host = __getHost();
 			var formatsHost:FlightClipboardFormatsHost = cast host;
@@ -635,14 +630,8 @@ class Clipboard
 			__generalClipboard = new Clipboard();
 			__generalClipboard.__systemClipboard = true;
 			#if openfl_flight_web
-			if (js.Syntax.code("typeof document !== 'undefined'"))
-			{
-				Browser.document.addEventListener("paste", function(event:ClipboardEvent):Void {
-					if (!event.isTrusted) return;
-					final text = event.clipboardData == null ? "" : event.clipboardData.getData("text/plain");
-					__generalClipboard.__setSystemText(text == "" ? null : text);
-				}, true);
-			}
+			ClipboardText.observe(__generalClipboard.__setSystemText);
+			__generalClipboard.__setSystemText(ClipboardText.read());
 			#end
 		}
 

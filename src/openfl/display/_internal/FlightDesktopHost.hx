@@ -108,6 +108,9 @@ class FlightDesktopHost
 			input = DesktopInput.attach(sdlWindow, winitWindow);
 			current = this;
 			NativeWorkerLoop.openDesktopLoop();
+			#if openfl_flight_desktop_text
+			flighthost.ClipboardText.attachDesktop(services);
+			#end
 			#if openfl_flight_desktop_gamepad
 			if (gamepads != null) gamepads.pump();
 			#end
@@ -328,6 +331,9 @@ class FlightDesktopHost
 		}
 		if (servicesClosed)
 		{
+			#if openfl_flight_desktop_text
+			flighthost.ClipboardText.detachDesktop(services);
+			#end
 			services = null;
 			fileSystem = null;
 			preferences = null;

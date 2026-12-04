@@ -826,14 +826,14 @@ class TextField extends InteractiveObject
 			switch (key.key.toLowerCase())
 			{
 				case "c", "x":
-					if (!__displayAsPassword && begin != end && FlightDesktopText.writeClipboard(__text.substring(begin, end)) && key.key.toLowerCase() == "x")
+					if (!__displayAsPassword && begin != end && flighthost.ClipboardText.write(__text.substring(begin, end)) && key.key.toLowerCase() == "x")
 					{
 						FlightDesktopText.insert(__flightText, "");
 						__syncDesktopEdit(begin, end);
 					}
 					return true;
 				case "v":
-					__insertDesktopText(FlightDesktopText.readClipboard());
+					__insertDesktopText(flighthost.ClipboardText.read() ?? "");
 					return true;
 				default:
 			}
