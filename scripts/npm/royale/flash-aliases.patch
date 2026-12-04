@@ -44,7 +44,7 @@
          if (packageNames != null)
          {
              if (packageNames.contains(p))
-@@ -1465,7 +1466,20 @@
+@@ -1465,5 +1466,18 @@
          assert baseName.indexOf('.') == -1 : "baseName must not be any sort of qname " + baseName;
          CompilerProject compilerProject = (CompilerProject)project;
          ASScopeCache scopeCache = compilerProject.getCacheForScope(this);
@@ -64,8 +64,6 @@
 +        }
 +        return filterWith(result, canEscapeWith);
      }
- 
-     /**
 @@ -1629,6 +1642,16 @@
              return null;
  
