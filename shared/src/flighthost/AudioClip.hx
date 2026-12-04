@@ -20,6 +20,7 @@ typedef AudioClipResource = Dynamic;
 
 /** Decoded audio which can be shared by independently controlled voices. **/
 @:noCompletion
+@:unreflective
 class AudioClip
 {
 	public var resource(default, null):AudioClipResource;
@@ -27,19 +28,24 @@ class AudioClip
 	public final channels:Int;
 	public final sampleRate:Int;
 
-	private function new(resource:AudioClipResource)
+	private function new(duration:Float, channels:Int, sampleRate:Int)
 	{
-		this.resource = resource;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
-		duration = Audio.getAudioResourceDuration(cast resource) * 1000;
-		channels = Std.int(Audio.getAudioResourceChannelCount(cast resource));
-		sampleRate = Std.int(Audio.getAudioResourceSampleRate(cast resource));
-		#else
-		duration = 0;
-		channels = 0;
-		sampleRate = 0;
-		#end
+		this.duration = duration;
+		this.channels = channels;
+		this.sampleRate = sampleRate;
 	}
+
+	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	private static function fromResource(resource:AudioClipResource):AudioClip
+	{
+		final duration = Audio.getAudioResourceDuration(cast resource) * 1000;
+		final channels = Std.int(Audio.getAudioResourceChannelCount(cast resource));
+		final sampleRate = Std.int(Audio.getAudioResourceSampleRate(cast resource));
+		final clip = new AudioClip(duration, channels, sampleRate);
+		clip.resource = resource;
+		return clip;
+	}
+	#end
 
 	public static function fromPCM(data:Bytes, bitsPerSample:Int, channels:Int, sampleRate:Int):AudioClip
 	{
@@ -70,7 +76,7 @@ class AudioClip
 		#else
 		final resource = NativeAudioPCM.createResource(samples, frames, sampleRate);
 		#end
-		return resource == null ? null : new AudioClip(resource);
+		return resource == null ? null : fromResource(resource);
 		#else
 		return null;
 		#end
@@ -85,7 +91,7 @@ class AudioClip
 		#elseif openfl_flight_desktop_audio
 		final resource = NativeAudioCodecs.decode(bytes, 0, bytes.length);
 		if (resource == null) return cast Future.withError("Could not decode audio.");
-		return Future.withValue(new AudioClip(resource));
+		return Future.withValue(fromResource(resource));
 		#else
 		return cast Future.withError("The audio decoder is unavailable.");
 		#end
@@ -115,7 +121,7 @@ class AudioClip
 	{
 		final promise = new Promise<AudioClip>();
 		load.then(resource -> {
-			promise.complete(new AudioClip(resource));
+			promise.complete(fromResource(resource));
 			return null;
 		}, error -> {
 			promise.error(error);
