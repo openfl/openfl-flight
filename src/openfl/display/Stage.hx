@@ -944,6 +944,9 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	@:noCompletion private function __renderAfterEvent():Void
 	{
 		__renderDirty = true;
+		#if (openfl_flight_web || openfl_flight_native_host)
+		if (window != null) @:privateAccess window.__drawStage(this);
+		#end
 	}
 
 	@:noCompletion private function __syncWindowFullscreen():Void
@@ -1386,6 +1389,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		event.eventPhase = EventPhase.AT_TARGET;
 		event.target = target;
 		target.__dispatch(event);
+		__renderAfterInputEvent(event);
 	}
 
 	@:noCompletion private function __onMouse(type:String, x:Float, y:Float, button:Int):MouseEvent

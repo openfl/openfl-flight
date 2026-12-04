@@ -205,9 +205,14 @@ Legend:
   probe verifies those transitions, host click counts, and release outside
   on Chromium, SDL, and Winit. The public browser Stage probe also checks
   right/middle/double-click synthesis and cancellation of the DOM wheel.
-- [ ] **Owner builder2.** `MouseEvent.updateAfterEvent()` triggers `__renderAfterEvent`, and cursor
-  selection walks the active hit stack/down target. Both adapter hooks are absent; wheel and
-  leave-window input are also not registered.
+- [x] `MouseEvent.updateAfterEvent()` draws through the regular Flight render
+  path after propagation. `PublicStageTouchProbe` checks that a requested
+  `RENDER` follows bubbling and precedes the synthesized click without an
+  intervening frame event. Chromium also checks the changed framebuffer pixel.
+- [ ] **Owner builder2.** Apply the cursor selected from the Stage hit stack
+  and mouse-down target to the SDL and Winit window. The Chromium route
+  already applies it. Browser and native hosts receive wheel input, and the
+  browser receives leave-window input. Verify desktop leave-window behavior.
 - [x] Public browser interaction metadata follows OpenFL 9.5.2. Stage uses
   the hit object's `doubleClickEnabled`, retains soft-keyboard fields on the
   focused object, and cancels the DOM context menu when

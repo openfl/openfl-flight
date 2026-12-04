@@ -18,6 +18,9 @@ import openfl.ui.Keyboard;
 import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
+#if !sys
+import js.html.webgl.RenderingContext;
+#end
 
 class PublicStageTouchProbe
 {
@@ -166,10 +169,29 @@ class PublicStageTouchProbe
 
 		var clicks = 0;
 		var keyboardReady = false;
+		final updateOrder:Array<String> = [];
+		final updateColor = 0x2277B9;
 		final rawClickCounts:Array<Int> = [];
 		right.addEventListener(MouseEvent.MOUSE_UP, event -> {
 			rawClickCounts.push(event.clickCount);
 			mouseOrder.push("up");
+			if (rawClickCounts.length != 2) return;
+			updateOrder.push("target");
+			left.graphics.clear();
+			left.graphics.beginFill(updateColor);
+			left.graphics.drawRect(0, 0, 40, 40);
+			left.graphics.endFill();
+			stage.invalidate();
+			event.updateAfterEvent();
+		});
+		root.addEventListener(MouseEvent.MOUSE_UP, _ -> {
+			if (updateOrder.length > 0) updateOrder.push("bubble");
+		});
+		root.addEventListener(Event.RENDER, _ -> {
+			if (updateOrder.length > 0) updateOrder.push("render");
+		});
+		root.addEventListener(Event.ENTER_FRAME, _ -> {
+			if (updateOrder.length > 0) updateOrder.push("frame");
 		});
 		var done = false;
 		var activated = false;
@@ -208,6 +230,19 @@ class PublicStageTouchProbe
 		right.addEventListener(MouseEvent.CLICK, event -> {
 			if (keyboardReady) return;
 			if (event.clickCount != 0) throw "A Stage click inherited the host button count.";
+			if (clicks == 0)
+			{
+				if (updateOrder.join(",") != "target,bubble,render") throw 'updateAfterEvent dispatched in the wrong order: $updateOrder.';
+				#if !sys
+				final gl:RenderingContext = cast window.context;
+				final pixels = new js.lib.Uint8Array(4);
+				gl.readPixels(70, gl.drawingBufferHeight - 31, 1, 1, RenderingContext.RGBA, RenderingContext.UNSIGNED_BYTE, pixels);
+				final actual = pixels[0] << 16 | pixels[1] << 8 | pixels[2];
+				if (actual != updateColor || pixels[3] != 255)
+					throw 'updateAfterEvent drew #${StringTools.hex(actual, 6)} with alpha ${pixels[3]} before CLICK.';
+				#end
+				updateOrder.resize(0);
+			}
 			mouseOrder.push("click");
 			if (++clicks != 2) return;
 			if (stage.focus != right || focusChanges != 2 || rightDowns != 1 || leftReleases != 1)

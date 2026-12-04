@@ -144,6 +144,7 @@ class Window #if lime extends LimeWindow #end
 	#if !flash
 	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __closing = false;
+	private var __drawingStage = false;
 	private final __pointerClicks:Map<Int, {x:Float, y:Float, timeStamp:Float, count:Int}> = [];
 	#end
 	#if openfl_flight_web
@@ -159,7 +160,6 @@ class Window #if lime extends LimeWindow #end
 	#end
 	private var __desktopActive = false;
 	private var __desktopRequestedFullscreen = false;
-	private var __inDesktopDraw = false;
 	private var __closeAfterDesktopDraw = false;
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
@@ -561,12 +561,11 @@ class Window #if lime extends LimeWindow #end
 
 	private function __onWebFrame(delta:Int):Void
 	{
-		final currentStage = __advanceDisplayFrame(delta);
-		if (currentStage == null || !__webWindow.frame.canRender()) return;
-		final gl = __webWindow.frame.context;
-		if (gl != null && context == null) return;
-		currentStage.__renderBeforeDraw();
-		if (stage != currentStage) return;
+		__drawStage(__advanceDisplayFrame(delta));
+	}
+
+	private function __presentStage(currentStage:Stage):Void
+	{
 		openfl.display._internal.FlightWebCaptureMasks.updateStage(currentStage);
 		__webWindow.frame.setSmoothing(currentStage.quality != StageQuality.LOW);
 		var transform = currentStage.__displayMatrix;
@@ -576,6 +575,36 @@ class Window #if lime extends LimeWindow #end
 	#end
 
 	#if (openfl_flight_web || openfl_flight_native_host)
+	/** Draws the current display list without advancing the frame timeline. **/
+	private function __drawStage(current:Stage):Void
+	{
+		if (current == null || stage != current || __drawingStage || __closing) return;
+		#if openfl_flight_web
+		if (!__webWindow.frame.canRender() || (__webWindow.frame.context != null && context == null)) return;
+		#else
+		if (__width <= 0 || __height <= 0) return;
+		#end
+		__drawingStage = true;
+		try
+		{
+			current.__renderBeforeDraw();
+			#if openfl_flight_web
+			if (stage == current) __presentStage(current);
+			#else
+			if (!__closeAfterDesktopDraw) __presentStage(current);
+			#end
+		}
+		catch (error:Dynamic)
+		{
+			__drawingStage = false;
+			throw error;
+		}
+		__drawingStage = false;
+		#if openfl_flight_native_host
+		if (__closeAfterDesktopDraw) __closeDesktopWindow();
+		#end
+	}
+
 	private function __advanceDisplayFrame(delta:Int):Stage
 	{
 		final currentStage = stage;
@@ -698,15 +727,15 @@ class Window #if lime extends LimeWindow #end
 				if (active) current.nativeWindow.window_onFocusIn(); else current.nativeWindow.window_onFocusOut();
 			}
 		}
-		final current = __advanceDisplayFrame(delta);
-		if (current == null) return false;
-		if (__width <= 0 || __height <= 0) return true;
-		current.__renderBeforeDraw();
-		if (stage != current) return false;
+		__drawStage(__advanceDisplayFrame(delta));
+		return stage != null;
+	}
+
+	private function __presentStage(current:Stage):Void
+	{
 		openfl.display._internal.FlightDesktopDisplayNodes.updateMasks(current);
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
-		__inDesktopDraw = true;
 		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
 		var rendered:Bool;
 		try
@@ -715,19 +744,11 @@ class Window #if lime extends LimeWindow #end
 		}
 		catch (error:Dynamic)
 		{
-			__inDesktopDraw = false;
 			flight.Geometry.freeMatrix(transform);
 			throw error;
 		}
-		__inDesktopDraw = false;
 		flight.Geometry.freeMatrix(transform);
-		if (__closeAfterDesktopDraw)
-		{
-			__closeDesktopWindow();
-			return false;
-		}
-		if (!rendered) throw new haxe.Exception("Flight could not present the desktop frame.");
-		return true;
+		if (!rendered && !__closeAfterDesktopDraw) throw new haxe.Exception("Flight could not present the desktop frame.");
 	}
 
 	#if openfl_flight_desktop_keyboard
@@ -762,7 +783,7 @@ class Window #if lime extends LimeWindow #end
 	private function __closeDesktopWindow():Void
 	{
 		if (__desktopHost == null || __closing) return;
-		if (__inDesktopDraw)
+		if (__drawingStage)
 		{
 			__closeAfterDesktopDraw = true;
 			return;
