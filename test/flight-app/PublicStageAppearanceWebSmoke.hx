@@ -90,7 +90,7 @@ class PublicStageAppearanceWebSmoke
 			check(73, 255, 68, 51, 47);
 			check(78, 68, 204, 85, 47);
 			check(81, 17, 170, 153, 47);
-			check(62, 68, 204, 85, 56);
+			check(61, 68, 204, 85, 56);
 			check(80, 0, 204, 68, 35);
 			check(92, 0, 204, 68, 35);
 			switch (shaderPhase++)

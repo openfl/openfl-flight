@@ -94,7 +94,7 @@ for _ in $(seq 1 30); do
     case "$bitmap_masks" in 55CC33*:55CC33*:55CC33*:111111*:55CC33*:55CC33*:55CC33*:111111*) ;; *) sleep 0.05; continue ;; esac
     scale9=$(convert "$work/frame.png" -format '%[hex:p{129,47}]:%[hex:p{133,47}]:%[hex:p{146,47}]:%[hex:p{150,47}]:%[hex:p{164,46}]:%[hex:p{167,47}]:%[hex:p{170,47}]' info:)
     case "$scale9" in FF4433*:44CC55*:44CC55*:3366FF*:DD8844*:FF4433*:3366FF*) ;; *) sleep 0.05; continue ;; esac
-    scale9_bitmap=$(convert "$work/frame.png" -format '%[hex:p{175,48}]:%[hex:p{181,48}]:%[hex:p{192,48}]:%[hex:p{197,48}]:%[hex:p{199,48}]:%[hex:p{181,57}]' info:)
+    scale9_bitmap=$(convert "$work/frame.png" -format '%[hex:p{175,48}]:%[hex:p{181,48}]:%[hex:p{192,48}]:%[hex:p{197,48}]:%[hex:p{199,48}]:%[hex:p{180,57}]' info:)
     if ! desktop_pixels_match "$scale9_bitmap" 99AA11 FF4433 FF4433 44CC55 11AA99 44CC55; then
       sleep 0.05
       continue

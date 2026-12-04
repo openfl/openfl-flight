@@ -20,7 +20,7 @@ class StageScale9BitmapFixture
 			shape.graphics.beginFill(0x99AA11);
 			shape.graphics.drawRect(0, top, 5, 8);
 			shape.graphics.endFill();
-			shape.graphics.beginBitmapFill(texture, new Matrix(5 / 3, 0, 0, 8, 5, top), repeat);
+			shape.graphics.beginBitmapFill(texture, new Matrix(5 / 3, 0, 0, 8, 4.75, top), repeat);
 			shape.graphics.drawRect(5, top, 5, 8);
 			shape.graphics.endFill();
 			shape.graphics.beginFill(0x11AA99);
