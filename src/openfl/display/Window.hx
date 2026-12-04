@@ -21,6 +21,7 @@ import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEv
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
+import openfl.ui.MouseCursor;
 #if openfl_flight_desktop_keyboard
 import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
@@ -161,6 +162,7 @@ class Window #if lime extends LimeWindow #end
 	private var __desktopActive = false;
 	private var __desktopRequestedFullscreen = false;
 	private var __closeAfterDesktopDraw = false;
+	private var __desktopCursorStyle = -2;
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
@@ -325,6 +327,7 @@ class Window #if lime extends LimeWindow #end
 		#elseif openfl_flight_web
 		__startWebWindow();
 		#elseif openfl_flight_native_host
+			stage.__refreshMouseCursor();
 			__desktopHost.setPointerListener(__onDesktopPointer);
 			#if openfl_flight_desktop_keyboard
 			__desktopHost.setKeyboardListener(__onDesktopKeyboard);
@@ -479,7 +482,7 @@ class Window #if lime extends LimeWindow #end
 		FlightSignals.emitSignal(cast onRenderContextRestored, context);
 	}
 
-	private function __setWebCursor(value:MouseCursor):Void
+	private function __setSystemCursor(value:MouseCursor):Void
 	{
 		__webCursor.setCursor(switch (value)
 		{
@@ -618,6 +621,28 @@ class Window #if lime extends LimeWindow #end
 	#end
 
 	#if openfl_flight_native_host
+	private function __setSystemCursor(value:MouseCursor):Void
+	{
+		// The cursor codes use SDL_SystemCursor values. Minus one hides the cursor.
+		final style = switch (value)
+		{
+			case null: -1;
+			case MouseCursor.IBEAM: 1;
+			case "wait": 2;
+			case "crosshair": 3;
+			case "waitarrow": 4;
+			case "resize_nwse": 5;
+			case "resize_nesw": 6;
+			case "resize_we": 7;
+			case "resize_ns": 8;
+			case MouseCursor.HAND: 9;
+			case MouseCursor.BUTTON: 11;
+			default: 0;
+		};
+		if (__desktopHost != null && style != __desktopCursorStyle && __desktopHost.windowCommand(FlightDesktopWindowCommand.CURSOR, style))
+			__desktopCursorStyle = style;
+	}
+
 	@:noCompletion public function __openDesktopGl():NativeStage3DGL
 	{
 		if (__desktopHost == null || __desktopHost.backend != FlightDesktopBackend.SDL) return null;

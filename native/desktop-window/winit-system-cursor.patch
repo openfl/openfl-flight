@@ -1,0 +1,46 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -973,6 +973,42 @@
+     return &host.screen_capabilities;
+ }
+ 
++impl WinitHost {
++    /// Applies a system cursor to the native window on its creator thread.
++    pub fn set_system_cursor(&self, style: i32) -> bool {
++        use winit::window::CursorIcon;
++
++        if require_creator_thread(self).is_err() {
++            return false;
++        }
++        let Some(window) = self.application.state.window() else {
++            return false;
++        };
++        // The adapter uses SDL_SystemCursor codes on both hosts.
++        let icon = match style {
++            -1 => {
++                window.set_cursor_visible(false);
++                return true;
++            }
++            0 => CursorIcon::Default,
++            1 => CursorIcon::Text,
++            2 => CursorIcon::Wait,
++            3 => CursorIcon::Crosshair,
++            4 => CursorIcon::Progress,
++            5 => CursorIcon::NwseResize,
++            6 => CursorIcon::NeswResize,
++            7 => CursorIcon::EwResize,
++            8 => CursorIcon::NsResize,
++            9 => CursorIcon::Move,
++            11 => CursorIcon::Pointer,
++            _ => return false,
++        };
++        window.set_cursor(icon);
++        window.set_cursor_visible(true);
++        return true;
++    }
++}
++
+ /// Borrows the filled monitor and cursor query capability.
+ pub fn get_winit_host_screen_query_capability(
+     host: &WinitHost,

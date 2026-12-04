@@ -1,9 +1,15 @@
+use std::cell::RefCell;
 use std::ffi::{CString, c_char, c_void};
 
 use flight_sdk::{AppLifecycleState, AppWindow, HostLifecycleCapability, HostWindowCapabilities, Ref, WindowBounds};
 
 unsafe extern "C" {
     fn SDL_OpenURL(url: *const c_char) -> bool;
+    fn SDL_CreateSystemCursor(id: i32) -> *mut c_void;
+    fn SDL_SetCursor(cursor: *mut c_void) -> bool;
+    fn SDL_DestroyCursor(cursor: *mut c_void);
+    fn SDL_ShowCursor() -> bool;
+    fn SDL_HideCursor() -> bool;
 }
 
 #[unsafe(no_mangle)]
@@ -22,6 +28,39 @@ pub struct DesktopWindowGeometry {
     window: Ref<AppWindow>,
     native_window: *const c_void,
     winit: bool,
+    sdl_cursors: RefCell<[*mut c_void; 12]>,
+}
+
+impl DesktopWindowGeometry {
+    fn set_cursor(&self, style: i32) -> bool {
+        if self.winit {
+            let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
+            let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
+            return host.set_system_cursor(style);
+        }
+        if style == -1 {
+            return unsafe { SDL_HideCursor() };
+        }
+        let mut cursors = self.sdl_cursors.borrow_mut();
+        let Some(cursor) = cursors.get_mut(style as usize) else { return false };
+        if cursor.is_null() {
+            *cursor = unsafe { SDL_CreateSystemCursor(style) };
+        }
+        return !cursor.is_null() && unsafe { SDL_SetCursor(*cursor) && SDL_ShowCursor() };
+    }
+}
+
+impl Drop for DesktopWindowGeometry {
+    fn drop(&mut self) {
+        if self.winit {
+            return;
+        }
+        // SDL resets the active cursor to its default when that cursor is destroyed.
+        for cursor in self.sdl_cursors.get_mut().iter().copied().filter(|cursor| !cursor.is_null()) {
+            unsafe { SDL_DestroyCursor(cursor) };
+        }
+        unsafe { SDL_ShowCursor() };
+    }
 }
 
 fn find_window(window: *const c_void, winit: bool) -> Option<(HostWindowCapabilities, HostLifecycleCapability)> {
@@ -53,7 +92,10 @@ pub extern "C" fn openfl_desktop_window_geometry(
     std::panic::catch_unwind(|| {
         let Some((host, lifecycle)) = find_window(window, winit) else { return std::ptr::null_mut() };
         if host.geometry.is_none() { return std::ptr::null_mut(); }
-        let geometry = DesktopWindowGeometry { host, lifecycle, window: flight_sdk::create_app_window(), native_window: window, winit };
+        let geometry = DesktopWindowGeometry {
+            host, lifecycle, window: flight_sdk::create_app_window(), native_window: window, winit,
+            sdl_cursors: RefCell::new([std::ptr::null_mut(); 12]),
+        };
         return Box::into_raw(Box::new(geometry));
     })
     .unwrap_or(std::ptr::null_mut())
@@ -163,6 +205,7 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
             7 => (host.size_constraints.as_ref()?.set_minimum_size)(window, first as f32, second as f32),
             8 => (host.size_constraints.as_ref()?.set_maximum_size)(window, first as f32, second as f32),
             9 => (host.size_constraints.as_ref()?.set_resizable.as_ref()?)(window, first != 0),
+            10 => if !geometry.set_cursor(first) { return None; },
             _ => return None,
         }
         return Some(());

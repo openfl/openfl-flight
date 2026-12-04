@@ -21,6 +21,7 @@ export const nativeManifestPatches = [
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
   ['native/desktop-window/fullscreen-state.patch', 'patches/flight/openfl-desktop-fullscreen-state.patch'],
+  ['native/desktop-window/winit-system-cursor.patch', 'patches/flight/openfl-desktop-winit-system-cursor.patch'],
 ];
 
 export const nativeOverlayPatches = [

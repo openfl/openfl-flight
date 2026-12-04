@@ -23,6 +23,7 @@ enum abstract FlightDesktopWindowCommand(Int) to Int
 	var MINIMUM_SIZE = 7;
 	var MAXIMUM_SIZE = 8;
 	var RESIZABLE = 9;
+	var CURSOR = 10;
 }
 
 #if hl

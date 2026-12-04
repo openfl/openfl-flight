@@ -1619,12 +1619,12 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 
 	private function __refreshMouseCursor(?stack:Array<DisplayObject>):Void
 	{
-		#if (lime || openfl_flight_web)
+		#if (lime || openfl_flight_web || openfl_flight_native_host)
 		if (window == null) return;
 		if (Mouse.__hidden || Mouse.__cursor != MouseCursor.AUTO)
 		{
-			#if openfl_flight_web
-			@:privateAccess window.__setWebCursor(Mouse.__hidden ? null : Mouse.__cursor);
+			#if (openfl_flight_web || openfl_flight_native_host)
+			@:privateAccess window.__setSystemCursor(Mouse.__hidden ? null : Mouse.__cursor);
 			#end
 			return;
 		}
@@ -1640,7 +1640,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 		#if lime
 		window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
 		#else
-		@:privateAccess window.__setWebCursor(cursor == null ? MouseCursor.ARROW : cursor);
+		@:privateAccess window.__setSystemCursor(cursor == null ? MouseCursor.ARROW : cursor);
 		#end
 		#end
 	}

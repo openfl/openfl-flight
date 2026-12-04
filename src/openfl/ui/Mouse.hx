@@ -101,7 +101,7 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 		{
 			window.cursor = null;
 		}
-		#elseif openfl_flight_web
+		#elseif (openfl_flight_web || openfl_flight_native_host)
 		var stage = openfl.Lib.current.stage;
 		if (stage != null) stage.__refreshMouseCursor();
 		#end
@@ -196,7 +196,7 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 		#end
 
 		__cursor = value;
-		#if openfl_flight_web
+		#if (openfl_flight_web || openfl_flight_native_host)
 		var stage = openfl.Lib.current.stage;
 		if (stage != null) stage.__refreshMouseCursor();
 		#end
