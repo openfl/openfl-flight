@@ -14,6 +14,27 @@ the Flixel length diagnostics in FlxObject and FlxTilemap.
 Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
+## Lime 8.3.2 public API
+
+The hxcpp signature snapshot has 6,042 declarations. The `--lime-api` report
+tracks matches against the entire snapshot by owner.
+
+| Owner | lime-flight present | Lime 8.3.2 expected |
+| --- | ---: | ---: |
+| builder | 0 | 3594 |
+| builder2 | 0 | 801 |
+| builder3 | 0 | 1647 |
+
+1. **builder3, CLI startup.** The reference renders FlxInvaders and Mode on
+   HTML5 and Linux HashLink. The candidate stops at `haxelib run lime` with
+   “does not have a run script” in all four rows.
+2. **builder3, application and window coupling.** Once the CLI starts, run the
+   same gate to expose compile and startup failures. The
+   [Lime inventory](lime-inventory.md) records the first types to wire.
+
+The Linux C++ reference build hit a local `cc1plus` segmentation fault.
+The verified Linux rows use HashLink.
+
 ## builder (68 items)
 
 ### 1. Starling and AS3 acceptance follow-up

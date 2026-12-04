@@ -507,3 +507,20 @@ on those targets.
 | Type | OpenFL 9.5.2 members | HaxeFlixel 6.2.1 members |
 | --- | --- | --- |
 | `Float32Array_Impl_` | `toArrayBufferView` | — |
+
+## Paired HaxeFlixel demo gate
+
+Run the gate with the pinned framework and demo archives, genuine Lime and
+OpenFL source roots, and the Flight haxelib root. The optional final target
+selects just one platform. Without it, the gate runs HTML5 followed by Linux.
+
+```sh
+node scripts/check-haxeflixel.mjs "$HAXEFLIXEL_ARCHIVE" "$HAXEFLIXEL_DEMOS_ARCHIVE" \
+  "$LIME_832" "$OPENFL_952" "$FLIGHT_HAXELIB" "$OUT"
+```
+
+Set `HXCPP_HAXELIB` to the local hxcpp root for the default Linux C++ route.
+Set `HAXEFLIXEL_LINUX_RUNTIME=hl` to select HashLink using the installed Lime
+Linux dependencies. The HTML5 probe needs Chromium. The Linux probe needs
+Xvfb, xdotool and ImageMagick. The gate writes `result.json` and preserves the
+build and run logs for each pairing.
