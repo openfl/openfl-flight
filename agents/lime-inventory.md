@@ -540,3 +540,19 @@ Set `HXP_HAXELIB_ARCHIVE` and `FORMAT_HAXELIB_ARCHIVE` to the pinned local
 1.3.1 and 3.8.0 archives, and `FLIGHT_DESKTOP_HAXELIB` to the extracted
 Flight desktop SDK for the paired candidate Linux run. The gate verifies the
 archives and configures the CLI's isolated build-time source support.
+
+
+### Linux hxcpp reference rerun
+
+The initial C++ builds failed in GCC 14.2.0
+(`14.2.0-19+deb13u0+dhi9`, 23.0 GiB host RAM). The last translation units
+logged in the parallel FlxInvaders build were `Context3DElementType.cpp`
+and `Open.cpp`. The Mode log listed `Context3DElementType.cpp` and
+`FlxSteamControllerMetadata.cpp`. The concurrent log cannot identify exactly
+which invocation faulted.
+
+After switching to a dedicated cache, an eight-worker rerun compiled and
+linked both genuine reference demos. The compiler crash did not recur. Both
+processes failed the Xvfb artwork check. The logs report a missing ALSA default
+device, and a FlxInvaders retry with dummy audio also failed to produce a
+visible window. The Linux HashLink reference checks pass for both titles.

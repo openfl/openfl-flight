@@ -42,8 +42,9 @@ separately cover whether the CLI can compile and run a project.
    dependencies compile. The reference renders both demos on HTML5 and
    Linux HashLink.
 
-The Linux C++ reference build hit a local `cc1plus` segmentation fault.
-The verified Linux rows use HashLink.
+The Linux C++ references compiled and linked on a dedicated-cache rerun.
+Both failed the Xvfb artwork check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
+record the compiler and runtime details.
 
 ## builder (68 items)
 
