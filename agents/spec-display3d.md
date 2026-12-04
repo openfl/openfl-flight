@@ -32,10 +32,10 @@ Legend:
   `lib/_gen/openfl/display/Stage3D.js` and `src/openfl/display/Stage3D.hx`.
 - [ ] **Owner builder.** Verify Stage3D resize and projection parity for DOM mode, zoom, and stage
   alignment.
-- [x] Forced WebGL context loss clears the Stage3D slot and invalidates the old GPU texture.
-  Restoration creates a new context before the window's restored notification, matching a live
-  OpenFL 9.5.2 capture. The next frame draws the new Stage3D buffer, the 2D display list, and a
-  cached bitmap. Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
+- [x] Forced WebGL context loss clears the Stage3D slot and invalidates textures, buffers, and
+  programs. Pending create notifications wait until the context returns. Stage3D creates a new
+  context before the window's restored notification and presents it alongside the display list.
+  Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
 - [ ] **Owner builder.** Tier 2 covers native Stage3D disposal and recreation after an SDL GL reset
   or Winit WGPU device loss. Use a forced-loss smoke on each host to verify event order and resource invalidation.
 
@@ -75,9 +75,9 @@ Legend:
   optimizeForRenderToTexture, streamingLevels = 0)` return the corresponding
   texture subclasses. The adapter retains dimensions/options internally and
   creates a Flight texture handle.
-- [ ] **Owner builder.** Reference `createVideoTexture()` returns a texture only on HTML5 and
-  otherwise throws `Error("Video textures are not supported on this platform")`. The adapter
-  constructs one on every target even though `supportsVideoTexture` remains false outside HTML5.
+- [x] `createVideoTexture()` returns a texture only on HTML5. Other targets throw
+  `Error("Video textures are not supported on this platform")`, matching the guarded `display3d/core`
+  fixture and the SDL Context3D probe.
 
 ### Back buffer, draw, and presentation commands
 
@@ -149,9 +149,9 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 ### `Program3D`
 
 - [ ] **Owner builder.** Verify initial Program3D registry state and link-failure cleanup.
-- [ ] **Owner builder.** For AGAL, `getAttributeIndex("vaN")` and `getConstantIndex("vcN"|"fcN")`
-  return `Std.parseInt(N)`; other prefixes return -1. The adapter matches numeric names but changes
-  a matching, non-numeric suffix from the reference's null parse result to -1.
+- [x] For AGAL, `getAttributeIndex("vaN")` and `getConstantIndex("vcN"|"fcN")` return
+  `Std.parseInt(N)`. A guarded `display3d/core` capture verifies the numeric values and the null
+  result for matching prefixes with malformed suffixes.
 - [ ] **Owner builder.** GLSL links on the GL paths. Verify reflection for real attributes,
   uniforms, samplers, and optimized-out names.
 - [x] AGAL bytecode and authored GLSL compile into linked programs on the GL paths. Evidence —
@@ -165,8 +165,8 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 - [x] The public index and vertex buffer factories allocate GL buffers on WebGL and SDL. Evidence —
   [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx) and
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder.** Verify index and vertex buffer disposal, repeated calls, and behavior when
-  a disposed buffer is still bound.
+- [x] Buffer disposal is safe to repeat. The SDL probe draws with a disposed vertex buffer still
+  bound and observes no GL error. Chromium verifies recovery with buffer handles from the lost context.
 - [ ] **Owner builder.** Vector uploads are covered by the required Stage3D samples. Compare nonzero
   ByteArray offsets, partial uploads, stride and range edge cases on both GL paths.
 - [ ] **Owner builder.** Verify null input, typed subviews, ignored byteLength, and GPU upload usage

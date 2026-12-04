@@ -11,7 +11,7 @@ Runtime acceptance begins once the compiler can
 emit the demo. Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
-## builder (73 items)
+## builder (70 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -26,8 +26,8 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `BitmapData` · `checklist-display.md` · [411](checklist-display.md?plain=1#L411)
 - `SimpleButton` · `checklist-display.md` · [472](checklist-display.md?plain=1#L472)
 - `Stage3D` · `spec-display3d.md` · [21](spec-display3d.md?plain=1#L21), [33](spec-display3d.md?plain=1#L33)
-- `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56), [78](spec-display3d.md?plain=1#L78), [101](spec-display3d.md?plain=1#L101), [108](spec-display3d.md?plain=1#L108), [110](spec-display3d.md?plain=1#L110), [112](spec-display3d.md?plain=1#L112), [113](spec-display3d.md?plain=1#L113), [130](spec-display3d.md?plain=1#L130), [132](spec-display3d.md?plain=1#L132), [134](spec-display3d.md?plain=1#L134)
-- Programs and buffers · `spec-display3d.md` · [151](spec-display3d.md?plain=1#L151), [152](spec-display3d.md?plain=1#L152), [155](spec-display3d.md?plain=1#L155), [160](spec-display3d.md?plain=1#L160), [168](spec-display3d.md?plain=1#L168), [170](spec-display3d.md?plain=1#L170), [172](spec-display3d.md?plain=1#L172)
+- `Context3D` · `spec-display3d.md` · [56](spec-display3d.md?plain=1#L56), [101](spec-display3d.md?plain=1#L101), [108](spec-display3d.md?plain=1#L108), [110](spec-display3d.md?plain=1#L110), [112](spec-display3d.md?plain=1#L112), [113](spec-display3d.md?plain=1#L113), [130](spec-display3d.md?plain=1#L130), [132](spec-display3d.md?plain=1#L132), [134](spec-display3d.md?plain=1#L134)
+- Programs and buffers · `spec-display3d.md` · [151](spec-display3d.md?plain=1#L151), [155](spec-display3d.md?plain=1#L155), [160](spec-display3d.md?plain=1#L160), [170](spec-display3d.md?plain=1#L170), [172](spec-display3d.md?plain=1#L172)
 - Textures · `spec-display3d.md` · [179](spec-display3d.md?plain=1#L179), [184](spec-display3d.md?plain=1#L184), [186](spec-display3d.md?plain=1#L186), [188](spec-display3d.md?plain=1#L188), [190](spec-display3d.md?plain=1#L190)
 - Context3D value types · `spec-display3d.md` · [240](spec-display3d.md?plain=1#L240)
 

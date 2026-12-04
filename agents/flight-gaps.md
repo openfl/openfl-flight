@@ -2128,6 +2128,11 @@ and rebuilds its Flight render state. WebGL restores the same JavaScript context
 object, so the rebuilt renderer uses a forwarding proxy with a fresh identity
 to recreate Flight resources cached by context. Stage3D listeners can then
 create new resources before the window emits its restored notification.
+Create notifications that are already queued wait for the replacement context.
+A lost context drops references to the previous back buffers and bound
+resources without issuing GL commands, and a recreated context skips program
+and buffer handles whose owner was disposed. A disposed vertex buffer still
+assigned to an attribute slot disables the slot on the next draw.
 Native Stage3D makes its Lime window's GL context current before GPU commands
 so an asynchronous request cannot allocate resources in a different context.
 Texture-backed framebuffers use the reference color attachment, cube-face
