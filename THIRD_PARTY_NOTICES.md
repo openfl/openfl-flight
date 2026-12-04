@@ -34,7 +34,8 @@ DAMAGE.
 
 ## Lime
 
-The no-Lime asset manifest support is adapted from Lime 8.3.2.
+The no-Lime asset manifest support and the CLI sources in `lime-flight/`
+come from Lime 8.3.2 (commit `d78d5be`).
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors

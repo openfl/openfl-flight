@@ -8,6 +8,22 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## Royale TTF and OTF embedding
+
+The separate Royale browser overlay emits TTF and OTF bytes for Class-valued
+embeds and uses the OpenFL FontFace loading path. The Chromium AS3 probe
+verifies construction, registration, enumeration, metadata and glyph pixels.
+Full font data is currently emitted when the source specifies `unicodeRange`.
+Flash-compatible subsetting remains open.
+
+## Lime CLI on Flight
+
+The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,
+platform dispatch, and asset packaging logic. The Flight launcher uses Haxe
+eval so that it never rebuilds the stock Lime NDLLs. The build-time CLI
+requires the Haxe libraries hxp and format. Flight-specific template output
+and Linux SDK packaging still need integration with the host bootstrap.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output

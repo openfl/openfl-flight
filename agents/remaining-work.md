@@ -8,9 +8,17 @@ resolver and the measured OpenFL shims clear those definition errors on
 Flight, and XMLJS and CoreJS clear the XML diagnostics. Adding the pinned
 AS3 Flixel Mode demo brings the paired score to 22/24 for Flight and 17/24
 for OpenFL 9.5.2. Both AS3 frameworks still fail before browser startup.
-Royale rejects their direct TTF embeds. Integration also owns the shared
-Royale gaps for global Error, ArgumentError, and RegExp return types, and
-the Flixel length diagnostics in FlxObject and FlxTilemap.
+The Royale overlay clears their TTF embed diagnostics and passes the Chromium
+font registration and glyph probe. Remaining compile blockers, in order of
+their effect on the two demos:
+
+1. **integration, Starling.** Global ArgumentError, Error.errorID and
+   assignability from IllegalOperationError to Error, plus Royale's
+   RegExpResult to Array coercion.
+2. **integration, AS3 Flixel Mode.** Function-scoped `length` diagnostics in
+   FlxObject and FlxTilemap. Mode's remaining compile log has four such errors.
+3. **integration, font subsetting.** The browser receives full fonts when
+   metadata specifies `unicodeRange`.
 Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
@@ -23,7 +31,11 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 0 | 3594 |
 | builder2 | 0 | 801 |
-| builder3 | 0 | 1647 |
+| builder3 | 0 | 1259 |
+| integration | 388 | 388 |
+
+The 388 integration matches are vendored tool signatures. Runtime tooling checks
+separately cover whether the CLI can compile and run a project.
 
 1. **builder3, CLI startup.** The reference renders FlxInvaders and Mode on
    HTML5 and Linux HashLink. The candidate stops at `haxelib run lime` with

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec haxelib run lime "$@"
