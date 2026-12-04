@@ -7,7 +7,6 @@ import openfl.display._internal.FlightDesktopHost;
 import flight.esm.Clipboard as FlightClipboard;
 import flight.esm.HostWeb as FlightHostWeb;
 #else
-import flight.Application as FlightApplication;
 import flight.Clipboard as FlightClipboard;
 import flight.types.HasClipboardText as FlightClipboardTextHost;
 import flight.types.Host as FlightHost;
@@ -21,9 +20,6 @@ import lime.app.Application as LimeApplication;
 #end
 #if lime
 import lime.system.System as LimeSystem;
-#end
-#if sys
-import openfl.desktop.NativeApplication;
 #end
 #end
 #if neko
@@ -49,9 +45,6 @@ import hl.Gc;
 #if !openfl_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
-#end
-#if !((openfl_flight_native_host && (hl || cpp) && !lime) || (js && flight_esm))
-@:access(openfl.desktop.NativeApplication)
 #end
 @:final class System
 {
@@ -281,11 +274,7 @@ import hl.Gc;
 	**/
 	public static function pause():Void
 	{
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
-		// TODO (Flight): connect the public application loop to the Winit host.
-		#elseif sys
-		FlightApplication.pauseApplicationLoop(NativeApplication.nativeApplication.__flightApplication);
-		#end
+		openfl.Lib.notImplemented();
 	}
 	#end
 
@@ -301,11 +290,7 @@ import hl.Gc;
 	**/
 	public static function resume():Void
 	{
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
-		// TODO (Flight): connect the public application loop to the Winit host.
-		#elseif sys
-		FlightApplication.resumeApplicationLoop(NativeApplication.nativeApplication.__flightApplication);
-		#end
+		openfl.Lib.notImplemented();
 	}
 	#end
 

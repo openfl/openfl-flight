@@ -69,13 +69,10 @@ Legend:
 
 ### Process, application loop, and clipboard
 
-- [ ] **Owner builder3.** Reference `exit(code)` forwards the numeric status to Lime `System.exit`.
-  The adapter asks the current Flight host to quit and discards the code; without a supported host
-  it is a no-op.
-- [ ] **Owner builder3.** In non-strict builds reference `pause()` and `resume()` only call the
-  OpenFL `notImplemented` hook. The adapter pauses/resumes the authoritative Flight Application loop
-  on sys builds. This is an intentional extension; the required Flight handle is recorded as
-  resolved in `agents/flight-gaps.md`.
+- [x] `exit(code)` forwards the numeric exit status. Flight desktop closes
+  the active host before exiting, and Lime builds delegate to Lime.
+- [x] Non-strict builds expose `pause()` and `resume()`. Both invoke the
+  OpenFL 9.5.2 `notImplemented` hook.
 - [x] `setClipboard(string)` is void and writes the supplied string to the
   platform clipboard. The adapter routes the write through Flight when a web,
   Clay, or active Lime host exists and otherwise does nothing, matching the
@@ -106,9 +103,8 @@ Legend:
   includes `TW` or `Hant`, otherwise `zh-CN`; another known language becomes
   `xu`; absence falls back to `en`. The adapter obtains locale through Flight
   but preserves this mapping.
-- [ ] **Owner builder3.** Reference `cpuArchitecture` is compile-time `ARM` only on a real mobile
-  device and `x86` otherwise. The adapter first maps Flight architecture text to `ARM`, `PowerPC`,
-  `SPARC`, or `x86`, then uses the reference fallback.
+- [x] `cpuArchitecture` is `ARM` on mobile device builds and `x86` on
+  other profiles, including simulators and emulators.
 - [x] `manufacturer` uses the Macintosh and Linux compile-time labels or
   the Lime platform name where available. Its fallback `OpenFL` matches
   the guarded standalone reference captures.
@@ -124,23 +120,13 @@ Legend:
 
 ### Screen, process, touch, and server report
 
-- [ ] **Owner builder3.** Reference desktop/web `screenDPI` is `72 * window.scale`; mobile selects
-  the closest of 120, 160, 240, 320, 480, 640, 800, or 960 to the active display DPI. Adapter
-  prefers Flight device density, then screen DPI, then 72 times a reported scale/pixel ratio.
-- [ ] **Owner builder3.** Reference `screenResolutionX/Y` use active display mode times window
-  scale, then stage dimensions, and return zero without Lime/Stage. Adapter prefers Flight physical
-  metrics, derives physical size from logical metrics and scale, and finally returns deterministic
-  800 by 600 without host metrics.
-- [ ] **Owner builder3.** Reference `supports64BitProcesses` is true when `desktop` is defined and
-  false otherwise. Adapter uses Flight pointer width when known and otherwise returns true for any
-  desktop or sys build.
-- [ ] **Owner builder3.** Reference `touchscreenType` is the constant `FINGER` on every target.
-  Adapter reports `STYLUS` for a Flight stylus, otherwise `FINGER` for a touch platform and `NONE`
-  for a non-touch platform.
-- [ ] **Owner builder3.** Reference `serverString` is the empty string. Adapter constructs a stable
-  ampersand-delimited capability report containing audio/video/accessibility, printing/debug,
-  version/manufacturer/resolution/DPI/color/aspect, OS/locale, player type, local-file/TLS, and
-  `WD=f` fields with values URL-encoded.
+- [x] `screenDPI` uses `72 * window.scale` on desktop and web Lime builds.
+  Mobile Lime builds use the nearest standard display density. The guarded
+  standalone profiles report 72.
+- [x] `screenResolutionX/Y` use the active Lime display mode and window scale
+  or the stage dimensions. The guarded standalone profiles report zero.
+- [x] `supports64BitProcesses` follows the `desktop` define.
+- [x] `touchscreenType` is `FINGER`, and `serverString` is empty.
 
 ## `TouchscreenType`
 

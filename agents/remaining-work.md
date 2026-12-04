@@ -67,7 +67,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (20 items)
+## builder3 (12 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -81,8 +81,6 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `NetStream` · `spec-net.md` · [355](spec-net.md?plain=1#L355)
 - `Accelerometer` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44)
 - `openfl.filesystem` · `spec-remaining.md` · [131](spec-remaining.md?plain=1#L131), [136](spec-remaining.md?plain=1#L136)
-- `System` · `spec-system.md` · [72](spec-system.md?plain=1#L72), [75](spec-system.md?plain=1#L75)
-- `Capabilities` · `spec-system.md` · [109](spec-system.md?plain=1#L109), [127](spec-system.md?plain=1#L127), [130](spec-system.md?plain=1#L130), [134](spec-system.md?plain=1#L134), [137](spec-system.md?plain=1#L137), [140](spec-system.md?plain=1#L140)
 - `ByteArray` · `spec-utils.md` · [116](spec-utils.md?plain=1#L116), [119](spec-utils.md?plain=1#L119)
 - Asset registry · `spec-utils.md` · [207](spec-utils.md?plain=1#L207), [212](spec-utils.md?plain=1#L212), [223](spec-utils.md?plain=1#L223), [238](spec-utils.md?plain=1#L238)
 
