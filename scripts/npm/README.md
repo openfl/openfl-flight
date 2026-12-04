@@ -43,7 +43,7 @@ access, superclass initialization, and constructor identity across imports.
 The package builds `dist/openfl.swc`. A standalone Royale 0.9.12 consumer
 compiled an AS3 class extending `openfl.geom.Point` with the SWC on its
 external-library path. Chromium executed the generated subclass using
-Royale's Closure bootstrap and the local `dist/openfl.js` bundle. The unmodified Starling 2.8 run still requires a local AS3 source checkout.
+Royale's Closure bootstrap and the local `dist/openfl.js` bundle.
 
 ## ESM and CommonJS identity
 
@@ -115,6 +115,15 @@ the application to load the resulting bundle.
 node scripts/npm/audit-package.mjs /path/to/reference/package /path/to/packed/candidate package-audit.json
 node scripts/npm/check-as3-samples.mjs /path/to/openfl-samples-as3 /path/to/generator-openfl /path/to/packed/candidate build/as3-acceptance --reference=/path/to/reference/package
 ```
+
+Include `--starling=/path/to/starling-v2.8.tar.gz` to add the official
+Starling 2.8 demo to the same score. The gate verifies the archive against
+`test/harness/starling-2.8-source.json`, compiles the unmodified standalone
+`Demo_Web` entry with Royale against `dist/openfl.swc`, and checks for Starling
+root creation in Chromium if compilation succeeds. Select just this entry by
+passing `starling/v2.8` after the options. The score is written to
+`result.json` and Royale diagnostics are retained in each entry's
+`compile.log`.
 
 The audit lists every file and SWC entry and compares manifest fields.
 The candidate distributes the compatibility runtime, the SWF exporter, and

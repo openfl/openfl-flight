@@ -8,7 +8,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
-const swfSample = as3Startup ? process.argv[4] : null;
+const starlingSample = as3Startup && process.argv[4] === 'starling/v2.8';
+const swfSample = as3Startup && !starlingSample ? process.argv[4] : null;
 const chromiumStartupTimeout = 30000;
 const renderReadinessTimeout = 30000;
 const canvasOnly = process.argv[3] === '--canvas';
@@ -29,7 +30,7 @@ const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const launchStarted = performance.now();
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
-  `--user-data-dir=${profile}`, swfSample ? '--window-size=640,550' : '--window-size=320,240',
+  `--user-data-dir=${profile}`, swfSample || starlingSample ? '--window-size=640,550' : '--window-size=320,240',
   '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
   ...(as3Startup ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
@@ -102,7 +103,17 @@ try {
       startup = await state();
       return startup.canvas || startup.error;
     }, () => `Royale sample canvas or startup error (document ${startup.readyState}, ${startup.loadedResources} loaded resources)`, renderReadinessTimeout);
-    if (swfSample) {
+    if (starlingSample) {
+      await until(async () => {
+        const startup = await state();
+        if (startup.error) return true;
+        return evaluate(`(() => {
+          const type = globalThis.starling?.core?.Starling;
+          const current = type?.get_current?.() ?? type?.current;
+          return !!(current?.get_root?.() ?? current?.root);
+        })()`);
+      }, 'Starling root creation', renderReadinessTimeout);
+    } else if (swfSample) {
       let firstFrame;
       await until(async () => {
         const startup = await state();

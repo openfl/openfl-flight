@@ -1,8 +1,9 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +13,9 @@ const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, out
 const references = options.filter(option => option.startsWith('--reference='));
 if (references.length > 1 || references[0] === '--reference=') throw new Error('Pass one --reference=<OpenFL 9.5.2 package>');
 const reference = references.length ? path.resolve(references[0].slice('--reference='.length)) : null;
-const selected = options.filter(option => !option.startsWith('--reference='));
+const starlingOptions = options.filter(option => option.startsWith('--starling='));
+if (starlingOptions.length > 1 || starlingOptions[0] === '--starling=') throw new Error('Pass one --starling=<Starling v2.8 archive>');
+const selected = options.filter(option => !option.startsWith('--reference=') && !option.startsWith('--starling='));
 if (reference) {
   const { name, version } = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
   if (name !== 'openfl' || version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
@@ -26,17 +29,29 @@ const swfSamples = new Map([
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java') : 'java';
 const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
 const template = path.join(generator, 'generators/app/templates/as3');
+const starlingName = 'starling/v2.8';
 const available = readdirSync(samples, { recursive: true, withFileTypes: true })
   .filter(entry => entry.name === 'asconfig.json' && entry.isFile())
   .map(entry => [path.relative(samples, entry.parentPath), entry.parentPath]);
 available.push(['generator-openfl/as3', template]);
+mkdirSync(output, { recursive: true });
+if (starlingOptions.length) {
+  const archive = path.resolve(starlingOptions[0].slice('--starling='.length));
+  const pin = JSON.parse(readFileSync(new URL('../../test/harness/starling-2.8-source.json', import.meta.url)));
+  if (createHash('sha256').update(readFileSync(archive)).digest('hex') !== pin.sha256) {
+    throw new Error(`Starling archive does not match the pinned ${pin.tag} checksum`);
+  }
+  const source = mkdtempSync(path.join(output, '.starling-source-'));
+  const unpack = spawnSync('tar', ['-xzf', archive, '--strip-components=1', '-C', source], { encoding: 'utf8' });
+  if (unpack.status !== 0) throw new Error(unpack.error?.message || unpack.stderr || 'Starling extraction failed');
+  available.push([starlingName, path.join(source, 'samples/demo_web')]);
+}
 const selection = new Set(selected);
 const projects = selection.size ? available.filter(([name]) => selection.has(name)) : available;
 if (selection.size && projects.length !== selection.size) {
   throw new Error(`Unknown AS3 sample: ${selected.filter(name => !projects.some(([project]) => name === project)).join(', ')}`);
 }
 projects.sort(([left], [right]) => left.localeCompare(right));
-mkdirSync(output, { recursive: true });
 const results = new Array(projects.length);
 let next = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {
@@ -57,11 +72,12 @@ if (results.some(result => result.result !== 'PASS')) process.exitCode = 1;
 async function check(name, project, npm, output) {
   const swc = path.join(npm, 'dist/openfl.swc');
   const config = JSON.parse(readFileSync(path.join(project, 'asconfig.json')));
+  const starling = name === starlingName;
   const directory = path.join(output, name);
   mkdirSync(directory, { recursive: true });
-  const template = path.join(directory, 'template.html');
-  const markup = readFileSync(path.join(project, config.compilerOptions['html-template']), 'utf8');
-  writeFileSync(template, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
+  const htmlTemplate = path.join(directory, 'template.html');
+  const markup = readFileSync(starling ? path.join(template, 'template.html') : path.join(project, config.compilerOptions['html-template']), 'utf8');
+  writeFileSync(htmlTemplate, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
 window.addEventListener("error", event => {
   if (event.message) reportOpenFLError(event.error || event.message);
   else if (event.target instanceof HTMLScriptElement)
@@ -77,7 +93,7 @@ function reportOpenFLError(error) {
   const resolveSampleDependency = createRequire(path.join(samples, 'package.json')).resolve;
   let libraries;
   try {
-    libraries = config.compilerOptions['external-library-path'].map(entry => {
+    libraries = starling ? [swc] : config.compilerOptions['external-library-path'].map(entry => {
       if (entry === 'node_modules/openfl/dist/openfl.swc') return swc;
       return entry.startsWith('node_modules/') ? resolveDependency(entry.slice('node_modules/'.length)) : path.resolve(project, entry);
     });
@@ -86,16 +102,22 @@ function reportOpenFLError(error) {
     return { name, result: 'dependency missing', detail: error.message.split('\n')[0] };
   }
   const sources = config.compilerOptions['source-path'].map(source => path.join(project, source));
-  const main = path.join(sources[0], config.mainClass.replaceAll('.', '/') + '.as');
+  // The upstream project uses a SWF frame preloader. Compile its documented standalone demo entry.
+  const main = path.join(sources[0], (starling ? 'Demo_Web' : config.mainClass.replaceAll('.', '/')) + '.as');
+  const compilerOptions = starling ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
   const compiler = await run(java, ['-jar', path.join(sdk, 'js/lib/mxmlc.jar'),
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
-    '-output=' + directory, '-html-template=' + template, '-debug=true',
+    '-output=' + directory, '-html-template=' + htmlTemplate, '-debug=true',
     ...libraries.map(filename => '-external-library-path+=' + filename),
-    ...sources.map(source => '-source-path+=' + source), ...config.additionalOptions, main], project);
+    ...sources.map(source => '-source-path+=' + source), ...compilerOptions, main], project);
   writeFileSync(path.join(directory, 'compile.log'), compiler.text);
   if (compiler.code !== 0) {
     const errors = [...new Set(compiler.text.split('\n').map(line => line.match(/(?:Error|error):\s*(.+)/)?.[1]).filter(Boolean))];
-    return { name, result: 'compile failure', detail: errors.join(' | ') || 'See compile.log' };
+    const unresolved = [...new Set(Array.from(compiler.text.matchAll(/Definition (flash\.[\w.]+) could not be found/g), match => match[1]))];
+    const detail = starling && unresolved.length
+      ? `Royale could not resolve ${unresolved.length} Flash definitions, including ${unresolved.sort().slice(0, 6).join(', ')}. See compile.log.`
+      : errors.join(' | ') || 'See compile.log';
+    return { name, result: 'compile failure', detail };
   }
   const web = path.join(directory, 'bin/js-debug');
   copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
@@ -130,7 +152,7 @@ function reportOpenFLError(error) {
       return { name, result: 'asset build failure', detail: 'OpenFL SWF exporter did not generate the bundle. See swf-build.log.' };
     }
   }
-  const browser = await checkBrowser(web, project, swf ? name : null);
+  const browser = await checkBrowser(web, project, swf || starling ? name : null);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const serializedStartup = browser.text.match(/^OPENFL_AS3_RESULT (.+)$/m)?.[1];
   const startup = serializedStartup && JSON.parse(serializedStartup);
@@ -140,7 +162,8 @@ function reportOpenFLError(error) {
       (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
     return { name, result: 'browser failure', detail };
   }
-  return { name, result: 'PASS', detail: swf ? 'Royale build and Chromium SWFLite asset display' : 'Royale build and Chromium canvas startup' };
+  return { name, result: 'PASS', detail: starling ? 'Royale build and Chromium Starling root creation'
+    : swf ? 'Royale build and Chromium SWFLite asset display' : 'Royale build and Chromium canvas startup' };
 }
 
 async function checkBrowser(web, project, swfSample) {
