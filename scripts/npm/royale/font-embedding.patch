@@ -1,0 +1,76 @@
+--- a/compiler/src/main/java/org/apache/royale/compiler/internal/embedding/EmbedData.java
++++ b/compiler/src/main/java/org/apache/royale/compiler/internal/embedding/EmbedData.java
+@@ -485,9 +485,15 @@
+                 break;
+             }
+             case TTF:
+-            case TTC:
+             case OTF:
+             case FONT:
++                if (System.getProperty("openfl.alias.swc") != null)
++                {
++                    transcoder = new DataTranscoder(this, workspace);
++                    break;
++                }
++                // Preserve the stock diagnostic outside the OpenFL browser compiler.
++            case TTC:
+             case DFONT:
+             {
+                 problems.add(new FontEmbeddingNotSupported(location));
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/royale/JSRoyaleEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/royale/JSRoyaleEmitter.java
+@@ -1350,6 +1350,12 @@
+         }
+     	String source = (String) data.getAttribute(EmbedAttribute.SOURCE);
+     	EmbedMIMEType mimeType = (EmbedMIMEType) data.getAttribute(EmbedAttribute.MIME_TYPE);
++        if (source != null && System.getProperty("openfl.alias.swc") != null &&
++                (mimeType == EmbedMIMEType.TTF || mimeType == EmbedMIMEType.OTF || mimeType == EmbedMIMEType.FONT))
++        {
++            emitOpenFLEmbeddedFont(node, source);
++            return;
++        }
+         String charset = (String) data.getAttribute(EmbedAttribute.CHARSET);
+         if (charset == null)
+         {
+@@ -1380,6 +1386,41 @@
+ 			} catch (IOException e) {
+ 	            getProblems().add(new EmbedUnableToReadSourceProblem(e, file.getPath()));
+ 			}
++        }
++    }
++
++    private void emitOpenFLEmbeddedFont(IEmbedNode node, String source)
++    {
++        String name = "";
++        String weight = "";
++        String style = "";
++        boolean cff = true;
++        for (IMetaTagAttribute attribute : node.getAttributes())
++        {
++            String key = attribute.getKey();
++            if ("fontName".equals(key) || ("fontFamily".equals(key) && name.isEmpty()))
++                name = attribute.getValue();
++            else if ("fontWeight".equals(key))
++                weight = attribute.getValue();
++            else if ("fontStyle".equals(key))
++                style = attribute.getValue();
++            else if ("embedAsCFF".equals(key))
++                cff = Boolean.parseBoolean(attribute.getValue());
++        }
++        File file = new File(FilenameNormalization.normalize(source));
++        try
++        {
++            java.util.Base64.Encoder encoder = java.util.Base64.getEncoder();
++            String bytes = encoder.encodeToString(java.nio.file.Files.readAllBytes(file.toPath()));
++            String nameBytes = encoder.encodeToString(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++            String weightBytes = encoder.encodeToString(weight.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++            String styleBytes = encoder.encodeToString(style.getBytes(java.nio.charset.StandardCharsets.UTF_8));
++            write("openfl.text.Font[\"__embeddedClass\"](\"" + bytes + "\", \"" + nameBytes + "\", \"" +
++                weightBytes + "\", \"" + styleBytes + "\", " + cff + ")");
++        }
++        catch (IOException e)
++        {
++            getProblems().add(new EmbedUnableToReadSourceProblem(e, file.getPath()));
+         }
+     }
+ 

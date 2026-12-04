@@ -48,6 +48,7 @@ package {
             if (!window["verifyAliases"](openPoint, flashPoint, sprite, flashStage)) throw new Error("JS instanceof identity");
             checkStageAndPath(flashStage, flashSprite);
             checkNumericVectors();
+            EmbeddedFontProbe.run();
         }
 
         private function checkNumericVectors():void {

@@ -145,6 +145,16 @@ compiler module. Set `ROYALE_COMPILER_SOURCE` if the matching
 Both packages in a paired Starling run use that resolver and the
 candidate's alias map. The ordinary AS3 entries use the stock compiler.
 
+The overlay's separate `royale/font-embedding.patch` handles Class-valued
+TTF and OTF embeds with the usual font MIME types. It emits the font bytes
+into JavaScript and creates an OpenFL Font subclass. The browser runtime uses
+the existing FontFace loader to install it. Constructors expose the requested
+name, style and embedded/CFF type. Register the class before using its name in
+a TextField with `embedFonts=true`. `unicodeRange` is accepted and currently
+loads the full font. Flash-compatible glyph subsetting remains open.
+The flash-aliases probe checks registration, enumeration, metadata and
+Chromium glyph pixels.
+
 Add the original AS3 Flixel Mode demo with
 `--flixel=/path/to/as3-flixel.tar.gz --flixel-mode=/path/to/as3-mode.tar.gz`
 and `--flash-aliases`. The source archive pins are in

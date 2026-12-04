@@ -200,6 +200,38 @@ class Font #if lime extends LimeFont #end
 		#end
 	}
 
+	#if (js && flight_esm && npm_public_extras)
+	@:keep @:noCompletion private static function __embeddedClass(encoded:String, encodedName:String, encodedWeight:String, encodedStyle:String,
+			cff:Bool):Class<Font>
+	{
+		final bytes = haxe.crypto.Base64.decode(encoded);
+		final font = fromBytes(ByteArray.fromBytes(bytes));
+		if (font.__flightFont.face == null) throw "Invalid embedded font";
+		final name = haxe.crypto.Base64.decode(encodedName).toString();
+		if (name != "") font.fontName = name;
+		final weight = haxe.crypto.Base64.decode(encodedWeight).toString().toLowerCase();
+		final style = haxe.crypto.Base64.decode(encodedStyle).toString().toLowerCase();
+		final numericWeight = Std.parseInt(weight);
+		final bold = weight == "bold" || (numericWeight != null && numericWeight >= 600);
+		final italic = style == "italic" || style == "oblique";
+		font.fontStyle = bold ? (italic ? FontStyle.BOLD_ITALIC : FontStyle.BOLD) : (italic ? FontStyle.ITALIC : FontStyle.REGULAR);
+		font.fontType = cff ? FontType.EMBEDDED_CFF : FontType.EMBEDDED;
+		return js.Syntax.code("(function (base, initialize) {
+			function EmbeddedFont() { base.call(this); initialize(this); }
+			EmbeddedFont.prototype = Object.create(base.prototype);
+			EmbeddedFont.prototype.constructor = EmbeddedFont;
+			EmbeddedFont.prototype.__class__ = EmbeddedFont;
+			EmbeddedFont.__super__ = base;
+			return EmbeddedFont;
+		})({0}, {1})", Font, function(instance:Font) {
+			instance.__flightFont = font.__flightFont;
+			instance.__loadedFamily = font.__loadedFamily;
+			instance.fontStyle = font.fontStyle;
+			instance.fontType = font.fontType;
+		});
+	}
+	#end
+
 	/**
 		Creates a new Font from a file path synchronously. This means that the
 		Font will be returned immediately (if supported).

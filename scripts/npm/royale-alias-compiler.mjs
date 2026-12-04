@@ -11,20 +11,25 @@ export function embedFlashAliases(swc) {
 
 export function buildFlashAliasCompiler(sdk, java, output) {
   const checkout = process.env.ROYALE_COMPILER_SOURCE ?? path.resolve(sdk, '../royale-compiler');
-  const source = path.join(checkout, 'compiler/src/main/java');
-  const patch = path.join(directory, 'flash-aliases.patch');
+  const patches = ['flash-aliases.patch', 'font-embedding.patch'].map(filename => path.join(directory, filename));
   const working = path.join(output, 'source');
   const classes = path.join(output, 'classes');
   mkdirSync(working, { recursive: true });
   mkdirSync(classes, { recursive: true });
-  const files = Array.from(readFileSync(patch, 'utf8').matchAll(/^--- a\/(.+)$/gm), match => match[1]);
-  for (const filename of files) {
+  const files = new Map();
+  for (const patch of patches) {
+    for (const [, filename] of readFileSync(patch, 'utf8').matchAll(/^--- a\/(.+)$/gm)) {
+      const modulePath = filename.includes('/src/main/java/') ? filename : 'compiler/src/main/java/' + filename;
+      files.set(filename, modulePath);
+    }
+  }
+  for (const [filename, modulePath] of files) {
     const destination = path.join(working, filename);
     mkdirSync(path.dirname(destination), { recursive: true });
-    writeFileSync(destination, readFileSync(path.join(source, filename), 'utf8').replaceAll('\r\n', '\n'));
+    writeFileSync(destination, readFileSync(path.join(checkout, modulePath), 'utf8').replaceAll('\r\n', '\n'));
   }
   run('git', ['init', '--quiet'], working);
-  run('git', ['apply', patch], working);
+  run('git', ['apply', ...patches], working);
   const aliases = path.join(working, 'OpenFLAliases.java');
   copyFileSync(path.join(directory, 'OpenFLAliases.java'), aliases);
   const dependencies = ['js/lib', 'lib'].flatMap(relative => {
@@ -34,7 +39,7 @@ export function buildFlashAliasCompiler(sdk, java, output) {
   });
   const classpath = dependencies.join(path.delimiter);
   run(java, ['-m', 'jdk.compiler/com.sun.tools.javac.Main', '-source', '17', '-target', '17', '-Xlint:-options',
-    '-classpath', classpath, '-d', classes, aliases, ...files.map(filename => path.join(working, filename))]);
+    '-classpath', classpath, '-d', classes, aliases, ...Array.from(files.keys(), filename => path.join(working, filename))]);
   return swc => ['-Dopenfl.alias.swc=' + swc, '-cp', [classes, classpath].join(path.delimiter),
     'org.apache.royale.compiler.clients.MXMLJSC'];
 }

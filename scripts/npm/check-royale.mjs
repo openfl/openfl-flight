@@ -69,6 +69,7 @@ try {
 <script src="./openfl.min.js"></script>
 <script src="./org/apache/royale/utils/Language.js"></script>
 <script src="./AliasSprite.js"></script>
+<script src="./EmbeddedFontProbe.js"></script>
 <script src="./AliasIdentityProbe.js"></script>
 <script>
 try {
@@ -84,11 +85,8 @@ try {
   document.body.dataset.result = "pass";
 } catch (error) { document.body.dataset.error = error.stack; }
 </script>`);
-    const probeDom = run(process.env.CHROMIUM ?? 'chromium', [
-      '--headless', '--enable-unsafe-swiftshader', '--user-data-dir=' + path.join(temp, 'chromium-alias'),
-      '--disable-background-networking', '--dump-dom', pathToFileURL(probePage).href,
-    ]);
-    assert.match(probeDom, /data-result="pass"/);
+    const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
+    console.log(run(process.execPath, [browserProbe, pathToFileURL(probePage).href, '--royale-font']).trim());
     console.log('PASS Royale Flash and OpenFL type identity and numeric Vector interop');
   }
 } finally {

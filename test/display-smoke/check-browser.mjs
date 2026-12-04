@@ -27,6 +27,7 @@ const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const embeddedFont = process.argv[3] === '--embedded-font';
+const royaleFont = process.argv[3] === '--royale-font';
 const consumerWrap = process.argv[3] === '--consumer-wrap';
 const assetStartup = process.argv[3] === '--asset-startup';
 const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
@@ -36,7 +37,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   `--user-data-dir=${profile}`, haxeflixel ? '--window-size=800,650'
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
-  ...(as3Startup || haxeflixel ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(as3Startup || haxeflixel || royaleFont ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
@@ -110,6 +111,17 @@ try {
       return new Set(pixels.map(color => color.join(','))).size > 2;
     }, 'HaxeFlixel canvas with rendered artwork', renderReadinessTimeout);
     console.log('PASS HaxeFlixel HTML5 startup and artwork');
+  } else if (royaleFont) {
+    await until(async () => {
+      const error = await evaluate('document.body?.dataset.error');
+      if (error) throw new Error(error);
+      const canvas = await evaluate('document.querySelector("canvas")?.getBoundingClientRect().toJSON()');
+      if (!canvas || await evaluate('document.body.dataset.result') !== 'pass') return false;
+      const points = Array.from({ length: 600 }, (_, index) => [(index % 40) * 2, Math.floor(index / 40) * 2]);
+      const pixels = await samplePixels(send, evaluate, canvas, points);
+      return pixels.some(([r, g, b]) => r > 200 && g < 50 && b < 50);
+    }, 'Royale embedded font glyphs');
+    console.log('PASS Royale font registration, metadata and rendered glyphs');
   } else if (as3Startup) {
     const state = () => evaluate(`({
       canvas: document.querySelector('canvas') !== null,
