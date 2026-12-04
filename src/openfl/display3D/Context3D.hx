@@ -84,6 +84,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private var __stageBuffers:Stage3DBuffers;
 	private var __stageBufferCleared:Bool;
 	private var __stagePresentationScale:Float = 1;
+	#if !openfl_dpi_aware
+	private var __backBufferWantsBestResolution:Bool = false;
+	#end
 	private var __stageSamples:Int;
 	private var __renderTexture:TextureBase;
 	private var __renderTextureDepthStencil:Bool;
@@ -217,6 +220,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		__activeGL();
+		#if !openfl_dpi_aware
+		__backBufferWantsBestResolution = wantsBestResolution;
+		#end
 		if (__usesStageBuffers())
 		{
 			#if !openfl_dpi_aware
@@ -588,14 +594,19 @@ import openfl.display3D._internal.Stage3DBuffers;
 	}
 
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-	private function __applyScissor(flipY:Bool):Void
+	private function __applyScissor(offscreen:Bool):Void
 	{
 		if (__scissor == null) gl.disable(gl.SCISSOR_TEST);
 		else
 		{
 			gl.enable(gl.SCISSOR_TEST);
-			var y = flipY ? __scissor.y : backBufferHeight - __scissor.bottom;
-			gl.scissor(Std.int(__scissor.x), Std.int(y), Std.int(__scissor.width), Std.int(__scissor.height));
+			final scale = #if openfl_dpi_aware 1 #else
+			__backBufferWantsBestResolution && __stage != null && __stage.window != null ? __stage.window.scale : 1 #end;
+			final x = Std.int(__scissor.x * scale);
+			final y = Std.int(__scissor.y * scale);
+			final width = Std.int(__scissor.width * scale);
+			final height = Std.int(__scissor.height * scale);
+			gl.scissor(x, offscreen ? y : backBufferHeight - y - height, width, height);
 		}
 	}
 	#end

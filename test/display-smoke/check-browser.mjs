@@ -17,7 +17,9 @@ const swfSample = as3Startup && !starlingSample && !flixelSample ? process.argv[
 const chromiumStartupTimeout = 30000;
 const renderReadinessTimeout = 30000;
 const canvasOnly = process.argv[3] === '--canvas';
-const stage3D = process.argv[3] === '--stage3d';
+const stage3DHiDPI = process.argv[3] === '--stage3d-hidpi';
+const stage3D = process.argv[3] === '--stage3d' || stage3DHiDPI;
+const deviceScaleFactor = stage3DHiDPI ? 2 : 1;
 const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
@@ -41,7 +43,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, haxeflixel ? '--window-size=800,650'
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
-  '--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
+  `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
   ...(as3Startup || haxeflixel || royaleFont ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
@@ -98,7 +100,7 @@ try {
   if (!as3Startup && !haxeflixel) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: publicStageTouch || publicStageContact ? 240 : 160, height: publicStageTouch || publicStageContact ? 140 : 100,
-      deviceScaleFactor: 1, mobile: false
+      deviceScaleFactor, mobile: false
     });
   }
   if (haxeflixel) {
@@ -246,8 +248,9 @@ try {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent', renderReadinessTimeout);
     console.log('PASS Lime-free public RenderEvent and custom draw order');
   } else if (stage3D) {
+    assert.equal(await evaluate('devicePixelRatio'), deviceScaleFactor, 'Stage3D device scale');
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
-    console.log('PASS HTML5 Stage3D presentation and display list order');
+    console.log(`PASS HTML5 Stage3D presentation, scissor and display list order at DPR ${deviceScaleFactor}`);
   } else if (stage3DVideo) {
     await until(() => evaluate("document.body?.dataset.stage3dVideo === 'pass'"), 'Stage3D video frames');
     console.log('PASS HTML5 Stage3D VideoTexture frames');

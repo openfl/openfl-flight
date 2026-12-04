@@ -33,7 +33,7 @@ class Stage3DCompositionProbe extends Sprite
 
 	static function main():Void
 	{
-		new Application().createWindow({width: 160, height: 100, context: {background: 0x111111}});
+		new Application().createWindow({width: 160, height: 100, allowHighDPI: true, context: {background: 0x111111}});
 		Lib.current.addChild(new Stage3DCompositionProbe());
 	}
 	#end
@@ -77,6 +77,8 @@ class Stage3DCompositionProbe extends Sprite
 		#if openfl_flight_web
 		checkGpuMemory();
 		checkCubeTargets(context);
+		checkScissor(context);
+		context.configureBackBuffer(80, 64, 4, true);
 		#end
 		checkBitmapBuffers(context);
 		context.clear(0, 0, 1, 1);
@@ -214,6 +216,66 @@ class Stage3DCompositionProbe extends Sprite
 		pixelData.dispose();
 		cube.dispose();
 	}
+
+	private function checkScissor(context:Context3D):Void
+	{
+		if (stage.window.scale != js.Browser.window.devicePixelRatio) throw "The Stage3D window did not pick up the browser device scale.";
+		final scale = #if openfl_dpi_aware 1 #else stage.window.scale #end;
+		context.configureBackBuffer(32, 24, 0, false, true);
+		final program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
+		final vertices = context.createVertexBuffer(3, 4);
+		vertices.uploadFromVector(Vector.ofArray([-1., -1., 0., 1., 3., -1., 0., 1., -1., 3., 0., 1.]), 0, 3);
+		final indices = context.createIndexBuffer(3);
+		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		context.setProgram(program);
+		context.setVertexBufferAt(0, vertices);
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1., 0., 0., 1.]));
+
+		final rect = new Rectangle(4.75, 3.75, 3.75, 2.75);
+		final left = Std.int(rect.x * scale);
+		final top = Std.int(rect.y * scale);
+		final right = left + Std.int(rect.width * scale);
+		final bottom = top + Std.int(rect.height * scale);
+		context.setScissorRectangle(rect);
+		rect.setTo(0, 0, 32, 24);
+		context.clear(0, 0, 1, 1);
+		context.drawTriangles(indices);
+		final capture = new BitmapData(context.backBufferWidth, context.backBufferHeight, false);
+		context.drawToBitmapData(capture);
+		if (capture.getPixel32(left, top) != 0xFFFF0000 || capture.getPixel32(right - 1, bottom - 1) != 0xFFFF0000
+			|| capture.getPixel32(left - 1, top) != 0xFF0000FF || capture.getPixel32(right, top) != 0xFF0000FF
+			|| capture.getPixel32(left, bottom) != 0xFF0000FF)
+			throw 'Incorrect Stage3D scissor on the back buffer at scale $scale.';
+
+		final texture = context.createRectangleTexture(16, 16, BGRA, true);
+		context.setRenderToTexture(texture);
+		context.setScissorRectangle(new Rectangle(-2.75, 1.75, 7.75, 3.75));
+		context.clear(0, 0, 1, 1);
+		context.drawTriangles(indices);
+		final gl = @:privateAccess context.gl;
+		final pixels = new UInt8Array(4);
+		final textureTop = Std.int(1.75 * scale);
+		final textureRight = Std.int(-2.75 * scale) + Std.int(7.75 * scale);
+		@:privateAccess context.__withDrawTarget(() -> {
+			gl.readPixels(0, textureTop, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+			if (pixels[0] != 255 || pixels[2] != 0) throw 'Stage3D did not clip the scissor at the texture edge at scale $scale.';
+			gl.readPixels(textureRight, textureTop, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+			if (pixels[0] != 0 || pixels[2] != 255) throw 'Stage3D drew past the texture scissor at scale $scale.';
+		});
+
+		context.setRenderToBackBuffer();
+		context.setScissorRectangle(null);
+		context.drawTriangles(indices);
+		context.drawToBitmapData(capture);
+		if (capture.getPixel32(0, 0) != 0xFFFF0000) throw "Stage3D retained the disabled texture scissor on the back buffer.";
+		context.setVertexBufferAt(0, null);
+		context.setProgram(null);
+		indices.dispose();
+		vertices.dispose();
+		program.dispose();
+		capture.dispose();
+		texture.dispose();
+	}
 	#end
 
 	private function checkBitmapBuffers(context:Context3D):Void
@@ -273,7 +335,9 @@ class Stage3DCompositionProbe extends Sprite
 		{
 			case 0:
 				expect(30, 20, 17, 17, 17);
-				expect(31, 20, 0, 0, 255);
+				if (scale == 1) expect(31, 20, 0, 0, 255);
+				if (scale == 2) expect(31, 20, 17, 17, 17);
+				expect(31, 21, 0, 0, 255);
 				expect(70, 41, 255, 0, 0);
 				expect(48, 44, 0, 0, 255);
 				expect(35, 79, 0, 0, 255);

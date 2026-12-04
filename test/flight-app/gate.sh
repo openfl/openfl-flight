@@ -55,6 +55,7 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes 
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
+node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d-hidpi
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DVideoTextureProbe "$out/stage3d-video"
 node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"

@@ -130,8 +130,10 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 - [ ] **Owner builder.** The required Camera and Mipmap projects exercise texture sampling. Verify
   per-slot wrap, filtering, inheritance, and null transitions.
-- [ ] **Owner builder.** Verify rectangle copying, clipping and scissor state after render-target
-  changes.
+- [x] WebGL scissor copies the input rectangle, clips at the texture edge, clears across the
+  full target, and disables clipping when requested after returning to the back buffer.
+  Fractional coordinates scale before rounding for a best-resolution buffer at DPR 1 and 2.
+  Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
 - [ ] **Owner builder.** Verify per-face stencil operations, reference values, masks, and target
   state transitions.
 - [x] `setTextureAt` binds the texture used by the SDL mipmapped sample and the required AS3 Camera
