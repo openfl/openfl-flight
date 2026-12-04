@@ -175,7 +175,7 @@ try {
   const extraModules = publicRuntimeModules(ts, reference, path.join(root, 'src/openfl'), packaged);
   const extraPaths = new Set(extraModules.map(module => module.subpath));
   writeFileSync(path.join(temporary, 'NpmPublicModules.hx'), haxePublicModules(extraModules));
-  const classes = extraModules.filter(module => module.expression.startsWith('NpmProperties.runtimeValue'))
+  const classes = extraModules.filter(module => module.expression?.startsWith('NpmProperties.runtimeValue'))
     .map(module => ['openfl', module.group, module.name].filter(Boolean).join('.'));
 
   async function compile(name, keptTypes, define = null, externs = {}) {
@@ -200,6 +200,7 @@ try {
   }
 
   const royaleEmbedRuntime = readFileSync(new URL('./royale/embed-runtime.js', import.meta.url), 'utf8');
+  const dictionaryRuntime = readFileSync(new URL('./royale/dictionary-runtime.js', import.meta.url), 'utf8');
   await compile('umd', [...new Set([...types, ...classes, 'openfl.utils.Future'])], 'npm_public_extras');
   for (const minify of [false, true]) {
     const filename = `dist/openfl${minify ? '.min' : ''}.js`;
@@ -213,8 +214,13 @@ try {
   else root.openfl = factory();
 })(globalThis, function() {` },
       footer: { js: `  ${royaleEmbedRuntime}
+  ${dictionaryRuntime}
   const { Vector, Lib, ...groups } = openflExports.default;
-  return installRoyaleEmbedRuntime(Object.assign({ Vector, Lib }, groups, ...Object.values(groups)));
+  const { Dictionary, operations } = createDictionaryRuntime();
+  groups.utils.Dictionary = Dictionary;
+  const api = Object.assign({ Vector, Lib }, groups, ...Object.values(groups));
+  Object.defineProperty(api, '__royaleDictionaryOps', { value: operations });
+  return installRoyaleEmbedRuntime(api);
 });` },
     });
     for (const file of outputFiles) put(path.relative(output, file.path), file.contents);
@@ -276,6 +282,7 @@ try {
     'geometry-2d': { geom: [...geometry2D] },
     display: { '': ['Lib'], display: ['BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Sprite', 'Stage', 'Window', 'Shader'] },
   });
+  put('lib-esm/_gen/dictionary.js', dictionaryRuntime + '\nexport default { utils: { Dictionary: createDictionaryRuntime().Dictionary } };\n');
   for (const { group, name, named } of extraModules) {
     if (group) (packages[group] ??= []).push(name);
     if (named) enumExports.add(name);
@@ -312,7 +319,8 @@ exports.${name} = exports.default = require('${up}../../../dist/openfl.min.js').
       }
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name};\n`);
-      const runtimeModule = extraPaths.has(subpath) ? 'public_extras'
+      const runtimeModule = subpath === 'utils/Dictionary' ? 'dictionary'
+        : extraPaths.has(subpath) ? 'public_extras'
         : compatibilityEnums.has(name) ? 'compat-enums'
         : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
         : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'

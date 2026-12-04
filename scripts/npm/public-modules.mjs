@@ -38,7 +38,8 @@ export function publicRuntimeModules(ts, reference, source, packaged) {
     } else if (qualified === 'openfl.net.URLVariables') {
       expression = 'NpmURLVariables';
     } else if (qualified === 'openfl.utils.Dictionary') {
-      expression = '(weakKeys:Bool = false) -> new openfl.utils.Dictionary<Dynamic, Dynamic>(weakKeys)';
+      // The npm constructor is installed by dictionary-runtime.js.
+      expression = null;
     } else if (existsSync(haxeFile)) {
       expression = `NpmProperties.runtimeValue(${JSON.stringify(qualified)})`;
     } else if (qualified === 'openfl._Vector.VectorIterator') {
@@ -61,7 +62,7 @@ export function publicRuntimeModules(ts, reference, source, packaged) {
 }
 
 export function haxePublicModules(modules) {
-  const assignments = modules.map(({ group, name, expression }) =>
+  const assignments = modules.filter(module => module.expression !== null).map(({ group, name, expression }) =>
     `set(api, ${JSON.stringify(group)}, ${JSON.stringify(name)}, ${expression});`);
   return `class NpmPublicModules {
   public static function add(api:Dynamic):Dynamic {

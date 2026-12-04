@@ -6,6 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(process.argv[2] ?? 'build/npm/openfl');
+const referenceRoot = process.argv[3] ? path.resolve(process.argv[3]) : null;
+const referenceDictionary = referenceRoot && require(path.join(referenceRoot, 'lib/openfl/utils/Dictionary.js')).default;
 const openfl = require(root);
 const { Event, EventDispatcher, Point, Timer } = openfl;
 assert.equal(Point, require(path.join(root, 'lib/openfl/geom/Point')).default);
@@ -79,6 +81,81 @@ function testSimpleButton(api, check) {
   }
 }
 
+function testDictionarySurface(Dictionary, reference) {
+  function surface(ctor) {
+    const dictionary = new ctor(true);
+    const properties = object => Object.getOwnPropertyNames(object).sort().map(name => {
+      const { writable, enumerable, configurable } = Object.getOwnPropertyDescriptor(object, name);
+      return [name, writable, enumerable, configurable];
+    });
+    assert.ok(dictionary instanceof ctor);
+    assert.equal(dictionary.constructor, ctor);
+    assert.equal(ctor.length, 1);
+    assert.deepEqual(Object.keys(dictionary), []);
+    assert.deepEqual(Object.getOwnPropertyNames(ctor.prototype), ['constructor']);
+    dictionary.example = 3;
+    assert.equal(dictionary.example, 3);
+    assert.deepEqual(Object.keys(dictionary), ['example']);
+    assert.equal(delete dictionary.example, true);
+    assert.equal(dictionary.example, undefined);
+    return [properties(ctor), properties(ctor.prototype), properties(dictionary)];
+  }
+  const actual = surface(Dictionary);
+  if (reference) assert.deepEqual(actual, surface(reference));
+}
+
+function testDictionaryOps(api) {
+  const Dictionary = api.utils.Dictionary;
+  assert.equal(Dictionary, api.Dictionary);
+  const ops = api.__royaleDictionaryOps;
+  assert.equal(Object.getOwnPropertyDescriptor(api, '__royaleDictionaryOps').enumerable, false);
+  for (const weakKeys of [false, true]) {
+    const dictionary = new Dictionary(weakKeys);
+    const first = { toString: () => 'same' };
+    const second = { toString: () => 'same' };
+    const functionKey = () => 'key';
+    assert.equal(ops.set(dictionary, first, 1), 1);
+    ops.set(dictionary, second, 2);
+    ops.set(dictionary, functionKey, function() { return this === dictionary; });
+    ops.set(dictionary, 'same', 3);
+    ops.set(dictionary, 1, 4);
+    ops.set(dictionary, '01', 5);
+    ops.set(dictionary, 0x10000000, 6);
+    ops.set(dictionary, '__proto__', 7);
+    ops.set(dictionary, null, 8);
+    assert.equal(ops.reference(dictionary, first).value++, 1);
+    assert.equal(ops.get(dictionary, first), 2);
+    assert.equal(ops.get(dictionary, second), 2);
+    assert.equal(ops.get(dictionary, 'same'), 3);
+    assert.equal(ops.get(dictionary, '1'), 4);
+    assert.equal(ops.get(dictionary, '01'), 5);
+    assert.equal(ops.get(dictionary, '__proto__'), 7);
+    assert.equal(ops.get(dictionary, 'null'), 8);
+    assert.equal(Object.getPrototypeOf(dictionary), Dictionary.prototype);
+    assert.equal(ops.method(dictionary, functionKey)(), true);
+    assert.deepEqual(new Set(ops.keys(dictionary)), new Set([first, second, functionKey, 'same', 1, '01', '268435456', '__proto__', 'null']));
+    assert.ok([...ops.values(dictionary)].includes(8));
+    assert.equal(ops.has(first, dictionary), true);
+    assert.equal(ops.remove(dictionary, first), true);
+    assert.equal(ops.remove(dictionary, first), true);
+    assert.equal(ops.has(first, dictionary), false);
+    assert.equal(ops.get(dictionary, first), undefined);
+    assert.ok(![...ops.keys(dictionary)].includes(first));
+    assert.equal(ops.has(second, dictionary), true);
+  }
+
+  const ordinary = Object.create({ inherited: 'parent' });
+  const order = [];
+  const computed = { toString() { order.push('convert'); return 'value'; } };
+  ordinary.value = 3;
+  ops.reference(ordinary, computed).value += (order.push('right'), 2);
+  assert.deepEqual(order, ['convert', 'right', 'convert']);
+  assert.equal(ordinary.value, 5);
+  assert.equal(ops.has('inherited', ordinary), true);
+  assert.deepEqual([...ops.keys(ordinary)], ['value', 'inherited']);
+  assert.deepEqual([...ops.values(ordinary)], [5, 'parent']);
+}
+
 function testByteArray(api, check) {
   const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
   const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
@@ -109,6 +186,8 @@ function testByteArray(api, check) {
 testByteArray(openfl, assert);
 testAssetManifest(openfl, assert);
 testSimpleButton(openfl, assert);
+testDictionarySurface(openfl.utils.Dictionary, referenceDictionary);
+testDictionaryOps(openfl);
 
 for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   const context = vm.createContext({ assert });
@@ -117,6 +196,15 @@ for (const filename of ['dist/openfl.js', 'dist/openfl.min.js']) {
   vm.runInContext(`(${testByteArray.toString()})(openfl, assert)`, context);
   vm.runInContext(`(${testAssetManifest.toString()})(openfl, assert)`, context);
   vm.runInContext(`(${testSimpleButton.toString()})(openfl, assert)`, context);
+  let stockDictionary;
+  if (referenceRoot) {
+    const stock = vm.createContext({ setTimeout, clearTimeout, setInterval, clearInterval });
+    vm.runInContext('globalThis.self = globalThis;', stock);
+    vm.runInContext(readFileSync(path.join(referenceRoot, filename), 'utf8'), stock);
+    stockDictionary = stock.openfl.Dictionary;
+  }
+  testDictionarySurface(context.openfl.utils.Dictionary, stockDictionary);
+  testDictionaryOps(context.openfl);
 }
 
 async function testImageDecodingPolicy() {
@@ -215,6 +303,7 @@ async function testFileLoading() {
 
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
+  testDictionarySurface(esm.utils.Dictionary, referenceDictionary);
   for (const group of ['desktop', 'display', 'display3D', 'errors', 'events', 'external', 'filters', 'geom', 'globalization', 'media', 'net', 'printing', 'profiler', 'security', 'sensors', 'system', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {

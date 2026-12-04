@@ -28,6 +28,13 @@ class flags, members, and retained annotations. A class description puts its
 static traits at the root and its instance traits under `factory`.
 [ActionScript describeType reference](https://airsdk.dev/reference/actionscript/3.0/flash/utils/package.html#describeType())
 
+The npm `openfl.utils.Dictionary` export is a constructor with the published
+9.5.2 instance surface. The browser runtime supplies Royale with property
+operations that preserve object and function keys before JavaScript coerces
+them. Primitive keys use ordinary dynamic properties. Weak dictionaries store
+values in a `WeakMap` and use weak references to enumerate live object keys.
+[Adobe AVMPlus Dictionary implementation](https://github.com/adobe/avmplus/blob/master/core/DictionaryGlue.cpp)
+
 ## Flash Player compatibility version
 
 Starling 2.8 checks the major version before requesting Stage3D and requires
