@@ -24,6 +24,7 @@ const limeAudio = process.argv[3] === '--lime-audio';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
+const publicStageContact = process.argv[3] === '--public-stage-contact';
 const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
 const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
@@ -95,7 +96,7 @@ try {
 
   if (!as3Startup && !haxeflixel) {
     await send('Emulation.setDeviceMetricsOverride', {
-      width: publicStageTouch ? 240 : 160, height: publicStageTouch ? 140 : 100,
+      width: publicStageTouch || publicStageContact ? 240 : 160, height: publicStageTouch || publicStageContact ? 140 : 100,
       deviceScaleFactor: 1, mobile: false
     });
   }
@@ -279,6 +280,39 @@ try {
     }
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public TextField keyboard and change events');
     console.log('PASS Lime-free public TextField pixels, focus and keyboard editing');
+  } else if (publicStageContact) {
+    const canvas = await until(() => evaluate(`document.body?.dataset.contactReady === '1'
+      ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public Stage browser contact probe');
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+    const first = { x: canvas.x + 70, y: canvas.y + 30, id: 1, force: 0.625 };
+    const second = { x: canvas.x + 140, y: canvas.y + 30, id: 2, force: 0.75 };
+    const contact = (type, ...touchPoints) => send('Input.dispatchTouchEvent', { type, touchPoints });
+    const records = () => evaluate("JSON.parse(document.body.dataset.contactEvents || '[]')");
+    await contact('touchStart', first);
+    await contact('touchStart', first, second);
+    await contact('touchMove', { ...first, x: first.x + 12 }, second);
+    await until(async () => (await records()).find(event => event.type === 'touchMove'), 'Movement of the first contact');
+    await contact('touchEnd');
+    const events = await until(async () => {
+      const contacts = await records();
+      return contacts.filter(event => event.type === 'touchTap').length === 2 ? contacts : null;
+    }, 'Two independent contact taps');
+    for (const [target, primary, stageX, pressure] of [['left', true, 30, 0.625], ['right', false, 100, 0.75]]) {
+      const onTarget = events.filter(event => event.target === target);
+      const direct = onTarget.filter(event => event.type.startsWith('touch'));
+      assert.deepEqual(direct.filter(event => event.type !== 'touchMove').map(event => event.type), ['touchBegin', 'touchEnd', 'touchTap']);
+      assert(direct[0].id > 0);
+      assert(direct.every(event => event.id === direct[0].id && event.primary === primary && event.stageY === 30));
+      assert.deepEqual([direct[0].stageX, direct[0].localX, direct[0].pressure], [stageX, 10, pressure]);
+      assert.deepEqual(onTarget.filter(event => !event.type.startsWith('touch')).map(event => event.type),
+        primary ? ['mouseDown', 'mouseUp', 'click'] : []);
+    }
+    assert.notEqual(events.find(event => event.type === 'touchBegin' && event.target === 'left').id,
+      events.find(event => event.type === 'touchBegin' && event.target === 'right').id);
+    await contact('touchStart', first);
+    await contact('touchCancel');
+    assert.deepEqual((await records()).slice(events.length).map(event => event.type), ['touchBegin', 'mouseDown', 'touchEnd']);
+    console.log('PASS two browser contacts, primary mouse compatibility, Stage coordinates, and touch cancellation');
   } else if (publicStageTouch) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Public Stage touch probe');

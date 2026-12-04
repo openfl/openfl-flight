@@ -4,6 +4,7 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Signals as FlightSignals;
+import flight.esm.types.input.Types.InputPointerData;
 import flight.esm.types.scene2d_contract.Types.Scene2D as FlightScene;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopScene as FlightScene;
@@ -710,12 +711,15 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	@:noCompletion private var __mouseX:Float;
 	@:noCompletion private var __mouseY:Float;
 	@:noCompletion private var __pendingMouseEvent:Bool;
+	private var __pendingMouseFromTouch:Bool;
 	@:noCompletion private var __pendingMouseX:Float;
 	@:noCompletion private var __pendingMouseY:Float;
 	@:noCompletion private var __primaryMouseButtonDown:Bool;
 	#if (openfl_flight_web || openfl_flight_native_host)
-	private var __mouseTouchDownTarget:InteractiveObject;
-	private var __mouseTouchStack:Array<DisplayObject>;
+	private var __mouseTouch:StageTouchContact;
+	#end
+	#if openfl_flight_web
+	private final __webTouches:Map<Int, StageTouchContact> = [];
 	#end
 	@:noCompletion private var __orientation:StageOrientation;
 	@:noCompletion private var __quality:StageQuality;
@@ -987,6 +991,9 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 
 	@:noCompletion private function __windowFocusOut():Void
 	{
+		#if openfl_flight_web
+		__cancelWebTouches();
+		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__cancelMouseTouch();
 		#end
@@ -1001,6 +1008,9 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	private function __windowClosed():Void
 	{
 		window = null;
+		#if openfl_flight_web
+		__cancelWebTouches();
+		#end
 		__cancelMouseTouch();
 		__broadcastEvent(new Event(Event.DEACTIVATE));
 	}
@@ -1398,7 +1408,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		__renderAfterInputEvent(event);
 	}
 
-	@:noCompletion private function __onMouse(type:String, x:Float, y:Float, button:Int):MouseEvent
+	@:noCompletion private function __onMouse(type:String, x:Float, y:Float, button:Int, fromTouch:Bool = false):MouseEvent
 	{
 		if (button > 2) return null;
 		__untransformedMouseX = x;
@@ -1471,7 +1481,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		if (type != null)
 		{
 			#if (openfl_flight_web || openfl_flight_native_host)
-			__dispatchMouseTouch(type, target, stack, stagePoint);
+			if (!fromTouch) __dispatchMouseTouch(type, target, stack, stagePoint);
 			#end
 			rawEvent = __createMouseEvent(type, target, target, true, false, button, supportsClickCount ? __mouseClickCount : 0);
 			__dispatchStack(rawEvent, stack);
@@ -1552,44 +1562,50 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	{
 		final type = switch (mouseType)
 		{
-			case MouseEvent.MOUSE_DOWN if (Multitouch.inputMode == MultitouchInputMode.TOUCH_POINT && __mouseTouchDownTarget == null):
+			case MouseEvent.MOUSE_DOWN if (Multitouch.inputMode == MultitouchInputMode.TOUCH_POINT && __mouseTouch == null):
+				__mouseTouch = new StageTouchContact(0, true, target);
 				TouchEvent.TOUCH_BEGIN;
-			case MouseEvent.MOUSE_MOVE if (__mouseTouchDownTarget != null): TouchEvent.TOUCH_MOVE;
-			case MouseEvent.MOUSE_UP if (__mouseTouchDownTarget != null): TouchEvent.TOUCH_END;
+			case MouseEvent.MOUSE_MOVE if (__mouseTouch != null): TouchEvent.TOUCH_MOVE;
+			case MouseEvent.MOUSE_UP if (__mouseTouch != null): TouchEvent.TOUCH_END;
 			default: return;
 		};
-		final ended = type == TouchEvent.TOUCH_END;
-		final tapped = ended && __mouseTouchDownTarget == target;
-		final previousStack = __mouseTouchStack;
-		final previousTarget:InteractiveObject = previousStack == null ? null : cast previousStack[previousStack.length - 1];
-		if (type == TouchEvent.TOUCH_BEGIN) __mouseTouchDownTarget = target;
-		if (ended) __mouseTouchDownTarget = null;
-		__mouseTouchStack = ended ? null : stack;
+		final contact = __mouseTouch;
+		if (type == TouchEvent.TOUCH_END) __mouseTouch = null;
+		__dispatchContact(type, contact, target, stack, point);
+	}
 
-		__dispatchStack(__createMouseTouchEvent(type, target, point, true), stack);
-		if (tapped) __dispatchStack(__createMouseTouchEvent(TouchEvent.TOUCH_TAP, target, point, true), stack);
+	private function __dispatchContact(type:String, contact:StageTouchContact, target:InteractiveObject, stack:Array<DisplayObject>, point:Point):Void
+	{
+		final previousStack = contact.stack;
+		final previousTarget:InteractiveObject = previousStack == null ? null : cast previousStack[previousStack.length - 1];
+		contact.stack = stack;
+		contact.point = point;
+
+		__dispatchStack(__createTouchEvent(type, contact, target, point, true), stack);
+		if (type == TouchEvent.TOUCH_END && contact.downTarget == target)
+			__dispatchStack(__createTouchEvent(TouchEvent.TOUCH_TAP, contact, target, point, true), stack);
 		if (previousTarget == target) return;
 		if (previousStack != null)
 		{
-			__dispatchTouchTarget(previousTarget, __createMouseTouchEvent(TouchEvent.TOUCH_OUT, previousTarget, point, true));
+			__dispatchTouchTarget(previousTarget, __createTouchEvent(TouchEvent.TOUCH_OUT, contact, previousTarget, point, true));
 			for (item in previousStack)
 			{
 				if (stack.indexOf(item) == -1 && item.hasEventListener(TouchEvent.TOUCH_ROLL_OUT))
-					__dispatchTouchTarget(item, __createMouseTouchEvent(TouchEvent.TOUCH_ROLL_OUT, previousTarget, point, false));
+					__dispatchTouchTarget(item, __createTouchEvent(TouchEvent.TOUCH_ROLL_OUT, contact, previousTarget, point, false));
 			}
 		}
 		for (item in stack)
 		{
 			if ((previousStack == null || previousStack.indexOf(item) == -1) && item.hasEventListener(TouchEvent.TOUCH_ROLL_OVER))
-				__dispatchTouchTarget(item, __createMouseTouchEvent(TouchEvent.TOUCH_ROLL_OVER, target, point, false));
+				__dispatchTouchTarget(item, __createTouchEvent(TouchEvent.TOUCH_ROLL_OVER, contact, target, point, false));
 		}
-		__dispatchTouchTarget(target, __createMouseTouchEvent(TouchEvent.TOUCH_OVER, target, point, true));
+		__dispatchTouchTarget(target, __createTouchEvent(TouchEvent.TOUCH_OVER, contact, target, point, true));
 	}
 
-	private function __createMouseTouchEvent(type:String, localTarget:InteractiveObject, point:Point, bubbles:Bool):TouchEvent
+	private function __createTouchEvent(type:String, contact:StageTouchContact, localTarget:InteractiveObject, point:Point, bubbles:Bool):TouchEvent
 	{
 		final local = localTarget.globalToLocal(point);
-		final event = new TouchEvent(type, bubbles, false, 0, true, local.x, local.y, 1, 1, 1,
+		final event = new TouchEvent(type, bubbles, false, contact.id, contact.primary, local.x, local.y, contact.width, contact.height, contact.pressure,
 			null, MouseEvent.__ctrlKey, MouseEvent.__altKey, MouseEvent.__shiftKey, MouseEvent.__commandKey, MouseEvent.__controlKey);
 		event.stageX = point.x;
 		event.stageY = point.y;
@@ -1606,12 +1622,61 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 
 	private function __cancelMouseTouch():Void
 	{
-		if (__mouseTouchStack == null) return;
-		final stack = __mouseTouchStack;
+		final contact = __mouseTouch;
+		__mouseTouch = null;
+		if (contact != null) __cancelContact(contact);
+	}
+
+	private function __cancelContact(contact:StageTouchContact):Void
+	{
+		final stack = contact.stack;
 		final target:InteractiveObject = cast stack[stack.length - 1];
-		__mouseTouchStack = null;
-		__mouseTouchDownTarget = null;
-		__dispatchStack(__createMouseTouchEvent(TouchEvent.TOUCH_END, target, new Point(__mouseX, __mouseY), true), stack);
+		__dispatchStack(__createTouchEvent(TouchEvent.TOUCH_END, contact, target, contact.point, true), stack);
+	}
+	#end
+
+	#if openfl_flight_web
+	private function __onWebTouch(event:InputPointerData, x:Float, y:Float, action:Int):Void
+	{
+		final id = Std.int(event.pointerId);
+		var contact = __webTouches.get(id);
+		if (action == 1)
+		{
+			if (contact != null || Multitouch.inputMode != MultitouchInputMode.TOUCH_POINT) return;
+		}
+		else if (contact == null) return;
+		if (action >= 2) __webTouches.remove(id);
+		if (action == 3)
+		{
+			__cancelContact(contact);
+			return;
+		}
+
+		final point = new Point(x, y);
+		@:privateAccess __displayMatrix.__transformInversePoint(point);
+		final target = __resolveMouseTarget(point.x, point.y);
+		if (contact == null)
+		{
+			contact = new StageTouchContact(id, event.isPrimary, target);
+			__webTouches.set(id, contact);
+		}
+		contact.width = event.width;
+		contact.height = event.height;
+		contact.pressure = event.pressure;
+		final type = switch (action)
+		{
+			case 0: TouchEvent.TOUCH_MOVE;
+			case 1: TouchEvent.TOUCH_BEGIN;
+			default: TouchEvent.TOUCH_END;
+		};
+		__dispatchContact(type, contact, target, __getEventStack(target), point);
+	}
+
+	private function __cancelWebTouches():Void
+	{
+		final contacts = [for (contact in __webTouches) contact];
+		__webTouches.clear();
+		for (contact in contacts) __cancelContact(contact);
 	}
 	#end
 
@@ -1660,7 +1725,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		if (__pendingMouseEvent)
 		{
 			__pendingMouseEvent = false;
-			__onMouse(MouseEvent.MOUSE_MOVE, __pendingMouseX, __pendingMouseY, 0);
+			__onMouse(MouseEvent.MOUSE_MOVE, __pendingMouseX, __pendingMouseY, 0, __pendingMouseFromTouch);
 		}
 		else if (__mouseOverTarget != null)
 		{
@@ -1668,14 +1733,15 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		}
 	}
 
-	@:noCompletion private function __queueMouseMove(x:Float, y:Float):Void
+	@:noCompletion private function __queueMouseMove(x:Float, y:Float, fromTouch:Bool = false):Void
 	{
 		#if openfl_always_dispatch_mouse_events
-		__onMouse(MouseEvent.MOUSE_MOVE, x, y, 0);
+		__onMouse(MouseEvent.MOUSE_MOVE, x, y, 0, fromTouch);
 		#else
 		__pendingMouseEvent = true;
 		__pendingMouseX = x;
 		__pendingMouseY = y;
+		__pendingMouseFromTouch = fromTouch;
 		#end
 	}
 
@@ -1688,7 +1754,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		MouseEvent.__commandKey = command;
 	}
 
-	@:noCompletion private function __onMouseButton(x:Float, y:Float, button:Int, pressed:Bool, clickCount:Int):Void
+	@:noCompletion private function __onMouseButton(x:Float, y:Float, button:Int, pressed:Bool, clickCount:Int, fromTouch:Bool = false):Void
 	{
 		var type = switch (button)
 		{
@@ -1697,7 +1763,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 			default: pressed ? MouseEvent.MOUSE_DOWN : MouseEvent.MOUSE_UP;
 		};
 		__mouseClickCount = clickCount;
-		__onMouse(type, x, y, button);
+		__onMouse(type, x, y, button, fromTouch);
 	}
 
 	@:noCompletion private function __onMouseWheel(deltaY:Float):MouseEvent
@@ -2103,6 +2169,27 @@ private typedef StagePointerHit =
 	final hit:Bool;
 	final target:InteractiveObject;
 }
+
+#if (openfl_flight_web || openfl_flight_native_host)
+private class StageTouchContact
+{
+	public final id:Int;
+	public final primary:Bool;
+	public final downTarget:InteractiveObject;
+	public var point:Point;
+	public var stack:Array<DisplayObject>;
+	public var width = 1.0;
+	public var height = 1.0;
+	public var pressure = 1.0;
+
+	public function new(id:Int, primary:Bool, downTarget:InteractiveObject)
+	{
+		this.id = id;
+		this.primary = primary;
+		this.downTarget = downTarget;
+	}
+}
+#end
 #else
 typedef Stage = flash.display.Stage;
 #end

@@ -163,6 +163,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private var __webTextInput:FlightWebTextInput;
 	private var __webCursor:flight.esm.types.interaction.Types.CursorBackend;
 	private var __ownsWebCanvas:Bool;
+	private var __webPrimaryContact:Null<Int>;
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
 	@:noCompletion public var __desktopStage3DRender:Void->Void;
@@ -429,13 +430,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));
 		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
 		FlightSignals.connectSignal(input.onPointerMove, event -> __onWebPointer(event, 0));
-		FlightSignals.connectSignal(input.onPointerCancel, event -> {
-			if (stage != null && event.pointerType == "mouse")
-			{
-				__pointerClicks.clear();
-				stage.__cancelPointer();
-			}
-		});
+		FlightSignals.connectSignal(input.onPointerCancel, event -> __onWebPointer(event, 3));
 		FlightSignals.connectSignal(input.onWheel, __onWebWheel);
 		__webTextInput = new FlightWebTextInput(__webWindow.input,
 			(down, charCode, keyCode, location, control, alt, shift, command) -> {
@@ -475,7 +470,16 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		else
 		{
 			__pointerClicks.clear();
-			if (stage != null) stage.__windowFocusOut();
+			final current = stage;
+			if (current != null)
+			{
+				if (__webPrimaryContact != null)
+				{
+					__webPrimaryContact = null;
+					current.__cancelPointer();
+				}
+				if (stage == current) current.__windowFocusOut();
+			}
 		}
 	}
 	private function __onWebLeave(_:js.html.Event):Void if (stage != null) stage.__onWindowLeave();
@@ -554,25 +558,45 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __onWebPointer(event:InputPointerData, action:Int):Void
 	{
-		var currentStage = stage;
-		if (currentStage == null || event.pointerType != "mouse") return;
+		final currentStage = stage;
+		if (currentStage == null || __closing) return;
+		final direct = event.pointerType == "touch" || event.pointerType == "pen";
+		if (!direct && event.pointerType != "mouse") return;
 		var canvas = __webWindow.canvas;
 		var bounds = canvas.getBoundingClientRect();
-		if (bounds.width == 0 || bounds.height == 0) return;
-		var x = (event.x - bounds.left) * canvas.width / bounds.width;
-		var y = (event.y - bounds.top) * canvas.height / bounds.height;
+		if (action != 3 && (bounds.width == 0 || bounds.height == 0)) return;
+		final x = action == 3 ? 0.0 : (event.x - bounds.left) * canvas.width / bounds.width;
+		final y = action == 3 ? 0.0 : (event.y - bounds.top) * canvas.height / bounds.height;
+		final hostX = event.x;
+		final hostY = event.y;
+		final timeStamp = event.timeStamp;
 		if (action != 0)
 		{
 			currentStage.__dispatchPendingMouseEvent();
 			if (stage != currentStage) return;
 		}
 		currentStage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
-		if (action == 0) currentStage.__queueMouseMove(x, y);
+		if (direct)
+		{
+			final id = Std.int(event.pointerId);
+			if (action == 1 && event.isPrimary && __webPrimaryContact == null)
+				__webPrimaryContact = id;
+			final emulateMouse = __webPrimaryContact == id;
+			if (emulateMouse && action >= 2) __webPrimaryContact = null;
+			currentStage.__onWebTouch(event, x, y, action);
+			if (!emulateMouse || stage != currentStage || __closing) return;
+		}
+		if (action == 3)
+		{
+			__pointerClicks.clear();
+			currentStage.__cancelPointer();
+		}
+		else if (action == 0) currentStage.__queueMouseMove(x, y, direct);
 		else
 		{
-			final button = Std.int(event.button);
+			final button = direct ? 0 : Std.int(event.button);
 			final pressed = action == 1;
-			currentStage.__onMouseButton(x, y, button, pressed, __pointerClickCount(button, event.x, event.y, event.timeStamp, pressed));
+			currentStage.__onMouseButton(x, y, button, pressed, __pointerClickCount(button, hostX, hostY, timeStamp, pressed), direct);
 		}
 	}
 
