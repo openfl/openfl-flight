@@ -74,6 +74,11 @@ OpenFL's `Lib.getTimer()` uses the web performance clock and the native
 Haxe timer when running on Flight. Flixel's splash animation, frame
 accumulator, and game timers rely on the advancing millisecond count.
 
+The OpenFL wrapper for Flight's Haxe ESM generator preserves the accessor
+tables used by `Reflect.getProperty()` and `Reflect.setProperty()`. Flixel's
+splash tween reads and writes inherited `DisplayObject.alpha` through those
+tables.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output

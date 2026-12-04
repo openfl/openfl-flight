@@ -10,7 +10,7 @@ import sys.io.File;
 /** Runs inside Lime's Haxe build so bundler errors fail the build. */
 class Html5Esm {
 	public static function configureConsumer():Void {
-		EsmGenerator.use();
+		FlightEsmGenerator.configure();
 		Context.onAfterGenerate(() -> {
 			final output = FileSystem.fullPath(Compiler.getOutput());
 			if (Path.extension(output) != "mjs")
@@ -20,7 +20,7 @@ class Html5Esm {
 	}
 
 	public static function configure():Void {
-		EsmGenerator.use();
+		FlightEsmGenerator.configure();
 		Context.onAfterGenerate(() -> {
 			final output = FileSystem.fullPath(Compiler.getOutput());
 			// Flight's pinned generator uses flat bindings and does not implement Lime's @:expose.

@@ -31,7 +31,7 @@ try {
     if (projectHxml) args.push('-cp', path.join(flight, 'tools/esm'));
     args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
-      '--macro', 'EsmGenerator.use()', '-js', entry);
+      '--macro', 'openfl._internal.FlightEsmGenerator.configure()', '-js', entry);
     run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);
     run(process.execPath, [path.join(root, 'scripts/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');

@@ -184,7 +184,8 @@ try {
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
-      '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
+      '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full',
+      '--macro', 'openfl._internal.FlightEsmGenerator.configure()',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
       ...Object.entries(externs).flatMap(([type, binding]) => [
         '--macro', `haxe.macro.Compiler.exclude("${type}", false)`,
