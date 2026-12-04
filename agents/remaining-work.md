@@ -11,9 +11,9 @@ AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
    attributes, children, wildcard children, and typed method results.
    The Embed classes pass Royale `is Class`, construction and reflection.
    The canonical npm Dictionary and AS3 operations pass the paired probe.
-   In the combined Starling run, the texture-ready callback fails because
-   the Flash `setTimeout` call supplies its event as a rest argument and
-   the current Haxe timer entry consumes an argument array.
+   With the standalone npm timers forwarding rest arguments, Starling
+   completes its startup asset queue and constructs the main menu in
+   Chromium.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
