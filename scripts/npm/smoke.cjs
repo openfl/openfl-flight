@@ -316,6 +316,8 @@ async function testEsmIdentity() {
     assert.ok(sprite instanceof runtime.DisplayObjectContainer);
     assert.ok(sprite instanceof runtime.EventDispatcher);
     assert.ok(sprite.graphics instanceof runtime.Graphics);
+    sprite.alpha = 0.25;
+    assert.equal(sprite.alpha, 0.25);
     sprite.x = 12;
     assert.equal(sprite.x, 12);
     assert.ok(sprite.localToGlobal(new runtime.Point()) instanceof runtime.Point);

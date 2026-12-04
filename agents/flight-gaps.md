@@ -77,7 +77,8 @@ accumulator, and game timers rely on the advancing millisecond count.
 The OpenFL wrapper for Flight's Haxe ESM generator preserves the accessor
 tables used by `Reflect.getProperty()` and `Reflect.setProperty()`. Flixel's
 splash tween reads and writes inherited `DisplayObject.alpha` through those
-tables.
+tables. The npm package exposes these properties through its native JavaScript
+property descriptors.
 
 ## Carried build and package compatibility
 
