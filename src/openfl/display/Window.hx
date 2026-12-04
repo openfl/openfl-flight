@@ -368,12 +368,9 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		if (width <= 0) width = element == null ? Browser.window.innerWidth : element.clientWidth;
 		if (height <= 0) height = element == null ? Browser.window.innerHeight : element.clientHeight;
 		var pixelRatio = Reflect.field(attributes, "allowHighDPI") == true ? Browser.window.devicePixelRatio : 1.0;
+		final contextAttributes:flighthost.RenderContextAttributes = Reflect.field(attributes, "context");
 		var mode:String = Reflect.field(attributes, "renderer");
-		if (mode == null)
-		{
-			var contextAttributes = Reflect.field(attributes, "context");
-			if (contextAttributes != null) mode = Reflect.field(contextAttributes, "type");
-		}
+		if (mode == null && contextAttributes != null) mode = contextAttributes.type;
 		var domElement:js.html.Element = null;
 		if (mode == "dom")
 		{
@@ -387,7 +384,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		}
 		try
 		{
-			__webWindow = new FlightWebWindow(canvas, width, height, pixelRatio, __title, mode, domElement);
+			__webWindow = new FlightWebWindow(canvas, width, height, pixelRatio, __title, mode, domElement, contextAttributes);
 		}
 		catch (error:Dynamic)
 		{
@@ -677,7 +674,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		root = sys.FileSystem.absolutePath(root);
 		if (!sys.FileSystem.exists(root)) sys.FileSystem.createDirectory(root);
 		final backend:FlightDesktopBackend = cast Reflect.field(attributes, "flightBackend");
-		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend);
+		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend, Reflect.field(attributes, "context"));
 		context = __desktopHost.renderContext;
 		if (Reflect.hasField(attributes, "resizable"))
 			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);

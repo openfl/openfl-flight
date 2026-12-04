@@ -6,6 +6,7 @@ import flight.SdlServiceHost;
 import flight.WinitHost;
 import flighthost.DesktopInput;
 import flighthost.RenderContext;
+import flighthost.RenderContextAttributes;
 import flighthost.RenderContextType;
 import openfl.utils._internal.NativeWorkerLoop;
 #if openfl_flight_desktop_audio
@@ -76,14 +77,14 @@ class FlightDesktopHost
 	public var preferences(default, null):flight.SdlServicesHostSdlServiceHostPreferences;
 
 	public function new(title:String, width:Int, height:Int, visible:Bool, storageRoot:String, preferencesNamespace:String,
-			?backend:FlightDesktopBackend)
+			?backend:FlightDesktopBackend, ?contextAttributes:RenderContextAttributes)
 	{
 		if (current != null) throw new haxe.Exception("A Flight desktop host is already open.");
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
 		this.width = width;
 		this.height = height;
-		renderContext = new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM);
+		renderContext = new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes);
 
 		// Check services before creating an OS window or consuming Winit's event loop.
 		services = flight.HostSdlServices.createSdlServiceHost(storageRoot, preferencesNamespace);

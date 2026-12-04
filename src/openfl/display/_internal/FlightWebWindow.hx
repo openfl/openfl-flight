@@ -7,6 +7,7 @@ import flight.esm.Signals;
 import flight.esm.types.app.Types.AppLoop;
 import flight.esm.types.app.Types.AppWindow;
 import flighthost.RenderContext;
+import flighthost.RenderContextAttributes;
 import flighthost.WebInput;
 import js.html.CanvasElement;
 import js.html.Element;
@@ -31,7 +32,8 @@ class FlightWebWindow
 	private var inFrame:Bool;
 	private var closed:Bool;
 
-	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, ?title:String, ?mode:String, ?domElement:Element)
+	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, ?title:String, ?mode:String, ?domElement:Element,
+		?contextAttributes:RenderContextAttributes)
 	{
 		if (WebInput.forCanvas(canvas) != null) throw new haxe.Exception("The canvas already has a Flight input source.");
 		this.canvas = canvas;
@@ -52,7 +54,7 @@ class FlightWebWindow
 				case "dom": DOM;
 				default: WEBGL;
 			};
-			renderContext = new RenderContext(contextType, frame.context);
+			renderContext = new RenderContext(contextType, contextAttributes, frame.context);
 		}
 		catch (error:Dynamic)
 		{
