@@ -46,6 +46,17 @@ fi
 xdotool windowfocus --sync "$window"
 # Send the key while the host may still be processing the focus change.
 xdotool key a
+for _ in $(seq 1 100); do
+  if grep -q '^OPENFL_NATIVE_KEYBOARD_FOCUSED$' "$work/probe.log"; then break; fi
+  if ! kill -0 "$probe" 2>/dev/null; then break; fi
+  sleep 0.04
+done
+if ! grep -q '^OPENFL_NATIVE_KEYBOARD_FOCUSED$' "$work/probe.log"; then
+  cat "$work/probe.log" >&2
+  exit 1
+fi
+# PointerRoot is X11's special focus value for returning focus to the screen.
+xdotool windowfocus --sync 1
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2
   exit 1

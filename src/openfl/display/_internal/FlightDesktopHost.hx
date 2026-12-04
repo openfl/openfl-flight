@@ -4,6 +4,7 @@ package openfl.display._internal;
 import flight.SdlGlHost;
 import flight.SdlServiceHost;
 import flight.WinitHost;
+import flighthost.DesktopInput;
 import openfl.utils._internal.NativeWorkerLoop;
 #if openfl_flight_desktop_audio
 import flight.AudioChannel;
@@ -13,12 +14,6 @@ import openfl.media.SoundMixer;
 #end
 #if openfl_flight_desktop_audio_samples
 import openfl.media._internal.FlightDesktopAudioSamples;
-#end
-#if openfl_flight_desktop_input
-import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEvent;
-#end
-#if openfl_flight_desktop_keyboard
-import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
 #end
 #if openfl_flight_desktop_window
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
@@ -45,6 +40,7 @@ class FlightDesktopHost
 	public static var current(default, null):FlightDesktopHost;
 
 	public var backend(default, null):FlightDesktopBackend;
+	public var input(default, null):DesktopInput;
 	private final width:Int;
 	private final height:Int;
 	private var winitWindow:WinitHost;
@@ -61,16 +57,8 @@ class FlightDesktopHost
 	#if openfl_flight_desktop_window
 	private var windowGeometry:FlightDesktopWindowGeometry;
 	#end
-	#if openfl_flight_desktop_input
-	private var pointerInput:FlightDesktopPointerInput;
-	private var pointerListener:FlightDesktopPointerEvent->Void;
-	#end
 	#if openfl_flight_desktop_gamepad
 	private var gamepads:FlightDesktopGamepad;
-	#end
-	#if openfl_flight_desktop_keyboard
-	private var keyboardInput:FlightDesktopKeyboardInput;
-	private var keyboardListener:FlightDesktopKeyboardEvent->Void;
 	#end
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
@@ -112,6 +100,7 @@ class FlightDesktopHost
 			#if openfl_flight_desktop_gamepad
 			gamepads = FlightDesktopGamepad.attach();
 			#end
+			input = DesktopInput.attach(sdlWindow, winitWindow);
 			current = this;
 			NativeWorkerLoop.openDesktopLoop();
 			#if openfl_flight_desktop_gamepad
@@ -158,11 +147,9 @@ class FlightDesktopHost
 		#if openfl_flight_desktop_gamepad
 		if (gamepads != null) gamepads.pump();
 		#end
-		#if openfl_flight_desktop_input
-		if (pointerInput != null) pointerInput.drain(event -> pointerListener(event));
-		#end
-		#if openfl_flight_desktop_keyboard
-		if (keyboardInput != null) keyboardInput.drain(event -> keyboardListener(event));
+		input.drain();
+		#if openfl_flight_desktop_window
+		input.events.updateFocus(isActive());
 		#end
 		return status == 0 && isOpen();
 	}
@@ -188,41 +175,6 @@ class FlightDesktopHost
 	{
 		final device = getAudioDevice();
 		return device == 0 ? null : FlightDesktopAudioSamples.open(services, device);
-	}
-	#end
-
-	#if openfl_flight_desktop_keyboard
-	public function setKeyboardListener(listener:FlightDesktopKeyboardEvent->Void):Void
-	{
-		if (listener == null)
-		{
-			if (keyboardInput != null) keyboardInput.close();
-			keyboardInput = null;
-		}
-		else if (keyboardInput == null)
-		{
-			if (!isOpen()) throw new haxe.Exception("The Flight desktop window is closed.");
-			keyboardInput = FlightDesktopKeyboardInput.attach(sdlWindow, winitWindow);
-		}
-		keyboardListener = listener;
-	}
-	#end
-
-	#if openfl_flight_desktop_input
-	/** Delivers mouse events after each host pump, outside Flight's native window borrow. **/
-	public function setPointerListener(listener:FlightDesktopPointerEvent->Void):Void
-	{
-		if (listener == null)
-		{
-			if (pointerInput != null) pointerInput.close();
-			pointerInput = null;
-		}
-		else if (pointerInput == null)
-		{
-			if (!isOpen()) throw new haxe.Exception("The Flight desktop window is closed.");
-			pointerInput = FlightDesktopPointerInput.attach(sdlWindow, winitWindow);
-		}
-		pointerListener = listener;
 	}
 	#end
 
@@ -312,6 +264,7 @@ class FlightDesktopHost
 	**/
 	public function close():Void
 	{
+		if (input != null) input.detach();
 		#if openfl_flight_desktop_audio
 		if (audioDevice != 0)
 		{
@@ -319,9 +272,6 @@ class FlightDesktopHost
 			FlightDesktopAudio.close(services, audioDevice);
 			audioDevice = 0;
 		}
-		#end
-		#if openfl_flight_desktop_keyboard
-		setKeyboardListener(null);
 		#end
 		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs) dialog.close();
@@ -333,9 +283,6 @@ class FlightDesktopHost
 			gamepads.close();
 			gamepads = null;
 		}
-		#end
-		#if openfl_flight_desktop_input
-		setPointerListener(null);
 		#end
 		if (glFrame != null)
 		{
@@ -386,6 +333,7 @@ class FlightDesktopHost
 			NativeWorkerLoop.closeDesktopLoop();
 			current = null;
 		}
+		if (input != null) input.close();
 	}
 
 	private inline function isOpen():Bool

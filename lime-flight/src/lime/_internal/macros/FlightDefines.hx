@@ -18,6 +18,8 @@ class FlightDefines
 				Context.fatalError('Real Lime shares the classpath with lime-flight: $directory', Context.currentPos());
 		}
 
+		final directory = Path.directory(Context.resolvePath("lime/_internal/macros/FlightDefines.hx"));
+		Compiler.addClassPath(Path.join([directory, "../../../../../shared/src"]));
 		Compiler.define("lime-flight");
 		if (Context.defined("tools") || Context.defined("flash")) return;
 

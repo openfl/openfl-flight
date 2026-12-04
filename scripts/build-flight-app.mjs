@@ -18,7 +18,7 @@ if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_W
 }
 
 const args = [
-  '-cp', path.join(root, 'src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
+  '-cp', path.join(root, 'src'), '-cp', path.join(root, 'shared/src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', 'flight=0.6.0', '-D', 'openfl=9.5.2',
   '-main', main, '-dce', 'full',
 ];

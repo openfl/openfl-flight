@@ -8,7 +8,7 @@ import flight.TextLayoutResult;
 import haxe.Json;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
-import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
+import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.text.Font;
 
 #if hl

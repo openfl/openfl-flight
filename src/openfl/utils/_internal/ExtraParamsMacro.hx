@@ -57,6 +57,7 @@ class ExtraParamsMacro
 			Context.fatalError("Flight ESM HTML5 uses the Lime-free OpenFL web host. See the haxelib build in README.md.",
 				Context.currentPos());
 		}
+		includeSharedHost();
 		Compiler.define("openfl_flight_web");
 		#end
 	}
@@ -72,6 +73,7 @@ class ExtraParamsMacro
 			Context.fatalError("Register the patched OpenFL desktop Flight package with haxelib dev flight. See README.md.", Context.currentPos());
 
 		Compiler.define("openfl", "9.5.2");
+		includeSharedHost();
 		Compiler.define("openfl_flight_native_host");
 		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio.h"])))
 			Compiler.define("openfl_flight_desktop_audio");
@@ -84,6 +86,12 @@ class ExtraParamsMacro
 				Context.fatalError('Patched desktop Flight package is missing ${header}. Rebuild it using README.md.', Context.currentPos());
 			Compiler.define('openfl_flight_desktop_${feature}');
 		}
+	}
+
+	private static function includeSharedHost():Void
+	{
+		final directory = Path.directory(Context.resolvePath("openfl/utils/_internal/ExtraParamsMacro.hx"));
+		Compiler.addClassPath(Path.join([directory, "../../../../shared/src"]));
 	}
 
 	private static function restoreLegacyFlightVersion():Void

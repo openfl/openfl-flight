@@ -2,10 +2,13 @@ import flight.esm.Bitmap;
 import flight.esm.Node;
 import flight.esm.Scene2D;
 import flight.esm.Shape;
-import flight.esm.Signals;
+import flight.esm.signals.Contract as Signals;
+import flighthost.WebInput;
 import flight.esm.Texture;
 import js.Browser;
 import js.html.KeyboardEvent;
+import js.html.PointerEvent;
+import js.html.WheelEvent;
 import js.html.webgl.WebGL2RenderingContext as GL;
 import js.lib.Uint8Array;
 import openfl.display._internal.FlightWebTextInput;
@@ -30,6 +33,7 @@ class BrowserFlightSmoke
 					if (Browser.document.body.hasAttribute("data-flight-app")) return;
 					checkBrowserFrame(host);
 					checkBrowserKeyboard(host);
+					checkSharedInput(host);
 					Browser.document.body.appendChild(Browser.document.createTextNode(result));
 					checkBrowserPointer(host);
 				}, 60);
@@ -88,13 +92,55 @@ class BrowserFlightSmoke
 		}
 	}
 
+	static function checkSharedInput(host:FlightWebWindow):Void
+	{
+		final input = WebInput.forCanvas(host.canvas);
+		if (input != host.input) throw "The canvas did not publish its shared input source.";
+		final focus:Array<Bool> = [];
+		final peerFocus:Array<Bool> = [];
+		final stopFocus = input.events.subscribeFocus(value -> { focus.push(value); });
+		input.events.subscribeFocus(value -> { peerFocus.push(value); });
+		host.canvas.tabIndex = 0;
+		host.canvas.focus();
+		stopFocus();
+		host.canvas.blur();
+		if (focus.join(",") != "true" || peerFocus.join(",") != "true,false")
+			throw 'Unexpected browser focus transitions $focus and $peerFocus';
+
+		final signal = input.manager.onPointerDown;
+		final first:Array<Float> = [];
+		final second:Array<Float> = [];
+		final subscription = Signals.connectSignal(signal, event -> {
+			first.push(event.x);
+		});
+		final peer = Signals.connectSignal(signal, event -> {
+			second.push(event.x);
+		});
+		host.canvas.dispatchEvent(new PointerEvent("pointerdown", {pointerType: "mouse", clientX: 12}));
+		Signals.disconnectSignal(signal, subscription);
+		host.canvas.dispatchEvent(new PointerEvent("pointerdown", {pointerType: "mouse", clientX: 13}));
+		Signals.disconnectSignal(signal, peer);
+		if (first.join(",") != "12" || second.join(",") != "12,13") throw 'Unexpected browser pointer delivery $first and $second';
+
+		final wheel = input.manager.onWheel;
+		var delta = 0.0;
+		Signals.connectSignal(wheel, _ -> input.cancelWheelDefault());
+		Signals.connectSignal(wheel, event -> { delta = event.deltaY; });
+		final scroll = new WheelEvent("wheel", {deltaY: 7, cancelable: true});
+		if (host.canvas.dispatchEvent(scroll) || !scroll.defaultPrevented || delta != 7) throw "Shared wheel event or cancellation was lost.";
+	}
+
 	static function checkBrowserPointer(host:FlightWebWindow):Void
 	{
-		Signals.connectSignal(host.input.onPointerDown, event -> {
+		final closed:Array<Int> = [];
+		host.input.events.subscribeClose(() -> closed.push(1));
+		host.input.events.subscribeClose(() -> closed.push(2));
+		Signals.connectSignal(host.input.manager.onPointerDown, event -> {
 			final bounds = host.canvas.getBoundingClientRect();
 			if (event.pointerType == "mouse" && event.button == 0 && event.x - bounds.left == 28 && event.y - bounds.top == 12)
 			{
 				if (!host.close() || host.frame.context != null) throw "Flight browser window did not release its frame.";
+				if (closed.join(",") != "1,2" || WebInput.forCanvas(host.canvas) != null) throw 'Unexpected browser close callbacks $closed';
 				Browser.document.body.setAttribute("data-flight-app", "pass");
 			}
 		});
@@ -105,7 +151,10 @@ class BrowserFlightSmoke
 	{
 		final keys:Array<{key:Int, character:Int, location:KeyLocation}> = [];
 		final text:Array<String> = [];
-		final keyboard = new FlightWebTextInput(host.input, host.inputSource, host.canvas, (down, character, key, location, _, _, _, _) -> {
+		final peerKeys:Array<String> = [];
+		final signal = host.input.manager.onKeyDown;
+		final peer = Signals.connectSignal(signal, event -> { peerKeys.push(event.key); });
+		final keyboard = new FlightWebTextInput(host.input.manager, host.canvas, (down, character, key, location, _, _, _, _) -> {
 			if (down) keys.push({key: key, character: character, location: location});
 			return key == Keyboard.TAB;
 		}, value -> {
@@ -121,6 +170,9 @@ class BrowserFlightSmoke
 		if (host.canvas.dispatchEvent(tab) || !tab.defaultPrevented) throw "OpenFL key cancellation did not reach the browser";
 		keyboard.dispose();
 		host.canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "a", code: "KeyQ", keyCode: 65}));
+
+		Signals.disconnectSignal(signal, peer);
+		if (peerKeys.join(",") != "a,4,2,&,F4,Tab,a") throw 'Unexpected independent browser key delivery $peerKeys';
 
 		final expected = [
 			{key: Keyboard.A, character: "a".code, location: KeyLocation.STANDARD},

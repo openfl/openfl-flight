@@ -1,4 +1,4 @@
-package openfl.display._internal;
+package flighthost;
 
 #if openfl_flight_desktop_input
 import haxe.io.Bytes;
@@ -45,7 +45,7 @@ private typedef NativeWindowHandle = cpp.ConstStar<cpp.Void>;
 private typedef RecordPointer = cpp.Star<cpp.UInt8>;
 #end
 
-@:allow(openfl.display._internal.FlightDesktopHost)
+@:allow(flighthost.DesktopInput)
 @:noCompletion
 class FlightDesktopPointerInput
 {

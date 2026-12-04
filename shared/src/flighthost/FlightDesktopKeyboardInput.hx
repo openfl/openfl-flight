@@ -1,4 +1,4 @@
-package openfl.display._internal;
+package flighthost;
 
 #if openfl_flight_desktop_keyboard
 import haxe.io.Bytes;
@@ -40,7 +40,7 @@ private typedef WindowHandle = cpp.ConstStar<cpp.Void>;
 private typedef RecordPointer = cpp.Star<cpp.UInt8>;
 #end
 
-@:allow(openfl.display._internal.FlightDesktopHost)
+@:allow(flighthost.DesktopInput)
 @:noCompletion
 class FlightDesktopKeyboardInput
 {

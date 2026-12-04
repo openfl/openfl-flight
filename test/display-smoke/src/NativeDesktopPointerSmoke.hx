@@ -1,6 +1,7 @@
+import flighthost.DesktopInput;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
-import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerAction;
+import flighthost.FlightDesktopPointerInput.FlightDesktopPointerAction;
 import openfl.display._internal.FlightDesktopScene;
 
 class NativeDesktopPointerSmoke
@@ -13,6 +14,11 @@ class NativeDesktopPointerSmoke
 		final scene = new FlightDesktopScene(160, 100);
 		final root = scene.root;
 		final actions:Array<FlightDesktopPointerAction> = [];
+		final independent:Array<FlightDesktopPointerAction> = [];
+		final closed:Array<Int> = [];
+		if (DesktopInput.current != host.input) throw "The host did not publish its input source.";
+		DesktopInput.current.events.subscribeClose(() -> closed.push(1));
+		DesktopInput.current.events.subscribeClose(() -> closed.push(2));
 		var failure:Null<haxe.Exception> = null;
 		try
 		{
@@ -20,7 +26,21 @@ class NativeDesktopPointerSmoke
 			NativeBitmapSceneContent.addBitmap(root, 76, 20, 30, 24, 0x29A86F);
 			if (!host.pump() || !host.renderScene(root)) throw "Flight did not submit the first frame.";
 			checkResize(host, scene);
-			host.setPointerListener(event -> {
+
+			var unsubscribe:Void->Void = null;
+			unsubscribe = DesktopInput.current.subscribePointer(event -> {
+				if (event.x != 85 || event.y != 28) return;
+				switch (event.action)
+				{
+					case MOVE: if (independent.length == 0) independent.push(MOVE);
+					case DOWN, UP:
+						if (event.button == 0) independent.push(event.action);
+						if (event.action == UP) unsubscribe();
+					case WHEEL: throw "A released listener received another event.";
+					default:
+				}
+			});
+			host.input.subscribePointer(event -> {
 				if (event.x != 85 || event.y != 28) return;
 				switch (event.action)
 				{
@@ -39,6 +59,7 @@ class NativeDesktopPointerSmoke
 			final deadline = Sys.time() + 10;
 			host.run(_ -> actions.indexOf(WHEEL) < 0 && Sys.time() < deadline, () -> 100);
 			if (actions.join(",") != [MOVE, DOWN, UP, WHEEL].join(",")) throw 'Unexpected $backend pointer sequence $actions';
+			if (independent.join(",") != [MOVE, DOWN, UP].join(",")) throw 'Unexpected second $backend pointer sequence $independent';
 		}
 		catch (error:haxe.Exception)
 		{
@@ -47,6 +68,8 @@ class NativeDesktopPointerSmoke
 		host.close();
 		scene.close();
 		if (failure != null) throw failure;
+		host.close();
+		if (closed.join(",") != "1,2" || DesktopInput.current != null) throw 'Unexpected close callbacks $closed';
 		Sys.println('PASS native $backend window resize, motion, press, release, and wheel coordinates');
 	}
 

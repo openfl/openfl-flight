@@ -3,15 +3,12 @@ package openfl.display._internal;
 #if openfl_flight_web
 import flight.esm.App;
 import flight.esm.HostWeb;
-import flight.esm.Input;
 import flight.esm.Signals;
 import flight.esm.types.app.Types.AppLoop;
 import flight.esm.types.app.Types.AppWindow;
-import flight.esm.types.host.Types.InputIngressSource;
-import flight.esm.types.input.Types.InputManagerRaw;
+import flighthost.WebInput;
 import js.html.CanvasElement;
 import js.html.Element;
-import js.html.WheelEvent;
 import js.html.Window as BrowserWindow;
 import js.lib.Promise;
 
@@ -22,21 +19,19 @@ class FlightWebWindow
 	public final canvas:CanvasElement;
 	public final window:AppWindow;
 	public final frame:FlightWebFrame;
-	public final input:InputManagerRaw;
-	public final inputSource:InputIngressSource;
+	public final input:WebInput;
 	public var browserZoomFactor(default, null):Float = 1.0;
 
 	private final host:BrowserWindow;
 	private final initialPixelRatio:Float;
 	private final loop:AppLoop;
-	private final wheelSource:InputIngressSource;
-	private var activeWheelEvent:WheelEvent;
 	private var onFrame:Int->Void;
 	private var inFrame:Bool;
 	private var closed:Bool;
 
 	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, ?title:String, ?mode:String, ?domElement:Element)
 	{
+		if (WebInput.forCanvas(canvas) != null) throw new haxe.Exception("The canvas already has a Flight input source.");
 		this.canvas = canvas;
 		host = canvas.ownerDocument.defaultView;
 		initialPixelRatio = host.devicePixelRatio > 0 ? host.devicePixelRatio : 1.0;
@@ -56,11 +51,7 @@ class FlightWebWindow
 			throw error;
 		}
 
-		input = Input.createInputManager();
-		inputSource = HostWeb.createWebInputIngressSource(canvas);
-		Input.attachPointerInput(HostWeb.webHostInputIngress, input, inputSource, {preventDefault: false});
-		wheelSource = createWheelSource();
-		Input.attachWheelInput(HostWeb.webHostInputIngress, input, wheelSource, {preventDefault: false});
+		input = new WebInput(canvas);
 		loop = App.createAppLoop();
 		Signals.connectSignal(loop.onRender, cast renderFrame);
 		Signals.connectSignal(window.onClose, cast release);
@@ -123,38 +114,6 @@ class FlightWebWindow
 		return closed || App.closeWindow(HostWeb.webHostWindowLifecycle, window);
 	}
 
-	/** Cancels the browser event while Flight is delivering its wheel signal. **/
-	public function cancelWheelDefault():Void
-	{
-		if (activeWheelEvent != null) activeWheelEvent.preventDefault();
-	}
-
-	private function createWheelSource():InputIngressSource
-	{
-		var listener:WheelEvent->Void = null;
-		return HostWeb.createWebInputIngressSource(cast {
-			addEventListener: function(type:String, dispatch:WheelEvent->Void):Void {
-				// Flight chooses passive listeners when it leaves browser defaults enabled.
-				// OpenFL needs the same translation with cancellation decided by its listener.
-				listener = event -> {
-					var previous = activeWheelEvent;
-					activeWheelEvent = event;
-					try dispatch(event) catch (error:Dynamic)
-					{
-						activeWheelEvent = previous;
-						throw error;
-					}
-					activeWheelEvent = previous;
-				};
-				canvas.addEventListener(type, listener, {passive: false});
-			},
-			removeEventListener: function(type:String, _:WheelEvent->Void):Void {
-				canvas.removeEventListener(type, listener);
-				listener = null;
-			}
-		});
-	}
-
 	private function renderFrame():Void
 	{
 		if (closed) return;
@@ -169,9 +128,9 @@ class FlightWebWindow
 
 	private function release():Void
 	{
+		if (closed) return;
 		closed = true;
-		Input.detachPointerInput(input, inputSource);
-		Input.detachWheelInput(input, wheelSource);
+		input.detach();
 		if (inFrame)
 		{
 			// Flight schedules the next tick after returning from onRender.
@@ -181,6 +140,7 @@ class FlightWebWindow
 			});
 		}
 		else freeResources();
+		input.events.close();
 	}
 
 	private function freeResources():Void

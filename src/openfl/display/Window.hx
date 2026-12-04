@@ -17,14 +17,14 @@ import openfl.ui.MouseCursor;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
-import openfl.display._internal.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
 import openfl.ui.MouseCursor;
 #if openfl_flight_desktop_keyboard
-import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
-import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
+import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
+import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
 import openfl.events.KeyboardEvent;
 #end
 #else
@@ -159,7 +159,6 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	#if openfl_flight_desktop_keyboard
 	private var __suppressDesktopText:Bool;
 	#end
-	private var __desktopActive = false;
 	private var __desktopRequestedFullscreen = false;
 	private var __closeAfterDesktopDraw = false;
 	private var __desktopCursorStyle = -2;
@@ -328,9 +327,10 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		__startWebWindow();
 		#elseif openfl_flight_native_host
 			stage.__refreshMouseCursor();
-			__desktopHost.setPointerListener(__onDesktopPointer);
+			__desktopHost.input.subscribePointer(__onDesktopPointer);
+			__desktopHost.input.events.subscribeFocus(__onDesktopFocus);
 			#if openfl_flight_desktop_keyboard
-			__desktopHost.setKeyboardListener(__onDesktopKeyboard);
+			__desktopHost.input.subscribeKeyboard(__onDesktopKeyboard);
 			#end
 		}
 		catch (error:Dynamic)
@@ -400,7 +400,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	{
 		FlightWebRenderEvents.install(__webWindow.frame, stage);
 		var canvas = __webWindow.canvas;
-		var input = __webWindow.input;
+		var input = __webWindow.input.manager;
 		var element:js.html.Element = Reflect.field(__attributes, "element");
 		if (__flightWindow.resizable && element != null && element != canvas)
 			__webWindow.fitTo(element, Reflect.field(__attributes, "allowHighDPI") == true);
@@ -418,7 +418,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			}
 		});
 		FlightSignals.connectSignal(input.onWheel, __onWebWheel);
-		__webTextInput = new FlightWebTextInput(input, __webWindow.inputSource, canvas,
+		__webTextInput = new FlightWebTextInput(input, canvas,
 			(down, charCode, keyCode, location, control, alt, shift, command) -> {
 				var currentStage = stage;
 				if (currentStage == null) return false;
@@ -431,8 +431,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 				if (stage != null && stage.focus != null) stage.focus.__insertFlightText(text);
 				FlightSignals.emitSignal(cast onTextInput, text);
 			}, data -> stage != null && stage.focus != null && stage.focus.__editFlightText(data));
-		canvas.addEventListener("focus", __onWebFocus);
-		canvas.addEventListener("blur", __onWebBlur);
+		__webWindow.input.events.subscribeFocus(__onWebFocus);
 		canvas.addEventListener("pointerleave", __onWebLeave);
 		canvas.addEventListener("contextmenu", __onWebContextMenu);
 		if (__webWindow.frame.context != null)
@@ -441,15 +440,21 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			canvas.addEventListener("webglcontextrestored", __onWebContextRestored);
 		}
 		FlightApplication.attachWindowFullscreen(FlightHostWeb.webHostFullscreen, __flightWindow);
-		FlightSignals.connectSignal(__flightWindow.onClose, cast __onWebClose);
+		__webWindow.input.events.subscribeClose(__onWebClose);
 		__webWindow.start(__onWebFrame, __frameRate);
 	}
 
-	private function __onWebFocus(_:js.html.Event):Void if (stage != null) stage.__windowFocusIn();
-	private function __onWebBlur(_:js.html.Event):Void
+	private function __onWebFocus(active:Bool):Void
 	{
-		__pointerClicks.clear();
-		if (stage != null) stage.__windowFocusOut();
+		if (active)
+		{
+			if (stage != null) stage.__windowFocusIn();
+		}
+		else
+		{
+			__pointerClicks.clear();
+			if (stage != null) stage.__windowFocusOut();
+		}
 	}
 	private function __onWebLeave(_:js.html.Event):Void if (stage != null) stage.__onWindowLeave();
 	private function __onWebContextMenu(event:js.html.Event):Void
@@ -508,8 +513,6 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		__webTextInput.dispose();
 		__webTextInput = null;
 		var canvas = __webWindow.canvas;
-		canvas.removeEventListener("focus", __onWebFocus);
-		canvas.removeEventListener("blur", __onWebBlur);
 		canvas.removeEventListener("pointerleave", __onWebLeave);
 		canvas.removeEventListener("contextmenu", __onWebContextMenu);
 		canvas.removeEventListener("webglcontextlost", __onWebContextLost);
@@ -559,7 +562,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		if (stage != currentStage) return;
 		currentStage.__setMouseModifiers(event.ctrlKey, event.altKey, event.shiftKey, event.metaKey);
 		var delta = event.wheelMode == "pixels" ? -event.deltaY * scale : -event.deltaY;
-		if (currentStage.__onMouseWheel(delta).isDefaultPrevented()) __webWindow.cancelWheelDefault();
+		if (currentStage.__onMouseWheel(delta).isDefaultPrevented()) __webWindow.input.cancelWheelDefault();
 	}
 
 	private function __onWebFrame(delta:Int):Void
@@ -743,25 +746,26 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		}
 	}
 
+	private function __onDesktopFocus(active:Bool):Void
+	{
+		__syncDesktopBounds();
+		final current = stage;
+		if (current == null) return;
+		if (active) current.__windowFocusIn(); else
+		{
+			__pointerClicks.clear();
+			current.__windowFocusOut();
+		}
+		if (stage == current && current.nativeWindow != null)
+		{
+			if (active) current.nativeWindow.window_onFocusIn(); else current.nativeWindow.window_onFocusOut();
+		}
+	}
+
 	private function __onDesktopFrame(delta:Int):Bool
 	{
 		__syncDesktopBounds();
 		if (stage == null) return false;
-		final active = __desktopHost.isActive();
-		if (active != __desktopActive)
-		{
-			__desktopActive = active;
-			final current = stage;
-			if (active) current.__windowFocusIn(); else
-			{
-				__pointerClicks.clear();
-				current.__windowFocusOut();
-			}
-			if (stage == current && current.nativeWindow != null)
-			{
-				if (active) current.nativeWindow.window_onFocusIn(); else current.nativeWindow.window_onFocusOut();
-			}
-		}
 		__drawStage(__advanceDisplayFrame(delta));
 		return stage != null;
 	}
@@ -833,7 +837,11 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
 			current.__closeDesktopScene();
 		}
-		__desktopHost.close();
+		try __desktopHost.close() catch (error:haxe.Exception)
+		{
+			if (!__desktopHost.input.events.closed) throw error;
+			if (closeError == null) closeError = error;
+		}
 		__desktopHost = null;
 		__desktopStage3DRender = null;
 		if (application.window == this) application.window = null;

@@ -58,7 +58,7 @@ import flight.Textlayout.freeTextLineMetrics;
 import flight.Textlayout.getRichTextCharBoundaries;
 import flight.Textlayout.getRichTextLineIndexOfChar;
 import flight.Textlayout.getRichTextLineOffset;
-import openfl.display._internal.FlightDesktopKeyboardInput.FlightDesktopKey;
+import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.display._internal.FlightDesktopNodeOwner;
 import openfl.display.Stage;
 import openfl.events.MouseEvent;

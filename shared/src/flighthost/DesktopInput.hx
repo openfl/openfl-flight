@@ -1,0 +1,117 @@
+package flighthost;
+
+#if (openfl_flight_native_host && (hl || cpp))
+#if openfl_flight_desktop_input
+import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+#end
+#if openfl_flight_desktop_keyboard
+import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
+#end
+
+/** Owns the record queues for the current Flight desktop window. **/
+#if cpp
+@:cppFileCode('#include "flight_ffi.h"')
+#end
+@:noCompletion
+@:unreflective
+class DesktopInput
+{
+	public static var current(default, null):DesktopInput;
+
+	public final events = new WindowEvents();
+	private var sdl:flight.SdlGlHost;
+	private var winit:flight.WinitHost;
+	#if openfl_flight_desktop_input
+	private var pointerInput:FlightDesktopPointerInput;
+	private final pointer = new HostSignal<FlightDesktopPointerEvent>();
+	#end
+	#if openfl_flight_desktop_keyboard
+	private var keyboardInput:FlightDesktopKeyboardInput;
+	private final keyboard = new HostSignal<FlightDesktopKeyboardEvent>();
+	#end
+
+	public static function attach(sdl:flight.SdlGlHost, winit:flight.WinitHost):DesktopInput
+	{
+		if (current != null) throw new haxe.Exception("A Flight desktop input source is already open.");
+		final input = new DesktopInput();
+		input.sdl = sdl;
+		input.winit = winit;
+		current = input;
+		return input;
+	}
+
+	private function new() {}
+
+	#if openfl_flight_desktop_input
+	public function subscribePointer(listener:FlightDesktopPointerEvent->Void):Void->Void
+	{
+		events.checkOpen();
+		if (pointerInput == null) pointerInput = FlightDesktopPointerInput.attach(sdl, winit);
+		final unsubscribe = pointer.subscribe(listener);
+		return () -> {
+			unsubscribe();
+			if (pointer.isEmpty()) detachPointer();
+		};
+	}
+
+	private function detachPointer():Void
+	{
+		if (pointerInput == null) return;
+		pointerInput.close();
+		pointerInput = null;
+	}
+	#end
+
+	#if openfl_flight_desktop_keyboard
+	public function subscribeKeyboard(listener:FlightDesktopKeyboardEvent->Void):Void->Void
+	{
+		events.checkOpen();
+		if (keyboardInput == null) keyboardInput = FlightDesktopKeyboardInput.attach(sdl, winit);
+		final unsubscribe = keyboard.subscribe(listener);
+		return () -> {
+			unsubscribe();
+			if (keyboard.isEmpty()) detachKeyboard();
+		};
+	}
+
+	private function detachKeyboard():Void
+	{
+		if (keyboardInput == null) return;
+		keyboardInput.close();
+		keyboardInput = null;
+	}
+	#end
+
+	/** Drains a single native queue per lane after the host pump returns its window borrow. **/
+	public function drain():Void
+	{
+		#if openfl_flight_desktop_input
+		if (pointerInput != null) pointerInput.drain(pointer.dispatch);
+		#end
+		#if openfl_flight_desktop_keyboard
+		if (keyboardInput != null) keyboardInput.drain(keyboard.dispatch);
+		#end
+	}
+
+	public function detach():Void
+	{
+		#if openfl_flight_desktop_input
+		pointer.clear();
+		detachPointer();
+		#end
+		#if openfl_flight_desktop_keyboard
+		keyboard.clear();
+		detachKeyboard();
+		#end
+	}
+
+	public function close():Void
+	{
+		detach();
+		sdl = null;
+		winit = null;
+		if (current == this) current = null;
+		events.close();
+	}
+}
+#end

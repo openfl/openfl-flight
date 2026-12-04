@@ -1,10 +1,7 @@
 package openfl.display._internal;
 
 #if (js && flight_esm)
-import flight.esm.HostWeb;
-import flight.esm.Input;
 import flight.esm.signals.Contract as Signals;
-import flight.esm.types.host.Types.InputIngressSource;
 import flight.esm.types.input.Types.InputKeyboardData;
 import flight.esm.types.input.Types.InputManagerRaw;
 import flight.esm.types.signals_contract.Types.SlotId;
@@ -19,7 +16,6 @@ import openfl.ui._internal.FlightKeyCodes;
 @:noCompletion class FlightWebTextInput
 {
 	private final manager:InputManagerRaw;
-	private final source:InputIngressSource;
 	private final target:Element;
 	private final onKey:(Bool, Int, Int, KeyLocation, Bool, Bool, Bool, Bool) -> Bool;
 	private final onText:String -> Void;
@@ -31,11 +27,10 @@ import openfl.ui._internal.FlightKeyCodes;
 	private var browserKey:KeyboardEvent;
 	private var disposed:Bool;
 
-	public function new(manager:InputManagerRaw, source:InputIngressSource, target:Element,
+	public function new(manager:InputManagerRaw, target:Element,
 			onKey:(Bool, Int, Int, KeyLocation, Bool, Bool, Bool, Bool) -> Bool, onText:String -> Void, ?onEdit:InputKeyboardData -> Bool)
 	{
 		this.manager = manager;
-		this.source = source;
 		this.target = target;
 		this.onKey = onKey;
 		this.onText = onText;
@@ -52,8 +47,6 @@ import openfl.ui._internal.FlightKeyCodes;
 		textInput = Signals.connectSignal(manager.onTextInput, data -> {
 			if (!data.isComposing && data.text != "") onText(data.text);
 		});
-		Input.attachKeyboardInput(HostWeb.webHostInputIngress, manager, source, {preventDefault: false});
-		Input.attachTextInput(HostWeb.webHostInputIngress, manager, source);
 	}
 
 	public function dispose():Void
@@ -63,8 +56,6 @@ import openfl.ui._internal.FlightKeyCodes;
 		browserKey = null;
 		target.removeEventListener("keydown", captureKey, true);
 		target.removeEventListener("keyup", captureKey, true);
-		Input.detachKeyboardInput(manager, source);
-		Input.detachTextInput(manager, source);
 		Signals.disconnectSignal(manager.onKeyDown, keyDown);
 		Signals.disconnectSignal(manager.onKeyUp, keyUp);
 		Signals.disconnectSignal(manager.onTextInput, textInput);
