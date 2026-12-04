@@ -76,8 +76,10 @@ are deliberate.
 - **End goal: an OpenFL LTS that behaves like Flash.** (User decisions,
   2026-12-04.) AS3 code written for Flash, such as Starling, must
   compile and run unmodified. `openfl.*` stays the canonical namespace. `flash.*`
-  is only a mapping to the same OpenFL classes, either through an optional
-  compatibility SWC or inside the OpenFL SWC. It defines no classes of its own.
+  is only a mapping to the same OpenFL classes: a small Royale compiler
+  patch (`scripts/npm/royale/flash-aliases.patch`) resolves `flash.*` names
+  through an alias map embedded in the OpenFL SWC (user decision,
+  2026-12-04; an upstream Royale fix may replace it). It defines no classes of its own.
   The aliases must be true: no subclasses, one constructor, and `is`/`instanceof`
   agree in both directions. To keep the target from moving:
   - the OpenFL 9.5.2 public API and fixtures remain the baseline gate;
