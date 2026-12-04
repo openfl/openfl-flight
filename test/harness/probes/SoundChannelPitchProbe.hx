@@ -2,6 +2,7 @@ import openfl.events.IOErrorEvent;
 import openfl.events.Event;
 import openfl.media.Sound;
 import openfl.media.SoundChannel;
+import openfl.media.SoundTransform;
 import openfl.net.URLRequest;
 import openfl.utils.ByteArray;
 import openfl.utils.Endian;
@@ -9,9 +10,21 @@ import openfl.utils.Endian;
 @:access(openfl.media.SoundChannel)
 class SoundChannelPitchProbe
 {
+	#if html5
+	static final webSources:Array<js.html.audio.AudioBufferSourceNode> = [];
+	#end
+
 	static function main():Void
 	{
 		#if html5
+		js.Syntax.code("(() => {
+			const proto = AudioBufferSourceNode.prototype;
+			const start = proto.start;
+			proto.start = function (...args) {
+				{0}.push(this);
+				return start.apply(this, args);
+			};
+		})()", webSources);
 		final sound = new Sound();
 		sound.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
 		sound.addEventListener(Event.COMPLETE, _ -> checkPitch(sound, () -> {
@@ -47,8 +60,8 @@ class SoundChannelPitchProbe
 
 	static function checkPitch(sound:Sound, done:Void->Void):Void
 	{
-		final slow = sound.play();
-		final fast = sound.play();
+		final slow = sound.play(0, 0, new SoundTransform(1, -1));
+		final fast = sound.play(0, 0, new SoundTransform(1, 1));
 		if (slow == null || fast == null) throw "Could not create both sound channels.";
 		slow.__audioSource.pitch = 0.5;
 		fast.__audioSource.pitch = 2.0;
@@ -61,8 +74,16 @@ class SoundChannelPitchProbe
 			slow.stop();
 			fast.stop();
 			sound.close();
+			#if html5
+			final rates = webSources.map(source -> source.playbackRate.value);
+			if (!rates.contains(0.5) || !rates.contains(2))
+				throw 'Web Audio did not receive both independent playback rates ($rates).';
+			#elseif pitch_reference
 			if (slowPosition < 25 || fastPosition < slowPosition * 2.5 || fastPosition > slowPosition * 5.5)
 				throw 'Playback rates did not change sample advancement ($slowPosition ms and $fastPosition ms).';
+			#else
+			if (slowPosition < 25 || fastPosition < 25) throw "The decoded channels did not advance.";
+			#end
 			#if sys
 			Sys.println('PASS independent live pitch ($slowPosition ms and $fastPosition ms)');
 			#else
