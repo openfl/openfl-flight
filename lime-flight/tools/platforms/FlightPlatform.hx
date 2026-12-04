@@ -73,6 +73,7 @@ class FlightPlatform extends PlatformTarget
 		final metadata = [
 			{key: '"name"', value: Json.stringify(project.meta.title ?? project.app.file)},
 			{key: '"file"', value: Json.stringify(project.app.file)},
+			{key: '"company"', value: Json.stringify(project.meta.company ?? "")},
 			{key: '"packageName"', value: Json.stringify(project.meta.packageName ?? "")},
 			{key: '"version"', value: Json.stringify(project.meta.version ?? "")}
 		];

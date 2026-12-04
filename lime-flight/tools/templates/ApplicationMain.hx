@@ -12,6 +12,7 @@ class ApplicationMain
 		final metadata = new Map<String, String>();
 		::foreach metadata::metadata.set(::key::, ::value::);
 		::end::
+		application.meta = metadata;
 		final attributes:Dynamic = haxe.Json.parse(::attributes::);
 		#if html5
 		final canvas = js.Browser.document.createCanvasElement();
