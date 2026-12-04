@@ -1,0 +1,15 @@
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_shape_mesh.rs b/crates/flight-scene2d-wgpu/src/wgpu_shape_mesh.rs
+--- a/crates/flight-scene2d-wgpu/src/wgpu_shape_mesh.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_shape_mesh.rs
+@@ -193,3 +193,4 @@
+     let node_alpha = render_proxy.alpha;
+-    for (i, mesh) in meshes.iter().enumerate() {
++    let mut slot = 0;
++    for mesh in meshes {
+         if mesh.indices.is_empty() {
+@@ -202,2 +203,4 @@
+-
++
++        let i = slot;
++        slot += 1;
+         ensure_shape_mesh_uniform(

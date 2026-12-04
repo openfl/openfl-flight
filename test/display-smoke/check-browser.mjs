@@ -274,8 +274,8 @@ try {
       await until(() => evaluate("document.body?.dataset.tileRendering === 'pass'"), 'Tilemap flags, shaders, blends and clipping');
       await until(() => evaluate("document.body?.dataset.displacementMap === 'pass'"), 'display displacement map and edge modes');
       await until(async () => {
-        const pixels = await samplePixels(send, evaluate, canvas, [[115, 35], [119, 35], [132, 35], [136, 35], [150, 34]]);
-        const expected = [[255, 68, 51], [68, 204, 85], [68, 204, 85], [51, 102, 255], [221, 136, 68]];
+        const pixels = await samplePixels(send, evaluate, canvas, [[115, 35], [119, 35], [132, 35], [136, 35], [150, 34], [153, 35], [156, 35]]);
+        const expected = [[255, 68, 51], [68, 204, 85], [68, 204, 85], [51, 102, 255], [221, 136, 68], [255, 68, 51], [51, 102, 255]];
         return expected.every((color, index) => closeColor(pixels[index], color));
       }, 'scale9Grid rectangle, path, and circle pixels');
       await until(async () => {

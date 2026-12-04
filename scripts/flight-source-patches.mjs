@@ -19,6 +19,7 @@ export const nativeManifestPatches = [
   ['native/desktop-filters/inherited-appearance.patch', 'patches/flight/openfl-desktop-inherited-appearance.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-graphics/solid-mesh-color.patch', 'patches/flight/openfl-desktop-solid-mesh-color.patch'],
+  ['native/desktop-graphics/wgpu-shape-mesh-slots.patch', 'patches/flight/openfl-wgpu-shape-mesh-slots.patch'],
   ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],

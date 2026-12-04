@@ -38,5 +38,19 @@ class StageScale9Fixture
 		circle.scaleY = 1.5;
 		circle.scale9Grid = new Rectangle(2, 2, 2, 2);
 		root.addChild(circle);
+
+		final shrinking = new Shape();
+		shrinking.x = x + 40;
+		shrinking.y = y;
+		final colors = [0xFF4433, 0x44CC55, 0x3366FF];
+		for (band in 0...3)
+		{
+			shrinking.graphics.beginFill(colors[band]);
+			shrinking.graphics.drawRect(band * 4, 1, 4, 8);
+			shrinking.graphics.endFill();
+		}
+		shrinking.scaleX = 0.5;
+		shrinking.scale9Grid = new Rectangle(4, 2, 4, 4);
+		root.addChild(shrinking);
 	}
 }
