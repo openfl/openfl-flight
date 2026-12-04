@@ -138,11 +138,12 @@ function reportOpenFLError(error) {
   const main = path.join(sources[0], mainClass + '.as');
   const compilerOptions = external ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
   const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc')) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
+  const externs = external && flashCompiler ? flashCompiler.externs : [];
   const compiler = await run(java, [...launcher,
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
     '-output=' + directory, '-html-template=' + htmlTemplate, '-debug=true',
     ...royaleLibraries.map(filename => '-library-path+=' + filename),
-    ...libraries.map(filename => '-external-library-path+=' + filename),
+    ...externs, ...libraries.map(filename => '-external-library-path+=' + filename),
     ...sources.map(source => '-source-path+=' + source), ...compilerOptions, main], project);
   writeFileSync(path.join(directory, 'compile.log'), compiler.text);
   if (compiler.code !== 0) {

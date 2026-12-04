@@ -40,8 +40,18 @@ export function buildFlashAliasCompiler(sdk, java, output) {
   const classpath = dependencies.join(path.delimiter);
   run(java, ['-m', 'jdk.compiler/com.sun.tools.javac.Main', '-source', '17', '-target', '17', '-Xlint:-options',
     '-classpath', classpath, '-d', classes, aliases, ...Array.from(files.keys(), filename => path.join(working, filename))]);
-  return swc => ['-Dopenfl.alias.swc=' + swc, '-cp', [classes, classpath].join(path.delimiter),
+  const stockExterns = path.join(output, 'js-externs.swc');
+  const flashExterns = path.join(output, 'flash-externs.swc');
+  run('python3', [path.join(directory, 'strip-regexp-result.py'), path.join(sdk, 'js/libs/js.swc'), stockExterns]);
+  run(java, ['-jar', path.join(sdk, 'js/lib/compc.jar'),
+    '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
+    '-external-library-path=' + stockExterns,
+    '-include-sources=' + path.join(directory, 'externs'), '-compiler.targets=SWF', '-output=' + flashExterns]);
+  const launcher = swc => ['-Dopenfl.alias.swc=' + swc, '-cp', [classes, classpath].join(path.delimiter),
     'org.apache.royale.compiler.clients.MXMLJSC'];
+  launcher.externs = ['-external-library-path=' + stockExterns, '-external-library-path+=' + path.join(sdk, 'js/libs/GCL.swc'),
+    '-external-library-path+=' + flashExterns];
+  return launcher;
 }
 
 function run(command, args, cwd) {

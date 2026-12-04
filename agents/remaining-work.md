@@ -1,20 +1,13 @@
 # Remaining compatibility work
 
-This index ranks open work after the public desktop Stage, BitmapData, TextField
-and mixed-fill changes. The pinned, unmodified Starling 2.8 `Demo_Web`
-fails Royale compilation against both Flight and OpenFL 9.5.2. The
-stock compiler reported 87 unresolved Flash definitions. The canonical
-resolver and the measured OpenFL shims clear those definition errors on
-Flight, and XMLJS and CoreJS clear the XML diagnostics. Adding the pinned
-AS3 Flixel Mode demo brings the paired score to 22/24 for Flight and 17/24
-for OpenFL 9.5.2. Both AS3 frameworks still fail before browser startup.
-The Royale overlay clears their TTF embed diagnostics and passes the Chromium
-font registration and glyph probe. Remaining compile blockers, in order of
-their effect on the two demos:
+The paired AS3 gate scores 22/24 for Flight and 17/24 for OpenFL 9.5.2.
+The pinned Starling 2.8 `Demo_Web` compiles against Flight after the Flash
+alias, font, Error and RegExp fixes. The font probe confirms registration and
+glyph pixels in Chromium. Original AS3 Flixel Mode still fails compilation.
 
-1. **integration, Starling.** Global ArgumentError, Error.errorID and
-   assignability from IllegalOperationError to Error, plus Royale's
-   RegExpResult to Array coercion.
+1. **integration, Starling non-font embeds.** Royale emits empty JavaScript
+   initializers in `EmbeddedAssets.js` for the atlas XML and images, ATF,
+   bitmap font data and MP3. Chromium stops with `Unexpected token ';'`.
 2. **integration, AS3 Flixel Mode.** Four unqualified `length` reads in
    FlxObject and FlxTilemap. The pinned source has no declaration in those
    functions. Resolve the upstream source discrepancy before changing the
@@ -117,8 +110,8 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
   `LoaderContext.imageDecodingPolicy`, `Camera`, `VideoTexture.attachCamera`, and
   `System.pauseForGCIfCollectionImminent`. The paired run confirms these
   definitions resolve on Flight. Verify behavior from the unmodified demo
-  once the compiler emits it. Royale's direct Ubuntu TTF embedding remains
-  a toolchain blocker.
+  once the non-font assets initialize. The compiler now accepts the Ubuntu
+  font embed.
 
 ### 2. Broader parity
 

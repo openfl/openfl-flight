@@ -155,6 +155,13 @@ loads the full font. Flash-compatible glyph subsetting remains open.
 The flash-aliases probe checks registration, enumeration, metadata and
 Chromium glyph pixels.
 
+The alias map resolves the global AS3 `Error` and `ArgumentError` names to
+the same OpenFL classes used by `IllegalOperationError`. The overlay also
+replaces Royale's `RegExpResult` declaration with an Array subtype, matching
+what the browser returns from `exec()`. It keeps the SDK files intact and
+uses the replacement declarations only for Flash compatibility compiles.
+Starling's binary, image and sound embeds are still pending.
+
 Add the original AS3 Flixel Mode demo with
 `--flixel=/path/to/as3-flixel.tar.gz --flixel-mode=/path/to/as3-mode.tar.gz`
 and `--flash-aliases`. The source archive pins are in

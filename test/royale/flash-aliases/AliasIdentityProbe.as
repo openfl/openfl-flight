@@ -12,6 +12,7 @@ package {
     import flash.display3D.Context3D;
     import flash.display3D.Context3DProgramType;
     import flash.geom.Matrix3D;
+    import flash.errors.IllegalOperationError;
     import flash.utils.getQualifiedClassName;
     import flash.utils.describeType;
     public class AliasIdentityProbe {
@@ -49,6 +50,18 @@ package {
             checkStageAndPath(flashStage, flashSprite);
             checkNumericVectors();
             EmbeddedFontProbe.run();
+            checkFlashBuiltins();
+        }
+
+        private function checkFlashBuiltins():void {
+            var generic:Error = new Error("generic", 10);
+            var argument:Error = new ArgumentError("argument");
+            var operation:Error = new IllegalOperationError("operation");
+            if (generic.errorID != 10 || argument.errorID != 0 || operation.errorID != 0
+                || !(argument is Error) || !(operation is Error)) throw new Error("Flash Error hierarchy");
+            var matches:Array = /b(c)/.exec("abc");
+            if (matches.length != 2 || matches[0] != "bc" || matches[1] != "c"
+                || matches.index != 1 || matches.input != "abc") throw new Error("Flash RegExp result");
         }
 
         private function checkNumericVectors():void {

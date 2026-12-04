@@ -27,7 +27,8 @@ public final class OpenFLAliases {
                 throw new ExceptionInInitializerError(error);
             }
             for (String key : aliases.stringPropertyNames()) {
-                packages.add(key.substring(0, key.lastIndexOf('.')));
+                int separator = key.lastIndexOf('.');
+                if (separator >= 0) packages.add(key.substring(0, separator));
                 final String canonical = aliases.getProperty(key);
                 canonicalPackages.add(canonical.substring(0, canonical.lastIndexOf('.')));
             }

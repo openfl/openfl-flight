@@ -20,6 +20,10 @@ with ZipFile(filename) as swc:
     if not definitions or entry in swc.namelist():
         raise ValueError("Expected a fresh OpenFL SWC catalog without Flash alias metadata")
     aliases = "".join(f"flash.{name[7:]}={name}\n" for name in definitions)
+    for global_name in ("Error", "ArgumentError"):
+        canonical = f"openfl.errors.{global_name}"
+        if canonical in names:
+            aliases += f"{global_name}={canonical}\n"
     # Rewrite both ZIP headers so entries use consistent filename flags.
     with NamedTemporaryFile(dir=filename.parent, delete=False) as temporary:
         staged = Path(temporary.name)

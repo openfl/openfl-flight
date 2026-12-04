@@ -56,7 +56,7 @@ try {
     const output = path.join(temp, 'flash-probe');
     const libraries = path.join(sdk, 'frameworks/js/libs');
     const compiler = buildFlashAliasCompiler(sdk, java, path.join(temp, 'alias-compiler'));
-    run(java, [...compiler(swc), '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
+    run(java, [...compiler(swc), '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), ...compiler.externs,
       '-external-library-path+=' + swc, '-compiler.targets=JS', '-debug=true', '-compiler.allow-import-aliases=true',
       ...['XMLJS.swc', 'CoreJS.swc'].map(filename => '-library-path+=' + path.join(libraries, filename)),
       '-source-path+=' + probe, '-output=' + output, path.join(probe, 'AliasIdentityProbe.as')]);
@@ -87,7 +87,7 @@ try {
 </script>`);
     const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
     console.log(run(process.execPath, [browserProbe, pathToFileURL(probePage).href, '--royale-font']).trim());
-    console.log('PASS Royale Flash and OpenFL type identity and numeric Vector interop');
+    console.log('PASS Royale Flash identity, numeric Vector interop, Error hierarchy and RegExp results');
   }
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });

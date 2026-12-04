@@ -44,7 +44,29 @@
          if (packageNames != null)
          {
              if (packageNames.contains(p))
-@@ -1629,6 +1630,16 @@
+@@ -1465,7 +1466,20 @@
+         assert baseName.indexOf('.') == -1 : "baseName must not be any sort of qname " + baseName;
+         CompilerProject compilerProject = (CompilerProject)project;
+         ASScopeCache scopeCache = compilerProject.getCacheForScope(this);
+-        return filterWith(scopeCache.findProperty(baseName, dt, canEscapeWith), canEscapeWith);
++        IDefinition result = scopeCache.findProperty(baseName, dt, canEscapeWith);
++        if (result == null || (result instanceof IClassDefinition && baseName.equals(result.getQualifiedName())))
++        {
++            String canonical = OpenFLAliases.name(baseName);
++            int separator = canonical.lastIndexOf('.');
++            if (separator >= 0)
++            {
++                INamespaceDefinition namespace = compilerProject.getWorkspace().getPackageNamespaceDefinitionCache()
++                    .get(canonical.substring(0, separator), false);
++                IDefinition alias = findPropertyQualified(project, namespace, canonical.substring(separator + 1), dt, canEscapeWith);
++                if (alias != null) result = alias;
++            }
++        }
++        return filterWith(result, canEscapeWith);
+     }
+ 
+     /**
+@@ -1629,6 +1642,16 @@
              return null;
  
          CompilerProject compilerProject = (CompilerProject)project;
