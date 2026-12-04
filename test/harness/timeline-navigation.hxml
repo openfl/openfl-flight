@@ -2,6 +2,7 @@
 -main TimelineNavigationTest
 --interp
 -cp src
+-cp shared/src
 -lib flight
 -D openfl
 -D harness_compare

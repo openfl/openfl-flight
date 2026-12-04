@@ -1,6 +1,7 @@
 package openfl.display;
 
 #if !flash
+import flighthost.PixelAlpha;
 #if (js && flight_esm && flight >= "0.6.0")
 import flight.esm.Bitmap as FlightBitmap;
 import flight.esm.HostWeb;
@@ -1710,7 +1711,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (alpha == 0) return 0;
 		if (alpha == 0xFF) return component;
-		var alpha16 = Std.int(Math.ceil(alpha * (65536 / 255)));
+		var alpha16 = PixelAlpha.multiplier16(alpha);
 		return (component * alpha16) >> 16;
 	}
 

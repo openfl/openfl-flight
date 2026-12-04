@@ -167,8 +167,13 @@ components and negates translation.
 Extend the [Lime API check](../scripts/check-public-api.mjs) and guarded
 behavior fixtures as each family lands. Reuse the native bitmap and Stage3D
 smokes to check the shared path with OpenFL alone, and use the paired
-HaxeFlixel gate for the two facades together. Runtime work starts when the
-[shared host subscriptions](lime-flight-plan.md) land.
+HaxeFlixel gate for the two facades together.
+
+The first math batch carries Lime's `PixelFormat`, `ARGB`, `BGRA`, `RGBA`,
+`ColorMatrix`, `Matrix3` and `Vector4`. Their Haxe implementations
+preserve typed-array aliasing, in-place output parameters and format-specific
+alpha rounding. Lime and OpenFL `BitmapData` now use the same
+[fixed-point alpha multiplier](../shared/src/flighthost/PixelAlpha.hx).
 
 ## Starling Stage and path compatibility
 
