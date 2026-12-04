@@ -1,0 +1,163 @@
+package lime.media;
+
+import flighthost.AudioClip;
+import haxe.crypto.Base64;
+import haxe.io.Bytes;
+import lime.app.Future;
+import lime.app.Promise;
+import lime.utils.UInt8Array;
+
+/** Audio data shared by one or more AudioSource instances. **/
+@:access(lime.media.AudioSource)
+class AudioBuffer
+{
+	public var bitsPerSample:Int = 0;
+	public var channels:Int = 0;
+	public var data:UInt8Array;
+	public var sampleRate:Int = 0;
+	public var src(get, set):Dynamic;
+
+	private var source:Dynamic;
+	private var decoded:Future<AudioClip>;
+	private var clip:AudioClip;
+	private var load:Void->Future<AudioClip>;
+	private var generation = 0;
+
+	public function new() {}
+
+	public function dispose():Void
+	{
+		generation++;
+		if (clip != null) clip.dispose();
+		clip = null;
+		decoded = null;
+		load = null;
+		source = null;
+	}
+
+	public static function fromBase64(base64String:String):AudioBuffer
+	{
+		if (base64String == null) return null;
+		try
+		{
+			return fromBytes(Base64.decode(base64String.substr(base64String.indexOf(",") + 1)));
+		}
+		catch (_:haxe.Exception)
+		{
+			return null;
+		}
+	}
+
+	public static function fromBytes(bytes:Bytes):AudioBuffer
+	{
+		if (bytes == null) return null;
+		return make(() -> AudioClip.decode(bytes));
+	}
+
+	public static function fromFile(path:String):AudioBuffer
+	{
+		if (path == null) return null;
+		return make(() -> AudioClip.load(path));
+	}
+
+	public static function fromFiles(paths:Array<String>):AudioBuffer
+	{
+		if (paths == null || paths.length == 0) return null;
+		return make(() -> loadFirst(paths));
+	}
+
+	public static function fromVorbisFile(vorbisFile:Dynamic):AudioBuffer
+	{
+		// The Lime profile without lime_vorbis exposes the Dynamic overload.
+		return null;
+	}
+
+	public static function loadFromFile(path:String):Future<AudioBuffer>
+	{
+		return loadBuffer(fromFile(path));
+	}
+
+	public static function loadFromFiles(paths:Array<String>):Future<AudioBuffer>
+	{
+		return loadBuffer(fromFiles(paths));
+	}
+
+	private static function make(load:Void->Future<AudioClip>):AudioBuffer
+	{
+		final buffer = new AudioBuffer();
+		buffer.load = load;
+		#if !(js && flight_esm)
+		if (buffer.getClip().isError) return null;
+		#end
+		return buffer;
+	}
+
+	private static function loadBuffer(buffer:AudioBuffer):Future<AudioBuffer>
+	{
+		if (buffer == null) return cast Future.withError("Could not load audio.");
+		return buffer.getClip().then(_ -> Future.withValue(buffer));
+	}
+
+	private static function loadFirst(paths:Array<String>):Future<AudioClip>
+	{
+		final result = new Promise<AudioClip>();
+		var index = 0;
+		function next():Void
+		{
+			while (index < paths.length)
+			{
+				final candidate = AudioClip.load(paths[index++]);
+				if (candidate.isError) continue;
+				candidate.onComplete(result.complete).onError(_ -> next());
+				return;
+			}
+			result.error("Could not load audio from any supplied file.");
+		}
+		next();
+		return result.future;
+	}
+
+	@:allow(lime.media.AudioSource)
+	private function getClip():Future<AudioClip>
+	{
+		if (clip != null) return Future.withValue(clip);
+		if (decoded != null) return decoded;
+		final attempt = generation;
+		if (data != null && load == null)
+		{
+			final pcm = AudioClip.fromPCM(data.toBytes(), bitsPerSample, channels, sampleRate);
+			if (pcm != null)
+			{
+				clip = pcm;
+				return Future.withValue(pcm);
+			}
+		}
+		if (load == null) return cast Future.withError("No audio data.");
+		final promise = new Promise<AudioClip>();
+		decoded = promise.future;
+		load().onComplete(value -> {
+			if (attempt != generation)
+			{
+				value.dispose();
+				promise.error("The audio buffer was replaced.");
+				return;
+			}
+			clip = value;
+			channels = value.channels;
+			sampleRate = value.sampleRate;
+			promise.complete(value);
+		}).onError(promise.error);
+		return promise.future;
+	}
+
+	private function get_src():Dynamic return source;
+
+	private function set_src(value:Dynamic):Dynamic
+	{
+		dispose();
+		source = value;
+		if (Std.isOfType(value, String)) load = () -> AudioClip.load(cast value);
+		else if (Std.isOfType(value, Bytes)) load = () -> AudioClip.decode(cast value);
+		return value;
+	}
+}

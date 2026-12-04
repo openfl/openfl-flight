@@ -12,7 +12,7 @@ import openfl.utils._internal.NativeWorkerLoop;
 #if openfl_flight_desktop_audio
 import flight.AudioChannel;
 import flight.AudioResource;
-import openfl.media._internal.FlightDesktopAudio;
+import flighthost.AudioDevice;
 import openfl.media.SoundMixer;
 #end
 #if openfl_flight_desktop_audio_samples
@@ -51,7 +51,7 @@ class FlightDesktopHost
 	private var sdlWindow:SdlGlHost;
 	private var services:SdlServiceHost;
 	#if openfl_flight_desktop_audio
-	private var audioDevice:Int = 0;
+	private var audio:AudioDevice;
 	#end
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
@@ -107,6 +107,9 @@ class FlightDesktopHost
 			#end
 			input = DesktopInput.attach(sdlWindow, winitWindow);
 			current = this;
+			#if openfl_flight_desktop_audio
+			audio = new AudioDevice(services);
+			#end
 			NativeWorkerLoop.openDesktopLoop();
 			#if openfl_flight_desktop_text
 			flighthost.ClipboardText.attachDesktop(services);
@@ -144,7 +147,8 @@ class FlightDesktopHost
 		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
 		NativeWorkerLoop.pumpDesktopLoop();
 		#if openfl_flight_desktop_audio
-		if (audioDevice != 0) SoundMixer.__pollDesktopAudio();
+		SoundMixer.__pollDesktopAudio();
+		if (audio != null) audio.pump();
 		#end
 		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs.copy())
@@ -166,14 +170,7 @@ class FlightDesktopHost
 	@:allow(openfl.media.Sound)
 	private function playAudio(resource:AudioResource, position:Float, gain:Float, pan:Float, loops:Int):AudioChannel
 	{
-		final device = getAudioDevice();
-		return device == 0 ? null : FlightDesktopAudio.play(services, device, resource, position, gain, pan, loops);
-	}
-
-	private function getAudioDevice():Int
-	{
-		if (services != null && audioDevice == 0) audioDevice = FlightDesktopAudio.open(services);
-		return audioDevice;
+		return audio == null ? null : AudioDevice.play(resource, position, gain, pan, loops);
 	}
 	#end
 
@@ -181,7 +178,7 @@ class FlightDesktopHost
 	@:allow(openfl.media.SoundChannel)
 	private function openAudioSamples():FlightDesktopAudioSamples
 	{
-		final device = getAudioDevice();
+		final device = audio == null ? 0 : audio.getHandle();
 		return device == 0 ? null : FlightDesktopAudioSamples.open(services, device);
 	}
 	#end
@@ -274,11 +271,11 @@ class FlightDesktopHost
 	{
 		if (input != null) input.detach();
 		#if openfl_flight_desktop_audio
-		if (audioDevice != 0)
+		if (audio != null)
 		{
 			SoundMixer.stopAll();
-			FlightDesktopAudio.close(services, audioDevice);
-			audioDevice = 0;
+			audio.close();
+			audio = null;
 		}
 		#end
 		#if openfl_flight_desktop_dialog

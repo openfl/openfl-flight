@@ -1,0 +1,132 @@
+package flighthost;
+
+import flighthost.AudioClip.AudioClipResource;
+#if (js && flight_esm)
+import flight.esm.Audio;
+import flight.esm.HostWeb;
+import flight.esm.Media;
+import flight.esm.types.host_contract.Types.AudioDeviceHandle;
+import flight.esm.types.media.Types.AudioChannel;
+#elseif openfl_flight_desktop_audio
+import flight.AudioChannel;
+import flight.SdlServiceHost;
+#if hl
+private typedef ChannelPointer = hl.Bytes;
+#else
+private typedef ChannelPointer = cpp.Star<cpp.Void>;
+#end
+#end
+
+/** Shared output for decoded audio and the desktop sample stream. **/
+@:noCompletion
+class AudioDevice
+{
+	public static function clock():Float
+	{
+		#if (js && flight_esm)
+		if (webDevice != null) return HostWeb.webHostAudioDevice.getDeviceTime(webDevice) * 1000;
+		#end
+		return haxe.Timer.stamp() * 1000;
+	}
+
+	#if (js && flight_esm)
+	private static var webDevice:AudioDeviceHandle;
+
+	public static function getWebDevice():AudioDeviceHandle
+	{
+		if (webDevice == null)
+		{
+			try webDevice = HostWeb.webHostAudioDevice.createDevice(44100) catch (_) {}
+		}
+		return webDevice;
+	}
+	#elseif openfl_flight_desktop_audio
+	public static var desktop(default, null):AudioDevice;
+	public final update = new HostSignal<AudioDevice>();
+	public final closing = new HostSignal<AudioDevice>();
+	public final services:SdlServiceHost;
+	private var device:Int = 0;
+
+	public function new(services:SdlServiceHost)
+	{
+		this.services = services;
+		desktop = this;
+	}
+
+	public function getHandle():Int
+	{
+		if (desktop == this && device == 0) device = DesktopAudioAbi.open(services, 44100);
+		return device;
+	}
+
+	public function pump():Void
+	{
+		if (device != 0) update.dispatch(this);
+	}
+
+	public function close():Void
+	{
+		if (desktop != this) return;
+		desktop = null;
+		try
+		{
+			closing.dispatch(this);
+		}
+		catch (error:haxe.Exception)
+		{
+			release();
+			throw error;
+		}
+		release();
+	}
+
+	private function release():Void
+	{
+		update.clear();
+		closing.clear();
+		if (device != 0) DesktopAudioAbi.close(services, device);
+		device = 0;
+	}
+	#end
+
+	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	public static function play(resource:AudioClipResource, time:Float, gain:Float, pan:Float, loops:Int = 0):AudioChannel
+	{
+		#if (js && flight_esm)
+		final rate = Audio.getAudioResourceSampleRate(resource);
+		if (rate < 3000 || rate > 768000) return null;
+		final device = getWebDevice();
+		if (device == null) return null;
+		final channel = Media.playAudioResource(HostWeb.webHostAudioDevice, device, resource, {
+			currentTime: time,
+			gain: gain,
+			loops: loops
+		});
+		if (channel != null && pan != 0) Media.setAudioChannelPan(channel, pan);
+		return channel;
+		#else
+		final output = desktop;
+		if (output == null) return null;
+		final device = output.getHandle();
+		return device == 0 ? null : cast DesktopAudioAbi.play(output.services, device, resource, time, gain, pan, loops);
+		#end
+	}
+	#end
+}
+
+#if openfl_flight_desktop_audio
+#if cpp
+@:include("openfl_desktop_audio.h")
+#end
+private extern class DesktopAudioAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_audio_open") #else @:native("openfl_desktop_audio_open") #end
+	static function open(host:SdlServiceHost, sampleRate:Single):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_audio_close") #else @:native("openfl_desktop_audio_close") #end
+	static function close(host:SdlServiceHost, device:Int):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_audio_play") #else @:native("openfl_desktop_audio_play") #end
+	static function play(host:SdlServiceHost, device:Int, resource:AudioClipResource, time:Single, gain:Single, pan:Single, loops:Int):ChannelPointer;
+}
+#end

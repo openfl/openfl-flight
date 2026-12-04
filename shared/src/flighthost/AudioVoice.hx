@@ -13,6 +13,8 @@ import flight._cpp._fn.Media as Media;
 #end
 #end
 
+typedef AudioVoicePosition = {x:Float, y:Float, z:Float, w:Float};
+
 /** Transport and live controls for one decoded Flight audio channel. Times are in milliseconds. **/
 @:noCompletion
 class AudioVoice
@@ -22,13 +24,24 @@ class AudioVoice
 	public var gain(default, set):Float = 1;
 	public var pan(default, set):Float = 0;
 	public var pitch(default, set):Float = 1;
+	public var loops:Int = 0;
+	public var position(default, set):AudioVoicePosition = {x: 0, y: 0, z: 0, w: 0};
+	public var playing(default, null) = false;
 
 	private var time:Float;
 	private final repeatFrom:Float;
-	private var playing = false;
 	private var disposed = false;
+	private var managed = false;
+	private var regionStart:Float = 0;
+	private var regionEnd:Float = 0;
+	private var timeAnchor:Float;
+	private var clockAnchor:Float;
 	#if (openfl_flight_desktop_audio || (js && flight_esm))
 	private var channel:AudioChannel;
+	#end
+	#if openfl_flight_desktop_audio
+	private var disconnectPoll:Void->Void;
+	private var disconnectClosing:Void->Void;
 	#end
 	#if (js && flight_esm)
 	private var disconnectComplete:Void->Void;
@@ -72,6 +85,15 @@ class AudioVoice
 		disconnectComplete();
 		disconnectComplete = null;
 		#end
+		#if openfl_flight_desktop_audio
+		if (disconnectPoll != null)
+		{
+			disconnectPoll();
+			disconnectPoll = null;
+			disconnectClosing();
+			disconnectClosing = null;
+		}
+		#end
 		destroy(channel);
 		channel = null;
 	}
@@ -85,10 +107,81 @@ class AudioVoice
 	}
 	#end
 
+	/** Starts a clip or resumes its existing paused source. **/
+	public function playClip(clip:AudioClip, offset:Float, length:Null<Float>):Void
+	{
+		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		if (disposed || playing || clip == null || clip.resource == null) return;
+		if (channel != null)
+		{
+			play();
+			return;
+		}
+		regionStart = Math.max(0, offset);
+		regionEnd = length == null ? clip.duration : Math.min(clip.duration, regionStart + length);
+		if (regionEnd <= regionStart) return;
+		final start = time >= regionEnd ? regionStart : Math.max(regionStart, time);
+		final next = AudioDevice.play(clip.resource, start, gain, pan);
+		if (next == null) return;
+		bind(next);
+		managed = true;
+		if (regionEnd < clip.duration)
+		{
+			applyRegion();
+			currentTime = start;
+		}
+		else
+		{
+			time = start;
+			anchorTime(start);
+		}
+		#if openfl_flight_desktop_audio
+		final output = AudioDevice.desktop;
+		disconnectPoll = output.update.subscribe(_ -> poll());
+		disconnectClosing = output.closing.subscribe(_ -> stop());
+		#end
+		#end
+	}
+
+	public function setClipLength(offset:Float, length:Float):Void
+	{
+		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		if (channel == null || !managed) return;
+		final resumeAt = currentTime;
+		regionStart = Math.max(0, offset);
+		regionEnd = Math.min(Media.getAudioChannelDuration(cast channel), regionStart + length);
+		if (playing && resumeAt >= regionEnd)
+		{
+			Media.stopAudioChannel(cast channel);
+			complete();
+		}
+		else
+		{
+			applyRegion();
+			currentTime = resumeAt;
+		}
+		#end
+	}
+
+	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	private function applyRegion():Void
+	{
+		Media.clearAudioChannelLoopRegion(cast channel);
+		if (regionEnd > regionStart) Media.setAudioChannelLoopRegion(cast channel, regionStart, regionEnd);
+	}
+
+	private function anchorTime(value:Float):Void
+	{
+		timeAnchor = value;
+		clockAnchor = AudioDevice.clock();
+	}
+	#end
+
 	public function play():Void
 	{
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
 		if (channel == null || playing) return;
+		if (managed) anchorTime(time);
 		Media.resumeAudioChannel(cast channel);
 		playing = Media.isAudioChannelPlaying(cast channel);
 		#end
@@ -98,8 +191,10 @@ class AudioVoice
 	{
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
 		if (channel == null || !playing) return;
+		time = currentTime;
 		playing = false;
 		Media.pauseAudioChannel(cast channel);
+		if (managed) Media.setAudioChannelCurrentTime(cast channel, time);
 		#end
 	}
 
@@ -108,7 +203,10 @@ class AudioVoice
 		playing = false;
 		time = 0;
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
-		if (channel != null) Media.stopAudioChannel(cast channel);
+		if (managed)
+			releaseChannel();
+		else if (channel != null)
+			Media.stopAudioChannel(cast channel);
 		#end
 	}
 
@@ -134,12 +232,27 @@ class AudioVoice
 	{
 		if (!playing) return;
 		playing = false;
+		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		if (managed)
+		{
+			if (loops > 0 && regionEnd > regionStart)
+			{
+				loops--;
+				currentTime = regionStart;
+				play();
+				if (playing) return;
+			}
+			time = regionEnd;
+			releaseChannel();
+		}
+		#end
 		onComplete.dispatch(this);
 	}
 
 	private function get_currentTime():Float
 	{
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		if (managed) return playing ? Math.min(regionEnd, timeAnchor + (AudioDevice.clock() - clockAnchor) * pitch) : time;
 		if (channel != null) return Media.getAudioChannelCurrentTime(cast channel);
 		#end
 		return time;
@@ -151,6 +264,13 @@ class AudioVoice
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
 		if (channel != null)
 		{
+			if (managed)
+			{
+				time = Math.max(regionStart, Math.min(regionEnd, value));
+				anchorTime(time);
+				Media.setAudioChannelCurrentTime(cast channel, time);
+				return time;
+			}
 			#if openfl_flight_desktop_audio
 			// An explicit seek can precede the region used for the next repeat.
 			if (repeatFrom > 0) Media.clearAudioChannelLoopRegion(cast channel);
@@ -192,8 +312,15 @@ class AudioVoice
 	{
 		if (!Math.isFinite(value) || value <= 0) return pitch;
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		if (managed && playing) anchorTime(currentTime);
 		if (channel != null) Media.setAudioChannelPlaybackRate(cast channel, value);
 		#end
 		return pitch = value;
+	}
+
+	private function set_position(value:AudioVoicePosition):AudioVoicePosition
+	{
+		pan = value.x;
+		return position = value;
 	}
 }

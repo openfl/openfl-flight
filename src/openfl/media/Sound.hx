@@ -14,8 +14,8 @@ import js.lib.Uint8Array as FlightUInt8Array;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import flight.AudioResource as FlightAudioResource;
 import haxe.io.Float32Array as FlightFloat32Array;
-import openfl.media._internal.FlightNativePCM;
-import openfl.media._internal.FlightNativeAudioCodecs;
+import flighthost.NativeAudioPCM;
+import flighthost.NativeAudioCodecs;
 import openfl.events.SecurityErrorEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLLoaderDataFormat;
@@ -203,7 +203,7 @@ class Sound extends EventDispatcher
 	@:noCompletion private static function __fromNativeBytes(bytes:ByteArray):Sound
 	{
 		if (bytes == null || bytes.length == 0) return null;
-		final resource = FlightNativeAudioCodecs.decode(bytes, 0, bytes.length);
+		final resource = NativeAudioCodecs.decode(bytes, 0, bytes.length);
 		if (resource == null) return null;
 		final sound = new Sound();
 		sound.__flightResource = resource;
@@ -231,7 +231,7 @@ class Sound extends EventDispatcher
 		loader.addEventListener(Event.COMPLETE, _ -> {
 			if (__nativeLoader != loader) return;
 			final bytes:ByteArray = cast loader.data;
-			final resource = bytes == null ? null : FlightNativeAudioCodecs.decode(bytes, 0, bytes.length);
+			final resource = bytes == null ? null : NativeAudioCodecs.decode(bytes, 0, bytes.length);
 			if (resource == null)
 			{
 				fail("Could not decode sound from " + stream.url);
@@ -269,7 +269,7 @@ class Sound extends EventDispatcher
 		var generation = __invalidateLoad();
 		__disposeResource();
 		#if (flight >= "0.6.0" && (hl || cpp))
-		final resource = FlightNativeAudioCodecs.decode(bytes, bytes.position, bytesLength);
+		final resource = NativeAudioCodecs.decode(bytes, bytes.position, bytesLength);
 		if (resource == null)
 		{
 			__failFlightLoad(generation, "Could not decode the supplied audio data");
@@ -530,7 +530,7 @@ class Sound extends EventDispatcher
 	@:noCompletion private static function __disposeFlightResource(resource:FlightAudioResource):Void
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		FlightNativePCM.dispose(resource);
+		NativeAudioPCM.dispose(resource);
 		#else
 		FlightAudio.disposeAudioResource(resource);
 		#end
@@ -594,7 +594,7 @@ class Sound extends EventDispatcher
 			return FlightAudio.createAudioResource({channels: output, length: frameCount, sampleRate: sampleRate});
 		}
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		return FlightNativePCM.createResource(output, frameCount, sampleRate);
+		return NativeAudioPCM.createResource(output, frameCount, sampleRate);
 		#end
 		#if !(flight >= "0.6.0" && (hl || cpp))
 		return FlightAudio.createAudioResourceFromSamples(output, sampleRate);
@@ -661,7 +661,7 @@ class Sound extends EventDispatcher
 	@:noCompletion private function get_length():Float
 	{
 		if (__flightResource == null) return 0;
-		return #if (flight >= "0.6.0" && (hl || cpp)) FlightNativePCM.getDuration(__flightResource) #else FlightAudio.getAudioResourceDuration(__flightResource) #end
+		return #if (flight >= "0.6.0" && (hl || cpp)) NativeAudioPCM.getDuration(__flightResource) #else FlightAudio.getAudioResourceDuration(__flightResource) #end
 			* 1000;
 	}
 }

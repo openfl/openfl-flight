@@ -1,4 +1,4 @@
-package openfl.media._internal;
+package flighthost;
 
 #if (flight >= "0.6.0" && (hl || cpp))
 import flight.AudioResource;
@@ -13,7 +13,7 @@ private typedef ResourcePointer = cpp.Star<cpp.Void>;
 #end
 
 @:noCompletion
-class FlightNativeAudioCodecs
+class NativeAudioCodecs
 {
 	public static function decode(bytes:Bytes, offset:Int, length:Int):AudioResource
 	{

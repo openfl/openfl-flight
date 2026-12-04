@@ -6,6 +6,7 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.audio.Types.HostAudioDecodeCapabilities as FlightAudioDecoder;
 import flight.esm.types.host_contract.Types.AudioDeviceHandle as FlightAudioDevice;
 import flight.esm.types.media_contract.Types.HostAudioDeviceCapability as FlightAudioDeviceBackend;
+import flighthost.AudioDevice;
 #elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.types.AudioDeviceBackend as FlightAudioDeviceBackend;
 import flight.types.AudioDeviceHandle as FlightAudioDevice;
@@ -73,9 +74,9 @@ import flight.hostLime.LimeAudio;
 	}
 	#end
 	#if !(flight >= "0.6.0" && (hl || cpp))
+	#if !(js && flight_esm)
 	@:noCompletion private static var __flightAudioDevice:FlightAudioDevice;
 	@:noCompletion private static var __flightAudioDeviceBackend:FlightAudioDeviceBackend;
-	#if !(js && flight_esm)
 	@:noCompletion private static var __flightAudioContext:Any;
 	@:noCompletion private static var __flightAudioContextInitialized:Bool = false;
 	@:noCompletion private static var __flightAudioDeviceInitialized:Bool = false;
@@ -252,15 +253,7 @@ import flight.hostLime.LimeAudio;
 	@:noCompletion private static function __getFlightAudioDevice():FlightAudioDevice
 	{
 		#if (js && flight_esm)
-		if (__flightAudioDevice == null)
-		{
-			__flightAudioDeviceBackend = FlightHostWeb.webHostAudioDevice;
-			try
-			{
-				__flightAudioDevice = __flightAudioDeviceBackend.createDevice(44100);
-			}
-			catch (_) {}
-		}
+		return AudioDevice.getWebDevice();
 		#else
 		__initializeFlightAudioHost();
 		if (!__flightAudioDeviceInitialized && __flightAudioHostInitialized)
@@ -277,8 +270,8 @@ import flight.hostLime.LimeAudio;
 			}
 			catch (_) {}
 		}
-		#end
 		return __flightAudioDevice;
+		#end
 	}
 
 	#if (js && html5 && flight_esm)
@@ -292,8 +285,12 @@ import flight.hostLime.LimeAudio;
 
 	@:noCompletion private static function __getFlightAudioDeviceBackend():FlightAudioDeviceBackend
 	{
+		#if (js && flight_esm)
+		return FlightHostWeb.webHostAudioDevice;
+		#else
 		__getFlightAudioDevice();
 		return __flightAudioDeviceBackend;
+		#end
 	}
 
 	#if !(js && flight_esm)

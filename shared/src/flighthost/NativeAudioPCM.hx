@@ -1,4 +1,4 @@
-package openfl.media._internal;
+package flighthost;
 
 #if (flight >= "0.6.0" && (hl || cpp))
 import flight.Audio.freeAudioBufferRef;
@@ -11,7 +11,7 @@ import flight._hl._fn.Audio as AudioAbi;
 import flight._cpp._fn.Audio as AudioAbi;
 #end
 
-@:noCompletion class FlightNativePCM
+@:noCompletion class NativeAudioPCM
 {
 	public static function createResource(channels:Array<Float32Array>, frames:Int, sampleRate:Float):AudioResource
 	{
