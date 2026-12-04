@@ -14,16 +14,17 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
    completes its startup asset queue and constructs the main menu in
    Chromium.
 
-   The optional Starling acceptance exercise captured the menu and ran all
-   12 scene buttons with mouse and touch. Follow-up in priority order:
+   Indexed npm ByteArray access restored Starling's vertex alpha. The
+   optional Chromium exercise matches 140 of 140 background samples and
+   passes every button texture, caption and driver label check. It covers
+   all 12 scene buttons with mouse and touch. Follow-up in priority order:
 
    | Owner | Observed failure |
    | --- | --- |
-   | builder | The WebGL 2 context initialized and Starling called render, but the canvas stayed blank. Zero of 140 background samples matched the decoded JPEG, all 12 button atlas checks failed, and no scene produced a changed frame. |
-   | builder2 | Chromium delivered native touch start and end events on all 12 attempts. No touch attempt opened a scene. Mouse opened 10 scenes, and none returned through Back. |
-   | integration | Sprite 3D threw a `TypeError` in a dynamic call on `starling.animation.Tween` during scene startup. |
+   | builder2 | Chromium delivered native touch start and end events on all 12 attempts. No touch attempt opened a scene. Mouse opened 10 scenes and each produced a changed frame. None returned through Back. |
+   | integration | Sprite 3D threw a `TypeError` in `Juggler.tween`. Royale emits a dynamic `QName.objectAccessFormat()` lookup for `Tween.fromPool`, while the function is emitted under `starling_core_starling_internal__fromPool`. |
    | builder3 | Benchmark threw `End of file was encountered.` loading Starling's embedded Mini bitmap font. Builder3 reproduced two ByteArray failures with the pinned vectors. The npm constructor defaults to little-endian, which reverses the bitmap's zlib header when written as uints. The inflater also rejects the font XML stream with its one trailing padding byte. Fixes are in progress. |
-   | builder3 | No menu caption or driver-info label produced visible ink, and the TextFields scene failed its Desyrel glyph check. Recheck these once the canvas renders. |
+   | builder3 | The TextFields scene renders, but its Desyrel glyph comparison scores 0.724 against the 0.75 threshold. The discrepancy still needs to be isolated between rendering and the comparison. |
 
    The pinned menu captions use Verdana. The TextFields scene exercises
    Desyrel. The pinned web menu contains no video entry.
