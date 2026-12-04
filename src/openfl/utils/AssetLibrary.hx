@@ -625,6 +625,9 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		future.onProgress(promise.progress).onError(fail).onComplete(value -> {
 			if (__pending.get(id) != promise) return;
 			__pending.remove(id);
+			#if (js && flight_esm)
+			if (asset.type == AssetType.FONT && value != null) (cast value : Font).__registerAssetFont();
+			#end
 			__loaded.set(id, value);
 			promise.complete(value);
 		});

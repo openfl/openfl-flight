@@ -75,16 +75,13 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-1. **FlxInvaders HTML5 startup.** Builder3 built unmodified FlxInvaders
-   3.3.1 with HaxeFlixel 6.2.1 and Haxe 4.3.7 through both Lime CLIs.
-   Chromium verified the reference artwork. Flight now loads both copied
-   TTFs and completes the manifest. The rebuilt demo reaches
-   `ApplicationMain.start`, `FlxGame.create`, and repeated draw calls.
-   With the timer and inherited ESM property reflection fixes, the
-   demo exits the splash and reaches `PlayState.create` and
-   `PlayState.update`. After the GLSL fix, the candidate runs without a
-   shader error and displays thin lines and plain rectangles where the
-   stock build draws sprites. The artwork gate still fails.
+1. **HaxeFlixel HTML5 acceptance.** The unmodified FlxInvaders 3.3.1 demo
+   with HaxeFlixel 6.2.1 passes the Chromium artwork gate on stock and Flight.
+   The gate checks all five alien sprite colors and silhouettes plus the
+   embedded welcome text in PlayState. Manifest fonts register under the full
+   face name used by the stock Lime asset template.
+   Flight's Mode build still rejects the asynchronous constructor callback
+   for embedded tile graphics in `FlxTilemap.hx`.
    The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.

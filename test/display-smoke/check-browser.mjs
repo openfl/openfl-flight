@@ -10,6 +10,7 @@ const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
 const haxeflixel = process.argv[3] === '--haxeflixel';
+const flxInvaders = haxeflixel && process.argv[4] === 'FlxInvaders';
 const starlingSample = as3Startup && process.argv[4] === 'starling/v2.8';
 const flixelSample = as3Startup && process.argv[4] === 'flixel/mode';
 const swfSample = as3Startup && !starlingSample && !flixelSample ? process.argv[4] : null;
@@ -108,13 +109,14 @@ try {
         return rect?.width > 0 && rect?.height > 0 ? rect.toJSON() : null;
       })()`);
       if (!canvas) return false;
+      if (flxInvaders) return checkFlxInvadersArtwork(send, evaluate, canvas);
       const points = Array.from({ length: 81 }, (_, index) => [
         Math.round(canvas.width * ((index % 9) + 1) / 10),
         Math.round(canvas.height * (Math.floor(index / 9) + 1) / 10),
       ]);
       const pixels = await samplePixels(send, evaluate, canvas, points);
       return new Set(pixels.map(color => color.join(','))).size > 2;
-    }, 'HaxeFlixel canvas with rendered artwork', renderReadinessTimeout);
+    }, flxInvaders ? 'FlxInvaders alien sprites and welcome text' : 'HaxeFlixel canvas with rendered artwork', renderReadinessTimeout);
     console.log('PASS HaxeFlixel HTML5 startup and artwork');
   } else if (royaleFont) {
     await until(async () => {
@@ -486,6 +488,40 @@ async function checkDisplay(send, evaluate, canvasOnly) {
 }
 
 async function samplePixels(send, evaluate, rect, samples) {
+  return evaluateScreenshot(send, evaluate, `${JSON.stringify(samples)}.map(([x, y]) =>
+    Array.from(context.getImageData(x + ${rect.left}, y + ${rect.top}, 1, 1).data.slice(0, 3)))`);
+}
+
+async function checkFlxInvadersArtwork(send, evaluate, rect) {
+  return evaluateScreenshot(send, evaluate, `(() => {
+    const left = Math.max(0, Math.ceil(${rect.left}));
+    const top = Math.max(0, Math.ceil(${rect.top}));
+    const width = Math.min(canvas.width, Math.floor(${rect.right})) - left;
+    const height = Math.min(canvas.height, Math.floor(${rect.bottom})) - top;
+    if (width <= 0 || height <= 0) return false;
+    const { data } = context.getImageData(left, top, width, height);
+    // The pinned demo has five differently tinted rows of animated sprites.
+    const palette = [0x0000FF, 0x0080FF, 0x008000, 0xFF8000, 0xFF0000];
+    const rows = palette.map(() => new Uint32Array(height));
+    let titlePixels = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const color = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        const tint = palette.indexOf(color);
+        if (tint >= 0) rows[tint][y]++;
+        if (y < height * 0.08 && x > width * 0.2 && x < width * 0.8 && color === 0xFFFFFF) titlePixels++;
+      }
+    }
+    return titlePixels >= 50 && rows.every(row => {
+      const spriteRows = row.filter(count => count >= width * 0.04);
+      // The horizontal coverage varies as scan lines cross the sprite silhouettes.
+      return spriteRows.length >= height * 0.012 && Math.max(...spriteRows) >= Math.min(...spriteRows) * 1.5;
+    });
+  })()`);
+}
+
+async function evaluateScreenshot(send, evaluate, readPixels) {
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
   return evaluate(`(async () => {
     const image = new Image();
@@ -496,8 +532,7 @@ async function samplePixels(send, evaluate, rect, samples) {
     canvas.height = image.height;
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
-    return ${JSON.stringify(samples)}.map(([x, y]) =>
-      Array.from(context.getImageData(x + ${rect.left}, y + ${rect.top}, 1, 1).data.slice(0, 3)));
+    return ${readPixels};
   })()`);
 }
 

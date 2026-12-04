@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 
 @:noCompletion class FontFamily
 {
-	public static function read(bytes:Bytes, length:Int):String
+	public static function read(bytes:Bytes, length:Int):{family:String, fullName:String}
 	{
 		if (length < 12) return null;
 		var directory = 0;
@@ -30,14 +30,16 @@ import haxe.io.Bytes;
 		return null;
 	}
 
-	private static function readNames(bytes:Bytes, table:Int, size:Int):String
+	private static function readNames(bytes:Bytes, table:Int, size:Int):{family:String, fullName:String}
 	{
 		final count = readUInt16(bytes, table + 2);
 		final storage = readUInt16(bytes, table + 4);
 		if (storage < 6 + count * 12 || storage > size) return null;
 
 		var family:String = null;
-		var priority = 0;
+		var familyPriority = 0;
+		var fullName:String = null;
+		var fullNamePriority = 0;
 		for (index in 0...count)
 		{
 			final record = table + 6 + index * 12;
@@ -48,19 +50,25 @@ import haxe.io.Bytes;
 			final length = readUInt16(bytes, record + 8);
 			final offset = storage + readUInt16(bytes, record + 10);
 			final unicode = platform == 0 || (platform == 3 && (encoding == 1 || encoding == 10));
-			if (!unicode || (name != 1 && name != 16) || length == 0 || (length & 1) != 0 || offset > size - length) continue;
+			if (!unicode || (name != 1 && name != 4 && name != 16) || length == 0 || (length & 1) != 0 || offset > size - length) continue;
 
 			// Prefer the typographic family, then an English version of that name.
 			final score = (name == 16 ? 3 : 1) + (platform == 3 && (language & 0x3FF) == 9 ? 1 : 0);
-			if (score <= priority) continue;
+			if (score <= (name == 4 ? fullNamePriority : familyPriority)) continue;
 			final value = readUTF16BE(bytes, table + offset, length);
-			if (value != null && value != "")
+			if (value == null || value == "") continue;
+			if (name == 4)
+			{
+				fullName = value;
+				fullNamePriority = score;
+			}
+			else
 			{
 				family = value;
-				priority = score;
+				familyPriority = score;
 			}
 		}
-		return family;
+		return {family: family, fullName: fullName};
 	}
 
 	private static function readUTF16BE(bytes:Bytes, offset:Int, length:Int):String

@@ -127,7 +127,7 @@ async function check(profile, demo, target) {
   const exportTarget = target === 'linux' && linuxRuntime === 'hl' ? 'hl' : target;
   const bin = path.join(project, 'export', exportTarget, 'bin');
   const runtime = target === 'html5'
-    ? await checkBrowser(bin, env)
+    ? await checkBrowser(bin, env, name)
     : await run('xvfb-run', ['-a', native, path.join(bin, name)], bin, env, 45000);
   writeFileSync(path.join(project, 'gate-runtime.log'), runtime.text);
   return { ...base, result: runtime.code === 0 ? 'PASS' : 'runtime failure',
@@ -142,7 +142,7 @@ function buildFailure(text) {
   return (diagnostics.length ? diagnostics : lines).slice(0, 4).join(' ');
 }
 
-async function checkBrowser(bin, env) {
+async function checkBrowser(bin, env, name) {
   const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json',
     '.css': 'text/css', '.png': 'image/png', '.woff': 'font/woff', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
   const server = createServer((request, response) => {
@@ -160,7 +160,7 @@ async function checkBrowser(bin, env) {
   server.listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
-    return await run(process.execPath, [browser, `http://127.0.0.1:${server.address().port}/index.html`, '--haxeflixel'], bin, env, 75000);
+    return await run(process.execPath, [browser, `http://127.0.0.1:${server.address().port}/index.html`, '--haxeflixel', name], bin, env, 75000);
   } finally {
     server.close();
   }
