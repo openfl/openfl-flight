@@ -1,0 +1,23 @@
+diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scale9ShapeCommands.ts
+--- a/packages/shape/src/scale9ShapeCommands.ts
++++ b/packages/shape/src/scale9ShapeCommands.ts
+@@ -86,8 +86,10 @@
+         out[i + 2] = mapper.mapX(out[i + 2] as number);
+         out[i + 3] = mapper.mapY(out[i + 3] as number);
+         break;
+-      case 'drawPath':
+-        remapPathData(_remappedPathData, out[i + 3] as readonly number[], out[i + 2] as readonly number[], mapper);
+-        out[i + 3] = _remappedPathData;
++      case 'drawPath': {
++        const pathData = (out[i + 3] as readonly number[]).slice();
++        remapPathData(pathData, pathData, out[i + 2] as readonly number[], mapper);
++        out[i + 3] = pathData;
+         break;
++      }
+     }
+@@ -137,5 +139,3 @@
+     }
+   }
+ }
+-
+-const _remappedPathData: number[] = [];

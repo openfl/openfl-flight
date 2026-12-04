@@ -34,6 +34,9 @@ import flight.types.Texture2D as FlightTextureData;
 import haxe.ds.ObjectMap;
 #end
 import openfl.Vector;
+#if (openfl_flight_web || openfl_flight_native_host)
+import openfl.display._internal.DisplayNode;
+#end
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
@@ -76,6 +79,7 @@ private typedef GraphicsCommandRecord =
 	#else
 	private var __shapeOwners:Array<FlightDesktopNodeOwner>;
 	private var __segmentRootOwner:FlightDesktopNodeOwner;
+	private var __scale9Owner:FlightDesktopNodeOwner;
 	private var __desktopShader:Shader;
 	private var __desktopShaderMatrix:Matrix;
 	#end
@@ -86,7 +90,13 @@ private typedef GraphicsCommandRecord =
 	@:noCompletion private var __fillActive:Bool;
 	@:noCompletion @:unreflective private var __flightShape:FlightShapeData;
 	#if (openfl_flight_web || openfl_flight_native_host)
-	@:unreflective private var __segmentRoot:openfl.display._internal.DisplayNode;
+	@:unreflective private var __segmentRoot:DisplayNode;
+	@:unreflective private var __scale9Root:DisplayNode;
+	@:unreflective private var __scale9Source:DisplayNode;
+	private var __drawnScale9Grid:Rectangle;
+	private var __drawnScale9X:Float;
+	private var __drawnScale9Y:Float;
+	private var __scale9Dirty:Bool = true;
 	#end
 	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
@@ -447,7 +457,7 @@ private typedef GraphicsCommandRecord =
 				default:
 			}
 		}
-		FlightShape.appendShapePath(__flightShape, __colorsToFloat(commands), __vectorToArray(data), cast winding);
+		FlightShape.appendShapePath(__flightShape, __intVectorToArray(commands), __vectorToArray(data), cast winding);
 		__invalidate();
 	}
 
@@ -612,7 +622,7 @@ private typedef GraphicsCommandRecord =
 		if (vertices == null) return;
 		__record("drawTriangles", [vertices, indices, uvtData, culling]);
 		__visible = true;
-		FlightShape.appendShapeDrawTriangles(__flightShape, __vectorToArray(vertices), __colorsToFloat(indices), __vectorToArray(uvtData), cast culling);
+		FlightShape.appendShapeDrawTriangles(__flightShape, __vectorToArray(vertices), __intVectorToArray(indices), __vectorToArray(uvtData), cast culling);
 		__invalidate();
 	}
 
@@ -806,6 +816,7 @@ private typedef GraphicsCommandRecord =
 	{
 		if (__segmentRoot == null)
 		{
+			__clearScale9();
 			FlightNode.removeNodeChild(__owner.__flightNode, __flightShape);
 			#if openfl_flight_native_host
 			__segmentRoot = flight.Scene2D.createDisplayObject();
@@ -828,6 +839,7 @@ private typedef GraphicsCommandRecord =
 
 	private function __resetShapeSegments():Void
 	{
+		__clearScale9();
 		#if openfl_flight_native_host
 		__flightShape = __shapeOwners[0].node;
 		__flightShape.setNode2dBlendMode(4, false);
@@ -852,6 +864,130 @@ private typedef GraphicsCommandRecord =
 		__shapeSegments = [__flightShape];
 		#end
 	}
+
+	@:noCompletion private function __syncScale9():Void
+	{
+		final grid = __owner.__scale9Grid;
+		final scaleX = __owner.__scaleX;
+		final scaleY = __owner.__scaleY;
+		if (grid == null && __scale9Source == null) return;
+		if (grid == null || grid.isEmpty() || __owner.__isMask || Math.abs(__owner.__rotation) >= 0.02
+			|| !Math.isFinite(grid.right) || !Math.isFinite(grid.bottom)
+			|| scaleX == 0 || scaleY == 0 || !Math.isFinite(scaleX) || !Math.isFinite(scaleY) || (scaleX == 1 && scaleY == 1))
+		{
+			__clearScale9();
+			return;
+		}
+		if (!__scale9Dirty && __drawnScale9Grid == grid && __drawnScale9X == scaleX && __drawnScale9Y == scaleY) return;
+		__clearScale9();
+		__scale9Dirty = false;
+		__drawnScale9Grid = grid;
+		__drawnScale9X = scaleX;
+		__drawnScale9Y = scaleY;
+
+		final sourceNode = __segmentRoot == null ? __flightShape : __segmentRoot;
+		if (scaleX < 0 || scaleY < 0)
+		{
+			__scale9Source = sourceNode;
+			__setScale9SourceVisible(false);
+			return;
+		}
+		final bounds = new Rectangle();
+		__getBounds(bounds, new Matrix(), false);
+		if (bounds.isEmpty()) return;
+		// Keep the original drawing commands and transform for bounds, hits and masks.
+		// The render copy uses one grid for every segment and applies the local scale once.
+		final inverseX = 1 / scaleX;
+		final inverseY = 1 / scaleY;
+		final inverseScale = new Matrix(inverseX, 0, 0, inverseY, bounds.x * (1 - inverseX), bounds.y * (1 - inverseY));
+		#if openfl_flight_native_host
+		final renderRoot = flight.Scene2D.createDisplayObject();
+		final renderOwner = FlightDesktopNodeOwner.adopt(renderRoot);
+		FlightNode.setLocalTransform(renderRoot, inverseScale);
+		for (index in 0...__shapeOwners.length)
+		{
+			final source = __shapeOwners[index];
+			final shape = FlightShape.createShape();
+			final mapped = FlightDesktopNodeOwner.adopt(shape);
+			if (!FlightShape.mapScale9(shape, source.node, grid, bounds, scaleX, scaleY))
+			{
+				mapped.close();
+				renderOwner.close();
+				return;
+			}
+			final mode = source.node.node2dBlendMode;
+			shape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
+			if (FlightShape.copyShaderPaint != null) FlightShape.copyShaderPaint(source, mapped);
+			FlightNode.addNodeChildAt(renderRoot, shape, index);
+			mapped.close();
+		}
+		__scale9Owner = renderOwner;
+		#else
+		final renderRoot = FlightScene2D.createDisplayObject();
+		FlightNode.setNodeLocalMatrix(cast renderRoot, cast inverseScale);
+		final mapper = {mapX: __scale9Axis(grid.x, grid.width, bounds.width, scaleX), mapY: __scale9Axis(grid.y, grid.height, bounds.height, scaleY)};
+		for (index in 0...__shapeSegments.length)
+		{
+			final source = __shapeSegments[index];
+			final shape = FlightShape.createShape();
+			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
+			FlightWebGraphicsShaders.copy(source, shape);
+			shape.blendMode = source.blendMode;
+			FlightNode.invalidateContent(shape);
+			FlightNode.addNodeChildAt(renderRoot, shape, index);
+		}
+		#end
+		FlightNode.addNodeChildAt(__owner.__flightNode, renderRoot, 0);
+		__scale9Root = renderRoot;
+		__scale9Source = sourceNode;
+		__setScale9SourceVisible(false);
+	}
+
+	private function __clearScale9():Void
+	{
+		if (__scale9Root != null)
+		{
+			FlightNode.removeNodeChild(__owner.__flightNode, __scale9Root);
+			#if openfl_flight_native_host
+			__scale9Owner.close();
+			__scale9Owner = null;
+			#end
+			__scale9Root = null;
+		}
+		if (__scale9Source != null)
+		{
+			__setScale9SourceVisible(true);
+			__scale9Source = null;
+		}
+		__drawnScale9Grid = null;
+	}
+
+	private inline function __setScale9SourceVisible(visible:Bool):Void
+	{
+		#if openfl_flight_native_host
+		__scale9Source.node2dVisible = visible;
+		#else
+		__scale9Source.visible = visible;
+		FlightNode.invalidateNodeAppearance(__scale9Source);
+		#end
+	}
+
+	#if openfl_flight_web
+	private static function __scale9Axis(start:Float, center:Float, size:Float, scale:Float):Float->Float
+	{
+		final border = size - center;
+		final room = size * scale - border;
+		return position -> {
+			if (position <= start) return room < 0 ? position * size * scale / border : position;
+			if (position >= start + center)
+			{
+				final edge = position - center;
+				return room < 0 ? edge * size * scale / border : edge + room;
+			}
+			return room < 0 ? start * size * scale / border : start + room * (position - start) / center;
+		};
+	}
+	#end
 	#end
 
 	public function readGraphicsData(recurse:Bool = true):Vector<IGraphicsData>
@@ -1013,6 +1149,9 @@ private typedef GraphicsCommandRecord =
 
 	@:noCompletion private function __invalidate():Void
 	{
+		#if (openfl_flight_web || openfl_flight_native_host)
+		__scale9Dirty = true;
+		#end
 		__dirty = true;
 		__transformDirty = true;
 		__owner.__setRenderDirty();
@@ -1034,12 +1173,18 @@ private typedef GraphicsCommandRecord =
 		}
 	}
 
-	@:noCompletion private static function __colorsToFloat(values:Dynamic):Array<Float>
+	@:noCompletion private static function __colorsToFloat(values:Array<Int>):Array<Float>
 	{
 		if (values == null) return null;
 		var result:Array<Float> = [];
 		for (i in 0...values.length) result.push(values[i]);
 		return result;
+	}
+
+	private static function __intVectorToArray(values:Vector<Int>):Array<Float>
+	{
+		if (values == null) return null;
+		return [for (value in values) value];
 	}
 
 	@:noCompletion private static inline function __colorToFlight(value:Int):Float

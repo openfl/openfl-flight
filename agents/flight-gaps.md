@@ -37,6 +37,7 @@ Flight-hx producer manifest.
 | [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
+| [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Keep separate coordinate data for each `Graphics.drawPath` call in a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke` |
 | [flight-shader-filter-inputs-web.patch](../scripts/flight-shader-filter-inputs-web.patch) | `effects-gl/src/glCustomShaderEffect.ts` | Bind the named bitmap inputs supplied by a ShaderFilter | `6a8cec1` | `PublicStageWebSmoke` on Chromium |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
@@ -127,6 +128,10 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
 - `Graphics` keeps the current stroke when a shader or blend change starts a
   new shape segment. The paint callback receives a retained node handle for
   the segment that the native renderer will draw.
+- `Graphics` uses Flight's scale9 command mapper with the OpenFL owner's grid
+  and the bounds of the complete drawing. The desktop bridge maps retained
+  shape commands through the same Flight operation. The Stage probes check
+  the fixed corner bands and scaled center using rectangle and path commands.
 
 ## Carried desktop bitmap caches and filter passes
 

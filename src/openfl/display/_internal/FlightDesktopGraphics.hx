@@ -12,6 +12,7 @@ import openfl.display.Shader;
 import openfl.display.SpreadMethod;
 import openfl.display.TriangleCulling;
 import openfl.geom.Matrix;
+import openfl.geom.Rectangle;
 
 #if hl
 private typedef CommandBytes = hl.Bytes;
@@ -46,6 +47,9 @@ class FlightDesktopGraphics
 	{
 		if (!GraphicsAbi.copy(shape, source)) throw new haxe.Exception("Flight could not copy the shape commands.");
 	}
+
+	public static inline function mapScale9(shape:DisplayNode, source:DisplayNode, grid:Rectangle, bounds:Rectangle, scaleX:Float, scaleY:Float):Bool
+		return GraphicsAbi.mapScale9(shape, source, grid.x, grid.y, grid.width, grid.height, bounds.width, bounds.height, scaleX, scaleY);
 
 	public static inline function copyActiveStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Void
 	{
@@ -137,6 +141,10 @@ private extern class GraphicsAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy") #else @:native("openfl_desktop_graphics_copy") #end
 	static function copy(shape:DisplayNode, source:DisplayNode):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_graphics_map_scale9") #else @:native("openfl_desktop_graphics_map_scale9") #end
+	static function mapScale9(shape:DisplayNode, source:DisplayNode, x:Float, y:Float, width:Float, height:Float,
+		boundsWidth:Float, boundsHeight:Float, scaleX:Float, scaleY:Float):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy_styles") #else @:native("openfl_desktop_graphics_copy_styles") #end
 	static function copyStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Bool;

@@ -1333,6 +1333,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 				__worldShader = __shader == null ? renderParent.__shader : __shader;
 				__worldScale9Grid = __scale9Grid == null ? renderParent.__scale9Grid : __scale9Grid;
 			}
+			#if (openfl_flight_web || openfl_flight_native_host)
+			if (__graphics != null) __graphics.__syncScale9();
+			#end
 		}
 		if (updateChildren && __mask != null) __mask.__update(transformOnly, true);
 	}

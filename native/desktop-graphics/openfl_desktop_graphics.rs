@@ -8,8 +8,9 @@ use flight_sdk::{
     get_node_local_bounds_rectangle, get_node_world_matrix, intersect_paths, inverse_matrix,
     martinez_path_boolean_kernel, multiply_matrix, set_node2d_clip, transform_path,
 };
-use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, append_shape_elliptical_arc_to,
-    append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, register_default_shape_bounds_commands};
+use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
+    append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
+    register_default_shape_bounds_commands};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d};
 use serde_json::Value;
 
@@ -195,4 +196,45 @@ pub unsafe extern "C" fn openfl_desktop_graphics_copy(out: *const crate::FlightN
         let source = source.node.read().unwrap();
         copy_shape_commands(&out, &*source);
     })).is_ok();
+}
+
+fn scale9_axis(start: f64, center: f64, size: f64, scale: f64) -> impl Fn(f64) -> f64 {
+    let border = size - center;
+    let room = size * scale - border;
+    move |position| {
+        if position <= start {
+            if room < 0.0 { position * size * scale / border } else { position }
+        } else if position >= start + center {
+            let edge = position - center;
+            if room < 0.0 { edge * size * scale / border } else { edge + room }
+        } else if room < 0.0 {
+            start * size * scale / border
+        } else {
+            start + room * (position - start) / center
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
+    out: *const crate::FlightNode, source: *const crate::FlightNode, x: f64, y: f64, width: f64, height: f64,
+    bounds_width: f64, bounds_height: f64, scale_x: f64, scale_y: f64,
+) -> bool {
+    let Some(out) = (unsafe { crate::ffi_node_handle(out) }) else { return false; };
+    let Some(source) = (unsafe { crate::ffi_node_handle(source) }) else { return false; };
+    let Some(target) = crate::ffi_node_concrete::<Shape>(out) else { return false; };
+    let Some(source) = crate::ffi_node_concrete::<Shape>(source) else { return false; };
+    if Arc::ptr_eq(&target, &source) { return false; }
+    let mapper = ShapeScale9Mapper {
+        map_x: Arc::new(scale9_axis(x, width, bounds_width, scale_x)),
+        map_y: Arc::new(scale9_axis(y, height, bounds_height, scale_y)),
+    };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        {
+            let source = source.read().unwrap();
+            let mut target = target.write().unwrap();
+            map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper);
+        }
+        flight_sdk::node::contract::invalidate_content(&out.node);
+    })).is_ok()
 }

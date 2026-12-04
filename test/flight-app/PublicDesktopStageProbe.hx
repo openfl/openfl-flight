@@ -66,6 +66,7 @@ class PublicDesktopStageProbe
 		sampledTiles.addTile(new Tile(0, 0, 0, 6, 6));
 		root.addChild(sampledTiles);
 		final sampledFill = new StageSamplingFixture(root);
+		StageScale9Fixture.add(root, 126, 42);
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);
 		final displacementMap = addDisplacementFilters(root);
