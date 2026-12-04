@@ -35,9 +35,13 @@ typedef FlightDesktopPointerEvent =
 typedef FlightDesktopTouchContact =
 {
 	final id:Int;
+	final fingerId:Int;
+	final deviceId:Int;
 	final width:Float;
 	final height:Float;
 	final pressure:Float;
+	final dx:Float;
+	final dy:Float;
 }
 
 #if hl
@@ -59,7 +63,7 @@ private typedef RecordPointer = cpp.Star<cpp.UInt8>;
 @:noCompletion
 class FlightDesktopPointerInput
 {
-	private final record = Bytes.alloc(48);
+	private final record = Bytes.alloc(72);
 	private var input:PointerInputHandle;
 
 	private function new() {}
@@ -81,7 +85,8 @@ class FlightDesktopPointerInput
 			final modifiers = record.get(2);
 			final kind = record.get(3);
 			final contact:FlightDesktopTouchContact = kind == 1 ? {
-				id: record.getInt32(4), width: record.getDouble(24), height: record.getDouble(32), pressure: record.getFloat(40)
+				id: record.getInt32(4), width: record.getDouble(24), height: record.getDouble(32), pressure: record.getFloat(40),
+				fingerId: record.getInt32(48), deviceId: record.getInt32(52), dx: record.getDouble(56), dy: record.getDouble(64)
 			} : null;
 			listener({
 				action: record.get(0),
@@ -118,7 +123,7 @@ private extern class DesktopPointerAbi
 	#if hl @:hlNative("flight", "openfl_desktop_pointer_attach") #else @:native("openfl_attach_desktop_pointer") #end
 	static function attach(window:NativeWindowHandle, winit:Bool):PointerInputHandle;
 
-	#if hl @:hlNative("flight", "openfl_desktop_pointer_read") #else @:native("openfl_read_desktop_pointer") #end
+	#if hl @:hlNative("flight", "openfl_desktop_pointer_read_with_touch") #else @:native("openfl_read_desktop_pointer_with_touch") #end
 	static function read(input:PointerInputHandle, destination:RecordPointer):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_pointer_detach") #else @:native("openfl_detach_desktop_pointer") #end

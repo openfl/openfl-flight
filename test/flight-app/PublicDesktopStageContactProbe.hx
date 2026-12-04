@@ -90,7 +90,7 @@ class PublicDesktopStageContactProbe
 				};
 				@:privateAccess window.__onDesktopPointer({action: nativeAction, button: 0, control: false, alt: false, shift: false,
 					command: false, x: x, y: 30.49, deltaX: 0, deltaY: 0, timeStamp: 0, wheelPixels: false, fromTouch: false,
-					contact: {id: id, width: 0, height: 0, pressure: pressure}});
+					contact: {id: id, fingerId: id, deviceId: 0, width: 0, height: 0, pressure: pressure, dx: 0, dy: 0}});
 				#end
 			}
 

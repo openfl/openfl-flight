@@ -4,6 +4,7 @@ package flighthost;
 #if openfl_flight_desktop_input
 import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 import flighthost.WindowHost.WindowMouseAction;
+import flighthost.WindowHost.WindowTouchAction;
 #end
 #if openfl_flight_desktop_keyboard
 import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
@@ -59,7 +60,26 @@ class DesktopInput
 	#if openfl_flight_desktop_input
 	private function publishWindowPointer(target:WindowHost, event:FlightDesktopPointerEvent):Void
 	{
-		if (event.contact != null || target.mouse.isEmpty()) return;
+		final contact = event.contact;
+		if (contact != null)
+		{
+			if (target.touch.isEmpty()) return;
+			final metrics = target.operations.measure();
+			if (metrics.width == 0 || metrics.height == 0) return;
+			final action:WindowTouchAction = switch (event.action)
+			{
+				case DOWN: START;
+				case MOVE: WindowTouchAction.MOVE;
+				case UP: END;
+				case CANCEL: WindowTouchAction.CANCEL;
+				default: return;
+			};
+			target.touch.dispatch({action: action, id: contact.fingerId, device: contact.deviceId,
+				x: event.x / metrics.width, y: event.y / metrics.height, pressure: contact.pressure,
+				dx: winit == null ? contact.dx / metrics.width : null, dy: winit == null ? contact.dy / metrics.height : null});
+			return;
+		}
+		if (target.mouse.isEmpty()) return;
 		final action:WindowMouseAction = switch (event.action)
 		{
 			case DOWN, UP: Button(event.action == DOWN, event.button, event.x, event.y);

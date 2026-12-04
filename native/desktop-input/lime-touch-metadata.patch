@@ -1,0 +1,158 @@
+diff --git a/crates/flight-input/src/types.rs b/crates/flight-input/src/types.rs
+--- a/crates/flight-input/src/types.rs
++++ b/crates/flight-input/src/types.rs
+@@ -182,6 +182,10 @@
+     pub width: f64,
+     pub x: f64,
+     pub y: f64,
++    /// Native touch device, before normalization to a pointer ID.
++    pub touch_device_id: i32,
++    /// Native contact ID, before normalization to a pointer ID.
++    pub touch_finger_id: i32,
+ }
+
+ /// One normalized text event (TS `InputTextData`).
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -247,8 +247,8 @@
+     modifiers: Mutex<Mod>,
+     pointer_position: Mutex<(f32, f32)>,
+     pointer_buttons: AtomicU32,
+-    touch_ids: Mutex<BTreeMap<u64, i32>>,
+-    primary_touch: Mutex<Option<u64>>,
++    touch_ids: Mutex<BTreeMap<(u64, u64), i32>>,
++    primary_touch: Mutex<Option<(u64, u64)>>,
+     gamepads: Mutex<BTreeMap<i32, InputGamepadConnectData>>,
+     trigger_buttons: Mutex<BTreeMap<(i32, i32), bool>>,
+     commands: Mutex<Vec<SdlWindowCommand>>,
+@@ -2012,6 +2012,7 @@
+             } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(
+                     timestamp,
++                    touch_id,
+                     finger_id,
+                     x,
+                     y,
+@@ -2035,6 +2036,7 @@
+             } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(
+                     timestamp,
++                    touch_id,
+                     finger_id,
+                     x,
+                     y,
+@@ -2056,7 +2058,7 @@
+                 window_id,
+                 ..
+             } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+-                self.dispatch_touch(timestamp, finger_id, x, y, dx, dy, pressure, TouchPhase::Up);
++                self.dispatch_touch(timestamp, touch_id, finger_id, x, y, dx, dy, pressure, TouchPhase::Up);
+             }
+             Event::FingerCanceled {
+                 timestamp,
+@@ -2072,6 +2074,7 @@
+             } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(
+                     timestamp,
++                    touch_id,
+                     finger_id,
+                     x,
+                     y,
+@@ -2263,6 +2266,7 @@
+     fn dispatch_touch(
+         &self,
+         timestamp: u64,
++        device: u64,
+         finger: u64,
+         x: f32,
+         y: f32,
+@@ -2271,26 +2275,27 @@
+         pressure: f32,
+         phase: TouchPhase,
+     ) {
++        let contact = (device, finger);
+         let pointer_id = {
+             let mut ids = self.state.touch_ids.lock().unwrap();
+-            if let Some(pointer_id) = ids.get(&finger) {
++            if let Some(pointer_id) = ids.get(&contact) {
+                 *pointer_id
+             } else {
+                 let used: BTreeSet<i32> = ids.values().copied().collect();
+                 let pointer_id = (1..).find(|id| !used.contains(id)).unwrap_or(i32::MAX);
+-                ids.insert(finger, pointer_id);
++                ids.insert(contact, pointer_id);
+                 pointer_id
+             }
+         };
+         let is_primary = {
+             let mut primary = self.state.primary_touch.lock().unwrap();
+             if primary.is_none() {
+-                *primary = Some(finger);
+-            }
+-            *primary == Some(finger)
++                *primary = Some(contact);
++            }
++            *primary == Some(contact)
+         };
+         let active = matches!(phase, TouchPhase::Down | TouchPhase::Move);
+-        let data = build_sdl_touch_data(
++        let mut data = build_sdl_touch_data(
+             pointer_id,
+             x,
+             y,
+@@ -2304,6 +2309,8 @@
+             *self.state.modifiers.lock().unwrap(),
+             timestamp,
+         );
++        data.touch_device_id = device as i32;
++        data.touch_finger_id = finger as i32;
+         for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
+             match phase {
+                 TouchPhase::Down => (sink.pointer_down)(&data),
+@@ -2313,9 +2320,9 @@
+             }
+         }
+         if matches!(phase, TouchPhase::Up | TouchPhase::Cancel) {
+-            self.state.touch_ids.lock().unwrap().remove(&finger);
++            self.state.touch_ids.lock().unwrap().remove(&contact);
+             let mut primary = self.state.primary_touch.lock().unwrap();
+-            if *primary == Some(finger) {
++            if *primary == Some(contact) {
+                 *primary = self.state.touch_ids.lock().unwrap().keys().next().copied();
+             }
+         }
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -158,7 +158,8 @@
+     modifiers: Mutex<ModifiersState>,
+     pointer_position: Mutex<(f64, f64)>,
+     pointer_buttons: AtomicU32,
++    touch_devices: Mutex<BTreeMap<DeviceId, i32>>,
+     close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
+     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     cursor_leave_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
+@@ -783,7 +784,8 @@
+             modifiers: Mutex::new(ModifiersState::empty()),
+             pointer_position: Mutex::new((0.0, 0.0)),
+             pointer_buttons: AtomicU32::new(0),
++            touch_devices: Mutex::new(BTreeMap::new()),
+             close_listeners: Mutex::new(Vec::new()),
+             lifecycle_listeners: Mutex::new(Vec::new()),
+             cursor_leave_listeners: Mutex::new(Vec::new()),
+             move_listeners: Mutex::new(Vec::new()),
+@@ -1514,6 +1516,12 @@
+         let logical = touch.location.to_logical::<f64>(self.scale_factor());
+         data.x = logical.x;
+         data.y = logical.y;
++        data.touch_device_id = {
++            let mut devices = self.state.touch_devices.lock().unwrap();
++            let next_id = devices.len() as i32 + 1;
++            *devices.entry(touch.device_id).or_insert(next_id)
++        };
++        data.touch_finger_id = touch.id as i32;
+         for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
+             match touch.phase {
+                 TouchPhase::Started => (sink.pointer_down)(&data),

@@ -5,6 +5,7 @@ import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
 import lime.ui.MouseButton;
 import lime.ui.MouseWheelMode;
+import lime.ui.Touch;
 import lime.ui.Window;
 
 /** The application and modules associated with the active Flight window. **/
@@ -23,6 +24,7 @@ class Application extends Module
 
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
+	private var touchCallbacksAttached = false;
 
 	private static function __init__():Void
 	{
@@ -44,6 +46,8 @@ class Application extends Module
 		meta = new Map();
 		modules = [];
 		onUpdate.add(update);
+		attachTouchCallbacks();
+		onExit.add(_ -> detachTouchCallbacks(), false, -1000);
 	}
 
 	public function addModule(module:IModule):Void
@@ -67,6 +71,10 @@ class Application extends Module
 	public function onMouseUp(x:Float, y:Float, button:MouseButton):Void {}
 	public function onMouseWheel(deltaX:Float, deltaY:Float, deltaMode:MouseWheelMode):Void {}
 	public function onTextInput(text:String):Void {}
+	public function onTouchCancel(touch:Touch):Void {}
+	public function onTouchEnd(touch:Touch):Void {}
+	public function onTouchMove(touch:Touch):Void {}
+	public function onTouchStart(touch:Touch):Void {}
 	public function onWindowClose():Void {}
 	public function onWindowCreate():Void {}
 	public function onWindowFocusIn():Void {}
@@ -77,6 +85,7 @@ class Application extends Module
 	private function bind(host:WindowHost):Window
 	{
 		for (window in __windows) if (window.host == host) return window;
+		attachTouchCallbacks();
 		final window = new Window(this, host);
 		__windows.push(window);
 		final primary = __window == null;
@@ -93,6 +102,25 @@ class Application extends Module
 		if (primary) onWindowCreate();
 		onCreateWindow.dispatch(window);
 		return window;
+	}
+
+	private function attachTouchCallbacks():Void
+	{
+		if (touchCallbacksAttached) return;
+		touchCallbacksAttached = true;
+		Touch.onCancel.add(onTouchCancel);
+		Touch.onEnd.add(onTouchEnd);
+		Touch.onMove.add(onTouchMove);
+		Touch.onStart.add(onTouchStart);
+	}
+
+	private function detachTouchCallbacks():Void
+	{
+		touchCallbacksAttached = false;
+		Touch.onCancel.remove(onTouchCancel);
+		Touch.onEnd.remove(onTouchEnd);
+		Touch.onMove.remove(onTouchMove);
+		Touch.onStart.remove(onTouchStart);
 	}
 
 	private function bindPrimary(window:Window):Void

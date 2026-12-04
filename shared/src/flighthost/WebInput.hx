@@ -8,12 +8,14 @@ import flight.esm.types.host.Types.InputIngressSource;
 import flight.esm.types.input.Types.InputManagerRaw;
 import flight.esm.types.input.Types.InputPointerData;
 import flighthost.WindowHost.WindowMouseAction;
+import flighthost.WindowHost.WindowTouchAction;
 import js.html.CanvasElement;
 import js.html.Event;
 import js.html.FocusEvent;
 import js.html.InputElement;
 import js.html.InputEvent;
 import js.html.KeyboardEvent;
+import js.html.TouchEvent;
 import js.lib.WeakMap;
 
 /** Attaches Flight ingress once for a canvas. Facades subscribe to the manager's signals. **/
@@ -21,6 +23,7 @@ import js.lib.WeakMap;
 class WebInput
 {
 	private static final sources = new WeakMap<WebInput>();
+	private static final touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
 
 	public final events = new WindowEvents();
 	public var window:WindowHost;
@@ -55,6 +58,8 @@ class WebInput
 		});
 		Input.attachKeyboardInput(HostWeb.webHostInputIngress, manager, source, {preventDefault: false});
 		Input.attachTextInput(HostWeb.webHostInputIngress, manager, source);
+		for (type in touchTypes)
+			canvas.addEventListener(type, publishTouch, {passive: false});
 		watch(canvas);
 		sources.set(canvas, this);
 	}
@@ -70,6 +75,8 @@ class WebInput
 		Input.detachWheelInput(manager, mouseSource);
 		Input.detachKeyboardInput(manager, source);
 		Input.detachTextInput(manager, source);
+		for (type in touchTypes)
+			canvas.removeEventListener(type, publishTouch);
 		window = null;
 	}
 
@@ -103,6 +110,31 @@ class WebInput
 	private function publishMouse(action:WindowMouseAction):Void
 	{
 		if (window != null) window.mouse.dispatch({action: action, preventDefault: preventMouseDefault});
+	}
+
+	private function publishTouch(event:TouchEvent):Void
+	{
+		final target = window;
+		if (target == null || target.touch.isEmpty()) return;
+		if (event.cancelable) event.preventDefault();
+		final bounds = canvas.getBoundingClientRect();
+		if (bounds.width == 0 || bounds.height == 0) return;
+		final action:WindowTouchAction = switch (event.type)
+		{
+			case "touchstart": START;
+			case "touchmove": MOVE;
+			case "touchend": END;
+			default: CANCEL;
+		};
+		// DOM Touch identifiers and force are distinct from the pointer metadata used by OpenFL.
+		for (index in 0...event.changedTouches.length)
+		{
+			if (window != target) break;
+			final touch = event.changedTouches[index];
+			target.touch.dispatch({action: action, id: touch.identifier, device: null,
+				x: (touch.clientX - bounds.left) / bounds.width, y: (touch.clientY - bounds.top) / bounds.height,
+				dx: null, dy: null, pressure: touch.force});
+		}
 	}
 
 	public function takeKeyboardEvent():KeyboardEvent

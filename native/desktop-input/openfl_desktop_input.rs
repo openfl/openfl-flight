@@ -158,13 +158,26 @@ pub unsafe extern "C" fn openfl_read_desktop_pointer(
     input: *mut DesktopPointerInput,
     destination: *mut u8,
 ) -> bool {
+    unsafe { read_desktop_pointer(input, destination, 48) }
+}
+
+/// Copies one event and its native touch metadata into a 72-byte record.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_read_desktop_pointer_with_touch(
+    input: *mut DesktopPointerInput,
+    destination: *mut u8,
+) -> bool {
+    unsafe { read_desktop_pointer(input, destination, 72) }
+}
+
+unsafe fn read_desktop_pointer(input: *mut DesktopPointerInput, destination: *mut u8, length: usize) -> bool {
     let Some(input) = (unsafe { input.as_ref() }) else { return false };
     if destination.is_null() {
         return false;
     }
     let Ok(mut queue) = input.pending.lock() else { return false };
     let Some((action, event)) = queue.pop_front() else { return false };
-    let bytes = unsafe { std::slice::from_raw_parts_mut(destination, 48) };
+    let bytes = unsafe { std::slice::from_raw_parts_mut(destination, length) };
     bytes[0] = action as u8;
     bytes[1] = event.wheel_mode as u8;
     bytes[2] = u8::from(event.ctrl_key)
@@ -180,6 +193,12 @@ pub unsafe extern "C" fn openfl_read_desktop_pointer(
         bytes[32..40].copy_from_slice(&event.height.to_le_bytes());
         bytes[40..44].copy_from_slice(&event.pressure.to_le_bytes());
         bytes[44..48].fill(0);
+        if length == 72 {
+            bytes[48..52].copy_from_slice(&event.touch_finger_id.to_le_bytes());
+            bytes[52..56].copy_from_slice(&event.touch_device_id.to_le_bytes());
+            bytes[56..64].copy_from_slice(&event.delta_x.to_le_bytes());
+            bytes[64..72].copy_from_slice(&event.delta_y.to_le_bytes());
+        }
     } else {
         bytes[3] = if event.pointer_type == PointerType::Mouse && !event.is_primary { 2 } else { 0 };
         bytes[4..8].copy_from_slice(&event.button.to_le_bytes());

@@ -17,6 +17,9 @@ OpenflDesktopPointerInput *openfl_attach_desktop_pointer(const void *window, boo
    Touch records store the ID at 4, size at 24 and 32, and float pressure at 40. */
 bool openfl_read_desktop_pointer(OpenflDesktopPointerInput *input, uint8_t *destination);
 
+/* The 72-byte record appends the native touch ID, device ID, and two f64 deltas. */
+bool openfl_read_desktop_pointer_with_touch(OpenflDesktopPointerInput *input, uint8_t *destination);
+
 void openfl_detach_desktop_pointer(OpenflDesktopPointerInput *input);
 
 #ifdef __cplusplus

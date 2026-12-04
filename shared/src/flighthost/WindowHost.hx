@@ -36,6 +36,26 @@ typedef WindowMouse =
 	final preventDefault:Void->Void;
 }
 
+enum abstract WindowTouchAction(Int)
+{
+	var START = 0;
+	var MOVE = 1;
+	var END = 2;
+	var CANCEL = 3;
+}
+
+typedef WindowTouch =
+{
+	final action:WindowTouchAction;
+	final id:Int;
+	final device:Null<Int>;
+	final x:Float;
+	final y:Float;
+	final dx:Null<Float>;
+	final dy:Null<Float>;
+	final pressure:Float;
+}
+
 typedef WindowOperations =
 {
 	final measure:Void->WindowMetrics;
@@ -59,6 +79,7 @@ class WindowHost
 	public final update = new HostSignal<Int>();
 	public final keyboard = new HostSignal<WindowKey>();
 	public final mouse = new HostSignal<WindowMouse>();
+	public final touch = new HostSignal<WindowTouch>();
 	public final textInput = new HostSignal<String>();
 
 	public static function observeOpened(listener:(WindowHost, Map<String, String>)->Void):Void->Void
@@ -81,6 +102,7 @@ class WindowHost
 			update.clear();
 			keyboard.clear();
 			mouse.clear();
+			touch.clear();
 			textInput.clear();
 		});
 	}

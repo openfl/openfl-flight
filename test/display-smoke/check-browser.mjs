@@ -25,6 +25,7 @@ const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
 const limeAudio = process.argv[3] === '--lime-audio';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
+const sharedLimeTouch = process.argv[3] === '--shared-lime-touch';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageContact = process.argv[3] === '--public-stage-contact';
@@ -418,6 +419,10 @@ try {
   } else if (sharedLimeBootstrap) {
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Lime bootstrap shared window and metadata');
     console.log('PASS Lime and OpenFL share the existing window, context and close events');
+  } else if (sharedLimeTouch) {
+    const trace = await until(() => evaluate('document.body?.dataset.limeTouch'), 'Lime touch event trace');
+    console.log(trace);
+    console.log('PASS Lime touch IDs, pressure, deltas, cancellation and browser mouse emulation');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset', renderReadinessTimeout);

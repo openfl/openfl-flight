@@ -40,5 +40,6 @@ export const nativeOverlayPatches = [
   'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-graphics/shape-triangles.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
+  'native/desktop-input/lime-touch-metadata.patch',
   'native/desktop-window/winit-surface-alpha.patch',
 ];

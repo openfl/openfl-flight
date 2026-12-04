@@ -2,6 +2,7 @@ package lime.ui;
 
 import flighthost.WindowHost;
 import flighthost.WindowHost.WindowMouse;
+import flighthost.WindowHost.WindowTouch;
 import flighthost.WindowHost.WindowWheelMode;
 import lime.app.Application;
 import lime.app.Event;
@@ -49,6 +50,13 @@ class Window
 
 	private final host:WindowHost;
 	private var requestingClose = false;
+	private final touches = new Map<String, Touch>();
+	private final touchPool:Array<Touch> = [];
+	#if (js && html5)
+	private static var nextTouchWindowId = 0;
+	private final touchWindowId = nextTouchWindowId++;
+	private var primaryTouch:Touch;
+	#end
 
 	private function new(application:Application, host:WindowHost)
 	{
@@ -63,11 +71,69 @@ class Window
 			if (key.down) onKeyDown.dispatch(key.code, key.modifier) else onKeyUp.dispatch(key.code, key.modifier);
 		});
 		host.mouse.subscribe(dispatchMouse);
+		host.touch.subscribe(dispatchTouch);
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
 		host.events.subscribeClose(() -> {
 			context = null;
+			touches.clear();
+			touchPool.resize(0);
+			#if (js && html5)
+			primaryTouch = null;
+			#end
 			if (!requestingClose) onClose.dispatch();
 		});
+	}
+
+	private function dispatchTouch(record:WindowTouch):Void
+	{
+		final device = record.device ?? #if (js && html5) touchWindowId #else 0 #end;
+		final key = '$device:${record.id}';
+		var touch = touches.get(key);
+		if (record.action == START)
+		{
+			if (touch != null) return;
+			touch = touchPool.pop() ?? new Touch(0, 0, 0, 0, 0, 0, 0);
+			touch.device = device;
+			touch.id = record.id;
+			touches.set(key, touch);
+		}
+		else if (touch == null) return;
+		touch.dx = record.dx ?? (record.action == START ? 0 : record.x - touch.x);
+		touch.dy = record.dy ?? (record.action == START ? 0 : record.y - touch.y);
+		touch.x = record.x;
+		touch.y = record.y;
+		touch.pressure = record.pressure;
+
+		switch (record.action)
+		{
+			case START: Touch.onStart.dispatch(touch);
+			case MOVE: Touch.onMove.dispatch(touch);
+			case END: Touch.onEnd.dispatch(touch);
+			case CANCEL: Touch.onCancel.dispatch(touch);
+		}
+		if (host.events.closed) return;
+		#if (js && html5)
+		if (record.action == START && primaryTouch == null) primaryTouch = touch;
+		if (primaryTouch == touch)
+		{
+			final metrics = host.operations.measure();
+			final x = record.x * metrics.width;
+			final y = record.y * metrics.height;
+			switch (record.action)
+			{
+				case START: onMouseDown.dispatch(x, y, 0);
+				case MOVE: onMouseMove.dispatch(x, y);
+				case END: onMouseUp.dispatch(x, y, 0);
+				case CANCEL:
+			}
+			if (record.action == END || record.action == CANCEL) primaryTouch = null;
+		}
+		#end
+		if ((record.action == END || record.action == CANCEL) && !host.events.closed)
+		{
+			touches.remove(key);
+			touchPool.push(touch);
+		}
 	}
 
 	private function dispatchMouse(mouse:WindowMouse):Void
