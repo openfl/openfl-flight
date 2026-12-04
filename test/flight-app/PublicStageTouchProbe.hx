@@ -18,7 +18,9 @@ import openfl.ui.Keyboard;
 import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
-#if !sys
+#if sys
+import openfl.ui.Mouse;
+#else
 import js.html.webgl.RenderingContext;
 #end
 
@@ -141,7 +143,11 @@ class PublicStageTouchProbe
 		left.addEventListener(MouseEvent.RELEASE_OUTSIDE, _ -> leftReleases++);
 		final mouseOrder:Array<String> = [];
 		right.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
-			if (event.buttonDown && mouseOrder.length == 0) mouseOrder.push("move");
+			if (event.buttonDown && mouseOrder.length == 0)
+			{
+				mouseOrder.push("move");
+				reportPhase("left-held");
+			}
 		});
 		left.addEventListener(MouseEvent.MOUSE_OUT, event -> {
 			if (event.relatedObject != null || event.localX != 70) throw "Wrong mouse-out related target or coordinates.";
@@ -374,6 +380,29 @@ class PublicStageTouchProbe
 		button.x = 45;
 		button.y = 65;
 		root.addChild(button);
+		final link = new TextField();
+		link.x = 130;
+		link.y = 60;
+		link.width = 28;
+		link.height = 20;
+		link.selectable = false;
+		link.htmlText = '<a href="event:cursor">Link</a>';
+		root.addChild(link);
+		#if sys
+		root.stage.addEventListener(KeyboardEvent.KEY_DOWN, event -> {
+			switch (event.keyCode)
+			{
+				case Keyboard.F6: Reflect.setField(button, "useHandCursor", false);
+				case Keyboard.F7: Reflect.setField(button, "useHandCursor", true);
+				case Keyboard.F8: Mouse.hide();
+				case Keyboard.F9:
+					Mouse.cursor = MouseCursor.IBEAM;
+					Mouse.show();
+				case Keyboard.F10: Mouse.cursor = MouseCursor.AUTO;
+				default:
+			}
+		});
+		#end
 		button.addEventListener(MouseEvent.MOUSE_OVER, _ -> {
 			if (Reflect.field(button, "enabled") != true || Reflect.field(button, "useHandCursor") != true
 				|| @:privateAccess button.__getCursor() != MouseCursor.BUTTON)
@@ -385,6 +414,9 @@ class PublicStageTouchProbe
 				Reflect.setField(button, field, true);
 				if (@:privateAccess button.__getCursor() != MouseCursor.BUTTON) throw "The live cursor ignored restoration of SimpleButton." + field;
 			}
+			#if sys
+			reportPhase("button-hover");
+			#end
 		});
 		final order:Array<String> = [];
 		for (entry in [

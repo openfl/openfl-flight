@@ -201,6 +201,8 @@ try {
     await pointer('mouseMoved', 70, 'none', 0);
     await pointer('mousePressed', 70, 'left', 1);
     await pointer('mouseMoved', 130, 'none', 1);
+    await waitForPhase('left-held', 'Mouse dragged from the plain Sprite onto the button Sprite');
+    assert.equal(await evaluate("document.querySelector('canvas').style.cursor"), 'default');
     await pointer('mouseReleased', 130, 'left', 0);
     for (let i = 0; i < 2; i++) {
       await pointer('mousePressed', 130, 'left', 1);
@@ -242,6 +244,9 @@ try {
       if (type === 'mouseMoved') await delay(50);
     }
     await waitForPhase('button', 'Public Stage drag bounds and drop target');
+    await until(() => evaluate("document.querySelector('canvas').style.cursor === 'text'"), 'Selectable TextField cursor');
+    await pointer('mouseMoved', 175, 'none', 0, 68);
+    await until(() => evaluate("document.querySelector('canvas').style.cursor === 'pointer'"), 'TextField link cursor');
     await pointer('mouseMoved', 90, 'none', 0, 70);
     await delay(50);
     await pointer('mousePressed', 90, 'left', 1, 70);

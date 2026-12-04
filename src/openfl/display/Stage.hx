@@ -1628,8 +1628,12 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 			#end
 			return;
 		}
-		var cursor:MouseCursor = __mouseDownLeft == null ? null : __mouseDownLeft.__getCursor();
-		if (cursor == null)
+		var cursor:MouseCursor = null;
+		if (__mouseDownLeft != null)
+		{
+			cursor = __mouseDownLeft.__getCursor();
+		}
+		else
 		{
 			for (item in (stack == null ? __mouseOutStack : stack))
 			{

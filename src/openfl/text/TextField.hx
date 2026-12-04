@@ -90,6 +90,7 @@ import openfl.geom.Rectangle;
 import openfl.text._internal.HTMLParser;
 import openfl.text._internal.TextFormatRange;
 import openfl.text._internal.UTF8String;
+import openfl.ui.MouseCursor;
 import openfl.Vector;
 
 #if openfl_flight_desktop_text
@@ -163,6 +164,7 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __fieldHeight:Float;
 	@:noCompletion private var __fieldWidth:Float;
 	@:noCompletion private var __formatByCharacter:Array<TextFormat>;
+	@:noCompletion private var __hasTextLinks = false;
 	@:noCompletion private var __fontRegistryRevision:Int;
 	#if openfl_flight_desktop_text
 	private final __desktopTextOwner:FlightDesktopNodeOwner;
@@ -339,6 +341,20 @@ class TextField extends InteractiveObject
 			}
 			return -1;
 		});
+	}
+
+	@:noCompletion private override function __getCursor():MouseCursor
+	{
+		if (__hasTextLinks)
+		{
+			final index = getCharIndexAtPoint(mouseX, mouseY);
+			if (index >= 0 && index < __formatByCharacter.length)
+			{
+				final url = __formatByCharacter[index].url;
+				if (url != null && url != "") return MouseCursor.BUTTON;
+			}
+		}
+		return __selectable ? MouseCursor.IBEAM : null;
 	}
 
 	public function getFirstCharInParagraph(charIndex:Int):Int
@@ -890,11 +906,14 @@ class TextField extends InteractiveObject
 		__htmlText = __text;
 		__isHTML = false;
 		__formatByCharacter = [];
+		__hasTextLinks = false;
 		for (i in 0...__text.length)
 		{
 			var flightFormat:FlightTextFormat = {};
 			getRichTextFormatRangeAt(flightFormat, __flightText, i);
-			__formatByCharacter.push(__fromFlightTextFormat(flightFormat));
+			final format = __fromFlightTextFormat(flightFormat);
+			__formatByCharacter.push(format);
+			if (format.url != null && format.url != "") __hasTextLinks = true;
 		}
 		__syncFlightSelection();
 		__invalidateAutoSize();
@@ -974,6 +993,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private function __syncFlightFormats():Void
 	{
+		__hasTextLinks = Lambda.exists(__formatByCharacter, format -> format.url != null && format.url != "");
 		#if openfl_flight_desktop_text
 		final ranges:Array<Array<Dynamic>> = [];
 		__forEachFormatRun((start, end, format) -> ranges.push([start, end, __toFlightTextFormat(format)]));
