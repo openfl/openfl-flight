@@ -89,10 +89,16 @@ export async function exerciseStarling(send, evaluate, output) {
           result.bitmapFont = await evaluate(bitmapFontComparison(frame, currentScene));
         }
         const back = await evaluate(`(() => {
+          const star = starling.core.Starling.current;
           const button = ${currentScene}?.getChildByName('backButton');
-          return button && { x: button.x, y: button.y, width: button.width, height: button.height };
+          if (!button) return null;
+          const bounds = button.getBounds(star.stage);
+          // Starling applies its default 15-point bottom gesture margin to
+          // the WEB platform. Part of the Back button sits inside that margin.
+          const bottom = star.stage.stageHeight - (star.ignoreSystemGestures ? 15 : 0);
+          return { x: bounds.x, y: bounds.y, width: bounds.width, height: Math.min(bounds.bottom, bottom) - bounds.y };
         })()`);
-        if (!back) throw new Error('Back button is absent');
+        if (!back || back.height <= 0) throw new Error('Back button has no clickable area inside the viewport');
         await click(send, layout.canvas, back, input);
         await poll(() => evaluate(menuReady), 1800, 'return to the menu');
         result.returned = true;
