@@ -463,11 +463,7 @@ class File extends FileReference
 	public static inline function getFileBytes(path:String):ByteArray
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		try
-		{
-			return ByteArray.fromBytes(SysFile.getBytes(path));
-		}
-		catch (_:Dynamic) throw new Error("File does not exist.", 3003);
+		return ByteArray.fromBytes(SysFile.getBytes(path));
 		#else
 		var source:FlightUInt8Array = __resolveFlight(FlightFileSystem.readBinaryFile(__getFlightFileSystemHost(), path), null);
 		if (source == null) throw new Error("File does not exist.", 3003);
@@ -484,11 +480,7 @@ class File extends FileReference
 	public static inline function getFileText(path:String):String
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		try
-		{
-			return SysFile.getContent(path);
-		}
-		catch (_:Dynamic) throw new Error("File does not exist.", 3003);
+		return SysFile.getContent(path);
 		#else
 		var result = __resolveFlight(FlightFileSystem.readTextFile(__getFlightFileSystemHost(), path), null);
 		if (result == null) throw new Error("File does not exist.", 3003);
@@ -505,12 +497,8 @@ class File extends FileReference
 	public static inline function saveBytes(path:String, bytes:ByteArray):Void
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		try
-		{
-			final storage:Bytes = bytes;
-			SysFile.saveBytes(path, storage.length == bytes.length ? storage : storage.sub(0, bytes.length));
-		}
-		catch (_:Dynamic) throw new Error("File could not be written.");
+		final storage:Bytes = bytes;
+		SysFile.saveBytes(path, storage.length == bytes.length ? storage : storage.sub(0, bytes.length));
 		#else
 		var sourceBytes:Bytes = bytes;
 		var source = new FlightUInt8Array(sourceBytes);
@@ -530,11 +518,7 @@ class File extends FileReference
 	public static inline function saveText(path:String, text:String):Void
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		try
-		{
-			SysFile.saveContent(path, text);
-		}
-		catch (_:Dynamic) throw new Error("File could not be written.");
+		SysFile.saveContent(path, text);
 		#else
 		if (!__resolveFlight(FlightFileSystem.writeTextFile(__getFlightFileSystemHost(), path, text), false))
 		{
@@ -566,7 +550,6 @@ class File extends FileReference
 	@:noCompletion private var __fileStatsDirty:Bool = false;
 	@:noCompletion private var __fileOperationGeneration:Int = 0;
 	@:noCompletion private var __readOnly:Bool = false;
-	@:noCompletion private var __urlScheme:String = "file";
 
 	/**
 		The constructor function for the File class.
@@ -895,6 +878,7 @@ class File extends FileReference
 	**/
 	override public function cancel():Void
 	{
+		if (__fileWorker == null) throw "Null access";
 		__fileWorker.cancel();
 		dispatchEvent(new Event(Event.CANCEL));
 	}
@@ -1635,6 +1619,15 @@ class File extends FileReference
 	{
 		#if lime
 		System.openFile(__path);
+		#elseif !(android || ios)
+		if (__path == null) return;
+		final path = SysFileSystem.absolutePath(__path);
+		switch (Sys.systemName())
+		{
+			case "Windows": Sys.command("start", ["", path]);
+			case "Mac": Sys.command("/usr/bin/open", [path]);
+			case "Linux": Sys.command("xdg-open", [path]);
+		}
 		#end
 	}
 
@@ -1672,9 +1665,7 @@ class File extends FileReference
 	public function resolvePath(path:String):File
 	{
 		var directoryPath:String = Path.removeTrailingSlashes(__path);
-		var result = new File('$directoryPath$separator$path');
-		result.__urlScheme = __urlScheme;
-		return result;
+		return new File('$directoryPath$separator$path');
 	}
 
 	/**
@@ -1861,7 +1852,6 @@ class File extends FileReference
 	@:noCompletion private function __fileFromEntry(entry:FlightFileEntry):File
 	{
 		var result = new File(entry.path);
-		result.__urlScheme = __urlScheme;
 		result.__readOnly = __readOnly;
 		return result;
 	}
@@ -2118,7 +2108,6 @@ class File extends FileReference
 			final snapshot = new File();
 			snapshot.__path = file.__path;
 			snapshot.__readOnly = file.__readOnly;
-			snapshot.__urlScheme = file.__urlScheme;
 			return cast snapshot;
 		}
 		#end
@@ -2506,9 +2495,7 @@ class File extends FileReference
 		#else
 		if (path == null || path == "") path = Sys.programPath();
 		#end
-		var result = new File(Path.removeTrailingSlashes(path));
-		result.__urlScheme = "app";
-		return result;
+		return new File(Path.removeTrailingSlashes(path));
 	}
 
 	@:noCompletion private static function get_applicationStorageDirectory():File
@@ -2525,9 +2512,7 @@ class File extends FileReference
 		#else
 		if (path == null || path == "") path = Sys.getCwd();
 		#end
-		var result = new File(Path.removeTrailingSlashes(path));
-		result.__urlScheme = "app-storage";
-		return result;
+		return new File(Path.removeTrailingSlashes(path));
 	}
 
 	@:noCompletion private static function get_documentsDirectory():File
@@ -2633,15 +2618,12 @@ class File extends FileReference
 	{
 		if (path != null)
 		{
-			__urlScheme = "file";
 			if (StringTools.startsWith(path, "app:"))
 			{
-				__urlScheme = "app";
 				path = StringTools.replace(path, "app:", File.applicationDirectory.nativePath);
 			}
 			else if (StringTools.startsWith(path, "app-storage:"))
 			{
-				__urlScheme = "app-storage";
 				path = StringTools.replace(path, "app-storage:", File.applicationStorageDirectory.nativePath);
 			}
 
@@ -2676,12 +2658,6 @@ class File extends FileReference
 	@:noCompletion private function get_url():String
 	{
 		var path = nativePath;
-		if (__urlScheme == "app" || __urlScheme == "app-storage")
-		{
-			var root = __urlScheme == "app" ? File.applicationDirectory.nativePath : File.applicationStorageDirectory.nativePath;
-			if (StringTools.startsWith(path, root)) path = path.substr(root.length);
-			if (!StringTools.startsWith(path, "/") && !StringTools.startsWith(path, "\\")) path = "/" + path;
-		}
 
 		#if windows
 		// convert to forward slashes for URLs
@@ -2696,7 +2672,7 @@ class File extends FileReference
 		// keep path separators and drive colon unescaped
 		encoded = StringTools.replace(encoded, "%2F", "/");
 		encoded = StringTools.replace(encoded, "%3A", ":");
-		return __urlScheme == "file" ? "file://" + encoded : __urlScheme + ":" + encoded;
+		return "file://" + encoded;
 	}
 
 	@:noCompletion private function set_url(value:String):String
@@ -2707,11 +2683,10 @@ class File extends FileReference
 		}
 
 		var resolveFromDirectory:File = null;
-		var scheme = "file";
 		var schemeRegex = ~/^(.+?):/;
 		if (schemeRegex.match(value))
 		{
-			scheme = schemeRegex.matched(1);
+			var scheme = schemeRegex.matched(1);
 			if (scheme == "app")
 			{
 				resolveFromDirectory = File.applicationDirectory;
@@ -2737,8 +2712,6 @@ class File extends FileReference
 		{
 			nativePath = value;
 		}
-		__urlScheme = scheme;
-
 		return url;
 	}
 
@@ -2763,13 +2736,11 @@ class File extends FileReference
 
 	@:noCompletion private function get_parent():File
 	{
-		var path = Path.removeTrailingSlashes(__path).split("\\").join("/");
-		if (path == "" || path == "/" || ~/^[A-Za-z]:$/.match(path)) return null;
-		var parentPath = (#if (flight >= "0.6.0" && (hl || cpp)) Path.directory(path) #else FlightFileSystem.getFileDirectoryName(path) #end);
-		if (StringTools.startsWith(path, "/")) parentPath = "/" + parentPath;
-		if (parentPath == "" || parentPath == path) return null;
-		var result = new File(parentPath);
-		result.__urlScheme = __urlScheme;
+		final path = Path.removeTrailingSlashes(__path);
+		var boundary = path.lastIndexOf(separator);
+		if (boundary == path.indexOf(separator)) boundary++;
+		if (boundary <= 0) return null;
+		var result = new File(path.substring(0, boundary));
 		result.__readOnly = __readOnly;
 		return result;
 	}

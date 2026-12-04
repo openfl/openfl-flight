@@ -139,22 +139,17 @@ OpenFL 9.5.2 sources.
   otherwise program/current/home paths, so they need not equal the 9.5.2 values. Flight also lacks
   the full metadata, permission, hidden-file, real-path, symlink, watch, backup, package, and
   downloaded-file contract.
-- [ ] **Owner builder3.** Reference `exists`/`isDirectory` query Haxe `FileSystem`. Reference
-  `isHidden` uses Windows `attrib` output there and a leading dot elsewhere. The adapter uses Flight
-  stat data and treats a leading dot as hidden on every target. It additionally exports
-  `isSymbolicLink` and `spaceAvailable`, which are not public members of the supplied OpenFL 9.5.2
-  `File` source.
-- [ ] **Owner builder3.** Reference `nativePath` resolves `app:` and `app-storage:` prefixes,
-  expands `%VAR%` on Windows, appends a separator to trailing drive colons, rejects unrooted
-  non-Windows paths without a directory component, refreshes stats, and applies native separators.
-  Its URL setter then strips five characters regardless of the recognized scheme. The adapter
-  deliberately preserves schemes, strips their actual lengths, and makes `app:` read-only.
-- [ ] **Owner builder3.** Reference `url` emits `file://` plus a URL-encoded slash-normalized path;
-  `parent` derives the directory and returns null at the filesystem root. Adapter outputs
-  `app:`/`app-storage:` for its tracked virtual roots, an intentional extension tied to its
-  corrected scheme handling.
-- [ ] **Owner builder3.** Compare synchronous File byte/text helpers, errors and the virtual-root
-  contract. The native path uses system file operations.
+- [x] `exists` and `isDirectory` query Haxe `FileSystem`. `isHidden` uses the
+  Windows attribute or a leading dot on other targets. The `File` declaration
+  matches 9.5.2 for filesystem metadata.
+- [x] `nativePath` resolves `app:` and `app-storage:`, applies native separators,
+  and refreshes stats. The URL setter strips the first five characters of
+  either scheme, matching 9.5.2 behavior.
+- [x] `url` uses the resolved native path and returns a `file://` URL with escaped
+  path characters. `parent` matches the reference separator handling and returns
+  null for the Unix filesystem root.
+- [x] Native byte/text helpers pass filesystem errors through and write the
+  requested ByteArray range or text using Haxe system file operations.
 
 ### `File`: dialogs and path operations
 
@@ -176,9 +171,8 @@ OpenFL 9.5.2 sources.
 - [x] `clone()` creates an empty `File`, reflectively copies all accessible
   instance fields/properties while swallowing individual failures, and does not
   copy event registrations or filesystem content.
-- [ ] **Owner builder3.** Reference `resolvePath(path)` simply concatenates this path, one native
-  separator, and `path`. Adapter normalizes segments, retains known schemes, and returns
-  already-absolute paths directly.
+- [x] `resolvePath(path)` strips trailing separators from the base and appends
+  a native separator and the supplied path. It preserves literal `..` segments.
 - [x] `getRelativePath(ref, useDotDot = false)` normalizes separators and
   returns the shared-tail relative path. It returns null when no common prefix
   exists or walking upward would be required while `useDotDot` is false.
@@ -194,12 +188,10 @@ OpenFL 9.5.2 sources.
   Delete-directory optionally recurses; delete-file removes a file;
   create-directory recursively creates; directory listing throws `IOError`
   3007 for a non-directory and returns child `File` objects.
-- [ ] **Owner builder3.** Reference move is copy followed by deletion. Adapter first attempts a
-  Flight rename and falls back to copy/delete. Adapter also adds explicit null, existence,
-  destination, and read-only checks, so error timing/messages can differ from the reference.
-- [ ] **Owner builder3.** Reference `openWithDefaultApplication()` delegates to Lime
-  `System.openFile`. Adapter prefers a Flight shell launch when available and has native command
-  fallbacks, changing both availability and failure modes.
+- [x] `moveTo()` copies then deletes the original and checks whether overwrite
+  is allowed before copying.
+- [x] `openWithDefaultApplication()` delegates to Lime or invokes the platform's
+  default file launcher. A Linux probe recorded the path as a single argument.
 - [x] Native `copyToAsync`, both delete variants, listing, and `moveToAsync` use a
   worker and publish results on the caller's event loop. The guarded reference
   HashLink probe observed deferred completion and an empty `IO_ERROR` for a

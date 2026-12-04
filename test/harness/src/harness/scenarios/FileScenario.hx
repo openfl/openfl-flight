@@ -18,6 +18,13 @@ class FileScenario {
 			root.createDirectory();
 			var appChild = new File("app:/assets/example.txt");
 			var storageChild = new File("app-storage:/state/example.txt");
+			var appURL = new File();
+			appURL.url = "app:/assets/example.txt";
+			var storageURL = new File();
+			storageURL.url = "app-storage:/state/example.txt";
+			var spaced = root.resolvePath("a b.txt");
+			var decoded = new File();
+			decoded.url = spaced.url;
 			var empty = new File();
 			var unresolvedParent = root.resolvePath("nested/../literal.txt");
 			var cancelWithoutWorkerThrows = false;
@@ -29,6 +36,9 @@ class FileScenario {
 			result.pathContracts = {
 				appPrefixResolved: appChild.nativePath == File.applicationDirectory.nativePath + File.separator + "assets" + File.separator + "example.txt",
 				appStoragePrefixResolved: storageChild.nativePath == File.applicationStorageDirectory.nativePath + File.separator + "state" + File.separator + "example.txt",
+				appURLResolvesToNativePath: appURL.nativePath == appChild.nativePath,
+				appStorageURLKeepsReferenceSuffix: storageURL.nativePath.indexOf("torage:") != -1,
+				appPathsReturnFileURLs: StringTools.startsWith(appChild.url, "file://") && StringTools.startsWith(storageChild.url, "file://"),
 				asyncMethodsPresent: root.copyToAsync != null && root.deleteDirectoryAsync != null && root.deleteFileAsync != null
 					&& root.getDirectoryListingAsync != null && root.moveToAsync != null,
 				browseMethodsPresent: root.browse != null && root.browseForDirectory != null && root.browseForOpen != null
@@ -38,6 +48,7 @@ class FileScenario {
 				emptyFileNameIsNull: empty.name == null,
 				fileModes: [Std.string(FileMode.APPEND), Std.string(FileMode.READ), Std.string(FileMode.UPDATE), Std.string(FileMode.WRITE)],
 				lineEndingMatchesPlatform: File.lineEnding == (#if windows "\r\n" #else "\n" #end),
+				fileURLPreservesEscapedSpace: decoded.nativePath == spaced.nativePath && StringTools.endsWith(spaced.url, "/a%20b.txt"),
 				openWithDefaultApplicationPresent: root.openWithDefaultApplication != null,
 				resolvePathRetainsDotDot: unresolvedParent.nativePath.indexOf("..") != -1,
 				separatorMatchesPlatform: File.separator == (#if windows "\\" #else "/" #end),
@@ -58,6 +69,7 @@ class FileScenario {
 			};
 			var source = root.resolvePath("alpha.txt");
 			File.saveText(source.nativePath, "flight");
+			var hidden = root.resolvePath(".hidden");
 			var bytes = new ByteArray();
 			bytes.writeByte(1);
 			bytes.writeByte(2);
@@ -69,6 +81,7 @@ class FileScenario {
 				exists: source.exists,
 				isDirectory: source.isDirectory,
 				isHidden: source.isHidden,
+				dotFileIsHidden: #if windows !hidden.isHidden #else hidden.isHidden #end,
 				name: source.name,
 				extension: source.extension,
 				type: source.type,
@@ -107,7 +120,7 @@ class FileScenario {
 			};
 
 			moved.deleteFile();
-			result.deletedFileExists = moved.exists;
+			Reflect.setField(result, "deletedFileExists", moved.exists);
 			result.browseReturnsFalse = root.browse() == false;
 			result.operationsCompleted = true;
 		} catch (error:Dynamic) {

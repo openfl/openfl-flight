@@ -17,7 +17,11 @@
     "openWithDefaultApplicationPresent": true,
     "resolvePathRetainsDotDot": true,
     "separatorMatchesPlatform": true,
-    "workingDirectoryMatchesCwd": true
+    "workingDirectoryMatchesCwd": true,
+    "appURLResolvesToNativePath": true,
+    "appStorageURLKeepsReferenceSuffix": true,
+    "appPathsReturnFileURLs": true,
+    "fileURLPreservesEscapedSpace": true
   },
   "pathOperations": {
     "canonicalPathMatches": true,
@@ -44,7 +48,8 @@
     "exists": true,
     "isHidden": false,
     "type": "txt",
-    "extraFlightPropertiesAbsent": true
+    "extraFlightPropertiesAbsent": true,
+    "dotFileIsHidden": true
   },
   "operationsCompleted": true,
   "listing": {
