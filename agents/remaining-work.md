@@ -51,10 +51,10 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
-- **Starling compile blocker.** Verify the Flash behavior for
-  `Stage.browserZoomFactor`, `Event.BROWSER_ZOOM_CHANGE`, and `Stage.color`
-  when constructing Starling's Stage. Check the `GraphicsPath.data`
-  vector returned to Starling's `Canvas.as`.
+- **Starling Stage and path diagnostics cleared.** The pinned compile accepts
+  the zoom event, Stage color and numeric path coordinates. Chromium verifies
+  the zoom event and the Royale vector conversion. See the
+  [Stage and path compatibility notes](flight-gaps.md#starling-stage-and-path-compatibility).
 - `DisplayObject` · `checklist-display.md` · [86](checklist-display.md?plain=1#L86)
 
 ### 2. Broader parity
