@@ -215,10 +215,12 @@ class PublicDesktopStageProbe
 			throw "The public concatenated color transform did not start at identity.";
 		concatenated.redOffset = 250;
 
+		var convolution:ConvolutionFilter = null;
 		stage.addEventListener(MouseEvent.CLICK, event -> {
 			if (event.stageX == 163 && event.stageY == 85)
 			{
 				filtered.filters = [];
+				convolution.divisor = 2;
 				if (filtered.cacheAsBitmap) throw "Removing filters did not release the implicit cache.";
 				mask.x = 21;
 				blendParent.blendMode = NORMAL;
@@ -272,7 +274,9 @@ class PublicDesktopStageProbe
 		convolved.graphics.beginFill(0xFFFFFF);
 		convolved.graphics.drawRect(4, 0, 1, 8);
 		convolved.graphics.endFill();
-		convolved.filters = [new ConvolutionFilter(1, 1, [0, 0, 0, 0, 0, 1, 0, 0, 0])];
+		convolved.filters = [new ColorMatrixFilter([0.0]), new ConvolutionFilter(1, 1,
+			[0, 0, 0, 0, 0, 1, 0, 0, 0], -3, 0.125, false, false, 0xFF5500, 1)];
+		convolution = cast convolved.filters[1];
 		root.addChild(convolved);
 
 		final masked = new BitmapData(2, 1, true, 0);

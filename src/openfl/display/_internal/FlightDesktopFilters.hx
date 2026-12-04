@@ -32,6 +32,8 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.filters.BitmapFilter)
+@:access(openfl.filters.ColorMatrixFilter)
+@:access(openfl.filters.ConvolutionFilter)
 @:access(openfl.filters.ShaderFilter)
 class FlightDesktopFilters
 {
@@ -103,8 +105,11 @@ class FlightDesktopFilters
 
 	private function describe(filter:BitmapFilter):Dynamic
 	{
-		if (Std.isOfType(filter, ColorMatrixFilter))
-			return {kind: "matrix", matrix: (cast filter : ColorMatrixFilter).matrix};
+		if (filter is ColorMatrixFilter)
+		{
+			final matrix:ColorMatrixFilter = cast filter;
+			return matrix.__hasFlightMatrix() ? {kind: "matrix", matrix: matrix.matrix} : null;
+		}
 		if (Std.isOfType(filter, BlurFilter))
 		{
 			final blur:BlurFilter = cast filter;
@@ -142,17 +147,8 @@ class FlightDesktopFilters
 				sourceMode: bevel.knockout ? "knockout" : "draw"
 			};
 		}
-		if (Std.isOfType(filter, ConvolutionFilter))
-		{
-			final convolution:ConvolutionFilter = cast filter;
-			final kernel = convolution.matrix;
-			if (kernel == null || kernel.length < 9) return null;
-			return {
-				kind: "ConvolutionEffect", matrixX: 3, matrixY: 3, matrix: kernel.slice(0, 9),
-				divisor: convolution.divisor, bias: convolution.bias,
-				preserveAlpha: convolution.preserveAlpha, clamp: true
-			};
-		}
+		if (filter is ConvolutionFilter)
+			return (cast filter : ConvolutionFilter).__flightOptions();
 		if (filter is DisplacementMapFilter)
 		{
 			final displacement:DisplacementMapFilter = cast filter;

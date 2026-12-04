@@ -47,6 +47,8 @@ import flight.types.ColorMatrixAdjustment;
 	}
 	#end
 
+	@:noCompletion private function __hasFlightMatrix():Bool return __matrix.length == 20;
+
 	@:noCompletion private function get_matrix():Array<Float>
 	{
 		return __matrix.copy();
@@ -61,7 +63,7 @@ import flight.types.ColorMatrixAdjustment;
 		__matrix = value;
 		// TODO (Flight): managed effect ownership for the native color-matrix adjustment.
 		#if !(flight >= "0.6.0" && (hl || cpp))
-		__flightAdjustment = __matrix.length == 20 ? FlightAdjustments.createColorMatrixAdjustment(#if openfl_flight_web new js.lib.Float32Array(__matrix) #else __matrix #end) : null;
+		__flightAdjustment = __hasFlightMatrix() ? FlightAdjustments.createColorMatrixAdjustment(#if openfl_flight_web new js.lib.Float32Array(__matrix) #else __matrix #end) : null;
 		#end
 		return value;
 	}

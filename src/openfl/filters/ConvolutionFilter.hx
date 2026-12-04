@@ -50,24 +50,28 @@ class ConvolutionFilter extends BitmapFilter
 		return new ConvolutionFilter(matrixX, matrixY, __matrix, divisor, bias, preserveAlpha, clamp, color, alpha);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
-	@:noCompletion private override function __syncFlightEffect():Void
+	@:noCompletion private function __flightOptions()
 	{
-		if (__matrix == null || __matrix.length < 9)
-		{
-			__flightEffect = null;
-			return;
-		}
-		__flightEffect = cast FlightEffects.createConvolutionEffect({
+		if (__matrix == null || __matrix.length < 9) return null;
+		return {
+			kind: "ConvolutionEffect",
 			matrixX: 3,
 			matrixY: 3,
 			matrix: __matrix.slice(0, 9),
-			divisor: divisor,
-			bias: bias,
+			divisor: divisor > 0 ? divisor : 1.0,
+			// OpenFL 9.5.2 adds bias to normalized channels. Flight takes byte-range bias.
+			bias: bias * 255,
 			preserveAlpha: preserveAlpha,
 			clamp: clamp,
-			color: BitmapFilter.__flightColor(color)
-		});
+			color: BitmapFilter.__flightColor(color, alpha)
+		};
+	}
+
+	#if !(flight >= "0.6.0" && (hl || cpp))
+	@:noCompletion private override function __syncFlightEffect():Void
+	{
+		final options = __flightOptions();
+		__flightEffect = options == null ? null : cast FlightEffects.createConvolutionEffect(options);
 	}
 	#end
 

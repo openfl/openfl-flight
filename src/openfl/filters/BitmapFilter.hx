@@ -78,9 +78,9 @@ class BitmapFilter
 	#end
 	@:noCompletion private function __getCSSFilter():String return null;
 
-	@:noCompletion public static inline function __flightColor(color:Int):Float
+	@:noCompletion public static inline function __flightColor(color:Int, alpha:Float = 1):Float
 	{
-		return cast (((color & 0xFFFFFF) << 8) | 0xFF);
+		return cast (((color & 0xFFFFFF) << 8) | Math.round(Math.min(1, Math.max(0, alpha)) * 255));
 	}
 
 	#if !(flight >= "0.6.0" && (hl || cpp))

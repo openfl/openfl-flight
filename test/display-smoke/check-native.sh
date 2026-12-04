@@ -81,6 +81,8 @@ for _ in $(seq 1 30); do
     case "$filters" in *:1) ;; *) sleep 0.05; continue ;; esac
     recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
     case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
+    convolution=$(convert "$work/frame.png" -format '%[fx:p{185,107}.r > 0.10 && p{185,107}.r < 0.16 && p{193,107}.r > 0.9 && p{193,107}.g > 0.4 && p{193,107}.b < 0.22]' info:)
+    if [ "$convolution" != 1 ]; then sleep 0.05; continue; fi
     displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
     if ! displacement_pixels_match "$displacement" 880000 A04480 008800 888800 8044A0 A04480 008800 880000 880000 008800; then
       sleep 0.05
@@ -129,6 +131,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'ShaderFilter pixels %s\n' "${shader_filter:-}" >&2
   printf 'Bitmap shader pixels %s\n' "${bitmap_shader:-}" >&2
   printf 'scale9Grid pixels %s\n' "${scale9:-}" >&2
+  printf 'Convolution edge and bias check %s\n' "${convolution:-}" >&2
   exit 1
 fi
 
@@ -168,6 +171,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) ;;
       *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, and the appearance change produced pixels %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" >&2; exit 1 ;;
     esac
+    convolution_update=$(convert "$work/frame.png" -format '%[fx:p{187,107}.r > 0.55 && p{187,107}.r < 0.7]' info:)
+    if [ "$convolution_update" != 1 ]; then
+      printf '%s\n' 'Changing the convolution divisor did not update the cached stripe.' >&2
+      exit 1
+    fi
     fill_high=$(convert "$work/frame.png" -format '%[hex:p{69,47}]' info:)
     if [ "$fill_high" != "$fill_low" ] || [ "$(stage_text_checksum)" != "$text_low" ]; then
       printf 'Stage quality changed the desktop Graphics bitmap fill or TextField pixels. Fill samples were %s and %s.\n' "$fill_low" "$fill_high" >&2
