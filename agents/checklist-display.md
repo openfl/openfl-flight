@@ -106,8 +106,11 @@ Legend:
 - [x] SDL display `ShaderFilter` runs GLSL through Flight fullscreen passes.
   The public Stage probe covers float, boolean and integer uniforms, texture
   size, named bitmap inputs, live bitmap edits, and constant fragments.
-- [ ] **Owner builder2.** Add Winit GLSL support for `ShaderFilter` and verify
-  custom shader blend modes and filter extensions across hosts.
+- [x] Winit display `ShaderFilter` compiles legacy GLSL with Naga and binds
+  the rendered object and named bitmap inputs. The Stage probes check typed
+  uniforms, both inputs, and live bitmap edits on Chromium, SDL GLX, SDL EGL,
+  and Winit. They sample pixels outside the original bounds and verify the
+  filter's multiply blend on a transparent pass.
 - [x] Browser `cacheAsBitmap` and `cacheAsBitmapMatrix` create Flight render
   targets. The public Stage smoke checks matrix-controlled resolution,
   reuse across translation, invalidation, and release on disable.

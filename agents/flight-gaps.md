@@ -159,6 +159,7 @@ Flight-hx producer manifest.
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Keep separate coordinate data for each `Graphics.drawPath` call in a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke` |
 | [flight-shader-filter-inputs-web.patch](../scripts/flight-shader-filter-inputs-web.patch) | `effects-gl/src/glCustomShaderEffect.ts` | Bind the named bitmap inputs supplied by a ShaderFilter | `6a8cec1` | `PublicStageWebSmoke` on Chromium |
+| [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `6a8cec1` | `PublicDesktopStageProbe` |
@@ -268,6 +269,11 @@ alpha rounding. Lime and OpenFL `BitmapData` now use the same
   input stack dispatches focus changes, applies Tab traversal, and restores
   cached focus on non-desktop activation. `PublicStageTouchProbe` uses
   actual window focus and pointer transitions on Chromium, SDL, and Winit.
+- Chromium forwards direct browser contacts to the same Stage hit stack.
+  Each touch keeps its ID and tap target. The primary contact also generates
+  the mouse sequence expected by existing listeners, including Starling.
+  `PublicBrowserStageContactProbe` uses Chromium touch input to verify two
+  live contacts, their local coordinates and pressure, and cancellation.
 - `FlightWebWindow` keeps Flight's DOM wheel translation and supplies a
   non-passive listener that retains the original event during synchronous
   dispatch. The public Stage preserves the OpenFL 9.5.2 wheel direction and
@@ -1287,9 +1293,14 @@ the mapping work belongs in openfl-flight:
   Unfiltered browser bitmap caches bake the inherited ColorTransform through
   the shape's active mesh or raster renderer. SDL adapts custom
   GLSL to the same Flight fullscreen pass, with typed uniforms and pooled
-  bitmap input targets using the source texture's row order. Winit GLSL,
-  custom shader blending and extensions, and exact coefficients still need
-  coverage.
+  bitmap input targets using the source texture's row order. Winit translates
+  the filter fragment through the pinned Naga GLSL frontend and executes it
+  through Flight's WGPU fullscreen pass. The desktop Stage probe checks
+  input orientation, live edits, boolean, integer, float and matrix uniforms,
+  extension pixels, and multiply blending with a cleared target on SDL GLX,
+  SDL EGL, and Winit. The Chromium Stage probe also checks extension pixels
+  and multiply. The rest of the blend-mode and GLSL language surface still
+  needs individual coverage.
 
 ## Suspected Gaps
 
