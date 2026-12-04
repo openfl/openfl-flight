@@ -966,6 +966,7 @@ private typedef GraphicsCommandRecord =
 	{
 		#if openfl_flight_native_host
 		__scale9Source.node2dVisible = visible;
+		flight.Node.invalidateNodeAppearance(__scale9Source);
 		#else
 		__scale9Source.visible = visible;
 		FlightNode.invalidateNodeAppearance(__scale9Source);

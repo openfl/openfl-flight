@@ -2,7 +2,7 @@ use std::ffi::c_void;
 use std::sync::{Arc, RwLock};
 
 use flight_sdk::{
-    Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Ref, Texture, append_path_polygon,
+    Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Rectangle, Ref, Texture, append_path_polygon,
     append_path_rectangle, as_node2d_ref, create_clip_region_from_contours, create_matrix,
     create_path, equals_clip_region, flatten_path, get_node_children,
     get_node_local_bounds_rectangle, get_node_world_matrix, intersect_paths, inverse_matrix,
@@ -217,17 +217,18 @@ fn scale9_axis(start: f64, center: f64, size: f64, scale: f64) -> impl Fn(f64) -
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
-    out: *const crate::FlightNode, source: *const crate::FlightNode, x: f64, y: f64, width: f64, height: f64,
-    bounds_width: f64, bounds_height: f64, scale_x: f64, scale_y: f64,
+    out: *const crate::FlightNode, source: *const crate::FlightNode, grid: *const Rectangle, bounds: *const Rectangle, scale_x: f64, scale_y: f64,
 ) -> bool {
     let Some(out) = (unsafe { crate::ffi_node_handle(out) }) else { return false; };
     let Some(source) = (unsafe { crate::ffi_node_handle(source) }) else { return false; };
     let Some(target) = crate::ffi_node_concrete::<Shape>(out) else { return false; };
     let Some(source) = crate::ffi_node_concrete::<Shape>(source) else { return false; };
+    let Some(grid) = (unsafe { grid.as_ref() }) else { return false; };
+    let Some(bounds) = (unsafe { bounds.as_ref() }) else { return false; };
     if Arc::ptr_eq(&target, &source) { return false; }
     let mapper = ShapeScale9Mapper {
-        map_x: Arc::new(scale9_axis(x, width, bounds_width, scale_x)),
-        map_y: Arc::new(scale9_axis(y, height, bounds_height, scale_y)),
+        map_x: Arc::new(scale9_axis(grid.x, grid.width, bounds.width, scale_x)),
+        map_y: Arc::new(scale9_axis(grid.y, grid.height, bounds.height, scale_y)),
     };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         {
