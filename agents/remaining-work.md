@@ -5,13 +5,12 @@ OpenFL 9.5.2. A focused rerun on the newer Flight package passed unmodified
 AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
 `Demo_Web` compiles, and the font probe confirms registration and glyph pixels.
 
-1. **builder3, Starling runtime version check.** Starling reads
-   `Capabilities.version` as `WEB 9,5,2,0` and calls `stopWithFatalError`
-   because it requires Flash Player 19. The harness mounts the unmodified
-   demo on an OpenFL stage and observes 1,124 calls to `nextFrame`.
-   Startup stops before any Stage3D context request, create or error event,
-   or Starling initialization. The only reflection calls look up
-   `flash.desktop::NativeApplication` during AIR detection.
+1. **builder, Starling Stage3D startup.** With `Capabilities.version`
+   reporting `WEB 32,0,0,0`, the unmodified demo reaches
+   `Stage3D.requestContext3D("auto", "enhanced")`. The npm bundle then
+   throws `TypeError: t is not a function` inside a Haxe Timer callback
+   before any Stage3D create or error event or Starling initialization.
+   Two frames reached `nextFrame`.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
@@ -54,8 +53,9 @@ separately cover whether the CLI can compile and run a project.
 
 1. **FlxInvaders CLI dependencies.** Builder3's paired HTML5 build emitted
    `bin/index.html` and `bin/FlxInvaders.js` with Lime 8.3.2 and OpenFL 9.5.2.
-   Flight reached Haxe compilation and reported missing `lime.math.Rectangle`
-   (builder) and `openfl.media.SoundChannel.__audioSource` (shared audio).
+   After Lime Rectangle landed, builder3's candidate rerun reported only
+   the missing `openfl.media.SoundChannel.__audioSource` at
+   `FlxSound.hx:942` and `:943` (shared audio).
    The run used FlxInvaders 3.3.1, HaxeFlixel 6.2.1 and Haxe 4.3.7.
 2. **integration, SDK packaging.** Verify the generated executables and
    rendered artwork once the application dependencies compile. The reference
