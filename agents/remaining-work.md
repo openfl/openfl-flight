@@ -58,9 +58,10 @@ separately cover whether the CLI can compile and run a project.
    Chromium verified the reference artwork. Flight now loads both copied
    TTFs and completes the manifest. The rebuilt demo reaches
    `ApplicationMain.start`, `FlxGame.create`, and repeated draw calls.
-   After the timer fix, the intro advances until HaxeFlixel's tween
-   reports that the sprite has no reflective `alpha` property. The
-   artwork gate still times out before the playable scene.
+   With the timer and inherited ESM property reflection fixes, the
+   demo exits the splash and reaches `PlayState.create` and
+   `PlayState.update`. The artwork gate still fails because the display
+   shader submits a legacy `attribute` declaration to WebGL 2.
    The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.
