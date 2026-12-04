@@ -198,6 +198,7 @@ try {
     if (limeInputs.length) throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
   }
 
+  const royaleEmbedRuntime = readFileSync(new URL('./royale/embed-runtime.js', import.meta.url), 'utf8');
   await compile('umd', [...new Set([...types, ...classes, 'openfl.utils.Future'])], 'npm_public_extras');
   for (const minify of [false, true]) {
     const filename = `dist/openfl${minify ? '.min' : ''}.js`;
@@ -210,8 +211,9 @@ try {
   else if (typeof define === 'function' && define.amd) define([], factory);
   else root.openfl = factory();
 })(globalThis, function() {` },
-      footer: { js: `  const { Vector, Lib, ...groups } = openflExports.default;
-  return Object.assign({ Vector, Lib }, groups, ...Object.values(groups));
+      footer: { js: `  ${royaleEmbedRuntime}
+  const { Vector, Lib, ...groups } = openflExports.default;
+  return installRoyaleEmbedRuntime(Object.assign({ Vector, Lib }, groups, ...Object.values(groups)));
 });` },
     });
     for (const file of outputFiles) put(path.relative(output, file.path), file.contents);

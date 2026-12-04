@@ -8,13 +8,17 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
-## Royale TTF and OTF embedding
+## Royale Flash-style asset embedding
 
 The separate Royale browser overlay emits TTF and OTF bytes for Class-valued
 embeds and uses the OpenFL FontFace loading path. The Chromium AS3 probe
 verifies construction, registration, enumeration, metadata and glyph pixels.
 Full font data is currently emitted when the source specifies `unicodeRange`.
-Flash-compatible subsetting remains open.
+Flash-compatible subsetting remains open. Binary/XML/ATF data uses a
+ByteArray subclass. The compiler decodes PNG, JPEG and the first GIF frame
+into ARGB pixels so dimensions and pixels are available synchronously in the
+Bitmap constructor. MP3 constructs a Sound, with decoding handled by the
+existing asynchronous browser path. SWF symbol embedding remains open.
 
 ## Lime CLI on Flight
 

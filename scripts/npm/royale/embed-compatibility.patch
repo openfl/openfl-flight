@@ -19,7 +19,7 @@
                  problems.add(new FontEmbeddingNotSupported(location));
 --- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/royale/JSRoyaleEmitter.java
 +++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/royale/JSRoyaleEmitter.java
-@@ -1350,6 +1350,12 @@
+@@ -1350,6 +1350,15 @@
          }
      	String source = (String) data.getAttribute(EmbedAttribute.SOURCE);
      	EmbedMIMEType mimeType = (EmbedMIMEType) data.getAttribute(EmbedAttribute.MIME_TYPE);
@@ -29,14 +29,71 @@
 +            emitOpenFLEmbeddedFont(node, source);
 +            return;
 +        }
++        if (source != null && System.getProperty("openfl.alias.swc") != null &&
++                emitOpenFLEmbeddedAsset(mimeType, source))
++            return;
          String charset = (String) data.getAttribute(EmbedAttribute.CHARSET);
          if (charset == null)
          {
-@@ -1380,6 +1386,41 @@
+@@ -1380,6 +1389,95 @@
  			} catch (IOException e) {
  	            getProblems().add(new EmbedUnableToReadSourceProblem(e, file.getPath()));
  			}
 +        }
++    }
++
++    private boolean emitOpenFLEmbeddedAsset(EmbedMIMEType mimeType, String source)
++    {
++        if (mimeType == null) return false;
++        String kind;
++        switch (mimeType)
++        {
++            case OCT_STRM:
++            case XML:
++                kind = "binary";
++                break;
++            case PNG:
++            case JPEG:
++            case JPG:
++            case GIF:
++                kind = "bitmap";
++                break;
++            case MP3:
++                kind = "sound";
++                break;
++            default:
++                return false;
++        }
++
++        File file = new File(FilenameNormalization.normalize(source));
++        try
++        {
++            byte[] bytes;
++            String size = "";
++            if (kind.equals("bitmap"))
++            {
++                java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(file);
++                if (image == null) throw new IOException("Unsupported image encoding");
++                int width = image.getWidth();
++                int height = image.getHeight();
++                int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
++                java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocate(Math.multiplyExact(pixels.length, Integer.BYTES));
++                buffer.asIntBuffer().put(pixels);
++                bytes = buffer.array();
++                size = ", " + width + ", " + height;
++            }
++            else
++            {
++                bytes = java.nio.file.Files.readAllBytes(file.toPath());
++            }
++            String encoded = java.util.Base64.getEncoder().encodeToString(bytes);
++            write("openfl[\"__royaleEmbeddedAsset\"](\"" + kind + "\", \"" + encoded + "\"" + size + ")");
++        }
++        catch (IOException e)
++        {
++            getProblems().add(new EmbedUnableToReadSourceProblem(e, file.getPath()));
++        }
++        return true;
 +    }
 +
 +    private void emitOpenFLEmbeddedFont(IEmbedNode node, String source)

@@ -51,6 +51,7 @@ package {
             checkNumericVectors();
             EmbeddedFontProbe.run();
             checkFlashBuiltins();
+            new EmbeddedAssetProbe().run();
         }
 
         private function checkFlashBuiltins():void {

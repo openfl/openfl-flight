@@ -70,8 +70,11 @@ try {
 <script src="./org/apache/royale/utils/Language.js"></script>
 <script src="./AliasSprite.js"></script>
 <script src="./EmbeddedFontProbe.js"></script>
+<script src="./EmbeddedAssetProbe.js"></script>
 <script src="./AliasIdentityProbe.js"></script>
 <script>
+window.addEventListener("error", event => { document.body.dataset.error = event.error?.stack || event.message; });
+window.finishAssetEmbedding = () => { document.body.dataset.embeddedAssets = "pass"; };
 try {
   new openfl.display.Application().createWindow({width: 160, height: 100});
   window.verifyAliases = (a, b, sprite, stage) =>

@@ -145,8 +145,8 @@ compiler module. Set `ROYALE_COMPILER_SOURCE` if the matching
 Both packages in a paired Starling run use that resolver and the
 candidate's alias map. The ordinary AS3 entries use the stock compiler.
 
-The overlay's separate `royale/font-embedding.patch` handles Class-valued
-TTF and OTF embeds with the usual font MIME types. It emits the font bytes
+The overlay's separate `royale/embed-compatibility.patch` handles Class-valued
+Flash embeds. It supports TTF and OTF with the usual font MIME types. It emits the font bytes
 into JavaScript and creates an OpenFL Font subclass. The browser runtime uses
 the existing FontFace loader to install it. Constructors expose the requested
 name, style and embedded/CFF type. Register the class before using its name in
@@ -160,13 +160,20 @@ the same OpenFL classes used by `IllegalOperationError`. The overlay also
 replaces Royale's `RegExpResult` declaration with an Array subtype, matching
 what the browser returns from `exec()`. It keeps the SDK files intact and
 uses the replacement declarations only for Flash compatibility compiles.
-Starling's binary, image and sound embeds are still pending.
+Binary and XML embeds construct independent ByteArray instances. Java ImageIO
+decodes PNG, JPEG and GIF at compile time, so each Bitmap has its dimensions
+and pixels immediately. GIF embeds use the first frame. MP3 embeds construct
+a Sound and use the browser's asynchronous audio decoder. SWF symbol embeds
+remain open.
 
 Add the original AS3 Flixel Mode demo with
 `--flixel=/path/to/as3-flixel.tar.gz --flixel-mode=/path/to/as3-mode.tar.gz`
 and `--flash-aliases`. The source archive pins are in
 `test/harness/vendored-sources.json`. Use `flixel/mode` to select this
 entry alone. A successful browser run must create a Flixel state.
+`--mode-nonstrict` is a diagnostic option for that entry. The archive
+contains no original compiler settings, so the scored run uses Royale's
+strict default.
 
 Run `node scripts/npm/check-royale.mjs build/npm/openfl --flash-aliases`
 to check assignment, casts, reflection, Stage return values, and

@@ -116,12 +116,12 @@ try {
       const error = await evaluate('document.body?.dataset.error');
       if (error) throw new Error(error);
       const canvas = await evaluate('document.querySelector("canvas")?.getBoundingClientRect().toJSON()');
-      if (!canvas || await evaluate('document.body.dataset.result') !== 'pass') return false;
+      if (!canvas || !await evaluate("document.body.dataset.result === 'pass' && document.body.dataset.embeddedAssets === 'pass'")) return false;
       const points = Array.from({ length: 600 }, (_, index) => [(index % 40) * 2, Math.floor(index / 40) * 2]);
       const pixels = await samplePixels(send, evaluate, canvas, points);
       return pixels.some(([r, g, b]) => r > 200 && g < 50 && b < 50);
     }, 'Royale embedded font glyphs');
-    console.log('PASS Royale font registration, metadata and rendered glyphs');
+    console.log('PASS Royale font glyphs, ByteArray bytes, synchronous Bitmap pixels and MP3 decoding');
   } else if (as3Startup) {
     const state = () => evaluate(`({
       canvas: document.querySelector('canvas') !== null,

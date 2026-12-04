@@ -5,13 +5,27 @@ The pinned Starling 2.8 `Demo_Web` compiles against Flight after the Flash
 alias, font, Error and RegExp fixes. The font probe confirms registration and
 glyph pixels in Chromium. Original AS3 Flixel Mode still fails compilation.
 
-1. **integration, Starling non-font embeds.** Royale emits empty JavaScript
-   initializers in `EmbeddedAssets.js` for the atlas XML and images, ATF,
-   bitmap font data and MP3. Chromium stops with `Unexpected token ';'`.
-2. **integration, AS3 Flixel Mode.** Four unqualified `length` reads in
-   FlxObject and FlxTilemap. The pinned source has no declaration in those
-   functions. Resolve the upstream source discrepancy before changing the
-   compatibility compiler.
+1. **integration, Starling startup.** The overlay emits binary, bitmap and
+   MP3 asset classes. Chromium reaches `starling/display/DisplayObject.js`.
+   Its static vector initializer references
+   `org.apache.royale.utils.Language.synthVector` before the helper is loaded.
+2. **integration, AS3 Flixel Mode.** The pinned source has these four
+   unqualified reads and contains no build configuration.
+
+   ```text
+   FlxObject.as:690    while(i < length)
+   FlxObject.as:741    while(i < length)
+   FlxTilemap.as:828   while(i < length)
+   FlxTilemap.as:870   while(i < length)
+   ```
+
+   Royale's non-strict diagnostic builds Mode and emits the same four bare
+   JavaScript names. Chromium stops earlier in `FlxU.getClassName` because
+   `getQualifiedClassName` returned null. An isolated non-strict SWF probe
+   emitted AVM2 `getlex` for the unqualified read. That instruction resolves
+   an in-scope property or throws `ReferenceError` when none exists.
+   This is bytecode evidence. The original SWF and its compiler settings were
+   unavailable. [Mode source](https://github.com/AdamAtomic/Mode) · [Adobe AVM2 overview](https://jmendeth.com/snapshot/4d9475cfb10af8142e331551dc9b91e1217dc8c6/media/2014-05-17-reverse-engineering-flash/avm2overview.pdf#page=63)
 3. **integration, font subsetting.** The browser receives full fonts when
    metadata specifies `unicodeRange`.
 Use the pinned archive and the command in the
