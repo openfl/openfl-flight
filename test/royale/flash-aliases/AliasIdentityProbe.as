@@ -66,6 +66,13 @@ package {
             matrix.copyRawDataTo(destination, 2);
             if (destination.join(",") != "96,97,1,0,0,0,0,1,0,0,0,0,1,0,7,-2,4,1,98")
                 throw new Error("Matrix3D copy into a native Vector");
+            var source:Vector.<Number> = destination.slice(0, 18);
+            var copy:Matrix3D = new Matrix3D();
+            copy.copyRawDataFrom(source, 2);
+            destination[14] = 0;
+            copy.copyRawDataTo(destination, 2);
+            if (destination[14] != 7 || destination[15] != -2 || destination[16] != 4)
+                throw new Error("Matrix3D copy from a native Vector");
         }
     }
 }

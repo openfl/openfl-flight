@@ -2222,8 +2222,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	@:arrayAccess public function set(index:Int, value:T):T
 	{
-		// return this.set (index, value);
-		if (!this.fixed || index < this.length)
+		if (!this.fixed || index < get_length())
 		{
 			return this[index] = value;
 		}
@@ -2308,7 +2307,8 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	@:noCompletion private inline function get_length():Int
 	{
-		return this.length;
+		// Both OpenFL vectors and Royale vectors expose the JavaScript array length.
+		return (cast this : Array<T>).length;
 	}
 
 	@:noCompletion private inline function set_length(value:Int):Int
