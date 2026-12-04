@@ -16,12 +16,13 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
 
    Indexed npm ByteArray access restored Starling's vertex alpha. The
    optional Chromium exercise matches 140 of 140 background samples and
-   passes every button texture, caption and driver label check. It covers
-   all 12 scene buttons with mouse and touch. Follow-up in priority order:
+   passes every button texture, caption and driver label check. Mouse and
+   touch each open, render, and return from 11 of the 12 scenes. The Stage
+   routes browser contacts and emits compatible mouse events for the
+   primary contact. The Back probe clicks above Starling's gesture margin.
 
    | Owner | Observed failure |
    | --- | --- |
-   | builder2 | Chromium delivered native touch start and end events on all 12 attempts. No touch attempt opened a scene. Mouse opened 11 scenes and each produced a changed frame. None returned through Back. |
    | integration | Sprite 3D threw a `TypeError` in `Juggler.tween`. Royale emits a dynamic `QName.objectAccessFormat()` lookup for `Tween.fromPool`, while the function is emitted under `starling_core_starling_internal__fromPool`. |
 
    The pinned menu captions use Verdana. The TextFields scene exercises
