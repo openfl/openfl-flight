@@ -66,6 +66,10 @@ eval so that it never rebuilds the stock Lime NDLLs. The build-time CLI
 requires the Haxe libraries hxp and format. Flight-specific template output
 and Linux SDK packaging still need integration with the host bootstrap.
 
+The Flight manifest names the copied font file so the runtime can load it
+through the existing font loader. It retains the asset ID and library from
+the project, including when the asset ID differs from its file path.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output

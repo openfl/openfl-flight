@@ -44,12 +44,19 @@ class FlightPlatform extends PlatformTarget
 	{
 		System.mkdir(haxeDirectory);
 		System.mkdir(bin);
+		final fontPaths:Map<String, Map<String, String>> = new Map();
 		for (asset in project.assets)
 		{
 			if (asset.type == AssetType.TEMPLATE) continue;
 			final target = outputPath(bin, asset.targetPath);
 			System.mkdir(Path.directory(target));
 			AssetHelper.copyAssetIfNewer(asset, target);
+			if (asset.type == AssetType.FONT)
+			{
+				final library = asset.library ?? "default";
+				if (!fontPaths.exists(library)) fontPaths.set(library, new Map());
+				fontPaths.get(library).set(asset.id, asset.targetPath);
+			}
 		}
 
 		final names = ["default"];
@@ -59,9 +66,23 @@ class FlightPlatform extends PlatformTarget
 		var hxml = flags();
 		for (name in names)
 		{
-			final manifest = outputPath(haxeDirectory, name + ".json");
-			AssetHelper.createManifest(project, name, manifest);
-			hxml += '\n-resource "${manifest}@flight-manifest-${name}"';
+			final path = outputPath(haxeDirectory, name + ".json");
+			final manifest = AssetHelper.createManifest(project, name);
+			final fonts = fontPaths.get(name);
+			if (fonts != null)
+			{
+				for (entry in manifest.assets)
+				{
+					final relative = fonts.get(entry.id);
+					if (entry.type == "FONT" && relative != null)
+					{
+						entry.path = StringTools.replace(relative, "\\", "/");
+						Reflect.deleteField(entry, "className");
+					}
+				}
+			}
+			File.saveContent(path, manifest.serialize());
+			hxml += '\n-resource "${path}@flight-manifest-${name}"';
 		}
 		write("ManifestResources.hx", {libraries: Json.stringify(names)});
 		var window = project.window;
