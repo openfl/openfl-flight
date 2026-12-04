@@ -1,6 +1,6 @@
 package openfl.utils;
 
-#if !(!lime_flight && lime)
+#if (!lime_flight && !lime)
 @SuppressWarnings("checkstyle:FieldDocComment")
 @:allow(openfl.utils.Promise)
 class Future<T>
@@ -107,5 +107,5 @@ class Future<T>
 	}
 }
 #else
-typedef Future<T> = lime.app.Future<T>;
+typedef Future<T> = #if lime_flight flighthost.Future<T> #else lime.app.Future<T> #end;
 #end

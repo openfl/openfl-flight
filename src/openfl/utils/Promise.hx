@@ -1,6 +1,6 @@
 package openfl.utils;
 
-#if !(!lime_flight && lime)
+#if (!lime_flight && !lime)
 /**
 	`Promise` is an implementation of Futures and Promises, with the exception that
 	in addition to "success" and "failure" states (represented as "complete" and "error"),
@@ -190,5 +190,5 @@ class Promise<T>
 	}
 }
 #else
-typedef Promise<T> = lime.app.Promise<T>;
+typedef Promise<T> = #if lime_flight flighthost.Promise<T> #else lime.app.Promise<T> #end;
 #end

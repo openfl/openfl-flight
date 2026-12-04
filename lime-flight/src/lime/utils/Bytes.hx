@@ -2,6 +2,8 @@ package lime.utils;
 
 import haxe.io.Bytes as HaxeBytes;
 import haxe.io.BytesData;
+import lime.app.Future;
+import lime.app.Promise;
 
 @:access(haxe.io.Bytes)
 @:forward()
@@ -44,6 +46,30 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		catch (_:haxe.Exception) {}
 		#end
 		return null;
+	}
+
+	public static function loadFromBytes(bytes:HaxeBytes):Future<Bytes> return Future.withValue(fromBytes(bytes));
+
+	public static function loadFromFile(path:String):Future<Bytes>
+	{
+		#if (js && html5)
+		final promise = new Promise<Bytes>();
+		js.Browser.window.fetch(path).then(response -> {
+			if (!response.ok) throw new haxe.Exception('HTTP ${response.status}');
+			return response.arrayBuffer();
+		}).then(buffer -> {
+			promise.complete(ofData(buffer));
+			return null;
+		}).catchError(error -> {
+			promise.error(error);
+			return null;
+		});
+		return promise.future;
+		#elseif sys
+		return new Future(() -> fromBytes(sys.io.File.getBytes(path)), true);
+		#else
+		return Future.withError("This target has no file transport.");
+		#end
 	}
 
 	public static function ofData(b:BytesData):Bytes return fromBytes(HaxeBytes.ofData(b));

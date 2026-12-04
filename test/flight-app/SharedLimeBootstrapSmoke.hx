@@ -38,6 +38,53 @@ class SharedLimeBootstrapSmoke
 		final view:lime.utils.UInt8Array = pointer;
 		if (pointer[1] != 3 || view[2] != 5) throw "BytePointer did not read its shared bytes.";
 
+		#if lime_flight
+		final promise = new lime.app.Promise<Int>();
+		final future:openfl.utils.Future<Int> = promise.future;
+		var completed = 0;
+		future.then(value -> lime.app.Future.withValue(value * 2)).onComplete(value -> completed = value);
+		promise.complete(21);
+		if (completed != 42) throw "The two facades did not share the same Future contract.";
+		#end
+
+		#if html5
+		final keyOrder:Array<String> = [];
+		window.onKeyDown.add((code, _) -> {
+			if (code != lime.ui.KeyCode.A) throw 'Expected the Lime code for A, got $code';
+			keyOrder.push("openfl");
+		});
+		window.onKeyDown.add((_, _) -> { keyOrder.push("priority"); }, false, 1000);
+		shared.onKeyDown.add((code, _) -> {
+			if (code != lime.ui.KeyCode.A) throw 'Expected A in the second facade, got $code';
+			keyOrder.push("lime");
+		});
+		canvas.dispatchEvent(new js.html.KeyboardEvent("keydown", {key: "a", code: "KeyA", keyCode: 65}));
+		if (keyOrder.join(",") != "priority,openfl,lime") throw 'Unexpected key listener order $keyOrder';
+
+		final stageText:Array<String> = [];
+		final limeText:Array<String> = [];
+		window.stage.addEventListener(openfl.events.TextEvent.TEXT_INPUT, event -> stageText.push(event.text));
+		shared.onTextInput.add(text -> limeText.push(text));
+		canvas.focus();
+		shared.setTextInputRect({x: 5.0, y: 9.0, width: 12.0, height: 14.0});
+		shared.textInputEnabled = true;
+		final editor:js.html.InputElement = cast canvas.ownerDocument.activeElement;
+		if (editor.tagName != "INPUT" || editor.style.width != "12px") throw "Text input did not use the requested browser bounds.";
+		editor.dispatchEvent(new js.html.InputEvent("beforeinput", cast {inputType: "insertText", data: "é", bubbles: true}));
+		if (stageText.join(",") != "é" || limeText.join(",") != "é") throw 'Unexpected committed text $stageText and $limeText';
+		shared.textInputEnabled = false;
+		if (canvas.ownerDocument.activeElement != canvas || editor.parentNode != null) throw "Text input did not return focus to the canvas.";
+		#end
+
+		var clipboardUpdates = 0;
+		lime.system.Clipboard.onUpdate.add(() -> clipboardUpdates++);
+		final clipboard = openfl.desktop.Clipboard.generalClipboard;
+		lime.system.Clipboard.text = "lime clipboard";
+		if (clipboard.getData(TEXT_FORMAT) != "lime clipboard") throw "OpenFL did not read the Lime clipboard write.";
+		clipboard.setData(TEXT_FORMAT, "openfl clipboard");
+		if (lime.system.Clipboard.text != "openfl clipboard" || clipboardUpdates != 2)
+			throw "Lime did not observe the shared clipboard changes.";
+
 		shared.close();
 		if (app.window != null || closeCount != 1 || exitCount != 1 || limeApp.windows.length != 0)
 			throw "Closing the shared window did not reach both facades.";
