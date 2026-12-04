@@ -246,6 +246,8 @@ class PublicStageWebSmoke
 		final shaded = new Tile(1, 14);
 		final tileShader = new MultiInputTileShader();
 		tileShader.overlay.input = new BitmapData(1, 1, true, 0xFF001000);
+		tileShader.paintOffset.value = [0.0, 0.0, 4.0, 4.0];
+		tileShader.useOffset.value = [true];
 		shaded.shader = tileShader;
 		map.addTile(shaded);
 		final subtract = new Tile(0, 21);
@@ -271,6 +273,8 @@ class PublicStageWebSmoke
 					checkCachePixel(gl, 84, 93, 0x0A3020);
 					checkCachePixel(gl, 89, 93, 0x807060);
 					checkCachePixel(gl, 91, 93, 0x605020);
+					checkCachePixel(gl, 90, 91, 0x605020);
+					checkCachePixel(gl, 90, 96, 0x807060);
 					checkCachePixel(gl, 98, 93, 0x204040);
 					checkCachePixel(gl, 105, 93, 0x807060);
 					checkCachePixel(gl, 112, 93, 0x204060);
@@ -629,6 +633,7 @@ class PublicStageWebSmoke
 		final overlay = new BitmapData(1, 1, true, 0xFF001100);
 		shader.bitmap.input = bitmap;
 		shader.overlay.input = overlay;
+		shader.paintOffset.value = [1.0];
 		shape.graphics.beginShaderFill(shader, new Matrix(2, 0, 0, 2, 2, 0));
 		shape.graphics.drawRect(2, 0, 4, 4);
 		shape.graphics.endFill();
@@ -982,11 +987,12 @@ class PublicStageWebSmoke
 private class SwizzleGraphicsShader extends GraphicsShader
 {
 	@:glVertexSource("#pragma header
+		attribute float paintOffset;
 		varying vec2 paintCoord;
 		void main() {
 			#pragma body
 			paintCoord = openfl_TextureCoord;
-			gl_Position = openfl_Matrix * (openfl_Position + vec4(1.0, 0.0, 0.0, 0.0));
+			gl_Position = openfl_Matrix * (openfl_Position + vec4(paintOffset, 0.0, 0.0, 0.0));
 		}")
 	@:glFragmentSource("#pragma header
 		varying vec2 paintCoord;
@@ -1001,9 +1007,11 @@ private class SwizzleGraphicsShader extends GraphicsShader
 private class MultiInputTileShader extends DisplayObjectShader
 {
 	@:glVertexSource("#pragma header
+		attribute float paintOffset;
+		uniform bool useOffset;
 		void main() {
 			#pragma body
-			gl_Position = openfl_Matrix * (openfl_Position + vec4(1.0, 0.0, 0.0, 0.0));
+			gl_Position = openfl_Matrix * (openfl_Position + vec4(useOffset ? paintOffset : 0.0, 0.0, 0.0, 0.0));
 		}")
 	@:glFragmentSource("#pragma header
 		uniform sampler2D overlay;

@@ -42,13 +42,15 @@ class FlightWebShaderSource
 
 	public static function displayVertex(source:String, tile:Bool):String
 	{
-		final attribute = ~/\battribute\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+(openfl_\w+)\s*;/g;
+		final openflAttribute = ~/\battribute\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+openfl_(?:Alpha|ColorMultiplier|ColorOffset|Position|TextureCoord)\s*;/g;
+		final attribute = ~/\battribute\b/g;
 		final varying = ~/\bvarying\b/g;
 		final matrix = ~/\buniform\s+mat4\s+openfl_Matrix\s*;/g;
 		final sample = ~/\btexture2D\b/g;
 		final main = ~/\bvoid\s+main\s*\(/;
 		var translated = stripVersion(source);
-		translated = attribute.replace(translated, "");
+		translated = openflAttribute.replace(translated, "");
+		translated = attribute.replace(translated, "in");
 		translated = varying.replace(translated, "out");
 		translated = matrix.replace(translated, "");
 		translated = sample.replace(translated, "texture");

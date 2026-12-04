@@ -893,15 +893,17 @@ adapter does not add a new method for it.
   therefore need an asset-import bridge before their full layout can appear.
 
 - **Graphics shader paints** use Flight's tessellated shape mesh pass in the
-  browser. The GLSL adapter shared with tiles maps the legacy OpenFL vertex
-  attributes to Flight's mesh and binds bitmap samplers to separate texture
-  units. Chromium verifies a custom vertex stage, two bitmap inputs with
-  matrix sampling, and cache invalidation when either bitmap changes. SDL
+  browser. The GLSL adapter maps the built-in OpenFL attributes to Flight's
+  mesh and translates custom legacy attributes to WebGL 2 inputs. The
+  browser binds constant or buffered float attributes, uses integer uploads
+  for scalar bool and int uniforms, and binds bitmap samplers to separate
+  texture units. Chromium verifies custom vertex offsets, two bitmap inputs
+  with matrix sampling, and cache invalidation when either bitmap changes. SDL
   uses the same GLSL adapter for Flight shape fills and retains bitmap
   references when copying a paint. The public desktop Stage probe checks
   the displaced, two-sampler fill after clearing its source shape. Winit
   retains the transparent shape contour while WGPU GLSL remains open.
-  Uniform types beyond floating-point values remain open.
+  The desktop custom uniform binding still covers only floating-point values.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
