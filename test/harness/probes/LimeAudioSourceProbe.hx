@@ -27,22 +27,22 @@ class LimeAudioSourceProbe
 		}).onError(error -> throw error);
 		#else
 		#if harness_capture
-		lime.media.AudioManager.init();
+		final app = new lime.app.Application();
 		#else
 		final app = new openfl.display.Application();
+		#end
 		final window = app.createWindow({width: 32, height: 32});
+		#if harness_capture
+		lime.media.AudioManager.init();
 		#end
 		check(AudioBuffer.fromFile(Sys.args()[0]), AudioBuffer.fromFile(Sys.args()[0]), report -> {
 			Sys.println(report);
 			#if harness_capture
 			lime.media.AudioManager.shutdown();
-			#else
-			window.close();
 			#end
+			window.close();
 		});
-		#if !harness_capture
 		if (app.exec() != 0) throw "The audio probe did not finish.";
-		#end
 		#end
 	}
 
@@ -83,12 +83,30 @@ class LimeAudioSourceProbe
 					if (slow.currentTime > 20 || fast.currentTime > 20) throw "Stop did not rewind the source.";
 					slow.dispose();
 					fast.dispose();
-					left.dispose();
-					right.dispose();
-					done('PASS Lime cursors advanced by ${slowAdvance} ms and ${fastAdvance} ms$output.');
+					verifyCompletion(left, () -> {
+						left.dispose();
+						right.dispose();
+						done('PASS Lime cursors advanced by ${slowAdvance} ms and ${fastAdvance} ms$output. One completion after a repeat.');
+					});
 				}, 70);
 			}, 300);
-		}, 100);
+		}, #if html5 100 #else 32 #end);
+	}
+
+	static function verifyCompletion(buffer:AudioBuffer, done:Void->Void):Void
+	{
+		final source = new AudioSource(buffer, 0, null, 1);
+		source.gain = 0;
+		source.pitch = 2;
+		var completions = 0;
+		final timeout = Timer.delay(() -> throw "No audio completion after a repeat.", 4000);
+		source.onComplete.add(() -> {
+			if (++completions != 1 || source.loops != 0) throw "The source completed before finishing its repeat.";
+			timeout.stop();
+			source.dispose();
+			done();
+		});
+		source.play();
 	}
 
 	#if html5
