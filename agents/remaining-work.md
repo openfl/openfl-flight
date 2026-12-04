@@ -2,13 +2,13 @@
 
 This index ranks open work after the public desktop Stage, BitmapData, TextField
 and mixed-fill changes. The pinned, unmodified Starling 2.8 `Demo_Web`
-fails Royale compilation against both Flight and OpenFL 9.5.2. Both builds
-report the same 87 unresolved `flash.*` definitions. Royale also reports
-unresolved `XML` types. The paired gate scored Flight at 22 of 23 and
-OpenFL 9.5.2 at 17 of 23, including the generator template and Starling.
-The 22 existing entries retain their 22 of 22 and 17 of 22 results.
-Runtime acceptance begins once the compiler can
-emit the demo. Use the pinned archive and the command in the
+fails Royale compilation against both Flight and OpenFL 9.5.2. The
+stock compiler reported 87 unresolved Flash definitions. The shared
+resolver reduces that to two missing definitions and the signature
+differences below. Linking XMLJS and CoreJS clears the XML diagnostics.
+Integration owns the shared Royale gaps for global Error and ArgumentError,
+RegExp return types, and the Flash-to-OpenFL compiler mapping.
+Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
 ## builder (69 items)
@@ -17,11 +17,10 @@ emit the demo. Use the pinned archive and the command in the
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
-- **Starling compile blocker.** Resolve the Flash AS3 surface for
-  `BitmapData`, `Stage3D`, `Context3D`, buffers, and textures against
-  the OpenFL SWC. Start with `starling/core/Starling.as` and
-  `starling/rendering/Painter.as`, then rerun the pinned demo. Keep the
-  mappings in OpenFL's AS3 toolchain.
+- **Starling compile blocker.** Bridge Royale's native `Vector.<Number>`
+  to the AS3 signatures for `Context3D.setProgramConstantsFromVector` and
+  `Matrix3D.copyRawDataTo`. Preserve data and offsets at the runtime
+  boundary. Start with Starling's `MeshEffect.as` and `MatrixUtil.as`.
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [342](checklist-display.md?plain=1#L342)
 - `BitmapData` · `checklist-display.md` · [411](checklist-display.md?plain=1#L411)
 - `SimpleButton` · `checklist-display.md` · [472](checklist-display.md?plain=1#L472)
@@ -53,11 +52,10 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
-- **Starling compile blocker.** Resolve the Flash display hierarchy and
-  input definitions used by `Starling.as` and `TouchProcessor.as`,
-  including `Sprite`, `DisplayObjectContainer`, `MouseEvent`,
-  `TouchEvent`, and `Multitouch`. Verify the resolved types interoperate
-  with the OpenFL Stage on the Royale route.
+- **Starling compile blocker.** Verify the Flash behavior for
+  `Stage.browserZoomFactor`, `Event.BROWSER_ZOOM_CHANGE`, and `Stage.color`
+  when constructing Starling's Stage. Check the `GraphicsPath.data`
+  vector returned to Starling's `Canvas.as`.
 - `DisplayObject` · `checklist-display.md` · [86](checklist-display.md?plain=1#L86)
 
 ### 2. Broader parity
@@ -78,10 +76,12 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 
 Prioritize font selection, text measurement and layout, plus asset and HTTP behavior that can affect startup.
 
-- **Starling compile blocker.** Resolve Flash definitions for Font,
-  TextField, Sound, Video, and related types used by
-  `TextField.as`, `SystemUtil.as`, and the asset factories. Track the
-  demo's unresolved XML types in the shared Royale compatibility work.
+- **Starling compile blocker.** Verify the asset loader's
+  `ImageDecodingPolicy.ON_LOAD`, `LoaderContext.imageDecodingPolicy`,
+  camera types and `VideoTexture.attachCamera`, and
+  `System.pauseForGCIfCollectionImminent`. The demo also reaches Royale's
+  direct font-embedding restriction. Any required new OpenFL shim needs
+  an API allow-list entry and a recorded Flash behavior reference.
 
 ### 2. Broader parity
 

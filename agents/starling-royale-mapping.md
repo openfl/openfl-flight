@@ -105,3 +105,39 @@ and keep upstream Starling sources untouched.
   global objects would need its own side-effect entry if bundled. Pure
   re-export modules need no such entry. Keep an explicitly loaded browser
   bridge out of the default bundles unless the public contract changes.
+
+## Identity spike outcome
+
+Both stock SDK builds with a generated `[JSModule]` declaration rejected
+assignment in both directions between `flash.geom.Point` and
+`openfl.geom.Point`. Moving the declaration into the same SWC did not
+change Royale's type identity.
+
+The compiler name-resolution overlay passes the identity probe with both
+a sidecar alias map and an embedded map. No Flash class definitions are
+added. AS3 assignments, `is`, `as`, coercion, typed Vector and Array values,
+reflection, Stage return values, Royale-derived classes, and JavaScript
+`instanceof` use the same constructor. The committed probe also checks a
+qualified Flash name. The selected build embeds the generated map in
+`dist/openfl.swc`. Hash comparison showed that the UMD, CommonJS, ESM,
+declarations, and package manifest are byte-identical before and after
+the SWC build.
+
+### Remaining Starling signature differences
+
+| Contract | Royale or OpenFL SWC result | Owner |
+| --- | --- | --- |
+| `ArgumentError`, `Error.errorID`, and Error subclass coercion | Missing AS3 global or incompatible Royale built-in and OpenFL errors | Integration |
+| `RegExp.exec()` used as an Array | Royale declares `RegExpResult` | Integration |
+| `Context3D.setProgramConstantsFromVector`, `Matrix3D.copyRawDataTo` | OpenFL SWC uses `openfl.Vector`, Starling passes `Vector.<Number>` | builder |
+| `GraphicsPath.data` | OpenFL SWC returns `openfl.Vector`, Starling expects `Vector.<Number>` | builder2 |
+| `Stage.color`, `Stage.browserZoomFactor`, zoom event | SWC color is `Object`; the factor and event are absent | builder2 |
+| `LoaderContext.imageDecodingPolicy` and `ImageDecodingPolicy` | Missing property and type | builder3 |
+| `Camera` and `VideoTexture.attachCamera` | Missing type and method | builder3 |
+| `System.pauseForGCIfCollectionImminent` | Missing method in the SWC | builder3 |
+| Direct embedded font | Royale rejects the upstream embed | builder3 |
+
+Starling reaches the two absent classes at compile time. No shim was
+added in this batch. If needed by acceptance, shims belong in the OpenFL
+namespace with the compatibility shim API allow-list reason and a
+Flash behavior reference.
