@@ -51,12 +51,13 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-1. **FlxInvaders CLI dependencies.** Builder3's paired HTML5 build emitted
-   `bin/index.html` and `bin/FlxInvaders.js` with Lime 8.3.2 and OpenFL 9.5.2.
-   After Lime Rectangle landed, builder3's candidate rerun reported only
-   the missing `openfl.media.SoundChannel.__audioSource` at
-   `FlxSound.hx:942` and `:943` (shared audio).
-   The run used FlxInvaders 3.3.1, HaxeFlixel 6.2.1 and Haxe 4.3.7.
+1. **FlxInvaders HTML5 startup.** Builder3 built unmodified FlxInvaders
+   3.3.1 with HaxeFlixel 6.2.1 and Haxe 4.3.7 through both Lime CLIs.
+   Chromium verified the reference artwork. Flight creates a 640×480
+   canvas and enters manifest loading, then times out before
+   `ApplicationMain.start`. The attached Flight web pitch probe passed
+   the live rate assertions. The stock web probe reported 2 on both
+   channels after setting independent rates of 0.5 and 2.
 2. **integration, SDK packaging.** Verify the generated executables and
    rendered artwork once the application dependencies compile. The reference
    renders both demos on HTML5 and Linux HashLink.
