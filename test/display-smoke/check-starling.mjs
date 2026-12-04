@@ -42,6 +42,7 @@ export async function exerciseStarling(send, evaluate, output) {
     pixels = { pass: false, error: error.message };
   }
   const scenes = [];
+  const inputProfiles = {};
   for (const button of layout.buttons) {
     for (const input of ['mouse', 'touch']) {
       const result = { scene: button.name, label: button.label, input, entered: false, firstFrameMs: null, returned: false };
@@ -50,6 +51,16 @@ export async function exerciseStarling(send, evaluate, output) {
       try {
         await send('Emulation.setTouchEmulationEnabled', { enabled: input === 'touch' });
         await poll(() => evaluate(menuReady), 8000, 'main menu');
+        inputProfiles[input] ??= await evaluate(`({
+          version: openfl.system.Capabilities.version,
+          playerType: openfl.system.Capabilities.playerType,
+          touchscreenType: openfl.system.Capabilities.touchscreenType,
+          supportsCursor: openfl.ui.Mouse.supportsCursor,
+          supportsTouchEvents: openfl.ui.Multitouch.supportsTouchEvents,
+          inputMode: openfl.ui.Multitouch.inputMode,
+          maxTouchPoints: navigator.maxTouchPoints,
+          devicePixelRatio
+        })`);
         await evaluate(`(() => {
           delete ${firstError};
           const installed = Array.isArray(window.starlingExerciseInput);
@@ -99,7 +110,7 @@ export async function exerciseStarling(send, evaluate, output) {
           return { x: bounds.x, y: bounds.y, width: bounds.width, height: Math.min(bounds.bottom, bottom) - bounds.y };
         })()`);
         if (!back || back.height <= 0) throw new Error('Back button has no clickable area inside the viewport');
-        await click(send, layout.canvas, back, input);
+        result.back = { bounds: back, ...await click(send, layout.canvas, back, input) };
         await poll(() => evaluate(menuReady), 1800, 'return to the menu');
         result.returned = true;
       } catch (error) {
@@ -108,7 +119,7 @@ export async function exerciseStarling(send, evaluate, output) {
       result.exception = await evaluate(firstError) ?? null;
       result.events = await evaluate('window.starlingExerciseInput ?? []');
       result.elapsedMs = Math.round(performance.now() - started);
-      await writeFile(path.join(output, 'progress.json'), JSON.stringify({ pixels, scenes }, null, 2) + '\n');
+      await writeFile(path.join(output, 'progress.json'), JSON.stringify({ pixels, scenes, inputProfiles }, null, 2) + '\n');
       if (!result.returned && (result.exception || !(await evaluate(menuReady)))) {
         const previousPage = await evaluate('performance.timeOrigin');
         await send('Page.reload');
@@ -116,7 +127,7 @@ export async function exerciseStarling(send, evaluate, output) {
           await poll(() => evaluate(`performance.timeOrigin !== ${previousPage} && (${menuReady})`).catch(() => false),
             8000, 'menu after reloading');
         } catch (error) {
-          return { pass: false, pixels, scenes, recoveryError: error.message };
+          return { pass: false, pixels, scenes, inputProfiles, recoveryError: error.message };
         }
       }
     }
@@ -124,7 +135,7 @@ export async function exerciseStarling(send, evaluate, output) {
   const missingScenes = coreScenes.filter(name => !layout.buttons.some(button => button.name === 'scenes::' + name));
   const pass = pixels.pass && !missingScenes.length && scenes.every(scene => scene.entered && scene.returned
     && scene.firstFrameMs !== null && !scene.exception && (!scene.bitmapFont || scene.bitmapFont.pass));
-  return { pass, pixels, scenes, missingScenes, videoPresent: layout.buttons.some(button => /video/i.test(button.name)) };
+  return { pass, pixels, scenes, inputProfiles, missingScenes, videoPresent: layout.buttons.some(button => /video/i.test(button.name)) };
 }
 
 async function click(send, canvas, bounds, input) {
@@ -139,6 +150,7 @@ async function click(send, canvas, bounds, input) {
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...position });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...position });
   }
+  return { x, y };
 }
 
 async function poll(check, timeout, description) {

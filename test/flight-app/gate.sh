@@ -37,6 +37,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch"
 node test/flight-app/check-web.mjs "$out/public-stage-touch" --public-stage-touch
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicBrowserStageContactProbe "$out/public-stage-contact"
+node test/flight-app/check-web.mjs "$out/public-stage-contact" --public-stage-contact
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageFullscreenWebSmoke "$out/public-stage-fullscreen"
 node test/flight-app/check-web.mjs "$out/public-stage-fullscreen" --public-stage-fullscreen
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard"
