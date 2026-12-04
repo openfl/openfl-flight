@@ -14,16 +14,12 @@ RegExp return types, and the Flash-to-OpenFL compiler mapping.
 Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
-## builder (69 items)
+## builder (68 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
-- **Starling compile blocker.** Bridge Royale's native `Vector.<Number>`
-  to the AS3 signatures for `Context3D.setProgramConstantsFromVector` and
-  `Matrix3D.copyRawDataTo`. Preserve data and offsets at the runtime
-  boundary. Start with Starling's `MeshEffect.as` and `MatrixUtil.as`.
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [342](checklist-display.md?plain=1#L342)
 - `BitmapData` · `checklist-display.md` · [411](checklist-display.md?plain=1#L411)
 - `SimpleButton` · `checklist-display.md` · [472](checklist-display.md?plain=1#L472)

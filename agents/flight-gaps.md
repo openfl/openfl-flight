@@ -2148,7 +2148,12 @@ The AGAL converter supplies each program's sampler defaults and GL bindings
 resolve from its active `samplerN` uniforms. The adapter applies the reference's
 word alignment and inferred count for ByteArray register uploads. It fills
 missing values with NaN to reproduce the observed overwrite without reading
-past the source bytes. Stage3D presents a pair of Flight
+past the source bytes. The Royale SWC accepts native numeric vectors for
+`Context3D.setProgramConstantsFromVector` and `Matrix3D.copyRawDataTo`. The
+JavaScript Vector adapter reads their array length directly. The Royale alias
+probe verifies explicit and inferred register counts, the starting register,
+and in-place matrix copies with a destination offset and transposition.
+Stage3D presents a pair of Flight
 GL render targets through Flight's fullscreen pass. The carried OpenFL pieces
 are the back-to-front swap, positioned composition and draw-state restoration.
 The compositor places fractional layer edges using the same pixel centers as
