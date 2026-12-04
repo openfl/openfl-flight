@@ -1,8 +1,16 @@
 package openfl.filesystem;
 
 #if (haxe4 && !flash && sys && (!flash_doc_gen || air_doc_gen))
+#if (flight >= "0.6.0" && (hl || cpp))
+import haxe.io.Input;
+import haxe.io.Output;
+import openfl.filesystem._internal.NativeFileStream;
+import sys.FileSystem;
+import sys.io.File as SysFile;
+#else
 import flight.FileSystem as FlightFileSystem;
 import flight._internal._UInt8Array as FlightUInt8Array;
+#end
 import haxe.Json;
 import haxe.Serializer;
 import haxe.Unserializer;
@@ -141,15 +149,20 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	**/
 	public var isWriting(default, null):Bool = false;
 
-	@:noCompletion private var __input:FlightFileStreamInput;
-	@:noCompletion private var __output:FlightFileStreamOutput;
-	@:noCompletion private var __fileMode:FileMode;
 	@:noCompletion private var __file:File;
 	@:noCompletion private var __isOpen:Bool;
 	@:noCompletion private var __isWrite:Bool;
+	@:noCompletion private var __positionDirty:Bool = false;
+	#if (flight >= "0.6.0" && (hl || cpp))
+	@:noCompletion private var __input:Input;
+	@:noCompletion private var __output:Output;
+	@:noCompletion private var __nativeStream:NativeFileStream;
+	#else
+	@:noCompletion private var __input:FlightFileStreamInput;
+	@:noCompletion private var __output:FlightFileStreamOutput;
+	@:noCompletion private var __fileMode:FileMode;
 	@:noCompletion private var __openedAsync:Bool;
 	@:noCompletion private var __pendingClose:Bool;
-	@:noCompletion private var __positionDirty:Bool = false;
 	@:noCompletion private var __buffer:ByteArray;
 	@:noCompletion private var __openGeneration:Int = 0;
 	@:noCompletion private var __openPending:Bool = false;
@@ -161,6 +174,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	@:noCompletion private var __asyncReadComplete:Bool = false;
 	@:noCompletion private var __writeInFlight:Bool = false;
 	@:noCompletion private var __writeQueued:Bool = false;
+	#end
 
 	/**
 		Creates a FileStream object. Use the open() or openAsync() method to open a file.
@@ -169,9 +183,11 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	{
 		super();
 		__isOpen = false;
-		__openedAsync = false;
 		isWriting = false;
+		#if !(flight >= "0.6.0" && (hl || cpp))
+		__openedAsync = false;
 		__pendingClose = false;
+		#end
 
 		objectEncoding = HXSF;
 		position = 0;
@@ -209,6 +225,17 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	**/
 	public function close():Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (__nativeStream == null) return;
+		if (__nativeStream.asynchronous)
+		{
+			__nativeStream.close(true, false);
+		}
+		else
+		{
+			__closeNativeForReuse();
+		}
+		#else
 		if (!__isOpen)
 		{
 			if (__openPending)
@@ -227,6 +254,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		}
 		__openGeneration++;
 		__finishClose(__openedAsync);
+		#end
 	}
 
 	/**
@@ -258,6 +286,9 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	 */
 	public function open(file:File, fileMode:FileMode):Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__openNative(file, fileMode, false);
+		#else
 		if (file == null) throw new IOError("Invalid parameters.");
 		__openPending = false;
 		__openGeneration++;
@@ -266,6 +297,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		__fileMode = fileMode;
 		__openedAsync = false;
 		__openFile();
+		#end
 	}
 
 	/**
@@ -303,6 +335,16 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	 */
 	public function openAsync(file:File, fileMode:FileMode):Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		try
+		{
+			__openNative(file, fileMode, true);
+		}
+		catch (error:Dynamic)
+		{
+			dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, Std.string(error)));
+		}
+		#else
 		if (file == null)
 		{
 			dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, "Invalid parameters."));
@@ -384,6 +426,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 			__dispatchAsyncError(error, generation);
 			return null;
 		});
+		#end
 	}
 
 	/**
@@ -444,7 +487,16 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	public function readBytes(bytes:ByteArray, offset:UInt = 0, length:UInt = 0):Void
 	{
 		__checkIfReadable();
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final count:Int = length == 0 ? bytesAvailable : length;
+		final data = __input.read(count);
+		final previousPosition = bytes.position;
+		bytes.position = offset;
+		bytes.writeBytes(ByteArray.fromBytes(data));
+		bytes.position = previousPosition;
+		#else
 		__buffer.readBytes(bytes, offset, length);
+		#end
 		__positionDirty = true;
 	}
 
@@ -693,6 +745,29 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	 */
 	public function truncate():Void
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		__checkIfWritable();
+		final file = __file;
+		final stream = __nativeStream;
+		final cursor = position;
+		__closeNativeForReuse();
+		final prefix = Bytes.alloc(cursor);
+		final input = SysFile.read(stream.path, true);
+		try
+		{
+			input.readFullBytes(prefix, 0, Std.int(Math.min(cursor, FileSystem.stat(stream.path).size)));
+		}
+		catch (error:Dynamic)
+		{
+			input.close();
+			throw error;
+		}
+		input.close();
+		SysFile.saveBytes(stream.path, prefix);
+		__openNative(file, stream.mode, stream.asynchronous, stream.path, false);
+		position = cursor;
+		__file.__fileStatsDirty = true;
+		#else
 		__checkIfOpen();
 		var targetPosition = position;
 		__buffer.length = targetPosition;
@@ -700,6 +775,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		__onOutputChanged();
 		position = targetPosition;
 		__file.__fileStatsDirty = true;
+		#end
 	}
 
 	/**
@@ -765,8 +841,15 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	public function writeBytes(bytes:ByteArray, offset:Int = 0, length:Int = 0):Void
 	{
 		__checkIfWritable();
+		#if (flight >= "0.6.0" && (hl || cpp))
+		offset = Std.int(Math.max(0, Math.min(offset, bytes.length)));
+		final count = length <= 0 ? bytes.length - offset : Std.int(Math.min(length, bytes.length - offset));
+		__output.writeFullBytes(bytes, offset, count);
+		__file.__fileStatsDirty = true;
+		#else
 		__buffer.writeBytes(bytes, offset, length);
 		__onOutputChanged();
+		#end
 	}
 
 	/**
@@ -950,7 +1033,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 
 	@:noCompletion private function __checkIfOpen():Void
 	{
-		if (!__isOpen)
+		if (!__isOpen #if (flight >= "0.6.0" && (hl || cpp)) || __nativeStream.closing #end)
 		{
 			throw new Error("This FileStream object does not have a stream opened.", 2092);
 		}
@@ -976,6 +1059,54 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		}
 	}
 
+	#if (flight >= "0.6.0" && (hl || cpp))
+	private function __openNative(file:File, mode:FileMode, asynchronous:Bool, path:String = null, truncate:Bool = true):Void
+	{
+		if (file == null || (mode != FileMode.READ && mode != FileMode.WRITE && mode != FileMode.APPEND && mode != FileMode.UPDATE))
+			throw new IOError("Invalid parameters.");
+		__closeNativeForReuse();
+		if (mode != FileMode.READ)
+		{
+			file.__ensureWritable();
+			final parent = file.parent;
+			if (parent != null && !parent.exists) parent.createDirectory();
+		}
+		try
+		{
+			__nativeStream = new NativeFileStream(this, path == null ? file.nativePath : path, mode, asynchronous, truncate);
+		}
+		catch (error:Dynamic)
+		{
+			throw new IOError("Invalid parameters.");
+		}
+		__file = file;
+		__input = __nativeStream.input;
+		__output = __nativeStream.output;
+		__isWrite = mode != FileMode.READ;
+		__isOpen = true;
+		__file.__fileStatsDirty = __isWrite;
+		__nativeStream.start();
+	}
+
+	private function __closeNativeForReuse():Void
+	{
+		if (__nativeStream == null) return;
+		final error = __nativeStream.close(false, true);
+		__finishNativeClose(false);
+		if (error != null) throw new IOError(error);
+	}
+
+	private function __finishNativeClose(notify:Bool):Void
+	{
+		__nativeStream = null;
+		__input = null;
+		__output = null;
+		__isOpen = false;
+		isWriting = false;
+		position = 0;
+		if (notify) dispatchEvent(new Event(Event.CLOSE));
+	}
+	#else
 	@:noCompletion private function __getStreamBytesAvailable():Int
 	{
 		return __buffer == null ? 0 : __buffer.length - __buffer.position;
@@ -1241,6 +1372,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		dispatchEvent(new IOErrorEvent(IOErrorEvent.IO_ERROR, false, false, Std.string(error)));
 		if (generation == __openGeneration && __pendingClose && !__writeInFlight && !__writeQueued) __finishClose(true);
 	}
+	#end
 
 	@:noCompletion private function __writeObject(object:Dynamic):Void
 	{
@@ -1287,27 +1419,40 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 
 	@:noCompletion private function get_bytesAvailable():Int
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		return __isOpen && !__nativeStream.closing ? __nativeStream.available() : 0;
+		#else
 		return __isOpen ? __getStreamBytesAvailable() : 0;
+		#end
 	}
 
 	@:noCompletion private function get_position():UInt
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (__isOpen) return __nativeStream.getPosition();
+		#else
 		if (__positionDirty && __buffer != null)
 		{
 			__positionDirty = false;
 			position = __buffer.position;
 		}
+		#end
 		return position;
 	}
 
 	@:noCompletion private function set_position(value:UInt):UInt
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (__isOpen) __nativeStream.setPosition(value);
+		#else
 		if (__isOpen && __buffer != null) __buffer.position = value;
+		#end
 
 		return position = value;
 	}
 }
 
+#if !(flight >= "0.6.0" && (hl || cpp))
 @:noCompletion private class FlightFileStreamInput
 {
 	public var bigEndian(get, set):Bool;
@@ -1409,6 +1554,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	}
 }
 
+#end
 #elseif flash
 #if air
 typedef FileStream = flash.filesystem.FileStream;

@@ -146,8 +146,14 @@ class FileStreamScenario {
 			asyncStream.addEventListener(IOErrorEvent.IO_ERROR, function(_:IOErrorEvent):Void asyncErrors++);
 			asyncStream.addEventListener(Event.CLOSE, function(_:Event):Void asyncCloseEvents++);
 			asyncStream.openAsync(new File(asyncFile.nativePath), FileMode.READ);
+			#if (harness_compare && flight >= "0.6.0" && (hl || cpp))
+			pumpUntil(() -> asyncComplete || asyncErrors != 0);
+			#end
 			var asyncContentsLength = asyncComplete ? asyncStream.readUTFBytes(5).length : -1;
 			asyncStream.close();
+			#if (harness_compare && flight >= "0.6.0" && (hl || cpp))
+			pumpUntil(() -> asyncCloseEvents != 0);
+			#end
 			result.asyncRead = {
 				closeEvents: asyncCloseEvents,
 				complete: asyncComplete,
@@ -179,4 +185,15 @@ class FileStreamScenario {
 		result.cleaned = !root.exists;
 		return result;
 	}
+
+	#if (harness_compare && flight >= "0.6.0" && (hl || cpp))
+	private static function pumpUntil(ready:Void->Bool):Void {
+		final loop = openfl.utils._internal.NativeWorkerLoop.current();
+		final deadline = Sys.time() + 5;
+		while (!ready() && Sys.time() < deadline) {
+			loop.progress();
+			Sys.sleep(0.001);
+		}
+	}
+	#end
 }

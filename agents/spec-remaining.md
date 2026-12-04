@@ -220,25 +220,22 @@ OpenFL 9.5.2 sources.
   `WRITE` creates parents and truncates, `APPEND` writes at the end, and
   `UPDATE` opens read/write at position zero. Invalid opens become `IOError`.
   `close()` closes without an event; reopening first closes the prior handle.
-- [ ] **Owner builder3.** **Native filesystem streaming and read-ahead**: maintained native Flight
-  hosts return no usable stream handles and Flight lacks seek, truncate, and random-access
-  semantics. The adapter therefore loads a whole-file `ByteArray`, mutates it in memory, and flushes
-  snapshots, rather than matching the reference's true file handle and cursor behavior.
+- [x] Flight desktop `FileStream` opens native seekable file handles.
+  The legacy Flight path uses a `ByteArray` backing buffer.
 - [x] `position` controls the byte cursor and `bytesAvailable` is remaining
   bytes. `endian` affects numeric methods. Boolean, signed/unsigned byte,
   short, int, float, double, UTF, UTF-bytes, byte-array, and multi-byte methods
   otherwise follow `IDataInput`/`IDataOutput` and `ByteArray` semantics;
   `length = 0` in byte-array methods means all remaining bytes.
-- [ ] **Owner builder3.** Reference `openAsync(READ)` uses a background worker and reads in
-  4,096,000-byte pages governed by `readAhead`, dispatching progressive `ProgressEvent.PROGRESS`
-  values before `COMPLETE`. Adapter loads the complete file first, dispatches one completed progress
-  sample, then `COMPLETE`, so `readAhead` has no effective streaming role.
-- [ ] **Owner builder3.** Reference asynchronous writes stream to an output handle and report real
-  pending/total progress. Adapter rewrites buffered snapshots and reports zero pending bytes; close
-  waits for its queued flush and then dispatches `CLOSE`.
-- [ ] **Owner builder3.** `readMultiByte`/`writeMultiByte` ignore the requested character set on the
-  adapter's buffered path and use UTF-8. `truncate()` resizes the in-memory buffer and rewrites it
-  rather than truncating an open random-access handle.
+- [x] Flight desktop `openAsync(READ)` reads 4,096,000-byte pages as
+  `readAhead` allows. Each page updates `bytesAvailable` and emits progress
+  on the caller's event loop, followed by completion at EOF.
+- [x] Flight desktop asynchronous writes drain queued byte ranges in order
+  and report real pending and total byte counts. Close drains writes before
+  `CLOSE`. Reopening drains the previous file and suppresses its callbacks.
+- [x] The portable `readMultiByte` and `writeMultiByte` paths use UTF-8 as
+  in 9.5.2. Native `truncate()` preserves the requested prefix and reopens
+  the file at the resulting position.
 - [ ] **Owner builder3.** Verify FileStream object framing and cursor behavior for all encodings.
   ByteArray AMF0 and AMF3 codecs are available and independently covered.
 

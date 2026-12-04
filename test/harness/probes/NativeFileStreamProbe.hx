@@ -1,0 +1,143 @@
+import haxe.io.Bytes;
+import openfl.display._internal.FlightDesktopHost;
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
+import openfl.events.Event;
+import openfl.events.IOErrorEvent;
+import openfl.events.OutputProgressEvent;
+import openfl.events.ProgressEvent;
+import openfl.filesystem.File;
+import openfl.filesystem.FileMode;
+import openfl.filesystem.FileStream;
+import openfl.utils.ByteArray;
+import sys.io.File as SysFile;
+import sys.thread.Thread;
+
+class NativeFileStreamProbe
+{
+	private static inline final PAGE_SIZE = 4096000;
+
+	static function main():Void
+	{
+		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "winit" ? FlightDesktopBackend.WINIT : FlightDesktopBackend.SDL;
+		final host = new FlightDesktopHost("OpenFL FileStream test", 160, 100, true, Sys.args()[0], "file-stream-test", backend);
+		final directory = File.createTempDirectory();
+		directory.createDirectory();
+		final owner = Thread.current();
+		var done = false;
+		try
+		{
+			verifyRead(directory, owner, () -> verifyWrites(directory, owner, () -> done = true));
+			final deadline = Sys.time() + 8;
+			while (!done && Sys.time() < deadline && host.pump()) Sys.sleep(0.005);
+			if (!done) throw new haxe.Exception("The native FileStream test timed out.");
+		}
+		catch (error:Dynamic)
+		{
+			host.close();
+			directory.deleteDirectory(true);
+			throw error;
+		}
+		host.close();
+		directory.deleteDirectory(true);
+		Sys.println("OPENFL_NATIVE_FILE_STREAM_OK");
+	}
+
+	private static function verifyRead(directory:File, owner:Thread, done:Void->Void):Void
+	{
+		final file = directory.resolvePath("paged.bin");
+		final data = Bytes.alloc(PAGE_SIZE + 3);
+		data.set(0, 0x31);
+		data.set(PAGE_SIZE - 1, 0x32);
+		data.blit(PAGE_SIZE, Bytes.ofHex("e180ff"), 0, 3);
+		SysFile.saveBytes(file.nativePath, data);
+
+		final reader = new FileStream();
+		reader.readAhead = 0;
+		var returned = false;
+		var progress = 0;
+		reader.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+		reader.addEventListener(ProgressEvent.PROGRESS, function(event)
+		{
+			progress++;
+			if (!returned || !(Thread.current() == owner) || event.bytesTotal != data.length)
+				throw "FileStream progress was not delivered on the owner loop.";
+			if (progress == 1)
+			{
+				if (event.bytesLoaded != PAGE_SIZE || reader.bytesAvailable != PAGE_SIZE || reader.readUnsignedByte() != 0x31)
+					throw "The first read-ahead page was unavailable.";
+				reader.position = PAGE_SIZE - 1;
+				if (reader.readUnsignedByte() != 0x32) throw "An in-buffer seek lost the last byte of the first page.";
+			}
+			else if (progress == 2)
+			{
+				if (event.bytesLoaded != data.length || reader.bytesAvailable != 3)
+					throw "The final read-ahead page was unavailable.";
+				final tail = new ByteArray();
+				reader.readBytes(tail);
+				if (tail.length != 3 || tail.readUnsignedByte() != 0xe1 || tail.readUnsignedByte() != 0x80 || tail.readUnsignedByte() != 0xff)
+					throw "The final page data was corrupted.";
+			}
+			else
+			{
+				throw "The same read-ahead page was delivered twice.";
+			}
+		});
+		reader.addEventListener(Event.COMPLETE, function(_)
+		{
+			if (progress != 2 || reader.bytesAvailable != 0 || reader.position != data.length)
+				throw "The progressive read completed in the wrong state.";
+			reader.close();
+		});
+		reader.addEventListener(Event.CLOSE, _ -> done());
+		reader.openAsync(file, FileMode.READ);
+		returned = true;
+		openfl.utils._internal.NativeWorkerLoop.current().run(() -> reader.readAhead = 1);
+	}
+
+	private static function verifyWrites(directory:File, owner:Thread, done:Void->Void):Void
+	{
+		final file = directory.resolvePath("pending.bin");
+		final writer = new FileStream();
+		var progress = 0;
+		writer.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+		writer.addEventListener(OutputProgressEvent.OUTPUT_PROGRESS, function(event)
+		{
+			if (!(Thread.current() == owner) || event.bytesPending < 0 || event.bytesTotal != 7)
+				throw "Unexpected FileStream output progress.";
+			progress++;
+		});
+		writer.addEventListener(Event.CLOSE, function(_)
+		{
+			if (writer.isWriting || progress != 1 || SysFile.getContent(file.nativePath) != "abZdef")
+				throw "Closing the writer lost ordered writes.";
+			verifyReplacement(directory, file, done);
+		});
+
+		writer.openAsync(file, FileMode.WRITE);
+		writer.writeUTFBytes("abcdef");
+		writer.position = 2;
+		writer.writeByte("Z".code);
+		if (!writer.isWriting || writer.position != 3) throw "The queued writer lost its logical position.";
+		writer.close();
+	}
+
+	private static function verifyReplacement(directory:File, file:File, done:Void->Void):Void
+	{
+		final next = directory.resolvePath("replacement.bin");
+		final writer = new FileStream();
+		final unexpected = function(_:Event):Void throw "Reopening dispatched an event from the earlier stream.";
+		writer.addEventListener(Event.CLOSE, unexpected);
+		writer.addEventListener(OutputProgressEvent.OUTPUT_PROGRESS, unexpected);
+		writer.openAsync(file, FileMode.WRITE);
+		writer.writeUTFBytes("prior");
+		writer.open(next, FileMode.WRITE);
+		writer.writeUTFBytes("replacement");
+		writer.close();
+		if (SysFile.getContent(file.nativePath) != "prior" || SysFile.getContent(next.nativePath) != "replacement")
+			throw "Reopening lost bytes or routed them to the wrong file.";
+
+		// Leave time for stale native callbacks to run before declaring success.
+		final loop = openfl.utils._internal.NativeWorkerLoop.current();
+		loop.run(done);
+	}
+}

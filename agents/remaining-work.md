@@ -65,9 +65,9 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `NativeApplication` · `spec-desktop.md` · [73](spec-desktop.md?plain=1#L73), [77](spec-desktop.md?plain=1#L77)
 - `NativeWindow` · `spec-desktop.md` · [104](spec-desktop.md?plain=1#L104), [146](spec-desktop.md?plain=1#L146)
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
-- `openfl.profiler.Telemetry` · `spec-remaining.md` · [352](spec-remaining.md?plain=1#L352)
+- `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (38 items)
+## builder3 (34 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -80,7 +80,7 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)
 - `NetStream` · `spec-net.md` · [355](spec-net.md?plain=1#L355)
 - `Accelerometer` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44)
-- `openfl.filesystem` · `spec-remaining.md` · [131](spec-remaining.md?plain=1#L131), [136](spec-remaining.md?plain=1#L136), [142](spec-remaining.md?plain=1#L142), [147](spec-remaining.md?plain=1#L147), [152](spec-remaining.md?plain=1#L152), [156](spec-remaining.md?plain=1#L156), [168](spec-remaining.md?plain=1#L168), [170](spec-remaining.md?plain=1#L170), [180](spec-remaining.md?plain=1#L180), [198](spec-remaining.md?plain=1#L198), [201](spec-remaining.md?plain=1#L201), [204](spec-remaining.md?plain=1#L204), [208](spec-remaining.md?plain=1#L208), [223](spec-remaining.md?plain=1#L223), [232](spec-remaining.md?plain=1#L232), [236](spec-remaining.md?plain=1#L236), [239](spec-remaining.md?plain=1#L239), [242](spec-remaining.md?plain=1#L242)
+- `openfl.filesystem` · `spec-remaining.md` · [131](spec-remaining.md?plain=1#L131), [136](spec-remaining.md?plain=1#L136), [142](spec-remaining.md?plain=1#L142), [147](spec-remaining.md?plain=1#L147), [152](spec-remaining.md?plain=1#L152), [156](spec-remaining.md?plain=1#L156), [168](spec-remaining.md?plain=1#L168), [170](spec-remaining.md?plain=1#L170), [180](spec-remaining.md?plain=1#L180), [198](spec-remaining.md?plain=1#L198), [201](spec-remaining.md?plain=1#L201), [204](spec-remaining.md?plain=1#L204), [208](spec-remaining.md?plain=1#L208), [239](spec-remaining.md?plain=1#L239)
 - `System` · `spec-system.md` · [72](spec-system.md?plain=1#L72), [75](spec-system.md?plain=1#L75)
 - `Capabilities` · `spec-system.md` · [109](spec-system.md?plain=1#L109), [127](spec-system.md?plain=1#L127), [130](spec-system.md?plain=1#L130), [134](spec-system.md?plain=1#L134), [137](spec-system.md?plain=1#L137), [140](spec-system.md?plain=1#L140)
 - `Multitouch` · `spec-ui.md` · [57](spec-ui.md?plain=1#L57), [61](spec-ui.md?plain=1#L61)

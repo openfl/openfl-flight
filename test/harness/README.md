@@ -274,6 +274,13 @@ references with metadata and that each reference can read its file. It
 also checks browse without a host, a failed stat, and the existing single-file
 multipart upload and download.
 
+### Native file streams
+
+The desktop gate runs `NativeFileStreamProbe` on SDL and Winit with HashLink
+and hxcpp. It checks multi-page reads, a seek within the read buffer, event
+delivery on the caller's loop, and positioned asynchronous writes through
+close and reopen.
+
 ### Native sockets
 
 The desktop gate builds and runs `NativeSocketLoopback` on HashLink and hxcpp
