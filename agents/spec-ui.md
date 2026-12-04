@@ -54,14 +54,12 @@ This is a complete source-level behavioral reference for the requested OpenFL 9.
 ## `Multitouch`
 
 - [x] `inputMode` starts as `MultitouchInputMode.TOUCH_POINT` and is a freely writable static; assigning NONE/GESTURE does not itself enable, disable, or synthesize events.
-- [ ] **Owner builder3.** In OpenFL 9.5.2, read-only `maxTouchPoints` is initialized once to 2 and
-  never changed. The adapter starts at 2 but raises it to the greatest simultaneously observed touch
-  count, so later reads can differ.
+- [x] Read-only `maxTouchPoints` stays at 2 after three simultaneous touches,
+  as in OpenFL 9.5.2.
 - [x] `supportedGestures` is a read-only static left null, and `supportsGestureEvents` is a read-only false. Neither is populated dynamically.
-- [ ] **Owner builder3.** On JavaScript, `supportsTouchEvents` tests whether `ontouchstart` exists
-  on the browser document. On non-JS it is compile-time false on macOS and true on every other
-  target. The adapter instead asks Flight for dynamic touch capability where available, so
-  host/backend results can differ from those exact platform rules.
+- [x] Browser `supportsTouchEvents` checks for `ontouchstart` on the document
+  element or a `DocumentTouch` instance. On non-JavaScript targets the result
+  is false on macOS and true elsewhere.
 - [x] OpenFL itself exposes no gesture recognition through these statics, and the adapter preserves those null/false values. Flight's **Touch maximums and gesture recognition** gap blocks the richer documented capability, not this literal 9.5.2 source contract.
 
 ## `MultitouchInputMode`

@@ -2,10 +2,7 @@ package openfl.ui;
 
 #if !flash
 import openfl.Vector;
-#if (js && flight_esm)
-import flight.esm.HostWeb;
-import flight.esm.Platform;
-#elseif (js && html5)
+#if (js && html5)
 import js.Browser;
 #end
 
@@ -136,12 +133,10 @@ import js.Browser;
 	// Getters & Setters
 	@:noCompletion private static function get_supportsTouchEvents():Bool
 	{
-		#if (js && flight_esm)
-		return Platform.isPlatformTouch(HostWeb.webHostPlatform);
-		#elseif (js && html5)
+		#if (js && html5)
 		return Browser.supported && Browser.document != null && Browser.document.documentElement != null
-			&& (Reflect.hasField(Browser.document.documentElement, "ontouchstart")
-				|| (Reflect.hasField(Browser.window, "DocumentTouch") && Std.isOfType(Browser.document, Reflect.field(Browser.window, "DocumentTouch"))));
+			&& js.Syntax.code("('ontouchstart' in {0}.documentElement) || (!!{1}.DocumentTouch && {0} instanceof {1}.DocumentTouch)", Browser.document,
+				Browser.window);
 		#elseif !mac
 		return true;
 		#else
