@@ -31,7 +31,9 @@ diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
 index a7b495f..dcf680a 100644
 --- a/crates/flight-ffi/Cargo.toml
 +++ b/crates/flight-ffi/Cargo.toml
-@@ -76,2 +76,2 @@ glow = { version = "0.18.0", optional = true }
+@@ -76,4 +76,4 @@ glow = { version = "0.18.0", optional = true }
  serde_json = { version = "1", default-features = false, features = ["std"] }
 -wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop"], optional = true }
 +wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop", "glsl", "naga-ir"], optional = true }
+
+ tiny-skia = { version = "0.11.4", default-features = false, features = ["std"], optional = true }

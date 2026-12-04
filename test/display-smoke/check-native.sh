@@ -179,9 +179,9 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
         sleep 0.05
         continue
       fi
+      updated_shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]' info:)
+      case "$updated_shader_filter" in 003280*:128002*) ;; *) sleep 0.05; continue ;; esac
       if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
-        updated_shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]' info:)
-        case "$updated_shader_filter" in 003280*:128002*) ;; *) sleep 0.05; continue ;; esac
         bitmap_shader=$(bitmap_shader_pixels)
         case "$bitmap_shader" in 00CC44*:0000FF*:00CC44*:00CC44*) ;; *) sleep 0.05; continue ;; esac
       fi
@@ -207,11 +207,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       printf 'Updating the displacement map produced pixels %s\n' "${updated_displacement:-}" >&2
       exit 1
     fi
+    case "${updated_shader_filter:-}" in
+      003280*:128002*) ;;
+      *) cat "$work/probe.log" >&2; printf 'Updating the shader input produced pixels %s\n' "${updated_shader_filter:-}" >&2; exit 1 ;;
+    esac
     if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
-      case "${updated_shader_filter:-}" in
-        003280*:128002*) ;;
-        *) cat "$work/probe.log" >&2; printf 'Updating the shader input produced pixels %s\n' "${updated_shader_filter:-}" >&2; exit 1 ;;
-      esac
       case "$bitmap_shader" in
         00CC44*:0000FF*:00CC44*:00CC44*) ;;
         *) printf 'Clearing the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
