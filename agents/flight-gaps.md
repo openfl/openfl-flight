@@ -832,6 +832,11 @@ adapter does not add a new method for it.
   checks rejection at a public suffix and the host-only rule for an exact
   public-suffix origin. [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html#section-5)
 
+  Lime's generic `HTTPRequest` uses that native worker and cookie store on
+  HashLink and hxcpp and sends requests through Flight Net in web builds.
+  The Lime layer maps response bytes to the requested type and publishes
+  its own status, headers and Future. Legacy targets use Haxe HTTP.
+
 - **SharedObject quota prompts and remote synchronization**: Flight Storage's
   host-explicit local string backend now backs OpenFL local shared objects via
   the Web host and active sys Lime/Clay hosts; headless targets fall back to
