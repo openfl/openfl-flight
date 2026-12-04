@@ -995,7 +995,10 @@ the mapping work belongs in openfl-flight:
   Flight runs its own effect kernels. The adapter's displacement recipes use
   Flight's fullscreen passes, bitmap texture uploads, and native render cache.
   Browser and desktop Stage probes verify map placement, channel extraction,
-  all four documented edge modes, and bitmap invalidation. SDL adapts custom
+  all four documented edge modes, and bitmap invalidation. Browser GL uses
+  Flight's Canvas shape rasterizer for fills the mesh renderer cannot draw.
+  Unfiltered browser bitmap caches bake the inherited ColorTransform through
+  the shape's active mesh or raster renderer. SDL adapts custom
   GLSL to the same Flight fullscreen pass, with typed uniforms and pooled
   bitmap input targets using the source texture's row order. Winit GLSL,
   custom shader blending and extensions, and exact coefficients still need

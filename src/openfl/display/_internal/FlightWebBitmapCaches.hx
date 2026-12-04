@@ -1,6 +1,7 @@
 package openfl.display._internal;
 
 #if openfl_flight_web
+import flight.esm.Adjustments;
 import flight.esm.EffectsGl;
 import flight.esm.Geometry;
 import flight.esm.Node;
@@ -51,6 +52,8 @@ private typedef FilterPass =
 @:access(openfl.display.BitmapData)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.filters.ShaderFilter)
+@:access(openfl.geom.ColorTransform)
+@:access(openfl.geom.Transform)
 class FlightWebBitmapCaches
 {
 	private final owner:GlRenderState;
@@ -159,6 +162,17 @@ class FlightWebBitmapCaches
 			if (!hasEffect) passes.resize(0);
 		}
 		if (!source.__cacheAsBitmap && passes.length == 0) return false;
+		if (passes.length == 0)
+		{
+			final color = source.__worldColorTransform;
+			content.push(color.redMultiplier);
+			content.push(color.greenMultiplier);
+			content.push(color.blueMultiplier);
+			content.push(color.redOffset);
+			content.push(color.greenOffset);
+			content.push(color.blueOffset);
+			content.push(color.alphaOffset);
+		}
 		final rasterBounds = new Rectangle();
 		@:privateAccess localBounds.__transform(rasterBounds, matrix);
 		for (pass in passes)
@@ -287,6 +301,22 @@ class FlightWebBitmapCaches
 			final matrixCount = Lambda.count(source.__filters, filter -> filter.__getFlightColorAdjustment() != null);
 			Node.setNodeColorAdjustments(node, adjustments.slice(0, adjustments.length - matrixCount));
 		}
+		else if (!hasEffects)
+		{
+			// The cache pass starts at this node. Keep its inherited color in the bake so solid meshes and raster paints use their own material rules.
+			final color = source.__worldColorTransform;
+			final localColor = source.__objectTransform == null ? null : source.__objectTransform.__colorTransform;
+			final filterStart = localColor == null || localColor.__isDefault(false) ? 0 : 1;
+			final effective = adjustments == null ? [] : adjustments.slice(filterStart);
+			if (!color.__isDefault(false))
+			{
+				effective.unshift(cast Adjustments.createColorScaleBiasAdjustment({
+					redScale: color.redMultiplier, greenScale: color.greenMultiplier, blueScale: color.blueMultiplier, alphaScale: 1,
+					redBias: color.redOffset / 255, greenBias: color.greenOffset / 255, blueBias: color.blueOffset / 255, alphaBias: color.alphaOffset / 255
+				}));
+			}
+			Node.setNodeColorAdjustments(node, effective.length == 0 ? null : effective);
+		}
 		Node.invalidateNodeAppearance(node);
 		try
 		{
@@ -297,14 +327,14 @@ class FlightWebBitmapCaches
 		{
 			node.alpha = alpha;
 			node.blendMode = blend;
-			if (hasEffects) Node.setNodeColorAdjustments(node, adjustments);
+			Node.setNodeColorAdjustments(node, adjustments);
 			Node.invalidateNodeAppearance(node);
 			RenderGl.endGlRenderPass(pass);
 			throw error;
 		}
 		node.alpha = alpha;
 		node.blendMode = blend;
-		if (hasEffects) Node.setNodeColorAdjustments(node, adjustments);
+		Node.setNodeColorAdjustments(node, adjustments);
 		Node.invalidateNodeAppearance(node);
 		RenderGl.endGlRenderPass(pass);
 		if (hasEffects)

@@ -80,6 +80,7 @@ class PublicStageAppearanceWebSmoke
 				throw 'Unexpected Stage pixel at ($x, $y). Expected ($red, $green, $blue) and read (${pixel[0]}, ${pixel[1]}, ${pixel[2]}).';
 		}
 		var inherited = true;
+		var cached = false;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
 			check(55, 170, 119, 119);
 			if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
@@ -95,6 +96,13 @@ class PublicStageAppearanceWebSmoke
 				{
 					for (x in [8, 18, 28]) check(x, 85, 204, 51, y);
 					check(38, 102, 102, 102, y);
+				}
+				if (!cached)
+				{
+					cached = true;
+					solid.cacheAsBitmap = true;
+					mixed.cacheAsBitmap = true;
+					return;
 				}
 				inherited = false;
 				ancestor.blendMode = NORMAL;

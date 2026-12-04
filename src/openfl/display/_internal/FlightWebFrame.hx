@@ -4,6 +4,7 @@ package openfl.display._internal;
 import flight.esm.HostWeb;
 import flight.esm.Render;
 import flight.esm.RenderGl;
+import flight.esm.Scene2DCanvas;
 import flight.esm.Scene2DGl;
 import flight.esm.types.geometry.Types.Matrix;
 import flight.esm.types.render_gl.Types.GlContext;
@@ -61,8 +62,12 @@ class FlightWebFrame
 
 	private function createRenderer(gl:GlContext):Void
 	{
+		final textureResolvers = Scene2DCanvas.createCanvasTextureResolvers(HostWeb.webHostCanvas);
+		Scene2DCanvas.registerCanvasBitmapTextureResolver(HostWeb.webHostImage, textureResolvers);
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
+		renderOptions.canvasShapeCommands = cast Scene2DCanvas.canvasShapeCommandTable();
+		renderOptions.shapeRasterizer = Scene2DCanvas.createCanvasShapeRasterizer(textureResolvers);
 		state = RenderGl.createGlRenderState(gl, renderOptions);
 		RenderGl.enableGlBlendModeSupport(state);
 		FlightWebGraphicsShaders.enable(state);

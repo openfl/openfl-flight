@@ -134,8 +134,11 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
   The reference paints a solid color using offsets on a black texture. The
   public probes verify those pixels beside a Bitmap with the same local and
   ancestor transforms and change the ancestor's offset live.
-- [ ] **Owner builder2.** Verify the solid color transform on Graphics that
-  require the raster fallback.
+- [x] Chromium, SDL GLX/EGL, and Winit match the guarded OpenFL 9.5.2 pixels
+  for a solid fill in Graphics that also contain a gradient. The rasterized
+  solid matches the adjacent Bitmap before and after changing the ancestor's
+  RGB offset. Chromium also verifies both the raster and mesh cases with
+  `cacheAsBitmap` enabled.
 - [x] `pixelBounds` is a read-only reference initialized to `(0,0,0,0)` and never updated by the 9.5.2 non-Flash implementation, even on-stage; callers can still mutate the returned Rectangle directly. The adapter preserves this source behavior.
 - [x] Matrix and ColorTransform assignment store values, never retain caller objects. Assigning a whole DisplayObject `transform` is handled by DisplayObject: null throws, local matrix/color values are copied, and the Transform wrapper remains owned by the destination object.
 
