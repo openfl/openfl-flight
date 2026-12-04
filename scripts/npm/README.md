@@ -148,6 +148,14 @@ The reflection metadata overlay adds public declared constants to
 read-only access, the declaring class, and retained metadata. The keys
 use Royale's `|` prefix for static members. Class records in
 `ROYALE_CLASS_INFO.names` include `isFinal` and `isDynamic`.
+The Flash `describeType` import resolves to an ActionScript bridge that
+serializes the OpenFL reflection document and constructs an XMLJS `XML`
+value. Haxe and JavaScript consumers keep the existing OpenFL XML type.
+The E4X iteration overlay uses Royale's XML element indices for
+`for each` and `for in` over XMLList expressions, including filters,
+descendants, attributes, wildcard children, and typed method results.
+
+
 
 Both packages in a paired Starling run use that resolver and the
 candidate's alias map. The ordinary AS3 entries use the stock compiler.

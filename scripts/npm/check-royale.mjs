@@ -39,7 +39,12 @@ try {
   copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
   const html = path.join(web, 'integration.html');
   writeFileSync(html, `<!doctype html><body>
-<script>window.CLOSURE_NO_DEPS = true;</script>
+<script>
+window.CLOSURE_NO_DEPS = true;
+window.addEventListener("error", event => {
+  document.body.dataset.error ||= event.error?.stack || event.message || "Failed to load " + event.target.src;
+}, true);
+</script>
 <script src="./library/closure/goog/base.js"></script>
 <script src="./openfl.min.js"></script>
 <script src="./Main.js"></script>
@@ -58,6 +63,7 @@ try {
     const compiler = buildFlashAliasCompiler(sdk, java, path.join(temp, 'alias-compiler'));
     run(java, [...compiler(swc), '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), ...compiler.externs,
       '-external-library-path+=' + swc, '-compiler.targets=JS', '-debug=true', '-compiler.allow-import-aliases=true',
+      '-keep-as3-metadata+=Inspect',
       ...['XMLJS.swc', 'CoreJS.swc'].map(filename => '-library-path+=' + path.join(libraries, filename)),
       '-source-path+=' + probe, '-output=' + output, path.join(probe, 'AliasIdentityProbe.as')]);
     const browser = path.join(output, 'bin/js-debug');
@@ -70,11 +76,26 @@ try {
     copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(browser, 'openfl.min.js'));
     const probePage = path.join(browser, 'integration.html');
     writeFileSync(probePage, `<!doctype html><body>
-<script>window.CLOSURE_NO_DEPS = true;</script>
+<script>
+window.CLOSURE_NO_DEPS = true;
+window.addEventListener("error", event => {
+  document.body.dataset.error ||= event.error?.stack || event.message || "Failed to load " + event.target.src;
+}, true);
+</script>
 <script src="./library/closure/goog/base.js"></script>
 <script src="./openfl.min.js"></script>
 <script src="./org/apache/royale/utils/Language.js"></script>
 <script src="./AliasSprite.js"></script>
+<script src="./Namespace.js"></script>
+<script src="./QName.js"></script>
+<script src="./isXMLName.js"></script>
+<script src="./XML.js"></script>
+<script src="./XMLList.js"></script>
+<script src="./org/apache/royale/debugging/assert.js"></script>
+<script src="./org/apache/royale/debugging/assertType.js"></script>
+<script src="./org/apache/royale/debugging/throwError.js"></script>
+<script src="./org/apache/royale/language/toAttributeName.js"></script>
+<script src="./openfl/royale/describeType.js"></script>
 <script src="./reflection/RoyaleNamedProbe.js"></script>
 <script src="./AccessorBase.js"></script>
 <script src="./AccessorMiddle.js"></script>
@@ -82,9 +103,9 @@ try {
 <script src="./EmbeddedFontProbe.js"></script>
 <script src="./EmbeddedAssetProbe.js"></script>
 <script src="./NonStrictLookupProbe.js"></script>
+<script src="./E4XIterationProbe.js"></script>
 <script src="./AliasIdentityProbe.js"></script>
 <script>
-window.addEventListener("error", event => { document.body.dataset.error = event.error?.stack || event.message; });
 window.checkRoyaleReflection = ${process.argv.includes('--royale-reflection')};
 window.finishAssetEmbedding = () => { document.body.dataset.embeddedAssets = "pass"; };
 try {
@@ -108,7 +129,7 @@ try {
   frame.remove();
   new AliasIdentityProbe();
   document.body.dataset.result = "pass";
-} catch (error) { document.body.dataset.error = error.stack; }
+} catch (error) { document.body.dataset.error ||= error.stack; }
 </script>`);
     const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
     console.log(run(process.execPath, [browserProbe, pathToFileURL(probePage).href, '--royale-font']).trim());

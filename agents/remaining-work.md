@@ -5,14 +5,10 @@ OpenFL 9.5.2. A focused rerun on the newer Flight package passed unmodified
 AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
 `Demo_Web` compiles, and the font probe confirms registration and glyph pixels.
 
-1. **builder3, Starling reflection XML.** With `Capabilities.version`
-   reporting `WEB 32,0,0,0`, Starling requests an enhanced Stage3D context,
-   receives a WebGL 2 context, and reaches `initializeRoot`. Asset loading
-   then fails at `typeXml.child("constant")` in `AssetManager.enqueue`.
-   The AS3 caller expects Royale XML from `describeType`. Flight returns a
-   Haxe Xml object. The previous Timer failure came from the trace hook
-   changing the receiver of the Stage3D request. The corrected hook
-   preserves the prototype method and its arity.
+1. **Starling 2.8 startup.** The focused Chromium gate passes root
+   creation with the Royale XML reflection bridge and E4X iteration
+   overlay. The overlay's browser probe covers filters, descendants,
+   attributes, children, wildcard children, and typed method results.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
@@ -55,11 +51,11 @@ separately cover whether the CLI can compile and run a project.
 
 1. **FlxInvaders HTML5 startup.** Builder3 built unmodified FlxInvaders
    3.3.1 with HaxeFlixel 6.2.1 and Haxe 4.3.7 through both Lime CLIs.
-   Chromium verified the reference artwork. Flight creates a 640×480
-   canvas and decodes the preloaded audio. The first font fails before
-   `ApplicationMain.start`. The generated manifest gives
-   `flixel/fonts/nokiafc22.ttf` a stock asset class name without the path
-   to the TTF copied by the Flight build. The Flight web pitch probe passed
+   Chromium verified the reference artwork. Flight now loads both copied
+   TTFs and completes the manifest. The rebuilt demo reaches
+   `ApplicationMain.start`, `FlxGame.create`, and repeated draw calls.
+   The artwork gate still times out before detecting the playable scene.
+   The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.
 2. **integration, SDK packaging.** Verify the generated executables and

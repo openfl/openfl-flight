@@ -56,6 +56,7 @@ package {
             EmbeddedFontProbe.run();
             checkFlashBuiltins();
             AccessorLeaf.run();
+            E4XIterationProbe.run();
             if (window["checkRoyaleReflection"]) checkRoyaleReflection();
             new EmbeddedAssetProbe().run();
         }
@@ -71,6 +72,8 @@ package {
             // Compare the normalized E4X traits with the ActionScript describeType schema.
             var describe:Function = describeType;
             var description:XML = describe(RoyaleNamedProbe);
+            if (!(flash.utils.describeType(RoyaleNamedProbe) is XML))
+                throw new Error("Qualified Flash reflection alias");
             if (!(description is XML) || String(description.@name) != "reflection::RoyaleNamedProbe"
                 || String(description.@base) != "Class" || String(description.@isStatic) != "true"
                 || String(description.@isDynamic) != "true" || String(description.@isFinal) != "true"

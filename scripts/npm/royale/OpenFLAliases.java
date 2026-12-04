@@ -41,18 +41,24 @@ public final class OpenFLAliases {
     public static String packageName(String name) {
         return packages.contains(name) ? "openfl." + name.substring(6) : name;
     }
+    public static String packageName(String name, String baseName) {
+        final String canonical = aliases.getProperty(name + "." + baseName);
+        if (canonical != null && canonical.endsWith("." + baseName))
+            return canonical.substring(0, canonical.lastIndexOf('.'));
+        return packageName(name);
+    }
     public static boolean isFlashPackage(String name) {
         return packages.contains(name);
     }
     public static boolean isMappedPackage(String name) {
         return packages.contains(name) || canonicalPackages.contains(name);
     }
-    static Set<INamespaceDefinition> namespaces(ICompilerProject project, Set<INamespaceDefinition> original) {
+    static Set<INamespaceDefinition> namespaces(ICompilerProject project, Set<INamespaceDefinition> original, String baseName) {
         if (original == null || aliases.isEmpty()) return original;
         Set<INamespaceDefinition> result = null;
         for (INamespaceDefinition ns : original) {
             if (!ns.isPublicOrInternalNamespace()) continue;
-            String name = packageName(ns.getURI());
+            String name = packageName(ns.getURI(), baseName);
             if (name.equals(ns.getURI())) continue;
             if (result == null) result = new HashSet<>(original);
             result.remove(ns);

@@ -1,0 +1,43 @@
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/utils/EmitterUtils.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/utils/EmitterUtils.java
+@@ -773,4 +773,14 @@
+     
+     
++    public static boolean isE4XIterationTarget(IExpressionNode expression, ICompilerProject project)
++    {
++        if (SemanticUtils.isXMLish(expression.resolveType(project), project))
++            return true;
++        if (!(expression instanceof IMemberAccessExpressionNode))
++            return false;
++        return expression.getNodeID() == ASTNodeID.E4XFilterID
++                || isXMLList((IMemberAccessExpressionNode) expression, project);
++    }
++
+     /**
+      * resolveType on an XML expression returns null
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/ForEachEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/ForEachEmitter.java
+@@ -104,5 +104,10 @@
+         boolean isXML = false;
+         boolean isProxy = false;
+-        if (obj.getNodeID() == ASTNodeID.IdentifierID)
++        if (EmitterUtils.isE4XIterationTarget(rnode, getProject()))
++        {
++            write(".elementNames()");
++            isXML = true;
++        }
++        else if (obj.getNodeID() == ASTNodeID.IdentifierID)
+         {
+         	if (((JSRoyaleEmitter)getEmitter()).isXMLish((IdentifierNode)obj))
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/BinaryOperatorEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/BinaryOperatorEmitter.java
+@@ -786,5 +786,8 @@
+ 				
+ 				if (node.getNodeID() == ASTNodeID.Op_InID &&
+-						((JSRoyaleEmitter)getEmitter()).isXMLish(node.getRightOperandNode()))
++                        (((JSRoyaleEmitter)getEmitter()).isXMLish(node.getRightOperandNode())
++                            || (node.getParent() != null
++                                && node.getParent().getParent() instanceof IForLoopNode
++                                && EmitterUtils.isE4XIterationTarget(node.getRightOperandNode(), getProject()))))
+ 				{
+ 					write(".elementNames()");

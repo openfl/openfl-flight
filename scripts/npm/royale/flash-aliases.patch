@@ -5,7 +5,7 @@
      {
          ArrayList<IDefinition> defs = new ArrayList<IDefinition>(1);
 -        getLocalProperty(project, defs, multiname.getBaseName(), multiname.getNamespaceSet());
-+        getLocalProperty(project, defs, multiname.getBaseName(), OpenFLAliases.namespaces(project, multiname.getNamespaceSet()));
++        getLocalProperty(project, defs, multiname.getBaseName(), OpenFLAliases.namespaces(project, multiname.getNamespaceSet(), multiname.getBaseName()));
          return defs.toArray(new IDefinition[defs.size()]);
      }
  
@@ -13,7 +13,7 @@
      {
          ArrayList<IDefinition> defs = new ArrayList<IDefinition>(1);
 -        getLocalProperty(project, defs, multiname.getBaseName(), multiname.getNamespaceSet());
-+        getLocalProperty(project, defs, multiname.getBaseName(), OpenFLAliases.namespaces(project, multiname.getNamespaceSet()));
++        getLocalProperty(project, defs, multiname.getBaseName(), OpenFLAliases.namespaces(project, multiname.getNamespaceSet(), multiname.getBaseName()));
          if ((defs.size() == 1) || (ignoreAmbiguous && (defs.size() > 0)))
              return defs.get(0);
          return null;
@@ -22,7 +22,7 @@
      public void findDefinitionByName(Collection<IDefinition> defs, String baseName, Set<INamespaceDefinition> namespaceSet)
      {
 -        getLocalProperty(project, defs, baseName, namespaceSet);
-+        getLocalProperty(project, defs, baseName, OpenFLAliases.namespaces(project, namespaceSet));
++        getLocalProperty(project, defs, baseName, OpenFLAliases.namespaces(project, namespaceSet, baseName));
      }
  
      /**
@@ -30,7 +30,7 @@
      // but that would have had worse performance. 
      private void getLocalProperty(ICompilationUnit referencingCU, ICompilerProject project, Collection<IDefinition> defs, String baseName, Set<INamespaceDefinition> namespaceSet, boolean getContingents, INamespaceDefinition extraNamespace)
      {
-+        namespaceSet = OpenFLAliases.namespaces(project, namespaceSet);
++        namespaceSet = OpenFLAliases.namespaces(project, namespaceSet, baseName);
          IDefinitionSet defSet = getLocalDefinitionSetByName(baseName);
          if (defSet != null)
          {
@@ -72,7 +72,7 @@
 +        {
 +            ASProjectScope projectScope = compilerProject.getScope();
 +            INamespaceDefinition canonical = compilerProject.getWorkspace().getPackageNamespaceDefinitionCache()
-+                .get(OpenFLAliases.packageName(qual.getURI()), false);
++                .get(OpenFLAliases.packageName(qual.getURI(), baseName), false);
 +            List<IDefinition> definitions = new ArrayList<IDefinition>(1);
 +            projectScope.findDefinitionByName(projectScope.getCompilationUnitForScope(this), definitions,
 +                baseName, Collections.singleton(canonical), dt);
