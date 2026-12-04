@@ -236,6 +236,12 @@ HaxeFlixel gate for the two facades together. Runtime work starts when the
   and the bounds of the complete drawing. The desktop bridge maps retained
   shape commands through the same Flight operation. The Stage probes check
   the fixed corner bands and scaled center using rectangle and path commands.
+- Padded linear gradients carry OpenFL 9.5.2's endpoint mapping from
+  `CanvasGraphics` and `CairoGraphics`. The browser and native command
+  adapters map both endpoints and rebuild the paint matrix on the render
+  copy. The browser adapter supplies Flight's string gradient options.
+  `StageScale9GradientFixture` draws two gradients with opposite directions
+  and samples the same border and center pixels as the guarded release.
 - Bitmap fills use the source and mapped fill bounds to scale their paint
   matrix and keep the source texture phase. The guarded OpenFL 9.5.2 captures
   clip nonrepeating paints on Canvas and WebGL and pad the texture edge on

@@ -56,8 +56,12 @@ Legend:
   Canvas, WebGL, SDL, and Winit probes check bitmap-filled center bands with
   repeating and nonrepeating textures and a translated fill matrix.
   Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
-  clearing the parent, and a parent shader uniform change. Scale9 gradients,
-  shader fills, textured strokes, triangles, and Winit display shaders remain open.
+  clearing the parent, and a parent shader uniform change. Scale9 radial and
+  repeating or reflected gradients, shader fills, textured strokes, triangles,
+  and Winit display shaders remain open.
+- [x] Padded linear scale9 gradients map their endpoints across the owner's
+  grid. The guarded OpenFL 9.5.2 capture and Stage pixel fixtures cover two
+  gradient directions in one drawing with solid border bands.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for
