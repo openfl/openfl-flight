@@ -18,8 +18,8 @@ Legend:
   under both the default and `mobile` compiler definitions.
 - [x] A new instance has `context3D == null`, `visible == true`, and `x == y ==
   0`. `context3D` is externally read-only; `visible`, `x`, and `y` are mutable.
-- [ ] **Owner builder.** Compare pixel placement for fractional stage offsets, device scale, and
-  stage alignment on WebGL and SDL.
+- [x] Fractional and clipped Stage3D layers match guarded 9.5.2 pixel placement at WebGL scales
+  1 and 1.5 and SDL scale 1, including `SHOW_ALL` with `BOTTOM_RIGHT` alignment.
 - [x] `requestContext3D` creates and publishes a public GL context asynchronously on WebGL and SDL
   GL. Evidence — [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx) and
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).

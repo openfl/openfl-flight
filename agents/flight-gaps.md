@@ -2120,6 +2120,8 @@ missing values with NaN to reproduce the observed overwrite without reading
 past the source bytes. Stage3D presents a pair of Flight
 GL render targets through Flight's fullscreen pass. The carried OpenFL pieces
 are the back-to-front swap, positioned composition and draw-state restoration.
+The compositor places fractional layer edges using the same pixel centers as
+the reference quad, including clipped negative origins and half-pixel ties.
 The browser frame probe places the presented front buffer between Flight's
 background and 2D display passes. Multisample resolve uses Flight's public
 render-pass bracket with color and depth preservation.
