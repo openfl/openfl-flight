@@ -14,11 +14,14 @@ const [samples, generator, npm, output] = [samplesArg, generatorArg, npmArg, out
 const references = options.filter(option => option.startsWith('--reference='));
 if (references.length > 1 || references[0] === '--reference=') throw new Error('Pass one --reference=<OpenFL 9.5.2 package>');
 const reference = references.length ? path.resolve(references[0].slice('--reference='.length)) : null;
-const starlingOptions = options.filter(option => option.startsWith('--starling='));
-if (starlingOptions.length > 1 || starlingOptions[0] === '--starling=') throw new Error('Pass one --starling=<Starling v2.8 archive>');
+const starlingArchive = archiveOption('--starling');
+const flixelArchive = archiveOption('--flixel');
+const modeArchive = archiveOption('--flixel-mode');
+if (!!flixelArchive !== !!modeArchive) throw new Error('Pass both --flixel=<framework archive> and --flixel-mode=<Mode archive>');
 const flashAliases = options.includes('--flash-aliases');
-if (flashAliases && !starlingOptions.length) throw new Error('--flash-aliases requires --starling');
-const selected = options.filter(option => !option.startsWith('--reference=') && !option.startsWith('--starling=') && option !== '--flash-aliases');
+if (flashAliases && !starlingArchive && !flixelArchive) throw new Error('--flash-aliases requires --starling or --flixel');
+const selected = options.filter(option => !['--reference=', '--starling=', '--flixel=', '--flixel-mode='].some(flag => option.startsWith(flag))
+  && option !== '--flash-aliases');
 if (reference) {
   const { name, version } = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
   if (name !== 'openfl' || version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
@@ -34,21 +37,39 @@ const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin/java'
 const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
 const template = path.join(generator, 'generators/app/templates/as3');
 const starlingName = 'starling/v2.8';
+const flixelName = 'flixel/mode';
+const externalDemos = new Set([starlingName, flixelName]);
 const available = readdirSync(samples, { recursive: true, withFileTypes: true })
   .filter(entry => entry.name === 'asconfig.json' && entry.isFile())
   .map(entry => [path.relative(samples, entry.parentPath), entry.parentPath]);
 available.push(['generator-openfl/as3', template]);
 mkdirSync(output, { recursive: true });
-if (starlingOptions.length) {
-  const archive = path.resolve(starlingOptions[0].slice('--starling='.length));
+if (starlingArchive) {
   const pin = JSON.parse(readFileSync(new URL('../../test/harness/starling-2.8-source.json', import.meta.url)));
-  if (createHash('sha256').update(readFileSync(archive)).digest('hex') !== pin.sha256) {
-    throw new Error(`Starling archive does not match the pinned ${pin.tag} checksum`);
-  }
-  const source = mkdtempSync(path.join(output, '.starling-source-'));
-  const unpack = spawnSync('tar', ['-xzf', archive, '--strip-components=1', '-C', source], { encoding: 'utf8' });
-  if (unpack.status !== 0) throw new Error(unpack.error?.message || unpack.stderr || 'Starling extraction failed');
+  const source = unpackPinned(starlingArchive, pin, 'starling');
   available.push([starlingName, path.join(source, 'samples/demo_web')]);
+}
+let flixelSource;
+if (flixelArchive) {
+  const pins = JSON.parse(readFileSync(new URL('../../test/harness/vendored-sources.json', import.meta.url)));
+  flixelSource = unpackPinned(flixelArchive, pins['as3-flixel'], 'flixel');
+  available.push([flixelName, unpackPinned(modeArchive, pins['as3-flixel-mode'], 'mode')]);
+}
+
+function archiveOption(flag) {
+  const matching = options.filter(option => option.startsWith(flag + '='));
+  if (matching.length > 1 || matching[0] === flag + '=') throw new Error(`Pass one ${flag}=<archive>`);
+  return matching.length ? path.resolve(matching[0].slice(flag.length + 1)) : null;
+}
+
+function unpackPinned(archive, pin, label) {
+  if (createHash('sha256').update(readFileSync(archive)).digest('hex') !== pin.sha256) {
+    throw new Error(`${label} archive does not match the pinned checksum`);
+  }
+  const source = mkdtempSync(path.join(output, `.${label}-source-`));
+  const unpack = spawnSync('tar', ['-xzf', archive, '--strip-components=1', '-C', source], { encoding: 'utf8' });
+  if (unpack.status !== 0) throw new Error(unpack.error?.message || unpack.stderr || `${label} extraction failed`);
+  return source;
 }
 const selection = new Set(selected);
 const projects = selection.size ? available.filter(([name]) => selection.has(name)) : available;
@@ -56,7 +77,7 @@ if (selection.size && projects.length !== selection.size) {
   throw new Error(`Unknown AS3 sample: ${selected.filter(name => !projects.some(([project]) => name === project)).join(', ')}`);
 }
 projects.sort(([left], [right]) => left.localeCompare(right));
-const flashCompiler = flashAliases && projects.some(([name]) => name === starlingName)
+const flashCompiler = flashAliases && projects.some(([name]) => externalDemos.has(name))
   ? buildFlashAliasCompiler(sdk, java, mkdtempSync(path.join(output, '.royale-aliases-')))
   : null;
 const results = new Array(projects.length);
@@ -78,12 +99,14 @@ if (results.some(result => result.result !== 'PASS')) process.exitCode = 1;
 
 async function check(name, project, packageRoot, output) {
   const swc = path.join(packageRoot, 'dist/openfl.swc');
-  const config = JSON.parse(readFileSync(path.join(project, 'asconfig.json')));
   const starling = name === starlingName;
+  const flixel = name === flixelName;
+  const external = externalDemos.has(name);
+  const config = flixel ? null : JSON.parse(readFileSync(path.join(project, 'asconfig.json')));
   const directory = path.join(output, name);
   mkdirSync(directory, { recursive: true });
   const htmlTemplate = path.join(directory, 'template.html');
-  const markup = readFileSync(starling ? path.join(template, 'template.html') : path.join(project, config.compilerOptions['html-template']), 'utf8');
+  const markup = readFileSync(external ? path.join(template, 'template.html') : path.join(project, config.compilerOptions['html-template']), 'utf8');
   writeFileSync(htmlTemplate, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>
 window.addEventListener("error", event => {
   if (event.message) reportOpenFLError(event.error || event.message);
@@ -100,7 +123,7 @@ function reportOpenFLError(error) {
   const resolveSampleDependency = createRequire(path.join(samples, 'package.json')).resolve;
   let libraries;
   try {
-    libraries = starling ? [swc] : config.compilerOptions['external-library-path'].map(entry => {
+    libraries = external ? [swc] : config.compilerOptions['external-library-path'].map(entry => {
       if (entry === 'node_modules/openfl/dist/openfl.swc') return swc;
       return entry.startsWith('node_modules/') ? resolveDependency(entry.slice('node_modules/'.length)) : path.resolve(project, entry);
     });
@@ -108,11 +131,13 @@ function reportOpenFLError(error) {
     if (error.code !== 'MODULE_NOT_FOUND') throw error;
     return { name, result: 'dependency missing', detail: error.message.split('\n')[0] };
   }
-  const sources = config.compilerOptions['source-path'].map(source => path.join(project, source));
+  const sources = flixel ? [path.join(project, 'src'), flixelSource]
+    : config.compilerOptions['source-path'].map(source => path.join(project, source));
   // The upstream project uses a SWF frame preloader. Compile its documented standalone demo entry.
-  const main = path.join(sources[0], (starling ? 'Demo_Web' : config.mainClass.replaceAll('.', '/')) + '.as');
-  const compilerOptions = starling ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
-  const launcher = starling && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc')) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
+  const mainClass = starling ? 'Demo_Web' : flixel ? 'Mode' : config.mainClass.replaceAll('.', '/');
+  const main = path.join(sources[0], mainClass + '.as');
+  const compilerOptions = external ? ['-js-getter-prefix=get_', '-js-setter-prefix=set_'] : config.additionalOptions;
+  const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc')) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
   const compiler = await run(java, [...launcher,
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
     '-output=' + directory, '-html-template=' + htmlTemplate, '-debug=true',
@@ -123,7 +148,7 @@ function reportOpenFLError(error) {
   if (compiler.code !== 0) {
     const errors = [...new Set(compiler.text.split('\n').map(line => line.match(/(?:Error|error):\s*(.+)/)?.[1]).filter(Boolean))];
     const unresolved = [...new Set(Array.from(compiler.text.matchAll(/Definition (flash\.[\w.]+) could not be found/g), match => match[1]))];
-    const detail = starling && unresolved.length
+    const detail = external && unresolved.length
       ? `Royale could not resolve ${unresolved.length} Flash definitions, including ${unresolved.sort().slice(0, 6).join(', ')}. See compile.log.`
       : errors.join(' | ') || 'See compile.log';
     return { name, result: 'compile failure', detail };
@@ -161,7 +186,7 @@ function reportOpenFLError(error) {
       return { name, result: 'asset build failure', detail: 'OpenFL SWF exporter did not generate the bundle. See swf-build.log.' };
     }
   }
-  const browser = await checkBrowser(web, project, swf || starling ? name : null);
+  const browser = await checkBrowser(web, project, swf || external ? name : null);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const serializedStartup = browser.text.match(/^OPENFL_AS3_RESULT (.+)$/m)?.[1];
   const startup = serializedStartup && JSON.parse(serializedStartup);
@@ -172,6 +197,7 @@ function reportOpenFLError(error) {
     return { name, result: 'browser failure', detail };
   }
   return { name, result: 'PASS', detail: starling ? 'Royale build and Chromium Starling root creation'
+    : flixel ? 'Royale build and Chromium Flixel state creation'
     : swf ? 'Royale build and Chromium SWFLite asset display' : 'Royale build and Chromium canvas startup' };
 }
 

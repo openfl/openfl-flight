@@ -59,5 +59,46 @@
         "pubtime": "2024-09-19T15:55:24Z"
       }
     }
+  },
+  "lime": {
+    "version": "8.3.2",
+    "repository": "https://github.com/openfl/lime",
+    "tag": "8.3.2",
+    "commit": "d78d5be8a29de6ad649ffe4684ee435f76fe051b",
+    "archive": "https://codeload.github.com/openfl/lime/tar.gz/refs/tags/8.3.2",
+    "sha256": "7472bd1f0802429541700dfd342edba6e57098f2f1ded7f5ea7e7768e3fbff68"
+  },
+  "haxeflixel": {
+    "version": "6.2.1",
+    "repository": "https://github.com/HaxeFlixel/flixel",
+    "tag": "6.2.1",
+    "commit": "91d16d375166e67a14a19bce41b7d5efec0469d9",
+    "archive": "https://codeload.github.com/HaxeFlixel/flixel/tar.gz/refs/tags/6.2.1",
+    "sha256": "30f0046aca742cbc4fbdfaccdebf61eb1af51a3fc9b256559a3ca82f0d63795d"
+  },
+  "haxeflixel-demos": {
+    "version": "3.3.1",
+    "repository": "https://github.com/HaxeFlixel/flixel-demos",
+    "tag": "3.3.1",
+    "commit": "e3d1a115800693c004d1d8d4a7a209753d5f5004",
+    "archive": "https://codeload.github.com/HaxeFlixel/flixel-demos/tar.gz/refs/tags/3.3.1",
+    "sha256": "dec23f0ba408b5f03fedf4d1ff9b5ef06388dc3c1eb797f4a9677a03731a0ee1"
+  },
+  "as3-flixel": {
+    "version": "2.55",
+    "repository": "https://github.com/AdamAtomic/flixel",
+    "tag": null,
+    "commit": "8989e5044be072c4abbbaa1317c9854786f6447f",
+    "archive": "https://codeload.github.com/AdamAtomic/flixel/tar.gz/8989e5044be072c4abbbaa1317c9854786f6447f",
+    "sha256": "3894c50ac604965852d782debc9730d32db813ac3e0f99d62b0e1644deba79f9",
+    "selection": "Upstream stable master as linked by the official download page. The current upstream tag list is empty, and FlxG reports 2.55."
+  },
+  "as3-flixel-mode": {
+    "version": "upstream snapshot",
+    "repository": "https://github.com/AdamAtomic/Mode",
+    "tag": null,
+    "commit": "cb6bdaeaf8d5ad921b0b08bdfbd9c45057316839",
+    "archive": "https://codeload.github.com/AdamAtomic/Mode/tar.gz/cb6bdaeaf8d5ad921b0b08bdfbd9c45057316839",
+    "sha256": "44806a1a0d338f2a5dea82f522d1ff98d37b59448dee16ce105278289c32ceb3"
   }
 }
