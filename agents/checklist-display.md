@@ -60,8 +60,9 @@ Legend:
   repeating or reflected gradients, shader fills, textured strokes, triangles,
   and Winit display shaders remain open.
 - [x] Padded linear scale9 gradients map their endpoints across the owner's
-  grid. The guarded OpenFL 9.5.2 capture and Stage pixel fixtures cover two
-  gradient directions in one drawing with solid border bands.
+  grid. Guarded OpenFL 9.5.2, Chromium Canvas and WebGL, SDL GLX/EGL, and
+  Winit captures cover two gradient directions in one drawing with solid
+  border bands. SDL's cache composite interpolates pixels at the band seams.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for
