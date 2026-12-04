@@ -22,8 +22,8 @@ class JsClassReflection
 		final name = royaleName(prototype);
 		if (name != null)
 		{
-			final constructor = Reflect.isFunction(value) ? value : Reflect.field(prototype, "constructor");
-			if (Reflect.isFunction(constructor) && Reflect.field(constructor, "prototype") == prototype)
+			final constructor = isConstructorFunction(value) ? value : Reflect.field(prototype, "constructor");
+			if (isConstructorFunction(constructor) && Reflect.field(constructor, "prototype") == prototype)
 				royaleClasses.set(StringTools.replace(name, "::", "."), cast constructor);
 		}
 		return name;
@@ -37,7 +37,7 @@ class JsClassReflection
 			if (value == null || !Reflect.hasField(value, part)) return royaleClasses.get(name);
 			value = Reflect.field(value, part);
 		}
-		if (Reflect.isFunction(value))
+		if (isConstructorFunction(value))
 		{
 			final found = royaleClassName(value);
 			if (found != null && StringTools.replace(found, "::", ".") == name) return cast value;
@@ -54,7 +54,7 @@ class JsClassReflection
 	public static function describe(value:Dynamic, name:String):Xml
 	{
 		if (name == null) return null;
-		final isStatic = Reflect.isFunction(value);
+		final isStatic = isConstructorFunction(value);
 		final declared = instancePrototype(value);
 		final flags = royaleClassEntry(declared);
 		final root = Xml.createElement("type");
@@ -232,10 +232,16 @@ class JsClassReflection
 		return (names is Array) && names.length > 0 ? names[0] : null;
 	}
 
+	// Haxe Reflect.isFunction excludes constructors marked with a Haxe __name__.
+	private static inline function isConstructorFunction(value:Dynamic):Bool
+	{
+		return Syntax.code("typeof {0} === 'function'", value);
+	}
+
 	private static function instancePrototype(value:Dynamic):Dynamic
 	{
 		if (value == null) return null;
-		return Reflect.isFunction(value) ? Reflect.field(value, "prototype") : Syntax.code("Object.getPrototypeOf({0})", value);
+		return isConstructorFunction(value) ? Reflect.field(value, "prototype") : Syntax.code("Object.getPrototypeOf({0})", value);
 	}
 
 	private static function parentPrototype(prototype:Dynamic):Dynamic

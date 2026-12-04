@@ -4,6 +4,9 @@ package {
     import flash.events.IOErrorEvent;
     import flash.media.Sound;
     import flash.utils.ByteArray;
+    import flash.utils.describeType;
+    import flash.utils.getQualifiedClassName;
+    import flash.utils.getQualifiedSuperclassName;
 
     public class EmbeddedAssetProbe {
         [Embed(source="assets/atlas.xml", mimeType="application/octet-stream")]
@@ -25,8 +28,14 @@ package {
         private static const mp3Asset:Class;
 
         public function run():void {
-            var xmlBytes:ByteArray = new xmlAsset() as ByteArray;
-            var binary:ByteArray = new binaryAsset() as ByteArray;
+            var xmlBytes:* = new xmlAsset();
+            var binary:* = new binaryAsset();
+            if (!(xmlBytes is ByteArray) || !(binary is ByteArray))
+                throw new Error("ByteArray embed class identity");
+            verifyClass(xmlAsset, xmlBytes, ByteArray);
+            verifyClass(binaryAsset, binary, ByteArray);
+            if (getQualifiedClassName(xmlAsset) == getQualifiedClassName(binaryAsset))
+                throw new Error("Embedded classes lost their individual names");
             if (xmlBytes == null || xmlBytes.position != 0 || xmlBytes.readUTFBytes(xmlBytes.length) != "<atlas />\n"
                 || binary == null || binary.length != 6 || binary.readUTFBytes(3) != "ATF")
                 throw new Error("ByteArray embed bytes");
@@ -35,12 +44,21 @@ package {
             if ((new binaryAsset() as ByteArray).readUnsignedByte() != 65)
                 throw new Error("Embedded instances share writable bytes");
 
-            verifyRedBitmap(new pngAsset() as Bitmap, 0);
-            verifyRedBitmap(new jpgAsset() as Bitmap, 3);
-            verifyRedBitmap(new gifAsset() as Bitmap, 0);
+            var png:* = new pngAsset();
+            var jpg:* = new jpgAsset();
+            var gif:* = new gifAsset();
+            if (!(png is Bitmap) || !(jpg is Bitmap) || !(gif is Bitmap))
+                throw new Error("Bitmap embed class identity");
+            verifyClass(pngAsset, png, Bitmap);
+            verifyClass(jpgAsset, jpg, Bitmap);
+            verifyClass(gifAsset, gif, Bitmap);
+            verifyRedBitmap(png, 0);
+            verifyRedBitmap(jpg, 3);
+            verifyRedBitmap(gif, 0);
 
-            var sound:Sound = new mp3Asset() as Sound;
-            if (sound == null) throw new Error("Sound embed class identity");
+            var sound:* = new mp3Asset();
+            if (!(sound is Sound)) throw new Error("Sound embed class identity");
+            verifyClass(mp3Asset, sound, Sound);
             sound.addEventListener(Event.COMPLETE, function(event:Event):void {
                 if (sound.length <= 0) throw new Error("Embedded MP3 duration");
                 window["finishAssetEmbedding"]();
@@ -48,6 +66,24 @@ package {
             sound.addEventListener(IOErrorEvent.IO_ERROR, function(event:IOErrorEvent):void {
                 throw new Error("Could not decode embedded MP3: " + event.text);
             });
+        }
+
+        private function verifyClass(embedded:*, instance:*, base:Class):void {
+            if (!(embedded is Class)) throw new Error("Embedded constructor is not a Class");
+            var name:String = getQualifiedClassName(embedded);
+            var baseName:String = getQualifiedClassName(base);
+            if (!name || name == baseName || getQualifiedClassName(instance) != name
+                || getQualifiedSuperclassName(embedded) != baseName
+                || getQualifiedSuperclassName(instance) != baseName)
+                throw new Error("Embedded class or base class name: " + name + ", " + baseName);
+
+            var description:XML = describeType(embedded);
+            var factory:XML = description.child("factory")[0];
+            var instanceDescription:XML = describeType(instance);
+            if (String(description.@name) != name || String(factory.@type) != name
+                || String(factory.child("extendsClass")[0].@type) != baseName
+                || String(instanceDescription.@name) != name || String(instanceDescription.@base) != baseName)
+                throw new Error("Embedded reflection traits: " + name);
         }
 
         private function verifyRedBitmap(bitmap:Bitmap, tolerance:uint):void {

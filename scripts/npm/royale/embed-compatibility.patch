@@ -30,19 +30,19 @@
 +            return;
 +        }
 +        if (source != null && System.getProperty("openfl.alias.swc") != null &&
-+                emitOpenFLEmbeddedAsset(mimeType, source))
++                emitOpenFLEmbeddedAsset(node, mimeType, source))
 +            return;
          String charset = (String) data.getAttribute(EmbedAttribute.CHARSET);
          if (charset == null)
          {
-@@ -1380,6 +1389,95 @@
+@@ -1380,6 +1389,97 @@
  			} catch (IOException e) {
  	            getProblems().add(new EmbedUnableToReadSourceProblem(e, file.getPath()));
  			}
 +        }
 +    }
 +
-+    private boolean emitOpenFLEmbeddedAsset(EmbedMIMEType mimeType, String source)
++    private boolean emitOpenFLEmbeddedAsset(IEmbedNode node, EmbedMIMEType mimeType, String source)
 +    {
 +        if (mimeType == null) return false;
 +        String kind;
@@ -69,7 +69,7 @@
 +        try
 +        {
 +            byte[] bytes;
-+            String size = "";
++            String size = ", undefined, undefined";
 +            if (kind.equals("bitmap"))
 +            {
 +                java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(file);
@@ -87,7 +87,9 @@
 +                bytes = java.nio.file.Files.readAllBytes(file.toPath());
 +            }
 +            String encoded = java.util.Base64.getEncoder().encodeToString(bytes);
-+            write("openfl[\"__royaleEmbeddedAsset\"](\"" + kind + "\", \"" + encoded + "\"" + size + ")");
++            IVariableNode variable = (IVariableNode) node.getAncestorOfType(IVariableNode.class);
++            String name = variable == null ? "" : variable.getDefinition().getQualifiedName() + "$Embed";
++            write("openfl[\"__royaleEmbeddedAsset\"](\"" + kind + "\", \"" + encoded + "\"" + size + ", \"" + name + "\"" + ")");
 +        }
 +        catch (IOException e)
 +        {
