@@ -814,9 +814,10 @@ adapter does not add a new method for it.
   its maintained Lime host reads those fields reflectively. The generated
   facade declares outcome-wrapped result records, but the same host currently
   resolves raw handles or handle arrays. The adapter tolerates both result
-  shapes and forwards the extra native options reflectively; the Flight dialog
-  contract should expose those options and make the native host return the
-  declared result records.
+  shapes and forwards the extra options reflectively on that host. The
+  native SDL and Winit adapter passes titles and starting paths through
+  SDL's file dialog properties. The Flight dialog contract should expose
+  those options and make the native host return the declared result records.
 
 - **Native filesystem streaming and read-ahead**: Flight exposes file read and
   write stream factories plus ranged binary reads, but its maintained Lime host

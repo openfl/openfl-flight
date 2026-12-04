@@ -36,7 +36,7 @@ class FlightDesktopFileDialog
 	private var buffer = Bytes.alloc(512);
 
 	public static function show(mode:FlightDesktopFileDialogMode, multiple:Bool, defaultName:String, filters:Array<FileFilter>,
-			completed:(Array<String>, String)->Void):Bool
+			completed:(Array<String>, String)->Void, title:String = null, startPath:String = null):Bool
 	{
 		final desktop = FlightDesktopHost.current;
 		if (desktop == null) return false;
@@ -66,9 +66,16 @@ class FlightDesktopFileDialog
 				}
 			case FOLDER:
 		}
+		var operation:Int = cast mode;
+		if (title != null || startPath != null)
+		{
+			// Configured operations share the base modes with two extra fields.
+			operation += 3;
+			options = (title ?? "") + "\x00" + (startPath ?? "") + "\x00" + options;
+		}
 		final bytes = Bytes.ofString(options + "\x00");
 		final input:BytePointer = #if hl bytes.getData() #else cpp.Pointer.arrayElem(bytes.getData(), 0).ptr #end;
-		final handle = DialogAbi.open(cast desktop.services, mode, multiple, input, bytes.length - 1);
+		final handle = DialogAbi.open(cast desktop.services, operation, multiple, input, bytes.length - 1);
 		if (handle == null) return false;
 		final dialog = new FlightDesktopFileDialog();
 		dialog.native = handle;
@@ -133,7 +140,7 @@ class FlightDesktopFileDialog
 private extern class DialogAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_dialog_open") #else @:native("openfl_open_desktop_dialog") #end
-	static function open(host:NativeServiceHandle, mode:FlightDesktopFileDialogMode, multiple:Bool, options:BytePointer, length:Int):NativeDialogHandle;
+	static function open(host:NativeServiceHandle, operation:Int, multiple:Bool, options:BytePointer, length:Int):NativeDialogHandle;
 
 	#if hl @:hlNative("flight", "openfl_desktop_dialog_poll") #else @:native("openfl_poll_desktop_dialog") #end
 	static function poll(dialog:NativeDialogHandle, buffer:BytePointer, capacity:Int):Int;

@@ -160,8 +160,9 @@ OpenFL 9.5.2 sources.
   selection leaves it unchanged and supplies newly constructed files.
 - [x] `browse(typeFilter)` calls `browseForOpen("Open", typeFilter)` and always
   returns false, rather than reporting whether a dialog was shown.
-- [ ] **Owner builder3.** Verify File dialog title, default path, filters and selection results
-  against 9.5.2 on both hosts. FileReference picker and transfers have loopback coverage.
+- [x] Native File dialogs pass the 9.5.2 title, starting path, and file filters
+  through SDL. The Linux dialog probe checks folder, save, and multi-file
+  selection on SDL and Winit with HashLink and hxcpp.
 - [x] Native `cancel()` dispatches `CANCEL` for a file worker and suppresses its result.
   Canceling without a worker throws, as in 9.5.2. File dialogs have their own lifecycle.
   Cancel listeners can start a new worker on the same `File`.

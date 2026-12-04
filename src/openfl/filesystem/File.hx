@@ -656,7 +656,7 @@ class File extends FileReference
 		__beginDialog();
 		#if (flight >= "0.6.0" && (hl || cpp))
 		#if openfl_flight_desktop_dialog
-		__openDesktopDialog(FOLDER, false, null);
+		__openDesktopDialog(FOLDER, false, null, title);
 		#else
 		__dispatchDialogError("The desktop file picker is unavailable.");
 		#end
@@ -843,7 +843,7 @@ class File extends FileReference
 		__beginDialog();
 		#if (flight >= "0.6.0" && (hl || cpp))
 		#if openfl_flight_desktop_dialog
-		__openDesktopDialog(SAVE, false, null);
+		__openDesktopDialog(SAVE, false, null, title);
 		#else
 		__dispatchDialogError("The desktop file picker is unavailable.");
 		#end
@@ -1771,16 +1771,17 @@ class File extends FileReference
 	}
 
 	#if openfl_flight_desktop_dialog
-	private function __openDesktopDialog(mode:FlightDesktopFileDialogMode, multiple:Bool, filters:Array<FileFilter>):Void
+	private function __openDesktopDialog(mode:FlightDesktopFileDialogMode, multiple:Bool, filters:Array<FileFilter>, title:String):Void
 	{
 		final generation = ++__fileOperationGeneration;
+		final startPath = __path != null && isDirectory ? Path.addTrailingSlash(__path) : __path;
 		if (!FlightDesktopFileDialog.show(mode, multiple, mode == SAVE ? name : null, filters, (paths, error) -> {
 			if (generation != __fileOperationGeneration) return;
 			if (error != null) __dispatchDialogError(error);
 			else if (paths.length == 0) __dispatchCancel();
 			else if (multiple) __dispatchSelectMultiple(paths);
 			else __dispatchSelect(paths[0]);
-		})) __dispatchDialogError("The desktop file picker is unavailable.");
+		}, title, startPath)) __dispatchDialogError("The desktop file picker is unavailable.");
 	}
 	#end
 
@@ -1789,7 +1790,7 @@ class File extends FileReference
 		__beginDialog();
 		#if (flight >= "0.6.0" && (hl || cpp))
 		#if openfl_flight_desktop_dialog
-		__openDesktopDialog(OPEN, multiple, typeFilter);
+		__openDesktopDialog(OPEN, multiple, typeFilter, title);
 		#else
 		__dispatchDialogError("The desktop file picker is unavailable.");
 		#end

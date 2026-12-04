@@ -67,9 +67,17 @@ try {
     writeFileSync(path.join(directory, 'source.bin'), source);
     writeFileSync(path.join(directory, 'second.txt'), 'second');
     writeFileSync(path.join(directory, 'zenity'), `#!/bin/sh
+if [ "$1" = "--version" ]; then
+  echo 3.44.0
+  exit 0
+fi
+{
+  printf '%s\\0' "$@"
+  printf '\\0'
+} >> "$OPENFL_FILE_FIXTURE/dialog-args.txt"
 for argument in "$@"; do
   case "$argument" in
-    --version) echo 3.44.0; exit 0 ;;
+    --directory) printf '%s\\n' "$OPENFL_FILE_FIXTURE"; exit 0 ;;
     --save) printf '%s\\n' "$OPENFL_FILE_FIXTURE/response.txt"; exit 0 ;;
     --multiple) printf '%s\\n' "$OPENFL_FILE_FIXTURE/source.bin" "$OPENFL_FILE_FIXTURE/second.txt"; exit 0 ;;
   esac
@@ -91,6 +99,20 @@ printf '%s\\n' "$OPENFL_FILE_FIXTURE/source.bin"
     clearTimeout(timer);
   }
   if (mode === 'browser') assert.match(out, /data-file-transfer="pass"/);
+  else {
+    const dialogs = readFileSync(path.join(directory, 'dialog-args.txt'), 'utf8')
+      .split('\0\0').map(dialog => dialog.split('\0'));
+    const checkDialog = (title, location) => {
+      const args = dialogs.find(dialog => dialog.includes('--title') && dialog[dialog.indexOf('--title') + 1] === title);
+      assert.ok(args, `Missing dialog title ${title}`);
+      assert.equal(args[args.indexOf('--filename') + 1], location);
+      return args;
+    };
+    checkDialog('Choose a folder', path.join(directory, 'source.bin'));
+    checkDialog('Save document', path.join(directory, 'suggested.txt'));
+    const open = checkDialog('Choose documents', directory + path.sep);
+    assert.ok(open.includes('--file-filter=Document files | *.[tT][xX][tT] *.[bB][iI][nN]'));
+  }
   assert.ok(uploaded && downloaded);
 } finally {
   server.closeAllConnections();

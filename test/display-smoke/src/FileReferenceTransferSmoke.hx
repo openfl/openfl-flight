@@ -15,6 +15,9 @@ import js.lib.Promise;
 #else
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
+import openfl.events.FileListEvent;
+import openfl.filesystem.File;
+import openfl.net.FileFilter;
 import openfl.net.FileReferenceList;
 #end
 
@@ -117,7 +120,9 @@ class FileReferenceTransferSmoke
 				throw "The second FileReference could not load its own file.";
 			if (!file.browse()) throw "The file picker was unavailable.";
 		});
-		if (!list.browse()) throw "The multi-file picker was unavailable.";
+		verifyFileDialogs(storage, () -> {
+			if (!list.browse()) throw "The multi-file picker was unavailable.";
+		});
 		final deadline = Sys.time() + 8;
 		try
 		{
@@ -132,6 +137,36 @@ class FileReferenceTransferSmoke
 		if (!done) throw "The native file transfer timed out.";
 		#end
 	}
+
+	#if !(js && flight_esm)
+	private static function verifyFileDialogs(storage:String, complete:Void->Void):Void
+	{
+		final initialFile = haxe.io.Path.join([storage, "source.bin"]);
+		final directory = new File(initialFile);
+		final save = new File(haxe.io.Path.join([storage, "suggested.txt"]));
+		final open = new File(storage);
+		for (dialog in [directory, save, open])
+		{
+			dialog.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+			dialog.addEventListener(Event.CANCEL, _ -> throw "The configured file picker canceled.");
+		}
+		directory.addEventListener(Event.SELECT, _ -> {
+			if (directory.nativePath != storage || !directory.isDirectory) throw "The wrong folder was selected.";
+			save.browseForSave("Save document");
+		});
+		save.addEventListener(Event.SELECT, _ -> {
+			if (save.name != "response.txt") throw "The wrong save path was selected.";
+			open.browseForOpenMultiple("Choose documents", [new FileFilter("Document files", "*.txt;*.bin")]);
+		});
+		open.addEventListener(FileListEvent.SELECT_MULTIPLE, event -> {
+			if (open.nativePath != storage || event.files.length != 2
+				|| event.files[0].nativePath != initialFile || event.files[1].name != "second.txt")
+				throw "The configured multi-file picker selected unexpected paths.";
+			complete();
+		});
+		directory.browseForDirectory("Choose a folder");
+	}
+	#end
 
 	static function complete():Void
 	{
