@@ -70,8 +70,10 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
   probe checks the backing size and the Stage-targeted event on changes.
   [ActionScript Stage zoom reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html#browserZoomFactor)
 - The SWC lets Starling read `Stage.color` into a `uint` and read
-  `GraphicsPath.data` into a `Vector.<Number>`. The Royale alias probe checks
-  both typed reads and writes through the path's shared array-backed value.
+  `GraphicsPath.data` into a `Vector.<Number>`. For OpenFL-created coordinates,
+  Royale converts a copy to its typed vector. Coordinates supplied as a
+  native AS3 vector retain their identity. The Royale alias probe covers
+  reads of both representations and appends to the supplied vector.
   [ActionScript Stage color reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html#color),
   [ActionScript GraphicsPath data reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/GraphicsPath.html#data)
 

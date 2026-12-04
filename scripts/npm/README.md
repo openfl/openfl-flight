@@ -100,7 +100,8 @@ Each substitution requires the original declaration to occur exactly once.
   background color. The SWC also exposes `Stage.browserZoomFactor` and
   `Event.BROWSER_ZOOM_CHANGE`.
 - `GraphicsPath.data` accepts Royale's `Vector.<Number>` and OpenFL's
-  existing vector type through the same array-backed value.
+  existing vector type. Royale copies an OpenFL-created vector when an AS3
+  caller assigns it to a typed `Vector.<Number>` variable.
 
 ## SWF asset exporter
 

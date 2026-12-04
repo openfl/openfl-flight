@@ -96,12 +96,19 @@ package {
                 if (path) break;
             }
             if (!path) throw new Error("GraphicsPath reflection");
+            var openCoordinates:OpenVector = path.data;
             var coordinates:Vector.<Number> = path.data;
             if (coordinates.length < 4 || coordinates[0] != 2.5 || coordinates[3] != 5.5)
                 throw new Error("GraphicsPath numeric coordinates");
             coordinates[2] = 6.5;
-            var openCoordinates:OpenVector = path.data;
-            if (coordinates !== path.data || openCoordinates[2] != 6.5) throw new Error("GraphicsPath vector identity");
+            if (openCoordinates !== path.data || openCoordinates[2] != 4.5)
+                throw new Error("GraphicsPath OpenFL vector was changed by the AS3 conversion");
+            path.data = coordinates;
+            var assignedCoordinates:Vector.<Number> = path.data;
+            path.lineTo(8.5, 9.5);
+            if (assignedCoordinates !== coordinates || assignedCoordinates[2] != 6.5
+                || assignedCoordinates[assignedCoordinates.length - 1] != 9.5)
+                throw new Error("GraphicsPath accepts native AS3 vector data");
         }
     }
 }

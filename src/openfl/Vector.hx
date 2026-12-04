@@ -2360,6 +2360,10 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 			set_length: { value: p.set_length },
 			fixed: { writable: true },
 		}
+		// Royale converts an OpenFL vector to a typed AS3 vector by slicing it
+		// and installing native vector properties on the copy.
+		for (var field in _VectorDataDescriptor)
+			_VectorDataDescriptor[field].configurable = true;
 		var _VectorData = function (length, fixed, array) {
 			if (array == null) array = [];
 			var result = Object.defineProperties (array, _VectorDataDescriptor);
