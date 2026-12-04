@@ -160,6 +160,15 @@ class BitmapStorage
 	}
 	#end
 
+	public static inline function invalidate(bitmap:BitmapHandle):Void
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		flight.Bitmap.invalidateBitmap(bitmap);
+		#else
+		BitmapApi.invalidateBitmap(bitmap);
+		#end
+	}
+
 	public static inline function dispose(bitmap:BitmapHandle):Void
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))

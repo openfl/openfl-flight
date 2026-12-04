@@ -143,79 +143,89 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable || __bitmap == null || sourceBitmapData == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null) return;
 
-		var filtered = filter.__needSecondBitmapData ? new BitmapData(width, height, true, 0) : this;
+		final filtered = filter.__needSecondBitmapData ? new BitmapData(width, height, true, 0) : this;
 		var original:BitmapData = null;
-		#if ((js && html5) || lime_cairo || openfl_flight_native_host)
-		if (filter.__preserveObject)
+		try
 		{
-			original = new BitmapData(width, height, true, 0);
-			#if (js && html5)
-			original.__replaceBitmap(BitmapStorage.create(width, height, 0));
+			#if ((js && html5) || lime_cairo || openfl_flight_native_host)
+			if (filter.__preserveObject)
+			{
+				original = new BitmapData(width, height, true, 0);
+				#if (js && html5)
+				original.__replaceBitmap(BitmapStorage.create(width, height, 0));
+				#end
+				original.copyPixels(this, rect, destPoint);
+			}
 			#end
-			original.copyPixels(this, rect, destPoint);
-		}
-		#end
-		// OpenFL 9.5.2 validates the supplied bitmap and applies the filter to the receiver.
-		var lastBitmap:BitmapData = this;
+			// OpenFL 9.5.2 validates the supplied bitmap and applies the filter to the receiver.
+			var lastBitmap:BitmapData = this;
 
-		if (Std.isOfType(filter, BlurFilter))
-		{
-			var blur:BlurFilter = cast filter;
-			__applyBitmapBlur(filtered, this, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
-			lastBitmap = filtered;
-		}
-		else if (Std.isOfType(filter, BevelFilter))
-		{
-			var bevel:BevelFilter = cast filter;
-			__applyBitmapBlur(filtered, this, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
-			lastBitmap = filtered;
-		}
-		else if (Std.isOfType(filter, ColorMatrixFilter))
-		{
-			__applyOpenFLColorMatrix(filtered, this, sourceRect, destPoint, cast filter);
-			lastBitmap = filtered;
-		}
-		else if (Std.isOfType(filter, DisplacementMapFilter))
-		{
-			__applyDisplacement(filtered, this, cast filter);
-			lastBitmap = filtered;
-		}
-		else if (Std.isOfType(filter, DropShadowFilter))
-		{
-			var shadow:DropShadowFilter = cast filter;
-			var radians = shadow.angle * Math.PI / 180;
-			var point = new Point(destPoint.x + Std.int(shadow.distance * Math.cos(radians)), destPoint.y + Std.int(shadow.distance * Math.sin(radians)));
-			__applyBitmapBlur(filtered, this, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
-			__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha);
-			lastBitmap = filtered;
-		}
-		else if (Std.isOfType(filter, GlowFilter))
-		{
-			var glow:GlowFilter = cast filter;
-			__applyBitmapBlur(filtered, this, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
-			__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
-			lastBitmap = filtered;
-		}
+			if (Std.isOfType(filter, BlurFilter))
+			{
+				var blur:BlurFilter = cast filter;
+				__applyBitmapBlur(filtered, this, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
+				lastBitmap = filtered;
+			}
+			else if (Std.isOfType(filter, BevelFilter))
+			{
+				var bevel:BevelFilter = cast filter;
+				__applyBitmapBlur(filtered, this, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
+				lastBitmap = filtered;
+			}
+			else if (Std.isOfType(filter, ColorMatrixFilter))
+			{
+				__applyOpenFLColorMatrix(filtered, this, sourceRect, destPoint, cast filter);
+				lastBitmap = filtered;
+			}
+			else if (Std.isOfType(filter, DisplacementMapFilter))
+			{
+				__applyDisplacement(filtered, this, cast filter);
+				lastBitmap = filtered;
+			}
+			else if (Std.isOfType(filter, DropShadowFilter))
+			{
+				var shadow:DropShadowFilter = cast filter;
+				var radians = shadow.angle * Math.PI / 180;
+				var point = new Point(destPoint.x + Std.int(shadow.distance * Math.cos(radians)), destPoint.y + Std.int(shadow.distance * Math.sin(radians)));
+				__applyBitmapBlur(filtered, this, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
+				__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha);
+				lastBitmap = filtered;
+			}
+			else if (Std.isOfType(filter, GlowFilter))
+			{
+				var glow:GlowFilter = cast filter;
+				__applyBitmapBlur(filtered, this, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
+				__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
+				lastBitmap = filtered;
+			}
 
-		if (original != null)
-		{
-			#if openfl_flight_web
-			if (js.Syntax.code("typeof document !== 'undefined'")) __drawFilterOriginal(lastBitmap, original);
-			else lastBitmap.draw(original, null, null);
-			#elseif (openfl_flight_native_host || lime_cairo)
-			__drawFilterOriginal(lastBitmap, original);
-			#else
-			lastBitmap.draw(original, null, null);
-			#end
-			original.dispose();
-		}
+			if (original != null)
+			{
+				#if openfl_flight_web
+				if (js.Syntax.code("typeof document !== 'undefined'")) __drawFilterOriginal(lastBitmap, original);
+				else lastBitmap.draw(original, null, null);
+				#elseif (openfl_flight_native_host || lime_cairo)
+				__drawFilterOriginal(lastBitmap, original);
+				#else
+				lastBitmap.draw(original, null, null);
+				#end
+			}
 
-		if (filter.__needSecondBitmapData && lastBitmap == filtered)
-		{
-			var bitmap = filtered.__bitmap;
-			filtered.__bitmap = null;
-			__replaceBitmap(bitmap);
+			if (filter.__needSecondBitmapData && lastBitmap == filtered)
+			{
+				var bitmap = filtered.__bitmap;
+				filtered.__bitmap = null;
+				__replaceBitmap(bitmap);
+			}
+			BitmapStorage.invalidate(__bitmap);
 		}
+		catch (error:Dynamic)
+		{
+			if (original != null) original.dispose();
+			if (filtered != this) filtered.dispose();
+			throw error;
+		}
+		if (original != null) original.dispose();
 		if (filtered != this) filtered.dispose();
 	}
 
