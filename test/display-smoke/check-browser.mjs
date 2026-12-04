@@ -275,7 +275,7 @@ try {
       await until(() => evaluate("document.body?.dataset.displacementMap === 'pass'"), 'display displacement map and edge modes');
       let scale9Pixels;
       await until(async () => {
-        scale9Pixels = await samplePixels(send, evaluate, canvas, [[97, 35], [101, 35], [114, 35], [118, 35], [132, 34], [135, 35], [138, 35]]);
+        scale9Pixels = await samplePixels(send, evaluate, canvas, [[91, 35], [95, 35], [108, 35], [112, 35], [126, 34], [129, 35], [132, 35]]);
         const expected = [[255, 68, 51], [68, 204, 85], [68, 204, 85], [51, 102, 255], [221, 136, 68], [255, 68, 51], [51, 102, 255]];
         return expected.every((color, index) => closeColor(scale9Pixels[index], color));
       }, () => `scale9Grid pixels (sampled ${JSON.stringify(scale9Pixels)})`);
