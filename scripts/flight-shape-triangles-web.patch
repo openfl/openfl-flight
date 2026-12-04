@@ -1,0 +1,45 @@
+diff --git a/packages/shape/src/shapeFill.ts b/packages/shape/src/shapeFill.ts
+--- a/packages/shape/src/shapeFill.ts
++++ b/packages/shape/src/shapeFill.ts
+@@ -81,11 +81,41 @@
+         commands[a + 4] as number,
+       );
+       break;
++    case 'drawTriangles':
++      forEachShapeTriangle(commands, a, (vertices, a, b, c) => {
++        pushVerb(path, PathCommand.MOVE_TO, vertices[a], vertices[a + 1]);
++        pushVerb(path, PathCommand.LINE_TO, vertices[b], vertices[b + 1]);
++        pushVerb(path, PathCommand.LINE_TO, vertices[c], vertices[c + 1]);
++        path.commands.push(PathCommand.CLOSE);
++      });
++      break;
+     case 'drawPath':
+       path.winding = commands[a + 2] as PathWinding;
+       appendRawPath(path, commands[a] as readonly number[], commands[a + 1] as readonly number[]);
+       break;
+     default:
+       break;
++  }
++}
++
++// Visits the authored triangle faces in draw order. Offsets refer to x/y pairs.
++export function forEachShapeTriangle(
++  commands: readonly ShapeCommandToken[],
++  start: number,
++  visit: (vertices: readonly number[], a: number, b: number, c: number) => void,
++): void {
++  const vertices = commands[start] as readonly number[];
++  const indices = commands[start + 1] as readonly number[] | null;
++  const culling = commands[start + 3];
++  const count = indices?.length ?? Math.floor(vertices.length / 2);
++  for (let i = 0; i + 2 < count; i += 3) {
++    const a = 2 * (indices?.[i] ?? i);
++    const b = 2 * (indices?.[i + 1] ?? (i + 1));
++    const c = 2 * (indices?.[i + 2] ?? (i + 2));
++    const area = (vertices[b] - vertices[a]) * (vertices[c + 1] - vertices[a + 1])
++      - (vertices[b + 1] - vertices[a + 1]) * (vertices[c] - vertices[a]);
++    if (!Number.isFinite(area) || area === 0) continue;
++    if (culling === 'positive' ? area > 0 : culling === 'negative' && area < 0) continue;
++    visit(vertices, a, b, c);
+   }
+ }

@@ -2,8 +2,9 @@ use std::any::Any;
 use std::sync::Arc;
 
 use flight_sdk::shape::{
-    ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_outline_regions, get_shape_stroke_regions,
+    ShapeCommandNumbers, ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_outline_regions, get_shape_stroke_regions,
 };
+use flight_sdk::shape::contract::for_each_shape_triangle;
 use flight_sdk::texture::{
     AlphaType, PixelFormat, TextureFilter, TextureUvTransform, TextureWrap, get_texture_source,
 };
@@ -36,7 +37,8 @@ pub(super) fn append_mask_contours(
 enum ShapePaint {
     Color(Shader<'static>),
     Texture {
-        pixels: Pixmap,
+        pixels: Arc<Pixmap>,
+        border: u32,
         spread: SpreadMode,
         quality: FilterQuality,
         transform: Transform,
@@ -47,8 +49,8 @@ impl ShapePaint {
     fn shader(&self) -> Shader<'_> {
         match self {
             Self::Color(shader) => shader.clone(),
-            Self::Texture { pixels, spread, quality, transform } => {
-                Pattern::new(pixels.as_ref(), *spread, *quality, 1.0, *transform)
+            Self::Texture { pixels, spread, quality, transform, .. } => {
+                Pattern::new(pixels.as_ref().as_ref(), *spread, *quality, 1.0, *transform)
             }
         }
     }
@@ -129,6 +131,7 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
     use ShapeCommandToken::{Number, String as Name};
     let mut geometry = Vec::new();
     let mut paints = Vec::new();
+    let mut fill = None;
     let mut line_style: Option<Vec<ShapeCommandToken>> = None;
     let mut remaining = commands;
     while let [Name(name), Number(length), payload @ ..] = remaining {
@@ -144,13 +147,13 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
                     "beginGradientFill" => gradient(args),
                     _ => texture(args),
                 };
-                geometry.extend([
-                    Name("beginFill".into()),
-                    Number(2.0),
-                    paint_index,
-                    Number(1.0),
-                ]);
+                fill = Some(paints.len());
+                begin_fill(&mut geometry, paints.len());
                 paints.push(paint);
+            }
+            "endFill" => {
+                fill = None;
+                geometry.extend_from_slice(record);
             }
             "lineStyle" if args.len() == 8 => {
                 let mut style = record.to_vec();
@@ -172,13 +175,79 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
                     paints.push(paint);
                 }
             }
-            // A UV-mapped triangle cannot be represented by the path region API.
-            "drawTriangles" if args.get(2).is_some_and(|token| !token.is_null()) => {}
+            "drawTriangles" => {
+                if let Some(uvt) = numbers(args, 2) {
+                    if let Some(index) = fill && append_textured_triangles(&mut geometry, &mut paints, index, args, uvt) {
+                        begin_fill(&mut geometry, index);
+                    }
+                } else {
+                    geometry.extend_from_slice(record);
+                }
+            }
             _ => geometry.extend_from_slice(record),
         }
         remaining = &remaining[record.len()..];
     }
     (geometry, paints)
+}
+
+fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {
+    use ShapeCommandToken::{Number, String as Name};
+    commands.extend([Name("beginFill".into()), Number(2.0), Number(paint as f64), Number(1.0)]);
+}
+
+fn append_textured_triangles(
+    commands: &mut Vec<ShapeCommandToken>,
+    paints: &mut Vec<Option<ShapePaint>>,
+    fill: usize,
+    args: &[ShapeCommandToken],
+    uvt: &[f64],
+) -> bool {
+    use ShapeCommandToken::{Null, Number, String as Name};
+    let Some(Some(ShapePaint::Texture { pixels, border, spread, quality, .. })) = paints.get(fill) else {
+        return false;
+    };
+    let (pixels, border, spread, quality) = (pixels.clone(), *border, *spread, *quality);
+    let width = f64::from(pixels.width() - border * 2);
+    let height = f64::from(pixels.height() - border * 2);
+    let start = commands.len();
+    for_each_shape_triangle(args, 0, |vertices, offsets| {
+        let stride = if uvt.len() == vertices.len() { 2 } else { 3 };
+        let uv = offsets.map(|i| uvt.get(i / 2 * stride..i / 2 * stride + 2));
+        let [Some(first), Some(second), Some(third)] = uv else { return; };
+        let [x, y, x1, y1, x2, y2] = [
+            vertices[offsets[0]], vertices[offsets[0] + 1],
+            vertices[offsets[1]], vertices[offsets[1] + 1],
+            vertices[offsets[2]], vertices[offsets[2] + 1],
+        ];
+        let u = first[0] * width;
+        let v = first[1] * height;
+        let du1 = second[0] * width - u;
+        let du2 = third[0] * width - u;
+        let dv1 = second[1] * height - v;
+        let dv2 = third[1] * height - v;
+        let determinant = du1 * dv2 - du2 * dv1;
+        if !determinant.is_finite() || determinant == 0.0 { return; }
+        let a = ((x1 - x) * dv2 - (x2 - x) * dv1) / determinant;
+        let b = ((y1 - y) * dv2 - (y2 - y) * dv1) / determinant;
+        let c = ((x2 - x) * du1 - (x1 - x) * du2) / determinant;
+        let d = ((y2 - y) * du1 - (y1 - y) * du2) / determinant;
+        let transform = Transform::from_row(
+            a as f32, b as f32, c as f32, d as f32,
+            (x - a * u - c * v) as f32, (y - b * u - d * v) as f32,
+        ).pre_translate(-(border as f32), -(border as f32));
+        begin_fill(commands, paints.len());
+        paints.push(Some(ShapePaint::Texture { pixels: pixels.clone(), border, spread, quality, transform }));
+        commands.extend([
+            Name("drawTriangles".into()),
+            Number(4.0),
+            ShapeCommandToken::Numbers(ShapeCommandNumbers { values: vec![x, y, x1, y1, x2, y2] }),
+            Null,
+            Null,
+            Name("none".into()),
+        ]);
+    });
+    commands.len() != start
 }
 
 fn number(args: &[ShapeCommandToken], index: usize) -> f64 {
@@ -295,5 +364,5 @@ fn texture(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     }
     let spread = if repeat { SpreadMode::Repeat } else { SpreadMode::Pad };
     let transform = paint_transform(args, 1).pre_translate(-(border as f32), -(border as f32));
-    Some(ShapePaint::Texture { pixels, spread, quality, transform })
+    Some(ShapePaint::Texture { pixels: Arc::new(pixels), border, spread, quality, transform })
 }

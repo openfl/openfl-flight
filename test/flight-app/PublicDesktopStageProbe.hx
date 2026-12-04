@@ -153,6 +153,7 @@ class PublicDesktopStageProbe
 		wideBlur.y = 92;
 		wideBlur.filters = [new BlurFilter(4, 0), matrix];
 		root.addChild(wideBlur);
+		StageScale9TriangleFixture.add(root, 168, 76);
 
 		final masked = new Shape();
 		masked.x = 10;

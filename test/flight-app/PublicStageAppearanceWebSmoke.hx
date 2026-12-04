@@ -75,6 +75,7 @@ class PublicStageAppearanceWebSmoke
 		StageScale9GradientFixture.add(Lib.current, 76, 24);
 		StageScale9GradientFixture.addSpread(Lib.current, 76, 68);
 		StageScale9GradientFixture.addRadial(Lib.current, 4, 64);
+		StageScale9TriangleFixture.add(Lib.current, 40, 67);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -108,6 +109,11 @@ class PublicStageAppearanceWebSmoke
 			check(31, 0, 204, 204, 70);
 			check(14, 158, 57, 96, 76);
 			check(20, 95, 61, 160, 78);
+			check(42, 204, 204, 0, 69);
+			check(46, 227, 49, 82, 70);
+			check(67, 0, 204, 204, 69);
+			check(47, 249, 115, 24, 80);
+			check(60, 68, 119, 238, 80);
 			check(56, 153, 170, 17, 47);
 			check(62, 102, 102, 102, 47);
 			check(73, 255, 68, 51, 47);

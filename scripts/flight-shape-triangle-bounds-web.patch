@@ -1,0 +1,25 @@
+diff --git a/packages/shape/src/registerDefaultShapeBoundsCommands.ts b/packages/shape/src/registerDefaultShapeBoundsCommands.ts
+--- a/packages/shape/src/registerDefaultShapeBoundsCommands.ts
++++ b/packages/shape/src/registerDefaultShapeBoundsCommands.ts
+@@ -1,3 +1,4 @@
++import type { ShapeBoundsCommandHandler } from './contract.shape-types.ts';
+ import {
+   defaultShapeBoundsCubicCurveTo,
+   defaultShapeBoundsDrawCircle,
+@@ -67,6 +68,7 @@
+     key: 'drawRoundedRectangle',
+     strokeBounds: defaultShapeBoundsDrawRoundedRectangle,
+   });
++  registerShapeBoundsCommand({ fillBounds: defaultShapeBoundsDrawTriangles, key: 'drawTriangles', strokeBounds: null });
+   registerShapeBoundsCommand({
+     fillBounds: defaultShapeBoundsFlush,
+     key: 'endFill',
+@@ -90,3 +92,8 @@
+     strokeBounds: defaultShapeBoundsMoveTo,
+   });
+ }
++
++export const defaultShapeBoundsDrawTriangles: ShapeBoundsCommandHandler = (context, command) => {
++  const vertices = command.getArgument(0) as readonly number[];
++  for (let i = 0; i + 1 < vertices.length; i += 2) context.expandPoint(vertices[i], vertices[i + 1]);
++};

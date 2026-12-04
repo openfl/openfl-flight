@@ -29,18 +29,28 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
        case 'moveTo':
        case 'lineTo':
          out[i + 2] = mapper.mapX(out[i + 2] as number);
-@@ -86,14 +103,52 @@
+@@ -86,14 +103,61 @@
          out[i + 2] = mapper.mapX(out[i + 2] as number);
          out[i + 3] = mapper.mapY(out[i + 3] as number);
          break;
 -      case 'drawPath':
 -        remapPathData(_remappedPathData, out[i + 3] as readonly number[], out[i + 2] as readonly number[], mapper);
 -        out[i + 3] = _remappedPathData;
+-        break;
++      case 'drawTriangles': {
++        const vertices = (out[i + 2] as readonly number[]).slice();
++        for (let v = 0; v + 1 < vertices.length; v += 2) {
++          vertices[v] = mapper.mapX(vertices[v]);
++          vertices[v + 1] = mapper.mapY(vertices[v + 1]);
++        }
++        out[i + 2] = vertices;
++        break;
++      }
 +      case 'drawPath': {
 +        const pathData = (out[i + 3] as readonly number[]).slice();
 +        remapPathData(pathData, pathData, out[i + 2] as readonly number[], mapper);
 +        out[i + 3] = pathData;
-         break;
++        break;
 +      }
      }
 
@@ -85,7 +95,7 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
  }
 
  function remapPathData(out: number[], source: readonly number[], cmds: readonly number[], mapper: Scale9Mapper): void {
-@@ -137,5 +192,3 @@
+@@ -137,5 +201,3 @@
      }
    }
  }

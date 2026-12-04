@@ -1,0 +1,94 @@
+diff --git a/crates/flight-shape/src/shape_fill.rs b/crates/flight-shape/src/shape_fill.rs
+--- a/crates/flight-shape/src/shape_fill.rs
++++ b/crates/flight-shape/src/shape_fill.rs
+@@ -167,6 +167,14 @@
+             arg(commands, a + 3),
+             arg(commands, a + 4),
+         ),
++        "drawTriangles" => {
++            for_each_shape_triangle(commands, a, |vertices, [a, b, c]| {
++                push_verb(path, PathCommand::MOVE_TO, vertices[a], vertices[a + 1]);
++                push_verb(path, PathCommand::LINE_TO, vertices[b], vertices[b + 1]);
++                push_verb(path, PathCommand::LINE_TO, vertices[c], vertices[c + 1]);
++                path.commands.push(PathCommand::CLOSE as u8);
++            });
++        }
+         "drawPath" => {
+             let winding = commands
+                 .get(a + 2)
+@@ -179,6 +187,33 @@
+             append_raw_path(path, verbs, data);
+         }
+         _ => {}
++    }
++}
++
++pub fn for_each_shape_triangle(
++    commands: &[ShapeCommandToken],
++    start: usize,
++    mut visit: impl FnMut(&[f64], [usize; 3]),
++) {
++    let vertices = numbers(commands, start);
++    let indices = commands.get(start + 1).and_then(|token| token.as_numbers());
++    let culling = commands.get(start + 3).and_then(|token| token.as_str());
++    let count = indices.map_or(vertices.len() / 2, Vec::len);
++    let offset = |index: usize| {
++        let vertex = indices.map_or(index as f64, |indices| indices[index]);
++        if vertex.is_finite() && vertex >= 0.0 && vertex.fract() == 0.0 && vertex < (vertices.len() / 2) as f64 {
++            Some(vertex as usize * 2)
++        } else {
++            None
++        }
++    };
++    for i in (0..count.saturating_sub(2)).step_by(3) {
++        let (Some(a), Some(b), Some(c)) = (offset(i), offset(i + 1), offset(i + 2)) else { continue };
++        let area = (vertices[b] - vertices[a]) * (vertices[c + 1] - vertices[a + 1])
++            - (vertices[b + 1] - vertices[a + 1]) * (vertices[c] - vertices[a]);
++        if !area.is_finite() || area == 0.0 { continue; }
++        if culling == Some("positive") && area > 0.0 || culling == Some("negative") && area < 0.0 { continue; }
++        visit(vertices, [a, b, c]);
+     }
+ }
+
+diff --git a/crates/flight-shape/src/shape_bounds.rs b/crates/flight-shape/src/shape_bounds.rs
+--- a/crates/flight-shape/src/shape_bounds.rs
++++ b/crates/flight-shape/src/shape_bounds.rs
+@@ -392,6 +392,7 @@
+         both_command("drawCircle", default_shape_bounds_draw_circle),
+         both_command("drawEllipse", default_shape_bounds_draw_ellipse),
+         both_command("drawPath", default_shape_bounds_draw_path),
++        split_command("drawTriangles", triangle_bounds, flush_handler),
+         both_command("drawRectangle", default_shape_bounds_draw_rectangle),
+         both_command(
+             "drawRoundedRectangle",
+@@ -404,6 +405,12 @@
+         both_command("lineTo", default_shape_bounds_line_to),
+         both_command("moveTo", default_shape_bounds_move_to),
+     ];
++}
++
++fn triangle_bounds(context: &mut dyn ShapeBoundsContext, command: &dyn ShapeCommandArgumentCursor) {
++    for point in numbers_at(command, 0).chunks_exact(2) {
++        context.expand_point(point[0], point[1]);
++    }
+ }
+
+ /// The default cubic controller handler (TS `defaultShapeBoundsCubicCurveTo`).
+diff --git a/crates/flight-shape/src/scale9_shape_commands.rs b/crates/flight-shape/src/scale9_shape_commands.rs
+--- a/crates/flight-shape/src/scale9_shape_commands.rs
++++ b/crates/flight-shape/src/scale9_shape_commands.rs
+@@ -74,6 +74,14 @@
+                 map_number(out, index + 2, &mapper.map_x);
+                 map_number(out, index + 3, &mapper.map_y);
+             }
++            "drawTriangles" => {
++                let mut vertices = out[index + 2].as_numbers().cloned().unwrap_or_default();
++                for point in vertices.chunks_exact_mut(2) {
++                    point[0] = (mapper.map_x)(point[0]);
++                    point[1] = (mapper.map_y)(point[1]);
++                }
++                out[index + 2] = ShapeCommandToken::Numbers(ShapeCommandNumbers { values: vertices });
++            }
+             "drawPath" => {
+                 let verbs = out[index + 2]
+                     .as_numbers()

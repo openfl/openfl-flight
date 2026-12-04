@@ -283,7 +283,7 @@ class FlightWebGraphicsShaders
 			submit: (state, proxy) -> {
 				final shape:FlightShape = cast proxy.source;
 				final paint = paints.get(shape);
-				if (paint == null) fallback.submit(state, proxy);
+				if (paint == null || (paint.fragment == BITMAP_FRAGMENT && hasTexturedTriangles(shape.data.commands))) fallback.submit(state, proxy);
 				else draw(cast state, proxy, shape, paint, programs);
 			}
 		};
@@ -563,6 +563,17 @@ class FlightWebGraphicsShaders
 			gl.vertexAttrib4f(attribute.location, values.length > 0 ? values[0] : 0, values.length > 1 ? values[1] : 0,
 				values.length > 2 ? values[2] : 0, values.length > 3 ? values[3] : 1);
 		}
+	}
+
+	private static function hasTexturedTriangles(commands:Array<Dynamic>):Bool
+	{
+		var index = 0;
+		while (index < commands.length)
+		{
+			if (commands[index] == "drawTriangles" && commands[index + 4] != null) return true;
+			index += 2 + Std.int(commands[index + 1]);
+		}
+		return false;
 	}
 
 	// The Canvas renderer consumes the original texture commands. The GL tessellator

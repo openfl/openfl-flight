@@ -19,7 +19,7 @@ class PublicAlternateRenderEventWebSmoke
 	{
 		final host = Browser.document.createDivElement();
 		Browser.document.body.appendChild(host);
-		final window = new Application().createWindow({width: 64, height: 32, element: host, renderer: dom ? "dom" : "canvas"});
+		final window = new Application().createWindow({width: 64, height: dom ? 32 : 49, element: host, renderer: dom ? "dom" : "canvas"});
 		final object = new Sprite();
 		object.x = 8;
 		object.y = 4;
@@ -35,6 +35,7 @@ class PublicAlternateRenderEventWebSmoke
 			tilemap.addTile(tile);
 			window.stage.addChild(tilemap);
 			StageScale9GradientFixture.addSpread(window.stage, 28, 21, true);
+			StageScale9TriangleFixture.add(window.stage, 30, 32);
 		}
 		final element = Browser.document.createDivElement();
 		element.textContent = "Custom DOM";
@@ -67,6 +68,12 @@ class PublicAlternateRenderEventWebSmoke
 					final data = canvas.getContext2d().getImageData(sample.x, sample.y, 1, 1).data;
 					if (Math.abs(data[0] - sample.red) > 1 || data[1] != 0 || Math.abs(data[2] - sample.blue) > 1)
 						throw 'Unexpected Canvas scale9 gradient pixel at (${sample.x}, ${sample.y}).';
+				}
+				for (sample in [{x: 36, y: 35, color: 0xE33152}, {x: 37, y: 45, color: 0xF97318}, {x: 50, y: 45, color: 0x4477EE}])
+				{
+					final data = canvas.getContext2d().getImageData(sample.x, sample.y, 1, 1).data;
+					final color = (data[0] << 16) | (data[1] << 8) | data[2];
+					if (color != sample.color) throw 'Unexpected Canvas scale9 triangle pixel at (${sample.x}, ${sample.y}).';
 				}
 			}
 			else if (!cleared)

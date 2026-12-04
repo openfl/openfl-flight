@@ -10,6 +10,9 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   ['packages/shape/src/scale9ShapeCommands.ts', 'scripts/flight-scale9-path-web.patch'],
   ['packages/scene2d-canvas/src/canvasFillPattern.ts', 'scripts/flight-gradient-spread-web.patch'],
+  ['packages/shape/src/shapeFill.ts', 'scripts/flight-shape-triangles-web.patch'],
+  ['packages/shape/src/registerDefaultShapeBoundsCommands.ts', 'scripts/flight-shape-triangle-bounds-web.patch'],
+  ['packages/scene2d-canvas/src/canvasShapeCommands.ts', 'scripts/flight-canvas-triangles-web.patch'],
   ['packages/effects-gl/src/glCustomShaderEffect.ts', 'scripts/flight-shader-filter-inputs-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];
@@ -35,5 +38,6 @@ export const nativeOverlayPatches = [
   'native/compression/flight-zlib-stream.patch',
   'native/desktop-tiles/wgpu-subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',
+  'native/desktop-graphics/shape-triangles.patch',
   'native/desktop-window/winit-surface-alpha.patch',
 ];

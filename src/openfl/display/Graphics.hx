@@ -34,6 +34,7 @@ import flight.types.Texture2D as FlightTextureData;
 import haxe.ds.ObjectMap;
 #end
 import openfl.Vector;
+import openfl.errors.ArgumentError;
 #if (openfl_flight_web || openfl_flight_native_host)
 import openfl.display._internal.DisplayNode;
 #end
@@ -76,6 +77,7 @@ private typedef GraphicsCommandRecord =
 	#if !openfl_flight_native_host
 	@:noCompletion private var __bitmapPaints:ObjectMap<{}, GraphicsBitmapPaint>;
 	@:noCompletion private var __flightPath:FlightPathData;
+	private var __triangleBounds:Rectangle;
 	#else
 	private var __shapeOwners:Array<FlightDesktopNodeOwner>;
 	private var __segmentRootOwner:FlightDesktopNodeOwner;
@@ -239,6 +241,7 @@ private typedef GraphicsCommandRecord =
 		#if !openfl_flight_native_host
 		__flightPath = FlightPath.createPath();
 		__bitmapPaints = new ObjectMap();
+		__triangleBounds = null;
 		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__resetShapeSegments();
@@ -256,6 +259,9 @@ private typedef GraphicsCommandRecord =
 		FlightPath.copyPath(__flightPath, sourceGraphics.__flightPath);
 		#elseif !openfl_flight_native_host
 		FlightPath.copyPath(sourceGraphics.__flightPath, __flightPath);
+		#end
+		#if !openfl_flight_native_host
+		__triangleBounds = sourceGraphics.__triangleBounds == null ? null : sourceGraphics.__triangleBounds.clone();
 		#end
 		#if openfl_flight_web
 		__resetShapeSegments();
@@ -647,10 +653,35 @@ private typedef GraphicsCommandRecord =
 	public function drawTriangles(vertices:Vector<Float>, indices:Vector<Int> = null, uvtData:Vector<Float> = null,
 			culling:TriangleCulling = TriangleCulling.NONE):Void
 	{
-		if (vertices == null) return;
+		if (vertices == null || vertices.length == 0) return;
+		final count = vertices.length >> 1;
+		if (indices == null && count % 3 != 0) throw new ArgumentError("Not enough vertices to close a triangle.");
+		if (culling == null) culling = TriangleCulling.NONE;
 		__record("drawTriangles", [vertices, indices, uvtData, culling]);
 		__visible = true;
-		FlightShape.appendShapeDrawTriangles(__flightShape, __vectorToArray(vertices), __intVectorToArray(indices), __vectorToArray(uvtData), cast culling);
+		#if !openfl_flight_native_host
+		var minX = Math.POSITIVE_INFINITY;
+		var minY = Math.POSITIVE_INFINITY;
+		var maxX = Math.NEGATIVE_INFINITY;
+		var maxY = Math.NEGATIVE_INFINITY;
+		for (index in 0...count)
+		{
+			final x = vertices[2 * index];
+			final y = vertices[2 * index + 1];
+			if (!Math.isFinite(x) || !Math.isFinite(y)) continue;
+			minX = Math.min(minX, x);
+			minY = Math.min(minY, y);
+			maxX = Math.max(maxX, x);
+			maxY = Math.max(maxY, y);
+		}
+		if (minX <= maxX && minY <= maxY)
+		{
+			final bounds = new Rectangle(minX, minY, maxX - minX, maxY - minY);
+			__triangleBounds = __triangleBounds == null ? bounds : __triangleBounds.union(bounds);
+		}
+		#end
+		FlightShape.appendShapeDrawTriangles(__flightShape, __vectorToArray(vertices), __intVectorToArray(indices), __vectorToArray(uvtData),
+			cast (culling : String));
 		__invalidate();
 	}
 
@@ -920,7 +951,7 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Shader paints, textured strokes, and triangles need their own remap.
+		// Shader paints and textured strokes need their own remap.
 		for (record in __records)
 		{
 			switch (record.name)
@@ -929,7 +960,11 @@ private typedef GraphicsCommandRecord =
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
 					#end
-				case "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
+				case "drawTriangles":
+					#if !(openfl_flight_native_host || (js && flight_esm))
+					return;
+					#end
+				case "beginShaderFill", "lineBitmapStyle", "lineGradientStyle": return;
 				default:
 			}
 		}
@@ -1147,15 +1182,18 @@ private typedef GraphicsCommandRecord =
 		flight.Geometry.freeRectangle(bounds);
 		#else
 		var bounds = FlightGeometry.createRectangle();
-		if (!FlightPath.getPathBounds(__flightPath, bounds)) return;
-		if (includeStroke && __strokePadding > 0)
+		final hasPath = FlightPath.getPathBounds(__flightPath, bounds);
+		if (!hasPath && __triangleBounds == null) return;
+		if (hasPath && includeStroke && __strokePadding > 0)
 		{
 			bounds.x -= __strokePadding;
 			bounds.y -= __strokePadding;
 			bounds.width += __strokePadding * 2;
 			bounds.height += __strokePadding * 2;
 		}
-		var transformed = DisplayObject.__transformRectangle(new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), matrix);
+		var local = hasPath ? new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) : __triangleBounds.clone();
+		if (hasPath && __triangleBounds != null) local = local.union(__triangleBounds);
+		var transformed = DisplayObject.__transformRectangle(local, matrix);
 		rect.copyFrom(transformed);
 		if (includeStroke && __lineBounds != null)
 		{

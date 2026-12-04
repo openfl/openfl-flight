@@ -57,7 +57,8 @@ Legend:
   repeating and nonrepeating textures and a translated fill matrix.
   Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
   clearing the parent, and a parent shader uniform change. Scale9 shader
-  fills, textured strokes, triangles, and Winit display shaders remain open.
+  fills, textured strokes, and Winit display shaders remain open. Triangle
+  coverage still needs UVs outside the unit square and overlapping faces.
 - [x] Padded linear scale9 gradients map their endpoints across the owner's
   grid. Guarded OpenFL 9.5.2, Chromium Canvas and WebGL, SDL GLX/EGL, and
   Winit captures cover two gradient directions in one drawing with solid
@@ -71,6 +72,10 @@ Legend:
   endpoints. Guarded OpenFL 9.5.2 captures and Stage probes cover Chromium
   Canvas and WebGL, SDL GLX/EGL, and Winit. SDL's cache still interpolates
   neighboring pixels at the band seams.
+- [x] Scale9 `Graphics.drawTriangles` remaps positions with the owner's grid.
+  Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
+  inside the unit square. The Stage fixture also checks face culling and
+  local bounds on an unindexed triangle.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for
