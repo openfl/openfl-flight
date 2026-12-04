@@ -681,7 +681,7 @@ private typedef GraphicsCommandRecord =
 		}
 		#end
 		FlightShape.appendShapeDrawTriangles(__flightShape, __vectorToArray(vertices), __intVectorToArray(indices), __vectorToArray(uvtData),
-			cast (culling : String));
+			#if (js && flight_esm && flight >= "0.6.0") cast (culling : String) #else cast culling #end);
 		__invalidate();
 	}
 
