@@ -34,8 +34,9 @@ DAMAGE.
 
 ## Lime
 
-The no-Lime asset manifest support and the CLI sources in `lime-flight/`
-come from Lime 8.3.2 (commit `d78d5be`).
+The asset manifest support, CLI sources, typed events, byte buffers, typed
+arrays, and window and render-context attribute declarations come from Lime 8.3.2
+(commit `d78d5be`).
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors
