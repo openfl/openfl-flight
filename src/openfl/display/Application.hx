@@ -17,7 +17,7 @@ import flight.hostLime.HostLime as FlightHostLime;
 #end
 #end
 import openfl.events.Event;
-#if lime
+#if (lime && !openfl_flight_native_host)
 import lime.app.Application as LimeApplication;
 import lime.graphics.RenderContext;
 import lime.ui.WindowAttributes;
@@ -50,7 +50,7 @@ import openfl.events.InvokeEvent;
 @:access(openfl.display.NativeWindowInitOptions)
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
-class Application #if lime extends LimeApplication #end
+class Application #if (lime && !openfl_flight_native_host) extends LimeApplication #end
 {
 	#if openfl_flight_native_host
 	private var __desktopExitCode:Int;
@@ -58,7 +58,7 @@ class Application #if lime extends LimeApplication #end
 	@:noCompletion private static var __flightHost:FlightHost;
 	#end
 
-	#if lime
+	#if (lime && !openfl_flight_native_host)
 	public static var current(get, never):Application;
 
 	private static function get_current()
@@ -121,7 +121,7 @@ class Application #if lime extends LimeApplication #end
 
 	public function new()
 	{
-		#if lime
+		#if (lime && !openfl_flight_native_host)
 		super();
 		#else
 		if (current == null) current = this;
@@ -185,7 +185,7 @@ class Application #if lime extends LimeApplication #end
 	#end
 	#end
 
-	#if lime
+	#if (lime && !openfl_flight_native_host)
 	public override function createWindow(attributes:WindowAttributes):Window
 	{
 		var window = new Window(this, attributes);
@@ -269,7 +269,7 @@ class Application #if lime extends LimeApplication #end
 	}
 	#end
 
-	#if (lime >= "8.1.0")
+	#if (lime >= "8.1.0" && !openfl_flight_native_host)
 	@:noCompletion override private function __checkForAllWindowsClosed():Void
 	{
 		if (__windows.length > 0)

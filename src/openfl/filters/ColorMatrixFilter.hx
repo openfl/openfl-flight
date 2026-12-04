@@ -1,7 +1,7 @@
 package openfl.filters;
 
 #if !flash
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Adjustments as FlightAdjustments;
 import flight.esm.types.adjustments_contract.Types.Adjustment;
@@ -22,7 +22,7 @@ import flight.types.ColorMatrixAdjustment;
 {
 	public var matrix(get, set):Array<Float>;
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightAdjustment:ColorMatrixAdjustment;
 	#end
 	@:noCompletion private var __matrix:Array<Float>;
@@ -40,7 +40,7 @@ import flight.types.ColorMatrixAdjustment;
 		return new ColorMatrixFilter(__matrix);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __getFlightColorAdjustment():Adjustment
 	{
 		return cast __flightAdjustment;
@@ -60,7 +60,7 @@ import flight.types.ColorMatrixAdjustment;
 		}
 		__matrix = value;
 		// TODO (Flight): managed effect ownership for the native color-matrix adjustment.
-		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		__flightAdjustment = __matrix.length == 20 ? FlightAdjustments.createColorMatrixAdjustment(#if openfl_flight_web new js.lib.Float32Array(__matrix) #else __matrix #end) : null;
 		#end
 		return value;

@@ -5,7 +5,7 @@ import haxe.macro.Compiler;
 #if lime
 import openfl.Lib;
 #end
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 #if (js && flight_esm)
 import flight.esm.App as FlightApp;
 import flight.esm.HostWeb as FlightHostWeb;
@@ -110,7 +110,7 @@ import sys.io.Process;
 #end
 @:final class Capabilities
 {
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __flightLocaleHost:FlightAppLocaleHost;
 	#end
 
@@ -617,7 +617,7 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_language():String
 	{
-		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if (flight >= "0.6.0" && (hl || cpp))
 		#if openfl_flight_desktop_locale
 		var locale = openfl.system._internal.NativeDesktopLocale.get();
 		#else
@@ -818,7 +818,7 @@ import sys.io.Process;
 		#end
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __getFlightLocaleHost():FlightAppLocaleHost
 	{
 		if (__flightLocaleHost != null) return __flightLocaleHost;

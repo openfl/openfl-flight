@@ -19,7 +19,7 @@ import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
 import openfl.display._internal.BitmapBufferGeometry;
 import openfl.display._internal.BitmapFilterBlur;
-#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+#if (flight >= "0.6.0" && (hl || cpp))
 import openfl.display._internal.NativeImageCodecs;
 import openfl.display._internal.NativeImageCodecs.NativeDecodedImage;
 #end
@@ -786,7 +786,7 @@ class BitmapData implements IBitmapDrawable
 
 	public static function fromBase64(base64:String, type:String):BitmapData
 	{
-		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decodeBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
 		#elseif (lime && !(js && html5))
 		return fromImage(Image.fromBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
@@ -797,7 +797,7 @@ class BitmapData implements IBitmapDrawable
 
 	public static function fromBytes(bytes:ByteArray, rawAlpha:ByteArray = null):BitmapData
 	{
-		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decode(bytes), rawAlpha) ?? new BitmapData(0, 0, true, 0);
 		#elseif (lime && !(js && html5))
 		final image = Image.fromBytes(bytes);
@@ -832,7 +832,7 @@ class BitmapData implements IBitmapDrawable
 
 	public static function fromFile(path:String):BitmapData
 	{
-		#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decodeFile(path));
 		#elseif (lime && !(js && html5))
 		return fromImage(Image.fromFile(path));
@@ -841,7 +841,7 @@ class BitmapData implements IBitmapDrawable
 		#end
 	}
 
-	#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if (flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __fromNativeImage(image:NativeDecodedImage, ?rawAlpha:ByteArray):BitmapData
 	{
 		if (image == null) return null;

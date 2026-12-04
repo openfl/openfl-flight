@@ -51,7 +51,7 @@ import sys.io.Process;
 #end
 #if clay
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif lime
+#elseif (lime && !(flight >= "0.6.0" && (hl || cpp)))
 import flight.hostLime.HostLime as FlightHostLime;
 import flight.hostLime.LimeFileSystem as FlightLimeFileSystem;
 import lime.app.Application as LimeApplication;

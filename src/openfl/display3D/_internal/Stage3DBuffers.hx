@@ -1,7 +1,7 @@
 package openfl.display3D._internal;
 
 #if ((lime || (js && html5) || (openfl_flight_native_host && (hl || cpp))) && !flash)
-#if (openfl_flight_native_host && (hl || cpp) && !lime)
+#if (openfl_flight_native_host && (hl || cpp))
 import openfl.display3D._internal.NativeStage3DBufferBackend.NativeStage3DBufferTarget as GlRenderTarget;
 #elseif (js && flight_esm)
 import flight.esm.RenderGl;
@@ -17,7 +17,7 @@ import flight.types.GlFullscreenProgram;
 import flight.types.GlRenderState;
 import flight.types.GlRenderTarget;
 #end
-#if (openfl_flight_native_host && (hl || cpp) && !lime)
+#if (openfl_flight_native_host && (hl || cpp))
 private typedef Stage3DBufferBackend = NativeStage3DBufferBackend;
 #else
 import openfl.display3D._internal.Stage3DGL.GLContext;
@@ -37,13 +37,13 @@ class Stage3DBuffers
 	private var spare:GlRenderTarget;
 	private final backend:Stage3DBufferBackend;
 
-	#if (openfl_flight_native_host && (hl || cpp) && !lime)
+	#if (openfl_flight_native_host && (hl || cpp))
 	public function new(gl:NativeStage3DGL, width:Int, height:Int, antiAlias:Int, depthStencil:Bool)
 	#else
 	public function new(state:GlRenderState, gl:GLContext, gl2:GLContext2, width:Int, height:Int, antiAlias:Int, depthStencil:Bool)
 	#end
 	{
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		#if (openfl_flight_native_host && (hl || cpp))
 		backend = new NativeStage3DBufferBackend(gl);
 		#else
 		backend = new FlightStage3DBufferBackend(state, gl, gl2);
@@ -94,7 +94,7 @@ class Stage3DBuffers
 	}
 }
 
-#if !(openfl_flight_native_host && (hl || cpp) && !lime)
+#if !(openfl_flight_native_host && (hl || cpp))
 private class FlightStage3DBufferBackend
 {
 	private final state:GlRenderState;

@@ -1,7 +1,7 @@
 package openfl.filters;
 
 #if !flash
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
 #else
@@ -50,7 +50,7 @@ class ConvolutionFilter extends BitmapFilter
 		return new ConvolutionFilter(matrixX, matrixY, __matrix, divisor, bias, preserveAlpha, clamp, color, alpha);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		if (__matrix == null || __matrix.length < 9)

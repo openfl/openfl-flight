@@ -28,7 +28,7 @@ import haxe.Unserializer;
 import openfl.errors.EOFError;
 import openfl.errors.RangeError;
 import openfl.net.ObjectEncoding;
-#if (!lime && ((js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp))))
+#if ((!lime && js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp)))
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
 import openfl.events.ProgressEvent;
@@ -390,7 +390,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	**/
 	public static function fromFile(path:String):ByteArray
 	{
-		#if lime
+		#if (lime && !(flight >= "0.6.0" && (hl || cpp)))
 		return LimeBytes.fromFile(path);
 		#elseif sys
 		if (path == null) return null;
@@ -492,7 +492,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	**/
 	public static function loadFromFile(path:String):Future<ByteArray>
 	{
-		#if lime
+		#if (lime && !(flight >= "0.6.0" && (hl || cpp)))
 		return LimeBytes.loadFromFile(path).then(function(limeBytes:LimeBytes)
 		{
 			var byteArray:ByteArray = limeBytes;

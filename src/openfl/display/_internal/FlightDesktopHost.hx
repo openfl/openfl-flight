@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && (hl || cpp) && !lime)
+#if (openfl_flight_native_host && (hl || cpp))
 import flight.SdlGlHost;
 import flight.SdlServiceHost;
 import flight.WinitHost;

@@ -1,10 +1,13 @@
 package openfl.display3D._internal;
 
-#if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp) && !lime))
+#if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
 import openfl.display3D._internal.Stage3DGL.Float32Array;
 import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.display3D._internal.Stage3DGL.GLUniformLocation;
+#if openfl_flight_native_host
+import openfl.display3D._internal.Stage3DGL.NativeArrayBufferView;
+#end
 
 /** Reflects AGAL register and sampler bindings from the linked GL program. **/
 @:noCompletion
@@ -81,10 +84,11 @@ private class AGALRegisterUniform
 			var value = registers[offset + index];
 			values[index] = value == null ? 0 : value;
 		}
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		#if (openfl_flight_native_host && (hl || cpp))
 		// This array owns a contiguous backing buffer.
-		if (matrix) gl.uniformMatrix4fv(location, false, values.view.buffer);
-		else gl.uniform4fv(location, values.view.buffer);
+		final view:NativeArrayBufferView = #if lime values #else values.view #end;
+		if (matrix) gl.uniformMatrix4fv(location, false, view.buffer);
+		else gl.uniform4fv(location, view.buffer);
 		#else
 		if (matrix) gl.uniformMatrix4fv(location, false, values);
 		else gl.uniform4fv(location, values);

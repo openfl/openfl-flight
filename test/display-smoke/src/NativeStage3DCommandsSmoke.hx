@@ -1,4 +1,3 @@
-import haxe.io.ArrayBufferView;
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.FlightDesktopHost;
@@ -10,6 +9,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
+import openfl.display3D._internal.Stage3DGL.NativeArrayBufferView;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.geom.Matrix3D;
 import openfl.geom.Rectangle;
@@ -225,11 +225,13 @@ class NativeStage3DCommandsSmoke
 		final bitmap = BitmapStorage.createPremultiplied(size, size, 0x00ff00ff);
 		BitmapStorage.write(bitmap, 0, 0, 0x40201080);
 		final rgba = Stage3DGL.bitmapPixels(bitmap, size, size, false);
+		final rgbaView:NativeArrayBufferView = #if lime rgba #else rgba.view #end;
 		final bgra = Stage3DGL.bitmapPixels(bitmap, 1, 1, true);
-		if (rgba.view.buffer.sub(0, 4).toHex() != "40201080" || bgra.view.buffer.toHex() != "10204080")
+		final bgraView:NativeArrayBufferView = #if lime bgra #else bgra.view #end;
+		if (rgbaView.buffer.sub(0, 4).toHex() != "40201080" || bgraView.buffer.toHex() != "10204080")
 			throw "The shared Stage3D texture upload changed the premultiplied channels.";
 		BitmapStorage.dispose(bitmap);
-		gl.texImage2D(texture2D, 0, 0x1908, size, size, 0, 0x1908, 0x1401, rgba.view.buffer);
+		gl.texImage2D(texture2D, 0, 0x1908, size, size, 0, 0x1908, 0x1401, rgbaView.buffer);
 		gl.texParameteri(texture2D, 0x2801, 0x2703);
 		gl.texParameteri(texture2D, 0x2800, 0x2601);
 		gl.generateMipmap(texture2D);
@@ -252,7 +254,8 @@ class NativeStage3DCommandsSmoke
 		final indexBuffer = gl.createBuffer();
 		gl.bindVertexArray(vertexArray);
 		final positions = [-0.75, -0.75, 0.0, 1.0, 0.75, -0.75, 0.0, 1.0, 0.0, 0.75, 0.0, 1.0];
-		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, vertexBuffer, ArrayBufferView.fromBytes(floats(positions)), gl.STATIC_DRAW);
+		final vertices = UInt8Array.fromBytes(floats(positions));
+		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, vertexBuffer, #if lime vertices #else vertices.view #end, gl.STATIC_DRAW);
 		gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
 		gl.vertexAttribPointer(0, 4, 0x1406, false, 16, 0);
 		gl.enableVertexAttribArray(0);
@@ -264,8 +267,8 @@ class NativeStage3DCommandsSmoke
 			gl.vertexAttribPointer(1, 2, 0x1406, false, 8, 0);
 			gl.enableVertexAttribArray(1);
 		}
-		final indices = ArrayBufferView.fromBytes(Bytes.ofHex("ffff000001000200ffff"), 2, 6);
-		Stage3DGL.uploadBuffer(gl, gl.ELEMENT_ARRAY_BUFFER, gl.ELEMENT_ARRAY_BUFFER_BINDING, indexBuffer, indices, gl.STATIC_DRAW);
+		final indices = UInt8Array.fromBytes(Bytes.ofHex("ffff000001000200ffff"), 2, 6);
+		Stage3DGL.uploadBuffer(gl, gl.ELEMENT_ARRAY_BUFFER, gl.ELEMENT_ARRAY_BUFFER_BINDING, indexBuffer, #if lime indices #else indices.view #end, gl.STATIC_DRAW);
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
 		gl.viewport(0, 0, 32, 32);

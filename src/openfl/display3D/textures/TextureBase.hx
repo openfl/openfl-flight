@@ -15,6 +15,9 @@ import openfl.display3D._internal.Stage3DGL.GLFramebuffer;
 import openfl.display3D._internal.Stage3DGL.GLRenderbuffer;
 import openfl.display3D._internal.Stage3DGL.GLTexture;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
+#if openfl_flight_native_host
+import openfl.display3D._internal.Stage3DGL.NativeArrayBufferView;
+#end
 import openfl.display.BitmapData;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.ATFGPUFormat;
@@ -137,7 +140,7 @@ class TextureBase extends EventDispatcher
 		var previous:GLTexture = gl.getParameter(binding);
 		var target = side == null ? __glTarget : gl.TEXTURE_CUBE_MAP_POSITIVE_X + side;
 		#if openfl_flight_native_host
-		final view:haxe.io.ArrayBufferView = cast data;
+		final view:NativeArrayBufferView = cast data;
 		final length = width * height * 4.0;
 		if (width < 0 || height < 0 || (view != null && view.byteLength < length)) throw new Error("Invalid texture data size.");
 		final pixels = view == null ? null : view.buffer.sub(view.byteOffset, Std.int(length));

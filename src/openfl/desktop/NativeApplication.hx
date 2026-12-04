@@ -454,10 +454,10 @@ class NativeApplication extends EventDispatcher
 	**/
 	public function exit(code:Int = 0):Void
 	{
-		#if lime
-		lime.system.System.exit(code);
-		#elseif openfl_flight_native_host
+		#if openfl_flight_native_host
 		if (Application.current != null) Application.current.__requestDesktopExit(code);
+		#elseif lime
+		lime.system.System.exit(code);
 		#else
 		if (__hasFlightAppQuitHost()) FlightApp.quitApp(cast __flightHost);
 		#end

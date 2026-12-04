@@ -2,10 +2,10 @@ package openfl.filters;
 
 #if !flash
 import openfl.display.BlendMode;
-#if (!(flight >= "0.6.0" && (hl || cpp) && !lime) || openfl_flight_desktop_filters)
+#if (!(flight >= "0.6.0" && (hl || cpp)) || openfl_flight_desktop_filters)
 import openfl.display.BitmapData;
 #end
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 import openfl.display.DisplayObjectRenderer;
 #end
 import openfl.display.Shader;
@@ -184,7 +184,7 @@ class ShaderFilter extends BitmapFilter
 
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
-		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		__flightEffect = shader == null ? null : shader.__getFlightEffect();
 		#end
 		#if (openfl_flight_web || openfl_flight_desktop_filters)
@@ -246,7 +246,7 @@ class ShaderFilter extends BitmapFilter
 		return __rightExtension;
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __initShader(renderer:DisplayObjectRenderer, pass:Int, sourceBitmapData:BitmapData):Shader
 	{
 		__shaderBlendMode = blendMode;

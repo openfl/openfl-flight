@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if (openfl_flight_native_host && (hl || cpp) && !lime)
+#if (openfl_flight_native_host && (hl || cpp))
 /** Owns SDL GL attachments and provides the operations used by Stage3DBuffers. **/
 @:noCompletion
 class NativeStage3DBufferBackend

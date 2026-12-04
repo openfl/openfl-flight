@@ -1,7 +1,7 @@
 package openfl.filters;
 
 #if !flash
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
 #else
@@ -71,7 +71,7 @@ import flight.Effects as FlightEffects;
 		return new DropShadowFilter(__distance, __angle, __color, __alpha, __blurX, __blurY, __strength, __quality, __inner, __knockout, __hideObject);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		var sourceMode = __hideObject ? "hide" : (__knockout ? "knockout" : "draw");

@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (flight >= "0.6.0" && (hl || cpp) && !lime)
+#if (flight >= "0.6.0" && (hl || cpp))
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.utils.ByteArray;

@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if (openfl_flight_native_host && (hl || cpp) && !lime)
+#if (openfl_flight_native_host && (hl || cpp))
 import flight.HostSdl.makeSdlHostGlContextCurrent;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;

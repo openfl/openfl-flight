@@ -1,7 +1,7 @@
 package openfl.filters;
 
 #if !flash
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
 #else
@@ -78,7 +78,7 @@ import flight.Effects as FlightEffects;
 			__type, __knockout);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
 		__flightEffect = cast FlightEffects.createBevelEffect({

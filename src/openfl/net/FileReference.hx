@@ -45,7 +45,7 @@ import flight.HostWeb as FlightHostWeb;
 #end
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif (lime && sys && !(flight >= "0.6.0" && (hl || cpp)))
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end

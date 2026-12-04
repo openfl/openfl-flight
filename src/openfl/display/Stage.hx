@@ -39,7 +39,7 @@ import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 import openfl.Vector;
-#if lime
+#if (lime && !openfl_flight_native_host)
 import lime.app.Application;
 import lime.app.IModule;
 import lime.ui.KeyCode;
@@ -69,7 +69,7 @@ private typedef Element = Dynamic;
 @:access(openfl.events.UncaughtErrorEvents)
 @:access(openfl.ui.Keyboard)
 @:access(openfl.ui.Mouse)
-class Stage extends DisplayObjectContainer #if lime implements IModule #end
+class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_host) implements IModule #end
 {
 	/**
 		Whether the application supports changes in the stage orientation (and
@@ -1641,7 +1641,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 				if (cursor != null) break;
 			}
 		}
-		#if lime
+		#if (lime && !openfl_flight_native_host)
 		window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
 		#else
 		@:privateAccess window.__setSystemCursor(cursor == null ? MouseCursor.ARROW : cursor);
@@ -1723,7 +1723,7 @@ class Stage extends DisplayObjectContainer #if lime implements IModule #end
 	}
 	#end
 
-	#if lime
+	#if (lime && !openfl_flight_native_host)
 	@:noCompletion private function __registerLimeModule(application:Application):Void
 	{
 		this.application = application;

@@ -4,11 +4,11 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
 import flight.esm.types.effects_contract.Types.Effect as RenderEffect;
-#elseif !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.Effects as FlightEffects;
 import flight.types.RenderEffect;
 #end
-#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+#if !(flight >= "0.6.0" && (hl || cpp))
 import haxe.crypto.Md5;
 #end
 import openfl.display3D.Context3D;
@@ -50,7 +50,7 @@ class Shader
 	@:noCompletion private var __colorOffset:ShaderParameter<Float>;
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __data:ShaderData;
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightEffect:RenderEffect;
 	@:noCompletion private var __flightShaderKey:String;
 	#end
@@ -127,7 +127,7 @@ class Shader
 	@:noCompletion private function __enable():Void {}
 	@:noCompletion private function __enableGL():Void {}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __getFlightEffect():RenderEffect
 	{
 		__init();
@@ -166,7 +166,7 @@ class Shader
 			__processGLData(__glFragmentSource, "uniform");
 		}
 
-		#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		__syncFlightEffect();
 		#end
 	}
@@ -309,7 +309,7 @@ class Shader
 		}
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp) && !lime)
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __syncFlightEffect():Void
 	{
 		if (__glFragmentSource == null)

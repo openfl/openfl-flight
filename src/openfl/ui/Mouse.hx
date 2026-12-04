@@ -1,7 +1,7 @@
 package openfl.ui;
 
 #if !flash
-#if lime
+#if (lime && !openfl_flight_native_host)
 import lime.app.Application;
 import lime.ui.MouseCursor as LimeMouseCursor;
 #end
@@ -96,7 +96,7 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 	{
 		__hidden = true;
 
-		#if lime
+		#if (lime && !openfl_flight_native_host)
 		for (window in Application.current.windows)
 		{
 			window.cursor = null;
@@ -154,7 +154,7 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 	{
 		if (value == null) value = AUTO;
 
-		#if lime
+		#if (lime && !openfl_flight_native_host)
 		var setCursor:LimeMouseCursor = null;
 
 		switch (value)

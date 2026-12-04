@@ -6,7 +6,7 @@ import openfl.display._internal.BitmapStorage.BitmapHandle;
 #if (js && flight_esm)
 import flight.esm.Bitmap as FlightBitmap;
 import js.lib.Uint8Array as FlightBitmapArray;
-#elseif !(openfl_flight_native_host && (hl || cpp) && !lime)
+#elseif !(openfl_flight_native_host && (hl || cpp))
 import flight.Bitmap as FlightBitmap;
 import flight._internal._UInt8ClampedArray as FlightBitmapArray;
 #end
@@ -31,7 +31,7 @@ typedef Float32Array = js.lib.Float32Array;
 typedef Int32Array = js.lib.Int32Array;
 typedef UInt16Array = js.lib.Uint16Array;
 typedef UInt8Array = js.lib.Uint8Array;
-#elseif (openfl_flight_native_host && (hl || cpp) && !lime)
+#elseif (openfl_flight_native_host && (hl || cpp))
 typedef GLContext = NativeStage3DGL;
 typedef GLContext2 = NativeStage3DGL;
 typedef GLBuffer = Null<Int>;
@@ -42,10 +42,18 @@ typedef GLShader = Null<Int>;
 typedef GLTexture = Null<Int>;
 typedef GLUniformLocation = Int;
 typedef GLVertexArrayObject = Null<Int>;
-typedef Float32Array = haxe.io.Float32Array;
 typedef Int32Array = Array<Int>;
+#if lime
+typedef NativeArrayBufferView = lime.utils.ArrayBufferView;
+typedef Float32Array = lime.utils.Float32Array;
+typedef UInt16Array = lime.utils.UInt16Array;
+typedef UInt8Array = lime.utils.UInt8Array;
+#else
+typedef NativeArrayBufferView = haxe.io.ArrayBufferView;
+typedef Float32Array = haxe.io.Float32Array;
 typedef UInt16Array = haxe.io.UInt16Array;
 typedef UInt8Array = haxe.io.UInt8Array;
+#end
 #else
 typedef GLContext = lime.graphics.WebGLRenderContext;
 typedef GLContext2 = lime.graphics.WebGL2RenderContext;
@@ -118,14 +126,14 @@ class Stage3DGL
 	}
 
 	public static function uploadBuffer(gl:GLContext, target:Int, binding:Int, buffer:GLBuffer,
-			data:#if (openfl_flight_native_host && (hl || cpp) && !lime) haxe.io.ArrayBufferView #else openfl.utils._internal.ArrayBufferView #end,
+			data:#if (openfl_flight_native_host && (hl || cpp)) NativeArrayBufferView #else openfl.utils._internal.ArrayBufferView #end,
 			usage:Int):Void
 	{
 		var previous:GLBuffer = gl.getParameter(binding);
 		gl.bindBuffer(target, buffer);
 		try
 		{
-			#if (openfl_flight_native_host && (hl || cpp) && !lime)
+			#if (openfl_flight_native_host && (hl || cpp))
 			gl.bufferData(target, data.buffer, usage, data.byteOffset, data.byteLength);
 			#else
 			gl.bufferData(target, data, usage);
@@ -139,12 +147,12 @@ class Stage3DGL
 		gl.bindBuffer(target, previous);
 	}
 
-	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #elseif lime lime.utils.ArrayBuffer #else haxe.io.Bytes #end
+	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #elseif (lime && !openfl_flight_native_host) lime.utils.ArrayBuffer #else haxe.io.Bytes #end
 	{
 		#if (js && html5)
 		var bytes:haxe.io.Bytes = data;
 		return bytes.getData();
-		#elseif lime
+		#elseif (lime && !openfl_flight_native_host)
 		return data.toArrayBuffer();
 		#else
 		return data;
@@ -155,7 +163,7 @@ class Stage3DGL
 	{
 		final length = width * height * 4;
 		final pixels = new UInt8Array(length);
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		#if (openfl_flight_native_host && (hl || cpp))
 		for (y in 0...height)
 		{
 			for (x in 0...width)
@@ -187,9 +195,9 @@ class Stage3DGL
 
 	public static function readPixels(gl:GLContext, x:Int, y:Int, width:Int, height:Int, pixels:UInt8Array):Void
 	{
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		#if (openfl_flight_native_host && (hl || cpp))
 		if (width < 0 || height < 0 || width * 4.0 * height > pixels.length) throw new Error("Invalid Stage3D readback size");
-		final view = pixels.view;
+		final view:NativeArrayBufferView = #if lime pixels #else pixels.view #end;
 		gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, view.buffer, view.byteOffset);
 		#else
 		gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -203,7 +211,7 @@ class Stage3DGL
 		final width = Std.int(region.width);
 		final height = Std.int(region.height);
 		final stride = width * 4;
-		#if (openfl_flight_native_host && (hl || cpp) && !lime)
+		#if (openfl_flight_native_host && (hl || cpp))
 		for (row in 0...height)
 		{
 			final offset = (reverseRows ? height - row - 1 : row) * stride;
