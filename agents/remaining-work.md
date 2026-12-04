@@ -11,7 +11,7 @@ Runtime acceptance begins once the compiler can
 emit the demo. Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
-## builder (94 items)
+## builder (73 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -44,18 +44,8 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - Renderer-owned side effects noted, not adopted · `checklist-display.md` · [493](checklist-display.md?plain=1#L493), [497](checklist-display.md?plain=1#L497), [504](checklist-display.md?plain=1#L504)
 - Highest-value fixture gaps · `checklist-display.md` · [510](checklist-display.md?plain=1#L510), [515](checklist-display.md?plain=1#L515), [518](checklist-display.md?plain=1#L518)
 - Display and geometry interactions · `checklist-text-and-xpkg.md` · [227](checklist-text-and-xpkg.md?plain=1#L227), [234](checklist-text-and-xpkg.md?plain=1#L234), [236](checklist-text-and-xpkg.md?plain=1#L236), [240](checklist-text-and-xpkg.md?plain=1#L240)
-- Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
 - BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [276](checklist-text-and-xpkg.md?plain=1#L276), [284](checklist-text-and-xpkg.md?plain=1#L284), [287](checklist-text-and-xpkg.md?plain=1#L287), [291](checklist-text-and-xpkg.md?plain=1#L291), [293](checklist-text-and-xpkg.md?plain=1#L293), [296](checklist-text-and-xpkg.md?plain=1#L296)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [319](checklist-text-and-xpkg.md?plain=1#L319), [322](checklist-text-and-xpkg.md?plain=1#L322)
-- `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28), [35](spec-filters.md?plain=1#L35)
-- `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47)
-- `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [66](spec-filters.md?plain=1#L66)
-- `ColorMatrixFilter` · `spec-filters.md` · [85](spec-filters.md?plain=1#L85)
-- `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
-- `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
-- `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132)
-- `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150)
-- `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
 ## builder2 (14 items)
 
@@ -82,7 +72,7 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (7 items)
+## builder3 (28 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -101,4 +91,14 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - `Accelerometer` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44)
 - `openfl.filesystem` · `spec-remaining.md` · [138](spec-remaining.md?plain=1#L138)
 - Streaming music · `spec-utils.md` · [219](spec-utils.md?plain=1#L219)
+- Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
+- `BitmapFilter` · `spec-filters.md` · [28](spec-filters.md?plain=1#L28), [35](spec-filters.md?plain=1#L35)
+- `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47)
+- `BlurFilter` · `spec-filters.md` · [58](spec-filters.md?plain=1#L58), [66](spec-filters.md?plain=1#L66)
+- `ColorMatrixFilter` · `spec-filters.md` · [85](spec-filters.md?plain=1#L85)
+- `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
+- `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
+- `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132)
+- `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150)
+- `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
