@@ -34,6 +34,7 @@ class PublicAlternateRenderEventWebSmoke
 			tile.alpha = 0.25;
 			tilemap.addTile(tile);
 			window.stage.addChild(tilemap);
+			StageScale9GradientFixture.addSpread(window.stage, 28, 21, true);
 		}
 		final element = Browser.document.createDivElement();
 		element.textContent = "Custom DOM";
@@ -60,6 +61,13 @@ class PublicAlternateRenderEventWebSmoke
 				final tiles = canvas.getContext2d().getImageData(32, 12, 6, 1).data;
 				if (tiles[0] != 0x22 || tiles[1] != 0xAA || tiles[2] != 0x55 || tiles[16] != 0xFF || tiles[17] != 0xFF || tiles[18] != 0xFF)
 					throw "Canvas Tilemap did not disable tile alpha and clip the overflowing tile.";
+				for (sample in [{x: 35, y: 22, red: 226, blue: 29}, {x: 42, y: 22, red: 87, blue: 167},
+					{x: 38, y: 26, red: 28, blue: 228}, {x: 44, y: 26, red: 148, blue: 107}])
+				{
+					final data = canvas.getContext2d().getImageData(sample.x, sample.y, 1, 1).data;
+					if (Math.abs(data[0] - sample.red) > 1 || data[1] != 0 || Math.abs(data[2] - sample.blue) > 1)
+						throw 'Unexpected Canvas scale9 gradient pixel at (${sample.x}, ${sample.y}).';
+				}
 			}
 			else if (!cleared)
 			{

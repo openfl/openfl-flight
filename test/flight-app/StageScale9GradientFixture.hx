@@ -8,15 +8,15 @@ class StageScale9GradientFixture
 {
 	public static function add(root:DisplayObjectContainer, x:Float, y:Float):Void
 	{
-		addLinear(root, x, y, false);
+		addLinear(root, x, y, false, false);
 	}
 
-	public static function addSpread(root:DisplayObjectContainer, x:Float, y:Float):Void
+	public static function addSpread(root:DisplayObjectContainer, x:Float, y:Float, skewed:Bool = false):Void
 	{
-		addLinear(root, x, y, true);
+		addLinear(root, x, y, true, skewed);
 	}
 
-	private static function addLinear(root:DisplayObjectContainer, x:Float, y:Float, useSpread:Bool):Void
+	private static function addLinear(root:DisplayObjectContainer, x:Float, y:Float, useSpread:Bool, skewed:Bool):Void
 	{
 		final shape = new Shape();
 		shape.x = x;
@@ -31,7 +31,8 @@ class StageScale9GradientFixture
 			var spread:SpreadMethod = PAD;
 			if (useSpread)
 			{
-				matrix.createGradientBox(4, 3, 0, 6, top);
+				matrix.createGradientBox(4, 3, skewed ? 0.37 : 0.0, 6, top);
+				if (skewed) matrix.c -= 0.00045;
 				spread = row == 0 ? REPEAT : REFLECT;
 			}
 			else
