@@ -15,34 +15,41 @@ using Lambda;
 class CaptureProvenance {
 	public static macro function requireReference():ExprOf<String> {
 		final position = Context.currentPos();
-		final resolved = canonical(Context.resolvePath("openfl/Lib.hx"));
-		Sys.println('OpenFL capture source: ${resolved}');
 		final harness = Path.directory(canonical(Context.resolvePath("harness/CaptureProvenance.hx")));
 		final repo = canonical(Path.join([harness, "../../../.."]));
-		if (StringTools.startsWith(resolved, repo + "/")) {
-			Context.fatalError("Fixture capture requires OpenFL 9.5.2 outside this checkout. Check the haxelib dev registration.", position);
-		}
-
-		final classRoot = Path.directory(Path.directory(resolved));
-		final roots = [classRoot, Path.directory(classRoot)];
-		final root = roots.find(candidate -> FileSystem.exists(Path.join([candidate, "haxelib.json"])));
-		if (root == null) Context.fatalError("The resolved OpenFL capture source has no haxelib.json.", position);
-		final manifest:Dynamic = Json.parse(File.getContent(Path.join([root, "haxelib.json"])));
-		final classPath:String = manifest.classPath ?? "";
-		if (manifest.name != "openfl" || manifest.version != "9.5.2" || canonical(Path.join([root, classPath])) != classRoot) {
-			Context.fatalError("The resolved capture source must be the class path of OpenFL 9.5.2.", position);
-		}
-
-		final expectedPath = Path.join([repo, "test/harness/openfl-9.5.2-source.sha256"]);
-		final actual = sourceDigest(Path.join([classRoot, "openfl"]));
-		Sys.println('OpenFL capture source SHA-256: ${actual}');
-		if (FileSystem.exists(expectedPath) && actual != StringTools.trim(File.getContent(expectedPath))) {
-			Context.fatalError('OpenFL 9.5.2 capture source hash did not match: ${actual}', position);
-		}
+		requireLibrary(repo, "lime", "8.3.2", "lime/system/System.hx", position);
+		final resolved = requireLibrary(repo, "openfl", "9.5.2", "openfl/Lib.hx", position);
 		return macro $v{resolved};
 	}
 
 	#if macro
+	private static function requireLibrary(repo:String, library:String, version:String, entry:String, position:Position):String {
+		final resolved = canonical(Context.resolvePath(entry));
+		Sys.println('${library} capture source: ${resolved}');
+		if (StringTools.startsWith(resolved, repo + "/")) {
+			Context.fatalError('Fixture capture requires ${library} ${version} outside this checkout. Check the haxelib dev registration.', position);
+		}
+
+		var classRoot = resolved;
+		for (_ in entry.split("/")) classRoot = Path.directory(classRoot);
+		final roots = [classRoot, Path.directory(classRoot)];
+		final root = roots.find(candidate -> FileSystem.exists(Path.join([candidate, "haxelib.json"])));
+		if (root == null) Context.fatalError('The resolved ${library} capture source has no haxelib.json.', position);
+		final manifest:Dynamic = Json.parse(File.getContent(Path.join([root, "haxelib.json"])));
+		final classPath:String = manifest.classPath ?? "";
+		if (manifest.name != library || manifest.version != version || canonical(Path.join([root, classPath])) != classRoot) {
+			Context.fatalError('The resolved capture source must be the class path of ${library} ${version}.', position);
+		}
+
+		final expectedPath = Path.join([repo, 'test/harness/${library}-${version}-source.sha256']);
+		final actual = sourceDigest(Path.join([classRoot, library]));
+		Sys.println('${library} capture source SHA-256: ${actual}');
+		if (actual != StringTools.trim(File.getContent(expectedPath))) {
+			Context.fatalError('${library} ${version} capture source hash did not match: ${actual}', position);
+		}
+		return resolved;
+	}
+
 	private static function canonical(path:String):String {
 		return StringTools.replace(FileSystem.fullPath(path), "\\", "/");
 	}

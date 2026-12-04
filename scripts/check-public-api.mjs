@@ -12,17 +12,28 @@ const snapshot = path.join(repo, 'test/fixtures/openfl-9.5.2-public-api.json');
 const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
-const [npmDirectory, reportPath, mode, npmArtifact] = process.argv.slice(2);
-if (!npmDirectory || !reportPath || (mode === '--npm-artifact' ? !npmArtifact : (npmArtifact || (mode && mode !== '--write-snapshot')))) {
-  throw new Error('Usage: node scripts/check-public-api.mjs <npm reference> <report file> [--write-snapshot | --npm-artifact <built package>]');
-}
-const npmRoot = path.resolve(npmDirectory);
-const npm = JSON.parse(readFileSync(path.join(npmRoot, 'package.json'), 'utf8'));
-if (npm.name !== 'openfl' || npm.version !== '9.5.2') throw new Error('Use the published OpenFL 9.5.2 npm reference.');
-
+const limeRoute = ['--lime-reference', '--lime-api'].includes(process.argv[2]) ? process.argv[2] : null;
+const [sourceDirectory, reportPath, mode, npmArtifact] = process.argv.slice(limeRoute ? 3 : 2);
 const differences = [];
 const advisory = [];
-if (mode === '--npm-artifact') {
+if (limeRoute) {
+  if (!sourceDirectory || !reportPath || npmArtifact ||
+      (mode && (mode !== '--write-snapshot' || limeRoute !== '--lime-reference'))) {
+    throw new Error('Usage: node scripts/check-public-api.mjs --lime-reference <Lime 8.3.2 root> <report file> [--write-snapshot], or --lime-api <candidate root> <report file>');
+  }
+  checkLime();
+} else {
+  if (!sourceDirectory || !reportPath || (mode === '--npm-artifact' ? !npmArtifact : (npmArtifact || (mode && mode !== '--write-snapshot')))) {
+    throw new Error('Usage: node scripts/check-public-api.mjs <npm reference> <report file> [--write-snapshot | --npm-artifact <built package>]');
+  }
+  const npmRoot = path.resolve(sourceDirectory);
+  const npm = JSON.parse(readFileSync(path.join(npmRoot, 'package.json'), 'utf8'));
+  if (npm.name !== 'openfl' || npm.version !== '9.5.2') throw new Error('Use the published OpenFL 9.5.2 npm reference.');
+  if (mode === '--npm-artifact') await checkNpm(npmRoot);
+  else checkHaxe(npmRoot);
+}
+
+async function checkNpm(npmRoot) {
   const referenceRoot = path.join(npmRoot, 'lib/openfl');
   const published = { declarations: await collectTypeScript(referenceRoot) };
   const files = [...publishedModules(referenceRoot, '.js'), ...publishedModules(referenceRoot, '.d.ts')];
@@ -35,11 +46,43 @@ if (mode === '--npm-artifact') {
     compare(profile, published, built);
   }
   writeReport('PASS OpenFL 9.5.2 npm TypeScript declarations');
-} else {
-  checkHaxe();
 }
 
-function checkHaxe() {
+function checkLime() {
+  const root = realpathSync(sourceDirectory);
+  const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
+  const source = realpathSync(path.join(root, metadata.classPath || 'src', 'lime'));
+  const pinned = readFileSync(path.join(repo, 'test/harness/lime-8.3.2-source.sha256'), 'utf8').trim();
+  const fixture = path.join(repo, 'test/fixtures/lime-8.3.2-public-api.json');
+  const profiles = {
+    javascript: ['-js', '/dev/null', '-D', 'html5', '-D', 'lime_webgl'],
+    hashlink: ['-hl', '/dev/null', '-D', 'desktop', '-D', 'linux', '-D', 'lime_cffi', '-D', 'lime_opengl'],
+    hxcpp: ['-cpp', '/dev/null', '-D', 'desktop', '-D', 'linux', '-D', 'lime_cffi', '-D', 'lime_opengl'],
+    flash: ['-swf', '/dev/null'],
+    air: ['-swf', '/dev/null', '-D', 'air'],
+    mobile: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'android', '-D', 'lime_cffi', '-D', 'lime_opengles'],
+    eval: ['--interp'],
+  };
+  if (limeRoute === '--lime-reference') {
+    if (metadata.name !== 'lime' || metadata.version !== '8.3.2' ||
+        source.startsWith(repo + path.sep) && source.includes(path.sep + 'lime-flight' + path.sep) ||
+        sourceDigest(source) !== pinned) {
+      throw new Error('Lime reference must be the pinned Lime 8.3.2 source tree. lime-flight cannot be captured as the reference.');
+    }
+  }
+  const actual = Object.fromEntries(Object.entries(profiles).map(([profile, flags]) =>
+    [profile, collect(source, ['-D', 'lime=8.3.2', ...flags])]));
+  if (mode === '--write-snapshot') {
+    writeFileSync(fixture, JSON.stringify({ version: '8.3.2', sourceSha256: pinned, profiles: actual }, null, 2) + '\n');
+  } else {
+    const reference = JSON.parse(readFileSync(fixture, 'utf8'));
+    if (reference.version !== '8.3.2' || reference.sourceSha256 !== pinned) throw new Error('Lime API snapshot source pin mismatch.');
+    for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
+  }
+  writeReport('PASS Lime 8.3.2 public Haxe declarations');
+}
+
+function checkHaxe(npmRoot) {
   const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
   const js = ['-js', '/dev/null', '-D', 'html5'];
   const web = [...js, '-D', 'flight_esm', '-D', 'openfl_flight_web'];
