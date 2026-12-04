@@ -14,6 +14,28 @@ typedef WindowKey =
 	final modifier:KeyModifier;
 }
 
+enum WindowMouseAction
+{
+	Button(down:Bool, button:Int, x:Float, y:Float);
+	Move(x:Float, y:Float);
+	MoveRelative(x:Float, y:Float);
+	Wheel(x:Float, y:Float, mode:WindowWheelMode);
+}
+
+enum abstract WindowWheelMode(String) from String
+{
+	var PIXELS = "pixels";
+	var LINES = "lines";
+	var PAGES = "pages";
+	var UNKNOWN = "unknown";
+}
+
+typedef WindowMouse =
+{
+	final action:WindowMouseAction;
+	final preventDefault:Void->Void;
+}
+
 typedef WindowOperations =
 {
 	final measure:Void->WindowMetrics;
@@ -36,6 +58,7 @@ class WindowHost
 	public final resized = new HostSignal<WindowMetrics>();
 	public final update = new HostSignal<Int>();
 	public final keyboard = new HostSignal<WindowKey>();
+	public final mouse = new HostSignal<WindowMouse>();
 	public final textInput = new HostSignal<String>();
 
 	public static function observeOpened(listener:(WindowHost, Map<String, String>)->Void):Void->Void
@@ -57,6 +80,7 @@ class WindowHost
 			resized.clear();
 			update.clear();
 			keyboard.clear();
+			mouse.clear();
 			textInput.clear();
 		});
 	}

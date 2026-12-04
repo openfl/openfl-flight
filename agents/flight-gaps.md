@@ -106,6 +106,13 @@ Lime's `Rectangle` and its `Vector2` dependency retain the 8.3.2
 arithmetic. The two classes keep reference behavior for mutable coordinates,
 optional result objects, and empty rectangle bounds.
 
+Lime's five window mouse signals subscribe to the same Flight input as the
+OpenFL Stage. Browser callbacks receive logical canvas coordinates and retain
+the reported wheel units. Cancellation reaches the browser event after the
+same ingress makes its payload available to each facade. The desktop wheel
+signal reports `UNKNOWN` units as Lime 8.3.2 does. Browser dragging outside
+the canvas still needs parity verification.
+
 ## Lime CLI on Flight
 
 The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,

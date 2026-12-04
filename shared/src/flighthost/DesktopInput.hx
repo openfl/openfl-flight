@@ -3,6 +3,7 @@ package flighthost;
 #if (openfl_flight_native_host && (hl || cpp))
 #if openfl_flight_desktop_input
 import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+import flighthost.WindowHost.WindowMouseAction;
 #end
 #if openfl_flight_desktop_keyboard
 import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
@@ -19,12 +20,13 @@ class DesktopInput
 	public static var current(default, null):DesktopInput;
 
 	public final events = new WindowEvents();
-	public var window:WindowHost;
+	public var window(default, set):WindowHost;
 	private var sdl:flight.SdlGlHost;
 	private var winit:flight.WinitHost;
 	#if openfl_flight_desktop_input
 	private var pointerInput:FlightDesktopPointerInput;
 	private final pointer = new HostSignal<FlightDesktopPointerEvent>();
+	private var releaseWindowPointer:Void->Void;
 	#end
 	#if openfl_flight_desktop_keyboard
 	private var keyboardInput:FlightDesktopKeyboardInput;
@@ -43,7 +45,34 @@ class DesktopInput
 
 	private function new() {}
 
+	private function set_window(value:WindowHost):WindowHost
+	{
+		if (window == value) return value;
+		#if openfl_flight_desktop_input
+		final release = value == null ? null : subscribePointer(event -> publishWindowPointer(value, event));
+		if (releaseWindowPointer != null) releaseWindowPointer();
+		releaseWindowPointer = release;
+		#end
+		return window = value;
+	}
+
 	#if openfl_flight_desktop_input
+	private function publishWindowPointer(target:WindowHost, event:FlightDesktopPointerEvent):Void
+	{
+		if (target.mouse.isEmpty()) return;
+		final action:WindowMouseAction = switch (event.action)
+		{
+			case DOWN, UP: Button(event.action == DOWN, event.button, event.x, event.y);
+			case MOVE: Move(event.x, event.y);
+			case RELATIVE_MOVE: MoveRelative(event.deltaX, event.deltaY);
+			case WHEEL:
+				final sign = winit == null ? 1 : -1;
+				Wheel(event.deltaX * sign, event.deltaY * sign, UNKNOWN);
+			case CANCEL, LEAVE: null;
+		};
+		if (action != null) target.mouse.dispatch({action: action, preventDefault: null});
+	}
+
 	public function subscribePointer(listener:FlightDesktopPointerEvent->Void):Void->Void
 	{
 		events.checkOpen();
@@ -108,6 +137,7 @@ class DesktopInput
 
 	public function close():Void
 	{
+		window = null;
 		detach();
 		sdl = null;
 		winit = null;

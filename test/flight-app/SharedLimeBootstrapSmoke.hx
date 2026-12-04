@@ -69,6 +69,46 @@ class SharedLimeBootstrapSmoke
 		canvas.dispatchEvent(new js.html.KeyboardEvent("keydown", {key: "a", code: "KeyA", keyCode: 65}));
 		if (keyOrder.join(",") != "priority,openfl,lime") throw 'Unexpected key listener order $keyOrder';
 
+		final mouseActions:Array<String> = [];
+		var openflMouseDown = 0;
+		window.stage.addEventListener(openfl.events.MouseEvent.MOUSE_DOWN, _ -> openflMouseDown++);
+		shared.onMouseDown.add((x, y, button) -> {
+			if (x != 5 || y != 6 || button != lime.ui.MouseButton.LEFT) throw "Unexpected mouse press.";
+			mouseActions.push("down");
+			shared.onMouseDown.cancel();
+		});
+		shared.onMouseMove.add((x, y) -> {
+			if (x != 17 || y != 22) throw "Unexpected absolute mouse coordinates.";
+			mouseActions.push("move");
+		});
+		shared.onMouseMoveRelative.add((x, y) -> {
+			if (x != 12 || y != 16) throw "Unexpected relative mouse coordinates.";
+			mouseActions.push("relative");
+		});
+		shared.onMouseUp.add((x, y, button) -> {
+			if (x != 17 || y != 22 || button != 0) throw "Unexpected mouse release.";
+			mouseActions.push("up");
+		});
+		shared.onMouseWheel.add((x, y, mode) -> {
+			if (x != 2 || y != 3 || mode != lime.ui.MouseWheelMode.LINES) throw "Unexpected wheel delta or units.";
+			mouseActions.push("wheel");
+			shared.onMouseWheel.cancel();
+		});
+		final bounds = canvas.getBoundingClientRect();
+		function pointer(type:String, x:Int, y:Int, buttons:Int):Bool
+		{
+			return canvas.dispatchEvent(new js.html.PointerEvent(type, {pointerType: "mouse", pointerId: 1, clientX: Std.int(bounds.left) + x,
+				clientY: Std.int(bounds.top) + y, button: 0, buttons: buttons, cancelable: true}));
+		}
+		if (pointer("pointerdown", 5, 6, 1)) throw "Lime did not cancel the browser mouse default.";
+		pointer("pointermove", 17, 22, 1);
+		pointer("pointermove", 17, 22, 1);
+		pointer("pointerup", 17, 22, 0);
+		if (canvas.dispatchEvent(new js.html.WheelEvent("wheel", {deltaX: 2, deltaY: -3, deltaMode: 1, cancelable: true})))
+			throw "Lime did not cancel the browser wheel default.";
+		if (mouseActions.join(",") != "down,move,relative,up,wheel" || openflMouseDown != 1)
+			throw 'Unexpected mouse delivery through the shared window $mouseActions and $openflMouseDown';
+
 		final stageText:Array<String> = [];
 		final limeText:Array<String> = [];
 		window.stage.addEventListener(openfl.events.TextEvent.TEXT_INPUT, event -> stageText.push(event.text));
