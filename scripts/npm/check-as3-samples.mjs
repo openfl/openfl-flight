@@ -15,6 +15,8 @@ const references = options.filter(option => option.startsWith('--reference='));
 if (references.length > 1 || references[0] === '--reference=') throw new Error('Pass one --reference=<OpenFL 9.5.2 package>');
 const reference = references.length ? path.resolve(references[0].slice('--reference='.length)) : null;
 const starlingArchive = archiveOption('--starling');
+const starlingExercise = options.includes('--starling-exercise');
+if (starlingExercise && !starlingArchive) throw new Error('--starling-exercise requires --starling');
 const flixelArchive = archiveOption('--flixel');
 const modeArchive = archiveOption('--flixel-mode');
 if (!!flixelArchive !== !!modeArchive) throw new Error('Pass both --flixel=<framework archive> and --flixel-mode=<Mode archive>');
@@ -25,7 +27,7 @@ if (modeNonstrict && modeStrict) throw new Error('Use one AS3 Mode strictness op
 if ((modeNonstrict || modeStrict) && !flixelArchive) throw new Error('Mode strictness options require the Mode archive');
 if (flashAliases && !starlingArchive && !flixelArchive) throw new Error('--flash-aliases requires --starling or --flixel');
 const selected = options.filter(option => !['--reference=', '--starling=', '--flixel=', '--flixel-mode='].some(flag => option.startsWith(flag))
-  && !['--flash-aliases', '--mode-nonstrict', '--mode-strict'].includes(option));
+  && !['--flash-aliases', '--mode-nonstrict', '--mode-strict', '--starling-exercise'].includes(option));
 if (reference) {
   const { name, version } = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
   if (name !== 'openfl' || version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
@@ -48,10 +50,11 @@ const available = readdirSync(samples, { recursive: true, withFileTypes: true })
   .map(entry => [path.relative(samples, entry.parentPath), entry.parentPath]);
 available.push(['generator-openfl/as3', template]);
 mkdirSync(output, { recursive: true });
+let starlingSource;
 if (starlingArchive) {
   const pin = JSON.parse(readFileSync(new URL('../../test/harness/starling-2.8-source.json', import.meta.url)));
-  const source = unpackPinned(starlingArchive, pin, 'starling');
-  available.push([starlingName, path.join(source, 'samples/demo_web')]);
+  starlingSource = unpackPinned(starlingArchive, pin, 'starling');
+  available.push([starlingName, path.join(starlingSource, 'samples/demo_web')]);
 }
 let flixelSource;
 if (flixelArchive) {
@@ -76,6 +79,8 @@ function unpackPinned(archive, pin, label) {
   return source;
 }
 const selection = new Set(selected);
+if (starlingExercise && selection.size && !selection.has(starlingName))
+  throw new Error('--starling-exercise requires the Starling entry to be selected');
 const projects = selection.size ? available.filter(([name]) => selection.has(name)) : available;
 if (selection.size && projects.length !== selection.size) {
   throw new Error(`Unknown AS3 sample: ${selected.filter(name => !projects.some(([project]) => name === project)).join(', ')}`);
@@ -99,7 +104,17 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 }));
 writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
 for (const result of results) console.log(result.result, result.name, result.detail);
+const countPassed = entries => entries.filter(entry => entry.result === 'PASS').length;
+console.log(`Flight AS3 acceptance: ${countPassed(results)}/${results.length} passed`);
+if (reference)
+  console.log(`Reference AS3 acceptance: ${countPassed(results.map(entry => entry.reference))}/${results.length} passed`);
 if (results.some(result => result.result !== 'PASS')) process.exitCode = 1;
+if (starlingExercise) {
+  const exercisePath = path.join(output, starlingName, 'exercise/result.json');
+  const exercise = existsSync(exercisePath) && JSON.parse(readFileSync(exercisePath, 'utf8'));
+  console.log(`Starling visual and scene exercise: ${exercise?.pass ? 'PASS' : 'FAIL'}`);
+  if (!exercise?.pass) process.exitCode = 1;
+}
 
 async function check(name, project, packageRoot, output) {
   const swc = path.join(packageRoot, 'dist/openfl.swc');
@@ -211,7 +226,17 @@ function reportOpenFLError(error) {
       return { name, result: 'asset build failure', detail: 'OpenFL SWF exporter did not generate the bundle. See swf-build.log.' };
     }
   }
-  const browser = await checkBrowser(web, project, swf || external ? name : null);
+  let exerciseOutput;
+  if (starling && starlingExercise && packageRoot === npm) {
+    const expected = path.join(web, 'starling-expected');
+    mkdirSync(expected, { recursive: true });
+    for (const asset of ['textures/1x/background.jpg', 'textures/1x/atlas.png', 'textures/1x/atlas.xml',
+      'fonts/1x/desyrel.fnt', 'fonts/1x/desyrel.png']) {
+      copyFileSync(path.join(starlingSource, 'samples/demo_mobile/assets', asset), path.join(expected, path.basename(asset)));
+    }
+    exerciseOutput = path.join(directory, 'exercise');
+  }
+  const browser = await checkBrowser(web, project, swf || external ? name : null, exerciseOutput);
   writeFileSync(path.join(directory, 'browser.log'), browser.text);
   const serializedStartup = browser.text.match(/^OPENFL_AS3_RESULT (.+)$/m)?.[1];
   const startup = serializedStartup && JSON.parse(serializedStartup);
@@ -221,12 +246,12 @@ function reportOpenFLError(error) {
       (browser.code === null ? 'Chromium timed out before canvas startup' : 'Chromium did not initialize the OpenFL canvas. See browser.log.');
     return { name, result: 'browser failure', detail };
   }
-  return { name, result: 'PASS', detail: starling ? 'Royale build and Chromium Starling root creation'
+  return { name, result: 'PASS', detail: starling ? 'Royale build and Chromium Starling main menu after asset loading'
     : flixel ? 'Royale build and Chromium Flixel state creation'
     : swf ? 'Royale build and Chromium SWFLite asset display' : 'Royale build and Chromium canvas startup' };
 }
 
-async function checkBrowser(web, project, swfSample) {
+async function checkBrowser(web, project, swfSample, exerciseOutput) {
   const contentTypes = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff': 'font/woff' };
   let missingBundle;
@@ -251,7 +276,8 @@ async function checkBrowser(web, project, swfSample) {
     await once(server, 'listening');
     const url = `http://127.0.0.1:${server.address().port}/index.html`;
     const browser = await run(process.execPath, [browserProbe, url, '--as3-startup', ...(swfSample ? [swfSample] : [])],
-      project, process.env, 120000);
+      project, exerciseOutput ? { ...process.env, OPENFL_STARLING_EXERCISE_OUTPUT: exerciseOutput } : process.env,
+      exerciseOutput ? 360000 : 120000);
     return { ...browser, missingBundle };
   } finally {
     server.close();

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { exerciseStarling } from './check-starling.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -149,6 +150,15 @@ try {
             return !!(current?.get_root?.() ?? current?.root);
           })()`);
         }, 'Starling root creation', renderReadinessTimeout);
+        await until(async () => {
+          if ((await state()).error) return true;
+          return evaluate(`(() => {
+            const type = globalThis.starling?.core?.Starling;
+            const current = type?.get_current?.() ?? type?.current;
+            const root = current?.get_root?.() ?? current?.root;
+            return !!root?.Game__mainMenu && root.Game__mainMenu.parent === root;
+          })()`);
+        }, 'Starling main menu after asset loading', renderReadinessTimeout);
       } else if (flixelSample) {
         await until(async () => {
           if ((await state()).error) return true;
@@ -175,6 +185,17 @@ try {
         await delay(200);
       }
       console.log('OPENFL_AS3_RESULT ' + JSON.stringify({ ...await state(), chromiumStartupMs }));
+      const exerciseOutput = starlingSample && process.env.OPENFL_STARLING_EXERCISE_OUTPUT;
+      if (exerciseOutput && !(await state()).error) {
+        let result;
+        try {
+          result = await exerciseStarling(send, evaluate, exerciseOutput);
+        } catch (error) {
+          result = { pass: false, error: error.message, scenes: [] };
+        }
+        await writeFile(join(exerciseOutput, 'result.json'), JSON.stringify(result, null, 2) + '\n');
+        console.log(`Starling exercise: menu pixels ${result.pixels?.pass ? 'passed' : 'failed'}, ${result.scenes.length} scene/input attempts`);
+      }
     } finally {
       if (starlingSample) {
         const trace = await evaluate('window.openflStarlingTrace');

@@ -128,11 +128,22 @@ Include `--starling=/path/to/starling-v2.8.tar.gz` to add the official
 Starling 2.8 demo to the same score. The gate verifies the archive against
 `test/harness/starling-2.8-source.json`, compiles the unmodified standalone
 `Demo_Web` entry with Royale against `dist/openfl.swc`, and checks for Starling
-root creation in Chromium if compilation succeeds. The Flash alias run
+root creation and then a main menu attached after asset loading in Chromium
+if compilation succeeds. The Flash alias run
 retains `Embed` metadata so Starling can read source URLs and MIME types. Select just this entry by
 passing `starling/v2.8` after the options. The score is written to
 `result.json` and Royale diagnostics are retained in each entry's
 `compile.log`.
+
+Pass `--starling-exercise` to run the independent Chromium visual and
+input checks on the candidate. The gate writes `starling/v2.8/exercise/result.json`
+with the menu screenshot, asset-based pixel observations, mouse and touch
+attempts, time to the first changed frame, exceptions, and Back results.
+A failed exercise makes the command fail while the paired score continues to
+count the main-menu criterion. The pinned menu uses Verdana TextFields for
+its button captions and driver label. The TextFields scene uses the bundled
+Desyrel bitmap font.
+
 
 The acceptance gate links the Royale SDK's `frameworks/js/libs/XMLJS.swc`
 and `CoreJS.swc`. XMLJS supplies the AS3 `XML` and `XMLList` types, and

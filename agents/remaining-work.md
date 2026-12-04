@@ -1,9 +1,8 @@
 # Remaining compatibility work
 
-The last full paired AS3 gate scored 22/24 for Flight and 17/24 for
-OpenFL 9.5.2. A focused rerun on the newer Flight package passed unmodified
-AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
-`Demo_Web` compiles, and the font probe confirms registration and glyph pixels.
+The full paired AS3 gate scored 24/24 for Flight and 17/24 for OpenFL
+9.5.2 with Starling 2.8 scored on main-menu construction after asset loading.
+Unmodified AS3 Flixel Mode also passed through Chromium state creation.
 
 1. **Starling 2.8 startup.** The focused Chromium gate passes root
    creation with the Royale XML reflection bridge and E4X iteration
@@ -14,6 +13,20 @@ AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
    With the standalone npm timers forwarding rest arguments, Starling
    completes its startup asset queue and constructs the main menu in
    Chromium.
+
+   The optional Starling acceptance exercise captured the menu and ran all
+   12 scene buttons with mouse and touch. Follow-up in priority order:
+
+   | Owner | Observed failure |
+   | --- | --- |
+   | builder | The WebGL 2 context initialized and Starling called render, but the canvas stayed blank. Zero of 140 background samples matched the decoded JPEG, all 12 button atlas checks failed, and no scene produced a changed frame. |
+   | builder2 | Chromium delivered native touch start and end events on all 12 attempts. No touch attempt opened a scene. Mouse opened 10 scenes, and none returned through Back. |
+   | integration | Sprite 3D threw a `TypeError` in a dynamic call on `starling.animation.Tween` during scene startup. |
+   | builder3 | Benchmark threw `End of file was encountered.` on entry. Its constructor selects Starling's embedded Mini bitmap font. The failing read still needs to be identified. |
+   | builder3 | No menu caption or driver-info label produced visible ink, and the TextFields scene failed its Desyrel glyph check. Recheck these once the canvas renders. |
+
+   The pinned menu captions use Verdana. The TextFields scene exercises
+   Desyrel. The pinned web menu contains no video entry.
 2. **Mode compiler profile.** Royale class reflection and the browser stage
    bootstrap clear the previous state creation failure. The stock OpenFL npm
    reference previously stopped at its missing Embed runtime helper.
