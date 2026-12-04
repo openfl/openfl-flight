@@ -16,7 +16,7 @@ class PublicStageAppearanceWebSmoke
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 110, height: 60, context: {background: 0x666666}});
+		final window = app.createWindow({width: 110, height: 84, context: {background: 0x666666}});
 		final ancestor = new Sprite();
 		ancestor.blendMode = MULTIPLY;
 		final parent = new Sprite();
@@ -73,6 +73,7 @@ class PublicStageAppearanceWebSmoke
 		final shader = new StageBitmapShaderFixture(Lib.current, 52, 31);
 		StageScale9BitmapFixture.add(Lib.current, 54, 43);
 		StageScale9GradientFixture.add(Lib.current, 76, 24);
+		StageScale9GradientFixture.addRadial(Lib.current, 4, 64);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -92,6 +93,13 @@ class PublicStageAppearanceWebSmoke
 			check(93, 96, 0, 159, 25);
 			check(83, 32, 0, 223, 29);
 			check(93, 159, 0, 96, 29);
+			check(6, 204, 204, 0, 70);
+			check(11, 225, 53, 31, 70);
+			check(17, 157, 58, 99, 70);
+			check(25, 66, 64, 190, 70);
+			check(31, 0, 204, 204, 70);
+			check(14, 158, 57, 96, 76);
+			check(20, 95, 61, 160, 78);
 			check(56, 153, 170, 17, 47);
 			check(62, 102, 102, 102, 47);
 			check(73, 255, 68, 51, 47);

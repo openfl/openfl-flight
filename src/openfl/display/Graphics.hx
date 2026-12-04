@@ -908,7 +908,10 @@ private typedef GraphicsCommandRecord =
 			switch (record.name)
 			{
 				case "beginGradientFill":
-					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
+					if (record.values[5] != SpreadMethod.PAD) return;
+					#if !(openfl_flight_native_host || (js && flight_esm))
+					if (record.values[0] != GradientType.LINEAR) return;
+					#end
 				case "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
 				default:
 			}

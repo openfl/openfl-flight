@@ -265,6 +265,33 @@ fn map_scale9_linear_gradient(matrix: &ShapeCommandToken, mapper: &ShapeScale9Ma
     create_matrix(a, b, -b, a, (start_x + end_x) / 2.0, (start_y + end_y) / 2.0)
 }
 
+fn map_scale9_radial_gradient(matrix: &ShapeCommandToken, focal: f64, mapper: &ShapeScale9Mapper) -> (Matrix, f64) {
+    const HALF_BOX: f64 = 819.2;
+    let (a, b, x, y) = match matrix {
+        ShapeCommandToken::Matrix(matrix) => (matrix.a, matrix.b, matrix.tx, matrix.ty),
+        _ => (1.0, 0.0, 0.0, 0.0),
+    };
+    let center_x = (mapper.map_x)(x);
+    let center_y = (mapper.map_y)(y);
+    let dx = a * HALF_BOX;
+    let dy = b * HALF_BOX;
+    let radius = ((mapper.map_x)(x + dx) - center_x).hypot((mapper.map_y)(y + dy) - center_y);
+    let focal = focal.clamp(-1.0, 1.0);
+    let focus_x = (mapper.map_x)(x + dx * focal) - center_x;
+    let focus_y = (mapper.map_y)(y + dy * focal) - center_y;
+    let distance = focus_x.hypot(focus_y);
+    // The reference uses a circle. Its axis points toward the remapped focus, which can
+    // differ from the remapped radius endpoint when they straddle different grid bands.
+    let radius_scale = radius / HALF_BOX;
+    let (a, b) = if distance > 0.0 {
+        (focus_x / distance * radius_scale, focus_y / distance * radius_scale)
+    } else {
+        (radius_scale, 0.0)
+    };
+    let ratio = if radius > 0.0 { distance / radius } else { 0.0 };
+    (create_matrix(a, b, -b, a, center_x, center_y), ratio)
+}
+
 fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper) {
     let mut start = None;
     let mut fills = Vec::new();
@@ -275,11 +302,21 @@ fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandT
         if matches!(name.as_str(), "beginFill" | "beginTextureFill" | "beginGradientFill" | "endFill") {
             if let Some(begin) = start.take() { fills.push(begin..index); }
             if name == "beginTextureFill" && *count == 2.0 { start = Some(index); }
-            if name == "beginGradientFill" && *count == 8.0
-                && matches!(&source[index + 2], ShapeCommandToken::String(kind) if kind == "linear")
-                && matches!(&source[index + 7], ShapeCommandToken::String(spread) if spread == "pad")
-            {
-                mapped[index + 6] = ShapeCommandToken::Matrix(map_scale9_linear_gradient(&source[index + 6], mapper));
+            if name == "beginGradientFill" && *count == 8.0 {
+                match &source[index + 2] {
+                    ShapeCommandToken::String(kind) if kind == "radial" => {
+                        let focal = match source[index + 9] { ShapeCommandToken::Number(value) => value, _ => 0.0 };
+                        let (matrix, focal) = map_scale9_radial_gradient(&source[index + 6], focal, mapper);
+                        mapped[index + 6] = ShapeCommandToken::Matrix(matrix);
+                        mapped[index + 9] = ShapeCommandToken::Number(focal);
+                    }
+                    ShapeCommandToken::String(kind) if kind == "linear"
+                        && matches!(&source[index + 7], ShapeCommandToken::String(spread) if spread == "pad") =>
+                    {
+                        mapped[index + 6] = ShapeCommandToken::Matrix(map_scale9_linear_gradient(&source[index + 6], mapper));
+                    }
+                    _ => {}
+                }
             }
         }
         index = end;

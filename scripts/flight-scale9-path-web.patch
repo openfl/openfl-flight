@@ -8,19 +8,23 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
  import type { Scale9Mapper, ShapeCommandToken } from './contract.shape-types.ts';
 
  // Rewrites a shape's command stream through a nine-slice mapper, so the corners of a scaled shape keep
-@@ -22,6 +25,11 @@
+@@ -22,6 +25,15 @@
      const argCount = out[i + 1] as number;
 
      switch (key) {
 +      case 'beginGradientFill':
 +        if (out[i + 2] === 'linear' && out[i + 7] === 'pad') {
 +          out[i + 6] = remapLinearGradient(out[i + 6] as Matrix | null, mapper);
++        } else if (out[i + 2] === 'radial') {
++          const radial = remapRadialGradient(out[i + 6] as Matrix | null, out[i + 9] as number, mapper);
++          out[i + 6] = radial.matrix;
++          out[i + 9] = radial.focal;
 +        }
 +        break;
        case 'moveTo':
        case 'lineTo':
          out[i + 2] = mapper.mapX(out[i + 2] as number);
-@@ -86,14 +94,32 @@
+@@ -86,14 +98,52 @@
          out[i + 2] = mapper.mapX(out[i + 2] as number);
          out[i + 3] = mapper.mapY(out[i + 3] as number);
          break;
@@ -53,10 +57,30 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
 +  const a = (endX - startX) / (2 * halfBox);
 +  const b = (endY - startY) / (2 * halfBox);
 +  return createMatrix(a, b, -b, a, (startX + endX) / 2, (startY + endY) / 2);
++}
++
++function remapRadialGradient(matrix: Matrix | null, focal: number, mapper: Scale9Mapper): { matrix: Matrix; focal: number } {
++  const halfBox = 819.2;
++  const tx = matrix?.tx ?? 0;
++  const ty = matrix?.ty ?? 0;
++  const dx = (matrix?.a ?? 1) * halfBox;
++  const dy = (matrix?.b ?? 0) * halfBox;
++  const x = mapper.mapX(tx);
++  const y = mapper.mapY(ty);
++  const radius = Math.hypot(mapper.mapX(tx + dx) - x, mapper.mapY(ty + dy) - y);
++  focal = Math.max(-1, Math.min(1, focal));
++  const focusX = mapper.mapX(tx + dx * focal) - x;
++  const focusY = mapper.mapY(ty + dy * focal) - y;
++  const distance = Math.hypot(focusX, focusY);
++  // Orient the circular gradient toward the mapped focus, which may lie in a different grid band.
++  const scale = radius / halfBox;
++  const a = distance > 0 ? focusX / distance * scale : scale;
++  const b = distance > 0 ? focusY / distance * scale : 0;
++  return { matrix: createMatrix(a, b, -b, a, x, y), focal: radius > 0 ? distance / radius : 0 };
  }
 
  function remapPathData(out: number[], source: readonly number[], cmds: readonly number[], mapper: Scale9Mapper): void {
-@@ -137,5 +163,3 @@
+@@ -137,5 +187,3 @@
      }
    }
  }
