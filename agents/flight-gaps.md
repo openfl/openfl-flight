@@ -36,6 +36,10 @@ The Lime-flight profile uses Flight display and resource paths on OpenFL.
 Lime 8.3.2's typed events and byte views supply callback priority,
 cancellation, and buffer conventions independently of the host.
 
+Lime's `Rectangle` and its `Vector2` dependency retain the 8.3.2
+arithmetic. The two classes keep reference behavior for mutable coordinates,
+optional result objects, and empty rectangle bounds.
+
 ## Lime CLI on Flight
 
 The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,

@@ -35,8 +35,8 @@ DAMAGE.
 ## Lime
 
 The asset manifest support, CLI sources, typed events, byte buffers, typed
-arrays, and window and render-context attribute declarations come from Lime 8.3.2
-(commit `d78d5be`).
+arrays, window and render-context attribute declarations, and `Rectangle`
+and `Vector2` classes come from Lime 8.3.2 (commit `d78d5be`).
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors
