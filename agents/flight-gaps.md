@@ -2156,6 +2156,10 @@ buffer, a dedicated vertex array and core-profile shaders for the clip pass.
 The generated native texture API has sampler factories but does not expose
 sampler assignment on textures. The bitmap overlay sets the sampler on new
 Flight textures so a Stage quality change reaches Bitmap and Tilemap rendering.
+OpenFL 9.5.2 samples the rasterized contents of a WebGL TextField smoothly
+at every Stage quality. The browser build supplies that texture sampling
+choice to Flight's rich text draw. Canvas controls bitmap fill sampling with
+Stage quality, as verified by the scaled fill and text probe.
 
 ### Synchronous clipboard reads
 

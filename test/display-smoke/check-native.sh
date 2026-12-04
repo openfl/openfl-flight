@@ -31,6 +31,10 @@ displacement_pixels_match() {
   done
 }
 
+stage_text_checksum() {
+  convert "$work/frame.png" -crop 64x20+10+78 +repage rgb:- | sha256sum | cut -d ' ' -f 1
+}
+
 # The probe sends input through X11 even when an SDL Wayland compositor is available.
 SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
@@ -120,6 +124,12 @@ fi
 
 if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
   if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then
+    fill_low=$(convert "$work/frame.png" -format '%[hex:p{69,47}]' info:)
+    if [ "$(convert "$work/frame.png" -format '%[fx:p{69,47}.r > 0.25 && p{69,47}.b > 0.25]' info:)" != 1 ]; then
+      printf 'Expected a smooth Graphics bitmap fill on desktop LOW, found %s\n' "$fill_low" >&2
+      exit 1
+    fi
+    text_low=$(stage_text_checksum)
     xdotool mousemove --window "$window" 163 85 click 1
     restored=
     moved_mask=
@@ -146,6 +156,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) ;;
       *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, and the appearance change produced pixels %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" >&2; exit 1 ;;
     esac
+    fill_high=$(convert "$work/frame.png" -format '%[hex:p{69,47}]' info:)
+    if [ "$fill_high" != "$fill_low" ] || [ "$(stage_text_checksum)" != "$text_low" ]; then
+      printf 'Stage quality changed the desktop Graphics bitmap fill or TextField pixels. Fill samples were %s and %s.\n' "$fill_low" "$fill_high" >&2
+      exit 1
+    fi
     if ! displacement_pixels_match "${updated_displacement:-}" 888800 888800 A04480 008800 888800 008800; then
       cat "$work/probe.log" >&2
       printf 'Updating the displacement map produced pixels %s\n' "${updated_displacement:-}" >&2

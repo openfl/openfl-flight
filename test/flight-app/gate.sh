@@ -42,10 +42,12 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
-for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageSamplingWebSmoke PublicStageAppearanceWebSmoke; do
+for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageAppearanceWebSmoke; do
   node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
   node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
 done
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageSamplingWebSmoke "$out/PublicStageSamplingWebSmoke" assets/fonts
+node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"

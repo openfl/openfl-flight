@@ -1,0 +1,12 @@
+diff --git a/packages/scene2d-gl/src/glRichText.ts b/packages/scene2d-gl/src/glRichText.ts
+--- a/packages/scene2d-gl/src/glRichText.ts
++++ b/packages/scene2d-gl/src/glRichText.ts
+@@ -124,6 +124,7 @@
+   const shader = resolveGlShader(state, renderProxy);
+   useGlProgram(state, shader);
+   if (richTextData.image === null) return;
+-  bindGlImageResourceTexture(state, richTextData.image, null, null, true);
++  // OpenFL samples rasterized TextField content smoothly at every Stage quality.
++  bindGlImageResourceTexture(state, richTextData.image, null, true, true);
+ 
+   shader.bind(state.gl, state, renderProxy);

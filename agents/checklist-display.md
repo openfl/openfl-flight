@@ -244,8 +244,11 @@ Legend:
 - [x] `frameRate` delegates to the host window and its scheduler. Chromium,
   SDL GLX/EGL, and Winit verify `Stage.quality` changes Bitmap and Tilemap
   sampling from nearest to linear while preserving their public smoothing.
-- [ ] **Owner builder2.** Apply and verify Stage quality for the remaining
-  Graphics and TextField rendering paths.
+- [x] The guarded OpenFL 9.5.2 Graphics probe switches smooth bitmap fills
+  to nearest sampling at `LOW` on Canvas. WebGL and desktop use the fill's
+  smoothing setting at both qualities. The public Stage probes verify
+  these sampling rules and stable scaled TextField glyph pixels on
+  Chromium Canvas and WebGL, SDL GLX/EGL, and Winit.
 - [x] Stage transform/position/size setters remain immutable or throw the
   expected `IllegalOperationError` for prohibited interactive properties.
 

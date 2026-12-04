@@ -65,6 +65,7 @@ class PublicDesktopStageProbe
 		sampledTiles.y = 44;
 		sampledTiles.addTile(new Tile(0, 0, 0, 6, 6));
 		root.addChild(sampledTiles);
+		final sampledFill = new StageSamplingFixture(root);
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);
 		final displacementMap = addDisplacementFilters(root);
@@ -99,6 +100,7 @@ class PublicDesktopStageProbe
 		caption.height = 20;
 		caption.defaultTextFormat = new TextFormat(font.fontName, 13, 0xFFFFFF);
 		caption.text = "Flight";
+		caption.scaleX = 1.05;
 		root.addChild(caption);
 		if (caption.text != "Flight" || caption.numLines != 1 || caption.textWidth <= 0)
 			throw "The desktop Stage did not lay out the public TextField.";
@@ -224,6 +226,7 @@ class PublicDesktopStageProbe
 				if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 					throw "Rendering replaced the public concatenated color transform.";
 				stage.quality = StageQuality.HIGH;
+				sampledFill.draw(true);
 				stage.invalidate();
 			}
 			if (event.stageX == 28 && event.stageY == 114) masked.mask = null;
