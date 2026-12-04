@@ -260,6 +260,7 @@ async function testEsmIdentity() {
     assert.ok(new runtime.FileReference() instanceof runtime.EventDispatcher);
     assert.ok(new runtime.SampleDataEvent(runtime.SampleDataEvent.SAMPLE_DATA) instanceof runtime.Event);
     assert.equal(typeof runtime.Capabilities.manufacturer, 'string');
+    assert.equal(runtime.Capabilities.version, 'WEB 32,0,0,0');
     assert.equal(typeof runtime.Memory.getByte, 'function');
     const variables = new runtime.URLVariables('first=flight');
     assert.equal(variables.first, 'flight');

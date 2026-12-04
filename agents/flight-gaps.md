@@ -25,6 +25,21 @@ The npm runtime also reads Royale's own prototype class metadata for
 Royale classes provide their name independently, including when an AS3 class
 is supplied as a constructor value. The alias probe exercises both forms.
 
+## Flash Player compatibility version
+
+Starling 2.8 checks the major version before requesting Stage3D and requires
+Flash Player 19 or later. The Flight implementation of `Capabilities.version`
+keeps the existing platform prefixes and reports `32,0,0,0` on Haxe and npm.
+The compile-time `openfl` define identifies the OpenFL library version.
+[ActionScript Capabilities reference](https://airsdk.dev/reference/actionscript/3.0/flash/system/Capabilities.html#version)
+
+The recorded fixture divergence is `system/capabilities`, at
+`fixture.capabilities.version`. The pinned OpenFL 9.5.2 capture records
+`OFL 9,5,2,0` and the Flight comparison requires `OFL 32,0,0,0`.
+The npm smoke checks `WEB 32,0,0,0`. Starling uses `playerType` in the diagnostic
+for an unavailable hardware rendering context and `isDebugger` for additional
+validation. The existing values satisfy those paths.
+
 ## Lime Application and Window startup
 
 The shared window binding exposes the existing Flight host to the Lime

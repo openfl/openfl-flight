@@ -1,7 +1,6 @@
 package openfl.system;
 
 #if !flash
-import haxe.macro.Compiler;
 #if (!lime_flight && lime)
 import openfl.Lib;
 #end
@@ -494,6 +493,9 @@ import sys.io.Process;
 		information, see the Capabilities class description.
 
 		The server string is `V`.
+
+		_OpenFL implementation:_ Flight targets report Flash Player compatibility
+		version `32,0,0,0`. Use the compile-time `openfl` define for the OpenFL version.
 	**/
 	public static var version(get, never):String;
 
@@ -880,15 +882,7 @@ import sys.io.Process;
 		var value = "OFL";
 		#end
 
-		var openflVersion = Compiler.getDefine("openfl");
-		if (openflVersion == "1") openflVersion = "9.5.2";
-
-		if (openflVersion != null)
-		{
-			value += " " + StringTools.replace(openflVersion, ".", ",") + ",0";
-		}
-
-		return value;
+		return value + " 32,0,0,0";
 	}
 }
 #else
