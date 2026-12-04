@@ -115,11 +115,13 @@ async function check(name, project, packageRoot, output) {
   if (traceStarling) {
     markup = markup.replace(/<head>/i, '<head><script src="./trace-starling.js"></script>');
   }
-  if (starling) {
+  if (external) {
+    const attributes = { width: starling ? 320 : 640, height: 480, background: starling ? 0x222222 : 0 };
+    if (starling) attributes.frameRate = 60;
     markup = markup.replace('${body}', `<script>
-new openfl.display.Application().createWindow({width: 320, height: 480, frameRate: 60, background: 0x222222});
+new openfl.display.Application().createWindow(${JSON.stringify(attributes)});
 ${traceStarling ? "traceOpenFLStarling(openfl.Lib.current.stage);" : ""}
-openfl.Lib.current.addChild(new Demo_Web());
+openfl.Lib.current.addChild(new ${starling ? 'Demo_Web' : 'Mode'}());
 </script>`);
   }
   writeFileSync(htmlTemplate, markup.replace('<%= name %>', 'OpenFL').replace(/<head>/i, `<head><script>

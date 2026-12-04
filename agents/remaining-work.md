@@ -1,22 +1,20 @@
 # Remaining compatibility work
 
-The paired AS3 gate scores 22/24 for Flight and 17/24 for OpenFL 9.5.2.
-The pinned Starling 2.8 `Demo_Web` compiles against Flight after the Flash
-alias, font, Error and RegExp fixes. The font probe confirms registration and
-glyph pixels in Chromium. Original AS3 Flixel Mode compiles in the scored
-non-strict profile and fails during browser startup.
+The last full paired AS3 gate scored 22/24 for Flight and 17/24 for
+OpenFL 9.5.2. A focused rerun on the newer Flight package passed unmodified
+AS3 Flixel Mode through Chromium state creation. The pinned Starling 2.8
+`Demo_Web` compiles, and the font probe confirms registration and glyph pixels.
 
-1. **integration, Starling startup.** Royale preserves the inherited
-   getter and setter functions and skips the prototype read that invoked
-   the `MeshBatch.numVertices` getter during module loading. The browser
-   gate mounts the unmodified demo on an OpenFL stage. The canvas appears,
-   and the Starling root creation check times out after 30 seconds.
-2. **builder3, Mode class reflection.** The scored non-strict build reaches
-   `FlxU.getClassName(new DebugPathDisplay())`. Royale emits class metadata
-   for the plugin, and OpenFL's `getQualifiedClassName` returns null.
-   `FlxU` stops when it calls `replace()` on that result. The stock
-   OpenFL npm reference stops earlier because it lacks the Embed runtime
-   helper used by the compiler overlay.
+1. **builder3, Starling runtime version check.** Starling reads
+   `Capabilities.version` as `WEB 9,5,2,0` and calls `stopWithFatalError`
+   because it requires Flash Player 19. The harness mounts the unmodified
+   demo on an OpenFL stage and observes 1,124 calls to `nextFrame`.
+   Startup stops before any Stage3D context request, create or error event,
+   or Starling initialization. The only reflection calls look up
+   `flash.desktop::NativeApplication` during AIR detection.
+2. **Mode compiler profile.** Royale class reflection and the browser stage
+   bootstrap clear the previous state creation failure. The stock OpenFL npm
+   reference previously stopped at its missing Embed runtime helper.
 
    The strict diagnostic reports four unqualified reads. The pinned archive
    contains no original compiler settings or built SWF.
@@ -54,11 +52,11 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-1. **builder3, input and async facades.** The Flight CLI parses both pinned
-   demos and generates startup code, asset manifests and copied assets.
-   Chromium verified the shared application/window binding independently.
-   The FlxInvaders HTML5 compile now reports missing `lime.ui.KeyCode`
-   and `lime.app.Promise`.
+1. **FlxInvaders CLI dependencies.** Builder3's paired HTML5 build emitted
+   `bin/index.html` and `bin/FlxInvaders.js` with Lime 8.3.2 and OpenFL 9.5.2.
+   Flight reached Haxe compilation and reported missing `lime.math.Rectangle`
+   (builder) and `openfl.media.SoundChannel.__audioSource` (shared audio).
+   The run used FlxInvaders 3.3.1, HaxeFlixel 6.2.1 and Haxe 4.3.7.
 2. **integration, SDK packaging.** Verify the generated executables and
    rendered artwork once the application dependencies compile. The reference
    renders both demos on HTML5 and Linux HashLink.
