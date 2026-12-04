@@ -15,6 +15,11 @@ using Lambda;
 class CaptureProvenance {
 	public static macro function requireReference():ExprOf<String> {
 		final position = Context.currentPos();
+		final hasLimeFlight = Context.defined("lime_flight") || Context.getClassPath().exists(directory ->
+			FileSystem.exists(Path.join([directory, "lime", "_internal", "macros", "FlightDefines.hx"])));
+		if (hasLimeFlight) {
+			Context.fatalError("Reference fixture capture requires the original Lime 8.3.2 release.", position);
+		}
 		final harness = Path.directory(canonical(Context.resolvePath("harness/CaptureProvenance.hx")));
 		final repo = canonical(Path.join([harness, "../../../.."]));
 		requireLibrary(repo, "lime", "8.3.2", "lime/system/System.hx", position);
