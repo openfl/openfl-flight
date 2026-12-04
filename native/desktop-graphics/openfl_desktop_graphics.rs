@@ -303,6 +303,9 @@ fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandT
             if let Some(begin) = start.take() { fills.push(begin..index); }
             if name == "beginTextureFill" && *count == 2.0 { start = Some(index); }
             if name == "beginGradientFill" && *count == 8.0 {
+                // OpenFL's Cairo shape renderer pads both linear and radial
+                // gradients when drawing scale9 graphics on desktop.
+                mapped[index + 7] = ShapeCommandToken::String("pad".into());
                 match &source[index + 2] {
                     ShapeCommandToken::String(kind) if kind == "radial" => {
                         let focal = match source[index + 9] { ShapeCommandToken::Number(value) => value, _ => 0.0 };
@@ -310,9 +313,7 @@ fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandT
                         mapped[index + 6] = ShapeCommandToken::Matrix(matrix);
                         mapped[index + 9] = ShapeCommandToken::Number(focal);
                     }
-                    ShapeCommandToken::String(kind) if kind == "linear"
-                        && matches!(&source[index + 7], ShapeCommandToken::String(spread) if spread == "pad") =>
-                    {
+                    ShapeCommandToken::String(kind) if kind == "linear" => {
                         mapped[index + 6] = ShapeCommandToken::Matrix(map_scale9_linear_gradient(&source[index + 6], mapper));
                     }
                     _ => {}

@@ -920,15 +920,14 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Other gradient modes, shader paints, textured strokes, and triangles need their own remap.
+		// Shader paints, textured strokes, and triangles need their own remap.
 		for (record in __records)
 		{
 			switch (record.name)
 			{
 				case "beginGradientFill":
-					if (record.values[5] != SpreadMethod.PAD) return;
 					#if !(openfl_flight_native_host || (js && flight_esm))
-					if (record.values[0] != GradientType.LINEAR) return;
+					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
 					#end
 				case "beginShaderFill", "lineBitmapStyle", "lineGradientStyle", "drawTriangles": return;
 				default:

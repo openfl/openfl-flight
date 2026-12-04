@@ -73,6 +73,7 @@ class PublicStageAppearanceWebSmoke
 		final shader = new StageBitmapShaderFixture(Lib.current, 52, 31);
 		StageScale9BitmapFixture.add(Lib.current, 54, 43);
 		StageScale9GradientFixture.add(Lib.current, 76, 24);
+		StageScale9GradientFixture.addSpread(Lib.current, 76, 68);
 		StageScale9GradientFixture.addRadial(Lib.current, 4, 64);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
@@ -93,6 +94,13 @@ class PublicStageAppearanceWebSmoke
 			check(93, 96, 0, 159, 25);
 			check(83, 32, 0, 223, 29);
 			check(93, 159, 0, 96, 29);
+			check(78, 204, 204, 0, 69);
+			check(81, 102, 102, 102, 69);
+			check(82, 98, 0, 157, 69);
+			check(84, 229, 0, 26, 69);
+			check(82, 96, 0, 159, 73);
+			check(87, 223, 0, 32, 73);
+			check(103, 0, 204, 204, 73);
 			check(6, 204, 204, 0, 70);
 			check(11, 225, 53, 31, 70);
 			check(17, 157, 58, 99, 70);

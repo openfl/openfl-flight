@@ -1,0 +1,42 @@
+diff --git a/packages/scene2d-canvas/src/canvasFillPattern.ts b/packages/scene2d-canvas/src/canvasFillPattern.ts
+--- a/packages/scene2d-canvas/src/canvasFillPattern.ts
++++ b/packages/scene2d-canvas/src/canvasFillPattern.ts
+@@ -106,8 +106,20 @@
+   const STEPS = 25;
+   const step = 1 / STEPS;
+
+-  const [x1, y1] = tp(m, -GRADIENT_HALF, 0);
+-  const [x2, y2] = tp(m, GRADIENT_HALF, 0);
++  const scale9 = 'openflScale9Spread' in m;
++  let [x1, y1] = tp(m, -GRADIENT_HALF, 0);
++  let [x2, y2] = tp(m, GRADIENT_HALF, 0);
++  if (scale9) {
++    // Project onto the X row of the inverse gradient matrix. The tiled
++    // gradient is rasterized in this coordinate system before translation.
++    const determinant = m.a * m.d - m.b * m.c;
++    if (determinant === 0) return null;
++    const extent = (GRADIENT_HALF * determinant) / (m.c * m.c + m.d * m.d);
++    x1 = m.tx - m.d * extent;
++    y1 = m.ty + m.c * extent;
++    x2 = m.tx + m.d * extent;
++    y2 = m.ty - m.c * extent;
++  }
+   const dx = x2 - x1;
+   const dy = y2 - y1;
+
+@@ -153,7 +165,14 @@
+
+   octx.fillStyle = tiledGradient;
+   octx.fillRect(0, 0, offscreen.width, offscreen.height);
+-  return context.createPattern(offscreen, 'no-repeat');
++  const pattern = context.createPattern(offscreen, 'no-repeat');
++  if (scale9) {
++    const cosine = Math.cos(Math.atan2(m.c, m.a));
++    const halfWidth = (m.a / cosine) * GRADIENT_HALF;
++    const halfHeight = (m.d / cosine) * GRADIENT_HALF;
++    pattern?.setTransform({ e: m.tx - halfWidth, f: m.ty - halfHeight });
++  }
++  return pattern;
+ }
+
+ function getCanvasPatternRepetition(texture: Readonly<Texture>): 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y' {

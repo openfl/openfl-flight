@@ -106,6 +106,11 @@ for _ in $(seq 1 30); do
       sleep 0.05
       continue
     fi
+    scale9_spread=$(convert "$work/frame.png" -format '%[hex:p{169,65}]:%[hex:p{173,65}]:%[hex:p{181,65}]:%[hex:p{189,65}]:%[hex:p{194,65}]:%[hex:p{173,69}]:%[hex:p{181,69}]:%[hex:p{189,69}]' info:)
+    if ! desktop_pixels_match "$scale9_spread" CCCC00 FF0000 A70058 2800D7 00CCCC FF0000 A70058 2800D7; then
+      sleep 0.05
+      continue
+    fi
     scale9_radial=$(convert "$work/frame.png" -format '%[hex:p{168,11}]:%[hex:p{173,11}]:%[hex:p{179,11}]:%[hex:p{187,11}]:%[hex:p{193,11}]:%[hex:p{176,17}]:%[hex:p{182,19}]' info:)
     if ! desktop_pixels_match "$scale9_radial" CCCC00 E1351F 9D3A63 4240BE 00CCCC 9E3960 5F3DA0; then
       sleep 0.05
@@ -151,6 +156,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'Convolution edge and bias check %s\n' "${convolution:-}" >&2
   printf 'scale9Grid bitmap fill pixels %s\n' "${scale9_bitmap:-}" >&2
   printf 'scale9Grid linear gradient pixels %s\n' "${scale9_gradient:-}" >&2
+  printf 'scale9Grid repeat and reflect gradient pixels %s\n' "${scale9_spread:-}" >&2
   printf 'scale9Grid radial gradient pixels %s\n' "${scale9_radial:-}" >&2
   printf 'Blur extent check %s\n' "${blur_extent:-}" >&2
   exit 1

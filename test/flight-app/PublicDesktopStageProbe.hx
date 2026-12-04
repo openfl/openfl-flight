@@ -69,6 +69,7 @@ class PublicDesktopStageProbe
 		StageScale9Fixture.add(root, 126, 42);
 		StageScale9BitmapFixture.add(root, 173, 44);
 		StageScale9GradientFixture.add(root, 168, 34);
+		StageScale9GradientFixture.addSpread(root, 167, 64);
 		StageScale9GradientFixture.addRadial(root, 166, 5);
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);

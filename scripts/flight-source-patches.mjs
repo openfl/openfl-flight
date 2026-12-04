@@ -9,6 +9,7 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts', 'scripts/flight-solid-mesh-web.patch'],
   ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   ['packages/shape/src/scale9ShapeCommands.ts', 'scripts/flight-scale9-path-web.patch'],
+  ['packages/scene2d-canvas/src/canvasFillPattern.ts', 'scripts/flight-gradient-spread-web.patch'],
   ['packages/effects-gl/src/glCustomShaderEffect.ts', 'scripts/flight-shader-filter-inputs-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];

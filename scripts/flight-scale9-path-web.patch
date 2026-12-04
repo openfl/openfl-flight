@@ -2,19 +2,24 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
 --- a/packages/shape/src/scale9ShapeCommands.ts
 +++ b/packages/shape/src/scale9ShapeCommands.ts
 @@ -1,3 +1,6 @@
-+import { createMatrix } from '@flighthq/geometry/contract';
++import { cloneMatrix, createMatrix } from '@flighthq/geometry/contract';
 +import type { Matrix } from '@flighthq/geometry/contract';
 +
  import type { Scale9Mapper, ShapeCommandToken } from './contract.shape-types.ts';
 
  // Rewrites a shape's command stream through a nine-slice mapper, so the corners of a scaled shape keep
-@@ -22,6 +25,15 @@
+@@ -22,6 +25,20 @@
      const argCount = out[i + 1] as number;
 
      switch (key) {
 +      case 'beginGradientFill':
 +        if (out[i + 2] === 'linear' && out[i + 7] === 'pad') {
 +          out[i + 6] = remapLinearGradient(out[i + 6] as Matrix | null, mapper);
++        } else if (out[i + 2] === 'linear') {
++          // The browser reference stretches the path while keeping the
++          // repeated gradient in its original coordinate system.
++          const matrix = out[i + 6] as Matrix | null;
++          out[i + 6] = Object.assign(matrix == null ? createMatrix() : cloneMatrix(matrix), { openflScale9Spread: true });
 +        } else if (out[i + 2] === 'radial') {
 +          const radial = remapRadialGradient(out[i + 6] as Matrix | null, out[i + 9] as number, mapper);
 +          out[i + 6] = radial.matrix;
@@ -24,7 +29,7 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
        case 'moveTo':
        case 'lineTo':
          out[i + 2] = mapper.mapX(out[i + 2] as number);
-@@ -86,14 +98,52 @@
+@@ -86,14 +103,52 @@
          out[i + 2] = mapper.mapX(out[i + 2] as number);
          out[i + 3] = mapper.mapY(out[i + 3] as number);
          break;
@@ -80,7 +85,7 @@ diff --git a/packages/shape/src/scale9ShapeCommands.ts b/packages/shape/src/scal
  }
 
  function remapPathData(out: number[], source: readonly number[], cmds: readonly number[], mapper: Scale9Mapper): void {
-@@ -137,5 +187,3 @@
+@@ -137,5 +192,3 @@
      }
    }
  }
