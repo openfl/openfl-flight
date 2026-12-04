@@ -113,12 +113,10 @@ Status describes `src/openfl/utils/`:
 - `[x]` LZMA uses Flight 0.6's LZMA-alone codec, with Lime as the fallback on
   older Flight builds that include Lime's codec. Compression moves to the end
   of the encoded bytes and decompression resets position to zero.
-- `[ ]` **Owner builder3.** Invalid compressed input is documented to throw `IOError`. The Flight
-  decoder failure surface and adapter do not consistently translate every invalid stream into that
-  OpenFL error.
-- `[ ]` **Owner builder3.** `shareable`, `atomicCompareAndSwapIntAt`, and
-  `atomicCompareAndSwapLength` are Flash 11.4-only declarations. They operate on shared memory
-  atomically on Flash and are deliberately absent off Flash; see **Shareable ByteArray atomics**.
+- `[x]` The guarded malformed ZLIB case retains its four input bytes and resets
+  the position to zero without throwing. Flight preserves these results.
+- `[x]` `shareable`, `atomicCompareAndSwapIntAt`, and
+  `atomicCompareAndSwapLength` retain their OpenFL 9.5.2 Flash 11.4 declarations.
 - `[x]` UTF uses Haxe Bytes to preserve target-specific OpenFL decoding,
   including termination at embedded NUL in JavaScript. See
   **ByteArray UTF-8 compatibility**.
@@ -204,14 +202,12 @@ Status describes `src/openfl/utils/`:
   getters consult it only when `useCache` and `cache.enabled` are true, reject
   invalid disposed cached bitmap data where detectable, then cache a
   successfully resolved asset.
-- `[ ]` **Owner builder3.** The adapter also consults a manually populated bitmap/font/sound cache
-  without Lime, while stock 9.5.2 compiles those cache checks only into its Lime tools path and
-  otherwise returns its ordinary fallback.
+- `[x]` Flight supports manually populated bitmap, font and sound caches on
+  its no-Lime targets. Cache lookups honor both `useCache` and `cache.enabled`.
 - `[x]` `exists(id,type = null)`, `isLocal(id,type = null,useCache = true)`, and
   `list(type = null)` query the Lime registry on a Lime build.
-- `[ ]` **Owner builder3.** Without Lime, 9.5.2 returns false from `exists`/`isLocal` and an empty
-  list. The adapter instead has a registered-library resolver supporting `library:symbol` IDs (and
-  the default library when unqualified).
+- `[x]` On Flight, `exists`, `isLocal`, and `list` use the registered
+  libraries. Unqualified asset IDs use the default library.
 - `[x]` `getBitmapData` returns a cached/resolved BitmapData or null;
   platform-dependent instances may share backing image data. `getBytes`
   returns the binary ByteArray or null. `getText` and `getPath` return a string
@@ -235,9 +231,9 @@ Status describes `src/openfl/utils/`:
   Library change propagation dispatches `Event.CHANGE`. `registerBinding` and
   `unregisterBinding` map generated class names to an AssetLibrary;
   `initBinding` binds a current/future Sprite constructor or logs when absent.
-- `[ ]` **Owner builder3.** Without Lime, 9.5.2's library register/get/has/unload paths are
-  no-ops/null/false. The adapter deliberately makes those operations functional with an in-process
-  map, expanding the executable no-Lime contract.
+- `[x]` Flight registers, resolves, and unloads libraries using its
+  in-process registry. The no-Lime startup probe verifies named assets,
+  loading from a manifest, and lookup invalidation after unloading.
 - `[x]` Static `addEventListener`, `removeEventListener`, `hasEventListener`, and
   `dispatchEvent` delegate to one private global EventDispatcher. Adding a
   listener also hooks Lime's change signal once.
