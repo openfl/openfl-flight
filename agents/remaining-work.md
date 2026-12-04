@@ -3,14 +3,14 @@
 This index ranks open work after the public desktop Stage, BitmapData, TextField
 and mixed-fill changes. The pinned, unmodified Starling 2.8 `Demo_Web`
 fails Royale compilation against both Flight and OpenFL 9.5.2. The
-stock compiler reported 87 unresolved Flash definitions. The shared
-resolver reduces that to two missing definitions and the signature
-differences below. Linking XMLJS and CoreJS clears the XML diagnostics.
-The paired gate with the resolver passed 22/23 for Flight and 17/23
-for OpenFL 9.5.2. The unresolved Flash names are `flash.media.Camera`
-and `flash.system.ImageDecodingPolicy`. Starling has yet to reach Chromium.
-Integration owns the shared Royale gaps for global Error and ArgumentError,
-RegExp return types, and the Flash-to-OpenFL compiler mapping.
+stock compiler reported 87 unresolved Flash definitions. The canonical
+resolver and the measured OpenFL shims clear those definition errors on
+Flight, and XMLJS and CoreJS clear the XML diagnostics. Adding the pinned
+AS3 Flixel Mode demo brings the paired score to 22/24 for Flight and 17/24
+for OpenFL 9.5.2. Both AS3 frameworks still fail before browser startup.
+Royale rejects their direct TTF embeds. Integration also owns the shared
+Royale gaps for global Error, ArgumentError, and RegExp return types, and
+the Flixel length diagnostics in FlxObject and FlxTilemap.
 Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
@@ -75,11 +75,12 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 
 Prioritize font selection, text measurement and layout, plus asset and HTTP behavior that can affect startup.
 
-- **Starling compile blocker.** The candidate supplies `ImageDecodingPolicy`,
+- **Starling follow-up.** The candidate supplies `ImageDecodingPolicy`,
   `LoaderContext.imageDecodingPolicy`, `Camera`, `VideoTexture.attachCamera`, and
-  `System.pauseForGCIfCollectionImminent`. Rerun the canonical alias gate
-  with the unmodified demo. Royale's direct Ubuntu TTF embedding remains a
-  toolchain blocker.
+  `System.pauseForGCIfCollectionImminent`. The paired run confirms these
+  definitions resolve on Flight. Verify behavior from the unmodified demo
+  once the compiler emits it. Royale's direct Ubuntu TTF embedding remains
+  a toolchain blocker.
 
 ### 2. Broader parity
 

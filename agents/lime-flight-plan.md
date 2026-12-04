@@ -28,6 +28,6 @@ Before moving the other services, test both subscription orders on one window. D
 
 ## Build and reference boundaries
 
-The scaffold is a haxelib named `lime` and uses its own macro to reject a mixed Lime classpath. Reference capture rejects the scaffold even if a caller adds its source path directly. A future Lime reference gate will pin the real 8.3.2 source and capture public signatures and fixtures independently of OpenFL's gate. Carry the upstream MIT tools with attribution when the CLI work begins. Retarget their build output to the common Flight package.
+The scaffold is a haxelib named `lime` and uses its own macro to reject a mixed Lime classpath. Reference capture rejects the scaffold even if a caller adds its source path directly. The Lime API gate pins the 8.3.2 source and snapshots public signatures independently of the OpenFL API gate. Lime behavior fixtures remain future work. Carry the upstream MIT tools with attribution when the CLI work begins. Retarget their build output to the common Flight package.
 
 Use the incoming inventory to select the first public Lime types and CLI command. If a framework requires an inheritance relationship between its OpenFL and Lime windows, confirm it in that framework before proposing a shared base. Implement shared ownership and delivery after review approves this proposal.
