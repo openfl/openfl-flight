@@ -9,6 +9,7 @@ export FLIGHT_HX_ROOT=/path/to/flight-hx
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" /path/to/extracted/openfl-9.5.2
 node scripts/check-public-api.mjs /path/to/extracted/openfl-9.5.2 build/npm/npm-public-api-diff.txt --npm-artifact build/npm/openfl
 node scripts/npm/smoke.cjs build/npm/openfl
+node scripts/npm/check-stage3d.mjs build/npm/openfl
 export ROYALE_HOME=/path/to/royale-asjs
 node scripts/npm/build-swc.mjs build/npm/openfl
 node scripts/npm/check-royale.mjs build/npm/openfl

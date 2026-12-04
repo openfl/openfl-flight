@@ -19,7 +19,7 @@
   function traceMethod(object, name, label, results = false) {
     if (typeof object?.[name] !== 'function') return;
     const original = object[name];
-    object[name] = function (...args) {
+    const traced = function (...args) {
       log(label, ...args);
       try {
         const value = original.apply(this, args);
@@ -30,6 +30,8 @@
         throw error;
       }
     };
+    Object.defineProperty(traced, 'length', { value: original.length });
+    object[name] = traced;
   }
   for (const name of ['debug', 'log', 'info', 'warn', 'error', 'trace', 'assert', 'dir', 'table']) {
     traceMethod(console, name, 'console.' + name);
@@ -63,8 +65,10 @@
     }
     const layer = stage?.stage3Ds?.[0];
     log('stage3D.available', !!layer);
+    // Royale treats own methods as already bound when it creates AS3 method closures.
+    const stage3DPrototype = layer && Object.getPrototypeOf(layer);
     for (const name of ['requestContext3DMatchingProfiles', 'requestContext3D']) {
-      traceMethod(layer, name, 'Stage3D.' + name);
+      traceMethod(stage3DPrototype, name, 'Stage3D.' + name);
     }
     for (const event of ['context3DCreate', 'error']) {
       layer?.addEventListener(event, e => log('Stage3D.event.' + event, e.text));
