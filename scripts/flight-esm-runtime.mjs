@@ -17,6 +17,10 @@ export function withHaxeRuntime(source) {
       markers.push(`var ${name} = ${value};`);
     }
   }
+  // Haxe also saves the receiver of nested method closures in this scratch variable.
+  if (/\$_\s*=/u.test(source) && !/\b(?:var|let|const)\s+\$_(?=[\s,;=])/u.test(source)) {
+    markers.push('var $_;');
+  }
   if (markers.length > 0) source = markers.join('\n') + '\n' + source;
 
   // Haxe's expression generator also emits identity-preserving method closures.
