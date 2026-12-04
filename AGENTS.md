@@ -70,24 +70,27 @@ are deliberate.
   - the `sideEffects` list;
   - `dist/openfl.swc`, built with `compc -keep-as3-metadata=JSModule` over `lib`.
   AS3 consumers use Apache Royale through that SWC. Acceptance tests are
-  openfl-samples-as3, the generator-openfl AS3 template, and unmodified
-  Starling 2.8.
+  openfl-samples-as3, the generator-openfl AS3 template, unmodified
+  Starling 2.8, and AS3 Flixel.
 
-- **End goal: an OpenFL LTS that behaves like Flash.** (User decision,
-  2026-12-04.) AS3 code written for Flash must compile and run unmodified.
-  `flash.*` names resolve to the same OpenFL classes, either through an
-  optional compatibility SWC or inside the OpenFL SWC. They must be true
-  aliases: no subclasses, one constructor, and `is`/`instanceof` agree in
-  both directions. To keep the target from moving:
+- **End goal: an OpenFL LTS that behaves like Flash.** (User decisions,
+  2026-12-04.) AS3 code written for Flash, such as Starling and Flixel, must
+  compile and run unmodified. `openfl.*` stays the canonical namespace. `flash.*`
+  is only a mapping to the same OpenFL classes, either through an optional
+  compatibility SWC or inside the OpenFL SWC. It defines no classes of its own.
+  The aliases must be true: no subclasses, one constructor, and `is`/`instanceof`
+  agree in both directions. To keep the target from moving:
   - the OpenFL 9.5.2 public API and fixtures remain the baseline gate;
   - Flash behavior replaces 9.5.2 behavior only where documented Flash
     behavior differs and either an acceptance target needs it or the 9.5.2
     behavior is a defect;
   - each such divergence is recorded with its Flash reference in
-    `agents/flight-gaps.md` and covered by a test;
-  - `flash.*` definitions with no OpenFL counterpart (for example
-    `flash.media.Camera`) live in the `flash.*` layer, so no new `openfl.*`
-    public API is added.
+    `agents/flight-gaps.md` and covered by a test.
+  - Flash types with no OpenFL 9.5.2 counterpart (for example `Camera` or
+    `ImageDecodingPolicy`) may be added under `openfl.*` as compatibility
+    shims, but only when an acceptance target needs them. Each shim is listed
+    in the public API allow-list as a compatibility shim and recorded in
+    `agents/flight-gaps.md`. It is the one exception to "no new public API".
 
 ## Ground rules
 
