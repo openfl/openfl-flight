@@ -9,7 +9,7 @@ import flight.esm.types.media_contract.Types.HostAudioDeviceCapability as Flight
 #elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.types.AudioDeviceBackend as FlightAudioDeviceBackend;
 import flight.types.AudioDeviceHandle as FlightAudioDevice;
-#if lime
+#if (!lime_flight && lime)
 import flight.hostLime.LimeAudio;
 #end
 #end
@@ -231,7 +231,7 @@ import flight.hostLime.LimeAudio;
 		{
 			__flightAudioContextInitialized = true;
 			__initializeFlightAudioHost();
-			#if lime
+			#if (!lime_flight && lime)
 			try
 			{
 				__flightAudioContext = LimeAudio.createLimeAudioContext();

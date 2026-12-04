@@ -12,7 +12,7 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.geom.Matrix3D;
 import openfl.Vector;
-#if lime
+#if (!lime_flight && lime)
 import lime.graphics.RenderContext;
 import lime.graphics.RenderContextType;
 #end
@@ -107,7 +107,7 @@ class Stage3D extends EventDispatcher
 			__dispatchCreate();
 			return;
 		}
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		if (__stage.window != null)
 		{
 			var renderContext:RenderContext = __stage.window.context;

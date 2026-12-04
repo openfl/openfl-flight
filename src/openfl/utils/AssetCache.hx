@@ -3,7 +3,7 @@ package openfl.utils;
 import openfl.display.BitmapData;
 import openfl.media.Sound;
 import openfl.text.Font;
-#if lime
+#if (!lime_flight && lime)
 import lime.utils.Assets as LimeAssets;
 #end
 
@@ -193,7 +193,7 @@ class AssetCache implements IAssetCache
 	**/
 	public function removeBitmapData(id:String):Bool
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		LimeAssets.cache.image.remove(id);
 		#end
 		return bitmapData.remove(id);
@@ -207,7 +207,7 @@ class AssetCache implements IAssetCache
 	**/
 	public function removeFont(id:String):Bool
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		LimeAssets.cache.font.remove(id);
 		#end
 		return font.remove(id);
@@ -221,7 +221,7 @@ class AssetCache implements IAssetCache
 	**/
 	public function removeSound(id:String):Bool
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		LimeAssets.cache.audio.remove(id);
 		#end
 		return sound.remove(id);

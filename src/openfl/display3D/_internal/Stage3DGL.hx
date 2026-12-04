@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
+#if ((!lime_flight && lime) || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 #if (js && flight_esm)
@@ -43,7 +43,7 @@ typedef GLTexture = Null<Int>;
 typedef GLUniformLocation = Int;
 typedef GLVertexArrayObject = Null<Int>;
 typedef Int32Array = Array<Int>;
-#if lime
+#if (!lime_flight && lime)
 typedef NativeArrayBufferView = lime.utils.ArrayBufferView;
 typedef Float32Array = lime.utils.Float32Array;
 typedef UInt16Array = lime.utils.UInt16Array;
@@ -147,12 +147,12 @@ class Stage3DGL
 		gl.bindBuffer(target, previous);
 	}
 
-	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #elseif (lime && !openfl_flight_native_host) lime.utils.ArrayBuffer #else haxe.io.Bytes #end
+	public static inline function byteBuffer(data:ByteArray):#if (js && html5) js.lib.ArrayBuffer #elseif ((!lime_flight && lime) && !openfl_flight_native_host) lime.utils.ArrayBuffer #else haxe.io.Bytes #end
 	{
 		#if (js && html5)
 		var bytes:haxe.io.Bytes = data;
 		return bytes.getData();
-		#elseif (lime && !openfl_flight_native_host)
+		#elseif ((!lime_flight && lime) && !openfl_flight_native_host)
 		return data.toArrayBuffer();
 		#else
 		return data;
@@ -197,7 +197,7 @@ class Stage3DGL
 	{
 		#if (openfl_flight_native_host && (hl || cpp))
 		if (width < 0 || height < 0 || width * 4.0 * height > pixels.length) throw new Error("Invalid Stage3D readback size");
-		final view:NativeArrayBufferView = #if lime pixels #else pixels.view #end;
+		final view:NativeArrayBufferView = #if (!lime_flight && lime) pixels #else pixels.view #end;
 		gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, view.buffer, view.byteOffset);
 		#else
 		gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);

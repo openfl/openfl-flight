@@ -17,7 +17,7 @@ import openfl.Lib;
 class Preloader
 {
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var onComplete:#if lime lime.app.Event<Void->Void> = new lime.app.Event<Void->Void>() #else Dynamic #end;
+	public var onComplete:#if (!lime_flight && lime) lime.app.Event<Void->Void> = new lime.app.Event<Void->Void>() #else Dynamic #end;
 
 	@:noCompletion private var complete:Bool;
 	@:noCompletion private var display:Sprite;
@@ -54,7 +54,7 @@ class Preloader
 		}
 		else
 		{
-			#if lime
+			#if (!lime_flight && lime)
 			if (!complete)
 			{
 				complete = true;
@@ -94,7 +94,7 @@ class Preloader
 
 		if (ready)
 		{
-			#if lime
+			#if (!lime_flight && lime)
 			if (!complete)
 			{
 				complete = true;

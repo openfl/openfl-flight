@@ -1,7 +1,7 @@
 package openfl.ui;
 
 #if !flash
-#if lime
+#if (!lime_flight && lime)
 import lime.ui.MouseCursor as LimeMouseCursor;
 #end
 
@@ -47,7 +47,7 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 	@:noCompletion private var __WAIT = "wait";
 	@:noCompletion private var __WAIT_ARROW = "waitarrow";
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:from private static function fromLimeCursor(cursor:LimeMouseCursor):MouseCursor
 	{
 		return switch (cursor)

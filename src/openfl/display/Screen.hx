@@ -6,7 +6,7 @@ import flight.Screen as FlightScreen;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -191,7 +191,7 @@ class Screen extends EventDispatcher
 		__flightHost = cast FlightHostWeb.webScreenHost;
 		#elseif (clay && sys)
 		__flightHost = cast FlightHostClay.createClayHost();
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		if (LimeApplication.current != null) __flightHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
 		#end
 

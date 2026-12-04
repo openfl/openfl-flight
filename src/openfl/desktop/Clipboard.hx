@@ -18,7 +18,7 @@ import flight.types.Host as FlightHost;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -614,7 +614,7 @@ class Clipboard
 		#elseif (clay && sys)
 		__host = cast FlightHostClay.createClayHost();
 		__hostResolved = true;
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		if (LimeApplication.current != null)
 		{
 			__host = cast FlightHostLime.createLimeHost(LimeApplication.current);

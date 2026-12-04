@@ -1,6 +1,6 @@
 package openfl.utils;
 
-#if !lime
+#if !(!lime_flight && lime)
 @SuppressWarnings("checkstyle:FieldDocComment")
 @:allow(openfl.utils.Promise)
 class Future<T>

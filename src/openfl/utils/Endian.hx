@@ -1,7 +1,7 @@
 package openfl.utils;
 
 #if !flash
-#if lime
+#if (!lime_flight && lime)
 import lime.system.Endian as LimeEndian;
 #end
 
@@ -59,7 +59,7 @@ import lime.system.Endian as LimeEndian;
 	**/
 	public var LITTLE_ENDIAN = 1;
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:from private static function fromLimeEndian(value:LimeEndian):Endian
 	{
 		return switch (value)
@@ -81,7 +81,7 @@ import lime.system.Endian as LimeEndian;
 		}
 	}
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:to private function toLimeEndian():LimeEndian
 	{
 		return switch (cast this : Endian)
@@ -110,7 +110,7 @@ import lime.system.Endian as LimeEndian;
 	public var BIG_ENDIAN = "bigEndian";
 	public var LITTLE_ENDIAN = "littleEndian";
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:from private static function fromLimeEndian(value:LimeEndian):Endian
 	{
 		return switch (value)

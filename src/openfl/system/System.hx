@@ -14,11 +14,11 @@ import flight.types.Host as FlightHost;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
-#if lime
+#if (!lime_flight && lime)
 import lime.system.System as LimeSystem;
 #end
 #end
@@ -234,7 +234,7 @@ import hl.Gc;
 			}
 		}
 		Sys.exit(code);
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		LimeSystem.exit(code);
 		#end
 	}
@@ -336,7 +336,7 @@ import hl.Gc;
 		#elseif (clay && sys)
 		__host = cast FlightHostClay.createClayHost();
 		__hostResolved = true;
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		if (LimeApplication.current != null)
 		{
 			__host = cast FlightHostLime.createLimeHost(LimeApplication.current);

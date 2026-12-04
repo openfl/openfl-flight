@@ -19,6 +19,7 @@ class DesktopInput
 	public static var current(default, null):DesktopInput;
 
 	public final events = new WindowEvents();
+	public var window:WindowHost;
 	private var sdl:flight.SdlGlHost;
 	private var winit:flight.WinitHost;
 	#if openfl_flight_desktop_input

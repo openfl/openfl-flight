@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if (lime || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
+#if ((!lime_flight && lime) || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
 import openfl.display3D._internal.Stage3DGL.Float32Array;
 import openfl.display3D._internal.Stage3DGL.GLContext;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
@@ -86,7 +86,7 @@ private class AGALRegisterUniform
 		}
 		#if (openfl_flight_native_host && (hl || cpp))
 		// This array owns a contiguous backing buffer.
-		final view:NativeArrayBufferView = #if lime values #else values.view #end;
+		final view:NativeArrayBufferView = #if (!lime_flight && lime) values #else values.view #end;
 		if (matrix) gl.uniformMatrix4fv(location, false, view.buffer);
 		else gl.uniform4fv(location, view.buffer);
 		#else

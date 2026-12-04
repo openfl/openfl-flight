@@ -72,7 +72,7 @@ import flight.Effects as FlightEffects;
 	{
 		if (value <= 0) return 0;
 		var passes = __quality > 0 ? __quality : 1;
-		#if (lime || harness_compare)
+		#if ((!lime_flight && lime) || harness_compare)
 		var reach = value * passes * 3.0;
 		#else
 		var reach = value;

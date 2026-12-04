@@ -1,7 +1,7 @@
 package openfl.ui;
 
 #if !flash
-#if lime
+#if (!lime_flight && lime)
 import lime.ui.KeyCode;
 #end
 
@@ -569,7 +569,7 @@ import lime.ui.KeyCode;
 		return false;
 	}
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:noCompletion private static inline function __convertKeyCode(key:KeyCode):Int
 	{
 		return openfl.ui._internal.FlightKeyCodes.toOpenFL(key);
@@ -715,7 +715,7 @@ import lime.ui.KeyCode;
 		return 0;
 	}
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:noCompletion private static inline function __getKeyLocation(key:KeyCode):KeyLocation
 	{
 		return switch (key)

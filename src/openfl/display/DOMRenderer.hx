@@ -6,7 +6,7 @@ import openfl.geom.Rectangle;
 import openfl.geom.Matrix;
 import js.lib.WeakMap;
 #end
-#if lime
+#if (!lime_flight && lime)
 import lime.graphics.DOMRenderContext;
 #end
 #if (js && html5)
@@ -22,7 +22,7 @@ import js.html.Element;
 class DOMRenderer extends DisplayObjectRenderer
 {
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var element:#if lime DOMRenderContext #else Dynamic #end;
+	public var element:#if (!lime_flight && lime) DOMRenderContext #else Dynamic #end;
 
 	#if openfl_flight_web
 	private final __containers = new WeakMap<Element>();
@@ -66,12 +66,12 @@ class DOMRenderer extends DisplayObjectRenderer
 	@:noCompletion private var __z:Int;
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function new(element:#if lime DOMRenderContext #else Dynamic #end)
+	@:noCompletion private function new(element:#if (!lime_flight && lime) DOMRenderContext #else Dynamic #end)
 	{
 		super();
 		this.element = element;
 		__clipRects = [];
-		#if lime
+		#if (!lime_flight && lime)
 		__type = DOM;
 		#end
 	}

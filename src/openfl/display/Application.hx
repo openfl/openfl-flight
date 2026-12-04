@@ -12,12 +12,12 @@ import flight.types.WindowOptions as FlightWindowOptions;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 #end
 #end
 import openfl.events.Event;
-#if (lime && !openfl_flight_native_host)
+#if ((!lime_flight && lime) && !openfl_flight_native_host)
 import lime.app.Application as LimeApplication;
 import lime.graphics.RenderContext;
 import lime.ui.WindowAttributes;
@@ -50,7 +50,7 @@ import openfl.events.InvokeEvent;
 @:access(openfl.display.NativeWindowInitOptions)
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
-class Application #if (lime && !openfl_flight_native_host) extends LimeApplication #end
+class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) extends LimeApplication #end
 {
 	#if openfl_flight_native_host
 	private var __desktopExitCode:Int;
@@ -58,7 +58,7 @@ class Application #if (lime && !openfl_flight_native_host) extends LimeApplicati
 	@:noCompletion private static var __flightHost:FlightHost;
 	#end
 
-	#if (lime && !openfl_flight_native_host)
+	#if ((!lime_flight && lime) && !openfl_flight_native_host)
 	public static var current(get, never):Application;
 
 	private static function get_current()
@@ -121,7 +121,7 @@ class Application #if (lime && !openfl_flight_native_host) extends LimeApplicati
 
 	public function new()
 	{
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		super();
 		#else
 		if (current == null) current = this;
@@ -143,7 +143,7 @@ class Application #if (lime && !openfl_flight_native_host) extends LimeApplicati
 		var host = FlightHostClay.createClayHost();
 		host.window = __createFallbackWindowBackend();
 		__flightHost = cast host;
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		__flightHost = cast FlightHostLime.createLimeHost(application);
 		#else
 		__flightHost = cast {window: __createFallbackWindowBackend()};
@@ -155,7 +155,7 @@ class Application #if (lime && !openfl_flight_native_host) extends LimeApplicati
 	#if !openfl_flight_web
 	@:noCompletion private static inline function __hasFlightWindowHost():Bool
 	{
-		#if ((js && html5) || (lime && sys))
+		#if ((js && html5) || ((!lime_flight && lime) && sys))
 		return true;
 		#else
 		return false;
@@ -185,7 +185,7 @@ class Application #if (lime && !openfl_flight_native_host) extends LimeApplicati
 	#end
 	#end
 
-	#if (lime && !openfl_flight_native_host)
+	#if ((!lime_flight && lime) && !openfl_flight_native_host)
 	public override function createWindow(attributes:WindowAttributes):Window
 	{
 		var window = new Window(this, attributes);
@@ -269,7 +269,7 @@ class Application #if (lime && !openfl_flight_native_host) extends LimeApplicati
 	}
 	#end
 
-	#if (lime >= "8.1.0" && !openfl_flight_native_host)
+	#if ((!lime_flight && lime >= "8.1.0") && !openfl_flight_native_host)
 	@:noCompletion override private function __checkForAllWindowsClosed():Void
 	{
 		if (__windows.length > 0)

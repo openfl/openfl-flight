@@ -2,7 +2,7 @@ package openfl.display;
 
 #if !flash
 import openfl.geom.Matrix;
-#if lime
+#if (!lime_flight && lime)
 import lime.graphics.Canvas2DRenderContext;
 #end
 
@@ -15,24 +15,24 @@ import lime.graphics.Canvas2DRenderContext;
 class CanvasRenderer extends DisplayObjectRenderer
 {
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var context:#if lime Canvas2DRenderContext #else Dynamic #end;
+	public var context:#if (!lime_flight && lime) Canvas2DRenderContext #else Dynamic #end;
 
 	@:noCompletion private var __isDOM:Bool;
 	@:noCompletion private var __tempMatrix:Matrix;
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function new(context:#if lime Canvas2DRenderContext #else Dynamic #end)
+	@:noCompletion private function new(context:#if (!lime_flight && lime) Canvas2DRenderContext #else Dynamic #end)
 	{
 		super();
 		this.context = context;
 		__tempMatrix = new Matrix();
-		#if lime
+		#if (!lime_flight && lime)
 		__type = CANVAS;
 		#end
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	public function applySmoothing(context:#if lime Canvas2DRenderContext #else Dynamic #end, value:Bool):Void
+	public function applySmoothing(context:#if (!lime_flight && lime) Canvas2DRenderContext #else Dynamic #end, value:Bool):Void
 	{
 		#if openfl_flight_web
 		if (context == null) context = this.context;
@@ -41,7 +41,7 @@ class CanvasRenderer extends DisplayObjectRenderer
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	public function setTransform(transform:Matrix, context:#if lime Canvas2DRenderContext #else Dynamic #end = null):Void
+	public function setTransform(transform:Matrix, context:#if (!lime_flight && lime) Canvas2DRenderContext #else Dynamic #end = null):Void
 	{
 		#if openfl_flight_web
 		if (context == null) context = this.context;
@@ -53,7 +53,7 @@ class CanvasRenderer extends DisplayObjectRenderer
 	@:noCompletion private function __renderDrawableMask(object:IBitmapDrawable):Void {}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function __setBlendModeContext(context:#if lime Canvas2DRenderContext #else Dynamic #end, value:BlendMode):Void {}
+	@:noCompletion private function __setBlendModeContext(context:#if (!lime_flight && lime) Canvas2DRenderContext #else Dynamic #end, value:BlendMode):Void {}
 }
 #else
 typedef CanvasRenderer = Dynamic;

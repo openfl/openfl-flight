@@ -45,7 +45,7 @@ import flight.HostWeb as FlightHostWeb;
 #end
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys && !(flight >= "0.6.0" && (hl || cpp)))
+#elseif ((!lime_flight && lime) && sys && !(flight >= "0.6.0" && (hl || cpp)))
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -572,7 +572,7 @@ class FileReference extends EventDispatcher
 		#elseif (clay && sys)
 		__host = cast FlightHostClay.createClayHost();
 		__hostResolved = true;
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		if (LimeApplication.current != null)
 		{
 			__host = cast FlightHostLime.createLimeHost(LimeApplication.current);

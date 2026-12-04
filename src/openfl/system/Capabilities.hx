@@ -2,7 +2,7 @@ package openfl.system;
 
 #if !flash
 import haxe.macro.Compiler;
-#if lime
+#if (!lime_flight && lime)
 import openfl.Lib;
 #end
 #if !(flight >= "0.6.0" && (hl || cpp))
@@ -17,7 +17,7 @@ import flight.types.HasAppLocale as FlightAppLocaleHost;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -667,7 +667,7 @@ import sys.io.Process;
 		return "OpenFL Macintosh";
 		#elseif linux
 		return "OpenFL Linux";
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		var name = lime.system.System.platformName;
 		return "OpenFL" + (name != null ? " " + name : "");
 		#else
@@ -691,7 +691,7 @@ import sys.io.Process;
 		}
 		catch (_:Dynamic) {}
 		return kernelVersion == "" ? "Linux" : "Linux " + kernelVersion;
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		#if (ios || tvos)
 		return lime.system.System.deviceModel;
 		#elseif mac
@@ -712,7 +712,7 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_screenDPI():Float
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		var window = Lib.application != null ? Lib.application.window : null;
 		var screenDPI:Float;
 
@@ -762,7 +762,7 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_screenResolutionX():Float
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		var stage = Lib.current != null ? Lib.current.stage : null;
 		var resolutionX = 0;
 
@@ -791,7 +791,7 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_screenResolutionY():Float
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		var stage = Lib.current != null ? Lib.current.stage : null;
 		var resolutionY = 0;
 
@@ -831,7 +831,7 @@ import sys.io.Process;
 		var host = FlightHostClay.createClayHost();
 		host.app.locale = __createFallbackLocaleHost().app.locale;
 		__flightLocaleHost = cast host;
-		#elseif (lime && sys && !clay)
+		#elseif ((!lime_flight && lime) && sys && !clay)
 		if (LimeApplication.current == null) return __createFallbackLocaleHost();
 		__flightLocaleHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
 		#else

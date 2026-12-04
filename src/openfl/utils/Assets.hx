@@ -10,7 +10,7 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.media.Sound;
 import openfl.text.Font;
-#if lime
+#if (!lime_flight && lime)
 import lime.app.Promise;
 import lime.utils.AssetLibrary as LimeAssetLibrary;
 import lime.utils.Assets as LimeAssets;
@@ -55,13 +55,13 @@ class Assets
 
 	@:noCompletion private static var dispatcher:EventDispatcher #if !macro = new EventDispatcher() #end;
 	private static var libraryBindings:Map<String, AssetLibrary> = new Map();
-	#if !lime
+	#if !(!lime_flight && lime)
 	private static var registeredLibraries:Map<String, AssetLibrary> = new Map();
 	#end
 
 	public static function addEventListener(type:String, listener:Dynamic, useCapture:Bool = false, priority:Int = 0, useWeakReference:Bool = false):Void
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		if (!LimeAssets.onChange.has(LimeAssets_onChange))
 		{
 			LimeAssets.onChange.add(LimeAssets_onChange);
@@ -84,7 +84,7 @@ class Assets
 	**/
 	public static function exists(id:String, type:AssetType = null):Bool
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.exists(id, cast type);
 		#else
 		var symbol = __resolveLibrarySymbol(id);
@@ -135,7 +135,7 @@ class Assets
 			}
 		}
 
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		var image = LimeAssets.getImage(id, false);
 
 		if (image != null)
@@ -156,7 +156,7 @@ class Assets
 		}
 		#end
 
-		#if (!lime && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
 		var asset = __getLibraryAsset(id, AssetType.IMAGE);
 		if (asset != null) return asset;
 		#end
@@ -178,7 +178,7 @@ class Assets
 	**/
 	public static function getBytes(id:String):ByteArray
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.getBytes(id);
 		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 		return __getLibraryAsset(id, AssetType.BINARY);
@@ -207,7 +207,7 @@ class Assets
 			return cache.getFont(id);
 		}
 
-		#if (lime && tools && !display && !macro)
+		#if ((!lime_flight && lime) && tools && !display && !macro)
 		var limeFont = LimeAssets.getFont(id, false);
 
 		if (limeFont != null)
@@ -228,7 +228,7 @@ class Assets
 		}
 		#end
 
-		#if (!lime && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
 		var asset = __getLibraryAsset(id, AssetType.FONT);
 		if (asset != null) return asset;
 		#end
@@ -236,9 +236,9 @@ class Assets
 		return new Font();
 	}
 
-	public static function getLibrary(name:String):#if lime LimeAssetLibrary #else AssetLibrary #end
+	public static function getLibrary(name:String):#if (!lime_flight && lime) LimeAssetLibrary #else AssetLibrary #end
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.getLibrary(name);
 		#else
 		if (name == null || name == "") name = "default";
@@ -258,7 +258,7 @@ class Assets
 	**/
 	public static function getMovieClip(id:String):MovieClip
 	{
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		var libraryName = id.substring(0, id.indexOf(":"));
 		var symbolName = id.substr(id.indexOf(":") + 1);
 		var limeLibrary = getLibrary(libraryName);
@@ -291,7 +291,7 @@ class Assets
 		}
 		#end
 
-		#if !lime
+		#if !(!lime_flight && lime)
 		var symbol = __resolveLibrarySymbol(id);
 		if (symbol.library != null
 			&& symbol.library.exists(symbol.id, cast AssetType.MOVIE_CLIP)
@@ -306,7 +306,7 @@ class Assets
 
 	public static function getMusic(id:String, useCache:Bool = true):Sound
 	{
-		#if (lime_vorbis && lime > "7.9.0")
+		#if (lime_vorbis && (!lime_flight && lime > "7.9.0"))
 		var path = getPath(id);
 		var vorbisFile = VorbisFile.fromFile(path);
 		if (vorbisFile != null)
@@ -339,7 +339,7 @@ class Assets
 	**/
 	public static function getPath(id:String):String
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.getPath(id);
 		#else
 		var symbol = __resolveLibrarySymbol(id);
@@ -372,7 +372,7 @@ class Assets
 			}
 		}
 
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		var buffer = LimeAssets.getAudioBuffer(id, false);
 
 		if (buffer != null)
@@ -392,7 +392,7 @@ class Assets
 		}
 		#end
 
-		#if (!lime && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
 		var asset = __getLibraryAsset(id, AssetType.SOUND);
 		if (asset != null) return asset;
 		#end
@@ -412,7 +412,7 @@ class Assets
 	**/
 	public static function getText(id:String):String
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.getText(id);
 		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 		return __getLibraryAsset(id, AssetType.TEXT);
@@ -428,7 +428,7 @@ class Assets
 
 	public static function hasLibrary(name:String):Bool
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.hasLibrary(name);
 		#else
 		if (name == null || name == "") name = "default";
@@ -503,7 +503,7 @@ class Assets
 			}
 		}
 
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		var libraryName = id.substring(0, id.indexOf(":"));
 		var symbolName = id.substr(id.indexOf(":") + 1);
 		var library = getLibrary(libraryName);
@@ -514,7 +514,7 @@ class Assets
 		}
 
 		return false;
-		#elseif !lime
+		#elseif !(!lime_flight && lime)
 		var symbol = __resolveLibrarySymbol(id);
 		return symbol.library != null && symbol.library.isLocal(symbol.id, cast type);
 		#else
@@ -524,7 +524,7 @@ class Assets
 
 	@:analyzer(ignore) private static function isValidBitmapData(bitmapData:BitmapData):Bool
 	{
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		#if flash
 		try
 		{
@@ -560,7 +560,7 @@ class Assets
 	**/
 	public static function list(type:AssetType = null):Array<String>
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.list(cast type);
 		#else
 		var result:Array<String> = [];
@@ -590,7 +590,7 @@ class Assets
 	{
 		if (useCache == null) useCache = true;
 
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		var promise = new Promise<BitmapData>();
 
 		if (useCache && cache.enabled && cache.hasBitmapData(id))
@@ -650,7 +650,7 @@ class Assets
 	**/
 	public static function loadBytes(id:String):Future<ByteArray>
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		var promise = new Promise<ByteArray>();
 		var future = LimeAssets.loadBytes(id);
 
@@ -683,7 +683,7 @@ class Assets
 	{
 		if (useCache == null) useCache = true;
 
-		#if (lime && tools && !display && !macro)
+		#if ((!lime_flight && lime) && tools && !display && !macro)
 		var promise = new Promise<Font>();
 
 		if (useCache && cache.enabled && cache.hasFont(id))
@@ -727,7 +727,7 @@ class Assets
 	**/
 	public static function loadLibrary(name:String):#if java Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeAssets.loadLibrary(name).then(function(library)
 		{
 			var _library:AssetLibrary = null;
@@ -772,7 +772,7 @@ class Assets
 	{
 		if (useCache == null) useCache = true;
 
-		#if lime
+		#if (!lime_flight && lime)
 		#if !html5
 		var promise = new Promise<Sound>();
 
@@ -826,7 +826,7 @@ class Assets
 	**/
 	public static function loadMovieClip(id:String):Future<MovieClip>
 	{
-		#if (lime && tools && !display)
+		#if ((!lime_flight && lime) && tools && !display)
 		var promise = new Promise<MovieClip>();
 
 		var libraryName = id.substring(0, id.indexOf(":"));
@@ -876,7 +876,7 @@ class Assets
 	{
 		if (useCache == null) useCache = true;
 
-		#if lime
+		#if (!lime_flight && lime)
 		var promise = new Promise<Sound>();
 
 		LimeAssets.loadAudioBuffer(id, useCache)
@@ -925,7 +925,7 @@ class Assets
 	**/
 	public static function loadText(id:String):Future<String>
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		var future = LimeAssets.loadText(id);
 		return future;
 		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
@@ -952,7 +952,7 @@ class Assets
 	**/
 	public static function registerLibrary(name:String, library:AssetLibrary):Void
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		LimeAssets.registerLibrary(name, library);
 		#else
 		if (name == null || name == "") name = "default";
@@ -987,7 +987,7 @@ class Assets
 		return value;
 	}
 
-	#if !lime
+	#if !(!lime_flight && lime)
 	#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 	private static function __getLibraryAsset(id:String, type:AssetType):Dynamic
 	{
@@ -1019,7 +1019,7 @@ class Assets
 
 	public static function unloadLibrary(name:String):Void
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		LimeAssets.unloadLibrary(name);
 		#else
 		if (name == null || name == "") name = "default";

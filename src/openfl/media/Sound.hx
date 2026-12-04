@@ -35,7 +35,7 @@ import flight._internal._UInt8Array as FlightUInt8Array;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -53,7 +53,7 @@ import openfl.utils.Future;
 #if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 import openfl.utils.Promise;
 #end
-#if lime
+#if (!lime_flight && lime)
 import lime.media.AudioBuffer;
 #end
 
@@ -133,7 +133,7 @@ class Sound extends EventDispatcher
 		__urlLoading = false;
 	}
 
-	#if lime
+	#if (!lime_flight && lime)
 	public static function fromAudioBuffer(buffer:AudioBuffer):Sound
 	{
 		var sound = new Sound();
@@ -604,7 +604,7 @@ class Sound extends EventDispatcher
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __defer(callback:Void->Void):Void
 	{
-		#if (clay || lime || js)
+		#if (clay || (!lime_flight && lime) || js)
 		callback();
 		#else
 		haxe.Timer.delay(callback, 0);
@@ -621,7 +621,7 @@ class Sound extends EventDispatcher
 		#elseif (clay && sys)
 		__netHost = cast FlightHostClay.createClayHost();
 		__netHostResolved = true;
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		if (LimeApplication.current != null)
 		{
 			__netHost = cast FlightHostLime.createLimeHost(LimeApplication.current);

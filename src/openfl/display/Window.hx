@@ -44,7 +44,7 @@ import haxe.ds.ObjectMap;
 #end
 #end
 #end
-#if (lime && !openfl_flight_native_host)
+#if ((!lime_flight && lime) && !openfl_flight_native_host)
 import lime.app.Application;
 import lime.graphics.RenderContext;
 import lime.graphics.RenderContextType;
@@ -78,9 +78,9 @@ import lime.ui.WindowAttributes;
 #end
 @:access(openfl.display3D.Context3D)
 @SuppressWarnings("checkstyle:FieldDocComment")
-class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
+class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends LimeWindow #end
 {
-	#if (!lime || openfl_flight_native_host)
+	#if (!(!lime_flight && lime) || openfl_flight_native_host)
 	public var application(default, null):Application;
 	#if (openfl_flight_web || openfl_flight_native_host)
 	public var context:flighthost.RenderContext;
@@ -148,6 +148,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 
 	#if !flash
 	#if (openfl_flight_web || openfl_flight_native_host)
+	private var __sharedWindow:flighthost.WindowHost;
 	private var __closing = false;
 	private var __drawingStage = false;
 	private final __pointerClicks:Map<Int, {x:Float, y:Float, timeStamp:Float, count:Int}> = [];
@@ -170,7 +171,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
 	@:noCompletion private var __flightRenderState:Dynamic;
-	#if (lime && !openfl_flight_native_host)
+	#if ((!lime_flight && lime) && !openfl_flight_native_host)
 	private var __stage3DRendered:Bool;
 	#end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
@@ -186,10 +187,10 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	#end
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function new(application:Application, attributes:#if (lime && !openfl_flight_native_host) WindowAttributes #else Dynamic #end)
+	@:noCompletion private function new(application:Application, attributes:#if ((!lime_flight && lime) && !openfl_flight_native_host) WindowAttributes #else Dynamic #end)
 	{
 		var normalizedAttributes:Dynamic = attributes == null ? {} : attributes;
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		super(application, attributes);
 		#else
 		this.application = application;
@@ -224,7 +225,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		__flightHost = openfl.display.Application.__getFlightHost(cast application);
 		__flightWindow = FlightApplication.createApplicationWindow();
 		#end
-		#if lime
+		#if (!lime_flight && lime)
 		__flightWindow.title = title;
 		__flightWindow.x = x;
 		__flightWindow.y = y;
@@ -327,7 +328,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			stage.scaleMode = StageScaleMode.SHOW_ALL;
 		}
 
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		application.addModule(stage);
 		#elseif openfl_flight_web
 		__startWebWindow();
@@ -335,6 +336,8 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			stage.__refreshMouseCursor();
 			__desktopHost.input.subscribePointer(__onDesktopPointer);
 			__desktopHost.input.events.subscribeFocus(__onDesktopFocus);
+			__sharedWindow = __makeSharedWindow(__desktopHost.input.events);
+			__desktopHost.input.window = __sharedWindow;
 			#if openfl_flight_desktop_keyboard
 			__desktopHost.input.subscribeKeyboard(__onDesktopKeyboard);
 			#end
@@ -407,8 +410,14 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		var element:js.html.Element = Reflect.field(__attributes, "element");
 		if (__flightWindow.resizable && element != null && element != canvas)
 			__webWindow.fitTo(element, Reflect.field(__attributes, "allowHighDPI") == true);
+		__sharedWindow = __makeSharedWindow(__webWindow.input.events);
+		__webWindow.input.window = __sharedWindow;
 		FlightSignals.connectSignal(__flightWindow.onResize, cast function():Void {
-			if (stage != null) stage.__resize();
+			if (stage != null)
+			{
+				stage.__resize();
+				__sharedWindow.resized.dispatch(__windowMetrics());
+			}
 		});
 		FlightSignals.connectSignal(input.onPointerDown, event -> __onWebPointer(event, 1));
 		FlightSignals.connectSignal(input.onPointerUp, event -> __onWebPointer(event, 2));
@@ -572,6 +581,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 
 	private function __onWebFrame(delta:Int):Void
 	{
+		__sharedWindow.update.dispatch(delta);
 		final currentStage = stage;
 		if (currentStage == null) return;
 		final allowHighDPI = Reflect.field(__attributes, "allowHighDPI") == true;
@@ -711,6 +721,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		__fullscreen = fullscreen;
 		if (fullscreenChanged) current.__syncWindowFullscreen();
 		else if (resized) current.__resize();
+		if (stage == current && resized) __sharedWindow.resized.dispatch(__windowMetrics());
 		if (stage == current && current.nativeWindow != null)
 		{
 			if (moved) current.nativeWindow.window_onMove(__x, __y);
@@ -773,6 +784,8 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	private function __onDesktopFrame(delta:Int):Bool
 	{
 		__syncDesktopBounds();
+		if (stage == null) return false;
+		__sharedWindow.update.dispatch(delta);
 		if (stage == null) return false;
 		__drawStage(__advanceDisplayFrame(delta));
 		return stage != null;
@@ -873,6 +886,20 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		return count;
 	}
 
+	private inline function __windowMetrics():flighthost.WindowHost.WindowMetrics
+		return {width: width, height: height, scale: scale};
+
+	private function __makeSharedWindow(events:flighthost.WindowEvents):flighthost.WindowHost
+	{
+		return new flighthost.WindowHost(events, {
+			measure: __windowMetrics,
+			context: () -> context,
+			resize: resize,
+			close: close,
+			exitCode: #if openfl_flight_native_host () -> @:privateAccess application.__desktopExitCode #else () -> 0 #end
+		});
+	}
+
 	private function __deactivateClosingStage(current:Stage):haxe.Exception
 	{
 		try
@@ -887,7 +914,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	}
 	#end
 
-	#if (lime && !flash && !openfl_flight_native_host)
+	#if ((!lime_flight && lime) && !flash && !openfl_flight_native_host)
 	@:noCompletion private function __attachFlightWindow():Void
 	{
 		if (__flightWindow == null) return;
@@ -1057,7 +1084,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 
 	#end
 
-	#if (openfl_flight_web || openfl_flight_native_host || (lime && !flash))
+	#if (openfl_flight_web || openfl_flight_native_host || ((!lime_flight && lime) && !flash))
 	private function __renderStage3D():Void
 	{
 		for (layer in stage.stage3Ds)
@@ -1077,7 +1104,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	}
 	#end
 
-	#if (lime && !flash && !openfl_flight_native_host)
+	#if ((!lime_flight && lime) && !flash && !openfl_flight_native_host)
 	@:noCompletion private function __syncFlightCSSFilters(obj:DisplayObject):Void
 	{
 		if (obj.__flightNode != null)
@@ -1257,10 +1284,10 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 	}
 	#end
 
-	#if (lime && !openfl_flight_native_host) override #end
+	#if ((!lime_flight && lime) && !openfl_flight_native_host) override #end
 	public function focus():Void
 	{
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		super.focus();
 		#elseif openfl_flight_web
 		if (stage != null) __webWindow.canvas.focus();
@@ -1271,10 +1298,10 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		#end
 	}
 
-	#if (lime && !openfl_flight_native_host) override #end
+	#if ((!lime_flight && lime) && !openfl_flight_native_host) override #end
 	public function move(x:Int, y:Int):Void
 	{
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		super.move(x, y);
 		#elseif openfl_flight_web
 		if (stage != null) FlightApplication.setWindowPosition(FlightHostWeb.webHostWindowGeometry, __flightWindow, x, y);
@@ -1283,16 +1310,16 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, x, y);
 		#end
-		#if (!lime && !openfl_flight_native_host)
+		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
 		__x = x;
 		__y = y;
 		#end
 	}
 
-	#if (lime && !openfl_flight_native_host) override #end
+	#if ((!lime_flight && lime) && !openfl_flight_native_host) override #end
 	public function resize(width:Int, height:Int):Void
 	{
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		super.resize(width, height);
 		#elseif openfl_flight_web
 		if (stage != null && (this.width != width || this.height != height))
@@ -1305,19 +1332,19 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, width, height);
 		#end
-		#if (!lime && !openfl_flight_native_host)
+		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
 		__width = width;
 		__height = height;
 		#end
 	}
 
-	#if (lime && !openfl_flight_native_host) override #end
+	#if ((!lime_flight && lime) && !openfl_flight_native_host) override #end
 	public function close():Void
 	{
 		#if (openfl_flight_web || openfl_flight_native_host)
 		if (__closing) return;
 		#end
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		super.close();
 		if (onClose.canceled)
 		{
@@ -1341,7 +1368,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			FlightApplication.disposeApplicationWindow(__flightWindow);
 		}
 		#end
-		#if (!flash && lime && !openfl_flight_native_host)
+		#if (!flash && (!lime_flight && lime) && !openfl_flight_native_host)
 		application.removeModule(stage);
 		#end
 		stage = null;
@@ -1433,7 +1460,7 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 		}
 		return __maximized;
 	}
-	#elseif !lime
+	#elseif !(!lime_flight && lime)
 	@:noCompletion private function get_frameRate():Float return __flightWindow == null ? frameRate : __frameRate;
 	@:noCompletion private function set_frameRate(value:Float):Float
 	{

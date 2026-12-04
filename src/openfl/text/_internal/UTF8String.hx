@@ -1,6 +1,6 @@
 package openfl.text._internal;
 
-#if (!haxe4 && lime)
+#if (!haxe4 && (!lime_flight && lime))
 typedef UTF8String = lime.text.UTF8String;
 #else
 typedef UTF8String = String;

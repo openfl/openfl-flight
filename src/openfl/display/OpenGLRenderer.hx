@@ -7,7 +7,7 @@ import openfl.display._internal.FlightWebOpenGLShaders;
 #end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
-#if lime
+#if (!lime_flight && lime)
 import lime.graphics.WebGLRenderContext;
 import lime.math.Matrix4;
 #end
@@ -21,7 +21,7 @@ import lime.math.Matrix4;
 class OpenGLRenderer extends DisplayObjectRenderer
 {
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var gl:#if lime WebGLRenderContext #else Dynamic #end;
+	public var gl:#if (!lime_flight && lime) WebGLRenderContext #else Dynamic #end;
 
 	#if openfl_flight_web
 	private var __webShaders:FlightWebOpenGLShaders;
@@ -44,7 +44,7 @@ class OpenGLRenderer extends DisplayObjectRenderer
 		super();
 		__context3D = context;
 		__defaultRenderTarget = defaultRenderTarget;
-		#if lime
+		#if (!lime_flight && lime)
 		__type = OPENGL;
 		#end
 	}
@@ -81,7 +81,7 @@ class OpenGLRenderer extends DisplayObjectRenderer
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	public function getMatrix(transform:Matrix):#if lime Matrix4 #else Dynamic #end
+	public function getMatrix(transform:Matrix):#if (!lime_flight && lime) Matrix4 #else Dynamic #end
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) return __webShaders.getMatrix(transform);

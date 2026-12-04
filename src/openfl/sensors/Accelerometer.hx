@@ -20,7 +20,7 @@ import haxe.Timer;
 import openfl.errors.ArgumentError;
 import openfl.events.AccelerometerEvent;
 import openfl.events.EventDispatcher;
-#if lime
+#if (!lime_flight && lime)
 import lime.system.Sensor;
 import lime.system.SensorType;
 #end
@@ -155,7 +155,7 @@ class Accelerometer extends EventDispatcher
 	{
 		if (!initialized)
 		{
-			#if lime
+			#if (!lime_flight && lime)
 			var sensors = Sensor.getSensors(SensorType.ACCELEROMETER);
 
 			if (sensors.length > 0)

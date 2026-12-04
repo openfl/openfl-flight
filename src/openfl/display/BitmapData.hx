@@ -59,7 +59,7 @@ import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.Future;
 import openfl.utils.Object;
-#if lime
+#if (!lime_flight && lime)
 import lime.graphics.Image;
 import lime.graphics.cairo.CairoImageSurface;
 #end
@@ -90,7 +90,7 @@ class BitmapData implements IBitmapDrawable
 
 	public var height(default, null):Int;
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var image(default, null):#if lime Image #else Dynamic #end;
+	public var image(default, null):#if (!lime_flight && lime) Image #else Dynamic #end;
 	@:beta public var readable(default, null):Bool;
 	public var rect(default, null):Rectangle;
 	public var transparent(default, null):Bool;
@@ -798,7 +798,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decodeBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
-		#elseif (lime && !(js && html5))
+		#elseif ((!lime_flight && lime) && !(js && html5))
 		return fromImage(Image.fromBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
 		#else
 		return null;
@@ -809,7 +809,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decode(bytes), rawAlpha) ?? new BitmapData(0, 0, true, 0);
-		#elseif (lime && !(js && html5))
+		#elseif ((!lime_flight && lime) && !(js && html5))
 		final image = Image.fromBytes(bytes);
 		if (image != null && image.buffer != null && rawAlpha != null)
 		{
@@ -844,7 +844,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decodeFile(path));
-		#elseif (lime && !(js && html5))
+		#elseif ((!lime_flight && lime) && !(js && html5))
 		return fromImage(Image.fromFile(path));
 		#else
 		return null;
@@ -861,7 +861,7 @@ class BitmapData implements IBitmapDrawable
 	}
 	#end
 
-	#if lime
+	#if (!lime_flight && lime)
 	public static function fromImage(image:Image, transparent:Bool = true):BitmapData
 	{
 		if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return null;
@@ -950,7 +950,7 @@ class BitmapData implements IBitmapDrawable
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:dox(hide) public function getSurface():#if lime CairoImageSurface #else Dynamic #end
+	@:dox(hide) public function getSurface():#if (!lime_flight && lime) CairoImageSurface #else Dynamic #end
 	{
 		#if (lime_cairo && lime_cffi && !js)
 		if (!readable || __bitmap == null || width == 0 || height == 0) return null;

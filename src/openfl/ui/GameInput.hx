@@ -25,7 +25,7 @@ import js.Browser;
 #elseif clay
 import clay.Clay;
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif lime
+#elseif (!lime_flight && lime)
 import flight.hostLime.HostLime as FlightHostLime;
 import flight.hostLime.LimeInput as FlightLimeInput;
 import lime.app.Application as LimeApplication;
@@ -123,7 +123,7 @@ import openfl.events.GameInputEvent;
 		super();
 
 		__instances.push(this);
-		#if ((js && flight_esm) || ((lime || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
+		#if ((js && flight_esm) || (((!lime_flight && lime) || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 	}
@@ -132,7 +132,7 @@ import openfl.events.GameInputEvent;
 	public override function addEventListener<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false, priority:Int = 0,
 			useWeakReference:Bool = false):Void
 	{
-		#if ((js && flight_esm) || ((lime || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
+		#if ((js && flight_esm) || (((!lime_flight && lime) || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 		super.addEventListener(type, listener, useCapture, priority, useWeakReference);
@@ -161,7 +161,7 @@ import openfl.events.GameInputEvent;
 	**/
 	public static function getDeviceAt(index:Int):GameInputDevice
 	{
-		#if ((js && flight_esm) || ((lime || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
+		#if ((js && flight_esm) || (((!lime_flight && lime) || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 		if (index >= 0 && index < __deviceList.length)
@@ -228,7 +228,7 @@ import openfl.events.GameInputEvent;
 		{
 			if (gamepad != null && gamepad.connected) __onGamepadConnect(gamepad.index, gamepad.id);
 		}
-		#elseif (lime && !(js && html5))
+		#elseif ((!lime_flight && lime) && !(js && html5))
 		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(manager);
 		#else
 		var source = __getFlightInputSource();
@@ -251,7 +251,7 @@ import openfl.events.GameInputEvent;
 		FlightHostClay.createClayHost();
 		__flightInputSource = cast Clay.app;
 		__flightInputSourceResolved = true;
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		if (LimeApplication.current != null && LimeApplication.current.window != null)
 		{
 			FlightHostLime.createLimeHost(LimeApplication.current);

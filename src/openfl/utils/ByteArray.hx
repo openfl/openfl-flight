@@ -28,7 +28,7 @@ import haxe.Unserializer;
 import openfl.errors.EOFError;
 import openfl.errors.RangeError;
 import openfl.net.ObjectEncoding;
-#if ((!lime && js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp)))
+#if ((!(!lime_flight && lime) && js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp)))
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
 import openfl.events.ProgressEvent;
@@ -44,7 +44,7 @@ import openfl.utils._internal.format.amf3.AMF3Reader;
 import openfl.utils._internal.format.amf3.AMF3Tools;
 import openfl.utils._internal.format.amf3.AMF3Value;
 import openfl.utils._internal.format.amf3.AMF3Writer;
-#if lime
+#if (!lime_flight && lime)
 import lime.system.System;
 import lime.utils.ArrayBuffer;
 import lime.utils.BytePointer;
@@ -128,7 +128,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	**/
 	public static var defaultObjectEncoding(get, set):ObjectEncoding;
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:noCompletion private static var __bytePointer = new BytePointer();
 	#end
 
@@ -305,7 +305,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		this.deflate();
 	}
 
-	#if (lime || (js && openfljs))
+	#if ((!lime_flight && lime) || (js && openfljs))
 	/**
 		Converts an ArrayBuffer into a ByteArray.
 
@@ -390,7 +390,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	**/
 	public static function fromFile(path:String):ByteArray
 	{
-		#if (lime && !(flight >= "0.6.0" && (hl || cpp)))
+		#if ((!lime_flight && lime) && !(flight >= "0.6.0" && (hl || cpp)))
 		return LimeBytes.fromFile(path);
 		#elseif sys
 		if (path == null) return null;
@@ -407,7 +407,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		#end
 	}
 
-	#if lime
+	#if (!lime_flight && lime)
 	/**
 		Converts a Lime Bytes object into a ByteArray.
 
@@ -468,7 +468,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	**/
 	public static function loadFromBytes(bytes:Bytes):Future<ByteArray>
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return LimeBytes.loadFromBytes(bytes).then(function(limeBytes:LimeBytes)
 		{
 			var byteArray:ByteArray = limeBytes;
@@ -492,7 +492,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	**/
 	public static function loadFromFile(path:String):Future<ByteArray>
 	{
-		#if (lime && !(flight >= "0.6.0" && (hl || cpp)))
+		#if ((!lime_flight && lime) && !(flight >= "0.6.0" && (hl || cpp)))
 		return LimeBytes.loadFromFile(path).then(function(limeBytes:LimeBytes)
 		{
 			var byteArray:ByteArray = limeBytes;
@@ -786,7 +786,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		return value;
 	}
 
-	#if lime
+	#if (!lime_flight && lime)
 	/**
 		Converts a ByteArray into an ArrayBuffer.
 
@@ -807,7 +807,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	}
 	#end
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:to @:noCompletion private static function toBytePointer(byteArray:ByteArray):BytePointer
 	{
 		#if !display
@@ -817,7 +817,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	}
 	#end
 
-	#if lime
+	#if (!lime_flight && lime)
 	#if (sys || display)
 	@:to @:noCompletion private static function toDataPointer(byteArray:ByteArray):DataPointer
 	{
@@ -852,7 +852,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	}
 	#end
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:to @:noCompletion private static function toLimeBytes(byteArray:ByteArray):LimeBytes
 	{
 		#if display
@@ -1309,9 +1309,9 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 			case CompressionAlgorithm.LZMA:
 				#if (flight >= "0.6.0")
 				__compressLzmaWithFlight(source);
-				#elseif (lime && lime_cffi)
+				#elseif ((!lime_flight && lime) && lime_cffi)
 				(source : LimeBytes).compress(lime.utils.CompressionAlgorithm.LZMA);
-				#elseif (lime && js && html5)
+				#elseif ((!lime_flight && lime) && js && html5)
 				var compressed = LimeLzmaWorker.compress(new js.lib.Uint8Array(source.getData()), 5);
 				Bytes.ofData(new js.lib.Uint8Array(compressed).buffer);
 				#else
@@ -1641,9 +1641,9 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 			case CompressionAlgorithm.LZMA:
 				#if (flight >= "0.6.0")
 				__inflateLzmaWithFlight(source);
-				#elseif (lime && lime_cffi)
+				#elseif ((!lime_flight && lime) && lime_cffi)
 				(source : LimeBytes).decompress(lime.utils.CompressionAlgorithm.LZMA);
-				#elseif (lime && js && html5)
+				#elseif ((!lime_flight && lime) && js && html5)
 				var inflated = LimeLzmaWorker.decompress(new js.lib.Uint8Array(source.getData()));
 				Std.isOfType(inflated, String) ? Bytes.ofString(inflated) : Bytes.ofData(new js.lib.Uint8Array(cast inflated).buffer);
 				#else
@@ -2036,7 +2036,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		{
 			#if openfl_big_endian
 			__defaultEndian = BIG_ENDIAN;
-			#elseif lime
+			#elseif (!lime_flight && lime)
 			if (System.endianness == LITTLE_ENDIAN)
 			{
 				__defaultEndian = LITTLE_ENDIAN;
@@ -2081,7 +2081,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	#end
 }
 
-#if (js && lime && html5 && flight < "0.6.0")
+#if (js && (!lime_flight && lime) && html5 && flight < "0.6.0")
 @:native("LZMA")
 private extern class LimeLzmaWorker
 {

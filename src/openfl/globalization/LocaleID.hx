@@ -64,7 +64,7 @@ package openfl.globalization;
 			// Lime's Locale.currentLocale uses navigator.language, which may
 			// not be the right choice when using JS Intl types
 			requestedLocaleIDName = untyped Intl.DateTimeFormat().resolvedOptions().locale;
-			#elseif lime
+			#elseif (!lime_flight && lime)
 			requestedLocaleIDName = lime.system.Locale.currentLocale;
 			#elseif openfl_flight_desktop_locale
 			requestedLocaleIDName = openfl.system._internal.NativeDesktopLocale.get() ?? openfl.system.Capabilities.language;

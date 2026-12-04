@@ -874,7 +874,7 @@ class NativeWindow extends EventDispatcher
 		@see `NativeWindow.width`
 		@see `NativeWindow.height`
 	**/
-	#if (lime >= "8.1.0") public #else private #end var minSize(get, set):Point;
+	#if ((!lime_flight && lime >= "8.1.0")) public #else private #end var minSize(get, set):Point;
 
 	@:noCompletion private function get_minSize():Point
 	{
@@ -933,7 +933,7 @@ class NativeWindow extends EventDispatcher
 		@see `NativeWindow.width`
 		@see `NativeWindow.height`
 	**/
-	#if (lime >= "8.1.0") public #else private #end var maxSize(get, set):Point;
+	#if ((!lime_flight && lime >= "8.1.0")) public #else private #end var maxSize(get, set):Point;
 
 	@:noCompletion private function get_maxSize():Point
 	{

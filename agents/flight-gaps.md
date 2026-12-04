@@ -20,6 +20,17 @@ into ARGB pixels so dimensions and pixels are available synchronously in the
 Bitmap constructor. MP3 constructs a Sound, with decoding handled by the
 existing asynchronous browser path. SWF symbol embedding remains open.
 
+## Lime Application and Window startup
+
+The shared window binding exposes the existing Flight host to the Lime
+application and window facades. Both facades share the render context,
+dimensions, focus, resize, close and frame updates. The CLI binds the Lime
+application after creating the OpenFL window and before calling the user entry.
+
+The Lime-flight profile uses Flight display and resource paths on OpenFL.
+Lime 8.3.2's typed events and byte views supply callback priority,
+cancellation, and buffer conventions independently of the host.
+
 ## Lime CLI on Flight
 
 The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,

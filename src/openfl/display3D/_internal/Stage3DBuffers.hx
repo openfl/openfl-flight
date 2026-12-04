@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if ((lime || (js && html5) || (openfl_flight_native_host && (hl || cpp))) && !flash)
+#if (((!lime_flight && lime) || (js && html5) || (openfl_flight_native_host && (hl || cpp))) && !flash)
 #if (openfl_flight_native_host && (hl || cpp))
 import openfl.display3D._internal.NativeStage3DBufferBackend.NativeStage3DBufferTarget as GlRenderTarget;
 #elseif (js && flight_esm)

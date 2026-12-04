@@ -8,7 +8,7 @@ import openfl.display.MovieClip;
 import openfl.net.URLLoader;
 import openfl.net.URLRequest;
 import openfl.net._internal.ClassAliases;
-#if lime
+#if (!lime_flight && lime)
 import lime.system.System;
 #end
 #if (js && html5)
@@ -227,7 +227,7 @@ class Lib
 	**/
 	public static function getTimer():Int
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		#if flash
 		return flash.Lib.getTimer();
 		#else
@@ -266,7 +266,7 @@ class Lib
 	**/
 	public static function describeType(value:Dynamic):Xml
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		#if flash
 		return Xml.parse(flash.Lib.describeType(value).toString());
 		#else
@@ -442,7 +442,7 @@ class Lib
 
 		#if flash
 		return flash.Lib.getURL(request, window);
-		#elseif (lime || openfl_flight_desktop_window)
+		#elseif ((!lime_flight && lime) || openfl_flight_desktop_window)
 		var uri = request.url;
 
 		if (Type.typeof(request.data) == Type.ValueType.TObject)
@@ -466,7 +466,7 @@ class Lib
 			}
 		}
 
-		#if lime
+		#if (!lime_flight && lime)
 		System.openURL(uri, window);
 		#else
 		openfl.display._internal.FlightDesktopWindowGeometry.openURL(uri);

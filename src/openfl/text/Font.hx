@@ -26,7 +26,7 @@ import openfl.text._internal.FontFamily;
 #end
 import openfl.utils.ByteArray;
 import openfl.utils.Future;
-#if lime
+#if (!lime_flight && lime)
 import lime.text.Font as LimeFont;
 #end
 
@@ -42,7 +42,7 @@ import lime.text.Font as LimeFont;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
-class Font #if lime extends LimeFont #end
+class Font #if (!lime_flight && lime) extends LimeFont #end
 {
 	/**
 		The name of an embedded font.
@@ -89,7 +89,7 @@ class Font #if lime extends LimeFont #end
 
 	public function new(name:String = null)
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		super(name);
 		#end
 		#if (flight >= "0.6.0" && (hl || cpp))
@@ -115,7 +115,7 @@ class Font #if lime extends LimeFont #end
 	**/
 	public static function enumerateFonts(enumerateDeviceFonts:Bool = false):Array<Font>
 	{
-		#if (lime && native)
+		#if ((!lime_flight && lime) && native)
 		if (enumerateDeviceFonts)
 		{
 			var _allFonts = __registeredFonts.copy();
@@ -188,7 +188,7 @@ class Font #if lime extends LimeFont #end
 		return font;
 		#else
 		var font = new Font();
-		#if lime
+		#if (!lime_flight && lime)
 		font.__fromBytes(bytes);
 		#end
 
@@ -251,7 +251,7 @@ class Font #if lime extends LimeFont #end
 		return font;
 		#else
 		var font = new Font();
-		#if lime
+		#if (!lime_flight && lime)
 		font.__fromFile(path);
 		#end
 
@@ -305,7 +305,7 @@ class Font #if lime extends LimeFont #end
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		final font = fromBytes(bytes);
 		return font != null ? Future.withValue(font) : cast Future.withError("Cannot load font from bytes");
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		return LimeFont.loadFromBytes(bytes).then(function(limeFont)
 		{
 			var font = new Font();
@@ -340,7 +340,7 @@ class Font #if lime extends LimeFont #end
 		#else
 		return future;
 		#end
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		return LimeFont.loadFromFile(path).then(function(limeFont)
 		{
 			var font = new Font();
@@ -389,7 +389,7 @@ class Font #if lime extends LimeFont #end
 		final font = new Font(path);
 		font.fontType = FontType.DEVICE;
 		return Future.withValue(font);
-		#elseif lime
+		#elseif (!lime_flight && lime)
 		return LimeFont.loadFromName(path).then(function(limeFont)
 		{
 			var font = new Font();
@@ -457,7 +457,7 @@ class Font #if lime extends LimeFont #end
 		for (face in __registeredFonts)
 		{
 			if (face == null) continue;
-			final path = face.__loadedPath #if lime ?? face.__fontPath #end;
+			final path = face.__loadedPath #if (!lime_flight && lime) ?? face.__fontPath #end;
 			if (path != null && (path == name || haxe.io.Path.withoutDirectory(path) == name) && __canUseTextFace(face, embeddedOnly))
 				return {family: face.__loadedFamily ?? face.fontName, namedStyle: false};
 		}
@@ -485,7 +485,7 @@ class Font #if lime extends LimeFont #end
 		if (face.fontType != FontType.EMBEDDED) return !embeddedOnly;
 		#if (js && flight_esm)
 		return face.__flightFont.face != null;
-		#elseif (lime && native)
+		#elseif ((!lime_flight && lime) && native)
 		return face.__loadedFamily != null || face.__initialize();
 		#else
 		return true;
@@ -544,7 +544,7 @@ class Font #if lime extends LimeFont #end
 	}
 	#end
 
-	#if lime
+	#if (!lime_flight && lime)
 	@:noCompletion private function __fromLimeFont(font:LimeFont):Void
 	{
 		__copyFrom(font);
@@ -561,7 +561,7 @@ class Font #if lime extends LimeFont #end
 
 	@:noCompletion private function __initialize():Bool
 	{
-		#if (lime && native)
+		#if ((!lime_flight && lime) && native)
 		if (!__initialized)
 		{
 			if (src != null)
@@ -588,7 +588,7 @@ class Font #if lime extends LimeFont #end
 	// Get & Set Methods
 	@:noCompletion private inline function get_fontName():String
 	{
-		#if lime
+		#if (!lime_flight && lime)
 		return name;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		return __fontName;
@@ -600,13 +600,13 @@ class Font #if lime extends LimeFont #end
 	@:noCompletion private inline function set_fontName(value:String):String
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if lime
+		#if (!lime_flight && lime)
 		name = value;
 		#end
 		return __fontName = value;
 		#else
 		__flightFont.family = value;
-		#if lime
+		#if (!lime_flight && lime)
 		return name = value;
 		#else
 		return value;

@@ -1,6 +1,6 @@
 package openfl.utils;
 
-#if !lime
+#if !(!lime_flight && lime)
 /**
 	`Promise` is an implementation of Futures and Promises, with the exception that
 	in addition to "success" and "failure" states (represented as "complete" and "error"),

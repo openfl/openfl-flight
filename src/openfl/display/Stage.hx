@@ -39,7 +39,7 @@ import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 import openfl.Vector;
-#if (lime && !openfl_flight_native_host)
+#if ((!lime_flight && lime) && !openfl_flight_native_host)
 import lime.app.Application;
 import lime.app.IModule;
 import lime.ui.KeyCode;
@@ -69,7 +69,7 @@ private typedef Element = Dynamic;
 @:access(openfl.events.UncaughtErrorEvents)
 @:access(openfl.ui.Keyboard)
 @:access(openfl.ui.Mouse)
-class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_host) implements IModule #end
+class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openfl_flight_native_host) implements IModule #end
 {
 	/**
 		Whether the application supports changes in the stage orientation (and
@@ -831,7 +831,7 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 		{
 			addChild(openfl.Lib.current);
 		}
-		#if (!lime && !openfl_flight_native_host)
+		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
 		if (window != null && window.onFullscreen != null)
 		{
 			FlightSignals.connectSignal(cast window.onFullscreen, cast __onFlightWindowFullscreen);
@@ -970,7 +970,7 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 		__dispatchEvent(new FullScreenEvent(FullScreenEvent.FULL_SCREEN, false, false, fullscreen, true));
 	}
 
-	#if !lime
+	#if !(!lime_flight && lime)
 	@:noCompletion private function __onFlightWindowFullscreen():Void
 	{
 		__syncWindowFullscreen();
@@ -1625,7 +1625,7 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 
 	private function __refreshMouseCursor(?stack:Array<DisplayObject>):Void
 	{
-		#if (lime || openfl_flight_web || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || openfl_flight_web || openfl_flight_native_host)
 		if (window == null) return;
 		if (Mouse.__hidden || Mouse.__cursor != MouseCursor.AUTO)
 		{
@@ -1647,7 +1647,7 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 				if (cursor != null) break;
 			}
 		}
-		#if (lime && !openfl_flight_native_host)
+		#if ((!lime_flight && lime) && !openfl_flight_native_host)
 		window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
 		#else
 		@:privateAccess window.__setSystemCursor(cursor == null ? MouseCursor.ARROW : cursor);
@@ -1729,7 +1729,7 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 	}
 	#end
 
-	#if (lime && !openfl_flight_native_host)
+	#if ((!lime_flight && lime) && !openfl_flight_native_host)
 	@:noCompletion private function __registerLimeModule(application:Application):Void
 	{
 		this.application = application;

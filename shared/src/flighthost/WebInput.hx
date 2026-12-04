@@ -17,6 +17,7 @@ class WebInput
 	private static final sources = new WeakMap<WebInput>();
 
 	public final events = new WindowEvents();
+	public var window:WindowHost;
 	public final manager:InputManagerRaw;
 	private final canvas:CanvasElement;
 	private final source:InputIngressSource;

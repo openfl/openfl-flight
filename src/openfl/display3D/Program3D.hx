@@ -2,7 +2,7 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils.ByteArray;
-#if (lime || (js && html5) || openfl_flight_native_host)
+#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.display3D._internal.Stage3DGL.GLUniformLocation;
@@ -22,7 +22,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 {
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __format:Context3DProgramFormat;
-	#if (lime || (js && html5) || openfl_flight_native_host)
+	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __glProgram:GLProgram;
 	private var __bindings:AGALProgramBindings;
 	private var __samplerStates:Array<SamplerState> = [];
@@ -41,7 +41,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 
 	public function dispose():Void
 	{
-		#if (lime || (js && html5) || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
 		__bindings = null;
@@ -60,7 +60,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 		{
 			return Std.parseInt(name.substring(2));
 		}
-		#if (lime || (js && html5) || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format == GLSL && __glslAttributes.exists(name)) return __glslAttributes[name];
 		#end
 		return -1;
@@ -72,7 +72,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 		{
 			return Std.parseInt(name.substring(2));
 		}
-		#if (lime || (js && html5) || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format == GLSL && __glslConstants.exists(name)) return cast __glslConstants[name];
 		#end
 		return -1;
@@ -80,7 +80,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 
 	public function upload(vertexProgram:ByteArray, fragmentProgram:ByteArray):Void
 	{
-		#if (lime || (js && html5) || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format != AGAL || __context.gl == null) return;
 		var limitedProfile = __context.__limitedGLProfile;
 		var samplerStates = [];
@@ -92,7 +92,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 
 	public function uploadSources(vertexSource:String, fragmentSource:String):Void
 	{
-		#if (lime || (js && html5) || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format != GLSL || __context.gl == null) return;
 		if (__glProgram != null && __glslVertexSource == vertexSource && __glslFragmentSource == fragmentSource) return;
 		__link(__glslWithPrecision(vertexSource), __glslWithPrecision(fragmentSource));
@@ -101,7 +101,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 		__collectGLSLBindings();
 		#end
 	}
-	#if (lime || (js && html5) || openfl_flight_native_host)
+	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	private static function __glslWithPrecision(source:String):String
 	{
 		var precision = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n";

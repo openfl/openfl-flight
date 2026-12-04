@@ -20,7 +20,7 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.HostWeb as FlightHostWeb;
 #elseif (clay && sys)
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif (lime && sys)
+#elseif ((!lime_flight && lime) && sys)
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -211,7 +211,7 @@ class SharedObject extends EventDispatcher
 		#elseif (clay && sys)
 		__storageHost = cast FlightHostClay.createClayHost();
 		__storageHostResolved = true;
-		#elseif (lime && sys)
+		#elseif ((!lime_flight && lime) && sys)
 		if (LimeApplication.current != null)
 		{
 			__storageHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
