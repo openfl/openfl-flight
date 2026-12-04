@@ -6,6 +6,9 @@ fails Royale compilation against both Flight and OpenFL 9.5.2. The
 stock compiler reported 87 unresolved Flash definitions. The shared
 resolver reduces that to two missing definitions and the signature
 differences below. Linking XMLJS and CoreJS clears the XML diagnostics.
+The paired gate with the resolver passed 22/23 for Flight and 17/23
+for OpenFL 9.5.2. The unresolved Flash names are `flash.media.Camera`
+and `flash.system.ImageDecodingPolicy`. Starling has yet to reach Chromium.
 Integration owns the shared Royale gaps for global Error and ArgumentError,
 RegExp return types, and the Flash-to-OpenFL compiler mapping.
 Use the pinned archive and the command in the
