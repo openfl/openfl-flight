@@ -92,6 +92,44 @@ are deliberate.
     in the public API allow-list as a compatibility shim and recorded in
     `agents/flight-gaps.md`. It is the one exception to "no new public API".
 
+## lime-flight (user decision, 2026-12-04)
+
+`lime-flight/` in this repo is the Lime 8.3.2 public API implemented on Flight,
+with the same mandate as openfl-flight: match Lime's external contracts and
+behavior, while the internals are wholly Flight-based. It may be forked or pruned
+into its own repo once it is mature.
+
+- **Contract.** The Lime 8.3.2 public API, including the `lime` command-line
+  tools (`lime build/test/run/create`, `project.xml`/HXP, templates). It is
+  verified by its own public API snapshot and fixtures captured against the
+  pinned Lime 8.3.2 release, with the same reference guard openfl-flight uses.
+- **Vendored tools.** Carry Lime 8.3.2's tools into `lime-flight/tools`
+  (MIT, recorded in THIRD_PARTY_NOTICES). Retarget them to produce Flight
+  builds (web host, SDL/Winit desktop) instead of Lime NDLL builds. Record
+  each carried piece in `agents/flight-gaps.md`, as for OpenFL code.
+- **Packaging.** It is its own haxelib (`lime-flight/haxelib.json`) that
+  provides the `lime` package and the defines Lime sets, so frameworks using
+  `-lib lime` or `<haxelib name="lime"/>` resolve to it. Real Lime must never
+  share a classpath with it; reference capture uses the real 8.3.2 release
+  only, and the capture guard rejects lime-flight.
+- **Loose coupling.** openfl-flight and lime-flight are sibling facades over
+  one Flight host. Each works alone, and they work in tandem in one process.
+  - Neither imports the other's packages.
+  - The Flight host and the native bindings are shared below both: gamepad,
+    audio, cursors, dialogs, processes. Code in this repo that both need moves
+    into a shared internal layer, never duplicated.
+  - Input and lifecycle events reach both without either library consuming
+    them.
+  - Where frameworks assume an OpenFL↔Lime relationship (for example
+    `openfl.display.Window` being a `lime.ui.Window`), support it only when a
+    measured acceptance target needs it, via a shared base type. Never via
+    `#if lime` branches throughout openfl-flight.
+  - No new `#if lime` code in openfl-flight. Existing `#if lime` paths are
+    frozen; they are replaced or removed as the shared layer lands.
+- **Acceptance.** Pinned HaxeFlixel and other Haxe frameworks that use OpenFL
+  build and run with the `lime` tools from lime-flight, comparing against
+  real Lime 8.3.2 + OpenFL 9.5.2 the same way the AS3 gate does.
+
 ## Ground rules
 
 ### Language and tooling
