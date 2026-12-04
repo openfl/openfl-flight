@@ -44,6 +44,8 @@ package {
                 throw new Error("Reflection identity");
             var sprite:OpenSprite = new AliasSprite();
             var flashSprite:FlashSprite = sprite;
+            if (getQualifiedClassName(flashSprite) != "AliasSprite" || getQualifiedClassName(AliasSprite) != "AliasSprite")
+                throw new Error("Royale constructor and instance class names");
             Lib.current.addChild(flashSprite);
             var openStage:OpenStage = Lib.current.stage;
             var flashStage:FlashStage = openStage;

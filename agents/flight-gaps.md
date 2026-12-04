@@ -20,6 +20,11 @@ into ARGB pixels so dimensions and pixels are available synchronously in the
 Bitmap constructor. MP3 constructs a Sound, with decoding handled by the
 existing asynchronous browser path. SWF symbol embedding remains open.
 
+The npm runtime also reads Royale's own prototype class metadata for
+`getQualifiedClassName()`. Haxe's type registry covers the OpenFL classes.
+Royale classes provide their name independently, including when an AS3 class
+is supplied as a constructor value. The alias probe exercises both forms.
+
 ## Lime Application and Window startup
 
 The shared window binding exposes the existing Flight host to the Lime

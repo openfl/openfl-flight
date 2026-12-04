@@ -145,7 +145,12 @@ class Lib
 			return value;
 		}
 		#end
-		return Type.resolveClass(name);
+		final resolved = Type.resolveClass(name);
+		#if (js && openfljs)
+		return resolved == null ? openfl.utils._internal.JsClassReflection.resolveRoyaleClass(name) : resolved;
+		#else
+		return resolved;
+		#end
 	}
 
 	/**
@@ -160,6 +165,10 @@ class Lib
 	public static function getQualifiedClassName(value:Dynamic):String
 	{
 		if (value == null) return null;
+		#if (js && openfljs)
+		final royaleName = openfl.utils._internal.JsClassReflection.royaleClassName(value);
+		if (royaleName != null) return openfl.utils._internal.JsClassReflection.qualify(royaleName);
+		#end
 		var ref = (value is Class) ? value : Type.getClass(value);
 		if (ref == null)
 		{
@@ -169,7 +178,12 @@ class Lib
 			else
 				return null;
 		}
-		return Type.getClassName(ref);
+		final name = Type.getClassName(ref);
+		#if (js && openfljs)
+		return openfl.utils._internal.JsClassReflection.qualify(name);
+		#else
+		return name;
+		#end
 	}
 
 	/**
@@ -199,6 +213,10 @@ class Lib
 	public static function getQualifiedSuperclassName(value:Dynamic):String
 	{
 		if (value == null) return null;
+		#if (js && openfljs)
+		final name = openfl.utils._internal.JsClassReflection.parentName(value);
+		if (name != null) return openfl.utils._internal.JsClassReflection.qualify(name);
+		#end
 		var ref = (value is Class) ? value : Type.getClass(value);
 		if (ref == null) return null;
 		var parentRef = Type.getSuperClass(ref);
@@ -243,7 +261,7 @@ class Lib
 		parameter of the method. This method implements the programming concept
 		of reflection for OpenFL.
 
-		_OpenFL target support:_ Not currently supported, except when targeting AIR.
+		_OpenFL target support:_ AIR and the JavaScript npm runtime.
 
 		If the `value` parameter is an instance of a type, the returned `Xml`
 		object includes all the instance properties of that type, but does not
@@ -266,7 +284,9 @@ class Lib
 	**/
 	public static function describeType(value:Dynamic):Xml
 	{
-		#if (!lime_flight && lime)
+		#if (js && openfljs)
+		return openfl.utils._internal.JsClassReflection.describe(value, getQualifiedClassName(value));
+		#elseif (!lime_flight && lime)
 		#if flash
 		return Xml.parse(flash.Lib.describeType(value).toString());
 		#else

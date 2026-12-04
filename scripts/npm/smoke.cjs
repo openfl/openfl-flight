@@ -21,6 +21,19 @@ function RoyalePoint(x, y) {
 }
 RoyalePoint.prototype = Object.create(Point.prototype);
 assert.equal(new RoyalePoint(3, 4).length, 5);
+RoyalePoint.prototype.ROYALE_CLASS_INFO = { names: [{ name: 'RoyalePoint', qName: 'interop.RoyalePoint', kind: 'class' }] };
+const getQualifiedClassName = require(path.join(root, 'lib/openfl/utils/getQualifiedClassName')).default;
+const getDefinitionByName = require(path.join(root, 'lib/openfl/utils/getDefinitionByName')).default;
+const describeType = require(path.join(root, 'lib/openfl/utils/describeType')).default;
+globalThis.interop = { RoyalePoint };
+assert.equal(getDefinitionByName('interop::RoyalePoint'), RoyalePoint);
+assert.equal(getQualifiedClassName(RoyalePoint), 'interop::RoyalePoint');
+assert.equal(getQualifiedClassName(new RoyalePoint()), 'interop::RoyalePoint');
+assert.equal(getQualifiedClassName(new Point()), 'openfl.geom::Point');
+assert.equal(getDefinitionByName('openfl.geom::Point'), Point);
+assert.match(String(describeType(new RoyalePoint())), /name="interop::RoyalePoint"/);
+assert.match(String(describeType(RoyalePoint)), /<factory type="interop::RoyalePoint">/);
+delete globalThis.interop;
 
 const dispatcher = new EventDispatcher();
 let target;
