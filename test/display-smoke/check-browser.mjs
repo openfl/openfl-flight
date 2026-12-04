@@ -304,8 +304,8 @@ try {
       assert(direct[0].id > 0);
       assert(direct.every(event => event.id === direct[0].id && event.primary === primary && event.stageY === 30));
       assert.deepEqual([direct[0].stageX, direct[0].localX, direct[0].pressure], [stageX, 10, pressure]);
-      assert.deepEqual(onTarget.filter(event => !event.type.startsWith('touch')).map(event => event.type),
-        primary ? ['mouseDown', 'mouseUp', 'click'] : []);
+      assert.deepEqual(onTarget.filter(event => event.type !== 'touchMove').map(event => event.type),
+        primary ? ['touchBegin', 'mouseDown', 'touchEnd', 'touchTap', 'mouseUp', 'click'] : ['touchBegin', 'touchEnd', 'touchTap']);
     }
     assert.notEqual(events.find(event => event.type === 'touchBegin' && event.target === 'left').id,
       events.find(event => event.type === 'touchBegin' && event.target === 'right').id);

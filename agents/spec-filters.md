@@ -162,15 +162,17 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] `invalidate()` has no return value and only marks render state dirty; callers must invoke it after modifying shader parameters or other fields when they require a refresh.
 - [x] `clone()` shares the Shader reference and copies the four extensions and current blend mode into a new ShaderFilter.
 - [x] OpenFL uses exactly one shader pass, returns the retained Shader for that pass, and applies `blendMode` as the shader pass's blend mode. Its internal filtered render bounds expand by the four supplied extensions; public bounds do not.
-- [ ] **Owner builder.** The adapter preserves the value/clone/invalidation surface and creates a
-  Flight shader descriptor. A direct `shader` change is not synchronized into that descriptor until
-  `invalidate()` (or filter reassignment invokes synchronization); `blendMode` has no
-  Flight-descriptor representation. Internal cache bounds are not expanded.
+- [x] Flight copies the shader filter's blend mode into the render pass and
+  expands its internal cache bounds. Public Stage pixels cover the extension
+  and a multiply pass on Chromium, SDL GLX, SDL EGL, and Winit.
 - [x] ShaderFilter CPU bitmap application matches 9.5.2 by leaving the result unchanged. Evidence —
   OpenFL 9.5.2 npm runtime `lib/_gen/openfl/filters/ShaderFilter.js` and the inherited BitmapFilter
   path.
-- [ ] **Owner builder.** ShaderFilter has a browser node path. Complete native node rendering and
-  verify exact effect ordering, edge handling and cache invalidation against 9.5.2.
+- [x] ShaderFilter renders GLSL on Chromium and SDL and compiles the fragment
+  for WGPU on Winit. The browser and desktop probes verify named auxiliary
+  bitmap input sampling and cache refresh after editing the input.
+- [ ] **Owner builder.** Compare ShaderFilter ordering and edge handling with
+  OpenFL 9.5.2 and cover the remaining blend modes and shader inputs.
 
 ## Supporting constants
 
