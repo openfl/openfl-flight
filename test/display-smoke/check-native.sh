@@ -82,8 +82,8 @@ for _ in $(seq 1 30); do
     case "$masks" in 33AA55*:111111*:FF0000*:FF0000*) ;; *) sleep 0.05; continue ;; esac
     bitmap_masks=$(convert "$work/frame.png" -format '%[hex:p{8,58}]:%[hex:p{18,58}]:%[hex:p{28,58}]:%[hex:p{38,58}]:%[hex:p{8,70}]:%[hex:p{18,70}]:%[hex:p{28,70}]:%[hex:p{38,70}]' info:)
     case "$bitmap_masks" in 55CC33*:55CC33*:55CC33*:111111*:55CC33*:55CC33*:55CC33*:111111*) ;; *) sleep 0.05; continue ;; esac
-    appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]' info:)
-    case "$appearance" in 442922*:AA7777*:782814*:C85028*) ;; *) sleep 0.05; continue ;; esac
+    appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
+    case "$appearance" in 442922*:AA7777*:782814*:C85028*:782814*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
@@ -129,7 +129,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       restored=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]' info:)
       moved_mask=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,106}]:%[hex:p{30,105}]' info:)
       smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
-      updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]' info:)
+      updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
       updated_displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{60,6}]:%[hex:p{47,10}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
       if ! displacement_pixels_match "$updated_displacement" 888800 888800 A04480 008800 888800 008800; then
         sleep 0.05
@@ -139,11 +139,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
         updated_shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]' info:)
         case "$updated_shader_filter" in 003280*:128002*) ;; *) sleep 0.05; continue ;; esac
       fi
-      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) break ;; esac
+      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) break ;; esac
       sleep 0.05
     done
     case "$restored:$moved_mask:${smoothed:-}:${updated_appearance:-}" in
-      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) ;;
+      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) ;;
       *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, and the appearance change produced pixels %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" >&2; exit 1 ;;
     esac
     if ! displacement_pixels_match "${updated_displacement:-}" 888800 888800 A04480 008800 888800 008800; then

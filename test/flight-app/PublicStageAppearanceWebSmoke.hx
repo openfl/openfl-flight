@@ -9,6 +9,7 @@ import openfl.display.BitmapData;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.geom.ColorTransform;
+import openfl.geom.Matrix;
 
 class PublicStageAppearanceWebSmoke
 {
@@ -51,6 +52,17 @@ class PublicStageAppearanceWebSmoke
 		solid.graphics.endFill();
 		solid.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
 		colorParent.addChild(solid);
+		final mixed = new Shape();
+		mixed.graphics.beginFill(0xA05028);
+		mixed.graphics.drawRect(30, 10, 5, 12);
+		mixed.graphics.endFill();
+		final paint = new Matrix();
+		paint.createGradientBox(4, 12, 0, 36, 10);
+		mixed.graphics.beginGradientFill(LINEAR, [0xFFFFFF, 0xAAAAAA], [1, 1], [0, 255], paint);
+		mixed.graphics.drawRect(36, 10, 4, 12);
+		mixed.graphics.endFill();
+		mixed.transform.colorTransform = solid.transform.colorTransform;
+		colorParent.addChild(mixed);
 		Lib.current.addChild(colorParent);
 		final concatenated = colored.transform.concatenatedColorTransform;
 		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)
@@ -78,6 +90,7 @@ class PublicStageAppearanceWebSmoke
 				check(35, 68, 41, 34);
 				check(75, 120, 40, 20);
 				check(90, 200, 80, 40);
+				check(102, 120, 40, 20);
 				for (y in [34, 47])
 				{
 					for (x in [8, 18, 28]) check(x, 85, 204, 51, y);
@@ -92,6 +105,7 @@ class PublicStageAppearanceWebSmoke
 			check(35, 170, 102, 85);
 			check(75, 112, 40, 20);
 			check(90, 192, 80, 40);
+			check(102, 112, 40, 20);
 			window.close();
 			Browser.document.body.dataset.renderEvent = "pass";
 		});

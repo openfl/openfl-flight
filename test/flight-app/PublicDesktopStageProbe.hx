@@ -194,6 +194,17 @@ class PublicDesktopStageProbe
 		solid.graphics.endFill();
 		solid.transform.colorTransform = new ColorTransform(1, 0.5, 0.5, 1, 32);
 		colorParent.addChild(solid);
+		final mixedTint = new Shape();
+		mixedTint.graphics.beginFill(0xA05028);
+		mixedTint.graphics.drawRect(22, 0, 5, 8);
+		mixedTint.graphics.endFill();
+		final mixedPaint = new Matrix();
+		mixedPaint.createGradientBox(5, 6, 0, 22, 11);
+		mixedTint.graphics.beginGradientFill(LINEAR, [0xFFFFFF, 0xAAAAAA], [1, 1], [0, 255], mixedPaint);
+		mixedTint.graphics.drawRect(22, 11, 5, 6);
+		mixedTint.graphics.endFill();
+		mixedTint.transform.colorTransform = solid.transform.colorTransform;
+		colorParent.addChild(mixedTint);
 		root.addChild(colorParent);
 		final concatenated = colored.transform.concatenatedColorTransform;
 		if (concatenated.redMultiplier != 1 || concatenated.redOffset != 0)
