@@ -86,8 +86,8 @@ for _ in $(seq 1 30); do
     case "$masks" in 33AA55*:111111*:FF0000*:FF0000*) ;; *) sleep 0.05; continue ;; esac
     bitmap_masks=$(convert "$work/frame.png" -format '%[hex:p{8,58}]:%[hex:p{18,58}]:%[hex:p{28,58}]:%[hex:p{38,58}]:%[hex:p{8,70}]:%[hex:p{18,70}]:%[hex:p{28,70}]:%[hex:p{38,70}]' info:)
     case "$bitmap_masks" in 55CC33*:55CC33*:55CC33*:111111*:55CC33*:55CC33*:55CC33*:111111*) ;; *) sleep 0.05; continue ;; esac
-    scale9=$(convert "$work/frame.png" -format '%[hex:p{129,47}]:%[hex:p{133,47}]:%[hex:p{146,47}]:%[hex:p{150,47}]' info:)
-    case "$scale9" in FF4433*:44CC55*:44CC55*:3366FF*) ;; *) sleep 0.05; continue ;; esac
+    scale9=$(convert "$work/frame.png" -format '%[hex:p{129,47}]:%[hex:p{133,47}]:%[hex:p{146,47}]:%[hex:p{150,47}]:%[hex:p{164,46}]' info:)
+    case "$scale9" in FF4433*:44CC55*:44CC55*:3366FF*:DD8844*) ;; *) sleep 0.05; continue ;; esac
     appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
     case "$appearance" in 442922*:AA7777*:782814*:C85028*:782814*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)

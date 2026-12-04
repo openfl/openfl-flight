@@ -27,5 +27,16 @@ class StageScale9Fixture
 		root.addChild(shape);
 		if (!shape.getBounds(root).equals(new Rectangle(x + 2, y + 2, 24, 8)) || !shape.hitTestPoint(x + 3, y + 5, true))
 			throw "scale9Grid changed the shape bounds or point hit.";
+
+		final circle = new Shape();
+		circle.x = x + 28;
+		circle.y = y;
+		circle.graphics.beginFill(0xDD8844);
+		circle.graphics.drawCircle(3, 3, 3);
+		circle.graphics.endFill();
+		circle.scaleX = 2;
+		circle.scaleY = 1.5;
+		circle.scale9Grid = new Rectangle(2, 2, 2, 2);
+		root.addChild(circle);
 	}
 }

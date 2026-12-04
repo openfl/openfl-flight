@@ -336,7 +336,12 @@ private typedef GraphicsCommandRecord =
 		#if !openfl_flight_native_host
 		FlightPath.appendPathCircle(__flightPath, x, y, radius);
 		#end
+		#if (openfl_flight_native_host || openfl_flight_web)
+		// A circle can acquire different horizontal and vertical radii when sliced.
+		FlightShape.appendShapeEllipse(__flightShape, x, y, radius, radius);
+		#else
 		FlightShape.appendShapeCircle(__flightShape, x, y, radius);
+		#end
 		__invalidate();
 	}
 
