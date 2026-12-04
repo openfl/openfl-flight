@@ -167,10 +167,9 @@ OpenFL 9.5.2 sources.
   returns false, rather than reporting whether a dialog was shown.
 - [ ] **Owner builder3.** Verify File dialog title, default path, filters and selection results
   against 9.5.2 on both hosts. FileReference picker and transfers have loopback coverage.
-- [ ] **Owner builder3.** Reference `cancel()` unconditionally calls the current background worker's
-  `cancel()` and dispatches `Event.CANCEL`, even when that access may fail because no worker exists;
-  it does not cancel a file dialog. Adapter instead invalidates pending work generations and
-  dispatches cancel only for a pending dialog, without cancelling already-issued host I/O.
+- [x] Native `cancel()` dispatches `CANCEL` for a file worker and suppresses its result.
+  Canceling without a worker throws, as in 9.5.2. File dialogs have their own lifecycle.
+  Cancel listeners can start a new worker on the same `File`.
 - [x] `canonicalize()` removes `.` and paired `..` segments and walks existing
   directory listings to recover filesystem casing. It rewrites this object's
   path and does not guarantee symlink resolution.
@@ -201,14 +200,13 @@ OpenFL 9.5.2 sources.
 - [ ] **Owner builder3.** Reference `openWithDefaultApplication()` delegates to Lime
   `System.openFile`. Adapter prefers a Flight shell launch when available and has native command
   fallbacks, changing both availability and failure modes.
-- [ ] **Owner builder3.** Reference `copyToAsync`, delete async variants, listing async, and
-  `moveToAsync` use `BackgroundWorker`, producing `COMPLETE`, result-specific events, or
-  `IOErrorEvent`. Adapter's `__runAsync` executes the corresponding operation synchronously before
-  dispatching; it is asynchronous in name only.
-- [ ] **Owner builder3.** **Filesystem metadata, locations, and synchronous contracts**: Flight
-  exposes promise-based file operations but not a general sync backend; the adapter's sync and
-  nominally async compatibility layers therefore cannot reproduce reference blocking and worker
-  scheduling on every host.
+- [x] Native `copyToAsync`, both delete variants, listing, and `moveToAsync` use a
+  worker and publish results on the caller's event loop. The guarded reference
+  HashLink probe observed deferred completion and an empty `IO_ERROR` for a
+  missing file delete.
+- [x] Flight desktop uses Haxe system calls for synchronous file operations
+  and native workers for asynchronous ones. The legacy Flight facade requires
+  its host to settle synchronous operations immediately.
 
 ### `FileStream`
 

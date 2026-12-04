@@ -1131,7 +1131,8 @@ class File extends FileReference
 	**/
 	public function copyToAsync(newLocation:FileReference, overwrite:Bool = false):Void
 	{
-		__runAsync(function():Void copyTo(newLocation, overwrite));
+		final target = __fileOperationReference(newLocation);
+		__runAsync(source -> source.copyTo(target, overwrite));
 	}
 
 	/**
@@ -1214,7 +1215,7 @@ class File extends FileReference
 	**/
 	public function deleteDirectoryAsync(deleteDirectoryContents:Bool = false):Void
 	{
-		__runAsync(function():Void deleteDirectory(deleteDirectoryContents));
+		__runAsync(source -> source.deleteDirectory(deleteDirectoryContents));
 	}
 
 	/**
@@ -1240,10 +1241,14 @@ class File extends FileReference
 	public function deleteFile():Void
 	{
 		__ensureWritable();
-		if (!(#if (flight >= "0.6.0" && (hl || cpp)) try { SysFileSystem.deleteFile(__path); true; } catch (_:Dynamic) false #else __resolveFlight(FlightFileSystem.removeFile(__getFlightFileSystemHost(), __path), false) #end))
+		#if (flight >= "0.6.0" && (hl || cpp))
+		SysFileSystem.deleteFile(__path);
+		#else
+		if (!__resolveFlight(FlightFileSystem.removeFile(__getFlightFileSystemHost(), __path), false))
 		{
 			throw new Error("File does not exist.", 3003);
 		}
+		#end
 	}
 
 	/**
@@ -1258,7 +1263,7 @@ class File extends FileReference
 	**/
 	public function deleteFileAsync():Void
 	{
-		__runAsync(deleteFile);
+		__runAsync(source -> source.deleteFile());
 	}
 
 	/**
@@ -1330,7 +1335,13 @@ class File extends FileReference
 			throw new Error("Not a directory.", 3007);
 		}
 
-		#if lime
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final source = __fileOperationReference(this);
+		__runNativeFileOperation(() -> {
+			final entries = __systemDirectoryEntries(source.__path);
+			return new FileListEvent(FileListEvent.DIRECTORY_LISTING, [for (entry in entries) source.__fileFromEntry(entry)]);
+		});
+		#elseif lime
 		__fileWorker = new BackgroundWorker();
 		__fileWorker.onError.add(function(e:Dynamic):Void
 		{
@@ -1366,27 +1377,6 @@ class File extends FileReference
 		__fileWorker.run();
 		#else
 		var generation = ++__fileOperationGeneration;
-		#if (flight >= "0.6.0" && (hl || cpp))
-		final path = __path;
-		final loop = NativeWorkerLoop.current();
-		loop.promise();
-		Thread.create(() -> {
-			try
-			{
-				final entries = __systemDirectoryEntries(path);
-				loop.runPromised(() -> {
-					if (generation == __fileOperationGeneration)
-						dispatchEvent(new FileListEvent(FileListEvent.DIRECTORY_LISTING, [for (entry in entries) __fileFromEntry(entry)]));
-				});
-			}
-			catch (error:Dynamic)
-			{
-				loop.runPromised(() -> {
-					if (generation == __fileOperationGeneration) __dispatchFileIOError(error);
-				});
-			}
-		});
-		#else
 		FlightFileSystem.readDirectory(__getFlightFileSystemHost(), __path).then(function(entries:Array<FlightFileEntry>):Array<FlightFileEntry>
 		{
 			if (generation == __fileOperationGeneration)
@@ -1399,7 +1389,6 @@ class File extends FileReference
 			if (generation == __fileOperationGeneration) __dispatchFileIOError(error);
 			return [];
 		});
-		#end
 		#end
 	}
 
@@ -1635,7 +1624,8 @@ class File extends FileReference
 	**/
 	public function moveToAsync(newLocation:FileReference, overwrite:Bool = false):Void
 	{
-		__runAsync(function():Void moveTo(newLocation, overwrite));
+		final target = __fileOperationReference(newLocation);
+		__runAsync(source -> source.moveTo(target, overwrite));
 	}
 
 	/**
@@ -2119,9 +2109,75 @@ class File extends FileReference
 	}
 	#end
 
-	@:noCompletion private function __runAsync(operation:Void->Void):Void
+	private static function __fileOperationReference<T:FileReference>(reference:T):T
 	{
-		#if lime
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (reference != null && Type.getClass((reference:FileReference)) == File)
+		{
+			final file:File = cast reference;
+			final snapshot = new File();
+			snapshot.__path = file.__path;
+			snapshot.__readOnly = file.__readOnly;
+			snapshot.__urlScheme = file.__urlScheme;
+			return cast snapshot;
+		}
+		#end
+		return reference;
+	}
+
+	#if (flight >= "0.6.0" && (hl || cpp))
+	private function __runNativeFileOperation(operation:Void->Event):Void
+	{
+		final loop = NativeWorkerLoop.current();
+		var canceled = false;
+		final worker = {cancel: () -> canceled = true};
+		__fileWorker = worker;
+
+		final finish = (event:Event, error:Dynamic) -> {
+			loop.runPromised(() -> {
+				if (__fileWorker != worker || canceled) return;
+				__fileWorker = null;
+				if (error != null)
+				{
+					event = __createIoErrorEvent(error);
+					if (event == null) throw error;
+				}
+				dispatchEvent(event);
+			});
+		};
+		loop.promise();
+		try
+		{
+			Thread.create(() -> {
+				var event:Event;
+				try
+				{
+					event = operation();
+				}
+				catch (error:Dynamic)
+				{
+					finish(null, error);
+					return;
+				}
+				finish(event, null);
+			});
+		}
+		catch (error:Dynamic)
+		{
+			finish(null, error);
+		}
+	}
+	#end
+
+	@:noCompletion private function __runAsync(operation:File->Void):Void
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final source = __fileOperationReference(this);
+		__runNativeFileOperation(() -> {
+			operation(source);
+			return new Event(Event.COMPLETE);
+		});
+		#elseif lime
 		__fileWorker = new BackgroundWorker();
 		__fileWorker.onError.add(function(e:Dynamic):Void
 		{
@@ -2137,7 +2193,7 @@ class File extends FileReference
 		{
 			try
 			{
-				operation();
+				operation(this);
 			}
 			catch (e)
 			{
@@ -2153,7 +2209,7 @@ class File extends FileReference
 		var generation = ++__fileOperationGeneration;
 		try
 		{
-			operation();
+			operation(this);
 			if (generation == __fileOperationGeneration) dispatchEvent(new Event(Event.COMPLETE));
 		}
 		catch (error)

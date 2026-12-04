@@ -2,6 +2,7 @@ import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.events.Event;
+import openfl.events.FileListEvent;
 import openfl.events.IOErrorEvent;
 import openfl.events.OutputProgressEvent;
 import openfl.events.ProgressEvent;
@@ -28,7 +29,8 @@ class NativeFileStreamProbe
 		var done = false;
 		try
 		{
-			verifyRead(directory, owner, () -> verifyWrites(directory, owner, () -> verifyObjects(directory, () -> done = true)));
+			verifyRead(directory, owner, () -> verifyWrites(directory, owner, () -> verifyObjects(directory, () ->
+				verifyFileOperations(directory, owner, () -> done = true))));
 			final deadline = Sys.time() + 8;
 			while (!done && Sys.time() < deadline && host.pump()) Sys.sleep(0.005);
 			if (!done) throw new haxe.Exception("The native FileStream test timed out.");
@@ -196,5 +198,69 @@ class NativeFileStreamProbe
 		ByteArray.defaultEndian = endian;
 		stream.objectEncoding = ObjectEncoding.AMF3;
 		stream.endian = Endian.BIG_ENDIAN;
+	}
+
+	private static function verifyFileOperations(directory:File, owner:Thread, done:Void->Void):Void
+	{
+		final folder = directory.resolvePath("worker");
+		folder.createDirectory();
+		final source = folder.resolvePath("source.txt");
+		final copy = folder.resolvePath("copy.txt");
+		final moved = folder.resolvePath("moved.txt");
+		final original = source.nativePath;
+		SysFile.saveContent(original, "contents");
+		var copyReturned = false;
+		source.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+		source.addEventListener(Event.COMPLETE, function(_)
+		{
+			if (!copyReturned || Thread.current() != owner || SysFile.getContent(copy.nativePath) != "contents")
+				throw "The async copy used the wrong path or event loop.";
+			copy.moveToAsync(moved);
+		});
+		copy.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+		copy.addEventListener(Event.COMPLETE, function(_)
+		{
+			if (Thread.current() != owner || copy.exists || SysFile.getContent(moved.nativePath) != "contents")
+				throw "The async move did not complete on the owner loop.";
+			moved.deleteFileAsync();
+		});
+		moved.addEventListener(Event.COMPLETE, function(_)
+		{
+			if (Thread.current() != owner || moved.exists) throw "The async file delete did not complete on the owner loop.";
+			moved.deleteFileAsync();
+		});
+		moved.addEventListener(IOErrorEvent.IO_ERROR, function(event)
+		{
+			if (Thread.current() != owner || event.errorID != 0 || event.text != "")
+				throw "The failed delete differs from OpenFL 9.5.2.";
+			folder.getDirectoryListingAsync();
+			folder.cancel();
+		});
+
+		var cancellations = 0;
+		var listings = 0;
+		folder.addEventListener(Event.CANCEL, function(_)
+		{
+			if (Thread.current() != owner) throw "The cancel event left the owner loop.";
+			cancellations++;
+			folder.getDirectoryListingAsync();
+		});
+		folder.addEventListener(FileListEvent.DIRECTORY_LISTING, function(event)
+		{
+			listings++;
+			if (Thread.current() != owner || cancellations != 1 || listings != 1 || event.files.length != 1 || event.files[0].nativePath != original)
+				throw "Canceling and replacing the directory listing produced an unexpected result.";
+			folder.deleteDirectoryAsync(true);
+		});
+		folder.addEventListener(IOErrorEvent.IO_ERROR, event -> throw event.text);
+		folder.addEventListener(Event.COMPLETE, function(_)
+		{
+			if (Thread.current() != owner || folder.exists) throw "The async directory delete did not complete on the owner loop.";
+			done();
+		});
+
+		source.copyToAsync(copy);
+		source.nativePath = folder.resolvePath("changed.txt").nativePath;
+		copyReturned = true;
 	}
 }

@@ -280,8 +280,9 @@ The desktop gate runs `NativeFileStreamProbe` on SDL and Winit with HashLink
 and hxcpp. It checks multi-page reads, a seek within the read buffer, event
 delivery on the caller's loop, and positioned asynchronous writes through
 close and reopen. The probe also checks asynchronous object framing after a
-read page is discarded. The `filesystem/file-stream` fixture records the
-synchronous wire bytes and cursor for each object encoding.
+read page is discarded, and verifies asynchronous file copy, move, deletion,
+directory listing and cancellation. The `filesystem/file-stream` fixture
+records the synchronous wire bytes and cursor for each object encoding.
 
 ### Native sockets
 
