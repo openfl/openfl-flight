@@ -27,6 +27,7 @@ class Lib
 	public static var current(get, never):MovieClip;
 	@:noCompletion private static var __current:MovieClip;
 	@:noCompletion private static var __lastTimerID:UInt = 0;
+	@:noCompletion private static final __timerStart = Timer.stamp();
 	@:noCompletion private static var __sentWarnings:Map<String, Bool> = new Map();
 	@:noCompletion private static var __timers:Map<UInt, Timer> = new Map();
 	#if 0
@@ -245,14 +246,16 @@ class Lib
 	**/
 	public static function getTimer():Int
 	{
-		#if (!lime_flight && lime)
 		#if flash
 		return flash.Lib.getTimer();
-		#else
+		#elseif (!lime_flight && lime)
 		return System.getTimer();
-		#end
 		#else
-		return 0;
+		#if js
+		final performance:Dynamic = js.Syntax.code("globalThis.performance");
+		if (performance != null && Reflect.isFunction(performance.now)) return Std.int(performance.now());
+		#end
+		return Std.int((Timer.stamp() - __timerStart) * 1000);
 		#end
 	}
 

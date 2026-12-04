@@ -70,6 +70,10 @@ The Flight manifest names the copied font file so the runtime can load it
 through the existing font loader. It retains the asset ID and library from
 the project, including when the asset ID differs from its file path.
 
+OpenFL's `Lib.getTimer()` uses the web performance clock and the native
+Haxe timer when running on Flight. Flixel's splash animation, frame
+accumulator, and game timers rely on the advancing millisecond count.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
