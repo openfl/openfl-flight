@@ -16,7 +16,7 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 
 # The SDL cache compositor can interpolate adjacent samples by a few channel values.
-displacement_pixels_match() {
+desktop_pixels_match() {
   remaining=$1
   shift
   for expected do
@@ -84,7 +84,7 @@ for _ in $(seq 1 30); do
     convolution=$(convert "$work/frame.png" -format '%[fx:p{185,107}.r > 0.10 && p{185,107}.r < 0.16 && p{193,107}.r > 0.9 && p{193,107}.g > 0.4 && p{193,107}.b < 0.22]' info:)
     if [ "$convolution" != 1 ]; then sleep 0.05; continue; fi
     displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
-    if ! displacement_pixels_match "$displacement" 880000 A04480 008800 888800 8044A0 A04480 008800 880000 880000 008800; then
+    if ! desktop_pixels_match "$displacement" 880000 A04480 008800 888800 8044A0 A04480 008800 880000 880000 008800; then
       sleep 0.05
       continue
     fi
@@ -95,7 +95,10 @@ for _ in $(seq 1 30); do
     scale9=$(convert "$work/frame.png" -format '%[hex:p{129,47}]:%[hex:p{133,47}]:%[hex:p{146,47}]:%[hex:p{150,47}]:%[hex:p{164,46}]:%[hex:p{167,47}]:%[hex:p{170,47}]' info:)
     case "$scale9" in FF4433*:44CC55*:44CC55*:3366FF*:DD8844*:FF4433*:3366FF*) ;; *) sleep 0.05; continue ;; esac
     scale9_bitmap=$(convert "$work/frame.png" -format '%[hex:p{175,48}]:%[hex:p{181,48}]:%[hex:p{192,48}]:%[hex:p{197,48}]:%[hex:p{199,48}]:%[hex:p{181,57}]' info:)
-    case "$scale9_bitmap" in 99AA11*:FF4433*:FF4433*:44CC55*:11AA99*:44CC55*) ;; *) sleep 0.05; continue ;; esac
+    if ! desktop_pixels_match "$scale9_bitmap" 99AA11 FF4433 FF4433 44CC55 11AA99 44CC55; then
+      sleep 0.05
+      continue
+    fi
     appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
     case "$appearance" in 442922*:AA7777*:782814*:C85028*:782814*) ;; *) sleep 0.05; continue ;; esac
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
@@ -157,7 +160,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
       updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
       updated_displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{60,6}]:%[hex:p{47,10}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
-      if ! displacement_pixels_match "$updated_displacement" 888800 888800 A04480 008800 888800 008800; then
+      if ! desktop_pixels_match "$updated_displacement" 888800 888800 A04480 008800 888800 008800; then
         sleep 0.05
         continue
       fi
@@ -184,7 +187,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       printf 'Stage quality changed the desktop Graphics bitmap fill or TextField pixels. Fill samples were %s and %s.\n' "$fill_low" "$fill_high" >&2
       exit 1
     fi
-    if ! displacement_pixels_match "${updated_displacement:-}" 888800 888800 A04480 008800 888800 008800; then
+    if ! desktop_pixels_match "${updated_displacement:-}" 888800 888800 A04480 008800 888800 008800; then
       cat "$work/probe.log" >&2
       printf 'Updating the displacement map produced pixels %s\n' "${updated_displacement:-}" >&2
       exit 1
