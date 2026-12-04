@@ -20,10 +20,13 @@ into ARGB pixels so dimensions and pixels are available synchronously in the
 Bitmap constructor. MP3 constructs a Sound, with decoding handled by the
 existing asynchronous browser path. SWF symbol embedding remains open.
 
-The npm runtime also reads Royale's own prototype class metadata for
-`getQualifiedClassName()`. Haxe's type registry covers the OpenFL classes.
-Royale classes provide their name independently, including when an AS3 class
-is supplied as a constructor value. The alias probe exercises both forms.
+The npm runtime reads Royale's prototype class metadata for
+`getQualifiedClassName()`, `getDefinitionByName()`, and `describeType()`.
+Haxe's type registry covers the OpenFL classes. The reflection document uses
+the public traits supplied by the compiler, including constant declarations,
+class flags, members, and retained annotations. A class description puts its
+static traits at the root and its instance traits under `factory`.
+[ActionScript describeType reference](https://airsdk.dev/reference/actionscript/3.0/flash/utils/package.html#describeType())
 
 ## Flash Player compatibility version
 

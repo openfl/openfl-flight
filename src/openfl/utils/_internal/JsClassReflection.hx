@@ -55,43 +55,46 @@ class JsClassReflection
 	{
 		if (name == null) return null;
 		final isStatic = Reflect.isFunction(value);
+		final declared = instancePrototype(value);
+		final flags = royaleClassEntry(declared);
 		final root = Xml.createElement("type");
 		root.set("name", name);
+		root.set("isDynamic", Std.string(isStatic || Reflect.field(flags, "isDynamic") == true));
+		root.set("isFinal", Std.string(isStatic || Reflect.field(flags, "isFinal") == true));
 		root.set("isStatic", Std.string(isStatic));
 
 		var instance = root;
 		if (isStatic)
 		{
 			root.set("base", "Class");
+			appendType(root, "extendsClass", "Class");
+			appendType(root, "extendsClass", "Object");
+			appendMembers(root, declared, true, false, new Map());
 			instance = Xml.createElement("factory");
 			instance.set("type", name);
 			root.addChild(instance);
 		}
-		final declared = instancePrototype(value);
-		var prototype = declared;
-		final base = parentPrototype(prototype);
-		final baseName = base == null ? null : prototypeName(base);
-		if (!isStatic && baseName != null) root.set("base", qualify(baseName));
 
-		final seenMembers = new Map<String, Bool>();
+		final hierarchy = [];
 		final seenInterfaces = new Map<String, Bool>();
+		var prototype = declared;
 		while (prototype != null)
 		{
-			if (prototype == declared && isStatic)
-				appendMembers(root, prototype, true, false, new Map());
-			appendMembers(instance, prototype, false, prototype == declared, seenMembers);
-			appendInterfaces(instance, prototype, seenInterfaces);
-
+			hierarchy.push(prototype);
 			prototype = parentPrototype(prototype);
 			if (prototype == null) break;
 			final parent = prototypeName(prototype);
-			if (parent != null)
-			{
-				final node = Xml.createElement("extendsClass");
-				node.set("type", qualify(parent));
-				instance.addChild(node);
-			}
+			if (parent != null) appendType(instance, "extendsClass", parent);
 		}
+		if (!isStatic && hierarchy.length > 1)
+		{
+			final baseName = prototypeName(hierarchy[1]);
+			if (baseName != null) root.set("base", qualify(baseName));
+		}
+		for (prototype in hierarchy) appendInterfaces(instance, prototype, seenInterfaces);
+		final seenMembers = new Map<String, Bool>();
+		for (prototype in hierarchy) appendMembers(instance, prototype, false, prototype == declared, seenMembers);
+		appendMetadata(instance, readGroup(declared, "ROYALE_REFLECTION_INFO"));
 
 		final document = Xml.createDocument();
 		document.addChild(root);
@@ -106,51 +109,90 @@ class JsClassReflection
 		if (!(interfaces is Array)) return;
 		for (value in (cast interfaces : Array<Dynamic>))
 		{
-			final name = prototypeName(instancePrototype(value));
+			final implemented = instancePrototype(value);
+			if (implemented == null) continue;
+			final name = prototypeName(implemented);
 			if (name == null || seen.exists(name)) continue;
 			seen.set(name, true);
-			final node = Xml.createElement("implementsInterface");
-			node.set("type", qualify(name));
-			target.addChild(node);
+			appendType(target, "implementsInterface", name);
+			appendInterfaces(target, implemented, seen);
 		}
+	}
+
+	private static function appendType(target:Xml, kind:String, type:String):Void
+	{
+		final node = Xml.createElement(kind);
+		node.set("type", qualify(type));
+		target.addChild(node);
 	}
 
 	private static function appendMembers(target:Xml, prototype:Dynamic, isStatic:Bool, includeConstructor:Bool, seen:Map<String, Bool>):Void
 	{
-		if (!Reflect.hasField(prototype, "ROYALE_REFLECTION_INFO")) return;
-		final callback = Reflect.field(prototype, "ROYALE_REFLECTION_INFO");
-		if (!Reflect.isFunction(callback)) return;
-		final info = Reflect.callMethod(prototype, callback, []);
-		for (group in ["variables", "accessors", "methods"])
+		final info = readGroup(prototype, "ROYALE_REFLECTION_INFO");
+		if (info == null) return;
+		final owner = prototypeName(prototype);
+		for (group in ["constants", "variables", "accessors", "methods"])
 		{
-			final read = Reflect.field(info, group);
-			if (!Reflect.isFunction(read)) continue;
-			final members = Reflect.callMethod(info, read, []);
+			final members = readGroup(info, group);
 			for (slot in Reflect.fields(members))
 			{
 				final memberStatic = StringTools.startsWith(slot, "|");
-				if (memberStatic != isStatic || seen.exists(slot)) continue;
-				seen.set(slot, true);
+				if (memberStatic != isStatic || slot.indexOf("::") >= 0 || seen.exists(slot)) continue;
 				final member = Reflect.field(members, slot);
 				final name = memberStatic ? slot.substr(1) : slot;
 				final type:String = Reflect.field(member, "type");
-				final declaringClass:String = Reflect.field(member, "declaredBy");
+				final declaringClass:String = Reflect.field(member, "declaredBy") ?? owner;
 				final kind = switch (group)
 				{
-					case "variables": "variable";
+					case "constants": "constant";
+					case "variables": Reflect.field(member, "isConst") == true ? "constant" : "variable";
 					case "accessors": "accessor";
 					default: type == "" ? "constructor" : "method";
 				};
 				if (kind == "constructor" && !includeConstructor) continue;
+				seen.set(slot, true);
 				final node = Xml.createElement(kind);
 				if (kind != "constructor") node.set("name", name);
 				if (type != null && type != "") node.set(kind == "method" ? "returnType" : "type", qualify(type));
 				if (declaringClass != null && kind != "constructor") node.set("declaredBy", qualify(declaringClass));
 				final access:String = Reflect.field(member, "access");
-				if (access != null) node.set("access", access);
+				if (kind == "accessor" && access != null) node.set("access", access);
 				if (kind == "method" || kind == "constructor") appendParameters(node, member);
+				appendMetadata(node, member);
 				target.addChild(node);
 			}
+		}
+	}
+
+	private static function readGroup(owner:Dynamic, name:String):Dynamic
+	{
+		if (owner == null || !Reflect.hasField(owner, name)) return null;
+		final value = Reflect.field(owner, name);
+		return Reflect.isFunction(value) ? Reflect.callMethod(owner, value, []) : null;
+	}
+
+	private static function appendMetadata(target:Xml, owner:Dynamic):Void
+	{
+		final tags:Dynamic = readGroup(owner, "metadata");
+		if (!(tags is Array)) return;
+		for (tag in (cast tags : Array<Dynamic>))
+		{
+			final name:String = Reflect.field(tag, "name");
+			if (name == null) continue;
+			final node = Xml.createElement("metadata");
+			node.set("name", name);
+			final args:Dynamic = Reflect.field(tag, "args");
+			if (args is Array)
+			{
+				for (arg in (cast args : Array<Dynamic>))
+				{
+					final entry = Xml.createElement("arg");
+					entry.set("key", Reflect.field(arg, "key") ?? "");
+					entry.set("value", Reflect.field(arg, "value") ?? "");
+					node.addChild(entry);
+				}
+			}
+			target.addChild(node);
 		}
 	}
 
@@ -171,17 +213,23 @@ class JsClassReflection
 
 	private static function prototypeName(prototype:Dynamic):String
 	{
+		if (Syntax.code("{0} === Object.prototype", prototype)) return "Object";
 		final name = royaleName(prototype);
 		return name != null ? name : Type.getClassName(cast Reflect.field(prototype, "constructor"));
 	}
 
 	private static function royaleName(prototype:Dynamic):String
 	{
+		final name:Dynamic = Reflect.field(royaleClassEntry(prototype), "qName");
+		return name is String ? name : null;
+	}
+
+	private static function royaleClassEntry(prototype:Dynamic):Dynamic
+	{
 		if (prototype == null || !Reflect.hasField(prototype, "ROYALE_CLASS_INFO")) return null;
 		final info = Reflect.field(prototype, "ROYALE_CLASS_INFO");
 		final names:Dynamic = Reflect.field(info, "names");
-		final name:Dynamic = (names is Array) && names.length > 0 ? Reflect.field(names[0], "qName") : null;
-		return name is String ? name : null;
+		return (names is Array) && names.length > 0 ? names[0] : null;
 	}
 
 	private static function instancePrototype(value:Dynamic):Dynamic

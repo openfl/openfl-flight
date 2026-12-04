@@ -67,6 +67,51 @@ package {
                 || getDefinitionByName("reflection.RoyaleNamedProbe") !== RoyaleNamedProbe
                 || getDefinitionByName("reflection::RoyaleNamedProbe") !== RoyaleNamedProbe)
                 throw new Error("Royale class name and definition identity");
+
+            // Compare the normalized E4X traits with the ActionScript describeType schema.
+            var describe:Function = describeType;
+            var description:XML = describe(RoyaleNamedProbe);
+            if (!(description is XML) || String(description.@name) != "reflection::RoyaleNamedProbe"
+                || String(description.@base) != "Class" || String(description.@isStatic) != "true"
+                || String(description.@isDynamic) != "true" || String(description.@isFinal) != "true"
+                || description.toXMLString().indexOf("<factory ") < 0)
+                throw new Error("Flash XML class traits");
+
+            var constants:XMLList = description.child("constant");
+            var constantTypes:Object = {};
+            for (var index:int = 0; index < constants.length(); index++) {
+                var constant:XML = constants[index];
+                constantTypes[String(constant.@name)] = String(constant.@type);
+            }
+            if (constants.length() != 2 || constantTypes.PlayerArt != "Class" || constantTypes.Answer != "int"
+                || "Secret" in constantTypes)
+                throw new Error("Public reflected constants");
+
+            var factory:XML = description.child("factory")[0];
+            if (String(factory.@type) != "reflection::RoyaleNamedProbe"
+                || String(factory.child("metadata")[0].child("arg")[0].@value) != "document")
+                throw new Error("Flash XML instance factory and class metadata");
+            var instance:XML = describe(new RoyaleNamedProbe());
+            if (String(instance.@isStatic) != "false" || String(instance.@isDynamic) != "false"
+                || String(instance.@isFinal) != "true" || instance.child("constant").length() != 0)
+                throw new Error("Flash XML final instance traits");
+            var accessor:XML = findTrait(factory.child("accessor"), "caption");
+            var method:XML = findTrait(factory.child("method"), "sample");
+            if (accessor == null || String(accessor.@access) != "readonly" || String(accessor.@type) != "String"
+                || String(accessor.child("metadata")[0].@name) != "Inspect")
+                throw new Error("Flash XML accessor traits");
+            if (method == null || String(method.@returnType) != "String"
+                || String(method.@declaredBy) != "reflection::RoyaleNamedProbe"
+                || String(method.child("parameter")[1].@optional) != "true")
+                throw new Error("Flash XML method traits");
+        }
+
+        private function findTrait(traits:XMLList, name:String):XML {
+            for (var index:int = 0; index < traits.length(); index++) {
+                var trait:XML = traits[index];
+                if (String(trait.@name) == name) return trait;
+            }
+            return null;
         }
 
         private function checkFlashBuiltins():void {
