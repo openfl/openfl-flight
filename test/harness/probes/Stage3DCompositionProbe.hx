@@ -301,7 +301,15 @@ class Stage3DCompositionProbe extends Sprite
 		final oldContext = layer.context3D;
 		final driver = oldContext.driverInfo;
 		final oldTexture = oldContext.createRectangleTexture(4, 4, BGRA, false);
-		final handle = @:privateAccess oldTexture.__glTexture;
+		final oldVertices = oldContext.createVertexBuffer(3, 4);
+		oldVertices.uploadFromVector(Vector.ofArray([-1.0, -1.0, 0.0, 1.0, 1.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0]), 0, 3);
+		final oldIndices = oldContext.createIndexBuffer(3);
+		oldIndices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		final oldProgram = new AGALMiniAssembler().assemble2(oldContext, 1, "mov op, va0", "mov oc, fc0");
+		final textureHandle = @:privateAccess oldTexture.__glTexture;
+		final vertexHandle = @:privateAccess oldVertices.__id;
+		final indexHandle = @:privateAccess oldIndices.__id;
+		final programHandle = @:privateAccess oldProgram.__glProgram;
 		final loss:{loseContext:Void->Void, restoreContext:Void->Void} = gl.getExtension("WEBGL_lose_context");
 		if (loss == null) throw "The WebGL context loss test requires WEBGL_lose_context.";
 		var lost = false;
@@ -310,15 +318,33 @@ class Stage3DCompositionProbe extends Sprite
 			if (window.context != null || layer.context3D != null || oldContext.driverInfo != driver + " (Disposed)")
 				throw "The Stage3D context survived the loss notification.";
 			lost = true;
+			layer.requestContext3D();
+			// Run a create notification as if its timer had been queued just before the loss.
+			haxe.Timer.delay(() -> @:privateAccess layer.__dispatchCreate(), 1);
 			haxe.Timer.delay(() -> loss.restoreContext(), 100);
 		});
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
 			final context = layer.context3D;
 			if (!lost || context == oldContext || context == null) throw "Stage3D did not create a new context after loss.";
-			if (gl.isTexture(handle)) throw "A texture from the lost context remained valid.";
-			oldTexture.dispose();
+			if (gl.isTexture(textureHandle) || gl.isBuffer(vertexHandle) || gl.isBuffer(indexHandle) || gl.isProgram(programHandle))
+				throw "Resources from the lost context remained valid.";
 			context.configureBackBuffer(8, 8, 0, false);
 			context.clear(1, 0, 1, 1);
+			final program = new AGALMiniAssembler().assemble2(context, 1, "mov op, va0", "mov oc, fc0");
+			final indices = context.createIndexBuffer(3);
+			indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+			context.setProgram(program);
+			context.setProgram(oldProgram);
+			context.setVertexBufferAt(0, oldVertices);
+			context.drawTriangles(oldIndices);
+			context.drawTriangles(indices);
+			if (gl.getError() != gl.NO_ERROR) throw "The recreated context tried to draw with resources from the lost context.";
+			oldTexture.dispose();
+			oldVertices.dispose();
+			oldIndices.dispose();
+			oldProgram.dispose();
+			indices.dispose();
+			program.dispose();
 			context.present();
 			layer.visible = true;
 		});

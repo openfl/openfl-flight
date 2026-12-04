@@ -139,8 +139,12 @@ class NativeStage3DCommandsSmoke
 		context.setRenderToBackBuffer();
 		buffers.readBack(() -> checkPixel(gl, 1, 1, "00ff00ff"));
 		cube.dispose();
-		indices.dispose();
 		vertices.dispose();
+		vertices.dispose();
+		// The context still has this vertex slot bound. Closing it should disable the slot on the next draw.
+		context.drawTriangles(indices);
+		indices.dispose();
+		indices.dispose();
 		program.dispose();
 		if (gl.getError() != 0) throw "The cube render targets reported a GL error.";
 	}

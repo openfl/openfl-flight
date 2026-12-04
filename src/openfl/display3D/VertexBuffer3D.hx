@@ -44,11 +44,9 @@ class VertexBuffer3D
 	public function dispose():Void
 	{
 		#if (lime || (js && html5) || openfl_flight_native_host)
-		if (__id != null && __context.gl != null)
-		{
-			__context.__activeGL().deleteBuffer(__id);
-			__id = null;
-		}
+		final buffer = __id;
+		__id = null;
+		if (buffer != null && __context.gl != null) __context.__activeGL().deleteBuffer(buffer);
 		#end
 	}
 

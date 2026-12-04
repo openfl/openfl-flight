@@ -145,11 +145,9 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private function __dispatchCreate():Void
 	{
-		if (__contextRequested)
-		{
-			__contextRequested = false;
-			dispatchEvent(new Event(Event.CONTEXT3D_CREATE));
-		}
+		if (__contextLost || !__contextRequested || context3D == null) return;
+		__contextRequested = false;
+		dispatchEvent(new Event(Event.CONTEXT3D_CREATE));
 	}
 
 	@:noCompletion private function __lostContext():Void
@@ -158,7 +156,7 @@ class Stage3D extends EventDispatcher
 		if (context3D != null)
 		{
 			__contextRequested = true;
-			context3D.dispose();
+			context3D.__dispose(true);
 		}
 	}
 

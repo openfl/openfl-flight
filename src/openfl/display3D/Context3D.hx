@@ -308,8 +308,13 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function dispose(recreate:Bool = true):Void
 	{
+		__dispose(false);
+	}
+
+	@:noCompletion private function __dispose(contextLost:Bool):Void
+	{
 		#if (lime || (js && html5) || openfl_flight_native_host)
-		if (__stageBuffers != null)
+		if (!contextLost && __stageBuffers != null)
 		{
 			__activeGL();
 			__stageBuffers.dispose();
@@ -320,6 +325,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 		#end
 		__stageGL2 = null;
 		__renderTexture = null;
+		__program = null;
+		__textures.resize(0);
+		__vertices.resize(0);
 		#end
 		gl = null;
 		driverInfo += " (Disposed)";
@@ -367,7 +375,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function drawTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int = 0, numTriangles:Int = -1):Void
 	{
 		#if (lime || (js && html5) || openfl_flight_native_host)
-		if (gl == null || indexBuffer == null || indexBuffer.__id == null) return;
+		if (gl == null || indexBuffer == null || indexBuffer.__id == null || indexBuffer.__context.gl == null) return;
+		if (__program != null && (__program.__glProgram == null || __program.__context.gl == null)) return;
 		__activeGL();
 		__withDrawTarget(function():Void {
 			if (__stageBuffers != null) __applyStageState();
@@ -458,7 +467,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function setProgram(program:Program3D):Void
 	{
 		#if (lime || (js && html5) || openfl_flight_native_host)
-		if (gl == null) return;
+		if (gl == null || (program != null && program.__context.gl == null)) return;
 		__program = program;
 		if (program != null && program.__format == AGAL)
 		{
@@ -639,7 +648,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	#if (lime || (js && html5) || openfl_flight_native_host)
 	private function __applyVertexBuffer(index:Int, buffer:VertexBuffer3D, bufferOffset:Int, format:Context3DVertexBufferFormat):Void
 	{
-		if (buffer == null)
+		if (buffer == null || buffer.__id == null || buffer.__context.gl == null)
 		{
 			gl.disableVertexAttribArray(index);
 			return;
