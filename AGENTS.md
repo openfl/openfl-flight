@@ -101,6 +101,10 @@ with the same mandate as openfl-flight: match Lime's external contracts and
 behavior, while the internals are wholly Flight-based. It may be forked or pruned
 into its own repo once it is mature.
 
+- **Scope: the whole Lime 8.3.2 API** (user, 2026-12-04), measured by
+  `test/fixtures/lime-8.3.2-public-api.json`. HaxeFlixel and other framework
+  inventories don't limit scope; they mark the OpenFL↔Lime coupling points
+  that must be right first.
 - **Contract.** The Lime 8.3.2 public API, including the `lime` command-line
   tools (`lime build/test/run/create`, `project.xml`/HXP, templates). It is
   verified by its own public API snapshot and fixtures captured against the
