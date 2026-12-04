@@ -85,11 +85,12 @@ function checkLime() {
 }
 
 function limeCoverage(reference, candidate) {
-  const owners = { builder: [0, 0], builder2: [0, 0], builder3: [0, 0] };
+  const owners = { builder: [0, 0], builder2: [0, 0], builder3: [0, 0], integration: [0, 0] };
   const devices = /^(Gamepad|GamepadAxis|GamepadButton|Haptic|Joystick|JoystickHatPosition|Touch)$/u;
   for (const [name, signatures] of Object.entries(reference.declarations)) {
     const [, namespace, type] = name.split('.');
-    const owner = namespace === 'graphics' || namespace === 'math' ? 'builder'
+    const owner = namespace === 'tools' ? 'integration'
+      : namespace === 'graphics' || namespace === 'math' ? 'builder'
       : namespace === 'media' || namespace === 'ui' && devices.test(type) ? 'builder2' : 'builder3';
     const count = owners[owner];
     const actual = comparable(candidate.declarations[name] ?? []);
