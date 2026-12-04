@@ -819,6 +819,11 @@ adapter does not add a new method for it.
   primitive, so these APIs remain Flash-only rather than pretending that an
   ordinary resize or read/write is atomic.
 
+- **ByteArray indexed access** uses the npm prototype chain so Royale can
+  read and write numeric properties directly, including on ByteArray
+  subclasses. Sparse indexed writes grow the logical length and leave the
+  stream position intact. Starling reads vertex alpha through this API.
+
 - **ByteArray UTF-8 compatibility**: OpenFL
   `ByteArray.readUTFBytes` and `writeUTFBytes` require conversion between UTF-8
   and raw bytes. Flight 0.6 exposes `flight.Encoding.encodeUtf8` and

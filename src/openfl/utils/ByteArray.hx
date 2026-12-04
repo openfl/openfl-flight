@@ -1253,6 +1253,28 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 				set: ByteArrayData.prototype.openfljs_set_length
 			}
 		});
+
+		// Keep indexed access on the prototype chain for both direct instances and Royale superclass calls.
+		js.Syntax.code("(function (prototype) {
+			function byteIndex(key) {
+				const index = typeof key === 'string' ? +key : -1;
+				return index >= 0 && (index | 0) === index && String(index) === key ? index : -1;
+			}
+			Object.setPrototypeOf(prototype, new Proxy(Object.create({1}), {
+				get(target, key, bytes) {
+					const index = byteIndex(key);
+					if (index < 0) return Reflect.get(target, key, bytes);
+					return index < bytes.__length ? bytes.b[index] : undefined;
+				},
+				set(target, key, value, bytes) {
+					const index = byteIndex(key);
+					if (index < 0) return Reflect.set(target, key, value, bytes);
+					bytes.__resize(index + 1);
+					bytes.b[index] = value;
+					return true;
+				}
+			}));
+		})({0})", untyped ByteArrayData.prototype, untyped Bytes.prototype);
 	}
 
 	private function openfljs_get_length():Int

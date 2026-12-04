@@ -194,7 +194,25 @@ function testByteArray(api, check) {
   const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
   const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
   check.equal(bytes.length, 3);
+  check.equal(bytes[2], 255);
+  check.equal(bytes.position, 0);
   check.equal(bytes.readUnsignedByte(), 128);
+  bytes.length = 1;
+  check.equal(bytes[2], undefined);
+  check.equal(bytes.position, 1);
+  const indexed = new ByteArray();
+  indexed[3] = 300;
+  check.deepEqual([indexed[0], indexed[1], indexed[2], indexed[3]], [0, 0, 0, 44]);
+  check.equal(indexed.length, 4);
+  check.equal(indexed.position, 0);
+
+  function DerivedBytes() { ByteArray.call(this); }
+  DerivedBytes.prototype = Object.create(ByteArray.prototype);
+  const derived = new DerivedBytes();
+  derived.writeUnsignedInt(0xffffffff);
+  check.equal(derived[3], 255);
+  check(derived instanceof ByteArray);
+
   bytes.endian = Endian.LITTLE_ENDIAN;
   check.equal(bytes.endian, 'littleEndian');
   for (const encoding of [ObjectEncoding.AMF0, ObjectEncoding.AMF3]) {
