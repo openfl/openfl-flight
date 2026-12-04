@@ -131,47 +131,54 @@ try {
       readyState: document.readyState,
       loadedResources: performance.getEntriesByType('resource').length
     })`);
-    let startup;
-    await until(async () => {
-      startup = await state();
-      return startup.canvas || startup.error;
-    }, () => `Royale sample canvas or startup error (document ${startup.readyState}, ${startup.loadedResources} loaded resources)`, renderReadinessTimeout);
-    if (starlingSample) {
+    try {
+      let startup;
       await until(async () => {
-        const startup = await state();
-        if (startup.error) return true;
-        return evaluate(`(() => {
-          const type = globalThis.starling?.core?.Starling;
-          const current = type?.get_current?.() ?? type?.current;
-          return !!(current?.get_root?.() ?? current?.root);
-        })()`);
-      }, 'Starling root creation', renderReadinessTimeout);
-    } else if (flixelSample) {
-      await until(async () => {
-        if ((await state()).error) return true;
-        return evaluate(`(() => {
-          const flixel = globalThis.org?.flixel?.FlxG;
-          return !!(flixel?.get_state?.() ?? flixel?.state);
-        })()`);
-      }, 'Flixel state creation', renderReadinessTimeout);
-    } else if (swfSample) {
-      let firstFrame;
-      await until(async () => {
-        const startup = await state();
-        if (startup.error) return true;
-        const canvas = await evaluate("document.querySelector('canvas')?.getBoundingClientRect().toJSON()");
-        const samples = swfSample === 'demos/NyanCat' ? [[30, 30], [60, 60], [100, 70]] : [[24, 18], [35, 40], [90, 50]];
-        const pixels = await samplePixels(send, evaluate, canvas, samples);
-        if (!pixels.some(pixel => !closeColor(pixel, [255, 255, 255]))) return false;
-        if (swfSample !== 'demos/NyanCat') return true;
-        const screenshot = (await send('Page.captureScreenshot', { format: 'png' })).data;
-        firstFrame ??= screenshot;
-        return screenshot !== firstFrame;
-      }, swfSample === 'demos/NyanCat' ? 'SWFLite animation' : 'SWFLite artwork', renderReadinessTimeout);
-    } else {
-      await delay(200);
+        startup = await state();
+        return startup.canvas || startup.error;
+      }, () => `Royale sample canvas or startup error (document ${startup.readyState}, ${startup.loadedResources} loaded resources)`, renderReadinessTimeout);
+      if (starlingSample) {
+        await until(async () => {
+          const startup = await state();
+          if (startup.error) return true;
+          return evaluate(`(() => {
+            const type = globalThis.starling?.core?.Starling;
+            const current = type?.get_current?.() ?? type?.current;
+            return !!(current?.get_root?.() ?? current?.root);
+          })()`);
+        }, 'Starling root creation', renderReadinessTimeout);
+      } else if (flixelSample) {
+        await until(async () => {
+          if ((await state()).error) return true;
+          return evaluate(`(() => {
+            const flixel = globalThis.org?.flixel?.FlxG;
+            return !!(flixel?.get_state?.() ?? flixel?.state);
+          })()`);
+        }, 'Flixel state creation', renderReadinessTimeout);
+      } else if (swfSample) {
+        let firstFrame;
+        await until(async () => {
+          const startup = await state();
+          if (startup.error) return true;
+          const canvas = await evaluate("document.querySelector('canvas')?.getBoundingClientRect().toJSON()");
+          const samples = swfSample === 'demos/NyanCat' ? [[30, 30], [60, 60], [100, 70]] : [[24, 18], [35, 40], [90, 50]];
+          const pixels = await samplePixels(send, evaluate, canvas, samples);
+          if (!pixels.some(pixel => !closeColor(pixel, [255, 255, 255]))) return false;
+          if (swfSample !== 'demos/NyanCat') return true;
+          const screenshot = (await send('Page.captureScreenshot', { format: 'png' })).data;
+          firstFrame ??= screenshot;
+          return screenshot !== firstFrame;
+        }, swfSample === 'demos/NyanCat' ? 'SWFLite animation' : 'SWFLite artwork', renderReadinessTimeout);
+      } else {
+        await delay(200);
+      }
+      console.log('OPENFL_AS3_RESULT ' + JSON.stringify({ ...await state(), chromiumStartupMs }));
+    } finally {
+      if (starlingSample) {
+        const trace = await evaluate('window.openflStarlingTrace');
+        if (trace) console.log('OPENFL_STARLING_TRACE ' + JSON.stringify(trace));
+      }
     }
-    console.log('OPENFL_AS3_RESULT ' + JSON.stringify({ ...await state(), chromiumStartupMs }));
   } else if (publicStageZoom) {
     assert.equal(await until(() => evaluate("document.body?.dataset.zoomReady"), 'OpenFL Stage browser zoom'), '1');
     for (const [index, factor] of [1.5, 2, 1].entries()) {

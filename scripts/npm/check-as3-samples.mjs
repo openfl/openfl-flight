@@ -111,9 +111,14 @@ async function check(name, project, packageRoot, output) {
   mkdirSync(directory, { recursive: true });
   const htmlTemplate = path.join(directory, 'template.html');
   let markup = readFileSync(external ? path.join(template, 'template.html') : path.join(project, config.compilerOptions['html-template']), 'utf8');
+  const traceStarling = starling && process.env.OPENFL_TRACE_STARLING === '1';
+  if (traceStarling) {
+    markup = markup.replace(/<head>/i, '<head><script src="./trace-starling.js"></script>');
+  }
   if (starling) {
     markup = markup.replace('${body}', `<script>
 new openfl.display.Application().createWindow({width: 320, height: 480, frameRate: 60, background: 0x222222});
+${traceStarling ? "traceOpenFLStarling(openfl.Lib.current.stage);" : ""}
 openfl.Lib.current.addChild(new Demo_Web());
 </script>`);
   }
@@ -167,6 +172,10 @@ function reportOpenFLError(error) {
     return { name, result: 'compile failure', detail };
   }
   const web = path.join(directory, 'bin/js-debug');
+  if (traceStarling) {
+    copyFileSync(fileURLToPath(new URL('../../test/display-smoke/trace-starling.js', import.meta.url)),
+      path.join(web, 'trace-starling.js'));
+  }
   copyFileSync(path.join(packageRoot, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
   for (const [filename, specifier] of Object.entries({
     'pako.min.js': 'pako/dist/pako.min.js',
