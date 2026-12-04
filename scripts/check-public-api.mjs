@@ -54,6 +54,7 @@ function checkLime() {
   const source = realpathSync(path.join(root, metadata.classPath || 'src', 'lime'));
   const pinned = readFileSync(path.join(repo, 'test/harness/lime-8.3.2-source.sha256'), 'utf8').trim();
   const fixture = path.join(repo, 'test/fixtures/lime-8.3.2-public-api.json');
+  let summary = [];
   const profiles = {
     javascript: ['-js', '/dev/null', '-D', 'html5', '-D', 'lime_webgl'],
     hashlink: ['-hl', '/dev/null', '-D', 'desktop', '-D', 'linux', '-D', 'lime_cffi', '-D', 'lime_opengl'],
@@ -78,8 +79,30 @@ function checkLime() {
     const reference = JSON.parse(readFileSync(fixture, 'utf8'));
     if (reference.version !== '8.3.2' || reference.sourceSha256 !== pinned) throw new Error('Lime API snapshot source pin mismatch.');
     for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
+    summary = limeCoverage(reference.profiles.hxcpp, actual.hxcpp);
   }
-  writeReport('PASS Lime 8.3.2 public Haxe declarations');
+  writeReport('PASS Lime 8.3.2 public Haxe declarations', summary);
+}
+
+function limeCoverage(reference, candidate) {
+  const owners = { builder: [0, 0], builder2: [0, 0], builder3: [0, 0] };
+  const devices = /^(Gamepad|GamepadAxis|GamepadButton|Haptic|Joystick|JoystickHatPosition|Touch)$/u;
+  for (const [name, signatures] of Object.entries(reference.declarations)) {
+    const [, namespace, type] = name.split('.');
+    const owner = namespace === 'graphics' || namespace === 'math' ? 'builder'
+      : namespace === 'media' || namespace === 'ui' && devices.test(type) ? 'builder2' : 'builder3';
+    const count = owners[owner];
+    const actual = comparable(candidate.declarations[name] ?? []);
+    const expected = comparable(signatures);
+    count[0] += expected.filter(signature => actual.includes(signature)).length;
+    count[1] += expected.length;
+  }
+  return [
+    'Lime public API coverage (hxcpp)',
+    '| Owner | lime-flight present | Lime 8.3.2 expected |',
+    '| --- | ---: | ---: |',
+    ...Object.entries(owners).map(([owner, [present, expected]]) => `| ${owner} | ${present} | ${expected} |`),
+  ];
 }
 
 function checkHaxe(npmRoot) {
@@ -136,8 +159,9 @@ function checkHaxe(npmRoot) {
   writeReport('PASS OpenFL 9.5.2 public Haxe declarations');
 }
 
-function writeReport(passMessage) {
+function writeReport(passMessage, summary = []) {
   const report = [
+    ...(summary.length ? [summary.join('\n')] : []),
     differences.length ? differences.join('\n') : passMessage,
     ...(advisory.length ? ['Non-failing differences', advisory.join('\n')] : []),
   ].join('\n\n') + '\n';
