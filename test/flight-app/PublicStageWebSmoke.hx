@@ -6,6 +6,7 @@ import js.lib.Uint8Array;
 import flight.esm.Signals;
 import flight.esm.scene2d_gl.Contract as SceneGL;
 import openfl.Lib;
+import openfl.Vector;
 import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
@@ -660,9 +661,51 @@ class PublicStageWebSmoke
 				case 2:
 					checkCachePixel(gl, 17, 60, 0x4400AA);
 					root.removeChild(shape);
-					Browser.document.body.dataset.graphicsShaderFill = "pass";
+					checkGraphicsShaderQuads(window, root);
 				default:
 			}
+		});
+	}
+
+	private static function checkGraphicsShaderQuads(window:Window, root:DisplayObjectContainer):Void
+	{
+		final atlas = new BitmapData(16, 4, false, 0xFF228833);
+		atlas.fillRect(new Rectangle(4, 0, 4, 4), 0xFF2244CC);
+		atlas.fillRect(new Rectangle(8, 0, 4, 4), 0xFFCC4422);
+		final rects = Vector.ofArray([4.0, 0, 4, 4, 8, 0, 4, 4]);
+		final source = new Shape();
+		final shader = new QuadGraphicsShader();
+		shader.bitmap.input = atlas;
+		shader.paintOffset.value = [0.0, 0, 0, 0, 20, 20, 20, 20, 3, 3, 3, 3];
+		source.graphics.beginShaderFill(shader);
+		source.graphics.drawQuads(rects, Vector.ofArray([1, -1, 0]), Vector.ofArray([0.0, 0, 0, 0, 8, 0]));
+		source.graphics.endFill();
+		final copy = new Shape();
+		copy.x = 14;
+		copy.y = 60;
+		copy.graphics.copyFrom(source.graphics);
+		source.graphics.clear();
+		root.addChild(copy);
+
+		final bitmapFill = new Shape();
+		bitmapFill.x = 14;
+		bitmapFill.y = 65;
+		bitmapFill.graphics.beginBitmapFill(atlas, new Matrix(1, 0, 0, 1, 20, 0));
+		bitmapFill.graphics.drawQuads(rects, Vector.ofArray([0]));
+		bitmapFill.graphics.endFill();
+		root.addChild(bitmapFill);
+
+		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
+		var frame = 0;
+		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			if (frame++ != 1) return;
+			checkCachePixel(gl, 15, 61, 0xCC4422);
+			checkCachePixel(gl, 23, 61, 0x111111);
+			checkCachePixel(gl, 26, 61, 0x2244CC);
+			checkCachePixel(gl, 19, 66, 0x2244CC);
+			root.removeChild(copy);
+			root.removeChild(bitmapFill);
+			Browser.document.body.dataset.graphicsShaderFill = "pass";
 		});
 	}
 
@@ -1000,6 +1043,21 @@ private class SwizzleGraphicsShader extends GraphicsShader
 		void main() {
 			vec4 sampled = texture2D(bitmap, paintCoord).bgra;
 			gl_FragColor = vec4(sampled.rgb + texture2D(overlay, paintCoord).rgb, sampled.a);
+		}")
+	public function new() super();
+}
+
+private class QuadGraphicsShader extends GraphicsShader
+{
+	@:glVertexSource("#pragma header
+		attribute float paintOffset;
+		void main() {
+			#pragma body
+			gl_Position = openfl_Matrix * (openfl_Position + vec4(paintOffset, 0.0, 0.0, 0.0));
+		}")
+	@:glFragmentSource("#pragma header
+		void main() {
+			gl_FragColor = texture2D(bitmap, openfl_TextureCoordv);
 		}")
 	public function new() super();
 }

@@ -910,7 +910,11 @@ adapter does not add a new method for it.
   browser binds constant or buffered float attributes, uses integer uploads
   for scalar bool and int uniforms, and binds bitmap samplers to separate
   texture units. Chromium verifies custom vertex offsets, two bitmap inputs
-  with matrix sampling, and cache invalidation when either bitmap changes. SDL
+  with matrix sampling, and cache invalidation when either bitmap changes.
+  Textured `Graphics.drawQuads` keeps separate destination positions and
+  atlas coordinates in the browser mesh. Four vertices per source slot
+  preserve shader attribute alignment when indices are skipped. Chromium
+  checks bitmap and shader fills, atlas selection, and copied Graphics. SDL
   uses the same GLSL adapter for Flight shape fills and retains bitmap
   references when copying a paint. The public desktop Stage probe checks
   the displaced, two-sampler fill after clearing its source shape. Winit

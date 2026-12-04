@@ -41,9 +41,19 @@ private typedef ShaderPaint =
 	final texture:Texture2D;
 	final inverse:Matrix;
 	final clipBitmap:Bool;
+	final quads:Array<ShaderQuadBatch>;
 	var revision:Float;
 	var fills:Array<GlShapeMesh>;
 	var strokes:Array<GlShapeMesh>;
+}
+
+private typedef ShaderQuadBatch =
+{
+	final firstQuad:Int;
+	final positions:Array<Float>;
+	final sources:Array<Float>;
+	final indices:Array<Int>;
+	var mesh:GlShapeMesh;
 }
 
 private typedef ShaderTexture =
@@ -105,6 +115,7 @@ class FlightWebGraphicsShaders
 			texture: input == null ? null : input.texture,
 			inverse: inverse,
 			clipBitmap: false,
+			quads: [],
 			revision: -1,
 			fills: [],
 			strokes: []
@@ -117,11 +128,52 @@ class FlightWebGraphicsShaders
 		inverse.invert();
 		paints.set(shape, {
 			vertex: FlightWebShaderSource.paintVertex, fragment: BITMAP_FRAGMENT, inputs: [], uniforms: null, bitmap: bitmap, texture: texture,
-			inverse: inverse, clipBitmap: clipBitmap, revision: -1, fills: [], strokes: []
+			inverse: inverse, clipBitmap: clipBitmap, quads: [], revision: -1, fills: [], strokes: []
 		});
 	}
 
 	public static function isShaderShape(shape:FlightShape):Bool return paints.has(shape);
+
+	public static function appendQuad(shape:FlightShape, index:Int, points:Array<Float>, x:Float, y:Float, width:Float, height:Float):Void
+	{
+		final batches = paints.get(shape).quads;
+		// Four vertices per quad keep each batch within the Flight mesh's 16-bit index range.
+		final first = (index >> 14) << 14;
+		var batch = batches[batches.length - 1];
+		if (batch == null || batch.firstQuad != first)
+		{
+			batch = {firstQuad: first, positions: [], sources: [], indices: [], mesh: null};
+			batches.push(batch);
+		}
+		final vertex = (index - first) * 4;
+		final offset = vertex * 2;
+		// Keep the reference quad vertex order and the original slot of a skipped quad.
+		final positions = batch.positions;
+		positions[offset] = points[0];
+		positions[offset + 1] = points[1];
+		positions[offset + 2] = points[2];
+		positions[offset + 3] = points[3];
+		positions[offset + 4] = points[6];
+		positions[offset + 5] = points[7];
+		positions[offset + 6] = points[4];
+		positions[offset + 7] = points[5];
+		final sources = batch.sources;
+		sources[offset] = x;
+		sources[offset + 1] = y;
+		sources[offset + 2] = x + width;
+		sources[offset + 3] = y;
+		sources[offset + 4] = x;
+		sources[offset + 5] = y + height;
+		sources[offset + 6] = x + width;
+		sources[offset + 7] = y + height;
+		batch.indices.push(vertex);
+		batch.indices.push(vertex + 1);
+		batch.indices.push(vertex + 2);
+		batch.indices.push(vertex + 2);
+		batch.indices.push(vertex + 1);
+		batch.indices.push(vertex + 3);
+		batch.mesh = null;
+	}
 
 	public static function attachSprite(sprite:FlightSprite, shader:Shader, bitmap:BitmapData, rect:Rectangle):Void
 	{
@@ -141,12 +193,12 @@ class FlightWebGraphicsShaders
 		spritePaints.set(sprite, {shader: shader, bitmap: bitmap, rect: rect.clone(), mesh: mesh});
 	}
 
-	public static function copy(source:FlightShape, dest:FlightShape):Void
+	public static function copy(source:FlightShape, dest:FlightShape, copyQuads:Bool = true):Void
 	{
 		final paint = paints.get(source);
 		if (paint != null) paints.set(dest, {
 			vertex: paint.vertex, fragment: paint.fragment, inputs: paint.inputs, uniforms: paint.uniforms, bitmap: paint.bitmap, texture: paint.texture,
-			inverse: paint.inverse, clipBitmap: paint.clipBitmap, revision: -1, fills: [], strokes: []
+			inverse: paint.inverse, clipBitmap: paint.clipBitmap, quads: copyQuads ? paint.quads : [], revision: -1, fills: [], strokes: []
 		});
 	}
 
@@ -156,7 +208,7 @@ class FlightWebGraphicsShaders
 		if (paint == null) return;
 		if (paint.fragment != BITMAP_FRAGMENT)
 		{
-			copy(source, dest);
+			copy(source, dest, false);
 			return;
 		}
 		final repeat = paint.texture.sampler.wrapU == "repeat";
@@ -165,7 +217,7 @@ class FlightWebGraphicsShaders
 		if (!Shape.getShapeBounds(cast before, source, "fill") || !Shape.getShapeBounds(cast after, dest, "fill")
 			|| before.isEmpty() || after.isEmpty() || paint.bitmap.width == 0 || paint.bitmap.height == 0)
 		{
-			copy(source, dest);
+			copy(source, dest, false);
 			return;
 		}
 		final sx = after.width / before.width;
@@ -264,6 +316,7 @@ class FlightWebGraphicsShaders
 	private static function draw(state:GlRenderState, proxy:RenderProxy2D, shape:FlightShape, paint:ShaderPaint,
 			programs:Map<String, DisplayShaderBinding>):Void
 	{
+		final hasQuads = paint.quads.length > 0;
 		final revision = Node.getNodeLocalContentRevision(shape);
 		if (paint.revision != revision)
 		{
@@ -271,20 +324,24 @@ class FlightWebGraphicsShaders
 			paint.fills = [];
 			paint.strokes = [];
 			final commands = paint.fragment == BITMAP_FRAGMENT ? solidBitmapFillCommands(shape.data.commands) : shape.data.commands;
-			final fills = Shape.getShapeFillRegions(commands);
-			if (fills != null)
-				for (fill in fills) appendMesh(paint.fills, Path.tessellatePath(fill.path), fill.color, fill.alpha);
+			if (!hasQuads)
+			{
+				final fills = Shape.getShapeFillRegions(commands);
+				if (fills != null)
+					for (fill in fills) appendMesh(paint.fills, Path.tessellatePath(fill.path), fill.color, fill.alpha);
+			}
 			final strokes = Shape.getShapeStrokeRegions(commands);
 			if (strokes != null)
 				for (stroke in strokes) appendMesh(paint.strokes, Path.tessellateStrokePath(stroke.path, stroke.style), stroke.color, stroke.alpha);
 		}
 
-		if (paint.fills.length > 0)
+		if (hasQuads || paint.fills.length > 0)
 		{
 			final gl:Dynamic = state.gl;
-			final binding = getBinding(state, programs, paint.vertex, paint.fragment);
+			final vertex = hasQuads ? FlightWebShaderSource.quadVertex(paint.vertex) : paint.vertex;
+			final binding = getBinding(state, programs, vertex, paint.fragment);
 			final program = binding.program;
-			drawMeshBatch(state, proxy, paint.fills, binding, paint.uniforms, _ -> {
+			final bindPaint = (_:GlRenderState) -> {
 				final bitmap = paint.bitmap == null ? null : paint.bitmap.__flightBitmap;
 				final width = bitmap == null ? 1 : bitmap.width;
 				final height = bitmap == null ? 1 : bitmap.height;
@@ -298,12 +355,33 @@ class FlightWebGraphicsShaders
 				else GlContract.bindGlTextureRealization(state, null);
 				gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), width, height);
 				if (paint.fragment == BITMAP_FRAGMENT) gl.uniform1i(gl.getUniformLocation(program, "u_clipBitmap"), paint.clipBitmap ? 1 : 0);
-				final inverse = paint.inverse;
-				gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), inverse.a / width, inverse.c / width, inverse.tx / width);
-				gl.uniform3f(gl.getUniformLocation(program, "u_brushY"), inverse.b / height, inverse.d / height, inverse.ty / height);
-				setColorTransform(gl, program, null);
+				if (hasQuads)
+				{
+					gl.uniform2f(gl.getUniformLocation(program, "u_openflQuadTextureSize"), width, height);
+				}
+				else
+				{
+					final inverse = paint.inverse;
+					gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), inverse.a / width, inverse.c / width, inverse.tx / width);
+					gl.uniform3f(gl.getUniformLocation(program, "u_brushY"), inverse.b / height, inverse.d / height, inverse.ty / height);
+				}
+				setColorTransform(gl, program, hasQuads ? proxy.colorScaleBias : null);
 				setUniforms(gl, binding, paint.uniforms);
-			});
+			};
+			if (hasQuads)
+			{
+				for (batch in paint.quads)
+				{
+					if (batch.mesh == null) batch.mesh = {
+						vertices: new Float32Array(batch.positions), indices: new Uint16Array(batch.indices), color: 0xFFFFFFFF, alpha: 1
+					};
+					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, batch.sources, batch.firstQuad * 4);
+				}
+			}
+			else
+			{
+				drawMeshBatch(state, proxy, paint.fills, binding, paint.uniforms, bindPaint);
+			}
 		}
 		SceneContract.drawGlShapeMeshes(state, proxy, paint.strokes);
 	}
@@ -439,7 +517,7 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function drawMeshBatch(state:GlRenderState, proxy:RenderProxy2D, meshes:Array<GlShapeMesh>, binding:DisplayShaderBinding,
-			values:Dynamic, onProgramBound:GlRenderState->Void):Void
+			values:Dynamic, onProgramBound:GlRenderState->Void, ?quadSources:Array<Float>, vertexOffset:Int = 0):Void
 	{
 		if (binding.attributes.length == 0)
 		{
@@ -448,14 +526,18 @@ class FlightWebGraphicsShaders
 		}
 
 		final gl:Dynamic = state.gl;
-		var vertexOffset = 0;
 		for (mesh in meshes)
 		{
 			final vertexCount = Std.int(mesh.vertices.length / 2);
 			SceneContract.drawGlShapeMeshBatch(state, proxy, [mesh], binding, state -> {
 				onProgramBound(state);
 				for (attribute in binding.attributes)
-					bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount);
+				{
+					if (attribute.name == "a_openflQuadSource")
+						bindAttribute(gl, attribute, quadSources, 0, vertexCount);
+					else
+						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount);
+				}
 			});
 			for (attribute in binding.attributes) gl.disableVertexAttribArray(attribute.location);
 			vertexOffset += vertexCount;

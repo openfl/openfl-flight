@@ -88,6 +88,12 @@ class FlightWebShaderSource
 		return ~/^\s*#version[^\r\n]*[\r\n]+/.replace(source, "");
 	}
 
+	public static function quadVertex(source:String):String
+	{
+		source = StringTools.replace(source, "uniform mat3 u_matrix;", "uniform mat3 u_matrix;\nin vec2 a_openflQuadSource;\nuniform vec2 u_openflQuadTextureSize;");
+		return StringTools.replace(source, "vec2(dot(u_brushX, local), dot(u_brushY, local))", "a_openflQuadSource / u_openflQuadTextureSize");
+	}
+
 	public static final paintVertex = "#version 300 es
 		in vec2 a_position;
 		uniform mat3 u_matrix;

@@ -482,6 +482,10 @@ private typedef GraphicsCommandRecord =
 		var transformABCD = transforms != null && transforms.length >= length * 4;
 		var transformXY = transforms != null && (transforms.length >= length * 6 || (!transformABCD && transforms.length >= length * 2));
 
+		#if openfl_flight_web
+		final texturedQuads = FlightWebGraphicsShaders.isShaderShape(__flightShape);
+		if (texturedQuads) __splitShape(true);
+		#end
 		for (i in 0...length)
 		{
 			var rectIndex = (hasIndices ? indices[i] : i) * 4;
@@ -515,9 +519,20 @@ private typedef GraphicsCommandRecord =
 				tx = transforms[transformIndex];
 				ty = transforms[transformIndex + 1];
 			}
+			#if openfl_flight_web
+			if (texturedQuads && !transformXY)
+			{
+				tx = rects[rectIndex];
+				ty = rects[rectIndex + 1];
+			}
+			#end
 
 			var points = [tx, ty, a * width + tx, b * width + ty, a * width + c * height + tx, b * width + d * height + ty,
 				c * height + tx, d * height + ty];
+			#if openfl_flight_web
+			if (texturedQuads)
+				FlightWebGraphicsShaders.appendQuad(__flightShape, i, points, rects[rectIndex], rects[rectIndex + 1], width, height);
+			#end
 			#if !openfl_flight_native_host
 			FlightPath.appendPathMoveTo(__flightPath, points[0], points[1]);
 			#end
@@ -535,6 +550,9 @@ private typedef GraphicsCommandRecord =
 			#end
 			FlightShape.appendShapeLineTo(__flightShape, points[0], points[1]);
 		}
+		#if openfl_flight_web
+		if (texturedQuads) __splitShape(true);
+		#end
 		__invalidate();
 	}
 
@@ -797,7 +815,7 @@ private typedef GraphicsCommandRecord =
 		}
 		FlightShape.appendShapeMoveTo(__flightShape, __positionX, __positionY);
 		__flightShape.blendMode = previous.blendMode;
-		if (copyFill) FlightWebGraphicsShaders.copy(previous, __flightShape);
+		if (copyFill) FlightWebGraphicsShaders.copy(previous, __flightShape, false);
 	}
 	#elseif openfl_flight_native_host
 	private function __finishShaderFill():Void
