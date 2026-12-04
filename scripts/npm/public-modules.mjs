@@ -31,6 +31,8 @@ export function publicRuntimeModules(ts, reference, source, packaged) {
     let expression;
     if (values) {
       expression = '{' + values.map(([key, value]) => `${key}: ${value}`).join(', ') + '}';
+    } else if (group === 'utils' && (name === 'setTimeout' || name === 'setInterval')) {
+      expression = `NpmPublicModules.${name}`;
     } else if (libFunctions.has(name) && (group === 'net' || group === 'utils')) {
       expression = `openfl.Lib.${name}`;
     } else if (qualified === 'openfl.display.ShaderData') {
@@ -68,6 +70,14 @@ export function haxePublicModules(modules) {
   public static function add(api:Dynamic):Dynamic {
     ${assignments.join('\n    ')}
     return api;
+  }
+
+  private static function setTimeout(closure:Dynamic, delay:Int = 0, args:haxe.Rest<Dynamic>):UInt {
+    return openfl.Lib.setTimeout(closure, delay, args.toArray());
+  }
+
+  private static function setInterval(closure:Dynamic, delay:Int = 0, args:haxe.Rest<Dynamic>):UInt {
+    return openfl.Lib.setInterval(closure, delay, args.toArray());
   }
 
   private static function set(api:Dynamic, path:String, name:String, value:Dynamic):Void {

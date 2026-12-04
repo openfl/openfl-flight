@@ -35,6 +35,11 @@ them. Primitive keys use ordinary dynamic properties. Weak dictionaries store
 values in a `WeakMap` and use weak references to enumerate live object keys.
 [Adobe AVMPlus Dictionary implementation](https://github.com/adobe/avmplus/blob/master/core/DictionaryGlue.cpp)
 
+The standalone npm `setTimeout` and `setInterval` functions collect trailing
+arguments before forwarding them to the Haxe `Lib` timers. This preserves the
+event argument in Starling's deferred `dispatchEvent` call and lets both timer
+surfaces use the existing numeric IDs and cancellation logic.
+
 ## Flash Player compatibility version
 
 Starling 2.8 checks the major version before requesting Stage3D and requires

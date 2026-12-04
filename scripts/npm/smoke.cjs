@@ -156,6 +156,40 @@ function testDictionaryOps(api) {
   assert.deepEqual([...ops.values(ordinary)], [5, 'parent']);
 }
 
+async function testUtilityTimers(api) {
+  const { setTimeout: schedule, clearTimeout: cancel, setInterval: repeat, clearInterval: stop } = api.utils;
+  const event = new api.Event('ready');
+  const dispatcher = new api.EventDispatcher();
+  const payload = [1, 2];
+  let canceled = false;
+  let watchdog;
+  const expired = new Promise((_, reject) => {
+    watchdog = setTimeout(() => reject(new Error('npm utility timer did not call its listener')), 3000);
+  });
+  try {
+    cancel(schedule(() => { canceled = true; }, 1));
+    await Promise.race([expired, Promise.all([
+      new Promise(resolve => {
+        dispatcher.addEventListener(event.type, resolve);
+        schedule(dispatcher.dispatchEvent.bind(dispatcher), 1, event);
+      }).then(actual => assert.equal(actual, event)),
+      new Promise(resolve => schedule((...args) => resolve(args), 1, payload, null, 'last'))
+        .then(args => assert.deepEqual(args, [payload, null, 'last'])),
+      new Promise(resolve => schedule((...args) => resolve(args)))
+        .then(args => assert.deepEqual(args, [])),
+      new Promise(resolve => {
+        const id = repeat((...args) => { stop(id); resolve(args); }, 1, event, 42);
+        assert.equal(typeof id, 'number');
+      }).then(args => assert.deepEqual(args, [event, 42])),
+      new Promise(resolve => api.Lib.setTimeout((...args) => resolve(args), 1, ['one', 'two']))
+        .then(args => assert.deepEqual(args, ['one', 'two'])),
+    ])]);
+    assert.equal(canceled, false);
+  } finally {
+    clearTimeout(watchdog);
+  }
+}
+
 function testByteArray(api, check) {
   const { ByteArray, CompressionAlgorithm, Endian, ObjectEncoding } = api;
   const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
@@ -304,6 +338,7 @@ async function testFileLoading() {
 async function testEsmIdentity() {
   const esm = await import(pathToFileURL(path.join(root, 'lib-esm/openfl/index.js')));
   testDictionarySurface(esm.utils.Dictionary, referenceDictionary);
+  await testUtilityTimers(esm);
   for (const group of ['desktop', 'display', 'display3D', 'errors', 'events', 'external', 'filters', 'geom', 'globalization', 'media', 'net', 'printing', 'profiler', 'security', 'sensors', 'system', 'text', 'ui', 'utils']) {
     const common = require(path.join(root, 'lib/openfl', group));
     for (const name of Object.keys(common)) {
@@ -432,7 +467,7 @@ async function testEsmIdentity() {
   assert.equal(bytesModule.default, esm.ByteArray);
 }
 
-Promise.all([testFileLoading(), testEsmIdentity(), testImageDecodingPolicy()]).then(() => {
+Promise.all([testFileLoading(), testEsmIdentity(), testImageDecodingPolicy(), testUtilityTimers(openfl)]).then(() => {
   console.log('PASS npm module identity, global bundle, events, subclassing, ByteArray and asset manifests');
 }, error => {
   console.error(error);

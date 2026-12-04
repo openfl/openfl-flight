@@ -111,7 +111,7 @@ const globalizationEnums = ['LastOperationStatus'];
 const securityEnums = ['CertificateStatus'];
 const utilityDeclarations = {
   clearInterval: 'export default function clearInterval(id: number): void;',
-  setInterval: 'export default function setInterval(closure: (...args: any[]) => void, delay: number, args?: any[]): number;',
+  setInterval: 'export default function setInterval(closure: (...args: any[]) => void, delay?: number, ...args: any[]): number;',
 };
 const compatibilityEnums = new Set([...desktopEnums, ...globalizationEnums, ...securityEnums]);
 const display3DEnums = [
@@ -179,10 +179,12 @@ try {
     .map(module => ['openfl', module.group, module.name].filter(Boolean).join('.'));
 
   async function compile(name, keptTypes, define = null, externs = {}) {
+    const timerMethods = define === 'npm_esm_display' ? ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] : [];
     run(process.env.HAXE_COMMAND ?? 'haxe', [
       '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
+      ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),
       '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs',
       // The npm runtime exposes native JavaScript property descriptors.
       '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
