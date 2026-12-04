@@ -5,6 +5,9 @@ package {
     import FlashSprite = flash.display.Sprite;
     import OpenStage = openfl.display.Stage;
     import FlashStage = flash.display.Stage;
+    import FlashEvent = flash.events.Event;
+    import FlashGraphicsPath = flash.display.GraphicsPath;
+    import OpenVector = openfl.Vector;
     import Lib = openfl.Lib;
     import flash.display3D.Context3D;
     import flash.display3D.Context3DProgramType;
@@ -43,6 +46,7 @@ package {
             var flashStage:FlashStage = openStage;
             if (flashStage !== sprite.stage) throw new Error("Stage API identity");
             if (!window["verifyAliases"](openPoint, flashPoint, sprite, flashStage)) throw new Error("JS instanceof identity");
+            checkStageAndPath(flashStage, flashSprite);
             checkNumericVectors();
         }
 
@@ -73,6 +77,31 @@ package {
             copy.copyRawDataTo(destination, 2);
             if (destination[14] != 7 || destination[15] != -2 || destination[16] != 4)
                 throw new Error("Matrix3D copy from a native Vector");
+        }
+
+        private function checkStageAndPath(flashStage:FlashStage, sprite:FlashSprite):void {
+            flashStage.color = 0x112233;
+            var stageColor:uint = flashStage.color;
+            if ((stageColor & 0xffffff) != 0x112233 || flashStage.browserZoomFactor != 1
+                || FlashEvent.BROWSER_ZOOM_CHANGE != "browserZoomChange") throw new Error("Stage zoom and color API");
+
+            sprite.graphics.beginFill(0x112233);
+            sprite.graphics.moveTo(2.5, 3.5);
+            sprite.graphics.lineTo(4.5, 5.5);
+            sprite.graphics.endFill();
+            var drawing:OpenVector = sprite.graphics.readGraphicsData();
+            var path:FlashGraphicsPath;
+            for (var index:int = 0; index < drawing.length; index++) {
+                path = drawing[index] as FlashGraphicsPath;
+                if (path) break;
+            }
+            if (!path) throw new Error("GraphicsPath reflection");
+            var coordinates:Vector.<Number> = path.data;
+            if (coordinates.length < 4 || coordinates[0] != 2.5 || coordinates[3] != 5.5)
+                throw new Error("GraphicsPath numeric coordinates");
+            coordinates[2] = 6.5;
+            var openCoordinates:OpenVector = path.data;
+            if (coordinates !== path.data || openCoordinates[2] != 6.5) throw new Error("GraphicsPath vector identity");
         }
     }
 }

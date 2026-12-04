@@ -96,6 +96,11 @@ Each substitution requires the original declaration to occur exactly once.
   OpenFL vectors and Royale's native AS3 vectors can supply the indexed data.
 - `Matrix3D.copyRawDataFrom` and `Matrix3D.copyRawDataTo` accept both vector
   forms in the SWC. The Haxe signatures retain their `Vector` types.
+- `Stage.color` allows AS3 callers to read a `uint` and set a nullable
+  background color. The SWC also exposes `Stage.browserZoomFactor` and
+  `Event.BROWSER_ZOOM_CHANGE`.
+- `GraphicsPath.data` accepts Royale's `Vector.<Number>` and OpenFL's
+  existing vector type through the same array-backed value.
 
 ## SWF asset exporter
 

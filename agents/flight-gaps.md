@@ -60,6 +60,21 @@ When landing or re-pinning a producer patch, update the register and
 run the patch gate on clean pinned sources, rebuild the desktop package, and
 run the matching behavior probes. See the [Haxe consumer route](../README.md).
 
+## Starling Stage and path compatibility
+
+- `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage
+  zoom API used by Starling. Browsers report a combined device pixel ratio,
+  so the factor measures changes relative to the ratio when the window opens.
+  High-DPI backing pixels follow the reported ratio and `contentsScaleFactor`
+  excludes this relative factor. Native stages report one. The Chromium zoom
+  probe checks the backing size and the Stage-targeted event on changes.
+  [ActionScript Stage zoom reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html#browserZoomFactor)
+- The SWC lets Starling read `Stage.color` into a `uint` and read
+  `GraphicsPath.data` into a `Vector.<Number>`. The Royale alias probe checks
+  both typed reads and writes through the path's shared array-backed value.
+  [ActionScript Stage color reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html#color),
+  [ActionScript GraphicsPath data reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/GraphicsPath.html#data)
+
 ## Carried Stage mouse behavior
 
 - `Stage` carries the OpenFL 9.5.2 per-button down targets, click and

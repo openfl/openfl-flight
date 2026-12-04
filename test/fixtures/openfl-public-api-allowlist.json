@@ -1,4 +1,6 @@
 {
+  "openfl.events.Event.BROWSER_ZOOM_CHANGE": {"kinds": ["ADDED"], "reason": "Flash compatibility shim required by Starling's browser zoom support."},
+  "openfl.display.Stage.browserZoomFactor": {"kinds": ["ADDED"], "reason": "Flash compatibility shim required by Starling's browser zoom support."},
   "openfl.display.Application.createWindow": {"kinds": ["ADDED"], "reason": "The Lime-free application declares the window factory provided by Lime inheritance.", "npmMissing": true},
   "openfl.display.Application.current": {"kinds": ["ADDED"], "profiles": ["mobile"], "reason": "Lime Application supplies current on the mobile reference path."},
   "openfl.display.Application.exec": {"kinds": ["ADDED"], "reason": "Lime normally exposes the application loop through inheritance; the Lime-free Flight application provides it directly.", "npmMissing": true},

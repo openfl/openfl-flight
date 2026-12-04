@@ -20,6 +20,7 @@ if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d234
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
 
 const as3Overrides = new Map([
+  ['display/GraphicsPath', [['public var data:openfl.Vector;', 'public var data:*;']]],
   ['display/OpenGLRenderer', [['public var gl:*;', 'public var gl:WebGLRenderingContext;']]],
   ['display/MovieClip', [['public class MovieClip', 'public dynamic class MovieClip']]],
   ['display3D/VertexBuffer3D', [['uploadFromVector(data:openfl.Vector,', 'uploadFromVector(data:*,']]],
@@ -40,8 +41,16 @@ const as3Overrides = new Map([
     ['import openfl.net.NetStream;', 'import openfl.net.NetStream;\nimport openfl.media.Camera;'],
     ['public function attachNetStream(', 'public function attachCamera(camera:Camera):void {}\n\tpublic function attachNetStream('],
   ]],
+  ['display/Stage', [
+    ['public function get contentsScaleFactor()', 'public function get browserZoomFactor():Number { return 1; }\n\tpublic function get contentsScaleFactor()'],
+    ['public function get color():Object', 'public function get color():*'],
+    ['public function set color(value:Object)', 'public function set color(value:*)'],
+  ]],
+  ['events/Event', [['public static const CANCEL:', 'public static const BROWSER_ZOOM_CHANGE:String = "browserZoomChange";\n\tpublic static const CANCEL:']]],
 ].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
 const declarationOverrides = new Map([
+  ['display/Stage', ['get contentsScaleFactor()', 'get browserZoomFactor(): number;\n\t\tget contentsScaleFactor()']],
+  ['events/Event', ['static readonly CANCEL', 'static readonly BROWSER_ZOOM_CHANGE = "browserZoomChange";\n\t\tstatic readonly CANCEL']],
   ['system/LoaderContext', ['checkPolicyFile: boolean;',
     'checkPolicyFile: boolean;\n\t\timageDecodingPolicy: "onDemand" | "onLoad";']],
   ['system/System', ['static gc(): void;',

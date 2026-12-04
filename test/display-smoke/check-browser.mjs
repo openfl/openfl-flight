@@ -22,6 +22,7 @@ const flightApp = process.argv[3] === '--flight-app';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
+const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
@@ -158,6 +159,18 @@ try {
       await delay(200);
     }
     console.log('OPENFL_AS3_RESULT ' + JSON.stringify({ ...await state(), chromiumStartupMs }));
+  } else if (publicStageZoom) {
+    assert.equal(await until(() => evaluate("document.body?.dataset.zoomReady"), 'OpenFL Stage browser zoom'), '1');
+    for (const [index, factor] of [1.5, 2, 1].entries()) {
+      await send('Emulation.setDeviceMetricsOverride', { width: 160, height: 100, deviceScaleFactor: factor, mobile: false });
+      const changes = await until(async () => {
+        const records = await evaluate("JSON.parse(document.body.dataset.zoomChanges || '[]')");
+        return records.length === index + 1 ? records : null;
+      }, 'Stage browser-zoom event');
+      assert.deepEqual(changes[index], { factor, contents: 1, width: String(100 * factor), color: 0xff112233 | 0,
+        targeted: true, bubbles: false, cancelable: false });
+    }
+    console.log('PASS Stage browser zoom, backing scale, and event properties');
   } else if (publicStageFullscreen) {
     const position = await until(() => evaluate(`(() => {
       const button = document.getElementById('fullscreen-button');
