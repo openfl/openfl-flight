@@ -1047,9 +1047,10 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 			if (target == null) continue;
 			var width = Std.int(target.width * context3D.__stagePresentationScale);
 			var height = Std.int(target.height * context3D.__stagePresentationScale);
-			var x = Std.int(layer.x * scale);
-			var top = #if openfl_flight_web __webWindow.canvas.height - layer.y * scale #else (this.height - layer.y) * scale #end;
-			var y = Std.int(top) - height;
+			// Match pixel centers covered by OpenFL 9.5.2's Stage3D quad, including half-pixel edges.
+			var x = Math.ceil(layer.x * scale - 0.5);
+			var framebufferHeight = #if openfl_flight_web __webWindow.canvas.height #else Std.int(this.height * scale) #end;
+			var y = framebufferHeight - Math.floor(layer.y * scale + 0.5) - height;
 			context3D.__stageBuffers.composite(x, y, width, height);
 		}
 	}

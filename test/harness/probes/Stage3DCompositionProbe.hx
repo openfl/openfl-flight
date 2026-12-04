@@ -58,8 +58,8 @@ class Stage3DCompositionProbe extends Sprite
 		addChild(bitmap);
 		#end
 		layer = stage.stage3Ds[0];
-		layer.x = 30;
-		layer.y = 20;
+		layer.x = 30.75;
+		layer.y = 20.25;
 		layer.addEventListener(ErrorEvent.ERROR, function(error:ErrorEvent) throw error.text);
 		layer.addEventListener(Event.CONTEXT3D_CREATE, draw);
 		layer.requestContext3D();
@@ -271,6 +271,8 @@ class Stage3DCompositionProbe extends Sprite
 		switch (frame++)
 		{
 			case 0:
+				expect(30, 20, 17, 17, 17);
+				expect(31, 20, 0, 0, 255);
 				expect(70, 41, 255, 0, 0);
 				expect(48, 44, 0, 0, 255);
 				expect(35, 79, 0, 0, 255);

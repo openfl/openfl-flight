@@ -301,8 +301,8 @@ class PublicDesktopStageProbe
 		if (!contextReady)
 		{
 			final layer = stage.stage3Ds[0];
-			layer.x = 40;
-			layer.y = 52;
+			layer.x = 40.75;
+			layer.y = 52.25;
 			layer.addEventListener(ErrorEvent.ERROR, event -> throw cast(event, ErrorEvent).text);
 			layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
 				final context = layer.context3D;
