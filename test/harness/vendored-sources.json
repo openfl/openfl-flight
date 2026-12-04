@@ -2,6 +2,62 @@
   "pp-rs": {
     "version": "0.2.1",
     "archive": "https://static.crates.io/crates/pp-rs/pp-rs-0.2.1.crate",
-    "sha256": "bb458bb7f6e250e6eb79d5026badc10a3ebb8f9a15d1fff0f13d17c71f4d6dee"
+    "sha256": "bb458bb7f6e250e6eb79d5026badc10a3ebb8f9a15d1fff0f13d17c71f4d6dee",
+    "index": {
+      "url": "https://index.crates.io/pp/-r/pp-rs",
+      "sha256": "6979b9894e8a864e432f519eceb048a865eed7a99f6a14f9f25f3b3c48c132d8",
+      "entry": {
+        "name": "pp-rs",
+        "vers": "0.2.1",
+        "deps": [
+          {
+            "name": "unicode-xid",
+            "req": "^0.2",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "normal"
+          }
+        ],
+        "cksum": "bb458bb7f6e250e6eb79d5026badc10a3ebb8f9a15d1fff0f13d17c71f4d6dee",
+        "features": {},
+        "yanked": false,
+        "pubtime": "2021-06-18T23:21:48Z"
+      }
+    }
+  },
+  "unicode-xid": {
+    "version": "0.2.6",
+    "archive": "https://static.crates.io/crates/unicode-xid/unicode-xid-0.2.6.crate",
+    "sha256": "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853",
+    "index": {
+      "url": "https://index.crates.io/un/ic/unicode-xid",
+      "sha256": "066bcba2504b509ba762476d441f4f87c25cb0a75acf856295bd5d9f52bfd086",
+      "entry": {
+        "name": "unicode-xid",
+        "vers": "0.2.6",
+        "deps": [
+          {
+            "name": "criterion",
+            "req": "^0.3",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          }
+        ],
+        "cksum": "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853",
+        "features": {
+          "bench": [],
+          "default": [],
+          "no_std": []
+        },
+        "yanked": false,
+        "rust_version": "1.17",
+        "pubtime": "2024-09-19T15:55:24Z"
+      }
+    }
   }
 }

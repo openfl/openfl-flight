@@ -1,17 +1,27 @@
 # Remaining compatibility work
 
 This index ranks open work after the public desktop Stage, BitmapData, TextField
-and mixed-fill changes. The first group for each owner lists likely Starling
-integration and AS3 regression priorities. The paired sample gate passed 22 of
-22 on Flight and 17 of 22 on OpenFL 9.5.2. A local unmodified Starling 2.8 AS3
-source checkout is the prerequisite for identifying measured Starling blockers.
+and mixed-fill changes. The pinned, unmodified Starling 2.8 `Demo_Web`
+fails Royale compilation against both Flight and OpenFL 9.5.2. Both builds
+report the same 87 unresolved `flash.*` definitions. Royale also reports
+unresolved `XML` types. The paired gate scored Flight at 22 of 23 and
+OpenFL 9.5.2 at 17 of 23, including the generator template and Starling.
+The 22 existing entries retain their 22 of 22 and 17 of 22 results.
+Runtime acceptance begins once the compiler can
+emit the demo. Use the pinned archive and the command in the
+[Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
-## builder (93 items)
+## builder (94 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
+- **Starling compile blocker.** Resolve the Flash AS3 surface for
+  `BitmapData`, `Stage3D`, `Context3D`, buffers, and textures against
+  the OpenFL SWC. Start with `starling/core/Starling.as` and
+  `starling/rendering/Painter.as`, then rerun the pinned demo. Keep the
+  mappings in OpenFL's AS3 toolchain.
 - `Tile`, `TileContainer`, `Tileset`, and `Tilemap` · `checklist-display.md` · [342](checklist-display.md?plain=1#L342)
 - `BitmapData` · `checklist-display.md` · [411](checklist-display.md?plain=1#L411)
 - `SimpleButton` · `checklist-display.md` · [472](checklist-display.md?plain=1#L472)
@@ -47,12 +57,17 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
-## builder2 (13 items)
+## builder2 (14 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize touch delivery from real mouse input, hit targets, focus and keyboard cancellation, and event ordering used by the acceptance probe.
 
+- **Starling compile blocker.** Resolve the Flash display hierarchy and
+  input definitions used by `Starling.as` and `TouchProcessor.as`,
+  including `Sprite`, `DisplayObjectContainer`, `MouseEvent`,
+  `TouchEvent`, and `Multitouch`. Verify the resolved types interoperate
+  with the OpenFL Stage on the Royale route.
 - `DisplayObject` · `checklist-display.md` · [86](checklist-display.md?plain=1#L86)
 
 ### 2. Broader parity
@@ -67,12 +82,16 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 - `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
 - `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
 
-## builder3 (6 items)
+## builder3 (7 items)
 
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize font selection, text measurement and layout, plus asset and HTTP behavior that can affect startup.
 
+- **Starling compile blocker.** Resolve Flash definitions for Font,
+  TextField, Sound, Video, and related types used by
+  `TextField.as`, `SystemUtil.as`, and the asset factories. Track the
+  demo's unresolved XML types in the shared Royale compatibility work.
 
 ### 2. Broader parity
 
