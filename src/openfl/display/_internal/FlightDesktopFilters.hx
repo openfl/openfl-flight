@@ -16,6 +16,7 @@ import openfl.filters.ConvolutionFilter;
 import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.filters.ShaderFilter;
 
 #if hl
 private typedef FilterHandle = hl.Bytes;
@@ -31,6 +32,7 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.filters.BitmapFilter)
+@:access(openfl.filters.ShaderFilter)
 class FlightDesktopFilters
 {
 	private var handle:FilterHandle;
@@ -40,13 +42,13 @@ class FlightDesktopFilters
 
 	public function prepareGl(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject):Bool
 	{
-		collect(root);
+		collect(root, true);
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
 	}
 
 	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
 	{
-		collect(root);
+		collect(root, false);
 		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
 	}
 
@@ -62,12 +64,12 @@ class FlightDesktopFilters
 		handle = null;
 	}
 
-	private function collect(source:DisplayObject):Void
+	private function collect(source:DisplayObject, customShaders:Bool):Void
 	{
 		if (source == null || !source.visible) return;
 		if (source.__children != null)
 		{
-			for (child in source.__children) collect(child);
+			for (child in source.__children) collect(child, customShaders);
 		}
 
 		var passes:Array<Dynamic> = null;
@@ -76,7 +78,7 @@ class FlightDesktopFilters
 		{
 			for (filter in source.__filters)
 			{
-				final pass = describe(filter);
+				final pass = customShaders && (filter is ShaderFilter) ? describeShader(cast filter) : describe(filter);
 				if (pass == null) continue;
 				if (passes == null) passes = [];
 				passes.push(pass);
@@ -171,6 +173,27 @@ class FlightDesktopFilters
 		if (handle == null) handle = FilterAbi.create();
 		FilterAbi.addBitmap(handle, bitmap);
 		return bitmapCount++;
+	}
+
+	private function describeShader(filter:ShaderFilter):Dynamic
+	{
+		if (filter.__flightFragmentSource == null) return null;
+		final fragment = FlightWebShaderSource.desktopFilterFragment(filter.__flightFragmentSource);
+		final samplers = [];
+		for (index in 0...filter.__flightInputs.length)
+		{
+			final input = filter.__flightInputs[index];
+			final source = index == 0 || input.name == "openfl_Texture" || input.name == "bitmap";
+			final bitmap = input.input;
+			var handle:Null<Int> = null;
+			if (!source && bitmap != null && bitmap.__flightBitmap != null && bitmap.width > 0 && bitmap.height > 0)
+			{
+				handle = addBitmap(bitmap.__flightBitmap);
+			}
+			samplers.push({name: input.name, source: source, bitmap: handle, nearest: input.filter == NEAREST,
+				repeatX: input.wrap == REPEAT || input.wrap == REPEAT_U_CLAMP_V, repeatY: input.wrap == REPEAT || input.wrap == CLAMP_U_REPEAT_V});
+		}
+		return {kind: "shader", key: "openfl.shader:" + fragment, fragment: fragment, samplers: samplers, uniforms: filter.__desktopUniforms};
 	}
 }
 

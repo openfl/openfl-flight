@@ -15,6 +15,7 @@ import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
 import openfl.filters.BevelFilter;
+import openfl.filters.BitmapFilterShader;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
@@ -22,6 +23,7 @@ import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DisplacementMapFilterMode;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.filters.ShaderFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
@@ -66,6 +68,7 @@ class PublicDesktopStageProbe
 		BitmapMaskFixture.add(root, 4, 54, false);
 		BitmapMaskFixture.add(root, 4, 66, true);
 		final displacementMap = addDisplacementFilters(root);
+		final shaderMap = backend == "sdl" ? addShaderFilter(root) : null;
 
 		final sprite = new Sprite();
 		sprite.x = 76;
@@ -206,6 +209,7 @@ class PublicDesktopStageProbe
 				blendParent.blendMode = NORMAL;
 				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
 				displacementMap.fillRect(new Rectangle(0, 0, 4, 4), 0x80FF8000);
+				if (shaderMap != null) shaderMap.fillRect(new Rectangle(0, 0, 2, 1), 0xFF003200);
 				if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 					throw "Rendering replaced the public concatenated color transform.";
 				stage.quality = StageQuality.HIGH;
@@ -399,6 +403,59 @@ class PublicDesktopStageProbe
 		cachedParent.addChild(vertical);
 		return map;
 	}
+
+	static function addShaderFilter(root:Sprite):BitmapData
+	{
+		final shape = new Shape();
+		shape.x = 134;
+		shape.y = 4;
+		shape.graphics.beginFill(0x800000);
+		shape.graphics.drawRect(0, 0, 8, 6);
+		shape.graphics.endFill();
+		shape.graphics.beginFill(0x008000);
+		shape.graphics.drawRect(0, 6, 8, 6);
+		shape.graphics.endFill();
+		final overlay = new BitmapData(2, 2, false, 0xFF120002);
+		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0xFF001800);
+		final shader = new DesktopEffectShader();
+		shader.data.overlay.input = overlay;
+		shader.data.overlay.filter = openfl.display3D.Context3DTextureFilter.NEAREST;
+		shader.data.swizzle.value = [true];
+		shader.data.taps.value = [2, 3];
+		shader.data.gain.value = [1.0];
+		shape.filters = [new ShaderFilter(shader)];
+		root.addChild(shape);
+		final constant = redSquare(146);
+		constant.y = 4;
+		constant.filters = [new ShaderFilter(new DesktopConstantFilter())];
+		root.addChild(constant);
+		return overlay;
+	}
+}
+
+private class DesktopEffectShader extends BitmapFilterShader
+{
+	@:glFragmentSource("
+			varying vec2 openfl_TextureCoordv;
+			uniform sampler2D openfl_Texture;
+			uniform sampler2D overlay;
+			uniform vec2 openfl_TextureSize;
+			uniform bool swizzle;
+			uniform ivec2 taps;
+			uniform float gain;
+			void main() {
+				vec4 color = texture2D(openfl_Texture, openfl_TextureCoordv);
+				vec3 rgb = swizzle && taps.x == 2 ? color.bgr : color.rgb;
+				if (openfl_TextureSize.x != 8.0 || openfl_TextureSize.y != 12.0) rgb = vec3(1, 0, 1);
+				gl_FragColor = vec4(rgb * gain + texture2D(overlay, openfl_TextureCoordv).rgb, color.a);
+			}")
+	public function new() super();
+}
+
+private class DesktopConstantFilter extends BitmapFilterShader
+{
+	@:glFragmentSource("void main() { gl_FragColor = vec4(0.125, 0.25, 0.5, 1.0); }")
+	public function new() super();
 }
 
 private class DesktopPaintShader extends GraphicsShader

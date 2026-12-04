@@ -39,6 +39,7 @@ enum FilterPass {
     Blur { x: f32, y: f32 },
     ColorMatrix(Vec<f32>),
     Displacement(Displacement),
+    Shader(ShaderPass),
     Effect(EffectRef),
 }
 
@@ -269,6 +270,157 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
     return source((displaced % size + size) % size, size);
 }"#;
 
+struct ShaderPass {
+    key: String,
+    fragment: String,
+    samplers: Vec<ShaderSampler>,
+    uniforms: Value,
+}
+
+struct ShaderSampler {
+    name: String,
+    source: bool,
+    bitmap: Option<Ref<Bitmap>>,
+    nearest: bool,
+    repeat_x: bool,
+    repeat_y: bool,
+}
+
+impl ShaderPass {
+    fn parse(value: &Value, bitmaps: &[Option<Ref<Bitmap>>]) -> Option<Self> {
+        let key = value["key"].as_str()?.to_owned();
+        let fragment = value["fragment"].as_str()?.to_owned();
+        let samplers = value["samplers"].as_array()?.iter().filter_map(|sampler| {
+            let bitmap = sampler["bitmap"].as_u64().and_then(|index| bitmaps.get(index as usize)).cloned().flatten();
+            Some(ShaderSampler {
+                name: sampler["name"].as_str()?.to_owned(),
+                source: sampler["source"].as_bool().unwrap_or(false),
+                bitmap,
+                nearest: sampler["nearest"].as_bool().unwrap_or(false),
+                repeat_x: sampler["repeatX"].as_bool().unwrap_or(false),
+                repeat_y: sampler["repeatY"].as_bool().unwrap_or(false),
+            })
+        }).collect();
+        Some(Self { key, fragment, samplers, uniforms: value["uniforms"].clone() })
+    }
+
+    fn draw(&self, context: &mut GlEffectContext<'_>) -> Result<(), String> {
+        let mut targets = Vec::new();
+        let result = self.draw_with_inputs(context, &mut targets);
+        for target in targets {
+            configure_shader_sampler(context.state, target.texture, false, false, false);
+            release_gl_texture_render_target(context.pool, target);
+        }
+        result
+    }
+
+    fn draw_with_inputs(&self, context: &mut GlEffectContext<'_>, targets: &mut Vec<GlTextureRenderTarget>) -> Result<(), String> {
+        let program = get_gl_effect_program(context.state, &self.key, &self.fragment)?;
+        let mut textures = vec![context.source.texture];
+        let mut bindings = Vec::new();
+        for sampler in &self.samplers {
+            let Some(location) = get_gl_effect_uniform_location(context.state, &program, &sampler.name) else { continue };
+            if sampler.source {
+                bindings.push((location, 0));
+                continue;
+            }
+            let bitmap = sampler.bitmap.as_ref().map(|bitmap| bitmap.read().unwrap());
+            let (width, height) = bitmap.as_ref().map_or((1.0, 1.0), |bitmap| (bitmap.width as f64, bitmap.height as f64));
+            let target = acquire_gl_texture_render_target(context.state, context.pool, &RenderTargetDescriptor {
+                width, height, format: None, color_attachments: None, color_formats: None,
+                sample_count: None, depth: None, color_space: Some(context.source.axes.color_space),
+            }, None)?.ok_or_else(|| "Could not allocate a ShaderFilter input".to_owned())?;
+            targets.push(target);
+            let target = targets.last().unwrap();
+            clear_gl_render_target(target, &clear());
+            if let Some(bitmap) = bitmap {
+                let input = bind_gl_bitmap_texture(context.state, &bitmap, None, Some(false), false, TextureColorSpace::Linear)?;
+                let reflect = get_gl_effect_program(context.state, "openfl.shader.reflectRows", SHADER_REFLECT_ROWS)?;
+                draw_gl_fullscreen_pass(context.state, &reflect, &[input], Some(target), |_gl, _| {})?;
+            }
+            configure_shader_sampler(context.state, target.texture, sampler.nearest, sampler.repeat_x, sampler.repeat_y);
+            bindings.push((location, textures.len() as i32));
+            textures.push(target.texture);
+        }
+        let texture_size = get_gl_effect_uniform_location(context.state, &program, "openfl_TextureSize");
+        draw_gl_fullscreen_pass(context.state, &program, &textures, Some(context.dest), |gl, binding| unsafe {
+            for (location, unit) in &bindings {
+                gl.uniform_1_i32(Some(location), *unit);
+            }
+            gl.uniform_2_f32(texture_size.as_ref(), context.source.axes.width as f32, context.source.axes.height as f32);
+            for index in 0..gl.get_active_uniforms(binding.program) {
+                let Some(active) = gl.get_active_uniform(binding.program, index) else { continue };
+                let name = active.name.strip_suffix("[0]").unwrap_or(&active.name);
+                if name == "openfl_TextureSize" { continue }
+                let value = &self.uniforms[name];
+                let values: Vec<_> = if let Some(items) = value.as_array() {
+                    items.iter().map(number).map(|item| item as f32).collect()
+                } else if let Some(value) = value.as_f64() { vec![value as f32] } else { continue };
+                let Some(location) = gl.get_uniform_location(binding.program, &active.name) else { continue };
+                upload_shader_uniform(gl, &location, active.utype, &values);
+            }
+        })
+    }
+}
+
+fn upload_shader_uniform(gl: &glow::Context, location: &glow::NativeUniformLocation, kind: u32, values: &[f32]) {
+    let location = Some(location);
+    unsafe {
+        match kind {
+            glow::FLOAT => gl.uniform_1_f32_slice(location, values),
+            glow::FLOAT_VEC2 => gl.uniform_2_f32_slice(location, values),
+            glow::FLOAT_VEC3 => gl.uniform_3_f32_slice(location, values),
+            glow::FLOAT_VEC4 => gl.uniform_4_f32_slice(location, values),
+            glow::FLOAT_MAT2 => gl.uniform_matrix_2_f32_slice(location, false, values),
+            glow::FLOAT_MAT3 => gl.uniform_matrix_3_f32_slice(location, false, values),
+            glow::FLOAT_MAT4 => gl.uniform_matrix_4_f32_slice(location, false, values),
+            glow::FLOAT_MAT2x3 => gl.uniform_matrix_2x3_f32_slice(location, false, values),
+            glow::FLOAT_MAT2x4 => gl.uniform_matrix_2x4_f32_slice(location, false, values),
+            glow::FLOAT_MAT3x2 => gl.uniform_matrix_3x2_f32_slice(location, false, values),
+            glow::FLOAT_MAT3x4 => gl.uniform_matrix_3x4_f32_slice(location, false, values),
+            glow::FLOAT_MAT4x2 => gl.uniform_matrix_4x2_f32_slice(location, false, values),
+            glow::FLOAT_MAT4x3 => gl.uniform_matrix_4x3_f32_slice(location, false, values),
+            glow::INT | glow::BOOL | glow::INT_VEC2 | glow::BOOL_VEC2 | glow::INT_VEC3 | glow::BOOL_VEC3 | glow::INT_VEC4 | glow::BOOL_VEC4 => {
+                let values: Vec<_> = values.iter().map(|value| *value as i32).collect();
+                match kind {
+                    glow::INT | glow::BOOL => gl.uniform_1_i32_slice(location, &values),
+                    glow::INT_VEC2 | glow::BOOL_VEC2 => gl.uniform_2_i32_slice(location, &values),
+                    glow::INT_VEC3 | glow::BOOL_VEC3 => gl.uniform_3_i32_slice(location, &values),
+                    _ => gl.uniform_4_i32_slice(location, &values),
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn configure_shader_sampler(state: &GlRenderState, texture: glow::NativeTexture, nearest: bool, repeat_x: bool, repeat_y: bool) {
+    let wrap = |repeat| if repeat { glow::REPEAT as i32 } else { glow::CLAMP_TO_EDGE as i32 };
+    let filter = if nearest { glow::NEAREST } else { glow::LINEAR } as i32;
+    let gl = &state.gl;
+    unsafe {
+        gl.active_texture(glow::TEXTURE0);
+        gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, filter);
+        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, filter);
+        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_S, wrap(repeat_x));
+        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_T, wrap(repeat_y));
+        gl.bind_texture(glow::TEXTURE_2D, None);
+    }
+}
+
+const SHADER_REFLECT_ROWS: &str = r#"#version 300 es
+precision highp float;
+precision highp int;
+in vec2 v_texCoord;
+uniform sampler2D u_texture0;
+out vec4 result;
+void main() {
+    ivec2 size = textureSize(u_texture0, 0);
+    ivec2 pixel = ivec2(v_texCoord * vec2(size));
+    result = texelFetch(u_texture0, ivec2(pixel.x, size.y - 1 - pixel.y), 0);
+}"#;
+
 // Flight composites the cached result with the object's opacity, color transform and blend mode.
 struct BakeAppearance<'a> {
     request: &'a Request,
@@ -317,6 +469,7 @@ fn parse_pass(value: &Value, bitmaps: &[Option<Ref<Bitmap>>]) -> Option<FilterPa
             Some(FilterPass::ColorMatrix(matrix))
         }
         "displacement" => Displacement::parse(value, bitmaps).map(FilterPass::Displacement),
+        "shader" => ShaderPass::parse(value, bitmaps).map(FilterPass::Shader),
         kind => parse_effect(kind, value).map(FilterPass::Effect),
     }
 }
@@ -553,6 +706,9 @@ fn prepare_gl(
                         }
                         FilterPass::ColorMatrix(matrix) => apply_color_matrix_pass_to_gl(state, input, output, matrix)?,
                         FilterPass::Displacement(filter) => filter.draw_gl(state, input, output, &size)?,
+                        FilterPass::Shader(shader) => shader.draw(&mut GlEffectContext {
+                            state, source: input, dest: output, pool, scene_depth_texture: None, scene_velocity_texture: None,
+                        })?,
                         FilterPass::Effect(effect) => {
                             let effect = effect.read().unwrap();
                             let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
@@ -653,6 +809,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                     FilterPass::Displacement(filter) => {
                         filter.draw_wgpu(state, &input.read().unwrap(), &output.read().unwrap(), &size, &mut filters.wgpu_displacement);
                     }
+                    FilterPass::Shader(_) => unreachable!("GL shader packets are only collected for SDL"),
                     FilterPass::Effect(effect) => {
                         let effect = effect.read().unwrap();
                         if let Some(run) = get_wgpu_effect_runner(state, &effect.effect_fields().kind) {

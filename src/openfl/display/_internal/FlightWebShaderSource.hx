@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_web || openfl_flight_desktop_tiles)
+#if (openfl_flight_web || openfl_flight_desktop_tiles || openfl_flight_desktop_filters)
 /** Adapts the fragment-stage GLSL used by the OpenFL display APIs. **/
 @:noCompletion
 class FlightWebShaderSource
@@ -13,6 +13,22 @@ class FlightWebShaderSource
 		return convert(source, "in vec2 v_texCoord;",
 			"openfl_TextureCoordv = vec2(v_texCoord.x, 1.0 - v_texCoord.y);", true);
 	}
+
+	#if openfl_flight_desktop_filters
+	public static function desktopFilterFragment(source:String):String
+	{
+		var fragment = filterFragment(source);
+		final input = ~/\bin\s+(?:(?:lowp|mediump|highp)\s+)?vec2\s+v_texCoord\s*;/;
+		if (!input.match(fragment))
+		{
+			final version = ~/^\s*#version[^\r\n]*[\r\n]+/;
+			fragment = version.map(fragment, match -> match.matched(0) + "in highp vec2 v_texCoord;\n");
+		}
+		final main = ~/\bvoid\s+main\s*\(\s*(?:void\s*)?\)\s*\{/;
+		// Flight binds a vertex UV for every fullscreen pass, including constant shaders.
+		return main.map(fragment, match -> match.matched(0) + " if (v_texCoord.x < -1.0) discard; ");
+	}
+	#end
 
 	public static function paintFragment(source:String):String
 	{

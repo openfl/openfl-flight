@@ -90,6 +90,8 @@ for _ in $(seq 1 30); do
     if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
       stage3d=$(convert "$work/frame.png" -format '%[hex:p{44,56}]' info:)
       case "$stage3d" in FF00FF*) ;; *) sleep 0.05; continue ;; esac
+      shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]:%[hex:p{150,9}]' info:)
+      case "$shader_filter" in 001880*:128002*:204080*) ;; *) sleep 0.05; continue ;; esac
       expected_paint=605020
     fi
     case "$paint:$paint_left" in "$expected_paint"*:111111*) ;; *) sleep 0.05; continue ;; esac
@@ -112,6 +114,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s glyphs=%s mixed paints=%s filtered pixels=%s filter recipes=%s vector mask=%s bitmap masks=%s inherited appearance=%s\n' \
     "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" "${glyphs:-}" "${paints:-}" "${filters:-}" "${recipes:-}" "${masks:-}" "${bitmap_masks:-}" "${appearance:-}" >&2
   printf 'Displacement pixels %s\n' "${displacement:-}" >&2
+  printf 'ShaderFilter pixels %s\n' "${shader_filter:-}" >&2
   exit 1
 fi
 
@@ -132,6 +135,10 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
         sleep 0.05
         continue
       fi
+      if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
+        updated_shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]' info:)
+        case "$updated_shader_filter" in 003280*:128002*) ;; *) sleep 0.05; continue ;; esac
+      fi
       case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*) break ;; esac
       sleep 0.05
     done
@@ -143,6 +150,12 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       cat "$work/probe.log" >&2
       printf 'Updating the displacement map produced pixels %s\n' "${updated_displacement:-}" >&2
       exit 1
+    fi
+    if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
+      case "${updated_shader_filter:-}" in
+        003280*:128002*) ;;
+        *) cat "$work/probe.log" >&2; printf 'Updating the shader input produced pixels %s\n' "${updated_shader_filter:-}" >&2; exit 1 ;;
+      esac
     fi
     xdotool mousemove --window "$window" 28 114 click 1
     unmasked=
