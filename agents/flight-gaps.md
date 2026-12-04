@@ -171,6 +171,7 @@ Flight-hx producer manifest.
 | [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Keep separate coordinate data for each `Graphics.drawPath` call in a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke` |
+| [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and pattern origin | `6a8cec1` | `PublicStageAppearanceWebSmoke` and `PublicAlternateRenderEventWebSmoke` |
 | [flight-shader-filter-inputs-web.patch](../scripts/flight-shader-filter-inputs-web.patch) | `effects-gl/src/glCustomShaderEffect.ts` | Bind the named bitmap inputs supplied by a ShaderFilter | `6a8cec1` | `PublicStageWebSmoke` on Chromium |
 | [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
@@ -355,6 +356,11 @@ alpha rounding. Lime and OpenFL `BitmapData` now use the same
   copy. The browser adapter supplies Flight's string gradient options.
   `StageScale9GradientFixture` draws two gradients with opposite directions
   and samples the same border and center pixels as the guarded release.
+- Browser scale9 graphics keep the original gradient transform for linear
+  `REPEAT` and `REFLECT` fills. The Canvas rasterizer projects each tiled
+  gradient through that transform and applies the pattern's original origin
+  with smoothing. The native adapter maps both endpoints and pads the
+  gradient, matching the guarded Cairo capture for both spread methods.
 - Bitmap fills use the source and mapped fill bounds to scale their paint
   matrix and keep the source texture phase. The guarded OpenFL 9.5.2 captures
   clip nonrepeating paints on Canvas and WebGL and pad the texture edge on
