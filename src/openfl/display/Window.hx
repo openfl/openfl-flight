@@ -583,7 +583,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 				__webPrimaryContact = id;
 			final emulateMouse = __webPrimaryContact == id;
 			if (emulateMouse && action >= 2) __webPrimaryContact = null;
-			currentStage.__onWebTouch(event, x, y, action);
+			currentStage.__onDirectTouch(id, event.isPrimary, event.width, event.height, event.pressure, x, y, action);
 			if (!emulateMouse || stage != currentStage || __closing) return;
 		}
 		if (action == 3)
@@ -777,13 +777,29 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			if (stage != current) return;
 		}
 		current.__setMouseModifiers(event.control, event.alt, event.shift, event.command);
+		final contact = event.contact;
+		if (contact != null)
+		{
+			final action = switch (event.action)
+			{
+				case MOVE: 0;
+				case DOWN: 1;
+				case UP: 2;
+				case CANCEL: 3;
+				default: return;
+			};
+			// Lime's desktop touch events round positions in backing pixels before applying the Stage transform.
+			current.__onDirectTouch(contact.id, false, contact.width > 0 ? contact.width : 1, contact.height > 0 ? contact.height : 1,
+				contact.pressure, Math.round(event.x * scale), Math.round(event.y * scale), action);
+			return;
+		}
 		switch (event.action)
 		{
-			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale);
+			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale, event.fromTouch);
 			case DOWN, UP:
 				final pressed = event.action == DOWN;
 				final count = __pointerClickCount(event.button, event.x, event.y, event.timeStamp, pressed);
-				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count);
+				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count, event.fromTouch);
 			case WHEEL:
 				// SDL already reports positive values for wheel-up, as Lime does.
 				final delta = __desktopHost.backend == FlightDesktopBackend.SDL ? event.deltaY : -event.deltaY;

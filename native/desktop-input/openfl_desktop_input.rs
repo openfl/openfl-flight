@@ -32,7 +32,7 @@ fn pointer_slot(
 ) -> Arc<dyn Fn(&InputPointerData) + Sync + Send> {
     let pending = Arc::clone(pending);
     return Arc::new(move |event| {
-        if event.pointer_type == PointerType::Mouse
+        if matches!(event.pointer_type, PointerType::Mouse | PointerType::Touch)
             && let Ok(mut queue) = pending.lock()
         {
             queue.push_back((action, event.clone()));
@@ -171,13 +171,22 @@ pub unsafe extern "C" fn openfl_read_desktop_pointer(
         | (u8::from(event.alt_key) << 1)
         | (u8::from(event.shift_key) << 2)
         | (u8::from(event.meta_key) << 3);
-    bytes[3] = 0;
-    bytes[4..8].copy_from_slice(&event.button.to_le_bytes());
     bytes[8..16].copy_from_slice(&event.x.to_le_bytes());
     bytes[16..24].copy_from_slice(&event.y.to_le_bytes());
-    bytes[24..32].copy_from_slice(&event.delta_x.to_le_bytes());
-    bytes[32..40].copy_from_slice(&event.delta_y.to_le_bytes());
-    bytes[40..48].copy_from_slice(&event.time_stamp.to_le_bytes());
+    if event.pointer_type == PointerType::Touch {
+        bytes[3] = 1;
+        bytes[4..8].copy_from_slice(&event.pointer_id.to_le_bytes());
+        bytes[24..32].copy_from_slice(&event.width.to_le_bytes());
+        bytes[32..40].copy_from_slice(&event.height.to_le_bytes());
+        bytes[40..44].copy_from_slice(&event.pressure.to_le_bytes());
+        bytes[44..48].fill(0);
+    } else {
+        bytes[3] = if event.pointer_type == PointerType::Mouse && !event.is_primary { 2 } else { 0 };
+        bytes[4..8].copy_from_slice(&event.button.to_le_bytes());
+        bytes[24..32].copy_from_slice(&event.delta_x.to_le_bytes());
+        bytes[32..40].copy_from_slice(&event.delta_y.to_le_bytes());
+        bytes[40..48].copy_from_slice(&event.time_stamp.to_le_bytes());
+    }
     return true;
 }
 

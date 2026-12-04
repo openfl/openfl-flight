@@ -59,7 +59,7 @@ class DesktopInput
 	#if openfl_flight_desktop_input
 	private function publishWindowPointer(target:WindowHost, event:FlightDesktopPointerEvent):Void
 	{
-		if (target.mouse.isEmpty()) return;
+		if (event.contact != null || target.mouse.isEmpty()) return;
 		final action:WindowMouseAction = switch (event.action)
 		{
 			case DOWN, UP: Button(event.action == DOWN, event.button, event.x, event.y);

@@ -225,6 +225,11 @@ Legend:
   checks capture and bubbling, target-local coordinates, roll transitions,
   a same-target tap, a release across targets, and suppression in `NONE`.
   The required gate runs real input on Chromium and both native hosts.
+- [x] Direct desktop touch contacts reach Stage on SDL and Winit.
+  `PublicDesktopStageContactProbe` matches guarded OpenFL 9.5.2 for contact
+  IDs, capture order, primary selection, pressure, Stage rounding, target
+  changes, taps, and continued delivery in `MultitouchInputMode.NONE`. It
+  also checks cancellation, focus loss, and SDL mouse emulation.
 
 - [x] Stage routes pointer events on its hit stack and orders MOUSE_OUT,
   ancestor ROLL_OUT, ancestor ROLL_OVER, then MOUSE_OVER. The public input

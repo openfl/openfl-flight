@@ -4,7 +4,6 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Signals as FlightSignals;
-import flight.esm.types.input.Types.InputPointerData;
 import flight.esm.types.scene2d_contract.Types.Scene2D as FlightScene;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopScene as FlightScene;
@@ -717,9 +716,10 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	@:noCompletion private var __primaryMouseButtonDown:Bool;
 	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __mouseTouch:StageTouchContact;
+	private final __directTouches:Map<Int, StageTouchContact> = [];
 	#end
-	#if openfl_flight_web
-	private final __webTouches:Map<Int, StageTouchContact> = [];
+	#if openfl_flight_native_host
+	private var __primaryDirectTouch:Null<Int>;
 	#end
 	@:noCompletion private var __orientation:StageOrientation;
 	@:noCompletion private var __quality:StageQuality;
@@ -991,10 +991,8 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 
 	@:noCompletion private function __windowFocusOut():Void
 	{
-		#if openfl_flight_web
-		__cancelWebTouches();
-		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
+		__cancelDirectTouches();
 		__cancelMouseTouch();
 		#end
 		__broadcastEvent(new Event(Event.DEACTIVATE));
@@ -1008,9 +1006,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	private function __windowClosed():Void
 	{
 		window = null;
-		#if openfl_flight_web
-		__cancelWebTouches();
-		#end
+		__cancelDirectTouches();
 		__cancelMouseTouch();
 		__broadcastEvent(new Event(Event.DEACTIVATE));
 	}
@@ -1633,19 +1629,29 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		final target:InteractiveObject = cast stack[stack.length - 1];
 		__dispatchStack(__createTouchEvent(TouchEvent.TOUCH_END, contact, target, contact.point, true), stack);
 	}
-	#end
 
-	#if openfl_flight_web
-	private function __onWebTouch(event:InputPointerData, x:Float, y:Float, action:Int):Void
+	private function __onDirectTouch(id:Int, primary:Bool, width:Float, height:Float, pressure:Float, x:Float, y:Float, action:Int):Void
 	{
-		final id = Std.int(event.pointerId);
-		var contact = __webTouches.get(id);
+		var contact = __directTouches.get(id);
 		if (action == 1)
 		{
-			if (contact != null || Multitouch.inputMode != MultitouchInputMode.TOUCH_POINT) return;
+			if (contact != null) return;
+			#if openfl_flight_web
+			if (Multitouch.inputMode != MultitouchInputMode.TOUCH_POINT) return;
+			#else
+			// Native OpenFL assigns the first new contact as primary, regardless of the host's ID.
+			if (__primaryDirectTouch == null) __primaryDirectTouch = id;
+			primary = __primaryDirectTouch == id;
+			#end
 		}
 		else if (contact == null) return;
-		if (action >= 2) __webTouches.remove(id);
+		if (action >= 2)
+		{
+			__directTouches.remove(id);
+			#if openfl_flight_native_host
+			if (__primaryDirectTouch == id) __primaryDirectTouch = null;
+			#end
+		}
 		if (action == 3)
 		{
 			__cancelContact(contact);
@@ -1657,12 +1663,12 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		final target = __resolveMouseTarget(point.x, point.y);
 		if (contact == null)
 		{
-			contact = new StageTouchContact(id, event.isPrimary, target);
-			__webTouches.set(id, contact);
+			contact = new StageTouchContact(id, primary, target);
+			__directTouches.set(id, contact);
 		}
-		contact.width = event.width;
-		contact.height = event.height;
-		contact.pressure = event.pressure;
+		contact.width = width;
+		contact.height = height;
+		contact.pressure = pressure;
 		final type = switch (action)
 		{
 			case 0: TouchEvent.TOUCH_MOVE;
@@ -1672,10 +1678,13 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		__dispatchContact(type, contact, target, __getEventStack(target), point);
 	}
 
-	private function __cancelWebTouches():Void
+	private function __cancelDirectTouches():Void
 	{
-		final contacts = [for (contact in __webTouches) contact];
-		__webTouches.clear();
+		final contacts = [for (contact in __directTouches) contact];
+		__directTouches.clear();
+		#if openfl_flight_native_host
+		__primaryDirectTouch = null;
+		#end
 		for (contact in contacts) __cancelContact(contact);
 	}
 	#end

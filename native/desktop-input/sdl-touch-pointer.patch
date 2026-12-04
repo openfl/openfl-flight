@@ -1,0 +1,163 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -61,6 +61,7 @@
+ use sdl3::joystick::JoystickId;
+ use sdl3::keyboard::Mod;
+ use sdl3::mouse::{MouseButton, MouseState};
++use sdl3::sys::touch::{SDL_MOUSE_TOUCHID, SDL_TOUCH_MOUSEID};
+ use sdl3::video::{Display, GLContext, GLProfile, SwapInterval, Window, WindowPos};
+ use sdl3::{EventPump, GamepadSubsystem, Sdl, VideoSubsystem};
+
+@@ -1941,6 +1942,7 @@
+             Event::MouseMotion {
+                 timestamp,
+                 window_id,
++                which,
+                 mousestate,
+                 x,
+                 y,
+@@ -1948,27 +1950,29 @@
+                 yrel,
+                 ..
+             } if self.is_our_window(window_id) => {
+-                self.dispatch_mouse_motion(timestamp, &mousestate, x, y, xrel, yrel);
++                self.dispatch_mouse_motion(timestamp, &mousestate, x, y, xrel, yrel, which == SDL_TOUCH_MOUSEID.0);
+             }
+             Event::MouseButtonDown {
+                 timestamp,
+                 window_id,
++                which,
+                 mouse_btn,
+                 x,
+                 y,
+                 ..
+             } if self.is_our_window(window_id) => {
+-                self.dispatch_mouse_button(timestamp, mouse_btn, x, y, true);
++                self.dispatch_mouse_button(timestamp, mouse_btn, x, y, true, which == SDL_TOUCH_MOUSEID.0);
+             }
+             Event::MouseButtonUp {
+                 timestamp,
+                 window_id,
++                which,
+                 mouse_btn,
+                 x,
+                 y,
+                 ..
+             } if self.is_our_window(window_id) => {
+-                self.dispatch_mouse_button(timestamp, mouse_btn, x, y, false);
++                self.dispatch_mouse_button(timestamp, mouse_btn, x, y, false, which == SDL_TOUCH_MOUSEID.0);
+             }
+             Event::MouseWheel {
+                 timestamp,
+@@ -1996,6 +2000,7 @@
+             }
+             Event::FingerDown {
+                 timestamp,
++                touch_id,
+                 finger_id,
+                 x,
+                 y,
+@@ -2004,7 +2009,7 @@
+                 pressure,
+                 window_id,
+                 ..
+-            } if self.is_our_window(window_id) => {
++            } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(
+                     timestamp,
+                     finger_id,
+@@ -2018,6 +2023,7 @@
+             }
+             Event::FingerMotion {
+                 timestamp,
++                touch_id,
+                 finger_id,
+                 x,
+                 y,
+@@ -2026,7 +2032,7 @@
+                 pressure,
+                 window_id,
+                 ..
+-            } if self.is_our_window(window_id) => {
++            } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(
+                     timestamp,
+                     finger_id,
+@@ -2040,6 +2046,7 @@
+             }
+             Event::FingerUp {
+                 timestamp,
++                touch_id,
+                 finger_id,
+                 x,
+                 y,
+@@ -2048,11 +2055,12 @@
+                 pressure,
+                 window_id,
+                 ..
+-            } if self.is_our_window(window_id) => {
++            } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(timestamp, finger_id, x, y, dx, dy, pressure, TouchPhase::Up);
+             }
+             Event::FingerCanceled {
+                 timestamp,
++                touch_id,
+                 finger_id,
+                 x,
+                 y,
+@@ -2061,7 +2069,7 @@
+                 pressure,
+                 window_id,
+                 ..
+-            } if self.is_our_window(window_id) => {
++            } if touch_id != SDL_MOUSE_TOUCHID.0 && self.is_our_window(window_id) => {
+                 self.dispatch_touch(
+                     timestamp,
+                     finger_id,
+@@ -2170,6 +2178,7 @@
+         x: f32,
+         y: f32,
+         pressed: bool,
++        from_touch: bool,
+     ) {
+         let button = translate_sdl_mouse_button(mouse_button);
+         let buttons = if pressed {
+@@ -2194,6 +2203,7 @@
+             timestamp,
+         );
+         data.button = button.button;
++        data.is_primary = !from_touch;
+         data.pressure = if pressed { 0.5 } else { 0.0 };
+         for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
+             if pressed {
+@@ -2204,6 +2214,7 @@
+         }
+     }
+
++    #[allow(clippy::too_many_arguments)]
+     fn dispatch_mouse_motion(
+         &self,
+         timestamp: u64,
+@@ -2212,11 +2223,12 @@
+         y: f32,
+         x_relative: f32,
+         y_relative: f32,
++        from_touch: bool,
+     ) {
+         let buttons = mouse_state_to_mask(mouse_state);
+         self.state.pointer_buttons.store(buttons, Ordering::Release);
+         *self.state.pointer_position.lock().unwrap() = (x, y);
+-        let data = build_sdl_pointer_data(
++        let mut data = build_sdl_pointer_data(
+             x,
+             y,
+             x_relative,
+@@ -2225,6 +2237,7 @@
+             *self.state.modifiers.lock().unwrap(),
+             timestamp,
+         );
++        data.is_primary = !from_touch;
+         for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
+             (sink.pointer_move)(&data);
+         }

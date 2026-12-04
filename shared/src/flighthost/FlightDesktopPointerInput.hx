@@ -28,6 +28,16 @@ typedef FlightDesktopPointerEvent =
 	final deltaY:Float;
 	final wheelPixels:Bool;
 	final timeStamp:Float;
+	final fromTouch:Bool;
+	final contact:Null<FlightDesktopTouchContact>;
+}
+
+typedef FlightDesktopTouchContact =
+{
+	final id:Int;
+	final width:Float;
+	final height:Float;
+	final pressure:Float;
 }
 
 #if hl
@@ -68,20 +78,26 @@ class FlightDesktopPointerInput
 		var destination:RecordPointer = #if hl record.getData() #else cpp.Pointer.arrayElem(record.getData(), 0).ptr #end;
 		while (input != null && DesktopPointerAbi.read(input, destination))
 		{
-			var modifiers = record.get(2);
+			final modifiers = record.get(2);
+			final kind = record.get(3);
+			final contact:FlightDesktopTouchContact = kind == 1 ? {
+				id: record.getInt32(4), width: record.getDouble(24), height: record.getDouble(32), pressure: record.getFloat(40)
+			} : null;
 			listener({
 				action: record.get(0),
 				wheelPixels: record.get(1) == 2,
-				button: record.getInt32(4),
+				button: contact == null ? record.getInt32(4) : 0,
 				control: modifiers & 1 != 0,
 				alt: modifiers & 2 != 0,
 				shift: modifiers & 4 != 0,
 				command: modifiers & 8 != 0,
 				x: record.getDouble(8),
 				y: record.getDouble(16),
-				deltaX: record.getDouble(24),
-				deltaY: record.getDouble(32),
-				timeStamp: record.getDouble(40)
+				deltaX: contact == null ? record.getDouble(24) : 0,
+				deltaY: contact == null ? record.getDouble(32) : 0,
+				timeStamp: contact == null ? record.getDouble(40) : 0,
+				fromTouch: kind == 2,
+				contact: contact
 			});
 		}
 	}

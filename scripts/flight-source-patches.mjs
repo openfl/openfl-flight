@@ -39,5 +39,6 @@ export const nativeOverlayPatches = [
   'native/desktop-tiles/wgpu-subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-graphics/shape-triangles.patch',
+  'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-window/winit-surface-alpha.patch',
 ];
