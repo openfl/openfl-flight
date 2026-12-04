@@ -17,17 +17,26 @@ if [ "$(CDPATH= cd -- "$(haxelib config)" && pwd -P)" != "$(pwd -P)/.haxelib" ];
   echo "Could not isolate the consumer haxelib repository" >&2
   exit 1
 fi
-haxelib dev openfl-flight "$root"
+if [ "$mode" = web-package ]; then
+  git -C "$root" archive --format=zip --prefix=openfl-flight/ --output="$scratch/openfl-flight.zip" HEAD
+  haxelib install "$scratch/openfl-flight.zip" --skip-dependencies --quiet
+else
+  haxelib dev openfl-flight "$root"
+fi
 font="$root/assets/fonts/NotoSerif-Regular.ttf"
 
 case "$mode" in
-  web)
+  web|web-package)
     haxelib dev flight "$FLIGHT_WEB_PACKAGE"
     mkdir -p "$out/assets"
     cp "$font" "$out/assets/"
     printf '%s\n' '<!doctype html><body><script type="module" src="./app.mjs"></script></body>' > "$out/index.html"
     haxe -lib flight -lib openfl-flight -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D html5 -D flight_esm -dce full -js "$out/app.mjs"
-    node "$root/test/flight-app/check-web.mjs" "$out" --consumer-wrap
+    if [ "$mode" = web ]; then
+      node "$root/test/flight-app/check-web.mjs" "$out" --consumer-wrap
+    else
+      printf '%s\n' 'PASS isolated OpenFL haxelib archive build'
+    fi
     ;;
   native)
     haxelib dev flight "$FLIGHT_DESKTOP_PACKAGE"
@@ -39,7 +48,7 @@ case "$mode" in
     xvfb-run -a "$out/cpp/ConsumerWrapSmoke" "$font"
     ;;
   *)
-    echo "Usage: $0 web|native output-directory" >&2
+    echo "Usage: $0 web|web-package|native output-directory" >&2
     exit 2
     ;;
 esac

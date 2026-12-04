@@ -16,6 +16,7 @@ node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
 node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp src -cp test/harness/probes --run DnsResolverProbe
 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
+sh test/flight-app/check-haxelib-wrap.sh web-package "$out/consumer-wrap-package"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
 node test/flight-app/check-web.mjs "$out/web"
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup" test/flight-app/asset-startup

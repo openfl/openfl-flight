@@ -33,7 +33,7 @@ mkdirSync(openfl);
 const candidateManifest = JSON.parse(readFileSync(path.join(repo, 'haxelib.json'), 'utf8'));
 // Flixel requests the compatibility library using the existing openfl haxelib name.
 writeFileSync(path.join(openfl, 'haxelib.json'), JSON.stringify({ ...candidateManifest, name: 'openfl', version: '9.5.2' }));
-for (const file of [candidateManifest.classPath, 'include.xml', 'extraParams.hxml', 'run.n', 'assets', 'lib', 'templates']) {
+for (const file of [candidateManifest.classPath, 'include.xml', 'extraParams.hxml', 'run.n', 'assets', 'lib', 'templates', 'shared', 'native', 'scripts']) {
   if (file && existsSync(path.join(repo, file))) symlinkSync(path.join(repo, file), path.join(openfl, file));
 }
 
