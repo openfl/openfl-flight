@@ -74,7 +74,8 @@ class SharedLimeBootstrapSmoke
 		window.stage.addEventListener(openfl.events.TextEvent.TEXT_INPUT, event -> stageText.push(event.text));
 		shared.onTextInput.add(text -> limeText.push(text));
 		canvas.focus();
-		shared.setTextInputRect({x: 5.0, y: 9.0, width: 12.0, height: 14.0});
+		final textBounds = new lime.math.Rectangle(5, 9, 12, 14);
+		if (shared.setTextInputRect(textBounds) != textBounds) throw "Setting text input bounds changed the Lime rectangle.";
 		shared.textInputEnabled = true;
 		final editor:js.html.InputElement = cast canvas.ownerDocument.activeElement;
 		if (editor.tagName != "INPUT" || editor.style.width != "12px") throw "Text input did not use the requested browser bounds.";

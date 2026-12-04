@@ -4,6 +4,7 @@ import flighthost.WindowHost;
 import lime.app.Application;
 import lime.app.Event;
 import lime.graphics.RenderContext;
+import lime.math.Rectangle;
 
 @:allow(lime.app.Application)
 class Window
@@ -70,7 +71,7 @@ class Window
 	private inline function set_textInputEnabled(value:Bool):Bool return host.operations.setTextInputEnabled(value);
 
 	#if (js && html5)
-	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
+	public function setTextInputRect(value:Rectangle):Rectangle
 	{
 		host.operations.setTextInputRect(value);
 		return value;

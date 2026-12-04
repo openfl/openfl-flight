@@ -915,7 +915,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			textInputEnabled: () -> textInputEnabled,
 			setTextInputEnabled: value -> textInputEnabled = value,
 			#if openfl_flight_web
-			setTextInputRect: __webWindow.input.setTextInputRect,
+			setTextInputRect: bounds -> __webWindow.input.setTextInputRect(bounds),
 			#end
 			exitCode: #if openfl_flight_native_host () -> @:privateAccess application.__desktopExitCode #else () -> 0 #end
 		});
