@@ -134,6 +134,8 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 		The associated Lime Application instance.
 	**/
 	public var application(default, null):Application;
+	/** The browser page zoom relative to the scale at which this Stage opened. **/
+	public var browserZoomFactor(get, never):Float;
 	/**
 		The window background color.
 	**/
@@ -674,6 +676,10 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 	#end
 
 	@:noCompletion private var __autoOrients:Bool;
+	private var __browserZoomFactor:Float = 1.0;
+	#if openfl_flight_web
+	private var __browserZoomAffectsBackingScale:Bool = false;
+	#end
 	@:noCompletion private var __color:Null<Int>;
 	@:noCompletion private var __contentsScaleFactor:Float;
 	@:noCompletion private var __currentTabOrderIndex:Int;
@@ -1864,7 +1870,25 @@ class Stage extends DisplayObjectContainer #if (lime && !openfl_flight_native_ho
 		return value;
 	}
 
-	@:noCompletion private function get_contentsScaleFactor():Float return __contentsScaleFactor;
+	@:keep @:noCompletion private function get_browserZoomFactor():Float return __browserZoomFactor;
+
+	@:noCompletion private function get_contentsScaleFactor():Float
+	{
+		#if openfl_flight_web
+		if (__browserZoomAffectsBackingScale) return __contentsScaleFactor / __browserZoomFactor;
+		#end
+		return __contentsScaleFactor;
+	}
+
+	#if openfl_flight_web
+	@:noCompletion private function __onBrowserZoom(factor:Float, changesBackingScale:Bool):Void
+	{
+		__browserZoomFactor = factor;
+		__browserZoomAffectsBackingScale = changesBackingScale;
+		__resize();
+		if (window != null && window.stage == this) dispatchEvent(new Event(Event.BROWSER_ZOOM_CHANGE));
+	}
+	#end
 	@:noCompletion private function get_deviceOrientation():StageOrientation return __orientation;
 	@:noCompletion private function get_displayState():StageDisplayState return __displayState;
 

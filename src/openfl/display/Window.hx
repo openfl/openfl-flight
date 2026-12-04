@@ -564,6 +564,11 @@ class Window #if (lime && !openfl_flight_native_host) extends LimeWindow #end
 
 	private function __onWebFrame(delta:Int):Void
 	{
+		final currentStage = stage;
+		if (currentStage == null) return;
+		final allowHighDPI = Reflect.field(__attributes, "allowHighDPI") == true;
+		if (__webWindow.syncBrowserZoom(allowHighDPI))
+			currentStage.__onBrowserZoom(__webWindow.browserZoomFactor, allowHighDPI);
 		__drawStage(__advanceDisplayFrame(delta));
 	}
 

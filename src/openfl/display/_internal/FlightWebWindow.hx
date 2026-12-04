@@ -12,6 +12,7 @@ import flight.esm.types.input.Types.InputManagerRaw;
 import js.html.CanvasElement;
 import js.html.Element;
 import js.html.WheelEvent;
+import js.html.Window as BrowserWindow;
 import js.lib.Promise;
 
 /** Binds an OpenFL canvas to the Flight browser window, frame loop and input source. **/
@@ -23,7 +24,10 @@ class FlightWebWindow
 	public final frame:FlightWebFrame;
 	public final input:InputManagerRaw;
 	public final inputSource:InputIngressSource;
+	public var browserZoomFactor(default, null):Float = 1.0;
 
+	private final host:BrowserWindow;
+	private final initialPixelRatio:Float;
 	private final loop:AppLoop;
 	private final wheelSource:InputIngressSource;
 	private var activeWheelEvent:WheelEvent;
@@ -34,9 +38,11 @@ class FlightWebWindow
 	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, ?title:String, ?mode:String, ?domElement:Element)
 	{
 		this.canvas = canvas;
+		host = canvas.ownerDocument.defaultView;
+		initialPixelRatio = host.devicePixelRatio > 0 ? host.devicePixelRatio : 1.0;
 		window = App.createAppWindow();
 		window.devicePixelRatio = pixelRatio;
-		if (!App.attachWindow(HostWeb.webHostWindowAttach, HostWeb.webHostWindowLifecycle, window, canvas.ownerDocument.defaultView, "host"))
+		if (!App.attachWindow(HostWeb.webHostWindowAttach, HostWeb.webHostWindowLifecycle, window, host, "host"))
 			throw new haxe.Exception("Flight could not attach the browser window.");
 		try
 		{
@@ -79,6 +85,21 @@ class FlightWebWindow
 			resize(Std.int(window.width), Std.int(window.height));
 		});
 		App.attachWindowResize(HostWeb.webHostWindowGeometry, window, HostWeb.createWebWindowResizeTargetHandle(element));
+	}
+
+	public function syncBrowserZoom(allowHighDPI:Bool):Bool
+	{
+		final ratio = host.devicePixelRatio;
+		if (!Math.isFinite(ratio) || ratio <= 0) return false;
+		final zoom = ratio / initialPixelRatio;
+		if (zoom == browserZoomFactor) return false;
+		browserZoomFactor = zoom;
+		if (allowHighDPI)
+		{
+			window.devicePixelRatio = ratio;
+			resize(Std.int(window.width), Std.int(window.height));
+		}
+		return true;
 	}
 
 	public function start(onFrame:Int->Void, frameRate:Float):Void

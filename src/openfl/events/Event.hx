@@ -107,7 +107,8 @@ class Event
 	**/
 	public static inline var ADDED_TO_STAGE:EventType<Event> = "addedToStage";
 
-	// @:noCompletion @:dox(hide) @:require(flash15) public static var BROWSER_ZOOM_CHANGE:String;
+	/** Dispatched by Stage when its browser page zoom changes. **/
+	@:keep public static var BROWSER_ZOOM_CHANGE(default, never):EventType<Event> = "browserZoomChange";
 
 	/**
 		The `Event.CANCEL` constant defines the value of the `type` property
