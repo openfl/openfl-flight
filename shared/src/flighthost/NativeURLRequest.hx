@@ -1,4 +1,4 @@
-package openfl.net._internal;
+package flighthost;
 
 #if (hl || cpp)
 import haxe.crypto.Base64;
@@ -8,15 +8,13 @@ import haxe.io.Eof;
 import haxe.io.Input;
 import haxe.io.Output;
 import haxe.io.Path;
-import openfl.net.URLRequestHeader;
-import openfl.utils._internal.NativeWorkerLoop;
 import sys.Http;
 import sys.io.File;
 import sys.net.Socket;
 import sys.thread.Mutex;
 import sys.thread.Thread;
 
-/** The native request worker. Only the calling thread dispatches OpenFL events. **/
+/** The native request worker. Callbacks run on the calling thread. **/
 @:noCompletion
 class NativeURLRequest
 {
@@ -160,7 +158,7 @@ class NativeURLRequest
 		#end
 		socket.setTimeout(http.cnxTimeout);
 		var output = new ResponseOutput(progress);
-		var headers:Array<URLRequestHeader> = [];
+		var headers:Array<{name:String, value:String}> = [];
 		var status = 0;
 		var message:String = null;
 		var stoppedAfterHeaders = false;
@@ -177,7 +175,7 @@ class NativeURLRequest
 				for (value in values)
 				{
 					if (setCookie) NativeCookieJar.receive(host, path, secure, value);
-					headers.push(new URLRequestHeader(name, value));
+					headers.push({name: name, value: value});
 				}
 			}
 			// HEAD and redirects may advertise a body that we do not need to read.
@@ -242,7 +240,7 @@ class NativeURLRequest
 		return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
 	}
 
-	private static function getHeader(headers:Array<URLRequestHeader>, key:String):String
+	private static function getHeader(headers:Array<{name:String, value:String}>, key:String):String
 	{
 		for (header in headers)
 			if (header.name.toLowerCase() == key) return header.value;
@@ -424,7 +422,7 @@ typedef NativeURLRequestOptions =
 typedef NativeURLResponse =
 {
 	var body:Dynamic;
-	var headers:Array<URLRequestHeader>;
+	var headers:Array<{name:String, value:String}>;
 	var ok:Bool;
 	var status:Int;
 	var statusText:String;

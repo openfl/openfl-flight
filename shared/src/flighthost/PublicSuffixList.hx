@@ -1,4 +1,4 @@
-package openfl.net._internal;
+package flighthost;
 
 /** The bundled Public Suffix List uses ASCII DNS labels. **/
 @:noCompletion
@@ -37,8 +37,8 @@ class PublicSuffixList
 
 	private static macro function bundledRules():haxe.macro.Expr.ExprOf<String>
 	{
-		final path = haxe.macro.Context.resolvePath("openfl/net/_internal/public_suffix_list.dat");
-		final resource = "openfl.net.public_suffix_list";
+		final path = haxe.macro.Context.resolvePath("flighthost/public_suffix_list.dat");
+		final resource = "flighthost.public_suffix_list";
 		haxe.macro.Context.registerModuleDependency(haxe.macro.Context.getLocalModule(), path);
 		haxe.macro.Context.addResource(resource, sys.io.File.getBytes(path));
 		return macro haxe.Resource.getString($v{resource});

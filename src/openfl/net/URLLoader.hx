@@ -11,9 +11,9 @@ import flight.esm.types.net.Types.NetRequest;
 import flight.esm.types.net.Types.NetResponse;
 import js.html.AbortController;
 #elseif (hl || cpp)
-import openfl.net._internal.NativeURLRequest;
-import openfl.net._internal.NativeURLRequest.NativeURLRequestOptions as NetRequest;
-import openfl.net._internal.NativeURLRequest.NativeURLResponse as NetResponse;
+import flighthost.NativeURLRequest;
+import flighthost.NativeURLRequest.NativeURLRequestOptions as NetRequest;
+import flighthost.NativeURLRequest.NativeURLResponse as NetResponse;
 #else
 import flight.Net as FlightNet;
 import flight.Signals as FlightSignals;
