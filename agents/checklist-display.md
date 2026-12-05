@@ -56,8 +56,8 @@ Legend:
   Canvas, WebGL, SDL, and Winit probes check bitmap-filled center bands with
   repeating and nonrepeating textures and a translated fill matrix.
   Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
-  clearing the parent, and a parent shader uniform change. Scale9 shader
-  quads and Winit display shaders remain open.
+  clearing the parent, and a parent shader uniform change. Winit display
+  shaders remain open.
 - [x] Padded linear scale9 gradients map their endpoints across the owner's
   grid. Guarded OpenFL 9.5.2, Chromium Canvas and WebGL, SDL GLX/EGL, and
   Winit captures cover two gradient directions in one drawing with solid
@@ -91,6 +91,13 @@ Legend:
   checks repeat and clamp behavior, a copied shader triangle with UVs above
   one, and a shader without inputs on Chromium Canvas and WebGL, SDL GLX/EGL,
   and Winit. Desktop sampling can differ at exact repeated texel boundaries.
+- [x] Scale9 shader quads use the bitmap atlas crop and authored affine
+  transform. The drawing position follows the grid, while each quad keeps
+  its size. The guarded [shader quad fixture](../test/fixtures/display/scale9-shader-quads.json)
+  covers skipped indices, copied graphics, a moved pen, clipping while the
+  grid shrinks, and adjacent vector fills on Chromium Canvas and WebGL, SDL
+  GLX/EGL, and Winit. Native captures still differ at fractional vector
+  edges. SDL also interpolates some adjacent atlas colors.
 - [x] Scale9 `Graphics.drawTriangles` remaps positions with the owner's grid.
   Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
   inside the unit square. The Stage fixture also checks face culling and

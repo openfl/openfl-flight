@@ -24,6 +24,12 @@ elif [ "${1:-}" = --shader-fills ]; then
   label='scale9 shader fills'
   ready=OPENFL_SHADER_FILL_READY
   shift
+elif [ "${1:-}" = --shader-quads ]; then
+  fixture=scale9-shader-quads.json
+  title='Stage scale9 shader quads'
+  label='scale9 shader quads'
+  ready=OPENFL_SHADER_QUADS_READY
+  shift
 fi
 if [ "$#" -eq 0 ]; then
   printf '%s\n' 'Supply the native probe command and its arguments.' >&2

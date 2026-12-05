@@ -134,6 +134,12 @@ class FlightWebGraphicsShaders
 
 	public static function isShaderShape(shape:FlightShape):Bool return paints.has(shape);
 
+	public static function isCustomShaderShape(shape:FlightShape):Bool
+	{
+		final paint = paints.get(shape);
+		return paint != null && paint.fragment != BITMAP_FRAGMENT;
+	}
+
 	public static function appendQuad(shape:FlightShape, index:Int, points:Array<Float>, x:Float, y:Float, width:Float, height:Float):Void
 	{
 		final batches = paints.get(shape).quads;

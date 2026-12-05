@@ -135,6 +135,9 @@ class FlightDesktopGraphics
 		command(shape, "beginFill", [color, 0, fallback], pixels, smooth, repeat);
 	}
 
+	public static function appendShapeShaderQuad(shape:DisplayNode, points:Array<Float>, atlasQuad:Array<Float>):Void
+		command(shape, "drawPath", [[1, 2, 2, 2, 2], points, "evenOdd", atlasQuad]);
+
 	private static inline function matrixToken(matrix:Matrix):Dynamic
 		return matrix == null ? null : {matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]};
 

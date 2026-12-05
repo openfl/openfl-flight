@@ -13,6 +13,7 @@ import flight.esm.types.path.Types.Path as FlightPathData;
 import flight.esm.types.shape.Types.Shape as FlightShapeData;
 import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
 #if openfl_flight_web
+import flight.esm.Clip as FlightClip;
 import openfl.display._internal.FlightWebGraphicsShaders;
 #end
 #elseif openfl_flight_native_host
@@ -505,7 +506,12 @@ private typedef GraphicsCommandRecord =
 
 		#if openfl_flight_web
 		final texturedQuads = FlightWebGraphicsShaders.isShaderShape(__flightShape);
+		final shaderQuads = FlightWebGraphicsShaders.isCustomShaderShape(__flightShape);
 		if (texturedQuads) __splitShape(true);
+		#elseif openfl_flight_native_host
+		final shaderQuads = __desktopShader != null;
+		#else
+		final shaderQuads = false;
 		#end
 		for (i in 0...length)
 		{
@@ -556,20 +562,37 @@ private typedef GraphicsCommandRecord =
 			#end
 			#if !openfl_flight_native_host
 			FlightPath.appendPathMoveTo(__flightPath, points[0], points[1]);
-			#end
-			FlightShape.appendShapeMoveTo(__flightShape, points[0], points[1]);
 			for (point in 1...4)
-			{
-				#if !openfl_flight_native_host
 				FlightPath.appendPathLineTo(__flightPath, points[point * 2], points[point * 2 + 1]);
-				#end
-				FlightShape.appendShapeLineTo(__flightShape, points[point * 2], points[point * 2 + 1]);
-			}
-			#if !openfl_flight_native_host
 			FlightPath.appendPathLineTo(__flightPath, points[0], points[1]);
 			FlightPath.appendPathClose(__flightPath);
 			#end
-			FlightShape.appendShapeLineTo(__flightShape, points[0], points[1]);
+			if (shaderQuads)
+			{
+				#if (openfl_flight_web || openfl_flight_native_host)
+				final sx = rects[rectIndex];
+				final sy = rects[rectIndex + 1];
+				final atlasQuad = [sx, sy, width, height, a, b, c, d, transformXY ? tx : sx, transformXY ? ty : sy, __positionX, __positionY];
+				points.push(points[0]);
+				points.push(points[1]);
+				#if openfl_flight_web
+				final commands = __flightShape.data.commands;
+				final index = commands.length;
+				FlightShape.appendShapePath(__flightShape, [1., 2., 2., 2., 2.], points, cast "evenOdd");
+				commands[index + 1] = 4;
+				commands.push(atlasQuad);
+				#else
+				FlightShape.appendShapeShaderQuad(__flightShape, points, atlasQuad);
+				#end
+				#end
+			}
+			else
+			{
+				FlightShape.appendShapeMoveTo(__flightShape, points[0], points[1]);
+				for (point in 1...4)
+					FlightShape.appendShapeLineTo(__flightShape, points[point * 2], points[point * 2 + 1]);
+				FlightShape.appendShapeLineTo(__flightShape, points[0], points[1]);
+			}
 		}
 		#if openfl_flight_web
 		if (texturedQuads) __splitShape(true);
@@ -977,13 +1000,14 @@ private typedef GraphicsCommandRecord =
 			return;
 		}
 		var hasBitmapStroke = false;
-		var shaderFill = false;
+		var shaderFillActive = false;
+		var hasShaderQuads = false;
 		for (record in __records)
 		{
 			switch (record.name)
 			{
 				case "beginGradientFill":
-					shaderFill = false;
+					shaderFillActive = false;
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
 					#end
@@ -995,14 +1019,14 @@ private typedef GraphicsCommandRecord =
 					#end
 				case "beginShaderFill":
 					#if (openfl_flight_web || openfl_flight_native_host)
-					shaderFill = true;
+					shaderFillActive = true;
 					#else
 					return;
 					#end
 				case "beginFill", "beginBitmapFill", "endFill":
-					shaderFill = false;
+					shaderFillActive = false;
 				case "drawQuads":
-					if (shaderFill) return;
+					hasShaderQuads = hasShaderQuads || shaderFillActive;
 				default:
 			}
 		}
@@ -1062,12 +1086,27 @@ private typedef GraphicsCommandRecord =
 			final shape = FlightShape.createShape();
 			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
 			#if openfl_flight_web
-			bitmapRepeat = __setScale9TextureBounds(shape.data.commands, bounds, strokeBounds, bitmapRepeat);
+			bitmapRepeat = __setScale9TextureBounds(shape, bounds, strokeBounds, bitmapRepeat, mapper);
 			#end
 			shape.blendMode = source.blendMode;
 			FlightNode.invalidateContent(shape);
 			FlightWebGraphicsShaders.copyScale9(source, shape);
 			FlightNode.addNodeChildAt(renderRoot, shape, index);
+		}
+		#end
+		#if (openfl_flight_web || openfl_flight_native_host)
+		if (hasShaderQuads)
+		{
+			// A quad can extend past the software graphics surface when the grid shrinks.
+			final stage = __owner.stage;
+			final ratio = stage == null || stage.window == null ? 1.0 : stage.window.scale;
+			final clip = new Rectangle(bounds.x, bounds.y, Math.ceil(bounds.width * scaleX * ratio + 1) / ratio,
+				Math.ceil(bounds.height * scaleY * ratio + 1) / ratio);
+			#if openfl_flight_native_host
+			FlightNode.setClip(renderRoot, clip);
+			#else
+			FlightScene2D.setNode2DClip(cast renderRoot, FlightClip.createClipRegionFromRectangle(cast clip));
+			#end
 		}
 		#end
 		FlightNode.addNodeChildAt(__owner.__flightNode, renderRoot, 0);
@@ -1077,8 +1116,10 @@ private typedef GraphicsCommandRecord =
 	}
 
 	#if openfl_flight_web
-	private static function __setScale9TextureBounds(commands:Array<Dynamic>, bounds:Rectangle, strokeBounds:Rectangle, bitmapRepeat:Bool):Bool
+	private static function __setScale9TextureBounds(shape:FlightShapeData, bounds:Rectangle, strokeBounds:Rectangle, bitmapRepeat:Bool,
+			mapper:{mapX:Float->Float, mapY:Float->Float}):Bool
 	{
+		final commands:Array<Dynamic> = shape.data.commands;
 		var index = 0;
 		var shaderBitmap = false;
 		while (index < commands.length)
@@ -1111,6 +1152,22 @@ private typedef GraphicsCommandRecord =
 				final matrix = commands[index + 3] == null ? new Matrix() : __matrix(commands[index + 3]);
 				matrix.translate(strokeBounds.x, strokeBounds.y);
 				commands[index + 3] = matrix;
+			}
+			if (shaderBitmap && name == "drawPath" && length == 4)
+			{
+				untyped shape.data.openflScale9AtlasQuads = true;
+				final quad:Array<Float> = commands[index + 5];
+				final mapped = quad.copy();
+				// The software renderer keeps the atlas quad at its authored size.
+				// An explicit moveTo still supplies the drawing position through the grid.
+				final tx = quad[8] + mapper.mapX(quad[10]);
+				final ty = quad[9] + mapper.mapY(quad[11]);
+				mapped[8] = tx;
+				mapped[9] = ty;
+				commands[index + 5] = mapped;
+				final dx = quad[4] * quad[2], dy = quad[5] * quad[2];
+				final ex = quad[6] * quad[3], ey = quad[7] * quad[3];
+				commands[index + 3] = [tx, ty, tx + dx, ty + dy, tx + dx + ex, ty + dy + ey, tx + ex, ty + ey, tx, ty];
 			}
 			if (name == "drawTriangles" && commands[index + 4] != null)
 			{
@@ -1152,6 +1209,13 @@ private typedef GraphicsCommandRecord =
 			#if openfl_flight_native_host
 			__scale9Owner.close();
 			__scale9Owner = null;
+			#elseif openfl_flight_web
+			final clip = __scale9Root.clip;
+			if (clip != null)
+			{
+				FlightScene2D.setNode2DClip(cast __scale9Root, null);
+				FlightClip.releaseClipRegion(clip);
+			}
 			#end
 			__scale9Root = null;
 		}

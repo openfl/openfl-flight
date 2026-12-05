@@ -1,0 +1,50 @@
+diff --git a/packages/scene2d-gl/src/glRasterShapeRenderer.ts b/packages/scene2d-gl/src/glRasterShapeRenderer.ts
+--- a/packages/scene2d-gl/src/glRasterShapeRenderer.ts
++++ b/packages/scene2d-gl/src/glRasterShapeRenderer.ts
+@@ -46,8 +46,14 @@
+   const version = getNodeLocalContentRevision(source);
+   const shapeData = getGlShapeData(renderProxy.rendererData);
+   const bounds = getNodeLocalBoundsRectangle(source);
+-  const w = Math.ceil(bounds.width);
+-  const h = Math.ceil(bounds.height);
++  const pixelRatio = state.pixelRatio;
++  // The units of an OpenFL scale9 atlas quad stay independent of the remapped path geometry.
++  // Rasterize from a pixel boundary so compositing the canvas does not resample the atlas again.
++  const atlasQuads = 'openflScale9AtlasQuads' in source.data;
++  const x = atlasQuads ? Math.floor(bounds.x * pixelRatio) / pixelRatio : bounds.x;
++  const y = atlasQuads ? Math.floor(bounds.y * pixelRatio) / pixelRatio : bounds.y;
++  const w = Math.ceil(bounds.width + (bounds.x - x));
++  const h = Math.ceil(bounds.height + (bounds.y - y));
+   if (w <= 0 || h <= 0) return;
+
+   // The raster is the shape's own pixels, so it is sized in device pixels and the replay is pre-scaled
+@@ -55,7 +61,6 @@
+   // below stays in local units and samples the whole texture, so a denser raster is only sharper: none
+   // of the geometry, bounds, or batching moves with it. pixelRatio joins the invalidation check because
+   // a state that changes it must re-rasterize at the new density.
+-  const pixelRatio = state.pixelRatio;
+   if (state.canvasHost === null || state.imageHost === null) return;
+   let surface = acquireGlShapeRasterSurface(state.canvasHost, state.imageHost, shapeData);
+   if (surface === null) return;
+@@ -89,8 +94,8 @@
+       surface = newSurface;
+     }
+     const { context } = surface;
+-    context.setTransform(pixelRatio, 0, 0, pixelRatio, -bounds.x * pixelRatio, -bounds.y * pixelRatio);
+-    context.clearRect(bounds.x, bounds.y, w, h);
++    context.setTransform(pixelRatio, 0, 0, pixelRatio, -x * pixelRatio, -y * pixelRatio);
++    context.clearRect(x, y, w, h);
+     rasterizer(context, commands, state);
+     context.setTransform(1, 0, 0, 1, 0, 0);
+     // Re-reads the surface dimensions and bumps the resource version so the batch's version-aware cache
+@@ -105,8 +110,8 @@
+   ensureGlQuadBatchShader(state);
+
+   const t = renderProxy.transform2D;
+-  const tx = t.tx + t.a * bounds.x + t.c * bounds.y;
+-  const ty = t.ty + t.b * bounds.x + t.d * bounds.y;
++  const tx = t.tx + t.a * x + t.c * y;
++  const ty = t.ty + t.b * x + t.d * y;
+
+   if (shapeData.image === null) return;
+   const texture = bindGlImageResourceTexture(state, shapeData.image, null, null, true);

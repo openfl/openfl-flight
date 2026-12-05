@@ -389,6 +389,20 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
             paint.ty += stroke_origin.1;
             mapped[index + 3] = ShapeCommandToken::Matrix(paint);
         }
+        if name == "drawPath" && *count == 4.0 && start.is_some_and(|(_, shader)| shader) {
+            if let Some([_, _, width, height, a, b, c, d, tx, ty, x, y]) = source[index + 5].as_numbers().map(Vec::as_slice) {
+                let tx = tx + (mapper.map_x)(*x);
+                let ty = ty + (mapper.map_y)(*y);
+                let (dx, dy, ex, ey) = (a * width, b * width, c * height, d * height);
+                mapped[index + 3] = ShapeCommandToken::Numbers(ShapeCommandNumbers { values: vec![tx, ty, tx + dx, ty + dy,
+                    tx + dx + ex, ty + dy + ey, tx + ex, ty + ey, tx, ty] });
+                if let ShapeCommandToken::Numbers(quad) = &mut mapped[index + 5] {
+                    quad.values[8] = tx;
+                    quad.values[9] = ty;
+                    quad.values.truncate(10);
+                }
+            }
+        }
         if matches!(name.as_str(), "beginGradientFill" | "lineGradientStyle") && *count == 8.0 {
             // OpenFL's Cairo shape renderer pads linear and radial gradients
             // for scale9 fills and strokes.

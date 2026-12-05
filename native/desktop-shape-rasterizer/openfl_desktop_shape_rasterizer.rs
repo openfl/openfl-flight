@@ -193,6 +193,13 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
                     geometry.extend_from_slice(record);
                 }
             }
+            "drawPath" if args.len() == 4 => {
+                if let Some(index) = fill && append_atlas_quad(&mut geometry, &mut paints, index, args) {
+                    begin_fill(&mut geometry, index);
+                } else {
+                    geometry.extend_from_slice(record);
+                }
+            }
             _ => geometry.extend_from_slice(record),
         }
         remaining = &remaining[record.len()..];
@@ -203,6 +210,32 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
 fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {
     use ShapeCommandToken::{Number, String as Name};
     commands.extend([Name("beginFill".into()), Number(2.0), Number(paint as f64), Number(1.0)]);
+}
+
+fn append_atlas_quad(commands: &mut Vec<ShapeCommandToken>, paints: &mut Vec<Option<ShapePaint>>, fill: usize,
+    args: &[ShapeCommandToken]) -> bool {
+    use ShapeCommandToken::{Number, Numbers, String as Name};
+    let Some(Some(ShapePaint::Texture { pixels, border, quality, .. })) = paints.get(fill) else { return false; };
+    let Some([sx, sy, width, height, a, b, c, d, tx, ty, ..]) = numbers(args, 3) else { return false; };
+    // Clip the source window to the bitmap and apply the same affine transform to the remaining quad.
+    let left = sx.max(0.0);
+    let top = sy.max(0.0);
+    let right = (sx + width).min(f64::from(pixels.width() - border * 2));
+    let bottom = (sy + height).min(f64::from(pixels.height() - border * 2));
+    if left >= right || top >= bottom { return true; }
+    let origin_x = tx - a * sx - c * sy;
+    let origin_y = ty - b * sx - d * sy;
+    let mut points = Vec::with_capacity(10);
+    for (x, y) in [(left, top), (right, top), (right, bottom), (left, bottom), (left, top)] {
+        points.extend([a * x + c * y + origin_x, b * x + d * y + origin_y]);
+    }
+    let transform = Transform::from_row(*a as f32, *b as f32, *c as f32, *d as f32, origin_x as f32, origin_y as f32)
+        .pre_translate(-(*border as f32), -(*border as f32));
+    begin_fill(commands, paints.len());
+    paints.push(Some(ShapePaint::Texture { pixels: pixels.clone(), border: *border, spread: SpreadMode::Pad, quality: *quality,
+        transform, anti_alias: true }));
+    commands.extend([Name("drawPath".into()), Number(3.0), args[0].clone(), Numbers(ShapeCommandNumbers { values: points }), args[2].clone()]);
+    true
 }
 
 fn nearest_texel_bias(origin: f64, first_delta: f64, second_delta: f64, period: f64) -> f64 {

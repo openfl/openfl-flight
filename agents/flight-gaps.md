@@ -170,6 +170,7 @@ Flight-hx producer manifest.
 | [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
+| [flight-atlas-quad-raster-web.patch](../scripts/flight-atlas-quad-raster-web.patch) | `scene2d-gl/src/glRasterShapeRenderer.ts` | Align the scale9 atlas quad raster to the device pixel grid before compositing | `6a8cec1` | `StageScale9ShaderQuadProbe` on Chromium |
 | [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap path and triangle coordinates, gradient paints, and bitmap stroke matrices on a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe`, `StageScale9BitmapStrokeProbe` |
 | [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and the fill pattern origin | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9GradientStrokeProbe` |
 | [flight-shape-triangles-web.patch](../scripts/flight-shape-triangles-web.patch), [flight-shape-triangle-bounds-web.patch](../scripts/flight-shape-triangle-bounds-web.patch), [flight-canvas-triangles-web.patch](../scripts/flight-canvas-triangles-web.patch) | `shape/src/{shapeFill.ts,registerDefaultShapeBoundsCommands.ts}`, `scene2d-canvas/src/canvasShapeCommands.ts` | Support culling, local bounds, solid or UV-mapped triangle fills, and bitmap stroke transforms | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9BitmapStrokeProbe` |
@@ -183,6 +184,7 @@ Flight-hx producer manifest.
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [shape-triangles.patch](../native/desktop-graphics/shape-triangles.patch) | `flight-shape/src/{shape_fill.rs,shape_bounds.rs,scale9_shape_commands.rs}` | Keep triangle indices and UVs while remapping the vertices and resolving fill geometry | `6a8cec1` | `StageScale9TriangleFixture` in `PublicDesktopStageProbe` |
 | [closed-rectangles.patch](../native/desktop-graphics/closed-rectangles.patch) | `flight-shape/src/shape_fill.rs` | Close the rectangle contour so native rasterization strokes the first corner as a join | `6a8cec1` | `StageScale9GradientStrokeProbe` on SDL GLX/EGL and Winit |
+| [atlas-quad-raster.patch](../native/desktop-graphics/atlas-quad-raster.patch) | `flight-shape/src/shape_fill.rs`, `flight-scene2d-{gl,wgpu}/src/*_raster_shape_renderer.rs` | Align the scale9 atlas quad raster to the device pixel grid before compositing | `6a8cec1` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
 | [solid-mesh-color.patch](../native/desktop-graphics/solid-mesh-color.patch) | `flight-scene2d-{gl,wgpu}/src/*_color_adjustment_material_feature.rs` | Apply the solid Graphics offset transform in the native mesh shaders | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX/EGL and Winit |
 | [wgpu-shape-mesh-slots.patch](../native/desktop-graphics/wgpu-shape-mesh-slots.patch) | `flight-scene2d-wgpu/src/wgpu_shape_mesh.rs` | Keep dense buffer slots when nine-slice shrinking collapses a fill to an empty mesh | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/{types.rs,gl_clip_contours.rs}`, `flight-host-sdl/src/sdl_host.rs` | Clip masked geometry on SDL GL, including inside a `scrollRect` | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX and EGL |
@@ -408,7 +410,14 @@ and overrides and records the hook sequence with a test backend.
   for triangles with UVs above one and uses the previous bitmap fill's
   repeat setting. Native triangles sample the shader's bitmap directly.
   `StageScale9ShaderFillProbe` compares both routes against the guarded
-  reference. Shader quads remain open.
+  reference.
+- The software paths keep a shader quad's atlas crop and authored affine
+  transform. The grid remaps the current drawing position and leaves the
+  quad's size under its authored transform. The browser replays the crop
+  with `drawImage`, and the native rasterizer clips the sampled bitmap to the
+  transformed crop. The mapped display subtree clips quad overhang to the
+  software graphics surface when the grid shrinks. `StageScale9ShaderQuadProbe`
+  checks both paths.
 
 ## Carried desktop bitmap caches and filter passes
 

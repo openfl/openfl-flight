@@ -120,6 +120,16 @@ Run the native probe with `check-native-scale9-triangles.sh --shader-fills`
 under Xvfb on SDL and Winit. The fixture covers repeated and clamped shader
 inputs, copying Graphics with textured triangles, and a shader without inputs.
 
+## Scale9 shader quad smoke
+
+Build `StageScale9ShaderQuadProbe` with `scripts/build-flight-app.mjs`.
+Run `check-browser.mjs` with the served URL and `--scale9-shader-quads`.
+Use `?canvas` and `?webgl` to select the browser render context.
+Run the native probe with `check-native-scale9-triangles.sh --shader-quads`
+under Xvfb on SDL and Winit. The fixture covers atlas crops, skipped indices,
+translation and affine transforms, a moved drawing position, and clipping
+when the grid shrinks.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for
