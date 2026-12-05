@@ -56,6 +56,12 @@ class FlightDesktopText
 	{
 		if (!DesktopTextCanvasAbi.installWgpu(state, Font.__getTextHost())) throw new haxe.Exception("Could not install the Winit text canvas.");
 	}
+	#if openfl_flight_desktop_text_raster
+	public static function rasterize(node:FlightNode, pixels:Bytes, width:Int, height:Int, pixelRatio:Float):Bool
+	{
+		return DesktopTextCanvasAbi.rasterize(node, Font.__getTextHost(), pointer(pixels), pixels.length, width, height, pixelRatio);
+	}
+	#end
 	#end
 
 	public static function setFormats(node:FlightNode, base:Dynamic, ranges:Array<Array<Dynamic>>):Void
@@ -200,6 +206,11 @@ private extern class DesktopTextCanvasAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_install_wgpu") #else @:native("openfl_desktop_text_canvas_install_wgpu") #end
 	static function installWgpu(state:flight.WgpuRenderState, host:TextHost):Bool;
+
+	#if openfl_flight_desktop_text_raster
+	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_rasterize") #else @:native("openfl_desktop_text_canvas_rasterize") #end
+	static function rasterize(node:FlightNode, host:TextHost, pixels:BytePointer, length:Int, width:Int, height:Int, pixelRatio:Float):Bool;
+	#end
 }
 #end
 #end

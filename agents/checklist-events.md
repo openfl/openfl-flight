@@ -313,9 +313,12 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Native software windows dispatch `RenderEvent.RENDER_CAIRO` for Bitmap,
   Graphics, SimpleButton and Tilemap display lists. The Cairo Stage probes
   compare callback matrices and pixels with OpenFL 9.5.2.
-- [ ] **Owner builder2.** Extend the native Cairo display list to remaining
-  drawable types, including TextField. Keep Cairo callbacks available in
-  mixed display lists.
+- [x] Native Cairo draws TextField through Flight's text canvas and dispatches
+  callbacks in mixed display lists. `NativeCairoTextFieldProbe` checks field
+  bounds, clipping, mixed formatting, selection and callback order.
+- [ ] **Owner builder2.** Extend the native Cairo display list to the remaining
+  drawable types and effects. Keep Cairo callbacks available in mixed
+  display lists that use them.
 
 ## 6. Display-list lifecycle events
 

@@ -678,6 +678,16 @@ and overrides and records the hook sequence with a test backend.
   Tile groups stay dirty in Cairo, so in-place atlas and matrix edits are
   visible. Tile shaders and active tile color transforms use the regular
   Flight scene path. The tilemap probe checks BitmapData draws and frames.
+- Cairo text draws share Flight's desktop RichText layout, glyph rasterizer,
+  and caret and selection overlay through a CPU pixel binding. Cairo
+  composites the field before dispatching its callback. The TextField probe
+  checks field bounds, clipping, format runs and selection against OpenFL
+  9.5.2. Glyph edges and selection colors follow Flight's native text
+  renderer. Color-adjusted TextFields and packages without the text raster
+  binding use the regular Flight scene path.
+- `BitmapData.draw` uses Cairo for supported TextField, SimpleButton and
+  Tilemap subtrees, including draws without explicit `RENDER_CAIRO` listeners.
+  Their native probes verify this through the public draw method.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

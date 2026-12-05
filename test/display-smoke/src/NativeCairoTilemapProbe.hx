@@ -53,6 +53,14 @@ class NativeCairoTilemapProbe
 				image.dispose();
 				if (actual != expected[frame - 1]) throw 'Unexpected Cairo Tilemap bitmap in frame $frame. SHA-256 $actual.';
 			}
+			final atlas = new BitmapData(6, 6, false, 0xBA6333);
+			final plainTilemap = new Tilemap(12, 12, new Tileset(atlas, [atlas.rect]), false);
+			plainTilemap.addTile(new Tile(0, 3, 4));
+			final image = new BitmapData(12, 12, true, 0);
+			image.draw(plainTilemap);
+			if (image.getPixel32(4, 5) != 0xFFBA6333) throw "A tilemap without render listeners did not draw into BitmapData.";
+			image.dispose();
+			atlas.dispose();
 			Sys.println("PASS Cairo Tilemap BitmapData callbacks and pixels");
 			return;
 		}

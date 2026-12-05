@@ -149,3 +149,19 @@ diff --git a/crates/flight-host/src/platform_handles.rs b/crates/flight-host/src
      fn begin_path(&self);
      fn clear_rect(&self, x: f64, y: f64, width: f64, height: f64);
      fn clip(&self);
+diff --git a/crates/flight-scene2d-gl/src/gl_rich_text.rs b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+--- a/crates/flight-scene2d-gl/src/gl_rich_text.rs
++++ b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+@@ -262,5 +262,5 @@
+ // flight-lint: allow(f64) 2D geometry, logical sizes and the device pixel ratio are f64 CPU values (Task Q); they narrow once into f32 GL uniforms, instance floats and the f32 canvas-host and text-layout lanes
+-fn draw_rich_text_to_canvas(
++pub fn draw_rich_text_to_canvas(
+     context: &dyn Canvas2DContext,
+     source: &RichText,
+     result: &TextLayoutResult,
+@@ -388,4 +388,4 @@
+-fn layout_rich_text(
++pub fn layout_rich_text(
+     source: &RichText,
+     rich_text_runtime: &RichTextRuntime,
+     text: &str,

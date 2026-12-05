@@ -35,6 +35,10 @@ import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+#if openfl_flight_desktop_text_raster
+import openfl.text.TextField;
+import openfl.text._internal.FlightDesktopText;
+#end
 
 #if openfl_flight_desktop_bitmap_version
 private typedef CairoBitmapRevision =
@@ -143,6 +147,9 @@ typedef FlightCairoCache =
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
 @:access(openfl.geom.Transform)
+#if openfl_flight_desktop_text_raster
+@:access(openfl.text.TextField)
+#end
 class FlightCairoBitmapDraw
 {
 	private final context:CairoImageContext;
@@ -168,7 +175,7 @@ class FlightCairoBitmapDraw
 	public static function draw(destination:BitmapData, source:DisplayObject, matrix:Matrix, colorTransform:ColorTransform,
 			blend:BlendMode, clip:Rectangle, smoothing:Bool):Bool
 	{
-		if (destination.width <= 0 || destination.height <= 0 || inspect(source, true) != DRAW_EVENTS) return false;
+		if (destination.width <= 0 || destination.height <= 0 || inspect(source, true) != DRAW_CAIRO) return false;
 		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
 		final scrollRect = source.__scrollRect;
 		if (source.stage == null) scrollTransform(root, scrollRect);
@@ -177,7 +184,8 @@ class FlightCairoBitmapDraw
 		if (matrix != null) transform.concat(matrix);
 		if (scrollRect != null) transform.translate(-scrollRect.x, -scrollRect.y);
 		final pixels = readPixels(destination);
-		final context = new CairoImageContext(destination.width, destination.height);
+		var context:CairoImageContext;
+		try context = new CairoImageContext(destination.width, destination.height) catch (_:haxe.Exception) return false;
 		final wasVisible = source.visible;
 		if (!wasVisible) source.visible = true;
 		try
@@ -303,30 +311,31 @@ class FlightCairoBitmapDraw
 	}
 
 	private static inline var DRAW_UNSUPPORTED = -1;
-	private static inline var DRAW_WITHOUT_EVENTS = 0;
-	private static inline var DRAW_EVENTS = 1;
+	private static inline var DRAW_DEFAULT = 0;
+	private static inline var DRAW_CAIRO = 1;
 
 	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false, cached:Bool = false):Int
 	{
-		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
+		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
 		if (stageFrame && (source.shader != null || source.opaqueBackground != null)) return DRAW_UNSUPPORTED;
 		final button = Std.downcast(source, SimpleButton);
 		final tilemap = Std.downcast(source, Tilemap);
 		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
-			!(source is Bitmap || source is DisplayObjectContainer || source is Shape || button != null || tilemap != null))
+			!(source is Bitmap || source is DisplayObjectContainer || source is Shape || button != null || tilemap != null
+				#if openfl_flight_desktop_text_raster || source is TextField #end))
 			return DRAW_UNSUPPORTED;
+		#if openfl_flight_desktop_text_raster
+		final text = Std.downcast(source, TextField);
+		if (text != null)
+		{
+			if (hasColorTransform(text) || hasAncestorColorTransform(text)) return DRAW_UNSUPPORTED;
+			text.__resolveAutoSize();
+		}
+		#end
 		if (source.cacheAsBitmap)
 		{
 			if (button != null) return DRAW_UNSUPPORTED;
-			if (!cached)
-			{
-				var parent:DisplayObject = source.parent;
-				while (parent != null)
-				{
-					if (hasColorTransform(parent)) return DRAW_UNSUPPORTED;
-					parent = parent.parent;
-				}
-			}
+			if (!cached && hasAncestorColorTransform(source)) return DRAW_UNSUPPORTED;
 			cached = true;
 			if (source.__filters != null)
 				for (filter in source.__filters)
@@ -336,18 +345,19 @@ class FlightCairoBitmapDraw
 			source.shader != null || source.opaqueBackground != null || hasColorTransform(source)))
 			return DRAW_UNSUPPORTED;
 		if (tilemap != null && !supportsTiles(tilemap.__group, tilemap.tileColorTransformEnabled)) return DRAW_UNSUPPORTED;
-		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
+		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
+			#if openfl_flight_desktop_text_raster || text != null #end) ? DRAW_CAIRO : DRAW_DEFAULT;
 		if (button != null)
 		{
 			final current = button.__currentState;
-			if (current == null || button.alpha <= 0) return DRAW_WITHOUT_EVENTS;
+			if (current == null || button.alpha <= 0) return DRAW_DEFAULT;
 			final owner = flight.Node.getNodeParent(current.__flightNode);
 			final attached = flight.FlightNode.same(owner, button.__flightNode);
 			flight.FlightNode.freeNullable(owner);
 			if (!attached) return DRAW_UNSUPPORTED;
 			if (Type.getClass(current) == DisplayObject) return state;
 			final currentState = inspect(current, false, stageFrame, cached);
-			return currentState == DRAW_WITHOUT_EVENTS ? state : currentState;
+			return currentState == DRAW_DEFAULT ? state : currentState;
 		}
 		if (source.__children != null)
 		{
@@ -355,7 +365,7 @@ class FlightCairoBitmapDraw
 			{
 				final childState = inspect(child, false, stageFrame, cached);
 				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
-				if (childState == DRAW_EVENTS) state = DRAW_EVENTS;
+				if (childState == DRAW_CAIRO) state = DRAW_CAIRO;
 			}
 		}
 		return state;
@@ -387,6 +397,17 @@ class FlightCairoBitmapDraw
 	private static inline function hasColorTransform(source:DisplayObject):Bool
 	{
 		return source.__objectTransform != null && !source.__objectTransform.__colorTransform.__isDefault(true);
+	}
+
+	private static function hasAncestorColorTransform(source:DisplayObject):Bool
+	{
+		var parent = source.parent;
+		while (parent != null)
+		{
+			if (hasColorTransform(parent)) return true;
+			parent = parent.parent;
+		}
+		return false;
 	}
 
 	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false):Void
@@ -445,6 +466,16 @@ class FlightCairoBitmapDraw
 				popClips(scrollRect, mask);
 			}
 		}
+		#if openfl_flight_desktop_text_raster
+		final text = Std.downcast(source, TextField);
+		if (!cached && text != null)
+		{
+			renderer.__setBlendMode(blend);
+			pushClips(scrollRect, matrix, mask, maskMatrix);
+			drawText(text, matrix, alpha);
+			popClips(scrollRect, mask);
+		}
+		#end
 		drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 		if (!cached && source.__children != null)
 		{
@@ -472,6 +503,28 @@ class FlightCairoBitmapDraw
 		renderer.__renderEvent(source, matrix);
 		popClips(scrollRect, mask);
 	}
+
+	#if openfl_flight_desktop_text_raster
+	private function drawText(text:TextField, matrix:Matrix, alpha:Float):Void
+	{
+		final width = text.__fieldWidth;
+		final height = text.__fieldHeight;
+		if (!Math.isFinite(width) || !Math.isFinite(height) || width <= 0 || height <= 0) return;
+		if (text.length == 0 && !text.background && !text.border && !text.__desktopCaretActive) return;
+		// Keep the text canvas within its pixel limit while preserving the field's aspect ratio.
+		final ratio = Math.min(#if (openfl_disable_hdpi || openfl_disable_hdpi_textfield) 1 #else renderer.__pixelRatio #end,
+			4096 / Math.max(width, height));
+		final rasterWidth = Std.int(Math.max(1, Math.min(4096, Math.ceil(width * ratio))));
+		final rasterHeight = Std.int(Math.max(1, Math.min(4096, Math.ceil(height * ratio))));
+		final pixels = Bytes.alloc(rasterWidth * rasterHeight * 4);
+		if (!FlightDesktopText.rasterize(text.__flightText, pixels, rasterWidth, rasterHeight, ratio))
+			throw new haxe.Exception("Flight could not rasterize the TextField into a Cairo image.");
+		final placement = new Matrix(1 / ratio, 0, 0, 1 / ratio, text.__offsetX, text.__offsetY);
+		placement.concat(matrix);
+		renderer.applyMatrix(placement);
+		paintPixels(pixels, rasterWidth, rasterHeight, alpha, renderer.__allowSmoothing);
+	}
+	#end
 
 	private function drawTilemap(tilemap:Tilemap, matrix:Matrix, alpha:Float, blend:BlendMode):Void
 	{

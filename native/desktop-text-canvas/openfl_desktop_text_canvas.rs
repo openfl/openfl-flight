@@ -4,8 +4,10 @@ use flight_sdk::host::{Canvas2DContext, CanvasRenderingContext2D, CanvasTextMetr
 use flight_sdk::image::{HostImageCapability, ImageResource};
 use flight_sdk::render_gl::contract::{GlImageSourceToken, GlLiveImageSource, GlRenderState};
 use flight_sdk::render_wgpu::contract::{WgpuExternalCopyError, WgpuExternalImageSource, WgpuRenderState, create_wgpu_external_host_image_source};
+use flight_sdk::scene2d_gl::contract::{draw_gl_text_input_overlay, draw_rich_text_to_canvas, layout_rich_text};
 use flight_sdk::surface::contract::{CanvasSurface, HostCanvasCapability, SurfaceRef, allocate_surface, get_surface_handle};
-use flight_sdk::{GlyphOutlineSource, PathCommand, PathWinding, Ref, ShapedRun, TextDirection, TextFormat};
+use flight_sdk::text::contract::{RichText, compute_rich_text_content, get_rich_text_content, get_rich_text_password_character, get_rich_text_runtime};
+use flight_sdk::{GlyphOutlineSource, PathCommand, PathWinding, Ref, ShapedRun, TextDirection, TextFormat, compute_rgba_css_string};
 use tiny_skia::{BlendMode, Color, FillRule, Mask, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform};
 
 #[derive(Clone)]
@@ -375,6 +377,53 @@ fn image_capability(provider: &ProviderRef, wgpu: bool, existing: Option<&HostIm
         })),
         load_image_from_url,
     }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_text_canvas_rasterize(
+    node: *const crate::FlightNode, host: *mut crate::FfiTextHostHandle, pixels: *mut u8,
+    length: i32, width: i32, height: i32, pixel_ratio: f64,
+) -> bool {
+    if width <= 0 || height <= 0 || pixels.is_null() || !pixel_ratio.is_finite() || pixel_ratio <= 0.0
+        || width.checked_mul(height).and_then(|area| area.checked_mul(4)) != Some(length) {
+        return false;
+    }
+    let Some(handle) = (unsafe { crate::ffi_node_handle(node) }) else { return false };
+    let Some(source) = crate::ffi_node_concrete::<RichText>(handle) else { return false };
+    let Some(canvas) = TextCanvas::new(host.expose_provenance(), f64::from(width), f64::from(height)) else { return false };
+    let context = CanvasRenderingContext2D { provider: Arc::new(()), handle: canvas.clone() };
+
+    let field = source.read().unwrap();
+    let data = &field.data;
+    let runtime = get_rich_text_runtime(&field);
+    let content = get_rich_text_content(&mut runtime.write().unwrap());
+    compute_rich_text_content(&mut content.write().unwrap(), data, get_rich_text_password_character(&field).as_deref());
+    let (text, ranges) = {
+        let content = content.read().unwrap();
+        (content.text.clone(), content.format_ranges.clone())
+    };
+    let result = layout_rich_text(&field, &runtime.read().unwrap(), &text, ranges, &context.handle);
+    let layout = result.read().unwrap();
+    let (field_width, field_height) = (data.width, data.height);
+    canvas.set_transform(pixel_ratio, 0.0, 0.0, pixel_ratio, 0.0, 0.0);
+    if data.background {
+        canvas.set_fill_style(&compute_rgba_css_string(data.background_color));
+        canvas.fill_rect(0.0, 0.0, field_width, field_height);
+    }
+    if data.border {
+        canvas.set_stroke_style(&compute_rgba_css_string(data.border_color));
+        canvas.stroke_rect(0.5, 0.5, (field_width - 1.0).max(0.0), (field_height - 1.0).max(0.0));
+    }
+    let inset = if data.border { 1.0 } else { 0.0 };
+    let content_width = (field_width - inset).max(0.0) as f32;
+    let content_height = (field_height - inset).max(0.0) as f32;
+    draw_rich_text_to_canvas(&*canvas, &field, &layout, content_width, content_height, &text);
+    drop(field);
+    draw_gl_text_input_overlay(&context, &source, &layout, content_width, content_height, &text);
+
+    let state = canvas.state.lock().unwrap();
+    unsafe { std::slice::from_raw_parts_mut(pixels, length as usize) }.copy_from_slice(state.pixmap.data());
+    true
 }
 
 #[unsafe(no_mangle)]

@@ -44,6 +44,12 @@ class NativeCairoSimpleButtonProbe
 				image.dispose();
 				if (actual != expected[frame - 1]) throw 'Unexpected Cairo button bitmap in frame $frame. SHA-256 $actual.';
 			}
+			final state = new Shape();
+			paint(state, 0x803A20);
+			final image = new BitmapData(16, 16, true, 0);
+			image.draw(new SimpleButton(state));
+			if (image.getPixel32(5, 5) != 0xFF803A20) throw "A button without render listeners did not draw into BitmapData.";
+			image.dispose();
 			Sys.println("PASS Cairo SimpleButton BitmapData callbacks and pixels");
 			return;
 		}

@@ -9,6 +9,7 @@ case "${1:-}" in
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
+  --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -58,6 +59,50 @@ check_window() {
   fi
 }
 
+check_text_window() {
+  window=$(find_window text)
+  import -window "$window" "$work/frame.png"
+  if [ "$(identify -format '%wx%h' "$work/frame.png")" != 112x66 ]; then
+    printf 'Unexpected Cairo text window size.\n' >&2
+    exit 1
+  fi
+  convert "$work/frame.png" -depth 8 RGB:"$work/frame.rgb"
+  python3 - "$work/frame.rgb" <<'PY'
+import sys
+from pathlib import Path
+
+pixels = Path(sys.argv[1]).read_bytes()
+
+
+def pixel(x, y):
+    offset = (y * 112 + x) * 3
+    return tuple(pixels[offset:offset + 3])
+
+
+samples = {
+    (12, 20): (36, 55, 82),
+    (66, 9): (70, 96, 120),
+    (77, 40): (226, 240, 217),
+    (17, 42): (204, 51, 102),
+    (15, 54): (81, 138, 56),
+}
+for point, expected in samples.items():
+    if pixel(*point) != expected:
+        raise SystemExit(f"Unexpected Cairo text pixel {point}. Expected {expected}, got {pixel(*point)}.")
+
+blue = red = selected = 0
+for y in range(11, 39):
+    for x in range(15, 98):
+        r, g, b = pixel(x, y)
+        blue += b > r + 30 and b > g + 30
+        red += r > g + 50 and r > b + 50
+        if 28 <= x <= 58:
+            selected += max(r, g, b) < 30 or (r < 170 and g > 170 and b > 200)
+if blue < 25 or red < 45 or selected < 100:
+    raise SystemExit(f"Cairo text is missing a format run or selection. Counts {blue}, {red}, {selected}.")
+PY
+}
+
 # The marker can arrive before the current frame is presented.
 sleep 0.15
 case "$ready" in
@@ -84,6 +129,10 @@ case "$ready" in
   OPENFL_CAIRO_TILEMAP_READY)
     check_window 'tilemap' 72x54 bd5e4609bd3f359b2f2b4a184c4881d2f075937f2ca1b3a83025c5b834918994
     printf 'PASS Cairo Tilemap Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_TEXT_READY)
+    check_text_window
+    printf 'PASS Cairo TextField Stage callbacks and pixels\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670
