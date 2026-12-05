@@ -5,7 +5,7 @@ work=$(mktemp -d)
 probe=
 cleanup() {
   if [ -n "$probe" ]; then
-    kill "$probe" 2>/dev/null || true
+    kill -KILL "$probe" 2>/dev/null || true
     wait "$probe" 2>/dev/null || true
   fi
   rm -rf "$work"
