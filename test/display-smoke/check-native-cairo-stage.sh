@@ -2,12 +2,15 @@
 set -eu
 
 ready=OPENFL_CAIRO_STAGE_READY
+neutral_displacement=false
 case "${1:-}" in
   --cache) ready=OPENFL_CAIRO_CACHE_READY; shift ;;
   --bitmap-cache) ready=OPENFL_CAIRO_BITMAP_CACHE_READY; shift ;;
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --tinted-filters) ready=OPENFL_CAIRO_TINTED_FILTER_READY; shift ;;
+  --displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; shift ;;
+  --neutral-displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; neutral_displacement=true; shift; set -- "$@" --neutral ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
@@ -57,7 +60,7 @@ check_window() {
   convert "$work/frame.png" -depth 8 RGB:"$work/frame.rgb"
   actual=$(sha256sum "$work/frame.rgb" | cut -d ' ' -f 1)
   if [ "$size" != "$2" ] || [ "$actual" != "$3" ]; then
-    printf 'Cairo %s frame differs from OpenFL 9.5.2. Size %s, SHA-256 %s.\n' "$1" "$size" "$actual" >&2
+    printf 'Cairo %s frame differs from %s. Size %s, SHA-256 %s.\n' "$1" "${4:-OpenFL 9.5.2}" "$size" "$actual" >&2
     exit 1
   fi
 }
@@ -128,6 +131,15 @@ case "$ready" in
   OPENFL_CAIRO_TINTED_FILTER_READY)
     check_window 'tinted filters' 190x68 0e7ca85c263e2644ffb51026493dca752704562dd779101c16df840358e2eb60
     printf 'PASS Cairo tinted glow and drop-shadow pixels\n'
+    ;;
+  OPENFL_CAIRO_DISPLACEMENT_READY)
+    if [ "$neutral_displacement" = true ]; then
+      check_window displacement 106x42 706b971c3035f972daef12008e6140bb5f52d9fa0ed8ccc3854834fe639410ca
+      printf 'PASS Cairo neutral displacement pixels\n'
+    else
+      check_window displacement 106x42 0c1c5fd99ba629c3469d24bb84aa8220fa3f615edecdb9418193b685b325f83d 'Flight desktop displacement'
+      printf 'PASS Cairo displacement modes and nested cache invalidation\n'
+    fi
     ;;
   OPENFL_CAIRO_BUTTON_READY)
     check_window 'button' 64x48 86b98faf46c6a24ef00886792becaf6078ff00a3c60631109a16892177a5f742

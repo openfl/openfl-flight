@@ -160,6 +160,10 @@ Legend:
   placement as the browser. `PublicDesktopStageProbe` checks both axes,
   filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,
   and Winit with HashLink and hxcpp.
+- [x] `NativeCairoDisplacementProbe` checks all four edge modes, map position,
+  selected channels, scaled display owners, and nested Cairo cache updates
+  after edits to a map, its point, or its bitmap reference. It also covers
+  filtered content drawn into a `BitmapData`.
 - [x] The OpenFL 9.5.2 Haxe release and its npm package omit
   `GradientBevelFilter` and `GradientGlowFilter` from their browser APIs.
 - [x] SDL display `ShaderFilter` runs GLSL through Flight fullscreen passes.

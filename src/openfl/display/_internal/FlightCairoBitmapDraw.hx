@@ -29,6 +29,10 @@ import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
+#if openfl_flight_desktop_bitmap_version
+import openfl.filters.DisplacementMapFilter;
+import openfl.filters.DisplacementMapFilterMode;
+#end
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.geom.ColorTransform;
@@ -45,6 +49,20 @@ private typedef CairoBitmapRevision =
 {
 	final generation:Int;
 	final version:Int;
+}
+
+private typedef CairoDisplacementRevision =
+{
+	final map:BitmapData;
+	final x:Float;
+	final y:Float;
+	final componentX:Int;
+	final componentY:Int;
+	final scaleX:Float;
+	final scaleY:Float;
+	final mode:DisplacementMapFilterMode;
+	final color:Int;
+	final alpha:Float;
 }
 #end
 
@@ -65,6 +83,7 @@ class FlightCairoInputs
 	private var hasTilemap = false;
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
+	private final displacements = new ObjectMap<DisplacementMapFilter, CairoDisplacementRevision>();
 	#end
 
 	public function new() {}
@@ -92,6 +111,18 @@ class FlightCairoInputs
 		if (bitmap != null && !bitmaps.exists(bitmap))
 			bitmaps.set(bitmap, {generation: bitmap.__nativeBitmapGeneration, version: NativeBitmapOperations.getVersion(bitmap.__bitmap)});
 	}
+
+	public function recordDisplacement(filter:DisplacementMapFilter):Void
+	{
+		recordBitmap(filter.mapBitmap);
+		if (displacements.exists(filter)) return;
+		displacements.set(filter, {
+			map: filter.mapBitmap, x: FlightCairoDisplacement.finite(filter.mapPoint?.x ?? 0), y: FlightCairoDisplacement.finite(filter.mapPoint?.y ?? 0),
+			componentX: filter.componentX, componentY: filter.componentY,
+			scaleX: FlightCairoDisplacement.finite(filter.scaleX), scaleY: FlightCairoDisplacement.finite(filter.scaleY), mode: filter.mode,
+			color: filter.color, alpha: FlightCairoDisplacement.finite(filter.alpha)
+		});
+	}
 	#end
 
 	public function include(other:FlightCairoInputs):Void
@@ -104,6 +135,8 @@ class FlightCairoInputs
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
+		for (filter => revision in other.displacements)
+			if (!displacements.exists(filter)) displacements.set(filter, revision);
 		#end
 	}
 
@@ -117,6 +150,13 @@ class FlightCairoInputs
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
 			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
+				return true;
+		for (filter => revision in displacements)
+			if (filter.mapBitmap != revision.map || FlightCairoDisplacement.finite(filter.mapPoint?.x ?? 0) != revision.x
+				|| FlightCairoDisplacement.finite(filter.mapPoint?.y ?? 0) != revision.y || filter.componentX != revision.componentX
+				|| filter.componentY != revision.componentY || FlightCairoDisplacement.finite(filter.scaleX) != revision.scaleX
+				|| FlightCairoDisplacement.finite(filter.scaleY) != revision.scaleY || filter.mode != revision.mode
+				|| filter.color != revision.color || FlightCairoDisplacement.finite(filter.alpha) != revision.alpha)
 				return true;
 		#end
 		return false;
@@ -401,6 +441,9 @@ class FlightCairoBitmapDraw
 	private static function supportsFilter(filter:BitmapFilter):Bool
 	{
 		if (filter is BlurFilter) return true;
+		#if openfl_flight_desktop_bitmap_version
+		if (filter is DisplacementMapFilter) return true;
+		#end
 		final color = Std.downcast(filter, ColorMatrixFilter);
 		if (color != null) return color.__hasFlightMatrix();
 		final glow = Std.downcast(filter, GlowFilter);
@@ -780,7 +823,20 @@ class FlightCairoBitmapDraw
 					final prepareOriginal = localColor == null || localColor.__isDefault(false) ? null
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
+					{
+						#if openfl_flight_desktop_bitmap_version
+						final displacement = Std.downcast(filter, DisplacementMapFilter);
+						if (displacement != null)
+						{
+							cacheInputs?.recordDisplacement(displacement);
+							// Exclude Cairo's extra cache padding from the displacement sampling area.
+							FlightCairoDisplacement.apply(bitmap, displacement, basis, left, top, ratio,
+								Math.ceil(bounds.width * ratio), Math.ceil(bounds.height * ratio));
+							continue;
+						}
+						#end
 						bitmap.__applyFilter(bitmap, bitmap.rect, origin, filter, prepareOriginal);
+					}
 				}
 				if (color != null)
 				{
