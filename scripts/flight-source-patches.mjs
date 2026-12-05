@@ -37,6 +37,7 @@ export const nativeManifestPatches = [
 ];
 
 export const nativeOverlayPatches = [
+  'native/desktop-audio/flight-device-suspend.patch',
   'native/compression/flight-zlib-stream.patch',
   'native/desktop-tiles/wgpu-subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',

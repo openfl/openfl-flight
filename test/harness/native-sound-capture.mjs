@@ -8,9 +8,10 @@ import { createMonoPcmWave } from './pcm-wave.mjs';
 
 const commandLine = process.argv.slice(2);
 const staticOnly = commandLine[0] === '--static';
-if (staticOnly) commandLine.shift();
+const suspend = commandLine[0] === '--suspend';
+if (staticOnly || suspend) commandLine.shift();
 const [command, ...args] = commandLine;
-if (!command) throw new Error('Supply the command for NativeSoundPlaybackProbe');
+if (!command) throw new Error('Supply the command for the native audio probe');
 
 const work = await mkdtemp(join(tmpdir(), 'openfl-audio-capture-'));
 const output = join(work, 'mixed.f32le');
@@ -18,8 +19,8 @@ const clip = join(work, 'pending.wav');
 const sampleRate = 44100;
 let timer;
 try {
-  await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
-  const probe = spawn(command, [...args, clip], {
+  if (!suspend) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
+  const probe = spawn(command, suspend ? args : [...args, clip], {
     stdio: 'inherit',
     env: {
       ...process.env,
@@ -33,10 +34,48 @@ try {
   });
   timer = setTimeout(() => probe.kill(), 15000);
   const [code, signal] = await once(probe, 'exit');
-  assert.equal(code, 0, 'NativeSoundPlaybackProbe exited with ' + (signal ?? code));
+  assert.equal(code, 0, 'The native audio probe exited with ' + (signal ?? code));
 
   const audio = await readFile(output);
   assert.equal(audio.length % 8, 0);
+  if (suspend) checkSuspendedCapture(audio);
+  else checkSoundCapture(audio);
+} finally {
+  clearTimeout(timer);
+  await rm(work, { recursive: true, force: true });
+}
+
+function checkSuspendedCapture(audio) {
+  let left = 0;
+  let right = 0;
+  let firstLeft = -1;
+  let firstRight = -1;
+  let previousRight = -1;
+  let rightGap = 0;
+  for (let offset = 0; offset < audio.length; offset += 8) {
+    const l = audio.readFloatLE(offset);
+    const r = audio.readFloatLE(offset + 4);
+    const frame = offset / 8;
+    assert(Number.isFinite(l) && Number.isFinite(r), 'SDL emitted a non-finite audio sample');
+    if (Math.abs(l - 0.125) < 0.0005) {
+      if (firstLeft < 0) firstLeft = frame;
+      left++;
+    }
+    if (Math.abs(r - 0.25) < 0.0005) {
+      if (firstRight < 0) firstRight = frame;
+      if (previousRight >= 0) rightGap = Math.max(rightGap, frame - previousRight);
+      previousRight = frame;
+      right++;
+    }
+  }
+  assert.equal(left, 16384, 'Suspending dropped or duplicated decoded frames');
+  assert.equal(right, 8192, 'Suspending dropped or duplicated queued frames');
+  assert(firstLeft >= 4096 && firstRight >= 4096, 'A source became audible before the first resume');
+  assert(rightGap >= 4096, 'The queue continued draining during suspension');
+  console.log(`PASS suspend capture (${left} decoded and ${right} queued frames preserved)`);
+}
+
+function checkSoundCapture(audio) {
   const tolerance = 0.0005;
   const near = (value, expected) => Math.abs(value - expected) < tolerance;
   let overlap = 0;
@@ -72,7 +111,4 @@ try {
     assert.equal(lastStreamFrame - firstStreamFrame + 1, streamed, 'The dynamic queue ran out between blocks');
   }
   console.log(`PASS captured SDL stereo PCM (${overlap} mixed, ${looping + overlap} looped, ${pending} pending, ${streamed} streamed frames)`);
-} finally {
-  clearTimeout(timer);
-  await rm(work, { recursive: true, force: true });
 }

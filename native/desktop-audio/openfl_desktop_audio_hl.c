@@ -10,6 +10,11 @@ void HL_NAME(openfl_desktop_audio_close)(vbyte *host, int32_t device) {
 }
 DEFINE_PRIM(_VOID, openfl_desktop_audio_close, _BYTES _I32);
 
+bool HL_NAME(openfl_desktop_audio_set_suspended)(vbyte *host, int32_t device, bool suspended) {
+    return openfl_desktop_audio_set_suspended((FlightSdlServiceHost *)host, device, suspended);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_audio_set_suspended, _BYTES _I32 _BOOL);
+
 vbyte *HL_NAME(openfl_desktop_audio_play)(vbyte *host, int32_t device, vbyte *source,
                                          float position, float gain, float pan, int32_t loops) {
     return (vbyte *)openfl_desktop_audio_play((FlightSdlServiceHost *)host, device, source, position, gain, pan, loops);

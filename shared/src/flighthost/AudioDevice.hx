@@ -28,6 +28,8 @@ class AudioDevice
 	{
 		#if (js && flight_esm)
 		if (webDevice != null) return HostWeb.webHostAudioDevice.getDeviceTime(webDevice) * 1000;
+		#elseif openfl_flight_desktop_audio_suspend
+		if (desktop != null) return (desktop.suspendedAt ?? haxe.Timer.stamp() * 1000) - desktop.suspendedTime;
 		#end
 		return haxe.Timer.stamp() * 1000;
 	}
@@ -49,6 +51,10 @@ class AudioDevice
 	public final closing = new HostSignal<AudioDevice>();
 	private var services:SdlServiceHost;
 	private var device:Int = 0;
+	#if openfl_flight_desktop_audio_suspend
+	private var suspendedAt:Null<Float>;
+	private var suspendedTime:Float = 0;
+	#end
 
 	public static function attach(services:SdlServiceHost):AudioDevice
 	{
@@ -62,9 +68,36 @@ class AudioDevice
 
 	public function getHandle():Int
 	{
-		if (desktop == this && device == 0) device = DesktopAudioAbi.open(services, SAMPLE_RATE);
+		if (desktop == this && device == 0)
+		{
+			device = DesktopAudioAbi.open(services, SAMPLE_RATE);
+			#if openfl_flight_desktop_audio_suspend
+			if (device != 0 && suspendedAt != null && !DesktopAudioAbi.setSuspended(services, device, true))
+			{
+				DesktopAudioAbi.close(services, device);
+				device = 0;
+			}
+			#end
+		}
 		return device;
 	}
+	#if openfl_flight_desktop_audio_suspend
+	/** Pauses or resumes mixing without consuming queued audio or moving any playback cursor. **/
+	public function setSuspended(suspended:Bool):Bool
+	{
+		if (desktop != this) return false;
+		if (suspended == (suspendedAt != null)) return true;
+		if (device != 0 && !DesktopAudioAbi.setSuspended(services, device, suspended)) return false;
+		final now = haxe.Timer.stamp() * 1000;
+		if (suspended) suspendedAt = now;
+		else
+		{
+			suspendedTime += now - suspendedAt;
+			suspendedAt = null;
+		}
+		return true;
+	}
+	#end
 	#if openfl_flight_desktop_audio_samples
 	public function openSamples():FlightDesktopAudioSamples
 	{
@@ -139,6 +172,10 @@ private extern class DesktopAudioAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_audio_close") #else @:native("openfl_desktop_audio_close") #end
 	static function close(host:SdlServiceHost, device:Int):Void;
+	#if openfl_flight_desktop_audio_suspend
+	#if hl @:hlNative("flight", "openfl_desktop_audio_set_suspended") #else @:native("openfl_desktop_audio_set_suspended") #end
+	static function setSuspended(host:SdlServiceHost, device:Int, suspended:Bool):Bool;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_audio_play") #else @:native("openfl_desktop_audio_play") #end
 	static function play(host:SdlServiceHost, device:Int, resource:AudioClipResource, time:Single, gain:Single, pan:Single, loops:Int):ChannelPointer;

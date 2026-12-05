@@ -1,0 +1,67 @@
+diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
+index 9339fed..db1997a 100644
+--- a/crates/flight-host-sdl/src/native_services.rs
++++ b/crates/flight-host-sdl/src/native_services.rs
+@@ -258,6 +258,7 @@ struct AudioDeviceState {
+     rendered_frames: u64,
+     sample_rate: f32,
+     status: SdlAudioDeviceStatus,
++    suspended: bool,
+ }
+
+ #[cfg(feature = "audio")]
+@@ -604,6 +605,7 @@ fn create_audio_device(state: &ServiceState, sample_rate: f32) -> AudioDeviceHan
+             rendered_frames: 0,
+             sample_rate,
+             status: SdlAudioDeviceStatus::Pending,
++            suspended: false,
+         },
+     );
+     audio.commands.push(AudioCommand::Open(handle, sample_rate));
+@@ -1583,6 +1585,9 @@ fn mix_audio_frames(
+         let Some(device_state) = audio.devices.get(&device.0) else {
+             return output;
+         };
++        if device_state.suspended {
++            return output;
++        }
+         let output_rate = device_state.sample_rate.max(1.0);
+         let rendered_start = device_state.rendered_frames;
+         let source_ids: Vec<i32> = audio
+@@ -1719,6 +1724,21 @@ pub fn create_sdl_service_audio_sample_stream(host: &SdlServiceHost, device: Aud
+     return id;
+ }
+
++#[cfg(feature = "audio")]
++/// Freezes playback and the device clock while preserving every source and queued sample.
++pub fn set_sdl_service_audio_device_suspended(
++    host: &SdlServiceHost,
++    handle: AudioDeviceHandle,
++    suspended: bool,
++) -> bool {
++    let mut audio = host.state.audio.lock().unwrap();
++    let Some(device) = audio.devices.get_mut(&handle.0) else {
++        return false;
++    };
++    device.suspended = suspended;
++    true
++}
++
+ #[cfg(feature = "audio")]
+ pub fn queue_sdl_service_audio_samples(host: &SdlServiceHost, id: i32, samples: &[f32]) -> bool {
+     let mut audio = host.state.audio.lock().unwrap();
+diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
+index 0f16edb..6a27e6e 100644
+--- a/crates/flight-ffi/host_seam.rs
++++ b/crates/flight-ffi/host_seam.rs
+@@ -214,6 +214,10 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
+         "set_sdl_service_audio_sample_stream_transform",
+         "the OpenFL desktop audio bridge owns the stream handle",
+     ),
++    (
++        "set_sdl_service_audio_device_suspended",
++        "the OpenFL desktop audio bridge owns the device handle",
++    ),
+     ("capture_sdl_service_audio", SDL_RUST_SERVICE_CAPABILITY),
+     ("create_sdl_service_host", SDL_RUST_SERVICE_CAPABILITY),
+     (

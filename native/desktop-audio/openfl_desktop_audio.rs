@@ -37,6 +37,24 @@ pub extern "C" fn openfl_desktop_audio_close(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_set_suspended(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    device: i32,
+    suspended: bool,
+) -> bool {
+    crate::ffi_sdl_service_operation(|| {
+        let entry = crate::ffi_find_sdl_service_host(host.addr())?;
+        let owner = entry.host.try_borrow().ok()?;
+        Some(flight_host_sdl::set_sdl_service_audio_device_suspended(
+            owner.as_ref()?,
+            AudioDeviceHandle(device),
+            suspended,
+        ))
+    })
+    .unwrap_or(false)
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_audio_play(
     host: *mut crate::FfiSdlServiceHostHandle,
     device: i32,

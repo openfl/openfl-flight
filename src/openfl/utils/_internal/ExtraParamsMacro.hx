@@ -75,8 +75,13 @@ class ExtraParamsMacro
 
 		Compiler.define("openfl", "9.5.2");
 		Compiler.define("openfl_flight_native_host");
-		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio.h"])))
+		final audioHeader = Path.join([root, "native/include/openfl_desktop_audio.h"]);
+		if (sys.FileSystem.exists(audioHeader))
+		{
 			Compiler.define("openfl_flight_desktop_audio");
+			if (sys.io.File.getContent(audioHeader).indexOf("openfl_desktop_audio_set_suspended(") != -1)
+				Compiler.define("openfl_flight_desktop_audio_suspend");
+		}
 		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio_samples.h"])))
 			Compiler.define("openfl_flight_desktop_audio_samples");
 		final bitmapHeader = Path.join([root, "native/include/openfl_desktop_bitmap.h"]);
