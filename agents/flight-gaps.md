@@ -247,6 +247,13 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   The guarded HashLink listener vector getter returns all three coordinates.
   The adapter also returns all three from the triplet getter. HRTF and
   multichannel rendering remain open.
+- [x] OpenAL source property arrays. `AL` and `OpenALAudioContext` accept
+  float and integer arrays for source position, velocity, direction and
+  scalar controls. Integer arrays can query, detach and reattach a buffer
+  by its device-local name. [LimeOpenALSpatialProbe](../test/harness/probes/LimeOpenALSpatialProbe.hx)
+  checks conversion, error codes and attachment against guarded Lime and
+  checks spatial playback with the array setters. The context float getter
+  in Lime 8.3.2 always requests one value. Flight uses the provided count.
 - [x] Native Lime `AudioSource` listener integration. Decoded and streamed
   sources use the current OpenAL listener when playback starts and retain
   that context through a pause. The adapter opens a default context on

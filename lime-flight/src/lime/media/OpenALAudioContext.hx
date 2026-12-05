@@ -258,6 +258,11 @@ class OpenALAudioContext
 		return AL.getSourcef(source, param);
 	}
 
+	public function getSourcefv(source:ALSource, param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getSourcefv(source, param, count);
+	}
+
 	public function getSource3i(source:ALSource, param:Int):Array<Int>
 	{
 		return AL.getSource3i(source, param);
@@ -266,6 +271,11 @@ class OpenALAudioContext
 	public function getSourcei(source:ALSource, param:Int):Dynamic
 	{
 		return AL.getSourcei(source, param);
+	}
+
+	public function getSourceiv(source:ALSource, param:Int, count:Int = 1):Array<Int>
+	{
+		return AL.getSourceiv(source, param, count);
 	}
 
 	public function isBuffer(buffer:ALBuffer):Bool
@@ -293,9 +303,19 @@ class OpenALAudioContext
 		AL.sourcef(source, param, value);
 	}
 
+	public function sourcefv(source:ALSource, param:Int, values:Array<Float>):Void
+	{
+		AL.sourcefv(source, param, values);
+	}
+
 	public function sourcei(source:ALSource, param:Int, value:Dynamic):Void
 	{
 		AL.sourcei(source, param, value);
+	}
+
+	public function sourceiv(source:ALSource, param:Int, values:Array<Int>):Void
+	{
+		AL.sourceiv(source, param, values);
 	}
 
 	public function sourcePlay(source:ALSource):Void

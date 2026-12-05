@@ -585,9 +585,7 @@ class AL
 		#if openfl_flight_desktop_audio_samples
 		final context = ALC.current;
 		if (context == null) return null;
-		final buffer = new PCMBuffer();
-		context.device.buffers.set(buffer, true);
-		return new ALBuffer(buffer);
+		return new ALBuffer(context.device.createBuffer());
 		#else
 		return null;
 		#end
@@ -648,7 +646,7 @@ class AL
 		}
 		for (handle in selected)
 		{
-			context.device.buffers.remove(handle);
+			context.device.buffers.remove(handle.name);
 			handle.bytes = null;
 		}
 		#end
@@ -917,27 +915,14 @@ class AL
 		{
 			#if openfl_flight_desktop_audio_direct_filter
 			case DIRECT_FILTER:
-				final filter = value == null || (Std.isOfType(value, Int) && value == 0) ? null : findFilter(cast value);
-				if (filter == null && value != null && value != 0) setError(INVALID_VALUE);
+				final detach = value == null || (Std.isOfType(value, Int) && value == 0);
+				final filter = detach ? null : findFilter(cast value);
+				if (filter == null && !detach) setError(INVALID_VALUE);
 				else handle.setDirectFilter(filter);
 			#end
 			case BUFFER:
-				if (handle.state == PLAYING || handle.state == PAUSED)
-				{
-					setError(INVALID_OPERATION);
-					return;
-				}
-				final buffer = value == null || (Std.isOfType(value, Int) && value == 0) ? null : findBuffer(cast value);
-				if (buffer == null && value != null && value != 0) setError(INVALID_VALUE);
-				else handle.attach(buffer);
-			case LOOPING, SOURCE_RELATIVE:
-				if (value != FALSE && value != TRUE) setError(INVALID_VALUE);
-				else if (param == LOOPING) handle.looping = value == TRUE;
-				else
-				{
-					handle.relative = value == TRUE;
-					handle.updateSpatial();
-				}
+				final detach = value == null || (Std.isOfType(value, Int) && value == 0);
+				attachBuffer(handle, detach ? null : findBuffer(cast value), detach);
 			default:
 				if (!Std.isOfType(value, Int)) setError(INVALID_VALUE);
 				else writeScalar(handle, param, value);
@@ -988,22 +973,38 @@ class AL
 		#end
 	}
 
+	public static function sourcefv(source:ALSource, param:Int, values:Array<Float>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final count = sourceValueCount(param);
+		if (!hasSourceValues(values?.length, count)) return;
+		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
+		else sourcef(source, param, values[0]);
+		#end
+	}
+
+	public static function sourceiv(source:ALSource, param:Int, values:Array<Int>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final count = sourceValueCount(param);
+		if (!hasSourceValues(values?.length, count)) return;
+		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
+		else if (param == BUFFER)
+		{
+			final handle = requireSource(source);
+			if (handle != null) attachBuffer(handle, ALC.current.device.buffers.get(values[0]), values[0] == 0);
+		}
+		else sourcei(source, param, values[0]);
+		#end
+	}
+
 	public static function getSourcei(source:ALSource, param:Int):Dynamic
 	{
 		#if openfl_flight_desktop_audio_samples
 		final handle = requireSource(source);
 		if (handle == null) return 0;
-		return switch (param)
-		{
-			case BUFFER: handle.buffer == null ? null : new ALBuffer(handle.buffer);
-			case LOOPING: handle.looping ? TRUE : FALSE;
-			case SOURCE_RELATIVE: handle.relative ? TRUE : FALSE;
-			case SOURCE_STATE: handle.state;
-			case SOURCE_TYPE: handle.type;
-			case BUFFERS_QUEUED: handle.queued;
-			case BUFFERS_PROCESSED: handle.processed;
-			default: Std.int(readScalar(handle, param));
-		}
+		if (param == BUFFER) return handle.buffer == null ? null : new ALBuffer(handle.buffer);
+		return Std.int(readScalar(handle, param));
 		#else
 		return 0;
 		#end
@@ -1044,9 +1045,83 @@ class AL
 		return values == null ? null : [for (value in values) Std.int(value)];
 	}
 
+	public static function getSourcefv(source:ALSource, param:Int, count:Int = 1):Array<Float>
+	{
+		#if openfl_flight_desktop_audio_samples
+		return getSourceValues(source, param, count, false);
+		#else
+		return null;
+		#end
+	}
+
+	public static function getSourceiv(source:ALSource, param:Int, count:Int = 1):Array<Int>
+	{
+		#if openfl_flight_desktop_audio_samples
+		return [for (value in getSourceValues(source, param, count, true)) Std.int(value)];
+		#else
+		return null;
+		#end
+	}
+
 	#if openfl_flight_desktop_audio_samples
+	private static function sourceValueCount(param:Int):Int
+	{
+		return switch (param)
+		{
+			case POSITION, VELOCITY, DIRECTION: 3;
+			default: 1;
+		}
+	}
+
+	private static function hasSourceValues(length:Null<Int>, count:Int):Bool
+	{
+		if (length != null && length >= count) return true;
+		setError(INVALID_VALUE);
+		return false;
+	}
+
+	private static function getSourceValues(source:ALSource, param:Int, count:Int, integer:Bool):Array<Float>
+	{
+		if (count < 1)
+		{
+			setError(INVALID_VALUE);
+			return [];
+		}
+		if (sourceValueCount(param) == 3) return copyValues(getSource3f(source, param), count);
+		final handle = requireSource(source);
+		if (handle == null) return copyValues([], count);
+		final value = integer && param == BUFFER ? (handle.buffer?.name ?? 0) : readScalar(handle, param);
+		return copyValues([value], count);
+	}
+
+	private static function attachBuffer(source:Source, buffer:PCMBuffer, detach:Bool):Void
+	{
+		if (source.state == PLAYING || source.state == PAUSED) setError(INVALID_OPERATION);
+		else if (buffer == null && !detach) setError(INVALID_VALUE);
+		else source.attach(buffer);
+	}
+
 	private static function writeScalar(source:Source, param:Int, value:Float):Void
 	{
+		switch (param)
+		{
+			case SOURCE_STATE, SOURCE_TYPE, BUFFERS_QUEUED, BUFFERS_PROCESSED:
+				setError(INVALID_OPERATION);
+				return;
+			case LOOPING, SOURCE_RELATIVE:
+				if (!Math.isFinite(value) || value <= -1 || value >= 2) setError(INVALID_VALUE);
+				else if (param == LOOPING) source.looping = Std.int(value) == TRUE;
+				else
+				{
+					source.relative = Std.int(value) == TRUE;
+					source.updateSpatial();
+				}
+				return;
+			case BUFFER:
+				setError(INVALID_ENUM);
+				return;
+			default:
+		}
 		if (!Math.isFinite(value) || value < 0)
 		{
 			setError(INVALID_VALUE);
@@ -1093,6 +1168,12 @@ class AL
 	{
 		return switch (param)
 		{
+			case LOOPING: source.looping ? TRUE : FALSE;
+			case SOURCE_RELATIVE: source.relative ? TRUE : FALSE;
+			case SOURCE_STATE: source.state;
+			case SOURCE_TYPE: source.type;
+			case BUFFERS_QUEUED: source.queued;
+			case BUFFERS_PROCESSED: source.processed;
 			case PITCH: source.pitch;
 			case GAIN: source.gain;
 			case MIN_GAIN: source.minGain;
@@ -1121,7 +1202,7 @@ class AL
 	private static function findBuffer(buffer:ALBuffer):PCMBuffer
 	{
 		final value = Std.downcast((buffer : Dynamic), PCMBuffer);
-		return value != null && ALC.current?.device.buffers.exists(value) == true ? value : null;
+		return value != null && ALC.current?.device.buffers.get(value.name) == value ? value : null;
 	}
 
 	private static function requireBuffer(buffer:ALBuffer):PCMBuffer

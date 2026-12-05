@@ -362,7 +362,22 @@ private class DeviceHandle extends ManagedHandle
 	public final filterOwner = new ManagedHandle();
 	#end
 	#if openfl_flight_desktop_audio_samples
-	public final buffers:Map<PCMBuffer, Bool> = [];
+	public final buffers:Map<Int, PCMBuffer> = [];
+	private var nextBufferName = 1;
+
+	public function createBuffer():PCMBuffer
+	{
+		var name:Int;
+		do
+		{
+			name = nextBufferName;
+			nextBufferName = name == 0x7fffffff ? 1 : name + 1;
+		}
+		while (buffers.exists(name));
+		final buffer = new PCMBuffer(name);
+		buffers.set(name, buffer);
+		return buffer;
+	}
 	#end
 	public final refresh = 50;
 	public var monoSources = 255;
@@ -377,7 +392,7 @@ private class DeviceHandle extends ManagedHandle
 		for (context in contexts) context.close();
 		contexts.resize(0);
 		#if openfl_flight_desktop_audio_samples
-		for (buffer in buffers.keys()) buffer.bytes = null;
+		for (buffer in buffers) buffer.bytes = null;
 		buffers.clear();
 		#end
 	}

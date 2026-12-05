@@ -395,10 +395,12 @@ during live refill and interpolation at the boundaries of a 22.05 kHz loop.
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate
 settings. The guarded probe checks context-local position, velocity, gain,
-orientation, distance and Doppler settings. Run the Flight probe on SDL
-and Winit with `native-sound-capture.mjs --openal-spatial`. It checks deferred
-listener updates, stereo channel gains during live playback, distance
-attenuation, source cones, relative coordinates, and Doppler playback length.
+orientation, distance and Doppler settings. It also checks float and integer
+source arrays, buffer attachment by numeric name, and property errors. Run
+the Flight probe on SDL and Winit with `native-sound-capture.mjs --openal-spatial`.
+It checks deferred listener updates, stereo channel gains during live playback,
+distance attenuation, source cones, relative coordinates, and Doppler playback
+length while using the source array controls.
 
 ### Lime AudioSource listener
 

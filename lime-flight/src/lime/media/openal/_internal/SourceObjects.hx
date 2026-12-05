@@ -11,6 +11,7 @@ import lime.system.CFFIPointer.ManagedHandle;
 @:noCompletion
 class PCMBuffer extends ManagedHandle
 {
+	public final name:Int;
 	public var references = 0;
 	public var frequency = 0;
 	public var channels = 1;
@@ -18,6 +19,12 @@ class PCMBuffer extends ManagedHandle
 	public var bytes:Bytes;
 	public var frames(get, never):Int;
 	public var size(get, never):Int;
+
+	public function new(name:Int)
+	{
+		super();
+		this.name = name;
+	}
 
 	private function get_size():Int return bytes == null ? 0 : bytes.length;
 	private function get_frames():Int return Std.int(size / (channels * (bits >> 3)));

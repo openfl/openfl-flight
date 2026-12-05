@@ -24,6 +24,8 @@ class LimeOpenALSpatialProbe
 		check(ALC.getCurrentContext() != null, "opening the context");
 		checkListenerState();
 		Sys.println("PASS Lime OpenAL listener pose, gain, distance models and Doppler controls");
+		checkSourceArrays();
+		Sys.println("PASS Lime OpenAL source arrays, numeric buffer names and validation");
 		AudioManager.shutdown();
 		#if !harness_capture
 		if (Sys.getEnv("OPENFL_AL_CAPTURE") == "1")
@@ -87,6 +89,48 @@ class LimeOpenALSpatialProbe
 		alc.destroyContext(other);
 	}
 
+	private static function checkSourceArrays():Void
+	{
+		final alc = AudioManager.context.openal;
+		final source = alc.createSource();
+		alc.sourcefv(source, AL.POSITION, [1.5, -2.75, 3.125]);
+		checkVector(AL.getSourcefv(source, AL.POSITION, 3), [1.5, -2.75, 3.125], "float source position");
+		checkVector([for (value in alc.getSourceiv(source, AL.POSITION, 4)) value * 1.0], [1, -2, 3, 0], "integer source position and padding");
+		alc.sourceiv(source, AL.VELOCITY, [1, -2, 3]);
+		checkVector(AL.getSourcefv(source, AL.VELOCITY, 3), [1, -2, 3], "integer source velocity");
+		alc.sourcefv(source, AL.GAIN, [0.75, 0.25]);
+		checkVector(AL.getSourcefv(source, AL.GAIN, 2), [0.75, 0], "scalar gain and padding");
+		#if !harness_capture
+		checkVector(alc.getSourcefv(source, AL.VELOCITY, 3), [1, -2, 3], "context float getter count");
+		alc.sourceiv(source, AL.VELOCITY, [5, 6]);
+		check(alc.getError() == AL.INVALID_VALUE, "rejecting a short input array");
+		checkVector(AL.getSourcefv(source, AL.VELOCITY, 3), [1, -2, 3], "retaining the vector after a rejected update");
+		#end
+		alc.sourceiv(source, AL.LOOPING, [AL.TRUE]);
+		check(alc.getSourcefv(source, AL.LOOPING)[0] == AL.TRUE, "reading a boolean property as float");
+		alc.sourcefv(source, AL.LOOPING, [0.5]);
+		check(alc.getSourceiv(source, AL.LOOPING)[0] == AL.FALSE, "truncating float loop control");
+		alc.sourcefv(source, AL.LOOPING, [2]);
+		check(alc.getError() == AL.INVALID_VALUE, "rejecting an out-of-range loop control");
+		alc.sourceiv(source, AL.SOURCE_STATE, [AL.PLAYING]);
+		check(alc.getError() == AL.INVALID_OPERATION && alc.getSourcefv(source, AL.SOURCE_STATE)[0] == AL.INITIAL,
+			"protecting the source transport state");
+
+		final buffer = alc.createBuffer();
+		alc.sourcei(source, AL.BUFFER, buffer);
+		final name = alc.getSourceiv(source, AL.BUFFER)[0];
+		check(name > 0 && alc.getError() == AL.NO_ERROR, "reading a buffer name");
+		alc.sourceiv(source, AL.BUFFER, [0]);
+		check(alc.getSourceiv(source, AL.BUFFER)[0] == 0, "clearing the static attachment by name");
+		alc.sourceiv(source, AL.BUFFER, [name]);
+		check(alc.getSourcei(source, AL.BUFFER) == buffer && alc.getError() == AL.NO_ERROR, "restoring the static attachment by name");
+		checkVector(AL.getSourcefv(source, AL.BUFFER, 2), [0, 0], "float query for a buffer name");
+		check(alc.getError() == AL.INVALID_ENUM, "rejecting a floating-point buffer name query");
+		alc.deleteSource(source);
+		alc.deleteBuffer(buffer);
+		check(alc.getError() == AL.NO_ERROR, "deleting buffer and source after name attachment");
+	}
+
 	#if !harness_capture
 	private static function capture(done:Void->Void):Void
 	{
@@ -94,8 +138,8 @@ class LimeOpenALSpatialProbe
 		final buffer = mono(32768, 16384);
 		final source = AL.createSource();
 		AL.sourcei(source, AL.BUFFER, buffer);
-		AL.source3f(source, AL.POSITION, 4, 0, 0);
-		AL.sourcef(source, AL.GAIN, 0.8);
+		AL.sourceiv(source, AL.POSITION, [4, 0, 0]);
+		AL.sourcefv(source, AL.GAIN, [0.8]);
 		AL.listenerf(AL.GAIN, 0.5);
 		AL.sourcePlay(source);
 		final context = ALC.getCurrentContext();
@@ -161,8 +205,8 @@ class LimeOpenALSpatialProbe
 		final buffer = mono(4096, 16384);
 		final source = AL.createSource();
 		AL.sourcei(source, AL.BUFFER, buffer);
-		AL.sourcei(source, AL.SOURCE_RELATIVE, AL.TRUE);
-		AL.source3f(source, AL.POSITION, 2, 0, 0);
+		AL.sourceiv(source, AL.SOURCE_RELATIVE, [AL.TRUE]);
+		AL.sourcefv(source, AL.POSITION, [2, 0, 0]);
 		playToEnd(source, buffer, done);
 	}
 
