@@ -656,15 +656,15 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		try
 		{
 			#if ((cpp || neko) && hxtelemetry && !macro && openfl_flight_native_host)
-			current.__renderWithTelemetry(() -> {
-				if (!__closeAfterDesktopDraw) __presentStage(current);
+			current.__renderWithTelemetry(dirty -> {
+				if (!__closeAfterDesktopDraw) __presentStage(current, dirty);
 			});
 			#else
-			current.__renderBeforeDraw();
+			final dirty = current.__renderBeforeDraw();
 			#if openfl_flight_web
 			if (stage == current) __presentStage(current);
 			#else
-			if (!__closeAfterDesktopDraw) __presentStage(current);
+			if (!__closeAfterDesktopDraw) __presentStage(current, dirty);
 			#end
 			#end
 		}
@@ -863,9 +863,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		return stage != null;
 	}
 
-	private function __presentStage(current:Stage):Void
+	private function __presentStage(current:Stage, dirty:Bool):Void
 	{
-		final software = __desktopHost.renderCairoStage(current, Std.int(__width * scale), Std.int(__height * scale));
+		final software = __desktopHost.renderCairoStage(current, Std.int(__width * scale), Std.int(__height * scale), dirty);
 		if (software != null)
 		{
 			if (!software && !__closeAfterDesktopDraw) throw new haxe.Exception("Flight could not present the Cairo frame.");
@@ -1180,7 +1180,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (__flightRenderState == null) { onRender.cancel(); return; }
 		if (!__usingCanvas) __syncFlightGlRenderCaches(stage);
 		#if ((cpp || neko) && hxtelemetry && !macro)
-		stage.__renderWithTelemetry(() -> __drawFlightScene(context));
+		stage.__renderWithTelemetry(_ -> __drawFlightScene(context));
 		#else
 		stage.__renderBeforeDraw();
 		__drawFlightScene(context);

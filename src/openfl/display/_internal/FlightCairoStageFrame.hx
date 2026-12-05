@@ -10,6 +10,7 @@ import flighthost.RenderContextType;
 import haxe.io.Bytes;
 import openfl.display.CairoRenderer;
 import openfl.display.Stage;
+import openfl.display._internal.FlightCairoBitmapDraw.FlightCairoInputs;
 
 /** Presents the Cairo display list as one Flight bitmap. **/
 @:noCompletion
@@ -24,6 +25,7 @@ class FlightCairoStageFrame
 	private var sprite:FlightNode;
 	private var bitmap:flight.Bitmap;
 	private var region:BitmapRegion;
+	private var inputs:FlightCairoInputs;
 
 	public function new(context:CairoImageContext, attributes:RenderContextAttributes)
 	{
@@ -32,7 +34,7 @@ class FlightCairoStageFrame
 		renderer = new CairoRenderer(context);
 	}
 
-	public function draw(stage:Stage, width:Int, height:Int):FlightNode
+	public function draw(stage:Stage, width:Int, height:Int, dirty:Bool):FlightNode
 	{
 		if (renderContext.cairo.width != width || renderContext.cairo.height != height)
 		{
@@ -51,7 +53,12 @@ class FlightCairoStageFrame
 			BitmapSpriteTexture.assign(sprite, bitmap, false);
 		}
 
-		FlightCairoBitmapDraw.drawStage(renderContext.cairo, renderer, stage);
+		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		if (!dirty && inputs != null && !inputs.hasChanged()) return sprite;
+		#end
+		inputs = null;
+		final drawnInputs = new FlightCairoInputs();
+		FlightCairoBitmapDraw.drawStage(renderContext.cairo, renderer, stage, drawnInputs);
 		renderContext.cairo.copyPixels(pixels);
 		final data = pixels.getData();
 		#if hl
@@ -61,7 +68,13 @@ class FlightCairoStageFrame
 		final pointer:cpp.Star<cpp.Void> = cast cpp.Pointer.arrayElem(data, 0).ptr;
 		flight._cpp._fn.Bitmap.writeBitmapPixels(region, pointer, pixels.length);
 		#end
+		inputs = drawnInputs;
 		return sprite;
+	}
+
+	public function invalidate():Void
+	{
+		inputs = null;
 	}
 
 	public function close():Void
@@ -70,6 +83,7 @@ class FlightCairoStageFrame
 		renderContext.cairo.close();
 		renderContext.cairo = null;
 		renderer.cairo = null;
+		renderer.__stage = null;
 	}
 
 	private function releaseBitmap():Void
@@ -81,6 +95,7 @@ class FlightCairoStageFrame
 		BitmapStorage.dispose(bitmap);
 		bitmap = null;
 		pixels = null;
+		inputs = null;
 	}
 }
 #end

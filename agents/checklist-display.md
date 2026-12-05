@@ -257,6 +257,9 @@ Legend:
 - [x] Native Cairo caches track BitmapData source versions through nested
   caches. The bitmap cache probe checks an in-place pixel edit, a nested
   color-matrix filter, and cache reuse after translation against OpenFL 9.5.2.
+- [x] Software Stage frames reuse their Cairo image while idle. The redraw
+  probe checks OpenFL 9.5.2 callback counts and pixels across invalidation,
+  background and bitmap edits, visibility, and rotation.
 
 ### Focus and keyboard
 

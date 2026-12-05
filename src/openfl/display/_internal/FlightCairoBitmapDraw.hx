@@ -2,10 +2,10 @@ package openfl.display._internal;
 
 #if (openfl_flight_native_host && (hl || cpp))
 import flighthost.CairoImageContext;
+import haxe.ds.ObjectMap;
 import haxe.io.Bytes;
 import haxe.io.FPHelper;
 #if openfl_flight_desktop_bitmap_version
-import haxe.ds.ObjectMap;
 import openfl.display.Shader;
 #end
 import openfl.display.Bitmap;
@@ -35,6 +35,62 @@ private typedef CairoBitmapRevision =
 }
 #end
 
+private typedef CairoMaskRevision =
+{
+	final revision:Int;
+	final matrix:Matrix;
+}
+
+/** Records mutable inputs that can change without invalidating the display list. **/
+@:noCompletion
+@:access(openfl.display.BitmapData)
+@:access(openfl.display.DisplayObject)
+class FlightCairoInputs
+{
+	private final masks = new ObjectMap<DisplayObject, CairoMaskRevision>();
+	#if openfl_flight_desktop_bitmap_version
+	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
+	#end
+
+	public function new() {}
+
+	public function recordMask(mask:DisplayObject):Void
+	{
+		if (!masks.exists(mask))
+			masks.set(mask, {revision: mask.__desktopCacheRevision, matrix: mask.__getRenderTransform()});
+	}
+
+	#if openfl_flight_desktop_bitmap_version
+	public function recordBitmap(bitmap:BitmapData):Void
+	{
+		if (bitmap != null && !bitmaps.exists(bitmap))
+			bitmaps.set(bitmap, {generation: bitmap.__nativeBitmapGeneration, version: NativeBitmapOperations.getVersion(bitmap.__bitmap)});
+	}
+	#end
+
+	public function include(other:FlightCairoInputs):Void
+	{
+		for (mask => revision in other.masks)
+			if (!masks.exists(mask)) masks.set(mask, revision);
+		#if openfl_flight_desktop_bitmap_version
+		for (bitmap => revision in other.bitmaps)
+			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
+		#end
+	}
+
+	public function hasChanged():Bool
+	{
+		for (mask => revision in masks)
+			if (mask.__desktopCacheRevision != revision.revision || !mask.__getRenderTransform().equals(revision.matrix)) return true;
+		#if openfl_flight_desktop_bitmap_version
+		for (bitmap => revision in bitmaps)
+			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
+				return true;
+		#end
+		return false;
+	}
+}
+
 @:noCompletion
 typedef FlightCairoCache =
 {
@@ -47,9 +103,7 @@ typedef FlightCairoCache =
 	final top:Int;
 	final width:Int;
 	final height:Int;
-	#if openfl_flight_desktop_bitmap_version
-	final bitmapInputs:ObjectMap<BitmapData, CairoBitmapRevision>;
-	#end
+	final inputs:FlightCairoInputs;
 }
 
 /** Composites software display-list draws and Cairo listeners into the same destination. **/
@@ -74,9 +128,7 @@ class FlightCairoBitmapDraw
 	private final renderer:CairoRenderer;
 	private final rootSource:DisplayObject;
 	private final rootMatrix:Matrix;
-	#if openfl_flight_desktop_bitmap_version
-	private var cacheInputs:ObjectMap<BitmapData, CairoBitmapRevision>;
-	#end
+	private var inputs:FlightCairoInputs;
 
 	private function new(context:CairoImageContext, bitmapTarget:BitmapData, rootSource:DisplayObject, rootMatrix:Matrix,
 			worldTransform:Matrix, blend:BlendMode, smoothing:Bool, ?renderer:CairoRenderer)
@@ -139,7 +191,7 @@ class FlightCairoBitmapDraw
 		return inspect(stage, true, true) != DRAW_UNSUPPORTED;
 	}
 
-	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage):Void
+	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage, inputs:FlightCairoInputs):Void
 	{
 		context.identityMatrix();
 		context.resetClip();
@@ -154,6 +206,7 @@ class FlightCairoBitmapDraw
 		final matrix = stage.__getRenderTransform();
 		final draw = new FlightCairoBitmapDraw(context, null, stage, matrix, @:privateAccess stage.__displayMatrix, null,
 			stage.quality != StageQuality.LOW, renderer);
+		draw.inputs = inputs;
 		renderer.__stage = stage;
 		renderer.__pixelRatio = stage.window.scale;
 		context.save();
@@ -286,6 +339,7 @@ class FlightCairoBitmapDraw
 		final scrollRect = source.__scrollRect;
 		final mask = cacheRoot ? null : source.__mask;
 		final maskMatrix = mask == null ? null : getMaskMatrix(mask);
+		if (inputs != null && mask != null) inputs.recordMask(mask);
 		final cached = !cacheRoot && source.cacheAsBitmap && drawCache(source, matrix, alpha, blend, mask, maskMatrix);
 		#if openfl_flight_desktop_graphics_raster
 		if (!cached && source.__graphics != null && source.__graphics.__visible)
@@ -340,17 +394,13 @@ class FlightCairoBitmapDraw
 		final smoothing = renderer.__allowSmoothing;
 		var cache = renderer.__stage == null ? null : source.__cairoCache;
 		if (cache == null || cache.revision != source.__desktopCacheRevision || cache.ratio != ratio || cache.smoothing != smoothing
-			|| !basis.equals(cache.matrix) #if openfl_flight_desktop_bitmap_version || hasNewBitmapPixels(cache) #end)
+			|| !basis.equals(cache.matrix) || cache.inputs.hasChanged())
 		{
 			cache = bakeCache(source, matrix, basis, ratio, smoothing);
 			if (cache == null) return false;
 			if (renderer.__stage != null) source.__cairoCache = cache;
 		}
-		#if openfl_flight_desktop_bitmap_version
-		if (cacheInputs != null && cache.bitmapInputs != null)
-			for (bitmap => revision in cache.bitmapInputs)
-				if (!cacheInputs.exists(bitmap)) cacheInputs.set(bitmap, revision);
-		#end
+		if (inputs != null && cache.inputs != null) inputs.include(cache.inputs);
 
 		final placement = new Matrix();
 		if (explicit != null)
@@ -380,25 +430,6 @@ class FlightCairoBitmapDraw
 		return true;
 	}
 
-	#if openfl_flight_desktop_bitmap_version
-	private static function hasNewBitmapPixels(cache:FlightCairoCache):Bool
-	{
-		if (cache.bitmapInputs != null)
-		{
-			for (bitmap => revision in cache.bitmapInputs)
-				if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
-					return true;
-		}
-		return false;
-	}
-
-	private function recordBitmapInput(bitmap:BitmapData):Void
-	{
-		if (cacheInputs != null && bitmap != null && !cacheInputs.exists(bitmap))
-			cacheInputs.set(bitmap, {generation: bitmap.__nativeBitmapGeneration, version: NativeBitmapOperations.getVersion(bitmap.__bitmap)});
-	}
-	#end
-
 	private function bakeCache(source:DisplayObject, matrix:Matrix, basis:Matrix, ratio:Float, smoothing:Bool):FlightCairoCache
 	{
 		final bounds = new Rectangle();
@@ -417,9 +448,7 @@ class FlightCairoBitmapDraw
 		var image:CairoImageContext;
 		try image = new CairoImageContext(width, height) catch (_:haxe.Exception) return null;
 		var pixels:Bytes;
-		#if openfl_flight_desktop_bitmap_version
-		final bitmapInputs:ObjectMap<BitmapData, CairoBitmapRevision> = renderer.__stage == null ? null : new ObjectMap();
-		#end
+		final cacheInputs = renderer.__stage == null ? null : new FlightCairoInputs();
 		try
 		{
 			pixels = Bytes.alloc(width * height * 4);
@@ -427,9 +456,7 @@ class FlightCairoBitmapDraw
 			final draw = new FlightCairoBitmapDraw(image, null, source, matrix, transform, null, smoothing);
 			draw.renderer.__stage = renderer.__stage;
 			draw.renderer.__pixelRatio = ratio;
-			#if openfl_flight_desktop_bitmap_version
-			draw.cacheInputs = bitmapInputs;
-			#end
+			draw.inputs = cacheInputs;
 			draw.drawNode(source, matrix, 1, NORMAL, true);
 			image.copyPixels(pixels);
 		}
@@ -458,8 +485,8 @@ class FlightCairoBitmapDraw
 			bitmap.dispose();
 		}
 		return {
-			pixels: pixels, matrix: basis, revision: revision, ratio: ratio, smoothing: smoothing, left: left, top: top, width: width, height: height
-			#if openfl_flight_desktop_bitmap_version , bitmapInputs: bitmapInputs #end
+			pixels: pixels, matrix: basis, revision: revision, ratio: ratio, smoothing: smoothing, left: left, top: top, width: width, height: height,
+			inputs: cacheInputs
 		};
 	}
 
@@ -522,18 +549,18 @@ class FlightCairoBitmapDraw
 	private function drawGraphics(graphics:Graphics, matrix:Matrix, alpha:Float):Void
 	{
 		#if openfl_flight_desktop_bitmap_version
-		if (cacheInputs != null)
+		if (inputs != null)
 		{
 			for (record in graphics.__records)
 			{
 				switch (record.name)
 				{
 					case "beginBitmapFill", "lineBitmapStyle":
-						recordBitmapInput(cast record.values[0]);
+						inputs.recordBitmap(cast record.values[0]);
 					case "beginShaderFill":
 						final shader:Shader = cast record.values[0];
 						final input = shader.__inputBitmapData[0];
-						if (input != null) recordBitmapInput(input.input);
+						if (input != null) inputs.recordBitmap(input.input);
 					default:
 				}
 			}
@@ -616,7 +643,7 @@ class FlightCairoBitmapDraw
 	private function drawImage(bitmap:BitmapData, alpha:Float, smoothing:Bool):Void
 	{
 		#if openfl_flight_desktop_bitmap_version
-		recordBitmapInput(bitmap);
+		if (inputs != null) inputs.recordBitmap(bitmap);
 		#end
 		final pixels = bitmap == bitmapTarget ? Bytes.alloc(bitmap.width * bitmap.height * 4) : readPixels(bitmap);
 		if (bitmap == bitmapTarget) context.copyPixels(pixels);

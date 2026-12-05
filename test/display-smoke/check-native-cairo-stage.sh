@@ -5,6 +5,7 @@ ready=OPENFL_CAIRO_STAGE_READY
 case "${1:-}" in
   --cache) ready=OPENFL_CAIRO_CACHE_READY; shift ;;
   --bitmap-cache) ready=OPENFL_CAIRO_BITMAP_CACHE_READY; shift ;;
+  --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -64,6 +65,10 @@ case "$ready" in
   OPENFL_CAIRO_BITMAP_CACHE_READY)
     check_window 'bitmap cache' 64x48 5ccd9ce2d9944ea28729b668f53a02da21d46bd3887e283b504003290a9e7686
     printf 'PASS nested Cairo Bitmap cache callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_REDRAW_READY)
+    check_window 'redraw' 72x56 62c42e7c20cfc1b2b9e3db69d6412857c726785865615eb51b9968c6282a9857
+    printf 'PASS Cairo redraw scheduling and pixels\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670

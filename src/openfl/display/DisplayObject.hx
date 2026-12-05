@@ -1452,7 +1452,17 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		if (value != value) value = 0;
 		else if (value < 0) value = 0;
 		else if (value > 1) value = 1;
-		if (value != __alpha && !cacheAsBitmap) __setRenderDirty();
+		if (value != __alpha)
+		{
+			if (!cacheAsBitmap) __setRenderDirty();
+			#if openfl_flight_native_host
+			else
+			{
+				final renderParent = __renderParent ?? parent;
+				if (renderParent != null) renderParent.__setRenderDirty();
+			}
+			#end
+		}
 		__alpha = value;
 		__syncFlightNode();
 		return value;
@@ -1645,7 +1655,11 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		__transform.b = __rotationSine * __scaleX;
 		__transform.c = -__rotationSine * __scaleY;
 		__transform.d = __rotationCosine * __scaleY;
+		#if openfl_flight_native_host
+		__setTransformDirty();
+		#else
 		__syncFlightNode();
+		#end
 		return value;
 	}
 
@@ -1757,6 +1771,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private function get_visible():Bool return __visible;
 	@:noCompletion private function set_visible(value:Bool):Bool
 	{
+		#if openfl_flight_native_host
+		if (__visible != value) __setRenderDirty();
+		#end
 		__visible = value;
 		__syncFlightNode();
 		return value;

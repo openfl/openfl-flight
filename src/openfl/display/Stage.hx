@@ -1031,9 +1031,11 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		__deltaTime = 0;
 	}
 
-	@:noCompletion private function __renderBeforeDraw():Void
+	@:noCompletion private function __renderBeforeDraw():Bool
 	{
-		if (__prepareRender()) __update(false, true);
+		final dirty = __prepareRender();
+		if (dirty) __update(false, true);
+		return dirty;
 	}
 
 	private function __prepareRender():Bool
@@ -1049,7 +1051,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	}
 
 	#if ((cpp || neko) && hxtelemetry && !macro)
-	private function __renderWithTelemetry(draw:Void->Void):Void
+	private function __renderWithTelemetry(draw:Bool->Void):Void
 	{
 		final needsUpdate = __prepareRender();
 		final stack = Telemetry.__unwindStack();
@@ -1058,7 +1060,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		try
 		{
 			if (needsUpdate) __update(false, true);
-			draw();
+			draw(needsUpdate);
 		}
 		catch (error:haxe.Exception)
 		{
@@ -1975,6 +1977,9 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	@:noCompletion private function set_color(value:Null<Int>):Null<Int>
 	{
 		var normalized = value == null ? 0xFF000000 : ((0xFF << 24) | (value & 0xFFFFFF));
+		#if openfl_flight_native_host
+		if (__color != normalized) __setRenderDirty();
+		#end
 		__color = normalized;
 		#if !openfl_flight_native_host
 		if (__scene != null) __scene.color = normalized;

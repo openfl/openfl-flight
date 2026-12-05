@@ -273,10 +273,15 @@ class FlightDesktopHost
 	}
 
 	/** Returns null when the display list needs the regular Flight scene path. **/
-	public function renderCairoStage(stage:openfl.display.Stage, width:Int, height:Int):Null<Bool>
+	public function renderCairoStage(stage:openfl.display.Stage, width:Int, height:Int, dirty:Bool):Null<Bool>
 	{
-		if (cairoFrame == null || !FlightCairoBitmapDraw.canDrawStage(stage)) return null;
-		return renderScene(cairoFrame.draw(stage, width, height), null, null, stage.color);
+		if (cairoFrame == null) return null;
+		if (!FlightCairoBitmapDraw.canDrawStage(stage))
+		{
+			cairoFrame.invalidate();
+			return null;
+		}
+		return renderScene(cairoFrame.draw(stage, width, height, dirty), null, null, stage.color);
 	}
 
 	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,

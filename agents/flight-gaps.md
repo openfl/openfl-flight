@@ -653,6 +653,13 @@ and overrides and records the hook sequence with a test backend.
   pixel change under two cache levels and subsequent reuse after translation.
   Software windows with older desktop packages retain the earlier scene
   fallback for cached Bitmap children.
+- Software Stage redraws follow display-list invalidation and changes to
+  the bitmap and mask inputs captured in the previous frame. Idle frames
+  reuse the texture for presentation without dispatching Cairo render
+  callbacks. `NativeCairoRedrawProbe` checks the idle cadence and the
+  output after invalidation and visual changes against OpenFL 9.5.2.
+  Desktop packages without bitmap version reporting keep per-frame Cairo
+  drawing.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame
@@ -661,7 +668,7 @@ and overrides and records the hook sequence with a test backend.
   context, and the displayed pixels of a primary window and a secondary
   `NativeWindow` after independent resizes and subsequent frame changes.
   Unsupported display lists use Flight's normal scene path. Additional
-  Cairo filters and drawable types, and redraw scheduling remain open.
+  Cairo filters and drawable types remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
