@@ -22,6 +22,9 @@ class AudioBuffer
 	private var clip:AudioClip;
 	private var load:Void->Future<AudioClip>;
 	private var generation = 0;
+	#if openfl_flight_desktop_audio
+	private var exposedWaveData:UInt8Array;
+	#end
 
 	public function new() {}
 
@@ -51,13 +54,13 @@ class AudioBuffer
 	public static function fromBytes(bytes:Bytes):AudioBuffer
 	{
 		if (bytes == null) return null;
-		return make(() -> AudioClip.decode(bytes));
+		return make(() -> AudioClip.decode(bytes, true));
 	}
 
 	public static function fromFile(path:String):AudioBuffer
 	{
 		if (path == null) return null;
-		return make(() -> AudioClip.load(path));
+		return make(() -> AudioClip.load(path, null, true));
 	}
 
 	public static function fromFiles(paths:Array<String>):AudioBuffer
@@ -106,7 +109,7 @@ class AudioBuffer
 		{
 			while (index < paths.length)
 			{
-				final candidate = AudioClip.load(paths[index++]);
+				final candidate = AudioClip.load(paths[index++], null, true);
 				if (candidate.isError) continue;
 				candidate.onComplete(result.complete).onError(_ -> next());
 				return;
@@ -123,7 +126,12 @@ class AudioBuffer
 		if (clip != null) return Future.withValue(clip);
 		if (decoded != null) return decoded;
 		final attempt = generation;
-		if (data != null && load == null)
+		if (data != null && load == null
+			#if openfl_flight_desktop_audio
+			// Loaded integer WAVE samples already have a decoded playback resource.
+			&& data != exposedWaveData
+			#end
+		)
 		{
 			final pcm = AudioClip.fromPCM(data.toBytes(), bitsPerSample, channels, sampleRate);
 			if (pcm != null)
@@ -145,6 +153,23 @@ class AudioBuffer
 			clip = value;
 			channels = value.channels;
 			sampleRate = value.sampleRate;
+			#if openfl_flight_desktop_audio
+			if (value.pcm != null)
+			{
+				bitsPerSample = value.pcm.bitsPerSample;
+				exposedWaveData = UInt8Array.fromBytes(value.pcm.bytes);
+				data = exposedWaveData;
+			}
+			else if (exposedWaveData != null)
+			{
+				if (data == exposedWaveData)
+				{
+					data = null;
+					bitsPerSample = 0;
+				}
+				exposedWaveData = null;
+			}
+			#end
 			promise.complete(value);
 		}).onError(promise.error);
 		return promise.future;
@@ -156,8 +181,8 @@ class AudioBuffer
 	{
 		dispose();
 		source = value;
-		if (Std.isOfType(value, String)) load = () -> AudioClip.load(cast value);
-		else if (Std.isOfType(value, Bytes)) load = () -> AudioClip.decode(cast value);
+		if (Std.isOfType(value, String)) load = () -> AudioClip.load(cast value, null, true);
+		else if (Std.isOfType(value, Bytes)) load = () -> AudioClip.decode(cast value, true);
 		return value;
 	}
 }

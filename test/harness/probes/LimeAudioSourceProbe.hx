@@ -28,12 +28,11 @@ class LimeAudioSourceProbe
 		#else
 		#if harness_capture
 		final app = new lime.app.Application();
+		final window = app.createWindow({width: 32, height: 32});
+		lime.media.AudioManager.init();
 		#else
 		final app = new openfl.display.Application();
-		#end
-		final window = app.createWindow({width: 32, height: 32});
-		#if harness_capture
-		lime.media.AudioManager.init();
+		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		#end
 		check(AudioBuffer.fromFile(Sys.args()[0]), AudioBuffer.fromFile(Sys.args()[0]), report -> {
 			Sys.println(report);

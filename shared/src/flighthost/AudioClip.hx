@@ -7,6 +7,7 @@ import flight.esm.HostWeb;
 import js.lib.Float32Array;
 typedef AudioClipResource = flight.esm.types.audio.Types.AudioResource;
 #elseif openfl_flight_desktop_audio
+import flighthost.WavePCM.WavePCMData;
 import haxe.io.Float32Array;
 #if hl
 import flight._hl._fn.Audio;
@@ -27,6 +28,9 @@ class AudioClip
 	public final duration:Float;
 	public final channels:Int;
 	public final sampleRate:Int;
+	#if openfl_flight_desktop_audio
+	public var pcm(default, null):WavePCMData;
+	#end
 
 	private function new(duration:Float, channels:Int, sampleRate:Int)
 	{
@@ -82,7 +86,7 @@ class AudioClip
 		#end
 	}
 
-	public static function decode(bytes:Bytes):Future<AudioClip>
+	public static function decode(bytes:Bytes, exposePCM:Bool = false):Future<AudioClip>
 	{
 		if (bytes == null || bytes.length == 0) return cast Future.withError("Empty audio input.");
 		#if (js && flight_esm)
@@ -91,21 +95,25 @@ class AudioClip
 		#elseif openfl_flight_desktop_audio
 		final resource = NativeAudioCodecs.decode(bytes, 0, bytes.length);
 		if (resource == null) return cast Future.withError("Could not decode audio.");
-		return Future.withValue(fromResource(resource));
+		final clip = fromResource(resource);
+		if (exposePCM) clip.pcm = WavePCM.read(bytes, clip.channels, clip.sampleRate);
+		return Future.withValue(clip);
 		#else
 		return cast Future.withError("The audio decoder is unavailable.");
 		#end
 	}
 
-	public static function load(path:String, ?signal:#if (js && flight_esm) js.html.AbortSignal #else Dynamic #end):Future<AudioClip>
+	public static function load(path:String, ?signal:#if (js && flight_esm) js.html.AbortSignal #else Dynamic #end,
+			exposePCM:Bool = false):Future<AudioClip>
 	{
 		if (path == null || path.length == 0) return cast Future.withError("Empty audio path.");
 		#if (js && flight_esm)
-		return wrapWebLoad(Audio.loadAudioResourceFromUrl(HostWeb.webHostNet, HostWeb.webHostAudioDecode, path, signal));
+		return wrapWebLoad(Audio.loadAudioResourceFromUrl(HostWeb.webHostNet, HostWeb.webHostAudioDecode, path,
+			signal == null ? js.Lib.undefined : signal));
 		#elseif openfl_flight_desktop_audio
 		try
 		{
-			return decode(sys.io.File.getBytes(path));
+			return decode(sys.io.File.getBytes(path), exposePCM);
 		}
 		catch (error:haxe.Exception)
 		{
