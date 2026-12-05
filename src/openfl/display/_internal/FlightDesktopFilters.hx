@@ -34,6 +34,7 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.filters.BitmapFilter)
+@:access(openfl.filters.BevelFilter)
 @:access(openfl.filters.ColorMatrixFilter)
 @:access(openfl.filters.ConvolutionFilter)
 @:access(openfl.filters.ShaderFilter)
@@ -88,11 +89,17 @@ class FlightDesktopFilters
 		{
 			for (filter in source.__filters)
 			{
-				final pass = (filter is ShaderFilter) ? describeShader(cast filter, wgpu) : describe(filter);
+				final pass = (filter is ShaderFilter) ? describeShader(cast filter, wgpu) : describe(filter, wgpu);
 				if (pass == null) continue;
 				if (passes == null) passes = [];
 				passes.push(pass);
-				filter.__expandFlightBounds(extension);
+				final bevel = Std.downcast(filter, BevelFilter);
+				if (bevel == null) filter.__expandFlightBounds(extension);
+				else
+				{
+					final padding = bevel.__getRasterPadding();
+					extension.inflate(padding.x, padding.y);
+				}
 			}
 		}
 		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap) return containsEvents;
@@ -116,7 +123,7 @@ class FlightDesktopFilters
 		return containsEvents;
 	}
 
-	private function describe(filter:BitmapFilter):Dynamic
+	private function describe(filter:BitmapFilter, wgpu:Bool):Dynamic
 	{
 		if (filter is ColorMatrixFilter)
 		{
@@ -152,8 +159,12 @@ class FlightDesktopFilters
 		if (Std.isOfType(filter, BevelFilter))
 		{
 			final bevel:BevelFilter = cast filter;
+			// The pinned WGPU bevel uses the opposite vertical texture axis.
+			// Reflect the snapped offset so half-pixel distances keep SDL's rounding.
+			final light = bevel.__getLightOffset();
+			final angle = Math.atan2(wgpu ? -light.y : light.y, light.x) * (180 / Math.PI);
 			return {
-				kind: "BevelEffect", bevelType: (bevel.type : String), angle: bevel.angle, distance: bevel.distance,
+				kind: "BevelEffect", bevelType: (bevel.type : String), angle: angle, distance: light.length,
 				blurX: bevel.blurX, blurY: bevel.blurY, strength: bevel.strength, quality: bevel.quality,
 				highlightColor: BitmapFilter.__flightColor(bevel.highlightColor), highlightAlpha: bevel.highlightAlpha,
 				shadowColor: BitmapFilter.__flightColor(bevel.shadowColor), shadowAlpha: bevel.shadowAlpha,

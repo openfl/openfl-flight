@@ -164,6 +164,8 @@ Legend:
   changes. The offscreen probe checks the clipping of a blurred inner glow.
 - [x] `NativeCairoBevelProbe` checks inner, outer, full and knockout bevels,
   live angle and type changes, and the bounds for a blurred outer bevel.
+  Cairo, SDL GLX, SDL EGL and Winit agree on light direction, half-pixel
+  snapping and both outer edges in the zero-radius fixture.
 - [x] Native displacement uses the same documented edge modes and map
   placement as the browser. `PublicDesktopStageProbe` checks both axes,
   filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,

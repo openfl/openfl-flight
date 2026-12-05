@@ -228,6 +228,7 @@ typedef FlightCairoCache =
 @:access(openfl.display.Shader)
 #end
 @:access(openfl.filters.ColorMatrixFilter)
+@:access(openfl.filters.BevelFilter)
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
 @:access(openfl.geom.Transform)
@@ -816,9 +817,9 @@ class FlightCairoBitmapDraw
 					source.__getRenderBounds(artwork, basis);
 				}
 				// Both shifted samples contribute outside the original artwork.
-				final light = FlightCairoBevel.lightOffset(bevel);
+				final padding = bevel.__getRasterPadding();
 				final expanded = artwork.clone();
-				expanded.inflate(Math.abs(light.x) + Math.ceil(bevel.blurX), Math.abs(light.y) + Math.ceil(bevel.blurY));
+				expanded.inflate(padding.x, padding.y);
 				bounds.copyFrom(bounds.union(expanded));
 			}
 		}

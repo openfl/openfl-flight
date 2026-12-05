@@ -142,10 +142,10 @@ case "$ready" in
     ;;
   OPENFL_CAIRO_BEVEL_READY)
     if [ "$neutral" = true ]; then
-      check_window bevel 138x36 701d41a13e5216fb0e8c2980f67b1c6534387ea8460a05b8a326f673046c16f0
+      check_window bevel 138x52 2ab6c0f89a6bba8053afd6467bc60888fea47505990df4630518020bec97c29f
       printf 'PASS Cairo neutral bevel pixels\n'
     else
-      check_window bevel 138x36 6aa880bc54906f09aa8f4154515e1b19280e60397acd3e045522176107cad59e 'Flight SDL bevel'
+      check_window bevel 138x52 3ba743491dcc3d0eba6f0482d31551763a09de287871f82604c45fdb90c5fdbb 'Flight desktop bevel'
       printf 'PASS Cairo bevel modes and nested cache invalidation\n'
     fi
     ;;

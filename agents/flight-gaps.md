@@ -722,10 +722,11 @@ and overrides and records the hook sequence with a test backend.
   knockout glow remains within the source's coverage.
 - The Cairo bevel pass uses Flight's alpha-gradient lighting and the shared
   Lime-compatible blur. Outer and full bevels reserve space on both sides
-  of the source. The probe compares the neutral bevel with OpenFL 9.5.2 and
-  zero-radius active bevels with Flight SDL. In the 90-degree case the Flight
-  Winit hardware pass reverses the vertical highlight and shadow relative to
-  SDL. Cairo uses SDL's orientation on both window hosts.
+  of the source on both Cairo and the Flight hardware path. The native adapter
+  reflects the snapped vertical light offset for the pinned WGPU shader's
+  texture axis. `NativeCairoBevelProbe` compares Cairo and hardware pixels on
+  SDL GLX, SDL EGL and Winit, including positive and negative half-pixel
+  offsets, and compares the neutral bevel with guarded OpenFL 9.5.2.
 - Cairo display convolution carries a 3×3 software pass with Flight's kernel
   orientation, divisor and bias. The pass uses premultiplied edge colors
   and rescales convolved RGB to the original alpha for `preserveAlpha`, as

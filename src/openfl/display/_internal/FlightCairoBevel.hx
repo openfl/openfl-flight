@@ -4,11 +4,11 @@ package openfl.display._internal;
 import haxe.io.Bytes;
 import openfl.display.BitmapData;
 import openfl.filters.BevelFilter;
-import openfl.geom.Point;
 
 /** Applies Flight's bevel lighting to a Cairo cache's blurred alpha mask. **/
 @:noCompletion
 @:access(openfl.display._internal.FlightCairoBitmapDraw)
+@:access(openfl.filters.BevelFilter)
 class FlightCairoBevel
 {
 	private final settings:BevelFilter;
@@ -42,7 +42,7 @@ class FlightCairoBevel
 		if (drawSource && prepareOriginal != null) prepareOriginal(bitmap);
 		final artwork = drawSource && prepareOriginal != null ? FlightCairoBitmapDraw.readPixels(bitmap) : source;
 		final result = Bytes.alloc(source.length);
-		final light = lightOffset(settings);
+		final light = settings.__getLightOffset();
 		final dx = Std.int(Math.max(-width, Math.min(width, light.x)));
 		final dy = Std.int(Math.max(-height, Math.min(height, light.y)));
 		final inner = settings.type == "inner";
@@ -69,13 +69,6 @@ class FlightCairoBevel
 			}
 		}
 		FlightCairoBitmapDraw.writePixels(bitmap, result);
-	}
-
-	public static function lightOffset(filter:BevelFilter):Point
-	{
-		final radians = finite(filter.angle) * (Math.PI / 180);
-		final distance = finite(filter.distance);
-		return new Point(Math.ffloor(Math.cos(radians) * distance + 0.5), Math.ffloor(Math.sin(radians) * distance + 0.5));
 	}
 
 	private static inline function finite(value:Float):Float return Math.isFinite(value) ? value : 0;

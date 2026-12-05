@@ -26,7 +26,7 @@ class NativeCairoBevelProbe
 		{
 			final root = new Sprite();
 			populate(root, neutral, false);
-			final pixels = new BitmapData(138, 36, false, 0xFF000000 | background);
+			final pixels = new BitmapData(138, 52, false, 0xFF000000 | background);
 			pixels.draw(root);
 			final actual = [for (x in [10, 13, 22, 42, 45, 57, 74, 79, 118, 121]) pixels.getPixel(x, 16)];
 			final expected = neutral ? [background, artwork, artwork, background, artwork, background, background, artwork, artwork, background]
@@ -38,7 +38,7 @@ class NativeCairoBevelProbe
 		}
 		final app = new Application();
 		final window = app.createWindow({
-			title: "OpenFL Cairo bevel", width: 138, height: 36, context: {hardware: hardware}, parameters: {}
+			title: "OpenFL Cairo bevel", width: 138, height: 52, context: {hardware: hardware}, parameters: {}
 			#if openfl_flight_native_host
 			, storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 			#end
@@ -81,16 +81,21 @@ class NativeCairoBevelProbe
 		add(parent, image, 38, "outer", false, neutral);
 		add(parent, image, 70, "full", false, neutral);
 		add(parent, image, 102, "full", !neutral, neutral);
+		final opaque = new BitmapData(14, 8, false, 0xFF000000 | artwork);
+		add(parent, opaque, 12, "outer", false, neutral).y = 35;
+		add(parent, opaque, 42, "outer", false, neutral, 90, 0.5).y = 35;
+		add(parent, opaque, 72, "outer", false, neutral, -90, 0.5).y = 35;
 		return first;
 	}
 
-	private static function add(parent:DisplayObjectContainer, source:BitmapData, x:Int, type:String, knockout:Bool, neutral:Bool):Sprite
+	private static function add(parent:DisplayObjectContainer, source:BitmapData, x:Int, type:String, knockout:Bool, neutral:Bool,
+			angle:Float = 0, distance:Float = 3):Sprite
 	{
 		final group = new Sprite();
 		group.x = x;
 		group.y = 8;
 		group.addChild(new Bitmap(source));
-		group.filters = [new BevelFilter(neutral ? 0 : 3, 0, highlight, 1, shadow, 1, 0, 0, 1, 1, type, knockout)];
+		group.filters = [new BevelFilter(neutral ? 0 : distance, angle, highlight, 1, shadow, 1, 0, 0, 1, 1, type, knockout)];
 		parent.addChild(group);
 		return group;
 	}

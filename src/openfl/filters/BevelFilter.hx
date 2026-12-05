@@ -1,6 +1,7 @@
 package openfl.filters;
 
 #if !flash
+import openfl.geom.Point;
 #if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
@@ -183,6 +184,21 @@ import flight.Effects as FlightEffects;
 
 	@:noCompletion private inline function get_knockout():Bool return __knockout;
 	@:noCompletion private function set_knockout(value:Bool):Bool { __knockout = value; __syncFlightEffect(); return value; }
+
+	@:noCompletion private function __getLightOffset():Point
+	{
+		final angle = Math.isFinite(__angle) ? __angle * (Math.PI / 180) : 0;
+		final distance = Math.isFinite(__distance) ? __distance : 0;
+		return new Point(Math.ffloor(Math.cos(angle) * distance + 0.5), Math.ffloor(Math.sin(angle) * distance + 0.5));
+	}
+
+	@:noCompletion private function __getRasterPadding():Point
+	{
+		final padding = __type == "inner" ? new Point() : __getLightOffset();
+		padding.x = Math.abs(padding.x) + Math.ceil(__blurX);
+		padding.y = Math.abs(padding.y) + Math.ceil(__blurY);
+		return padding;
+	}
 
 	@:noCompletion private function __updateSize():Void
 	{
