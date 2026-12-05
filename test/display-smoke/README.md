@@ -109,7 +109,8 @@ Use `?canvas` and `?webgl` to select the browser render context.
 Run the native probe with `check-native-scale9-triangles.sh --bitmap-strokes`
 under Xvfb on SDL and Winit. The fixture covers translated bitmap strokes,
 repeat and edge handling, drawing bounds away from the origin, multiple
-contours, and a paint change.
+contours, paint changes, and copied graphics whose drawing bounds grow
+between frames. It samples bitmap stroke placement with and without scale9.
 
 ## Scale9 shader fill smoke
 

@@ -126,7 +126,14 @@ class FlightDesktopGraphics
 		command(shape, "lineGradientStyle", [(type : String), colors, alphas, ratios, matrixToken(matrix), (spread : String), (interpolation : String), focal]);
 
 	public static inline function bitmapPaint(shape:DisplayNode, bitmap:flight.Bitmap, matrix:Matrix, repeat:Bool, smooth:Bool, line:Bool):Void
-		command(shape, line ? "lineTextureStyle" : "beginTextureFill", [{texture: true}, matrixToken(matrix)], bitmap, smooth, repeat);
+	{
+		final arguments:Array<Dynamic> = [{texture: true}, matrixToken(matrix)];
+		if (line) arguments.push(null);
+		command(shape, line ? "lineTextureStyle" : "beginTextureFill", arguments, bitmap, smooth, repeat);
+	}
+
+	public static inline function setBitmapStrokeOrigin(shape:DisplayNode, x:Float, y:Float):Void
+		command(shape, "bitmapStrokeOrigin", [x, y]);
 
 	public static function appendShapeShaderFill(shape:DisplayNode, color:Float, bitmap:BitmapData, repeat:Bool, smooth:Bool):Void
 	{

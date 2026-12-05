@@ -26,7 +26,7 @@ class StageScale9BitmapStrokeProbe
 		final app = new Application();
 		final window = app.createWindow({
 			title: "Stage scale9 bitmap strokes",
-			width: 96,
+			width: 136,
 			height: 140,
 			#if js element: Browser.document.body, #end
 			context: {background: 0x000000, hardware: #if js !canvas #else false #end #if js , type: cast(canvas ? "canvas" : "webgl") #end}
@@ -41,10 +41,29 @@ class StageScale9BitmapStrokeProbe
 		stage.addChild(drawStroke(40, false, new Matrix(1, 0, 0, 1, 12, 2), true));
 		stage.addChild(drawStroke(72, true, null, true, true));
 		stage.addChild(drawStroke(104, false, new Matrix(1, 0, 0, 1, 12, 2), false));
+		for (stroke in [drawStroke(8, true, new Matrix(1, 0, 0, 1, 3, 2), false, true),
+			drawStroke(40, false, new Matrix(1, 0, 0, 1, 6, 3), false, true), drawStroke(72, true, null, false, true)])
+		{
+			stroke.x = 90;
+			stage.addChild(stroke);
+		}
+		final source = drawStroke(104, true, null, false, true);
+		final copy = new Shape();
+		copy.x = 90;
+		copy.y = source.y;
+		copy.graphics.copyFrom(source.graphics);
+		source.graphics.clear();
+		stage.addChild(copy);
 
 		var frames = 0;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
-			if (++frames != 3) return;
+			if (++frames == 2)
+			{
+				copy.graphics.beginFill(0x182030);
+				copy.graphics.drawRect(-2, 0, 4, 3);
+				copy.graphics.endFill();
+			}
+			if (frames != 3) return;
 			#if js
 			Browser.document.body.dataset.bitmapStroke = "ready";
 			#else

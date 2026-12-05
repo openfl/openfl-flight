@@ -101,6 +101,24 @@ fn token(value: &Value, texture: Option<&Ref<Texture>>) -> Option<ShapeCommandTo
     });
 }
 
+fn bitmap_stroke_origin(mut commands: &mut [ShapeCommandToken], origin: [f64; 2]) -> bool {
+    use ShapeCommandToken::{Null, Number, Numbers, String as Name};
+    let mut changed = false;
+    while let [Name(name), Number(count), payload @ ..] = commands {
+        let Some((args, rest)) = payload.split_at_mut_checked(*count as usize) else { break; };
+        if name == "lineTextureStyle" && args.len() == 3 {
+            let slot = &mut args[2];
+            let previous = slot.as_numbers().map(Vec::as_slice).unwrap_or(&[0.0, 0.0]);
+            if previous != origin {
+                *slot = if origin == [0.0, 0.0] { Null } else { Numbers(ShapeCommandNumbers { values: origin.into() }) };
+                changed = true;
+            }
+        }
+        commands = rest;
+    }
+    changed
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_command(
     node: *const crate::FlightNode, bytes: *const u8, length: u32, bitmap: *const c_void,
@@ -117,6 +135,11 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
             register_default_shape_bounds_commands(&state);
         } else if command == "clear" {
             clear_shape_commands(&shape);
+        } else if command == "bitmapStrokeOrigin" {
+            let [x, y] = arguments.as_slice() else { return false; };
+            let Some((x, y)) = x.as_f64().zip(y.as_f64()) else { return false; };
+            let changed = bitmap_stroke_origin(&mut shape.write().unwrap().data.commands, [x, y]);
+            if changed { flight_sdk::node::contract::invalidate_content(&node.node); }
         } else if command == "ellipticalArcTo" {
             if arguments.len() != 7 { return false; }
             let number = |index: usize| arguments[index].as_f64().unwrap_or(0.0);
@@ -379,7 +402,7 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
                 mapped[index + 3] = ShapeCommandToken::Number(if opaque { 1.0 } else { 0.0 });
             }
         }
-        if name == "lineTextureStyle" && *count == 2.0 {
+        if name == "lineTextureStyle" && (*count == 2.0 || *count == 3.0) {
             let matrix = &source[index + 3];
             let mut paint = map_scale9_bitmap_stroke(matrix, &source[end..], mapper).unwrap_or_else(|| match matrix {
                 ShapeCommandToken::Matrix(value) => value.clone(),
@@ -388,6 +411,7 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
             paint.tx += stroke_origin.0;
             paint.ty += stroke_origin.1;
             mapped[index + 3] = ShapeCommandToken::Matrix(paint);
+            if *count == 3.0 { mapped[index + 4] = ShapeCommandToken::Null; }
         }
         if name == "drawPath" && *count == 4.0 && start.is_some_and(|(_, shader)| shader) {
             if let Some([_, _, width, height, a, b, c, d, tx, ty, x, y]) = source[index + 5].as_numbers().map(Vec::as_slice) {

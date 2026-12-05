@@ -526,6 +526,9 @@ fn texture(args: &[ShapeCommandToken], pad_edges: bool) -> Option<ShapePaint> {
         }
     }
     let spread = if repeat { SpreadMode::Repeat } else { SpreadMode::Pad };
-    let transform = paint_transform(args, 1).pre_translate(-(border as f32), -(border as f32));
+    let mut transform = paint_transform(args, 1).pre_translate(-(border as f32), -(border as f32));
+    if pad_edges && let Some([x, y]) = numbers(args, 2) {
+        transform = transform.post_translate(*x as f32, *y as f32);
+    }
     Some(ShapePaint::Texture { pixels: Arc::new(pixels), border, spread, quality, transform, anti_alias: true })
 }

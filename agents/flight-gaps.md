@@ -401,9 +401,11 @@ and overrides and records the hook sequence with a test backend.
   Canvas, and native shape rendering paths.
 - Bitmap strokes scale both axes of the authored matrix by the original and
   mapped endpoint extents and place the pattern relative to the drawing
-  bounds. Canvas uses that matrix for the stroke pattern and clips a
-  nonrepeating texture. Desktop rasterization follows Cairo's edge padding
-  for nonrepeating strokes.
+  bounds. Ordinary bitmap strokes keep the authored matrix and apply the
+  drawing origin during replay. The origin is refreshed after geometry
+  changes, including on a copy from `Graphics.copyFrom`. Canvas clips
+  nonrepeating textures and desktop rasterization follows Cairo's edge
+  padding.
 - Scale9 shader fills use the measured software behavior of OpenFL's
   `CanvasGraphics` and `CairoGraphics`. The retained fill keeps the first
   bitmap sampler for the render copy. That copy uses the sampler's wrap and

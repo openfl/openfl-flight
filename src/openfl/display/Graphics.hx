@@ -103,6 +103,8 @@ private typedef GraphicsCommandRecord =
 	private var __drawnScale9X:Float;
 	private var __drawnScale9Y:Float;
 	private var __scale9Dirty:Bool = true;
+	private var __hasBitmapStroke:Bool = false;
+	private var __bitmapStrokeOriginDirty:Bool = false;
 	#end
 	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
@@ -261,6 +263,7 @@ private typedef GraphicsCommandRecord =
 		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__resetShapeSegments();
+		__hasBitmapStroke = false;
 		#end
 		FlightShape.clearShapeCommands(__flightShape);
 		__dirty = true;
@@ -323,6 +326,9 @@ private typedef GraphicsCommandRecord =
 		__positionY = sourceGraphics.__positionY;
 		__fillActive = sourceGraphics.__fillActive;
 		__records = sourceGraphics.__records.copy();
+		#if (openfl_flight_web || openfl_flight_native_host)
+		__hasBitmapStroke = sourceGraphics.__hasBitmapStroke;
+		#end
 		__visible = sourceGraphics.__visible;
 		__dirty = true;
 		__transformDirty = true;
@@ -744,7 +750,20 @@ private typedef GraphicsCommandRecord =
 		var texture = __createBitmapTexture(bitmap, matrix, repeat, smooth);
 		if (texture == null) return;
 		var paint = __bitmapPaints.get(cast texture);
+		#if openfl_flight_web
+		final commands = __flightShape.data.commands;
+		final index = commands.length;
+		#end
 		FlightShape.appendShapeLineTextureStyle(__flightShape, texture, cast paint.matrix);
+		#if openfl_flight_web
+		// The drawing origin can change when commands are appended after this style.
+		commands[index + 1] = 3;
+		commands.push(null);
+		#end
+		#end
+		#if (openfl_flight_web || openfl_flight_native_host)
+		__hasBitmapStroke = true;
+		__bitmapStrokeOriginDirty = true;
 		#end
 	}
 
@@ -977,12 +996,17 @@ private typedef GraphicsCommandRecord =
 		final grid = __owner.__scale9Grid;
 		final scaleX = __owner.__scaleX;
 		final scaleY = __owner.__scaleY;
-		if (grid == null && __scale9Source == null) return;
+		if (grid == null && __scale9Source == null)
+		{
+			__syncBitmapStrokeOrigin();
+			return;
+		}
 		if (grid == null || grid.isEmpty() || __owner.__isMask || Math.abs(__owner.__rotation) >= 0.02
 			|| !Math.isFinite(grid.right) || !Math.isFinite(grid.bottom)
 			|| scaleX == 0 || scaleY == 0 || !Math.isFinite(scaleX) || !Math.isFinite(scaleY) || (scaleX == 1 && scaleY == 1))
 		{
 			__clearScale9();
+			__syncBitmapStrokeOrigin();
 			return;
 		}
 		if (!__scale9Dirty && __drawnScale9Grid == grid && __drawnScale9X == scaleX && __drawnScale9Y == scaleY) return;
@@ -999,7 +1023,6 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		var hasBitmapStroke = false;
 		var shaderFillActive = false;
 		var hasShaderQuads = false;
 		for (record in __records)
@@ -1014,8 +1037,6 @@ private typedef GraphicsCommandRecord =
 				case "drawTriangles", "lineGradientStyle", "lineBitmapStyle":
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					return;
-					#else
-					if (record.name == "lineBitmapStyle") hasBitmapStroke = true;
 					#end
 				case "beginShaderFill":
 					#if (openfl_flight_web || openfl_flight_native_host)
@@ -1033,20 +1054,7 @@ private typedef GraphicsCommandRecord =
 		final bounds = new Rectangle();
 		__getBounds(bounds, new Matrix(), false);
 		if (bounds.isEmpty()) return;
-		final strokeBounds = new Rectangle();
-		if (hasBitmapStroke)
-		{
-			#if openfl_flight_native_host
-			__getBounds(strokeBounds, new Matrix());
-			#elseif openfl_flight_web
-			final segmentBounds = new Rectangle();
-			for (segment in __shapeSegments)
-			{
-				if (FlightShape.getShapeBounds(cast segmentBounds, segment, cast "ink"))
-					strokeBounds.copyFrom(strokeBounds.union(segmentBounds));
-			}
-			#end
-		}
+		final strokeBounds = __hasBitmapStroke ? __bitmapStrokeBounds() : new Rectangle();
 		// Keep the original drawing commands and transform for bounds, hits and masks.
 		// The render copy uses one grid for every segment and applies the local scale once.
 		final inverseX = 1 / scaleX;
@@ -1115,6 +1123,55 @@ private typedef GraphicsCommandRecord =
 		__setScale9SourceVisible(false);
 	}
 
+	private function __bitmapStrokeBounds():Rectangle
+	{
+		final bounds = new Rectangle();
+		#if openfl_flight_native_host
+		__getBounds(bounds, new Matrix());
+		#elseif openfl_flight_web
+		final segmentBounds = new Rectangle();
+		for (segment in __shapeSegments)
+		{
+			if (FlightShape.getShapeBounds(cast segmentBounds, segment, cast "ink"))
+				bounds.copyFrom(bounds.union(segmentBounds));
+		}
+		#end
+		return bounds;
+	}
+
+	private function __syncBitmapStrokeOrigin():Void
+	{
+		if (!__bitmapStrokeOriginDirty) return;
+		__bitmapStrokeOriginDirty = false;
+		final bounds = __bitmapStrokeBounds();
+		#if openfl_flight_native_host
+		for (shape in __shapeOwners) FlightShape.setBitmapStrokeOrigin(shape.node, bounds.x, bounds.y);
+		#elseif openfl_flight_web
+		final origin = bounds.x == 0 && bounds.y == 0 ? null : [bounds.x, bounds.y];
+		for (shape in __shapeSegments)
+		{
+			final commands:Array<Dynamic> = shape.data.commands;
+			var index = 0;
+			var changed = false;
+			while (index < commands.length)
+			{
+				final length:Int = commands[index + 1];
+				if (commands[index] == "lineTextureStyle" && length == 3)
+				{
+					final previous:Array<Float> = commands[index + 4];
+					if (previous == null ? origin != null : origin == null || previous[0] != bounds.x || previous[1] != bounds.y)
+					{
+						commands[index + 4] = origin;
+						changed = true;
+					}
+				}
+				index += length + 2;
+			}
+			if (changed) FlightNode.invalidateContent(shape);
+		}
+		#end
+	}
+
 	#if openfl_flight_web
 	private static function __setScale9TextureBounds(shape:FlightShapeData, bounds:Rectangle, strokeBounds:Rectangle, bitmapRepeat:Bool,
 			mapper:{mapX:Float->Float, mapY:Float->Float}):Bool
@@ -1146,12 +1203,16 @@ private typedef GraphicsCommandRecord =
 				commands.splice(index + 4, 1);
 				commands[index + 1] = length = 2;
 			}
-			if (name == "lineTextureStyle" && (strokeBounds.x != 0 || strokeBounds.y != 0))
+			if (name == "lineTextureStyle")
 			{
-				// OpenFL applies the stroke pattern in coordinates relative to the drawing bounds.
-				final matrix = commands[index + 3] == null ? new Matrix() : __matrix(commands[index + 3]);
-				matrix.translate(strokeBounds.x, strokeBounds.y);
-				commands[index + 3] = matrix;
+				if (length == 3) commands[index + 4] = null;
+				if (strokeBounds.x != 0 || strokeBounds.y != 0)
+				{
+					// The mapped copy places the pattern relative to the original drawing bounds.
+					final matrix = commands[index + 3] == null ? new Matrix() : __matrix(commands[index + 3]);
+					matrix.translate(strokeBounds.x, strokeBounds.y);
+					commands[index + 3] = matrix;
+				}
 			}
 			if (shaderBitmap && name == "drawPath" && length == 4)
 			{
@@ -1420,6 +1481,7 @@ private typedef GraphicsCommandRecord =
 	{
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__scale9Dirty = true;
+		__bitmapStrokeOriginDirty = __hasBitmapStroke;
 		#end
 		__dirty = true;
 		__transformDirty = true;

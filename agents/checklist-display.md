@@ -81,11 +81,12 @@ Legend:
 - [x] Scale9 bitmap strokes scale the texture matrix across the stroke's
   endpoints. The guarded [bitmap stroke fixture](../test/fixtures/display/scale9-bitmap-strokes.json)
   covers translated repeating and nonrepeating textures, one style spanning
-  two contours away from the drawing origin, and a bitmap paint change at
-  unit scale. Chromium Canvas and
+  two contours away from the drawing origin, and bitmap paint changes at
+  unit scale. Ordinary bitmap strokes also follow the drawing's local
+  origin when copied graphics grow after rendering. Chromium Canvas and
   WebGL clip nonrepeating textures. SDL GLX/EGL and Winit follow Cairo's edge
-  padding. SDL and Winit match each other in full captures. Some stroke-edge
-  pixels still differ from Cairo.
+  padding and match each other in full captures. Some stroke-edge pixels
+  still differ from Cairo.
 - [x] Scale9 shader fills use the first bitmap input as software paint for
   rectangles and triangles. The guarded
   [shader fill fixture](../test/fixtures/display/scale9-shader-fills.json)

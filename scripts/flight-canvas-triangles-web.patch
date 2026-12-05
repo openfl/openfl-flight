@@ -136,7 +136,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
      }
    },
  };
-@@ -370,9 +466,23 @@
+@@ -370,9 +466,29 @@
    key: 'lineTextureStyle',
    strokeBounds: null,
    draw(context, state, buf, i) {
@@ -152,15 +152,21 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
 +    }
      const texture = buf[i] as Texture;
 +    const matrix = buf[i + 1] as Matrix | null;
++    const strokeOrigin = buf[i + 2];
++    const offset = Array.isArray(strokeOrigin) ? strokeOrigin : null;
      const pattern = createBitmapPattern(context, texture, state.canvasTextureResolvers, state.allowSmoothing);
      if (pattern !== null) {
-+      if (matrix != null) {
-+        pattern.setTransform({ a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d, e: matrix.tx, f: matrix.ty });
++      if (matrix != null || offset !== null) {
++        pattern.setTransform({
++          a: matrix?.a ?? 1, b: matrix?.b ?? 0, c: matrix?.c ?? 0, d: matrix?.d ?? 1,
++          e: (matrix?.tx ?? 0) + (offset?.[0] ?? 0),
++          f: (matrix?.ty ?? 0) + (offset?.[1] ?? 0)
++        });
 +      }
        state.strokeStyle = pattern;
        state.hasStroke = true;
      }
-@@ -484,6 +594,7 @@
+@@ -484,6 +600,7 @@
    canvasDrawPath,
    canvasDrawRectangle,
    canvasDrawRoundedRectangle,
