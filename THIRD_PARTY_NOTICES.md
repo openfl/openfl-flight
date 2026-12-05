@@ -39,7 +39,8 @@ arrays, window and render-context attribute declarations, and the packed color
 and math types listed in [Flight Gaps](agents/flight-gaps.md) come from Lime
 8.3.2 (commit `d78d5be`). The HTTP request type selector, header class, method
 enum, controller axis and button values, joystick hat position, browser
-haptic timing, and standard browser controller mapping also come from that release.
+haptic timing, standard browser controller mapping, and Howler and Web Audio
+context declarations also come from that release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors
@@ -62,3 +63,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Howler.js
+
+The optional browser provider uses Howler.js 2.2.4, including its spatial
+plugin. The [bundled provider](lime-flight/src/lime/media/howlerjs/howler.min.js)
+includes the MIT license and copyright notice for James Simpson and GoldFire
+Studios.
