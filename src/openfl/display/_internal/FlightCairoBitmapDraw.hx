@@ -152,7 +152,6 @@ typedef FlightCairoCache =
 @:access(openfl.display.Tile)
 @:access(openfl.display.TileContainer)
 @:access(openfl.display.Tilemap)
-@:access(openfl.filters.BitmapFilter)
 #if openfl_flight_desktop_bitmap_version
 @:access(openfl.display.Shader)
 #end
@@ -304,14 +303,22 @@ class FlightCairoBitmapDraw
 		{
 			for (x in 0...bitmap.width)
 			{
-				final source = bitmap.getPixel32(x, y);
-				final opacity = alpha[source >>> 24];
-				final r = premultiplyColor(red[(source >>> 16) & 0xFF], opacity);
-				final g = premultiplyColor(green[(source >>> 8) & 0xFF], opacity);
-				final b = premultiplyColor(blue[source & 0xFF], opacity);
+				final source = BitmapStorage.read(bitmap.__bitmap, x, y);
+				final sourceAlpha = source & 0xFF;
+				final opacity = alpha[sourceAlpha];
+				final inverseAlpha = sourceAlpha == 0 ? 0 : 255.0 / sourceAlpha;
+				final r = premultiplyColor(red[unpremultiplyColor(source >>> 24, inverseAlpha)], opacity);
+				final g = premultiplyColor(green[unpremultiplyColor((source >>> 16) & 0xFF, inverseAlpha)], opacity);
+				final b = premultiplyColor(blue[unpremultiplyColor((source >>> 8) & 0xFF, inverseAlpha)], opacity);
 				BitmapStorage.write(bitmap.__bitmap, x, y, (r << 24) | (g << 16) | (b << 8) | opacity);
 			}
 		}
+	}
+
+	private static inline function unpremultiplyColor(channel:Int, inverseAlpha:Float):Int
+	{
+		// Lime truncates straight channels during a color transform. Public pixel reads round them.
+		return Std.int(Math.min(255, channel * inverseAlpha));
 	}
 
 	private static inline function premultiplyColor(channel:Int, alpha:Int):Int
@@ -355,11 +362,8 @@ class FlightCairoBitmapDraw
 		{
 			cached = true;
 			if (source.__filters != null)
-			{
-				final changesPreservedArtwork = tinted || hasColorTransform(source);
 				for (filter in source.__filters)
-					if (!supportsFilter(filter) || (changesPreservedArtwork && filter.__preserveObject)) return DRAW_UNSUPPORTED;
-			}
+					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
 		}
 		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
 			source.shader != null))
@@ -771,8 +775,13 @@ class FlightCairoBitmapDraw
 			{
 				writePixels(bitmap, pixels);
 				if (source.__filters != null)
+				{
+					final localColor = source.__objectTransform?.__colorTransform;
+					final prepareOriginal = localColor == null || localColor.__isDefault(false) ? null
+						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
-						bitmap.applyFilter(bitmap, bitmap.rect, origin, filter);
+						bitmap.__applyFilter(bitmap, bitmap.rect, origin, filter, prepareOriginal);
+				}
 				if (color != null)
 				{
 					color.alphaMultiplier = 1;

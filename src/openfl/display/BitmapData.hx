@@ -145,6 +145,12 @@ class BitmapData implements IBitmapDrawable
 
 	public function applyFilter(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter):Void
 	{
+		__applyFilter(sourceBitmapData, sourceRect, destPoint, filter);
+	}
+
+	@:noCompletion private function __applyFilter(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter,
+			?prepareOriginal:BitmapData->Void):Void
+	{
 		if (!readable || __bitmap == null || sourceBitmapData == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null) return;
 
 		final filtered = filter.__needSecondBitmapData ? new BitmapData(width, height, true, 0) : this;
@@ -205,6 +211,7 @@ class BitmapData implements IBitmapDrawable
 
 			if (original != null)
 			{
+				if (prepareOriginal != null) prepareOriginal(original);
 				#if openfl_flight_web
 				if (js.Syntax.code("typeof document !== 'undefined'")) __drawFilterOriginal(lastBitmap, original);
 				else lastBitmap.draw(original, null, null);

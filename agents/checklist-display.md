@@ -153,6 +153,9 @@ Legend:
 - [x] Cairo caches apply blur, outer glow and outer drop shadows.
   `NativeCairoFilterProbe` compares callback order and pixels with OpenFL
   9.5.2 on software Stage and BitmapData captures.
+- [x] The filter probe's `--tint` variant checks RGB and alpha transforms
+  on the retained original artwork, including tint changes and cache reuse
+  after translation.
 - [x] Native displacement uses the same documented edge modes and map
   placement as the browser. `PublicDesktopStageProbe` checks both axes,
   filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,

@@ -703,8 +703,12 @@ and overrides and records the hook sequence with a test backend.
   then applies that transform to the pixels after filtering. The color
   transform probe covers masked ancestors, nested Bitmaps, TextField
   backgrounds, and color-matrix filters in both windows and `BitmapData.draw`.
-  Tint combined with a filter that preserves the original artwork uses the
-  regular Flight rendering path.
+- When an outer glow or drop shadow preserves the original artwork, Cairo
+  applies the owner's local color transform to the preserved artwork before
+  compositing. The cache's effective color transform applies to the result.
+  Color transforms truncate the straight channels recovered from
+  premultiplied pixels, matching Lime's native image operation. The tinted
+  filter probe checks both color passes, including translucent edges.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

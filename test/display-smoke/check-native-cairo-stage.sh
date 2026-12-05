@@ -7,6 +7,7 @@ case "${1:-}" in
   --bitmap-cache) ready=OPENFL_CAIRO_BITMAP_CACHE_READY; shift ;;
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
+  --tinted-filters) ready=OPENFL_CAIRO_TINTED_FILTER_READY; shift ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
@@ -123,6 +124,10 @@ case "$ready" in
   OPENFL_CAIRO_FILTER_READY)
     check_window 'filters' 190x68 8533bcf541839922e08f120e261e00face3100213322eb353f531706c6e126b7
     printf 'PASS Cairo blur, glow, and drop-shadow pixels\n'
+    ;;
+  OPENFL_CAIRO_TINTED_FILTER_READY)
+    check_window 'tinted filters' 190x68 0e7ca85c263e2644ffb51026493dca752704562dd779101c16df840358e2eb60
+    printf 'PASS Cairo tinted glow and drop-shadow pixels\n'
     ;;
   OPENFL_CAIRO_BUTTON_READY)
     check_window 'button' 64x48 86b98faf46c6a24ef00886792becaf6078ff00a3c60631109a16892177a5f742

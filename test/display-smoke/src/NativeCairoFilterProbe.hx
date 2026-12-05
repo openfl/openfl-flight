@@ -13,6 +13,7 @@ import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.geom.ColorTransform;
 
 class NativeCairoFilterProbe
 {
@@ -22,19 +23,25 @@ class NativeCairoFilterProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final calls:Array<String> = [];
+		final tinted = Sys.args().contains("--tint");
 		if (Sys.args().contains("--bitmap"))
 		{
-			final expected = [
+			final expected = tinted ? [
+				"371b535ee65cd038973f11c87995d4cd1c3f2d0dc65671bcac7140a19fe4c4f0",
+				"371b535ee65cd038973f11c87995d4cd1c3f2d0dc65671bcac7140a19fe4c4f0",
+				"e71ef529f6f7c6bc6141d042169701a9bd93821e5d81d6e178ff76c02046ac84",
+				"7e250d2932a2c969460d9627eaddaac46717146c498ecc5380a94411437a17c2"
+			] : [
 				"8c57db7651c3ffb17c6c55d785d6ddf8aebb8bebd29415465506fa28f7430609",
 				"8c57db7651c3ffb17c6c55d785d6ddf8aebb8bebd29415465506fa28f7430609",
 				"d08b81a88e3ce640b87bd7c320349c2aea899bde36ead5668f4abe69f75fd3a6",
 				"35e15c215890ad4c7235eb3e6ab058421d8949b41af1f0f5c14a4efcf7d182be"
 			];
 			final root = new Sprite();
-			final groups = populate(root, null, calls);
+			final groups = populate(root, null, calls, tinted);
 			for (frame in 1...5)
 			{
-				update(frame, groups);
+				update(frame, groups, tinted);
 				final capture = new BitmapData(190, 68, true, 0);
 				capture.draw(root);
 				report(frame, calls, true);
@@ -52,32 +59,32 @@ class NativeCairoFilterProbe
 
 		final app = new Application();
 		final window = app.createWindow({
-			title: "OpenFL Cairo filters",
+			title: tinted ? "OpenFL Cairo tinted filters" : "OpenFL Cairo filters",
 			width: 190,
 			height: 68,
 			context: {hardware: false},
 			parameters: {}
 			#if openfl_flight_native_host
-			, storageRoot: Sys.args()[0], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
+			, storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 			#end
 		});
 		if (window.context.type != "cairo") throw "A Cairo window is required.";
 		final stage = window.stage;
-		final groups = populate(stage, window.context.cairo, calls);
+		final groups = populate(stage, window.context.cairo, calls, tinted);
 		var frame = 0;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
-			if (++frame > 1 && frame <= 5) report(frame - 1, calls);
+			if (++frame > 1 && frame <= 5) report(frame - 1, calls, false, tinted);
 			if (frame <= 4)
 			{
 				stage.color = 0x182838 + frame;
-				update(frame, groups);
+				update(frame, groups, tinted);
 			}
-			if (frame == 5) Sys.println("OPENFL_CAIRO_FILTER_READY");
+			if (frame == 5) Sys.println(tinted ? "OPENFL_CAIRO_TINTED_FILTER_READY" : "OPENFL_CAIRO_FILTER_READY");
 		});
 		app.exec();
 	}
 
-	private static function populate(root:DisplayObjectContainer, screen:Dynamic, calls:Array<String>):Array<Sprite>
+	private static function populate(root:DisplayObjectContainer, screen:Dynamic, calls:Array<String>, tinted:Bool):Array<Sprite>
 	{
 		final groups:Array<Sprite> = [];
 		final filters:Array<Array<BitmapFilter>> = [
@@ -97,6 +104,13 @@ class NativeCairoFilterProbe
 			owner.x = 11 + index * 43;
 			owner.y = 21;
 			owner.filters = filters[index];
+			if (tinted) switch (index)
+			{
+				case 1: owner.transform.colorTransform = new ColorTransform(0.75, 0.5, 1, 0.75, 23, 16, 5);
+				case 2: owner.transform.colorTransform = new ColorTransform(1, 1, 1, 0.625);
+				case 3: owner.transform.colorTransform = new ColorTransform(0.5, 1, 0.75, 1, 37, 2, 16, 8);
+				default:
+			}
 			root.addChild(owner);
 			final child = new Shape();
 			child.x = 3;
@@ -122,13 +136,17 @@ class NativeCairoFilterProbe
 		return groups;
 	}
 
-	private static function update(frame:Int, groups:Array<Sprite>):Void
+	private static function update(frame:Int, groups:Array<Sprite>, tinted:Bool):Void
 	{
-		if (frame == 3) paint(cast groups[0].getChildAt(0), 0x708024);
+		if (frame == 3)
+		{
+			paint(cast groups[0].getChildAt(0), 0x708024);
+			if (tinted) groups[3].transform.colorTransform = new ColorTransform(0.75, 0.75, 1, 1, 16, 18, 4);
+		}
 		if (frame == 4) groups[3].x += 7;
 	}
 
-	private static function report(frame:Int, calls:Array<String>, bitmap:Bool = false):Void
+	private static function report(frame:Int, calls:Array<String>, bitmap:Bool = false, tinted:Bool = false):Void
 	{
 		final actual = calls.join("|");
 		final expected = if (bitmap) "0 image|0 child|0 image|1 image|1 child|1 image|2 image|2 child|2 image|3 image|3 child|3 image"
@@ -136,7 +154,7 @@ class NativeCairoFilterProbe
 		{
 			case 1: "0 image|0 child|0 screen|1 image|1 child|1 screen|2 image|2 child|2 screen|3 image|3 child|3 screen";
 			case 2, 4: "0 screen|1 screen|2 screen|3 screen";
-			case 3: "0 image|0 child|0 screen|1 screen|2 screen|3 screen";
+			case 3: "0 image|0 child|0 screen|1 screen|2 screen|" + (tinted ? "3 image|3 child|3 screen" : "3 screen");
 			default: throw 'Unexpected filter fixture frame $frame.';
 		};
 		if (actual != expected) throw 'Unexpected Cairo filter callbacks in frame $frame. $actual';
