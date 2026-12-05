@@ -81,7 +81,8 @@ class PublicRenderEventWebSmoke
 		});
 
 		var frames = 0;
-		Signals.connectSignal(cast window.onRender, (gl:GL) -> {
+		Signals.connectSignal(cast window.onRender, _ -> {
+			final gl = window.context.webgl;
 			switch (frames++)
 			{
 				case 0:
