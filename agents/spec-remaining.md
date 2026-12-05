@@ -340,11 +340,11 @@ All six adapter files in this package are byte-for-byte identical to OpenFL
 - [x] `registerCommandHandler` and `unregisterCommandHandler` always return
   false. `sendMetric` and `sendSpanMetric` are no-ops. Hidden
   `TelemetryCommandName` values are `.event` and `.render`.
-- [ ] **Owner builder2.** In a telemetry-enabled build, reference Stage initialization constructs
-  `HxTelemetry` from Lime application metadata and its internal timing/stack hooks use that
-  instance. Adapter initialization is empty pending Flight application metadata, even though
-  `connected` still reports true, so those internal Stage hooks can lack an initialized telemetry
-  object.
+- [x] When telemetry is enabled, Stage initializes `HxTelemetry` from application
+  metadata. The frame marker precedes `ENTER_FRAME`. Render timing covers the
+  display update and drawing after the Stage `RENDER` event, and restores the
+  profiler stack when drawing exits. `NativeStageTelemetryProbe` compares the
+  calls and metadata against guarded OpenFL 9.5.2 with a test-only profiler recorder.
 
 ## `openfl.permissions.PermissionStatus`
 

@@ -648,11 +648,17 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__drawingStage = true;
 		try
 		{
+			#if ((cpp || neko) && hxtelemetry && !macro && openfl_flight_native_host)
+			current.__renderWithTelemetry(() -> {
+				if (!__closeAfterDesktopDraw) __presentStage(current);
+			});
+			#else
 			current.__renderBeforeDraw();
 			#if openfl_flight_web
 			if (stage == current) __presentStage(current);
 			#else
 			if (!__closeAfterDesktopDraw) __presentStage(current);
+			#end
 			#end
 		}
 		catch (error:Dynamic)
@@ -1149,7 +1155,16 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__createFlightRenderState();
 		if (__flightRenderState == null) { onRender.cancel(); return; }
 		if (!__usingCanvas) __syncFlightGlRenderCaches(stage);
+		#if ((cpp || neko) && hxtelemetry && !macro)
+		stage.__renderWithTelemetry(() -> __drawFlightScene(context));
+		#else
 		stage.__renderBeforeDraw();
+		__drawFlightScene(context);
+		#end
+	}
+
+	private function __drawFlightScene(context:RenderContext):Void
+	{
 		if (!__usingCanvas) __refreshFlightGlCaches(stage);
 		var hasStage3D = !__usingCanvas && __hasStage3DLayer();
 		var stage3DNeedsFrame = hasStage3D || __stage3DRendered;

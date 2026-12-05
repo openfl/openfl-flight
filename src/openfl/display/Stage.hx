@@ -29,6 +29,10 @@ import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Transform;
+#if ((cpp || neko) && hxtelemetry && !macro)
+import openfl.profiler.Telemetry;
+import openfl.profiler.Telemetry.TelemetryCommandName;
+#end
 #if (!openfl_flight_web && !openfl_flight_native_host)
 import openfl.text.TextField;
 #end
@@ -736,6 +740,9 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 			window:Window, color:Null<Int> = null
 			#end)
 	{
+		#if ((cpp || neko) && hxtelemetry && !macro)
+		Telemetry.__initialize();
+		#end
 		super();
 		this.stage = this;
 		this.name = null;
@@ -1014,6 +1021,9 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 
 	@:noCompletion private function __advanceFrame():Void
 	{
+		#if ((cpp || neko) && hxtelemetry && !macro)
+		Telemetry.__advanceFrame();
+		#end
 		__broadcastEvent(new Event(Event.ENTER_FRAME));
 		__broadcastEvent(new Event(Event.FRAME_CONSTRUCTED));
 		__broadcastEvent(new Event(Event.EXIT_FRAME));
@@ -1023,15 +1033,42 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 
 	@:noCompletion private function __renderBeforeDraw():Void
 	{
-		if (!__renderDirty) return;
+		if (__prepareRender()) __update(false, true);
+	}
+
+	private function __prepareRender():Bool
+	{
+		if (!__renderDirty) return false;
 		__clearRenderDirty();
 		if (__invalidated)
 		{
 			__invalidated = false;
 			__broadcastEvent(new Event(Event.RENDER));
 		}
-		__update(false, true);
+		return true;
 	}
+
+	#if ((cpp || neko) && hxtelemetry && !macro)
+	private function __renderWithTelemetry(draw:Void->Void):Void
+	{
+		final needsUpdate = __prepareRender();
+		final stack = Telemetry.__unwindStack();
+		Telemetry.__startTiming(TelemetryCommandName.RENDER);
+		var renderError:haxe.Exception = null;
+		try
+		{
+			if (needsUpdate) __update(false, true);
+			draw();
+		}
+		catch (error:haxe.Exception)
+		{
+			renderError = error;
+		}
+		Telemetry.__endTiming(TelemetryCommandName.RENDER);
+		Telemetry.__rewindStack(stack);
+		if (renderError != null) throw renderError;
+	}
+	#end
 
 	#if openfl_flight_native_host
 	private function __closeDesktopScene():Void

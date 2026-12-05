@@ -137,7 +137,7 @@ import openfl.Lib;
 	@:noCompletion private static inline function __initialize():Void
 	{
 		#if ((cpp || neko) && hxtelemetry && !macro)
-		var meta = Lib.application.meta;
+		final meta = Lib.application?.meta ?? new Map<String, String>();
 
 		var config = new hxtelemetry.HxTelemetry.Config();
 		config.allocations = (!meta.exists("hxtelemetry-allocations") || meta.get("hxtelemetry-allocations") == "true");

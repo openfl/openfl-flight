@@ -300,6 +300,14 @@ alpha rounding. Lime and OpenFL `BitmapData` now use the same
   pixel scaling and cancels the browser default when an OpenFL wheel listener
   calls `preventDefault()`.
 
+## Carried Stage telemetry hooks
+
+Stage carries the OpenFL 9.5.2 profiler initialization, frame advance, and
+render timing and stack hooks. The Flight Stage uses application metadata for
+the profiler configuration and records display update and drawing after the
+Stage `RENDER` broadcast. `NativeStageTelemetryProbe` checks metadata defaults
+and overrides and records the hook sequence with a test backend.
+
 ## Carried application listener error boundary
 
 - `Stage` installs the OpenFL 9.5.2 listener error boundary on the document's

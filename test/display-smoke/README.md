@@ -114,6 +114,16 @@ with `check-native-window-close-request.sh`. The driver uses Xlib to send two
 real window-manager close requests. The first can be vetoed and leaves the
 window rendering. The second closes the window and exits the application.
 
+## Stage telemetry smoke
+
+Build `NativeStageTelemetryProbe` with `scripts/build-flight-app.mjs` and
+`test/display-smoke/telemetry-fixture/project.hxml` on hxcpp. Run it under
+Xvfb with `defaults` or `overrides` followed by a storage directory. The
+fixture uses a test-only profiler recorder to verify initialization from
+application metadata, frame markers, and timing and stack calls around
+rendering. The same recorder can run against the guarded OpenFL and Lime
+reference on Neko.
+
 ## SDL and Winit gamepad smoke
 
 Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the
