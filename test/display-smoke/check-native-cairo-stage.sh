@@ -50,6 +50,6 @@ check_window() {
 
 # Let the render pass present after the second window signals from its listener.
 sleep 0.15
-check_window primary 100x72 c4fa3e8a4fa092606c23f4216625aa408b84bbdec75e11e71375a1f6d2d16340
-check_window secondary 108x76 0f68b090b08822408efc8415e2bdd3bb34ccdf7dc569c5348e7b0c125a2e07d1
+check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670
+check_window secondary 108x76 12771802a34eee3fd01b40bc7521b33ce28e6beff679420e61830acdf77fc446
 printf 'PASS primary and secondary Cairo Stage pixels\n'

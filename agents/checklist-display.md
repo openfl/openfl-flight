@@ -105,6 +105,9 @@ Legend:
   Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
   inside the unit square. The Stage fixture also checks face culling and
   local bounds on an unindexed triangle.
+- [x] Native Cairo `BitmapData.draw` and software Stage rendering use the
+  mapped scale9 Graphics. The native Cairo probes compare pixels and callback
+  transforms with OpenFL 9.5.2 and cover changing the scale on a live Stage.
 - [x] Scale9 triangles composite overlapping solid and textured faces in draw
   order. When any U or V exceeds one, the texture uses the original graphics
   bounds. The [triangle paint fixture](../test/fixtures/display/scale9-triangle-paint.json)

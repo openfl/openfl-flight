@@ -634,6 +634,12 @@ and overrides and records the hook sequence with a test backend.
   child draws in a masked container. For an explicit color transform, the
   Cairo pass captures the source callbacks before applying Lime's native
   color lookup and premultiplication rules to the intermediate.
+- Cairo Graphics draws reuse Flight's mapped scale9 shapes. The raster
+  starts at a device-pixel boundary and uses the render copy's clip.
+  `NativeCairoBitmapDrawProbe --scale9` compares the callback transform and
+  all 480 pixels with OpenFL 9.5.2. The native Stage scale9 fixtures also
+  cover textured triangles, gradient and bitmap strokes, shader fills, and
+  shader quads.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame
@@ -641,8 +647,8 @@ and overrides and records the hook sequence with a test backend.
   `NativeCairoStageProbe` checks the callback matrix, the active window
   context, and the displayed pixels of a primary window and a secondary
   `NativeWindow` after independent resizes and subsequent frame changes.
-  Unsupported display lists use Flight's normal scene path. Cairo scale9,
-  caches, filters, other drawable types, and redraw scheduling remain open.
+  Unsupported display lists use Flight's normal scene path. Cairo caches,
+  filters, other drawable types, and redraw scheduling remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 

@@ -19,7 +19,8 @@ class NativeCairoBitmapDrawProbe
 		final withColor = Sys.args().contains("--color");
 		final withMasks = Sys.args().contains("--mask");
 		final withScroll = withMasks || Sys.args().contains("--scroll");
-		final withGraphics = withColor || withScroll || Sys.args().contains("--graphics");
+		final withScale9 = Sys.args().contains("--scale9");
+		final withGraphics = withColor || withScroll || withScale9 || Sys.args().contains("--graphics");
 		final parent = new Sprite();
 		parent.x = 15;
 		parent.y = 20;
@@ -55,8 +56,17 @@ class NativeCairoBitmapDrawProbe
 			shape.graphics.beginFill(0x406020);
 			shape.graphics.drawRect(0, 0, 3, 3);
 			shape.graphics.endFill();
+			if (withScale9)
+			{
+				shape.graphics.beginFill(0xC06020);
+				shape.graphics.drawRect(1, 0, 1, 3);
+				shape.graphics.endFill();
+				shape.scaleX = 2;
+				shape.scale9Grid = new Rectangle(1, 1, 1, 1);
+			}
 			shape.addEventListener(RenderEvent.RENDER_CAIRO, event -> {
 				final matrix = event.objectMatrix;
+				if (withScale9 && matrix.a != 2) throw "The Cairo callback lost the shape scale.";
 				trace.push('shape ${matrix.tx},${matrix.ty} ${event.allowSmoothing}');
 				final renderer = cast(event.renderer, CairoRenderer);
 				renderer.applyMatrix(matrix);
@@ -115,10 +125,11 @@ class NativeCairoBitmapDrawProbe
 		{
 			clear = operation == "clear";
 			trace.resize(0);
-			final output = new BitmapData(12, 10, true, 0xFF304050);
+			final output = new BitmapData(withScale9 ? 16 : 12, 10, true, 0xFF304050);
 			final color = withColor ? new ColorTransform(0.8, 0.5, 1, 0.75, 17, 11, 2, 7) : null;
 			final blend = withColor ? BlendMode.MULTIPLY : null;
-			output.draw(source, new Matrix(1, 0, 0, 1, 2, 1), color, blend, new Rectangle(1, 1, 9, 7), operation == "over-smooth");
+			output.draw(source, new Matrix(1, 0, 0, 1, 2, 1), color, blend, new Rectangle(1, 1, withScale9 ? 14 : 9, 7),
+				operation == "over-smooth");
 			lines.push(operation + " " + trace.join("|"));
 			for (y in 0...output.height)
 			{
@@ -130,7 +141,8 @@ class NativeCairoBitmapDrawProbe
 		final result = lines.join("\n") + "\n";
 		Sys.print(result);
 		#if !harness_capture
-		final expected = withColor && withMasks ? "d6d02f4205306758d1080bd360fe299202d8328cede70de9f1ca08ad99247fc2"
+		final expected = withScale9 ? "fae1c7fed70ed802f43a83a3c627961e863428234c6413c002dce389e31df6e7"
+			: withColor && withMasks ? "d6d02f4205306758d1080bd360fe299202d8328cede70de9f1ca08ad99247fc2"
 			: withColor && withScroll ? "1ab30bbd5baa9b2d42aa6cfbffb4bd448a26d2ec86ad9358680c8535d0c1e157"
 			: withColor ? "06bcb1d8c50605e303385a466833bbf3221b97504065e4137b2ff52f7e97f176"
 			: withMasks ? "207afeaa2fba7e16d49b1a7517e109ea544a111a260703ac012c295dba7a6857"

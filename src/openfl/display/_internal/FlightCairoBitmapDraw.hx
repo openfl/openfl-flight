@@ -194,10 +194,8 @@ class FlightCairoBitmapDraw
 	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
-		if (stageFrame && (source.shader != null || source.opaqueBackground != null || source.scale9Grid != null)) return DRAW_UNSUPPORTED;
-		if (#if openfl_flight_desktop_graphics_raster
-			(source.__graphics != null && source.scale9Grid != null) ||
-			#else
+		if (stageFrame && (source.shader != null || source.opaqueBackground != null)) return DRAW_UNSUPPORTED;
+		if (#if !openfl_flight_desktop_graphics_raster
 			source.__graphics != null ||
 			#end
 			source.cacheAsBitmap
@@ -324,19 +322,76 @@ class FlightCairoBitmapDraw
 	#if openfl_flight_desktop_graphics_raster
 	private function drawGraphics(graphics:Graphics, matrix:Matrix, alpha:Float):Void
 	{
+		graphics.__syncScale9();
 		final bounds = new Rectangle();
 		graphics.__getBounds(bounds, new Matrix());
 		if (bounds.isEmpty()) return;
+		final scaled = graphics.__scale9Root;
+		// A negative scale can leave the artwork hidden.
+		if (scaled == null && graphics.__scale9Source != null) return;
 		final transform = matrix.clone();
-		transform.concat(renderer.__worldTransform);
-		final pixels = Bytes.alloc(context.width * context.height * 4);
-		for (shape in graphics.__shapeOwners)
+		var left = 0;
+		var top = 0;
+		var width = context.width;
+		var height = context.height;
+		var clip:Rectangle = null;
+		if (scaled != null)
 		{
-			if (!FlightDesktopGraphics.rasterize(shape.node, pixels, context.width, context.height, transform))
-				throw new haxe.Exception("Flight could not rasterize the Graphics into a Cairo image.");
+			final local = flight.Node.getNodeLocalMatrix(scaled);
+			transform.setTo(local.a, local.b, local.c, local.d, local.tx, local.ty);
+			flight.Geometry.freeMatrix(local);
+			transform.concat(matrix);
+			final nativeBounds = flight.Geometry.createRectangle(0, 0, 0, 0);
+			flight.Node.computeNodeRootLocalBoundsRectangle(nativeBounds, scaled);
+			bounds.setTo(nativeBounds.x, nativeBounds.y, nativeBounds.width, nativeBounds.height);
+			final nativeClip:flight.ClipRegion = cast scaled.node2dClip;
+			if (nativeClip != null)
+			{
+				flight.Clip.getClipRegionBounds(nativeBounds, nativeClip);
+				clip = new Rectangle(nativeBounds.x, nativeBounds.y, nativeBounds.width, nativeBounds.height);
+				flight.Clip.freeClipRegionRef(nativeClip);
+				bounds.copyFrom(bounds.intersection(clip));
+			}
+			flight.Geometry.freeRectangle(nativeBounds);
+		}
+		transform.concat(renderer.__worldTransform);
+		var rasterTransform = transform;
+		if (scaled != null)
+		{
+			// Match Flight's pixel-aligned origin for the mapped geometry.
+			final device = DisplayObject.__transformRectangle(bounds, transform).intersection(new Rectangle(0, 0, width, height));
+			if (device.isEmpty()) return;
+			left = Math.floor(device.x);
+			top = Math.floor(device.y);
+			width = Math.ceil(device.right) - left;
+			height = Math.ceil(device.bottom) - top;
+			rasterTransform = transform.clone();
+			rasterTransform.translate(-left, -top);
+		}
+		final pixels = Bytes.alloc(width * height * 4);
+		for (index in 0...graphics.__shapeOwners.length)
+		{
+			final shape = scaled == null ? graphics.__shapeOwners[index].node : flight.Node.getNodeChildAt(scaled, index);
+			final drawn = FlightDesktopGraphics.rasterize(shape, pixels, width, height, rasterTransform);
+			if (scaled != null) flight.FlightNode.freeNullable(shape);
+			if (!drawn) throw new haxe.Exception("Flight could not rasterize the Graphics into a Cairo image.");
+		}
+		context.save();
+		if (clip != null)
+		{
+			context.setMatrix(transform.a, transform.b, transform.c, transform.d, transform.tx, transform.ty);
+			context.newPath();
+			context.rectangle(clip.x, clip.y, clip.width, clip.height);
+			context.clip();
 		}
 		context.identityMatrix();
-		paintPixels(pixels, context.width, context.height, alpha, false);
+		context.translate(left, top);
+		try paintPixels(pixels, width, height, alpha, false) catch (error:Dynamic)
+		{
+			context.restore();
+			throw error;
+		}
+		context.restore();
 		renderer.applyMatrix(matrix);
 	}
 	#end

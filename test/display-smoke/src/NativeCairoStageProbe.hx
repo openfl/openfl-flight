@@ -70,6 +70,17 @@ class NativeCairoStageProbe
 		foreground.graphics.drawRect(20, 15, 5, 8);
 		foreground.graphics.endFill();
 		stage.addChild(foreground);
+		final scaled = new Shape();
+		scaled.x = 55;
+		scaled.y = 14;
+		scaled.graphics.beginFill(0x70A040);
+		scaled.graphics.drawRect(0, 0, 10, 10);
+		scaled.graphics.beginFill(0x7050A0);
+		scaled.graphics.drawRect(3, 3, 4, 4);
+		scaled.graphics.endFill();
+		scaled.scale9Grid = new Rectangle(3, 3, 4, 4);
+		scaled.scaleX = 2;
+		stage.addChild(scaled);
 
 		var requestedResize = false;
 		var requestedChange = false;
@@ -99,6 +110,7 @@ class NativeCairoStageProbe
 				Timer.delay(() -> {
 					stage.color = color + 0x050709;
 					foreground.x = 3;
+					scaled.scaleX = 3;
 					changed = true;
 					stage.invalidate();
 				}, 1);
