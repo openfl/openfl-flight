@@ -239,8 +239,8 @@ struct SdlJoysticks {
 
 impl SdlJoysticks {
     fn new() -> Option<Self> {
-        let mut observations = Box::new(Mutex::new(VecDeque::new()));
-        let userdata = std::ptr::from_mut(observations.as_mut()).cast();
+        let observations = Box::new(Mutex::new(VecDeque::new()));
+        let userdata = std::ptr::from_ref(observations.as_ref()).cast_mut().cast();
         if !unsafe { SDL_AddEventWatch(watch_joystick, userdata) } {
             return None;
         }
@@ -320,7 +320,7 @@ impl SdlJoysticks {
 
 impl Drop for SdlJoysticks {
     fn drop(&mut self) {
-        let userdata = std::ptr::from_mut(self.observations.as_mut()).cast();
+        let userdata = std::ptr::from_ref(self.observations.as_ref()).cast_mut().cast();
         unsafe { SDL_RemoveEventWatch(watch_joystick, userdata) };
     }
 }
