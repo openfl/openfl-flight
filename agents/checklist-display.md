@@ -153,6 +153,9 @@ Legend:
 - [x] Cairo caches apply blur, outer glow and outer drop shadows.
   `NativeCairoFilterProbe` compares callback order and pixels with OpenFL
   9.5.2 on software Stage and BitmapData captures.
+- [x] `NativeCairoConvolutionProbe` covers the 3×3 kernel, edge behavior,
+  divisor, bias, alpha handling and live kernel changes under a cached
+  parent on the software Stage and in `BitmapData.draw`.
 - [x] The filter probe's `--tint` variant checks RGB and alpha transforms
   on the retained original artwork, including tint changes and cache reuse
   after translation.

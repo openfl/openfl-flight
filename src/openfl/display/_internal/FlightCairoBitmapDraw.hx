@@ -29,6 +29,7 @@ import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.ConvolutionFilter;
 #if openfl_flight_desktop_bitmap_version
 import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DisplacementMapFilterMode;
@@ -80,6 +81,7 @@ class FlightCairoInputs
 {
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
 	private final backgrounds = new ObjectMap<DisplayObject, Null<Int>>();
+	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
 	private var hasTilemap = false;
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
@@ -103,6 +105,11 @@ class FlightCairoInputs
 	{
 		// Cairo keeps tile groups dirty, including changes through a Tile's live matrix or atlas.
 		hasTilemap = true;
+	}
+
+	public function recordConvolution(filter:ConvolutionFilter, revision:FlightCairoConvolution):Void
+	{
+		if (!convolutions.exists(filter)) convolutions.set(filter, revision);
 	}
 
 	#if openfl_flight_desktop_bitmap_version
@@ -132,6 +139,8 @@ class FlightCairoInputs
 			if (!displayObjects.exists(object)) displayObjects.set(object, revision);
 		for (object => color in other.backgrounds)
 			if (!backgrounds.exists(object)) backgrounds.set(object, color);
+		for (filter => revision in other.convolutions)
+			if (!convolutions.exists(filter)) convolutions.set(filter, revision);
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
@@ -147,6 +156,8 @@ class FlightCairoInputs
 			if (object.__desktopCacheRevision != revision.revision || !object.__getRenderTransform().equals(revision.matrix)) return true;
 		for (object => color in backgrounds)
 			if (object.opaqueBackground != color) return true;
+		for (filter => revision in convolutions)
+			if (revision.hasChanged(filter)) return true;
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
 			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
@@ -440,7 +451,7 @@ class FlightCairoBitmapDraw
 
 	private static function supportsFilter(filter:BitmapFilter):Bool
 	{
-		if (filter is BlurFilter) return true;
+		if (filter is BlurFilter || filter is ConvolutionFilter) return true;
 		#if openfl_flight_desktop_bitmap_version
 		if (filter is DisplacementMapFilter) return true;
 		#end
@@ -827,6 +838,14 @@ class FlightCairoBitmapDraw
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
 					{
+						final convolution = Std.downcast(filter, ConvolutionFilter);
+						if (convolution != null)
+						{
+							final kernel = new FlightCairoConvolution(convolution);
+							cacheInputs?.recordConvolution(convolution, kernel);
+							kernel.apply(bitmap, Math.ceil(bounds.width * ratio), Math.ceil(bounds.height * ratio));
+							continue;
+						}
 						#if openfl_flight_desktop_bitmap_version
 						final displacement = Std.downcast(filter, DisplacementMapFilter);
 						if (displacement != null)

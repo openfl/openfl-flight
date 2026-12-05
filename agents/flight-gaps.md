@@ -714,6 +714,13 @@ and overrides and records the hook sequence with a test backend.
   Color transforms truncate the straight channels recovered from
   premultiplied pixels, matching Lime's native image operation. The tinted
   filter probe checks both color passes, including translucent edges.
+- Cairo display convolution carries a 3×3 software pass with Flight's kernel
+  orientation, divisor and bias. The pass uses premultiplied edge colors
+  and rescales convolved RGB to the original alpha for `preserveAlpha`, as
+  in the Flight WGPU pass. Cache dependencies include live kernel and
+  parameter edits. `NativeCairoConvolutionProbe` checks the active pixels
+  against Flight hardware, the opaque identity kernel against guarded OpenFL
+  9.5.2, and alpha math through `BitmapData.draw`.
 - Software displacement applies the Flight display shader's point sampling,
   map channels, and four edge modes to Cairo cache pixels. A cache tracks
   the map bitmap version, its placement, and the filter's live settings,

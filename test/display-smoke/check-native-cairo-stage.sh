@@ -9,6 +9,8 @@ case "${1:-}" in
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --tinted-filters) ready=OPENFL_CAIRO_TINTED_FILTER_READY; shift ;;
+  --convolution) ready=OPENFL_CAIRO_CONVOLUTION_READY; shift ;;
+  --neutral-convolution) ready=OPENFL_CAIRO_CONVOLUTION_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; shift ;;
   --neutral-displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
@@ -133,6 +135,15 @@ case "$ready" in
   OPENFL_CAIRO_TINTED_FILTER_READY)
     check_window 'tinted filters' 190x68 0e7ca85c263e2644ffb51026493dca752704562dd779101c16df840358e2eb60
     printf 'PASS Cairo tinted glow and drop-shadow pixels\n'
+    ;;
+  OPENFL_CAIRO_CONVOLUTION_READY)
+    if [ "$neutral" = true ]; then
+      check_window convolution 80x52 9e954478109d63d2a554ddb24768172c4f0cb33a9f3cc37e3a9f9b27dfd2ac76
+      printf 'PASS Cairo neutral convolution pixels\n'
+    else
+      check_window convolution 80x52 18413343f5b628d2b4dc6eb1cc7da1d0279792b86d262fcd944c3d49ca3919e1 'Flight desktop convolution'
+      printf 'PASS Cairo convolution pixels and nested cache invalidation\n'
+    fi
     ;;
   OPENFL_CAIRO_DISPLACEMENT_READY)
     if [ "$neutral" = true ]; then
