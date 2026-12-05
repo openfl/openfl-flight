@@ -44,7 +44,7 @@ class NativeBindingBuild
 		if (include == null) Context.fatalError('Set HASHLINK_INCLUDE to the directory containing hl.h to compile $module.', position);
 		final output = Path.join([Path.directory(Compiler.getOutput()), module + ".hdll"]);
 		final mac = Sys.systemName() == "Mac";
-		final arguments = [mac ? "-dynamiclib" : "-shared", "-DOPENFL_HASHLINK", "-I" + include,
+		final arguments = [mac ? "-dynamiclib" : "-shared", "-DOPENFL_HASHLINK", "-I" + include, "-I" + directory,
 			Path.join([directory, module + ".c"]), "-o", output];
 		if (Sys.systemName() != "Windows") arguments.push("-fPIC");
 		if (Sys.systemName() == "Linux") arguments.push("-ldl");
