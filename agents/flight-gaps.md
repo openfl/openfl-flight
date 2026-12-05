@@ -688,6 +688,11 @@ and overrides and records the hook sequence with a test backend.
 - `BitmapData.draw` uses Cairo for supported TextField, SimpleButton and
   Tilemap subtrees, including draws without explicit `RENDER_CAIRO` listeners.
   Their native probes verify this through the public draw method.
+- Native `BitmapData.draw` also selects Cairo for visible vector artwork,
+  masks, scroll rectangles and supported caches without render listeners.
+  Four snapshots in `NativeCairoPlainDrawProbe` match OpenFL 9.5.2 pixels.
+  The scaled vector snapshot has crisp rasterized edges in Flight and
+  resampled cache edges in the stock Cairo capture.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

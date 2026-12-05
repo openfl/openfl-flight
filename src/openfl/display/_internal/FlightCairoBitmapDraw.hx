@@ -332,7 +332,8 @@ class FlightCairoBitmapDraw
 			text.__resolveAutoSize();
 		}
 		#end
-		if (source.cacheAsBitmap)
+		final cacheAsBitmap = source.cacheAsBitmap;
+		if (cacheAsBitmap)
 		{
 			if (button != null) return DRAW_UNSUPPORTED;
 			if (!cached && hasAncestorColorTransform(source)) return DRAW_UNSUPPORTED;
@@ -346,6 +347,8 @@ class FlightCairoBitmapDraw
 			return DRAW_UNSUPPORTED;
 		if (tilemap != null && !supportsTiles(tilemap.__group, tilemap.tileColorTransformEnabled)) return DRAW_UNSUPPORTED;
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
+			|| source.__mask != null || source.__scrollRect != null || cacheAsBitmap
+			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
 			#if openfl_flight_desktop_text_raster || text != null #end) ? DRAW_CAIRO : DRAW_DEFAULT;
 		if (button != null)
 		{

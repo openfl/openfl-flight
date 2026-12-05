@@ -283,6 +283,10 @@ differ.
   destination coordinates, uses nearest/bilinear sampling from `smoothing`,
   applies the explicit color transform, clips in destination space, and
   composites with the mapped blend mode.
+- [x] `NativeCairoPlainDrawProbe` checks native Cairo `BitmapData.draw`
+  without render listeners. It covers a transformed vector source, a bitmap
+  under a mask and scroll rectangle, a bitmap color-matrix cache, and mixed
+  artwork with a destination color transform, clip and blend mode.
 - [ ] **Owner builder.** `BitmapData.draw(DisplayObject, ...)` incorrectly includes the root source
   object's own local transform. OpenFL 9.5.2 treats the source as library-local and applies only the
   method's matrix to the root, while retaining descendant transforms.
