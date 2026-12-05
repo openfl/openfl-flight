@@ -24,6 +24,7 @@ const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
 const flightApp = process.argv[3] === '--flight-app';
 const limeAudio = process.argv[3] === '--lime-audio';
+const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
 const sharedLimeTouch = process.argv[3] === '--shared-lime-touch';
 const publicStage = process.argv[3] === '--public-stage';
@@ -292,6 +293,10 @@ try {
     for (const text of ['x9', '1bc', 'more']) await send('Input.insertText', { text });
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public TextField keyboard and change events');
     console.log('PASS Lime-free public TextField pixels, focus and keyboard editing');
+  } else if (limeHapticInputValues) {
+    const result = await until(() => evaluate('document.body?.dataset.limeHapticInputValues'), 'Lime haptics and controller values');
+    console.log(result);
+    console.log('PASS Lime haptics and controller values');
   } else if (displayListContainment) {
     await until(() => evaluate("document.body?.dataset.displayListContainment === 'pass'"), 'Public display list containment');
     console.log('PASS public display list containment');
