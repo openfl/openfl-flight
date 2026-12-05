@@ -613,6 +613,16 @@ and overrides and records the hook sequence with a test backend.
   receives another callback after compositing. Chromium runs the same
   callback sequence and pixel checks as the SDL reference probe.
 
+## Native Cairo image drawing
+
+- `CairoImageContext` loads Cairo at runtime and owns an image surface and
+  drawing context. It provides path, clipping and paint operations and exposes
+  premultiplied RGBA bytes for Flight's native bitmap representation.
+  `CairoRenderer.applyMatrix` follows OpenFL 9.5.2 for the active context and
+  for a separate context supplied by the caller. `NativeCairoImageProbe`
+  compares both surfaces against the guarded OpenFL and Lime capture.
+  Software window presentation and `RENDER_CAIRO` dispatch remain open.
+
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
 **Status:** open in the pinned Flight native host implementation; the adapter's

@@ -5,6 +5,9 @@ import openfl.geom.Matrix;
 #if (!lime_flight && lime)
 import lime.graphics.cairo.Cairo;
 import lime.graphics.CairoRenderContext;
+import lime.math.Matrix3;
+#elseif (openfl_flight_native_host && (hl || cpp))
+import flighthost.CairoImageContext;
 #end
 
 #if !openfl_debug
@@ -16,21 +19,43 @@ class CairoRenderer extends DisplayObjectRenderer
 {
 	@SuppressWarnings("checkstyle:Dynamic")
 	public var cairo:#if (!lime_flight && lime) CairoRenderContext #else Dynamic #end;
+	#if (!lime_flight && lime)
+	private final cairoMatrix = new Matrix3();
+	#end
 
 	@SuppressWarnings("checkstyle:Dynamic")
 	@:noCompletion private function new(cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end)
 	{
 		super();
 		this.cairo = cast cairo;
-		#if (!lime_flight && lime)
-		__type = CAIRO;
-		#end
+		#if (!lime_flight && lime) __type = CAIRO; #else __type = "cairo"; #end
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
 	public function applyMatrix(transform:Matrix, cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end = null):Void
 	{
-		// TODO (Flight): apply the transform to the Cairo backend.
+		#if ((!lime_flight && lime) || (openfl_flight_native_host && (hl || cpp)))
+		final context = cairo == null ? this.cairo : cairo;
+		final matrix = transform.clone();
+		if (context == this.cairo && __worldTransform != null) matrix.concat(__worldTransform);
+		if (__roundPixels)
+		{
+			matrix.tx = Math.round(matrix.tx);
+			matrix.ty = Math.round(matrix.ty);
+		}
+		#if (!lime_flight && lime)
+		cairoMatrix.a = matrix.a;
+		cairoMatrix.b = matrix.b;
+		cairoMatrix.c = matrix.c;
+		cairoMatrix.d = matrix.d;
+		cairoMatrix.tx = matrix.tx;
+		cairoMatrix.ty = matrix.ty;
+		context.matrix = cairoMatrix;
+		#else
+		final target:CairoImageContext = cast context;
+		target.setMatrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+		#end
+		#end
 	}
 
 	@:noCompletion private function __renderDrawable(object:IBitmapDrawable):Void {}
