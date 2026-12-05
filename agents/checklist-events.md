@@ -300,6 +300,9 @@ routers for those paths. The current core programmatic router is close to the
   event transforms, smoothing, clipping and 360 pixels for OVER and CLEAR.
 - [x] The same probe with `--graphics` adds filled Sprite and Shape
   Graphics, and compares the Shape callback and 360 composited pixels.
+- [x] The `--scroll` variant adds scroll rectangles on the source Sprite and
+  its child Shape. It verifies their callback matrices, nested clips and
+  all 360 composited pixels.
 - [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
   window presentation and the full display list.
 

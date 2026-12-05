@@ -25,6 +25,7 @@ import openfl.geom.Rectangle;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.Graphics)
+@:access(openfl.geom.Matrix)
 class FlightCairoBitmapDraw
 {
 	private final context:CairoImageContext;
@@ -45,9 +46,12 @@ class FlightCairoBitmapDraw
 	{
 		if (destination.width <= 0 || destination.height <= 0 || inspect(source, true) != DRAW_EVENTS) return false;
 		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
+		final scrollRect = source.__scrollRect;
+		if (source.stage == null) scrollTransform(root, scrollRect);
 		final transform = root.clone();
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
+		if (scrollRect != null) transform.translate(-scrollRect.x, -scrollRect.y);
 		final pixels = readPixels(destination);
 		final context = new CairoImageContext(destination.width, destination.height);
 		final wasVisible = source.visible;
@@ -88,7 +92,7 @@ class FlightCairoBitmapDraw
 			#else
 			source.__graphics != null ||
 			#end
-			source.cacheAsBitmap || source.__mask != null || source.__scrollRect != null
+			source.cacheAsBitmap || source.__mask != null
 			|| !(source is Bitmap || source is DisplayObjectContainer || source is Shape))
 			return DRAW_UNSUPPORTED;
 		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
@@ -107,11 +111,14 @@ class FlightCairoBitmapDraw
 	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode):Void
 	{
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
+		final scrollRect = source.__scrollRect;
 		#if openfl_flight_desktop_graphics_raster
 		if (source.__graphics != null && source.__graphics.__visible)
 		{
 			renderer.__setBlendMode(blend);
+			pushScrollRect(scrollRect, matrix);
 			drawGraphics(source.__graphics, matrix, alpha);
+			popScrollRect(scrollRect);
 		}
 		#end
 		if (source is Bitmap)
@@ -120,26 +127,53 @@ class FlightCairoBitmapDraw
 			if (bitmap.bitmapData != null && bitmap.bitmapData.__bitmap != null && bitmap.bitmapData.width > 0 && bitmap.bitmapData.height > 0)
 			{
 				renderer.__setBlendMode(blend);
+				pushScrollRect(scrollRect, matrix);
 				renderer.applyMatrix(matrix);
 				drawImage(bitmap.bitmapData, alpha, renderer.__allowSmoothing && bitmap.smoothing);
+				popScrollRect(scrollRect);
 				renderer.__setBlendMode(NORMAL);
 			}
 		}
 		if (source.hasEventListener(RenderEvent.RENDER_CAIRO))
 		{
 			renderer.__setBlendMode(blend);
+			pushScrollRect(scrollRect, matrix);
 			renderer.__renderEvent(source, matrix);
+			popScrollRect(scrollRect);
 		}
 		if (source.__children != null)
 		{
+			pushScrollRect(scrollRect, matrix);
 			for (child in source.__children)
 			{
 				if (!child.visible || child.alpha <= 0 || child.__isMask) continue;
 				final childMatrix = child.__transform.clone();
 				childMatrix.concat(matrix);
+				scrollTransform(childMatrix, child.__scrollRect);
 				drawNode(child, childMatrix, alpha * child.alpha, blend);
 			}
+			popScrollRect(scrollRect);
 		}
+	}
+
+	private static function scrollTransform(matrix:Matrix, scrollRect:Rectangle):Void
+	{
+		if (scrollRect != null) matrix.__translateTransformed(-scrollRect.x, -scrollRect.y);
+	}
+
+	private function pushScrollRect(scrollRect:Rectangle, matrix:Matrix):Void
+	{
+		if (scrollRect == null) return;
+		context.save();
+		renderer.applyMatrix(matrix);
+		context.newPath();
+		context.rectangle(scrollRect.x, scrollRect.y, scrollRect.width, scrollRect.height);
+		context.clip();
+	}
+
+	private function popScrollRect(scrollRect:Rectangle):Void
+	{
+		if (scrollRect != null) context.restore();
 	}
 
 	#if openfl_flight_desktop_graphics_raster

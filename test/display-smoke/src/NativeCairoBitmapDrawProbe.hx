@@ -14,13 +14,15 @@ class NativeCairoBitmapDrawProbe
 		#if harness_capture
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
-		final withGraphics = Sys.args().contains("--graphics");
+		final withScroll = Sys.args().contains("--scroll");
+		final withGraphics = withScroll || Sys.args().contains("--graphics");
 		final parent = new Sprite();
 		parent.x = 15;
 		parent.y = 20;
 		final source = new Sprite();
 		source.x = 3;
 		source.y = 5;
+		if (withScroll) source.scrollRect = new Rectangle(1, 1, 6, 5);
 		parent.addChild(source);
 		final first = new Bitmap(new BitmapData(5, 4, false, 0xFF214063));
 		first.x = 1;
@@ -45,6 +47,7 @@ class NativeCairoBitmapDrawProbe
 			final shape = new Shape();
 			shape.x = 5;
 			shape.y = 2;
+			if (withScroll) shape.scrollRect = new Rectangle(1, 0, 2, 2);
 			shape.graphics.beginFill(0x406020);
 			shape.graphics.drawRect(0, 0, 3, 3);
 			shape.graphics.endFill();
@@ -99,7 +102,8 @@ class NativeCairoBitmapDrawProbe
 		final result = lines.join("\n") + "\n";
 		Sys.print(result);
 		#if !harness_capture
-		final expected = withGraphics ? "13f398495ecad90280b2a18eb9b0b447b01b70fb4f7a4d69e2abffb4250e24b2"
+		final expected = withScroll ? "9b2d91c15a289ae7b1ff8e102da3955f4d89c6549686cd378aa9c93dc257ebc0"
+			: withGraphics ? "13f398495ecad90280b2a18eb9b0b447b01b70fb4f7a4d69e2abffb4250e24b2"
 			: "bc944e44cdaf33f7bbbaf91c71dd9e6019678ee9643bde3e2ab2d66dbf4c9a6b";
 		if (haxe.crypto.Sha256.encode(result) != expected)
 			throw "Cairo software bitmap callback order or pixels differ from the OpenFL 9.5.2 reference.";
