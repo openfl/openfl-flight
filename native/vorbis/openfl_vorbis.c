@@ -1,6 +1,7 @@
 #include "openfl_vorbis.h"
 
 #include <limits.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -316,6 +317,44 @@ int openfl_vorbis_bitstream(void *handle)
     return ((OpenflVorbis *)handle)->bitstream;
 }
 
+int openfl_vorbis_render_stereo(void *handle, unsigned char *output, int frames, double start, double step)
+{
+    if (!handle || !output || frames <= 0 || frames > 8192 || !isfinite(start) || start < 0 || !isfinite(step) || step <= 0)
+        return 0;
+    OpenflVorbis *reader = (OpenflVorbis *)handle;
+    OggVorbis_File *decoder = &reader->decoder;
+    if (ov_time_seek(decoder, start) != 0) return 0;
+
+    int written = 0;
+    while (written < frames)
+    {
+        float **data = NULL;
+        const int count = (int)ov_read_float(decoder, &data, 4096, &reader->bitstream);
+        if (count == OV_HOLE) continue;
+        if (count <= 0) break;
+        const vorbis_info *info = ov_info(decoder, reader->bitstream);
+        if (!info || info->rate <= 0 || info->channels < 1 || info->channels > 2) break;
+        const double end = ov_time_tell(decoder);
+        const double first = end - (double)count / info->rate;
+        while (written < frames)
+        {
+            const double position = (start + written * step - first) * info->rate;
+            if (position >= count) break;
+            const int index = position > 0 ? (int)position : 0;
+            const int next = index + 1 < count ? index + 1 : index;
+            const float ratio = position > 0 ? (float)(position - index) : 0;
+            for (int channel = 0; channel < 2; ++channel)
+            {
+                const float *samples = data[info->channels == 1 ? 0 : channel];
+                const float sample = samples[index] + (samples[next] - samples[index]) * ratio;
+                memcpy(output + (written * 2 + channel) * sizeof(float), &sample, sizeof(float));
+            }
+            ++written;
+        }
+    }
+    return written;
+}
+
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BYTES, open_bytes, _BYTES _I32);
 DEFINE_PRIM(_BYTES, open_file, _BYTES);
@@ -331,4 +370,5 @@ DEFINE_PRIM(_I32, comment, _BYTES _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, read, _BYTES _BYTES _I32 _I32 _BOOL _I32 _BOOL);
 DEFINE_PRIM(_I32, read_float, _BYTES _BYTES _I32 _I32);
 DEFINE_PRIM(_I32, bitstream, _BYTES);
+DEFINE_PRIM(_I32, render_stereo, _BYTES _BYTES _I32 _F64 _F64);
 #endif

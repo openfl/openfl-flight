@@ -24,7 +24,7 @@ import haxe.io.Float32Array;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.errors.Error;
 import openfl.events.SampleDataEvent;
-import openfl.media._internal.FlightDesktopAudioSamples;
+import flighthost.FlightDesktopAudioSamples;
 #end
 
 /** Controls one sound playback instance. **/

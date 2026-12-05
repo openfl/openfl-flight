@@ -53,6 +53,16 @@ class AudioSource
 		if (disposed || buffer == null || voice.playing) return;
 		final selected = buffer;
 		final attempt = ++generation;
+		#if openfl_flight_desktop_audio_samples
+		final samples = selected.sampleSource;
+		if (samples != null)
+		{
+			if (activeBuffer != null && activeBuffer != selected) voice.stop();
+			activeBuffer = selected;
+			voice.playSamples(samples, offset, duration);
+			return;
+		}
+		#end
 		selected.getClip().onComplete(clip -> {
 			if (generation != attempt || selected != buffer) return;
 			if (activeBuffer != null && activeBuffer != selected) voice.stop();
@@ -91,6 +101,9 @@ class AudioSource
 	{
 		if (duration != null) return duration;
 		if (buffer == null) return 0;
+		#if openfl_flight_desktop_audio_samples
+		if (buffer.sampleSource != null) return Std.int(Math.max(0, buffer.sampleSource.duration - offset));
+		#end
 		final clip = buffer.getClip().value;
 		return clip == null ? 0 : Std.int(Math.max(0, clip.duration - offset));
 	}

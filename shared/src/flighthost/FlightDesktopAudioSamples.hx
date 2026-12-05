@@ -1,4 +1,4 @@
-package openfl.media._internal;
+package flighthost;
 
 #if openfl_flight_desktop_audio_samples
 import flight.SdlServiceHost;

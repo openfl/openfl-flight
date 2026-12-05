@@ -21,6 +21,7 @@ int openfl_vorbis_comment(void *handle, int stream, int index, unsigned char *re
 int openfl_vorbis_read(void *handle, unsigned char *output, int offset, int length, bool big_endian, int word, bool is_signed);
 int openfl_vorbis_read_float(void *handle, unsigned char *output, int length, int samples);
 int openfl_vorbis_bitstream(void *handle);
+int openfl_vorbis_render_stereo(void *handle, unsigned char *output, int frames, double start, double step);
 
 #ifdef __cplusplus
 }

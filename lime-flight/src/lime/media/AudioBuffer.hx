@@ -1,6 +1,12 @@
 package lime.media;
 
 import flighthost.AudioClip;
+#if openfl_flight_desktop_audio_samples
+import flighthost.AudioVoice.AudioSampleSource;
+#end
+#if (openfl_flight_desktop_audio_samples || lime_vorbis)
+import lime.media.vorbis.VorbisFile;
+#end
 import haxe.crypto.Base64;
 import haxe.io.Bytes;
 import lime.app.Future;
@@ -25,6 +31,10 @@ class AudioBuffer
 	#if openfl_flight_desktop_audio
 	private var exposedPCM:UInt8Array;
 	#end
+	#if openfl_flight_desktop_audio_samples
+	@:allow(lime.media.AudioSource)
+	private var sampleSource:AudioSampleSource;
+	#end
 
 	public function new() {}
 
@@ -36,6 +46,9 @@ class AudioBuffer
 		decoded = null;
 		load = null;
 		source = null;
+		#if openfl_flight_desktop_audio_samples
+		sampleSource = null;
+		#end
 	}
 
 	public static function fromBase64(base64String:String):AudioBuffer
@@ -69,9 +82,17 @@ class AudioBuffer
 		return make(() -> loadFirst(paths));
 	}
 
-	public static function fromVorbisFile(vorbisFile:Dynamic):AudioBuffer
+	public static function fromVorbisFile(vorbisFile:#if lime_vorbis VorbisFile #else Dynamic #end):AudioBuffer
 	{
-		// The Lime profile without lime_vorbis exposes the Dynamic overload.
+		#if openfl_flight_desktop_audio_samples
+		final file = Std.downcast(vorbisFile, VorbisFile);
+		if (file != null && file.info() != null)
+		{
+			final buffer = new AudioBuffer();
+			buffer.src = file;
+			return buffer;
+		}
+		#end
 		return null;
 	}
 
@@ -183,6 +204,23 @@ class AudioBuffer
 		source = value;
 		if (Std.isOfType(value, String)) load = () -> AudioClip.load(cast value, null, true);
 		else if (Std.isOfType(value, Bytes)) load = () -> AudioClip.decode(cast value, true);
+		#if openfl_flight_desktop_audio_samples
+		else if (value is VorbisFile)
+		{
+			final file:VorbisFile = cast value;
+			final info = file.info();
+			if (info != null)
+			{
+				bitsPerSample = 16;
+				channels = info.channels;
+				sampleRate = info.rate;
+				data = null;
+				exposedPCM = null;
+				final duration = file.timeTotal() * 1000;
+				if (duration > 0) sampleSource = {duration: duration, render: file.renderStereo};
+			}
+		}
+		#end
 		return value;
 	}
 }

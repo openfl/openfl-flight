@@ -34,8 +34,27 @@ class LimeAudioSourceProbe
 		final app = new openfl.display.Application();
 		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		#end
-		check(AudioBuffer.fromFile(Sys.args()[0]), AudioBuffer.fromFile(Sys.args()[0]), report -> {
+		var left:AudioBuffer;
+		var right:AudioBuffer;
+		#if openfl_flight_desktop_audio_samples
+		final vorbis = Sys.getEnv("OPENFL_LIME_VORBIS_STREAM") == "1" ? lime.media.vorbis.VorbisFile.fromFile(Sys.args()[0]) : null;
+		if (vorbis != null)
+		{
+			left = AudioBuffer.fromVorbisFile(vorbis);
+			right = new AudioBuffer();
+			right.src = vorbis;
+		}
+		else
+		#end
+		{
+			left = AudioBuffer.fromFile(Sys.args()[0]);
+			right = AudioBuffer.fromFile(Sys.args()[0]);
+		}
+		check(left, right, report -> {
 			Sys.println(report);
+			#if openfl_flight_desktop_audio_samples
+			vorbis?.clear();
+			#end
 			#if harness_capture
 			lime.media.AudioManager.shutdown();
 			#end

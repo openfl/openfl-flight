@@ -22,6 +22,8 @@ private typedef ChannelPointer = cpp.Star<cpp.Void>;
 @:unreflective
 class AudioDevice
 {
+	public static inline final SAMPLE_RATE = 44100;
+
 	public static function clock():Float
 	{
 		#if (js && flight_esm)
@@ -37,7 +39,7 @@ class AudioDevice
 	{
 		if (webDevice == null)
 		{
-			try webDevice = HostWeb.webHostAudioDevice.createDevice(44100) catch (_) {}
+			try webDevice = HostWeb.webHostAudioDevice.createDevice(SAMPLE_RATE) catch (_) {}
 		}
 		return webDevice;
 	}
@@ -60,9 +62,16 @@ class AudioDevice
 
 	public function getHandle():Int
 	{
-		if (desktop == this && device == 0) device = DesktopAudioAbi.open(services, 44100);
+		if (desktop == this && device == 0) device = DesktopAudioAbi.open(services, SAMPLE_RATE);
 		return device;
 	}
+	#if openfl_flight_desktop_audio_samples
+	public function openSamples():FlightDesktopAudioSamples
+	{
+		final handle = getHandle();
+		return handle == 0 ? null : FlightDesktopAudioSamples.open(services, handle);
+	}
+	#end
 
 	public function pump():Void
 	{

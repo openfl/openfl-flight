@@ -21,7 +21,7 @@ import flighthost.AudioDevice;
 import openfl.media.SoundMixer;
 #end
 #if openfl_flight_desktop_audio_samples
-import openfl.media._internal.FlightDesktopAudioSamples;
+import flighthost.FlightDesktopAudioSamples;
 #end
 #if openfl_flight_desktop_window
 import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
@@ -188,8 +188,7 @@ class FlightDesktopHost
 	@:allow(openfl.media.SoundChannel)
 	private function openAudioSamples():FlightDesktopAudioSamples
 	{
-		final device = serviceOwner?.audio == null ? 0 : serviceOwner.audio.getHandle();
-		return device == 0 ? null : FlightDesktopAudioSamples.open(services, device);
+		return serviceOwner?.audio?.openSamples();
 	}
 	#end
 

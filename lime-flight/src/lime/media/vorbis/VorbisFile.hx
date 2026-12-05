@@ -2,6 +2,9 @@ package lime.media.vorbis;
 
 import haxe.Int64;
 import haxe.io.Bytes;
+#if openfl_flight_desktop_audio_samples
+import haxe.io.Float32Array;
+#end
 
 #if openfl_flight_desktop_audio
 #if hl
@@ -320,6 +323,17 @@ class VorbisFile
 	}
 
 	#if openfl_flight_desktop_audio
+	#if openfl_flight_desktop_audio_samples
+	@:allow(lime.media.AudioBuffer)
+	private function renderStereo(samples:Float32Array, frames:Int, start:Float, step:Float):Int
+	{
+		if (handle == null || frames <= 0 || frames > (samples.length >> 1)) return 0;
+		final read = VorbisAbi.renderStereo(handle, pointer(samples.getData().bytes), frames, start / 1000, step / 1000);
+		bitstream = VorbisAbi.bitstream(handle);
+		return read;
+	}
+	#end
+
 	private function commentString(stream:Int, index:Int):String
 	{
 		final length = VorbisAbi.comment(handle, stream, index, null, 0);
@@ -371,5 +385,7 @@ private extern class VorbisAbi
 	static function readFloat(handle:VorbisHandle, output:BytePointer, length:Int, samples:Int):Int;
 	#if hl @:hlNative("openfl_vorbis", "bitstream") #else @:native("openfl_vorbis_bitstream") #end
 	static function bitstream(handle:VorbisHandle):Int;
+	#if hl @:hlNative("openfl_vorbis", "render_stereo") #else @:native("openfl_vorbis_render_stereo") #end
+	static function renderStereo(handle:VorbisHandle, output:BytePointer, frames:Int, start:Float, step:Float):Int;
 }
 #end
