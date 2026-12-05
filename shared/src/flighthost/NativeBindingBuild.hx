@@ -9,27 +9,38 @@ import sys.FileSystem;
 
 class NativeBindingBuild
 {
-	public static function link(subdirectory:String, module:String, ?flightDefine:String):Array<Field>
+	public static function link(subdirectory:String, module:String, ?flightDefine:String, ?sourceDirectories:Array<String>):Array<Field>
 	{
 		final source = Context.resolvePath("flighthost/NativeBindingBuild.hx");
 		final root = Path.directory(Path.directory(Path.directory(Path.directory(source))));
 		final directory = FileSystem.absolutePath(Path.join([root, subdirectory]));
+		final sources = [for (sub in sourceDirectories ?? []) for (file in FileSystem.readDirectory(Path.join([directory, sub])))
+			if (Path.extension(file) == "c") Path.join([directory, sub, file])];
+		sources.sort(Reflect.compare);
 		if (Context.defined("cpp"))
 		{
 			final escaped = StringTools.htmlEscape(directory, true);
-			final xml = '<files id="haxe"><compilerflag value="-I$escaped" /><file name="$escaped/$module.c" /></files>'
+			var xml = '<files id="haxe"><compilerflag value="-I$escaped" /><file name="$escaped/$module.c" /></files>'
 				+ '<target id="haxe"><lib name="-ldl" if="linux" /></target>';
+			if (sources.length > 0)
+			{
+				final group = module + "_sources";
+				final files = sources.map(file -> '<file name="${StringTools.htmlEscape(file, true)}" />').join("");
+				xml += '<files id="$group"><compilerflag value="-I$escaped" />'
+					+ '<compilerflag name="-x" value="c" unless="windows" />'
+					+ '$files</files><target id="haxe"><files id="$group" /></target>';
+			}
 			Context.getLocalClass().get().meta.add(":buildXml", [macro $v{xml}], Context.currentPos());
 		}
 		else
 		{
 			final position = Context.currentPos();
-			Context.onAfterGenerate(() -> buildHashLink(directory, module, flightDefine, position));
+			Context.onAfterGenerate(() -> buildHashLink(directory, module, flightDefine, sources, position));
 		}
 		return Context.getBuildFields();
 	}
 
-	private static function buildHashLink(directory:String, module:String, flightDefine:String, position:Position):Void
+	private static function buildHashLink(directory:String, module:String, flightDefine:String, sources:Array<String>, position:Position):Void
 	{
 		final customInclude = Sys.getEnv("HASHLINK_INCLUDE");
 		final runtime = Sys.getEnv("FLIGHT_HL_RUNTIME");
@@ -48,6 +59,12 @@ class NativeBindingBuild
 			Path.join([directory, module + ".c"]), "-o", output];
 		if (Sys.systemName() != "Windows") arguments.push("-fPIC");
 		if (Sys.systemName() == "Linux") arguments.push("-ldl");
+		if (sources.length > 0)
+		{
+			for (source in sources) arguments.push(source);
+			if (Sys.systemName() != "Windows") arguments.push("-fvisibility=hidden");
+			if (Sys.systemName() == "Linux") arguments.push("-lm");
+		}
 		if (flightDefine != null)
 		{
 			final root = Context.definedValue("flight_native_root");

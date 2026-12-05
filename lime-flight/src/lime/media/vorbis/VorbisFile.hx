@@ -337,7 +337,7 @@ class VorbisFile
 }
 
 #if openfl_flight_desktop_audio
-@:build(flighthost.NativeBindingBuild.link("native/vorbis", "openfl_vorbis"))
+@:build(flighthost.NativeBindingBuild.link("native/vorbis", "openfl_vorbis", null, ["ogg", "vorbis"]))
 #if cpp
 @:include("openfl_vorbis.h")
 #end

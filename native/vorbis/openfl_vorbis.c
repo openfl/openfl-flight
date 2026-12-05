@@ -7,8 +7,6 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#else
-#include <dlfcn.h>
 #endif
 
 #define OV_EXCLUDE_STATIC_CALLBACKS
@@ -19,41 +17,10 @@
 #include <hl.h>
 #endif
 
-#define VORBIS_FUNCTIONS(X) \
-    X(int, open_callbacks, (void *, OggVorbis_File *, const char *, long, ov_callbacks)) \
-    X(int, clear, (OggVorbis_File *)) \
-    X(long, bitrate, (OggVorbis_File *, int)) \
-    X(long, bitrate_instant, (OggVorbis_File *)) \
-    X(long, seekable, (OggVorbis_File *)) \
-    X(long, serialnumber, (OggVorbis_File *, int)) \
-    X(long, streams, (OggVorbis_File *)) \
-    X(ogg_int64_t, pcm_tell, (OggVorbis_File *)) \
-    X(ogg_int64_t, pcm_total, (OggVorbis_File *, int)) \
-    X(ogg_int64_t, raw_tell, (OggVorbis_File *)) \
-    X(ogg_int64_t, raw_total, (OggVorbis_File *, int)) \
-    X(double, time_tell, (OggVorbis_File *)) \
-    X(double, time_total, (OggVorbis_File *, int)) \
-    X(int, pcm_seek, (OggVorbis_File *, ogg_int64_t)) \
-    X(int, pcm_seek_lap, (OggVorbis_File *, ogg_int64_t)) \
-    X(int, pcm_seek_page, (OggVorbis_File *, ogg_int64_t)) \
-    X(int, pcm_seek_page_lap, (OggVorbis_File *, ogg_int64_t)) \
-    X(int, raw_seek, (OggVorbis_File *, ogg_int64_t)) \
-    X(int, raw_seek_lap, (OggVorbis_File *, ogg_int64_t)) \
-    X(int, time_seek, (OggVorbis_File *, double)) \
-    X(int, time_seek_lap, (OggVorbis_File *, double)) \
-    X(int, time_seek_page, (OggVorbis_File *, double)) \
-    X(int, time_seek_page_lap, (OggVorbis_File *, double)) \
-    X(int, crosslap, (OggVorbis_File *, OggVorbis_File *)) \
-    X(vorbis_info *, info, (OggVorbis_File *, int)) \
-    X(vorbis_comment *, comment, (OggVorbis_File *, int)) \
-    X(long, read, (OggVorbis_File *, char *, int, int, int, int, int *)) \
-    X(long, read_float, (OggVorbis_File *, float ***, int, int *))
-
 typedef struct OpenflVorbis {
 #ifdef OPENFL_HASHLINK
     void (*finalize)(void *);
 #endif
-    void *library;
     OggVorbis_File decoder;
     FILE *file;
     unsigned char *bytes;
@@ -62,54 +29,21 @@ typedef struct OpenflVorbis {
     int bitstream;
     int max_channels;
     bool opened;
-#define DECLARE_FUNCTION(type, name, arguments) type (*name) arguments;
-    VORBIS_FUNCTIONS(DECLARE_FUNCTION)
-#undef DECLARE_FUNCTION
 } OpenflVorbis;
 
 void openfl_vorbis_close(void *handle)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
     if (!reader) return;
-    if (reader->opened) reader->clear(&reader->decoder);
+    if (reader->opened) ov_clear(&reader->decoder);
     if (reader->file) fclose(reader->file);
     free(reader->bytes);
-    if (reader->library)
-    {
-#ifdef _WIN32
-        FreeLibrary((HMODULE)reader->library);
-#else
-        dlclose(reader->library);
-#endif
-    }
 #ifdef OPENFL_HASHLINK
     reader->opened = false;
     reader->file = NULL;
     reader->bytes = NULL;
-    reader->library = NULL;
 #else
     free(reader);
-#endif
-}
-
-static void *open_library(void)
-{
-#ifdef _WIN32
-    HMODULE library = LoadLibraryA("libvorbisfile-3.dll");
-    return library ? library : LoadLibraryA("vorbisfile.dll");
-#elif defined(__APPLE__)
-    return dlopen("libvorbisfile.3.dylib", RTLD_LOCAL | RTLD_NOW);
-#else
-    return dlopen("libvorbisfile.so.3", RTLD_LOCAL | RTLD_NOW);
-#endif
-}
-
-static void *load_symbol(void *library, const char *symbol)
-{
-#ifdef _WIN32
-    return (void *)GetProcAddress((HMODULE)library, symbol);
-#else
-    return dlsym(library, symbol);
 #endif
 }
 
@@ -124,19 +58,6 @@ static OpenflVorbis *create_reader(void)
     OpenflVorbis *reader = (OpenflVorbis *)calloc(1, sizeof(OpenflVorbis));
     if (!reader) return NULL;
 #endif
-    reader->library = open_library();
-    if (!reader->library)
-    {
-        openfl_vorbis_close(reader);
-        return NULL;
-    }
-#define LOAD_FUNCTION(type, name, arguments) \
-    do { \
-        reader->name = (type (*) arguments)load_symbol(reader->library, "ov_" #name); \
-        if (!reader->name) { openfl_vorbis_close(reader); return NULL; } \
-    } while (0);
-    VORBIS_FUNCTIONS(LOAD_FUNCTION)
-#undef LOAD_FUNCTION
     return reader;
 }
 
@@ -167,12 +88,12 @@ static long tell_bytes(void *source)
 
 static bool open_stream(OpenflVorbis *reader, void *source, ov_callbacks callbacks)
 {
-    reader->opened = reader->open_callbacks(source, &reader->decoder, NULL, 0, callbacks) == 0;
+    reader->opened = ov_open_callbacks(source, &reader->decoder, NULL, 0, callbacks) == 0;
     if (!reader->opened) return false;
-    const long streams = reader->streams(&reader->decoder);
+    const long streams = ov_streams(&reader->decoder);
     for (int link = 0; link < streams; ++link)
     {
-        const vorbis_info *info = reader->info(&reader->decoder, link);
+        const vorbis_info *info = ov_info(&reader->decoder, link);
         if (info && info->channels > reader->max_channels) reader->max_channels = info->channels;
     }
     return reader->max_channels > 0;
@@ -252,11 +173,11 @@ int openfl_vorbis_query(void *handle, int operation, int stream)
     OpenflVorbis *reader = (OpenflVorbis *)handle;
     switch (operation)
     {
-        case 0: return (int)reader->bitrate(&reader->decoder, stream);
-        case 1: return (int)reader->bitrate_instant(&reader->decoder);
-        case 2: return (int)reader->seekable(&reader->decoder);
-        case 3: return (int)reader->serialnumber(&reader->decoder, stream);
-        case 4: return (int)reader->streams(&reader->decoder);
+        case 0: return (int)ov_bitrate(&reader->decoder, stream);
+        case 1: return (int)ov_bitrate_instant(&reader->decoder);
+        case 2: return (int)ov_seekable(&reader->decoder);
+        case 3: return (int)ov_serialnumber(&reader->decoder, stream);
+        case 4: return (int)ov_streams(&reader->decoder);
         default: return OV_EINVAL;
     }
 }
@@ -276,10 +197,10 @@ void openfl_vorbis_position(void *handle, int operation, int stream, unsigned ch
     ogg_int64_t position;
     switch (operation)
     {
-        case 0: position = reader->pcm_tell(&reader->decoder); break;
-        case 1: position = reader->pcm_total(&reader->decoder, stream); break;
-        case 2: position = reader->raw_tell(&reader->decoder); break;
-        case 3: position = reader->raw_total(&reader->decoder, stream); break;
+        case 0: position = ov_pcm_tell(&reader->decoder); break;
+        case 1: position = ov_pcm_total(&reader->decoder, stream); break;
+        case 2: position = ov_raw_tell(&reader->decoder); break;
+        case 3: position = ov_raw_total(&reader->decoder, stream); break;
         default: position = OV_EINVAL; break;
     }
     write_integer(result, (uint64_t)position, 8);
@@ -288,7 +209,7 @@ void openfl_vorbis_position(void *handle, int operation, int stream, unsigned ch
 double openfl_vorbis_time(void *handle, bool total, int stream)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
-    return total ? reader->time_total(&reader->decoder, stream) : reader->time_tell(&reader->decoder);
+    return total ? ov_time_total(&reader->decoder, stream) : ov_time_tell(&reader->decoder);
 }
 
 int openfl_vorbis_seek(void *handle, int operation, int low, int high)
@@ -297,12 +218,12 @@ int openfl_vorbis_seek(void *handle, int operation, int low, int high)
     const ogg_int64_t position = (ogg_int64_t)high * INT64_C(4294967296) + (uint32_t)low;
     switch (operation)
     {
-        case 0: return reader->pcm_seek(&reader->decoder, position);
-        case 1: return reader->pcm_seek_lap(&reader->decoder, position);
-        case 2: return reader->pcm_seek_page(&reader->decoder, position);
-        case 3: return reader->pcm_seek_page_lap(&reader->decoder, position);
-        case 4: return reader->raw_seek(&reader->decoder, position);
-        case 5: return reader->raw_seek_lap(&reader->decoder, position);
+        case 0: return ov_pcm_seek(&reader->decoder, position);
+        case 1: return ov_pcm_seek_lap(&reader->decoder, position);
+        case 2: return ov_pcm_seek_page(&reader->decoder, position);
+        case 3: return ov_pcm_seek_page_lap(&reader->decoder, position);
+        case 4: return ov_raw_seek(&reader->decoder, position);
+        case 5: return ov_raw_seek_lap(&reader->decoder, position);
         default: return OV_EINVAL;
     }
 }
@@ -312,10 +233,10 @@ int openfl_vorbis_seek_time(void *handle, int operation, double seconds)
     OpenflVorbis *reader = (OpenflVorbis *)handle;
     switch (operation)
     {
-        case 0: return reader->time_seek(&reader->decoder, seconds);
-        case 1: return reader->time_seek_lap(&reader->decoder, seconds);
-        case 2: return reader->time_seek_page(&reader->decoder, seconds);
-        case 3: return reader->time_seek_page_lap(&reader->decoder, seconds);
+        case 0: return ov_time_seek(&reader->decoder, seconds);
+        case 1: return ov_time_seek_lap(&reader->decoder, seconds);
+        case 2: return ov_time_seek_page(&reader->decoder, seconds);
+        case 3: return ov_time_seek_page_lap(&reader->decoder, seconds);
         default: return OV_EINVAL;
     }
 }
@@ -324,13 +245,13 @@ int openfl_vorbis_crosslap(void *handle, void *other)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
     OpenflVorbis *destination = (OpenflVorbis *)other;
-    return reader->crosslap(&reader->decoder, &destination->decoder);
+    return ov_crosslap(&reader->decoder, &destination->decoder);
 }
 
 bool openfl_vorbis_info(void *handle, int stream, unsigned char *result)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
-    const vorbis_info *info = reader->info(&reader->decoder, stream);
+    const vorbis_info *info = ov_info(&reader->decoder, stream);
     if (!info) return false;
     const long values[] = {info->bitrate_lower, info->bitrate_nominal, info->bitrate_upper, info->channels, info->rate, info->version};
     for (int i = 0; i < 6; ++i) write_integer(result + i * 4, (uint32_t)values[i], 4);
@@ -340,7 +261,7 @@ bool openfl_vorbis_info(void *handle, int stream, unsigned char *result)
 int openfl_vorbis_comment(void *handle, int stream, int index, unsigned char *result, int length)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
-    const vorbis_comment *info = reader->comment(&reader->decoder, stream);
+    const vorbis_comment *info = ov_comment(&reader->decoder, stream);
     if (!info) return -1;
     if (index == -2) return info->comments;
     const char *text;
@@ -365,7 +286,7 @@ int openfl_vorbis_comment(void *handle, int stream, int index, unsigned char *re
 int openfl_vorbis_read(void *handle, unsigned char *output, int offset, int length, bool big_endian, int word, bool is_signed)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
-    return (int)reader->read(&reader->decoder, (char *)output + offset, length, big_endian, word, is_signed, &reader->bitstream);
+    return (int)ov_read(&reader->decoder, (char *)output + offset, length, big_endian, word, is_signed, &reader->bitstream);
 }
 
 int openfl_vorbis_read_float(void *handle, unsigned char *output, int length, int samples)
@@ -375,9 +296,9 @@ int openfl_vorbis_read_float(void *handle, unsigned char *output, int length, in
     if (capacity == 0) return OV_EINVAL;
     if ((size_t)samples > capacity) samples = (int)capacity;
     float **channels_data = NULL;
-    const int frames = (int)reader->read_float(&reader->decoder, &channels_data, samples, &reader->bitstream);
+    const int frames = (int)ov_read_float(&reader->decoder, &channels_data, samples, &reader->bitstream);
     if (frames <= 0) return frames;
-    const vorbis_info *info = reader->info(&reader->decoder, reader->bitstream);
+    const vorbis_info *info = ov_info(&reader->decoder, reader->bitstream);
     if (!info || info->channels <= 0) return OV_EBADLINK;
     if ((size_t)frames > (size_t)length / sizeof(float) / (size_t)info->channels) return OV_EINVAL;
     for (int channel = 0; channel < info->channels; ++channel)
