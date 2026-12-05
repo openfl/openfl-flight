@@ -87,8 +87,12 @@ class ExtraParamsMacro
 			Compiler.define('openfl_flight_desktop_${feature}');
 			if (feature == "gamepad" && sys.io.File.getContent(header).indexOf("openfl_read_desktop_joystick(") != -1)
 				Compiler.define("openfl_flight_desktop_joystick");
-			if (feature == "scene" && sys.io.File.getContent(header).indexOf("openfl_desktop_render_event_draw(") != -1)
-				Compiler.define("openfl_flight_desktop_render_events");
+			if (feature == "scene")
+			{
+				final abi = sys.io.File.getContent(header);
+				if (abi.indexOf("openfl_desktop_render_event_draw(") != -1) Compiler.define("openfl_flight_desktop_render_events");
+				if (abi.indexOf("openfl_desktop_render_shader_program(") != -1) Compiler.define("openfl_flight_desktop_render_shaders");
+			}
 		}
 	}
 

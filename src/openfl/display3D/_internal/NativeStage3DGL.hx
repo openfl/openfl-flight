@@ -67,6 +67,7 @@ class NativeStage3DGL
 	public final NEVER:Int = 0x0200;
 	public final NONE:Int = 0;
 	public final NOTEQUAL:Int = 0x0205;
+	public final NO_ERROR:Int = 0;
 	public final ONE:Int = 1;
 	public final ONE_MINUS_DST_ALPHA:Int = 0x0305;
 	public final ONE_MINUS_DST_COLOR:Int = 0x0307;
@@ -156,9 +157,13 @@ class NativeStage3DGL
 		return buffer.getString(0, length);
 	}
 
-	public inline function bufferData(target:Int, data:Bytes, usage:Int, offset:Int = 0, ?length:Int):Void
+	public inline function bufferData(target:Int, data:Bytes, usage:Int):Void
 	{
-		if (length == null) length = data.length - offset;
+		NativeGLAbi.bufferData(target, data.length, pointer(data), usage);
+	}
+
+	public inline function bufferDataRange(target:Int, data:Bytes, usage:Int, offset:Int, length:Int):Void
+	{
 		if (offset < 0 || length < 0 || offset > data.length - length) throw haxe.io.Error.OutsideBounds;
 		NativeGLAbi.bufferData(target, length, pointer(data, offset), usage);
 	}

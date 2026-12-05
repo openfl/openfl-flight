@@ -17,6 +17,9 @@ FlightNode *openfl_desktop_render_event_create(int32_t id);
 bool openfl_desktop_render_event_install(void *state);
 void openfl_desktop_render_event_draw(void *state, void *proxies, void *pass, const FlightNode *root, void *transform,
     OpenflRenderEventCallback callback, void *context);
+int32_t openfl_desktop_render_shader_program(const uint8_t *source, int32_t length);
+bool openfl_desktop_render_shader_parameters(int32_t program, const uint8_t *data, int32_t length);
+bool openfl_desktop_render_shader_texture(const void *bitmap, int32_t unit, bool smooth, bool repeat);
 
 #ifdef __cplusplus
 }

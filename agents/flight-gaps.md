@@ -806,10 +806,12 @@ a Neko pass or certify cpp.
 - **Custom render-event lifecycle.** The browser and native SDL OpenGL routes
   use Flight node renderers to dispatch `RenderEvent` inside the display-list
   pass. The SDL bridge exposes the current GL context, flushes queued drawing,
-  and restores Flight's GL state around the listener. SDL still needs the
-  `OpenGLRenderer` shader helpers and verification for cached and filtered objects.
-  Winit uses a WGPU context. Native software rendering and a Cairo context are
-  needed to supply OpenFL's `RENDER_CAIRO` route.
+  and restores Flight's GL state around the listener. SDL custom drawing uses
+  Flight's program compiler and bitmap texture cache for `OpenGLRenderer` shader
+  helpers. `NativeRenderShaderProbe` compares the shader output with OpenFL 9.5.2.
+  Callbacks for cached and filtered objects still need coverage. Winit uses a
+  WGPU context. Native software rendering and a Cairo context are needed to
+  supply OpenFL's `RENDER_CAIRO` route.
 
 - **Touch maximums and gesture recognition**: Flight Platform reports whether
   a host is touch-capable and Flight Input exposes typed pointer contacts, but

@@ -91,6 +91,9 @@ class FlightDesktopRenderEvents
 			renderer = new OpenGLRenderer(null);
 			renderer.__stage = stage;
 			renderer.gl = stage.window.__openDesktopGl();
+			#if openfl_flight_desktop_render_shaders
+			renderer.__desktopShaders = new FlightDesktopOpenGLShaders(renderer.gl);
+			#end
 		}
 		renderer.__allowSmoothing = stage.quality != StageQuality.LOW;
 		this.targets = targets;
@@ -129,6 +132,10 @@ class FlightDesktopRenderEvents
 			#else
 			final matrix = new Matrix(values[0], values[1], values[2], values[3], values[4], values[5]);
 			#end
+			#if openfl_flight_desktop_render_shaders
+			renderer.__desktopShaders.begin(renderer.__stage.window.scale);
+			renderer.setShader(object.__worldShader);
+			#end
 			renderer.__renderEvent(object, matrix);
 		}
 		catch (error:haxe.Exception)
@@ -136,6 +143,9 @@ class FlightDesktopRenderEvents
 			// Unwind only after Flight restores the GL state and returns to Haxe.
 			failure = error;
 		}
+		#if openfl_flight_desktop_render_shaders
+		renderer.__desktopShaders.end();
+		#end
 	}
 }
 

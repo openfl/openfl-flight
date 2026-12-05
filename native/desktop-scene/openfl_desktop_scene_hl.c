@@ -44,6 +44,21 @@ HL_PRIM void HL_NAME(openfl_desktop_render_event_draw)(vbyte *state, vbyte *prox
 }
 DEFINE_PRIM(_VOID, openfl_desktop_render_event_draw, _BYTES _BYTES _BYTES _BYTES _BYTES _FUN(_VOID, _I32 _BYTES));
 
+HL_PRIM int HL_NAME(openfl_desktop_render_shader_program)(vbyte *source, int length) {
+    return openfl_desktop_render_shader_program((const uint8_t *)source, length);
+}
+DEFINE_PRIM(_I32, openfl_desktop_render_shader_program, _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_render_shader_parameters)(int program, vbyte *data, int length) {
+    return openfl_desktop_render_shader_parameters(program, (const uint8_t *)data, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_render_shader_parameters, _I32 _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_render_shader_texture)(vbyte *bitmap, int unit, bool smooth, bool repeat) {
+    return openfl_desktop_render_shader_texture(bitmap, unit, smooth, repeat);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_render_shader_texture, _BYTES _I32 _BOOL _BOOL);
+
 typedef struct {
     void (*finalize)(void *);
     FlightNode *node;

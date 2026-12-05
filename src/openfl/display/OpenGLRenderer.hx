@@ -4,6 +4,8 @@ package openfl.display;
 import openfl.display3D.Context3D;
 #if openfl_flight_web
 import openfl.display._internal.FlightWebOpenGLShaders;
+#elseif openfl_flight_desktop_render_shaders
+import openfl.display._internal.FlightDesktopOpenGLShaders;
 #end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -25,6 +27,8 @@ class OpenGLRenderer extends DisplayObjectRenderer
 
 	#if openfl_flight_web
 	private var __webShaders:FlightWebOpenGLShaders;
+	#elseif openfl_flight_desktop_render_shaders
+	private var __desktopShaders:FlightDesktopOpenGLShaders;
 	#end
 	@:noCompletion private var __context3D:Context3D;
 	@:noCompletion private var __currentRenderTarget:BitmapData;
@@ -53,30 +57,40 @@ class OpenGLRenderer extends DisplayObjectRenderer
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.setAlpha(alpha);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setAlpha(alpha);
 		#end
 	}
 	public function applyBitmapData(bitmapData:BitmapData, smooth:Bool, repeat:Bool = false):Void
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.setBitmap(bitmapData, smooth, repeat);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setBitmap(bitmapData, smooth && __allowSmoothing, repeat);
 		#end
 	}
 	public function applyColorTransform(colorTransform:ColorTransform):Void
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.setColorTransform(colorTransform);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setColor(colorTransform);
 		#end
 	}
 	public function applyHasColorTransform(enabled:Bool):Void
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.setHasColorTransform(enabled);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setHasColor(enabled);
 		#end
 	}
 	public function applyMatrix(matrix:Array<Float>):Void
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.setMatrix(matrix);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setMatrix(matrix);
 		#end
 	}
 
@@ -85,6 +99,8 @@ class OpenGLRenderer extends DisplayObjectRenderer
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) return __webShaders.getMatrix(transform);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) return __desktopShaders.getMatrix(transform);
 		#end
 		return null;
 	}
@@ -94,18 +110,37 @@ class OpenGLRenderer extends DisplayObjectRenderer
 		__currentShader = shader;
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.setShader(shader);
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setShader(shader);
 		#end
 	}
 
-	public function setViewport():Void {}
+	public function setViewport():Void
+	{
+		#if openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.setViewport();
+		#end
+	}
 	public function updateShader():Void
 	{
 		#if openfl_flight_web
 		if (__webShaders != null) __webShaders.update();
+		#elseif openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.update();
 		#end
 	}
-	public function useAlphaArray():Void {}
-	public function useColorTransformArray():Void {}
+	public function useAlphaArray():Void
+	{
+		#if openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.useAlphaArray();
+		#end
+	}
+	public function useColorTransformArray():Void
+	{
+		#if openfl_flight_desktop_render_shaders
+		if (__desktopShaders != null) __desktopShaders.useColorArray();
+		#end
+	}
 
 	@:noCompletion private function __cleanup():Void {}
 	@:noCompletion private function __clearShader():Void

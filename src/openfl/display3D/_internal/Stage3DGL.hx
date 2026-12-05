@@ -134,7 +134,7 @@ class Stage3DGL
 		try
 		{
 			#if (openfl_flight_native_host && (hl || cpp))
-			gl.bufferData(target, data.buffer, usage, data.byteOffset, data.byteLength);
+			gl.bufferDataRange(target, data.buffer, usage, data.byteOffset, data.byteLength);
 			#else
 			gl.bufferData(target, data, usage);
 			#end

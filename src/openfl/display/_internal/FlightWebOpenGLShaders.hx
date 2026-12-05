@@ -94,7 +94,8 @@ class FlightWebOpenGLShaders
 		var program = programs.get(key);
 		if (program == null)
 		{
-			program = Gl.createGlProgram(state.gl, translate(vertex, false), translate(fragment, true), "OpenFL RenderEvent shader");
+			program = Gl.createGlProgram(state.gl, FlightWebShaderSource.renderEventSource(vertex, false),
+				FlightWebShaderSource.renderEventSource(fragment, true), "OpenFL RenderEvent shader");
 			programs.set(key, program);
 		}
 		gl.useProgram(program);
@@ -157,15 +158,5 @@ class FlightWebOpenGLShaders
 		gl.vertexAttrib4fv(parameter.index, values);
 	}
 
-	private static function translate(source:String, fragment:Bool):String
-	{
-		if (~/^\s*#version\s+300\s+es\b/.match(source)) return source;
-		source = ~/^\s*#version[^\r\n]*[\r\n]+/.replace(source, "");
-		source = ~/\bvarying\b/g.replace(source, fragment ? "in" : "out");
-		source = ~/\battribute\b/g.replace(source, "in");
-		source = ~/\btexture2D\b/g.replace(source, "texture");
-		source = ~/\bgl_FragColor\b/g.replace(source, "openfl_fragmentColor");
-		return "#version 300 es\nprecision highp float;\n" + (fragment ? "out vec4 openfl_fragmentColor;\n" : "") + source;
-	}
 }
 #end

@@ -1,16 +1,27 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::ffi::c_void;
+use std::num::NonZeroU32;
 
-use flight_sdk::render_gl::{GlRenderState, with_gl_render_state};
+use flight_sdk::render_gl::{
+    GlRenderState, bind_gl_bitmap_texture, bind_gl_texture_realization, create_gl_program,
+    native_glsl_source, register_gl_render_state_teardown, with_gl_render_state,
+};
 use flight_sdk::scene2d::contract::{DisplayObject, create_node2d, publish_node2d};
 use flight_sdk::scene2d_gl::contract::flush_gl_quad_batch_writer;
+use flight_sdk::texture::{TextureColorSpace, TextureWrap, create_clamp_linear_sampler, create_pixel_art_sampler};
 use flight_sdk::{NodeRenderer, RenderProxy2D};
+use glow::HasContext;
+use serde_json::Value;
 
 const RENDER_EVENT_KIND: &str = "openfl-render-event";
 type RenderCallback = unsafe extern "C" fn(*mut c_void, i32, *const f64);
+type RenderPrograms = HashMap<(String, String), glow::NativeProgram>;
 
 thread_local! {
     static RENDER_CALLBACK: Cell<Option<(RenderCallback, *mut c_void)>> = const { Cell::new(None) };
+    static RENDER_SHADER_STATE: Cell<*const GlRenderState> = const { Cell::new(std::ptr::null()) };
+    static RENDER_PROGRAMS: RefCell<HashMap<usize, RenderPrograms>> = RefCell::new(HashMap::new());
 }
 
 unsafe extern "C" {
@@ -54,6 +65,7 @@ pub extern "C" fn openfl_desktop_render_event_install(state: *const GlRenderStat
     let Some(state) = crate::ffi_resolve_sdl_gl_render_state(state) else { return false; };
     let state = unsafe { &mut *state };
     flight_sdk::register_node_renderer(state, RENDER_EVENT_KIND.to_owned(), &RENDER_EVENT_RENDERER);
+    register_gl_render_state_teardown(state, close_render_programs);
     true
 }
 
@@ -87,5 +99,127 @@ fn submit_render_event(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRender
     let matrix = &proxy.transform_2d;
     let values = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty];
     flush_gl_quad_batch_writer(state);
-    with_gl_render_state(state, |_| unsafe { callback(context, id, values.as_ptr()) });
+    with_gl_render_state(state, |state| {
+        let previous = RENDER_SHADER_STATE.replace(state);
+        unsafe { callback(context, id, values.as_ptr()) };
+        RENDER_SHADER_STATE.set(previous);
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_render_shader_program(source: *const u8, length: i32) -> i32 {
+    let Some(state) = (unsafe { RENDER_SHADER_STATE.get().as_ref() }) else { return 0; };
+    let Some(source) = (unsafe { read_render_shader_json(source, length) }) else { return 0; };
+    let (Some(vertex), Some(fragment)) = (source["vertex"].as_str(), source["fragment"].as_str()) else { return 0; };
+    let key = (vertex.to_owned(), fragment.to_owned());
+    RENDER_PROGRAMS.with_borrow_mut(|programs| {
+        let programs = programs.entry(state as *const GlRenderState as usize).or_default();
+        if let Some(program) = programs.get(&key) {
+            return program.0.get() as i32;
+        }
+        let program = if state.gl.version().is_embedded {
+            create_gl_program(&state.gl, vertex, fragment, Some("OpenFL RenderEvent shader"))
+        } else {
+            create_gl_program(&state.gl, &native_glsl_source(vertex), &native_glsl_source(fragment), Some("OpenFL RenderEvent shader"))
+        };
+        let Ok(program) = program.inspect_err(|error| eprintln!("{error}")) else { return 0; };
+        programs.insert(key, program);
+        program.0.get() as i32
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_render_shader_parameters(program: i32, data: *const u8, length: i32) -> bool {
+    let Some(state) = (unsafe { RENDER_SHADER_STATE.get().as_ref() }) else { return false; };
+    let Some(program) = NonZeroU32::new(program as u32).map(glow::NativeProgram) else { return false; };
+    let Some(data) = (unsafe { read_render_shader_json(data, length) }) else { return false; };
+    let gl = &state.gl;
+    unsafe {
+        gl.use_program(Some(program));
+        for index in 0..gl.get_active_uniforms(program) {
+            let Some(uniform) = gl.get_active_uniform(program, index) else { continue; };
+            let name = uniform.name.strip_suffix("[0]").unwrap_or(&uniform.name);
+            let Some(value) = data["uniforms"].get(name) else { continue; };
+            let Some(location) = gl.get_uniform_location(program, &uniform.name) else { continue; };
+            apply_uniform(gl, &location, uniform.utype, value);
+        }
+        for attribute in data["attributes"].as_array().into_iter().flatten() {
+            let Some(index) = attribute["index"].as_u64().and_then(|index| u32::try_from(index).ok()) else { continue; };
+            if let Some(values) = attribute["value"].as_array() {
+                let value: [f32; 4] = std::array::from_fn(|component| {
+                    values.get(component).and_then(Value::as_f64).map(|value| value as f32)
+                        .unwrap_or(if component == 3 { 1.0 } else { 0.0 })
+                });
+                gl.disable_vertex_attrib_array(index);
+                gl.vertex_attrib_4_f32_slice(index, &value);
+            } else {
+                gl.enable_vertex_attrib_array(index);
+            }
+        }
+    }
+    true
+}
+
+fn apply_uniform(gl: &glow::Context, location: &glow::NativeUniformLocation, kind: u32, value: &Value) {
+    let values: Vec<f64> = if let Some(values) = value.as_array() {
+        values.iter().filter_map(Value::as_f64).collect()
+    } else {
+        value.as_f64().into_iter().collect()
+    };
+    if values.is_empty() { return; }
+    let float = || values.iter().map(|value| *value as f32).collect::<Vec<_>>();
+    let integer = || values.iter().map(|value| *value as i32).collect::<Vec<_>>();
+    let location = Some(location);
+    unsafe {
+        match kind {
+            glow::FLOAT => gl.uniform_1_f32_slice(location, &float()),
+            glow::FLOAT_VEC2 => gl.uniform_2_f32_slice(location, &float()),
+            glow::FLOAT_VEC3 => gl.uniform_3_f32_slice(location, &float()),
+            glow::FLOAT_VEC4 => gl.uniform_4_f32_slice(location, &float()),
+            glow::FLOAT_MAT2 => gl.uniform_matrix_2_f32_slice(location, false, &float()),
+            glow::FLOAT_MAT3 => gl.uniform_matrix_3_f32_slice(location, false, &float()),
+            glow::FLOAT_MAT4 => gl.uniform_matrix_4_f32_slice(location, false, &float()),
+            glow::INT | glow::BOOL | glow::SAMPLER_2D | glow::SAMPLER_CUBE => gl.uniform_1_i32_slice(location, &integer()),
+            glow::INT_VEC2 | glow::BOOL_VEC2 => gl.uniform_2_i32_slice(location, &integer()),
+            glow::INT_VEC3 | glow::BOOL_VEC3 => gl.uniform_3_i32_slice(location, &integer()),
+            glow::INT_VEC4 | glow::BOOL_VEC4 => gl.uniform_4_i32_slice(location, &integer()),
+            _ => (),
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_render_shader_texture(
+    bitmap: *const flight_sdk::Ref<flight_sdk::Bitmap>, unit: i32, smooth: bool, repeat: bool,
+) -> bool {
+    let Some(state) = (unsafe { RENDER_SHADER_STATE.get().as_ref() }) else { return false; };
+    let units = unsafe { state.gl.get_parameter_i32(glow::MAX_COMBINED_TEXTURE_IMAGE_UNITS) };
+    if unit < 0 || unit >= units { return false; }
+    unsafe { state.gl.active_texture(glow::TEXTURE0 + unit as u32); }
+    let Some(bitmap) = (unsafe { bitmap.as_ref() }) else {
+        bind_gl_texture_realization(state, None);
+        return true;
+    };
+    let Ok(bitmap) = bitmap.read() else { return false; };
+    let mut sampler = if smooth { create_clamp_linear_sampler() } else { create_pixel_art_sampler() };
+    if repeat {
+        sampler.wrap_u = TextureWrap::Repeat;
+        sampler.wrap_v = TextureWrap::Repeat;
+    }
+    // OpenFL's GL shaders sample normalized bitmap bytes without automatic sRGB decoding.
+    bind_gl_bitmap_texture(state, &bitmap, Some(&sampler), Some(smooth), true, TextureColorSpace::Linear).is_ok()
+}
+
+unsafe fn read_render_shader_json(data: *const u8, length: i32) -> Option<Value> {
+    if data.is_null() || length <= 0 { return None; }
+    serde_json::from_slice(unsafe { std::slice::from_raw_parts(data, length as usize) }).ok()
+}
+
+fn close_render_programs(state: &mut GlRenderState) {
+    let programs = RENDER_PROGRAMS.with_borrow_mut(|programs| programs.remove(&(state as *const GlRenderState as usize)));
+    if let Some(programs) = programs {
+        for program in programs.into_values() {
+            unsafe { state.gl.delete_program(program) };
+        }
+    }
 }

@@ -60,8 +60,11 @@ try {
     const sceneHeader = path.join(flight, 'native/include/openfl_desktop_scene.h');
     if (existsSync(sceneHeader)) {
       args.push('-D', 'openfl_flight_desktop_scene');
-      if (readFileSync(sceneHeader, 'utf8').includes('openfl_desktop_render_event_draw('))
+      const sceneAbi = readFileSync(sceneHeader, 'utf8');
+      if (sceneAbi.includes('openfl_desktop_render_event_draw('))
         args.push('-D', 'openfl_flight_desktop_render_events');
+      if (sceneAbi.includes('openfl_desktop_render_shader_program('))
+        args.push('-D', 'openfl_flight_desktop_render_shaders');
     }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_text.h')))
       args.push('-D', 'openfl_flight_desktop_text');

@@ -285,9 +285,12 @@ routers for those paths. The current core programmatic router is close to the
 - [x] SDL invokes `RenderEvent.RENDER_OPENGL` during the native display-list
   pass. `NativeRenderEventProbe` covers the GL context, event metadata,
   visibility, listener removal, and compositing with children and siblings.
-- [ ] **Owner builder2.** Implement SDL custom-render shader helpers and cover
-  cached and filtered objects. Connect `RenderEvent.RENDER_CAIRO` once the
-  native software scene and Cairo context are available.
+- [x] SDL `OpenGLRenderer` can bind and update shaders inside a render callback.
+  `NativeRenderShaderProbe` compares a repeated bitmap with a custom tint,
+  inherited color, half alpha, and viewport reset against OpenFL 9.5.2.
+- [ ] **Owner builder2.** Cover callbacks for cached and filtered objects.
+  Connect `RenderEvent.RENDER_CAIRO` once the native software scene and Cairo
+  context are available.
 
 ## 6. Display-list lifecycle events
 

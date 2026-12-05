@@ -1,10 +1,22 @@
 package openfl.display._internal;
 
-#if (openfl_flight_web || openfl_flight_desktop_tiles || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_desktop_tiles || openfl_flight_desktop_filters || openfl_flight_desktop_render_shaders)
 /** Adapts the fragment-stage GLSL used by the OpenFL display APIs. **/
 @:noCompletion
 class FlightWebShaderSource
 {
+	public static function renderEventSource(source:String, fragment:Bool, desktop:Bool = false):String
+	{
+		if (~/^\s*#version\s+300\s+es\b/.match(source)) return desktop ? StringTools.ltrim(source) : source;
+		if (desktop && ~/^\s*#version\s+[34]\d\d\s+core\b/.match(source)) return StringTools.ltrim(source);
+		source = ~/^\s*#version[^\r\n]*[\r\n]+/.replace(source, "");
+		source = ~/\bvarying\b/g.replace(source, fragment ? "in" : "out");
+		source = ~/\battribute\b/g.replace(source, "in");
+		source = ~/\btexture2D\b/g.replace(source, "texture");
+		source = ~/\bgl_FragColor\b/g.replace(source, "openfl_fragmentColor");
+		return "#version 300 es\nprecision highp float;\n" + (fragment ? "out vec4 openfl_fragmentColor;\n" : "") + source;
+	}
+
 	public static function filterFragment(source:String, samplerMacro:Bool = false):String
 	{
 		final webGl2 = ~/^\s*#version\s+300\s+es\b/;
