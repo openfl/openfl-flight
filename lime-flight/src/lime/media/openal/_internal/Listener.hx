@@ -1,0 +1,66 @@
+package lime.media.openal._internal;
+
+import lime.math.Vector4;
+import lime.media.openal.AL;
+
+/** Listener and environment settings for one OpenAL context. **/
+@:noCompletion
+class Listener
+{
+	public final position = new Vector4();
+	public final velocity = new Vector4();
+	public final forward = new Vector4(0, 0, -1);
+	public final up = new Vector4(0, 1, 0);
+	public final right = new Vector4(1, 0, 0);
+	public var gain:Float = 1;
+	public var distanceModel:Int = AL.INVERSE_DISTANCE_CLAMPED;
+	public var dopplerFactor:Float = 1;
+	public var dopplerVelocity:Float = 1;
+	public var speedOfSound:Float = 343.3;
+	public var suspended = false;
+
+	public function new() {}
+
+	public function setOrientation(values:Array<Float>):Void
+	{
+		forward.setTo(values[0], values[1], values[2]);
+		up.setTo(values[3], values[4], values[5]);
+		forward.crossProduct(up, right);
+		if (right.normalize() == 0) right.setTo(1, 0, 0);
+	}
+
+	public function attenuation(distance:Float, reference:Float, maximum:Float, rolloff:Float):Float
+	{
+		if (distanceModel == AL.NONE || rolloff == 0) return 1;
+		switch (distanceModel)
+		{
+			case AL.INVERSE_DISTANCE_CLAMPED, AL.LINEAR_DISTANCE_CLAMPED, AL.EXPONENT_DISTANCE_CLAMPED:
+				if (maximum < reference) return 1;
+				distance = Math.min(maximum, Math.max(reference, distance));
+			default:
+		}
+		return switch (distanceModel)
+		{
+			case AL.INVERSE_DISTANCE, AL.INVERSE_DISTANCE_CLAMPED:
+				final divisor = reference + rolloff * (distance - reference);
+				divisor > 0 ? reference / divisor : 1;
+			case AL.LINEAR_DISTANCE, AL.LINEAR_DISTANCE_CLAMPED:
+				maximum == reference ? 1 : Math.max(0, 1 - rolloff * (distance - reference) / (maximum - reference));
+			case AL.EXPONENT_DISTANCE, AL.EXPONENT_DISTANCE_CLAMPED:
+				distance > 0 && reference > 0 ? Math.pow(distance / reference, -rolloff) : 1;
+			default: 1;
+		}
+	}
+
+	public function pitchScale(direction:Vector4, sourceVelocity:Vector4, relative:Bool):Float
+	{
+		final speed = speedOfSound * dopplerVelocity;
+		if (speed <= 0 || dopplerFactor == 0) return 1;
+		final listenerSpeed = relative ? 0 : velocity.dotProduct(direction) * dopplerFactor;
+		final sourceSpeed = sourceVelocity.dotProduct(direction) * dopplerFactor;
+		if (sourceSpeed == listenerSpeed) return 1;
+		// Keep the denominator and numerator positive at the speed of sound.
+		final minimum = speed * 1e-6;
+		return Math.max(minimum, speed + listenerSpeed) / Math.max(minimum, speed + sourceSpeed);
+	}
+}

@@ -357,5 +357,120 @@ class OpenALAudioContext
 	{
 		return AL.sourceUnqueueBuffers(source, nb);
 	}
+
+	public function distanceModel(distanceModel:Int):Void
+	{
+		AL.distanceModel(distanceModel);
+	}
+
+	public function dopplerFactor(value:Float):Void
+	{
+		AL.dopplerFactor(value);
+	}
+
+	public function dopplerVelocity(value:Float):Void
+	{
+		AL.dopplerVelocity(value);
+	}
+
+	public function getBoolean(param:Int):Bool
+	{
+		return AL.getBoolean(param);
+	}
+
+	public function getBooleanv(param:Int, count:Int = 1):Array<Bool>
+	{
+		return AL.getBooleanv(param, count);
+	}
+
+	public function getDouble(param:Int):Float
+	{
+		return AL.getDouble(param);
+	}
+
+	public function getDoublev(param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getDoublev(param, count);
+	}
+
+	public function getFloat(param:Int):Float
+	{
+		return AL.getFloat(param);
+	}
+
+	public function getFloatv(param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getFloatv(param, count);
+	}
+
+	public function getInteger(param:Int):Int
+	{
+		return AL.getInteger(param);
+	}
+
+	public function getListener3f(param:Int):Array<Float>
+	{
+		return AL.getListener3f(param);
+	}
+
+	public function getListener3i(param:Int):Array<Int>
+	{
+		return AL.getListener3i(param);
+	}
+
+	public function getListenerf(param:Int):Float
+	{
+		return AL.getListenerf(param);
+	}
+
+	public function getListenerfv(param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getListenerfv(param, count);
+	}
+
+	public function getListeneri(param:Int):Int
+	{
+		return AL.getListeneri(param);
+	}
+
+	public function getListeneriv(param:Int, count:Int = 1):Array<Int>
+	{
+		return AL.getListeneriv(param, count);
+	}
+
+	public function listener3f(param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		AL.listener3f(param, value1, value2, value3);
+	}
+
+	public function listener3i(param:Int, value1:Int, value2:Int, value3:Int):Void
+	{
+		AL.listener3i(param, value1, value2, value3);
+	}
+
+	public function listenerf(param:Int, value:Float):Void
+	{
+		AL.listenerf(param, value);
+	}
+
+	public function listenerfv(param:Int, values:Array<Float>):Void
+	{
+		AL.listenerfv(param, values);
+	}
+
+	public function listeneri(param:Int, value:Int):Void
+	{
+		AL.listeneri(param, value);
+	}
+
+	public function listeneriv(param:Int, values:Array<Int>):Void
+	{
+		AL.listeneriv(param, values);
+	}
+
+	public function speedOfSound(value:Float):Void
+	{
+		AL.speedOfSound(value);
+	}
 }
 #end

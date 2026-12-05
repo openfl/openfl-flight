@@ -391,6 +391,15 @@ and offsets before and after removing a buffer. Run the Flight probe on SDL
 and Winit with `native-sound-capture.mjs --openal-queue`. It checks frame order
 during live refill and interpolation at the boundaries of a 22.05 kHz loop.
 
+### Lime OpenAL listener
+
+Build `LimeOpenALSpatialProbe` with the same native reference and candidate
+settings. The guarded probe checks context-local position, velocity, gain,
+orientation, distance and Doppler settings. Run the Flight probe on SDL
+and Winit with `native-sound-capture.mjs --openal-spatial`. It checks deferred
+listener updates, stereo channel gains during live playback, distance
+attenuation, source cones, relative coordinates, and Doppler playback length.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

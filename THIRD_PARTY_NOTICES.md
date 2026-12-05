@@ -41,7 +41,7 @@ and math types listed in [Flight Gaps](agents/flight-gaps.md) come from Lime
 enum, controller axis and button values, joystick hat position, browser
 haptic timing, standard browser controller mapping, Howler and Web Audio
 declarations, and the media context selection, HTML5 and Flash audio wrappers,
-and OpenAL lifecycle and source declarations also come from that release.
+and OpenAL lifecycle, source and listener declarations also come from that release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors

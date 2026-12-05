@@ -1,6 +1,7 @@
 package lime.media.openal;
 
 #if (!lime_doc_gen || lime_openal)
+import lime.math.Vector4;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
@@ -112,22 +113,329 @@ class AL
 			setError(INVALID_VALUE);
 			return [];
 		}
-		final value = switch (param)
-		{
-			case DOPPLER_FACTOR, DOPPLER_VELOCITY: 1;
-			case SPEED_OF_SOUND: 343;
-			case DISTANCE_MODEL: INVERSE_DISTANCE_CLAMPED;
-			default:
-				setError(INVALID_ENUM);
-				0;
-		};
-		final result = [value];
+		final result = [getInteger(param)];
 		for (_ in 1...count) result.push(0);
 		return result;
 		#else
 		return null;
 		#end
 	}
+
+	public static function distanceModel(distanceModel:Int):Void
+	{
+		#if openfl_flight_desktop_audio
+		final context = ALC.current;
+		if (context == null) return;
+		switch (distanceModel)
+		{
+			case NONE, INVERSE_DISTANCE, INVERSE_DISTANCE_CLAMPED, LINEAR_DISTANCE, LINEAR_DISTANCE_CLAMPED,
+				EXPONENT_DISTANCE, EXPONENT_DISTANCE_CLAMPED:
+				context.listener.distanceModel = distanceModel;
+				context.updateSpatial();
+			default: setError(INVALID_VALUE);
+		}
+		#end
+	}
+
+	public static function dopplerFactor(value:Float):Void
+	{
+		#if openfl_flight_desktop_audio
+		if (validPositive(value, true) && ALC.current != null)
+		{
+			ALC.current.listener.dopplerFactor = value;
+			ALC.current.updateSpatial();
+		}
+		#end
+	}
+
+	public static function dopplerVelocity(value:Float):Void
+	{
+		#if openfl_flight_desktop_audio
+		if (validPositive(value, true) && ALC.current != null)
+		{
+			ALC.current.listener.dopplerVelocity = value;
+			ALC.current.updateSpatial();
+		}
+		#end
+	}
+
+	public static function speedOfSound(value:Float):Void
+	{
+		#if openfl_flight_desktop_audio
+		if (validPositive(value, false) && ALC.current != null)
+		{
+			ALC.current.listener.speedOfSound = value;
+			ALC.current.updateSpatial();
+		}
+		#end
+	}
+
+	public static function getFloat(param:Int):Float
+	{
+		#if openfl_flight_desktop_audio
+		final listener = ALC.current?.listener;
+		if (listener == null) return 0;
+		return switch (param)
+		{
+			case DOPPLER_FACTOR: listener.dopplerFactor;
+			case DOPPLER_VELOCITY: listener.dopplerVelocity;
+			case SPEED_OF_SOUND: listener.speedOfSound;
+			case DISTANCE_MODEL: listener.distanceModel;
+			default:
+				setError(INVALID_ENUM);
+				0;
+		}
+		#else
+		return 0;
+		#end
+	}
+
+	public static function getDouble(param:Int):Float
+	{
+		return getFloat(param);
+	}
+
+	public static function getInteger(param:Int):Int
+	{
+		return Std.int(getFloat(param));
+	}
+
+	public static function getBoolean(param:Int):Bool
+	{
+		return getFloat(param) != 0;
+	}
+
+	public static function getDoublev(param:Int, count:Int = 1):Array<Float>
+	{
+		return getFloatv(param, count);
+	}
+
+	public static function getFloatv(param:Int, count:Int = 1):Array<Float>
+	{
+		#if openfl_flight_desktop_audio
+		if (ALC.current == null) return [];
+		if (count < 1)
+		{
+			setError(INVALID_VALUE);
+			return [];
+		}
+		return copyValues([getFloat(param)], count);
+		#else
+		return null;
+		#end
+	}
+
+	public static function getBooleanv(param:Int, count:Int = 1):Array<Bool>
+	{
+		final values = getFloatv(param, count);
+		return values == null ? null : [for (value in values) value != 0];
+	}
+
+	public static function listenerf(param:Int, value:Float):Void
+	{
+		#if openfl_flight_desktop_audio
+		final context = ALC.current;
+		if (context == null) return;
+		if (param != GAIN)
+		{
+			setError(INVALID_ENUM);
+			return;
+		}
+		if (!validPositive(value, true)) return;
+		context.listener.gain = value;
+		context.updateSpatial();
+		#end
+	}
+
+	public static function listeneri(param:Int, value:Int):Void
+	{
+		#if openfl_flight_desktop_audio
+		setError(INVALID_ENUM);
+		#end
+	}
+
+	public static function listener3f(param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		#if openfl_flight_desktop_audio
+		final vector = listenerVector(param);
+		if (vector == null) return;
+		if (!Math.isFinite(value1) || !Math.isFinite(value2) || !Math.isFinite(value3))
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		vector.setTo(value1, value2, value3);
+		ALC.current.updateSpatial();
+		#end
+	}
+
+	public static function listener3i(param:Int, value1:Int, value2:Int, value3:Int):Void
+	{
+		listener3f(param, value1, value2, value3);
+	}
+
+	public static function listenerfv(param:Int, values:Array<Float>):Void
+	{
+		#if openfl_flight_desktop_audio
+		final context = ALC.current;
+		if (context == null) return;
+		final count = listenerValueCount(param);
+		if (count == 0 || !validListenerValues(values, count)) return;
+		switch (param)
+		{
+			case GAIN: listenerf(param, values[0]);
+			case POSITION, VELOCITY: listener3f(param, values[0], values[1], values[2]);
+			case ORIENTATION:
+				context.listener.setOrientation(values);
+				context.updateSpatial();
+		}
+		#end
+	}
+
+	public static function listeneriv(param:Int, values:Array<Int>):Void
+	{
+		#if openfl_flight_desktop_audio
+		if (param == GAIN)
+		{
+			setError(INVALID_ENUM);
+			return;
+		}
+		listenerfv(param, values == null ? null : [for (value in values) value * 1.0]);
+		#end
+	}
+
+	public static function getListenerf(param:Int):Float
+	{
+		#if openfl_flight_desktop_audio
+		final listener = ALC.current?.listener;
+		if (listener == null) return 0;
+		if (param == GAIN) return listener.gain;
+		setError(INVALID_ENUM);
+		#end
+		return 0;
+	}
+
+	public static function getListeneri(param:Int):Int
+	{
+		#if openfl_flight_desktop_audio
+		setError(INVALID_ENUM);
+		#end
+		return 0;
+	}
+
+	public static function getListener3f(param:Int):Array<Float>
+	{
+		#if openfl_flight_desktop_audio
+		final vector = listenerVector(param);
+		return vector == null ? [] : vectorValues(vector);
+		#else
+		return null;
+		#end
+	}
+
+	public static function getListener3i(param:Int):Array<Int>
+	{
+		final values = getListener3f(param);
+		return values == null ? null : [for (value in values) Std.int(value)];
+	}
+
+	public static function getListenerfv(param:Int, count:Int = 1):Array<Float>
+	{
+		#if openfl_flight_desktop_audio
+		final listener = ALC.current?.listener;
+		if (listener == null) return [];
+		if (count < 1)
+		{
+			setError(INVALID_VALUE);
+			return [];
+		}
+		return switch (param)
+		{
+			case GAIN: copyValues([listener.gain], count);
+			case POSITION, VELOCITY: copyValues(getListener3f(param), count);
+			case ORIENTATION: copyValues(vectorValues(listener.forward).concat(vectorValues(listener.up)), count);
+			default:
+				setError(INVALID_ENUM);
+				[];
+		}
+		#else
+		return null;
+		#end
+	}
+
+	public static function getListeneriv(param:Int, count:Int = 1):Array<Int>
+	{
+		#if openfl_flight_desktop_audio
+		if (param == GAIN)
+		{
+			setError(INVALID_ENUM);
+			return [];
+		}
+		#end
+		final values = getListenerfv(param, count);
+		return values == null ? null : [for (value in values) Std.int(value)];
+	}
+
+	#if openfl_flight_desktop_audio
+	private static function validPositive(value:Float, allowZero:Bool):Bool
+	{
+		if (Math.isFinite(value) && (value > 0 || allowZero && value == 0)) return true;
+		setError(INVALID_VALUE);
+		return false;
+	}
+
+	private static function listenerVector(param:Int):Vector4
+	{
+		final listener = ALC.current?.listener;
+		if (listener == null) return null;
+		return switch (param)
+		{
+			case POSITION: listener.position;
+			case VELOCITY: listener.velocity;
+			default:
+				setError(INVALID_ENUM);
+				null;
+		}
+	}
+
+	private static function listenerValueCount(param:Int):Int
+	{
+		return switch (param)
+		{
+			case GAIN: 1;
+			case POSITION, VELOCITY: 3;
+			case ORIENTATION: 6;
+			default:
+				setError(INVALID_ENUM);
+				0;
+		}
+	}
+
+	private static function validListenerValues(values:Array<Float>, count:Int):Bool
+	{
+		if (values == null || values.length < count)
+		{
+			setError(INVALID_VALUE);
+			return false;
+		}
+		for (i in 0...count)
+		{
+			if (!Math.isFinite(values[i]))
+			{
+				setError(INVALID_VALUE);
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static function vectorValues(value:Vector4):Array<Float> return [value.x, value.y, value.z];
+
+	private static function copyValues(values:Array<Float>, count:Int):Array<Float>
+	{
+		return [for (i in 0...count) i < values.length ? values[i] : 0];
+	}
+	#end
 
 	public static function getString(param:Int):String
 	{
@@ -306,7 +614,7 @@ class AL
 		#if openfl_flight_desktop_audio_samples
 		final context = ALC.current;
 		if (context == null) return null;
-		final source = new Source();
+		final source = new Source(context.listener);
 		source.setDevicePaused(context.device.paused);
 		context.sources.set(source, true);
 		return new ALSource(source);
@@ -508,7 +816,11 @@ class AL
 			case LOOPING, SOURCE_RELATIVE:
 				if (value != FALSE && value != TRUE) setError(INVALID_VALUE);
 				else if (param == LOOPING) handle.looping = value == TRUE;
-				else handle.relative = value == TRUE;
+				else
+				{
+					handle.relative = value == TRUE;
+					handle.updateSpatial();
+				}
 			default:
 				if (!Std.isOfType(value, Int)) setError(INVALID_VALUE);
 				else writeScalar(handle, param, value);
@@ -536,11 +848,14 @@ class AL
 		}
 		switch (param)
 		{
-			case POSITION: handle.position = [value1, value2, value3];
-			case DIRECTION: handle.direction = [value1, value2, value3];
-			case VELOCITY: handle.velocity = [value1, value2, value3];
-			default: setError(INVALID_ENUM);
+			case POSITION: handle.position.setTo(value1, value2, value3);
+			case DIRECTION: handle.direction.setTo(value1, value2, value3);
+			case VELOCITY: handle.velocity.setTo(value1, value2, value3);
+			default:
+				setError(INVALID_ENUM);
+				return;
 		}
+		handle.updateSpatial();
 		#end
 	}
 
@@ -594,9 +909,9 @@ class AL
 		if (handle == null) return [];
 		return switch (param)
 		{
-			case POSITION: handle.position.copy();
-			case DIRECTION: handle.direction.copy();
-			case VELOCITY: handle.velocity.copy();
+			case POSITION: vectorValues(handle.position);
+			case DIRECTION: vectorValues(handle.direction);
+			case VELOCITY: vectorValues(handle.velocity);
 			default:
 				setError(INVALID_ENUM);
 				[];
@@ -622,7 +937,7 @@ class AL
 		}
 		switch (param)
 		{
-			case PITCH if (value > 0): source.setPitch(value);
+			case PITCH if (value > 0): source.pitch = value;
 			case GAIN: source.gain = value;
 			case MIN_GAIN if (value <= 1): source.minGain = value;
 			case MAX_GAIN if (value <= 1): source.maxGain = value;
@@ -646,9 +961,15 @@ class AL
 					default: Math.floor(value / (buffer.channels * (buffer.bits >> 3))) * 1000.0 / buffer.frequency;
 				}
 				if (!source.seek(offset)) setError(INVALID_VALUE);
-			case PITCH, MIN_GAIN, MAX_GAIN, CONE_INNER_ANGLE, CONE_OUTER_ANGLE, CONE_OUTER_GAIN: setError(INVALID_VALUE);
-			default: setError(INVALID_ENUM);
+				return;
+			case PITCH, MIN_GAIN, MAX_GAIN, CONE_INNER_ANGLE, CONE_OUTER_ANGLE, CONE_OUTER_GAIN:
+				setError(INVALID_VALUE);
+				return;
+			default:
+				setError(INVALID_ENUM);
+				return;
 		}
+		source.updateSpatial();
 	}
 
 	private static function readScalar(source:Source, param:Int):Float

@@ -2,6 +2,7 @@ package lime.media.openal;
 
 #if (!lime_doc_gen || lime_openal)
 import lime.system.CFFIPointer.ManagedHandle;
+import lime.media.openal._internal.Listener;
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.Source;
@@ -259,7 +260,9 @@ class ALC
 	public static function processContext(context:ALContext):Void
 	{
 		final handle = contextHandle(context);
-		if (handle != null) handle.suspended = false;
+		if (handle == null || !handle.listener.suspended) return;
+		handle.listener.suspended = false;
+		handle.updateSpatial();
 	}
 
 	public static function resumeDevice(device:ALDevice):Void
@@ -280,7 +283,7 @@ class ALC
 	public static function suspendContext(context:ALContext):Void
 	{
 		final handle = contextHandle(context);
-		if (handle != null) handle.suspended = true;
+		if (handle != null) handle.listener.suspended = true;
 	}
 
 	private static function deviceHandle(device:ALDevice):DeviceHandle
@@ -372,11 +375,11 @@ private class DeviceHandle extends ManagedHandle
 private class ContextHandle extends ManagedHandle
 {
 	public final device:DeviceHandle;
+	public final listener = new Listener();
 	#if openfl_flight_desktop_audio_samples
 	public final sources:Map<Source, Bool> = [];
 	#end
 	public var closed = false;
-	public var suspended = false;
 	public var alError:Int = 0;
 
 	public function new(device:DeviceHandle)
@@ -391,6 +394,14 @@ private class ContextHandle extends ManagedHandle
 		#if openfl_flight_desktop_audio_samples
 		for (source in sources.keys()) source.dispose();
 		sources.clear();
+		#end
+	}
+
+	public function updateSpatial():Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (!listener.suspended)
+			for (source in sources.keys()) source.updateSpatial();
 		#end
 	}
 }

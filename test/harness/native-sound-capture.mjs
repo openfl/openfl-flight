@@ -11,7 +11,9 @@ const staticOnly = commandLine[0] === '--static';
 const suspend = commandLine[0] === '--suspend';
 const openalStatic = commandLine[0] === '--openal-static';
 const openalQueue = commandLine[0] === '--openal-queue';
-const deviceCapture = suspend || openalStatic || openalQueue;
+const openalSpatial = commandLine[0] === '--openal-spatial';
+const openal = openalStatic || openalQueue || openalSpatial;
+const deviceCapture = suspend || openal;
 if (staticOnly || deviceCapture) commandLine.shift();
 const [command, ...args] = commandLine;
 if (!command) throw new Error('Supply the command for the native audio probe');
@@ -33,7 +35,7 @@ try {
       SDL_AUDIO_FORMAT: 'F32LE',
       SDL_AUDIO_CHANNELS: '2',
       SDL_AUDIO_FREQUENCY: String(sampleRate),
-      ...(openalStatic || openalQueue ? { OPENFL_AL_CAPTURE: '1' } : {}),
+      ...(openal ? { OPENFL_AL_CAPTURE: '1' } : {}),
     },
   });
   timer = setTimeout(() => probe.kill(), 15000);
@@ -44,11 +46,44 @@ try {
   assert.equal(audio.length % 8, 0);
   if (openalStatic) checkOpenALStaticCapture(audio);
   else if (openalQueue) checkOpenALQueueCapture(audio);
+  else if (openalSpatial) checkOpenALSpatialCapture(audio);
   else if (suspend) checkSuspendedCapture(audio);
   else checkSoundCapture(audio);
 } finally {
   clearTimeout(timer);
   await rm(work, { recursive: true, force: true });
+}
+
+function checkOpenALSpatialCapture(audio) {
+  const cone = Math.SQRT1_2 / 16;
+  const levels = [[0, 0.05], [0.05, 0], [0.2, 0], [0.1, 0], [cone, cone], [0, 0.25], [0.375, 0]];
+  const counts = levels.map(() => 0);
+  const order = [];
+  const near = (value, level) => Math.abs(value - level) < 0.0005;
+  let first = -1;
+  let last = -1;
+  for (let offset = 0; offset < audio.length; offset += 8) {
+    const left = audio.readFloatLE(offset);
+    const right = audio.readFloatLE(offset + 4);
+    const phase = levels.findIndex(([l, r]) => near(left, l) && near(right, r));
+    if (phase < 0) {
+      assert(near(left, 0) && near(right, 0), `Unexpected OpenAL spatial gains ${left}/${right}`);
+      continue;
+    }
+    if (order.at(-1) !== phase) order.push(phase);
+    counts[phase]++;
+    if (phase < 4) {
+      if (first < 0) first = offset / 8;
+      last = offset / 8;
+    }
+  }
+  assert.deepEqual(order, [0, 1, 2, 3, 4, 5, 6], 'OpenAL spatial controls took effect out of order');
+  assert(counts[0] >= 8192, 'OpenAL applied an orientation change before the context processed it');
+  assert(counts.slice(0, 4).every(count => count >= 2048), 'A live listener change did not reach the mixer');
+  assert.equal(counts.slice(0, 4).reduce((sum, count) => sum + count), 32768, 'Changing listener settings repeated or skipped PCM');
+  assert.equal(last - first + 1, 32768, 'Changing listener settings interrupted playback');
+  assert.deepEqual(counts.slice(4), [4096, 4096, 8192], 'Cone, relative position or Doppler playback changed duration');
+  console.log('PASS OpenAL spatial capture (live listener, distance and cone gain, relative position and Doppler)');
 }
 
 function checkOpenALQueueCapture(audio) {

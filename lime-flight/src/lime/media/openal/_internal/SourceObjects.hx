@@ -4,6 +4,7 @@ package lime.media.openal._internal;
 import flighthost.AudioVoice;
 import haxe.io.Bytes;
 import haxe.io.Float32Array;
+import lime.math.Vector4;
 import lime.media.openal.AL;
 import lime.system.CFFIPointer.ManagedHandle;
 
@@ -55,13 +56,13 @@ class Source extends ManagedHandle
 	public var state(default, null) = AL.INITIAL;
 	public var currentTime(get, never):Float;
 	public var looping(default, set) = false;
-	public var gain(default, set):Float = 1;
-	public var minGain(default, set):Float = 0;
-	public var maxGain(default, set):Float = 1;
-	public var pitch(default, null):Float = 1;
-	public var position(default, set):Array<Float> = [0.0, 0.0, 0.0];
-	public var direction:Array<Float> = [0.0, 0.0, 0.0];
-	public var velocity:Array<Float> = [0.0, 0.0, 0.0];
+	public var gain:Float = 1;
+	public var minGain:Float = 0;
+	public var maxGain:Float = 1;
+	public var pitch:Float = 1;
+	public final position = new Vector4();
+	public final direction = new Vector4();
+	public final velocity = new Vector4();
 	public var relative = false;
 	public var referenceDistance:Float = 1;
 	public var maxDistance:Float = 3.4028234663852886e38;
@@ -70,15 +71,18 @@ class Source extends ManagedHandle
 	public var outerCone:Float = 360;
 	public var outerGain:Float = 0;
 	private final voice = new AudioVoice();
+	private final listener:Listener;
+	private final displacement = new Vector4();
 	private final spans:Array<{buffer:PCMBuffer, end:Float}> = [];
 	private var endFrame:Float = 0;
 	private var nextOffset:Null<Float>;
 	private var activeOffset:Float = 0;
 	private var devicePaused = false;
 
-	public function new()
+	public function new(listener:Listener)
 	{
 		super();
+		this.listener = listener;
 		voice.onComplete.subscribe(_ -> stop());
 	}
 
@@ -89,7 +93,7 @@ class Source extends ManagedHandle
 		type = buffer == null ? AL.UNDETERMINED : AL.STATIC;
 		if (buffer != null) append(buffer);
 		nextOffset = null;
-		updatePan();
+		updateSpatial();
 	}
 
 	public function enqueue(buffers:Array<PCMBuffer>):Void
@@ -100,7 +104,7 @@ class Source extends ManagedHandle
 		if (restart) stopVoice(offset);
 		type = AL.STREAMING;
 		for (buffer in buffers) append(buffer);
-		updatePan();
+		updateSpatial();
 		if (restart) startVoice(offset);
 		else refresh();
 	}
@@ -345,48 +349,46 @@ class Source extends ManagedHandle
 		return value;
 	}
 
-	private function set_gain(value:Float):Float
+	public function updateSpatial():Void
 	{
-		gain = value;
-		updateGain();
-		return value;
+		if (listener.suspended) return;
+		if (format?.channels != 1)
+		{
+			voice.setGainAndPan(volume(1), 0);
+			voice.pitch = pitch;
+			return;
+		}
+		displacement.copyFrom(position);
+		if (!relative) displacement.decrementBy(listener.position);
+		final distance = displacement.normalize();
+		final distanceGain = listener.attenuation(distance, referenceDistance, maxDistance, rolloff);
+		final sourceGain = volume(distanceGain * coneGain(distance));
+		final azimuth = relative ? displacement.x : displacement.dotProduct(listener.right);
+		final balance = Math.max(-1, Math.min(1, azimuth));
+		final left = Math.sqrt((1 - balance) * 0.5);
+		final right = Math.sqrt((1 + balance) * 0.5);
+		// Encode equal-power stereo gains in Flight's gain and linear balance controls.
+		final pan = balance >= 0 ? 1 - left / right : right / left - 1;
+		voice.setGainAndPan(sourceGain * Math.max(left, right), pan);
+		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
 
-	private function set_minGain(value:Float):Float
+	private function coneGain(distance:Float):Float
 	{
-		minGain = value;
-		updateGain();
-		return value;
+		final facing = direction.length;
+		if (distance == 0 || facing == 0 || (innerCone >= 360 && outerCone >= 360)) return 1;
+		final cosine = Math.max(-1, Math.min(1, -direction.dotProduct(displacement) / facing));
+		final angle = Math.acos(cosine) * 180 / Math.PI;
+		final inner = innerCone * 0.5;
+		final outer = outerCone * 0.5;
+		if (angle <= inner) return 1;
+		if (angle >= outer) return outerGain;
+		return 1 + (outerGain - 1) * (angle - inner) / (outer - inner);
 	}
 
-	private function set_maxGain(value:Float):Float
+	private function volume(attenuation:Float):Float
 	{
-		maxGain = value;
-		updateGain();
-		return value;
-	}
-
-	public function setPitch(value:Float):Void
-	{
-		pitch = value;
-		voice.pitch = value;
-	}
-
-	private function set_position(value:Array<Float>):Array<Float>
-	{
-		position = value;
-		updatePan();
-		return value;
-	}
-
-	private function updateGain():Void
-	{
-		voice.gain = Math.min(maxGain, Math.max(minGain, gain));
-	}
-
-	private function updatePan():Void
-	{
-		voice.pan = format?.channels == 1 ? position[0] : 0;
+		return Math.min(maxGain, Math.max(minGain, gain * attenuation)) * listener.gain;
 	}
 }
 #end

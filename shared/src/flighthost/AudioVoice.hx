@@ -385,6 +385,23 @@ class AudioVoice
 		return pan = value;
 	}
 
+	#if openfl_flight_desktop_audio_samples
+	public function setGainAndPan(gain:Float, pan:Float):Void
+	{
+		if (this.gain == gain && this.pan == pan) return;
+		if (sampleQueue == null)
+		{
+			this.gain = gain;
+			this.pan = pan;
+			return;
+		}
+		pan = Math.max(-1, Math.min(1, pan));
+		@:bypassAccessor this.gain = gain;
+		@:bypassAccessor this.pan = pan;
+		sampleQueue.transform(gain, pan);
+	}
+	#end
+
 	private function set_pitch(value:Float):Float
 	{
 		if (!Math.isFinite(value) || value <= 0) return pitch;
