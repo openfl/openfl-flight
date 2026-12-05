@@ -31,11 +31,16 @@ class FlightCairoBitmapDraw
 	private final context:CairoImageContext;
 	private final bitmapTarget:BitmapData;
 	private final renderer:CairoRenderer;
+	private final rootSource:DisplayObject;
+	private final rootMatrix:Matrix;
 
-	private function new(context:CairoImageContext, bitmapTarget:BitmapData, worldTransform:Matrix, blend:BlendMode, smoothing:Bool)
+	private function new(context:CairoImageContext, bitmapTarget:BitmapData, rootSource:DisplayObject, rootMatrix:Matrix,
+			worldTransform:Matrix, blend:BlendMode, smoothing:Bool)
 	{
 		this.context = context;
 		this.bitmapTarget = bitmapTarget;
+		this.rootSource = rootSource;
+		this.rootMatrix = rootMatrix;
 		renderer = new CairoRenderer(context);
 		renderer.__worldTransform = worldTransform;
 		renderer.__overrideBlendMode = blend;
@@ -65,7 +70,7 @@ class FlightCairoBitmapDraw
 				context.clip();
 			}
 			if (!smoothing) context.setAntialias(1); // CAIRO_ANTIALIAS_NONE
-			new FlightCairoBitmapDraw(context, destination, transform, blend, smoothing).drawNode(source, root, 1, NORMAL);
+			new FlightCairoBitmapDraw(context, destination, source, root, transform, blend, smoothing).drawNode(source, root, 1, NORMAL);
 			context.copyPixels(pixels);
 		}
 		catch (error:Dynamic)
@@ -92,7 +97,7 @@ class FlightCairoBitmapDraw
 			#else
 			source.__graphics != null ||
 			#end
-			source.cacheAsBitmap || source.__mask != null
+			source.cacheAsBitmap
 			|| !(source is Bitmap || source is DisplayObjectContainer || source is Shape))
 			return DRAW_UNSUPPORTED;
 		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
@@ -112,13 +117,15 @@ class FlightCairoBitmapDraw
 	{
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
 		final scrollRect = source.__scrollRect;
+		final mask = source.__mask;
+		final maskMatrix = mask == null ? null : getMaskMatrix(mask);
 		#if openfl_flight_desktop_graphics_raster
 		if (source.__graphics != null && source.__graphics.__visible)
 		{
 			renderer.__setBlendMode(blend);
-			pushScrollRect(scrollRect, matrix);
+			pushClips(scrollRect, matrix, mask, maskMatrix);
 			drawGraphics(source.__graphics, matrix, alpha);
-			popScrollRect(scrollRect);
+			popClips(scrollRect, mask);
 		}
 		#end
 		if (source is Bitmap)
@@ -127,23 +134,23 @@ class FlightCairoBitmapDraw
 			if (bitmap.bitmapData != null && bitmap.bitmapData.__bitmap != null && bitmap.bitmapData.width > 0 && bitmap.bitmapData.height > 0)
 			{
 				renderer.__setBlendMode(blend);
-				pushScrollRect(scrollRect, matrix);
+				pushClips(scrollRect, matrix, mask, maskMatrix);
 				renderer.applyMatrix(matrix);
 				drawImage(bitmap.bitmapData, alpha, renderer.__allowSmoothing && bitmap.smoothing);
-				popScrollRect(scrollRect);
+				popClips(scrollRect, mask);
 				renderer.__setBlendMode(NORMAL);
 			}
 		}
 		if (source.hasEventListener(RenderEvent.RENDER_CAIRO))
 		{
 			renderer.__setBlendMode(blend);
-			pushScrollRect(scrollRect, matrix);
+			pushClips(scrollRect, matrix, mask, maskMatrix);
 			renderer.__renderEvent(source, matrix);
-			popScrollRect(scrollRect);
+			popClips(scrollRect, mask);
 		}
 		if (source.__children != null)
 		{
-			pushScrollRect(scrollRect, matrix);
+			pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
 			{
 				if (!child.visible || child.alpha <= 0 || child.__isMask) continue;
@@ -152,8 +159,32 @@ class FlightCairoBitmapDraw
 				scrollTransform(childMatrix, child.__scrollRect);
 				drawNode(child, childMatrix, alpha * child.alpha, blend);
 			}
-			popScrollRect(scrollRect);
+			popClips(scrollRect, mask);
 		}
+	}
+
+	private function getMaskMatrix(mask:DisplayObject):Matrix
+	{
+		if (mask == rootSource) return rootMatrix;
+		if (mask.stage != null) return mask.__getRenderTransform();
+
+		final local = mask.__transform.clone();
+		scrollTransform(local, mask.__scrollRect);
+		final matrix = local.clone();
+		var ancestor:DisplayObject = mask.parent;
+		while (ancestor != null)
+		{
+			if (ancestor == rootSource)
+			{
+				matrix.concat(rootMatrix);
+				return matrix;
+			}
+			final parentMatrix = ancestor.__transform.clone();
+			scrollTransform(parentMatrix, ancestor.__scrollRect);
+			matrix.concat(parentMatrix);
+			ancestor = ancestor.parent;
+		}
+		return local;
 	}
 
 	private static function scrollTransform(matrix:Matrix, scrollRect:Rectangle):Void
@@ -161,18 +192,29 @@ class FlightCairoBitmapDraw
 		if (scrollRect != null) matrix.__translateTransformed(-scrollRect.x, -scrollRect.y);
 	}
 
-	private function pushScrollRect(scrollRect:Rectangle, matrix:Matrix):Void
+	private function pushClips(scrollRect:Rectangle, matrix:Matrix, mask:DisplayObject, maskMatrix:Matrix):Void
 	{
-		if (scrollRect == null) return;
-		context.save();
-		renderer.applyMatrix(matrix);
-		context.newPath();
-		context.rectangle(scrollRect.x, scrollRect.y, scrollRect.width, scrollRect.height);
-		context.clip();
+		if (scrollRect != null)
+		{
+			context.save();
+			renderer.applyMatrix(matrix);
+			context.newPath();
+			context.rectangle(scrollRect.x, scrollRect.y, scrollRect.width, scrollRect.height);
+			context.clip();
+		}
+		if (mask != null)
+		{
+			context.save();
+			renderer.applyMatrix(maskMatrix);
+			context.newPath();
+			FlightCairoMask.append(context, mask);
+			context.clip();
+		}
 	}
 
-	private function popScrollRect(scrollRect:Rectangle):Void
+	private function popClips(scrollRect:Rectangle, mask:DisplayObject):Void
 	{
+		if (mask != null) context.restore();
 		if (scrollRect != null) context.restore();
 	}
 

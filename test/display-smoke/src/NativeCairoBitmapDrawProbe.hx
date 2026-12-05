@@ -14,7 +14,8 @@ class NativeCairoBitmapDrawProbe
 		#if harness_capture
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
-		final withScroll = Sys.args().contains("--scroll");
+		final withMasks = Sys.args().contains("--mask");
+		final withScroll = withMasks || Sys.args().contains("--scroll");
 		final withGraphics = withScroll || Sys.args().contains("--graphics");
 		final parent = new Sprite();
 		parent.x = 15;
@@ -61,6 +62,28 @@ class NativeCairoBitmapDrawProbe
 				renderer.cairo.fill();
 			});
 			source.addChildAt(shape, 2);
+			if (withMasks)
+			{
+				final relativeMask = new Shape();
+				relativeMask.x = 4;
+				relativeMask.y = 2;
+				relativeMask.graphics.beginFill(0);
+				relativeMask.graphics.moveTo(1, 0);
+				relativeMask.graphics.curveTo(4, 0, 4, 3);
+				relativeMask.graphics.lineTo(1, 3);
+				relativeMask.graphics.lineTo(1, 0);
+				relativeMask.graphics.endFill();
+				relativeMask.addEventListener(RenderEvent.RENDER_CAIRO, _ -> throw "A mask received a drawing callback.");
+				source.addChild(relativeMask);
+				shape.mask = relativeMask;
+
+				final detachedMask = new Shape();
+				detachedMask.x = 2;
+				detachedMask.y = 4;
+				detachedMask.graphics.drawRoundRect(0, 0, 7, 5, 2, 2);
+				detachedMask.graphics.drawCircle(1, 1, 0.5);
+				source.mask = detachedMask;
+			}
 		}
 		source.addEventListener(RenderEvent.RENDER_CAIRO, event -> {
 			final matrix = event.objectMatrix;
@@ -102,7 +125,8 @@ class NativeCairoBitmapDrawProbe
 		final result = lines.join("\n") + "\n";
 		Sys.print(result);
 		#if !harness_capture
-		final expected = withScroll ? "9b2d91c15a289ae7b1ff8e102da3955f4d89c6549686cd378aa9c93dc257ebc0"
+		final expected = withMasks ? "207afeaa2fba7e16d49b1a7517e109ea544a111a260703ac012c295dba7a6857"
+			: withScroll ? "9b2d91c15a289ae7b1ff8e102da3955f4d89c6549686cd378aa9c93dc257ebc0"
 			: withGraphics ? "13f398495ecad90280b2a18eb9b0b447b01b70fb4f7a4d69e2abffb4250e24b2"
 			: "bc944e44cdaf33f7bbbaf91c71dd9e6019678ee9643bde3e2ab2d66dbf4c9a6b";
 		if (haxe.crypto.Sha256.encode(result) != expected)

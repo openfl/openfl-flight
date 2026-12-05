@@ -303,6 +303,10 @@ routers for those paths. The current core programmatic router is close to the
 - [x] The `--scroll` variant adds scroll rectangles on the source Sprite and
   its child Shape. It verifies their callback matrices, nested clips and
   all 360 composited pixels.
+- [x] The `--mask` variant adds a detached rounded mask and a curved mask
+  within the display list. It checks that each mask clips the artwork and
+  Cairo callbacks, preserves scrolled event matrices, and stays out of the
+  callback sequence.
 - [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
   window presentation and the full display list.
 

@@ -120,6 +120,11 @@ class CairoImageContext
 		CairoAbi.lineTo(requireHandle(), x, y);
 	}
 
+	public function quadraticTo(cx:Float, cy:Float, x:Float, y:Float):Void
+	{
+		CairoAbi.quadraticTo(requireHandle(), cx, cy, x, y);
+	}
+
 	public function curveTo(x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float):Void
 	{
 		CairoAbi.curveTo(requireHandle(), x1, y1, x2, y2, x3, y3);
@@ -259,6 +264,9 @@ private extern class CairoAbi
 
 	#if hl @:hlNative("openfl_cairo", "line_to") #else @:native("openfl_cairo_line_to") #end
 	static function lineTo(context:CairoHandle, x:Float, y:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "quadratic_to") #else @:native("openfl_cairo_quadratic_to") #end
+	static function quadraticTo(context:CairoHandle, cx:Float, cy:Float, x:Float, y:Float):Void;
 
 	#if hl @:hlNative("openfl_cairo", "curve_to") #else @:native("openfl_cairo_curve_to") #end
 	static function curveTo(context:CairoHandle, x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float):Void;

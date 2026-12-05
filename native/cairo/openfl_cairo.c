@@ -38,6 +38,8 @@ typedef struct cairo_matrix {
     X(void, close_path, (cairo_t *context)) \
     X(void, move_to, (cairo_t *context, double x, double y)) \
     X(void, line_to, (cairo_t *context, double x, double y)) \
+    X(int, has_current_point, (cairo_t *context)) \
+    X(void, get_current_point, (cairo_t *context, double *x, double *y)) \
     X(void, curve_to, (cairo_t *context, double x1, double y1, double x2, double y2, double x3, double y3)) \
     X(void, arc, (cairo_t *context, double x, double y, double radius, double start, double end)) \
     X(void, rectangle, (cairo_t *context, double x, double y, double width, double height)) \
@@ -249,6 +251,20 @@ DRAW_0(stroke_preserve)
 DRAW_0(paint)
 DRAW_1(paint_with_alpha, double)
 
+void openfl_cairo_quadratic_to(void *handle, double cx, double cy, double x, double y)
+{
+    OpenflCairo *image = handle;
+    double current_x = cx;
+    double current_y = cy;
+    if (image->has_current_point(image->context))
+        image->get_current_point(image->context, &current_x, &current_y);
+    else
+        image->move_to(image->context, cx, cy);
+    const double weight = 2.0 / 3.0;
+    image->curve_to(image->context, current_x + weight * (cx - current_x), current_y + weight * (cy - current_y),
+        x + weight * (cx - x), y + weight * (cy - y), x, y);
+}
+
 void openfl_cairo_curve_to(void *handle, double x1, double y1, double x2, double y2, double x3, double y3)
 {
     OpenflCairo *image = handle;
@@ -298,6 +314,7 @@ DEFINE_PRIM(_VOID, new_path, _BYTES);
 DEFINE_PRIM(_VOID, close_path, _BYTES);
 DEFINE_PRIM(_VOID, move_to, _BYTES _F64 _F64);
 DEFINE_PRIM(_VOID, line_to, _BYTES _F64 _F64);
+DEFINE_PRIM(_VOID, quadratic_to, _BYTES _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, curve_to, _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, arc, _BYTES _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, rectangle, _BYTES _F64 _F64 _F64 _F64);

@@ -24,6 +24,7 @@ void openfl_cairo_new_path(void *context);
 void openfl_cairo_close_path(void *context);
 void openfl_cairo_move_to(void *context, double x, double y);
 void openfl_cairo_line_to(void *context, double x, double y);
+void openfl_cairo_quadratic_to(void *context, double cx, double cy, double x, double y);
 void openfl_cairo_curve_to(void *context, double x1, double y1, double x2, double y2, double x3, double y3);
 void openfl_cairo_arc(void *context, double x, double y, double radius, double start, double end);
 void openfl_cairo_rectangle(void *context, double x, double y, double width, double height);
