@@ -9,6 +9,8 @@ case "${1:-}" in
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --tinted-filters) ready=OPENFL_CAIRO_TINTED_FILTER_READY; shift ;;
+  --bevel) ready=OPENFL_CAIRO_BEVEL_READY; shift ;;
+  --neutral-bevel) ready=OPENFL_CAIRO_BEVEL_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --glow-shadow) ready=OPENFL_CAIRO_GLOW_SHADOW_READY; shift ;;
   --neutral-glow-shadow) ready=OPENFL_CAIRO_GLOW_SHADOW_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --convolution) ready=OPENFL_CAIRO_CONVOLUTION_READY; shift ;;
@@ -137,6 +139,15 @@ case "$ready" in
   OPENFL_CAIRO_TINTED_FILTER_READY)
     check_window 'tinted filters' 190x68 0e7ca85c263e2644ffb51026493dca752704562dd779101c16df840358e2eb60
     printf 'PASS Cairo tinted glow and drop-shadow pixels\n'
+    ;;
+  OPENFL_CAIRO_BEVEL_READY)
+    if [ "$neutral" = true ]; then
+      check_window bevel 138x36 701d41a13e5216fb0e8c2980f67b1c6534387ea8460a05b8a326f673046c16f0
+      printf 'PASS Cairo neutral bevel pixels\n'
+    else
+      check_window bevel 138x36 6aa880bc54906f09aa8f4154515e1b19280e60397acd3e045522176107cad59e 'Flight SDL bevel'
+      printf 'PASS Cairo bevel modes and nested cache invalidation\n'
+    fi
     ;;
   OPENFL_CAIRO_GLOW_SHADOW_READY)
     if [ "$neutral" = true ]; then

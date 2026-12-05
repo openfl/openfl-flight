@@ -27,6 +27,7 @@ import openfl.display.Tilemap;
 import openfl.display.Tileset;
 import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
+import openfl.filters.BevelFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
@@ -81,6 +82,7 @@ class FlightCairoInputs
 {
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
 	private final backgrounds = new ObjectMap<DisplayObject, Null<Int>>();
+	private final bevels = new ObjectMap<BevelFilter, FlightCairoBevel>();
 	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
 	private final glowShadows = new ObjectMap<BitmapFilter, FlightCairoGlowShadow>();
 	private var hasTilemap = false;
@@ -111,6 +113,11 @@ class FlightCairoInputs
 	public function recordConvolution(filter:ConvolutionFilter, revision:FlightCairoConvolution):Void
 	{
 		if (!convolutions.exists(filter)) convolutions.set(filter, revision);
+	}
+
+	public function recordBevel(filter:BevelFilter, revision:FlightCairoBevel):Void
+	{
+		if (!bevels.exists(filter)) bevels.set(filter, revision);
 	}
 
 	public function recordGlowShadow(filter:BitmapFilter, revision:FlightCairoGlowShadow):Void
@@ -145,6 +152,8 @@ class FlightCairoInputs
 			if (!displayObjects.exists(object)) displayObjects.set(object, revision);
 		for (object => color in other.backgrounds)
 			if (!backgrounds.exists(object)) backgrounds.set(object, color);
+		for (filter => revision in other.bevels)
+			if (!bevels.exists(filter)) bevels.set(filter, revision);
 		for (filter => revision in other.convolutions)
 			if (!convolutions.exists(filter)) convolutions.set(filter, revision);
 		for (filter => revision in other.glowShadows)
@@ -164,6 +173,8 @@ class FlightCairoInputs
 			if (object.__desktopCacheRevision != revision.revision || !object.__getRenderTransform().equals(revision.matrix)) return true;
 		for (object => color in backgrounds)
 			if (object.opaqueBackground != color) return true;
+		for (filter => revision in bevels)
+			if (revision.hasChanged(filter)) return true;
 		for (filter => revision in convolutions)
 			if (revision.hasChanged(filter)) return true;
 		for (filter => revision in glowShadows)
@@ -461,7 +472,7 @@ class FlightCairoBitmapDraw
 
 	private static function supportsFilter(filter:BitmapFilter):Bool
 	{
-		if (filter is BlurFilter || filter is ConvolutionFilter) return true;
+		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter) return true;
 		#if openfl_flight_desktop_bitmap_version
 		if (filter is DisplacementMapFilter) return true;
 		#end
@@ -792,6 +803,25 @@ class FlightCairoBitmapDraw
 		final bounds = new Rectangle();
 		source.__getFilterBounds(bounds, basis);
 		if (bounds.isEmpty()) return null;
+		if (source.__filters != null)
+		{
+			var artwork:Rectangle = null;
+			for (filter in source.__filters)
+			{
+				final bevel = Std.downcast(filter, BevelFilter);
+				if (bevel == null || bevel.type == "inner") continue;
+				if (artwork == null)
+				{
+					artwork = new Rectangle();
+					source.__getRenderBounds(artwork, basis);
+				}
+				// Both shifted samples contribute outside the original artwork.
+				final light = FlightCairoBevel.lightOffset(bevel);
+				final expanded = artwork.clone();
+				expanded.inflate(Math.abs(light.x) + Math.ceil(bevel.blurX), Math.abs(light.y) + Math.ceil(bevel.blurY));
+				bounds.copyFrom(bounds.union(expanded));
+			}
+		}
 		final width = Math.ceil((bounds.width + 1) * ratio);
 		final height = Math.ceil((bounds.height + 1) * ratio);
 		final left = bounds.x > 0 ? Math.ceil(bounds.x) : Math.floor(bounds.x);
@@ -845,6 +875,14 @@ class FlightCairoBitmapDraw
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
 					{
+						final bevel = Std.downcast(filter, BevelFilter);
+						if (bevel != null)
+						{
+							final effect = new FlightCairoBevel(bevel);
+							cacheInputs?.recordBevel(bevel, effect);
+							effect.apply(bitmap, prepareOriginal);
+							continue;
+						}
 						final glowShadow = FlightCairoGlowShadow.fromFilter(filter);
 						if (glowShadow != null)
 						{

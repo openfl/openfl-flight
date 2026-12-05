@@ -162,6 +162,8 @@ Legend:
 - [x] `NativeCairoGlowShadowProbe` covers inner and knockout glows and shadows,
   hidden-source shadows, and cache invalidation after live flag and color
   changes. The offscreen probe checks the clipping of a blurred inner glow.
+- [x] `NativeCairoBevelProbe` checks inner, outer, full and knockout bevels,
+  live angle and type changes, and the bounds for a blurred outer bevel.
 - [x] Native displacement uses the same documented edge modes and map
   placement as the browser. `PublicDesktopStageProbe` checks both axes,
   filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,

@@ -720,6 +720,12 @@ and overrides and records the hook sequence with a test backend.
   fixtures match Flight hardware. The guarded OpenFL 9.5.2 fixture covers
   the neutral effect, and the offscreen probe checks that a blurred inner
   knockout glow remains within the source's coverage.
+- The Cairo bevel pass uses Flight's alpha-gradient lighting and the shared
+  Lime-compatible blur. Outer and full bevels reserve space on both sides
+  of the source. The probe compares the neutral bevel with OpenFL 9.5.2 and
+  zero-radius active bevels with Flight SDL. In the 90-degree case the Flight
+  Winit hardware pass reverses the vertical highlight and shadow relative to
+  SDL. Cairo uses SDL's orientation on both window hosts.
 - Cairo display convolution carries a 3×3 software pass with Flight's kernel
   orientation, divisor and bias. The pass uses premultiplied edge colors
   and rescales convolved RGB to the original alpha for `preserveAlpha`, as

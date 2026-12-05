@@ -77,7 +77,7 @@ class FlightCairoGlowShadow
 		for (index in 0...width * height)
 		{
 			final coverage = source.get(index * 4 + 3);
-			mask.push(byte((inner ? 255 - coverage : coverage) * tint));
+			mask.push(FlightCairoFilterPixels.byte((inner ? 255 - coverage : coverage) * tint));
 		}
 		if (blurX > 0 || blurY > 0) BitmapFilterBlur.apply(mask, width, height, blurX, blurY, quality);
 		final drawSource = inner && !hide && !knockout;
@@ -92,9 +92,6 @@ class FlightCairoGlowShadow
 		final fractionX = x - left;
 		final fractionY = y - top;
 		final repeat = Math.max(1, Math.ffloor(strength));
-		final red = color >>> 16 & 255;
-		final green = color >>> 8 & 255;
-		final blue = color & 255;
 		for (row in 0...height)
 		{
 			for (column in 0...width)
@@ -108,12 +105,7 @@ class FlightCairoGlowShadow
 					if (repeat > 1) effect = 255 * (1 - Math.pow(1 - effect / 255, repeat));
 					if (knockout && !hide) effect *= (255 - coverage) / 255;
 				}
-				final opacity = byte(effect);
-				final remainder = drawSource ? (255 - opacity) / 255 : 0;
-				result.set(offset, composite(red, opacity, artwork.get(offset), remainder));
-				result.set(offset + 1, composite(green, opacity, artwork.get(offset + 1), remainder));
-				result.set(offset + 2, composite(blue, opacity, artwork.get(offset + 2), remainder));
-				result.set(offset + 3, byte(opacity + artwork.get(offset + 3) * remainder));
+				FlightCairoFilterPixels.writeOver(result, artwork, offset, color, FlightCairoFilterPixels.byte(effect), drawSource);
 			}
 		}
 		FlightCairoBitmapDraw.writePixels(bitmap, result);
@@ -122,20 +114,14 @@ class FlightCairoGlowShadow
 
 	private static function sample(mask:Array<Int>, width:Int, height:Int, x:Int, y:Int, fx:Float, fy:Float):Float
 	{
-		final first = read(mask, width, height, x, y);
+		final first = FlightCairoFilterPixels.alphaAt(mask, width, height, x, y);
 		if (fx == 0 && fy == 0) return first;
-		final top = first * (1 - fx) + read(mask, width, height, x + 1, y) * fx;
-		final bottom = read(mask, width, height, x, y + 1) * (1 - fx) + read(mask, width, height, x + 1, y + 1) * fx;
+		final top = first * (1 - fx) + FlightCairoFilterPixels.alphaAt(mask, width, height, x + 1, y) * fx;
+		final bottom = FlightCairoFilterPixels.alphaAt(mask, width, height, x, y + 1) * (1 - fx)
+			+ FlightCairoFilterPixels.alphaAt(mask, width, height, x + 1, y + 1) * fx;
 		return top * (1 - fy) + bottom * fy;
 	}
 
-	private static inline function read(mask:Array<Int>, width:Int, height:Int, x:Int, y:Int):Int
-		return x < 0 || x >= width || y < 0 || y >= height ? 0 : mask[y * width + x] & 255;
-
-	private static inline function composite(color:Int, opacity:Int, source:Int, remainder:Float):Int
-		return byte(color * opacity / 255 + source * remainder);
-
-	private static inline function byte(value:Float):Int return Math.round(Math.max(0, Math.min(255, value)));
 	private static inline function finite(value:Float):Float return Math.isFinite(value) ? value : 0;
 }
 #end
