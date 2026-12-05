@@ -631,8 +631,10 @@ and overrides and records the hook sequence with a test backend.
   while drawing the display list. `FlightCairoMask` carries OpenFL's Cairo
   mask path construction and emits paths from the retained Graphics
   commands. The same Cairo clip covers artwork and the callback, including
-  child draws in a masked container. Scale9 shapes, caches and software
-  window presentation remain open.
+  child draws in a masked container. For an explicit color transform, the
+  Cairo pass captures the source callbacks before applying Lime's native
+  color lookup and premultiplication rules to the intermediate. Scale9
+  shapes, caches and software window presentation remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 

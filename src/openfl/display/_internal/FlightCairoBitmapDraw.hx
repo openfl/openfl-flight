@@ -3,6 +3,7 @@ package openfl.display._internal;
 #if (openfl_flight_native_host && (hl || cpp))
 import flighthost.CairoImageContext;
 import haxe.io.Bytes;
+import haxe.io.FPHelper;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.BlendMode;
@@ -14,6 +15,7 @@ import openfl.display.Graphics;
 #end
 import openfl.display.Shape;
 import openfl.events.RenderEvent;
+import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
@@ -47,7 +49,8 @@ class FlightCairoBitmapDraw
 		renderer.__allowSmoothing = smoothing;
 	}
 
-	public static function draw(destination:BitmapData, source:DisplayObject, matrix:Matrix, blend:BlendMode, clip:Rectangle, smoothing:Bool):Bool
+	public static function draw(destination:BitmapData, source:DisplayObject, matrix:Matrix, colorTransform:ColorTransform,
+			blend:BlendMode, clip:Rectangle, smoothing:Bool):Bool
 	{
 		if (destination.width <= 0 || destination.height <= 0 || inspect(source, true) != DRAW_EVENTS) return false;
 		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
@@ -70,7 +73,11 @@ class FlightCairoBitmapDraw
 				context.clip();
 			}
 			if (!smoothing) context.setAntialias(1); // CAIRO_ANTIALIAS_NONE
-			new FlightCairoBitmapDraw(context, destination, source, root, transform, blend, smoothing).drawNode(source, root, 1, NORMAL);
+			final draw = new FlightCairoBitmapDraw(context, destination, source, root, transform, blend, smoothing);
+			if (colorTransform == null)
+				draw.drawNode(source, root, 1, NORMAL);
+			else
+				draw.drawWithColorTransform(source, colorTransform);
 			context.copyPixels(pixels);
 		}
 		catch (error:Dynamic)
@@ -83,6 +90,64 @@ class FlightCairoBitmapDraw
 		context.close();
 		writePixels(destination, pixels);
 		return true;
+	}
+
+	private function drawWithColorTransform(source:DisplayObject, colorTransform:ColorTransform):Void
+	{
+		final bounds = new Rectangle();
+		source.__getBounds(bounds, new Matrix());
+		if (bounds.isEmpty()) return;
+		final copy = new BitmapData(Math.ceil(bounds.width), Math.ceil(bounds.height), true, 0);
+		try
+		{
+			copy.draw(source, new Matrix(1, 0, 0, 1, -bounds.x, -bounds.y));
+			transformColors(copy, colorTransform);
+			final placement = new Matrix(1, 0, 0, 1, bounds.x, bounds.y);
+			placement.concat(rootMatrix);
+			renderer.__setBlendMode(NORMAL);
+			renderer.applyMatrix(placement);
+			drawImage(copy, 1, renderer.__allowSmoothing);
+		}
+		catch (error:Dynamic)
+		{
+			copy.dispose();
+			throw error;
+		}
+		copy.dispose();
+	}
+
+	private static function transformColors(bitmap:BitmapData, transform:ColorTransform):Void
+	{
+		final red = colorTable(transform.redMultiplier, transform.redOffset);
+		final green = colorTable(transform.greenMultiplier, transform.greenOffset);
+		final blue = colorTable(transform.blueMultiplier, transform.blueOffset);
+		final alpha = colorTable(transform.alphaMultiplier, transform.alphaOffset);
+		alpha[0] = 0;
+		for (y in 0...bitmap.height)
+		{
+			for (x in 0...bitmap.width)
+			{
+				final source = bitmap.getPixel32(x, y);
+				final opacity = alpha[source >>> 24];
+				final r = premultiplyColor(red[(source >>> 16) & 0xFF], opacity);
+				final g = premultiplyColor(green[(source >>> 8) & 0xFF], opacity);
+				final b = premultiplyColor(blue[source & 0xFF], opacity);
+				BitmapStorage.write(bitmap.__bitmap, x, y, (r << 24) | (g << 16) | (b << 8) | opacity);
+			}
+		}
+	}
+
+	private static inline function premultiplyColor(channel:Int, alpha:Int):Int
+	{
+		// Lime's native color transform quantizes the premultiplied result on the (alpha + 1) boundary.
+		return Std.int((channel * (alpha + 1) - 1) / 255);
+	}
+
+	private static function colorTable(multiplier:Float, offset:Float):Array<Int>
+	{
+		final singleMultiplier = FPHelper.i32ToFloat(FPHelper.floatToI32(multiplier));
+		final singleOffset = FPHelper.i32ToFloat(FPHelper.floatToI32(offset / 255)) * 255;
+		return [for (i in 0...256) Math.floor(Math.max(0, Math.min(255, i * singleMultiplier + singleOffset)))];
 	}
 
 	private static inline var DRAW_UNSUPPORTED = -1;

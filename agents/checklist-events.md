@@ -307,6 +307,9 @@ routers for those paths. The current core programmatic router is close to the
   within the display list. It checks that each mask clips the artwork and
   Cairo callbacks, preserves scrolled event matrices, and stays out of the
   callback sequence.
+- [x] The `--color` variant verifies callbacks on the color-transform
+  intermediate, the explicit multiply blend, and transparent clear pixels.
+  It also runs with `--scroll` or `--mask` to compare the combined operations.
 - [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
   window presentation and the full display list.
 
