@@ -79,6 +79,9 @@ class ExtraParamsMacro
 			Compiler.define("openfl_flight_desktop_audio");
 		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_audio_samples.h"])))
 			Compiler.define("openfl_flight_desktop_audio_samples");
+		final bitmapHeader = Path.join([root, "native/include/openfl_desktop_bitmap.h"]);
+		if (sys.FileSystem.exists(bitmapHeader) && sys.io.File.getContent(bitmapHeader).indexOf("openfl_desktop_bitmap_version(") != -1)
+			Compiler.define("openfl_flight_desktop_bitmap_version");
 		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{
 			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);

@@ -38,6 +38,11 @@ private typedef ColorScaleBias =
 @:noCompletion
 class NativeBitmapOperations
 {
+	#if openfl_flight_desktop_bitmap_version
+	public static inline function getVersion(bitmap:BitmapHandle):Int
+		return BitmapAbi.getVersion(bitmap);
+	#end
+
 	public static function createBitmapRegion(bitmap:BitmapHandle, x:Float = 0, y:Float = 0, ?width:Float, ?height:Float):BitmapRegion
 	{
 		return BitmapRegion.create(bitmap, [Std.int(x), Std.int(y), width == null ? null : Std.int(width), height == null ? null : Std.int(height)]);
@@ -151,6 +156,11 @@ private typedef EncodedBitmap = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
 @:unreflective
 private extern class BitmapAbi
 {
+	#if openfl_flight_desktop_bitmap_version
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_version") #else @:native("openfl_desktop_bitmap_version") #end
+	static function getVersion(bitmap:BitmapHandle):Int;
+	#end
+
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_operation") #else @:native("openfl_desktop_bitmap_operation") #end
 	static function operation(source:BitmapHandle, dest:BitmapHandle, map:BitmapHandle, data:BitmapBytes, length:Int,
 		output:BitmapBytes, outputLength:Int):Int;

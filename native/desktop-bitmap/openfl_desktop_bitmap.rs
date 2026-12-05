@@ -8,6 +8,12 @@ use flight_sdk::Ref;
 use serde_json::Value;
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_version(bitmap: *const Ref<Bitmap>) -> u32 {
+    let Some(bitmap) = (unsafe { bitmap.as_ref() }) else { return 0; };
+    bitmap.read().unwrap_or_else(std::sync::PoisonError::into_inner).version
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_bitmap_texture_smoothing(texture: *const c_void, smoothing: bool) {
     let Some(texture) = (unsafe { texture.cast::<Ref<Texture>>().as_ref() }) else { return };
     let mut texture = texture.write().unwrap_or_else(std::sync::PoisonError::into_inner);

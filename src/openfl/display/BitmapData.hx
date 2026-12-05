@@ -100,6 +100,9 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __asset:Bool;
 	@:noCompletion private var __blendMode:BlendMode;
 	@:noCompletion private var __bitmap:FlightBitmapHandle;
+	#if openfl_flight_desktop_bitmap_version
+	private var __nativeBitmapGeneration:Int = 0;
+	#end
 	@:noCompletion private var __bitmapUsers:Array<Bitmap>;
 	@:noCompletion private var __drawableType:Any;
 	@:noCompletion private var __flightBitmap(get, never):FlightBitmapHandle;
@@ -1519,6 +1522,9 @@ class BitmapData implements IBitmapDrawable
 	{
 		BitmapStorage.dispose(__bitmap);
 		__bitmap = bitmap;
+		#if openfl_flight_desktop_bitmap_version
+		__nativeBitmapGeneration++;
+		#end
 		if (bitmap != null)
 			for (sprite in __bitmapUsers.copy()) sprite.__syncBitmapData();
 	}

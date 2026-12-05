@@ -646,6 +646,13 @@ and overrides and records the hook sequence with a test backend.
   `NativeCairoCachedRenderEventProbe` checks translation reuse, descendant
   changes, a custom cache matrix, and both cached and filtered pixels. It
   also checks repeated draws of a detached subtree into BitmapData.
+- The desktop bitmap binding exposes Flight's pixel version. A Cairo
+  cache records these versions and carries dependencies forward when it
+  composites another cache. BitmapData handle replacements also invalidate
+  the recorded input. `NativeCairoBitmapCacheProbe` checks an in-place
+  pixel change under two cache levels and subsequent reuse after translation.
+  Software windows with older desktop packages retain the earlier scene
+  fallback for cached Bitmap children.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame
@@ -653,9 +660,8 @@ and overrides and records the hook sequence with a test backend.
   `NativeCairoStageProbe` checks the callback matrix, the active window
   context, and the displayed pixels of a primary window and a secondary
   `NativeWindow` after independent resizes and subsequent frame changes.
-  Unsupported display lists use Flight's normal scene path. Cairo caches
-  containing bitmap inputs, additional filters and drawable types, and
-  redraw scheduling remain open.
+  Unsupported display lists use Flight's normal scene path. Additional
+  Cairo filters and drawable types, and redraw scheduling remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 

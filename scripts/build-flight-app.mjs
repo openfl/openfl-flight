@@ -41,6 +41,9 @@ try {
       args.push('-D', 'openfl_flight_desktop_audio');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_audio_samples.h')))
       args.push('-D', 'openfl_flight_desktop_audio_samples');
+    const bitmapHeader = path.join(flight, 'native/include/openfl_desktop_bitmap.h');
+    if (existsSync(bitmapHeader) && readFileSync(bitmapHeader, 'utf8').includes('openfl_desktop_bitmap_version('))
+      args.push('-D', 'openfl_flight_desktop_bitmap_version');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_dialog.h')))
       args.push('-D', 'openfl_flight_desktop_dialog');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))

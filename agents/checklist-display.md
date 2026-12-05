@@ -254,6 +254,9 @@ Legend:
   deliver render callbacks when the cache rebuilds. The Cairo cache probe
   compares Stage and BitmapData pixels for a custom cache matrix and a
   color-matrix filter.
+- [x] Native Cairo caches track BitmapData source versions through nested
+  caches. The bitmap cache probe checks an in-place pixel edit, a nested
+  color-matrix filter, and cache reuse after translation against OpenFL 9.5.2.
 
 ### Focus and keyboard
 
