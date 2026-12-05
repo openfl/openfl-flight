@@ -1007,6 +1007,9 @@ private typedef GraphicsCommandRecord =
 			final source = __shapeSegments[index];
 			final shape = FlightShape.createShape();
 			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
+			#if openfl_flight_web
+			__setScale9TriangleTextureBounds(shape.data.commands, bounds);
+			#end
 			shape.blendMode = source.blendMode;
 			FlightNode.invalidateContent(shape);
 			FlightWebGraphicsShaders.copyScale9(source, shape);
@@ -1018,6 +1021,38 @@ private typedef GraphicsCommandRecord =
 		__scale9Source = sourceNode;
 		__setScale9SourceVisible(false);
 	}
+
+	#if openfl_flight_web
+	private static function __setScale9TriangleTextureBounds(commands:Array<Dynamic>, bounds:Rectangle):Void
+	{
+		var index = 0;
+		while (index < commands.length)
+		{
+			var length:Int = commands[index + 1];
+			if (commands[index] == "drawTriangles" && commands[index + 4] != null)
+			{
+				final vertices:Array<Float> = commands[index + 2];
+				final uvt:Array<Float> = commands[index + 4];
+				final stride = uvt.length == vertices.length ? 2 : 3;
+				var uv = 0;
+				while (uv + 1 < uvt.length)
+				{
+					if (uvt[uv] > 1 || uvt[uv + 1] > 1)
+					{
+						// Canvas uses a pattern the size of the original graphics bounds for these vertices.
+						commands.insert(index + 2 + length, Std.int(bounds.width));
+						commands.insert(index + 3 + length, Std.int(bounds.height));
+						length += 2;
+						commands[index + 1] = length;
+						break;
+					}
+					uv += stride;
+				}
+			}
+			index += length + 2;
+		}
+	}
+	#end
 
 	private function __clearScale9():Void
 	{

@@ -38,6 +38,7 @@ const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const displayListContainment = process.argv[3] === '--display-list-containment';
 const wholeTransformAssignment = process.argv[3] === '--whole-transform-assignment';
+const scale9TrianglePaint = process.argv[3] === '--scale9-triangle-paint';
 const textFieldCommit = process.argv[3] === '--text-field-commit';
 const embeddedFont = process.argv[3] === '--embedded-font';
 const royaleFont = process.argv[3] === '--royale-font';
@@ -105,7 +106,8 @@ try {
 
   if (!as3Startup && !haxeflixel) {
     await send('Emulation.setDeviceMetricsOverride', {
-      width: publicStageTouch || publicStageContact ? 240 : 160, height: publicStageTouch || publicStageContact ? 140 : 100,
+      width: publicStageTouch || publicStageContact ? 240 : 160,
+      height: publicStageTouch || publicStageContact || scale9TrianglePaint ? 140 : 100,
       deviceScaleFactor, mobile: false
     });
   }
@@ -311,6 +313,16 @@ try {
     assert.deepEqual(JSON.parse(result), fixture.transformAssignment);
     console.log(result);
     console.log('PASS whole Transform assignment');
+  } else if (scale9TrianglePaint) {
+    const bounds = await until(() => evaluate(`document.body?.dataset.triangleOverlap === 'ready'
+      ? document.querySelector('canvas')?.getBoundingClientRect().toJSON() : null`), 'Scale9 triangle pixels');
+    const { browser } = JSON.parse(await readFile(new URL('../fixtures/display/scale9-triangle-paint.json', import.meta.url), 'utf8'));
+    const pixels = await evaluateScreenshot(send, evaluate, `${JSON.stringify(browser.samples)}.map(([x, y]) =>
+      Array.from(context.getImageData(x + ${bounds.x}, y + ${bounds.y}, 1, 1).data).slice(0, 3)
+        .map(value => value.toString(16).padStart(2, '0')).join('').toUpperCase())`);
+    assert.deepEqual(pixels, browser.samples.map(([, , color]) => color));
+    console.log(JSON.stringify(pixels));
+    console.log('PASS scale9 triangle paint');
   } else if (textFieldCommit) {
     const trace = await until(() => evaluate('document.body?.dataset.textCommit'), 'Public TextField committed input order');
     for (const event of JSON.parse(trace)) console.log(`text-commit ${event}`);

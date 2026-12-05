@@ -1,7 +1,7 @@
 diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene2d-canvas/src/canvasShapeCommands.ts
 --- a/packages/scene2d-canvas/src/canvasShapeCommands.ts
 +++ b/packages/scene2d-canvas/src/canvasShapeCommands.ts
-@@ -7,7 +7,9 @@
+@@ -7,7 +7,9 @@ import {
    defaultShapeBoundsDrawPath,
    defaultShapeBoundsDrawRectangle,
    defaultShapeBoundsDrawRoundedRectangle,
@@ -11,7 +11,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
    defaultShapeBoundsLineStyle,
    defaultShapeBoundsLineTo,
    defaultShapeBoundsMoveTo,
-@@ -15,7 +17,7 @@
+@@ -15,15 +17,17 @@ import {
    normalizeShapeStrokeMiterLimit,
    normalizeShapeStrokeWidth,
  } from '@flighthq/shape/contract';
@@ -19,8 +19,18 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
 +import type { LineScaleMode, ShapeCommandToken } from '@flighthq/shape/contract';
  import { getTextureViewSize } from '@flighthq/texture/contract';
  import type { Texture } from '@flighthq/texture/contract';
++import { getSurfaceHandle } from '@flighthq/surface/contract';
 
-@@ -282,6 +284,69 @@
+ import type { CanvasShapeCommand } from './types/CanvasShape.ts';
+
+ const _fillMatrixInverse: Matrix = createMatrix();
+
+ import { createBitmapPattern, createGradientPattern } from './canvasFillPattern.ts';
++import { acquireCanvasSurface, destroyCanvasSurfaceOwned } from './canvasRenderSurface.ts';
+ import { resolveCanvasTextureWindowSource } from './canvasTextureWindowSource.ts';
+
+ export const canvasBeginTextureFill: CanvasShapeCommand<'beginTextureFill'> = {
+@@ -282,6 +286,84 @@ export const canvasDrawPath: CanvasShapeCommand<'drawPath'> = {
    },
  };
 
@@ -34,63 +44,78 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
 +    const uvt = buf[start + 2] as readonly number[] | null;
 +    const bitmap = state.bitmapSrc;
 +    if (uvt !== null && bitmap === null) return;
++    const useGraphicsBounds = buf[start - 1] === 6;
++    const width = useGraphicsBounds ? buf[start + 4] as number : state.bitmapW;
++    const height = useGraphicsBounds ? buf[start + 5] as number : state.bitmapH;
++    const surface = useGraphicsBounds && width > 0 && height > 0
++      ? acquireCanvasSurface(state.canvasTextureResolvers.canvasHost, width, height) : null;
++    if (useGraphicsBounds && surface === null) return;
++    const image = surface === null ? bitmap : getSurfaceHandle(surface) as CanvasImageSource;
 +
-+    context.fillStyle = state.fillStyle;
-+    forEachShapeTriangle(buf as ShapeCommandToken[], start, (vertices, a, b, c) => {
-+      const path = new Path2D();
-+      path.moveTo(vertices[a], vertices[a + 1]);
-+      path.lineTo(vertices[b], vertices[b + 1]);
-+      path.lineTo(vertices[c], vertices[c + 1]);
-+      path.closePath();
-+      if (uvt === null) {
-+        if (state.fillMatrix === null || state.fillMatrixInverse === null) {
-+          context.fill(path);
-+        } else {
-+          const matrix = state.fillMatrix;
-+          const inverse = state.fillMatrixInverse;
-+          const texturePath = new Path2D();
-+          texturePath.addPath(path, { a: inverse.a, b: inverse.b, c: inverse.c, d: inverse.d, e: inverse.tx, f: inverse.ty });
-+          context.save();
-+          context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
-+          context.fill(texturePath);
-+          context.restore();
-+        }
-+        return;
++    try {
++      if (surface !== null) {
++        surface.context.fillStyle = state.fillStyle;
++        surface.context.fillRect(0, 0, width, height);
 +      }
-+      if (bitmap === null) return;
-+      const stride = uvt.length === vertices.length ? 2 : 3;
-+      const i = a / 2 * stride;
-+      const j = b / 2 * stride;
-+      const k = c / 2 * stride;
-+      const u = uvt[i] * state.bitmapW;
-+      const v = uvt[i + 1] * state.bitmapH;
-+      const du1 = uvt[j] * state.bitmapW - u;
-+      const du2 = uvt[k] * state.bitmapW - u;
-+      const dv1 = uvt[j + 1] * state.bitmapH - v;
-+      const dv2 = uvt[k + 1] * state.bitmapH - v;
-+      const determinant = du1 * dv2 - du2 * dv1;
-+      if (!Number.isFinite(determinant) || determinant === 0) return;
-+      const dx1 = vertices[b] - vertices[a];
-+      const dx2 = vertices[c] - vertices[a];
-+      const dy1 = vertices[b + 1] - vertices[a + 1];
-+      const dy2 = vertices[c + 1] - vertices[a + 1];
-+      const m11 = (dx1 * dv2 - dx2 * dv1) / determinant;
-+      const m12 = (dy1 * dv2 - dy2 * dv1) / determinant;
-+      const m21 = (dx2 * du1 - dx1 * du2) / determinant;
-+      const m22 = (dy2 * du1 - dy1 * du2) / determinant;
-+      context.save();
-+      context.clip(path);
-+      context.transform(m11, m12, m21, m22, vertices[a] - m11 * u - m21 * v, vertices[a + 1] - m12 * u - m22 * v);
-+      context.drawImage(bitmap, 0, 0, state.bitmapW, state.bitmapH);
-+      context.restore();
-+    });
++      context.fillStyle = state.fillStyle;
++      forEachShapeTriangle(buf as ShapeCommandToken[], start, (vertices, a, b, c) => {
++        const path = new Path2D();
++        path.moveTo(vertices[a], vertices[a + 1]);
++        path.lineTo(vertices[b], vertices[b + 1]);
++        path.lineTo(vertices[c], vertices[c + 1]);
++        path.closePath();
++        if (uvt === null) {
++          if (state.fillMatrix === null || state.fillMatrixInverse === null) {
++            context.fill(path);
++          } else {
++            const matrix = state.fillMatrix;
++            const inverse = state.fillMatrixInverse;
++            const texturePath = new Path2D();
++            texturePath.addPath(path, { a: inverse.a, b: inverse.b, c: inverse.c, d: inverse.d, e: inverse.tx, f: inverse.ty });
++            context.save();
++            context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
++            context.fill(texturePath);
++            context.restore();
++          }
++          return;
++        }
++        if (bitmap === null) return;
++        const stride = uvt.length === vertices.length ? 2 : 3;
++        const i = a / 2 * stride;
++        const j = b / 2 * stride;
++        const k = c / 2 * stride;
++        const u = uvt[i] * width;
++        const v = uvt[i + 1] * height;
++        const du1 = uvt[j] * width - u;
++        const du2 = uvt[k] * width - u;
++        const dv1 = uvt[j + 1] * height - v;
++        const dv2 = uvt[k + 1] * height - v;
++        const determinant = du1 * dv2 - du2 * dv1;
++        if (!Number.isFinite(determinant) || determinant === 0) return;
++        const dx1 = vertices[b] - vertices[a];
++        const dx2 = vertices[c] - vertices[a];
++        const dy1 = vertices[b + 1] - vertices[a + 1];
++        const dy2 = vertices[c + 1] - vertices[a + 1];
++        const m11 = (dx1 * dv2 - dx2 * dv1) / determinant;
++        const m12 = (dy1 * dv2 - dy2 * dv1) / determinant;
++        const m21 = (dx2 * du1 - dx1 * du2) / determinant;
++        const m22 = (dy2 * du1 - dy1 * du2) / determinant;
++        context.save();
++        context.clip(path);
++        context.transform(m11, m12, m21, m22, vertices[a] - m11 * u - m21 * v, vertices[a + 1] - m12 * u - m22 * v);
++        if (image !== null) context.drawImage(image, 0, 0, width, height);
++        context.restore();
++      });
++    } finally {
++      if (surface !== null) destroyCanvasSurfaceOwned(surface);
++    }
 +  },
 +};
 +
  export const canvasDrawRectangle: CanvasShapeCommand<'drawRectangle'> = {
    fillBounds: defaultShapeBoundsDrawRectangle,
    key: 'drawRectangle',
-@@ -484,6 +549,7 @@
+@@ -484,6 +566,7 @@ export const canvasShapeCommands: CanvasShapeCommand<any>[] = [
    canvasDrawPath,
    canvasDrawRectangle,
    canvasDrawRoundedRectangle,

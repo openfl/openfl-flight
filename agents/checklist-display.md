@@ -57,8 +57,7 @@ Legend:
   repeating and nonrepeating textures and a translated fill matrix.
   Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
   clearing the parent, and a parent shader uniform change. Scale9 shader
-  fills, textured strokes, and Winit display shaders remain open. Triangle
-  coverage still needs UVs outside the unit square and overlapping faces.
+  fills, textured strokes, and Winit display shaders remain open.
 - [x] Padded linear scale9 gradients map their endpoints across the owner's
   grid. Guarded OpenFL 9.5.2, Chromium Canvas and WebGL, SDL GLX/EGL, and
   Winit captures cover two gradient directions in one drawing with solid
@@ -76,6 +75,16 @@ Legend:
   Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
   inside the unit square. The Stage fixture also checks face culling and
   local bounds on an unindexed triangle.
+- [x] Scale9 triangles composite overlapping solid and textured faces in draw
+  order. When any U or V exceeds one, the texture uses the original graphics
+  bounds. The [triangle paint fixture](../test/fixtures/display/scale9-triangle-paint.json)
+  covers negative coordinates, UVT, repeat, and transparent Canvas edges or
+  padded Cairo edges. The Stage probe checks Chromium Canvas and WebGL,
+  SDL GLX and EGL, and Winit at texel interiors.
+- [ ] **Owner builder2.** Match Cairo's nearest-neighbor choice on exact texel
+  boundaries and its coverage along shared textured triangle edges. The
+  current native rasterizer can choose the neighboring texel at a boundary
+  and the SDL cache composite can interpolate adjacent colors.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for

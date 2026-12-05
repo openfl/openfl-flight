@@ -801,6 +801,15 @@ a Neko pass or certify cpp.
   fullscreen source-rectangle transforms. It passes the resulting matrix to
   Flight's scene renderer and uses the inverse for host input coordinates.
 
+- **Scale9 triangle texture coordinates**: OpenFL's Canvas and Cairo paths use
+  the original graphics bounds as the texture coordinate basis when any U or V
+  exceeds one. The [OpenFL web bridge](../src/openfl/display/Graphics.hx) passes
+  those dimensions to the [Flight Canvas renderer](../scripts/flight-canvas-triangles-web.patch),
+  which tiles a temporary surface through the original fill pattern. The
+  [desktop mapper](../native/desktop-graphics/openfl_desktop_graphics.rs) converts
+  the UVs to Flight's bitmap-size basis while retaining the native repeat and
+  pad behavior. The authored commands still serve hit tests and bounds.
+
 - **Native gamepad attachment**: `native/desktop-gamepad` observes events from
   the desktop package's bundled SDL gamepad subsystem on the shared SDL and
   Winit host. The HashLink and hxcpp bridge enumerates controllers and forwards

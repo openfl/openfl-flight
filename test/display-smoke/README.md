@@ -73,6 +73,21 @@ The public Stage input gate also reads the displayed X11 cursor after
 pointer and keyboard input. Its helper requires a C compiler with the X11
 and XFixes headers and libraries.
 
+## Scale9 triangle paint smoke
+
+Build `StageScale9TriangleOverlapProbe` with `scripts/build-flight-app.mjs`.
+Run `check-browser.mjs` with `--scale9-triangle-paint` and the served URL.
+Use `?canvas` for the Canvas route and `?webgl` for WebGL. Run the native
+probe under Xvfb with `check-native-scale9-triangles.sh` on SDL and Winit.
+
+```sh
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-scale9-triangles.sh \
+  hl build/scale9-triangle/hl/app.hl
+```
+
+The fixture records guarded OpenFL Canvas and Cairo pixels for overlapping
+faces, UVT, texture wrapping, and the extent of a nonrepeating texture.
+
 ## SDL and Winit gamepad smoke
 
 Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the

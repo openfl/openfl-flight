@@ -229,13 +229,14 @@ fn scale9_fill_bounds(mut commands: &[ShapeCommandToken]) -> Option<Rectangle> {
     (get_path_bounds(&path, &mut bounds) && bounds.width > 0.0 && bounds.height > 0.0).then_some(bounds)
 }
 
-fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &[ShapeCommandToken]) -> Option<Matrix> {
+fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &mut [ShapeCommandToken], bounds: &Rectangle) -> Option<Matrix> {
     let ShapeCommandToken::Texture(texture) = source.get(2)? else { return None; };
     let bitmap_source = get_texture_source(&*texture.read().ok()?)?;
     let pixels = bitmap_source.read().ok()?;
     let bitmap = (&*pixels as &dyn Any).downcast_ref::<Bitmap>()?;
     let (width, height) = (f64::from(bitmap.width), f64::from(bitmap.height));
     if width == 0.0 || height == 0.0 { return None; }
+    map_scale9_triangle_uvs(&mut mapped[4..], bounds.width.trunc() / width, bounds.height.trunc() / height);
     let before = scale9_fill_bounds(&source[4..])?;
     let after = scale9_fill_bounds(&mapped[4..])?;
     let sx = after.width / before.width;
@@ -248,6 +249,29 @@ fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &[ShapeCommandTo
             matrix.tx * sx + dx, matrix.ty * sy + dy),
         _ => create_matrix(sx, 0.0, 0.0, sy, dx, dy),
     })
+}
+
+fn map_scale9_triangle_uvs(mut commands: &mut [ShapeCommandToken], scale_u: f64, scale_v: f64) {
+    use ShapeCommandToken::{Number, Numbers, String as Name};
+    while let [Name(name), Number(count), ..] = commands {
+        let end = 2 + *count as usize;
+        if end > commands.len() { return; }
+        if let [Name(name), _, Numbers(vertices), _, Numbers(uvt), _] = &mut commands[..end]
+            && name == "drawTriangles"
+        {
+            let stride = if vertices.values.len() == uvt.values.len() { 2 } else { 3 };
+            // Cairo uses the original graphics bounds as the texture coordinate basis when any U or V exceeds one.
+            if uvt.values.chunks(stride).any(|uv| uv.iter().take(2).any(|value| *value > 1.0)) {
+                for uv in uvt.values.chunks_mut(stride) {
+                    if let [u, v, ..] = uv {
+                        *u *= scale_u;
+                        *v *= scale_v;
+                    }
+                }
+            }
+        }
+        commands = &mut commands[end..];
+    }
 }
 
 fn map_scale9_linear_gradient(matrix: &ShapeCommandToken, mapper: &ShapeScale9Mapper) -> Matrix {
@@ -292,7 +316,7 @@ fn map_scale9_radial_gradient(matrix: &ShapeCommandToken, focal: f64, mapper: &S
     (create_matrix(a, b, -b, a, center_x, center_y), ratio)
 }
 
-fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper) {
+fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper, bounds: &Rectangle) {
     let mut start = None;
     let mut fills = Vec::new();
     let mut index = 0;
@@ -324,7 +348,7 @@ fn map_scale9_fills(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandT
     }
     if let Some(begin) = start { fills.push(begin..index); }
     for fill in fills.into_iter().rev() {
-        if let Some(matrix) = map_scale9_bitmap_fill(&source[fill.clone()], &mapped[fill.clone()]) {
+        if let Some(matrix) = map_scale9_bitmap_fill(&source[fill.clone()], &mut mapped[fill.clone()], bounds) {
             mapped[fill.start + 1] = ShapeCommandToken::Number(3.0);
             mapped[fill.start + 3] = ShapeCommandToken::Matrix(matrix);
             // The native reference extends a nonrepeating scale9 paint at the edge.
@@ -353,7 +377,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
             let source = source.read().unwrap();
             let mut target = target.write().unwrap();
             map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper);
-            map_scale9_fills(&mut target.data.commands, &source.data.commands, &mapper);
+            map_scale9_fills(&mut target.data.commands, &source.data.commands, &mapper, bounds);
         }
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()
