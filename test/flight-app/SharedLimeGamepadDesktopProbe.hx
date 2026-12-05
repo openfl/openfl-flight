@@ -16,6 +16,9 @@ class SharedLimeGamepadDesktopProbe
 		#end
 		final limeApp = new DesktopGamepadApplication();
 		final direct:Array<String> = [];
+		final controlFrames:Array<Int> = [];
+		final subframe = Sys.getEnv("OPENFL_GAMEPAD_FIXTURE_SUBFRAME") != null;
+		var frame = 0;
 		Gamepad.onConnect.add(gamepad -> {
 			if (Gamepad.devices.get(gamepad.id) != gamepad || !gamepad.connected) throw "The controller is missing from the inventory.";
 			#if !harness_capture
@@ -23,9 +26,18 @@ class SharedLimeGamepadDesktopProbe
 				throw "The desktop controller did not expose its connection data.";
 			#end
 			direct.push("connect");
-			gamepad.onAxisMove.add((axis, value) -> direct.push('axis:${axis.toString()}:${Math.round(value * 100)}'));
-			gamepad.onButtonDown.add(button -> direct.push('down:${button.toString()}'));
-			gamepad.onButtonUp.add(button -> direct.push('up:${button.toString()}'));
+			gamepad.onAxisMove.add((axis, value) -> {
+				direct.push('axis:${axis.toString()}:${Math.round(value * 100)}');
+				controlFrames.push(frame);
+			});
+			gamepad.onButtonDown.add(button -> {
+				direct.push('down:${button.toString()}');
+				controlFrames.push(frame);
+			});
+			gamepad.onButtonUp.add(button -> {
+				direct.push('up:${button.toString()}');
+				controlFrames.push(frame);
+			});
 			gamepad.onDisconnect.add(() -> {
 				if (gamepad.connected || Gamepad.devices.exists(gamepad.id)) throw "Disconnected controller is still in the inventory.";
 				direct.push("disconnect");
@@ -55,7 +67,6 @@ class SharedLimeGamepadDesktopProbe
 		attributes.flightBackend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		#end
 		final window = app.createWindow(attributes);
-		var frame = 0;
 		window.stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			frame++;
 			#if harness_capture
@@ -71,11 +82,20 @@ class SharedLimeGamepadDesktopProbe
 					info.type = cast 3;
 					@:privateAccess backend.handleGamepadEvent();
 				case 6, 10:
+					if (subframe && frame == 10) return;
 					info.type = cast 0;
 					info.axisValue = frame == 6 ? 0.5 : 0;
 					@:privateAccess backend.handleGamepadEvent();
 					info.type = cast(frame == 6 ? 1 : 2);
 					@:privateAccess backend.handleGamepadEvent();
+					if (subframe)
+					{
+						info.type = cast 0;
+						info.axisValue = 0;
+						@:privateAccess backend.handleGamepadEvent();
+						info.type = cast 2;
+						@:privateAccess backend.handleGamepadEvent();
+					}
 				case 14:
 					info.type = cast 4;
 					@:privateAccess backend.handleGamepadEvent();
@@ -94,9 +114,10 @@ class SharedLimeGamepadDesktopProbe
 			#if !harness_capture
 			if (direct.join(",") != openflEvents.join(",")) throw 'Gamepad and GameInput received different events: $direct and $openflEvents.';
 			#end
-			if (direct[0] != "connect" || direct[direct.length - 1] != "disconnect" || direct.indexOf("axis:TRIGGER_LEFT:50") == -1
-				|| direct.indexOf("axis:TRIGGER_LEFT:0") == -1 || direct.indexOf("down:A") == -1 || direct.indexOf("up:A") == -1)
-				throw 'Unexpected virtual gamepad events: $direct.';
+			final expected = ["connect", "axis:TRIGGER_LEFT:50", "down:A", "axis:TRIGGER_LEFT:0", "up:A", "disconnect"];
+			if (direct.join(",") != expected.join(",")) throw 'Unexpected virtual gamepad events: $direct.';
+			if (subframe && Lambda.exists(controlFrames, published -> published != controlFrames[0]))
+				throw 'The two SDL updates reached different host turns: $controlFrames.';
 			Sys.println(haxe.Json.stringify(direct));
 			haxe.Timer.delay(window.close, 0);
 		});

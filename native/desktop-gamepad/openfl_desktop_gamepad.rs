@@ -14,12 +14,13 @@ enum GamepadEvent {
 
 pub struct DesktopGamepadInput {
     // Release the observer and any joystick handles before quitting SDL's gamepad subsystem.
+    watch: Option<SdlControllerWatch>,
     joysticks: Option<SdlJoysticks>,
     events: VecDeque<GamepadEvent>,
     devices: SdlGamepads,
 }
 
-// The desktop package already links SDL3. Poll the same gamepad subsystem with either
+// The desktop package already links SDL3. Use the same gamepad subsystem with either
 // window host so OpenFL retains SDL's original button indices and both analog trigger axes.
 const SDL_INIT_GAMEPAD: u32 = 0x2000;
 
@@ -27,6 +28,8 @@ unsafe extern "C" {
     fn SDL_InitSubSystem(flags: u32) -> bool;
     fn SDL_QuitSubSystem(flags: u32);
     fn SDL_UpdateGamepads();
+    fn SDL_LockJoysticks();
+    fn SDL_UnlockJoysticks();
     fn SDL_GetGamepads(count: *mut i32) -> *mut u32;
     fn SDL_free(memory: *mut c_void);
     fn SDL_OpenGamepad(joystick: u32) -> *mut c_void;
@@ -64,6 +67,37 @@ struct SdlGamepad {
     id: i32,
     axes: [i16; 6],
     buttons: [bool; 15],
+    needs_snapshot: bool,
+}
+
+impl SdlGamepad {
+    fn axis(&mut self, axis: usize, value: i16, pending: &mut VecDeque<GamepadEvent>) {
+        if let Some(previous) = self.axes.get_mut(axis) {
+            if *previous != value {
+                *previous = value;
+                pending.push_back(GamepadEvent::Axis(self.id, axis as i32, axis_value(value)));
+            }
+        }
+    }
+
+    fn button(&mut self, button: usize, down: bool, pending: &mut VecDeque<GamepadEvent>) {
+        if let Some(previous) = self.buttons.get_mut(button) {
+            if *previous != down {
+                *previous = down;
+                pending.push_back(GamepadEvent::Button(self.id, button as i32, down));
+            }
+        }
+    }
+
+    fn snapshot(&mut self, pending: &mut VecDeque<GamepadEvent>) {
+        for axis in 0..self.axes.len() {
+            self.axis(axis, unsafe { SDL_GetGamepadAxis(self.handle, axis as i32) }, pending);
+        }
+        for button in 0..self.buttons.len() {
+            self.button(button, unsafe { SDL_GetGamepadButton(self.handle, button as i32) }, pending);
+        }
+        self.needs_snapshot = false;
+    }
 }
 
 impl Drop for SdlGamepad {
@@ -79,7 +113,51 @@ impl SdlGamepads {
         })
     }
 
-    fn poll(&mut self, pending: &mut VecDeque<GamepadEvent>) {
+    fn connect(&mut self, joystick: u32, pending: &mut VecDeque<GamepadEvent>) {
+        let std::collections::btree_map::Entry::Vacant(entry) = self.devices.entry(joystick) else { return };
+        let handle = unsafe { SDL_OpenGamepad(joystick) };
+        if handle.is_null() {
+            return;
+        }
+        let id = joystick as i32;
+        let name = unsafe { SDL_GetGamepadName(handle) };
+        let name = if name.is_null() {
+            String::new()
+        } else {
+            unsafe { CStr::from_ptr(name) }.to_string_lossy().into_owned()
+        };
+        entry.insert(SdlGamepad { handle, id, axes: [0; 6], buttons: [false; 15], needs_snapshot: true });
+        pending.push_back(GamepadEvent::Connect(id, name));
+    }
+
+    fn observe(&mut self, observation: ControllerEvent, pending: &mut VecDeque<GamepadEvent>) {
+        match observation {
+            ControllerEvent::Add(id) => self.connect(id, pending),
+            ControllerEvent::Remove(id) => {
+                if let Some(device) = self.devices.remove(&id) {
+                    pending.push_back(GamepadEvent::Disconnect(device.id));
+                }
+            }
+            ControllerEvent::Remap(id) => {
+                if let Some(device) = self.devices.get_mut(&id) {
+                    device.needs_snapshot = true;
+                }
+            }
+            ControllerEvent::Axis(id, axis, value) => {
+                if let Some(device) = self.devices.get_mut(&id) {
+                    device.axis(usize::from(axis), value, pending);
+                }
+            }
+            ControllerEvent::Button(id, button, down) => {
+                if let Some(device) = self.devices.get_mut(&id) {
+                    device.button(usize::from(button), down, pending);
+                }
+            }
+            ControllerEvent::Hat(..) => {}
+        }
+    }
+
+    fn scan(&mut self, pending: &mut VecDeque<GamepadEvent>, watching: bool) {
         let mut count = 0;
         let ids = unsafe { SDL_GetGamepads(&mut count) };
         if ids.is_null() {
@@ -93,39 +171,16 @@ impl SdlGamepads {
             }
             present
         });
-        for &joystick in connected {
-            if let std::collections::btree_map::Entry::Vacant(entry) = self.devices.entry(joystick) {
-                let handle = unsafe { SDL_OpenGamepad(joystick) };
-                if handle.is_null() {
-                    continue;
-                }
-                let id = joystick as i32;
-                let name = unsafe { SDL_GetGamepadName(handle) };
-                let name = if name.is_null() {
-                    String::new()
-                } else {
-                    unsafe { CStr::from_ptr(name) }.to_string_lossy().into_owned()
-                };
-                entry.insert(SdlGamepad { handle, id, axes: [0; 6], buttons: [false; 15] });
-                pending.push_back(GamepadEvent::Connect(id, name));
-            }
+        for &id in connected {
+            self.connect(id, pending);
         }
         unsafe { SDL_free(ids.cast()) };
 
+        // SDL emits mapped events only after a gamepad is opened. Read its initial
+        // state once, and resync when SDL replaces the mapping for an open device.
         for device in self.devices.values_mut() {
-            for (axis, previous) in device.axes.iter_mut().enumerate() {
-                let value = unsafe { SDL_GetGamepadAxis(device.handle, axis as i32) };
-                if value != *previous {
-                    *previous = value;
-                    pending.push_back(GamepadEvent::Axis(device.id, axis as i32, axis_value(value)));
-                }
-            }
-            for (button, previous) in device.buttons.iter_mut().enumerate() {
-                let pressed = unsafe { SDL_GetGamepadButton(device.handle, button as i32) };
-                if pressed != *previous {
-                    *previous = pressed;
-                    pending.push_back(GamepadEvent::Button(device.id, button as i32, pressed));
-                }
+            if device.needs_snapshot || !watching {
+                device.snapshot(pending);
             }
         }
     }
@@ -138,6 +193,12 @@ const SDL_JOY_BUTTON_DOWN: u32 = 0x603;
 const SDL_JOY_BUTTON_UP: u32 = 0x604;
 const SDL_JOY_ADDED: u32 = 0x605;
 const SDL_JOY_REMOVED: u32 = 0x606;
+const SDL_GAMEPAD_AXIS: u32 = 0x650;
+const SDL_GAMEPAD_BUTTON_DOWN: u32 = 0x651;
+const SDL_GAMEPAD_BUTTON_UP: u32 = 0x652;
+const SDL_GAMEPAD_ADDED: u32 = 0x653;
+const SDL_GAMEPAD_REMOVED: u32 = 0x654;
+const SDL_GAMEPAD_REMAPPED: u32 = 0x655;
 
 #[repr(C)]
 struct SdlEventHeader {
@@ -147,13 +208,13 @@ struct SdlEventHeader {
 }
 
 #[repr(C)]
-struct SdlJoystickEvent {
+struct SdlDeviceEvent {
     header: SdlEventHeader,
     device: u32,
 }
 
 #[repr(C)]
-struct SdlJoystickAxisEvent {
+struct SdlAxisEvent {
     header: SdlEventHeader,
     device: u32,
     axis: u8,
@@ -162,57 +223,105 @@ struct SdlJoystickAxisEvent {
 }
 
 #[repr(C)]
-struct SdlJoystickControlEvent {
+struct SdlControlEvent {
     header: SdlEventHeader,
     device: u32,
     control: u8,
     value: u8,
 }
 
-// These views must place controls at byte 20, directly after the instance ID.
-const _: () = assert!(std::mem::offset_of!(SdlJoystickAxisEvent, axis) == 20);
-const _: () = assert!(std::mem::offset_of!(SdlJoystickControlEvent, value) == 21);
+// SDL's joystick and gamepad events share these control offsets.
+const _: () = assert!(std::mem::offset_of!(SdlAxisEvent, axis) == 20);
+const _: () = assert!(std::mem::offset_of!(SdlAxisEvent, value) == 24);
+const _: () = assert!(std::mem::offset_of!(SdlControlEvent, value) == 21);
 
-enum JoystickObservation {
+enum ControllerEvent {
     Add(u32),
     Remove(u32),
+    Remap(u32),
     Axis(u32, u8, i16),
     Button(u32, u8, bool),
     Hat(u32, u8, u8),
 }
 
-type JoystickQueue = Mutex<VecDeque<JoystickObservation>>;
+enum ControllerObservation {
+    Joystick(ControllerEvent),
+    Gamepad(ControllerEvent),
+}
 
-unsafe extern "C" fn watch_joystick(userdata: *mut c_void, event: *mut c_void) -> bool {
+type ControllerQueue = Mutex<VecDeque<ControllerObservation>>;
+
+unsafe extern "C" fn watch_controller(userdata: *mut c_void, event: *mut c_void) -> bool {
     let kind = unsafe { event.cast::<u32>().read() };
     let observation = match kind {
-        SDL_JOY_AXIS => {
-            let event = unsafe { &*event.cast::<SdlJoystickAxisEvent>() };
-            JoystickObservation::Axis(event.device, event.axis, event.value)
+        SDL_JOY_AXIS | SDL_GAMEPAD_AXIS => {
+            let event = unsafe { &*event.cast::<SdlAxisEvent>() };
+            ControllerEvent::Axis(event.device, event.axis, event.value)
         }
-        SDL_JOY_HAT | SDL_JOY_BUTTON_DOWN | SDL_JOY_BUTTON_UP => {
-            let event = unsafe { &*event.cast::<SdlJoystickControlEvent>() };
-            if kind == SDL_JOY_HAT {
-                JoystickObservation::Hat(event.device, event.control, event.value)
-            } else {
-                JoystickObservation::Button(event.device, event.control, kind == SDL_JOY_BUTTON_DOWN)
-            }
+        SDL_JOY_HAT => {
+            let event = unsafe { &*event.cast::<SdlControlEvent>() };
+            ControllerEvent::Hat(event.device, event.control, event.value)
         }
-        SDL_JOY_ADDED | SDL_JOY_REMOVED => {
-            let event = unsafe { &*event.cast::<SdlJoystickEvent>() };
-            if kind == SDL_JOY_ADDED {
-                JoystickObservation::Add(event.device)
-            } else {
-                JoystickObservation::Remove(event.device)
+        SDL_JOY_BUTTON_DOWN | SDL_JOY_BUTTON_UP | SDL_GAMEPAD_BUTTON_DOWN | SDL_GAMEPAD_BUTTON_UP => {
+            let event = unsafe { &*event.cast::<SdlControlEvent>() };
+            ControllerEvent::Button(event.device, event.control, matches!(kind, SDL_JOY_BUTTON_DOWN | SDL_GAMEPAD_BUTTON_DOWN))
+        }
+        SDL_JOY_ADDED | SDL_JOY_REMOVED | SDL_GAMEPAD_ADDED | SDL_GAMEPAD_REMOVED | SDL_GAMEPAD_REMAPPED => {
+            let id = unsafe { (*event.cast::<SdlDeviceEvent>()).device };
+            match kind {
+                SDL_JOY_ADDED | SDL_GAMEPAD_ADDED => ControllerEvent::Add(id),
+                SDL_GAMEPAD_REMAPPED => ControllerEvent::Remap(id),
+                _ => ControllerEvent::Remove(id),
             }
         }
         _ => return true,
     };
-    let queue = unsafe { &*userdata.cast::<JoystickQueue>() };
+    let queue = unsafe { &*userdata.cast::<ControllerQueue>() };
     if let Ok(mut pending) = queue.lock() {
-        pending.push_back(observation);
+        pending.push_back(if kind >= SDL_GAMEPAD_AXIS {
+            ControllerObservation::Gamepad(observation)
+        } else {
+            ControllerObservation::Joystick(observation)
+        });
     }
     true
+}
+
+struct SdlControllerWatch(Box<ControllerQueue>);
+
+impl SdlControllerWatch {
+    fn new() -> Option<Self> {
+        let observations = Box::new(Mutex::new(VecDeque::new()));
+        let userdata = std::ptr::from_ref(observations.as_ref()).cast_mut().cast();
+        unsafe { SDL_AddEventWatch(watch_controller, userdata) }.then(|| Self(observations))
+    }
+
+    fn take(&self) -> VecDeque<ControllerObservation> {
+        // Opening or closing a device can itself publish SDL events. Release the queue lock first.
+        self.0.lock().map_or_else(|_| VecDeque::new(), |mut queue| std::mem::take(&mut *queue))
+    }
+}
+
+impl Drop for SdlControllerWatch {
+    fn drop(&mut self) {
+        let userdata = std::ptr::from_ref(self.0.as_ref()).cast_mut().cast();
+        unsafe { SDL_RemoveEventWatch(watch_controller, userdata) };
+    }
+}
+
+struct SdlJoystickLock;
+
+impl SdlJoystickLock {
+    fn acquire() -> Self {
+        unsafe { SDL_LockJoysticks() };
+        Self
+    }
+}
+
+impl Drop for SdlJoystickLock {
+    fn drop(&mut self) {
+        unsafe { SDL_UnlockJoysticks() };
+    }
 }
 
 struct SdlJoystick(*mut c_void);
@@ -232,21 +341,15 @@ enum JoystickEvent {
 }
 
 struct SdlJoysticks {
-    observations: Box<JoystickQueue>,
     devices: BTreeMap<u32, SdlJoystick>,
     events: VecDeque<JoystickEvent>,
 }
 
 impl SdlJoysticks {
-    fn new() -> Option<Self> {
-        let observations = Box::new(Mutex::new(VecDeque::new()));
-        let userdata = std::ptr::from_ref(observations.as_ref()).cast_mut().cast();
-        if !unsafe { SDL_AddEventWatch(watch_joystick, userdata) } {
-            return None;
-        }
-        let mut input = Self { observations, devices: BTreeMap::new(), events: VecDeque::new() };
+    fn new() -> Self {
+        let mut input = Self { devices: BTreeMap::new(), events: VecDeque::new() };
         input.scan();
-        Some(input)
+        input
     }
 
     fn connect(&mut self, id: u32) -> bool {
@@ -297,31 +400,16 @@ impl SdlJoysticks {
         unsafe { SDL_free(ids.as_ptr().cast_mut().cast()) };
     }
 
-    fn poll(&mut self) {
-        // Opening or closing a joystick can itself publish SDL events. Release the lock first.
-        let observations = match self.observations.lock() {
-            Ok(mut queue) => std::mem::take(&mut *queue),
-            Err(_) => return,
+    fn observe(&mut self, observation: ControllerEvent) {
+        let event = match observation {
+            ControllerEvent::Add(id) => { self.connect(id); return; }
+            ControllerEvent::Remove(id) if self.devices.remove(&id).is_some() => JoystickEvent::Disconnect(id),
+            ControllerEvent::Axis(id, axis, value) if self.connect(id) => JoystickEvent::Axis(id, axis, axis_value(value)),
+            ControllerEvent::Button(id, button, down) if self.connect(id) => JoystickEvent::Button(id, button, down),
+            ControllerEvent::Hat(id, hat, position) if self.connect(id) => JoystickEvent::Hat(id, hat, position),
+            _ => return,
         };
-        for observation in observations {
-            let event = match observation {
-                JoystickObservation::Add(id) => { self.connect(id); continue; }
-                JoystickObservation::Remove(id) if self.devices.remove(&id).is_some() => JoystickEvent::Disconnect(id),
-                JoystickObservation::Axis(id, axis, value) if self.connect(id) => JoystickEvent::Axis(id, axis, axis_value(value)),
-                JoystickObservation::Button(id, button, down) if self.connect(id) => JoystickEvent::Button(id, button, down),
-                JoystickObservation::Hat(id, hat, position) if self.connect(id) => JoystickEvent::Hat(id, hat, position),
-                _ => continue,
-            };
-            self.events.push_back(event);
-        }
-        self.scan();
-    }
-}
-
-impl Drop for SdlJoysticks {
-    fn drop(&mut self) {
-        let userdata = std::ptr::from_ref(self.observations.as_ref()).cast_mut().cast();
-        unsafe { SDL_RemoveEventWatch(watch_joystick, userdata) };
+        self.events.push_back(event);
     }
 }
 
@@ -334,8 +422,13 @@ impl Drop for SdlGamepads {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_attach_desktop_gamepad() -> *mut DesktopGamepadInput {
-    SdlGamepads::new().map_or(std::ptr::null_mut(), |devices| {
-        Box::into_raw(Box::new(DesktopGamepadInput { joysticks: SdlJoysticks::new(), devices, events: VecDeque::new() }))
+    SdlGamepads::new().map_or(std::ptr::null_mut(), |mut devices| {
+        let _lock = SdlJoystickLock::acquire();
+        let watch = SdlControllerWatch::new();
+        let joysticks = watch.as_ref().map(|_| SdlJoysticks::new());
+        let mut events = VecDeque::new();
+        devices.scan(&mut events, watch.is_some());
+        Box::into_raw(Box::new(DesktopGamepadInput { watch, joysticks, devices, events }))
     })
 }
 
@@ -343,10 +436,24 @@ pub extern "C" fn openfl_attach_desktop_gamepad() -> *mut DesktopGamepadInput {
 pub unsafe extern "C" fn openfl_poll_desktop_gamepad(input: *mut DesktopGamepadInput) {
     if let Some(input) = unsafe { input.as_mut() } {
         unsafe { SDL_UpdateGamepads() };
-        if let Some(joysticks) = &mut input.joysticks {
-            joysticks.poll();
+        // Keep inventory and initial state consistent with the queued SDL changes.
+        let _lock = SdlJoystickLock::acquire();
+        if let Some(watch) = &input.watch {
+            for observation in watch.take() {
+                match observation {
+                    ControllerObservation::Joystick(event) => {
+                        if let Some(joysticks) = &mut input.joysticks {
+                            joysticks.observe(event);
+                        }
+                    }
+                    ControllerObservation::Gamepad(event) => input.devices.observe(event, &mut input.events),
+                }
+            }
         }
-        input.devices.poll(&mut input.events);
+        if let Some(joysticks) = &mut input.joysticks {
+            joysticks.scan();
+        }
+        input.devices.scan(&mut input.events, input.watch.is_some());
     }
 }
 

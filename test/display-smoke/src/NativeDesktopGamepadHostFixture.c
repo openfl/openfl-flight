@@ -40,6 +40,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
     // The packaged Flight library embeds SDL and keeps its symbols local.
     // The test runner passes these addresses relative to that exact library.
     const bool raw = getenv("OPENFL_GAMEPAD_FIXTURE_RAW") != NULL;
+    const bool subframe = getenv("OPENFL_GAMEPAD_FIXTURE_SUBFRAME") != NULL;
     ++turn;
     if (turn == 4) {
         SDL_VirtualJoystickDesc description;
@@ -53,6 +54,10 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         assert(id);
         joystick = ((__typeof__(&SDL_OpenJoystick))(base + SDL_FIXTURE_OPEN))(id);
         assert(joystick);
+        if (!raw) {
+            assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(
+                joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768));
+        }
     } else if (raw && turn == 6) {
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(joystick, 0, -16384));
         assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(joystick, 2, true));
@@ -61,12 +66,19 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(joystick, 0, 0));
         assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(joystick, 2, false));
         assert(((__typeof__(&SDL_SetJoystickVirtualHat))(base + SDL_FIXTURE_HAT))(joystick, 0, SDL_HAT_CENTERED));
-    } else if (!raw && (turn == 6 || turn == 8)) {
+    } else if (!raw && (turn == 6 || (!subframe && turn == 8))) {
         const bool pressed = turn == 6;
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(
             joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, pressed ? 0 : -32768));
         assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(
             joystick, SDL_GAMEPAD_BUTTON_SOUTH, pressed));
+        if (subframe) {
+            ((__typeof__(&SDL_UpdateJoysticks))(base + SDL_FIXTURE_UPDATE))();
+            assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(
+                joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768));
+            assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(
+                joystick, SDL_GAMEPAD_BUTTON_SOUTH, false));
+        }
     } else if (turn == 10) {
         ((__typeof__(&SDL_CloseJoystick))(base + SDL_FIXTURE_CLOSE))(joystick);
         assert(((__typeof__(&SDL_DetachVirtualJoystick))(base + SDL_FIXTURE_DETACH))(id));

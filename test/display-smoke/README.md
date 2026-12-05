@@ -106,6 +106,11 @@ same `check-native-gamepad.sh` command. The fixture connects an unmapped
 device and drives an axis, button, and hat through two states in a single
 host turn. Run it with `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `winit`.
 
+Build `SharedLimeGamepadDesktopProbe` to exercise both facades together. Set
+`OPENFL_GAMEPAD_FIXTURE_SUBFRAME=1` with the same runner to send two SDL updates
+in one host turn. Lime `Gamepad`, Lime `Application`, and OpenFL `GameInput`
+should each see the trigger and button press followed by both releases.
+
 ## FileReference HTTP transfer smoke
 
 Build `FileReferenceTransferSmoke` with `scripts/build-flight-app.mjs` for

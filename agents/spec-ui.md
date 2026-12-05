@@ -35,6 +35,7 @@ This is a complete source-level behavioral reference for the requested OpenFL 9.
 - [x] An axis or button update for an unknown host id creates the device silently. The connect callback later dispatches DEVICE_ADDED for the same device.
 - [x] Axis and button callbacks ignore values while the device is disabled. When enabled, they lazily create missing controls, update the control value even when unchanged, and dispatch a plain `Event.CHANGE` from that control (non-bubbling, non-cancelable).
 - [x] The adapter stores the host axis value and normalizes button-down to exactly 1 and button-up to exactly 0.
+- [x] SDL and Winit deliver mapped axis and button transitions in SDL event order, including a press and release between successive host pumps. [SharedLimeGamepadDesktopProbe](../test/flight-app/SharedLimeGamepadDesktopProbe.hx) checks the same-turn trace in `GameInput`, Lime `Gamepad`, and Lime `Application`.
 
 ## `GameInputDevice`
 
