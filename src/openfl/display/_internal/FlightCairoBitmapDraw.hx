@@ -37,10 +37,12 @@ import openfl.filters.DisplacementMapFilterMode;
 #end
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.filters.ShaderFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+import openfl.media.Video;
 #if openfl_flight_desktop_text_raster
 import openfl.text.TextField;
 import openfl.text._internal.FlightDesktopText;
@@ -78,11 +80,13 @@ private typedef CairoDisplayRevision =
 @:noCompletion
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
+@:access(openfl.filters.ColorMatrixFilter)
 class FlightCairoInputs
 {
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
 	private final backgrounds = new ObjectMap<DisplayObject, Null<Int>>();
 	private final bevels = new ObjectMap<BevelFilter, FlightCairoBevel>();
+	private final colorMatrices = new ObjectMap<ColorMatrixFilter, Array<Float>>();
 	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
 	private final glowShadows = new ObjectMap<BitmapFilter, FlightCairoGlowShadow>();
 	private var hasTilemap = false;
@@ -102,6 +106,11 @@ class FlightCairoInputs
 	public function recordBackground(object:DisplayObject):Void
 	{
 		if (!backgrounds.exists(object)) backgrounds.set(object, object.opaqueBackground);
+	}
+
+	public function recordColorMatrix(filter:ColorMatrixFilter):Void
+	{
+		if (!colorMatrices.exists(filter)) colorMatrices.set(filter, filter.__hasFlightMatrix() ? filter.matrix : null);
 	}
 
 	public function recordTilemap():Void
@@ -154,6 +163,8 @@ class FlightCairoInputs
 			if (!backgrounds.exists(object)) backgrounds.set(object, color);
 		for (filter => revision in other.bevels)
 			if (!bevels.exists(filter)) bevels.set(filter, revision);
+		for (filter => revision in other.colorMatrices)
+			if (!colorMatrices.exists(filter)) colorMatrices.set(filter, revision);
 		for (filter => revision in other.convolutions)
 			if (!convolutions.exists(filter)) convolutions.set(filter, revision);
 		for (filter => revision in other.glowShadows)
@@ -175,6 +186,17 @@ class FlightCairoInputs
 			if (object.opaqueBackground != color) return true;
 		for (filter => revision in bevels)
 			if (revision.hasChanged(filter)) return true;
+		for (filter => revision in colorMatrices)
+		{
+			final active = filter.__hasFlightMatrix();
+			if (active != (revision != null)) return true;
+			if (!active) continue;
+			for (i in 0...revision.length)
+			{
+				final value = filter.__matrix[i];
+				if (value != revision[i] && !(Math.isNaN(value) && Math.isNaN(revision[i]))) return true;
+			}
+		}
 		for (filter => revision in convolutions)
 			if (revision.hasChanged(filter)) return true;
 		for (filter => revision in glowShadows)
@@ -229,6 +251,9 @@ typedef FlightCairoCache =
 #end
 @:access(openfl.filters.ColorMatrixFilter)
 @:access(openfl.filters.BevelFilter)
+#if openfl_flight_desktop_filters
+@:access(openfl.filters.ShaderFilter)
+#end
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
 @:access(openfl.geom.Transform)
@@ -415,6 +440,7 @@ class FlightCairoBitmapDraw
 			compensation:ColorTransform):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
+		if (isFramelessVideo(source)) return DRAW_DEFAULT;
 		if (stageFrame && source.shader != null) return DRAW_UNSUPPORTED;
 		final button = Std.downcast(source, SimpleButton);
 		final tilemap = Std.downcast(source, Tilemap);
@@ -473,13 +499,19 @@ class FlightCairoBitmapDraw
 
 	private static function supportsFilter(filter:BitmapFilter):Bool
 	{
-		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter) return true;
+		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter || filter is ColorMatrixFilter) return true;
 		#if openfl_flight_desktop_bitmap_version
 		if (filter is DisplacementMapFilter) return true;
 		#end
-		final color = Std.downcast(filter, ColorMatrixFilter);
-		if (color != null) return color.__hasFlightMatrix();
+		final shader = Std.downcast(filter, ShaderFilter);
+		if (shader != null) return #if openfl_flight_desktop_filters shader.__flightFragmentSource == null #else shader.shader == null #end;
 		return filter is GlowFilter || filter is DropShadowFilter;
+	}
+
+	private static inline function isFramelessVideo(source:DisplayObject):Bool
+	{
+		final video = Std.downcast(source, Video);
+		return video != null && (video.videoWidth == 0 || video.videoHeight == 0);
 	}
 
 	private static function supportsTiles(group:TileContainer, colorEnabled:Bool):Bool
@@ -543,6 +575,7 @@ class FlightCairoBitmapDraw
 	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false,
 			?worldColor:ColorTransform):Void
 	{
+		if (isFramelessVideo(source)) return;
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
 		final scrollRect = source.__scrollRect;
 		final mask = cacheRoot ? null : source.__mask;
@@ -876,6 +909,13 @@ class FlightCairoBitmapDraw
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
 					{
+						if (filter is ShaderFilter) continue;
+						final colorMatrix = Std.downcast(filter, ColorMatrixFilter);
+						if (colorMatrix != null)
+						{
+							cacheInputs?.recordColorMatrix(colorMatrix);
+							if (!colorMatrix.__hasFlightMatrix()) continue;
+						}
 						final bevel = Std.downcast(filter, BevelFilter);
 						if (bevel != null)
 						{

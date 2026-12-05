@@ -24,6 +24,7 @@ case "${1:-}" in
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
   --opaque-background) ready=OPENFL_CAIRO_OPAQUE_BACKGROUND_READY; shift ;;
   --color-transform) ready=OPENFL_CAIRO_COLOR_TRANSFORM_READY; shift ;;
+  --inactive-content) ready=OPENFL_CAIRO_INACTIVE_CONTENT_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -204,6 +205,10 @@ case "$ready" in
   OPENFL_CAIRO_COLOR_TRANSFORM_READY)
     check_window 'color transform' 114x68 5dabc4bdbe169fb5d0fbb7fb32761ca81cd2e3cf5e47dc5f4dea99c931c2f8d2
     printf 'PASS Cairo color transforms and cache callbacks\n'
+    ;;
+  OPENFL_CAIRO_INACTIVE_CONTENT_READY)
+    check_window 'inactive content' 64x42 b31a75979a53eb2625a2f914b457327a2198c18a7be19853c711c58ca347d558
+    printf 'PASS Cairo mixed inactive content and live color-matrix caches\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670

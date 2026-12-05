@@ -741,6 +741,12 @@ and overrides and records the hook sequence with a test backend.
   active maps with Flight's desktop hardware render and a neutral map with
   the guarded OpenFL 9.5.2 software render. Desktop packages without bitmap
   version reporting keep the existing Flight scene path for displacement.
+- Native Cairo skips frameless Video surfaces, empty shader filters, and
+  malformed color matrices in mixed display lists. The scene retains Cairo
+  drawing and callbacks. Color-matrix caches track coefficient edits and
+  changes to matrix length under cached ancestors. The mixed-content probe
+  compares the final Stage pixels with guarded OpenFL 9.5.2 and checks
+  `BitmapData.draw` and cache redraws.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame
