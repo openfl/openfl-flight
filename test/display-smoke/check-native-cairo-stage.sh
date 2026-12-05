@@ -25,8 +25,19 @@ if ! rg -q '^OPENFL_CAIRO_STAGE_READY$' "$work/probe.log"; then
   exit 1
 fi
 
+find_window() {
+  for id in $(xdotool search --onlyvisible --pid "$probe"); do
+    if [ "$(xdotool getwindowname "$id")" = "OpenFL Cairo $1" ]; then
+      printf '%s\n' "$id"
+      return
+    fi
+  done
+  printf 'Could not find the Cairo %s window.\n' "$1" >&2
+  return 1
+}
+
 check_window() {
-  window=$(xdotool search --all --onlyvisible --pid "$probe" --name "^OpenFL Cairo $1$")
+  window=$(find_window "$1")
   import -window "$window" "$work/frame.png"
   size=$(identify -format '%wx%h' "$work/frame.png")
   convert "$work/frame.png" -depth 8 RGB:"$work/frame.rgb"
