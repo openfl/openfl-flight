@@ -683,8 +683,8 @@ and overrides and records the hook sequence with a test backend.
   composites the field before dispatching its callback. The TextField probe
   checks field bounds, clipping, format runs and selection against OpenFL
   9.5.2. Glyph edges and selection colors follow Flight's native text
-  renderer. Color-adjusted TextFields and packages without the text raster
-  binding use the regular Flight scene path.
+  renderer. Packages without the text raster binding use the regular Flight
+  scene path for TextFields.
 - `BitmapData.draw` uses Cairo for supported TextField, SimpleButton and
   Tilemap subtrees, including draws without explicit `RENDER_CAIRO` listeners.
   Their native probes verify this through the public draw method.
@@ -698,6 +698,13 @@ and overrides and records the hook sequence with a test backend.
   caches track the public field's value so assignments also refresh an
   idle window. The background probe compares clipped shapes, transparent
   Bitmaps, and color-matrix caches against OpenFL 9.5.2.
+- Native Cairo uses an implicit cache for nondefault display-object color
+  transforms. It compensates for the effective transform inside each cache,
+  then applies that transform to the pixels after filtering. The color
+  transform probe covers masked ancestors, nested Bitmaps, TextField
+  backgrounds, and color-matrix filters in both windows and `BitmapData.draw`.
+  Tint combined with a filter that preserves the original artwork uses the
+  regular Flight rendering path.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

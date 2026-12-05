@@ -180,6 +180,10 @@ Legend:
   fills its cache before filters run. `NativeCairoOpaqueBackgroundProbe`
   checks masks, alpha, filters, and the redraw after setting, replacing or
   clearing the public field on a software window.
+- [x] `NativeCairoColorTransformProbe` checks colored vector subtrees,
+  nested Bitmap color transforms, a TextField background, and a filtered
+  Bitmap. The native Cairo draws match the reference pixels and callback
+  counts after translating and recoloring a cached subtree.
 - [x] Mask, cache, filter, shader, and scale9 setters dirty the object and its
   render ancestry when OpenFL does. The
   [render invalidation fixture](../test/fixtures/display/render-invalidation.json)

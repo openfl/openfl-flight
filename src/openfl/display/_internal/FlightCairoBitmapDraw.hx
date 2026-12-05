@@ -128,6 +128,8 @@ typedef FlightCairoCache =
 {
 	final pixels:Bytes;
 	final matrix:Matrix;
+	final colorTransform:ColorTransform;
+	final worldColor:ColorTransform;
 	final revision:Int;
 	final ratio:Float;
 	final smoothing:Bool;
@@ -150,6 +152,7 @@ typedef FlightCairoCache =
 @:access(openfl.display.Tile)
 @:access(openfl.display.TileContainer)
 @:access(openfl.display.Tilemap)
+@:access(openfl.filters.BitmapFilter)
 #if openfl_flight_desktop_bitmap_version
 @:access(openfl.display.Shader)
 #end
@@ -168,6 +171,7 @@ class FlightCairoBitmapDraw
 	private final rootSource:DisplayObject;
 	private final rootMatrix:Matrix;
 	private var inputs:FlightCairoInputs;
+	private var colorCompensation:ColorTransform;
 
 	private function new(context:CairoImageContext, bitmapTarget:BitmapData, rootSource:DisplayObject, rootMatrix:Matrix,
 			worldTransform:Matrix, blend:BlendMode, smoothing:Bool, ?renderer:CairoRenderer)
@@ -185,7 +189,10 @@ class FlightCairoBitmapDraw
 	public static function draw(destination:BitmapData, source:DisplayObject, matrix:Matrix, colorTransform:ColorTransform,
 			blend:BlendMode, clip:Rectangle, smoothing:Bool):Bool
 	{
-		if (destination.width <= 0 || destination.height <= 0 || inspect(source, true) != DRAW_CAIRO) return false;
+		if (destination.width <= 0 || destination.height <= 0) return false;
+		final worldColor = getWorldColor(source);
+		final compensation = invertColor(worldColor);
+		if (inspect(source, true, false, false, worldColor, compensation) != DRAW_CAIRO) return false;
 		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
 		final scrollRect = source.__scrollRect;
 		if (source.stage == null) scrollTransform(root, scrollRect);
@@ -208,8 +215,9 @@ class FlightCairoBitmapDraw
 			}
 			if (!smoothing) context.setAntialias(1); // CAIRO_ANTIALIAS_NONE
 			final draw = new FlightCairoBitmapDraw(context, destination, source, root, transform, blend, smoothing);
+			draw.colorCompensation = compensation;
 			if (colorTransform == null)
-				draw.drawNode(source, root, 1, NORMAL);
+				draw.drawNode(source, root, 1, NORMAL, false, worldColor);
 			else
 				draw.drawWithColorTransform(source, colorTransform);
 			context.copyPixels(pixels);
@@ -228,7 +236,7 @@ class FlightCairoBitmapDraw
 
 	public static function canDrawStage(stage:Stage):Bool
 	{
-		return inspect(stage, true, true) != DRAW_UNSUPPORTED;
+		return inspect(stage, true, true, false, combineColor(stage, null), null) != DRAW_UNSUPPORTED;
 	}
 
 	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage, inputs:FlightCairoInputs):Void
@@ -251,7 +259,7 @@ class FlightCairoBitmapDraw
 		context.save();
 		try
 		{
-			draw.drawNode(stage, matrix, 1, NORMAL);
+			draw.drawNode(stage, matrix, 1, NORMAL, false, combineColor(stage, null));
 		}
 		catch (error:Dynamic)
 		{
@@ -323,7 +331,8 @@ class FlightCairoBitmapDraw
 	private static inline var DRAW_DEFAULT = 0;
 	private static inline var DRAW_CAIRO = 1;
 
-	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false, cached:Bool = false):Int
+	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool, cached:Bool, worldColor:ColorTransform,
+			compensation:ColorTransform):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
 		if (stageFrame && source.shader != null) return DRAW_UNSUPPORTED;
@@ -335,28 +344,29 @@ class FlightCairoBitmapDraw
 			return DRAW_UNSUPPORTED;
 		#if openfl_flight_desktop_text_raster
 		final text = Std.downcast(source, TextField);
-		if (text != null)
-		{
-			if (hasColorTransform(text) || hasAncestorColorTransform(text)) return DRAW_UNSUPPORTED;
-			text.__resolveAutoSize();
-		}
+		if (text != null) text.__resolveAutoSize();
 		#end
 		final cacheAsBitmap = source.cacheAsBitmap;
-		if (cacheAsBitmap)
+		final colorTransform = combineTransforms(worldColor, compensation);
+		final tinted = colorTransform != null;
+		if (cacheAsBitmap && button != null) return DRAW_UNSUPPORTED;
+		final needsCache = button == null && (cacheAsBitmap || tinted);
+		if (needsCache)
 		{
-			if (button != null) return DRAW_UNSUPPORTED;
-			if (!cached && hasAncestorColorTransform(source)) return DRAW_UNSUPPORTED;
 			cached = true;
 			if (source.__filters != null)
+			{
+				final changesPreservedArtwork = tinted || hasColorTransform(source);
 				for (filter in source.__filters)
-					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
+					if (!supportsFilter(filter) || (changesPreservedArtwork && filter.__preserveObject)) return DRAW_UNSUPPORTED;
+			}
 		}
 		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
-			source.shader != null || hasColorTransform(source)))
+			source.shader != null))
 			return DRAW_UNSUPPORTED;
 		if (tilemap != null && !supportsTiles(tilemap.__group, tilemap.tileColorTransformEnabled)) return DRAW_UNSUPPORTED;
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
-			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap
+			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap || tinted
 			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
 			#if openfl_flight_desktop_text_raster || text != null #end) ? DRAW_CAIRO : DRAW_DEFAULT;
 		if (button != null)
@@ -368,14 +378,15 @@ class FlightCairoBitmapDraw
 			flight.FlightNode.freeNullable(owner);
 			if (!attached) return DRAW_UNSUPPORTED;
 			if (Type.getClass(current) == DisplayObject) return state;
-			final currentState = inspect(current, false, stageFrame, cached);
+			final currentState = inspect(current, false, stageFrame, cached, combineColor(current, worldColor), compensation);
 			return currentState == DRAW_DEFAULT ? state : currentState;
 		}
 		if (source.__children != null)
 		{
+			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
 			for (child in source.__children)
 			{
-				final childState = inspect(child, false, stageFrame, cached);
+				final childState = inspect(child, false, stageFrame, cached, combineColor(child, worldColor), childCompensation);
 				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
 				if (childState == DRAW_CAIRO) state = DRAW_CAIRO;
 			}
@@ -411,18 +422,49 @@ class FlightCairoBitmapDraw
 		return source.__objectTransform != null && !source.__objectTransform.__colorTransform.__isDefault(true);
 	}
 
-	private static function hasAncestorColorTransform(source:DisplayObject):Bool
+	private static function combineColor(source:DisplayObject, inherited:ColorTransform):ColorTransform
 	{
-		var parent = source.parent;
-		while (parent != null)
-		{
-			if (hasColorTransform(parent)) return true;
-			parent = parent.parent;
-		}
-		return false;
+		if (!hasColorTransform(source)) return inherited;
+		final local = source.__objectTransform.__colorTransform;
+		return inherited == null ? local.__clone() : combineTransforms(local, inherited);
 	}
 
-	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false):Void
+	private static function combineTransforms(local:ColorTransform, inherited:ColorTransform):ColorTransform
+	{
+		if (local == null) return inherited;
+		if (inherited == null) return local;
+		final color = local.__clone();
+		color.__combine(inherited);
+		return color.__isDefault(true) ? null : color;
+	}
+
+	private static function getWorldColor(source:DisplayObject):ColorTransform
+	{
+		var color:ColorTransform = null;
+		var object = source;
+		while (object != null)
+		{
+			color = combineColor(object, color);
+			object = object.__renderParent ?? object.parent;
+		}
+		return color;
+	}
+
+	private static function invertColor(color:ColorTransform):ColorTransform
+	{
+		if (color == null) return null;
+		final inverted = color.__clone();
+		inverted.__invert();
+		return inverted.__isDefault(true) ? null : inverted;
+	}
+
+	private static inline function sameColor(first:ColorTransform, second:ColorTransform):Bool
+	{
+		return first == null ? second == null : first.__equals(second, true);
+	}
+
+	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false,
+			?worldColor:ColorTransform):Void
 	{
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
 		final scrollRect = source.__scrollRect;
@@ -438,14 +480,16 @@ class FlightCairoBitmapDraw
 			if (Type.getClass(current) != DisplayObject)
 			{
 				pushClips(scrollRect, matrix, mask, maskMatrix);
-				drawChild(current, matrix, alpha, blend);
+				drawChild(current, matrix, alpha, blend, worldColor);
 				popClips(scrollRect, mask);
 			}
 			drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 			return;
 		}
 		if (inputs != null) inputs.recordBackground(source);
-		final cached = !cacheRoot && source.cacheAsBitmap && drawCache(source, matrix, alpha, blend, mask, maskMatrix);
+		final colorTransform = cacheRoot ? null : combineTransforms(worldColor, colorCompensation);
+		final cached = !cacheRoot && (source.cacheAsBitmap || colorTransform != null)
+			&& drawCache(source, matrix, alpha, blend, mask, maskMatrix, colorTransform, worldColor);
 		if (!cached && !cacheRoot && source.opaqueBackground != null)
 		{
 			final width = source.width;
@@ -510,18 +554,18 @@ class FlightCairoBitmapDraw
 		{
 			pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
-				drawChild(child, matrix, alpha, blend);
+				drawChild(child, matrix, alpha, blend, worldColor);
 			popClips(scrollRect, mask);
 		}
 	}
 
-	private function drawChild(child:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode):Void
+	private function drawChild(child:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, inheritedColor:ColorTransform):Void
 	{
 		if (!child.visible || child.alpha <= 0 || child.__isMask) return;
 		final childMatrix = child.__transform.clone();
 		childMatrix.concat(matrix);
 		scrollTransform(childMatrix, child.__scrollRect);
-		drawNode(child, childMatrix, alpha * child.alpha, blend);
+		drawNode(child, childMatrix, alpha * child.alpha, blend, false, combineColor(child, inheritedColor));
 	}
 
 	private function drawEvent(source:DisplayObject, matrix:Matrix, blend:BlendMode, scrollRect:Rectangle, mask:DisplayObject, maskMatrix:Matrix):Void
@@ -627,7 +671,8 @@ class FlightCairoBitmapDraw
 		}
 	}
 
-	private function drawCache(source:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, mask:DisplayObject, maskMatrix:Matrix):Bool
+	private function drawCache(source:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, mask:DisplayObject, maskMatrix:Matrix,
+			colorTransform:ColorTransform, worldColor:ColorTransform):Bool
 	{
 		final explicit = source.__cacheAsBitmapMatrix;
 		final basis = explicit == null ? matrix.clone() : explicit.clone();
@@ -636,9 +681,10 @@ class FlightCairoBitmapDraw
 		final smoothing = renderer.__allowSmoothing;
 		var cache = renderer.__stage == null ? null : source.__cairoCache;
 		if (cache == null || cache.revision != source.__desktopCacheRevision || cache.ratio != ratio || cache.smoothing != smoothing
-			|| !basis.equals(cache.matrix) || cache.inputs.hasChanged())
+			|| !basis.equals(cache.matrix) || !sameColor(colorTransform, cache.colorTransform) || !sameColor(worldColor, cache.worldColor)
+			|| cache.inputs.hasChanged())
 		{
-			cache = bakeCache(source, matrix, basis, ratio, smoothing);
+			cache = bakeCache(source, matrix, basis, ratio, smoothing, colorTransform, worldColor);
 			if (cache == null) return false;
 			if (renderer.__stage != null) source.__cairoCache = cache;
 		}
@@ -672,7 +718,8 @@ class FlightCairoBitmapDraw
 		return true;
 	}
 
-	private function bakeCache(source:DisplayObject, matrix:Matrix, basis:Matrix, ratio:Float, smoothing:Bool):FlightCairoCache
+	private function bakeCache(source:DisplayObject, matrix:Matrix, basis:Matrix, ratio:Float, smoothing:Bool,
+			colorTransform:ColorTransform, worldColor:ColorTransform):FlightCairoCache
 	{
 		final bounds = new Rectangle();
 		source.__getFilterBounds(bounds, basis);
@@ -704,7 +751,9 @@ class FlightCairoBitmapDraw
 			draw.renderer.__stage = renderer.__stage;
 			draw.renderer.__pixelRatio = ratio;
 			draw.inputs = cacheInputs;
-			draw.drawNode(source, matrix, 1, NORMAL, true);
+			// OpenFL uses the inverse of this cache's effective color for the next raster pass.
+			draw.colorCompensation = invertColor(colorTransform);
+			draw.drawNode(source, matrix, 1, NORMAL, true, worldColor);
 			image.copyPixels(pixels);
 		}
 		catch (error:Dynamic)
@@ -713,15 +762,22 @@ class FlightCairoBitmapDraw
 			throw error;
 		}
 		image.close();
-		if (source.__filters != null)
+		final color = colorTransform?.__clone();
+		if (source.__filters != null || color != null)
 		{
 			final bitmap = new BitmapData(width, height, true, 0);
 			final origin = new Point();
 			try
 			{
 				writePixels(bitmap, pixels);
-				for (filter in source.__filters)
-					bitmap.applyFilter(bitmap, bitmap.rect, origin, filter);
+				if (source.__filters != null)
+					for (filter in source.__filters)
+						bitmap.applyFilter(bitmap, bitmap.rect, origin, filter);
+				if (color != null)
+				{
+					color.alphaMultiplier = 1;
+					transformColors(bitmap, color);
+				}
 				pixels = readPixels(bitmap);
 			}
 			catch (error:Dynamic)
@@ -732,7 +788,8 @@ class FlightCairoBitmapDraw
 			bitmap.dispose();
 		}
 		return {
-			pixels: pixels, matrix: basis, revision: revision, ratio: ratio, smoothing: smoothing, left: left, top: top, width: width, height: height,
+			pixels: pixels, matrix: basis, colorTransform: color, worldColor: worldColor, revision: revision, ratio: ratio, smoothing: smoothing,
+			left: left, top: top, width: width, height: height,
 			inputs: cacheInputs
 		};
 	}
