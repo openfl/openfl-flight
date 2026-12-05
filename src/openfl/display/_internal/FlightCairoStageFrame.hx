@@ -54,7 +54,13 @@ class FlightCairoStageFrame
 		FlightCairoBitmapDraw.drawStage(renderContext.cairo, renderer, stage);
 		renderContext.cairo.copyPixels(pixels);
 		final data = pixels.getData();
-		flight.Bitmap.writeBitmapPixels(region, #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end, pixels.length);
+		#if hl
+		flight.Bitmap.writeBitmapPixels(region, data.bytes, pixels.length);
+		#else
+		// Keep the native pointer typed across the FFI call.
+		final pointer:cpp.Star<cpp.Void> = cast cpp.Pointer.arrayElem(data, 0).ptr;
+		flight._cpp._fn.Bitmap.writeBitmapPixels(region, pointer, pixels.length);
+		#end
 		return sprite;
 	}
 
