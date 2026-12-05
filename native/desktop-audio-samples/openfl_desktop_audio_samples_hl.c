@@ -34,3 +34,9 @@ void HL_NAME(openfl_desktop_audio_samples_transform)(vbyte *host, int32_t stream
     openfl_desktop_audio_samples_transform((FlightSdlServiceHost *)host, stream, gain, pan);
 }
 DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_transform, _BYTES _I32 _F32 _F32);
+
+void HL_NAME(openfl_desktop_audio_samples_set_direct_filter)(vbyte *host, int32_t stream, float gain, float gain_lf,
+                                                            float gain_hf) {
+    openfl_desktop_audio_samples_set_direct_filter((FlightSdlServiceHost *)host, stream, gain, gain_lf, gain_hf);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_set_direct_filter, _BYTES _I32 _F32 _F32 _F32);

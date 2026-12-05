@@ -358,6 +358,9 @@ class ALC
 private class DeviceHandle extends ManagedHandle
 {
 	public final contexts:Array<ContextHandle> = [];
+	#if openfl_flight_desktop_audio_direct_filter
+	public final filterOwner = new ManagedHandle();
+	#end
 	#if openfl_flight_desktop_audio_samples
 	public final buffers:Map<PCMBuffer, Bool> = [];
 	#end

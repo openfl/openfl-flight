@@ -7,6 +7,9 @@ import lime.utils.ArrayBufferView;
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.Source;
 #end
+#if openfl_flight_desktop_audio_direct_filter
+import lime.media.openal._internal.Filter;
+#end
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
@@ -76,6 +79,21 @@ class AL
 	public static inline var LINEAR_DISTANCE_CLAMPED:Int = 0xD004;
 	public static inline var EXPONENT_DISTANCE:Int = 0xD005;
 	public static inline var EXPONENT_DISTANCE_CLAMPED:Int = 0xD006;
+	public static inline var DIRECT_FILTER:Int = 0x20005;
+	public static inline var LOWPASS_GAIN:Int = 0x0001;
+	public static inline var LOWPASS_GAINHF:Int = 0x0002;
+	public static inline var HIGHPASS_GAIN:Int = 0x0001;
+	public static inline var HIGHPASS_GAINLF:Int = 0x0002;
+	public static inline var BANDPASS_GAIN:Int = 0x0001;
+	public static inline var BANDPASS_GAINLF:Int = 0x0002;
+	public static inline var BANDPASS_GAINHF:Int = 0x0003;
+	public static inline var FILTER_FIRST_PARAMETER:Int = 0x0000;
+	public static inline var FILTER_LAST_PARAMETER:Int = 0x8000;
+	public static inline var FILTER_TYPE:Int = 0x8001;
+	public static inline var FILTER_NULL:Int = 0x0000;
+	public static inline var FILTER_LOWPASS:Int = 0x0001;
+	public static inline var FILTER_HIGHPASS:Int = 0x0002;
+	public static inline var FILTER_BANDPASS:Int = 0x0003;
 
 	public static function getErrorString():String
 	{
@@ -469,6 +487,99 @@ class AL
 	}
 	#end
 
+	public static function createFilter():ALFilter
+	{
+		#if openfl_flight_desktop_audio_direct_filter
+		final owner = ALC.current?.device.filterOwner;
+		return owner == null ? null : new ALFilter(new Filter(owner));
+		#else
+		return null;
+		#end
+	}
+
+	public static function isFilter(filter:ALFilter):Bool
+	{
+		#if openfl_flight_desktop_audio_direct_filter
+		return findFilter(filter) != null;
+		#else
+		return false;
+		#end
+	}
+
+	public static function getFilteri(filter:ALFilter, param:Int):Int
+	{
+		#if openfl_flight_desktop_audio_direct_filter
+		final handle = requireFilter(filter);
+		if (handle == null) return 0;
+		if (param == FILTER_TYPE) return handle.type;
+		setError(INVALID_ENUM);
+		#end
+		return 0;
+	}
+
+	public static function filteri(filter:ALFilter, param:Int, value:Dynamic):Void
+	{
+		#if openfl_flight_desktop_audio_direct_filter
+		final handle = requireFilter(filter);
+		if (handle == null) return;
+		if (param != FILTER_TYPE)
+		{
+			setError(INVALID_ENUM);
+			return;
+		}
+		if (!Std.isOfType(value, Int) || value < FILTER_NULL || value > FILTER_BANDPASS)
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		handle.setType(value);
+		#end
+	}
+
+	public static function filterf(filter:ALFilter, param:Int, value:Float):Void
+	{
+		#if openfl_flight_desktop_audio_direct_filter
+		final handle = requireFilter(filter);
+		if (handle == null) return;
+		final last = handle.type == FILTER_BANDPASS ? BANDPASS_GAINHF : LOWPASS_GAINHF;
+		if (handle.type == FILTER_NULL || param < LOWPASS_GAIN || param > last)
+		{
+			setError(INVALID_ENUM);
+			return;
+		}
+		if (!Math.isFinite(value) || value < 0 || value > 1)
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		if (param == LOWPASS_GAIN) handle.gain = value;
+		else if (handle.type == FILTER_LOWPASS || param == BANDPASS_GAINHF) handle.gainHF = value;
+		else handle.gainLF = value;
+		#end
+	}
+
+	public static function removeDirectFilter(source:ALSource)
+	{
+		#if openfl_flight_desktop_audio_direct_filter
+		sourcei(source, DIRECT_FILTER, null);
+		#end
+	}
+
+	#if openfl_flight_desktop_audio_direct_filter
+	private static function findFilter(filter:ALFilter):Filter
+	{
+		final handle = Std.downcast((filter : Dynamic), Filter);
+		return handle != null && handle.owner == ALC.current?.device.filterOwner ? handle : null;
+	}
+
+	private static function requireFilter(filter:ALFilter):Filter
+	{
+		final handle = findFilter(filter);
+		if (handle == null) setError(INVALID_NAME);
+		return handle;
+	}
+	#end
+
 	public static function createBuffer():ALBuffer
 	{
 		#if openfl_flight_desktop_audio_samples
@@ -804,6 +915,12 @@ class AL
 		if (handle == null) return;
 		switch (param)
 		{
+			#if openfl_flight_desktop_audio_direct_filter
+			case DIRECT_FILTER:
+				final filter = value == null || (Std.isOfType(value, Int) && value == 0) ? null : findFilter(cast value);
+				if (filter == null && value != null && value != 0) setError(INVALID_VALUE);
+				else handle.setDirectFilter(filter);
+			#end
 			case BUFFER:
 				if (handle.state == PLAYING || handle.state == PAUSED)
 				{

@@ -1,0 +1,11 @@
+{
+  "source": "Lime 8.3.2 OpenAL Soft WAVE capture",
+  "sampleRate": 44100,
+  "frequencies": [100, 10000],
+  "relativeLevels": {
+    "none": [1, 1],
+    "lowpass": [0.59999928, 0.04665228],
+    "highpass": [0.03839406, 0.74999830],
+    "bandpass": [0.03706802, 0.08794831]
+  }
+}

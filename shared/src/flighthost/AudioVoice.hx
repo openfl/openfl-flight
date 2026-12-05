@@ -69,6 +69,11 @@ class AudioVoice
 	private var samplesEnded:Bool;
 	private var disconnectSampleUpdate:Void->Void;
 	private var disconnectSampleClosing:Void->Void;
+	#if openfl_flight_desktop_audio_direct_filter
+	private var filterGain:Float = 1;
+	private var filterGainLF:Float = 1;
+	private var filterGainHF:Float = 1;
+	#end
 	#end
 
 	public function new(currentTime:Float = 0, repeatFrom:Float = 0)
@@ -446,6 +451,17 @@ class AudioVoice
 		if (sampleQueue != null && sampleSource.appendable == true) pumpSamples();
 	}
 
+	#if openfl_flight_desktop_audio_direct_filter
+	public function setDirectFilter(gain:Float, gainLF:Float, gainHF:Float):Void
+	{
+		if (filterGain == gain && filterGainLF == gainLF && filterGainHF == gainHF) return;
+		filterGain = gain;
+		filterGainLF = gainLF;
+		filterGainHF = gainHF;
+		sampleQueue?.setDirectFilter(gain, gainLF, gainHF);
+	}
+	#end
+
 	private function startSamples(start:Float):Void
 	{
 		closeSamples();
@@ -456,6 +472,10 @@ class AudioVoice
 		if (sampleQueue == null) return;
 		if (sampleBuffer == null) sampleBuffer = new Float32Array(2 * SAMPLE_BLOCK);
 		sampleQueue.transform(gain, pan);
+		#if openfl_flight_desktop_audio_direct_filter
+		if (filterGain != 1 || filterGainLF != 1 || filterGainHF != 1)
+			sampleQueue.setDirectFilter(filterGain, filterGainLF, filterGainHF);
+		#end
 		sampleStart = start;
 		samplesProvided = 0;
 		samplesEnded = false;

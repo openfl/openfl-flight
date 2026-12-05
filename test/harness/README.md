@@ -411,6 +411,17 @@ requested values. On SDL and Winit, run
 live listener changes, context isolation and closure, Doppler playback length,
 stereo channel placement, and a muted Vorbis stream.
 
+### Lime OpenAL direct filters
+
+Build `LimeOpenALFilterProbe` with the same native reference and candidate
+settings. Run `node test/harness/native-openal-filter-capture.mjs --reference hl
+filters.hl` with the guarded Lime build and its OpenAL Soft WAVE backend.
+For Flight, omit `--reference` and run the compiled probe command with each
+desktop window backend. This requires a Flight SDK built with the direct-filter
+mixer extension. The runner compares low-pass, high-pass and band-pass gain
+against the measured Lime fixture, then checks live filter reattachment and
+removal in a continuous 32,768-frame recording on Flight.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

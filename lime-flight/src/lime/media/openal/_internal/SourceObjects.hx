@@ -78,6 +78,9 @@ class Source extends ManagedHandle
 	private var nextOffset:Null<Float>;
 	private var activeOffset:Float = 0;
 	private var devicePaused = false;
+	#if openfl_flight_desktop_audio_direct_filter
+	private var directFilter:{gain:Float, gainLF:Float, gainHF:Float};
+	#end
 
 	public function new(listener:Listener)
 	{
@@ -352,6 +355,9 @@ class Source extends ManagedHandle
 	public function updateSpatial():Void
 	{
 		if (listener.suspended) return;
+		#if openfl_flight_desktop_audio_direct_filter
+		updateDirectFilter();
+		#end
 		if (format?.channels != 1)
 		{
 			voice.setGainAndPan(listener.gain * volume(1), 0);
@@ -364,6 +370,20 @@ class Source extends ManagedHandle
 		listener.mixMono(voice, sourceGain, displacement, relative);
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
+
+	#if openfl_flight_desktop_audio_direct_filter
+	public function setDirectFilter(filter:Filter):Void
+	{
+		directFilter = filter == null ? null : {gain: filter.gain, gainLF: filter.gainLF, gainHF: filter.gainHF};
+		if (!listener.suspended) updateDirectFilter();
+	}
+
+	private function updateDirectFilter():Void
+	{
+		if (directFilter == null) voice.setDirectFilter(1, 1, 1);
+		else voice.setDirectFilter(directFilter.gain, directFilter.gainLF, directFilter.gainHF);
+	}
+	#end
 
 	private function coneGain(distance:Float):Float
 	{

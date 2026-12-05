@@ -94,3 +94,16 @@ pub extern "C" fn openfl_desktop_audio_samples_transform(
         flight_host_sdl::set_sdl_service_audio_sample_stream_transform(owner, stream, gain, pan)
     });
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_set_direct_filter(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+    gain: f32,
+    gain_lf: f32,
+    gain_hf: f32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::set_sdl_service_audio_sample_stream_direct_filter(owner, stream, gain, gain_lf, gain_hf);
+    });
+}

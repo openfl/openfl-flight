@@ -43,8 +43,12 @@ try {
       if (readFileSync(audioHeader, 'utf8').includes('openfl_desktop_audio_set_suspended('))
         args.push('-D', 'openfl_flight_desktop_audio_suspend');
     }
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_audio_samples.h')))
+    const samplesHeader = path.join(flight, 'native/include/openfl_desktop_audio_samples.h');
+    if (existsSync(samplesHeader)) {
       args.push('-D', 'openfl_flight_desktop_audio_samples');
+      if (readFileSync(samplesHeader, 'utf8').includes('openfl_desktop_audio_samples_set_direct_filter('))
+        args.push('-D', 'openfl_flight_desktop_audio_direct_filter');
+    }
     const bitmapHeader = path.join(flight, 'native/include/openfl_desktop_bitmap.h');
     if (existsSync(bitmapHeader) && readFileSync(bitmapHeader, 'utf8').includes('openfl_desktop_bitmap_version('))
       args.push('-D', 'openfl_flight_desktop_bitmap_version');
