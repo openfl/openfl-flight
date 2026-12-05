@@ -208,8 +208,12 @@ routers for those paths. The current core programmatic router is close to the
   event for unprevented Ctrl/Command shortcuts on focused non-TextField
   objects. The public probe checks bubbling/cancelable COPY and suppression
   of CUT after a capture listener prevents key-down.
-- [x] Separate host text input reaches focused TextField on browser and native Stage. Bubbling
-  listeners can cancel insertion. Evidence —
+- [x] Browser and native Stage send the original committed string through capture and bubbling
+  before TextField applies `restrict` and `maxChars`. Canceling `TEXT_INPUT` prevents the edit
+  and `CHANGE`. An accepted commit dispatches bubbling `CHANGE` even when the text is unchanged.
+  The guarded Stage probe checks selection replacement, listener-driven focus changes, and
+  delivery to Stage with no focused object. The public probes also drive browser and desktop input.
+  [TextFieldCommitProbe](../test/flight-app/TextFieldCommitProbe.hx),
   [PublicTextWebSmoke](../test/flight-app/PublicTextWebSmoke.hx) and
   [PublicDesktopTextProbe](../test/flight-app/PublicDesktopTextProbe.hx).
 

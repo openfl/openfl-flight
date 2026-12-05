@@ -313,9 +313,9 @@ differ.
   and `a:link` styles. The native public probe checks bubbling link events
   from an actual anchor click. The `text/surface` fixture covers link signal
   translation.
-- [ ] **Owner builder2.** Add Stage input fixtures for focus, keyboard editing, pointer selection,
-  `TEXT_INPUT` cancellation, bubbling `CHANGE`, restrictions, maxChars, clipboard operations, and
-  caret scrolling.
+- [x] The public TextField probes cover focus, keyboard editing, pointer selection, clipboard
+  operations, and caret scrolling. The [guarded Stage commit probe](../test/flight-app/TextFieldCommitProbe.hx)
+  captures `TEXT_INPUT` cancellation, bubbling `CHANGE`, restrictions, and `maxChars`.
 - [ ] **Owner builder.** Add rendered transform/filter fixtures after an actual frame to cover
   concatenated color, pixel bounds, filter order/expansion, and cache invalidation rather than only
   public property storage.

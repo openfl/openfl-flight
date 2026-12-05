@@ -971,18 +971,20 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (current == null) return;
 		final focus = current.focus;
 		final field = Std.downcast(focus, openfl.text.TextField);
-		if (focus != null)
+		if (__textInputEnabled || (field != null && field.type == openfl.text.TextFieldType.INPUT))
 		{
-			#if openfl_flight_web
-			focus.__insertFlightText(text);
-			#elseif openfl_flight_desktop_keyboard
-			focus.__insertDesktopText(text);
-			#end
-		}
-		if (__textInputEnabled && (field == null || field.type != openfl.text.TextFieldType.INPUT))
-		{
-			final target = focus == null ? current : focus;
-			target.dispatchEvent(new openfl.events.TextEvent(openfl.events.TextEvent.TEXT_INPUT, true, true, text));
+			final target = focus ?? current;
+			final event = new openfl.events.TextEvent(openfl.events.TextEvent.TEXT_INPUT, true, true, text);
+			current.__dispatchStack(event, current.__getEventStack(target));
+			// A text listener can move focus before the editing listener receives the commit.
+			if (!event.isDefaultPrevented() && stage == current && current.focus != null)
+			{
+				#if openfl_flight_web
+				current.focus.__insertFlightText(text);
+				#elseif openfl_flight_desktop_keyboard
+				current.focus.__insertDesktopText(text);
+				#end
+			}
 		}
 		__sharedWindow.textInput.dispatch(text);
 	}
@@ -1614,7 +1616,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	@:noCompletion private function set_textInputEnabled(value:Bool):Bool
 	{
 		#if openfl_flight_web
-		if (__webWindow != null && !__closing) __webWindow.input.setTextInputEnabled(value);
+		if (__webWindow != null && !__closing) __textInputEnabled = __webWindow.input.setTextInputEnabled(value);
 		#else
 		textInputEnabled = value;
 		#end

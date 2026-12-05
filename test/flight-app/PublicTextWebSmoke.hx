@@ -58,8 +58,8 @@ class PublicTextWebSmoke
 		stage.addEventListener(TextEvent.TEXT_INPUT, event -> {
 			if (event.target != field || !event.bubbles || !event.cancelable) throw "Unexpected bubbling text input event";
 			input.push(event.text);
-			if (field.text != "Hi") throw "TEXT_INPUT followed the text mutation";
-			if (event.text == "x") event.preventDefault();
+			if (field.text != (input.length < 5 ? "Hi" : "Hib")) throw "TEXT_INPUT followed the text mutation";
+			if (event.text == "x" || event.text == "x9") event.preventDefault();
 		});
 		stage.addEventListener(KeyboardEvent.KEY_DOWN, event -> {
 			if (event.target != field || event.currentTarget != stage) throw "Keyboard capture missed the focused TextField";
@@ -72,6 +72,13 @@ class PublicTextWebSmoke
 			{
 				throw "Unexpected key, text input, or change sequence";
 			}
+			window.textInputEnabled = true;
+			Browser.document.body.dataset.flightApp = "editor";
+		});
+		stage.addEventListener(Event.CHANGE, event -> {
+			if (event.target != field || input.length != 5) return;
+			if (field.text != "Hib" || field.caretIndex != 3 || changes.join(",") != "Hia,Hi,Hib,Hib" || input.join(",") != "a,x,x9,1bc,more")
+				throw "Unexpected browser editor commit sequence";
 			Browser.document.body.dataset.flightApp = "pass";
 		});
 

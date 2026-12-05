@@ -513,6 +513,11 @@ alpha rounding. Lime and OpenFL `BitmapData` now use the same
 - The native and browser Flight layout patches split overwide words before
   spaces and hard breaks. They measure prefixes across format boundaries and
   preserve each line's source offsets when a wrapping space loses its advance.
+- Window follows OpenFL 9.5.2's two-step delivery for committed text. Stage routes
+  a cancelable `TEXT_INPUT` carrying the original string. The focused TextField
+  then applies Flight's restrictions and character limit and emits bubbling
+  `CHANGE` for every accepted commit, including commits that leave the text
+  unchanged. The guarded `TextFieldCommitProbe` covers browser and desktop.
 
 - `native/desktop-keyboard` attaches to Flight's keyboard and text ingress on
   SDL and Winit. A single queue preserves the order of presses, committed text,

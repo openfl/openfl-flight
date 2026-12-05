@@ -669,14 +669,14 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private #if openfl_flight_web override #end function __insertFlightText(value:String):Void
 	{
-		if (__type != TextFieldType.INPUT || value == null || value == "") return;
-		value = ~/\r\n?/g.replace(value, "\n");
+		if (__type != TextFieldType.INPUT) return;
+		value = ~/\r\n?/g.replace(value ?? "", "\n");
 		if (!__multiline) value = StringTools.replace(value, "\n", "");
-		final insertion = applyTextInputRestriction(__flightText, value, selectionEndIndex - selectionBeginIndex);
-		if (insertion == "" || !__dispatchTextInput(insertion)) return;
+		final replacing = selectionEndIndex - selectionBeginIndex;
+		final insertion = applyTextInputRestriction(__flightText, value, replacing);
 
-		replaceSelectedTextInput(__flightText, insertion);
-		__flight_onTextFieldChange(null, false);
+		if (insertion != "" || replacing > 0) replaceSelectedTextInput(__flightText, insertion);
+		__flight_onTextFieldChange(null, false, true);
 	}
 
 	@:noCompletion private #if openfl_flight_web override #end function __editFlightText(data:InputKeyboardData):Bool
@@ -685,13 +685,13 @@ class TextField extends InteractiveObject
 		if (data.key == "Enter")
 		{
 			if (!__multiline) return false;
-			__insertFlightText("\n");
+			if (__dispatchTextInput("\n")) __insertFlightText("\n");
 			return true;
 		}
 		if ((data.ctrlKey || data.metaKey) && data.key.toLowerCase() == "v")
 		{
 			FlightHostWeb.webHostClipboardText.readText().then(value -> {
-				if (stage != null && stage.focus == this) __insertFlightText(value);
+				if (value != null && stage != null && stage.focus == this && __dispatchTextInput(value)) __insertFlightText(value);
 				return null;
 			}, _ -> null);
 			return true;
@@ -799,15 +799,14 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private override function __insertDesktopText(value:String):Void
 	{
-		if (__type != TextFieldType.INPUT || value == null || value == "") return;
-		value = ~/\r\n?/g.replace(value, "\n");
+		if (__type != TextFieldType.INPUT) return;
+		value = ~/\r\n?/g.replace(value ?? "", "\n");
 		if (!__multiline) value = StringTools.replace(value, "\n", "");
-		final insertion = FlightDesktopText.filter(__flightText, value, selectionEndIndex - selectionBeginIndex);
-		if (insertion == "" || !__dispatchTextInput(insertion)) return;
 		final begin = selectionBeginIndex;
 		final end = selectionEndIndex;
-		FlightDesktopText.insert(__flightText, insertion);
-		__syncDesktopEdit(begin, end);
+		final insertion = FlightDesktopText.filter(__flightText, value, end - begin);
+		if (insertion != "" || begin != end) FlightDesktopText.insert(__flightText, insertion);
+		__syncDesktopEdit(begin, end, true);
 	}
 
 	@:noCompletion private override function __editDesktopText(key:FlightDesktopKey):Bool
@@ -816,7 +815,7 @@ class TextField extends InteractiveObject
 		if (key.key == "Enter")
 		{
 			if (!__multiline) return false;
-			__insertDesktopText("\n");
+			if (__dispatchTextInput("\n")) __insertDesktopText("\n");
 			return true;
 		}
 		final begin = selectionBeginIndex;
@@ -833,7 +832,8 @@ class TextField extends InteractiveObject
 					}
 					return true;
 				case "v":
-					__insertDesktopText(flighthost.ClipboardText.read() ?? "");
+					final value = flighthost.ClipboardText.read();
+					if (value != null && __dispatchTextInput(value)) __insertDesktopText(value);
 					return true;
 				default:
 			}
@@ -843,7 +843,7 @@ class TextField extends InteractiveObject
 		return true;
 	}
 
-	@:noCompletion private function __syncDesktopEdit(begin:Int, end:Int):Void
+	@:noCompletion private function __syncDesktopEdit(begin:Int, end:Int, notifyChange:Bool = false):Void
 	{
 		final value = FlightDesktopText.read(__flightText);
 		__caretIndex = getTextInputCaretIndex(__flightText);
@@ -871,7 +871,7 @@ class TextField extends InteractiveObject
 		__syncDesktopScroll();
 		if (__desktopCaretActive) __setDesktopCaretVisible(true);
 		__setRenderDirty();
-		if (changed) dispatchEvent(new Event(Event.CHANGE, true));
+		if (changed || notifyChange) dispatchEvent(new Event(Event.CHANGE, true));
 	}
 
 	@:noCompletion private function __syncDesktopScroll():Void
@@ -886,10 +886,18 @@ class TextField extends InteractiveObject
 	#end
 
 	#if !openfl_flight_desktop_text
-	@:noCompletion private function __flight_onTextFieldChange(event:FlightTextFieldChangeEvent, sendInputEvent:Bool = true):Void
+	@:noCompletion private function __flight_onTextFieldChange(event:FlightTextFieldChangeEvent, sendInputEvent:Bool = true, notifyChange:Bool = false):Void
 	{
 		var value = getRichTextString(__flightText);
-		if (value == __text) return;
+		if (value == __text)
+		{
+			if (notifyChange)
+			{
+				__syncFlightSelection();
+				dispatchEvent(new Event(Event.CHANGE, true));
+			}
+			return;
+		}
 		if (sendInputEvent)
 		{
 			var inserted = __insertedText(event == null ? __text : event.previousText, value);
