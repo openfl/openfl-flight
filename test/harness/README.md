@@ -353,6 +353,27 @@ The reference probe checks sample advancement at both rates. The browser
 probe measures both frequencies from the Web Audio output. The SDL capture
 checks for 200 and 50 frames per cycle.
 
+### Lime audio context and manager
+
+Build `LimeHTML5AudioContextProbe` through the same browser route and serve
+the WAVE tone as `assets/pitch.wav`. Run `check-web.mjs` with `--lime-audio`.
+Reference capture uses `-D html5 -D lime_webgl -D harness_capture` and
+works with either setting of `lime_howlerjs`. The probe checks context
+selection, manager initialization, and real media-element loading, seeking,
+playback and pause.
+
+Compile `LimeAudioContextNativeProbe` for HashLink with the guarded reference
+libraries and `-D harness_capture -D desktop -D linux -D lime_cffi
+-D lime_openal -D lime_vorbis`. Run it with the pinned `lime.hdll` and
+`ALSOFT_DRIVERS=null`. Build the Flight candidate with `-cp lime-flight/src`
+in the project HXML and run under SDL and Winit. The candidate also checks
+the manager's lifetime as the Flight window opens and closes.
+
+For playback through the manager, build `NativeAudioDeviceSuspendProbe` with
+`-cp lime-flight/src -D harness_lime_audio_manager` and run it through
+`native-sound-capture.mjs --suspend`. The capture checks pause and resume
+against the decoded voice and the queued PCM stream.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

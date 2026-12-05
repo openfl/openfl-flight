@@ -28,6 +28,9 @@ class AudioBuffer
 	private var clip:AudioClip;
 	private var load:Void->Future<AudioClip>;
 	private var generation = 0;
+	#if (js && html5)
+	private var __srcAudio:js.html.AudioElement;
+	#end
 	#if openfl_flight_desktop_audio
 	private var exposedPCM:UInt8Array;
 	#end
@@ -46,6 +49,9 @@ class AudioBuffer
 		decoded = null;
 		load = null;
 		source = null;
+		#if (js && html5)
+		__srcAudio = null;
+		#end
 		#if openfl_flight_desktop_audio_samples
 		sampleSource = null;
 		#end
@@ -198,10 +204,24 @@ class AudioBuffer
 
 	private function get_src():Dynamic return source;
 
+	#if (js && html5)
+	private function __setHTML5Audio(audio:js.html.AudioElement):Void
+	{
+		#if !lime_howlerjs
+		src = audio;
+		#else
+		__srcAudio = audio;
+		#end
+	}
+	#end
+
 	private function set_src(value:Dynamic):Dynamic
 	{
 		dispose();
 		source = value;
+		#if (js && html5 && !lime_howlerjs)
+		__srcAudio = Std.downcast(value, js.html.AudioElement);
+		#end
 		if (Std.isOfType(value, String)) load = () -> AudioClip.load(cast value, null, true);
 		else if (Std.isOfType(value, Bytes)) load = () -> AudioClip.decode(cast value, true);
 		#if openfl_flight_desktop_audio_samples

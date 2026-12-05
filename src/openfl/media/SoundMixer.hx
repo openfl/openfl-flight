@@ -278,8 +278,7 @@ import flight.hostLime.LimeAudio;
 	@:allow(openfl.media.SoundChannel)
 	private static function __getWebAudioContext():js.html.audio.AudioContext
 	{
-		final device = __getFlightAudioDevice();
-		return device == null ? null : untyped FlightHostWeb.webHostAudioDevice.getDeviceAudioContext(device);
+		return AudioDevice.getWebContext();
 	}
 	#end
 

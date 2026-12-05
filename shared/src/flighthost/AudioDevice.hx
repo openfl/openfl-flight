@@ -45,6 +45,12 @@ class AudioDevice
 		}
 		return webDevice;
 	}
+
+	public static function getWebContext():js.html.audio.AudioContext
+	{
+		final device = getWebDevice();
+		return device == null ? null : untyped HostWeb.webHostAudioDevice.getDeviceAudioContext(device);
+	}
 	#elseif openfl_flight_desktop_audio
 	public static var desktop(default, null):AudioDevice;
 	public final update = new HostSignal<AudioDevice>();

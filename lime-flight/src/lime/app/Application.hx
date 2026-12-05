@@ -1,6 +1,7 @@
 package lime.app;
 
 import flighthost.WindowHost;
+import lime.media.AudioManager;
 import lime.ui.Gamepad;
 import lime.ui.GamepadAxis;
 import lime.ui.GamepadButton;
@@ -53,12 +54,14 @@ class Application extends Module
 		if (current == null) current = this;
 		meta = new Map();
 		modules = [];
+		AudioManager.init();
 		onUpdate.add(update);
 		attachTouchCallbacks();
 		attachControllerCallbacks();
 		onExit.add(_ -> {
 			detachTouchCallbacks();
 			detachControllerCallbacks();
+			AudioManager.shutdown();
 		}, false, -1000);
 	}
 
@@ -113,7 +116,12 @@ class Application extends Module
 		final window = new Window(this, host);
 		__windows.push(window);
 		final primary = __window == null;
-		if (primary) bindPrimary(window);
+		if (primary)
+		{
+			AudioManager.init();
+			AudioManager.openDefaultDevice();
+			bindPrimary(window);
+		}
 		window.onClose.add(() -> {
 			if (__window == window) onWindowClose();
 		}, false, -10000);

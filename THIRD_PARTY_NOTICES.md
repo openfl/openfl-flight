@@ -39,8 +39,9 @@ arrays, window and render-context attribute declarations, and the packed color
 and math types listed in [Flight Gaps](agents/flight-gaps.md) come from Lime
 8.3.2 (commit `d78d5be`). The HTTP request type selector, header class, method
 enum, controller axis and button values, joystick hat position, browser
-haptic timing, standard browser controller mapping, and Howler and Web Audio
-context declarations also come from that release.
+haptic timing, standard browser controller mapping, Howler and Web Audio
+declarations, and the media context selection, HTML5 and Flash audio wrappers,
+and OpenAL lifecycle declarations also come from that release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors

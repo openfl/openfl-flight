@@ -1,0 +1,364 @@
+package lime.media.openal;
+
+#if (!lime_doc_gen || lime_openal)
+import lime.system.CFFIPointer.ManagedHandle;
+#if openfl_flight_desktop_audio
+import flighthost.AudioDevice;
+#end
+
+#if !lime_debug
+@:fileXml('tags="haxe,release"')
+@:noDebug
+#end
+@:access(lime._internal.backend.native.NativeCFFI)
+class ALC
+{
+	public static inline var FALSE:Int = 0;
+	public static inline var TRUE:Int = 1;
+	public static inline var FREQUENCY:Int = 0x1007;
+	public static inline var REFRESH:Int = 0x1008;
+	public static inline var SYNC:Int = 0x1009;
+	public static inline var MONO_SOURCES:Int = 0x1010;
+	public static inline var STEREO_SOURCES:Int = 0x1011;
+	public static inline var NO_ERROR:Int = 0;
+	public static inline var INVALID_DEVICE:Int = 0xA001;
+	public static inline var INVALID_CONTEXT:Int = 0xA002;
+	public static inline var INVALID_ENUM:Int = 0xA003;
+	public static inline var INVALID_VALUE:Int = 0xA004;
+	public static inline var OUT_OF_MEMORY:Int = 0xA005;
+	public static inline var ATTRIBUTES_SIZE:Int = 0x1002;
+	public static inline var ALL_ATTRIBUTES:Int = 0x1003;
+	public static inline var DEFAULT_DEVICE_SPECIFIER:Int = 0x1004;
+	public static inline var DEVICE_SPECIFIER:Int = 0x1005;
+	public static inline var EXTENSIONS:Int = 0x1006;
+	public static inline var ENUMERATE_ALL_EXT:Int = 1;
+	public static inline var DEFAULT_ALL_DEVICES_SPECIFIER:Int = 0x1012;
+	public static inline var ALL_DEVICES_SPECIFIER:Int = 0x1013;
+
+	private static inline final DEVICE_NAME = "Flight";
+	@:allow(lime.media.openal.AL)
+	private static var current:ContextHandle;
+	private static var globalError:Int = NO_ERROR;
+	#if openfl_flight_desktop_audio
+	private static var devices:Array<DeviceHandle> = [];
+	#end
+
+	public static function closeDevice(device:ALDevice):Bool
+	{
+		final handle = deviceHandle(device);
+		if (handle == null) return false;
+		if (current != null && current.device == handle) current = null;
+		for (context in handle.contexts) context.closed = true;
+		handle.contexts.resize(0);
+		handle.closed = true;
+		#if openfl_flight_desktop_audio
+		devices.remove(handle);
+		updateOutput();
+		#end
+		return true;
+	}
+
+	public static function createContext(device:ALDevice, attrlist:Array<Int> = null):ALContext
+	{
+		final handle = deviceHandle(device);
+		if (handle == null) return null;
+
+		var monoSources = handle.monoSources;
+		var stereoSources = handle.stereoSources;
+		if (attrlist != null)
+		{
+			var i = 0;
+			while (i < attrlist.length && attrlist[i] != 0)
+			{
+				final parameter = attrlist[i++];
+				if (i == attrlist.length || attrlist[i] < 0)
+				{
+					setError(INVALID_VALUE, handle);
+					return null;
+				}
+				final value = attrlist[i++];
+				switch (parameter)
+				{
+					case MONO_SOURCES: monoSources = value;
+					case STEREO_SOURCES: stereoSources = value;
+					case FREQUENCY, REFRESH, SYNC:
+						// The shared output retains its negotiated timing.
+					default:
+						setError(INVALID_ENUM, handle);
+						return null;
+				}
+			}
+		}
+		handle.monoSources = monoSources;
+		handle.stereoSources = stereoSources;
+		final context = new ContextHandle(handle);
+		handle.contexts.push(context);
+		return new ALContext(context);
+	}
+
+	public static function destroyContext(context:ALContext):Void
+	{
+		final handle = contextHandle(context);
+		if (handle == null) return;
+		if (current == handle)
+		{
+			setError(INVALID_CONTEXT, handle.device);
+			return;
+		}
+		handle.device.contexts.remove(handle);
+		handle.closed = true;
+	}
+
+	public static function getContextsDevice(context:ALContext):ALDevice
+	{
+		final handle = contextHandle(context);
+		return handle == null ? null : new ALDevice(handle.device);
+	}
+
+	public static function getCurrentContext():ALContext
+	{
+		return current == null ? null : new ALContext(current);
+	}
+
+	public static function getError(device:ALDevice):Int
+	{
+		final handle = Std.downcast((device : Dynamic), DeviceHandle);
+		if (handle == null)
+		{
+			final error = globalError;
+			globalError = NO_ERROR;
+			return error;
+		}
+		final error = handle.error;
+		handle.error = NO_ERROR;
+		return error;
+	}
+
+	public static function getErrorString(device:ALDevice):String
+	{
+		return switch (getError(device))
+		{
+			case INVALID_DEVICE: "INVALID_DEVICE: Invalid device (or no device?)";
+			case INVALID_CONTEXT: "INVALID_CONTEXT: Invalid context (or no context?)";
+			case INVALID_ENUM: "INVALID_ENUM: Invalid enum value";
+			case INVALID_VALUE: "INVALID_VALUE: Invalid param value";
+			case OUT_OF_MEMORY: "OUT_OF_MEMORY: OpenAL has run out of memory";
+			default: "";
+		}
+	}
+
+	public static function getIntegerv(device:ALDevice, param:Int, size:Int):Array<Int>
+	{
+		#if openfl_flight_desktop_audio
+		if (param == 0x1000 || param == 0x1001)
+		{
+			if (size >= 1) return [1];
+			setError(INVALID_VALUE);
+			return [];
+		}
+		final handle = deviceHandle(device);
+		if (handle == null) return [];
+		final attributes = [FREQUENCY, AudioDevice.SAMPLE_RATE, REFRESH, handle.refresh, SYNC, FALSE,
+			MONO_SOURCES, handle.monoSources, STEREO_SOURCES, handle.stereoSources, 0];
+		final values = switch (param)
+		{
+			case FREQUENCY: [AudioDevice.SAMPLE_RATE];
+			case REFRESH: [handle.refresh];
+			case SYNC: [FALSE];
+			case MONO_SOURCES: [handle.monoSources];
+			case STEREO_SOURCES: [handle.stereoSources];
+			case ATTRIBUTES_SIZE: [attributes.length];
+			case ALL_ATTRIBUTES: attributes;
+			default:
+				setError(INVALID_ENUM, handle);
+				return [];
+		};
+		if (size < values.length)
+		{
+			setError(INVALID_VALUE, handle);
+			return [];
+		}
+		return values;
+		#else
+		return null;
+		#end
+	}
+
+	public static function getString(device:ALDevice, param:Int):String
+	{
+		#if openfl_flight_desktop_audio
+		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
+		if ((device : Dynamic) != null && handle == null) return null;
+		return switch (param)
+		{
+			case DEFAULT_DEVICE_SPECIFIER, DEFAULT_ALL_DEVICES_SPECIFIER, DEVICE_SPECIFIER, ALL_DEVICES_SPECIFIER: DEVICE_NAME;
+			case EXTENSIONS:
+				"ALC_ENUMERATION_EXT ALC_ENUMERATE_ALL_EXT" #if openfl_flight_desktop_audio_suspend + " ALC_SOFT_pause_device" #end;
+			default:
+				setError(INVALID_ENUM, handle);
+				null;
+		}
+		#else
+		return null;
+		#end
+	}
+
+	public static function makeContextCurrent(context:ALContext):Bool
+	{
+		#if openfl_flight_desktop_audio
+		if ((context : Dynamic) == null)
+		{
+			current = null;
+			return true;
+		}
+		final handle = contextHandle(context);
+		if (handle == null) return false;
+		current = handle;
+		return true;
+		#else
+		return false;
+		#end
+	}
+
+	public static function openDevice(deviceName:String = null):ALDevice
+	{
+		#if openfl_flight_desktop_audio
+		final output = AudioDevice.desktop;
+		if (output == null || (deviceName != null && deviceName != "" && deviceName != DEVICE_NAME))
+		{
+			setError(INVALID_DEVICE);
+			return null;
+		}
+		if (devices.length == 0) releaseOutput = output.closing.subscribe(_ -> closeOutput());
+		final handle = new DeviceHandle();
+		devices.push(handle);
+		updateOutput();
+		return new ALDevice(handle);
+		#else
+		return null;
+		#end
+	}
+
+	public static function pauseDevice(device:ALDevice):Void
+	{
+		final handle = deviceHandle(device);
+		if (handle == null) return;
+		handle.paused = true;
+		#if openfl_flight_desktop_audio
+		updateOutput();
+		#end
+	}
+
+	public static function processContext(context:ALContext):Void
+	{
+		final handle = contextHandle(context);
+		if (handle != null) handle.suspended = false;
+	}
+
+	public static function resumeDevice(device:ALDevice):Void
+	{
+		final handle = deviceHandle(device);
+		if (handle == null) return;
+		handle.paused = false;
+		#if openfl_flight_desktop_audio
+		updateOutput();
+		#end
+	}
+
+	public static function suspendContext(context:ALContext):Void
+	{
+		final handle = contextHandle(context);
+		if (handle != null) handle.suspended = true;
+	}
+
+	private static function deviceHandle(device:ALDevice):DeviceHandle
+	{
+		final handle = Std.downcast((device : Dynamic), DeviceHandle);
+		if (handle != null && !handle.closed) return handle;
+		#if openfl_flight_desktop_audio
+		setError(INVALID_DEVICE);
+		#end
+		return null;
+	}
+
+	private static function contextHandle(context:ALContext):ContextHandle
+	{
+		final handle = Std.downcast((context : Dynamic), ContextHandle);
+		if (handle != null && !handle.closed && !handle.device.closed) return handle;
+		#if openfl_flight_desktop_audio
+		setError(INVALID_CONTEXT);
+		#end
+		return null;
+	}
+
+	private static function setError(error:Int, ?device:DeviceHandle):Void
+	{
+		if (device == null)
+		{
+			if (globalError == NO_ERROR) globalError = error;
+		}
+		else if (device.error == NO_ERROR) device.error = error;
+	}
+
+	#if openfl_flight_desktop_audio
+	private static var releaseOutput:Void->Void;
+	#if openfl_flight_desktop_audio_suspend
+	private static var outputPaused = false;
+	#end
+
+	private static function updateOutput():Void
+	{
+		#if openfl_flight_desktop_audio_suspend
+		final paused = devices.length > 0 && Lambda.foreach(devices, device -> device.paused);
+		if (paused != outputPaused && AudioDevice.desktop?.setSuspended(paused) == true) outputPaused = paused;
+		#end
+		if (devices.length == 0 && releaseOutput != null)
+		{
+			releaseOutput();
+			releaseOutput = null;
+		}
+	}
+
+	private static function closeOutput():Void
+	{
+		for (device in devices)
+		{
+			device.closed = true;
+			for (context in device.contexts) context.closed = true;
+			device.contexts.resize(0);
+		}
+		devices.resize(0);
+		current = null;
+		releaseOutput = null;
+		#if openfl_flight_desktop_audio_suspend
+		outputPaused = false;
+		#end
+	}
+	#end
+}
+
+private class DeviceHandle extends ManagedHandle
+{
+	public final contexts:Array<ContextHandle> = [];
+	public final refresh = 50;
+	public var monoSources = 255;
+	public var stereoSources = 1;
+	public var error = ALC.NO_ERROR;
+	public var closed = false;
+	public var paused = false;
+}
+
+private class ContextHandle extends ManagedHandle
+{
+	public final device:DeviceHandle;
+	public var closed = false;
+	public var suspended = false;
+	public var alError:Int = 0;
+
+	public function new(device:DeviceHandle)
+	{
+		super();
+		this.device = device;
+	}
+}
+#end
