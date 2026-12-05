@@ -337,5 +337,25 @@ class OpenALAudioContext
 	{
 		AL.sourcePausev(sources);
 	}
+
+	public function sourceQueueBuffer(source:ALSource, buffer:ALBuffer):Void
+	{
+		AL.sourceQueueBuffer(source, buffer);
+	}
+
+	public function sourceQueueBuffers(source:ALSource, nb:Int, buffers:Array<ALBuffer>):Void
+	{
+		AL.sourceQueueBuffers(source, nb, buffers);
+	}
+
+	public function sourceUnqueueBuffer(source:ALSource):ALBuffer
+	{
+		return AL.sourceUnqueueBuffer(source);
+	}
+
+	public function sourceUnqueueBuffers(source:ALSource, nb:Int):Array<ALBuffer>
+	{
+		return AL.sourceUnqueueBuffers(source, nb);
+	}
 }
 #end

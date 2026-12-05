@@ -23,6 +23,8 @@ typedef AudioSampleSource =
 {
 	final duration:Float;
 	final render:(samples:Float32Array, frames:Int, start:Float, step:Float)->Int;
+	/** Accepts further input after a short render while submitted samples remain. **/
+	@:optional final appendable:Bool;
 }
 #end
 
@@ -420,6 +422,11 @@ class AudioVoice
 		startSamples(time >= regionEnd ? regionStart : Math.max(regionStart, time));
 	}
 
+	public function refreshSamples():Void
+	{
+		if (sampleQueue != null && sampleSource.appendable == true) pumpSamples();
+	}
+
 	private function startSamples(start:Float):Void
 	{
 		closeSamples();
@@ -468,18 +475,25 @@ class AudioVoice
 			pending += provided;
 			if (provided < SAMPLE_BLOCK)
 			{
-				samplesEnded = true;
-				sampleQueue.finish();
+				if (sampleSource.appendable == true)
+				{
+					if (pending == 0) completeSamples(currentTime);
+				}
+				else
+				{
+					samplesEnded = true;
+					sampleQueue.finish();
+				}
 				return;
 			}
 		}
 	}
 
-	private function completeSamples():Void
+	private function completeSamples(?completedAt:Float):Void
 	{
 		closeSamples();
 		playing = false;
-		time = regionEnd;
+		time = completedAt ?? regionEnd;
 		if (loops > 0 && regionEnd > regionStart)
 		{
 			loops--;

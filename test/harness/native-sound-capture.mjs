@@ -10,7 +10,9 @@ const commandLine = process.argv.slice(2);
 const staticOnly = commandLine[0] === '--static';
 const suspend = commandLine[0] === '--suspend';
 const openalStatic = commandLine[0] === '--openal-static';
-if (staticOnly || suspend || openalStatic) commandLine.shift();
+const openalQueue = commandLine[0] === '--openal-queue';
+const deviceCapture = suspend || openalStatic || openalQueue;
+if (staticOnly || deviceCapture) commandLine.shift();
 const [command, ...args] = commandLine;
 if (!command) throw new Error('Supply the command for the native audio probe');
 
@@ -20,8 +22,8 @@ const clip = join(work, 'pending.wav');
 const sampleRate = 44100;
 let timer;
 try {
-  if (!suspend && !openalStatic) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
-  const probe = spawn(command, suspend || openalStatic ? args : [...args, clip], {
+  if (!deviceCapture) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
+  const probe = spawn(command, deviceCapture ? args : [...args, clip], {
     stdio: 'inherit',
     env: {
       ...process.env,
@@ -31,7 +33,7 @@ try {
       SDL_AUDIO_FORMAT: 'F32LE',
       SDL_AUDIO_CHANNELS: '2',
       SDL_AUDIO_FREQUENCY: String(sampleRate),
-      ...(openalStatic ? { OPENFL_AL_CAPTURE: '1' } : {}),
+      ...(openalStatic || openalQueue ? { OPENFL_AL_CAPTURE: '1' } : {}),
     },
   });
   timer = setTimeout(() => probe.kill(), 15000);
@@ -41,11 +43,51 @@ try {
   const audio = await readFile(output);
   assert.equal(audio.length % 8, 0);
   if (openalStatic) checkOpenALStaticCapture(audio);
+  else if (openalQueue) checkOpenALQueueCapture(audio);
   else if (suspend) checkSuspendedCapture(audio);
   else checkSoundCapture(audio);
 } finally {
   clearTimeout(timer);
   await rm(work, { recursive: true, force: true });
+}
+
+function checkOpenALQueueCapture(audio) {
+  const values = [[0.25, -0.125], [-0.5, 0.125], [0.375, -0.25], [-0.125, -0.375], [0.125, 0.5], [0, 0.0625]];
+  const counts = [0, 0, 0];
+  const order = [];
+  let streamStart = -1;
+  let streamEnd = -1;
+  let loopStart = -1;
+  let loopEnd = -1;
+  let loopFrames = 0;
+  const near = (value, expected) => Math.abs(value - expected) < 0.0005;
+  for (let offset = 0; offset < audio.length; offset += 8) {
+    const left = audio.readFloatLE(offset);
+    const right = audio.readFloatLE(offset + 4);
+    const frame = offset / 8;
+    const tag = values.findIndex(([l, r]) => near(left, l) && near(right, r));
+    if (tag < 0) {
+      assert(near(left, 0) && near(right, 0), 'OpenAL emitted an unexpected queued sample');
+    } else if (tag < counts.length) {
+      if (streamStart < 0) streamStart = frame;
+      streamEnd = frame;
+      if (order.at(-1) !== tag) order.push(tag);
+      counts[tag]++;
+    } else {
+      if (loopStart < 0) loopStart = frame;
+      loopEnd = frame;
+      const position = (frame - loopStart) % 768;
+      const expected = position === 255 || position === 767 ? 5 : position < 255 ? 3 : 4;
+      assert.equal(tag, expected, 'OpenAL changed the order of the looped buffers');
+      loopFrames++;
+    }
+  }
+  assert.deepEqual(counts, [8192, 6144, 4096], 'OpenAL skipped or repeated queued PCM');
+  assert.deepEqual(order, [0, 1, 2], 'OpenAL changed the queue order when appending');
+  assert.equal(streamEnd - streamStart + 1, counts.reduce((sum, count) => sum + count, 0), 'OpenAL inserted silence during a live refill');
+  assert(loopFrames >= 4096, 'The OpenAL queue stopped looping early');
+  assert.equal(loopEnd - loopStart + 1, loopFrames, 'OpenAL inserted silence inside a queue loop');
+  console.log(`PASS OpenAL queue capture (${counts.join('/')} ordered frames, ${loopFrames} gapless loop frames)`);
 }
 
 function checkOpenALStaticCapture(audio) {

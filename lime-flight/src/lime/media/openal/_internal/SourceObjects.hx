@@ -1,0 +1,392 @@
+package lime.media.openal._internal;
+
+#if openfl_flight_desktop_audio_samples
+import flighthost.AudioVoice;
+import haxe.io.Bytes;
+import haxe.io.Float32Array;
+import lime.media.openal.AL;
+import lime.system.CFFIPointer.ManagedHandle;
+
+@:noCompletion
+class PCMBuffer extends ManagedHandle
+{
+	public var references = 0;
+	public var frequency = 0;
+	public var channels = 1;
+	public var bits = 8;
+	public var bytes:Bytes;
+	public var frames(get, never):Int;
+	public var size(get, never):Int;
+
+	private function get_size():Int return bytes == null ? 0 : bytes.length;
+	private function get_frames():Int return Std.int(size / (channels * (bits >> 3)));
+
+	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float):Void
+	{
+		final stride = bits >> 3;
+		final first = index * channels * stride;
+		final second = nextIndex * channels * stride;
+		final left = sample(first);
+		samples[2 * output] = left + (next.sample(second) - left) * fraction;
+		if (channels == 1) samples[2 * output + 1] = samples[2 * output];
+		else
+		{
+			final right = sample(first + stride);
+			samples[2 * output + 1] = right + (next.sample(second + stride) - right) * fraction;
+		}
+	}
+
+	private inline function sample(index:Int):Float
+	{
+		if (bits == 8) return (bytes.get(index) - 128) / 128;
+		final value = bytes.getUInt16(index);
+		return (value >= 0x8000 ? value - 0x10000 : value) / 32768;
+	}
+}
+
+@:noCompletion
+class Source extends ManagedHandle
+{
+	public var buffer(get, never):PCMBuffer;
+	public var format(get, never):PCMBuffer;
+	public var type(default, null) = AL.UNDETERMINED;
+	public var queued(get, never):Int;
+	public var processed(get, never):Int;
+	public var state(default, null) = AL.INITIAL;
+	public var currentTime(get, never):Float;
+	public var looping(default, set) = false;
+	public var gain(default, set):Float = 1;
+	public var minGain(default, set):Float = 0;
+	public var maxGain(default, set):Float = 1;
+	public var pitch(default, null):Float = 1;
+	public var position(default, set):Array<Float> = [0.0, 0.0, 0.0];
+	public var direction:Array<Float> = [0.0, 0.0, 0.0];
+	public var velocity:Array<Float> = [0.0, 0.0, 0.0];
+	public var relative = false;
+	public var referenceDistance:Float = 1;
+	public var maxDistance:Float = 3.4028234663852886e38;
+	public var rolloff:Float = 1;
+	public var innerCone:Float = 360;
+	public var outerCone:Float = 360;
+	public var outerGain:Float = 0;
+	private final voice = new AudioVoice();
+	private final spans:Array<{buffer:PCMBuffer, end:Float}> = [];
+	private var endFrame:Float = 0;
+	private var nextOffset:Null<Float>;
+	private var activeOffset:Float = 0;
+	private var devicePaused = false;
+
+	public function new()
+	{
+		super();
+		voice.onComplete.subscribe(_ -> stop());
+	}
+
+	public function attach(buffer:PCMBuffer):Void
+	{
+		if (type != AL.STREAMING && this.buffer == buffer) return;
+		clearBuffers();
+		type = buffer == null ? AL.UNDETERMINED : AL.STATIC;
+		if (buffer != null) append(buffer);
+		nextOffset = null;
+		updatePan();
+	}
+
+	public function enqueue(buffers:Array<PCMBuffer>):Void
+	{
+		if (buffers.length == 0) return;
+		final restart = looping && state == AL.PLAYING && !devicePaused;
+		final offset = restart ? cursor() : 0;
+		if (restart) stopVoice(offset);
+		type = AL.STREAMING;
+		for (buffer in buffers) append(buffer);
+		updatePan();
+		if (restart) startVoice(offset);
+		else refresh();
+	}
+
+	public function dequeue(count:Int):Array<PCMBuffer>
+	{
+		final removed = spans.splice(0, count);
+		if (spans.length == 0)
+		{
+			endFrame = 0;
+			nextOffset = null;
+		}
+		else if (nextOffset != null && nextOffset < frameTime(startFrame())) nextOffset = null;
+		return [for (span in removed) {
+			span.buffer.references--;
+			span.buffer;
+		}];
+	}
+
+	public function refresh():Void
+	{
+		if (state != AL.PLAYING || devicePaused) return;
+		voice.refreshSamples();
+		if (!voice.playing && state == AL.PLAYING) stop();
+	}
+
+	private function append(buffer:PCMBuffer):Void
+	{
+		endFrame += buffer.frames;
+		spans.push({buffer: buffer, end: endFrame});
+		buffer.references++;
+	}
+
+	public function play():Void
+	{
+		final start = frameTime(startFrame());
+		final offset = state == AL.PAUSED ? cursor() : nextOffset ?? start;
+		nextOffset = null;
+		stopVoice(offset);
+		if (spans.length == 0 || endFrame <= startFrame())
+		{
+			state = AL.STOPPED;
+			return;
+		}
+		state = AL.PLAYING;
+		if (!devicePaused) startVoice(offset);
+	}
+
+	public function pause():Void
+	{
+		if (state != AL.PLAYING) return;
+		stopVoice(cursor());
+		state = AL.PAUSED;
+	}
+
+	public function stop():Void
+	{
+		if (state != AL.INITIAL) state = AL.STOPPED;
+		nextOffset = null;
+		stopVoice(0);
+	}
+
+	public function rewind():Void
+	{
+		stop();
+		state = AL.INITIAL;
+	}
+
+	public function seek(time:Float):Bool
+	{
+		final start = frameTime(startFrame());
+		if (time < 0 || start + time >= frameTime(endFrame) || !Math.isFinite(time)) return false;
+		time += start;
+		if (state == AL.PLAYING || state == AL.PAUSED)
+		{
+			stopVoice(time);
+			if (state == AL.PLAYING && !devicePaused) startVoice(time);
+		}
+		else nextOffset = time;
+		return true;
+	}
+
+	public function setDevicePaused(value:Bool):Void
+	{
+		if (value == devicePaused) return;
+		devicePaused = value;
+		if (state != AL.PLAYING) return;
+		if (value) stopVoice(cursor());
+		else startVoice(activeOffset);
+	}
+
+	public function dispose():Void
+	{
+		voice.dispose();
+		clearBuffers();
+	}
+
+	private function clearBuffers():Void
+	{
+		for (span in spans) span.buffer.references--;
+		spans.resize(0);
+		endFrame = 0;
+	}
+
+	private function startVoice(offset:Float):Void
+	{
+		voice.currentTime = offset;
+		voice.playSamples({
+			duration: looping || type == AL.STREAMING ? Math.POSITIVE_INFINITY : frameTime(endFrame),
+			render: (samples, count, time, step) -> render(samples, count, time, step),
+			appendable: type == AL.STREAMING && !looping
+		}, 0, null);
+		if (!voice.playing) state = AL.STOPPED;
+	}
+
+	private function stopVoice(offset:Float):Void
+	{
+		voice.stop();
+		activeOffset = offset;
+	}
+
+	private function get_buffer():PCMBuffer return type == AL.STATIC ? spans[0].buffer : null;
+
+	private function get_format():PCMBuffer
+	{
+		for (span in spans)
+			if (span.buffer.frequency > 0) return span.buffer;
+		return null;
+	}
+
+	private function get_queued():Int return spans.length;
+
+	private function get_processed():Int
+	{
+		if (type != AL.STREAMING || state == AL.INITIAL || looping) return 0;
+		if (state == AL.STOPPED) return spans.length;
+		final data = format;
+		if (data == null) return spans.length;
+		return spanAt(cursor() * data.frequency / 1000 + endFrame * 1e-15, 0);
+	}
+
+	private function get_currentTime():Float
+	{
+		if (state != AL.PLAYING && state != AL.PAUSED) return 0;
+		return Math.max(0, cursor() - frameTime(startFrame()));
+	}
+
+	private function cursor():Float
+	{
+		final time = voice.playing ? voice.currentTime : activeOffset;
+		if (!looping) return time;
+		final data = format;
+		final beginning = startFrame();
+		final length = endFrame - beginning;
+		return data == null || length <= 0 ? 0 : wrapFrame(time * data.frequency / 1000, beginning, length) * 1000.0 / data.frequency;
+	}
+
+	private function frameTime(frame:Float):Float
+	{
+		final data = format;
+		return data == null ? 0 : frame * 1000.0 / data.frequency;
+	}
+
+	private function startFrame():Float return spans.length == 0 ? endFrame : spans[0].end - spans[0].buffer.frames;
+
+	private function spanAt(frame:Float, first:Int):Int
+	{
+		var last = spans.length;
+		while (first < last)
+		{
+			final middle = first + ((last - first) >> 1);
+			if (frame < spans[middle].end) last = middle;
+			else first = middle + 1;
+		}
+		return first;
+	}
+
+	private static function wrapFrame(frame:Float, beginning:Float, length:Float):Float
+	{
+		final wrapped = Math.max(0, frame - beginning) % length;
+		return beginning + (length - wrapped <= Math.max(frame, length) * 1e-15 ? 0 : wrapped);
+	}
+
+	private function render(samples:Float32Array, count:Int, start:Float, step:Float):Int
+	{
+		final data = format;
+		final beginning = startFrame();
+		final length = endFrame - beginning;
+		if (data == null || length <= 0) return 0;
+		final frameStep = step * data.frequency / 1000;
+		final first = start * data.frequency / 1000;
+		// Convert the mixer clock back to frames without replaying an endpoint rounded just below its boundary.
+		final tolerance = endFrame * 1e-15;
+		var selected = -1;
+		var lower = 0.0;
+		for (i in 0...count)
+		{
+			var frame = first + i * frameStep;
+			if (looping) frame = wrapFrame(frame, beginning, length);
+			if (frame < beginning) frame = beginning;
+			if (frame + tolerance >= endFrame)
+			{
+				if (!looping) return i;
+				frame = beginning;
+			}
+			if (selected < 0 || frame < lower || frame >= spans[selected].end)
+			{
+				selected = spanAt(frame, 0);
+				lower = spans[selected].end - spans[selected].buffer.frames;
+			}
+			final buffer = spans[selected].buffer;
+			final local = frame - lower;
+			final index = Std.int(local);
+			var following = buffer;
+			var followingIndex = index + 1;
+			if (followingIndex == buffer.frames)
+			{
+				var next = spanAt(spans[selected].end, selected + 1);
+				if (looping && next == spans.length) next = spanAt(beginning, 0);
+				if (next < spans.length)
+				{
+					following = spans[next].buffer;
+					followingIndex = 0;
+				}
+				else followingIndex = index;
+			}
+			buffer.writeFrame(samples, i, index, following, followingIndex, local - index);
+		}
+		return count;
+	}
+
+	private function set_looping(value:Bool):Bool
+	{
+		if (value == looping) return value;
+		final offset = cursor();
+		looping = value;
+		if (state == AL.PLAYING && !devicePaused)
+		{
+			stopVoice(offset);
+			startVoice(offset);
+		}
+		return value;
+	}
+
+	private function set_gain(value:Float):Float
+	{
+		gain = value;
+		updateGain();
+		return value;
+	}
+
+	private function set_minGain(value:Float):Float
+	{
+		minGain = value;
+		updateGain();
+		return value;
+	}
+
+	private function set_maxGain(value:Float):Float
+	{
+		maxGain = value;
+		updateGain();
+		return value;
+	}
+
+	public function setPitch(value:Float):Void
+	{
+		pitch = value;
+		voice.pitch = value;
+	}
+
+	private function set_position(value:Array<Float>):Array<Float>
+	{
+		position = value;
+		updatePan();
+		return value;
+	}
+
+	private function updateGain():Void
+	{
+		voice.gain = Math.min(maxGain, Math.max(minGain, gain));
+	}
+
+	private function updatePan():Void
+	{
+		voice.pan = format?.channels == 1 ? position[0] : 0;
+	}
+}
+#end

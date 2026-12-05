@@ -3,8 +3,8 @@ package lime.media.openal;
 #if (!lime_doc_gen || lime_openal)
 import lime.system.CFFIPointer.ManagedHandle;
 #if openfl_flight_desktop_audio_samples
-import lime.media.openal._internal.StaticObjects.PCMBuffer;
-import lime.media.openal._internal.StaticObjects.StaticSource;
+import lime.media.openal._internal.SourceObjects.PCMBuffer;
+import lime.media.openal._internal.SourceObjects.Source;
 #end
 #if openfl_flight_desktop_audio
 import flighthost.AudioDevice;
@@ -373,7 +373,7 @@ private class ContextHandle extends ManagedHandle
 {
 	public final device:DeviceHandle;
 	#if openfl_flight_desktop_audio_samples
-	public final sources:Map<StaticSource, Bool> = [];
+	public final sources:Map<Source, Bool> = [];
 	#end
 	public var closed = false;
 	public var suspended = false;

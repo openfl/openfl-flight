@@ -383,6 +383,14 @@ on SDL and Winit, run `native-sound-capture.mjs --openal-static` with the compil
 probe command. It checks stereo PCM at double pitch, a silent interval
 during manager suspension, and a gapless mono loop with alternating samples.
 
+### Lime OpenAL streaming sources
+
+Build `LimeOpenALQueueProbe` with the same native reference and candidate
+settings. The guarded probe checks queue formats, processed buffer counts,
+and offsets before and after removing a buffer. Run the Flight probe on SDL
+and Winit with `native-sound-capture.mjs --openal-queue`. It checks frame order
+during live refill and interpolation at the boundaries of a 22.05 kHz loop.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and
