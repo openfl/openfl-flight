@@ -575,6 +575,9 @@ Legend:
   dispatching the button's render callback. `NativeCairoSimpleButtonProbe`
   checks callback order and clipping on Stage and in `BitmapData.draw`, plus
   software window redraws after an in-place edit, move or state replacement.
+- [x] `NativeCairoCachedButtonProbe` checks SimpleButton's own cache, supported
+  filters, clipping, callback order, and cache refresh after its active state
+  changes. It covers both native windows and `BitmapData.draw`.
 - [x] Replacing a state immediately changes the current state only when the
   current state was the old value. Current and detached hit-state stage and
   transform propagation are handled separately.

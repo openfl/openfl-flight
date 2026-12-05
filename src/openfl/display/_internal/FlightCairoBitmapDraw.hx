@@ -396,8 +396,7 @@ class FlightCairoBitmapDraw
 		final cacheAsBitmap = source.cacheAsBitmap;
 		final colorTransform = combineTransforms(worldColor, compensation);
 		final tinted = colorTransform != null;
-		if (cacheAsBitmap && button != null) return DRAW_UNSUPPORTED;
-		final needsCache = button == null && (cacheAsBitmap || tinted);
+		final needsCache = cacheAsBitmap || (button == null && tinted);
 		if (needsCache)
 		{
 			cached = true;
@@ -422,7 +421,8 @@ class FlightCairoBitmapDraw
 			flight.FlightNode.freeNullable(owner);
 			if (!attached) return DRAW_UNSUPPORTED;
 			if (Type.getClass(current) == DisplayObject) return state;
-			final currentState = inspect(current, false, stageFrame, cached, combineColor(current, worldColor), compensation);
+			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
+			final currentState = inspect(current, false, stageFrame, cached, combineColor(current, worldColor), childCompensation);
 			return currentState == DRAW_DEFAULT ? state : currentState;
 		}
 		if (source.__children != null)
@@ -519,24 +519,27 @@ class FlightCairoBitmapDraw
 		final maskMatrix = mask == null ? null : getMaskMatrix(mask);
 		if (inputs != null && mask != null) inputs.recordDisplayObject(mask);
 		final button = Std.downcast(source, SimpleButton);
+		final current = button?.__currentState;
+		if (button != null && (current == null || alpha <= 0)) return;
+		if (inputs != null) inputs.recordBackground(source);
+		final colorTransform = cacheRoot ? null : combineTransforms(worldColor, colorCompensation);
+		final cached = !cacheRoot && (source.cacheAsBitmap || (button == null && colorTransform != null))
+			&& drawCache(source, matrix, alpha, blend, mask, maskMatrix, colorTransform, worldColor);
 		if (button != null)
 		{
-			final current = button.__currentState;
-			if (current == null || alpha <= 0) return;
-			if (inputs != null) inputs.recordDisplayObject(current);
-			if (Type.getClass(current) != DisplayObject)
+			if (!cached)
 			{
-				pushClips(scrollRect, matrix, mask, maskMatrix);
-				drawChild(current, matrix, alpha, blend, worldColor);
-				popClips(scrollRect, mask);
+				inputs?.recordDisplayObject(current);
+				if (Type.getClass(current) != DisplayObject)
+				{
+					pushClips(scrollRect, matrix, mask, maskMatrix);
+					drawChild(current, matrix, alpha, blend, worldColor);
+					popClips(scrollRect, mask);
+				}
 			}
 			drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 			return;
 		}
-		if (inputs != null) inputs.recordBackground(source);
-		final colorTransform = cacheRoot ? null : combineTransforms(worldColor, colorCompensation);
-		final cached = !cacheRoot && (source.cacheAsBitmap || colorTransform != null)
-			&& drawCache(source, matrix, alpha, blend, mask, maskMatrix, colorTransform, worldColor);
 		if (!cached && !cacheRoot && source.opaqueBackground != null)
 		{
 			final width = source.width;

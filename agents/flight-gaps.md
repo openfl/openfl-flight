@@ -671,7 +671,12 @@ and overrides and records the hook sequence with a test backend.
   software frame tracks changes to this private render child directly. The
   button probe compares clipped pixels and callback matrices with OpenFL
   9.5.2 and checks idle redraws.
-  Buttons with their own cache or filters use Flight's regular scene path.
+  Buttons with `cacheAsBitmap` or a supported filter use the same Cairo
+  cache as other display objects and track changes to the active state.
+  `NativeCairoCachedButtonProbe` compares a masked button with OpenFL 9.5.2.
+  The stock Cairo renderer ignores SimpleButton filters. The probe checks
+  a color-matrix-filtered button against Flight's desktop hardware path and
+  verifies callbacks in both the cache and the window.
 - Cairo samples `Tilemap` atlases under the tilemap's bounds and display
   mask. It applies tile origins, nested transforms, source rectangles,
   individual blend and alpha settings, and the renderer's smoothing flag.

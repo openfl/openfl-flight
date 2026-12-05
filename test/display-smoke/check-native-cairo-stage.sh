@@ -2,7 +2,7 @@
 set -eu
 
 ready=OPENFL_CAIRO_STAGE_READY
-neutral_displacement=false
+neutral=false
 case "${1:-}" in
   --cache) ready=OPENFL_CAIRO_CACHE_READY; shift ;;
   --bitmap-cache) ready=OPENFL_CAIRO_BITMAP_CACHE_READY; shift ;;
@@ -10,8 +10,10 @@ case "${1:-}" in
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --tinted-filters) ready=OPENFL_CAIRO_TINTED_FILTER_READY; shift ;;
   --displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; shift ;;
-  --neutral-displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; neutral_displacement=true; shift; set -- "$@" --neutral ;;
+  --neutral-displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
+  --cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; shift ;;
+  --neutral-cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
   --opaque-background) ready=OPENFL_CAIRO_OPAQUE_BACKGROUND_READY; shift ;;
@@ -133,7 +135,7 @@ case "$ready" in
     printf 'PASS Cairo tinted glow and drop-shadow pixels\n'
     ;;
   OPENFL_CAIRO_DISPLACEMENT_READY)
-    if [ "$neutral_displacement" = true ]; then
+    if [ "$neutral" = true ]; then
       check_window displacement 106x42 706b971c3035f972daef12008e6140bb5f52d9fa0ed8ccc3854834fe639410ca
       printf 'PASS Cairo neutral displacement pixels\n'
     else
@@ -144,6 +146,15 @@ case "$ready" in
   OPENFL_CAIRO_BUTTON_READY)
     check_window 'button' 64x48 86b98faf46c6a24ef00886792becaf6078ff00a3c60631109a16892177a5f742
     printf 'PASS Cairo SimpleButton Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_CACHED_BUTTON_READY)
+    if [ "$neutral" = true ]; then
+      check_window 'cached button' 56x42 5e4a29fd4a6f74e79e1a9918fc46d921835610383a14592fca8be33ebe710b7e
+      printf 'PASS Cairo cacheAsBitmap SimpleButton pixels\n'
+    else
+      check_window 'cached button' 56x42 61588255cbc6289ebc18f7158924fdf35f2cbe7cafc1b433b874545d49645aa4 'Flight desktop filtered button'
+      printf 'PASS Cairo filtered SimpleButton callbacks and pixels\n'
+    fi
     ;;
   OPENFL_CAIRO_TILEMAP_READY)
     check_window 'tilemap' 72x54 bd5e4609bd3f359b2f2b4a184c4881d2f075937f2ca1b3a83025c5b834918994
