@@ -1,0 +1,191 @@
+diff --git a/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs b/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs
+index ecd122a..0f65ffd 100644
+--- a/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs
++++ b/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs
+@@ -52,7 +52,7 @@ pub fn draw_gl_mesh_shape(
+     let Some(renderer_data) = &render_proxy.renderer_data else {
+         return false;
+     };
+-    if commands.is_empty() {
++    if commands.is_empty() || flight_shape::contract::shape_uses_scale9_pixel_raster(&*source) {
+         return false;
+     }
+ 
+diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
+index 33267c6..ca83a1c 100644
+--- a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
++++ b/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
+@@ -75,8 +75,14 @@ pub fn draw_gl_raster_shape(
+     let source = render_proxy.source.read().unwrap();
+     let commands = get_gl_shape_commands(&*source).unwrap_or(&[]);
+     let version = i64::from(get_node_local_content_revision(&*source));
+-    let w = bounds.width.ceil();
+-    let h = bounds.height.ceil();
++    let pixel_ratio = state.render.pixel_ratio;
++    let (x, y) = if flight_shape::contract::shape_uses_scale9_pixel_raster(&*source) {
++        ((bounds.x * pixel_ratio).floor() / pixel_ratio, (bounds.y * pixel_ratio).floor() / pixel_ratio)
++    } else {
++        (bounds.x, bounds.y)
++    };
++    let w = (bounds.width + (bounds.x - x)).ceil();
++    let h = (bounds.height + (bounds.y - y)).ceil();
+     if w <= 0.0 || h <= 0.0 {
+         return;
+     }
+@@ -85,7 +91,6 @@ pub fn draw_gl_raster_shape(
+     // pre-scaled to match. The quad below stays in local units and samples the whole texture, so a
+     // denser raster is only sharper. The pixel ratio joins the invalidation check because a state
+     // that changes it must re-rasterize at the new density.
+-    let pixel_ratio = state.render.pixel_ratio;
+     let (Some(canvas_host), Some(image_host)) =
+         (state.canvas_host.clone(), state.image_host.clone())
+     else {
+@@ -154,10 +159,10 @@ pub fn draw_gl_raster_shape(
+             0.0,
+             0.0,
+             pixel_ratio,
+-            -bounds.x * pixel_ratio,
+-            -bounds.y * pixel_ratio,
++            -x * pixel_ratio,
++            -y * pixel_ratio,
+         );
+-        canvas.clear_rect(bounds.x, bounds.y, w, h);
++        canvas.clear_rect(x, y, w, h);
+         rasterizer(&context, commands, state);
+         canvas.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+         // Re-reads the surface dimensions and bumps the resource version so the batch's
+@@ -177,8 +182,8 @@ pub fn draw_gl_raster_shape(
+     ensure_gl_quad_batch_shader(state);
+ 
+     let t = &render_proxy.transform_2d;
+-    let tx = t.tx + t.a * bounds.x + t.c * bounds.y;
+-    let ty = t.ty + t.b * bounds.x + t.d * bounds.y;
++    let tx = t.tx + t.a * x + t.c * y;
++    let ty = t.ty + t.b * x + t.d * y;
+ 
+     let Some(image) = image else {
+         return;
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs b/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
+index dff661a..2d2a906 100644
+--- a/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
+@@ -57,7 +57,9 @@ pub fn draw_wgpu_mesh_shape(
+         let Some(commands) = get_wgpu_shape_commands(&*source) else {
+             return false;
+         };
+-        if commands.is_empty() || render_proxy.renderer_data.is_none() {
++        if commands.is_empty() || render_proxy.renderer_data.is_none()
++            || flight_shape::contract::shape_uses_scale9_pixel_raster(&*source)
++        {
+             return false;
+         }
+         // Compact open outlines are the default. Explicitly enabling stroke-path tessellation adds
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
+index 026de67..b3e1104 100644
+--- a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
+@@ -53,7 +53,7 @@ pub fn draw_wgpu_raster_shape(
+         return;
+     }
+ 
+-    let (commands, version) = {
++    let (commands, version, scale9_pixel_raster) = {
+         let source = render_proxy.source.read().unwrap();
+         let Some(commands) = get_wgpu_shape_commands(&*source) else {
+             return;
+@@ -61,6 +61,7 @@ pub fn draw_wgpu_raster_shape(
+         (
+             commands.to_vec(),
+             get_node_local_content_revision(&*source) as i64,
++            flight_shape::contract::shape_uses_scale9_pixel_raster(&*source),
+         )
+     };
+     if commands.is_empty() || render_proxy.renderer_data.is_none() {
+@@ -87,13 +88,18 @@ pub fn draw_wgpu_raster_shape(
+         return;
+     };
+     let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
+-    let w = bounds.width.ceil();
+-    let h = bounds.height.ceil();
++    let pixel_ratio = state.render_state().pixel_ratio;
++    let (x, y) = if scale9_pixel_raster {
++        ((bounds.x * pixel_ratio).floor() / pixel_ratio, (bounds.y * pixel_ratio).floor() / pixel_ratio)
++    } else {
++        (bounds.x, bounds.y)
++    };
++    let w = (bounds.width + (bounds.x - x)).ceil();
++    let h = (bounds.height + (bounds.y - y)).ceil();
+     if w <= 0.0 || h <= 0.0 {
+         return;
+     }
+ 
+-    let pixel_ratio = state.render_state().pixel_ratio;
+     let (Some(canvas_host), Some(image_host)) =
+         (state.canvas_host.clone(), state.image_host.clone())
+     else {
+@@ -147,10 +153,10 @@ pub fn draw_wgpu_raster_shape(
+             0.0,
+             0.0,
+             pixel_ratio,
+-            -bounds.x * pixel_ratio,
+-            -bounds.y * pixel_ratio,
++            -x * pixel_ratio,
++            -y * pixel_ratio,
+         );
+-        context.clear_rect(bounds.x, bounds.y, w, h);
++        context.clear_rect(x, y, w, h);
+         rasterizer(&context_handle, &commands, state);
+         context.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+         if let Some(image) = &shape_data.image {
+@@ -165,8 +171,8 @@ pub fn draw_wgpu_raster_shape(
+     ensure_wgpu_quad_batch_resources(state);
+ 
+     let t = &render_proxy.transform_2d;
+-    let tx = t.tx + t.a * bounds.x + t.c * bounds.y;
+-    let ty = t.ty + t.b * bounds.x + t.d * bounds.y;
++    let tx = t.tx + t.a * x + t.c * y;
++    let ty = t.ty + t.b * x + t.d * y;
+ 
+     let Some(image) = shape_data.image.clone() else {
+         return;
+diff --git a/crates/flight-shape/src/shape.rs b/crates/flight-shape/src/shape.rs
+index e36f9ad..fa57957 100644
+--- a/crates/flight-shape/src/shape.rs
++++ b/crates/flight-shape/src/shape.rs
+@@ -66,9 +66,15 @@ pub fn initialize_shape(out: &mut Shape) {
+ // flight-lint: allow(conform-params) D23 B: TS data param removed; Rust out-parameter IS the data
+ pub fn initialize_shape_data(out: &mut ShapeData) {
+     out.commands = Vec::new();
++    out.scale9_pixel_raster = false;
+     out.bounds_state = new_shape_bounds_state();
+ }
+ 
++/// Reports whether this shape is a render copy of OpenFL scale9 graphics.
++pub fn shape_uses_scale9_pixel_raster(source: &dyn Node) -> bool {
++    source.as_any().downcast_ref::<Shape>().is_some_and(|shape| shape.data.scale9_pixel_raster)
++}
++
+ /// Clears the retained command stream (TS `clearShapeCommands`).
+ pub fn clear_shape_commands<T: ShapeNode + 'static>(shape: &Ref<T>) {
+     {
+diff --git a/crates/flight-shape/src/types.rs b/crates/flight-shape/src/types.rs
+index afc111c..c2c173b 100644
+--- a/crates/flight-shape/src/types.rs
++++ b/crates/flight-shape/src/types.rs
+@@ -182,6 +182,8 @@ pub enum ShapeCommandToken {
+ pub struct ShapeData {
+     runtime: EntityRuntimeSlot,
+     pub commands: Vec<ShapeCommandToken>,
++    /// Forces the software coverage and pixel-aligned origin of a mapped OpenFL scale9 copy.
++    pub scale9_pixel_raster: bool,
+     pub bounds_state: ShapeBoundsStateRef,
+ }
+ 
+@@ -710,6 +712,7 @@ impl Default for ShapeData {
+     fn default() -> Self {
+         return ShapeData {
+             runtime: EntityRuntimeSlot::default(),
++            scale9_pixel_raster: false,
+             bounds_state: new_shape_bounds_state(),
+             commands: Vec::new(),
+         };

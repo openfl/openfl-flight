@@ -34,8 +34,9 @@ pub(super) fn append_mask_contours(
     }
 }
 
+#[derive(Clone)]
 enum ShapePaint {
-    Color(Shader<'static>),
+    Color { shader: Shader<'static>, anti_alias: bool },
     Texture {
         pixels: Arc<Pixmap>,
         border: u32,
@@ -49,7 +50,7 @@ enum ShapePaint {
 impl ShapePaint {
     fn shader(&self) -> Shader<'_> {
         match self {
-            Self::Color(shader) => shader.clone(),
+            Self::Color { shader, .. } => shader.clone(),
             Self::Texture { pixels, spread, quality, transform, .. } => {
                 Pattern::new(pixels.as_ref().as_ref(), *spread, *quality, 1.0, *transform)
             }
@@ -58,8 +59,7 @@ impl ShapePaint {
 
     fn anti_alias(&self) -> bool {
         match self {
-            Self::Color(_) => true,
-            Self::Texture { anti_alias, .. } => *anti_alias,
+            Self::Color { anti_alias, .. } | Self::Texture { anti_alias, .. } => *anti_alias,
         }
     }
 }
@@ -185,11 +185,16 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
                 }
             }
             "drawTriangles" => {
-                if let Some(uvt) = numbers(args, 2) {
-                    if let Some(index) = fill && append_textured_triangles(&mut geometry, &mut paints, index, args, uvt) {
+                if let Some(index) = fill {
+                    let appended = if let Some(uvt) = numbers(args, 2) {
+                        append_textured_triangles(&mut geometry, &mut paints, index, args, uvt)
+                    } else {
+                        append_triangles(&mut geometry, &mut paints, index, args)
+                    };
+                    if appended {
                         begin_fill(&mut geometry, index);
                     }
-                } else {
+                } else if numbers(args, 2).is_none() {
                     geometry.extend_from_slice(record);
                 }
             }
@@ -210,6 +215,36 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
 fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {
     use ShapeCommandToken::{Number, String as Name};
     commands.extend([Name("beginFill".into()), Number(2.0), Number(paint as f64), Number(1.0)]);
+}
+
+fn append_triangle(commands: &mut Vec<ShapeCommandToken>, points: [f64; 6]) {
+    use ShapeCommandToken::{Null, Number, String as Name};
+    commands.extend([
+        Name("drawTriangles".into()),
+        Number(4.0),
+        ShapeCommandToken::Numbers(ShapeCommandNumbers { values: points.into() }),
+        Null,
+        Null,
+        Name("none".into()),
+    ]);
+}
+
+fn append_triangles(commands: &mut Vec<ShapeCommandToken>, paints: &mut Vec<Option<ShapePaint>>, fill: usize,
+    args: &[ShapeCommandToken]) -> bool {
+    let Some(Some(mut paint)) = paints.get(fill).cloned() else { return false; };
+    // Cairo composites each face at pixel centers. A shared fill path can cancel overlapping faces.
+    match &mut paint {
+        ShapePaint::Color { anti_alias, .. } | ShapePaint::Texture { anti_alias, .. } => *anti_alias = false,
+    }
+    let paint_index = paints.len();
+    let start = commands.len();
+    for_each_shape_triangle(args, 0, |vertices, [a, b, c]| {
+        begin_fill(commands, paint_index);
+        append_triangle(commands, [vertices[a], vertices[a + 1], vertices[b], vertices[b + 1], vertices[c], vertices[c + 1]]);
+    });
+    if commands.len() == start { return false; }
+    paints.push(Some(paint));
+    true
 }
 
 fn append_atlas_quad(commands: &mut Vec<ShapeCommandToken>, paints: &mut Vec<Option<ShapePaint>>, fill: usize,
@@ -251,7 +286,6 @@ fn append_textured_triangles(
     args: &[ShapeCommandToken],
     uvt: &[f64],
 ) -> bool {
-    use ShapeCommandToken::{Null, Number, String as Name};
     let Some(Some(ShapePaint::Texture { pixels, border, spread, quality, .. })) = paints.get(fill) else {
         return false;
     };
@@ -294,14 +328,7 @@ fn append_textured_triangles(
         begin_fill(commands, paints.len());
         // Cairo paints textured faces with pixel-center coverage, including the shared edge once.
         paints.push(Some(ShapePaint::Texture { pixels: pixels.clone(), border, spread, quality, transform, anti_alias: false }));
-        commands.extend([
-            Name("drawTriangles".into()),
-            Number(4.0),
-            ShapeCommandToken::Numbers(ShapeCommandNumbers { values: vec![x, y, x1, y1, x2, y2] }),
-            Null,
-            Null,
-            Name("none".into()),
-        ]);
+        append_triangle(commands, [x, y, x1, y1, x2, y2]);
     });
     commands.len() != start
 }
@@ -347,7 +374,7 @@ fn rgba(color: f64, alpha: f64) -> Color {
 }
 
 fn solid(color: f64, alpha: f64) -> ShapePaint {
-    ShapePaint::Color(Shader::SolidColor(rgba(color, alpha)))
+    ShapePaint::Color { shader: Shader::SolidColor(rgba(color, alpha)), anti_alias: true }
 }
 
 fn gradient(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
@@ -390,7 +417,7 @@ fn gradient(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     } else {
         LinearGradient::new(Point::from_xy(-HALF_BOX, 0.0), Point::from_xy(HALF_BOX, 0.0), interpolated, spread, transform)
     }?;
-    Some(ShapePaint::Color(shader))
+    Some(ShapePaint::Color { shader, anti_alias: true })
 }
 
 fn texture(args: &[ShapeCommandToken], pad_edges: bool) -> Option<ShapePaint> {

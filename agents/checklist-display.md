@@ -95,9 +95,9 @@ Legend:
   transform. The drawing position follows the grid, while each quad keeps
   its size. The guarded [shader quad fixture](../test/fixtures/display/scale9-shader-quads.json)
   covers skipped indices, copied graphics, a moved pen, clipping while the
-  grid shrinks, and adjacent vector fills on Chromium Canvas and WebGL, SDL
-  GLX/EGL, and Winit. Native captures still differ at fractional vector
-  edges. SDL also interpolates some adjacent atlas colors.
+  grid shrinks, and fractional vector coverage over solid and atlas colors
+  on Chromium Canvas and WebGL, SDL GLX/EGL, and Winit. SDL can still
+  interpolate neighboring raster colors.
 - [x] Scale9 `Graphics.drawTriangles` remaps positions with the owner's grid.
   Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
   inside the unit square. The Stage fixture also checks face culling and
