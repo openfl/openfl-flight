@@ -424,6 +424,16 @@ mixer extension. The runner compares low-pass, high-pass and band-pass gain
 against the measured Lime fixture, then checks live filter reattachment and
 removal in a continuous 32,768-frame recording on Flight.
 
+### Lime OpenAL echo sends
+
+Build `LimeOpenALEchoProbe` with the same reference and candidate settings.
+Run `node test/harness/native-openal-echo-capture.mjs --reference hl echo.hl`
+against guarded Lime. Omit `--reference` for Flight and run the candidate on
+SDL and Winit with the echo-enabled desktop SDK. The runner compares the two
+slots' stereo taps and the damped feedback tail with the reference fixture.
+It includes mono and stereo input, fractional delay rounding, and a dry
+impulse after the sends are removed.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

@@ -46,8 +46,11 @@ try {
     const samplesHeader = path.join(flight, 'native/include/openfl_desktop_audio_samples.h');
     if (existsSync(samplesHeader)) {
       args.push('-D', 'openfl_flight_desktop_audio_samples');
-      if (readFileSync(samplesHeader, 'utf8').includes('openfl_desktop_audio_samples_set_direct_filter('))
+      const samplesApi = readFileSync(samplesHeader, 'utf8');
+      if (samplesApi.includes('openfl_desktop_audio_samples_set_direct_filter('))
         args.push('-D', 'openfl_flight_desktop_audio_direct_filter');
+      if (samplesApi.includes('openfl_desktop_audio_aux_configure_echo('))
+        args.push('-D', 'openfl_flight_desktop_audio_aux_echo');
     }
     const bitmapHeader = path.join(flight, 'native/include/openfl_desktop_bitmap.h');
     if (existsSync(bitmapHeader) && readFileSync(bitmapHeader, 'utf8').includes('openfl_desktop_bitmap_version('))

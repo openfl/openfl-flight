@@ -56,6 +56,10 @@ class FlightDesktopAudioSamples
 	public inline function setDirectFilter(gain:Float, gainLF:Float, gainHF:Float):Void
 		SampleStreamAbi.setDirectFilter(host, stream, gain, gainLF, gainHF);
 	#end
+	#if openfl_flight_desktop_audio_aux_echo
+	public inline function setAuxiliarySends(first:Int, second:Int, gain:Float):Void
+		SampleStreamAbi.setAuxiliarySends(host, stream, first, second, gain);
+	#end
 }
 
 #if cpp
@@ -86,6 +90,10 @@ private extern class SampleStreamAbi
 	#if openfl_flight_desktop_audio_direct_filter
 	#if hl @:hlNative("flight", "openfl_desktop_audio_samples_set_direct_filter") #else @:native("openfl_desktop_audio_samples_set_direct_filter") #end
 	static function setDirectFilter(host:SdlServiceHost, stream:Int, gain:Single, gainLF:Single, gainHF:Single):Void;
+	#end
+	#if openfl_flight_desktop_audio_aux_echo
+	#if hl @:hlNative("flight", "openfl_desktop_audio_samples_set_sends") #else @:native("openfl_desktop_audio_samples_set_sends") #end
+	static function setAuxiliarySends(host:SdlServiceHost, stream:Int, first:Int, second:Int, gain:Single):Void;
 	#end
 }
 #end

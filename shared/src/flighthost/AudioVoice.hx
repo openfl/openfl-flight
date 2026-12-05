@@ -74,6 +74,11 @@ class AudioVoice
 	private var filterGainLF:Float = 1;
 	private var filterGainHF:Float = 1;
 	#end
+	#if openfl_flight_desktop_audio_aux_echo
+	private var firstSend = 0;
+	private var secondSend = 0;
+	private var sendGain = 1.0;
+	#end
 	#end
 
 	public function new(currentTime:Float = 0, repeatFrom:Float = 0)
@@ -462,6 +467,17 @@ class AudioVoice
 	}
 	#end
 
+	#if openfl_flight_desktop_audio_aux_echo
+	public function setAuxiliarySends(first:Int, second:Int, gain:Float):Void
+	{
+		if (first == firstSend && second == secondSend && (gain == sendGain || first == 0 && second == 0)) return;
+		firstSend = first;
+		secondSend = second;
+		sendGain = gain;
+		sampleQueue?.setAuxiliarySends(first, second, gain);
+	}
+	#end
+
 	private function startSamples(start:Float):Void
 	{
 		closeSamples();
@@ -475,6 +491,9 @@ class AudioVoice
 		#if openfl_flight_desktop_audio_direct_filter
 		if (filterGain != 1 || filterGainLF != 1 || filterGainHF != 1)
 			sampleQueue.setDirectFilter(filterGain, filterGainLF, filterGainHF);
+		#end
+		#if openfl_flight_desktop_audio_aux_echo
+		if (firstSend != 0 || secondSend != 0) sampleQueue.setAuxiliarySends(firstSend, secondSend, sendGain);
 		#end
 		sampleStart = start;
 		samplesProvided = 0;

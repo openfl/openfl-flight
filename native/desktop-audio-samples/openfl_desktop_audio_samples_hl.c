@@ -40,3 +40,27 @@ void HL_NAME(openfl_desktop_audio_samples_set_direct_filter)(vbyte *host, int32_
     openfl_desktop_audio_samples_set_direct_filter((FlightSdlServiceHost *)host, stream, gain, gain_lf, gain_hf);
 }
 DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_set_direct_filter, _BYTES _I32 _F32 _F32 _F32);
+
+int32_t HL_NAME(openfl_desktop_audio_aux_open)(vbyte *host, int32_t device) {
+    return openfl_desktop_audio_aux_open((FlightSdlServiceHost *)host, device);
+}
+DEFINE_PRIM(_I32, openfl_desktop_audio_aux_open, _BYTES _I32);
+
+void HL_NAME(openfl_desktop_audio_aux_close)(vbyte *host, int32_t slot) {
+    openfl_desktop_audio_aux_close((FlightSdlServiceHost *)host, slot);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_aux_close, _BYTES _I32);
+
+void HL_NAME(openfl_desktop_audio_aux_configure_echo)(vbyte *host, int32_t slot, bool enabled, float gain,
+                                                     float delay, float lr_delay, float damping, float feedback,
+                                                     float spread) {
+    openfl_desktop_audio_aux_configure_echo((FlightSdlServiceHost *)host, slot, enabled, gain,
+                                         delay, lr_delay, damping, feedback, spread);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_aux_configure_echo, _BYTES _I32 _BOOL _F32 _F32 _F32 _F32 _F32 _F32);
+
+void HL_NAME(openfl_desktop_audio_samples_set_sends)(vbyte *host, int32_t stream, int32_t first,
+                                                    int32_t second, float gain) {
+    openfl_desktop_audio_samples_set_sends((FlightSdlServiceHost *)host, stream, first, second, gain);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_audio_samples_set_sends, _BYTES _I32 _I32 _I32 _F32);

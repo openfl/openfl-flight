@@ -86,8 +86,11 @@ class ExtraParamsMacro
 		if (sys.FileSystem.exists(samplesHeader))
 		{
 			Compiler.define("openfl_flight_desktop_audio_samples");
-			if (sys.io.File.getContent(samplesHeader).indexOf("openfl_desktop_audio_samples_set_direct_filter(") != -1)
+			final samplesApi = sys.io.File.getContent(samplesHeader);
+			if (samplesApi.indexOf("openfl_desktop_audio_samples_set_direct_filter(") != -1)
 				Compiler.define("openfl_flight_desktop_audio_direct_filter");
+			if (samplesApi.indexOf("openfl_desktop_audio_aux_configure_echo(") != -1)
+				Compiler.define("openfl_flight_desktop_audio_aux_echo");
 		}
 		final bitmapHeader = Path.join([root, "native/include/openfl_desktop_bitmap.h"]);
 		if (sys.FileSystem.exists(bitmapHeader) && sys.io.File.getContent(bitmapHeader).indexOf("openfl_desktop_bitmap_version(") != -1)

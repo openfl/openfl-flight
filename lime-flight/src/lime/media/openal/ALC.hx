@@ -3,6 +3,9 @@ package lime.media.openal;
 #if (!lime_doc_gen || lime_openal)
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.media.openal._internal.Listener;
+#if openfl_flight_desktop_audio_aux_echo
+import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
+#end
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.Source;
@@ -41,6 +44,9 @@ class ALC
 	public static inline var ALL_DEVICES_SPECIFIER:Int = 0x1013;
 
 	private static inline final DEVICE_NAME = "Flight";
+	#if openfl_flight_desktop_audio_aux_echo
+	private static inline final MAX_AUXILIARY_SENDS = 0x20003;
+	#end
 	@:allow(lime.media.openal.AL)
 	private static var current:ContextHandle;
 	private static var globalError:Int = NO_ERROR;
@@ -68,6 +74,9 @@ class ALC
 
 		var monoSources = handle.monoSources;
 		var stereoSources = handle.stereoSources;
+		#if openfl_flight_desktop_audio_aux_echo
+		var auxiliarySends = handle.auxiliarySends;
+		#end
 		if (attrlist != null)
 		{
 			var i = 0;
@@ -84,6 +93,9 @@ class ALC
 				{
 					case MONO_SOURCES: monoSources = value;
 					case STEREO_SOURCES: stereoSources = value;
+					#if openfl_flight_desktop_audio_aux_echo
+					case MAX_AUXILIARY_SENDS: auxiliarySends = value < 2 ? value : 2;
+					#end
 					case FREQUENCY, REFRESH, SYNC:
 						// The shared output retains its negotiated timing.
 					default:
@@ -94,6 +106,9 @@ class ALC
 		}
 		handle.monoSources = monoSources;
 		handle.stereoSources = stereoSources;
+		#if openfl_flight_desktop_audio_aux_echo
+		handle.auxiliarySends = auxiliarySends;
+		#end
 		final context = new ContextHandle(handle);
 		handle.contexts.push(context);
 		return new ALContext(context);
@@ -178,6 +193,9 @@ class ALC
 			case SYNC: [FALSE];
 			case MONO_SOURCES: [handle.monoSources];
 			case STEREO_SOURCES: [handle.stereoSources];
+			#if openfl_flight_desktop_audio_aux_echo
+			case MAX_AUXILIARY_SENDS: [handle.auxiliarySends];
+			#end
 			case ATTRIBUTES_SIZE: [attributes.length];
 			case ALL_ATTRIBUTES: attributes;
 			default:
@@ -358,6 +376,10 @@ class ALC
 private class DeviceHandle extends ManagedHandle
 {
 	public final contexts:Array<ContextHandle> = [];
+	#if openfl_flight_desktop_audio_aux_echo
+	public final effectOwner = new ManagedHandle();
+	public var auxiliarySends = 2;
+	#end
 	#if openfl_flight_desktop_audio_direct_filter
 	public final filterOwner = new ManagedHandle();
 	#end
@@ -402,6 +424,9 @@ private class ContextHandle extends ManagedHandle
 {
 	public final device:DeviceHandle;
 	public final listener = new Listener();
+	#if openfl_flight_desktop_audio_aux_echo
+	public final auxiliarySlots:Map<AuxiliarySlot, Bool> = [];
+	#end
 	#if openfl_flight_desktop_audio_samples
 	public final sources:Map<Source, Bool> = [];
 	#end
@@ -426,12 +451,19 @@ private class ContextHandle extends ManagedHandle
 		for (source in sources.keys()) source.dispose();
 		sources.clear();
 		#end
+		#if openfl_flight_desktop_audio_aux_echo
+		for (slot in auxiliarySlots.keys()) slot.nativeSlot.close();
+		auxiliarySlots.clear();
+		#end
 		listener.close();
 	}
 
 	public function updateSpatial():Void
 	{
 		listener.updateSpatial();
+		#if openfl_flight_desktop_audio_aux_echo
+		for (slot in auxiliarySlots.keys()) slot.update();
+		#end
 	}
 }
 #end

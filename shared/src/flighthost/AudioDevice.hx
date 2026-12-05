@@ -117,6 +117,14 @@ class AudioDevice
 		if (device != 0) update.dispatch(this);
 	}
 
+	#if openfl_flight_desktop_audio_aux_echo
+	public function openAuxiliarySlot():FlightDesktopAudioAuxiliarySlot
+	{
+		final handle = getHandle();
+		return handle == 0 ? null : FlightDesktopAudioAuxiliarySlot.open(services, handle);
+	}
+	#end
+
 	public function close():Void
 	{
 		if (desktop != this) return;

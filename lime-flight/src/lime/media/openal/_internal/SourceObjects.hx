@@ -7,6 +7,9 @@ import haxe.io.Float32Array;
 import lime.math.Vector4;
 import lime.media.openal.AL;
 import lime.system.CFFIPointer.ManagedHandle;
+#if openfl_flight_desktop_audio_aux_echo
+import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
+#end
 
 @:noCompletion
 class PCMBuffer extends ManagedHandle
@@ -87,6 +90,9 @@ class Source extends ManagedHandle
 	private var devicePaused = false;
 	#if openfl_flight_desktop_audio_direct_filter
 	private var directFilter:{gain:Float, gainLF:Float, gainHF:Float};
+	#end
+	#if openfl_flight_desktop_audio_aux_echo
+	private final auxiliarySends:Array<AuxiliarySlot> = [null, null];
 	#end
 
 	public function new(listener:Listener)
@@ -367,7 +373,12 @@ class Source extends ManagedHandle
 		#end
 		if (format?.channels != 1)
 		{
-			voice.setGainAndPan(listener.gain * volume(1), 0);
+			final sourceGain = listener.gain * volume(1);
+			voice.setGainAndPan(sourceGain, 0);
+			#if openfl_flight_desktop_audio_aux_echo
+			// The mixer averages channels. A stereo send contributes both channels at unity.
+			updateAuxiliarySends(sourceGain * 2);
+			#end
 			voice.pitch = pitch;
 			return;
 		}
@@ -375,8 +386,26 @@ class Source extends ManagedHandle
 		final distanceGain = listener.attenuation(distance, referenceDistance, maxDistance, rolloff);
 		final sourceGain = volume(distanceGain * coneGain(distance));
 		listener.mixMono(voice, sourceGain, displacement, relative);
+		#if openfl_flight_desktop_audio_aux_echo
+		updateAuxiliarySends(listener.gain * sourceGain);
+		#end
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
+
+	#if openfl_flight_desktop_audio_aux_echo
+	public function setAuxiliarySend(index:Int, slot:AuxiliarySlot):Void
+	{
+		auxiliarySends[index] = slot;
+		updateSpatial();
+	}
+
+	private function updateAuxiliarySends(gain:Float):Void
+	{
+		final first = auxiliarySends[0]?.nativeSlot.handle ?? 0;
+		final second = auxiliarySends[1]?.nativeSlot.handle ?? 0;
+		voice.setAuxiliarySends(first, second, gain);
+	}
+	#end
 
 	#if openfl_flight_desktop_audio_direct_filter
 	public function setDirectFilter(filter:Filter):Void

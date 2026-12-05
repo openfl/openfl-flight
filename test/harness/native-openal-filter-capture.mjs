@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { captureOpenAL } from './native-openal-capture.mjs';
 
 const args = process.argv.slice(2);
 const reference = args[0] === '--reference';
@@ -12,72 +9,19 @@ const [command, ...parameters] = args;
 if (!command) throw new Error('Supply the LimeOpenALFilterProbe command.');
 
 const fixture = JSON.parse(await readFile(new URL('../fixtures/media/openal-direct-filter.json', import.meta.url), 'utf8'));
-const directory = await mkdtemp(join(tmpdir(), 'openfl-direct-filter-'));
-let timeout;
-try {
-  const output = join(directory, reference ? 'filter.wav' : 'filter.f32le');
-  const env = { ...process.env };
-  if (reference) {
-    const config = join(directory, 'alsoft.conf');
-    const settings = ['[general]', 'frequency=' + fixture.sampleRate, 'sample-type=float32', 'channels=stereo', '[wave]', 'file=' + output, ''];
-    await writeFile(config, settings.join('\n'));
-    Object.assign(env, { ALSOFT_DRIVERS: 'wave', ALSOFT_CONF: config });
-  } else {
-    Object.assign(env, {
-      SDL_AUDIO_DRIVER: 'disk',
-      SDL_AUDIO_DISK_OUTPUT_FILE: output,
-      SDL_AUDIO_DISK_TIMESCALE: '1',
-      SDL_AUDIO_FORMAT: 'F32LE',
-      SDL_AUDIO_CHANNELS: '2',
-      SDL_AUDIO_FREQUENCY: String(fixture.sampleRate),
-    });
-  }
-  const probe = spawn(command, parameters, { stdio: 'inherit', env });
-  timeout = setTimeout(() => probe.kill(), 15000);
-  const [code, signal] = await once(probe, 'exit');
-  assert.equal(code, 0, 'The direct-filter probe exited with ' + (signal ?? code));
-  const recording = await readFile(output);
-  const audio = reference ? wavePCM(recording) : recording;
-  assert.equal(audio.length % 8, 0);
-  const sections = activeSections(audio);
-  assert.equal(sections.length, reference ? 4 : 5, 'The capture lost a filter playback section');
-  const baseline = toneLevels(audio, sections[0]);
-  const measured = {};
-  for (const [index, [type, expected]] of Object.entries(fixture.relativeLevels).entries()) {
-    const levels = toneLevels(audio, sections[index]).map((value, channel) => value / baseline[channel]);
-    levels.forEach((value, channel) => assert(Math.abs(value - expected[channel]) < 0.0015,
-      `${type} at ${fixture.frequencies[channel]} Hz was ${value} of the unfiltered level, expected ${expected[channel]}`));
-    measured[type] = levels.map(value => Number(value.toFixed(8)));
-  }
-  console.log('PASS OpenAL direct-filter waveform ' + JSON.stringify(measured));
-  if (!reference) checkLiveChanges(audio, sections[4]);
-} finally {
-  clearTimeout(timeout);
-  await rm(directory, { recursive: true, force: true });
+const audio = await captureOpenAL(command, parameters, fixture.sampleRate, reference);
+const sections = activeSections(audio);
+assert.equal(sections.length, reference ? 4 : 5, 'The capture lost a filter playback section');
+const baseline = toneLevels(audio, sections[0]);
+const measured = {};
+for (const [index, [type, expected]] of Object.entries(fixture.relativeLevels).entries()) {
+  const levels = toneLevels(audio, sections[index]).map((value, channel) => value / baseline[channel]);
+  levels.forEach((value, channel) => assert(Math.abs(value - expected[channel]) < 0.0015,
+    `${type} at ${fixture.frequencies[channel]} Hz was ${value} of the unfiltered level, expected ${expected[channel]}`));
+  measured[type] = levels.map(value => Number(value.toFixed(8)));
 }
-
-function wavePCM(file) {
-  assert.equal(file.toString('ascii', 0, 4), 'RIFF');
-  assert.equal(file.toString('ascii', 8, 12), 'WAVE');
-  let expectedFormat = false;
-  for (let offset = 12; offset + 8 <= file.length;) {
-    const kind = file.toString('ascii', offset, offset + 4);
-    const length = file.readUInt32LE(offset + 4);
-    offset += 8;
-    if (kind === 'fmt ') {
-      const encoding = file.readUInt16LE(offset);
-      expectedFormat = (encoding === 3 || encoding === 0xfffe && length >= 40 && file.readUInt16LE(offset + 24) === 3)
-        && file.readUInt16LE(offset + 2) === 2 && file.readUInt32LE(offset + 4) === fixture.sampleRate
-        && file.readUInt16LE(offset + 14) === 32;
-    } else if (kind === 'data') {
-      assert(expectedFormat, 'The reference WAVE recorder must use stereo float PCM');
-      assert(offset + length <= file.length);
-      return file.subarray(offset, offset + length);
-    }
-    offset += length + (length % 2);
-  }
-  throw new Error('The reference WAVE recorder wrote no PCM.');
-}
+console.log('PASS OpenAL direct-filter waveform ' + JSON.stringify(measured));
+if (!reference) checkLiveChanges(audio, sections[4]);
 
 function activeSections(audio) {
   const sections = [];

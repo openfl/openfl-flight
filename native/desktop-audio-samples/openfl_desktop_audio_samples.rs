@@ -107,3 +107,49 @@ pub extern "C" fn openfl_desktop_audio_samples_set_direct_filter(
         flight_host_sdl::set_sdl_service_audio_sample_stream_direct_filter(owner, stream, gain, gain_lf, gain_hf);
     });
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_aux_open(host: *mut crate::FfiSdlServiceHostHandle, device: i32) -> i32 {
+    with_host(host, |owner| {
+        flight_host_sdl::create_sdl_service_audio_auxiliary_slot(owner, AudioDeviceHandle(device))
+    })
+    .unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_aux_close(host: *mut crate::FfiSdlServiceHostHandle, slot: i32) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::close_sdl_service_audio_auxiliary_slot(owner, slot);
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_aux_configure_echo(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    slot: i32,
+    enabled: bool,
+    gain: f32,
+    delay: f32,
+    lr_delay: f32,
+    damping: f32,
+    feedback: f32,
+    spread: f32,
+) {
+    let _ = with_host(host, |owner| {
+        let params = enabled.then_some([delay, lr_delay, damping, feedback, spread]);
+        flight_host_sdl::configure_sdl_service_audio_echo(owner, slot, gain, params);
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_set_sends(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+    first: i32,
+    second: i32,
+    gain: f32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::set_sdl_service_audio_sample_stream_sends(owner, stream, [first, second], gain);
+    });
+}

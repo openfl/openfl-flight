@@ -2,6 +2,7 @@ package lime.media.openal;
 
 #if (!lime_doc_gen || lime_openal)
 import lime.math.Vector4;
+import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
@@ -9,6 +10,11 @@ import lime.media.openal._internal.SourceObjects.Source;
 #end
 #if openfl_flight_desktop_audio_direct_filter
 import lime.media.openal._internal.Filter;
+#end
+#if openfl_flight_desktop_audio_aux_echo
+import flighthost.AudioDevice;
+import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
+import lime.media.openal._internal.AuxiliaryEffects.Effect;
 #end
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -80,6 +86,20 @@ class AL
 	public static inline var EXPONENT_DISTANCE:Int = 0xD005;
 	public static inline var EXPONENT_DISTANCE_CLAMPED:Int = 0xD006;
 	public static inline var DIRECT_FILTER:Int = 0x20005;
+	public static inline var AUXILIARY_SEND_FILTER:Int = 0x20006;
+	public static inline var ECHO_DELAY:Int = 0x0001;
+	public static inline var ECHO_LRDELAY:Int = 0x0002;
+	public static inline var ECHO_DAMPING:Int = 0x0003;
+	public static inline var ECHO_FEEDBACK:Int = 0x0004;
+	public static inline var ECHO_SPREAD:Int = 0x0005;
+	public static inline var EFFECT_FIRST_PARAMETER:Int = 0x0000;
+	public static inline var EFFECT_LAST_PARAMETER:Int = 0x8000;
+	public static inline var EFFECT_TYPE:Int = 0x8001;
+	public static inline var EFFECT_NULL:Int = 0x0000;
+	public static inline var EFFECT_ECHO:Int = 0x0004;
+	public static inline var EFFECTSLOT_EFFECT:Int = 0x0001;
+	public static inline var EFFECTSLOT_GAIN:Int = 0x0002;
+	public static inline var EFFECTSLOT_AUXILIARY_SEND_AUTO:Int = 0x0003;
 	public static inline var LOWPASS_GAIN:Int = 0x0001;
 	public static inline var LOWPASS_GAINHF:Int = 0x0002;
 	public static inline var HIGHPASS_GAIN:Int = 0x0001;
@@ -484,6 +504,156 @@ class AL
 	{
 		final context = ALC.current;
 		if (context != null && context.alError == NO_ERROR) context.alError = error;
+	}
+	#end
+
+	public static function createEffect():ALEffect
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		final owner = ALC.current?.device.effectOwner;
+		return owner == null ? null : new ALEffect(new Effect(owner));
+		#else
+		return null;
+		#end
+	}
+
+	public static function isEffect(effect:ALEffect):Bool
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		return findEffect(effect) != null;
+		#else
+		return false;
+		#end
+	}
+
+	public static function effecti(effect:CFFIPointer, param:Int, value:Int):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		final handle = findEffect(effect);
+		if (handle == null) setError(INVALID_NAME);
+		else if (param != EFFECT_TYPE) setError(INVALID_ENUM);
+		else if (value != EFFECT_NULL && value != EFFECT_ECHO) setError(INVALID_VALUE);
+		else handle.setType(value);
+		#end
+	}
+
+	public static function effectf(effect:CFFIPointer, param:Int, value:Float):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		final handle = findEffect(effect);
+		setError(handle == null ? INVALID_NAME : handle.setParameter(param, value));
+		#end
+	}
+
+	public static function effectiv(effect:CFFIPointer, param:Int, values:Array<Int>):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		if (hasValues(values?.length, 1)) effecti(effect, param, values[0]);
+		#end
+	}
+
+	public static function effectfv(effect:CFFIPointer, param:Int, values:Array<Float>):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		if (hasValues(values?.length, 1)) effectf(effect, param, values[0]);
+		#end
+	}
+
+	public static function createAux():ALAuxiliaryEffectSlot
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		final context = ALC.current;
+		if (context == null) return null;
+		final nativeSlot = AudioDevice.desktop?.openAuxiliarySlot();
+		if (nativeSlot == null)
+		{
+			setError(OUT_OF_MEMORY);
+			return null;
+		}
+		final slot = new AuxiliarySlot(nativeSlot, context.listener);
+		context.auxiliarySlots.set(slot, true);
+		return new ALAuxiliaryEffectSlot(slot);
+		#else
+		return null;
+		#end
+	}
+
+	public static function isAux(aux:ALAuxiliaryEffectSlot):Bool
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		return findAux(aux) != null;
+		#else
+		return false;
+		#end
+	}
+
+	public static function auxi(aux:CFFIPointer, param:Int, value:Dynamic):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		final slot = findAux(aux);
+		if (slot == null)
+		{
+			setError(INVALID_NAME);
+			return;
+		}
+		switch (param)
+		{
+			case EFFECTSLOT_EFFECT:
+				final detach = isNullHandle(value);
+				final effect = detach ? null : findEffect(cast value);
+				if (effect == null && !detach) setError(INVALID_VALUE);
+				else slot.setEffect(effect);
+			case EFFECTSLOT_AUXILIARY_SEND_AUTO:
+				if (!Std.isOfType(value, Int) || (value != FALSE && value != TRUE)) setError(INVALID_VALUE);
+			default:
+				setError(INVALID_ENUM);
+		}
+		#end
+	}
+
+	public static function auxf(aux:CFFIPointer, param:Int, value:Float):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		final slot = findAux(aux);
+		if (slot == null) setError(INVALID_NAME);
+		else if (param != EFFECTSLOT_GAIN) setError(INVALID_ENUM);
+		else if (!Math.isFinite(value) || value < 0 || value > 1) setError(INVALID_VALUE);
+		else slot.setGain(value);
+		#end
+	}
+
+	public static function auxiv(aux:CFFIPointer, param:Int, values:Array<Int>):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		if (hasValues(values?.length, 1)) auxi(aux, param, values[0]);
+		#end
+	}
+
+	public static function auxfv(aux:CFFIPointer, param:Int, values:Array<Float>):Void
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		if (hasValues(values?.length, 1)) auxf(aux, param, values[0]);
+		#end
+	}
+
+	public static function removeSend(source:ALSource, index:Int)
+	{
+		#if openfl_flight_desktop_audio_aux_echo
+		source3i(source, AUXILIARY_SEND_FILTER, null, index, FILTER_NULL);
+		#end
+	}
+
+	#if openfl_flight_desktop_audio_aux_echo
+	private static function findEffect(effect:CFFIPointer):Effect
+	{
+		final handle = Std.downcast((effect : Dynamic), Effect);
+		return handle != null && handle.owner == ALC.current?.device.effectOwner ? handle : null;
+	}
+
+	private static function findAux(aux:CFFIPointer):AuxiliarySlot
+	{
+		final slot = Std.downcast((aux : Dynamic), AuxiliarySlot);
+		return slot != null && ALC.current?.auxiliarySlots.exists(slot) == true ? slot : null;
 	}
 	#end
 
@@ -915,13 +1085,13 @@ class AL
 		{
 			#if openfl_flight_desktop_audio_direct_filter
 			case DIRECT_FILTER:
-				final detach = value == null || (Std.isOfType(value, Int) && value == 0);
+				final detach = isNullHandle(value);
 				final filter = detach ? null : findFilter(cast value);
 				if (filter == null && !detach) setError(INVALID_VALUE);
 				else handle.setDirectFilter(filter);
 			#end
 			case BUFFER:
-				final detach = value == null || (Std.isOfType(value, Int) && value == 0);
+				final detach = isNullHandle(value);
 				attachBuffer(handle, detach ? null : findBuffer(cast value), detach);
 			default:
 				if (!Std.isOfType(value, Int)) setError(INVALID_VALUE);
@@ -964,6 +1134,19 @@ class AL
 	public static function source3i(source:ALSource, param:Int, value1:Dynamic, value2:Int, value3:Int):Void
 	{
 		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_desktop_audio_aux_echo
+		if (param == AUXILIARY_SEND_FILTER)
+		{
+			final handle = requireSource(source);
+			if (handle == null) return;
+			final detach = isNullHandle(value1);
+			final slot = detach ? null : findAux(cast value1);
+			if (value2 < 0 || value2 >= ALC.current.device.auxiliarySends || value3 != FILTER_NULL || slot == null && !detach)
+				setError(INVALID_VALUE);
+			else handle.setAuxiliarySend(value2, slot);
+			return;
+		}
+		#end
 		if (!Std.isOfType(value1, Int))
 		{
 			setError(INVALID_VALUE);
@@ -977,7 +1160,7 @@ class AL
 	{
 		#if openfl_flight_desktop_audio_samples
 		final count = sourceValueCount(param);
-		if (!hasSourceValues(values?.length, count)) return;
+		if (!hasValues(values?.length, count)) return;
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
 		else sourcef(source, param, values[0]);
 		#end
@@ -987,7 +1170,7 @@ class AL
 	{
 		#if openfl_flight_desktop_audio_samples
 		final count = sourceValueCount(param);
-		if (!hasSourceValues(values?.length, count)) return;
+		if (!hasValues(values?.length, count)) return;
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
 		else if (param == BUFFER)
 		{
@@ -1064,6 +1247,9 @@ class AL
 	}
 
 	#if openfl_flight_desktop_audio_samples
+	private static inline function isNullHandle(value:Dynamic):Bool
+		return value == null || (Std.isOfType(value, Int) && value == 0);
+
 	private static function sourceValueCount(param:Int):Int
 	{
 		return switch (param)
@@ -1073,7 +1259,7 @@ class AL
 		}
 	}
 
-	private static function hasSourceValues(length:Null<Int>, count:Int):Bool
+	private static function hasValues(length:Null<Int>, count:Int):Bool
 	{
 		if (length != null && length >= count) return true;
 		setError(INVALID_VALUE);
