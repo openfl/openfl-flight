@@ -131,7 +131,8 @@ Run the native probe with `check-native-scale9-triangles.sh --shader-quads`
 under Xvfb on SDL and Winit. The fixture covers atlas crops, skipped indices,
 translation and affine transforms, a moved drawing position, and clipping
 when the grid shrinks. The shrink case also checks fractional vector edge
-coverage over the solid background and the atlas.
+coverage over the solid background and the atlas. The desktop samples
+include colors at the edge of the skewed quad to check native GL precision.
 
 ## Native application lifecycle smoke
 

@@ -84,7 +84,8 @@ Legend:
   two contours away from the drawing origin, and a bitmap paint change at
   unit scale. Chromium Canvas and
   WebGL clip nonrepeating textures. SDL GLX/EGL and Winit follow Cairo's edge
-  padding. Bevel coverage and SDL cache interpolation still differ.
+  padding. SDL and Winit match each other in full captures. Some stroke-edge
+  pixels still differ from Cairo.
 - [x] Scale9 shader fills use the first bitmap input as software paint for
   rectangles and triangles. The guarded
   [shader fill fixture](../test/fixtures/display/scale9-shader-fills.json)
@@ -97,8 +98,8 @@ Legend:
   its size. The guarded [shader quad fixture](../test/fixtures/display/scale9-shader-quads.json)
   covers skipped indices, copied graphics, a moved pen, clipping while the
   grid shrinks, and fractional vector coverage over solid and atlas colors
-  on Chromium Canvas and WebGL, SDL GLX/EGL, and Winit. SDL can still
-  interpolate neighboring raster colors.
+  on Chromium Canvas and WebGL, SDL GLX/EGL, and Winit. SDL’s quad
+  shaders preserve texel-center precision with linear filtering.
 - [x] Scale9 `Graphics.drawTriangles` remaps positions with the owner's grid.
   Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
   inside the unit square. The Stage fixture also checks face culling and

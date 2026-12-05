@@ -185,6 +185,7 @@ Flight-hx producer manifest.
 | [shape-triangles.patch](../native/desktop-graphics/shape-triangles.patch) | `flight-shape/src/{shape_fill.rs,shape_bounds.rs,scale9_shape_commands.rs}` | Keep triangle indices and UVs while remapping the vertices and resolving fill geometry | `6a8cec1` | `StageScale9TriangleFixture` in `PublicDesktopStageProbe` |
 | [closed-rectangles.patch](../native/desktop-graphics/closed-rectangles.patch) | `flight-shape/src/shape_fill.rs` | Close the rectangle contour so native rasterization strokes the first corner as a join | `6a8cec1` | `StageScale9GradientStrokeProbe` on SDL GLX/EGL and Winit |
 | [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `6a8cec1` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
+| [gl-quad-precision.patch](../native/desktop-graphics/gl-quad-precision.patch) | `flight-scene2d-gl/src/{gl_quad_batch_writer,gl_color_adjustment_material_feature}.rs` | Use full precision for texture and position calculations in native quad programs, including the color-adjusted variants | `6a8cec1` | `StageScale9ShaderFillProbe`, `StageScale9ShaderQuadProbe`, and `PublicDesktopStageProbe` on SDL GLX/EGL |
 | [solid-mesh-color.patch](../native/desktop-graphics/solid-mesh-color.patch) | `flight-scene2d-{gl,wgpu}/src/*_color_adjustment_material_feature.rs` | Apply the solid Graphics offset transform in the native mesh shaders | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX/EGL and Winit |
 | [wgpu-shape-mesh-slots.patch](../native/desktop-graphics/wgpu-shape-mesh-slots.patch) | `flight-scene2d-wgpu/src/wgpu_shape_mesh.rs` | Keep dense buffer slots when nine-slice shrinking collapses a fill to an empty mesh | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/{types.rs,gl_clip_contours.rs}`, `flight-host-sdl/src/sdl_host.rs` | Clip masked geometry on SDL GL, including inside a `scrollRect` | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX and EGL |
@@ -422,7 +423,9 @@ and overrides and records the hook sequence with a test backend.
   software graphics surface when the grid shrinks. The native mapped copies
   use a pixel-aligned software raster so fractional vector edges can
   blend over both solid fills and atlas pixels. `StageScale9ShaderQuadProbe`
-  checks both paths. The native software replay paints each triangle
+  checks both paths. SDL’s stock quad shaders use full precision so linear
+  filtering samples the raster at the intended texel centers. The native
+  software replay paints each triangle
   independently at pixel centers so overlapping translucent solid faces
   composite in draw order. `StageScale9TriangleOverlapProbe` checks this
   behavior alongside the explicitly textured faces.

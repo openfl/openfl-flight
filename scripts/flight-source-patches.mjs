@@ -42,6 +42,7 @@ export const nativeOverlayPatches = [
   'native/desktop-graphics/shape-triangles.patch',
   'native/desktop-graphics/closed-rectangles.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
+  'native/desktop-graphics/gl-quad-precision.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',
   'native/desktop-window/sdl-close-requests.patch',
