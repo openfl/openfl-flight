@@ -714,6 +714,12 @@ and overrides and records the hook sequence with a test backend.
   Color transforms truncate the straight channels recovered from
   premultiplied pixels, matching Lime's native image operation. The tinted
   filter probe checks both color passes, including translucent edges.
+- Cairo glow and shadow also support inner, knockout, and hidden-source
+  compositing. The pass blurs the mask with the shared Lime-compatible byte
+  blur and tracks live changes to filter parameters. The zero-radius mode
+  fixtures match Flight hardware. The guarded OpenFL 9.5.2 fixture covers
+  the neutral effect, and the offscreen probe checks that a blurred inner
+  knockout glow remains within the source's coverage.
 - Cairo display convolution carries a 3×3 software pass with Flight's kernel
   orientation, divisor and bias. The pass uses premultiplied edge colors
   and rescales convolved RGB to the original alpha for `preserveAlpha`, as

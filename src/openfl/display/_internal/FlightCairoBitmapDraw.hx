@@ -82,6 +82,7 @@ class FlightCairoInputs
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
 	private final backgrounds = new ObjectMap<DisplayObject, Null<Int>>();
 	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
+	private final glowShadows = new ObjectMap<BitmapFilter, FlightCairoGlowShadow>();
 	private var hasTilemap = false;
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
@@ -110,6 +111,11 @@ class FlightCairoInputs
 	public function recordConvolution(filter:ConvolutionFilter, revision:FlightCairoConvolution):Void
 	{
 		if (!convolutions.exists(filter)) convolutions.set(filter, revision);
+	}
+
+	public function recordGlowShadow(filter:BitmapFilter, revision:FlightCairoGlowShadow):Void
+	{
+		if (!glowShadows.exists(filter)) glowShadows.set(filter, revision);
 	}
 
 	#if openfl_flight_desktop_bitmap_version
@@ -141,6 +147,8 @@ class FlightCairoInputs
 			if (!backgrounds.exists(object)) backgrounds.set(object, color);
 		for (filter => revision in other.convolutions)
 			if (!convolutions.exists(filter)) convolutions.set(filter, revision);
+		for (filter => revision in other.glowShadows)
+			if (!glowShadows.exists(filter)) glowShadows.set(filter, revision);
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
@@ -157,6 +165,8 @@ class FlightCairoInputs
 		for (object => color in backgrounds)
 			if (object.opaqueBackground != color) return true;
 		for (filter => revision in convolutions)
+			if (revision.hasChanged(filter)) return true;
+		for (filter => revision in glowShadows)
 			if (revision.hasChanged(filter)) return true;
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
@@ -457,10 +467,7 @@ class FlightCairoBitmapDraw
 		#end
 		final color = Std.downcast(filter, ColorMatrixFilter);
 		if (color != null) return color.__hasFlightMatrix();
-		final glow = Std.downcast(filter, GlowFilter);
-		if (glow != null) return !glow.inner && !glow.knockout;
-		final shadow = Std.downcast(filter, DropShadowFilter);
-		return shadow != null && !shadow.inner && !shadow.knockout && !shadow.hideObject;
+		return filter is GlowFilter || filter is DropShadowFilter;
 	}
 
 	private static function supportsTiles(group:TileContainer, colorEnabled:Bool):Bool
@@ -838,6 +845,12 @@ class FlightCairoBitmapDraw
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
 					{
+						final glowShadow = FlightCairoGlowShadow.fromFilter(filter);
+						if (glowShadow != null)
+						{
+							cacheInputs?.recordGlowShadow(filter, glowShadow);
+							if (glowShadow.apply(bitmap, prepareOriginal)) continue;
+						}
 						final convolution = Std.downcast(filter, ConvolutionFilter);
 						if (convolution != null)
 						{

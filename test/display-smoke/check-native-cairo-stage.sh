@@ -9,6 +9,8 @@ case "${1:-}" in
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --tinted-filters) ready=OPENFL_CAIRO_TINTED_FILTER_READY; shift ;;
+  --glow-shadow) ready=OPENFL_CAIRO_GLOW_SHADOW_READY; shift ;;
+  --neutral-glow-shadow) ready=OPENFL_CAIRO_GLOW_SHADOW_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --convolution) ready=OPENFL_CAIRO_CONVOLUTION_READY; shift ;;
   --neutral-convolution) ready=OPENFL_CAIRO_CONVOLUTION_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; shift ;;
@@ -135,6 +137,15 @@ case "$ready" in
   OPENFL_CAIRO_TINTED_FILTER_READY)
     check_window 'tinted filters' 190x68 0e7ca85c263e2644ffb51026493dca752704562dd779101c16df840358e2eb60
     printf 'PASS Cairo tinted glow and drop-shadow pixels\n'
+    ;;
+  OPENFL_CAIRO_GLOW_SHADOW_READY)
+    if [ "$neutral" = true ]; then
+      check_window 'glow and shadow' 150x54 48aae970b88b3964adc9699c6a84106e9b9b2b88cbb7fec84d1795c1c653aed6
+      printf 'PASS Cairo neutral glow and shadow pixels\n'
+    else
+      check_window 'glow and shadow' 150x54 8a9875c888581ff3e6ce15fcf88aa508c159f27602cb239cdc90c852bbbfcd01 'Flight desktop glow and shadow'
+      printf 'PASS Cairo inner, knockout and hidden-source effects\n'
+    fi
     ;;
   OPENFL_CAIRO_CONVOLUTION_READY)
     if [ "$neutral" = true ]; then
