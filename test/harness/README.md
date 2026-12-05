@@ -374,6 +374,15 @@ For playback through the manager, build `NativeAudioDeviceSuspendProbe` with
 `native-sound-capture.mjs --suspend`. The capture checks pause and resume
 against the decoded voice and the queued PCM stream.
 
+### Lime OpenAL static sources
+
+Build `LimeOpenALStaticProbe` with the same native reference and candidate
+settings. The guarded probe checks PCM buffer metadata, cross-context
+ownership, static source state, and sample and byte offsets. For the candidate
+on SDL and Winit, run `native-sound-capture.mjs --openal-static` with the compiled
+probe command. It checks stereo PCM at double pitch, a silent interval
+during manager suspension, and a gapless mono loop with alternating samples.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

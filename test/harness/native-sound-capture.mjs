@@ -9,7 +9,8 @@ import { createMonoPcmWave } from './pcm-wave.mjs';
 const commandLine = process.argv.slice(2);
 const staticOnly = commandLine[0] === '--static';
 const suspend = commandLine[0] === '--suspend';
-if (staticOnly || suspend) commandLine.shift();
+const openalStatic = commandLine[0] === '--openal-static';
+if (staticOnly || suspend || openalStatic) commandLine.shift();
 const [command, ...args] = commandLine;
 if (!command) throw new Error('Supply the command for the native audio probe');
 
@@ -19,8 +20,8 @@ const clip = join(work, 'pending.wav');
 const sampleRate = 44100;
 let timer;
 try {
-  if (!suspend) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
-  const probe = spawn(command, suspend ? args : [...args, clip], {
+  if (!suspend && !openalStatic) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
+  const probe = spawn(command, suspend || openalStatic ? args : [...args, clip], {
     stdio: 'inherit',
     env: {
       ...process.env,
@@ -30,6 +31,7 @@ try {
       SDL_AUDIO_FORMAT: 'F32LE',
       SDL_AUDIO_CHANNELS: '2',
       SDL_AUDIO_FREQUENCY: String(sampleRate),
+      ...(openalStatic ? { OPENFL_AL_CAPTURE: '1' } : {}),
     },
   });
   timer = setTimeout(() => probe.kill(), 15000);
@@ -38,11 +40,47 @@ try {
 
   const audio = await readFile(output);
   assert.equal(audio.length % 8, 0);
-  if (suspend) checkSuspendedCapture(audio);
+  if (openalStatic) checkOpenALStaticCapture(audio);
+  else if (suspend) checkSuspendedCapture(audio);
   else checkSoundCapture(audio);
 } finally {
   clearTimeout(timer);
   await rm(work, { recursive: true, force: true });
+}
+
+function checkOpenALStaticCapture(audio) {
+  let stereo = 0;
+  let previousStereo = -1;
+  let stereoGap = 0;
+  let loop = 0;
+  let loopStart = -1;
+  let loopEnd = -1;
+  const near = (value, expected) => Math.abs(value - expected) < 0.0005;
+  for (let offset = 0; offset < audio.length; offset += 8) {
+    const left = audio.readFloatLE(offset);
+    const right = audio.readFloatLE(offset + 4);
+    const frame = offset / 8;
+    assert(Number.isFinite(left) && Number.isFinite(right), 'SDL emitted a non-finite OpenAL sample');
+    if (near(left, 0.125) && near(right, -0.0625)) {
+      if (previousStereo >= 0) stereoGap = Math.max(stereoGap, frame - previousStereo);
+      previousStereo = frame;
+      stereo++;
+    }
+    else if (near(right, 0) && (near(left, 0.5) || near(left, -0.25))) {
+      if (loopStart < 0) loopStart = frame;
+      const expected = (frame - loopStart) % 256 < 128 ? 0.5 : -0.25;
+      assert(near(left, expected), 'OpenAL repeated the wrong PCM frame');
+      loopEnd = frame;
+      loop++;
+    } else {
+      assert(near(left, 0) && near(right, 0), 'OpenAL emitted an unexpected sample');
+    }
+  }
+  assert.equal(stereo, 16384, 'OpenAL stereo playback lost or repeated samples at double pitch');
+  assert(stereoGap >= 4096, 'OpenAL kept playing through suspension');
+  assert(loop >= 4096, 'OpenAL stopped a looping source before it was stopped explicitly');
+  assert.equal(loopEnd - loopStart + 1, loop, 'OpenAL inserted silence inside a looping source');
+  console.log(`PASS OpenAL static capture (${stereo} stereo frames at double pitch, ${loop} gapless loop frames)`);
 }
 
 function checkSuspendedCapture(audio) {

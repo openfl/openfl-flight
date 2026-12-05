@@ -2,9 +2,12 @@ package lime.media;
 
 #if (!lime_doc_gen || lime_openal)
 import lime.media.openal.AL;
+import lime.media.openal.ALBuffer;
 import lime.media.openal.ALC;
 import lime.media.openal.ALContext;
 import lime.media.openal.ALDevice;
+import lime.media.openal.ALSource;
+import lime.utils.ArrayBufferView;
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -193,6 +196,146 @@ class OpenALAudioContext
 	public function suspendContext(context:ALContext):Void
 	{
 		ALC.suspendContext(context);
+	}
+
+	public function bufferData(buffer:ALBuffer, format:Int, data:ArrayBufferView, size:Int, freq:Int):Void
+	{
+		AL.bufferData(buffer, format, data, size, freq);
+	}
+
+	public function createBuffer():ALBuffer
+	{
+		return AL.createBuffer();
+	}
+
+	public function createSource():ALSource
+	{
+		return AL.createSource();
+	}
+
+	public function deleteBuffer(buffer:ALBuffer):Void
+	{
+		AL.deleteBuffer(buffer);
+	}
+
+	public function deleteBuffers(buffers:Array<ALBuffer>):Void
+	{
+		AL.deleteBuffers(buffers);
+	}
+
+	public function deleteSource(source:ALSource):Void
+	{
+		AL.deleteSource(source);
+	}
+
+	public function deleteSources(sources:Array<ALSource>):Void
+	{
+		AL.deleteSources(sources);
+	}
+
+	public function genSources(n:Int):Array<ALSource>
+	{
+		return AL.genSources(n);
+	}
+
+	public function genBuffers(n:Int):Array<ALBuffer>
+	{
+		return AL.genBuffers(n);
+	}
+
+	public function getBufferi(buffer:ALBuffer, param:Int):Int
+	{
+		return AL.getBufferi(buffer, param);
+	}
+
+	public function getSource3f(source:ALSource, param:Int):Array<Float>
+	{
+		return AL.getSource3f(source, param);
+	}
+
+	public function getSourcef(source:ALSource, param:Int):Float
+	{
+		return AL.getSourcef(source, param);
+	}
+
+	public function getSource3i(source:ALSource, param:Int):Array<Int>
+	{
+		return AL.getSource3i(source, param);
+	}
+
+	public function getSourcei(source:ALSource, param:Int):Dynamic
+	{
+		return AL.getSourcei(source, param);
+	}
+
+	public function isBuffer(buffer:ALBuffer):Bool
+	{
+		return AL.isBuffer(buffer);
+	}
+
+	public function isSource(source:ALSource):Bool
+	{
+		return AL.isSource(source);
+	}
+
+	public function source3f(source:ALSource, param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		AL.source3f(source, param, value1, value2, value3);
+	}
+
+	public function source3i(source:ALSource, param:Int, value1:Int, value2:Int, value3:Int):Void
+	{
+		AL.source3i(source, param, value1, value2, value3);
+	}
+
+	public function sourcef(source:ALSource, param:Int, value:Float):Void
+	{
+		AL.sourcef(source, param, value);
+	}
+
+	public function sourcei(source:ALSource, param:Int, value:Dynamic):Void
+	{
+		AL.sourcei(source, param, value);
+	}
+
+	public function sourcePlay(source:ALSource):Void
+	{
+		AL.sourcePlay(source);
+	}
+
+	public function sourcePlayv(sources:Array<ALSource>):Void
+	{
+		AL.sourcePlayv(sources);
+	}
+
+	public function sourceStop(source:ALSource):Void
+	{
+		AL.sourceStop(source);
+	}
+
+	public function sourceStopv(sources:Array<ALSource>):Void
+	{
+		AL.sourceStopv(sources);
+	}
+
+	public function sourceRewind(source:ALSource):Void
+	{
+		AL.sourceRewind(source);
+	}
+
+	public function sourceRewindv(sources:Array<ALSource>):Void
+	{
+		AL.sourceRewindv(sources);
+	}
+
+	public function sourcePause(source:ALSource):Void
+	{
+		AL.sourcePause(source);
+	}
+
+	public function sourcePausev(sources:Array<ALSource>):Void
+	{
+		AL.sourcePausev(sources);
 	}
 }
 #end

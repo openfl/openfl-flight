@@ -1,6 +1,11 @@
 package lime.media.openal;
 
 #if (!lime_doc_gen || lime_openal)
+import lime.utils.ArrayBufferView;
+#if openfl_flight_desktop_audio_samples
+import lime.media.openal._internal.StaticObjects.PCMBuffer;
+import lime.media.openal._internal.StaticObjects.StaticSource;
+#end
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
@@ -153,6 +158,502 @@ class AL
 	{
 		final context = ALC.current;
 		if (context != null && context.alError == NO_ERROR) context.alError = error;
+	}
+	#end
+
+	public static function createBuffer():ALBuffer
+	{
+		#if openfl_flight_desktop_audio_samples
+		final context = ALC.current;
+		if (context == null) return null;
+		final buffer = new PCMBuffer();
+		context.device.buffers.set(buffer, true);
+		return new ALBuffer(buffer);
+		#else
+		return null;
+		#end
+	}
+
+	@:deprecated("genBuffer has been renamed to 'createBuffer' for consistency with OpenGL")
+	public static function genBuffer():ALBuffer
+	{
+		return createBuffer();
+	}
+
+	public static function genBuffers(n:Int):Array<ALBuffer>
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (ALC.current == null) return [];
+		if (n < 0)
+		{
+			setError(INVALID_VALUE);
+			return [];
+		}
+		return [for (_ in 0...n) createBuffer()];
+		#else
+		return null;
+		#end
+	}
+
+	public static function deleteBuffer(buffer:ALBuffer):Void
+	{
+		deleteBuffers([buffer]);
+	}
+
+	public static function deleteBuffers(buffers:Array<ALBuffer>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final context = ALC.current;
+		if (context == null) return;
+		if (buffers == null)
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		final selected = new Array<PCMBuffer>();
+		for (buffer in buffers)
+		{
+			final handle = findBuffer(buffer);
+			if (handle == null)
+			{
+				if ((buffer : Dynamic) == null) continue;
+				setError(INVALID_NAME);
+				return;
+			}
+			if (handle.references != 0)
+			{
+				setError(INVALID_OPERATION);
+				return;
+			}
+			selected.push(handle);
+		}
+		for (handle in selected)
+		{
+			context.device.buffers.remove(handle);
+			handle.bytes = null;
+		}
+		#end
+	}
+
+	public static function isBuffer(buffer:ALBuffer):Bool
+	{
+		#if openfl_flight_desktop_audio_samples
+		return findBuffer(buffer) != null;
+		#else
+		return false;
+		#end
+	}
+
+	public static function bufferData(buffer:ALBuffer, format:Int, data:ArrayBufferView, size:Int, freq:Int):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireBuffer(buffer);
+		if (handle == null) return;
+		if (handle.references != 0)
+		{
+			setError(INVALID_OPERATION);
+			return;
+		}
+		final channels = switch (format)
+		{
+			case FORMAT_MONO8, FORMAT_MONO16: 1;
+			case FORMAT_STEREO8, FORMAT_STEREO16: 2;
+			default: 0;
+		}
+		if (channels == 0)
+		{
+			setError(INVALID_ENUM);
+			return;
+		}
+		final bits = format == FORMAT_MONO8 || format == FORMAT_STEREO8 ? 8 : 16;
+		final stride = channels * (bits >> 3);
+		if (freq <= 0 || size < 0 || size % stride != 0
+			|| (size > 0 && (data == null || data.buffer == null || data.byteOffset < 0 || size > data.byteLength
+				|| size > data.buffer.length - data.byteOffset)))
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		handle.bytes = size == 0 ? null : data.buffer.sub(data.byteOffset, size);
+		handle.frequency = freq;
+		handle.channels = channels;
+		handle.bits = bits;
+		#end
+	}
+
+	public static function getBufferi(buffer:ALBuffer, param:Int):Int
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireBuffer(buffer);
+		if (handle == null) return 0;
+		return switch (param)
+		{
+			case FREQUENCY: handle.frequency;
+			case CHANNELS: handle.channels;
+			case BITS: handle.bits;
+			case SIZE: handle.size;
+			default:
+				setError(INVALID_ENUM);
+				0;
+		}
+		#else
+		return 0;
+		#end
+	}
+
+	public static function createSource():ALSource
+	{
+		#if openfl_flight_desktop_audio_samples
+		final context = ALC.current;
+		if (context == null) return null;
+		final source = new StaticSource();
+		source.setDevicePaused(context.device.paused);
+		context.sources.set(source, true);
+		return new ALSource(source);
+		#else
+		return null;
+		#end
+	}
+
+	@:deprecated("genSource has been renamed to 'createSource' for consistency with OpenGL")
+	public static function genSource():ALSource
+	{
+		return createSource();
+	}
+
+	public static function genSources(n:Int):Array<ALSource>
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (ALC.current == null) return [];
+		if (n < 0)
+		{
+			setError(INVALID_VALUE);
+			return [];
+		}
+		return [for (_ in 0...n) createSource()];
+		#else
+		return null;
+		#end
+	}
+
+	public static function deleteSource(source:ALSource):Void
+	{
+		deleteSources([source]);
+	}
+
+	public static function deleteSources(sources:Array<ALSource>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final context = ALC.current;
+		if (context == null) return;
+		final selected = requireSources(sources);
+		if (selected == null) return;
+		for (source in selected)
+			if (context.sources.remove(source)) source.dispose();
+		#end
+	}
+
+	public static function isSource(source:ALSource):Bool
+	{
+		#if openfl_flight_desktop_audio_samples
+		return findSource(source) != null;
+		#else
+		return false;
+		#end
+	}
+
+	public static function sourcePlay(source:ALSource):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		requireSource(source)?.play();
+		#end
+	}
+
+	public static function sourcePlayv(sources:Array<ALSource>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final selected = requireSources(sources);
+		if (selected != null) for (source in selected) source.play();
+		#end
+	}
+
+	public static function sourcePause(source:ALSource):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		requireSource(source)?.pause();
+		#end
+	}
+
+	public static function sourcePausev(sources:Array<ALSource>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final selected = requireSources(sources);
+		if (selected != null) for (source in selected) source.pause();
+		#end
+	}
+
+	public static function sourceStop(source:ALSource):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		requireSource(source)?.stop();
+		#end
+	}
+
+	public static function sourceStopv(sources:Array<ALSource>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final selected = requireSources(sources);
+		if (selected != null) for (source in selected) source.stop();
+		#end
+	}
+
+	public static function sourceRewind(source:ALSource):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		requireSource(source)?.rewind();
+		#end
+	}
+
+	public static function sourceRewindv(sources:Array<ALSource>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final selected = requireSources(sources);
+		if (selected != null) for (source in selected) source.rewind();
+		#end
+	}
+
+	public static function sourcei(source:ALSource, param:Int, value:Dynamic):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireSource(source);
+		if (handle == null) return;
+		switch (param)
+		{
+			case BUFFER:
+				if (handle.state == PLAYING || handle.state == PAUSED)
+				{
+					setError(INVALID_OPERATION);
+					return;
+				}
+				final buffer = value == null || (Std.isOfType(value, Int) && value == 0) ? null : findBuffer(cast value);
+				if (buffer == null && value != null && value != 0) setError(INVALID_VALUE);
+				else handle.attach(buffer);
+			case LOOPING, SOURCE_RELATIVE:
+				if (value != FALSE && value != TRUE) setError(INVALID_VALUE);
+				else if (param == LOOPING) handle.looping = value == TRUE;
+				else handle.relative = value == TRUE;
+			default:
+				if (!Std.isOfType(value, Int)) setError(INVALID_VALUE);
+				else writeScalar(handle, param, value);
+		}
+		#end
+	}
+
+	public static function sourcef(source:ALSource, param:Int, value:Float):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireSource(source);
+		if (handle != null) writeScalar(handle, param, value);
+		#end
+	}
+
+	public static function source3f(source:ALSource, param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireSource(source);
+		if (handle == null) return;
+		if (!Math.isFinite(value1) || !Math.isFinite(value2) || !Math.isFinite(value3))
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		switch (param)
+		{
+			case POSITION: handle.position = [value1, value2, value3];
+			case DIRECTION: handle.direction = [value1, value2, value3];
+			case VELOCITY: handle.velocity = [value1, value2, value3];
+			default: setError(INVALID_ENUM);
+		}
+		#end
+	}
+
+	public static function source3i(source:ALSource, param:Int, value1:Dynamic, value2:Int, value3:Int):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (!Std.isOfType(value1, Int))
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		source3f(source, param, value1, value2, value3);
+		#end
+	}
+
+	public static function getSourcei(source:ALSource, param:Int):Dynamic
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireSource(source);
+		if (handle == null) return 0;
+		return switch (param)
+		{
+			case BUFFER: handle.buffer == null ? null : new ALBuffer(handle.buffer);
+			case LOOPING: handle.looping ? TRUE : FALSE;
+			case SOURCE_RELATIVE: handle.relative ? TRUE : FALSE;
+			case SOURCE_STATE: handle.state;
+			case SOURCE_TYPE: handle.buffer == null ? UNDETERMINED : STATIC;
+			case BUFFERS_QUEUED: handle.buffer == null ? 0 : 1;
+			case BUFFERS_PROCESSED: 0;
+			default: Std.int(readScalar(handle, param));
+		}
+		#else
+		return 0;
+		#end
+	}
+
+	public static function getSourcef(source:ALSource, param:Int):Float
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireSource(source);
+		return handle == null ? 0 : readScalar(handle, param);
+		#else
+		return 0;
+		#end
+	}
+
+	public static function getSource3f(source:ALSource, param:Int):Array<Float>
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireSource(source);
+		if (handle == null) return [];
+		return switch (param)
+		{
+			case POSITION: handle.position.copy();
+			case DIRECTION: handle.direction.copy();
+			case VELOCITY: handle.velocity.copy();
+			default:
+				setError(INVALID_ENUM);
+				[];
+		}
+		#else
+		return null;
+		#end
+	}
+
+	public static function getSource3i(source:ALSource, param:Int):Array<Int>
+	{
+		final values = getSource3f(source, param);
+		return values == null ? null : [for (value in values) Std.int(value)];
+	}
+
+	#if openfl_flight_desktop_audio_samples
+	private static function writeScalar(source:StaticSource, param:Int, value:Float):Void
+	{
+		if (!Math.isFinite(value) || value < 0)
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		switch (param)
+		{
+			case PITCH if (value > 0): source.setPitch(value);
+			case GAIN: source.gain = value;
+			case MIN_GAIN if (value <= 1): source.minGain = value;
+			case MAX_GAIN if (value <= 1): source.maxGain = value;
+			case REFERENCE_DISTANCE: source.referenceDistance = value;
+			case MAX_DISTANCE: source.maxDistance = value;
+			case ROLLOFF_FACTOR: source.rolloff = value;
+			case CONE_INNER_ANGLE if (value <= 360): source.innerCone = value;
+			case CONE_OUTER_ANGLE if (value <= 360): source.outerCone = value;
+			case CONE_OUTER_GAIN if (value <= 1): source.outerGain = value;
+			case SEC_OFFSET, SAMPLE_OFFSET, BYTE_OFFSET:
+				final buffer = source.buffer;
+				if (buffer == null)
+				{
+					setError(INVALID_VALUE);
+					return;
+				}
+				final offset = switch (param)
+				{
+					case SEC_OFFSET: value * 1000;
+					case SAMPLE_OFFSET: Math.floor(value) * 1000.0 / buffer.frequency;
+					default: Math.floor(value / (buffer.channels * (buffer.bits >> 3))) * 1000.0 / buffer.frequency;
+				}
+				if (!source.seek(offset)) setError(INVALID_VALUE);
+			case PITCH, MIN_GAIN, MAX_GAIN, CONE_INNER_ANGLE, CONE_OUTER_ANGLE, CONE_OUTER_GAIN: setError(INVALID_VALUE);
+			default: setError(INVALID_ENUM);
+		}
+	}
+
+	private static function readScalar(source:StaticSource, param:Int):Float
+	{
+		return switch (param)
+		{
+			case PITCH: source.pitch;
+			case GAIN: source.gain;
+			case MIN_GAIN: source.minGain;
+			case MAX_GAIN: source.maxGain;
+			case REFERENCE_DISTANCE: source.referenceDistance;
+			case MAX_DISTANCE: source.maxDistance;
+			case ROLLOFF_FACTOR: source.rolloff;
+			case CONE_INNER_ANGLE: source.innerCone;
+			case CONE_OUTER_ANGLE: source.outerCone;
+			case CONE_OUTER_GAIN: source.outerGain;
+			case SEC_OFFSET: source.currentTime / 1000;
+			case SAMPLE_OFFSET, BYTE_OFFSET:
+				final buffer = source.buffer;
+				if (buffer == null) 0;
+				else
+				{
+					final frame = Math.floor(source.currentTime * buffer.frequency / 1000 + 0.0000001);
+					param == SAMPLE_OFFSET ? frame : frame * buffer.channels * (buffer.bits >> 3);
+				}
+			default:
+				setError(INVALID_ENUM);
+				0;
+		}
+	}
+
+	private static function findBuffer(buffer:ALBuffer):PCMBuffer
+	{
+		final value = Std.downcast((buffer : Dynamic), PCMBuffer);
+		return value != null && ALC.current?.device.buffers.exists(value) == true ? value : null;
+	}
+
+	private static function requireBuffer(buffer:ALBuffer):PCMBuffer
+	{
+		final handle = findBuffer(buffer);
+		if (handle == null) setError(INVALID_NAME);
+		return handle;
+	}
+
+	private static function findSource(source:ALSource):StaticSource
+	{
+		final value = Std.downcast((source : Dynamic), StaticSource);
+		return value != null && ALC.current?.sources.exists(value) == true ? value : null;
+	}
+
+	private static function requireSource(source:ALSource):StaticSource
+	{
+		final handle = findSource(source);
+		if (handle == null) setError(INVALID_NAME);
+		return handle;
+	}
+
+	private static function requireSources(sources:Array<ALSource>):Array<StaticSource>
+	{
+		if (sources == null)
+		{
+			setError(INVALID_VALUE);
+			return null;
+		}
+		final selected = new Array<StaticSource>();
+		for (source in sources)
+		{
+			final handle = requireSource(source);
+			if (handle == null) return null;
+			selected.push(handle);
+		}
+		return selected;
 	}
 	#end
 }

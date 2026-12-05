@@ -2,6 +2,10 @@ package lime.media.openal;
 
 #if (!lime_doc_gen || lime_openal)
 import lime.system.CFFIPointer.ManagedHandle;
+#if openfl_flight_desktop_audio_samples
+import lime.media.openal._internal.StaticObjects.PCMBuffer;
+import lime.media.openal._internal.StaticObjects.StaticSource;
+#end
 #if openfl_flight_desktop_audio
 import flighthost.AudioDevice;
 #end
@@ -48,9 +52,7 @@ class ALC
 		final handle = deviceHandle(device);
 		if (handle == null) return false;
 		if (current != null && current.device == handle) current = null;
-		for (context in handle.contexts) context.closed = true;
-		handle.contexts.resize(0);
-		handle.closed = true;
+		handle.close();
 		#if openfl_flight_desktop_audio
 		devices.remove(handle);
 		updateOutput();
@@ -106,7 +108,7 @@ class ALC
 			return;
 		}
 		handle.device.contexts.remove(handle);
-		handle.closed = true;
+		handle.close();
 	}
 
 	public static function getContextsDevice(context:ALContext):ALDevice
@@ -243,9 +245,14 @@ class ALC
 	{
 		final handle = deviceHandle(device);
 		if (handle == null) return;
+		if (handle.paused) return;
 		handle.paused = true;
 		#if openfl_flight_desktop_audio
 		updateOutput();
+		#end
+		#if openfl_flight_desktop_audio_samples
+		for (context in handle.contexts)
+			for (source in context.sources.keys()) source.setDevicePaused(true);
 		#end
 	}
 
@@ -259,7 +266,12 @@ class ALC
 	{
 		final handle = deviceHandle(device);
 		if (handle == null) return;
+		if (!handle.paused) return;
 		handle.paused = false;
+		#if openfl_flight_desktop_audio_samples
+		for (context in handle.contexts)
+			for (source in context.sources.keys()) source.setDevicePaused(false);
+		#end
 		#if openfl_flight_desktop_audio
 		updateOutput();
 		#end
@@ -321,12 +333,7 @@ class ALC
 
 	private static function closeOutput():Void
 	{
-		for (device in devices)
-		{
-			device.closed = true;
-			for (context in device.contexts) context.closed = true;
-			device.contexts.resize(0);
-		}
+		for (device in devices) device.close();
 		devices.resize(0);
 		current = null;
 		releaseOutput = null;
@@ -340,17 +347,34 @@ class ALC
 private class DeviceHandle extends ManagedHandle
 {
 	public final contexts:Array<ContextHandle> = [];
+	#if openfl_flight_desktop_audio_samples
+	public final buffers:Map<PCMBuffer, Bool> = [];
+	#end
 	public final refresh = 50;
 	public var monoSources = 255;
 	public var stereoSources = 1;
 	public var error = ALC.NO_ERROR;
 	public var closed = false;
 	public var paused = false;
+
+	public function close():Void
+	{
+		closed = true;
+		for (context in contexts) context.close();
+		contexts.resize(0);
+		#if openfl_flight_desktop_audio_samples
+		for (buffer in buffers.keys()) buffer.bytes = null;
+		buffers.clear();
+		#end
+	}
 }
 
 private class ContextHandle extends ManagedHandle
 {
 	public final device:DeviceHandle;
+	#if openfl_flight_desktop_audio_samples
+	public final sources:Map<StaticSource, Bool> = [];
+	#end
 	public var closed = false;
 	public var suspended = false;
 	public var alError:Int = 0;
@@ -359,6 +383,15 @@ private class ContextHandle extends ManagedHandle
 	{
 		super();
 		this.device = device;
+	}
+
+	public function close():Void
+	{
+		closed = true;
+		#if openfl_flight_desktop_audio_samples
+		for (source in sources.keys()) source.dispose();
+		sources.clear();
+		#end
 	}
 }
 #end
