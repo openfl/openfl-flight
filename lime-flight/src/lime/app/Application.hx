@@ -1,6 +1,9 @@
 package lime.app;
 
 import flighthost.WindowHost;
+import lime.ui.Gamepad;
+import lime.ui.GamepadAxis;
+import lime.ui.GamepadButton;
 import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
 import lime.ui.MouseButton;
@@ -25,6 +28,8 @@ class Application extends Module
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
 	private var touchCallbacksAttached = false;
+	private var gamepadCallbacksAttached = false;
+	private final gamepadCallbacks = new Map<Gamepad, Void->Void>();
 
 	private static function __init__():Void
 	{
@@ -47,7 +52,11 @@ class Application extends Module
 		modules = [];
 		onUpdate.add(update);
 		attachTouchCallbacks();
-		onExit.add(_ -> detachTouchCallbacks(), false, -1000);
+		attachGamepadCallbacks();
+		onExit.add(_ -> {
+			detachTouchCallbacks();
+			detachGamepadCallbacks();
+		}, false, -1000);
 	}
 
 	public function addModule(module:IModule):Void
@@ -63,6 +72,11 @@ class Application extends Module
 		modules.remove(module);
 	}
 
+	public function onGamepadAxisMove(gamepad:Gamepad, axis:GamepadAxis, value:Float):Void {}
+	public function onGamepadButtonDown(gamepad:Gamepad, button:GamepadButton):Void {}
+	public function onGamepadButtonUp(gamepad:Gamepad, button:GamepadButton):Void {}
+	public function onGamepadConnect(gamepad:Gamepad):Void {}
+	public function onGamepadDisconnect(gamepad:Gamepad):Void {}
 	public function onKeyDown(keyCode:KeyCode, modifier:KeyModifier):Void {}
 	public function onKeyUp(keyCode:KeyCode, modifier:KeyModifier):Void {}
 	public function onMouseDown(x:Float, y:Float, button:MouseButton):Void {}
@@ -86,6 +100,7 @@ class Application extends Module
 	{
 		for (window in __windows) if (window.host == host) return window;
 		attachTouchCallbacks();
+		attachGamepadCallbacks();
 		final window = new Window(this, host);
 		__windows.push(window);
 		final primary = __window == null;
@@ -101,7 +116,51 @@ class Application extends Module
 		});
 		if (primary) onWindowCreate();
 		onCreateWindow.dispatch(window);
+		Gamepad.__start();
 		return window;
+	}
+
+	private function attachGamepadCallbacks():Void
+	{
+		if (gamepadCallbacksAttached) return;
+		gamepadCallbacksAttached = true;
+		Gamepad.onConnect.add(handleGamepadConnect);
+		for (gamepad in Gamepad.devices) handleGamepadConnect(gamepad);
+	}
+
+	private function detachGamepadCallbacks():Void
+	{
+		gamepadCallbacksAttached = false;
+		Gamepad.onConnect.remove(handleGamepadConnect);
+		for (release in gamepadCallbacks) release();
+		gamepadCallbacks.clear();
+	}
+
+	private function handleGamepadConnect(gamepad:Gamepad):Void
+	{
+		onGamepadConnect(gamepad);
+		if (!gamepad.connected || !gamepadCallbacksAttached) return;
+		final axisMove = onGamepadAxisMove.bind(gamepad);
+		final buttonDown = onGamepadButtonDown.bind(gamepad);
+		final buttonUp = onGamepadButtonUp.bind(gamepad);
+		final releaseControls = () -> {
+			gamepad.onAxisMove.remove(axisMove);
+			gamepad.onButtonDown.remove(buttonDown);
+			gamepad.onButtonUp.remove(buttonUp);
+		};
+		final disconnect = () -> {
+			gamepadCallbacks.remove(gamepad);
+			releaseControls();
+			onGamepadDisconnect(gamepad);
+		};
+		gamepad.onAxisMove.add(axisMove);
+		gamepad.onButtonDown.add(buttonDown);
+		gamepad.onButtonUp.add(buttonUp);
+		gamepad.onDisconnect.add(disconnect, true);
+		gamepadCallbacks.set(gamepad, () -> {
+			releaseControls();
+			gamepad.onDisconnect.remove(disconnect);
+		});
 	}
 
 	private function attachTouchCallbacks():Void

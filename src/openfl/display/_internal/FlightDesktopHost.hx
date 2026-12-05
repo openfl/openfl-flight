@@ -9,6 +9,11 @@ import flighthost.RenderContext;
 import flighthost.RenderContextAttributes;
 import flighthost.RenderContextType;
 import openfl.utils._internal.NativeWorkerLoop;
+#if openfl_flight_desktop_gamepad
+import flighthost.DesktopGamepadInput;
+import flighthost.GamepadHost;
+import openfl.ui.GameInput;
+#end
 #if openfl_flight_desktop_audio
 import flight.AudioChannel;
 import flight.AudioResource;
@@ -37,6 +42,9 @@ enum abstract FlightDesktopBackend(String)
 @:cppFileCode('#include "flight_ffi.h"')
 #end
 @:noCompletion
+#if openfl_flight_desktop_gamepad
+@:access(openfl.ui.GameInput)
+#end
 @:unreflective
 class FlightDesktopHost
 {
@@ -62,7 +70,8 @@ class FlightDesktopHost
 	private var windowGeometry:FlightDesktopWindowGeometry;
 	#end
 	#if openfl_flight_desktop_gamepad
-	private var gamepads:FlightDesktopGamepad;
+	private var gamepads:DesktopGamepadInput;
+	private var releaseGamepads:Void->Void;
 	#end
 
 	public var wgpuDevice(default, null):flight.WinitHostWgpuDevice;
@@ -103,7 +112,8 @@ class FlightDesktopHost
 			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);
 			#end
 			#if openfl_flight_desktop_gamepad
-			gamepads = FlightDesktopGamepad.attach();
+			gamepads = DesktopGamepadInput.attach();
+			if (gamepads != null) releaseGamepads = GamepadHost.events.subscribe(GameInput.__onHostGamepad);
 			#end
 			input = DesktopInput.attach(sdlWindow, winitWindow);
 			current = this;
@@ -287,6 +297,8 @@ class FlightDesktopHost
 		{
 			gamepads.close();
 			gamepads = null;
+			releaseGamepads();
+			releaseGamepads = null;
 		}
 		#end
 		if (glFrame != null)

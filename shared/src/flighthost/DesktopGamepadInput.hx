@@ -1,0 +1,118 @@
+package flighthost;
+
+#if openfl_flight_desktop_gamepad
+import haxe.io.Bytes;
+
+#if hl
+private typedef GamepadHandle = hl.Bytes;
+private typedef RecordPointer = hl.Bytes;
+#else
+@:include("openfl_desktop_gamepad.h")
+@:native("OpenflDesktopGamepadInput")
+@:unreflective
+private extern class NativeGamepadHandle {}
+
+private typedef GamepadHandle = cpp.Star<NativeGamepadHandle>;
+private typedef RecordPointer = cpp.Star<cpp.UInt8>;
+#end
+
+@:noCompletion
+class DesktopGamepadInput
+{
+	public static var current(default, null):DesktopGamepadInput;
+
+	private var handle:GamepadHandle;
+	private var record = Bytes.alloc(128);
+	private final guid = Bytes.alloc(33);
+
+	public static function attach():DesktopGamepadInput
+	{
+		final handle = GamepadAbi.attach();
+		if (handle == null) return null;
+		final gamepad = new DesktopGamepadInput();
+		gamepad.handle = handle;
+		current = gamepad;
+		return gamepad;
+	}
+
+	private function new() {}
+
+	public function pump():Void
+	{
+		if (handle == null) return;
+		GamepadAbi.poll(handle);
+		while (handle != null)
+		{
+			var length = GamepadAbi.read(handle, pointer(record), record.length);
+			if (length == 0) return;
+			if (length > record.length)
+			{
+				record = Bytes.alloc(length);
+				continue;
+			}
+			var device = record.getInt32(4);
+			switch (record.getInt32(0))
+			{
+				case 1:
+					final deviceGuid = GamepadAbi.guid(handle, device, pointer(guid), guid.length) ? guid.getString(0, 32) : null;
+					GamepadHost.connect({id: device, name: record.getString(16, length - 16), guid: deviceGuid});
+				case 2: GamepadHost.disconnect(device);
+				case 3: GamepadHost.events.dispatch(Axis(device, record.getInt32(8), record.getFloat(12)));
+				case 4: GamepadHost.events.dispatch(Button(device, record.getInt32(8), record.getFloat(12) != 0));
+				default:
+			}
+		}
+	}
+
+	public function close():Void
+	{
+		if (handle == null) return;
+		GamepadAbi.detach(handle);
+		handle = null;
+		current = null;
+		GamepadHost.reset();
+	}
+
+	public static function addMappings(mappings:Array<String>):Void
+	{
+		if (mappings == null || mappings.length == 0) return;
+		final bytes = Bytes.ofString(mappings.join("\n") + "\n");
+		GamepadAbi.addMappings(pointer(bytes), bytes.length);
+	}
+
+	public function rumble(id:Int, low:Float, high:Float, duration:Int):Void
+	{
+		if (handle != null) GamepadAbi.rumble(handle, id, Std.int(low * 65535), Std.int(high * 65535), duration);
+	}
+
+	private static inline function pointer(bytes:Bytes):RecordPointer
+		return #if hl bytes.getData() #else cpp.Pointer.arrayElem(bytes.getData(), 0).ptr #end;
+}
+
+#if cpp
+@:include("openfl_desktop_gamepad.h")
+#end
+private extern class GamepadAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_attach") #else @:native("openfl_attach_desktop_gamepad") #end
+	static function attach():GamepadHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_poll") #else @:native("openfl_poll_desktop_gamepad") #end
+	static function poll(handle:GamepadHandle):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_read") #else @:native("openfl_read_desktop_gamepad") #end
+	static function read(handle:GamepadHandle, destination:RecordPointer, capacity:Int):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_detach") #else @:native("openfl_detach_desktop_gamepad") #end
+	static function detach(handle:GamepadHandle):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_guid") #else @:native("openfl_desktop_gamepad_guid") #end
+	static function guid(handle:GamepadHandle, id:Int, destination:RecordPointer, capacity:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_rumble") #else @:native("openfl_rumble_desktop_gamepad") #end
+	static function rumble(handle:GamepadHandle, id:Int, low:Int, high:Int, duration:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_gamepad_add_mappings") #else @:native("openfl_add_desktop_gamepad_mappings") #end
+	static function addMappings(mappings:RecordPointer, length:Int):Int;
+}
+#end

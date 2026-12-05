@@ -1,6 +1,9 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::ffi::{CStr, c_char, c_void};
 
+#[repr(C)]
+struct SdlGuid([u8; 16]);
+
 enum GamepadEvent {
     Connect(i32, String),
     Disconnect(i32),
@@ -28,6 +31,11 @@ unsafe extern "C" {
     fn SDL_GetGamepadName(gamepad: *mut c_void) -> *const c_char;
     fn SDL_GetGamepadAxis(gamepad: *mut c_void, axis: i32) -> i16;
     fn SDL_GetGamepadButton(gamepad: *mut c_void, button: i32) -> bool;
+    fn SDL_GetGamepadGUIDForID(joystick: u32) -> SdlGuid;
+    fn SDL_GUIDToString(guid: SdlGuid, buffer: *mut c_char, len: i32);
+    fn SDL_RumbleGamepad(gamepad: *mut c_void, low: u16, high: u16, duration: u32) -> bool;
+    fn SDL_IOFromConstMem(memory: *const c_void, len: usize) -> *mut c_void;
+    fn SDL_AddGamepadMappingsFromIO(io: *mut c_void, close_io: bool) -> i32;
 }
 
 struct SdlGamepads {
@@ -165,4 +173,45 @@ pub unsafe extern "C" fn openfl_detach_desktop_gamepad(input: *mut DesktopGamepa
             drop(unsafe { Box::from_raw(input) });
         }));
     }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_gamepad_guid(
+    input: *const DesktopGamepadInput,
+    id: i32,
+    dest: *mut u8,
+    capacity: i32,
+) -> bool {
+    let Some(input) = (unsafe { input.as_ref() }) else { return false };
+    if dest.is_null() || capacity < 33 || !input.devices.devices.contains_key(&(id as u32)) {
+        return false;
+    }
+    unsafe { SDL_GUIDToString(SDL_GetGamepadGUIDForID(id as u32), dest.cast(), capacity) };
+    true
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_rumble_desktop_gamepad(
+    input: *const DesktopGamepadInput,
+    id: i32,
+    low: i32,
+    high: i32,
+    duration: i32,
+) -> bool {
+    let Some(input) = (unsafe { input.as_ref() }) else { return false };
+    let Some(device) = input.devices.devices.get(&(id as u32)) else { return false };
+    unsafe { SDL_RumbleGamepad(device.handle, low.clamp(0, u16::MAX as i32) as u16,
+        high.clamp(0, u16::MAX as i32) as u16, duration.max(0) as u32) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_add_desktop_gamepad_mappings(mappings: *const u8, len: i32) -> i32 {
+    if mappings.is_null() || len <= 0 {
+        return 0;
+    }
+    let io = unsafe { SDL_IOFromConstMem(mappings.cast(), len as usize) };
+    if io.is_null() {
+        return -1;
+    }
+    unsafe { SDL_AddGamepadMappingsFromIO(io, true) }
 }

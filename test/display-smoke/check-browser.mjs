@@ -27,6 +27,7 @@ const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
 const sharedLimeTouch = process.argv[3] === '--shared-lime-touch';
+const sharedLimeGamepad = process.argv[3] === '--shared-lime-gamepad';
 const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageContact = process.argv[3] === '--public-stage-contact';
@@ -293,6 +294,10 @@ try {
     for (const text of ['x9', '1bc', 'more']) await send('Input.insertText', { text });
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public TextField keyboard and change events');
     console.log('PASS Lime-free public TextField pixels, focus and keyboard editing');
+  } else if (sharedLimeGamepad) {
+    const result = await until(() => evaluate('document.body?.dataset.sharedLimeGamepad'), 'Lime gamepad lifecycle');
+    console.log(result);
+    console.log('PASS shared Lime gamepad');
   } else if (limeHapticInputValues) {
     const result = await until(() => evaluate('document.body?.dataset.limeHapticInputValues'), 'Lime haptics and controller values');
     console.log(result);

@@ -15,6 +15,9 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input);
 /* Returns the required size without dequeuing if capacity is too small. Returns zero when empty. */
 int32_t openfl_read_desktop_gamepad(OpenflDesktopGamepadInput *input, uint8_t *destination, int32_t capacity);
 void openfl_detach_desktop_gamepad(OpenflDesktopGamepadInput *input);
+bool openfl_desktop_gamepad_guid(const OpenflDesktopGamepadInput *input, int32_t id, uint8_t *dest, int32_t capacity);
+bool openfl_rumble_desktop_gamepad(const OpenflDesktopGamepadInput *input, int32_t id, int32_t low, int32_t high, int32_t duration);
+int32_t openfl_add_desktop_gamepad_mappings(const uint8_t *mappings, int32_t length);
 
 #ifdef __cplusplus
 }

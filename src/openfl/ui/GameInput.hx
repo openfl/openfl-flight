@@ -2,14 +2,13 @@ package openfl.ui;
 
 #if !flash
 #if (js && flight_esm)
-import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.Input as FlightInput;
 import flight.esm.signals.Contract as FlightSignals;
-import flight.esm.types.host.Types.InputIngressSource as FlightInputSource;
 import flight.esm.types.input.Types.InputGamepadAxisData as FlightGamepadAxisData;
 import flight.esm.types.input.Types.InputGamepadButtonData as FlightGamepadButtonData;
 import flight.esm.types.input.Types.InputGamepadConnectData as FlightGamepadConnectData;
 import flight.esm.types.input.Types.InputManagerRaw as FlightInputManager;
+import flighthost.BrowserGamepadInput;
 import js.Browser;
 #elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.Input as FlightInput;
@@ -218,16 +217,9 @@ import openfl.events.GameInputEvent;
 			__onGamepadDisconnect(Std.int(data.gamepad)));
 
 		#if (js && flight_esm)
-		var source:FlightInputSource = FlightHostWeb.createWebInputIngressSource(Browser.window);
-		FlightInput.attachGamepadInput(FlightHostWeb.webHostInputIngress, manager, source);
-		// The Flight host reports subsequent connection events. Enumerate devices that
-		// were already connected when the first OpenFL consumer attached.
-		// The Gamepad API can be disabled by the page's permissions policy.
-		var gamepads = try Browser.navigator.getGamepads() catch (_:Dynamic) [];
-		for (gamepad in gamepads)
-		{
-			if (gamepad != null && gamepad.connected) __onGamepadConnect(gamepad.index, gamepad.id);
-		}
+		BrowserGamepadInput.events.subscribe(__onHostGamepad);
+		BrowserGamepadInput.start();
+		for (device in BrowserGamepadInput.snapshot()) __onGamepadConnect(device.id, device.name);
 		#elseif ((!lime_flight && lime) && !(js && html5))
 		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(manager);
 		#else
@@ -323,7 +315,19 @@ import openfl.events.GameInputEvent;
 		}
 	}
 
-	#if openfl_flight_desktop_gamepad
+	#if (openfl_flight_desktop_gamepad || (js && flight_esm))
+	@:noCompletion private static function __onHostGamepad(event:flighthost.GamepadHost.GamepadInputEvent):Void
+	{
+		switch (event)
+		{
+			case Connect(device): __onGamepadConnect(device.id, device.name);
+			case Disconnect(id): __onGamepadDisconnect(id);
+			case Axis(id, index, value): __onGamepadAxisMove(id, index, value);
+			case Button(id, index, down): __onGamepadButton(id, index, down);
+			case Reset: __clearNativeDevices();
+		}
+	}
+
 	@:noCompletion private static function __clearNativeDevices():Void
 	{
 		__deviceList.resize(0);
