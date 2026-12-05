@@ -23,7 +23,7 @@ class AudioBuffer
 	private var load:Void->Future<AudioClip>;
 	private var generation = 0;
 	#if openfl_flight_desktop_audio
-	private var exposedWaveData:UInt8Array;
+	private var exposedPCM:UInt8Array;
 	#end
 
 	public function new() {}
@@ -128,8 +128,8 @@ class AudioBuffer
 		final attempt = generation;
 		if (data != null && load == null
 			#if openfl_flight_desktop_audio
-			// Loaded integer WAVE samples already have a decoded playback resource.
-			&& data != exposedWaveData
+			// Loaded samples already have a decoded playback resource.
+			&& data != exposedPCM
 			#end
 		)
 		{
@@ -157,17 +157,17 @@ class AudioBuffer
 			if (value.pcm != null)
 			{
 				bitsPerSample = value.pcm.bitsPerSample;
-				exposedWaveData = UInt8Array.fromBytes(value.pcm.bytes);
-				data = exposedWaveData;
+				exposedPCM = UInt8Array.fromBytes(value.pcm.bytes);
+				data = exposedPCM;
 			}
-			else if (exposedWaveData != null)
+			else if (exposedPCM != null)
 			{
-				if (data == exposedWaveData)
+				if (data == exposedPCM)
 				{
 					data = null;
 					bitsPerSample = 0;
 				}
-				exposedWaveData = null;
+				exposedPCM = null;
 			}
 			#end
 			promise.complete(value);

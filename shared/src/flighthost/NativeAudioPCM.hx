@@ -4,12 +4,19 @@ package flighthost;
 import flight.Audio.freeAudioBufferRef;
 import flight.Audio.freeAudioResourceRef;
 import flight.AudioResource;
+import haxe.io.Bytes;
 import haxe.io.Float32Array;
 #if hl
 import flight._hl._fn.Audio as AudioAbi;
 #else
 import flight._cpp._fn.Audio as AudioAbi;
 #end
+
+typedef DecodedPCM =
+{
+	final bitsPerSample:Int;
+	final bytes:Bytes;
+}
 
 @:noCompletion class NativeAudioPCM
 {

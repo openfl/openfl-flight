@@ -2,12 +2,15 @@ package flighthost;
 
 #if (flight >= "0.6.0" && (hl || cpp))
 import flight.AudioResource;
+import flighthost.NativeAudioPCM.DecodedPCM;
 import haxe.io.Bytes;
 
 #if hl
+import flight._hl._fn.Audio as AudioAbi;
 private typedef BytePointer = hl.Bytes;
 private typedef ResourcePointer = hl.Bytes;
 #else
+import flight._cpp._fn.Audio as AudioAbi;
 private typedef BytePointer = cpp.Star<cpp.UInt8>;
 private typedef ResourcePointer = cpp.Star<cpp.Void>;
 #end
@@ -22,6 +25,16 @@ class NativeAudioCodecs
 		final pointer = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
 		return cast AudioCodecsAbi.decode(pointer, offset, length);
 	}
+
+	public static function readPCM16(resource:AudioResource):DecodedPCM
+	{
+		final length = AudioAbi.getAudioResourceByteSize(cast resource) >> 1;
+		if (length <= 0) return null;
+		final bytes = Bytes.alloc(length);
+		final data = bytes.getData();
+		final pointer = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
+		return AudioCodecsAbi.readPCM16(cast resource, pointer, length) ? {bitsPerSample: 16, bytes: bytes} : null;
+	}
 }
 
 @:build(flighthost.NativeBindingBuild.link("native/audio", "openfl_audio_codecs", "FLIGHT_HOST_AUDIO_CODECS"))
@@ -32,5 +45,7 @@ private extern class AudioCodecsAbi
 {
 	#if hl @:hlNative("openfl_audio_codecs", "decode") #else @:native("openfl_audio_decode") #end
 	static function decode(bytes:BytePointer, offset:Int, length:Int):ResourcePointer;
+	#if hl @:hlNative("openfl_audio_codecs", "read_pcm16") #else @:native("openfl_audio_read_pcm16") #end
+	static function readPCM16(resource:ResourcePointer, bytes:BytePointer, length:Int):Bool;
 }
 #end

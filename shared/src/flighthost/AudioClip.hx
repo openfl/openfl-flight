@@ -7,7 +7,7 @@ import flight.esm.HostWeb;
 import js.lib.Float32Array;
 typedef AudioClipResource = flight.esm.types.audio.Types.AudioResource;
 #elseif openfl_flight_desktop_audio
-import flighthost.WavePCM.WavePCMData;
+import flighthost.NativeAudioPCM.DecodedPCM;
 import haxe.io.Float32Array;
 #if hl
 import flight._hl._fn.Audio;
@@ -29,7 +29,7 @@ class AudioClip
 	public final channels:Int;
 	public final sampleRate:Int;
 	#if openfl_flight_desktop_audio
-	public var pcm(default, null):WavePCMData;
+	public var pcm(default, null):DecodedPCM;
 	#end
 
 	private function new(duration:Float, channels:Int, sampleRate:Int)
@@ -96,7 +96,12 @@ class AudioClip
 		final resource = NativeAudioCodecs.decode(bytes, 0, bytes.length);
 		if (resource == null) return cast Future.withError("Could not decode audio.");
 		final clip = fromResource(resource);
-		if (exposePCM) clip.pcm = WavePCM.read(bytes, clip.channels, clip.sampleRate);
+		if (exposePCM)
+		{
+			clip.pcm = bytes.length >= 4 && bytes.getString(0, 4) == "OggS"
+				? NativeAudioCodecs.readPCM16(resource)
+				: WavePCM.read(bytes, clip.channels, clip.sampleRate);
+		}
 		return Future.withValue(clip);
 		#else
 		return cast Future.withError("The audio decoder is unavailable.");

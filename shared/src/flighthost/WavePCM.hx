@@ -1,19 +1,14 @@
 package flighthost;
 
 #if openfl_flight_desktop_audio
+import flighthost.NativeAudioPCM.DecodedPCM;
 import haxe.io.Bytes;
-
-typedef WavePCMData =
-{
-	final bitsPerSample:Int;
-	final bytes:Bytes;
-}
 
 /** Reads the original interleaved samples from an integer PCM WAVE file. **/
 @:noCompletion
 class WavePCM
 {
-	public static function read(bytes:Bytes, channels:Int, sampleRate:Int):WavePCMData
+	public static function read(bytes:Bytes, channels:Int, sampleRate:Int):DecodedPCM
 	{
 		if (channels <= 0 || sampleRate <= 0 || bytes.length < 12 || bytes.getString(0, 4) != "RIFF"
 			|| bytes.getString(8, 4) != "WAVE") return null;
