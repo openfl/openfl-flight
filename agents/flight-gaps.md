@@ -681,8 +681,11 @@ and overrides and records the hook sequence with a test backend.
   mask. It applies tile origins, nested transforms, source rectangles,
   individual blend and alpha settings, and the renderer's smoothing flag.
   Tile groups stay dirty in Cairo, so in-place atlas and matrix edits are
-  visible. Tile shaders and active tile color transforms use the regular
-  Flight scene path. The tilemap probe checks BitmapData draws and frames.
+  visible. Tile color transforms use the inherited group color, affect sampled
+  atlas pixels, and honor `tileColorTransformEnabled`. The colored probes
+  check live edits, alpha, and smoothing through `BitmapData.draw` and compare
+  Stage pixels with Flight hardware. The guarded reference covers the neutral
+  Tilemap. Authored tile shaders use the regular Flight scene path.
 - Cairo text draws share Flight's desktop RichText layout, glyph rasterizer,
   and caret and selection overlay through a CPU pixel binding. Cairo
   composites the field before dispatching its callback. The TextField probe

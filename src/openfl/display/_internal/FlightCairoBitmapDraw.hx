@@ -466,7 +466,7 @@ class FlightCairoBitmapDraw
 		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
 			source.shader != null))
 			return DRAW_UNSUPPORTED;
-		if (tilemap != null && !supportsTiles(tilemap.__group, tilemap.tileColorTransformEnabled)) return DRAW_UNSUPPORTED;
+		if (tilemap != null && !supportsTiles(tilemap.__group)) return DRAW_UNSUPPORTED;
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
 			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap || tinted
 			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
@@ -514,14 +514,13 @@ class FlightCairoBitmapDraw
 		return video != null && (video.videoWidth == 0 || video.videoHeight == 0);
 	}
 
-	private static function supportsTiles(group:TileContainer, colorEnabled:Bool):Bool
+	private static function supportsTiles(group:TileContainer):Bool
 	{
 		for (tile in group.__tiles)
 		{
 			if (!tile.visible || tile.alpha <= 0) continue;
-			if (tile.__shader != null || (colorEnabled && tile.__colorTransform != null && !tile.__colorTransform.__isDefault(false)))
-				return false;
-			if (tile.__length > 0 && !supportsTiles(cast tile, colorEnabled)) return false;
+			if (tile.__shader != null) return false;
+			if (tile.__length > 0 && !supportsTiles(cast tile)) return false;
 		}
 		return true;
 	}
@@ -724,7 +723,7 @@ class FlightCairoBitmapDraw
 			context.newPath();
 			context.rectangle(0, 0, tilemap.__width, tilemap.__height);
 			context.clip();
-			drawTiles(tilemap.__group, tilemap, matrix, tilemap.tileset, alpha, blend, images);
+			drawTiles(tilemap.__group, tilemap, matrix, tilemap.tileset, alpha, blend, null, images);
 		}
 		catch (error:Dynamic)
 		{
@@ -739,7 +738,7 @@ class FlightCairoBitmapDraw
 	}
 
 	private function drawTiles(group:TileContainer, tilemap:Tilemap, matrix:Matrix, inheritedTileset:Tileset, alpha:Float, blend:BlendMode,
-			images:ObjectMap<BitmapData, CairoImageContext>):Void
+			inheritedColor:ColorTransform, images:ObjectMap<BitmapData, CairoImageContext>):Void
 	{
 		for (tile in group.__tiles)
 		{
@@ -750,9 +749,10 @@ class FlightCairoBitmapDraw
 			final tileset = tile.tileset ?? inheritedTileset;
 			final tileAlpha = tilemap.tileAlphaEnabled ? tile.alpha * alpha : 1;
 			final tileBlend = tilemap.tileBlendModeEnabled && tile.__blendMode != null ? tile.__blendMode : blend;
+			final tileColor = tilemap.tileColorTransformEnabled ? TileNodes.combineColor(inheritedColor, tile.__colorTransform) : null;
 			if (tile.__length > 0)
 			{
-				drawTiles(cast tile, tilemap, tileMatrix, tileset, tileAlpha, tileBlend, images);
+				drawTiles(cast tile, tilemap, tileMatrix, tileset, tileAlpha, tileBlend, tileColor, images);
 				continue;
 			}
 			final bitmap = tileset?.bitmapData;
@@ -773,16 +773,88 @@ class FlightCairoBitmapDraw
 				image.replacePixels(pixels);
 			}
 			renderer.__setBlendMode(tileBlend);
+			final smoothing = renderer.__allowSmoothing && tilemap.smoothing;
+			if (tileColor != null && !tileColor.__isDefault(false))
+			{
+				drawColoredTile(image, rect, tileMatrix, tileAlpha, tileColor, smoothing);
+				continue;
+			}
 			renderer.applyMatrix(tileMatrix);
 			context.save();
 			context.newPath();
 			context.rectangle(0, 0, rect.width, rect.height);
 			context.clip();
 			context.translate(-rect.x, -rect.y);
-			context.paintImage(image, tileAlpha, renderer.__allowSmoothing && tilemap.smoothing);
+			context.paintImage(image, tileAlpha, smoothing);
 			context.restore();
 		}
 	}
+
+	private function drawColoredTile(image:CairoImageContext, rect:Rectangle, matrix:Matrix, alpha:Float, color:ColorTransform, smoothing:Bool):Void
+	{
+		final device = matrix.clone();
+		if (renderer.__worldTransform != null) device.concat(renderer.__worldTransform);
+		if (renderer.__roundPixels)
+		{
+			device.tx = Math.round(device.tx);
+			device.ty = Math.round(device.ty);
+		}
+		final bounds = DisplayObject.__transformRectangle(new Rectangle(0, 0, rect.width, rect.height), device)
+			.intersection(new Rectangle(0, 0, context.width, context.height));
+		if (bounds.isEmpty()) return;
+		final left = Math.floor(bounds.x);
+		final top = Math.floor(bounds.y);
+		final surface = new CairoImageContext(Math.ceil(bounds.right) - left, Math.ceil(bounds.bottom) - top);
+		try
+		{
+			if (!renderer.__allowSmoothing) surface.setAntialias(1);
+			surface.setMatrix(device.a, device.b, device.c, device.d, device.tx - left, device.ty - top);
+			surface.rectangle(0, 0, rect.width, rect.height);
+			surface.clip();
+			surface.translate(-rect.x, -rect.y);
+			surface.paintImage(image, 1, smoothing);
+			final pixels = Bytes.alloc(surface.width * surface.height * 4);
+			surface.copyPixels(pixels);
+			colorTilePixels(pixels, alpha, color);
+			surface.replacePixels(pixels);
+			context.save();
+			context.identityMatrix();
+			context.translate(left, top);
+			try context.paintImage(surface, 1, false) catch (error:Dynamic)
+			{
+				context.restore();
+				throw error;
+			}
+			context.restore();
+		}
+		catch (error:Dynamic)
+		{
+			surface.close();
+			throw error;
+		}
+		surface.close();
+	}
+
+	private static function colorTilePixels(pixels:Bytes, alpha:Float, transform:ColorTransform):Void
+	{
+		final opacity = Math.max(0, Math.min(1, alpha)) * transform.alphaMultiplier;
+		for (i in 0...Std.int(pixels.length / 4))
+		{
+			final offset = i * 4;
+			final coverage = pixels.get(offset + 3);
+			if (coverage == 0) continue;
+			final output = Math.max(0, Math.min(255, coverage * opacity + transform.alphaOffset));
+			final straight = 255 / coverage;
+			final premultiplied = output / 255;
+			pixels.set(offset, tileColorChannel(pixels.get(offset) * straight, transform.redMultiplier, transform.redOffset, premultiplied));
+			pixels.set(offset + 1, tileColorChannel(pixels.get(offset + 1) * straight, transform.greenMultiplier, transform.greenOffset, premultiplied));
+			pixels.set(offset + 2, tileColorChannel(pixels.get(offset + 2) * straight, transform.blueMultiplier, transform.blueOffset, premultiplied));
+			pixels.set(offset + 3, Math.round(output));
+		}
+	}
+
+	private static inline function tileColorChannel(channel:Float, multiplier:Float, offset:Float, alpha:Float):Int
+		return Math.round(Math.max(0, Math.min(255, channel * multiplier + offset)) * alpha);
 
 	private function drawCache(source:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, mask:DisplayObject, maskMatrix:Matrix,
 			colorTransform:ColorTransform, worldColor:ColorTransform):Bool

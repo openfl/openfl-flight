@@ -21,6 +21,8 @@ case "${1:-}" in
   --cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; shift ;;
   --neutral-cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
+  --tile-colors) ready=OPENFL_CAIRO_TILE_COLOR_READY; shift ;;
+  --neutral-tile-colors) ready=OPENFL_CAIRO_TILE_COLOR_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
   --opaque-background) ready=OPENFL_CAIRO_OPAQUE_BACKGROUND_READY; shift ;;
   --color-transform) ready=OPENFL_CAIRO_COLOR_TRANSFORM_READY; shift ;;
@@ -193,6 +195,15 @@ case "$ready" in
   OPENFL_CAIRO_TILEMAP_READY)
     check_window 'tilemap' 72x54 bd5e4609bd3f359b2f2b4a184c4881d2f075937f2ca1b3a83025c5b834918994
     printf 'PASS Cairo Tilemap Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_TILE_COLOR_READY)
+    if [ "$neutral" = true ]; then
+      check_window 'tile colors' 65x39 8995716ab36aa73016f410e0a9ac895f501b3d2e5ecbb378bdecf555d7d92c3e
+      printf 'PASS Cairo neutral Tilemap color pixels\n'
+    else
+      check_window 'tile colors' 65x39 7f74c95978192ce781289eda6323e06001cf71a8047f748d1662a961f8922fbb 'Flight desktop Tilemap colors'
+      printf 'PASS Cairo Tilemap color transforms and callbacks\n'
+    fi
     ;;
   OPENFL_CAIRO_TEXT_READY)
     check_text_window
