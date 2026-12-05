@@ -21,6 +21,7 @@ case "${1:-}" in
   --cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; shift ;;
   --neutral-cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
+  --tile-cache) ready=OPENFL_CAIRO_TILE_CACHE_READY; shift ;;
   --tile-colors) ready=OPENFL_CAIRO_TILE_COLOR_READY; shift ;;
   --neutral-tile-colors) ready=OPENFL_CAIRO_TILE_COLOR_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
@@ -195,6 +196,10 @@ case "$ready" in
   OPENFL_CAIRO_TILEMAP_READY)
     check_window 'tilemap' 72x54 bd5e4609bd3f359b2f2b4a184c4881d2f075937f2ca1b3a83025c5b834918994
     printf 'PASS Cairo Tilemap Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_TILE_CACHE_READY)
+    check_window 'tile cache' 68x42 94034040988cd353f5ca0211493bd9a90d9c0dc4bfd0b88eb2731bd4071b88a6
+    printf 'PASS Cairo Tilemap cache reuse and live updates\n'
     ;;
   OPENFL_CAIRO_TILE_COLOR_READY)
     if [ "$neutral" = true ]; then

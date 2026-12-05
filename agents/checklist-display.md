@@ -288,6 +288,9 @@ Legend:
 - [x] Software Stage frames reuse their Cairo image while idle. The redraw
   probe checks OpenFL 9.5.2 callback counts and pixels across invalidation,
   background and bitmap edits, visibility, and rotation.
+- [x] `NativeCairoTileCacheProbe` verifies idle reuse with a nested Tilemap,
+  plus redraws after atlas edits and replacement, live rectangle edits,
+  atlas growth, reordering and `Tile.invalidate()`.
 
 ### Focus and keyboard
 

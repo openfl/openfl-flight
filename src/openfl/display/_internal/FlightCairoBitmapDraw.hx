@@ -89,10 +89,14 @@ class FlightCairoInputs
 	private final colorMatrices = new ObjectMap<ColorMatrixFilter, Array<Float>>();
 	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
 	private final glowShadows = new ObjectMap<BitmapFilter, FlightCairoGlowShadow>();
-	private var hasTilemap = false;
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
 	private final displacements = new ObjectMap<DisplacementMapFilter, CairoDisplacementRevision>();
+	#end
+	#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+	private final tilemaps = new ObjectMap<Tilemap, FlightCairoTilemapInputs>();
+	#else
+	private var hasTilemap = false;
 	#end
 
 	public function new() {}
@@ -113,10 +117,13 @@ class FlightCairoInputs
 		if (!colorMatrices.exists(filter)) colorMatrices.set(filter, filter.__hasFlightMatrix() ? filter.matrix : null);
 	}
 
-	public function recordTilemap():Void
+	public function recordTilemap(tilemap:Tilemap):Void
 	{
-		// Cairo keeps tile groups dirty, including changes through a Tile's live matrix or atlas.
+		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		if (!tilemaps.exists(tilemap)) tilemaps.set(tilemap, new FlightCairoTilemapInputs(tilemap, recordBitmap));
+		#else
 		hasTilemap = true;
+		#end
 	}
 
 	public function recordConvolution(filter:ConvolutionFilter, revision:FlightCairoConvolution):Void
@@ -156,7 +163,6 @@ class FlightCairoInputs
 
 	public function include(other:FlightCairoInputs):Void
 	{
-		hasTilemap = hasTilemap || other.hasTilemap;
 		for (object => revision in other.displayObjects)
 			if (!displayObjects.exists(object)) displayObjects.set(object, revision);
 		for (object => color in other.backgrounds)
@@ -175,11 +181,16 @@ class FlightCairoInputs
 		for (filter => revision in other.displacements)
 			if (!displacements.exists(filter)) displacements.set(filter, revision);
 		#end
+		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		for (tilemap => revision in other.tilemaps)
+			if (!tilemaps.exists(tilemap)) tilemaps.set(tilemap, revision);
+		#else
+		hasTilemap = hasTilemap || other.hasTilemap;
+		#end
 	}
 
 	public function hasChanged():Bool
 	{
-		if (hasTilemap) return true;
 		for (object => revision in displayObjects)
 			if (object.__desktopCacheRevision != revision.revision || !object.__getRenderTransform().equals(revision.matrix)) return true;
 		for (object => color in backgrounds)
@@ -212,6 +223,12 @@ class FlightCairoInputs
 				|| FlightCairoDisplacement.finite(filter.scaleY) != revision.scaleY || filter.mode != revision.mode
 				|| filter.color != revision.color || FlightCairoDisplacement.finite(filter.alpha) != revision.alpha)
 				return true;
+		#end
+		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		for (tilemap => revision in tilemaps)
+			if (revision.hasChanged(tilemap)) return true;
+		#else
+		if (hasTilemap) return true;
 		#end
 		return false;
 	}
@@ -643,7 +660,7 @@ class FlightCairoBitmapDraw
 		final tilemap = Std.downcast(source, Tilemap);
 		if (!cached && tilemap != null)
 		{
-			if (inputs != null) inputs.recordTilemap();
+			if (inputs != null) inputs.recordTilemap(tilemap);
 			if (tilemap.numTiles > 0 && tilemap.__width > 0 && tilemap.__height > 0)
 			{
 				pushClips(scrollRect, matrix, mask, maskMatrix);

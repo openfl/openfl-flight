@@ -224,6 +224,9 @@ class Tile
 	@:noCompletion private var __blendMode:BlendMode;
 	@:noCompletion private var __colorTransform:ColorTransform;
 	@:noCompletion private var __dirty:Bool;
+	#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && !openfl_always_render && (hl || cpp))
+	@:noCompletion private var __cairoRevision:Int = 0;
+	#end
 	@:noCompletion private var __id:Int;
 	@:noCompletion private var __length:Int;
 	@:noCompletion private var __matrix:Matrix;
@@ -576,6 +579,9 @@ class Tile
 	@:noCompletion private function __setRenderDirty():Void
 	{
 		#if !flash
+		#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && !openfl_always_render && (hl || cpp))
+		__cairoRevision++;
+		#end
 		__syncFlightNode();
 		if (!__dirty)
 		{

@@ -680,8 +680,11 @@ and overrides and records the hook sequence with a test backend.
 - Cairo samples `Tilemap` atlases under the tilemap's bounds and display
   mask. It applies tile origins, nested transforms, source rectangles,
   individual blend and alpha settings, and the renderer's smoothing flag.
-  Tile groups stay dirty in Cairo, so in-place atlas and matrix edits are
-  visible. Tile color transforms use the inherited group color, affect sampled
+  The Cairo cache tracks tile revisions, live matrices, rectangles and color
+  transforms, along with atlas bitmap revisions and rectangle counts. The
+  Tilemap cache probe checks idle reuse and live changes under a cached parent.
+  Desktop packages without bitmap version reporting use per-frame drawing,
+  as does `openfl_always_render`. Tile color transforms use the inherited group color, affect sampled
   atlas pixels, and honor `tileColorTransformEnabled`. The colored probes
   check live edits, alpha, and smoothing through `BitmapData.draw` and compare
   Stage pixels with Flight hardware. The guarded reference covers the neutral

@@ -52,7 +52,15 @@ class NativeCairoTileColorProbe
 		var frame = 0;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			++frame;
-			if (!hardware && !neutral && frame <= 5 && calls != frame - 1) throw 'Missing Cairo Tilemap callback in frame $frame.';
+			if (!hardware && !neutral && frame <= 5)
+			{
+				final expected = #if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+					frame == 1 ? 0 : Std.int(Math.max(1, frame - 2))
+					#else
+					frame - 1
+					#end;
+				if (calls != expected) throw 'Unexpected Cairo Tilemap callback count $calls in frame $frame.';
+			}
 			if (!neutral) switch (frame)
 			{
 				case 3:
