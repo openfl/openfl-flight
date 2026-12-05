@@ -176,6 +176,10 @@ Legend:
   offscreen browser pass also captures filters in `BitmapData.draw`.
 - [x] Native display caching and implicit filter caches are exercised by
   `PublicDesktopStageProbe` on SDL GLX/EGL and Winit.
+- [x] Native Cairo paints `opaqueBackground` before the object's artwork or
+  fills its cache before filters run. `NativeCairoOpaqueBackgroundProbe`
+  checks masks, alpha, filters, and the redraw after setting, replacing or
+  clearing the public field on a software window.
 - [x] Mask, cache, filter, shader, and scale9 setters dirty the object and its
   render ancestry when OpenFL does. The
   [render invalidation fixture](../test/fixtures/display/render-invalidation.json)

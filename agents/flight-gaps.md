@@ -693,6 +693,11 @@ and overrides and records the hook sequence with a test backend.
   Four snapshots in `NativeCairoPlainDrawProbe` match OpenFL 9.5.2 pixels.
   The scaled vector snapshot has crisp rasterized edges in Flight and
   resampled cache edges in the stock Cairo capture.
+- Native Cairo paints `DisplayObject.opaqueBackground` behind the object's
+  artwork, or into the cache before applying filters. Software frames and
+  caches track the public field's value so assignments also refresh an
+  idle window. The background probe compares clipped shapes, transparent
+  Bitmaps, and color-matrix caches against OpenFL 9.5.2.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

@@ -61,6 +61,7 @@ private typedef CairoDisplayRevision =
 class FlightCairoInputs
 {
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
+	private final backgrounds = new ObjectMap<DisplayObject, Null<Int>>();
 	private var hasTilemap = false;
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
@@ -72,6 +73,11 @@ class FlightCairoInputs
 	{
 		if (!displayObjects.exists(object))
 			displayObjects.set(object, {revision: object.__desktopCacheRevision, matrix: object.__getRenderTransform()});
+	}
+
+	public function recordBackground(object:DisplayObject):Void
+	{
+		if (!backgrounds.exists(object)) backgrounds.set(object, object.opaqueBackground);
 	}
 
 	public function recordTilemap():Void
@@ -93,6 +99,8 @@ class FlightCairoInputs
 		hasTilemap = hasTilemap || other.hasTilemap;
 		for (object => revision in other.displayObjects)
 			if (!displayObjects.exists(object)) displayObjects.set(object, revision);
+		for (object => color in other.backgrounds)
+			if (!backgrounds.exists(object)) backgrounds.set(object, color);
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
@@ -104,6 +112,8 @@ class FlightCairoInputs
 		if (hasTilemap) return true;
 		for (object => revision in displayObjects)
 			if (object.__desktopCacheRevision != revision.revision || !object.__getRenderTransform().equals(revision.matrix)) return true;
+		for (object => color in backgrounds)
+			if (object.opaqueBackground != color) return true;
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
 			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
@@ -226,9 +236,8 @@ class FlightCairoBitmapDraw
 		context.identityMatrix();
 		context.resetClip();
 		context.newPath();
-		final color = stage.color;
 		context.setOperator(1); // CAIRO_OPERATOR_SOURCE
-		context.setSourceRGB((color >>> 16 & 0xFF) / 255, (color >>> 8 & 0xFF) / 255, (color & 0xFF) / 255);
+		setBackgroundColor(context, stage.color);
 		context.paint();
 		context.setOperator(2); // CAIRO_OPERATOR_OVER
 		renderer.__blendMode = NORMAL;
@@ -317,7 +326,7 @@ class FlightCairoBitmapDraw
 	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false, cached:Bool = false):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
-		if (stageFrame && (source.shader != null || source.opaqueBackground != null)) return DRAW_UNSUPPORTED;
+		if (stageFrame && source.shader != null) return DRAW_UNSUPPORTED;
 		final button = Std.downcast(source, SimpleButton);
 		final tilemap = Std.downcast(source, Tilemap);
 		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
@@ -343,11 +352,11 @@ class FlightCairoBitmapDraw
 					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
 		}
 		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
-			source.shader != null || source.opaqueBackground != null || hasColorTransform(source)))
+			source.shader != null || hasColorTransform(source)))
 			return DRAW_UNSUPPORTED;
 		if (tilemap != null && !supportsTiles(tilemap.__group, tilemap.tileColorTransformEnabled)) return DRAW_UNSUPPORTED;
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
-			|| source.__mask != null || source.__scrollRect != null || cacheAsBitmap
+			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap
 			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
 			#if openfl_flight_desktop_text_raster || text != null #end) ? DRAW_CAIRO : DRAW_DEFAULT;
 		if (button != null)
@@ -435,7 +444,24 @@ class FlightCairoBitmapDraw
 			drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 			return;
 		}
+		if (inputs != null) inputs.recordBackground(source);
 		final cached = !cacheRoot && source.cacheAsBitmap && drawCache(source, matrix, alpha, blend, mask, maskMatrix);
+		if (!cached && !cacheRoot && source.opaqueBackground != null)
+		{
+			final width = source.width;
+			final height = source.height;
+			if (width > 0 && height > 0 && alpha > 0)
+			{
+				renderer.__setBlendMode(blend);
+				pushClips(scrollRect, matrix, mask, maskMatrix);
+				renderer.applyMatrix(matrix);
+				context.newPath();
+				context.rectangle(0, 0, width, height);
+				setBackgroundColor(context, source.opaqueBackground);
+				context.fill();
+				popClips(scrollRect, mask);
+			}
+		}
 		#if openfl_flight_desktop_graphics_raster
 		if (!cached && source.__graphics != null && source.__graphics.__visible)
 		{
@@ -669,6 +695,11 @@ class FlightCairoBitmapDraw
 		{
 			pixels = Bytes.alloc(width * height * 4);
 			if (!smoothing) image.setAntialias(1); // CAIRO_ANTIALIAS_NONE
+			if (source.opaqueBackground != null)
+			{
+				setBackgroundColor(image, source.opaqueBackground);
+				image.paint();
+			}
 			final draw = new FlightCairoBitmapDraw(image, null, source, matrix, transform, null, smoothing);
 			draw.renderer.__stage = renderer.__stage;
 			draw.renderer.__pixelRatio = ratio;
@@ -728,6 +759,11 @@ class FlightCairoBitmapDraw
 			ancestor = ancestor.parent;
 		}
 		return local;
+	}
+
+	private static inline function setBackgroundColor(context:CairoImageContext, color:Int):Void
+	{
+		context.setSourceRGB((color >>> 16 & 0xFF) / 255, (color >>> 8 & 0xFF) / 255, (color & 0xFF) / 255);
 	}
 
 	private static function scrollTransform(matrix:Matrix, scrollRect:Rectangle):Void

@@ -10,6 +10,7 @@ case "${1:-}" in
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
   --text) ready=OPENFL_CAIRO_TEXT_READY; shift ;;
+  --opaque-background) ready=OPENFL_CAIRO_OPAQUE_BACKGROUND_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -133,6 +134,10 @@ case "$ready" in
   OPENFL_CAIRO_TEXT_READY)
     check_text_window
     printf 'PASS Cairo TextField Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_OPAQUE_BACKGROUND_READY)
+    check_window 'opaque background' 96x64 901fb7c21c8721b05940ff774e07c2b64b3fccc2c27f5b150bac519f6086ec44
+    printf 'PASS Cairo opaque backgrounds and Stage redraws\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670
