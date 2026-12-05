@@ -58,6 +58,7 @@ class SharedLimeTouchSmoke
 		window.stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (ran) return;
 			ran = true;
+			mouse.resize(0);
 			#if js
 			canvas.style.width = "100px";
 			canvas.style.height = "64px";
