@@ -1,0 +1,182 @@
+package openfl.display._internal;
+
+#if (openfl_flight_native_host && (hl || cpp))
+import flighthost.CairoImageContext;
+import haxe.io.Bytes;
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
+import openfl.display.BlendMode;
+import openfl.display.CairoRenderer;
+import openfl.display.DisplayObject;
+import openfl.display.DisplayObjectContainer;
+import openfl.display.Shape;
+import openfl.events.RenderEvent;
+import openfl.geom.Matrix;
+import openfl.geom.Rectangle;
+
+/** Composites CPU bitmap draws and Cairo listeners into the same destination. **/
+@:noCompletion
+@:access(openfl.display.Bitmap)
+@:access(openfl.display.BitmapData)
+@:access(openfl.display.CairoRenderer)
+@:access(openfl.display.DisplayObject)
+@:access(openfl.display.DisplayObjectRenderer)
+class FlightCairoBitmapDraw
+{
+	private final context:CairoImageContext;
+	private final bitmapTarget:BitmapData;
+	private final renderer:CairoRenderer;
+
+	private function new(context:CairoImageContext, bitmapTarget:BitmapData, worldTransform:Matrix, blend:BlendMode, smoothing:Bool)
+	{
+		this.context = context;
+		this.bitmapTarget = bitmapTarget;
+		renderer = new CairoRenderer(context);
+		renderer.__worldTransform = worldTransform;
+		renderer.__overrideBlendMode = blend;
+		renderer.__allowSmoothing = smoothing;
+	}
+
+	public static function draw(destination:BitmapData, source:DisplayObject, matrix:Matrix, blend:BlendMode, clip:Rectangle, smoothing:Bool):Bool
+	{
+		if (destination.width <= 0 || destination.height <= 0 || inspect(source, true) != DRAW_EVENTS) return false;
+		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
+		final transform = root.clone();
+		transform.invert();
+		if (matrix != null) transform.concat(matrix);
+		final pixels = readPixels(destination);
+		final context = new CairoImageContext(destination.width, destination.height);
+		final wasVisible = source.visible;
+		if (!wasVisible) source.visible = true;
+		try
+		{
+			context.replacePixels(pixels);
+			if (clip != null)
+			{
+				context.rectangle(clip.x, clip.y, clip.width, clip.height);
+				context.clip();
+			}
+			if (!smoothing) context.setAntialias(1); // CAIRO_ANTIALIAS_NONE
+			new FlightCairoBitmapDraw(context, destination, transform, blend, smoothing).drawNode(source, root, 1, NORMAL);
+			context.copyPixels(pixels);
+		}
+		catch (error:Dynamic)
+		{
+			if (!wasVisible) source.visible = false;
+			context.close();
+			throw error;
+		}
+		if (!wasVisible) source.visible = false;
+		context.close();
+		writePixels(destination, pixels);
+		return true;
+	}
+
+	private static inline var DRAW_UNSUPPORTED = -1;
+	private static inline var DRAW_BITMAPS_ONLY = 0;
+	private static inline var DRAW_EVENTS = 1;
+
+	private static function inspect(source:DisplayObject, root:Bool):Int
+	{
+		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_BITMAPS_ONLY;
+		if (source.__graphics != null || source.cacheAsBitmap || source.__mask != null || source.__scrollRect != null
+			|| !(source is Bitmap || source is DisplayObjectContainer || source is Shape))
+			return DRAW_UNSUPPORTED;
+		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_BITMAPS_ONLY;
+		if (source.__children != null)
+		{
+			for (child in source.__children)
+			{
+				final childState = inspect(child, false);
+				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
+				if (childState == DRAW_EVENTS) state = DRAW_EVENTS;
+			}
+		}
+		return state;
+	}
+
+	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode):Void
+	{
+		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
+		if (source is Bitmap)
+		{
+			final bitmap:Bitmap = cast source;
+			if (bitmap.bitmapData != null && bitmap.bitmapData.__bitmap != null && bitmap.bitmapData.width > 0 && bitmap.bitmapData.height > 0)
+			{
+				renderer.__setBlendMode(blend);
+				renderer.applyMatrix(matrix);
+				drawImage(bitmap.bitmapData, alpha, renderer.__allowSmoothing && bitmap.smoothing);
+				renderer.__setBlendMode(NORMAL);
+			}
+		}
+		if (source.hasEventListener(RenderEvent.RENDER_CAIRO))
+		{
+			renderer.__setBlendMode(blend);
+			renderer.__renderEvent(source, matrix);
+		}
+		if (source.__children != null)
+		{
+			for (child in source.__children)
+			{
+				if (!child.visible || child.alpha <= 0 || child.__isMask) continue;
+				final childMatrix = child.__transform.clone();
+				childMatrix.concat(matrix);
+				drawNode(child, childMatrix, alpha * child.alpha, blend);
+			}
+		}
+	}
+
+	private function drawImage(bitmap:BitmapData, alpha:Float, smoothing:Bool):Void
+	{
+		final pixels = bitmap == bitmapTarget ? Bytes.alloc(bitmap.width * bitmap.height * 4) : readPixels(bitmap);
+		if (bitmap == bitmapTarget) context.copyPixels(pixels);
+		final image = new CairoImageContext(bitmap.width, bitmap.height);
+		try
+		{
+			image.replacePixels(pixels);
+			context.paintImage(image, alpha, smoothing);
+		}
+		catch (error:Dynamic)
+		{
+			image.close();
+			throw error;
+		}
+		image.close();
+	}
+
+	private static function readPixels(bitmap:BitmapData):Bytes
+	{
+		final pixels = Bytes.alloc(bitmap.width * bitmap.height * 4);
+		var offset = 0;
+		for (y in 0...bitmap.height)
+		{
+			for (x in 0...bitmap.width)
+			{
+				final rgba = BitmapStorage.read(bitmap.__bitmap, x, y);
+				pixels.set(offset++, rgba >>> 24);
+				pixels.set(offset++, rgba >>> 16 & 0xFF);
+				pixels.set(offset++, rgba >>> 8 & 0xFF);
+				pixels.set(offset++, rgba & 0xFF);
+			}
+		}
+		return pixels;
+	}
+
+	private static function writePixels(bitmap:BitmapData, pixels:Bytes):Void
+	{
+		final target = bitmap.__bitmap;
+		if (target == null) return;
+		var offset = 0;
+		for (y in 0...bitmap.height)
+		{
+			for (x in 0...bitmap.width)
+			{
+				final rgba = (pixels.get(offset) << 24) | (pixels.get(offset + 1) << 16) | (pixels.get(offset + 2) << 8)
+					| pixels.get(offset + 3);
+				if (rgba != BitmapStorage.read(target, x, y)) BitmapStorage.write(target, x, y, rgba);
+				offset += 4;
+			}
+		}
+	}
+}
+#end

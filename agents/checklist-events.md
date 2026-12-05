@@ -295,8 +295,11 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Browser WebGL dispatches the cached and filtered draw callbacks from
   the active framebuffer in the same order. Chromium runs the same probe
   and checks all 8,192 RGB pixels against the OpenFL 9.5.2 capture.
+- [x] Native `BitmapData.draw` dispatches Cairo callbacks for bitmap-only
+  display lists. `NativeCairoBitmapDrawProbe` checks owner and child order,
+  event transforms, smoothing, clipping and 360 pixels for OVER and CLEAR.
 - [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
-  rendering and its Cairo context.
+  window presentation and the full display list.
 
 ## 6. Display-list lifecycle events
 

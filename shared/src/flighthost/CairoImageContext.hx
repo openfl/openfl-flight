@@ -40,12 +40,28 @@ class CairoImageContext
 	/** Copies the surface as tightly packed premultiplied RGBA. **/
 	public function copyPixels(destination:Bytes):Void
 	{
-		if (destination == null || destination.length != width * height * 4)
-			throw new haxe.Exception("The Cairo pixel buffer must match the surface dimensions.");
-		final data = destination.getData();
-		final pointer = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
-		if (!CairoAbi.copyPixels(requireHandle(), pointer, destination.length))
+		if (!CairoAbi.copyPixels(requireHandle(), pixelPointer(destination), destination.length))
 			throw new haxe.Exception("Could not read pixels from the Cairo image surface.");
+	}
+
+	/** Replaces tightly packed premultiplied RGBA pixels in the surface. **/
+	public function replacePixels(source:Bytes):Void
+	{
+		if (!CairoAbi.replacePixels(requireHandle(), pixelPointer(source), source.length))
+			throw new haxe.Exception("Could not write pixels to the Cairo image surface.");
+	}
+
+	public function paintImage(source:CairoImageContext, alpha:Float, smoothing:Bool):Void
+	{
+		CairoAbi.paintImage(requireHandle(), source.requireHandle(), alpha, smoothing);
+	}
+
+	private function pixelPointer(pixels:Bytes):PixelPointer
+	{
+		if (pixels == null || pixels.length != width * height * 4)
+			throw new haxe.Exception("The Cairo pixel buffer must match the surface dimensions.");
+		final data = pixels.getData();
+		return #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
 	}
 
 	public function setSourceRGB(red:Float, green:Float, blue:Float):Void
@@ -140,6 +156,11 @@ class CairoImageContext
 		return value;
 	}
 
+	public function setAntialias(value:Int):Void
+	{
+		CairoAbi.setAntialias(requireHandle(), value);
+	}
+
 	private function get_lineWidth():Float
 	{
 		return CairoAbi.getLineWidth(requireHandle());
@@ -203,6 +224,12 @@ private extern class CairoAbi
 	#if hl @:hlNative("openfl_cairo", "copy_pixels") #else @:native("openfl_cairo_copy_pixels") #end
 	static function copyPixels(context:CairoHandle, output:PixelPointer, length:Int):Bool;
 
+	#if hl @:hlNative("openfl_cairo", "replace_pixels") #else @:native("openfl_cairo_replace_pixels") #end
+	static function replacePixels(context:CairoHandle, pixels:PixelPointer, length:Int):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "paint_image") #else @:native("openfl_cairo_paint_image") #end
+	static function paintImage(context:CairoHandle, image:CairoHandle, alpha:Float, smoothing:Bool):Void;
+
 	#if hl @:hlNative("openfl_cairo", "set_matrix") #else @:native("openfl_cairo_set_matrix") #end
 	static function setMatrix(context:CairoHandle, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void;
 
@@ -253,6 +280,9 @@ private extern class CairoAbi
 
 	#if hl @:hlNative("openfl_cairo", "set_operator") #else @:native("openfl_cairo_set_operator") #end
 	static function setOperator(context:CairoHandle, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "set_antialias") #else @:native("openfl_cairo_set_antialias") #end
+	static function setAntialias(context:CairoHandle, value:Int):Void;
 
 	#if hl @:hlNative("openfl_cairo", "get_line_width") #else @:native("openfl_cairo_get_line_width") #end
 	static function getLineWidth(context:CairoHandle):Float;

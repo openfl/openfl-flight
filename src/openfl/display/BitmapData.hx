@@ -685,6 +685,10 @@ class BitmapData implements IBitmapDrawable
 		}
 		else if (Std.isOfType(source, DisplayObject))
 		{
+			#if (openfl_flight_native_host && (hl || cpp))
+			if (colorTransform == null && openfl.display._internal.FlightCairoBitmapDraw.draw(this, cast source, matrix, blendMode, clipRect, smoothing))
+				return;
+			#end
 			sourceBitmapData = __drawDisplayObject(cast source, matrix, smoothing);
 			ownsSourceBitmap = true;
 			bitmapMatrix = null;

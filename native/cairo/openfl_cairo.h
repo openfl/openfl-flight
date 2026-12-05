@@ -10,6 +10,8 @@ extern "C" {
 void *openfl_cairo_create(int width, int height);
 void openfl_cairo_close(void *context);
 bool openfl_cairo_copy_pixels(void *context, unsigned char *out, int length);
+bool openfl_cairo_replace_pixels(void *context, const unsigned char *pixels, int length);
+void openfl_cairo_paint_image(void *context, void *image, double alpha, bool smoothing);
 
 void openfl_cairo_set_matrix(void *context, double a, double b, double c, double d, double tx, double ty);
 void openfl_cairo_identity_matrix(void *context);
@@ -30,6 +32,7 @@ void openfl_cairo_reset_clip(void *context);
 
 void openfl_cairo_set_source(void *context, double red, double green, double blue, double alpha);
 void openfl_cairo_set_operator(void *context, int op);
+void openfl_cairo_set_antialias(void *context, int antialias);
 double openfl_cairo_get_line_width(void *context);
 void openfl_cairo_set_line_width(void *context, double width);
 void openfl_cairo_fill(void *context);

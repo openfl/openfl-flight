@@ -4,6 +4,7 @@ package openfl.display;
 import openfl.geom.Matrix;
 #if (!lime_flight && lime)
 import lime.graphics.cairo.Cairo;
+import lime.graphics.cairo.CairoOperator;
 import lime.graphics.CairoRenderContext;
 import lime.math.Matrix3;
 #elseif (openfl_flight_native_host && (hl || cpp))
@@ -61,8 +62,37 @@ class CairoRenderer extends DisplayObjectRenderer
 	@:noCompletion private function __renderDrawable(object:IBitmapDrawable):Void {}
 	@:noCompletion private function __renderDrawableMask(object:IBitmapDrawable):Void {}
 
+	@:noCompletion private override function __setBlendMode(value:BlendMode):Void
+	{
+		if (__overrideBlendMode != null) value = __overrideBlendMode;
+		if (__blendMode == value) return;
+		super.__setBlendMode(value);
+		__setBlendModeCairo(cast cairo, value);
+	}
+
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function __setBlendModeCairo(cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end, value:BlendMode):Void {}
+	@:noCompletion private function __setBlendModeCairo(cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end, value:BlendMode):Void
+	{
+		#if ((!lime_flight && lime) || (openfl_flight_native_host && (hl || cpp)))
+		final op = switch (value)
+		{
+			case ADD: 12;
+			case MULTIPLY: 14;
+			case SCREEN: 15;
+			case OVERLAY: 16;
+			case DARKEN: 17;
+			case LIGHTEN: 18;
+			case HARDLIGHT: 21;
+			case DIFFERENCE: 23;
+			default: 2;
+		};
+		#if (!lime_flight && lime)
+		cairo.setOperator(cast(op, CairoOperator));
+		#else
+		(cast cairo : CairoImageContext).setOperator(op);
+		#end
+		#end
+	}
 }
 #else
 typedef CairoRenderer = Dynamic;

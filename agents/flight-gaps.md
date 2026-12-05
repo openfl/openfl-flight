@@ -621,7 +621,12 @@ and overrides and records the hook sequence with a test backend.
   `CairoRenderer.applyMatrix` follows OpenFL 9.5.2 for the active context and
   for a separate context supplied by the caller. `NativeCairoImageProbe`
   compares both surfaces against the guarded OpenFL and Lime capture.
-  Software window presentation and `RENDER_CAIRO` dispatch remain open.
+- Bitmap-only native `BitmapData.draw` uses the same Cairo surface for bitmap
+  children and `RENDER_CAIRO` listeners. This gives destructive operators
+  access to the destination as the display list is drawn. The native bitmap
+  probe compares event order, event matrices and 360 pixels against
+  OpenFL 9.5.2. Graphics, masks, caches and software window presentation
+  remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 

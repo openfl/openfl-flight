@@ -12,6 +12,7 @@
 
 typedef struct _cairo cairo_t;
 typedef struct _cairo_surface cairo_surface_t;
+typedef struct _cairo_pattern cairo_pattern_t;
 typedef struct cairo_matrix {
     double xx, yx, xy, yy, x0, y0;
 } cairo_matrix_t;
@@ -22,6 +23,7 @@ typedef struct cairo_matrix {
     X(int, image_surface_get_stride, (cairo_surface_t *surface)) \
     X(void, surface_destroy, (cairo_surface_t *surface)) \
     X(void, surface_flush, (cairo_surface_t *surface)) \
+    X(void, surface_mark_dirty, (cairo_surface_t *surface)) \
     X(int, surface_status, (cairo_surface_t *surface)) \
     X(cairo_t *, create, (cairo_surface_t *surface)) \
     X(void, destroy, (cairo_t *context)) \
@@ -42,7 +44,11 @@ typedef struct cairo_matrix {
     X(void, clip, (cairo_t *context)) \
     X(void, reset_clip, (cairo_t *context)) \
     X(void, set_source_rgba, (cairo_t *context, double red, double green, double blue, double alpha)) \
+    X(void, set_source_surface, (cairo_t *context, cairo_surface_t *surface, double x, double y)) \
+    X(cairo_pattern_t *, get_source, (cairo_t *context)) \
+    X(void, pattern_set_filter, (cairo_pattern_t *pattern, int filter)) \
     X(void, set_operator, (cairo_t *context, int op)) \
+    X(void, set_antialias, (cairo_t *context, int antialias)) \
     X(double, get_line_width, (cairo_t *context)) \
     X(void, set_line_width, (cairo_t *context, double width)) \
     X(void, fill, (cairo_t *context)) \
@@ -161,6 +167,44 @@ bool openfl_cairo_copy_pixels(void *handle, unsigned char *out, int length)
     return true;
 }
 
+bool openfl_cairo_replace_pixels(void *handle, const unsigned char *pixels, int length)
+{
+    OpenflCairo *image = handle;
+    if (!image || !pixels || length != image->width * image->height * 4)
+        return false;
+    if (image->status(image->context) != 0)
+        return false;
+    image->surface_flush(image->surface);
+    unsigned char *data = image->image_surface_get_data(image->surface);
+    if (!data)
+        return false;
+    const int stride = image->image_surface_get_stride(image->surface);
+    for (int y = 0; y < image->height; y++) {
+        unsigned char *row = data + (size_t)y * stride;
+        for (int x = 0; x < image->width; x++) {
+            const uint32_t argb = ((uint32_t)pixels[3] << 24) | ((uint32_t)pixels[0] << 16)
+                | ((uint32_t)pixels[1] << 8) | pixels[2];
+            memcpy(row + x * 4, &argb, sizeof(argb));
+            pixels += 4;
+        }
+    }
+    image->surface_mark_dirty(image->surface);
+    return true;
+}
+
+void openfl_cairo_paint_image(void *handle, void *source, double alpha, bool smoothing)
+{
+    OpenflCairo *target = handle;
+    OpenflCairo *image = source;
+    target->set_source_surface(target->context, image->surface, 0, 0);
+    /* CAIRO_FILTER_GOOD or CAIRO_FILTER_NEAREST. */
+    target->pattern_set_filter(target->get_source(target->context), smoothing ? 1 : 3);
+    if (alpha == 1)
+        target->paint(target->context);
+    else
+        target->paint_with_alpha(target->context, alpha);
+}
+
 void openfl_cairo_set_matrix(void *handle, double a, double b, double c, double d, double tx, double ty)
 {
     OpenflCairo *image = handle;
@@ -196,6 +240,7 @@ DRAW_2(line_to)
 DRAW_0(clip)
 DRAW_0(reset_clip)
 DRAW_1(set_operator, int)
+DRAW_1(set_antialias, int)
 DRAW_1(set_line_width, double)
 DRAW_0(fill)
 DRAW_0(fill_preserve)
@@ -241,6 +286,8 @@ double openfl_cairo_get_line_width(void *handle)
 DEFINE_PRIM(_BYTES, create, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
 DEFINE_PRIM(_BOOL, copy_pixels, _BYTES _BYTES _I32);
+DEFINE_PRIM(_BOOL, replace_pixels, _BYTES _BYTES _I32);
+DEFINE_PRIM(_VOID, paint_image, _BYTES _BYTES _F64 _BOOL);
 DEFINE_PRIM(_VOID, set_matrix, _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, identity_matrix, _BYTES);
 DEFINE_PRIM(_VOID, translate, _BYTES _F64 _F64);
@@ -258,6 +305,7 @@ DEFINE_PRIM(_VOID, clip, _BYTES);
 DEFINE_PRIM(_VOID, reset_clip, _BYTES);
 DEFINE_PRIM(_VOID, set_source, _BYTES _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, set_operator, _BYTES _I32);
+DEFINE_PRIM(_VOID, set_antialias, _BYTES _I32);
 DEFINE_PRIM(_F64, get_line_width, _BYTES);
 DEFINE_PRIM(_VOID, set_line_width, _BYTES _F64);
 DEFINE_PRIM(_VOID, fill, _BYTES);
