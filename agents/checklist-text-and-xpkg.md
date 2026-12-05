@@ -237,9 +237,11 @@ differ.
   never refreshed. The existing fixtures capture OpenFL's pre-render identity/ empty quirk, but
   after an update/render pass OpenFL 9.5.2 populates these from world color state and stage pixel
   bounds; the adapter cannot do so today.
-- [ ] **Owner builder.** Assigning a `Transform` whose active representation is `matrix3D` does not
-  transfer the 3D/matrix mutual-exclusion state to the destination. The current setter reads only
-  `value.matrix` and its color transform.
+- [x] Whole `Transform` assignment follows OpenFL 9.5.2. Assigning a 3D-only source clears
+  the destination's 2D flag and retains its affine values and 3D flag. Assigning a 2D source
+  copies the affine values while preserving the destination's flags. The guarded
+  [assignment fixture](../test/fixtures/integration/xpkg.json) also checks object identity,
+  `DisplayObject.alpha`, and color alpha when cached.
 
 ## Display filters and cacheAsBitmap
 

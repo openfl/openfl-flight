@@ -1698,17 +1698,26 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:keep @:noCompletion private function set_transform(value:Transform):Transform
 	{
 		if (value == null) throw new TypeError("Parameter transform must be non-null.");
-		var matrix3D = value.matrix3D;
-		if (matrix3D != null)
+		final target = transform;
+		__setTransformDirty();
+		if (value.__hasMatrix)
 		{
-			transform.matrix3D = matrix3D;
+			final matrix = value.__displayObject.__transform;
+			target.__setTransform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
 		}
 		else
 		{
-			transform.matrix = value.matrix;
+			target.__hasMatrix = false;
 		}
-		transform.colorTransform = value.colorTransform;
-		return transform;
+
+		if (!target.__colorTransform.__equals(value.__colorTransform, true)
+			|| (!cacheAsBitmap && target.__colorTransform.alphaMultiplier != value.__colorTransform.alphaMultiplier))
+		{
+			target.__colorTransform.__copyFrom(value.__colorTransform);
+			__syncFlightColorAdjustments();
+			__setRenderDirty();
+		}
+		return target;
 	}
 
 	@:noCompletion private function get_visible():Bool return __visible;

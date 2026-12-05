@@ -31,12 +31,27 @@
     }
   },
   "transformAssignment": {
-    "translation": [
-      12,
-      -7,
-      0
-    ],
-    "active3D": true
+    "assigned3D": {
+      "matrix2D": false,
+      "matrix3D": false,
+      "position": [47, -9],
+      "alpha": 0.8,
+      "color": [0.5, 0.25]
+    },
+    "assigned2DTo3D": {
+      "matrix2D": false,
+      "matrix3D": true,
+      "position": [21, 29],
+      "scale": [2, 3]
+    },
+    "assigned2DToCached": {
+      "matrix2D": true,
+      "matrix3D": false,
+      "position": [21, 29],
+      "alpha": 0.8,
+      "colorAlpha": 0.6
+    },
+    "keepsTargetTransform": true
   },
   "rootDraw": {
     "direct": [

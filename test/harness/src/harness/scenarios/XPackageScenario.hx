@@ -8,7 +8,6 @@ import openfl.display.StageQuality;
 import openfl.display.Sprite;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
-import openfl.geom.Matrix3D;
 import openfl.geom.Rectangle;
 
 @:access(openfl.display.Bitmap)
@@ -20,7 +19,7 @@ class XPackageScenario
 			rootDraw: testRootDraw(),
 			bitmapLifecycle: testBitmapLifecycle(),
 			drawWithQuality: testDrawWithQuality(),
-			transformAssignment: testTransformAssignment(),
+			transformAssignment: WholeTransformAssignmentScenario.run(),
 			boundsEdges: testBoundsEdges()
 		};
 	}
@@ -108,27 +107,6 @@ class XPackageScenario
 			before: rect(before),
 			after: rect(after),
 			textureCleared: textureCleared
-		};
-	}
-
-	private static function testTransformAssignment():Dynamic
-	{
-		var source = new Sprite();
-		var matrix3D = new Matrix3D();
-		matrix3D.appendTranslation(12, -7, 3);
-		source.transform.matrix3D = matrix3D;
-		var target = new Sprite();
-		target.transform = source.transform;
-		#if harness_capture
-		var active3D = target.transform.matrix == null;
-		var transferred = source.transform.matrix3D;
-		#else
-		var active3D = target.transform.matrix3D != null && target.transform.matrix == null;
-		var transferred = target.transform.matrix3D;
-		#end
-		return {
-			active3D: active3D,
-			translation: [transferred.rawData[12], transferred.rawData[13], transferred.rawData[14]]
 		};
 	}
 

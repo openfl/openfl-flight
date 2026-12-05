@@ -140,7 +140,11 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
   RGB offset. Chromium also verifies both the raster and mesh cases with
   `cacheAsBitmap` enabled.
 - [x] `pixelBounds` is a read-only reference initialized to `(0,0,0,0)` and never updated by the 9.5.2 non-Flash implementation, even on-stage; callers can still mutate the returned Rectangle directly. The adapter preserves this source behavior.
-- [x] Matrix and ColorTransform assignment store values, never retain caller objects. Assigning a whole DisplayObject `transform` is handled by DisplayObject: null throws, local matrix/color values are copied, and the Transform wrapper remains owned by the destination object.
+- [x] Matrix and ColorTransform assignment store values without retaining caller objects. The
+  whole DisplayObject `transform` setter retains the destination wrapper and alpha. A 2D source
+  copies local affine values and preserves the destination's matrix flags. A source without a 2D
+  matrix clears the destination's 2D flag and preserves its affine values and 3D flag.
+  The guarded assignment fixture also covers a cached destination with an alpha-only color change.
 
 ## `ColorTransform`
 

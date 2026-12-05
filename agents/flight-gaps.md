@@ -319,6 +319,10 @@ alpha rounding. Lime and OpenFL `BitmapData` now use the same
   the destination a descendant of the removed child, the removal completes and
   the add throws `ArgumentError` #2024. The guarded reference exercises the legal
   mutations and index validation. The Flight probe also exercises invalid cycles.
+- Whole `DisplayObject.transform` assignment follows OpenFL 9.5.2's internal
+  copy of the affine values and color storage. Direct `Transform.matrix` and
+  `Transform.matrix3D` setters still control mutual exclusion. The guarded
+  `WholeTransformAssignmentScenario` reads the destination in both builds.
 
 ## Carried desktop pointer bindings
 

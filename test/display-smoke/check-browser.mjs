@@ -35,6 +35,7 @@ const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const displayListContainment = process.argv[3] === '--display-list-containment';
+const wholeTransformAssignment = process.argv[3] === '--whole-transform-assignment';
 const textFieldCommit = process.argv[3] === '--text-field-commit';
 const embeddedFont = process.argv[3] === '--embedded-font';
 const royaleFont = process.argv[3] === '--royale-font';
@@ -294,6 +295,12 @@ try {
   } else if (displayListContainment) {
     await until(() => evaluate("document.body?.dataset.displayListContainment === 'pass'"), 'Public display list containment');
     console.log('PASS public display list containment');
+  } else if (wholeTransformAssignment) {
+    const result = await until(() => evaluate('document.body?.dataset.wholeTransformAssignment'), 'Public whole Transform assignment');
+    const fixture = JSON.parse(await readFile(new URL('../fixtures/integration/xpkg.json', import.meta.url), 'utf8'));
+    assert.deepEqual(JSON.parse(result), fixture.transformAssignment);
+    console.log(result);
+    console.log('PASS whole Transform assignment');
   } else if (textFieldCommit) {
     const trace = await until(() => evaluate('document.body?.dataset.textCommit'), 'Public TextField committed input order');
     for (const event of JSON.parse(trace)) console.log(`text-commit ${event}`);
