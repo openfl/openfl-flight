@@ -920,6 +920,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		context = null;
 		if (current != null && current.nativeWindow != null) current.nativeWindow.window_onClose();
 		if (closeError != null) throw closeError;
+		application.__checkForAllWindowsClosed();
 	}
 	#end
 
@@ -957,7 +958,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			#if openfl_flight_web
 			setTextInputRect: bounds -> __webWindow.input.setTextInputRect(bounds),
 			#end
-			exitCode: #if openfl_flight_native_host () -> @:privateAccess application.__desktopExitCode #else () -> 0 #end
+			exitCode: #if openfl_flight_native_host () -> application.__desktopExitCode ?? 0 #else () -> 0 #end
 		});
 		host.keyboard.subscribe(key -> {
 			if (key.down) keyDown.dispatch(key.code, key.modifier) else keyUp.dispatch(key.code, key.modifier);

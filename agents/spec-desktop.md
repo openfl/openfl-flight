@@ -44,9 +44,8 @@ Legend:
 - [x] `openedWindows` returns a fresh array copy. Window construction appends
   the window; final close removes it. Mutating the returned array cannot alter
   application state.
-- [x] `autoExit` is a mutable field initialized to `true`. The Flight adapter
-  quits on its all-windows-closed signal and also after the last adapter window
-  completes closing; setting it to `false` suppresses those paths.
+- [x] `autoExit` is a mutable field initialized to `true`. The application reads
+  it after the last window finishes dispatching `CLOSE`.
 - [x] `icon` is read-only and `null`; `isCompiledAOT` is always `false`.
 - [x] `applicationID` reads the current application metadata map. The
   reference fixture records assigning, changing, and removing
@@ -73,9 +72,11 @@ Legend:
 - [x] Explicit `NativeApplication.exit(code)` bypasses `EXITING` and `CLOSING`. The same listener
   vetoes `Window.close()` in the guarded probe. The Flight desktop exit releases its window and
   returns the requested code from `Application.exec()`.
-- [ ] **Owner builder2.** When the last window closes on stock OpenFL, `Application` honors
-  `NativeApplication.autoExit` and dispatches cancelable `EXITING` before automatic shutdown.
-  The Flight desktop application loop currently returns when its host window closes.
+- [x] After the last window dispatches `CLOSE`, `Application` checks `autoExit`
+  and offers cancelable `EXITING` before automatic shutdown. Disabling `autoExit`
+  or canceling `EXITING` leaves the application event loop running without a
+  window. `NativeApplicationAutoExitProbe` compares all three paths against
+  guarded OpenFL 9.5.2 with Lime 8.3.2 on SDL GLX, SDL EGL, and Winit.
 - [x] Listeners for `INVOKE`, `IDLE`, `PRESENT`, `USER_PRESENT`, and
   `NETWORK_CHANGE` can be registered through inherited `EventDispatcher`, but
   `NativeApplication` itself emits none of these events automatically.
@@ -100,9 +101,10 @@ Legend:
   `new NativeWindow(null)`.
 - [ ] **Owner builder2.** A reference-created secondary window begins hidden at 400 by 228 pixels on
   current Lime, uses software rendering, takes `resizable` and borderless chrome from the options,
-  and records ownership. The adapter opens a hidden Flight application window with the same size and
-  resizable/chrome intent, additionally passes requested transparency, and creates a compatibility
-  `Window`/`Stage` shell when it is not wrapping an existing `Window`.
+  and records ownership. The compatibility adapter initializes a hidden window and Stage shell.
+  The packaged desktop host supports one open window at a time. Following a vetoed exit, SDL GLX
+  and SDL EGL can open a replacement window. Winit can continue running without a window, but
+  opening a replacement requires reusing its event loop after the first host closes.
 - [x] A window's `type` remains `NORMAL` even when a different option is
   supplied. The desktop fixture uses `UTILITY` to exercise this case.
 - [x] Construction installs the stage's `nativeWindow`, appends to

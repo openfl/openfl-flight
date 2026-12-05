@@ -44,6 +44,7 @@ import openfl.events.InvokeEvent;
 @:access(openfl.display.Window)
 #if openfl_flight_native_host
 @:allow(openfl.display.NativeWindow)
+@:allow(openfl.display.Window)
 @:allow(openfl.desktop.NativeApplication)
 #end
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
@@ -53,7 +54,8 @@ import openfl.events.InvokeEvent;
 class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) extends LimeApplication #end
 {
 	#if openfl_flight_native_host
-	private var __desktopExitCode:Int;
+	private var __desktopExitCode:Null<Int>;
+	private var __desktopHasOpenedWindow:Bool = false;
 	#else
 	@:noCompletion private static var __flightHost:FlightHost;
 	#end
@@ -100,6 +102,7 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 		{
 			final created = new Window(this, attributes);
 			if (window == null) window = created;
+			__desktopHasOpenedWindow = true;
 			return created;
 		}
 		catch (error:Dynamic)
@@ -111,12 +114,31 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 
 	public function exec():Int
 	{
-		if (window != null) window.__execDesktop();
-		return __desktopExitCode;
+		final events = sys.thread.Thread.current().events;
+		while (__desktopHasOpenedWindow && __desktopExitCode == null)
+		{
+			if (window != null)
+			{
+				window.__execDesktop();
+				continue;
+			}
+
+			// A rejected automatic exit leaves the Haxe event loop running between windows.
+			final next = events.progress();
+			if (__desktopExitCode != null || window != null) continue;
+			switch (next)
+			{
+				case Now:
+				case Never | AnyTime(null): events.wait();
+				case At(time) | AnyTime(time): events.wait(Math.max(0, time - Sys.time()));
+			}
+		}
+		return __desktopExitCode ?? 0;
 	}
 
 	private function __requestDesktopExit(code:Int):Void
 	{
+		if (__desktopExitCode != null) return;
 		__desktopExitCode = code;
 		final nativeWindow = window?.stage?.nativeWindow;
 		if (nativeWindow != null) nativeWindow.close(); else if (window != null) window.close();
@@ -274,13 +296,17 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 	}
 	#end
 
-	#if ((!lime_flight && lime >= "8.1.0") && !openfl_flight_native_host)
-	@:noCompletion override private function __checkForAllWindowsClosed():Void
+	#if (openfl_flight_native_host || (!lime_flight && lime >= "8.1.0"))
+	@:noCompletion #if !openfl_flight_native_host override #end private function __checkForAllWindowsClosed():Void
 	{
+		#if openfl_flight_native_host
+		if (window != null || __desktopExitCode != null) return;
+		#else
 		if (__windows.length > 0)
 		{
 			return;
 		}
+		#end
 		#if ((sys || air) && (!flash_doc_gen || air_doc_gen))
 		if (!NativeApplication.nativeApplication.autoExit)
 		{
@@ -295,9 +321,15 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 			return;
 		}
 		#end
+		#if openfl_flight_native_host
+		if (window == null) __requestDesktopExit(0);
+		#else
 		super.__checkForAllWindowsClosed();
+		#end
 	}
+	#end
 
+	#if ((!lime_flight && lime >= "8.1.0") && !openfl_flight_native_host)
 	@:noCompletion override private function __onModuleExit(code:Int):Void
 	{
 		if (onExit.canceled)
