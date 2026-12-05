@@ -175,7 +175,7 @@ Flight-hx producer manifest.
 | [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and the fill pattern origin | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9GradientStrokeProbe` |
 | [flight-shape-triangles-web.patch](../scripts/flight-shape-triangles-web.patch), [flight-shape-triangle-bounds-web.patch](../scripts/flight-shape-triangle-bounds-web.patch), [flight-canvas-triangles-web.patch](../scripts/flight-canvas-triangles-web.patch) | `shape/src/{shapeFill.ts,registerDefaultShapeBoundsCommands.ts}`, `scene2d-canvas/src/canvasShapeCommands.ts` | Support culling, local bounds, solid or UV-mapped triangle fills, and bitmap stroke transforms | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9BitmapStrokeProbe` |
 | [flight-shader-filter-inputs-web.patch](../scripts/flight-shader-filter-inputs-web.patch) | `effects-gl/src/glCustomShaderEffect.ts` | Bind the named bitmap inputs supplied by a ShaderFilter | `6a8cec1` | `PublicStageWebSmoke` on Chromium |
-| [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
+| [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes and Bitmap display shaders | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `6a8cec1` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `6a8cec1` | `PublicDesktopStageProbe` |
@@ -1385,6 +1385,15 @@ the mapping work belongs in openfl-flight:
   graph's Flight 0.6 type migration remain open.
 
 - **Desktop/AIR metadata**: AIR-platform-specific. Adapter uses stubs.
+
+- **Bitmap display shaders**: Winit translates the OpenFL vertex and fragment
+  GLSL stages through the same Naga compiler as ShaderFilter. The desktop
+  adapter binds the Bitmap and named inputs through Flight's texture
+  resolvers and uses the active WGPU pass for clipping and blending. Standard
+  Bitmaps use Flight's existing sprite renderer. The Stage probe exercises
+  direct inheritance, an explicit shader with a texture-coordinate change
+  and a second sampler, clearing the inherited shader, and updating the
+  parent's tint.
 
 - **Per-node render effects**: The browser adapter uses Flight's explicit
   capture-and-compose lane for Blur, Bevel, Convolution, DropShadow, and inner

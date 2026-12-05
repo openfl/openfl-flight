@@ -36,7 +36,7 @@ stage_text_checksum() {
 }
 
 bitmap_shader_pixels() {
-  convert "$work/frame.png" -format '%[hex:p{96,90}]:%[hex:p{108,90}]:%[hex:p{120,90}]:%[hex:p{132,90}]' info:
+  convert "$work/frame.png" -format '%[hex:p{96,90}]:%[hex:p{108,90}]:%[hex:p{120,90}]:%[hex:p{132,90}]:%[hex:p{106,90}]' info:
 }
 
 # The probe sends input through X11 even when an SDL Wayland compositor is available.
@@ -128,11 +128,11 @@ for _ in $(seq 1 30); do
     expected_paint=111111
     shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]:%[hex:p{150,9}]:%[hex:p{145,5}]:%[hex:p{161,9}]' info:)
     case "$shader_filter" in 001880*:128002*:204080*:204080*:111111*) ;; *) sleep 0.05; continue ;; esac
+    bitmap_shader=$(bitmap_shader_pixels)
+    case "$bitmap_shader" in FF0000*:0000FF*:00CC44*:00CC44*:F08000*) ;; *) sleep 0.05; continue ;; esac
     if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
       stage3d=$(convert "$work/frame.png" -format '%[hex:p{41,52}]:%[hex:p{40,52}]:%[hex:p{41,51}]:%[hex:p{44,56}]' info:)
       case "$stage3d" in FF00FF*:111111*:111111*:FF00FF*) ;; *) sleep 0.05; continue ;; esac
-      bitmap_shader=$(bitmap_shader_pixels)
-      case "$bitmap_shader" in FF0000*:0000FF*:00CC44*:00CC44*) ;; *) sleep 0.05; continue ;; esac
       expected_paint=605020
     fi
     case "$paint:$paint_left" in "$expected_paint"*:111111*) ;; *) sleep 0.05; continue ;; esac
@@ -193,10 +193,8 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       fi
       updated_shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]' info:)
       case "$updated_shader_filter" in 003280*:128002*) ;; *) sleep 0.05; continue ;; esac
-      if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
-        bitmap_shader=$(bitmap_shader_pixels)
-        case "$bitmap_shader" in 00CC44*:0000FF*:00CC44*:00CC44*) ;; *) sleep 0.05; continue ;; esac
-      fi
+      bitmap_shader=$(bitmap_shader_pixels)
+      case "$bitmap_shader" in 00CC44*:0000FF*:00CC44*:00CC44*:F08000*) ;; *) sleep 0.05; continue ;; esac
       case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) break ;; esac
       sleep 0.05
     done
@@ -223,22 +221,18 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       003280*:128002*) ;;
       *) cat "$work/probe.log" >&2; printf 'Updating the shader input produced pixels %s\n' "${updated_shader_filter:-}" >&2; exit 1 ;;
     esac
-    if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
-      case "$bitmap_shader" in
-        00CC44*:0000FF*:00CC44*:00CC44*) ;;
-        *) printf 'Clearing the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
-      esac
-    fi
+    case "$bitmap_shader" in
+      00CC44*:0000FF*:00CC44*:00CC44*:F08000*) ;;
+      *) printf 'Clearing the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
+    esac
     xdotool mousemove --window "$window" 28 114 click 1
     unmasked=
     for _ in $(seq 1 30); do
       if ! kill -0 "$probe" 2>/dev/null; then break; fi
       if ! timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then sleep 0.05; continue; fi
       unmasked=$(convert "$work/frame.png" -format '%[hex:p{17,105}]:%[hex:p{22,105}]:%[hex:p{30,114}]' info:)
-      if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
-        bitmap_shader=$(bitmap_shader_pixels)
-        case "$bitmap_shader" in FFFF00*:FFFF00*:00CC44*:00CC44*) ;; *) sleep 0.05; continue ;; esac
-      fi
+      bitmap_shader=$(bitmap_shader_pixels)
+      case "$bitmap_shader" in FFFF00*:FFFF00*:00CC44*:00CC44*:FFFF00*) ;; *) sleep 0.05; continue ;; esac
       case "$unmasked" in 33AA55*:DD3311*:111111*) break ;; esac
       sleep 0.05
     done
@@ -246,12 +240,10 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       33AA55*:DD3311*:111111*) ;;
       *) cat "$work/probe.log" >&2; printf 'Removing the mask produced pixels %s\n' "$unmasked" >&2; exit 1 ;;
     esac
-    if [ "${OPENFL_FLIGHT_TEST_BACKEND:-}" = sdl ]; then
-      case "$bitmap_shader" in
-        FFFF00*:FFFF00*:00CC44*:00CC44*) ;;
-        *) printf 'Restoring the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
-      esac
-    fi
+    case "$bitmap_shader" in
+      FFFF00*:FFFF00*:00CC44*:00CC44*:FFFF00*) ;;
+      *) printf 'Restoring the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
+    esac
     xdotool mousemove --window "$window" 85 28 click 1
   else
     # X11 represents one detent as a scroll-button press. Winit treats both

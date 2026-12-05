@@ -44,6 +44,9 @@ class FlightDesktopFrame
 		flight.Scene2dWgpu.registerWgpuColorAdjustmentMaterialFeature(state);
 		flight.Scene2dWgpu.enableWgpuClipSupport(state);
 		DesktopFrameAbi.registerTextureResolvers(state);
+		#if openfl_flight_desktop_tiles
+		FlightDesktopTiles.installWgpu(state);
+		#end
 		#if openfl_flight_desktop_text_canvas
 		openfl.text._internal.FlightDesktopText.installWgpu(state);
 		#end

@@ -14,6 +14,7 @@ void openfl_desktop_tile_shader(const FlightNode *node, const uint8_t *data, int
 void openfl_desktop_tile_shader_input(const FlightNode *node, int32_t index, const void *bitmap, bool linear);
 void openfl_desktop_copy_shape_shader(const FlightNode *source, const FlightNode *target);
 void openfl_desktop_tiles_install_gl(void *state);
+bool openfl_desktop_tiles_install_wgpu(void *state);
 bool openfl_desktop_tile_enable_capture(const void *target);
 void *openfl_desktop_tile_capture(const void *target);
 

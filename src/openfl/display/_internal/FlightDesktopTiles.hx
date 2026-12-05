@@ -3,6 +3,7 @@ package openfl.display._internal;
 #if openfl_flight_desktop_tiles
 import flight.FlightNode;
 import flight.SdlHostGlRenderState;
+import flight.WgpuRenderState;
 import flight.WinitHostRenderTarget;
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
@@ -20,10 +21,13 @@ class FlightDesktopTiles
 			return;
 		}
 		final tile = paintInverse == null;
+		final desktopVertex = vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile);
+		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
+			: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source);
 		final payload = Bytes.ofString(haxe.Json.stringify({
-			vertex: vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile),
-			fragment: vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
-				: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source),
+			vertex: desktopVertex,
+			fragment: desktopFragment,
+			wgpu: tile ? FlightWgpuShaderSource.display(desktopVertex, desktopFragment) : null,
 			uniforms: uniforms,
 			samplers: samplers,
 			inverse: tile ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]
@@ -40,6 +44,11 @@ class FlightDesktopTiles
 	#end
 
 	public static inline function install(state:SdlHostGlRenderState):Void TileAbi.install(state);
+
+	public static function installWgpu(state:WgpuRenderState):Void
+	{
+		if (!TileAbi.installWgpu(state)) throw new haxe.Exception("Could not install Winit's display shader renderer.");
+	}
 
 	public static inline function enableCapture(target:WinitHostRenderTarget):Bool return TileAbi.enableCapture(target);
 
@@ -86,6 +95,9 @@ private extern class TileAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_gl") #else @:native("openfl_desktop_tiles_install_gl") #end
 	static function install(state:SdlHostGlRenderState):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_wgpu") #else @:native("openfl_desktop_tiles_install_wgpu") #end
+	static function installWgpu(state:WgpuRenderState):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_tile_enable_capture") #else @:native("openfl_desktop_tile_enable_capture") #end
 	static function enableCapture(target:WinitHostRenderTarget):Bool;

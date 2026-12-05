@@ -75,7 +75,7 @@ class PublicDesktopStageProbe
 		BitmapMaskFixture.add(root, 4, 66, true);
 		final displacementMap = addDisplacementFilters(root);
 		final shaderMap = addShaderFilter(root);
-		final bitmapShader = backend == "sdl" ? new StageBitmapShaderFixture(root, 92, 86) : null;
+		final bitmapShader = new StageBitmapShaderFixture(root, 92, 86);
 
 		final sprite = new Sprite();
 		sprite.x = 76;
@@ -237,7 +237,7 @@ class PublicDesktopStageProbe
 				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
 				displacementMap.fillRect(new Rectangle(0, 0, 4, 4), 0x80FF8000);
 				if (shaderMap != null) shaderMap.fillRect(new Rectangle(0, 0, 2, 1), 0xFF003200);
-				if (bitmapShader != null) bitmapShader.parent.shader = null;
+				bitmapShader.parent.shader = null;
 				if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 					throw "Rendering replaced the public concatenated color transform.";
 				stage.quality = StageQuality.HIGH;
@@ -247,11 +247,8 @@ class PublicDesktopStageProbe
 			if (event.stageX == 28 && event.stageY == 114)
 			{
 				masked.mask = null;
-				if (bitmapShader != null)
-				{
-					bitmapShader.setParentTint([1, 1, 0]);
-					bitmapShader.explicit.shader = null;
-				}
+				bitmapShader.setParentTint([1, 1, 0]);
+				bitmapShader.explicit.shader = null;
 			}
 		});
 

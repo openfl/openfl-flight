@@ -54,15 +54,12 @@ class FlightDesktopDisplayNodes
 		if (clip != null) flight.Clip.freeClipRegionRef(clip);
 	}
 
-	public static function prepareFrame(source:DisplayObject, useDisplayShaders:Bool):Void
+	public static function prepareFrame(source:DisplayObject):Void
 	{
 		if (source.__isMask) return;
 		#if openfl_flight_desktop_tiles
-		if (useDisplayShaders)
-		{
-			final bitmap = Std.downcast(source, Bitmap);
-			if (bitmap != null) bitmap.__syncDesktopShader();
-		}
+		final bitmap = Std.downcast(source, Bitmap);
+		if (bitmap != null) bitmap.__syncDesktopShader();
 		#end
 		final mask = source.__mask;
 		if (mask != null)
@@ -73,7 +70,7 @@ class FlightDesktopDisplayNodes
 			if (!applied) throw new haxe.Exception("Flight could not apply the display object's mask.");
 		}
 		if (source.__children != null)
-			for (child in source.__children) prepareFrame(child, useDisplayShaders);
+			for (child in source.__children) prepareFrame(child);
 	}
 
 	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion

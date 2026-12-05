@@ -35,6 +35,11 @@ HL_PRIM void HL_NAME(openfl_desktop_tiles_install_gl)(vbyte *state) {
 }
 DEFINE_PRIM(_VOID, openfl_desktop_tiles_install_gl, _BYTES);
 
+HL_PRIM bool HL_NAME(openfl_desktop_tiles_install_wgpu)(vbyte *state) {
+    return openfl_desktop_tiles_install_wgpu(state);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_tiles_install_wgpu, _BYTES);
+
 HL_PRIM bool HL_NAME(openfl_desktop_tile_enable_capture)(const vbyte *target) {
     return openfl_desktop_tile_enable_capture(target);
 }

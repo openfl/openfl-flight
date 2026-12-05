@@ -50,14 +50,14 @@ Legend:
 - [x] Transform dirtiness propagates to render ancestors and world-transform
   dirtiness propagates to descendants. The advanced display fixture checks
   a child before and after rebuilding its world transform.
-- [ ] **Owner builder2.** Stage computes renderability and world alpha, color,
+- [x] Stage computes renderability and world alpha, color,
   blend mode, shader, and scale9 state. The public Stage probes check scale9
   rectangles, paths, circles, and a center band that collapses when shrinking.
   Canvas, WebGL, SDL, and Winit probes check bitmap-filled center bands with
   repeating and nonrepeating textures and a translated fill matrix.
-  Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
-  clearing the parent, and a parent shader uniform change. Winit display
-  shaders remain open.
+  Chromium WebGL, SDL GLX/EGL, and Winit check inherited and explicit
+  Bitmap shaders, clearing the parent, and a parent shader uniform change.
+  The same probes exercise a custom vertex shader and a second sampler.
 - [x] Padded linear scale9 gradients map their endpoints across the owner's
   grid. Guarded OpenFL 9.5.2, Chromium Canvas and WebGL, SDL GLX/EGL, and
   Winit captures cover two gradient directions in one drawing with solid

@@ -73,6 +73,10 @@ The public Stage input gate also reads the displayed X11 cursor after
 pointer and keyboard input. Its helper requires a C compiler with the X11
 and XFixes headers and libraries.
 
+The public Stage pixel checks exercise inherited and explicit Bitmap shaders
+on SDL and Winit. The shared WebGL appearance probe also checks a custom
+vertex shader, a second bitmap sampler, and changes to the parent shader.
+
 ## Scale9 triangle paint smoke
 
 Build `StageScale9TriangleOverlapProbe` with `scripts/build-flight-app.mjs`.

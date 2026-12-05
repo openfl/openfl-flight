@@ -1,20 +1,28 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::Future;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use std::task::{Context, Poll, Waker};
 
 use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
 use flight_sdk::render_gl::*;
+use flight_sdk::render_wgpu::{
+    WgpuRenderState, get_wgpu_render_pass_viewport, get_wgpu_render_state_runtime, get_wgpu_sampler,
+    register_wgpu_render_state_teardown, resolve_wgpu_texture, set_wgpu_matrix_from_transform,
+};
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
+use flight_sdk::scene2d_wgpu::contract::{WGPU_SPRITE_RENDERER, draw_wgpu_sprite};
 use flight_sdk::shape::{get_shape_fill_regions, get_shape_stroke_outline_regions, Shape, ShapeFillRegion};
 use flight_sdk::shape::contract::SHAPE_KIND;
 use flight_sdk::texture::*;
 use flight_sdk::{Entity, NodeRenderer, RenderProxy2D};
 use glow::HasContext;
 use serde_json::Value;
+
+use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
+use crate::openfl_desktop_wgpu_filter::uniform_number;
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_tile_enable_capture(target: *const flight_sdk::WgpuRenderTarget) -> bool {
@@ -41,6 +49,7 @@ pub unsafe extern "C" fn openfl_desktop_tile_capture(target: *const flight_sdk::
 struct DisplayShader {
     vertex: String,
     fragment: String,
+    wgpu: Option<Arc<DisplaySource>>,
     uniforms: Value,
     samplers: Vec<String>,
     inputs: RwLock<Vec<Option<Texture2D>>>,
@@ -112,7 +121,8 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNo
         meshes: RwLock::new(None),
     });
     update_shader_binding(node, Some(DisplayShader {
-        vertex: vertex.to_owned(), fragment: fragment.to_owned(), uniforms: value["uniforms"].clone(), samplers, inputs, paint,
+        vertex: vertex.to_owned(), fragment: fragment.to_owned(), wgpu: DisplaySource::from_json(&value["wgpu"]).map(Arc::new),
+        uniforms: value["uniforms"].clone(), samplers, inputs, paint,
     }));
 }
 
@@ -146,6 +156,7 @@ pub unsafe extern "C" fn openfl_desktop_copy_shape_shader(
             Some(DisplayShader {
                 vertex: shader.vertex.clone(),
                 fragment: shader.fragment.clone(),
+                wgpu: shader.wgpu.clone(),
                 uniforms: shader.uniforms.clone(),
                 samplers: shader.samplers.clone(),
                 inputs: RwLock::new(shader.inputs.read().unwrap().clone()),
@@ -196,6 +207,107 @@ pub unsafe extern "C" fn openfl_desktop_tiles_install_gl(state: *const GlRenderS
     flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &TILE_SPRITE_RENDERER);
     flight_sdk::register_node_renderer(state, SHAPE_KIND.to_owned(), &PAINTED_SHAPE_RENDERER);
     register_gl_render_state_teardown(state, remove_programs);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_tiles_install_wgpu(state: *mut WgpuRenderState) -> bool {
+    let Some(_claim) = crate::ffi_claim_wgpu_render_state(state, true) else { return false };
+    let state = unsafe { &mut *state };
+    flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &WGPU_TILE_SPRITE_RENDERER);
+    register_wgpu_render_state_teardown(state, Arc::new(clear_wgpu_programs));
+    true
+}
+
+static WGPU_TILE_SPRITE_RENDERER: NodeRenderer<WgpuRenderState> = NodeRenderer {
+    format: WGPU_SPRITE_RENDERER.format,
+    create_data: WGPU_SPRITE_RENDERER.create_data,
+    destroy_data: WGPU_SPRITE_RENDERER.destroy_data,
+    is_dirty: WGPU_SPRITE_RENDERER.is_dirty,
+    submit: draw_wgpu_tile,
+};
+
+fn draw_wgpu_tile(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) {
+    let runtime = get_wgpu_render_state_runtime(state);
+    if runtime.render_pass.is_none() { return; }
+    if !runtime.mask_write_mode && draw_wgpu_tile_shader(state, proxy) { return; }
+    draw_wgpu_sprite(state, proxy);
+}
+
+fn draw_wgpu_tile_shader(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) -> bool {
+    let source = proxy.source.read().unwrap();
+    let Some(sprite) = source.as_any().downcast_ref::<Sprite>() else { return false; };
+    let Some(shader) = flight_sdk::get_entity_binding_as::<DisplayShader, _>(sprite) else { return false; };
+    let Some(display) = &shader.wgpu else { return false; };
+    let Some(texture) = &sprite.data.texture else { return false; };
+    let texture = texture.read().unwrap();
+    let mut size = flight_sdk::create_vector2(0.0, 0.0);
+    get_texture_view_size(&mut size, &*texture);
+    if size.x <= 0.0 || size.y <= 0.0 { return false; }
+    let Some(pipeline) = get_pipeline(state, display, proxy.blend_mode.as_ref()) else { return false; };
+    let inputs = shader.inputs.read().unwrap();
+    let Some(textures) = display.textures.iter().map(|name| {
+        let input = shader.samplers.iter().position(|sampler| sampler == name);
+        if input == Some(0) {
+            sampled_wgpu_texture(state, &*texture)
+        } else if let Some(input) = input.and_then(|index| inputs[index].as_ref()) {
+            sampled_wgpu_texture(state, input)
+        } else {
+            static TRANSPARENT: OnceLock<Texture2D> = OnceLock::new();
+            let transparent = TRANSPARENT.get_or_init(|| {
+                let mut texture = create_texture_2d();
+                texture.source = Some(Arc::new(RwLock::new(flight_sdk::create_bitmap(1, 1, Some(0)))));
+                texture
+            });
+            sampled_wgpu_texture(state, transparent)
+        }
+    }).collect::<Option<Vec<_>>>() else { return false; };
+
+    let mut projection = [0.0_f32; 9];
+    set_wgpu_matrix_from_transform(&mut projection, &proxy.transform_2d, &get_wgpu_render_pass_viewport(state));
+    let mut uv = flight_sdk::create_matrix3();
+    get_texture_uv_matrix(&mut uv, &*texture);
+    let brush_x = [uv.m[0] / size.x, uv.m[3] / size.y, uv.m[6]];
+    let brush_y = [uv.m[1] / size.x, uv.m[4] / size.y, uv.m[7]];
+    let texture_size = [get_texture_width(&*texture) as f64, get_texture_height(&*texture) as f64];
+    let color = proxy.color_scale_bias.as_ref();
+    let (scale, bias) = color.map_or(([1.0; 4], [0.0; 4]), |color| (
+        [color.red_scale, color.green_scale, color.blue_scale, color.alpha_scale],
+        [color.red_bias, color.green_bias, color.blue_bias, color.alpha_bias],
+    ));
+    pipeline.draw(state, size.x as f32, size.y as f32, &textures, |name, index| match name {
+        "u_matrix" => f64::from(projection[index]),
+        "u_brushX" => brush_x[index],
+        "u_brushY" => brush_y[index],
+        "u_color" => if index == 3 { f64::from(proxy.alpha) } else { 1.0 },
+        "openfl_TextureSize" => texture_size[index],
+        "openfl_HasColorTransform" => if color.is_some() { 1.0 } else { 0.0 },
+        "openfl_ColorMultiplier" | "openfl_ColorMultiplierv" => f64::from(scale[index]),
+        "openfl_ColorOffset" => f64::from(bias[index]) * 255.0,
+        "openfl_ColorOffsetv" => f64::from(bias[index]),
+        _ => uniform_number(&shader.uniforms, name, index),
+    });
+    true
+}
+
+fn sampled_wgpu_texture(state: &mut WgpuRenderState, texture: &dyn TextureVariant) -> Option<(wgpu::TextureView, wgpu::Sampler)> {
+    let entry = resolve_wgpu_texture(state, texture, Some(true), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE))?;
+    let entry = entry.read().unwrap();
+    let sampler = &texture.texture_fields().sampler;
+    let filter = |filter| match filter {
+        TextureFilter::Nearest | TextureFilter::NearestMipmapNearest | TextureFilter::NearestMipmapLinear => wgpu::FilterMode::Nearest,
+        _ => wgpu::FilterMode::Linear,
+    };
+    let mipmap = if sampler.mipmaps {
+        match sampler.min_filter {
+            TextureFilter::LinearMipmapNearest | TextureFilter::NearestMipmapNearest => Some(wgpu::MipmapFilterMode::Nearest),
+            TextureFilter::LinearMipmapLinear | TextureFilter::NearestMipmapLinear => Some(wgpu::MipmapFilterMode::Linear),
+            _ => None,
+        }
+    } else { None };
+    let sampling = entry.sampler.clone().unwrap_or_else(|| get_wgpu_sampler(
+        state, filter(sampler.min_filter), filter(sampler.mag_filter), sampler.wrap_u, sampler.wrap_v, mipmap, Some(sampler.anisotropy),
+    ));
+    Some((entry.view.clone(), sampling))
 }
 
 static TILE_SPRITE_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {

@@ -13,11 +13,34 @@ struct Uniform {
     slots: Vec<(usize, naga::ScalarKind)>,
 }
 
+pub(super) struct UniformBlock {
+    pub(super) size: usize,
+    uniforms: Vec<Uniform>,
+}
+
+impl UniformBlock {
+    pub(super) fn encode(&self, mut value: impl FnMut(&str, usize) -> f64) -> Vec<u8> {
+        let mut bytes = vec![0; self.size];
+        for uniform in &self.uniforms {
+            for (index, &(offset, kind)) in uniform.slots.iter().enumerate() {
+                let number = value(&uniform.name, index);
+                let encoded = match kind {
+                    naga::ScalarKind::Sint => (number as i32).to_le_bytes(),
+                    naga::ScalarKind::Uint => (number as u32).to_le_bytes(),
+                    _ => (number as f32).to_le_bytes(),
+                };
+                let start = uniform.offset + offset;
+                bytes[start..start + 4].copy_from_slice(&encoded);
+            }
+        }
+        bytes
+    }
+}
+
 pub(crate) struct ShaderPipeline {
     layout: wgpu::BindGroupLayout,
     pipeline: wgpu::RenderPipeline,
-    uniform_size: usize,
-    uniforms: Vec<Uniform>,
+    uniforms: UniformBlock,
 }
 
 impl ShaderPipeline {
@@ -28,22 +51,18 @@ impl ShaderPipeline {
         format: wgpu::TextureFormat,
         blend: &str,
     ) -> Result<Self, String> {
-        let module = naga::front::glsl::Frontend::default()
-            .parse(&naga::front::glsl::Options::from(naga::ShaderStage::Fragment), source)
-            .map_err(|errors| errors.emit_to_string(source))?;
-        naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
-            .validate(&module).map_err(|error| error.emit_to_string(source))?;
-        let (uniform_size, uniforms) = uniform_layout(&module)?;
+        let module = parse_glsl(source, naga::ShaderStage::Fragment)?;
+        let uniforms = uniform_layout(&module, 0)?;
         let native = get_wgpu_render_state_native_device(state);
         let device = &native.device;
         let visible = wgpu::ShaderStages::FRAGMENT;
         let mut entries = Vec::with_capacity(texture_count * 2 + 1);
-        if uniform_size > 0 {
+        if uniforms.size > 0 {
             entries.push(wgpu::BindGroupLayoutEntry {
                 binding: 0, visibility: visible, count: None,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false,
-                    min_binding_size: wgpu::BufferSize::new(uniform_size as u64),
+                    min_binding_size: wgpu::BufferSize::new(uniforms.size as u64),
                 },
             });
         }
@@ -89,7 +108,7 @@ impl ShaderPipeline {
             depth_stencil: None, multisample: wgpu::MultisampleState::default(),
             multiview_mask: None, cache: None,
         });
-        Ok(Self { layout, pipeline, uniform_size, uniforms })
+        Ok(Self { layout, pipeline, uniforms })
     }
 
     pub(crate) fn draw(
@@ -101,25 +120,14 @@ impl ShaderPipeline {
         values: &Value,
     ) {
         let native = get_wgpu_render_state_native_device(state);
-        let uniform_buffer = if self.uniform_size > 0 {
-            let mut bytes = vec![0; self.uniform_size];
-            for uniform in &self.uniforms {
-                let value = &values[&uniform.name];
-                for (index, &(offset, kind)) in uniform.slots.iter().enumerate() {
-                    let number = if uniform.name == "openfl_TextureSize" {
-                        if index == 0 { f64::from(source.width) } else { f64::from(source.height) }
-                    } else {
-                        numeric(value.as_array().and_then(|array| array.get(index)).unwrap_or(value))
-                    };
-                    let encoded = match kind {
-                        naga::ScalarKind::Sint => (number as i32).to_le_bytes(),
-                        naga::ScalarKind::Uint => (number as u32).to_le_bytes(),
-                        _ => (number as f32).to_le_bytes(),
-                    };
-                    let start = uniform.offset + offset;
-                    bytes[start..start + 4].copy_from_slice(&encoded);
+        let uniform_buffer = if self.uniforms.size > 0 {
+            let bytes = self.uniforms.encode(|name, index| {
+                if name == "openfl_TextureSize" {
+                    if index == 0 { f64::from(source.width) } else { f64::from(source.height) }
+                } else {
+                    uniform_number(values, name, index)
                 }
-            }
+            });
             Some(native.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("OpenFL ShaderFilter uniforms"), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM,
             }))
@@ -164,27 +172,38 @@ fn filter_blend(blend: &str) -> wgpu::BlendState {
     wgpu::BlendState { color: component, alpha: component }
 }
 
-fn numeric(value: &Value) -> f64 {
+pub(super) fn uniform_number(values: &Value, name: &str, index: usize) -> f64 {
+    let value = &values[name];
+    let value = value.as_array().and_then(|array| array.get(index)).unwrap_or(value);
     value.as_f64().or_else(|| value.as_bool().map(|value| if value { 1.0 } else { 0.0 })).unwrap_or(0.0)
 }
 
-fn uniform_layout(module: &naga::Module) -> Result<(usize, Vec<Uniform>), String> {
+pub(super) fn parse_glsl(source: &str, stage: naga::ShaderStage) -> Result<naga::Module, String> {
+    let module = naga::front::glsl::Frontend::default()
+        .parse(&naga::front::glsl::Options::from(stage), source)
+        .map_err(|errors| errors.emit_to_string(source))?;
+    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+        .validate(&module).map_err(|error| error.emit_to_string(source))?;
+    Ok(module)
+}
+
+pub(super) fn uniform_layout(module: &naga::Module, binding: u32) -> Result<UniformBlock, String> {
     let Some((_, block)) = module.global_variables.iter()
-        .find(|(_, global)| global.binding.as_ref().is_some_and(|binding| binding.group == 0 && binding.binding == 0))
-    else { return Ok((0, Vec::new())); };
+        .find(|(_, global)| global.binding.as_ref().is_some_and(|slot| slot.group == 0 && slot.binding == binding))
+    else { return Ok(UniformBlock { size: 0, uniforms: Vec::new() }); };
     let naga::TypeInner::Struct { members, span } = &module.types[block.ty].inner else {
-        return Err("Invalid ShaderFilter uniform block".to_owned());
+        return Err("Invalid OpenFL shader uniform block".to_owned());
     };
     let mut uniforms = Vec::with_capacity(members.len());
     for member in members {
-        let name = member.name.as_deref().ok_or_else(|| "Unnamed ShaderFilter uniform".to_owned())?;
+        let name = member.name.as_deref().ok_or_else(|| "Unnamed OpenFL shader uniform".to_owned())?;
         let mut slots = Vec::new();
         uniform_slots(module, member.ty, 0, &mut slots)?;
         uniforms.push(Uniform { name: name.strip_prefix("openflBool_").unwrap_or(name).to_owned(),
             offset: member.offset as usize, slots,
         });
     }
-    Ok((*span as usize, uniforms))
+    Ok(UniformBlock { size: *span as usize, uniforms })
 }
 
 fn uniform_slots(

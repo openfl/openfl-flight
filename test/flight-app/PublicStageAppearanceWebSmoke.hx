@@ -127,10 +127,12 @@ class PublicStageAppearanceWebSmoke
 				case 0:
 					check(56, 255, 0, 0, 35);
 					check(68, 0, 0, 255, 35);
+					check(66, 240, 128, 0, 35);
 					shader.parent.shader = null;
 				case 1:
 					check(56, 0, 204, 68, 35);
 					check(68, 0, 0, 255, 35);
+					check(66, 240, 128, 0, 35);
 					shader.setParentTint([1, 1, 0]);
 				case 2:
 					check(56, 255, 255, 0, 35);

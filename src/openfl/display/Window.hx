@@ -851,7 +851,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private function __presentStage(current:Stage):Void
 	{
 		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
-		openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current, gl);
+		openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current);
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
 		var rendered:Bool;

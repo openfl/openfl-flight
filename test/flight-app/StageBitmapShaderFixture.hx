@@ -4,6 +4,8 @@ import openfl.display.DisplayObjectContainer;
 import openfl.display.DisplayObjectShader;
 import openfl.display.Shape;
 import openfl.display.Sprite;
+import openfl.display3D.Context3DTextureFilter;
+import openfl.geom.Rectangle;
 
 class StageBitmapShaderFixture
 {
@@ -22,8 +24,11 @@ class StageBitmapShaderFixture
 		parent.addChild(new Bitmap(image));
 		explicit = new Bitmap(image);
 		explicit.x = 12;
-		final ownShader = new BitmapFixtureShader();
-		ownShader.tint.value = [0, 0, 1];
+		final ownShader = new BitmapOverlayFixtureShader();
+		final overlay = new BitmapData(8, 8, false, 0xFF0000FF);
+		overlay.fillRect(new Rectangle(4, 0, 4, 8), 0xFFF08000);
+		ownShader.overlay.input = overlay;
+		ownShader.overlay.filter = Context3DTextureFilter.NEAREST;
 		explicit.shader = ownShader;
 		parent.addChild(explicit);
 
@@ -53,5 +58,27 @@ private class BitmapFixtureShader extends DisplayObjectShader
 			float alpha = texture2D(openfl_Texture, openfl_TextureCoordv).a * openfl_Alphav;
 			gl_FragColor = vec4(tint * alpha, alpha);
 		}")
-	public function new() super();
+	public function new()
+	{
+		super();
+	}
+}
+
+private class BitmapOverlayFixtureShader extends DisplayObjectShader
+{
+	@:glVertexSource("#pragma header
+		void main() {
+			#pragma body
+			openfl_TextureCoordv.x = 1.0 - openfl_TextureCoordv.x;
+		}")
+	@:glFragmentSource("#pragma header
+		uniform sampler2D overlay;
+		void main() {
+			float alpha = texture2D(openfl_Texture, openfl_TextureCoordv).a * openfl_Alphav;
+			gl_FragColor = vec4(texture2D(overlay, openfl_TextureCoordv).rgb * alpha, alpha);
+		}")
+	public function new()
+	{
+		super();
+	}
 }
