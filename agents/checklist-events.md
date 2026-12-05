@@ -298,6 +298,8 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Native `BitmapData.draw` dispatches Cairo callbacks for bitmap-only
   display lists. `NativeCairoBitmapDrawProbe` checks owner and child order,
   event transforms, smoothing, clipping and 360 pixels for OVER and CLEAR.
+- [x] The same probe with `--graphics` adds filled Sprite and Shape
+  Graphics, and compares the Shape callback and 360 composited pixels.
 - [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
   window presentation and the full display list.
 

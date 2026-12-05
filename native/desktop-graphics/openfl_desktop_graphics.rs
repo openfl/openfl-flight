@@ -16,7 +16,33 @@ use flight_sdk::shape::contract::{append_shape_geometry_command, get_path_comman
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
 use serde_json::Value;
 
-use crate::openfl_desktop_shape_rasterizer::append_mask_contours;
+use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, paint_shape_pixels};
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_rasterize(
+    node: *const crate::FlightNode, pixels: *mut u8, length: i32, width: i32, height: i32,
+    a: f64, b: f64, c: f64, d: f64, tx: f64, ty: f64,
+) -> bool {
+    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return false };
+    if pixels.is_null() || width <= 0 || height <= 0
+        || width.checked_mul(height).and_then(|count| count.checked_mul(4)) != Some(length) {
+        return false;
+    }
+    let matrix = [a as f32, b as f32, c as f32, d as f32, tx as f32, ty as f32];
+    if !matrix.iter().all(|value| value.is_finite()) {
+        return false;
+    }
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let pixel_data = unsafe { std::slice::from_raw_parts_mut(pixels, length as usize) };
+        let Some(mut canvas) = tiny_skia::PixmapMut::from_bytes(pixel_data, width as u32, height as u32) else { return false };
+        let Ok(node) = node.node.read() else { return false };
+        let Some(shape) = node.as_any().downcast_ref::<Shape>() else { return false };
+        let [a, b, c, d, tx, ty] = matrix;
+        let transform = tiny_skia::Transform::from_row(a, b, c, d, tx, ty);
+        paint_shape_pixels(&mut canvas, &shape.data.commands, transform, None);
+        true
+    })).unwrap_or(false)
+}
 
 fn collect_mask_contours(source: &NodeRef, inverse: &Matrix, contours: &mut Vec<Vec<f64>>) {
     let mut transform = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);

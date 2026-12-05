@@ -44,6 +44,14 @@ class FlightDesktopGraphics
 
 	public static inline function clearShapeCommands(shape:DisplayNode):Void command(shape, "clear", []);
 
+	#if openfl_flight_desktop_graphics_raster
+	public static function rasterize(shape:DisplayNode, pixels:Bytes, width:Int, height:Int, matrix:Matrix):Bool
+	{
+		final data:CommandBytes = #if hl pixels.getData() #else cpp.Pointer.arrayElem(pixels.getData(), 0).ptr #end;
+		return GraphicsAbi.rasterize(shape, data, pixels.length, width, height, matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+	}
+	#end
+
 	public static inline function copyShapeCommands(shape:DisplayNode, source:DisplayNode):Void
 	{
 		if (!GraphicsAbi.copy(shape, source)) throw new haxe.Exception("Flight could not copy the shape commands.");
@@ -177,5 +185,11 @@ private extern class GraphicsAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_apply_mask") #else @:native("openfl_desktop_graphics_apply_mask") #end
 	static function applyMask(target:DisplayNode, mask:DisplayNode, scroll:flight.ClipRegion, detached:Bool):Bool;
+
+	#if openfl_flight_desktop_graphics_raster
+	#if hl @:hlNative("flight", "openfl_desktop_graphics_rasterize") #else @:native("openfl_desktop_graphics_rasterize") #end
+	static function rasterize(shape:DisplayNode, pixels:CommandBytes, length:Int, width:Int, height:Int,
+		a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Bool;
+	#end
 }
 #end

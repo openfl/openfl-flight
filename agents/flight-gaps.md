@@ -625,8 +625,9 @@ and overrides and records the hook sequence with a test backend.
   children and `RENDER_CAIRO` listeners. This gives destructive operators
   access to the destination as the display list is drawn. The native bitmap
   probe compares event order, event matrices and 360 pixels against
-  OpenFL 9.5.2. Graphics, masks, caches and software window presentation
-  remain open.
+  OpenFL 9.5.2. The Graphics variant uses Flight's existing native shape
+  rasterizer for the software image before Cairo composites it. Graphics
+  masks, scale9 shapes, caches and software window presentation remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 

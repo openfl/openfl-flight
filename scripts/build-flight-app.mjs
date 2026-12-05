@@ -76,8 +76,12 @@ try {
       args.push('-D', 'openfl_flight_desktop_window');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_tiles.h')))
       args.push('-D', 'openfl_flight_desktop_tiles');
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_graphics.h')))
+    const graphicsHeader = path.join(flight, 'native/include/openfl_desktop_graphics.h');
+    if (existsSync(graphicsHeader)) {
       args.push('-D', 'openfl_flight_desktop_graphics');
+      if (readFileSync(graphicsHeader, 'utf8').includes('openfl_desktop_graphics_rasterize('))
+        args.push('-D', 'openfl_flight_desktop_graphics_raster');
+    }
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);
   }

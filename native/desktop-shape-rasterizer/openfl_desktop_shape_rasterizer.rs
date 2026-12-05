@@ -14,7 +14,7 @@ use flight_sdk::{
 };
 use tiny_skia::{
     Color, FillRule, FilterQuality, GradientStop, LineCap, LineJoin, LinearGradient, Paint, Pattern,
-    PathStroker, Pixmap, Point, RadialGradient, Shader, SpreadMode, Stroke, Transform,
+    PathStroker, Pixmap, PixmapMut, Point, RadialGradient, Shader, SpreadMode, Stroke, Transform,
 };
 
 use crate::openfl_desktop_text_canvas::{canvas_path, with_canvas_pixels};
@@ -80,58 +80,64 @@ pub(super) fn install_wgpu(state: &mut WgpuRenderState) {
 
 fn paint_shape(context: &CanvasRenderingContext2D, commands: &[ShapeCommandToken]) {
     let _ = with_canvas_pixels(context, |canvas, transform, clip| {
-        let (geometry, paints) = collect_paints(commands, transform);
-        for region in get_shape_fill_regions(&geometry).into_iter().flatten() {
-            let Some(Some(paint)) = paints.get(region.color as usize) else {
-                continue;
-            };
-            let path = region.path.read().unwrap();
-            if let Some(canvas_path) = canvas_path(&path) {
-                let fill = match path.winding {
-                    PathWinding::EvenOdd => FillRule::EvenOdd,
-                    PathWinding::NonZero => FillRule::Winding,
-                };
-                let paint = Paint {
-                    shader: paint.shader(),
-                    anti_alias: paint.anti_alias(),
-                    ..Paint::default()
-                };
-                canvas.fill_path(&canvas_path, &paint, fill, transform, clip);
-            }
-        }
-        for region in get_shape_stroke_regions(&geometry).into_iter().flatten() {
-            let Some(Some(paint)) = paints.get(region.color as usize) else {
-                continue;
-            };
-            let Some(path) = canvas_path(&region.path.read().unwrap()) else {
-                continue;
-            };
-            let style = region.style;
-            let stroke = Stroke {
-                width: style.width.unwrap_or(1.0) as f32,
-                miter_limit: style.miter_limit.unwrap_or(3.0) as f32,
-                line_cap: match style.cap.unwrap_or(StrokeCap::Butt) {
-                    StrokeCap::Butt => LineCap::Butt,
-                    StrokeCap::Round => LineCap::Round,
-                    StrokeCap::Square => LineCap::Square,
-                },
-                line_join: match style.join.unwrap_or(StrokeJoin::Miter) {
-                    StrokeJoin::Miter => LineJoin::Miter,
-                    StrokeJoin::Round => LineJoin::Round,
-                    StrokeJoin::Bevel => LineJoin::Bevel,
-                },
-                ..Stroke::default()
+        paint_shape_pixels(&mut canvas.as_mut(), commands, transform, clip);
+    });
+}
+
+pub(super) fn paint_shape_pixels(
+    canvas: &mut PixmapMut<'_>, commands: &[ShapeCommandToken], transform: Transform, clip: Option<&tiny_skia::Mask>,
+) {
+    let (geometry, paints) = collect_paints(commands, transform);
+    for region in get_shape_fill_regions(&geometry).into_iter().flatten() {
+        let Some(Some(paint)) = paints.get(region.color as usize) else {
+            continue;
+        };
+        let path = region.path.read().unwrap();
+        if let Some(canvas_path) = canvas_path(&path) {
+            let fill = match path.winding {
+                PathWinding::EvenOdd => FillRule::EvenOdd,
+                PathWinding::NonZero => FillRule::Winding,
             };
             let paint = Paint {
                 shader: paint.shader(),
+                anti_alias: paint.anti_alias(),
                 ..Paint::default()
             };
-            // The hairline scanner can fail on a one-pixel contour at the canvas edge.
-            if let Some(outline) = path.stroke(&stroke, PathStroker::compute_resolution_scale(&transform)) {
-                canvas.fill_path(&outline, &paint, FillRule::Winding, transform, clip);
-            }
+            canvas.fill_path(&canvas_path, &paint, fill, transform, clip);
         }
-    });
+    }
+    for region in get_shape_stroke_regions(&geometry).into_iter().flatten() {
+        let Some(Some(paint)) = paints.get(region.color as usize) else {
+            continue;
+        };
+        let Some(path) = canvas_path(&region.path.read().unwrap()) else {
+            continue;
+        };
+        let style = region.style;
+        let stroke = Stroke {
+            width: style.width.unwrap_or(1.0) as f32,
+            miter_limit: style.miter_limit.unwrap_or(3.0) as f32,
+            line_cap: match style.cap.unwrap_or(StrokeCap::Butt) {
+                StrokeCap::Butt => LineCap::Butt,
+                StrokeCap::Round => LineCap::Round,
+                StrokeCap::Square => LineCap::Square,
+            },
+            line_join: match style.join.unwrap_or(StrokeJoin::Miter) {
+                StrokeJoin::Miter => LineJoin::Miter,
+                StrokeJoin::Round => LineJoin::Round,
+                StrokeJoin::Bevel => LineJoin::Bevel,
+            },
+            ..Stroke::default()
+        };
+        let paint = Paint {
+            shader: paint.shader(),
+            ..Paint::default()
+        };
+        // The hairline scanner can fail on a one-pixel contour at the canvas edge.
+        if let Some(outline) = path.stroke(&stroke, PathStroker::compute_resolution_scale(&transform)) {
+            canvas.fill_path(&outline, &paint, FillRule::Winding, transform, clip);
+        }
+    }
 }
 
 // Reuse Flight's fill and stroke splitting for geometry. A color slot in this temporary

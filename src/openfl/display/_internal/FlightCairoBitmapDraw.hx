@@ -9,18 +9,22 @@ import openfl.display.BlendMode;
 import openfl.display.CairoRenderer;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
+#if openfl_flight_desktop_graphics_raster
+import openfl.display.Graphics;
+#end
 import openfl.display.Shape;
 import openfl.events.RenderEvent;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
-/** Composites CPU bitmap draws and Cairo listeners into the same destination. **/
+/** Composites software display-list draws and Cairo listeners into the same destination. **/
 @:noCompletion
 @:access(openfl.display.Bitmap)
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.CairoRenderer)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.DisplayObjectRenderer)
+@:access(openfl.display.Graphics)
 class FlightCairoBitmapDraw
 {
 	private final context:CairoImageContext;
@@ -73,16 +77,21 @@ class FlightCairoBitmapDraw
 	}
 
 	private static inline var DRAW_UNSUPPORTED = -1;
-	private static inline var DRAW_BITMAPS_ONLY = 0;
+	private static inline var DRAW_WITHOUT_EVENTS = 0;
 	private static inline var DRAW_EVENTS = 1;
 
 	private static function inspect(source:DisplayObject, root:Bool):Int
 	{
-		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_BITMAPS_ONLY;
-		if (source.__graphics != null || source.cacheAsBitmap || source.__mask != null || source.__scrollRect != null
+		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
+		if (#if openfl_flight_desktop_graphics_raster
+			(source.__graphics != null && source.scale9Grid != null) ||
+			#else
+			source.__graphics != null ||
+			#end
+			source.cacheAsBitmap || source.__mask != null || source.__scrollRect != null
 			|| !(source is Bitmap || source is DisplayObjectContainer || source is Shape))
 			return DRAW_UNSUPPORTED;
-		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_BITMAPS_ONLY;
+		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
 		if (source.__children != null)
 		{
 			for (child in source.__children)
@@ -98,6 +107,13 @@ class FlightCairoBitmapDraw
 	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode):Void
 	{
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
+		#if openfl_flight_desktop_graphics_raster
+		if (source.__graphics != null && source.__graphics.__visible)
+		{
+			renderer.__setBlendMode(blend);
+			drawGraphics(source.__graphics, matrix, alpha);
+		}
+		#end
 		if (source is Bitmap)
 		{
 			final bitmap:Bitmap = cast source;
@@ -126,11 +142,36 @@ class FlightCairoBitmapDraw
 		}
 	}
 
+	#if openfl_flight_desktop_graphics_raster
+	private function drawGraphics(graphics:Graphics, matrix:Matrix, alpha:Float):Void
+	{
+		final bounds = new Rectangle();
+		graphics.__getBounds(bounds, new Matrix());
+		if (bounds.isEmpty()) return;
+		final transform = matrix.clone();
+		transform.concat(renderer.__worldTransform);
+		final pixels = Bytes.alloc(context.width * context.height * 4);
+		for (shape in graphics.__shapeOwners)
+		{
+			if (!FlightDesktopGraphics.rasterize(shape.node, pixels, context.width, context.height, transform))
+				throw new haxe.Exception("Flight could not rasterize the Graphics into a Cairo image.");
+		}
+		context.identityMatrix();
+		paintPixels(pixels, context.width, context.height, alpha, false);
+		renderer.applyMatrix(matrix);
+	}
+	#end
+
 	private function drawImage(bitmap:BitmapData, alpha:Float, smoothing:Bool):Void
 	{
 		final pixels = bitmap == bitmapTarget ? Bytes.alloc(bitmap.width * bitmap.height * 4) : readPixels(bitmap);
 		if (bitmap == bitmapTarget) context.copyPixels(pixels);
-		final image = new CairoImageContext(bitmap.width, bitmap.height);
+		paintPixels(pixels, bitmap.width, bitmap.height, alpha, smoothing);
+	}
+
+	private function paintPixels(pixels:Bytes, width:Int, height:Int, alpha:Float, smoothing:Bool):Void
+	{
+		final image = new CairoImageContext(width, height);
 		try
 		{
 			image.replacePixels(pixels);

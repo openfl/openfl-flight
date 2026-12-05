@@ -27,3 +27,9 @@ HL_PRIM bool HL_NAME(openfl_desktop_graphics_apply_mask)(vbyte *target, vbyte *m
     return openfl_desktop_graphics_apply_mask((const FlightNode *)target, (const FlightNode *)mask, scroll, detached);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_graphics_apply_mask, _BYTES _BYTES _BYTES _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_graphics_rasterize)(vbyte *node, vbyte *pixels, int length, int width, int height,
+    double a, double b, double c, double d, double tx, double ty) {
+    return openfl_desktop_graphics_rasterize((const FlightNode *)node, pixels, length, width, height, a, b, c, d, tx, ty);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_graphics_rasterize, _BYTES _BYTES _I32 _I32 _I32 _F64 _F64 _F64 _F64 _F64 _F64);

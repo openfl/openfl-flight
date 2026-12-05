@@ -1,6 +1,7 @@
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.CairoRenderer;
+import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.RenderEvent;
 import openfl.geom.Matrix;
@@ -13,6 +14,7 @@ class NativeCairoBitmapDrawProbe
 		#if harness_capture
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
+		final withGraphics = Sys.args().contains("--graphics");
 		final parent = new Sprite();
 		parent.x = 15;
 		parent.y = 20;
@@ -35,6 +37,28 @@ class NativeCairoBitmapDrawProbe
 		final trace:Array<String> = [];
 		final lines:Array<String> = [];
 		var clear = false;
+		if (withGraphics)
+		{
+			source.graphics.beginFill(0x654021);
+			source.graphics.drawRect(0, 0, 3, 2);
+			source.graphics.endFill();
+			final shape = new Shape();
+			shape.x = 5;
+			shape.y = 2;
+			shape.graphics.beginFill(0x406020);
+			shape.graphics.drawRect(0, 0, 3, 3);
+			shape.graphics.endFill();
+			shape.addEventListener(RenderEvent.RENDER_CAIRO, event -> {
+				final matrix = event.objectMatrix;
+				trace.push('shape ${matrix.tx},${matrix.ty} ${event.allowSmoothing}');
+				final renderer = cast(event.renderer, CairoRenderer);
+				renderer.applyMatrix(matrix);
+				renderer.cairo.setSourceRGBA(0.2, 0.4, 0.8, 0.5);
+				renderer.cairo.rectangle(1, 1, 1, 1);
+				renderer.cairo.fill();
+			});
+			source.addChildAt(shape, 2);
+		}
 		source.addEventListener(RenderEvent.RENDER_CAIRO, event -> {
 			final matrix = event.objectMatrix;
 			trace.push('root ${matrix.tx},${matrix.ty} ${event.allowSmoothing}');
@@ -73,10 +97,12 @@ class NativeCairoBitmapDrawProbe
 			output.dispose();
 		}
 		final result = lines.join("\n") + "\n";
+		Sys.print(result);
 		#if !harness_capture
-		if (haxe.crypto.Sha256.encode(result) != "bc944e44cdaf33f7bbbaf91c71dd9e6019678ee9643bde3e2ab2d66dbf4c9a6b")
+		final expected = withGraphics ? "13f398495ecad90280b2a18eb9b0b447b01b70fb4f7a4d69e2abffb4250e24b2"
+			: "bc944e44cdaf33f7bbbaf91c71dd9e6019678ee9643bde3e2ab2d66dbf4c9a6b";
+		if (haxe.crypto.Sha256.encode(result) != expected)
 			throw "Cairo software bitmap callback order or pixels differ from the OpenFL 9.5.2 reference.";
 		#end
-		Sys.print(result);
 	}
 }
