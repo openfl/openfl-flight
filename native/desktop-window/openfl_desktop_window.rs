@@ -40,6 +40,18 @@ struct DesktopCloseRequests {
 }
 
 impl DesktopWindowGeometry {
+    fn set_decorated(&self, decorated: bool) -> Option<()> {
+        if self.winit {
+            let entry = crate::ffi_find_winit_host(self.native_window.addr())?;
+            let host = entry.host.as_ref()?.try_borrow().ok()?;
+            return host.set_decorated(decorated).then_some(());
+        }
+        let token = crate::ffi_resolve_sdl_gl_host(self.native_window.cast())?;
+        crate::ffi_with_sdl_gl_registry(|registry| {
+            registry.hosts.get_mut(&token)?.host.set_decorated(decorated).then_some(())
+        }).flatten()
+    }
+
     fn set_cursor(&self, style: i32) -> bool {
         if self.winit {
             let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
@@ -238,6 +250,7 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
                 requests.as_ref()?.pending.fetch_update(Ordering::Relaxed, Ordering::Relaxed,
                     |count| count.checked_sub(1)).ok()?;
             }
+            13 => geometry.set_decorated(first != 0)?,
             _ => return None,
         }
         return Some(());

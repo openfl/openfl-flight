@@ -99,12 +99,15 @@ Legend:
   fixture checks the support flags, including menu and transparency.
 - [x] The constructor rejects null options. The desktop fixture calls
   `new NativeWindow(null)`.
-- [ ] **Owner builder2.** A reference-created secondary window begins hidden at 400 by 228 pixels on
-  current Lime, uses software rendering, takes `resizable` and borderless chrome from the options,
-  and records ownership. The compatibility adapter initializes a hidden window and Stage shell.
-  The packaged desktop host supports one open window at a time. SDL GLX, SDL EGL, and Winit
-  can open a replacement window after a vetoed exit. The pumped Winit host reuses its event loop
-  after releasing the old window and surface.
+- [x] A secondary window starts hidden at 400 by 228 pixels, applies the
+  resizable and borderless settings, and records ownership. SDL GLX, SDL EGL,
+  and Winit pump and render concurrent windows. The guarded
+  `NativeSecondaryWindowsProbe` verifies distinct Stage pixels and local
+  clicks, closing an owned child with its owner, and keeping the unrelated
+  window running until it closes and the application exits.
+- [ ] **Owner builder2.** The reference selects a software rendering context
+  for secondary windows. The packaged host currently renders them using its
+  selected SDL GL or Winit WGPU backend.
 - [x] A window's `type` remains `NORMAL` even when a different option is
   supplied. The desktop fixture uses `UTILITY` to exercise this case.
 - [x] Construction installs the stage's `nativeWindow`, appends to

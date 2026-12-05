@@ -200,7 +200,15 @@ class NativeWindow extends EventDispatcher
 		if (__window == null)
 		{
 			final app = Application.current ?? new Application();
-			__window = app.__createDesktopWindow({width: 400, height: 228, resizable: __initOptions.resizable, visible: false});
+			__window = app.__createDesktopWindow({
+				width: 400,
+				height: 228,
+				frameRate: app.window?.frameRate ?? 60,
+				resizable: __initOptions.resizable,
+				borderless: __initOptions.systemChrome == NONE,
+				visible: false,
+				context: {hardware: false}
+			});
 		}
 		__flightWindow = __window;
 		if (__initOptions.owner != null) __initOptions.owner.__ownedWindows.push(this);
@@ -244,7 +252,9 @@ class NativeWindow extends EventDispatcher
 		if (__initOptions.__window != null) nativeApplication.__activeWindow = this;
 		nativeApplication.__openedWindows.push(this);
 
-		#if !openfl_flight_native_host
+		#if openfl_flight_native_host
+		if (__initOptions.__window == null) __window.__publishSharedWindow(__window.application.meta);
+		#else
 		FlightSignals.connectSignal(__flightWindow.onFocusIn, window_onFocusIn);
 		FlightSignals.connectSignal(__flightWindow.onFocusOut, window_onFocusOut);
 		FlightSignals.connectSignal(__flightWindow.onMove, __flight_onMove);

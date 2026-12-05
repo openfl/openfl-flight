@@ -10,7 +10,7 @@ import flighthost.WindowHost.WindowTouchAction;
 import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
 #end
 
-/** Owns the record queues for the current Flight desktop window. **/
+/** Owns the record queues for one Flight desktop window. **/
 #if cpp
 @:cppFileCode('#include "flight_ffi.h"')
 #end
@@ -18,7 +18,10 @@ import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
 @:unreflective
 class DesktopInput
 {
-	public static var current(default, null):DesktopInput;
+	public static var current(get, never):DesktopInput;
+	private static final attached:Array<DesktopInput> = [];
+
+	private static inline function get_current():DesktopInput return attached[0];
 
 	public final events = new WindowEvents();
 	public var window(default, set):WindowHost;
@@ -36,11 +39,10 @@ class DesktopInput
 
 	public static function attach(sdl:flight.SdlGlHost, winit:flight.WinitHost):DesktopInput
 	{
-		if (current != null) throw new haxe.Exception("A Flight desktop input source is already open.");
 		final input = new DesktopInput();
 		input.sdl = sdl;
 		input.winit = winit;
-		current = input;
+		attached.push(input);
 		return input;
 	}
 
@@ -161,7 +163,7 @@ class DesktopInput
 		detach();
 		sdl = null;
 		winit = null;
-		if (current == this) current = null;
+		attached.remove(this);
 		events.close();
 	}
 }

@@ -163,6 +163,12 @@ with `check-native-window-close-request.sh`. The driver uses Xlib to send two
 real window-manager close requests. The first can be vetoed and leaves the
 window rendering. The second closes the window and exits the application.
 
+Build `NativeSecondaryWindowsProbe` and run `check-native-secondary-windows.sh`
+under Xvfb on SDL GLX, SDL EGL, and Winit. The driver checks hidden startup,
+the child's 400 by 228 client size, independent window colors and real local
+clicks. It also checks the owner and child close order and verifies that the
+unrelated window keeps accepting input until the final application exit.
+
 ## Stage telemetry smoke
 
 Build `NativeStageTelemetryProbe` with `scripts/build-flight-app.mjs` and

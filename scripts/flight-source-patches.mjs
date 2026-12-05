@@ -48,4 +48,5 @@ export const nativeOverlayPatches = [
   'native/desktop-window/sdl-close-requests.patch',
   'native/desktop-window/winit-surface-alpha.patch',
   'native/desktop-window/winit-reuse-event-loop.patch',
+  'native/desktop-window/multiple-native-windows.patch',
 ];

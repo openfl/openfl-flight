@@ -214,12 +214,11 @@ import hl.Gc;
 	public static function exit(code:Int):Void
 	{
 		#if (openfl_flight_native_host && (hl || cpp))
-		var host = FlightDesktopHost.current;
-		if (host != null)
+		if (FlightDesktopHost.current != null)
 		{
 			try
 			{
-				host.close();
+				FlightDesktopHost.closeAll();
 			}
 			catch (error:haxe.Exception)
 			{

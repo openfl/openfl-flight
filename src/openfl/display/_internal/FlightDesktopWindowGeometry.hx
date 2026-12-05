@@ -26,6 +26,7 @@ enum abstract FlightDesktopWindowCommand(Int) to Int
 	var CURSOR = 10;
 	var WATCH_CLOSE_REQUESTS = 11;
 	var TAKE_CLOSE_REQUEST = 12;
+	var DECORATED = 13;
 }
 
 #if hl

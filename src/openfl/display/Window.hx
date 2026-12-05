@@ -166,6 +166,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private var __webPrimaryContact:Null<Int>;
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
+	private var __desktopLastFrame:Null<Float>;
+	private var __desktopNextFrame:Float = 0;
+	private var __desktopRequestedX:Null<Int>;
+	private var __desktopRequestedY:Null<Int>;
 	@:noCompletion public var __desktopStage3DRender:Void->Void;
 	#if openfl_flight_desktop_keyboard
 	private var __suppressDesktopText:Bool;
@@ -721,29 +725,35 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__visible = Reflect.field(attributes, "visible") != false;
 		var root:String = Reflect.field(attributes, "storageRoot");
 		final name = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(Sys.programPath()));
-		if (root == null) root = haxe.io.Path.join([@:privateAccess openfl.filesystem.File.__nativeSpecialDirectory("appData"), name]);
-		root = sys.FileSystem.absolutePath(root);
-		if (!sys.FileSystem.exists(root)) sys.FileSystem.createDirectory(root);
-		final backend:FlightDesktopBackend = cast Reflect.field(attributes, "flightBackend");
+		if (FlightDesktopHost.current == null)
+		{
+			if (root == null) root = haxe.io.Path.join([@:privateAccess openfl.filesystem.File.__nativeSpecialDirectory("appData"), name]);
+			root = sys.FileSystem.absolutePath(root);
+			if (!sys.FileSystem.exists(root)) sys.FileSystem.createDirectory(root);
+		}
+		final backend:FlightDesktopBackend = cast (Reflect.field(attributes, "flightBackend") ?? application.window?.__desktopHost?.backend);
 		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend, Reflect.field(attributes, "context"));
 		context = __desktopHost.renderContext;
 		if (Reflect.hasField(attributes, "resizable"))
 			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);
+		if (Reflect.field(attributes, "borderless") == true) __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, 0);
 	}
 
-	private function __execDesktop():Void
+	private function __pumpDesktop():Void
 	{
-		if (__desktopHost == null) return;
-		try
-		{
-			__desktopHost.run(__onDesktopFrame, () -> __frameRate);
-		}
-		catch (error:Dynamic)
-		{
-			__closeDesktopWindow();
-			throw error;
-		}
-		__closeDesktopWindow();
+		if (__desktopHost != null && !__desktopHost.pump(__visible)) __closeDesktopWindow();
+	}
+
+	private function __advanceDesktopFrame():Float
+	{
+		if (__desktopHost == null) return Math.POSITIVE_INFINITY;
+		final time = haxe.Timer.stamp();
+		if (time < __desktopNextFrame) return __desktopNextFrame;
+		final elapsed = Std.int((time - (__desktopLastFrame ?? time)) * 1000);
+		if (!__onDesktopFrame(elapsed)) __closeDesktopWindow();
+		__desktopLastFrame = time;
+		__desktopNextFrame = __frameRate > 0 ? time + 1 / __frameRate : time;
+		return __desktopHost == null ? Math.POSITIVE_INFINITY : __desktopNextFrame;
 	}
 
 	private function __syncDesktopBounds():Void
@@ -757,6 +767,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final fullscreenChanged = __fullscreen != fullscreen;
 		__x = bounds.x;
 		__y = bounds.y;
+		__desktopRequestedX = null;
+		__desktopRequestedY = null;
 		__width = bounds.width;
 		__height = bounds.height;
 		__fullscreen = fullscreen;
@@ -924,7 +936,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		}
 		__desktopHost = null;
 		__desktopStage3DRender = null;
-		if (application.window == this) application.window = null;
+		application.__forgetDesktopWindow(this);
 		stage = null;
 		context = null;
 		if (current != null && current.nativeWindow != null) current.nativeWindow.window_onClose();
@@ -1424,7 +1436,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		#elseif openfl_flight_web
 		if (stage != null) FlightApplication.setWindowPosition(FlightHostWeb.webHostWindowGeometry, __flightWindow, x, y);
 		#elseif openfl_flight_native_host
-		if (__desktopHost != null) __desktopHost.windowCommand(FlightDesktopWindowCommand.MOVE, x, y);
+		if (__desktopHost != null && __desktopHost.windowCommand(FlightDesktopWindowCommand.MOVE, x, y))
+		{
+			__desktopRequestedX = x;
+			__desktopRequestedY = y;
+		}
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, x, y);
 		#end
@@ -1528,13 +1544,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private inline function get_x():Int return __x;
 	private function set_x(value:Int):Int
 	{
-		move(value, __y);
+		move(value, __desktopRequestedY ?? __y);
 		return value;
 	}
 	private inline function get_y():Int return __y;
 	private function set_y(value:Int):Int
 	{
-		move(__x, value);
+		move(__desktopRequestedX ?? __x, value);
 		return value;
 	}
 	private inline function get_title():String return __title;

@@ -49,6 +49,8 @@ enum abstract FlightDesktopBackend(String)
 class FlightDesktopHost
 {
 	public static var current(default, null):FlightDesktopHost;
+	private static final hosts:Array<FlightDesktopHost> = [];
+	private static var serviceOwner:FlightDesktopHost;
 
 	public var backend(default, null):FlightDesktopBackend;
 	public var input(default, null):DesktopInput;
@@ -89,7 +91,6 @@ class FlightDesktopHost
 	public function new(title:String, width:Int, height:Int, visible:Bool, storageRoot:String, preferencesNamespace:String,
 			?backend:FlightDesktopBackend, ?contextAttributes:RenderContextAttributes)
 	{
-		if (current != null) throw new haxe.Exception("A Flight desktop host is already open.");
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
 		this.width = width;
@@ -97,8 +98,10 @@ class FlightDesktopHost
 		renderContext = new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes);
 
 		// Check services before creating an OS window or consuming Winit's event loop.
-		services = flight.HostSdlServices.createSdlServiceHost(storageRoot, preferencesNamespace);
+		final first = serviceOwner == null;
+		services = first ? flight.HostSdlServices.createSdlServiceHost(storageRoot, preferencesNamespace) : serviceOwner.services;
 		if (services == null) throw new haxe.Exception("Flight could not create the SDL service host.");
+		if (first) serviceOwner = this;
 
 		try
 		{
@@ -112,22 +115,10 @@ class FlightDesktopHost
 			#if openfl_flight_desktop_window
 			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);
 			#end
-			#if openfl_flight_desktop_gamepad
-			gamepads = DesktopGamepadInput.attach();
-			if (gamepads != null) releaseGamepads = GamepadHost.events.subscribe(GameInput.__onHostGamepad);
-			#end
 			input = DesktopInput.attach(sdlWindow, winitWindow);
-			current = this;
-			#if openfl_flight_desktop_audio
-			audio = AudioDevice.attach(services);
-			#end
-			NativeWorkerLoop.openDesktopLoop();
-			#if openfl_flight_desktop_text
-			flighthost.ClipboardText.attachDesktop(services);
-			#end
-			#if openfl_flight_desktop_gamepad
-			if (gamepads != null) gamepads.pump();
-			#end
+			hosts.push(this);
+			if (current == null) current = this;
+			if (first) openServices();
 		}
 		catch (error:haxe.Exception)
 		{
@@ -144,7 +135,7 @@ class FlightDesktopHost
 	}
 
 	/** Pumps one OS turn and pending services. Returns false when the window requests exit or has closed. **/
-	public function pump():Bool
+	public function pump(visible:Bool):Bool
 	{
 		if (!isOpen() || services == null) return false;
 		var status = switch (backend)
@@ -155,24 +146,16 @@ class FlightDesktopHost
 		if (status != 0 && status != 1) throw new haxe.Exception('The Flight $backend event pump is unavailable.');
 
 		// Services can still have completions to deliver on the final window turn.
-		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
-		NativeWorkerLoop.pumpDesktopLoop();
-		#if openfl_flight_desktop_audio
-		SoundMixer.__pollDesktopAudio();
-		if (audio != null) audio.pump();
-		#end
+		if (current == this) serviceOwner.pumpServices();
 		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs.copy())
 		{
 			if (dialog.poll()) dialogs.remove(dialog);
 		}
 		#end
-		#if openfl_flight_desktop_gamepad
-		if (gamepads != null) gamepads.pump();
-		#end
 		input.drain();
 		#if openfl_flight_desktop_window
-		input.events.updateFocus(isActive());
+		input.events.updateFocus(visible && isActive());
 		if (status == 0 && canCloseWindow != null)
 		{
 			while (windowCommand(FlightDesktopWindowCommand.TAKE_CLOSE_REQUEST))
@@ -188,7 +171,7 @@ class FlightDesktopHost
 	@:allow(openfl.media.Sound)
 	private function playAudio(resource:AudioResource, position:Float, gain:Float, pan:Float, loops:Int):AudioChannel
 	{
-		return audio == null ? null : AudioDevice.play(resource, position, gain, pan, loops);
+		return serviceOwner?.audio == null ? null : AudioDevice.play(resource, position, gain, pan, loops);
 	}
 	#end
 
@@ -196,7 +179,7 @@ class FlightDesktopHost
 	@:allow(openfl.media.SoundChannel)
 	private function openAudioSamples():FlightDesktopAudioSamples
 	{
-		final device = audio == null ? 0 : audio.getHandle();
+		final device = serviceOwner?.audio == null ? 0 : serviceOwner.audio.getHandle();
 		return device == 0 ? null : FlightDesktopAudioSamples.open(services, device);
 	}
 	#end
@@ -233,25 +216,35 @@ class FlightDesktopHost
 	public function makeGlContextCurrent():Bool
 		return sdlWindow != null && flight.HostSdl.makeSdlHostGlContextCurrent(sdlWindow);
 
-	/** Advances the frame callback after each native event pump until the window or callback exits. **/
-	public function run(onFrame:Int->Bool, getFrameRate:Void->Float):Void
+	private function openServices():Void
 	{
-		final events = sys.thread.Thread.current().events;
-		var previous = haxe.Timer.stamp();
-		while (pump())
-		{
-			events.progress();
-			if (!isOpen()) return;
-			var frameTime = haxe.Timer.stamp();
-			if (!onFrame(Std.int((frameTime - previous) * 1000)) || !isOpen()) return;
-			previous = frameTime;
-			var frameRate = getFrameRate();
-			if (frameRate > 0)
-			{
-				var remaining = frameTime + 1 / frameRate - haxe.Timer.stamp();
-				if (remaining > 0) Sys.sleep(remaining);
-			}
-		}
+		#if openfl_flight_desktop_gamepad
+		gamepads = DesktopGamepadInput.attach();
+		if (gamepads != null) releaseGamepads = GamepadHost.events.subscribe(GameInput.__onHostGamepad);
+		#end
+		#if openfl_flight_desktop_audio
+		audio = AudioDevice.attach(services);
+		#end
+		NativeWorkerLoop.openDesktopLoop();
+		#if openfl_flight_desktop_text
+		flighthost.ClipboardText.attachDesktop(services);
+		#end
+		#if openfl_flight_desktop_gamepad
+		if (gamepads != null) gamepads.pump();
+		#end
+	}
+
+	private function pumpServices():Void
+	{
+		if (!flight.HostSdlServices.pumpSdlServiceHost(services)) throw new haxe.Exception("The SDL service pump failed.");
+		NativeWorkerLoop.pumpDesktopLoop();
+		#if openfl_flight_desktop_audio
+		SoundMixer.__pollDesktopAudio();
+		if (audio != null) audio.pump();
+		#end
+		#if openfl_flight_desktop_gamepad
+		if (gamepads != null) gamepads.pump();
+		#end
 	}
 
 	/** Draws and presents an existing Flight scene. SDL can compose a Stage3D layer before 2D. **/
@@ -293,26 +286,9 @@ class FlightDesktopHost
 	public function close():Void
 	{
 		if (input != null) input.detach();
-		#if openfl_flight_desktop_audio
-		if (audio != null)
-		{
-			SoundMixer.stopAll();
-			audio.close();
-			audio = null;
-		}
-		#end
 		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs) dialog.close();
 		dialogs = [];
-		#end
-		#if openfl_flight_desktop_gamepad
-		if (gamepads != null)
-		{
-			gamepads.close();
-			gamepads = null;
-			releaseGamepads();
-			releaseGamepads = null;
-		}
 		#end
 		if (glFrame != null)
 		{
@@ -338,36 +314,57 @@ class FlightDesktopHost
 			flight.HostSdl.destroySdlHost(sdlWindow);
 			sdlWindow = null;
 		}
-		var windowClosed = winitWindow == null || flight.HostWinit.destroyWinitHost(winitWindow);
-		var servicesClosed = services == null || flight.HostSdlServices.destroySdlServiceHost(services);
-
-		if (windowClosed)
-		{
-			winitWindow = null;
-			wgpuDevice = null;
-			// Winit owns the borrowed render target and capability handles.
-			renderTarget = null;
-			inputSource = null;
-			inputIngress = null;
-			lifecycle = null;
-			appLoop = null;
-		}
-		if (servicesClosed)
-		{
-			#if openfl_flight_desktop_text
-			flighthost.ClipboardText.detachDesktop(services);
-			#end
-			services = null;
-			fileSystem = null;
-			preferences = null;
-		}
-		if (!windowClosed || !servicesClosed) throw new haxe.Exception("Flight could not release the desktop host.");
-		if (current == this)
-		{
-			NativeWorkerLoop.closeDesktopLoop();
-			current = null;
-		}
+		if (winitWindow != null && !flight.HostWinit.destroyWinitHost(winitWindow))
+			throw new haxe.Exception("Flight could not release the desktop window.");
+		winitWindow = null;
+		wgpuDevice = null;
+		// Winit owns the borrowed render target and capability handles.
+		renderTarget = null;
+		inputSource = null;
+		inputIngress = null;
+		lifecycle = null;
+		appLoop = null;
+		hosts.remove(this);
+		if (current == this) current = hosts[0];
+		if (serviceOwner != this) services = null;
+		fileSystem = null;
+		preferences = null;
+		if (hosts.length == 0 && serviceOwner != null) serviceOwner.closeServices();
 		if (input != null) input.close();
+	}
+
+	public static function closeAll():Void
+	{
+		for (host in hosts.copy()) host.close();
+	}
+
+	private function closeServices():Void
+	{
+		#if openfl_flight_desktop_audio
+		if (audio != null)
+		{
+			SoundMixer.stopAll();
+			audio.close();
+			audio = null;
+		}
+		#end
+		#if openfl_flight_desktop_gamepad
+		if (gamepads != null)
+		{
+			gamepads.close();
+			gamepads = null;
+			if (releaseGamepads != null) releaseGamepads();
+			releaseGamepads = null;
+		}
+		#end
+		if (!flight.HostSdlServices.destroySdlServiceHost(services))
+			throw new haxe.Exception("Flight could not release the desktop services.");
+		#if openfl_flight_desktop_text
+		flighthost.ClipboardText.detachDesktop(services);
+		#end
+		services = null;
+		NativeWorkerLoop.closeDesktopLoop();
+		serviceOwner = null;
 	}
 
 	private inline function isOpen():Bool
