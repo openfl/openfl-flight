@@ -14,6 +14,8 @@ import openfl.display.DisplayObjectContainer;
 import openfl.display.Graphics;
 #end
 import openfl.display.Shape;
+import openfl.display.Stage;
+import openfl.display.StageQuality;
 import openfl.events.RenderEvent;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -37,16 +39,16 @@ class FlightCairoBitmapDraw
 	private final rootMatrix:Matrix;
 
 	private function new(context:CairoImageContext, bitmapTarget:BitmapData, rootSource:DisplayObject, rootMatrix:Matrix,
-			worldTransform:Matrix, blend:BlendMode, smoothing:Bool)
+			worldTransform:Matrix, blend:BlendMode, smoothing:Bool, ?renderer:CairoRenderer)
 	{
 		this.context = context;
 		this.bitmapTarget = bitmapTarget;
 		this.rootSource = rootSource;
 		this.rootMatrix = rootMatrix;
-		renderer = new CairoRenderer(context);
-		renderer.__worldTransform = worldTransform;
-		renderer.__overrideBlendMode = blend;
-		renderer.__allowSmoothing = smoothing;
+		this.renderer = renderer ?? new CairoRenderer(context);
+		this.renderer.__worldTransform = worldTransform;
+		this.renderer.__overrideBlendMode = blend;
+		this.renderer.__allowSmoothing = smoothing;
 	}
 
 	public static function draw(destination:BitmapData, source:DisplayObject, matrix:Matrix, colorTransform:ColorTransform,
@@ -90,6 +92,41 @@ class FlightCairoBitmapDraw
 		context.close();
 		writePixels(destination, pixels);
 		return true;
+	}
+
+	public static function canDrawStage(stage:Stage):Bool
+	{
+		return inspect(stage, true, true) != DRAW_UNSUPPORTED;
+	}
+
+	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage):Void
+	{
+		context.identityMatrix();
+		context.resetClip();
+		context.newPath();
+		final color = stage.color;
+		context.setOperator(1); // CAIRO_OPERATOR_SOURCE
+		context.setSourceRGB((color >>> 16 & 0xFF) / 255, (color >>> 8 & 0xFF) / 255, (color & 0xFF) / 255);
+		context.paint();
+		context.setOperator(2); // CAIRO_OPERATOR_OVER
+		renderer.__blendMode = NORMAL;
+
+		final matrix = stage.__getRenderTransform();
+		final draw = new FlightCairoBitmapDraw(context, null, stage, matrix, @:privateAccess stage.__displayMatrix, null,
+			stage.quality != StageQuality.LOW, renderer);
+		renderer.__stage = stage;
+		renderer.__pixelRatio = stage.window.scale;
+		context.save();
+		try
+		{
+			draw.drawNode(stage, matrix, 1, NORMAL);
+		}
+		catch (error:Dynamic)
+		{
+			context.restore();
+			throw error;
+		}
+		context.restore();
 	}
 
 	private function drawWithColorTransform(source:DisplayObject, colorTransform:ColorTransform):Void
@@ -154,9 +191,10 @@ class FlightCairoBitmapDraw
 	private static inline var DRAW_WITHOUT_EVENTS = 0;
 	private static inline var DRAW_EVENTS = 1;
 
-	private static function inspect(source:DisplayObject, root:Bool):Int
+	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
+		if (stageFrame && (source.shader != null || source.opaqueBackground != null || source.scale9Grid != null)) return DRAW_UNSUPPORTED;
 		if (#if openfl_flight_desktop_graphics_raster
 			(source.__graphics != null && source.scale9Grid != null) ||
 			#else
@@ -170,7 +208,7 @@ class FlightCairoBitmapDraw
 		{
 			for (child in source.__children)
 			{
-				final childState = inspect(child, false);
+				final childState = inspect(child, false, stageFrame);
 				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
 				if (childState == DRAW_EVENTS) state = DRAW_EVENTS;
 			}

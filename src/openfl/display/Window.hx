@@ -716,7 +716,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	@:noCompletion public function __openDesktopGl():NativeStage3DGL
 	{
-		if (__desktopHost == null || __desktopHost.backend != FlightDesktopBackend.SDL) return null;
+		if (__desktopHost == null || __desktopHost.backend != FlightDesktopBackend.SDL || context.type == flighthost.RenderContextType.CAIRO) return null;
 		return new NativeStage3DGL(__desktopHost);
 	}
 
@@ -865,6 +865,12 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __presentStage(current:Stage):Void
 	{
+		final software = __desktopHost.renderCairoStage(current, Std.int(__width * scale), Std.int(__height * scale));
+		if (software != null)
+		{
+			if (!software && !__closeAfterDesktopDraw) throw new haxe.Exception("Flight could not present the Cairo frame.");
+			return;
+		}
 		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
 		final renderEvents = #if openfl_flight_desktop_render_events gl ? __desktopRenderEvents : null #else null #end;
 		final m = current.__displayMatrix;

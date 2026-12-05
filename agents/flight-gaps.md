@@ -633,8 +633,16 @@ and overrides and records the hook sequence with a test backend.
   commands. The same Cairo clip covers artwork and the callback, including
   child draws in a masked container. For an explicit color transform, the
   Cairo pass captures the source callbacks before applying Lime's native
-  color lookup and premultiplication rules to the intermediate. Scale9
-  shapes, caches and software window presentation remain open.
+  color lookup and premultiplication rules to the intermediate.
+- When Cairo is available, native software window requests expose a Cairo
+  context. Bitmap and Graphics display lists draw into that context and
+  Flight presents the resulting image on SDL or Winit. The software frame
+  reuses its pixel buffer and texture between resizes. The
+  `NativeCairoStageProbe` checks the callback matrix, the active window
+  context, and the displayed pixels of a primary window and a secondary
+  `NativeWindow` after independent resizes and subsequent frame changes.
+  Unsupported display lists use Flight's normal scene path. Cairo scale9,
+  caches, filters, other drawable types, and redraw scheduling remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
@@ -842,8 +850,9 @@ a Neko pass or certify cpp.
   receives callbacks on a rebuild, and the owner receives a callback after
   compositing. `NativeCachedRenderEventProbe` covers those passes and verifies
   that cache draws keep stage-space event matrices and use the offscreen
-  projection. Winit uses a WGPU context. Native software rendering and a Cairo
-  context are needed to supply OpenFL's `RENDER_CAIRO` route.
+  projection. Hardware Winit windows use WGPU. Software windows dispatch
+  `RENDER_CAIRO` while drawing supported display lists as described under
+  Native Cairo image drawing.
 
 - **Touch maximums and gesture recognition**: Flight Platform reports whether
   a host is touch-capable and Flight Input exposes typed pointer contacts, but

@@ -55,6 +55,7 @@ class FlightDesktopHost
 	public var backend(default, null):FlightDesktopBackend;
 	public var input(default, null):DesktopInput;
 	public final renderContext:RenderContext;
+	private var cairoFrame:FlightCairoStageFrame;
 	private final width:Int;
 	private final height:Int;
 	private var winitWindow:WinitHost;
@@ -95,7 +96,6 @@ class FlightDesktopHost
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
 		this.width = width;
 		this.height = height;
-		renderContext = new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes);
 
 		// Check services before creating an OS window or consuming Winit's event loop.
 		final first = serviceOwner == null;
@@ -112,6 +112,15 @@ class FlightDesktopHost
 				case SDL: openSdl(title, visible);
 				case WINIT: openWinit(title, visible);
 			}
+			if (contextAttributes != null && (contextAttributes.hardware == false || contextAttributes.type == RenderContextType.CAIRO))
+			{
+				var context:flighthost.CairoImageContext = null;
+				try context = new flighthost.CairoImageContext(width, height) catch (_:haxe.Exception) {}
+				if (context != null) cairoFrame = new FlightCairoStageFrame(context, contextAttributes);
+			}
+			renderContext = cairoFrame == null
+				? new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes)
+				: cairoFrame.renderContext;
 			#if openfl_flight_desktop_window
 			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);
 			#end
@@ -263,6 +272,13 @@ class FlightDesktopHost
 		}
 	}
 
+	/** Returns null when the display list needs the regular Flight scene path. **/
+	public function renderCairoStage(stage:openfl.display.Stage, width:Int, height:Int):Null<Bool>
+	{
+		if (cairoFrame == null || !FlightCairoBitmapDraw.canDrawStage(stage)) return null;
+		return renderScene(cairoFrame.draw(stage, width, height), null, null, stage.color);
+	}
+
 	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
 		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>):Bool
 	{
@@ -299,6 +315,11 @@ class FlightDesktopHost
 		{
 			wgpuFrame.close();
 			wgpuFrame = null;
+		}
+		if (cairoFrame != null)
+		{
+			cairoFrame.close();
+			cairoFrame = null;
 		}
 		#if openfl_flight_desktop_window
 		canCloseWindow = null;

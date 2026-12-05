@@ -244,6 +244,9 @@ Legend:
 - [x] Flight browser GL invokes renderer-backed `RenderEvent` listeners in
   display-list order. `PublicRenderEventWebSmoke` draws through the active GL
   context and verifies the result and subsequent listener removal.
+- [x] Native software windows invoke `RENDER_CAIRO` while drawing supported
+  Bitmap and Graphics display lists. `NativeCairoStageProbe` checks both
+  window contexts and complete frames on SDL and Winit against OpenFL 9.5.2.
 
 ### Focus and keyboard
 
