@@ -2,6 +2,7 @@ package openfl.display._internal;
 
 #if openfl_flight_native_host
 import flight.FlightNode;
+import haxe.ds.IntMap;
 #if openfl_flight_desktop_tiles
 import openfl.display.Bitmap;
 #end
@@ -54,9 +55,12 @@ class FlightDesktopDisplayNodes
 		if (clip != null) flight.Clip.freeClipRegionRef(clip);
 	}
 
-	public static function prepareFrame(source:DisplayObject):Void
+	public static function prepareFrame(source:DisplayObject, ?renderEvents:IntMap<DisplayObject>):Void
 	{
 		if (source.__isMask) return;
+		#if openfl_flight_desktop_render_events
+		if (renderEvents != null && source.__customRenderEvent != null) FlightDesktopRenderEvents.prepare(source, renderEvents);
+		#end
 		#if openfl_flight_desktop_tiles
 		final bitmap = Std.downcast(source, Bitmap);
 		if (bitmap != null) bitmap.__syncDesktopShader();
@@ -70,7 +74,7 @@ class FlightDesktopDisplayNodes
 			if (!applied) throw new haxe.Exception("Flight could not apply the display object's mask.");
 		}
 		if (source.__children != null)
-			for (child in source.__children) prepareFrame(child);
+			for (child in source.__children) prepareFrame(child, renderEvents);
 	}
 
 	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion

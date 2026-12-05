@@ -577,7 +577,8 @@ class DisplayObjectContainer extends InteractiveObject
 	{
 		return (__graphics == null ? 0 : 1)
 			#if (openfl_flight_web || openfl_flight_native_host) + (__graphics != null && __graphics.__scale9Root != null ? 1 : 0) #end
-			#if openfl_flight_web + (__flightRenderEventNode == null ? 0 : 1) #end;
+			#if openfl_flight_web + (__flightRenderEventNode == null ? 0 : 1)
+			#elseif openfl_flight_desktop_render_events + (__desktopRenderEventMarker == null ? 0 : 1) #end;
 	}
 
 	@:noCompletion private override function __dispatchChildren(event:Event):Void

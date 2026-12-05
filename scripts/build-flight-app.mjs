@@ -57,8 +57,12 @@ try {
       args.push('-D', 'openfl_flight_desktop_keyboard');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_locale.h')))
       args.push('-D', 'openfl_flight_desktop_locale');
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_scene.h')))
+    const sceneHeader = path.join(flight, 'native/include/openfl_desktop_scene.h');
+    if (existsSync(sceneHeader)) {
       args.push('-D', 'openfl_flight_desktop_scene');
+      if (readFileSync(sceneHeader, 'utf8').includes('openfl_desktop_render_event_draw('))
+        args.push('-D', 'openfl_flight_desktop_render_events');
+    }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_text.h')))
       args.push('-D', 'openfl_flight_desktop_text');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_text_canvas.h')))

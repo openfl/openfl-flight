@@ -166,6 +166,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private var __webPrimaryContact:Null<Int>;
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
+	#if openfl_flight_desktop_render_events
+	private final __desktopRenderEvents = new haxe.ds.IntMap<DisplayObject>();
+	#end
 	private var __desktopLastFrame:Null<Float>;
 	private var __desktopNextFrame:Float = 0;
 	private var __desktopRequestedX:Null<Int>;
@@ -863,20 +866,23 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private function __presentStage(current:Stage):Void
 	{
 		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
-		openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current);
+		final renderEvents = #if openfl_flight_desktop_render_events gl ? __desktopRenderEvents : null #else null #end;
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
 		var rendered:Bool;
 		try
 		{
-			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current);
+			openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current, renderEvents);
+			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current, renderEvents);
 		}
 		catch (error:Dynamic)
 		{
 			flight.Geometry.freeMatrix(transform);
+			if (renderEvents != null) renderEvents.clear();
 			throw error;
 		}
 		flight.Geometry.freeMatrix(transform);
+		if (renderEvents != null) renderEvents.clear();
 		if (!rendered && !__closeAfterDesktopDraw) throw new haxe.Exception("Flight could not present the desktop frame.");
 	}
 

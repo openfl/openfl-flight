@@ -28,6 +28,9 @@ class FlightSdlGlFrame
 	private var target:SdlHostGlScreenRenderTarget;
 	private var state:SdlHostGlRenderState;
 	private var proxies:SdlHostGlScene2DRenderProxies;
+	#if openfl_flight_desktop_render_events
+	private final customDraw = new FlightDesktopRenderEvents();
+	#end
 	#if openfl_flight_desktop_filters
 	private final filters = new FlightDesktopFilters();
 	#end
@@ -50,6 +53,9 @@ class FlightSdlGlFrame
 		#end
 		#if openfl_flight_desktop_tiles
 		FlightDesktopTiles.install(state);
+		#end
+		#if openfl_flight_desktop_render_events
+		FlightDesktopRenderEvents.install(state);
 		#end
 		var proxies = createGlScene2dRenderProxies(host);
 		if (proxies == null)
@@ -93,7 +99,7 @@ class FlightSdlGlFrame
 
 	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
 	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
-		?displayRoot:openfl.display.DisplayObject):Bool
+		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>):Bool
 	{
 		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
 		#if openfl_flight_desktop_filters
@@ -109,6 +115,11 @@ class FlightSdlGlFrame
 		try
 		{
 			if (beforeDisplayList != null) beforeDisplayList();
+			#if openfl_flight_desktop_render_events
+			if (renderEvents != null && renderEvents.iterator().hasNext())
+				customDraw.draw(state, proxies, pass, root, transform, displayRoot.stage, renderEvents);
+			else
+			#end
 			SdlGlFrameAbi.drawScene(state, proxies, pass, root, transform);
 		}
 		catch (error:Dynamic)

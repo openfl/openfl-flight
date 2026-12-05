@@ -282,8 +282,12 @@ routers for those paths. The current core programmatic router is close to the
   visibility, removal, and the layering of actual pixels.
 - [x] Chromium exercises Canvas2D and DOM `RenderEvent` callbacks in the
   alternate render probes.
-- [ ] **Owner builder2.** Connect automatic custom render callbacks on the
-  SDL and Winit renderers.
+- [x] SDL invokes `RenderEvent.RENDER_OPENGL` during the native display-list
+  pass. `NativeRenderEventProbe` covers the GL context, event metadata,
+  visibility, listener removal, and compositing with children and siblings.
+- [ ] **Owner builder2.** Implement SDL custom-render shader helpers and cover
+  cached and filtered objects. Connect `RenderEvent.RENDER_CAIRO` once the
+  native software scene and Cairo context are available.
 
 ## 6. Display-list lifecycle events
 

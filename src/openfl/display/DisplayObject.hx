@@ -13,6 +13,10 @@ import openfl.display._internal.FlightWebRenderEvents;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopDisplayNodes;
 import openfl.display._internal.FlightDesktopNodeOwner;
+	#if openfl_flight_desktop_render_events
+import openfl.display._internal.FlightDesktopRenderEvents;
+import openfl.display._internal.FlightDesktopRenderEvents.DesktopRenderEventMarker;
+	#end
 import openfl.display._internal.TileNodes;
 #else
 import flight.Clip as FlightClip;
@@ -708,6 +712,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __customRenderEvent:RenderEvent;
 	#if openfl_flight_web
 	private var __flightRenderEventNode:DisplayNode;
+	#elseif openfl_flight_desktop_render_events
+	private var __desktopRenderEventMarker:DesktopRenderEventMarker;
 	#end
 	@:noCompletion private var __filters:Array<BitmapFilter>;
 	@:noCompletion private var __flightCSSFilter:String;
@@ -1056,6 +1062,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 					__flightRenderEventNode = null;
 					__setRenderDirty();
 				}
+				#elseif openfl_flight_desktop_render_events
+				if (type == RenderEvent.RENDER_OPENGL && !hasEventListener(type)) FlightDesktopRenderEvents.remove(this);
 				#end
 				if (!hasEventListener(RenderEvent.CLEAR_DOM)
 					&& !hasEventListener(RenderEvent.RENDER_CAIRO)
@@ -1276,6 +1284,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	{
 		#if openfl_flight_web
 		final previousStage = stage;
+		#elseif openfl_flight_desktop_render_events
+		if (stage != value) FlightDesktopRenderEvents.remove(this);
 		#end
 		stage = value;
 		#if openfl_flight_web

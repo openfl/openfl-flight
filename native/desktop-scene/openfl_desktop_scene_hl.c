@@ -21,6 +21,29 @@ HL_PRIM void HL_NAME(openfl_desktop_scene_clear_free)(vbyte *clear) {
 }
 DEFINE_PRIM(_VOID, openfl_desktop_scene_clear_free, _BYTES);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_render_event_create)(int id) {
+    return (vbyte *)openfl_desktop_render_event_create(id);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_render_event_create, _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_render_event_install)(vbyte *state) {
+    return openfl_desktop_render_event_install(state);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_render_event_install, _BYTES);
+
+static void openfl_render_event_callback(void *context, int32_t id, const double *transform) {
+    vclosure *callback = context;
+    hl_call2(void, callback, int, id, vbyte *, (vbyte *)transform);
+}
+
+HL_PRIM void HL_NAME(openfl_desktop_render_event_draw)(vbyte *state, vbyte *proxies, vbyte *pass, vbyte *root,
+        vbyte *transform, vclosure *callback) {
+    hl_add_root(&callback);
+    openfl_desktop_render_event_draw(state, proxies, pass, (const FlightNode *)root, transform, openfl_render_event_callback, callback);
+    hl_remove_root(&callback);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_render_event_draw, _BYTES _BYTES _BYTES _BYTES _BYTES _FUN(_VOID, _I32 _BYTES));
+
 typedef struct {
     void (*finalize)(void *);
     FlightNode *node;
