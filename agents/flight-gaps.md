@@ -809,6 +809,10 @@ a Neko pass or certify cpp.
   [desktop mapper](../native/desktop-graphics/openfl_desktop_graphics.rs) converts
   the UVs to Flight's bitmap-size basis while retaining the native repeat and
   pad behavior. The authored commands still serve hit tests and bounds.
+  The [native raster callback](../native/desktop-shape-rasterizer/openfl_desktop_shape_rasterizer.rs)
+  applies the Cairo nearest-texel convention and pixel-center coverage to
+  explicitly textured faces. The Stage fixture compares exact-boundary UVs
+  and translucent shared edges with guarded Cairo output.
 
 - **Native gamepad attachment**: `native/desktop-gamepad` observes events from
   the desktop package's bundled SDL gamepad subsystem on the shared SDL and

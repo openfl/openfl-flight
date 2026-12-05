@@ -81,10 +81,12 @@ Legend:
   covers negative coordinates, UVT, repeat, and transparent Canvas edges or
   padded Cairo edges. The Stage probe checks Chromium Canvas and WebGL,
   SDL GLX and EGL, and Winit at texel interiors.
-- [ ] **Owner builder2.** Match Cairo's nearest-neighbor choice on exact texel
-  boundaries and its coverage along shared textured triangle edges. The
-  current native rasterizer can choose the neighboring texel at a boundary
-  and the SDL cache composite can interpolate adjacent colors.
+- [x] Explicitly textured native triangles follow Cairo's nearest-neighbor
+  choice at exact texel boundaries and cover shared edges once at the pixel
+  center. The [triangle paint fixture](../test/fixtures/display/scale9-triangle-paint.json)
+  samples both UV axes, translucent faces, and exact boundaries in a
+  2,048-pixel texture on SDL GLX and EGL and Winit. SDL's cache composite
+  can still interpolate adjacent colors.
 - [x] Alpha assignment maps NaN to zero and clamps the result to `[0, 1]`.
   The advanced display fixture captures the NaN case.
 - [x] Browser display objects inherit the render parent's blend mode for

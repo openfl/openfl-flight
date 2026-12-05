@@ -24,7 +24,7 @@ class StageScale9TriangleOverlapProbe
 		final window = app.createWindow({
 			title: "Stage scale9 triangle overlap",
 			width: 86,
-			height: 104,
+			height: #if js 104 #else 120 #end,
 			#if js element: Browser.document.body, #end
 			context: {background: 0x000000, hardware: #if js !canvas #else false #end #if js , type: cast(canvas ? "canvas" : "webgl") #end}
 			#if (!harness_capture && !js) , flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND"), storageRoot: Sys.args()[0] #end
@@ -34,6 +34,21 @@ class StageScale9TriangleOverlapProbe
 		window.stage.addChild(makeShape(36, true));
 		window.stage.addChild(makeOutsideUVShape(56, true));
 		window.stage.addChild(makeOutsideUVShape(78, false));
+		#if !js
+		final texture = new BitmapData(4, 4, false);
+		for (row in 0...4)
+		{
+			for (column in 0...4)
+				texture.setPixel(column, row, ((32 + column * 64) << 16) | ((32 + row * 64) << 8) | 128);
+		}
+		// The 16-pixel scale9 square maps each pixel center to an integer U and V.
+		window.stage.addChild(makeTexturedSquare(12, texture, true, -0.0625, 1.9375, -0.0625, 1.9375));
+		window.stage.addChild(makeTexturedSquare(44, new BitmapData(2, 2, true, 0x8000C0F0), false, 0, 1));
+		final wide = new BitmapData(2048, 1, false, 0xB00040);
+		for (column in 0...1024)
+			wide.setPixel(2 * column + 1, 0, 0x40C080);
+		window.stage.addChild(makeTexturedSquare(66, wide, false, 1023.5 / 2048, 1039.5 / 2048));
+		#end
 
 		var frame = 0;
 		window.stage.addEventListener(Event.ENTER_FRAME, _ -> {
@@ -91,4 +106,21 @@ class StageScale9TriangleOverlapProbe
 		shape.graphics.endFill();
 		return shape;
 	}
+
+	#if !js
+	private static function makeTexturedSquare(x:Float, texture:BitmapData, repeat:Bool, left:Float, right:Float, top:Float = 0,
+			bottom:Float = 1):Shape
+	{
+		final shape = new Shape();
+		shape.x = x;
+		shape.y = 96;
+		shape.scaleX = shape.scaleY = 2;
+		shape.scale9Grid = new Rectangle(2, 2, 4, 4);
+		shape.graphics.beginBitmapFill(texture, null, repeat, false);
+		shape.graphics.drawTriangles(Vector.ofArray([0.0, 0, 8, 0, 8, 8, 0, 8]), Vector.ofArray([0, 1, 2, 0, 2, 3]),
+			Vector.ofArray([left, top, right, top, right, bottom, left, bottom]));
+		shape.graphics.endFill();
+		return shape;
+	}
+	#end
 }

@@ -87,6 +87,8 @@ OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-sca
 
 The fixture records guarded OpenFL Canvas and Cairo pixels for overlapping
 faces, UVT, texture wrapping, and the extent of a nonrepeating texture.
+The native capture also samples both axes at exact texel boundaries and the
+shared edge between two translucent textured faces.
 
 ## SDL and Winit gamepad smoke
 

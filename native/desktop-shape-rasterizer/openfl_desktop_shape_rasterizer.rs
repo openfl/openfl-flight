@@ -42,6 +42,7 @@ enum ShapePaint {
         spread: SpreadMode,
         quality: FilterQuality,
         transform: Transform,
+        anti_alias: bool,
     },
 }
 
@@ -52,6 +53,13 @@ impl ShapePaint {
             Self::Texture { pixels, spread, quality, transform, .. } => {
                 Pattern::new(pixels.as_ref().as_ref(), *spread, *quality, 1.0, *transform)
             }
+        }
+    }
+
+    fn anti_alias(&self) -> bool {
+        match self {
+            Self::Color(_) => true,
+            Self::Texture { anti_alias, .. } => *anti_alias,
         }
     }
 }
@@ -85,6 +93,7 @@ fn paint_shape(context: &CanvasRenderingContext2D, commands: &[ShapeCommandToken
                 };
                 let paint = Paint {
                     shader: paint.shader(),
+                    anti_alias: paint.anti_alias(),
                     ..Paint::default()
                 };
                 canvas.fill_path(&canvas_path, &paint, fill, transform, clip);
@@ -196,6 +205,12 @@ fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {
     commands.extend([Name("beginFill".into()), Number(2.0), Number(paint as f64), Number(1.0)]);
 }
 
+fn nearest_texel_bias(origin: f64, first_delta: f64, second_delta: f64, period: f64) -> f64 {
+    let magnitude = origin.abs().max((origin + first_delta).abs()).max((origin + second_delta).abs());
+    // Keep Cairo's 16.16 tie bias representable when tiny-skia evaluates the transform and wraps in f32.
+    ((magnitude + period) * f64::from(f32::EPSILON)).max(1.0 / 65536.0)
+}
+
 fn append_textured_triangles(
     commands: &mut Vec<ShapeCommandToken>,
     paints: &mut Vec<Option<ShapePaint>>,
@@ -210,6 +225,7 @@ fn append_textured_triangles(
     let (pixels, border, spread, quality) = (pixels.clone(), *border, *spread, *quality);
     let width = f64::from(pixels.width() - border * 2);
     let height = f64::from(pixels.height() - border * 2);
+    let repeating = quality == FilterQuality::Nearest && spread == SpreadMode::Repeat;
     let start = commands.len();
     for_each_shape_triangle(args, 0, |vertices, offsets| {
         let stride = if uvt.len() == vertices.len() { 2 } else { 3 };
@@ -232,12 +248,19 @@ fn append_textured_triangles(
         let b = ((y1 - y) * dv2 - (y2 - y) * dv1) / determinant;
         let c = ((x2 - x) * du1 - (x1 - x) * du2) / determinant;
         let d = ((y2 - y) * du1 - (y1 - y) * du2) / determinant;
+        let mut texel_u = if repeating { u.rem_euclid(width) } else { u + f64::from(border) };
+        let mut texel_v = if repeating { v.rem_euclid(height) } else { v + f64::from(border) };
+        if quality == FilterQuality::Nearest {
+            texel_u -= nearest_texel_bias(texel_u, du1, du2, if repeating { width } else { 0.0 });
+            texel_v -= nearest_texel_bias(texel_v, dv1, dv2, if repeating { height } else { 0.0 });
+        }
         let transform = Transform::from_row(
             a as f32, b as f32, c as f32, d as f32,
-            (x - a * u - c * v) as f32, (y - b * u - d * v) as f32,
-        ).pre_translate(-(border as f32), -(border as f32));
+            (x - a * texel_u - c * texel_v) as f32, (y - b * texel_u - d * texel_v) as f32,
+        );
         begin_fill(commands, paints.len());
-        paints.push(Some(ShapePaint::Texture { pixels: pixels.clone(), border, spread, quality, transform }));
+        // Cairo paints textured faces with pixel-center coverage, including the shared edge once.
+        paints.push(Some(ShapePaint::Texture { pixels: pixels.clone(), border, spread, quality, transform, anti_alias: false }));
         commands.extend([
             Name("drawTriangles".into()),
             Number(4.0),
@@ -364,5 +387,5 @@ fn texture(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     }
     let spread = if repeat { SpreadMode::Repeat } else { SpreadMode::Pad };
     let transform = paint_transform(args, 1).pre_translate(-(border as f32), -(border as f32));
-    Some(ShapePaint::Texture { pixels: Arc::new(pixels), border, spread, quality, transform })
+    Some(ShapePaint::Texture { pixels: Arc::new(pixels), border, spread, quality, transform, anti_alias: true })
 }
