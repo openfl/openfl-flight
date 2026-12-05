@@ -91,6 +91,7 @@ class ExtraParamsMacro
 			{
 				final abi = sys.io.File.getContent(header);
 				if (abi.indexOf("openfl_desktop_render_event_draw(") != -1) Compiler.define("openfl_flight_desktop_render_events");
+				if (abi.indexOf("openfl_desktop_render_event_draw_cached(") != -1) Compiler.define("openfl_flight_desktop_cached_render_events");
 				if (abi.indexOf("openfl_desktop_render_shader_program(") != -1) Compiler.define("openfl_flight_desktop_render_shaders");
 			}
 		}

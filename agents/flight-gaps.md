@@ -809,9 +809,12 @@ a Neko pass or certify cpp.
   and restores Flight's GL state around the listener. SDL custom drawing uses
   Flight's program compiler and bitmap texture cache for `OpenGLRenderer` shader
   helpers. `NativeRenderShaderProbe` compares the shader output with OpenFL 9.5.2.
-  Callbacks for cached and filtered objects still need coverage. Winit uses a
-  WGPU context. Native software rendering and a Cairo context are needed to
-  supply OpenFL's `RENDER_CAIRO` route.
+  SDL builds a cache with render listeners at its draw position. The subtree
+  receives callbacks on a rebuild, and the owner receives a callback after
+  compositing. `NativeCachedRenderEventProbe` covers those passes and verifies
+  that cache draws keep stage-space event matrices and use the offscreen
+  projection. Winit uses a WGPU context. Native software rendering and a Cairo
+  context are needed to supply OpenFL's `RENDER_CAIRO` route.
 
 - **Touch maximums and gesture recognition**: Flight Platform reports whether
   a host is touch-capable and Flight Input exposes typed pointer contacts, but

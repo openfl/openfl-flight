@@ -63,6 +63,8 @@ try {
       const sceneAbi = readFileSync(sceneHeader, 'utf8');
       if (sceneAbi.includes('openfl_desktop_render_event_draw('))
         args.push('-D', 'openfl_flight_desktop_render_events');
+      if (sceneAbi.includes('openfl_desktop_render_event_draw_cached('))
+        args.push('-D', 'openfl_flight_desktop_cached_render_events');
       if (sceneAbi.includes('openfl_desktop_render_shader_program('))
         args.push('-D', 'openfl_flight_desktop_render_shaders');
     }

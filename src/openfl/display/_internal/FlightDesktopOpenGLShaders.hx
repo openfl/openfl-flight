@@ -39,13 +39,15 @@ class FlightDesktopOpenGLShaders
 	private var smooth:Bool;
 	private var repeat:Bool;
 	private var matrix:Array<Float>;
+	private var projectionTransform:Matrix;
 	private var scale:Float;
 
 	public function new(gl:NativeStage3DGL) this.gl = gl;
 
-	public function begin(scale:Float):Void
+	public function begin(scale:Float, ?projectionTransform:Matrix):Void
 	{
 		this.scale = scale;
+		this.projectionTransform = projectionTransform;
 		viewport = gl.getViewport();
 		shader = null;
 		program = 0;
@@ -59,6 +61,7 @@ class FlightDesktopOpenGLShaders
 		bitmap = null;
 		color = null;
 		matrix = null;
+		projectionTransform = null;
 	}
 
 	public function setShader(value:Shader):Void
@@ -124,6 +127,11 @@ class FlightDesktopOpenGLShaders
 	public function getMatrix(transform:Matrix):Array<Float>
 	{
 		if (viewport == null) return null;
+		if (projectionTransform != null)
+		{
+			transform = transform.clone();
+			transform.concat(projectionTransform);
+		}
 		final sx = 2 * scale / viewport[2];
 		final sy = -2 * scale / viewport[3];
 		final snap = transform.b == 0 && transform.c == 0 && Math.abs(transform.a - 1) < 0.001 && Math.abs(transform.d - 1) < 0.001;

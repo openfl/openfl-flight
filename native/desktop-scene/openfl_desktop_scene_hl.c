@@ -44,6 +44,21 @@ HL_PRIM void HL_NAME(openfl_desktop_render_event_draw)(vbyte *state, vbyte *prox
 }
 DEFINE_PRIM(_VOID, openfl_desktop_render_event_draw, _BYTES _BYTES _BYTES _BYTES _BYTES _FUN(_VOID, _I32 _BYTES));
 
+static bool openfl_cached_render_event_callback(void *context, int32_t id, const double *transform) {
+    vclosure *callback = context;
+    return hl_call2(bool, callback, int, id, vbyte *, (vbyte *)transform);
+}
+
+HL_PRIM bool HL_NAME(openfl_desktop_render_event_draw_cached)(vbyte *filters, vbyte *state, vbyte *proxies, vbyte *pass,
+        vbyte *root, vbyte *transform, vclosure *callback) {
+    hl_add_root(&callback);
+    bool rendered = openfl_desktop_render_event_draw_cached(filters, state, proxies, pass, (const FlightNode *)root,
+        transform, openfl_cached_render_event_callback, callback);
+    hl_remove_root(&callback);
+    return rendered;
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_render_event_draw_cached, _BYTES _BYTES _BYTES _BYTES _BYTES _BYTES _FUN(_BOOL, _I32 _BYTES));
+
 HL_PRIM int HL_NAME(openfl_desktop_render_shader_program)(vbyte *source, int length) {
     return openfl_desktop_render_shader_program((const uint8_t *)source, length);
 }

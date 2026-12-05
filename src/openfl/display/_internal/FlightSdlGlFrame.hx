@@ -102,8 +102,9 @@ class FlightSdlGlFrame
 		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>):Bool
 	{
 		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
+		final hasRenderEvents = renderEvents != null && renderEvents.iterator().hasNext();
 		#if openfl_flight_desktop_filters
-		if (!filters.prepareGl(state, proxies, displayRoot)) return false;
+		if (!filters.prepareGl(state, proxies, displayRoot, hasRenderEvents)) return false;
 		#end
 		if (!prepareGlScene2dRender(state, cast proxies, root)) return false;
 		final clear = #if openfl_flight_desktop_scene FlightDesktopScene.createClear(background) #else null #end;
@@ -112,24 +113,27 @@ class FlightSdlGlFrame
 		FlightDesktopScene.freeClear(clear);
 		#end
 		if (pass == null) return false;
+		var rendered = true;
 		try
 		{
 			if (beforeDisplayList != null) beforeDisplayList();
 			#if openfl_flight_desktop_render_events
-			if (renderEvents != null && renderEvents.iterator().hasNext())
-				customDraw.draw(state, proxies, pass, root, transform, displayRoot.stage, renderEvents);
+			if (hasRenderEvents)
+				rendered = customDraw.draw(state, proxies, pass, root, transform, displayRoot.stage, renderEvents
+					#if openfl_flight_desktop_cached_render_events , filters.renderEventCacheHandle() #end);
 			else
 			#end
 			SdlGlFrameAbi.drawScene(state, proxies, pass, root, transform);
 		}
 		catch (error:Dynamic)
 		{
+			endGlRenderPass(state, pass);
 			freeGlRenderPass(pass);
 			throw error;
 		}
 		var ended = endGlRenderPass(state, pass);
 		freeGlRenderPass(pass);
-		return ended;
+		return ended && rendered;
 	}
 
 	public function close():Void

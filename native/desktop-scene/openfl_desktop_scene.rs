@@ -10,18 +10,31 @@ use flight_sdk::render_gl::{
 use flight_sdk::scene2d::contract::{DisplayObject, create_node2d, publish_node2d};
 use flight_sdk::scene2d_gl::contract::flush_gl_quad_batch_writer;
 use flight_sdk::texture::{TextureColorSpace, TextureWrap, create_clamp_linear_sampler, create_pixel_art_sampler};
-use flight_sdk::{NodeRenderer, RenderProxy2D};
+use flight_sdk::{
+    Matrix, NodeRef, NodeRenderer, RenderProxy2D, create_matrix, get_node_children,
+    get_node_world_matrix, get_render_proxy_cache, inverse_matrix, multiply_matrix,
+};
 use glow::HasContext;
 use serde_json::Value;
 
 const RENDER_EVENT_KIND: &str = "openfl-render-event";
 type RenderCallback = unsafe extern "C" fn(*mut c_void, i32, *const f64);
+type CachedRenderCallback = unsafe extern "C" fn(*mut c_void, i32, *const f64) -> bool;
 type RenderPrograms = HashMap<(String, String), glow::NativeProgram>;
 
+#[derive(Clone, Copy)]
+enum RenderDispatch {
+    Direct(RenderCallback, *mut c_void),
+    Cached(CachedRenderCallback, *mut c_void),
+}
+
 thread_local! {
-    static RENDER_CALLBACK: Cell<Option<(RenderCallback, *mut c_void)>> = const { Cell::new(None) };
+    static RENDER_CALLBACK: Cell<Option<RenderDispatch>> = const { Cell::new(None) };
     static RENDER_SHADER_STATE: Cell<*const GlRenderState> = const { Cell::new(std::ptr::null()) };
     static RENDER_PROGRAMS: RefCell<HashMap<usize, RenderPrograms>> = RefCell::new(HashMap::new());
+    static RENDER_EVENT_SCENE_TRANSFORM: RefCell<Option<Matrix>> = const { RefCell::new(None) };
+    static RENDER_EVENT_BAKE: Cell<u64> = const { Cell::new(0) };
+    static RENDER_EVENT_FAILED: Cell<bool> = const { Cell::new(false) };
 }
 
 unsafe extern "C" {
@@ -75,10 +88,39 @@ pub unsafe extern "C" fn openfl_desktop_render_event_draw(
     transform: *mut c_void, callback: RenderCallback, context: *mut c_void,
 ) {
     // The closure belongs to the synchronous caller and never lives on the native scene.
-    let previous = RENDER_CALLBACK.replace(Some((callback, context)));
+    let previous = RENDER_CALLBACK.replace(Some(RenderDispatch::Direct(callback, context)));
     unsafe { draw_gl_scene(state, proxies, pass, root, transform); }
     RENDER_CALLBACK.set(previous);
 }
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_render_event_draw_cached(
+    filters: *mut c_void, state: *mut c_void, proxies: *mut c_void, pass: *mut c_void,
+    root: *const crate::FlightNode, transform: *mut c_void, callback: CachedRenderCallback, context: *mut c_void,
+) -> bool {
+    let matrix = unsafe { transform.cast::<Matrix>().as_ref() }.cloned();
+    let previous_transform = RENDER_EVENT_SCENE_TRANSFORM.replace(matrix);
+    let previous_bake = RENDER_EVENT_BAKE.replace(0);
+    let previous_callback = RENDER_CALLBACK.replace(Some(RenderDispatch::Cached(callback, context)));
+    let previous_failure = RENDER_EVENT_FAILED.replace(false);
+    let rendered = unsafe { crate::openfl_desktop_filters::with_deferred_gl_bakes(filters, || {
+        draw_gl_scene(state, proxies, pass, root, transform);
+    }) };
+    let failed = RENDER_EVENT_FAILED.replace(previous_failure);
+    RENDER_CALLBACK.set(previous_callback);
+    RENDER_EVENT_BAKE.set(previous_bake);
+    RENDER_EVENT_SCENE_TRANSFORM.replace(previous_transform);
+    rendered && !failed
+}
+
+pub(crate) fn with_render_event_bake<T>(id: u64, bake: impl FnOnce() -> T) -> T {
+    let previous = RENDER_EVENT_BAKE.replace(id);
+    let result = bake();
+    RENDER_EVENT_BAKE.set(previous);
+    result
+}
+
+pub(crate) fn render_event_failed() -> bool { RENDER_EVENT_FAILED.get() }
 
 static RENDER_EVENT_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
     format: None,
@@ -89,19 +131,61 @@ static RENDER_EVENT_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
 };
 
 fn submit_render_event(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
-    let Some((callback, context)) = RENDER_CALLBACK.get() else { return; };
-    let id = {
-        let source = proxy.proxy.source.read().unwrap();
-        let Some(marker) = source.as_any().downcast_ref::<DisplayObject>() else { return; };
-        let Some(id) = flight_sdk::get_entity_binding_as::<i32, _>(marker) else { return; };
-        *id
-    };
-    let matrix = &proxy.transform_2d;
-    let values = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty];
+    let Some(id) = marker_id(&proxy.proxy.source) else { return; };
+    dispatch_render_event(state, &proxy.proxy.source, id, &proxy.transform_2d);
+}
+
+pub(crate) fn dispatch_cached_render_event(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
+    if RENDER_CALLBACK.get().is_none() { return; }
+    let mut children = Vec::new();
+    get_node_children(&mut children, &proxy.proxy.source);
+    let Some(id) = children.iter().find_map(marker_id) else { return; };
+    let Some(cache) = get_render_proxy_cache(state, &proxy.proxy.source) else { return; };
+    let mut unplace = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+    if !inverse_matrix(&mut unplace, &cache.read().unwrap().transform) { return; }
+    let mut matrix = unplace.clone();
+    multiply_matrix(&mut matrix, &proxy.transform_2d, &unplace);
+    dispatch_render_event(state, &proxy.proxy.source, id, &matrix);
+}
+
+fn marker_id(node: &NodeRef) -> Option<i32> {
+    let source = node.read().unwrap();
+    let marker = source.as_any().downcast_ref::<DisplayObject>()?;
+    flight_sdk::get_entity_binding_as::<i32, _>(marker).copied()
+}
+
+fn dispatch_render_event(state: &mut GlRenderState, node: &NodeRef, id: i32, matrix: &Matrix) {
+    let Some(callback) = RENDER_CALLBACK.get() else { return; };
+    if RENDER_EVENT_FAILED.get() { return; }
+    let cache = RENDER_EVENT_BAKE.get();
+    let mut event = matrix.clone();
+    let mut projection = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+    if cache != 0 {
+        let world = get_node_world_matrix(node);
+        RENDER_EVENT_SCENE_TRANSFORM.with_borrow(|transform| {
+            if let Some(transform) = transform {
+                multiply_matrix(&mut event, transform, &world);
+            } else {
+                event = world;
+            }
+        });
+        // The event reports stage coordinates, while shader projection targets the cache texture.
+        let mut inverse = projection.clone();
+        if inverse_matrix(&mut inverse, &event) { multiply_matrix(&mut projection, matrix, &inverse); }
+    }
+    let values = [event.a, event.b, event.c, event.d, event.tx, event.ty,
+        projection.a, projection.b, projection.c, projection.d, projection.tx, projection.ty, cache as f64];
     flush_gl_quad_batch_writer(state);
     with_gl_render_state(state, |state| {
         let previous = RENDER_SHADER_STATE.replace(state);
-        unsafe { callback(context, id, values.as_ptr()) };
+        unsafe {
+            match callback {
+                RenderDispatch::Direct(callback, context) => callback(context, id, values.as_ptr()),
+                RenderDispatch::Cached(callback, context) => {
+                    if !callback(context, id, values.as_ptr()) { RENDER_EVENT_FAILED.set(true); }
+                }
+            }
+        }
         RENDER_SHADER_STATE.set(previous);
     });
 }

@@ -749,6 +749,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __objectTransform:Transform;
 	@:noCompletion private var __renderable:Bool;
 	@:noCompletion private var __renderDirty:Bool;
+	#if openfl_flight_desktop_cached_render_events
+	private var __desktopCacheRevision = 0;
+	#end
 	@:noCompletion private var __renderParent:DisplayObject;
 	@:noCompletion private var __rotation:Float;
 	@:noCompletion private var __rotationCosine:Float;
@@ -1272,6 +1275,19 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __setRenderDirty():Void
 	{
+		#if openfl_flight_desktop_cached_render_events
+		__desktopCacheRevision++;
+		if (__renderDirty)
+		{
+			// A cache may already have drawn in this frame while the dirty flag still applies.
+			var ancestor = __renderParent != null ? __renderParent : parent;
+			while (ancestor != null)
+			{
+				ancestor.__desktopCacheRevision++;
+				ancestor = ancestor.__renderParent != null ? ancestor.__renderParent : ancestor.parent;
+			}
+		}
+		#end
 		if (!__renderDirty)
 		{
 			__renderDirty = true;

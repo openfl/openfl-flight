@@ -288,9 +288,12 @@ routers for those paths. The current core programmatic router is close to the
 - [x] SDL `OpenGLRenderer` can bind and update shaders inside a render callback.
   `NativeRenderShaderProbe` compares a repeated bitmap with a custom tint,
   inherited color, half alpha, and viewport reset against OpenFL 9.5.2.
-- [ ] **Owner builder2.** Cover callbacks for cached and filtered objects.
-  Connect `RenderEvent.RENDER_CAIRO` once the native software scene and Cairo
-  context are available.
+- [x] SDL delivers cached and filtered render callbacks inside cache draws and
+  delivers the cache owner's callback after compositing. The guarded
+  `NativeCachedRenderEventProbe` checks reuse, repaint, translation, callback
+  order, offscreen projections, and pixels passed through a filter.
+- [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
+  rendering and its Cairo context.
 
 ## 6. Display-list lifecycle events
 

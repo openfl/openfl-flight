@@ -6,6 +6,7 @@ import flight.SdlHostGlRenderState;
 import flight.SdlHostGlScene2DRenderProxies;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
+import openfl.events.RenderEvent;
 import openfl.display.DisplayObject;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
@@ -43,11 +44,15 @@ class FlightDesktopFilters
 
 	public function new() {}
 
-	public function prepareGl(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject):Bool
+	public function prepareGl(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject, renderEvents:Bool):Bool
 	{
-		collect(root, false);
+		collect(root, false, renderEvents);
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
 	}
+
+	#if openfl_flight_desktop_cached_render_events
+	public function renderEventCacheHandle():FilterHandle return handle;
+	#end
 
 	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
 	{
@@ -67,12 +72,14 @@ class FlightDesktopFilters
 		handle = null;
 	}
 
-	private function collect(source:DisplayObject, wgpu:Bool):Void
+	private function collect(source:DisplayObject, wgpu:Bool, renderEvents:Bool = false):Bool
 	{
-		if (source == null || !source.visible) return;
+		if (source == null || !source.visible) return false;
+		var containsEvents = renderEvents && source.hasEventListener(RenderEvent.RENDER_OPENGL);
 		if (source.__children != null)
 		{
-			for (child in source.__children) collect(child, wgpu);
+			for (child in source.__children)
+				if (collect(child, wgpu, renderEvents)) containsEvents = true;
 		}
 
 		var passes:Array<Dynamic> = null;
@@ -88,17 +95,25 @@ class FlightDesktopFilters
 				filter.__expandFlightBounds(extension);
 			}
 		}
-		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap) return;
+		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap) return containsEvents;
 		final matrix = source.cacheAsBitmapMatrix;
+		#if openfl_flight_desktop_cached_render_events
+		final raster = containsEvents && matrix == null ? source.transform.matrix : null;
+		#end
 		final packet = Bytes.ofString(haxe.Json.stringify({
 			passes: passes,
 			padding: [-extension.x, -extension.y, extension.width + extension.x, extension.height + extension.y],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]
+			#if openfl_flight_desktop_cached_render_events
+			, renderRevision: containsEvents ? source.__desktopCacheRevision : null
+			, raster: raster == null ? null : [raster.a, raster.b, raster.c, raster.d]
+			#end
 		}));
 		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;
 		if (handle == null) handle = FilterAbi.create();
 		FilterAbi.add(handle, source.__flightNode, data, packet.length);
 		bitmapCount = 0;
+		return containsEvents;
 	}
 
 	private function describe(filter:BitmapFilter):Dynamic

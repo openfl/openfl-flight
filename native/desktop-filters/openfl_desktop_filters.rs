@@ -1,9 +1,12 @@
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
 use std::sync::{Arc, RwLock};
 
 use crate::openfl_desktop_wgpu_filter::ShaderPipeline;
+use crate::openfl_desktop_scene::{dispatch_cached_render_event, render_event_failed, with_render_event_bake};
 use flight_sdk::effects::{EffectRef, EffectValue, create_bevel_effect, create_convolution_effect,
     create_drop_shadow_effect, create_inner_glow_effect, create_inner_shadow_effect,
     create_outer_glow_effect};
@@ -19,17 +22,17 @@ use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffe
     register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
 use flight_sdk::node::contract::AdjustmentRef;
-use flight_sdk::render::contract::RenderTargetDepth;
+use flight_sdk::render::contract::{RenderTargetDepth, dispose_render_proxy, register_render_cache_node_renderer};
 use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::*;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::*;
 use flight_sdk::texture::TextureColorSpace;
 use flight_sdk::{
-    Bitmap, Matrix, Node2DRef, NodeRef, Rectangle, Ref, RenderCache, RenderProxies2D, RenderState,
+    Bitmap, Matrix, Node2DRef, NodeRef, NodeRenderer, Rectangle, Ref, RenderCache, RenderProxies2D, RenderProxy2D, RenderState,
     RenderTargetClear, RenderTargetDescriptor, compute_node_root_local_bounds_rectangle,
     create_matrix, create_rectangle, create_render_cache, get_entity_id, get_node_children,
-    get_node_color_adjustments, get_node_local_matrix, inverse_matrix,
+    get_node_color_adjustments, get_node_local_matrix, get_node_parent, inverse_matrix,
     matrix_transform_rectangle, merge_rectangle, multiply_matrix, prepare_scene_2d_render,
     set_node_color_adjustments, set_render_proxy_adapter, use_render_cache,
 };
@@ -50,12 +53,14 @@ struct Request {
     passes: Vec<FilterPass>,
     padding: [f64; 4],
     matrix: Option<Matrix>,
+    render_signature: Option<Vec<u8>>,
 }
 
 struct Entry {
     node: NodeRef,
     cache: Ref<RenderCache>,
     bounds: Rectangle,
+    rendered: Rc<RefCell<Option<GlBakeSignature>>>,
 }
 
 #[derive(Default)]
@@ -64,6 +69,7 @@ struct Filters {
     bitmaps: Vec<Option<Ref<Bitmap>>>,
     entries: HashMap<u64, Entry>,
     gl_scratch: [Option<GlTextureRenderTarget>; 3],
+    gl_deferred: HashMap<u64, GlDeferredBake>,
     wgpu_scratch: [Option<Ref<WgpuTextureRenderTarget>>; 3],
     gl_pool: Option<GlTextureRenderTargetPool>,
     wgpu_pool: Option<WgpuRenderTargetPool>,
@@ -78,6 +84,32 @@ struct CacheGeometry {
     transform: Matrix,
     placement: Matrix,
     bounds: Rectangle,
+}
+
+#[derive(PartialEq)]
+struct GlBakeSignature {
+    options: Vec<u8>,
+    width: f64,
+    height: f64,
+}
+
+struct GlDeferredBake {
+    request: Request,
+    geometry: CacheGeometry,
+    target: Rc<RefCell<GlTextureRenderTarget>>,
+    cache: Ref<RenderCache>,
+    rendered: Rc<RefCell<Option<GlBakeSignature>>>,
+    signature: GlBakeSignature,
+}
+
+#[derive(Default)]
+struct GlDeferredFrame {
+    pending: HashMap<u64, GlDeferredBake>,
+    error: Option<String>,
+}
+
+thread_local! {
+    static DEFERRED_GL_FRAME: RefCell<GlDeferredFrame> = RefCell::new(GlDeferredFrame::default());
 }
 
 struct Displacement {
@@ -637,7 +669,8 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
         let [a, b, c, d, x, y] = std::array::from_fn(|i| number(&values[i]));
         create_matrix(a, b, c, d, x, y)
     });
-    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix });
+    let render_signature = value["renderRevision"].is_number().then(|| data.to_vec());
+    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, render_signature });
 }
 
 fn node_id(node: &NodeRef) -> u64 {
@@ -724,6 +757,7 @@ fn register_cache(entries: &mut HashMap<u64, Entry>, request: &Request, shape: &
         node: request.node.clone(),
         cache: Arc::new(RwLock::new(create_render_cache())),
         bounds: shape.bounds.clone(),
+        rendered: Rc::new(RefCell::new(None)),
     });
     entry.bounds = shape.bounds.clone();
     entry.cache.write().unwrap().transform = shape.placement.clone();
@@ -758,14 +792,128 @@ fn gl_bake(
     ended
 }
 
+fn bake_gl_request(
+    state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>, request: &Request,
+    size: &CacheGeometry, target: &GlTextureRenderTarget, slots: &mut [Option<GlTextureRenderTarget>; 3],
+    pool: &mut GlTextureRenderTargetPool,
+) -> Result<(), String> {
+    if request.passes.is_empty() {
+        return gl_bake(state, proxies, request, size, target);
+    }
+    let [source_slot, scratch_slot, temp_slot] = slots;
+    let source = gl_scratch(state, source_slot, size, Some(RenderTargetDepth::DepthStencil))?;
+    gl_bake(state, proxies, request, size, source)?;
+    let scratch = if request.passes.len() > 1 { Some(gl_scratch(state, scratch_slot, size, None)?) } else { None };
+    let temp = if request.passes.iter().any(|pass| matches!(pass, FilterPass::Blur { .. })) {
+        Some(gl_scratch(state, temp_slot, size, None)?)
+    } else { None };
+    with_gl_render_state(state, |state| -> Result<(), String> {
+        let mut input = source;
+        for (index, pass) in request.passes.iter().enumerate() {
+            let output = if (request.passes.len() - index) % 2 == 1 { target } else { scratch.unwrap() };
+            clear_gl_render_target(output, &clear());
+            match pass {
+                FilterPass::Blur { x, y } => {
+                    let temp = temp.unwrap();
+                    clear_gl_render_target(temp, &clear());
+                    apply_gaussian_blur_to_gl(state, input, output, temp, &GlGaussianBlurOptions {
+                        blur_x: Some(*x), blur_y: Some(*y),
+                    })?;
+                }
+                FilterPass::ColorMatrix(matrix) => apply_color_matrix_pass_to_gl(state, input, output, matrix)?,
+                FilterPass::Displacement(filter) => filter.draw_gl(state, input, output, size)?,
+                FilterPass::Shader(shader) => shader.draw(&mut GlEffectContext {
+                    state, source: input, dest: output, pool, scene_depth_texture: None, scene_velocity_texture: None,
+                })?,
+                FilterPass::Effect(effect) => {
+                    let effect = effect.read().unwrap();
+                    let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
+                        .ok_or_else(|| "Flight could not find the requested GL filter".to_owned())?;
+                    run(&mut GlEffectContext {
+                        state, source: input, dest: output, pool,
+                        scene_depth_texture: None, scene_velocity_texture: None,
+                    }, &*effect)?;
+                }
+            }
+            input = output;
+        }
+        Ok(())
+    })
+}
+
+pub(crate) unsafe fn with_deferred_gl_bakes(filters: *mut c_void, draw: impl FnOnce()) -> bool {
+    let pending = (unsafe { filters.cast::<Filters>().as_mut() })
+        .map(|filters| std::mem::take(&mut filters.gl_deferred)).unwrap_or_default();
+    let previous = DEFERRED_GL_FRAME.replace(GlDeferredFrame { pending, error: None });
+    draw();
+    let frame = DEFERRED_GL_FRAME.replace(previous);
+    if let Some(error) = frame.error {
+        eprintln!("Flight desktop filters: {error}");
+        return false;
+    }
+    true
+}
+
+static GL_RENDER_EVENT_CACHE_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
+    format: None,
+    create_data: GL_RENDER_CACHE_RENDERER.create_data,
+    destroy_data: None,
+    is_dirty: None,
+    submit: submit_render_event_cache,
+};
+
+fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
+    if render_event_failed() { return; }
+    let deferred = DEFERRED_GL_FRAME.with_borrow_mut(|frame| frame.pending.remove(&node_id(&proxy.source)));
+    if let Some(deferred) = deferred {
+        if let Err(error) = render_deferred_gl_cache(state, deferred) {
+            DEFERRED_GL_FRAME.with_borrow_mut(|frame| { frame.error.get_or_insert(error); });
+            return;
+        }
+    }
+    (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
+    dispatch_cached_render_event(state, proxy);
+}
+
+fn render_deferred_gl_cache(state: &mut GlRenderState, deferred: GlDeferredBake) -> Result<(), String> {
+    flush_gl_quad_batch_writer(state);
+    let pass = get_gl_current_render_pass(state);
+    let mut proxies = RenderProxies2D::default();
+    let mut slots = [None, None, None];
+    let mut pool = create_gl_texture_render_target_pool();
+    let result = with_gl_render_state(state, |state| {
+        // The enclosing clip is applied when compositing the cache, in the enclosing viewport.
+        state.gl_runtime.borrow_mut().current_scissor_rect = None;
+        set_render_proxy_adapter(state, &deferred.request.node, None);
+        let result = with_render_event_bake(node_id(&deferred.request.node), || {
+            bake_gl_request(state, &mut proxies, &deferred.request, &deferred.geometry,
+                &deferred.target.borrow(), &mut slots, &mut pool)
+        });
+        use_render_cache(state, &deferred.request.node, deferred.cache);
+        result
+    });
+    state.gl_runtime.borrow_mut().current_pass = pass;
+    let sources: Vec<_> = proxies.entries.iter().flatten().map(|proxy| proxy.source.clone()).collect();
+    for source in sources { dispose_render_proxy(state, &mut proxies, &source); }
+    for target in slots.iter_mut().flatten() { destroy_gl_texture_render_target(target); }
+    destroy_gl_texture_render_target_pool(&mut pool);
+    if result.is_ok() && !render_event_failed() {
+        deferred.rendered.replace(Some(deferred.signature));
+    } else {
+        deferred.rendered.replace(None);
+    }
+    result
+}
+
 fn prepare_gl(
     filters: &mut Filters, state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>,
 ) -> Result<(), String> {
     let pending = std::mem::take(&mut filters.pending);
+    filters.gl_deferred.clear();
     let release = |state: &mut GlRenderState, cache: &RenderCache| release_gl_render_cache(state, cache);
     expire(state, &mut filters.entries, &pending, release);
     if filters.gl_pool.is_none() {
-        enable_gl_render_cache(state);
+        register_render_cache_node_renderer(state, &GL_RENDER_EVENT_CACHE_RENDERER);
         register_gl_bevel_effect(state);
         register_gl_convolution_effect(state);
         register_gl_drop_shadow_effect(state);
@@ -776,61 +924,38 @@ fn prepare_gl(
     let pool = filters.gl_pool.get_or_insert_with(create_gl_texture_render_target_pool);
     // SAFETY: the SDL FFI resolver requires the state to have its context current.
     let limit = f64::from(unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) });
-    let [source_slot, scratch_slot, temp_slot] = &mut filters.gl_scratch;
-    for request in pending {
+    let mut dirty_ancestors = HashSet::new();
+    for mut request in pending {
+        let id = node_id(&request.node);
         let Some(size) = geometry(&request, &filters.entries, limit) else {
-            if let Some(entry) = filters.entries.remove(&node_id(&request.node)) {
+            if let Some(entry) = filters.entries.remove(&id) {
                 remove_cache(state, entry, release);
             }
             continue;
         };
         let cache = register_cache(&mut filters.entries, &request, &size);
         let target = ensure_gl_render_cache_target(state, &cache.read().unwrap(), size.width, size.height);
-        set_render_proxy_adapter(state, &request.node, None);
-        if request.passes.is_empty() {
-            gl_bake(state, proxies, &request, &size, &target.borrow())?;
-        } else {
-            let source = gl_scratch(state, source_slot, &size, Some(RenderTargetDepth::DepthStencil))?;
-            gl_bake(state, proxies, &request, &size, source)?;
-            let scratch = if request.passes.len() > 1 { Some(gl_scratch(state, scratch_slot, &size, None)?) } else { None };
-            let temp = if request.passes.iter().any(|pass| matches!(pass, FilterPass::Blur { .. })) {
-                Some(gl_scratch(state, temp_slot, &size, None)?)
-            } else { None };
-            let target = target.borrow();
-            with_gl_render_state(state, |state| -> Result<(), String> {
-                let mut input = source;
-                for (index, pass) in request.passes.iter().enumerate() {
-                    let output = if (request.passes.len() - index) % 2 == 1 { &*target } else { scratch.unwrap() };
-                    clear_gl_render_target(output, &clear());
-                    match pass {
-                        FilterPass::Blur { x, y } => {
-                            let temp = temp.unwrap();
-                            clear_gl_render_target(temp, &clear());
-                            apply_gaussian_blur_to_gl(state, input, output, temp, &GlGaussianBlurOptions {
-                                blur_x: Some(*x), blur_y: Some(*y),
-                            })?;
-                        }
-                        FilterPass::ColorMatrix(matrix) => apply_color_matrix_pass_to_gl(state, input, output, matrix)?,
-                        FilterPass::Displacement(filter) => filter.draw_gl(state, input, output, &size)?,
-                        FilterPass::Shader(shader) => shader.draw(&mut GlEffectContext {
-                            state, source: input, dest: output, pool, scene_depth_texture: None, scene_velocity_texture: None,
-                        })?,
-                        FilterPass::Effect(effect) => {
-                            let effect = effect.read().unwrap();
-                            let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
-                                .ok_or_else(|| "Flight could not find the requested GL filter".to_owned())?;
-                            run(&mut GlEffectContext {
-                                state, source: input, dest: output, pool,
-                                scene_depth_texture: None, scene_velocity_texture: None,
-                            }, &*effect)?;
-                        }
-                    }
-                    input = output;
+        let rendered = filters.entries.get(&id).unwrap().rendered.clone();
+        if let Some(options) = request.render_signature.take() {
+            use_render_cache(state, &request.node, cache.clone());
+            let signature = GlBakeSignature { options, width: size.width, height: size.height };
+            if rendered.borrow().as_ref() != Some(&signature) || dirty_ancestors.contains(&id) {
+                rendered.replace(None);
+                let mut parent = get_node_parent(&request.node);
+                while let Some(node) = parent {
+                    if !dirty_ancestors.insert(node_id(&node)) { break; }
+                    parent = get_node_parent(&node);
                 }
-                Ok(())
-            })?;
+                filters.gl_deferred.insert(id, GlDeferredBake {
+                    request, geometry: size, target, cache, rendered, signature,
+                });
+            }
+        } else {
+            rendered.replace(None);
+            set_render_proxy_adapter(state, &request.node, None);
+            bake_gl_request(state, proxies, &request, &size, &target.borrow(), &mut filters.gl_scratch, pool)?;
+            use_render_cache(state, &request.node, cache);
         }
-        use_render_cache(state, &request.node, cache);
     }
     destroy_gl_texture_render_target_pool(pool);
     Ok(())
