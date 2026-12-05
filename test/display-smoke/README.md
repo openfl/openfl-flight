@@ -90,6 +90,17 @@ faces, UVT, texture wrapping, and the extent of a nonrepeating texture.
 The native capture also samples both axes at exact texel boundaries and the
 shared edge between two translucent textured faces.
 
+## Scale9 gradient stroke smoke
+
+Build `StageScale9GradientStrokeProbe` with `scripts/build-flight-app.mjs`.
+Run `check-browser.mjs` with the served URL and `--scale9-gradient-strokes`.
+Use `?canvas` and `?webgl` to select the browser render context.
+Run the native probe with `check-native-scale9-triangles.sh --gradient-strokes`
+under Xvfb on SDL and Winit.
+
+The fixture covers linear and radial padded strokes, linear repeat and
+rotated reflect strokes, and the bevel join at the first rectangle corner.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for

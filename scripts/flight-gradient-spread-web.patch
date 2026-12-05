@@ -24,7 +24,7 @@ diff --git a/packages/scene2d-canvas/src/canvasFillPattern.ts b/packages/scene2d
    const dx = x2 - x1;
    const dy = y2 - y1;
 
-@@ -153,7 +165,15 @@
+@@ -153,7 +165,18 @@
 
    octx.fillStyle = tiledGradient;
    octx.fillRect(0, 0, offscreen.width, offscreen.height);
@@ -32,10 +32,13 @@ diff --git a/packages/scene2d-canvas/src/canvasFillPattern.ts b/packages/scene2d
 +  const pattern = context.createPattern(offscreen, 'no-repeat');
 +  if (scale9) {
 +    setSmoothing(context, true);
-+    const cosine = Math.cos(Math.atan2(m.c, m.a));
-+    const halfWidth = (m.a / cosine) * GRADIENT_HALF;
-+    const halfHeight = (m.d / cosine) * GRADIENT_HALF;
-+    pattern?.setTransform({ e: m.tx - halfWidth, f: m.ty - halfHeight });
++    // The reference's extra pattern translation applies to fills only.
++    if (m.openflScale9Spread !== 'stroke') {
++      const cosine = Math.cos(Math.atan2(m.c, m.a));
++      const halfWidth = (m.a / cosine) * GRADIENT_HALF;
++      const halfHeight = (m.d / cosine) * GRADIENT_HALF;
++      pattern?.setTransform({ e: m.tx - halfWidth, f: m.ty - halfHeight });
++    }
 +  }
 +  return pattern;
  }

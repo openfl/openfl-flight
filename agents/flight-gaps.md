@@ -170,8 +170,8 @@ Flight-hx producer manifest.
 | [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
-| [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap independent `Graphics.drawPath` and `Graphics.drawTriangles` coordinates on a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke`, `StageScale9TriangleFixture` |
-| [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and pattern origin | `6a8cec1` | `PublicStageAppearanceWebSmoke` and `PublicAlternateRenderEventWebSmoke` |
+| [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap path and triangle coordinates and gradient paints on a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe` |
+| [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and the fill pattern origin | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9GradientStrokeProbe` |
 | [flight-shape-triangles-web.patch](../scripts/flight-shape-triangles-web.patch), [flight-shape-triangle-bounds-web.patch](../scripts/flight-shape-triangle-bounds-web.patch), [flight-canvas-triangles-web.patch](../scripts/flight-canvas-triangles-web.patch) | `shape/src/{shapeFill.ts,registerDefaultShapeBoundsCommands.ts}`, `scene2d-canvas/src/canvasShapeCommands.ts` | Support culling, local bounds, and solid or UV-mapped triangle fills | `6a8cec1` | `PublicStageAppearanceWebSmoke` and `PublicAlternateRenderEventWebSmoke` |
 | [flight-shader-filter-inputs-web.patch](../scripts/flight-shader-filter-inputs-web.patch) | `effects-gl/src/glCustomShaderEffect.ts` | Bind the named bitmap inputs supplied by a ShaderFilter | `6a8cec1` | `PublicStageWebSmoke` on Chromium |
 | [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
@@ -182,6 +182,7 @@ Flight-hx producer manifest.
 | [inherited-appearance.patch](../native/desktop-filters/inherited-appearance.patch) | `flight-render/src/{render_appearance.rs,enable_color_adjustments.rs}` | Inherit display blend modes and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [shape-triangles.patch](../native/desktop-graphics/shape-triangles.patch) | `flight-shape/src/{shape_fill.rs,shape_bounds.rs,scale9_shape_commands.rs}` | Keep triangle indices and UVs while remapping the vertices and resolving fill geometry | `6a8cec1` | `StageScale9TriangleFixture` in `PublicDesktopStageProbe` |
+| [closed-rectangles.patch](../native/desktop-graphics/closed-rectangles.patch) | `flight-shape/src/shape_fill.rs` | Close the rectangle contour so native rasterization strokes the first corner as a join | `6a8cec1` | `StageScale9GradientStrokeProbe` on SDL GLX/EGL and Winit |
 | [solid-mesh-color.patch](../native/desktop-graphics/solid-mesh-color.patch) | `flight-scene2d-{gl,wgpu}/src/*_color_adjustment_material_feature.rs` | Apply the solid Graphics offset transform in the native mesh shaders | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX/EGL and Winit |
 | [wgpu-shape-mesh-slots.patch](../native/desktop-graphics/wgpu-shape-mesh-slots.patch) | `flight-scene2d-wgpu/src/wgpu_shape_mesh.rs` | Keep dense buffer slots when nine-slice shrinking collapses a fill to an empty mesh | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/{types.rs,gl_clip_contours.rs}`, `flight-host-sdl/src/sdl_host.rs` | Clip masked geometry on SDL GL, including inside a `scrollRect` | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX and EGL |
@@ -385,10 +386,11 @@ and overrides and records the hook sequence with a test backend.
   `StageScale9GradientFixture` draws two gradients with opposite directions
   and samples the same border and center pixels as the guarded release.
 - Browser scale9 graphics keep the original gradient transform for linear
-  `REPEAT` and `REFLECT` fills. The Canvas rasterizer projects each tiled
-  gradient through that transform and applies the pattern's original origin
-  with smoothing. The native adapter maps both endpoints and pads the
-  gradient, matching the guarded Cairo capture for both spread methods.
+  `REPEAT` and `REFLECT` fills and strokes. The Canvas rasterizer projects each
+  tiled gradient through that transform with smoothing. Fills also apply the
+  pattern origin translation. The native adapter maps both endpoints and pads
+  the gradient, matching the guarded Cairo capture for both spread methods.
+  Gradient strokes reuse the fill endpoint and radial focal mapping.
 - Bitmap fills use the source and mapped fill bounds to scale their paint
   matrix and keep the source texture phase. The guarded OpenFL 9.5.2 captures
   clip nonrepeating paints on Canvas and WebGL and pad the texture edge on

@@ -1,12 +1,22 @@
 #!/bin/sh
 set -eu
 
+fixture_dir=$(dirname "$0")/../fixtures/display
+fixture=scale9-triangle-paint.json
+title='Stage scale9 triangle overlap'
+label='scale9 triangle paint'
+ready=OPENFL_TRIANGLE_OVERLAP_READY
+if [ "${1:-}" = --gradient-strokes ]; then
+  fixture=scale9-gradient-strokes.json
+  title='Stage scale9 gradient strokes'
+  label='scale9 gradient strokes'
+  ready=OPENFL_GRADIENT_STROKE_READY
+  shift
+fi
 if [ "$#" -eq 0 ]; then
   printf '%s\n' 'Supply the native probe command and its arguments.' >&2
   exit 2
 fi
-
-fixtures=$(dirname "$0")/../fixtures/display/scale9-triangle-paint.json
 work=$(mktemp -d)
 mkdir "$work/storage"
 SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
@@ -23,11 +33,11 @@ cleanup() {
 }
 trap cleanup EXIT
 for _ in $(seq 1 180); do
-  if grep -q '^OPENFL_TRIANGLE_OVERLAP_READY$' "$work/probe.log"; then break; fi
+  if grep -Fxq "$ready" "$work/probe.log"; then break; fi
   if ! kill -0 "$probe" 2>/dev/null; then break; fi
   sleep 0.05
 done
-if ! grep -q '^OPENFL_TRIANGLE_OVERLAP_READY$' "$work/probe.log"; then
+if ! grep -Fxq "$ready" "$work/probe.log"; then
   cat "$work/probe.log" >&2
   exit 1
 fi
@@ -36,7 +46,7 @@ window=
 for _ in $(seq 1 45); do
   window=$(xdotool search --onlyvisible --pid "$probe" | head -n 1)
   if [ -z "$window" ]; then
-    window=$(xdotool search --onlyvisible --name '^Stage scale9 triangle overlap$' | head -n 1)
+    window=$(xdotool search --onlyvisible --name "^$title\$" | head -n 1)
   fi
   if [ -n "$window" ]; then break; fi
   sleep 0.05
@@ -47,12 +57,12 @@ if [ -z "$window" ] || ! timeout 3s import -window "$window" "$work/frame.png"; 
   exit 1
 fi
 
-node --input-type=module - "$fixtures" "$work/frame.png" <<'JS'
+node --input-type=module - "$fixture_dir/$fixture" "$work/frame.png" "$label" <<'JS'
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const [, , fixture, frame] = process.argv;
+const [, , fixture, frame, label] = process.argv;
 const { desktop } = JSON.parse(readFileSync(fixture, 'utf8'));
 const format = desktop.samples.map(([x, y]) => `%[hex:p{${x},${y}}]`).join(' ');
 const pixels = execFileSync('convert', [frame, '-format', format, 'info:'], { encoding: 'utf8' })
@@ -65,5 +75,5 @@ for (const [index, [x, y, expected]] of desktop.samples.entries()) {
     `Pixel (${x}, ${y}) was ${actual}, expected ${expected}`);
 }
 console.log(JSON.stringify(pixels));
-console.log('PASS scale9 triangle paint');
+console.log(`PASS ${label}`);
 JS

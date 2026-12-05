@@ -723,8 +723,13 @@ private typedef GraphicsCommandRecord =
 		}
 		if (alphas.length < colors.length || ratios.length < colors.length) return;
 		__record("lineGradientStyle", [type, colors, alphas, ratios, matrix, spreadMethod, interpolationMethod, focalPointRatio]);
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightShape.appendShapeLineGradientStyle(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
+			cast matrix, cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
+		#else
 		FlightShape.appendShapeLineGradientStyle(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
 			cast spreadMethod, cast interpolationMethod, focalPointRatio);
+		#end
 	}
 
 	public function lineStyle(thickness:Null<Float> = null, color:Int = 0, alpha:Float = 1, pixelHinting:Bool = false,
@@ -739,8 +744,13 @@ private typedef GraphicsCommandRecord =
 		}
 		__record("lineStyle", [thickness, color, alpha, pixelHinting, scaleMode, caps, joints, miterLimit]);
 		if (thickness != null) __visible = true;
+		#if (js && flight_esm && flight >= "0.6.0")
+		FlightShape.appendShapeLineStyle(__flightShape, thickness, __colorToFlight(color), alpha, pixelHinting, cast (scaleMode : String),
+			cast (caps : String), cast (joints : String), miterLimit);
+		#else
 		FlightShape.appendShapeLineStyle(__flightShape, thickness, __colorToFlight(color), alpha, pixelHinting, cast scaleMode, cast caps, cast joints,
 			miterLimit);
+		#end
 	}
 
 	public function lineTo(x:Float, y:Float):Void
@@ -951,7 +961,7 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Shader paints and textured strokes need their own remap.
+		// Shader paints and bitmap strokes need their own remap.
 		for (record in __records)
 		{
 			switch (record.name)
@@ -960,11 +970,11 @@ private typedef GraphicsCommandRecord =
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
 					#end
-				case "drawTriangles":
+				case "drawTriangles", "lineGradientStyle":
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					return;
 					#end
-				case "beginShaderFill", "lineBitmapStyle", "lineGradientStyle": return;
+				case "beginShaderFill", "lineBitmapStyle": return;
 				default:
 			}
 		}
