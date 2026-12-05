@@ -41,7 +41,9 @@ class DesktopGamepadInput
 	{
 		if (handle == null) return;
 		GamepadAbi.poll(handle);
+		#if openfl_flight_desktop_joystick
 		pumpJoysticks();
+		#end
 		while (handle != null)
 		{
 			final length = readRecord(false);
@@ -60,6 +62,7 @@ class DesktopGamepadInput
 		}
 	}
 
+	#if openfl_flight_desktop_joystick
 	private function pumpJoysticks():Void
 	{
 		while (handle != null)
@@ -81,13 +84,15 @@ class DesktopGamepadInput
 			}
 		}
 	}
+	#end
 
 	private function readRecord(joystick:Bool):Int
 	{
 		while (true)
 		{
 			final destination = pointer(record);
-			final length = joystick ? GamepadAbi.readJoystick(handle, destination, record.length) : GamepadAbi.read(handle, destination, record.length);
+			final length = #if openfl_flight_desktop_joystick joystick ? GamepadAbi.readJoystick(handle, destination, record.length) : #end
+				GamepadAbi.read(handle, destination, record.length);
 			if (length <= record.length) return length;
 			record = Bytes.alloc(length);
 		}
@@ -99,7 +104,9 @@ class DesktopGamepadInput
 		GamepadAbi.detach(handle);
 		handle = null;
 		current = null;
+		#if openfl_flight_desktop_joystick
 		JoystickHost.publish(Reset);
+		#end
 		GamepadHost.reset();
 	}
 
@@ -133,8 +140,10 @@ private extern class GamepadAbi
 	#if hl @:hlNative("flight", "openfl_desktop_gamepad_read") #else @:native("openfl_read_desktop_gamepad") #end
 	static function read(handle:GamepadHandle, destination:RecordPointer, capacity:Int):Int;
 
+	#if openfl_flight_desktop_joystick
 	#if hl @:hlNative("flight", "openfl_desktop_joystick_read") #else @:native("openfl_read_desktop_joystick") #end
 	static function readJoystick(handle:GamepadHandle, destination:RecordPointer, capacity:Int):Int;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_gamepad_detach") #else @:native("openfl_detach_desktop_gamepad") #end
 	static function detach(handle:GamepadHandle):Void;

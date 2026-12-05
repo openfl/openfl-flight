@@ -85,6 +85,8 @@ class ExtraParamsMacro
 			if (!sys.FileSystem.exists(header))
 				Context.fatalError('Patched desktop Flight package is missing ${header}. Rebuild it using README.md.', Context.currentPos());
 			Compiler.define('openfl_flight_desktop_${feature}');
+			if (feature == "gamepad" && sys.io.File.getContent(header).indexOf("openfl_read_desktop_joystick(") != -1)
+				Compiler.define("openfl_flight_desktop_joystick");
 		}
 	}
 

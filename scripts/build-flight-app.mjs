@@ -47,8 +47,12 @@ try {
       args.push('-D', 'openfl_flight_desktop_filters');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_gamepad.h')))
+    const gamepadHeader = path.join(flight, 'native/include/openfl_desktop_gamepad.h');
+    if (existsSync(gamepadHeader)) {
       args.push('-D', 'openfl_flight_desktop_gamepad');
+      if (readFileSync(gamepadHeader, 'utf8').includes('openfl_read_desktop_joystick('))
+        args.push('-D', 'openfl_flight_desktop_joystick');
+    }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_keyboard.h')))
       args.push('-D', 'openfl_flight_desktop_keyboard');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_locale.h')))
