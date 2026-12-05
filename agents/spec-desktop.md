@@ -162,9 +162,11 @@ Legend:
   `NativeWindowDisplayStateEvent.DISPLAY_STATE_CHANGE`, using the previously
   observed state and respectively `MINIMIZED`, `MAXIMIZED`, or `NORMAL`. The
   9.5.2 source does not dispatch the AIR `DISPLAY_STATE_CHANGING` event.
-- [x] Programmatic `close()` sets a skip flag before requesting close, so it
-  does not dispatch cancellable `CLOSING`. A user/host close request dispatches
-  non-bubbling, cancelable `CLOSING`; prevention cancels the host request.
+- [x] `NativeWindow.close()` skips `CLOSING`. A window-manager close request
+  dispatches non-bubbling, cancelable `CLOSING` after the native pump returns.
+  `NativeWindowCloseRequestProbe` vetoes the first X11 request, observes a new
+  frame on the same window, then allows the next request to dispatch `CLOSE`
+  and `EXITING`. SDL GLX, SDL EGL, and Winit use the same OpenFL event path.
 - [x] On accepted close, owned children are popped and closed in reverse
   ownership order, the window becomes closed, it is removed from owner and
   application lists, and `CLOSE` is dispatched last. The adapter additionally

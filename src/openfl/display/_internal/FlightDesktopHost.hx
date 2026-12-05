@@ -68,6 +68,7 @@ class FlightDesktopHost
 	#end
 	#if openfl_flight_desktop_window
 	private var windowGeometry:FlightDesktopWindowGeometry;
+	private var canCloseWindow:Void->Bool;
 	#end
 	#if openfl_flight_desktop_gamepad
 	private var gamepads:DesktopGamepadInput;
@@ -172,6 +173,13 @@ class FlightDesktopHost
 		input.drain();
 		#if openfl_flight_desktop_window
 		input.events.updateFocus(isActive());
+		if (status == 0 && canCloseWindow != null)
+		{
+			while (windowCommand(FlightDesktopWindowCommand.TAKE_CLOSE_REQUEST))
+			{
+				if (canCloseWindow()) return false;
+			}
+		}
 		#end
 		return status == 0 && isOpen();
 	}
@@ -214,6 +222,11 @@ class FlightDesktopHost
 
 	public inline function windowCommand(command:FlightDesktopWindowCommand, first:Int = 0, second:Int = 0):Bool
 		return windowGeometry != null && windowGeometry.command(command, first, second);
+
+	public function listenForCloseRequests(canClose:Void->Bool):Void
+	{
+		if (windowCommand(FlightDesktopWindowCommand.WATCH_CLOSE_REQUESTS)) canCloseWindow = canClose;
+	}
 	#end
 
 	/** Selects the SDL context used by both native Context3D and the display-list pass. **/
@@ -312,6 +325,7 @@ class FlightDesktopHost
 			wgpuFrame = null;
 		}
 		#if openfl_flight_desktop_window
+		canCloseWindow = null;
 		if (windowGeometry != null)
 		{
 			windowGeometry.close();

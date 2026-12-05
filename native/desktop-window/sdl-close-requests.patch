@@ -1,0 +1,13 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -570,5 +570,9 @@
+ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailure> {
+     let sdl = sdl3::init().map_err(|error| failure(SdlHostFailureKind::Sdl, error))?;
++    // The host handles window close requests itself. SDL's additional quit event for the last
++    // window would exit the host even when a window close listener vetoes the request.
++    sdl3::hint::set_with_priority("SDL_QUIT_ON_LAST_WINDOW_CLOSE", "0", &sdl3::hint::Hint::Override);
++
+     let video = sdl
+         .video()
+         .map_err(|error| failure(SdlHostFailureKind::Video, error))?;

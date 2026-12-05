@@ -165,6 +165,9 @@ class NativeWindow extends EventDispatcher
 	@:noCompletion private var __active:Bool = false;
 	@:noCompletion private var __ownedWindows:Vector<NativeWindow> = new Vector();
 	@:noCompletion private var __skipClosingEvent:Bool = false;
+	#if openfl_flight_native_host
+	private var __dispatchingClosing:Bool = false;
+	#end
 
 	/**
 		Creates a new NativeWindow instance and a corresponding operating system
@@ -1158,7 +1161,23 @@ class NativeWindow extends EventDispatcher
 	}
 
 	#if openfl_flight_native_host
-	private function __desktopCanClose():Bool return __skipClosingEvent || dispatchEvent(new Event(Event.CLOSING, false, true));
+	private function __desktopCanClose():Bool
+	{
+		if (__skipClosingEvent) return true;
+		if (__dispatchingClosing) return false;
+		__dispatchingClosing = true;
+		try
+		{
+			final accepted = dispatchEvent(new Event(Event.CLOSING, false, true));
+			__dispatchingClosing = false;
+			return accepted;
+		}
+		catch (error:haxe.Exception)
+		{
+			__dispatchingClosing = false;
+			throw error;
+		}
+	}
 	#else
 	@:noCompletion private static function __createWindowShell(width:Int, height:Int):Window
 	{

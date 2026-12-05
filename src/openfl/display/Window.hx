@@ -346,6 +346,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			__desktopHost.input.events.subscribeFocus(__onDesktopFocus);
 			__sharedWindow = __makeSharedWindow(__desktopHost.input.events);
 			__desktopHost.input.window = __sharedWindow;
+			#if openfl_flight_desktop_window
+			__desktopHost.listenForCloseRequests(() -> stage?.nativeWindow?.__desktopCanClose() ?? true);
+			#end
 			#if openfl_flight_desktop_keyboard
 			__desktopHost.input.subscribeKeyboard(__onDesktopKeyboard);
 			#end

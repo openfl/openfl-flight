@@ -1,7 +1,9 @@
 use std::cell::RefCell;
 use std::ffi::{CString, c_char, c_void};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
-use flight_sdk::{AppLifecycleState, AppWindow, HostLifecycleCapability, HostWindowCapabilities, Ref, WindowBounds};
+use flight_sdk::{AppLifecycleState, AppUnsubscribe, AppWindow, HostLifecycleCapability, HostWindowCapabilities, Ref, WindowBounds};
 
 unsafe extern "C" {
     fn SDL_OpenURL(url: *const c_char) -> bool;
@@ -29,6 +31,12 @@ pub struct DesktopWindowGeometry {
     native_window: *const c_void,
     winit: bool,
     sdl_cursors: RefCell<[*mut c_void; 12]>,
+    close_requests: RefCell<Option<DesktopCloseRequests>>,
+}
+
+struct DesktopCloseRequests {
+    pending: Arc<AtomicU32>,
+    unsubscribe: AppUnsubscribe,
 }
 
 impl DesktopWindowGeometry {
@@ -52,6 +60,9 @@ impl DesktopWindowGeometry {
 
 impl Drop for DesktopWindowGeometry {
     fn drop(&mut self) {
+        if let Some(requests) = self.close_requests.get_mut().take() {
+            (requests.unsubscribe)();
+        }
         if self.winit {
             return;
         }
@@ -95,6 +106,7 @@ pub extern "C" fn openfl_desktop_window_geometry(
         let geometry = DesktopWindowGeometry {
             host, lifecycle, window: flight_sdk::create_app_window(), native_window: window, winit,
             sdl_cursors: RefCell::new([std::ptr::null_mut(); 12]),
+            close_requests: RefCell::new(None),
         };
         return Box::into_raw(Box::new(geometry));
     })
@@ -206,6 +218,26 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
             8 => (host.size_constraints.as_ref()?.set_maximum_size)(window, first as f32, second as f32),
             9 => (host.size_constraints.as_ref()?.set_resizable.as_ref()?)(window, first != 0),
             10 => if !geometry.set_cursor(first) { return None; },
+            11 => {
+                let mut requests = geometry.close_requests.borrow_mut();
+                if requests.is_none() {
+                    let subscribe = host.lifecycle.as_ref()?.subscribe_close.as_ref()?;
+                    let pending = Arc::new(AtomicU32::new(0));
+                    let queued = pending.clone();
+                    // Hold the native close until OpenFL can offer it to listeners outside the pump.
+                    let unsubscribe = subscribe(Arc::new(move || {
+                        let _ = queued.fetch_update(Ordering::Relaxed, Ordering::Relaxed,
+                            |count| Some(count.saturating_add(1)));
+                        true
+                    }), Arc::new(|| {}));
+                    *requests = Some(DesktopCloseRequests { pending, unsubscribe });
+                }
+            }
+            12 => {
+                let requests = geometry.close_requests.borrow();
+                requests.as_ref()?.pending.fetch_update(Ordering::Relaxed, Ordering::Relaxed,
+                    |count| count.checked_sub(1)).ok()?;
+            }
             _ => return None,
         }
         return Some(());

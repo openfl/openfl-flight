@@ -109,6 +109,11 @@ last `CLOSE`, a canceled `EXITING`, `autoExit` disabled in a `CLOSE` listener,
 and rendering a replacement window after a veto. The application runs timers
 while it has no windows in the three cases that suppress automatic exit.
 
+Build `NativeWindowCloseRequestProbe` for the desktop SDK and run it under Xvfb
+with `check-native-window-close-request.sh`. The driver uses Xlib to send two
+real window-manager close requests. The first can be vetoed and leaves the
+window rendering. The second closes the window and exits the application.
+
 ## SDL and Winit gamepad smoke
 
 Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the
