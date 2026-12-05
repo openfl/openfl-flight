@@ -666,6 +666,12 @@ and overrides and records the hook sequence with a test backend.
   multiplication. `NativeCairoFilterProbe` checks a blur followed by a
   color matrix, glow over translucent content, and shadows with positive
   and negative offsets in both window and BitmapData renders.
+- Cairo draws `SimpleButton` through its current visual state and clips
+  both that visual and the button's callback with the button's mask. The
+  software frame tracks changes to this private render child directly. The
+  button probe compares clipped pixels and callback matrices with OpenFL
+  9.5.2 and checks idle redraws.
+  Buttons with their own cache or filters use Flight's regular scene path.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

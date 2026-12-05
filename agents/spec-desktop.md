@@ -105,9 +105,10 @@ Legend:
   `NativeSecondaryWindowsProbe` verifies distinct Stage pixels and local
   clicks, closing an owned child with its owner, and keeping the unrelated
   window running until it closes and the application exits.
-- [ ] **Owner builder2.** The reference selects a software rendering context
-  for secondary windows. The packaged host currently renders them using its
-  selected SDL GL or Winit WGPU backend.
+- [x] Secondary windows request a software context. `NativeCairoStageProbe`
+  checks that the host exposes Cairo and matches OpenFL 9.5.2 pixels and
+  callback matrices for supported display lists on SDL and Winit. The host
+  presents the Cairo image through its selected Flight backend.
 - [x] A window's `type` remains `NORMAL` even when a different option is
   supplied. The desktop fixture uses `UTILITY` to exercise this case.
 - [x] Construction installs the stage's `nativeWindow`, appends to

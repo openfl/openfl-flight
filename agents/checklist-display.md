@@ -556,6 +556,10 @@ Legend:
   objects are render children rather than public display-list children; making
   one current detaches it from any ordinary parent, propagates stage state, and
   replaces the prior Flight visual.
+- [x] Native Cairo draws the current visual under the button's mask before
+  dispatching the button's render callback. `NativeCairoSimpleButtonProbe`
+  checks callback order and clipping on Stage and in `BitmapData.draw`, plus
+  software window redraws after an in-place edit, move or state replacement.
 - [x] Replacing a state immediately changes the current state only when the
   current state was the old value. Current and detached hit-state stage and
   transform propagation are handled separately.

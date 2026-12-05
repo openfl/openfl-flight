@@ -18,6 +18,7 @@ import openfl.display.DisplayObjectContainer;
 import openfl.display.Graphics;
 #end
 import openfl.display.Shape;
+import openfl.display.SimpleButton;
 import openfl.display.Stage;
 import openfl.display.StageQuality;
 import openfl.events.RenderEvent;
@@ -39,7 +40,7 @@ private typedef CairoBitmapRevision =
 }
 #end
 
-private typedef CairoMaskRevision =
+private typedef CairoDisplayRevision =
 {
 	final revision:Int;
 	final matrix:Matrix;
@@ -51,17 +52,17 @@ private typedef CairoMaskRevision =
 @:access(openfl.display.DisplayObject)
 class FlightCairoInputs
 {
-	private final masks = new ObjectMap<DisplayObject, CairoMaskRevision>();
+	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
 	#end
 
 	public function new() {}
 
-	public function recordMask(mask:DisplayObject):Void
+	public function recordDisplayObject(object:DisplayObject):Void
 	{
-		if (!masks.exists(mask))
-			masks.set(mask, {revision: mask.__desktopCacheRevision, matrix: mask.__getRenderTransform()});
+		if (!displayObjects.exists(object))
+			displayObjects.set(object, {revision: object.__desktopCacheRevision, matrix: object.__getRenderTransform()});
 	}
 
 	#if openfl_flight_desktop_bitmap_version
@@ -74,8 +75,8 @@ class FlightCairoInputs
 
 	public function include(other:FlightCairoInputs):Void
 	{
-		for (mask => revision in other.masks)
-			if (!masks.exists(mask)) masks.set(mask, revision);
+		for (object => revision in other.displayObjects)
+			if (!displayObjects.exists(object)) displayObjects.set(object, revision);
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
@@ -84,8 +85,8 @@ class FlightCairoInputs
 
 	public function hasChanged():Bool
 	{
-		for (mask => revision in masks)
-			if (mask.__desktopCacheRevision != revision.revision || !mask.__getRenderTransform().equals(revision.matrix)) return true;
+		for (object => revision in displayObjects)
+			if (object.__desktopCacheRevision != revision.revision || !object.__getRenderTransform().equals(revision.matrix)) return true;
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
 			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
@@ -118,6 +119,7 @@ typedef FlightCairoCache =
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.Graphics)
+@:access(openfl.display.SimpleButton)
 #if openfl_flight_desktop_bitmap_version
 @:access(openfl.display.Shader)
 #end
@@ -292,11 +294,13 @@ class FlightCairoBitmapDraw
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
 		if (stageFrame && (source.shader != null || source.opaqueBackground != null)) return DRAW_UNSUPPORTED;
+		final button = Std.downcast(source, SimpleButton);
 		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
-			!(source is Bitmap || source is DisplayObjectContainer || source is Shape))
+			!(source is Bitmap || source is DisplayObjectContainer || source is Shape || button != null))
 			return DRAW_UNSUPPORTED;
 		if (source.cacheAsBitmap)
 		{
+			if (button != null) return DRAW_UNSUPPORTED;
 			if (!cached)
 			{
 				var parent:DisplayObject = source.parent;
@@ -315,6 +319,18 @@ class FlightCairoBitmapDraw
 			source.shader != null || source.opaqueBackground != null || hasColorTransform(source)))
 			return DRAW_UNSUPPORTED;
 		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
+		if (button != null)
+		{
+			final current = button.__currentState;
+			if (current == null || button.alpha <= 0) return DRAW_WITHOUT_EVENTS;
+			final owner = flight.Node.getNodeParent(current.__flightNode);
+			final attached = flight.FlightNode.same(owner, button.__flightNode);
+			flight.FlightNode.freeNullable(owner);
+			if (!attached) return DRAW_UNSUPPORTED;
+			if (Type.getClass(current) == DisplayObject) return state;
+			final currentState = inspect(current, false, stageFrame, cached);
+			return currentState == DRAW_WITHOUT_EVENTS ? state : currentState;
+		}
 		if (source.__children != null)
 		{
 			for (child in source.__children)
@@ -349,7 +365,22 @@ class FlightCairoBitmapDraw
 		final scrollRect = source.__scrollRect;
 		final mask = cacheRoot ? null : source.__mask;
 		final maskMatrix = mask == null ? null : getMaskMatrix(mask);
-		if (inputs != null && mask != null) inputs.recordMask(mask);
+		if (inputs != null && mask != null) inputs.recordDisplayObject(mask);
+		final button = Std.downcast(source, SimpleButton);
+		if (button != null)
+		{
+			final current = button.__currentState;
+			if (current == null || alpha <= 0) return;
+			if (inputs != null) inputs.recordDisplayObject(current);
+			if (Type.getClass(current) != DisplayObject)
+			{
+				pushClips(scrollRect, matrix, mask, maskMatrix);
+				drawChild(current, matrix, alpha, blend);
+				popClips(scrollRect, mask);
+			}
+			drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
+			return;
+		}
 		final cached = !cacheRoot && source.cacheAsBitmap && drawCache(source, matrix, alpha, blend, mask, maskMatrix);
 		#if openfl_flight_desktop_graphics_raster
 		if (!cached && source.__graphics != null && source.__graphics.__visible)
@@ -373,26 +404,32 @@ class FlightCairoBitmapDraw
 				renderer.__setBlendMode(NORMAL);
 			}
 		}
-		if (source.hasEventListener(RenderEvent.RENDER_CAIRO))
-		{
-			renderer.__setBlendMode(blend);
-			pushClips(scrollRect, matrix, mask, maskMatrix);
-			renderer.__renderEvent(source, matrix);
-			popClips(scrollRect, mask);
-		}
+		drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 		if (!cached && source.__children != null)
 		{
 			pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
-			{
-				if (!child.visible || child.alpha <= 0 || child.__isMask) continue;
-				final childMatrix = child.__transform.clone();
-				childMatrix.concat(matrix);
-				scrollTransform(childMatrix, child.__scrollRect);
-				drawNode(child, childMatrix, alpha * child.alpha, blend);
-			}
+				drawChild(child, matrix, alpha, blend);
 			popClips(scrollRect, mask);
 		}
+	}
+
+	private function drawChild(child:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode):Void
+	{
+		if (!child.visible || child.alpha <= 0 || child.__isMask) return;
+		final childMatrix = child.__transform.clone();
+		childMatrix.concat(matrix);
+		scrollTransform(childMatrix, child.__scrollRect);
+		drawNode(child, childMatrix, alpha * child.alpha, blend);
+	}
+
+	private function drawEvent(source:DisplayObject, matrix:Matrix, blend:BlendMode, scrollRect:Rectangle, mask:DisplayObject, maskMatrix:Matrix):Void
+	{
+		if (!source.hasEventListener(RenderEvent.RENDER_CAIRO)) return;
+		renderer.__setBlendMode(blend);
+		pushClips(scrollRect, matrix, mask, maskMatrix);
+		renderer.__renderEvent(source, matrix);
+		popClips(scrollRect, mask);
 	}
 
 	private function drawCache(source:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, mask:DisplayObject, maskMatrix:Matrix):Bool
