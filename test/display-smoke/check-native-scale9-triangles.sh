@@ -18,6 +18,12 @@ elif [ "${1:-}" = --bitmap-strokes ]; then
   label='scale9 bitmap strokes'
   ready=OPENFL_BITMAP_STROKE_READY
   shift
+elif [ "${1:-}" = --shader-fills ]; then
+  fixture=scale9-shader-fills.json
+  title='Stage scale9 shader fills'
+  label='scale9 shader fills'
+  ready=OPENFL_SHADER_FILL_READY
+  shift
 fi
 if [ "$#" -eq 0 ]; then
   printf '%s\n' 'Supply the native probe command and its arguments.' >&2

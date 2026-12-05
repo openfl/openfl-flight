@@ -111,6 +111,15 @@ under Xvfb on SDL and Winit. The fixture covers translated bitmap strokes,
 repeat and edge handling, drawing bounds away from the origin, multiple
 contours, and a paint change.
 
+## Scale9 shader fill smoke
+
+Build `StageScale9ShaderFillProbe` with `scripts/build-flight-app.mjs`.
+Run `check-browser.mjs` with the served URL and `--scale9-shader-fills`.
+Use `?canvas` and `?webgl` to select the browser render context.
+Run the native probe with `check-native-scale9-triangles.sh --shader-fills`
+under Xvfb on SDL and Winit. The fixture covers repeated and clamped shader
+inputs, copying Graphics with textured triangles, and a shader without inputs.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for

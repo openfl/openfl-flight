@@ -229,13 +229,17 @@ fn scale9_fill_bounds(mut commands: &[ShapeCommandToken]) -> Option<Rectangle> {
     (get_path_bounds(&path, &mut bounds) && bounds.width > 0.0 && bounds.height > 0.0).then_some(bounds)
 }
 
-fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &mut [ShapeCommandToken], bounds: &Rectangle) -> Option<Matrix> {
-    let ShapeCommandToken::Texture(texture) = source.get(2)? else { return None; };
+fn texture_size(token: &ShapeCommandToken) -> Option<(f64, f64)> {
+    let ShapeCommandToken::Texture(texture) = token else { return None; };
     let bitmap_source = get_texture_source(&*texture.read().ok()?)?;
     let pixels = bitmap_source.read().ok()?;
     let bitmap = (&*pixels as &dyn Any).downcast_ref::<Bitmap>()?;
     let (width, height) = (f64::from(bitmap.width), f64::from(bitmap.height));
-    if width == 0.0 || height == 0.0 { return None; }
+    (width > 0.0 && height > 0.0).then_some((width, height))
+}
+
+fn map_scale9_bitmap_fill(source: &[ShapeCommandToken], mapped: &mut [ShapeCommandToken], bounds: &Rectangle) -> Option<Matrix> {
+    let (width, height) = texture_size(source.get(2)?)?;
     map_scale9_triangle_uvs(&mut mapped[4..], bounds.width.trunc() / width, bounds.height.trunc() / height);
     let before = scale9_fill_bounds(&source[4..])?;
     let after = scale9_fill_bounds(&mapped[4..])?;
@@ -350,15 +354,30 @@ fn map_scale9_bitmap_stroke(matrix: &ShapeCommandToken, mut commands: &[ShapeCom
 
 fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper, bounds: &Rectangle,
     stroke_origin: (f64, f64)) {
-    let mut start = None;
+    let mut start: Option<(usize, bool)> = None;
     let mut fills = Vec::new();
     let mut index = 0;
     while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = &source[index..] {
         let end = index + 2 + *count as usize;
         if end > source.len() { return; }
         if matches!(name.as_str(), "beginFill" | "beginTextureFill" | "beginGradientFill" | "endFill") {
-            if let Some(begin) = start.take() { fills.push(begin..index); }
-            if name == "beginTextureFill" && *count == 2.0 { start = Some(index); }
+            if let Some((begin, shader)) = start.take() { fills.push((begin..index, shader)); }
+            if name == "beginTextureFill" && *count == 2.0 { start = Some((index, false)); }
+        }
+        if name == "beginFill" && *count == 3.0 {
+            // Shader fills use their captured first bitmap input on the software path.
+            let fallback = &source[index + 4];
+            if let ShapeCommandToken::Texture(texture) = fallback {
+                mapped[index] = ShapeCommandToken::String("beginTextureFill".into());
+                mapped[index + 2] = ShapeCommandToken::Texture(texture.clone());
+                mapped[index + 3] = ShapeCommandToken::Null;
+                mapped[index + 4] = ShapeCommandToken::Boolean(true);
+                start = Some((index, true));
+            } else {
+                mapped[index + 2] = ShapeCommandToken::Number(255.0);
+                let opaque = matches!(fallback, ShapeCommandToken::Boolean(true));
+                mapped[index + 3] = ShapeCommandToken::Number(if opaque { 1.0 } else { 0.0 });
+            }
         }
         if name == "lineTextureStyle" && *count == 2.0 {
             let matrix = &source[index + 3];
@@ -389,9 +408,13 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
         }
         index = end;
     }
-    if let Some(begin) = start { fills.push(begin..index); }
-    for fill in fills.into_iter().rev() {
-        if let Some(matrix) = map_scale9_bitmap_fill(&source[fill.clone()], &mut mapped[fill.clone()], bounds) {
+    if let Some((begin, shader)) = start { fills.push((begin..index, shader)); }
+    for (fill, shader) in fills.into_iter().rev() {
+        if shader {
+            if let Some((width, height)) = texture_size(&source[fill.start + 4]) {
+                map_scale9_triangle_uvs(&mut mapped[fill.start + 5..fill.end], bounds.width.trunc() / width, bounds.height.trunc() / height);
+            }
+        } else if let Some(matrix) = map_scale9_bitmap_fill(&source[fill.clone()], &mut mapped[fill.clone()], bounds) {
             mapped[fill.start + 1] = ShapeCommandToken::Number(3.0);
             mapped[fill.start + 3] = ShapeCommandToken::Matrix(matrix);
             // The native reference extends a nonrepeating scale9 paint at the edge.

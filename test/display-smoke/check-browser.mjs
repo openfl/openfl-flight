@@ -42,6 +42,7 @@ const scale9Paint = new Map([
   ['--scale9-triangle-paint', { label: 'scale9 triangle paint', ready: 'triangleOverlap', fixture: 'scale9-triangle-paint.json' }],
   ['--scale9-gradient-strokes', { label: 'scale9 gradient strokes', ready: 'gradientStroke', fixture: 'scale9-gradient-strokes.json' }],
   ['--scale9-bitmap-strokes', { label: 'scale9 bitmap strokes', ready: 'bitmapStroke', fixture: 'scale9-bitmap-strokes.json' }],
+  ['--scale9-shader-fills', { label: 'scale9 shader fills', ready: 'shaderFill', fixture: 'scale9-shader-fills.json' }],
 ]).get(process.argv[3]);
 const textFieldCommit = process.argv[3] === '--text-field-commit';
 const embeddedFont = process.argv[3] === '--embedded-font';

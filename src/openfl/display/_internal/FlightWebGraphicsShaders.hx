@@ -205,12 +205,7 @@ class FlightWebGraphicsShaders
 	public static function copyScale9(source:FlightShape, dest:FlightShape):Void
 	{
 		final paint = paints.get(source);
-		if (paint == null) return;
-		if (paint.fragment != BITMAP_FRAGMENT)
-		{
-			copy(source, dest, false);
-			return;
-		}
+		if (paint == null || paint.fragment != BITMAP_FRAGMENT) return;
 		final repeat = paint.texture.sampler.wrapU == "repeat";
 		final before = new Rectangle();
 		final after = new Rectangle();

@@ -30,7 +30,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
  import { resolveCanvasTextureWindowSource } from './canvasTextureWindowSource.ts';
 
  export const canvasBeginTextureFill: CanvasShapeCommand<'beginTextureFill'> = {
-@@ -282,6 +286,84 @@ export const canvasDrawPath: CanvasShapeCommand<'drawPath'> = {
+@@ -282,6 +286,89 @@ export const canvasDrawPath: CanvasShapeCommand<'drawPath'> = {
    },
  };
 
@@ -44,7 +44,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
 +    const uvt = buf[start + 2] as readonly number[] | null;
 +    const bitmap = state.bitmapSrc;
 +    if (uvt !== null && bitmap === null) return;
-+    const useGraphicsBounds = buf[start - 1] === 6;
++    const useGraphicsBounds = (buf[start - 1] as number) >= 6;
 +    const width = useGraphicsBounds ? buf[start + 4] as number : state.bitmapW;
 +    const height = useGraphicsBounds ? buf[start + 5] as number : state.bitmapH;
 +    const surface = useGraphicsBounds && width > 0 && height > 0
@@ -53,9 +53,14 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
 +    const image = surface === null ? bitmap : getSurfaceHandle(surface) as CanvasImageSource;
 +
 +    try {
-+      if (surface !== null) {
-+        surface.context.fillStyle = state.fillStyle;
-+        surface.context.fillRect(0, 0, width, height);
++      if (surface !== null && bitmap !== null) {
++        const pattern = buf[start - 1] === 7
++          ? surface.context.createPattern(bitmap, buf[start + 6] ? 'repeat' : 'no-repeat')
++          : state.fillStyle;
++        if (pattern !== null) {
++          surface.context.fillStyle = pattern;
++          surface.context.fillRect(0, 0, width, height);
++        }
 +      }
 +      context.fillStyle = state.fillStyle;
 +      forEachShapeTriangle(buf as ShapeCommandToken[], start, (vertices, a, b, c) => {
@@ -115,7 +120,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
  export const canvasDrawRectangle: CanvasShapeCommand<'drawRectangle'> = {
    fillBounds: defaultShapeBoundsDrawRectangle,
    key: 'drawRectangle',
-@@ -370,9 +452,23 @@
+@@ -370,9 +457,23 @@
    key: 'lineTextureStyle',
    strokeBounds: null,
    draw(context, state, buf, i) {
@@ -139,7 +144,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
        state.strokeStyle = pattern;
        state.hasStroke = true;
      }
-@@ -484,6 +580,7 @@ export const canvasShapeCommands: CanvasShapeCommand<any>[] = [
+@@ -484,6 +585,7 @@ export const canvasShapeCommands: CanvasShapeCommand<any>[] = [
    canvasDrawPath,
    canvasDrawRectangle,
    canvasDrawRoundedRectangle,

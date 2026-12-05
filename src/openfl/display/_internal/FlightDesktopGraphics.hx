@@ -2,6 +2,7 @@ package openfl.display._internal;
 
 #if openfl_flight_native_host
 import haxe.io.Bytes;
+import openfl.display.BitmapData;
 import openfl.display.CapsStyle;
 import openfl.display.GradientType;
 import openfl.display.GraphicsPathWinding;
@@ -126,6 +127,13 @@ class FlightDesktopGraphics
 
 	public static inline function bitmapPaint(shape:DisplayNode, bitmap:flight.Bitmap, matrix:Matrix, repeat:Bool, smooth:Bool, line:Bool):Void
 		command(shape, line ? "lineTextureStyle" : "beginTextureFill", [{texture: true}, matrixToken(matrix)], bitmap, smooth, repeat);
+
+	public static function appendShapeShaderFill(shape:DisplayNode, color:Float, bitmap:BitmapData, repeat:Bool, smooth:Bool):Void
+	{
+		final pixels = bitmap != null && bitmap.readable ? @:privateAccess bitmap.__flightBitmap : null;
+		final fallback:Dynamic = if (pixels != null) {texture: true} else if (bitmap != null && !bitmap.readable) true else null;
+		command(shape, "beginFill", [color, 0, fallback], pixels, smooth, repeat);
+	}
 
 	private static inline function matrixToken(matrix:Matrix):Dynamic
 		return matrix == null ? null : {matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]};

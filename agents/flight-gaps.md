@@ -401,6 +401,14 @@ and overrides and records the hook sequence with a test backend.
   bounds. Canvas uses that matrix for the stroke pattern and clips a
   nonrepeating texture. Desktop rasterization follows Cairo's edge padding
   for nonrepeating strokes.
+- Scale9 shader fills use the measured software behavior of OpenFL's
+  `CanvasGraphics` and `CairoGraphics`. The retained fill keeps the first
+  bitmap sampler for the render copy. That copy uses the sampler's wrap and
+  filter for paths and rectangles. Canvas prepares a separate source image
+  for triangles with UVs above one and uses the previous bitmap fill's
+  repeat setting. Native triangles sample the shader's bitmap directly.
+  `StageScale9ShaderFillProbe` compares both routes against the guarded
+  reference. Shader quads remain open.
 
 ## Carried desktop bitmap caches and filter passes
 

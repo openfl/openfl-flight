@@ -37,6 +37,8 @@ import openfl.Vector;
 import openfl.errors.ArgumentError;
 #if (openfl_flight_web || openfl_flight_native_host)
 import openfl.display._internal.DisplayNode;
+import openfl.display3D.Context3DTextureFilter;
+import openfl.display3D.Context3DWrapMode;
 #end
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -72,6 +74,7 @@ private typedef GraphicsCommandRecord =
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.GraphicsPath)
+@:access(openfl.display.Shader)
 @:final class Graphics
 {
 	#if !openfl_flight_native_host
@@ -212,7 +215,16 @@ private typedef GraphicsCommandRecord =
 		__closeFlightPath();
 		__splitShape(false);
 		FlightWebGraphicsShaders.attach(__flightShape, shader, matrix);
+		final input = shader.__inputBitmapData[0];
+		final bitmap = input == null ? null : input.input;
+		final fallback:Dynamic = if (bitmap == null) null else if (!bitmap.readable) true else
+			__createBitmapTexture(bitmap, null, input.wrap != Context3DWrapMode.CLAMP, input.filter != Context3DTextureFilter.NEAREST);
+		// The extra argument is the software paint used by the scale9 copy.
+		final commands = __flightShape.data.commands;
+		final fill = commands.length;
 		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 1);
+		commands[fill + 1] = 3;
+		commands.push(fallback);
 		__fillActive = true;
 		__visible = true;
 		__invalidate();
@@ -222,7 +234,10 @@ private typedef GraphicsCommandRecord =
 		__desktopShader = shader;
 		__desktopShaderMatrix = matrix == null ? null : matrix.clone();
 		FlightShape.shaderPaint(__shapeOwners[__shapeOwners.length - 1], __desktopShader, __desktopShaderMatrix);
-		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 0);
+		final input = shader.__inputBitmapData[0];
+		final bitmap = input == null ? null : input.input;
+		FlightShape.appendShapeShaderFill(__flightShape, __colorToFlight(0xFFFFFF), bitmap,
+			input != null && input.wrap != Context3DWrapMode.CLAMP, input != null && input.filter != Context3DTextureFilter.NEAREST);
 		__fillActive = true;
 		__visible = true;
 		__invalidate();
@@ -961,13 +976,14 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Shader paints need their own remap.
 		var hasBitmapStroke = false;
+		var shaderFill = false;
 		for (record in __records)
 		{
 			switch (record.name)
 			{
 				case "beginGradientFill":
+					shaderFill = false;
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
 					#end
@@ -977,7 +993,16 @@ private typedef GraphicsCommandRecord =
 					#else
 					if (record.name == "lineBitmapStyle") hasBitmapStroke = true;
 					#end
-				case "beginShaderFill": return;
+				case "beginShaderFill":
+					#if (openfl_flight_web || openfl_flight_native_host)
+					shaderFill = true;
+					#else
+					return;
+					#end
+				case "beginFill", "beginBitmapFill", "endFill":
+					shaderFill = false;
+				case "drawQuads":
+					if (shaderFill) return;
 				default:
 			}
 		}
@@ -1020,7 +1045,6 @@ private typedef GraphicsCommandRecord =
 			}
 			final mode = source.node.node2dBlendMode;
 			shape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
-			if (FlightShape.copyShaderPaint != null) FlightShape.copyShaderPaint(source, mapped);
 			FlightNode.addNodeChildAt(renderRoot, shape, index);
 			mapped.close();
 		}
@@ -1029,13 +1053,16 @@ private typedef GraphicsCommandRecord =
 		final renderRoot = FlightScene2D.createDisplayObject();
 		FlightNode.setNodeLocalMatrix(cast renderRoot, cast inverseScale);
 		final mapper = {mapX: __scale9Axis(grid.x, grid.width, bounds.width, scaleX), mapY: __scale9Axis(grid.y, grid.height, bounds.height, scaleY)};
+		#if openfl_flight_web
+		var bitmapRepeat = false;
+		#end
 		for (index in 0...__shapeSegments.length)
 		{
 			final source = __shapeSegments[index];
 			final shape = FlightShape.createShape();
 			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
 			#if openfl_flight_web
-			__setScale9TextureBounds(shape.data.commands, bounds, strokeBounds);
+			bitmapRepeat = __setScale9TextureBounds(shape.data.commands, bounds, strokeBounds, bitmapRepeat);
 			#end
 			shape.blendMode = source.blendMode;
 			FlightNode.invalidateContent(shape);
@@ -1050,20 +1077,42 @@ private typedef GraphicsCommandRecord =
 	}
 
 	#if openfl_flight_web
-	private static function __setScale9TextureBounds(commands:Array<Dynamic>, bounds:Rectangle, strokeBounds:Rectangle):Void
+	private static function __setScale9TextureBounds(commands:Array<Dynamic>, bounds:Rectangle, strokeBounds:Rectangle, bitmapRepeat:Bool):Bool
 	{
 		var index = 0;
+		var shaderBitmap = false;
 		while (index < commands.length)
 		{
+			final name = commands[index];
 			var length:Int = commands[index + 1];
-			if (commands[index] == "lineTextureStyle" && (strokeBounds.x != 0 || strokeBounds.y != 0))
+			if (name == "beginFill" || name == "beginTextureFill" || name == "beginGradientFill" || name == "endFill") shaderBitmap = false;
+			if (name == "beginTextureFill") bitmapRepeat = commands[index + 2].sampler.wrapU == "repeat";
+			if (name == "beginFill" && length == 3)
+			{
+				final fallback = commands[index + 4];
+				if (fallback == null || fallback == true)
+				{
+					commands[index + 2] = __colorToFlight(0);
+					commands[index + 3] = fallback == true ? 1 : 0;
+				}
+				else
+				{
+					shaderBitmap = true;
+					commands[index] = "beginTextureFill";
+					commands[index + 2] = fallback;
+					commands[index + 3] = null;
+				}
+				commands.splice(index + 4, 1);
+				commands[index + 1] = length = 2;
+			}
+			if (name == "lineTextureStyle" && (strokeBounds.x != 0 || strokeBounds.y != 0))
 			{
 				// OpenFL applies the stroke pattern in coordinates relative to the drawing bounds.
 				final matrix = commands[index + 3] == null ? new Matrix() : __matrix(commands[index + 3]);
 				matrix.translate(strokeBounds.x, strokeBounds.y);
 				commands[index + 3] = matrix;
 			}
-			if (commands[index] == "drawTriangles" && commands[index + 4] != null)
+			if (name == "drawTriangles" && commands[index + 4] != null)
 			{
 				final vertices:Array<Float> = commands[index + 2];
 				final uvt:Array<Float> = commands[index + 4];
@@ -1077,6 +1126,12 @@ private typedef GraphicsCommandRecord =
 						commands.insert(index + 2 + length, Std.int(bounds.width));
 						commands.insert(index + 3 + length, Std.int(bounds.height));
 						length += 2;
+						if (shaderBitmap)
+						{
+							// The reference retains the prior bitmap fill's repeat setting for the temporary triangle image.
+							commands.insert(index + 2 + length, bitmapRepeat);
+							length++;
+						}
 						commands[index + 1] = length;
 						break;
 					}
@@ -1085,6 +1140,7 @@ private typedef GraphicsCommandRecord =
 			}
 			index += length + 2;
 		}
+		return bitmapRepeat;
 	}
 	#end
 
