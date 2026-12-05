@@ -5,8 +5,6 @@ package openfl.desktop;
 import flight.App as FlightApp;
 import flight.Application as FlightApplication;
 import flight.Power as FlightPower;
-import flight.Signals as FlightSignals;
-import flight.types.App as FlightAppData;
 import flight.types.Application as FlightApplicationData;
 import flight.types.Host as FlightHost;
 #end
@@ -14,7 +12,6 @@ import openfl.display.Application;
 import openfl.display.NativeWindow;
 import openfl.Lib;
 import openfl.errors.ArgumentError;
-import openfl.events.Event;
 import openfl.events.EventDispatcher;
 
 /**
@@ -173,7 +170,6 @@ class NativeApplication extends EventDispatcher
 
 	@:noCompletion private var __activeWindow:NativeWindow;
 	#if !openfl_flight_native_host
-	@:noCompletion private var __flightApp:FlightAppData;
 	@:noCompletion private var __flightApplication:FlightApplicationData;
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
@@ -397,16 +393,6 @@ class NativeApplication extends EventDispatcher
 		super();
 		#if !openfl_flight_native_host
 		__flightHost = Application.__getFlightHost(cast Application.current);
-		__flightApp = FlightApp.createApp();
-		FlightSignals.connectSignal(__flightApp.onActivate, function():Void dispatchEvent(new Event(Event.ACTIVATE)));
-		FlightSignals.connectSignal(__flightApp.onAllWindowsClosed, function():Void
-		{
-			if (autoExit) exit();
-		});
-		FlightSignals.connectSignal(__flightApp.onQuitRequest, function():Void
-		{
-			if (!dispatchEvent(new Event(Event.EXITING, false, true))) FlightSignals.cancelSignal(__flightApp.onQuitRequest);
-		});
 		__flightApplication = FlightApplication.createApplication();
 		FlightApplication.enableApplicationLifecycleSignals(__flightApplication);
 		#end
@@ -435,20 +421,11 @@ class NativeApplication extends EventDispatcher
 	private function cut():Bool return false;
 
 	/**
-		Terminates this application.
+		Terminates this application with the specified exit code. On Flight desktop,
+		this closes the application window and `Application.exec()` returns `code`.
 
-		The call to the `exit()` method will return; the shutdown sequence does
-		not begin until the currently executing code (such as a current event
-		handler) has completed. Pending asynchronous operations are canceled and
-		may or may not complete.
-
-		Note that an `exiting` event is not dispatched. If an `exiting` event is
-		required by application logic, call
-		`NativeApplication.nativeApplication.dispatchEvent()`, passing in an
-		`Event` object of type `exiting`. For any open windows, `NativeWindow`
-		objects do dispatch `closing` and `close` events. Calling the
-		`preventDefault()` method of `closing` event object prevents the
-		application from exiting.
+		An explicit exit bypasses `exiting` and `closing` events. To offer
+		cancellation, dispatch a cancelable `exiting` event before calling `exit()`.
 
 		**Note:** This method is not supported on the iOS operating system.
 	**/

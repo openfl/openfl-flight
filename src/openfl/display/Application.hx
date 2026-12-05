@@ -118,7 +118,8 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 	private function __requestDesktopExit(code:Int):Void
 	{
 		__desktopExitCode = code;
-		if (window != null) window.close();
+		final nativeWindow = window?.stage?.nativeWindow;
+		if (nativeWindow != null) nativeWindow.close(); else if (window != null) window.close();
 	}
 	#end
 	#end

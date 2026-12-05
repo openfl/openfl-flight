@@ -238,11 +238,10 @@ class NativeWindow extends EventDispatcher
 		__previousHeight = Std.int(__flightWindow.height);
 		__previousDisplayState = NORMAL;
 		__window.stage.nativeWindow = this;
+		if (__initOptions.__window != null) nativeApplication.__activeWindow = this;
 		nativeApplication.__openedWindows.push(this);
 
 		#if !openfl_flight_native_host
-		FlightSignals.connectSignal(__flightWindow.onActivate, window_onActivate);
-		FlightSignals.connectSignal(__flightWindow.onDeactivate, window_onDeactivate);
 		FlightSignals.connectSignal(__flightWindow.onFocusIn, window_onFocusIn);
 		FlightSignals.connectSignal(__flightWindow.onFocusOut, window_onFocusOut);
 		FlightSignals.connectSignal(__flightWindow.onMove, __flight_onMove);
@@ -698,7 +697,7 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
-		return __active #if !openfl_flight_native_host || __flightWindow.focused #end;
+		return __active;
 	}
 
 	/**
@@ -983,7 +982,6 @@ class NativeWindow extends EventDispatcher
 		__window.focus();
 		#else
 		FlightApplication.focusWindow(cast __flightHost, __flightWindow);
-		window_onFocusIn();
 		#end
 	}
 
@@ -1198,22 +1196,6 @@ class NativeWindow extends EventDispatcher
 		window_onResize(__flightWindow.width, __flightWindow.height);
 	}
 	#end
-
-	@:noCompletion private function window_onActivate():Void
-	{
-		if (!__active)
-		{
-			window_onFocusIn();
-		}
-	}
-
-	@:noCompletion private function window_onDeactivate():Void
-	{
-		if (__active)
-		{
-			window_onFocusOut();
-		}
-	}
 
 	@:noCompletion private function window_onFocusIn():Void
 	{

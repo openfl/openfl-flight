@@ -63,25 +63,22 @@ Legend:
 
 ### Commands and lifecycle events
 
-- [x] On the Flight desktop host, `exit(code = 0)` closes the application
-  window and returns `code` from `Application.exec()`. The public desktop
-  Stage probe calls `exit(29)` from a real click and checks window cleanup.
 - [x] `isSetAsDefaultApplication(extension)` always returns `false`;
   `setAsDefaultApplication` and `removeAsDefaultApplication` are no-ops.
 - [x] `getDefaultApplication`, `activate`, `clear`, `copy`, `cut`, `paste`, and
   `selectAll` are private in the adapter, matching the verified 9.5.2 public surface.
-- [ ] **Owner builder2.** The reference class itself does not connect host lifecycle signals. Its
-  windows cause application `ACTIVATE` and `DEACTIVATE`; the adapter additionally dispatches
-  `ACTIVATE` from Flight's app activation signal, so a host/window activation may be observable
-  through more than one ingress.
-- [ ] **Owner builder2.** The adapter dispatches a non-bubbling, cancelable `EXITING` on Flight quit
-  request and cancels that Flight signal when `preventDefault()` makes dispatch return false. This
-  is useful AIR behavior but is not present in the actual 9.5.2 `NativeApplication.exit()` source,
-  whose direct call exits immediately.
+- [x] Native window focus changes dispatch application `ACTIVATE` and `DEACTIVATE` once per
+  transition. `NativeApplicationLifecycleProbe` checks window and application event order
+  against guarded OpenFL 9.5.2 and Lime 8.3.2 on SDL GLX, SDL EGL, and Winit.
+- [x] Explicit `NativeApplication.exit(code)` bypasses `EXITING` and `CLOSING`. The same listener
+  vetoes `Window.close()` in the guarded probe. The Flight desktop exit releases its window and
+  returns the requested code from `Application.exec()`.
+- [ ] **Owner builder2.** When the last window closes on stock OpenFL, `Application` honors
+  `NativeApplication.autoExit` and dispatches cancelable `EXITING` before automatic shutdown.
+  The Flight desktop application loop currently returns when its host window closes.
 - [x] Listeners for `INVOKE`, `IDLE`, `PRESENT`, `USER_PRESENT`, and
   `NETWORK_CHANGE` can be registered through inherited `EventDispatcher`, but
-  neither implementation automatically emits those events. There is likewise
-  no automatic `EXITING` event in the reference source.
+  `NativeApplication` itself emits none of these events automatically.
 
 ## `NativeWindowInitOptions`
 
@@ -132,8 +129,9 @@ Legend:
   shows or hides through Flight; the current reference delegates to Lime.
 - [x] `displayState` chooses `MINIMIZED` first, then `MAXIMIZED`, otherwise
   `NORMAL`. It is read-only; state changes use the methods below.
-- [x] `active` is maintained by focus/activation callbacks. The adapter also
-  treats Flight's current `focused` flag as active.
+- [x] Host focus callbacks maintain `active`. The wrapped application window is
+  initially `NativeApplication.activeWindow`, and its `active` flag starts false
+  until the host reports focus.
 - [x] `transparent` always returns `false` in both implementations, regardless
   of `NativeWindowInitOptions.transparent`.
 - [x] `minSize` and `maxSize` return new `Point` values and setters truncate and
@@ -143,9 +141,9 @@ Legend:
 
 ### Operations and event order
 
-- [ ] **Owner builder2.** `activate()` makes the window visible and asks the host to focus it. The
-  reference waits for the host focus callback before changing active state; the adapter calls its
-  focus-in handler synchronously after the request.
+- [x] `activate()` makes the window visible and asks the host to focus it. The
+  active state and activation events follow the host focus callback. The guarded
+  lifecycle probe observes the request and the later X11 focus event separately.
 - [x] `minimize()`, `maximize()`, and `restore()` issue host state changes. The
   adapter explicitly restores the opposite extreme before minimizing or
   maximizing; `restore()` returns to normal.

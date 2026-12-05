@@ -90,6 +90,19 @@ faces, UVT, texture wrapping, and the extent of a nonrepeating texture.
 The native capture also samples both axes at exact texel boundaries and the
 shared edge between two translucent textured faces.
 
+## Native application lifecycle smoke
+
+Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for
+the desktop SDK. Run it under Xvfb on SDL GLX, SDL EGL, and Winit. The same
+driver accepts a `harness_capture` build against the pinned OpenFL and Lime
+releases. It drives real X11 focus changes and checks event ordering, a vetoed
+window close, and explicit application exit with status 29.
+
+```sh
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-application-lifecycle.sh \
+  hl build/native-application/hl/app.hl
+```
+
 ## SDL and Winit gamepad smoke
 
 Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the

@@ -221,6 +221,10 @@ class DesktopScenario {
 		};
 
 		owner.activate();
+		#if !openfl_flight_native_host
+		if (owner.active) throw "The window activated before a host focus callback.";
+		flight.Signals.emitSignal(owner.__flightWindow.onFocusIn);
+		#end
 		var activeAfterActivate = owner.active;
 		owner.minimize();
 		var minimized = Std.string(owner.displayState);
