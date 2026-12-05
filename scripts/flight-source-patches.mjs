@@ -6,6 +6,7 @@ export const webSourcePatches = [
   ['packages/render/src/enableColorAdjustments.ts', 'scripts/flight-color-web.patch'],
   ['packages/scene2d-gl/src/glCache.ts', 'scripts/flight-cache-stencil-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
+  ['packages/scene2d-gl/src/glNode2D.ts', 'scripts/flight-render-pass-cleanup-web.patch'],
   ['packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts', 'scripts/flight-solid-mesh-web.patch'],
   ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   ['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'scripts/flight-atlas-quad-raster-web.patch'],

@@ -35,6 +35,7 @@ const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
 const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
+const cachedRenderEvent = process.argv[3] === '--cached-render-event';
 const publicText = process.argv[3] === '--public-text';
 const displayListContainment = process.argv[3] === '--display-list-containment';
 const wholeTransformAssignment = process.argv[3] === '--whole-transform-assignment';
@@ -261,6 +262,9 @@ try {
   } else if (renderEvent) {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Public RenderEvent', renderReadinessTimeout);
     console.log('PASS Lime-free public RenderEvent and custom draw order');
+  } else if (cachedRenderEvent) {
+    await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Cached RenderEvent', renderReadinessTimeout);
+    console.log('PASS browser cache rebuild, reuse, repaint and translation with OpenFL reference pixels');
   } else if (stage3D) {
     assert.equal(await evaluate('devicePixelRatio'), deviceScaleFactor, 'Stage3D device scale');
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');

@@ -1,0 +1,77 @@
+diff --git a/packages/scene2d-gl/src/glNode2D.ts b/packages/scene2d-gl/src/glNode2D.ts
+--- a/packages/scene2d-gl/src/glNode2D.ts
++++ b/packages/scene2d-gl/src/glNode2D.ts
+@@ -28,44 +28,44 @@
+   let stackLength = 1;
+   tempStack[0] = source;
+
+-  while (stackLength > 0) {
+-    const current = tempStack[--stackLength] as Node2D;
+-    if (!current.enabled) continue;
++  try {
++    while (stackLength > 0) {
++      const current = tempStack[--stackLength] as Node2D;
++      if (!current.enabled) continue;
+
+-    const data = getRenderProxy2D(state, current);
+-    if (data === undefined) continue;
++      const data = getRenderProxy2D(state, current);
++      if (data === undefined) continue;
+
+-    const savedTransform = data.transform2D;
+-    if (hasRenderTransform) {
+-      multiplyMatrix(scratch!, renderTransform, savedTransform);
+-      data.transform2D = scratch!;
+-    }
++      const savedTransform = data.transform2D;
++      if (hasRenderTransform) {
++        multiplyMatrix(scratch!, renderTransform, savedTransform);
++        data.transform2D = scratch!;
++      }
+
+-    clipHooks?.popClip(state, data, current);
++      try {
++        clipHooks?.popClip(state, data, current);
++        if (!isRenderProxyVisible(data)) continue;
+
+-    if (!isRenderProxyVisible(data)) {
+-      if (hasRenderTransform) data.transform2D = savedTransform;
+-      continue;
+-    }
++        clipHooks?.pushClip(state, data, current);
+
+-    clipHooks?.pushClip(state, data, current);
+-
+-    data.renderer?.submit(state, data);
+-    if (data.traverseChildren) {
+-      const children = getNode2DRuntime(current).children;
+-      if (children !== null) {
+-        for (let i = children.length - 1; i >= 0; i--) {
+-          tempStack[stackLength++] = children[i] as Node2D;
++        data.renderer?.submit(state, data);
++        if (data.traverseChildren) {
++          const children = getNode2DRuntime(current).children;
++          if (children !== null) {
++            for (let i = children.length - 1; i >= 0; i--) {
++              tempStack[stackLength++] = children[i] as Node2D;
++            }
++          }
+         }
++      } finally {
++        if (hasRenderTransform) data.transform2D = savedTransform;
+       }
+     }
+-
+-    if (hasRenderTransform) data.transform2D = savedTransform;
++    flushGlQuadBatchWriter(state);
++  } finally {
++    if (scratch !== null) releaseMatrix(scratch);
++    clipHooks?.finalize(state);
+   }
+-
+-  if (scratch !== null) releaseMatrix(scratch);
+-  flushGlQuadBatchWriter(state);
+-  clipHooks?.finalize(state);
+ }
+
+ export const glScene2DRenderer: Scene2DRenderer = {

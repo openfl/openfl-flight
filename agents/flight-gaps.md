@@ -169,6 +169,7 @@ Flight-hx producer manifest.
 | [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `6a8cec1` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
 | [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
+| [flight-render-pass-cleanup-web.patch](../scripts/flight-render-pass-cleanup-web.patch) | `scene2d-gl/src/glNode2D.ts` | Restore proxy transforms and unwind clips when a render callback throws | `6a8cec1` | Cached render callback retry on Chromium |
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-atlas-quad-raster-web.patch](../scripts/flight-atlas-quad-raster-web.patch) | `scene2d-gl/src/glRasterShapeRenderer.ts` | Align the scale9 atlas quad raster to the device pixel grid before compositing | `6a8cec1` | `StageScale9ShaderQuadProbe` on Chromium |
 | [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap path and triangle coordinates, gradient paints, and bitmap stroke matrices on a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe`, `StageScale9BitmapStrokeProbe` |
@@ -606,6 +607,11 @@ and overrides and records the hook sequence with a test backend.
   to the OpenFL 9.5.2 event callback, and restores Flight's GL state
   before subsequent drawing. The code uses the public Flight renderer
   registry and removes the node with the final listener.
+- `FlightWebBitmapCaches` schedules callback-bearing cache rebuilds at the
+  compositing node. The nested Flight passes deliver the stage-space event
+  matrix and the projection for the active cache target. The cache owner
+  receives another callback after compositing. Chromium runs the same
+  callback sequence and pixel checks as the SDL reference probe.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 

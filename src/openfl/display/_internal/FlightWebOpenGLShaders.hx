@@ -28,6 +28,7 @@ class FlightWebOpenGLShaders
 	private var matrix:Array<Float>;
 	private var width:Float;
 	private var height:Float;
+	private var projection:Matrix;
 
 	public function new(state:GlRenderState)
 	{
@@ -39,10 +40,11 @@ class FlightWebOpenGLShaders
 		});
 	}
 
-	public function begin(width:Float, height:Float):Void
+	public function begin(width:Float, height:Float, ?projection:Matrix):Void
 	{
 		this.width = width;
 		this.height = height;
+		this.projection = projection;
 		setShader(null);
 	}
 
@@ -77,6 +79,11 @@ class FlightWebOpenGLShaders
 
 	public function getMatrix(value:Matrix):Array<Float>
 	{
+		if (projection != null)
+		{
+			value = value.clone();
+			value.concat(projection);
+		}
 		final sx = 2.0 / width;
 		final sy = -2.0 / height;
 		return [value.a * sx, value.b * sy, 0, 0, value.c * sx, value.d * sy, 0, 0,

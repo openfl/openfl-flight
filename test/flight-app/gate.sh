@@ -45,6 +45,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src NativeCachedRenderEventProbe "$out/cached-render-event"
+node test/flight-app/check-web.mjs "$out/cached-render-event" --cached-render-event
 for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageAppearanceWebSmoke; do
   node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
   node test/flight-app/check-web.mjs "$out/$sample" --public-render-event

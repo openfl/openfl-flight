@@ -10,12 +10,14 @@ import flight.esm.scene2d_dom.Contract as Dom;
 import openfl.display.CanvasRenderer;
 import openfl.display.DOMRenderer;
 import flight.esm.types.render_contract.Types.RenderProxy2D;
+import flight.esm.types.render_gl.Types.GlRenderState;
 import js.lib.WeakMap;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.OpenGLRenderer;
 import openfl.display.Stage;
+import openfl.events.RenderEvent;
 import openfl.geom.Matrix;
 
 /** Places custom OpenFL drawing in the Flight pass at the object's draw position. **/
@@ -65,31 +67,49 @@ class FlightWebRenderEvents
 			installAlternate(frame.alternate, stage);
 			return;
 		}
-		var renderer:OpenGLRenderer = null;
-		RenderContract.registerNodeRenderer(frame.state, KIND, {
+		frame.bitmapCaches.installRenderEvents(stage);
+	}
+
+	public static function installGl(state:GlRenderState, stage:Stage, ?screenTransform:Void->Matrix):DisplayObject->Matrix->Void
+	{
+		final renderer = new OpenGLRenderer(null);
+		renderer.__stage = stage;
+		renderer.gl = cast state.gl;
+		renderer.__webShaders = new FlightWebOpenGLShaders(state);
+		final draw = (object:DisplayObject, passMatrix:Matrix) -> {
+			if (object.stage != stage || !object.hasEventListener(RenderEvent.RENDER_OPENGL)) return;
+			final pass = GlState.getGlCurrentRenderPass(state);
+			var eventMatrix = passMatrix;
+			var projection = null;
+			var scale = stage.window.scale;
+			if (screenTransform != null)
+			{
+				eventMatrix = object.__getRenderTransform();
+				eventMatrix.concat(screenTransform());
+				projection = eventMatrix.clone();
+				projection.invert();
+				projection.concat(passMatrix);
+				scale = 1;
+			}
+			renderer.__allowSmoothing = state.allowSmoothing;
+			renderer.__webShaders.begin(pass.target.width / scale, pass.target.height / scale, projection);
+			Scene2DGl.flushGlQuadBatchWriter(state);
+			GlState.withGlRenderState(state, () -> {
+				renderer.__renderEvent(object, eventMatrix);
+				return null;
+			});
+		};
+		RenderContract.registerNodeRenderer(state, KIND, {
 			createData: RenderContract.noopRendererData,
 			submit: (_, proxy) -> {
-				var data:RenderProxy2D = cast proxy;
-				var object = owners.get(data.source);
-				if (object == null || object.stage != stage) return;
-				if (renderer == null)
-				{
-					renderer = new OpenGLRenderer(null);
-					renderer.__stage = stage;
-					renderer.gl = frame.context;
-					renderer.__webShaders = new FlightWebOpenGLShaders(frame.state);
-				}
-				renderer.__allowSmoothing = frame.state.allowSmoothing;
-				renderer.__webShaders.begin(frame.context.drawingBufferWidth / stage.window.scale, frame.context.drawingBufferHeight / stage.window.scale);
-				var t = data.transform2D;
-				var matrix = new Matrix(t.a, t.b, t.c, t.d, t.tx, t.ty);
-				Scene2DGl.flushGlQuadBatchWriter(frame.state);
-				GlState.withGlRenderState(frame.state, () -> {
-					renderer.__renderEvent(object, matrix);
-					return null;
-				});
+				final data:RenderProxy2D = cast proxy;
+				final object = owners.get(data.source);
+				if (object == null) return;
+				final t = data.transform2D;
+				draw(object, new Matrix(t.a, t.b, t.c, t.d, t.tx, t.ty));
 			}
 		});
+		return draw;
 	}
 	private static function installAlternate(frame:FlightWebAlternateFrame, stage:Stage):Void
 	{

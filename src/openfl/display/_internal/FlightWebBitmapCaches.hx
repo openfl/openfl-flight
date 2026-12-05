@@ -23,8 +23,11 @@ import flight.esm.types.render_gl.Types.GlTextureRenderTarget;
 import flight.esm.types.render_gl.Types.GlTextureRenderTargetPool;
 import haxe.ds.ObjectMap;
 import js.html.webgl.WebGL2RenderingContext;
+import js.lib.WeakMap;
 import openfl.display.Bitmap;
 import openfl.display.DisplayObject;
+import openfl.display.Stage;
+import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.DisplacementMapFilter;
@@ -38,6 +41,25 @@ private typedef BitmapCacheEntry =
 	var matrix:Matrix;
 	var content:Array<Dynamic>;
 	var bounds:Rectangle;
+	var pending:BitmapCacheBake;
+}
+
+private typedef BitmapCacheBake =
+{
+	final x:Int;
+	final y:Int;
+	final width:Int;
+	final height:Int;
+	final effects:Array<FilterPass>;
+}
+
+private typedef BitmapCachePass =
+{
+	final state:GlRenderState;
+	var effectSource:GlTextureRenderTarget;
+	var effectScratch:GlTextureRenderTarget;
+	var displacement:FlightWebDisplacement;
+	var shaderInputs:FlightWebShaderFilterInputs;
 }
 
 private typedef FilterPass =
@@ -59,22 +81,34 @@ class FlightWebBitmapCaches
 	private final owner:GlRenderState;
 	private final options:GlRenderStateOptions;
 	private final entries = new ObjectMap<DisplayObject, BitmapCacheEntry>();
-	private var cacheState:GlRenderState;
+	private final cachePasses:Array<BitmapCachePass> = [];
+	private final byHandle = new WeakMap<DisplayObject>();
+	private var screenEvents:DisplayObject->Matrix->Void;
+	private var stage:Stage;
+	private final screenTransform = new Matrix();
+	private var bakeDepth = 0;
 	private var effectPool:GlTextureRenderTargetPool;
-	private var effectSource:GlTextureRenderTarget;
-	private var effectScratch:GlTextureRenderTarget;
-	private var displacement:FlightWebDisplacement;
-	private var shaderInputs:FlightWebShaderFilterInputs;
 	private var maxTextureSize:Int;
 
 	public function new(owner:GlRenderState, options:GlRenderStateOptions)
 	{
 		this.owner = owner;
 		this.options = options;
+		var gl:WebGL2RenderingContext = cast owner.gl;
+		maxTextureSize = gl.getParameter(WebGL2RenderingContext.MAX_TEXTURE_SIZE);
+		installCacheRenderer(owner, (object, matrix) -> screenEvents(object, matrix));
 	}
 
-	public function update(root:DisplayObject):Void
+	public function installRenderEvents(stage:Stage):Void
 	{
+		this.stage = stage;
+		screenEvents = FlightWebRenderEvents.installGl(owner, stage);
+	}
+
+	public function update(root:DisplayObject, transform:flight.esm.types.geometry.Types.Matrix):Void
+	{
+		if (transform == null) screenTransform.identity();
+		else screenTransform.setTo(transform.a, transform.b, transform.c, transform.d, transform.tx, transform.ty);
 		final seen = new ObjectMap<DisplayObject, Bool>();
 		visit(root, seen);
 		for (source in entries.keys())
@@ -91,18 +125,23 @@ class FlightWebBitmapCaches
 	{
 		for (source in entries.keys()) release(source, entries.get(source));
 		entries.clear();
-		if (effectSource != null) GlContract.destroyGlTextureRenderTarget(effectSource);
-		if (effectScratch != null) GlContract.destroyGlTextureRenderTarget(effectScratch);
+		for (pass in cachePasses)
+		{
+			if (pass.effectSource != null) GlContract.destroyGlTextureRenderTarget(pass.effectSource);
+			if (pass.effectScratch != null) GlContract.destroyGlTextureRenderTarget(pass.effectScratch);
+		}
 		if (effectPool != null) GlContract.destroyGlTextureRenderTargetPool(effectPool);
 	}
 
-	private function visit(source:DisplayObject, seen:ObjectMap<DisplayObject, Bool>):Void
+	private function visit(source:DisplayObject, seen:ObjectMap<DisplayObject, Bool>):Bool
 	{
+		var hasEvents = source.hasEventListener(RenderEvent.RENDER_OPENGL);
 		if (source.__children != null)
 		{
-			for (child in source.__children) visit(child, seen);
+			for (child in source.__children)
+				if (visit(child, seen)) hasEvents = true;
 		}
-		if (source.cacheAsBitmap && refresh(source))
+		if (source.cacheAsBitmap && refresh(source, hasEvents))
 		{
 			seen.set(source, true);
 		}
@@ -111,9 +150,10 @@ class FlightWebBitmapCaches
 			release(source, entries.get(source));
 			entries.remove(source);
 		}
+		return hasEvents;
 	}
 
-	private function refresh(source:DisplayObject):Bool
+	private function refresh(source:DisplayObject, hasEvents:Bool):Bool
 	{
 		final node = source.__flightNode;
 		final local = Node.getNodeLocalMatrix(node);
@@ -129,7 +169,7 @@ class FlightWebBitmapCaches
 		recordBitmaps(source, content);
 		localBounds = includeChildCaches(source, new Matrix(), localBounds, content);
 		if (localBounds.isEmpty()) return false;
-		if (cacheState == null) initializeCacheState();
+		final cacheState = getCachePass(0).state;
 
 		final filters = source.__filters;
 		final passes = new Array<FilterPass>();
@@ -143,10 +183,6 @@ class FlightWebBitmapCaches
 				if (runner != null && Std.isOfType(filter, ShaderFilter))
 				{
 					final shaderFilter:ShaderFilter = cast filter;
-					final shader = shaderFilter.__flightFragmentSource;
-					final key = (cast effect : CustomShaderEffect).shaderKey;
-					if (EffectsContract.getGlCustomShaderSource(cacheState, key) == null)
-						EffectsGl.registerGlCustomShaderSource(cacheState, key, FlightWebShaderSource.filterFragment(shader));
 					FlightWebShaderFilterInputs.record(shaderFilter.__flightInputs, content);
 				}
 				final displacementFilter = Std.downcast(filter, DisplacementMapFilter);
@@ -176,7 +212,7 @@ class FlightWebBitmapCaches
 					content.push(adjustment);
 				}
 			}
-			if (!hasEffect) passes.resize(0);
+			if (!hasEffect && !hasEvents) passes.resize(0);
 		}
 		if (!source.__cacheAsBitmap && passes.length == 0) return false;
 		if (passes.length == 0)
@@ -211,41 +247,75 @@ class FlightWebBitmapCaches
 		var entry = entries.get(source);
 		if (entry == null)
 		{
-			entry = {cache: Render.createRenderCache(), matrix: null, content: [], bounds: new Rectangle()};
+			entry = {cache: Render.createRenderCache(), matrix: null, content: [], bounds: new Rectangle(), pending: null};
 			entries.set(source, entry);
+			byHandle.set(entry.cache, source);
 			Render.useRenderCache(owner, node, entry.cache);
+			for (pass in cachePasses) Render.useRenderCache(pass.state, node, entry.cache);
 		}
 		if (entry.matrix == null || !entry.matrix.equals(matrix) || !compareContents(entry.content, content))
 		{
-			bake(source, entry.cache, matrix, x, y, width, height, passes);
 			entry.matrix = matrix;
 			entry.content = content;
 			final inverse = matrix.clone();
 			inverse.invert();
 			@:privateAccess (new Rectangle(x, y, width, height)).__transform(entry.bounds, inverse);
-			Render.useRenderCache(cacheState, node, entry.cache);
+			inverse.tx += inverse.a * x + inverse.c * y;
+			inverse.ty += inverse.b * x + inverse.d * y;
+			Geometry.copyMatrix(entry.cache.transform, cast inverse);
+			entry.pending = {x: x, y: y, width: width, height: height, effects: passes};
 		}
+		if (!hasEvents && entry.pending != null) bake(source, entry);
 		return true;
 	}
 
-	private function initializeCacheState():Void
+	private function installCacheRenderer(state:GlRenderState, dispatch:DisplayObject->Matrix->Void):Void
 	{
-		cacheState = Scene2DGl.createGlCacheState(owner, options);
-		RenderGl.enableGlBlendModeSupport(cacheState);
-		FlightWebGraphicsShaders.enable(cacheState);
-		Scene2DGl.enableGlClipSupport(cacheState);
-		Scene2DGl.enableGlRenderCache(owner);
 		final identity = Geometry.createMatrix();
-		RenderContract.registerRenderCacheNodeRenderer(cacheState, cast {
+		RenderContract.registerRenderCacheNodeRenderer(state, cast {
 			createData: RenderContract.noopRendererData,
 			submit: (state:GlRenderState, proxy:RenderProxy2D) -> {
 				final handle = RenderContract.getRenderProxyCache(state, proxy.source);
+				final source = byHandle.get(handle);
+				final entry = entries.get(source);
+				if (entry.pending != null)
+				{
+					SceneContract.flushGlQuadBatchWriter(state);
+					GlContract.withGlRenderState(state, () -> {
+						// Cache targets have their own clip stack and coordinate space.
+						GlContract.getGlRenderStateRuntime(state).currentScissorRect = null;
+						bake(source, entry);
+						return null;
+					});
+				}
 				final target = SceneContract.getGlRenderCacheTarget(owner, handle);
 				if (target == null) return;
 				SceneContract.flushGlQuadBatchWriter(state);
 				GlContract.drawGlTextureRenderTargetResult(GlContract.getGlCurrentRenderPass(state), proxy, target, identity);
+				if (source.hasEventListener(RenderEvent.RENDER_OPENGL))
+				{
+					// Flight's cache adapter includes the quad placement in the proxy matrix.
+					final t = proxy.transform2D;
+					final p = handle.transform;
+					final matrix = new Matrix(p.a, p.b, p.c, p.d, p.tx, p.ty);
+					matrix.invert();
+					matrix.concat(new Matrix(t.a, t.b, t.c, t.d, t.tx, t.ty));
+					dispatch(source, matrix);
+				}
 			}
 		});
+	}
+
+	private function getCachePass(depth:Int):BitmapCachePass
+	{
+		if (depth < cachePasses.length) return cachePasses[depth];
+		final cacheState = Scene2DGl.createGlCacheState(owner, options);
+		RenderGl.enableGlBlendModeSupport(cacheState);
+		FlightWebGraphicsShaders.enable(cacheState);
+		Scene2DGl.enableGlClipSupport(cacheState);
+		final dispatch = FlightWebRenderEvents.installGl(cacheState, stage, () -> screenTransform);
+		installCacheRenderer(cacheState, dispatch);
+		for (source => entry in entries) Render.useRenderCache(cacheState, source.__flightNode, entry.cache);
 		EffectsGl.registerGlBlurEffect(cacheState);
 		EffectsGl.registerGlBevelEffect(cacheState);
 		EffectsGl.registerGlConvolutionEffect(cacheState);
@@ -254,8 +324,9 @@ class FlightWebBitmapCaches
 		EffectsGl.registerGlInnerGlowEffect(cacheState);
 		EffectsGl.registerGlInnerShadowEffect(cacheState);
 		EffectsGl.registerGlOuterGlowEffect(cacheState);
-		var gl:WebGL2RenderingContext = cast owner.gl;
-		maxTextureSize = gl.getParameter(WebGL2RenderingContext.MAX_TEXTURE_SIZE);
+		final pass:BitmapCachePass = {state: cacheState, effectSource: null, effectScratch: null, displacement: null, shaderInputs: null};
+		cachePasses.push(pass);
+		return pass;
 	}
 
 	private function includeChildCaches(source:DisplayObject, parent:Matrix, bounds:Rectangle, content:Array<Dynamic>):Rectangle
@@ -283,31 +354,54 @@ class FlightWebBitmapCaches
 		return bounds;
 	}
 
-	private function bake(source:DisplayObject, cache:RenderCache, matrix:Matrix, x:Int, y:Int, width:Int, height:Int,
-			effects:Array<FilterPass>):Void
+	private function bake(source:DisplayObject, entry:BitmapCacheEntry):Void
 	{
+		final layer = getCachePass(bakeDepth);
+		layer.state.allowSmoothing = owner.allowSmoothing;
 		final node = source.__flightNode;
-		final target = SceneContract.ensureGlRenderCacheTarget(owner, cache, width, height);
+		RenderContract.setRenderProxyAdapter(layer.state, node, null);
+		bakeDepth++;
+		try
+		{
+			bakeContent(source, entry, layer);
+			entry.pending = null;
+		}
+		catch (error:Dynamic)
+		{
+			bakeDepth--;
+			Render.useRenderCache(layer.state, node, entry.cache);
+			throw error;
+		}
+		bakeDepth--;
+		Render.useRenderCache(layer.state, node, entry.cache);
+	}
+
+	private function bakeContent(source:DisplayObject, entry:BitmapCacheEntry, layer:BitmapCachePass):Void
+	{
+		final cacheState = layer.state;
+		final matrix = entry.matrix;
+		final pending = entry.pending;
+		final x = pending.x;
+		final y = pending.y;
+		final width = pending.width;
+		final height = pending.height;
+		final effects = pending.effects;
+		final node = source.__flightNode;
+		final target = SceneContract.ensureGlRenderCacheTarget(owner, entry.cache, width, height);
 		final local = Node.getNodeLocalMatrix(node);
 		final render = new Matrix(local.a, local.b, local.c, local.d, local.tx, local.ty);
 		render.invert();
 		render.concat(matrix);
 		render.translate(-x, -y);
 
-		final placement = matrix.clone();
-		placement.invert();
-		placement.tx += placement.a * x + placement.c * y;
-		placement.ty += placement.b * x + placement.d * y;
-		Geometry.copyMatrix(cache.transform, cast placement);
 		final hasEffects = effects.length > 0;
 		if (hasEffects)
 		{
-			effectSource = ensureScratch(effectSource, width, height, true);
-			if (effects.length > 1) effectScratch = ensureScratch(effectScratch, width, height);
+			layer.effectSource = ensureScratch(cacheState, layer.effectSource, width, height, true);
+			if (effects.length > 1) layer.effectScratch = ensureScratch(cacheState, layer.effectScratch, width, height);
 			if (effectPool == null) effectPool = GlContract.createGlTextureRenderTargetPool();
 		}
-		RenderContract.setRenderProxyAdapter(cacheState, node, null);
-		final pass = RenderGl.beginGlRenderPass(cacheState, hasEffects ? effectSource : target, {color: [0, 0, 0, 0], stencil: 0});
+		final pass = RenderGl.beginGlRenderPass(cacheState, hasEffects ? layer.effectSource : target, {color: [0, 0, 0, 0], stencil: 0});
 		final alpha = node.alpha;
 		final blend = node.blendMode;
 		final adjustments = Node.getNodeColorAdjustments(node);
@@ -358,11 +452,11 @@ class FlightWebBitmapCaches
 		if (hasEffects)
 		{
 			GlContract.withGlRenderState(cacheState, () -> {
-				var input = effectSource;
+				var input = layer.effectSource;
 				for (index in 0...effects.length)
 				{
 					final effect = effects[index];
-					final output = (effects.length - index) % 2 == 1 ? target : effectScratch;
+					final output = (effects.length - index) % 2 == 1 ? target : layer.effectScratch;
 					GlContract.clearGlRenderTarget(output, {color: [0, 0, 0, 0]});
 					final context:flight.esm.types.render_gl.Types.GlEffectContext = {
 						state: cacheState,
@@ -374,8 +468,8 @@ class FlightWebBitmapCaches
 					};
 					if (Std.isOfType(effect.filter, DisplacementMapFilter))
 					{
-						if (displacement == null) displacement = new FlightWebDisplacement(cacheState);
-						displacement.draw(context, cast effect.filter, matrix, x, y);
+						if (layer.displacement == null) layer.displacement = new FlightWebDisplacement(cacheState);
+						layer.displacement.draw(context, cast effect.filter, matrix, x, y);
 					}
 					else if (effect.runner != null)
 					{
@@ -384,12 +478,14 @@ class FlightWebBitmapCaches
 						{
 							final shaderFilter:ShaderFilter = cast effect.filter;
 							final shaderEffect:CustomShaderEffect = cast descriptor;
+							if (EffectsContract.getGlCustomShaderSource(cacheState, shaderEffect.shaderKey) == null)
+								EffectsGl.registerGlCustomShaderSource(cacheState, shaderEffect.shaderKey, FlightWebShaderSource.filterFragment(shaderFilter.__flightFragmentSource));
 							final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
 							Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
 							final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
 							Reflect.setField(configured, "openflBlendMode", (shaderFilter.blendMode : String));
-							if (shaderInputs == null) shaderInputs = new FlightWebShaderFilterInputs(cacheState);
-							shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
+							if (layer.shaderInputs == null) layer.shaderInputs = new FlightWebShaderFilterInputs(cacheState);
+							layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
 						}
 						else effect.runner(context, descriptor);
 					}
@@ -406,22 +502,23 @@ class FlightWebBitmapCaches
 		}
 	}
 
-	private function ensureScratch(target:GlTextureRenderTarget, width:Int, height:Int, stencil:Bool = false):GlTextureRenderTarget
+	private function ensureScratch(state:GlRenderState, target:GlTextureRenderTarget, width:Int, height:Int, stencil:Bool = false):GlTextureRenderTarget
 	{
 		if (target == null)
-			return GlContract.createGlTextureRenderTarget(cacheState, {width: width, height: height, depth: stencil ? "depth-stencil" : "none"});
-		GlContract.resizeGlTextureRenderTarget(cacheState, target, width, height);
+			return GlContract.createGlTextureRenderTarget(state, {width: width, height: height, depth: stencil ? "depth-stencil" : "none"});
+		GlContract.resizeGlTextureRenderTarget(state, target, width, height);
 		return target;
 	}
 
 	private function release(source:DisplayObject, entry:BitmapCacheEntry):Void
 	{
 		RenderContract.setRenderProxyAdapter(owner, source.__flightNode, null);
-		RenderContract.setRenderProxyAdapter(cacheState, source.__flightNode, null);
+		for (pass in cachePasses) RenderContract.setRenderProxyAdapter(pass.state, source.__flightNode, null);
+		byHandle.delete(entry.cache);
 		SceneContract.releaseGlRenderCache(owner, entry.cache);
 	}
 
-	private static function recordNode(node:NodeAny, out:Array<Dynamic>, root:Bool):Void
+	private function recordNode(node:NodeAny, out:Array<Dynamic>, root:Bool):Void
 	{
 		out.push(node);
 		out.push(Node.getNodeLocalContentRevision(node));
@@ -436,6 +533,16 @@ class FlightWebBitmapCaches
 		else
 		{
 			out.push(Node.getNodeLocalTransformRevision(node));
+			if (RenderContract.getRenderProxyCache(owner, node) != null)
+			{
+				// The child records its own content. Compositing also uses these live values.
+				final display:DisplayNode = cast node;
+				out.push(display.visible);
+				out.push(display.enabled);
+				out.push(display.alpha);
+				out.push(display.blendMode);
+				return;
+			}
 			out.push(Node.getNodeAppearanceRevision(node));
 		}
 		for (child in Node.getNodeChildren(node)) recordNode(child, out, false);

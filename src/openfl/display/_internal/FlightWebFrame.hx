@@ -99,7 +99,7 @@ class FlightWebFrame
 		}
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
-		if (displayRoot != null) bitmapCaches.update(displayRoot);
+		if (displayRoot != null) bitmapCaches.update(displayRoot, transform);
 		Render.prepareScene2DRender(state, root);
 		var pass = RenderGl.beginGlRenderPass(state, target, {
 			color: [((backgroundColor >> 16) & 0xFF) / 255, ((backgroundColor >> 8) & 0xFF) / 255, (backgroundColor & 0xFF) / 255, 1.0],

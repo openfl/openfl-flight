@@ -23,6 +23,18 @@ composited pixel each from the Graphics rectangle, Bitmap and Stage
 background. It sends browser mouse input through DevTools and checks that the
 OpenFL listener receives the event with the expected target and coordinates.
 
+For cached and filtered WebGL render callbacks, build the shared probe with a
+pinned Flight package and serve its output directory:
+
+```sh
+node scripts/build-flight-app.mjs web build/flight-desktop test/display-smoke/src NativeCachedRenderEventProbe build/cached-render/web
+python3 -m http.server 8765 --bind 127.0.0.1 --directory build/cached-render/web
+```
+
+Run `node test/display-smoke/check-browser.mjs http://127.0.0.1:8765/index.html --cached-render-event`
+in another shell. The probe compares callback order, cache projection, and the
+128 × 64 image against the guarded OpenFL reference.
+
 ## Native Winit frame probe
 
 Install the pinned Flight desktop haxelib in an isolated registry. From the
