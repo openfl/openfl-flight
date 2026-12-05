@@ -12,6 +12,12 @@ if [ "${1:-}" = --gradient-strokes ]; then
   label='scale9 gradient strokes'
   ready=OPENFL_GRADIENT_STROKE_READY
   shift
+elif [ "${1:-}" = --bitmap-strokes ]; then
+  fixture=scale9-bitmap-strokes.json
+  title='Stage scale9 bitmap strokes'
+  label='scale9 bitmap strokes'
+  ready=OPENFL_BITMAP_STROKE_READY
+  shift
 fi
 if [ "$#" -eq 0 ]; then
   printf '%s\n' 'Supply the native probe command and its arguments.' >&2

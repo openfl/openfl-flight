@@ -38,8 +38,11 @@ const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
 const displayListContainment = process.argv[3] === '--display-list-containment';
 const wholeTransformAssignment = process.argv[3] === '--whole-transform-assignment';
-const scale9TrianglePaint = process.argv[3] === '--scale9-triangle-paint';
-const scale9GradientStroke = process.argv[3] === '--scale9-gradient-strokes';
+const scale9Paint = new Map([
+  ['--scale9-triangle-paint', { label: 'scale9 triangle paint', ready: 'triangleOverlap', fixture: 'scale9-triangle-paint.json' }],
+  ['--scale9-gradient-strokes', { label: 'scale9 gradient strokes', ready: 'gradientStroke', fixture: 'scale9-gradient-strokes.json' }],
+  ['--scale9-bitmap-strokes', { label: 'scale9 bitmap strokes', ready: 'bitmapStroke', fixture: 'scale9-bitmap-strokes.json' }],
+]).get(process.argv[3]);
 const textFieldCommit = process.argv[3] === '--text-field-commit';
 const embeddedFont = process.argv[3] === '--embedded-font';
 const royaleFont = process.argv[3] === '--royale-font';
@@ -108,7 +111,7 @@ try {
   if (!as3Startup && !haxeflixel) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: publicStageTouch || publicStageContact ? 240 : 160,
-      height: publicStageTouch || publicStageContact || scale9TrianglePaint || scale9GradientStroke ? 140 : 100,
+      height: publicStageTouch || publicStageContact || scale9Paint ? 140 : 100,
       deviceScaleFactor, mobile: false
     });
   }
@@ -314,10 +317,8 @@ try {
     assert.deepEqual(JSON.parse(result), fixture.transformAssignment);
     console.log(result);
     console.log('PASS whole Transform assignment');
-  } else if (scale9TrianglePaint || scale9GradientStroke) {
-    const label = scale9TrianglePaint ? 'scale9 triangle paint' : 'scale9 gradient strokes';
-    const ready = scale9TrianglePaint ? 'triangleOverlap' : 'gradientStroke';
-    const fixture = scale9TrianglePaint ? 'scale9-triangle-paint.json' : 'scale9-gradient-strokes.json';
+  } else if (scale9Paint) {
+    const { label, ready, fixture } = scale9Paint;
     const bounds = await until(() => evaluate(`document.body?.dataset.${ready} === 'ready'
       ? document.querySelector('canvas')?.getBoundingClientRect().toJSON() : null`), label);
     const { browser } = JSON.parse(await readFile(new URL(`../fixtures/display/${fixture}`, import.meta.url), 'utf8'));

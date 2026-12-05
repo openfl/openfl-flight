@@ -57,7 +57,7 @@ Legend:
   repeating and nonrepeating textures and a translated fill matrix.
   Chromium WebGL and SDL GLX/EGL check inherited and explicit Bitmap shaders,
   clearing the parent, and a parent shader uniform change. Scale9 shader
-  fills, bitmap strokes, and Winit display shaders remain open.
+  fills and Winit display shaders remain open.
 - [x] Padded linear scale9 gradients map their endpoints across the owner's
   grid. Guarded OpenFL 9.5.2, Chromium Canvas and WebGL, SDL GLX/EGL, and
   Winit captures cover two gradient directions in one drawing with solid
@@ -78,6 +78,13 @@ Legend:
   [stroke fixture](../test/fixtures/display/scale9-gradient-strokes.json)
   checks stroke and background pixels in Chromium Canvas and WebGL, SDL
   GLX/EGL, and Winit. Desktop antialiasing still differs at bevel edges.
+- [x] Scale9 bitmap strokes scale the texture matrix across the stroke's
+  endpoints. The guarded [bitmap stroke fixture](../test/fixtures/display/scale9-bitmap-strokes.json)
+  covers translated repeating and nonrepeating textures, one style spanning
+  two contours away from the drawing origin, and a bitmap paint change at
+  unit scale. Chromium Canvas and
+  WebGL clip nonrepeating textures. SDL GLX/EGL and Winit follow Cairo's edge
+  padding. Bevel coverage and SDL cache interpolation still differ.
 - [x] Scale9 `Graphics.drawTriangles` remaps positions with the owner's grid.
   Guarded OpenFL 9.5.2 samples cover solid faces and a bitmap fill with UVs
   inside the unit square. The Stage fixture also checks face culling and

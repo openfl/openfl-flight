@@ -154,7 +154,7 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
                 let paint = match name.as_str() {
                     "beginFill" => Some(solid(number(args, 0), number(args, 1))),
                     "beginGradientFill" => gradient(args),
-                    _ => texture(args),
+                    _ => texture(args, false),
                 };
                 fill = Some(paints.len());
                 begin_fill(&mut geometry, paints.len());
@@ -179,7 +179,7 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
                     let paint = if name == "lineGradientStyle" {
                         gradient(args)
                     } else {
-                        texture(args)
+                        texture(args, true)
                     };
                     paints.push(paint);
                 }
@@ -360,7 +360,7 @@ fn gradient(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     Some(ShapePaint::Color(shader))
 }
 
-fn texture(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
+fn texture(args: &[ShapeCommandToken], pad_edges: bool) -> Option<ShapePaint> {
     let ShapeCommandToken::Texture(texture) = args.first()? else { return None };
     let texture = texture.read().ok()?;
     let sampler = &texture.texture_fields().sampler;
@@ -369,7 +369,7 @@ fn texture(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     let source = get_texture_source(&*texture)?;
     let source = source.read().ok()?;
     let bitmap = (&*source as &dyn Any).downcast_ref::<Bitmap>()?;
-    let pad = matches!(args.get(2), Some(ShapeCommandToken::Boolean(true)));
+    let pad = pad_edges || matches!(args.get(2), Some(ShapeCommandToken::Boolean(true)));
     let border = u32::from(!repeat && !pad);
     let mut pixels = Pixmap::new(bitmap.width.checked_add(border * 2)?, bitmap.height.checked_add(border * 2)?)?;
     let stride = pixels.width() as usize * 4;

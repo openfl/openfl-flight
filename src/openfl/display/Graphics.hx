@@ -961,7 +961,8 @@ private typedef GraphicsCommandRecord =
 			__setScale9SourceVisible(false);
 			return;
 		}
-		// Shader paints and bitmap strokes need their own remap.
+		// Shader paints need their own remap.
+		var hasBitmapStroke = false;
 		for (record in __records)
 		{
 			switch (record.name)
@@ -970,17 +971,33 @@ private typedef GraphicsCommandRecord =
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					if (record.values[0] != GradientType.LINEAR || record.values[5] != SpreadMethod.PAD) return;
 					#end
-				case "drawTriangles", "lineGradientStyle":
+				case "drawTriangles", "lineGradientStyle", "lineBitmapStyle":
 					#if !(openfl_flight_native_host || (js && flight_esm))
 					return;
+					#else
+					if (record.name == "lineBitmapStyle") hasBitmapStroke = true;
 					#end
-				case "beginShaderFill", "lineBitmapStyle": return;
+				case "beginShaderFill": return;
 				default:
 			}
 		}
 		final bounds = new Rectangle();
 		__getBounds(bounds, new Matrix(), false);
 		if (bounds.isEmpty()) return;
+		final strokeBounds = new Rectangle();
+		if (hasBitmapStroke)
+		{
+			#if openfl_flight_native_host
+			__getBounds(strokeBounds, new Matrix());
+			#elseif openfl_flight_web
+			final segmentBounds = new Rectangle();
+			for (segment in __shapeSegments)
+			{
+				if (FlightShape.getShapeBounds(cast segmentBounds, segment, cast "ink"))
+					strokeBounds.copyFrom(strokeBounds.union(segmentBounds));
+			}
+			#end
+		}
 		// Keep the original drawing commands and transform for bounds, hits and masks.
 		// The render copy uses one grid for every segment and applies the local scale once.
 		final inverseX = 1 / scaleX;
@@ -995,7 +1012,7 @@ private typedef GraphicsCommandRecord =
 			final source = __shapeOwners[index];
 			final shape = FlightShape.createShape();
 			final mapped = FlightDesktopNodeOwner.adopt(shape);
-			if (!FlightShape.mapScale9(shape, source.node, grid, bounds, scaleX, scaleY))
+			if (!FlightShape.mapScale9(shape, source.node, grid, bounds, scaleX, scaleY, strokeBounds.x, strokeBounds.y))
 			{
 				mapped.close();
 				renderOwner.close();
@@ -1018,7 +1035,7 @@ private typedef GraphicsCommandRecord =
 			final shape = FlightShape.createShape();
 			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
 			#if openfl_flight_web
-			__setScale9TriangleTextureBounds(shape.data.commands, bounds);
+			__setScale9TextureBounds(shape.data.commands, bounds, strokeBounds);
 			#end
 			shape.blendMode = source.blendMode;
 			FlightNode.invalidateContent(shape);
@@ -1033,12 +1050,19 @@ private typedef GraphicsCommandRecord =
 	}
 
 	#if openfl_flight_web
-	private static function __setScale9TriangleTextureBounds(commands:Array<Dynamic>, bounds:Rectangle):Void
+	private static function __setScale9TextureBounds(commands:Array<Dynamic>, bounds:Rectangle, strokeBounds:Rectangle):Void
 	{
 		var index = 0;
 		while (index < commands.length)
 		{
 			var length:Int = commands[index + 1];
+			if (commands[index] == "lineTextureStyle" && (strokeBounds.x != 0 || strokeBounds.y != 0))
+			{
+				// OpenFL applies the stroke pattern in coordinates relative to the drawing bounds.
+				final matrix = commands[index + 3] == null ? new Matrix() : __matrix(commands[index + 3]);
+				matrix.translate(strokeBounds.x, strokeBounds.y);
+				commands[index + 3] = matrix;
+			}
 			if (commands[index] == "drawTriangles" && commands[index + 4] != null)
 			{
 				final vertices:Array<Float> = commands[index + 2];

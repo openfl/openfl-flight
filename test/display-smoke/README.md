@@ -101,6 +101,16 @@ under Xvfb on SDL and Winit.
 The fixture covers linear and radial padded strokes, linear repeat and
 rotated reflect strokes, and the bevel join at the first rectangle corner.
 
+## Scale9 bitmap stroke smoke
+
+Build `StageScale9BitmapStrokeProbe` with `scripts/build-flight-app.mjs`.
+Run `check-browser.mjs` with the served URL and `--scale9-bitmap-strokes`.
+Use `?canvas` and `?webgl` to select the browser render context.
+Run the native probe with `check-native-scale9-triangles.sh --bitmap-strokes`
+under Xvfb on SDL and Winit. The fixture covers translated bitmap strokes,
+repeat and edge handling, drawing bounds away from the origin, multiple
+contours, and a paint change.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for

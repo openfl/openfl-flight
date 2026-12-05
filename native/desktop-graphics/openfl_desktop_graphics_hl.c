@@ -11,10 +11,12 @@ HL_PRIM bool HL_NAME(openfl_desktop_graphics_copy)(vbyte *target, vbyte *source)
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_graphics_copy, _BYTES _BYTES);
 
-HL_PRIM bool HL_NAME(openfl_desktop_graphics_map_scale9)(vbyte *target, vbyte *source, vbyte *grid, vbyte *bounds, double scale_x, double scale_y) {
-    return openfl_desktop_graphics_map_scale9((const FlightNode *)target, (const FlightNode *)source, grid, bounds, scale_x, scale_y);
+HL_PRIM bool HL_NAME(openfl_desktop_graphics_map_scale9)(vbyte *target, vbyte *source, vbyte *grid, vbyte *bounds,
+    double scale_x, double scale_y, double stroke_x, double stroke_y) {
+    return openfl_desktop_graphics_map_scale9((const FlightNode *)target, (const FlightNode *)source, grid, bounds,
+        scale_x, scale_y, stroke_x, stroke_y);
 }
-DEFINE_PRIM(_BOOL, openfl_desktop_graphics_map_scale9, _BYTES _BYTES _BYTES _BYTES _F64 _F64);
+DEFINE_PRIM(_BOOL, openfl_desktop_graphics_map_scale9, _BYTES _BYTES _BYTES _BYTES _F64 _F64 _F64 _F64);
 
 HL_PRIM bool HL_NAME(openfl_desktop_graphics_copy_styles)(vbyte *target, vbyte *source, bool fill) {
     return openfl_desktop_graphics_copy_styles((const FlightNode *)target, (const FlightNode *)source, fill);

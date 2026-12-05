@@ -48,11 +48,12 @@ class FlightDesktopGraphics
 		if (!GraphicsAbi.copy(shape, source)) throw new haxe.Exception("Flight could not copy the shape commands.");
 	}
 
-	public static function mapScale9(shape:DisplayNode, source:DisplayNode, grid:Rectangle, bounds:Rectangle, scaleX:Float, scaleY:Float):Bool
+	public static function mapScale9(shape:DisplayNode, source:DisplayNode, grid:Rectangle, bounds:Rectangle, scaleX:Float, scaleY:Float,
+			strokeX:Float, strokeY:Float):Bool
 	{
 		final nativeGrid = flight.Geometry.createRectangle(grid.x, grid.y, grid.width, grid.height);
 		final nativeBounds = flight.Geometry.createRectangle(bounds.x, bounds.y, bounds.width, bounds.height);
-		final mapped = GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY);
+		final mapped = GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
 		flight.Geometry.freeRectangle(nativeBounds);
 		flight.Geometry.freeRectangle(nativeGrid);
 		return mapped;
@@ -150,7 +151,8 @@ private extern class GraphicsAbi
 	static function copy(shape:DisplayNode, source:DisplayNode):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_map_scale9") #else @:native("openfl_desktop_graphics_map_scale9") #end
-	static function mapScale9(shape:DisplayNode, source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float):Bool;
+	static function mapScale9(shape:DisplayNode, source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float,
+		strokeX:Float, strokeY:Float):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy_styles") #else @:native("openfl_desktop_graphics_copy_styles") #end
 	static function copyStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Bool;

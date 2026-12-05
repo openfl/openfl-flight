@@ -170,9 +170,9 @@ Flight-hx producer manifest.
 | [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-stencil-web.patch](../scripts/flight-cache-stencil-web.patch), [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Allocate stencil storage for bitmap caches and clip cached nodes in display-object coordinates | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `6a8cec1` | `PublicStageAppearanceWebSmoke` on Chromium |
-| [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap path and triangle coordinates and gradient paints on a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe` |
+| [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap path and triangle coordinates, gradient paints, and bitmap stroke matrices on a nine-sliced shape | `6a8cec1` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe`, `StageScale9BitmapStrokeProbe` |
 | [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and the fill pattern origin | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9GradientStrokeProbe` |
-| [flight-shape-triangles-web.patch](../scripts/flight-shape-triangles-web.patch), [flight-shape-triangle-bounds-web.patch](../scripts/flight-shape-triangle-bounds-web.patch), [flight-canvas-triangles-web.patch](../scripts/flight-canvas-triangles-web.patch) | `shape/src/{shapeFill.ts,registerDefaultShapeBoundsCommands.ts}`, `scene2d-canvas/src/canvasShapeCommands.ts` | Support culling, local bounds, and solid or UV-mapped triangle fills | `6a8cec1` | `PublicStageAppearanceWebSmoke` and `PublicAlternateRenderEventWebSmoke` |
+| [flight-shape-triangles-web.patch](../scripts/flight-shape-triangles-web.patch), [flight-shape-triangle-bounds-web.patch](../scripts/flight-shape-triangle-bounds-web.patch), [flight-canvas-triangles-web.patch](../scripts/flight-canvas-triangles-web.patch) | `shape/src/{shapeFill.ts,registerDefaultShapeBoundsCommands.ts}`, `scene2d-canvas/src/canvasShapeCommands.ts` | Support culling, local bounds, solid or UV-mapped triangle fills, and bitmap stroke transforms | `6a8cec1` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9BitmapStrokeProbe` |
 | [flight-shader-filter-inputs-web.patch](../scripts/flight-shader-filter-inputs-web.patch) | `effects-gl/src/glCustomShaderEffect.ts` | Bind the named bitmap inputs supplied by a ShaderFilter | `6a8cec1` | `PublicStageWebSmoke` on Chromium |
 | [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes | `6a8cec1` | `PublicDesktopStageProbe` on Winit |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `6a8cec1` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
@@ -396,6 +396,11 @@ and overrides and records the hook sequence with a test backend.
   clip nonrepeating paints on Canvas and WebGL and pad the texture edge on
   native. The Stage probes use the corresponding behavior in Flight's WebGL,
   Canvas, and native shape rendering paths.
+- Bitmap strokes scale both axes of the authored matrix by the original and
+  mapped endpoint extents and place the pattern relative to the drawing
+  bounds. Canvas uses that matrix for the stroke pattern and clips a
+  nonrepeating texture. Desktop rasterization follows Cairo's edge padding
+  for nonrepeating strokes.
 
 ## Carried desktop bitmap caches and filter passes
 

@@ -115,7 +115,31 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
  export const canvasDrawRectangle: CanvasShapeCommand<'drawRectangle'> = {
    fillBounds: defaultShapeBoundsDrawRectangle,
    key: 'drawRectangle',
-@@ -484,6 +566,7 @@ export const canvasShapeCommands: CanvasShapeCommand<any>[] = [
+@@ -370,9 +452,23 @@
+   key: 'lineTextureStyle',
+   strokeBounds: null,
+   draw(context, state, buf, i) {
++    if (state.hasPendingPath && (state.hasFill || state.hasStroke)) {
++      const { currentX, currentY, hasCurrentPoint } = state;
++      state.flush();
++      if (hasCurrentPoint) {
++        context.moveTo(currentX, currentY);
++        state.currentX = state.subpathStartX = currentX;
++        state.currentY = state.subpathStartY = currentY;
++        state.hasCurrentPoint = true;
++      }
++    }
+     const texture = buf[i] as Texture;
++    const matrix = buf[i + 1] as Matrix | null;
+     const pattern = createBitmapPattern(context, texture, state.canvasTextureResolvers, state.allowSmoothing);
+     if (pattern !== null) {
++      if (matrix != null) {
++        pattern.setTransform({ a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d, e: matrix.tx, f: matrix.ty });
++      }
+       state.strokeStyle = pattern;
+       state.hasStroke = true;
+     }
+@@ -484,6 +580,7 @@ export const canvasShapeCommands: CanvasShapeCommand<any>[] = [
    canvasDrawPath,
    canvasDrawRectangle,
    canvasDrawRoundedRectangle,

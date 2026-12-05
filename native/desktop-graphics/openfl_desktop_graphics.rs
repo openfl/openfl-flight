@@ -12,7 +12,7 @@ use flight_sdk::{
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
     register_default_shape_bounds_commands};
-use flight_sdk::shape::contract::append_shape_geometry_command;
+use flight_sdk::shape::contract::{append_shape_geometry_command, get_path_command_operand_count};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
 use serde_json::Value;
 
@@ -316,7 +316,40 @@ fn map_scale9_radial_gradient(matrix: &ShapeCommandToken, focal: f64, mapper: &S
     (create_matrix(a, b, -b, a, center_x, center_y), ratio)
 }
 
-fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper, bounds: &Rectangle) {
+fn map_scale9_bitmap_stroke(matrix: &ShapeCommandToken, mut commands: &[ShapeCommandToken], mapper: &ShapeScale9Mapper) -> Option<Matrix> {
+    let mut path = create_path(None);
+    while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = commands {
+        if matches!(name.as_str(), "lineStyle" | "lineTextureStyle" | "lineGradientStyle") { break; }
+        let end = 2 + *count as usize;
+        append_shape_geometry_command(&mut path, name, commands.get(..end)?, 2);
+        commands = &commands[end..];
+    }
+    // The reference tracks stroke endpoints when it measures the texture scale.
+    let (mut left, mut top) = (f64::INFINITY, f64::INFINITY);
+    let (mut right, mut bottom) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    let mut offset = 0;
+    for verb in path.commands {
+        let count = get_path_command_operand_count(verb);
+        offset += count;
+        if count == 0 { continue; }
+        let x = path.data[offset - 2];
+        let y = path.data[offset - 1];
+        left = left.min(x);
+        top = top.min(y);
+        right = right.max(x);
+        bottom = bottom.max(y);
+    }
+    let sx = if left < right { ((mapper.map_x)(right) - (mapper.map_x)(left)) / (right - left) } else { 1.0 };
+    let sy = if top < bottom { ((mapper.map_y)(bottom) - (mapper.map_y)(top)) / (bottom - top) } else { 1.0 };
+    if !(sx > 0.0 && sy > 0.0) { return None; }
+    Some(match matrix {
+        ShapeCommandToken::Matrix(m) => create_matrix(m.a * sx, m.b * sy, m.c * sx, m.d * sy, m.tx * sx, m.ty * sy),
+        _ => create_matrix(sx, 0.0, 0.0, sy, 0.0, 0.0),
+    })
+}
+
+fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommandToken], mapper: &ShapeScale9Mapper, bounds: &Rectangle,
+    stroke_origin: (f64, f64)) {
     let mut start = None;
     let mut fills = Vec::new();
     let mut index = 0;
@@ -326,6 +359,16 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
         if matches!(name.as_str(), "beginFill" | "beginTextureFill" | "beginGradientFill" | "endFill") {
             if let Some(begin) = start.take() { fills.push(begin..index); }
             if name == "beginTextureFill" && *count == 2.0 { start = Some(index); }
+        }
+        if name == "lineTextureStyle" && *count == 2.0 {
+            let matrix = &source[index + 3];
+            let mut paint = map_scale9_bitmap_stroke(matrix, &source[end..], mapper).unwrap_or_else(|| match matrix {
+                ShapeCommandToken::Matrix(value) => value.clone(),
+                _ => create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+            });
+            paint.tx += stroke_origin.0;
+            paint.ty += stroke_origin.1;
+            mapped[index + 3] = ShapeCommandToken::Matrix(paint);
         }
         if matches!(name.as_str(), "beginGradientFill" | "lineGradientStyle") && *count == 8.0 {
             // OpenFL's Cairo shape renderer pads linear and radial gradients
@@ -360,6 +403,7 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
     out: *const crate::FlightNode, source: *const crate::FlightNode, grid: *const Rectangle, bounds: *const Rectangle, scale_x: f64, scale_y: f64,
+    stroke_x: f64, stroke_y: f64,
 ) -> bool {
     let Some(out) = (unsafe { crate::ffi_node_handle(out) }) else { return false; };
     let Some(source) = (unsafe { crate::ffi_node_handle(source) }) else { return false; };
@@ -377,7 +421,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
             let source = source.read().unwrap();
             let mut target = target.write().unwrap();
             map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper);
-            map_scale9_paints(&mut target.data.commands, &source.data.commands, &mapper, bounds);
+            map_scale9_paints(&mut target.data.commands, &source.data.commands, &mapper, bounds, (stroke_x, stroke_y));
         }
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()
