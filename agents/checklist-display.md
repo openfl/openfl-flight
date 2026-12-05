@@ -162,9 +162,11 @@ Legend:
   endpoint, including during a removal callback.
 - [x] Null/self/stage/invalid-index addition cases are rejected,
   `contains(this)` is true, and name lookup returns the first bottommost match.
-- [ ] **Owner builder2.** The adapter adds a recursive-containment `#2024` guard, while the actual
-  OpenFL 9.5.2 `addChildAt` source only guards self and Stage. This is safer but not
-  source-equivalent behavior for an ancestor-cycle attempt.
+- [x] `addChildAt` rejects an ancestor cycle with `ArgumentError` #2024. It checks again
+  after `REMOVED` listeners have run, since they can move the destination under the child.
+  Chromium, SDL GLX/EGL, and Winit verify that the completed removal leaves a reusable
+  subtree. The guarded OpenFL 9.5.2 run checks index validation and the legal removal
+  and reattachment sequence. [DisplayListContainmentProbe](../test/flight-app/DisplayListContainmentProbe.hx).
 
 ### Bounds and interactive selection
 

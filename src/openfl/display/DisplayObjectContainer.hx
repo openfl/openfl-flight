@@ -182,12 +182,6 @@ class DisplayObjectContainer extends InteractiveObject
 			error.errorID = 3783;
 			throw error;
 		}
-		if ((child is DisplayObjectContainer) && cast(child, DisplayObjectContainer).contains(this))
-		{
-			var error = new ArgumentError("Error #2024: An object cannot be added as a child of one of its children.");
-			error.errorID = 2024;
-			throw error;
-		}
 		if (index < 0 || index > __children.length) throw "Invalid index position " + index;
 
 		if (child.parent == this)
@@ -203,7 +197,13 @@ class DisplayObjectContainer extends InteractiveObject
 			return child;
 		}
 
-		if (child.parent != null) child.parent.removeChild(child);
+		__checkChildContainment(child);
+		if (child.parent != null)
+		{
+			child.parent.removeChild(child);
+			// A removal listener can move this container into the child's subtree.
+			__checkChildContainment(child);
+		}
 		__children.insert(index, child);
 		child.parent = this;
 		FlightNode.addNodeChildAt(cast __flightNode, cast child.__flightNode, index + __flightChildOffset());
@@ -220,6 +220,21 @@ class DisplayObjectContainer extends InteractiveObject
 			child.__dispatchChildren(onStage);
 		}
 		return child;
+	}
+
+	private function __checkChildContainment(child:DisplayObject):Void
+	{
+		var ancestor = parent;
+		while (ancestor != null)
+		{
+			if (ancestor == child)
+			{
+				var error = new ArgumentError("Error #2024: An object cannot be added as a child of one of its children.");
+				error.errorID = 2024;
+				throw error;
+			}
+			ancestor = ancestor.parent;
+		}
 	}
 
 	/**

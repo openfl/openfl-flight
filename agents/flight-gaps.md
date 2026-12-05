@@ -313,6 +313,12 @@ alpha rounding. Lime and OpenFL `BitmapData` now use the same
   point query keeps a Sprite eligible to report its own graphics when a
   nested Sprite has already added descendants to the hit list. Flight still
   supplies geometry and world transforms.
+- `DisplayObjectContainer.addChildAt` extends OpenFL 9.5.2's self-addition check
+  to reject ancestor cycles before changing either display tree. It rechecks
+  ancestry after the old parent dispatches removal events. If a listener makes
+  the destination a descendant of the removed child, the removal completes and
+  the add throws `ArgumentError` #2024. The guarded reference exercises the legal
+  mutations and index validation. The Flight probe also exercises invalid cycles.
 
 ## Carried desktop pointer bindings
 

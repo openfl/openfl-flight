@@ -34,6 +34,7 @@ const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
 const publicText = process.argv[3] === '--public-text';
+const displayListContainment = process.argv[3] === '--display-list-containment';
 const textFieldCommit = process.argv[3] === '--text-field-commit';
 const embeddedFont = process.argv[3] === '--embedded-font';
 const royaleFont = process.argv[3] === '--royale-font';
@@ -290,6 +291,9 @@ try {
     for (const text of ['x9', '1bc', 'more']) await send('Input.insertText', { text });
     await until(() => evaluate("document.body?.dataset.flightApp === 'pass'"), 'Public TextField keyboard and change events');
     console.log('PASS Lime-free public TextField pixels, focus and keyboard editing');
+  } else if (displayListContainment) {
+    await until(() => evaluate("document.body?.dataset.displayListContainment === 'pass'"), 'Public display list containment');
+    console.log('PASS public display list containment');
   } else if (textFieldCommit) {
     const trace = await until(() => evaluate('document.body?.dataset.textCommit'), 'Public TextField committed input order');
     for (const event of JSON.parse(trace)) console.log(`text-commit ${event}`);
