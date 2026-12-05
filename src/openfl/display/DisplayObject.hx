@@ -749,8 +749,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __objectTransform:Transform;
 	@:noCompletion private var __renderable:Bool;
 	@:noCompletion private var __renderDirty:Bool;
-	#if openfl_flight_desktop_cached_render_events
+	#if openfl_flight_native_host
 	private var __desktopCacheRevision = 0;
+	private var __cairoCache:openfl.display._internal.FlightCairoBitmapDraw.FlightCairoCache;
 	#end
 	@:noCompletion private var __renderParent:DisplayObject;
 	@:noCompletion private var __rotation:Float;
@@ -1275,8 +1276,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __setRenderDirty():Void
 	{
-		#if openfl_flight_desktop_cached_render_events
+		#if openfl_flight_native_host
 		__desktopCacheRevision++;
+		__cairoCache = null;
 		if (__renderDirty)
 		{
 			// A cache may already have drawn in this frame while the dirty flag still applies.
@@ -1300,8 +1302,14 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	{
 		#if openfl_flight_web
 		final previousStage = stage;
-		#elseif openfl_flight_desktop_render_events
-		if (stage != value) FlightDesktopRenderEvents.remove(this);
+		#elseif openfl_flight_native_host
+		if (stage != value)
+		{
+			__cairoCache = null;
+			#if openfl_flight_desktop_render_events
+			FlightDesktopRenderEvents.remove(this);
+			#end
+		}
 		#end
 		stage = value;
 		#if openfl_flight_web

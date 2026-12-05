@@ -250,6 +250,10 @@ Legend:
 - [x] Native software windows invoke `RENDER_CAIRO` while drawing supported
   Bitmap and Graphics display lists. `NativeCairoStageProbe` checks both
   window contexts and complete frames on SDL and Winit against OpenFL 9.5.2.
+- [x] Native Cairo vector caches composite at the owner's draw position and
+  deliver render callbacks when the cache rebuilds. The Cairo cache probe
+  compares Stage and BitmapData pixels for a custom cache matrix and a
+  color-matrix filter.
 
 ### Focus and keyboard
 

@@ -17,9 +17,25 @@ import openfl.display.Shape;
 import openfl.display.Stage;
 import openfl.display.StageQuality;
 import openfl.events.RenderEvent;
+import openfl.filters.ColorMatrixFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
+import openfl.geom.Point;
 import openfl.geom.Rectangle;
+
+@:noCompletion
+typedef FlightCairoCache =
+{
+	final pixels:Bytes;
+	final matrix:Matrix;
+	final revision:Int;
+	final ratio:Float;
+	final smoothing:Bool;
+	final left:Int;
+	final top:Int;
+	final width:Int;
+	final height:Int;
+}
 
 /** Composites software display-list draws and Cairo listeners into the same destination. **/
 @:noCompletion
@@ -29,7 +45,10 @@ import openfl.geom.Rectangle;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.Graphics)
+@:access(openfl.filters.ColorMatrixFilter)
+@:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
+@:access(openfl.geom.Transform)
 class FlightCairoBitmapDraw
 {
 	private final context:CairoImageContext;
@@ -191,22 +210,42 @@ class FlightCairoBitmapDraw
 	private static inline var DRAW_WITHOUT_EVENTS = 0;
 	private static inline var DRAW_EVENTS = 1;
 
-	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false):Int
+	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool = false, cached:Bool = false):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
 		if (stageFrame && (source.shader != null || source.opaqueBackground != null)) return DRAW_UNSUPPORTED;
-		if (#if !openfl_flight_desktop_graphics_raster
-			source.__graphics != null ||
-			#end
-			source.cacheAsBitmap
-			|| !(source is Bitmap || source is DisplayObjectContainer || source is Shape))
+		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
+			!(source is Bitmap || source is DisplayObjectContainer || source is Shape))
+			return DRAW_UNSUPPORTED;
+		if (source.cacheAsBitmap)
+		{
+			if (!cached)
+			{
+				var parent:DisplayObject = source.parent;
+				while (parent != null)
+				{
+					if (hasColorTransform(parent)) return DRAW_UNSUPPORTED;
+					parent = parent.parent;
+				}
+			}
+			cached = true;
+			if (source.__filters != null)
+			{
+				for (filter in source.__filters)
+				{
+					final color = Std.downcast(filter, ColorMatrixFilter);
+					if (color == null || !color.__hasFlightMatrix()) return DRAW_UNSUPPORTED;
+				}
+			}
+		}
+		if (cached && (source is Bitmap || source.shader != null || source.opaqueBackground != null || hasColorTransform(source)))
 			return DRAW_UNSUPPORTED;
 		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
 		if (source.__children != null)
 		{
 			for (child in source.__children)
 			{
-				final childState = inspect(child, false, stageFrame);
+				final childState = inspect(child, false, stageFrame, cached);
 				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
 				if (childState == DRAW_EVENTS) state = DRAW_EVENTS;
 			}
@@ -214,14 +253,20 @@ class FlightCairoBitmapDraw
 		return state;
 	}
 
-	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode):Void
+	private static inline function hasColorTransform(source:DisplayObject):Bool
+	{
+		return source.__objectTransform != null && !source.__objectTransform.__colorTransform.__isDefault(true);
+	}
+
+	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false):Void
 	{
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
 		final scrollRect = source.__scrollRect;
-		final mask = source.__mask;
+		final mask = cacheRoot ? null : source.__mask;
 		final maskMatrix = mask == null ? null : getMaskMatrix(mask);
+		final cached = !cacheRoot && source.cacheAsBitmap && drawCache(source, matrix, alpha, blend, mask, maskMatrix);
 		#if openfl_flight_desktop_graphics_raster
-		if (source.__graphics != null && source.__graphics.__visible)
+		if (!cached && source.__graphics != null && source.__graphics.__visible)
 		{
 			renderer.__setBlendMode(blend);
 			pushClips(scrollRect, matrix, mask, maskMatrix);
@@ -229,7 +274,7 @@ class FlightCairoBitmapDraw
 			popClips(scrollRect, mask);
 		}
 		#end
-		if (source is Bitmap)
+		if (!cached && source is Bitmap)
 		{
 			final bitmap:Bitmap = cast source;
 			if (bitmap.bitmapData != null && bitmap.bitmapData.__bitmap != null && bitmap.bitmapData.width > 0 && bitmap.bitmapData.height > 0)
@@ -249,7 +294,7 @@ class FlightCairoBitmapDraw
 			renderer.__renderEvent(source, matrix);
 			popClips(scrollRect, mask);
 		}
-		if (source.__children != null)
+		if (!cached && source.__children != null)
 		{
 			pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
@@ -262,6 +307,105 @@ class FlightCairoBitmapDraw
 			}
 			popClips(scrollRect, mask);
 		}
+	}
+
+	private function drawCache(source:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, mask:DisplayObject, maskMatrix:Matrix):Bool
+	{
+		final explicit = source.__cacheAsBitmapMatrix;
+		final basis = explicit == null ? matrix.clone() : explicit.clone();
+		basis.tx = basis.ty = 0;
+		final ratio = renderer.__pixelRatio;
+		final smoothing = renderer.__allowSmoothing;
+		var cache = renderer.__stage == null ? null : source.__cairoCache;
+		if (cache == null || cache.revision != source.__desktopCacheRevision || cache.ratio != ratio || cache.smoothing != smoothing
+			|| !basis.equals(cache.matrix))
+		{
+			cache = bakeCache(source, matrix, basis, ratio, smoothing);
+			if (cache == null) return false;
+			if (renderer.__stage != null) source.__cairoCache = cache;
+		}
+
+		final placement = new Matrix();
+		if (explicit != null)
+		{
+			placement.copyFrom(basis);
+			placement.invert();
+			placement.concat(matrix);
+		}
+		else
+		{
+			placement.tx = matrix.tx;
+			placement.ty = matrix.ty;
+		}
+		placement.a /= ratio;
+		placement.d /= ratio;
+		placement.tx += cache.left;
+		placement.ty += cache.top;
+		renderer.__setBlendMode(blend);
+		pushClips(null, matrix, mask, maskMatrix);
+		renderer.applyMatrix(placement);
+		try paintPixels(cache.pixels, cache.width, cache.height, alpha, smoothing) catch (error:Dynamic)
+		{
+			popClips(null, mask);
+			throw error;
+		}
+		popClips(null, mask);
+		return true;
+	}
+
+	private function bakeCache(source:DisplayObject, matrix:Matrix, basis:Matrix, ratio:Float, smoothing:Bool):FlightCairoCache
+	{
+		final bounds = new Rectangle();
+		source.__getFilterBounds(bounds, basis);
+		if (bounds.isEmpty()) return null;
+		final width = Math.ceil((bounds.width + 1) * ratio);
+		final height = Math.ceil((bounds.height + 1) * ratio);
+		final left = bounds.x > 0 ? Math.ceil(bounds.x) : Math.floor(bounds.x);
+		final top = bounds.y > 0 ? Math.ceil(bounds.y) : Math.floor(bounds.y);
+		final revision = source.__desktopCacheRevision;
+		final transform = matrix.clone();
+		transform.invert();
+		transform.concat(basis);
+		transform.translate(-left, -top);
+		transform.scale(ratio, ratio);
+		var image:CairoImageContext;
+		try image = new CairoImageContext(width, height) catch (_:haxe.Exception) return null;
+		var pixels:Bytes;
+		try
+		{
+			pixels = Bytes.alloc(width * height * 4);
+			if (!smoothing) image.setAntialias(1); // CAIRO_ANTIALIAS_NONE
+			final draw = new FlightCairoBitmapDraw(image, null, source, matrix, transform, null, smoothing);
+			draw.renderer.__stage = renderer.__stage;
+			draw.renderer.__pixelRatio = ratio;
+			draw.drawNode(source, matrix, 1, NORMAL, true);
+			image.copyPixels(pixels);
+		}
+		catch (error:Dynamic)
+		{
+			image.close();
+			throw error;
+		}
+		image.close();
+		if (source.__filters != null)
+		{
+			final bitmap = new BitmapData(width, height, true, 0);
+			final origin = new Point();
+			try
+			{
+				writePixels(bitmap, pixels);
+				for (filter in source.__filters)
+					bitmap.applyFilter(bitmap, bitmap.rect, origin, filter);
+				pixels = readPixels(bitmap);
+			}
+			catch (error:Dynamic)
+			{
+				bitmap.dispose();
+				throw error;
+			}
+			bitmap.dispose();
+		}
+		return {pixels: pixels, matrix: basis, revision: revision, ratio: ratio, smoothing: smoothing, left: left, top: top, width: width, height: height};
 	}
 
 	private function getMaskMatrix(mask:DisplayObject):Matrix

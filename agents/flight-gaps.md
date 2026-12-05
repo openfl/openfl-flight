@@ -640,6 +640,12 @@ and overrides and records the hook sequence with a test backend.
   all 480 pixels with OpenFL 9.5.2. The native Stage scale9 fixtures also
   cover textured triangles, gradient and bitmap strokes, shader fills, and
   shader quads.
+- Cairo can cache vector subtrees and apply color-matrix filters to their
+  rendered pixels. Cache rebuilds deliver callbacks to the owner and its
+  children in the cache image, then to the owner on the destination.
+  `NativeCairoCachedRenderEventProbe` checks translation reuse, descendant
+  changes, a custom cache matrix, and both cached and filtered pixels. It
+  also checks repeated draws of a detached subtree into BitmapData.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame
@@ -647,8 +653,9 @@ and overrides and records the hook sequence with a test backend.
   `NativeCairoStageProbe` checks the callback matrix, the active window
   context, and the displayed pixels of a primary window and a secondary
   `NativeWindow` after independent resizes and subsequent frame changes.
-  Unsupported display lists use Flight's normal scene path. Cairo caches,
-  filters, other drawable types, and redraw scheduling remain open.
+  Unsupported display lists use Flight's normal scene path. Cairo caches
+  containing bitmap inputs, additional filters and drawable types, and
+  redraw scheduling remain open.
 
 ## 2026-11-16: missing-path stat returns fabricated epoch metadata
 
