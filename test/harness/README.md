@@ -400,6 +400,17 @@ and Winit with `native-sound-capture.mjs --openal-spatial`. It checks deferred
 listener updates, stereo channel gains during live playback, distance
 attenuation, source cones, relative coordinates, and Doppler playback length.
 
+### Lime AudioSource listener
+
+Build `LimeAudioSourceListenerProbe` with the same native reference and
+candidate settings. The guarded probe checks that assigning position selects
+the unattenuated distance model and that public gain and pitch report the
+requested values. On SDL and Winit, run
+`native-sound-capture.mjs --lime-listener` with the probe command and
+`test/fixtures/media/vorbis-left-tone.ogg` as its argument. The capture checks
+live listener changes, context isolation and closure, Doppler playback length,
+stereo channel placement, and a muted Vorbis stream.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

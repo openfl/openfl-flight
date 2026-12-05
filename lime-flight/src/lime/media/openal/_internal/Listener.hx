@@ -1,5 +1,7 @@
 package lime.media.openal._internal;
 
+import flighthost.AudioVoice;
+import flighthost.HostSignal;
 import lime.math.Vector4;
 import lime.media.openal.AL;
 
@@ -12,6 +14,8 @@ class Listener
 	public final forward = new Vector4(0, 0, -1);
 	public final up = new Vector4(0, 1, 0);
 	public final right = new Vector4(1, 0, 0);
+	public final changed = new HostSignal<Listener>();
+	public final closing = new HostSignal<Listener>();
 	public var gain:Float = 1;
 	public var distanceModel:Int = AL.INVERSE_DISTANCE_CLAMPED;
 	public var dopplerFactor:Float = 1;
@@ -20,6 +24,26 @@ class Listener
 	public var suspended = false;
 
 	public function new() {}
+
+	public function updateSpatial():Void
+	{
+		if (!suspended) changed.dispatch(this);
+	}
+
+	public function close():Void
+	{
+		changed.clear();
+		try
+		{
+			closing.dispatch(this);
+		}
+		catch (error:haxe.Exception)
+		{
+			closing.clear();
+			throw error;
+		}
+		closing.clear();
+	}
 
 	public function setOrientation(values:Array<Float>):Void
 	{
@@ -57,10 +81,30 @@ class Listener
 		final speed = speedOfSound * dopplerVelocity;
 		if (speed <= 0 || dopplerFactor == 0) return 1;
 		final listenerSpeed = relative ? 0 : velocity.dotProduct(direction) * dopplerFactor;
-		final sourceSpeed = sourceVelocity.dotProduct(direction) * dopplerFactor;
+		final sourceSpeed = sourceVelocity == null ? 0 : sourceVelocity.dotProduct(direction) * dopplerFactor;
 		if (sourceSpeed == listenerSpeed) return 1;
 		// Keep the denominator and numerator positive at the speed of sound.
 		final minimum = speed * 1e-6;
 		return Math.max(minimum, speed + listenerSpeed) / Math.max(minimum, speed + sourceSpeed);
 	}
+
+	#if openfl_flight_desktop_audio
+	public function directionTo(source:Vector4, relative:Bool, result:Vector4):Float
+	{
+		result.copyFrom(source);
+		if (!relative) result.decrementBy(position);
+		return result.normalize();
+	}
+
+	public function mixMono(voice:AudioVoice, sourceGain:Float, direction:Vector4, relative:Bool):Void
+	{
+		final azimuth = relative ? direction.x : direction.dotProduct(right);
+		final balance = Math.max(-1, Math.min(1, azimuth));
+		final left = Math.sqrt((1 - balance) * 0.5);
+		final right = Math.sqrt((1 + balance) * 0.5);
+		// Encode equal-power stereo gains in Flight's gain and linear balance controls.
+		final pan = balance >= 0 ? 1 - left / right : right / left - 1;
+		voice.setGainAndPan(gain * sourceGain * Math.max(left, right), pan);
+	}
+	#end
 }

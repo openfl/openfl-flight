@@ -123,6 +123,14 @@ class ALC
 		return current == null ? null : new ALContext(current);
 	}
 
+	#if openfl_flight_desktop_audio
+	@:allow(lime.media.AudioManager)
+	private static function playbackListener():Listener
+	{
+		return current?.listener;
+	}
+	#end
+
 	public static function getError(device:ALDevice):Int
 	{
 		final handle = Std.downcast((device : Dynamic), DeviceHandle);
@@ -386,6 +394,11 @@ private class ContextHandle extends ManagedHandle
 	{
 		super();
 		this.device = device;
+		#if openfl_flight_desktop_audio_samples
+		listener.changed.subscribe(_ -> {
+			for (source in sources.keys()) source.updateSpatial();
+		});
+		#end
 	}
 
 	public function close():Void
@@ -395,14 +408,12 @@ private class ContextHandle extends ManagedHandle
 		for (source in sources.keys()) source.dispose();
 		sources.clear();
 		#end
+		listener.close();
 	}
 
 	public function updateSpatial():Void
 	{
-		#if openfl_flight_desktop_audio_samples
-		if (!listener.suspended)
-			for (source in sources.keys()) source.updateSpatial();
-		#end
+		listener.updateSpatial();
 	}
 }
 #end

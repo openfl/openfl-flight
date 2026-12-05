@@ -354,22 +354,14 @@ class Source extends ManagedHandle
 		if (listener.suspended) return;
 		if (format?.channels != 1)
 		{
-			voice.setGainAndPan(volume(1), 0);
+			voice.setGainAndPan(listener.gain * volume(1), 0);
 			voice.pitch = pitch;
 			return;
 		}
-		displacement.copyFrom(position);
-		if (!relative) displacement.decrementBy(listener.position);
-		final distance = displacement.normalize();
+		final distance = listener.directionTo(position, relative, displacement);
 		final distanceGain = listener.attenuation(distance, referenceDistance, maxDistance, rolloff);
 		final sourceGain = volume(distanceGain * coneGain(distance));
-		final azimuth = relative ? displacement.x : displacement.dotProduct(listener.right);
-		final balance = Math.max(-1, Math.min(1, azimuth));
-		final left = Math.sqrt((1 - balance) * 0.5);
-		final right = Math.sqrt((1 + balance) * 0.5);
-		// Encode equal-power stereo gains in Flight's gain and linear balance controls.
-		final pan = balance >= 0 ? 1 - left / right : right / left - 1;
-		voice.setGainAndPan(sourceGain * Math.max(left, right), pan);
+		listener.mixMono(voice, sourceGain, displacement, relative);
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
 
@@ -388,7 +380,7 @@ class Source extends ManagedHandle
 
 	private function volume(attenuation:Float):Float
 	{
-		return Math.min(maxGain, Math.max(minGain, gain * attenuation)) * listener.gain;
+		return Math.min(maxGain, Math.max(minGain, gain * attenuation));
 	}
 }
 #end

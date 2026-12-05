@@ -3,6 +3,10 @@ package lime.media;
 import flighthost.AudioVoice;
 import lime.app.Event;
 import lime.math.Vector4;
+#if openfl_flight_desktop_audio
+import lime.media.openal.AL;
+import lime.media.openal._internal.Listener;
+#end
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -28,6 +32,16 @@ class AudioSource
 	private var generation = 0;
 	private var disposed = false;
 	private var activeBuffer:AudioBuffer;
+	#if openfl_flight_desktop_audio
+	private final spatialPosition = new Vector4();
+	private final displacement = new Vector4();
+	private var listener:Listener;
+	private var detachListenerChange:Void->Void;
+	private var detachListenerClose:Void->Void;
+	private var playbackChannels:Int = 0;
+	private var sourceGain:Float = 1;
+	private var sourcePitch:Float = 1;
+	#end
 
 	public function new(buffer:AudioBuffer = null, offset:Int = 0, length:Null<Int> = null, loops:Int = 0)
 	{
@@ -36,7 +50,12 @@ class AudioSource
 		duration = length == 0 ? null : length;
 		voice = new AudioVoice(offset);
 		voice.loops = loops;
-		voice.onComplete.subscribe(_ -> onComplete.dispatch());
+		voice.onComplete.subscribe(_ -> {
+			#if openfl_flight_desktop_audio
+			releaseListener();
+			#end
+			onComplete.dispatch();
+		});
 	}
 
 	public function dispose():Void
@@ -46,6 +65,9 @@ class AudioSource
 		generation++;
 		activeBuffer = null;
 		voice.dispose();
+		#if openfl_flight_desktop_audio
+		releaseListener();
+		#end
 	}
 
 	public function play():Void
@@ -59,7 +81,9 @@ class AudioSource
 		{
 			if (activeBuffer != null && activeBuffer != selected) voice.stop();
 			activeBuffer = selected;
+			bindListener(selected.channels);
 			voice.playSamples(samples, offset, duration);
+			if (!voice.playing) releaseListener();
 			return;
 		}
 		#end
@@ -67,7 +91,13 @@ class AudioSource
 			if (generation != attempt || selected != buffer) return;
 			if (activeBuffer != null && activeBuffer != selected) voice.stop();
 			activeBuffer = selected;
+			#if openfl_flight_desktop_audio
+			bindListener(clip.channels);
+			#end
 			voice.playClip(clip, offset, duration);
+			#if openfl_flight_desktop_audio
+			if (!voice.playing) releaseListener();
+			#end
 		});
 	}
 
@@ -81,6 +111,9 @@ class AudioSource
 	{
 		generation++;
 		voice.stop();
+		#if openfl_flight_desktop_audio
+		releaseListener();
+		#end
 	}
 
 	@:noCompletion private function get_currentTime():Int return Std.int(Math.max(0, voice.currentTime - offset));
@@ -90,10 +123,38 @@ class AudioSource
 		return value;
 	}
 
-	@:noCompletion private function get_gain():Float return voice.gain;
-	@:noCompletion private function set_gain(value:Float):Float return voice.gain = value;
-	@:noCompletion private function get_pitch():Float return voice.pitch;
-	@:noCompletion private function set_pitch(value:Float):Float return voice.pitch = value;
+	@:noCompletion private function get_gain():Float return #if openfl_flight_desktop_audio sourceGain #else voice.gain #end;
+
+	@:noCompletion private function set_gain(value:Float):Float
+	{
+		#if openfl_flight_desktop_audio
+		if (Math.isFinite(value) && value >= 0)
+		{
+			sourceGain = value;
+			updateSpatial();
+		}
+		return value;
+		#else
+		return voice.gain = value;
+		#end
+	}
+
+	@:noCompletion private function get_pitch():Float return #if openfl_flight_desktop_audio sourcePitch #else voice.pitch #end;
+
+	@:noCompletion private function set_pitch(value:Float):Float
+	{
+		#if openfl_flight_desktop_audio
+		if (Math.isFinite(value) && value > 0)
+		{
+			sourcePitch = value;
+			updateSpatial();
+		}
+		return value;
+		#else
+		return voice.pitch = value;
+		#end
+	}
+
 	@:noCompletion private function get_loops():Int return voice.loops;
 	@:noCompletion private function set_loops(value:Int):Int return voice.loops = value;
 
@@ -117,16 +178,80 @@ class AudioSource
 
 	@:noCompletion private function get_position():Vector4
 	{
+		#if openfl_flight_desktop_audio
+		location.copyFrom(spatialPosition);
+		#end
 		return location;
 	}
 
 	@:noCompletion private function set_position(value:Vector4):Vector4
 	{
-		voice.position = {x: value.x, y: value.y, z: value.z, w: value.w};
-		location.x = value.x;
-		location.y = value.y;
-		location.z = value.z;
+		location.copyFrom(value);
 		location.w = value.w;
+		#if openfl_flight_desktop_audio
+		spatialPosition.copyFrom(value);
+		final contextListener = listener ?? (disposed || buffer == null ? null : AudioManager.playbackListener());
+		if (contextListener != null && contextListener.distanceModel != AL.NONE)
+		{
+			// Lime's native AudioSource.position setter selects unattenuated positioning.
+			contextListener.distanceModel = AL.NONE;
+			contextListener.updateSpatial();
+		}
+		updateSpatial();
+		#else
+		voice.position = {x: value.x, y: value.y, z: value.z, w: value.w};
+		#end
 		return location;
 	}
+
+	#if openfl_flight_desktop_audio
+	private function bindListener(channels:Int):Void
+	{
+		playbackChannels = channels;
+		if (listener == null)
+		{
+			listener = AudioManager.playbackListener();
+			if (listener != null)
+			{
+				detachListenerChange = listener.changed.subscribe(_ -> updateSpatial());
+				detachListenerClose = listener.closing.subscribe(_ -> {
+					stop();
+					activeBuffer = null;
+				});
+			}
+		}
+		updateSpatial();
+	}
+
+	private function releaseListener():Void
+	{
+		if (detachListenerChange != null) detachListenerChange();
+		if (detachListenerClose != null) detachListenerClose();
+		detachListenerChange = null;
+		detachListenerClose = null;
+		listener = null;
+		playbackChannels = 0;
+	}
+
+	private function updateSpatial():Void
+	{
+		if (listener == null)
+		{
+			voice.setGainAndPan(sourceGain, spatialPosition.x);
+			if (voice.pitch != sourcePitch) voice.pitch = sourcePitch;
+			return;
+		}
+		if (listener.suspended) return;
+		var effectivePitch = sourcePitch;
+		if (playbackChannels == 1)
+		{
+			final distance = listener.directionTo(spatialPosition, false, displacement);
+			final gain = Math.min(1, sourceGain * listener.attenuation(distance, 1, 3.4028234663852886e38, 1));
+			listener.mixMono(voice, gain, displacement, false);
+			effectivePitch *= listener.pitchScale(displacement, null, false);
+		}
+		else voice.setGainAndPan(listener.gain * Math.min(1, sourceGain), 0);
+		if (voice.pitch != effectivePitch) voice.pitch = effectivePitch;
+	}
+	#end
 }

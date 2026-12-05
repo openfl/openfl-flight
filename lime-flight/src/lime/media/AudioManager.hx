@@ -1,5 +1,11 @@
 package lime.media;
 
+#if openfl_flight_desktop_audio
+import flighthost.AudioDevice;
+import lime.media.openal.ALC;
+import lime.media.openal._internal.Listener;
+#end
+
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
@@ -9,6 +15,18 @@ class AudioManager
 {
 	public static var context:AudioContext;
 	private static var defaultDevicePending = false;
+
+	#if openfl_flight_desktop_audio
+	@:allow(lime.media.AudioSource)
+	private static function playbackListener():Listener
+	{
+		final existing = ALC.playbackListener();
+		if (existing != null || AudioDevice.desktop == null) return existing;
+		if (context == null) init();
+		else openDefaultDevice();
+		return ALC.playbackListener();
+	}
+	#end
 
 	public static function init(context:AudioContext = null)
 	{
@@ -23,7 +41,7 @@ class AudioManager
 	private static function openDefaultDevice():Void
 	{
 		#if (!lime_doc_gen && openfl_flight_desktop_audio)
-		if (!defaultDevicePending || context == null || context.type != OPENAL || flighthost.AudioDevice.desktop == null) return;
+		if (!defaultDevicePending || context == null || context.type != OPENAL || AudioDevice.desktop == null) return;
 		final alc = context.openal;
 		final device = alc.openDevice();
 		if (device == null) return;
@@ -34,6 +52,10 @@ class AudioManager
 			return;
 		}
 		alc.processContext(current);
+		final managed = context;
+		ALC.playbackListener().closing.subscribe(_ -> {
+			if (context == managed) defaultDevicePending = true;
+		});
 		defaultDevicePending = false;
 		#end
 	}

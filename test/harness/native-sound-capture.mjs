@@ -12,7 +12,8 @@ const suspend = commandLine[0] === '--suspend';
 const openalStatic = commandLine[0] === '--openal-static';
 const openalQueue = commandLine[0] === '--openal-queue';
 const openalSpatial = commandLine[0] === '--openal-spatial';
-const openal = openalStatic || openalQueue || openalSpatial;
+const limeListener = commandLine[0] === '--lime-listener';
+const openal = openalStatic || openalQueue || openalSpatial || limeListener;
 const deviceCapture = suspend || openal;
 if (staticOnly || deviceCapture) commandLine.shift();
 const [command, ...args] = commandLine;
@@ -46,7 +47,7 @@ try {
   assert.equal(audio.length % 8, 0);
   if (openalStatic) checkOpenALStaticCapture(audio);
   else if (openalQueue) checkOpenALQueueCapture(audio);
-  else if (openalSpatial) checkOpenALSpatialCapture(audio);
+  else if (openalSpatial || limeListener) checkOpenALSpatialCapture(audio, limeListener);
   else if (suspend) checkSuspendedCapture(audio);
   else checkSoundCapture(audio);
 } finally {
@@ -54,9 +55,10 @@ try {
   await rm(work, { recursive: true, force: true });
 }
 
-function checkOpenALSpatialCapture(audio) {
+function checkOpenALSpatialCapture(audio, limeListener) {
   const cone = Math.SQRT1_2 / 16;
-  const levels = [[0, 0.05], [0.05, 0], [0.2, 0], [0.1, 0], [cone, cone], [0, 0.25], [0.375, 0]];
+  const levels = [[0, 0.05], [0.05, 0], [0.2, 0], [0.1, 0],
+    ...(limeListener ? [[0.1, -0.05], [0.375, 0], [0.4375, -0.375]] : [[cone, cone], [0, 0.25], [0.375, 0]])];
   const counts = levels.map(() => 0);
   const order = [];
   const near = (value, level) => Math.abs(value - level) < 0.0005;
@@ -78,12 +80,18 @@ function checkOpenALSpatialCapture(audio) {
     }
   }
   assert.deepEqual(order, [0, 1, 2, 3, 4, 5, 6], 'OpenAL spatial controls took effect out of order');
-  assert(counts[0] >= 8192, 'OpenAL applied an orientation change before the context processed it');
+  assert(counts[0] >= 8192, 'OpenAL applied a listener change before its context was selected or processed');
   assert(counts.slice(0, 4).every(count => count >= 2048), 'A live listener change did not reach the mixer');
   assert.equal(counts.slice(0, 4).reduce((sum, count) => sum + count), 32768, 'Changing listener settings repeated or skipped PCM');
   assert.equal(last - first + 1, 32768, 'Changing listener settings interrupted playback');
-  assert.deepEqual(counts.slice(4), [4096, 4096, 8192], 'Cone, relative position or Doppler playback changed duration');
-  console.log('PASS OpenAL spatial capture (live listener, distance and cone gain, relative position and Doppler)');
+  if (limeListener) {
+    assert.deepEqual(counts.slice(4, 6), [4096, 8192], 'Lime AudioSource lost stereo or Doppler playback frames');
+    assert(counts[6] >= 4096 && counts[6] < 16384, 'Destroying the context did not stop the live Lime source');
+    console.log('PASS Lime AudioSource listener capture (context isolation, stereo, Doppler, shutdown and muted Vorbis)');
+  } else {
+    assert.deepEqual(counts.slice(4), [4096, 4096, 8192], 'Cone, relative position or Doppler playback changed duration');
+    console.log('PASS OpenAL spatial capture (live listener, distance and cone gain, relative position and Doppler)');
+  }
 }
 
 function checkOpenALQueueCapture(audio) {

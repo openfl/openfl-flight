@@ -385,20 +385,22 @@ class AudioVoice
 		return pan = value;
 	}
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_desktop_audio
 	public function setGainAndPan(gain:Float, pan:Float):Void
 	{
 		if (this.gain == gain && this.pan == pan) return;
-		if (sampleQueue == null)
+		#if openfl_flight_desktop_audio_samples
+		if (sampleQueue != null)
 		{
-			this.gain = gain;
-			this.pan = pan;
+			pan = Math.max(-1, Math.min(1, pan));
+			@:bypassAccessor this.gain = gain;
+			@:bypassAccessor this.pan = pan;
+			sampleQueue.transform(gain, pan);
 			return;
 		}
-		pan = Math.max(-1, Math.min(1, pan));
-		@:bypassAccessor this.gain = gain;
-		@:bypassAccessor this.pan = pan;
-		sampleQueue.transform(gain, pan);
+		#end
+		this.gain = gain;
+		this.pan = pan;
 	}
 	#end
 
