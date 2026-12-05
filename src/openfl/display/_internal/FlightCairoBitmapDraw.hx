@@ -21,7 +21,11 @@ import openfl.display.Shape;
 import openfl.display.Stage;
 import openfl.display.StageQuality;
 import openfl.events.RenderEvent;
+import openfl.filters.BitmapFilter;
+import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.DropShadowFilter;
+import openfl.filters.GlowFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
@@ -304,13 +308,8 @@ class FlightCairoBitmapDraw
 			}
 			cached = true;
 			if (source.__filters != null)
-			{
 				for (filter in source.__filters)
-				{
-					final color = Std.downcast(filter, ColorMatrixFilter);
-					if (color == null || !color.__hasFlightMatrix()) return DRAW_UNSUPPORTED;
-				}
-			}
+					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
 		}
 		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
 			source.shader != null || source.opaqueBackground != null || hasColorTransform(source)))
@@ -326,6 +325,17 @@ class FlightCairoBitmapDraw
 			}
 		}
 		return state;
+	}
+
+	private static function supportsFilter(filter:BitmapFilter):Bool
+	{
+		if (filter is BlurFilter) return true;
+		final color = Std.downcast(filter, ColorMatrixFilter);
+		if (color != null) return color.__hasFlightMatrix();
+		final glow = Std.downcast(filter, GlowFilter);
+		if (glow != null) return !glow.inner && !glow.knockout;
+		final shadow = Std.downcast(filter, DropShadowFilter);
+		return shadow != null && !shadow.inner && !shadow.knockout && !shadow.hideObject;
 	}
 
 	private static inline function hasColorTransform(source:DisplayObject):Bool

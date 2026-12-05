@@ -150,6 +150,9 @@ Legend:
 - [x] Native display nodes render Blur, DropShadow, Glow, Bevel, Convolution,
   and ColorMatrix through Flight. The SDL and Winit Stage probe checks order,
   a filtered child of a cached parent, and removal of filters.
+- [x] Cairo caches apply blur, outer glow and outer drop shadows.
+  `NativeCairoFilterProbe` compares callback order and pixels with OpenFL
+  9.5.2 on software Stage and BitmapData captures.
 - [x] Native displacement uses the same documented edge modes and map
   placement as the browser. `PublicDesktopStageProbe` checks both axes,
   filter order, and live map changes in a cached parent on SDL GLX, SDL EGL,

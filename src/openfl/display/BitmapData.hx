@@ -1738,7 +1738,12 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private static function __unpremultiplyComponent(component:Int, alpha:Int):Int
 	{
+		#if openfl_flight_native_host
+		// Lime's RGBA reader multiplies by the reciprocal before rounding the channel.
+		return Std.int(Math.min(255, Math.round(component * (255.0 / alpha))));
+		#else
 		return Std.int(Math.min(255, Math.round(component * 255 / alpha)));
+		#end
 	}
 
 	@:noCompletion private function __getBounds(rect:Rectangle, matrix:Matrix):Void {}

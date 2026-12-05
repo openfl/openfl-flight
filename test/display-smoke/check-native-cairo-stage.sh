@@ -6,6 +6,7 @@ case "${1:-}" in
   --cache) ready=OPENFL_CAIRO_CACHE_READY; shift ;;
   --bitmap-cache) ready=OPENFL_CAIRO_BITMAP_CACHE_READY; shift ;;
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
+  --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -69,6 +70,10 @@ case "$ready" in
   OPENFL_CAIRO_REDRAW_READY)
     check_window 'redraw' 72x56 62c42e7c20cfc1b2b9e3db69d6412857c726785865615eb51b9968c6282a9857
     printf 'PASS Cairo redraw scheduling and pixels\n'
+    ;;
+  OPENFL_CAIRO_FILTER_READY)
+    check_window 'filters' 190x68 8533bcf541839922e08f120e261e00face3100213322eb353f531706c6e126b7
+    printf 'PASS Cairo blur, glow, and drop-shadow pixels\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670

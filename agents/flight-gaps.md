@@ -660,6 +660,12 @@ and overrides and records the hook sequence with a test backend.
   output after invalidation and visual changes against OpenFL 9.5.2.
   Desktop packages without bitmap version reporting keep per-frame Cairo
   drawing.
+- Cairo caches apply blur, outer glow, and outer drop shadows through the
+  bitmap filter operations. The blur cache uses Lime's padding, and native
+  BitmapData rounds straight color channels using Lime's reciprocal
+  multiplication. `NativeCairoFilterProbe` checks a blur followed by a
+  color matrix, glow over translucent content, and shadows with positive
+  and negative offsets in both window and BitmapData renders.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame
