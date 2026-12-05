@@ -22,11 +22,14 @@ attach=$(get_symbol SDL_AttachVirtualJoystick)
 open=$(get_symbol SDL_OpenJoystick)
 axis=$(get_symbol SDL_SetJoystickVirtualAxis)
 button=$(get_symbol SDL_SetJoystickVirtualButton)
+hat=$(get_symbol SDL_SetJoystickVirtualHat)
+update=$(get_symbol SDL_UpdateJoysticks)
 close=$(get_symbol SDL_CloseJoystick)
 detach=$(get_symbol SDL_DetachVirtualJoystick)
 cc -fPIC -shared -Wall -Wextra -Werror -I "$sdl_include" -I "$root/native/desktop-gamepad" \
   "-DSDL_FIXTURE_ATTACH=$attach" "-DSDL_FIXTURE_OPEN=$open" "-DSDL_FIXTURE_AXIS=$axis" \
-  "-DSDL_FIXTURE_BUTTON=$button" "-DSDL_FIXTURE_CLOSE=$close" "-DSDL_FIXTURE_DETACH=$detach" \
+  "-DSDL_FIXTURE_BUTTON=$button" "-DSDL_FIXTURE_HAT=$hat" "-DSDL_FIXTURE_UPDATE=$update" \
+  "-DSDL_FIXTURE_CLOSE=$close" "-DSDL_FIXTURE_DETACH=$detach" \
   "$root/test/display-smoke/src/NativeDesktopGamepadHostFixture.c" -ldl -o "$work/fixture.so"
 
 for mode in virtual fail; do

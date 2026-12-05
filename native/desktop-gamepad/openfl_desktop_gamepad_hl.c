@@ -15,6 +15,11 @@ HL_PRIM int HL_NAME(openfl_desktop_gamepad_read)(vbyte *input, vbyte *destinatio
 }
 DEFINE_PRIM(_I32, openfl_desktop_gamepad_read, _BYTES _BYTES _I32);
 
+HL_PRIM int HL_NAME(openfl_desktop_joystick_read)(vbyte *input, vbyte *destination, int capacity) {
+    return openfl_read_desktop_joystick((OpenflDesktopGamepadInput *)input, destination, capacity);
+}
+DEFINE_PRIM(_I32, openfl_desktop_joystick_read, _BYTES _BYTES _I32);
+
 HL_PRIM void HL_NAME(openfl_desktop_gamepad_detach)(vbyte *input) {
     openfl_detach_desktop_gamepad((OpenflDesktopGamepadInput *)input);
 }

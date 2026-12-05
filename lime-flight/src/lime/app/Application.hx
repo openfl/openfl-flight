@@ -4,6 +4,8 @@ import flighthost.WindowHost;
 import lime.ui.Gamepad;
 import lime.ui.GamepadAxis;
 import lime.ui.GamepadButton;
+import lime.ui.Joystick;
+import lime.ui.JoystickHatPosition;
 import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
 import lime.ui.MouseButton;
@@ -28,8 +30,9 @@ class Application extends Module
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
 	private var touchCallbacksAttached = false;
-	private var gamepadCallbacksAttached = false;
+	private var controllerCallbacksAttached = false;
 	private final gamepadCallbacks = new Map<Gamepad, Void->Void>();
+	private final joystickCallbacks = new Map<Joystick, Void->Void>();
 
 	private static function __init__():Void
 	{
@@ -52,10 +55,10 @@ class Application extends Module
 		modules = [];
 		onUpdate.add(update);
 		attachTouchCallbacks();
-		attachGamepadCallbacks();
+		attachControllerCallbacks();
 		onExit.add(_ -> {
 			detachTouchCallbacks();
-			detachGamepadCallbacks();
+			detachControllerCallbacks();
 		}, false, -1000);
 	}
 
@@ -77,6 +80,12 @@ class Application extends Module
 	public function onGamepadButtonUp(gamepad:Gamepad, button:GamepadButton):Void {}
 	public function onGamepadConnect(gamepad:Gamepad):Void {}
 	public function onGamepadDisconnect(gamepad:Gamepad):Void {}
+	public function onJoystickAxisMove(joystick:Joystick, axis:Int, value:Float):Void {}
+	public function onJoystickButtonDown(joystick:Joystick, button:Int):Void {}
+	public function onJoystickButtonUp(joystick:Joystick, button:Int):Void {}
+	public function onJoystickConnect(joystick:Joystick):Void {}
+	public function onJoystickDisconnect(joystick:Joystick):Void {}
+	public function onJoystickHatMove(joystick:Joystick, hat:Int, position:JoystickHatPosition):Void {}
 	public function onKeyDown(keyCode:KeyCode, modifier:KeyModifier):Void {}
 	public function onKeyUp(keyCode:KeyCode, modifier:KeyModifier):Void {}
 	public function onMouseDown(x:Float, y:Float, button:MouseButton):Void {}
@@ -100,7 +109,7 @@ class Application extends Module
 	{
 		for (window in __windows) if (window.host == host) return window;
 		attachTouchCallbacks();
-		attachGamepadCallbacks();
+		attachControllerCallbacks();
 		final window = new Window(this, host);
 		__windows.push(window);
 		final primary = __window == null;
@@ -120,26 +129,31 @@ class Application extends Module
 		return window;
 	}
 
-	private function attachGamepadCallbacks():Void
+	private function attachControllerCallbacks():Void
 	{
-		if (gamepadCallbacksAttached) return;
-		gamepadCallbacksAttached = true;
+		if (controllerCallbacksAttached) return;
+		controllerCallbacksAttached = true;
 		Gamepad.onConnect.add(handleGamepadConnect);
 		for (gamepad in Gamepad.devices) handleGamepadConnect(gamepad);
+		Joystick.onConnect.add(handleJoystickConnect);
+		for (joystick in Joystick.devices) handleJoystickConnect(joystick);
 	}
 
-	private function detachGamepadCallbacks():Void
+	private function detachControllerCallbacks():Void
 	{
-		gamepadCallbacksAttached = false;
+		controllerCallbacksAttached = false;
 		Gamepad.onConnect.remove(handleGamepadConnect);
+		Joystick.onConnect.remove(handleJoystickConnect);
 		for (release in gamepadCallbacks) release();
 		gamepadCallbacks.clear();
+		for (release in joystickCallbacks) release();
+		joystickCallbacks.clear();
 	}
 
 	private function handleGamepadConnect(gamepad:Gamepad):Void
 	{
 		onGamepadConnect(gamepad);
-		if (!gamepad.connected || !gamepadCallbacksAttached) return;
+		if (!gamepad.connected || !controllerCallbacksAttached) return;
 		final axisMove = onGamepadAxisMove.bind(gamepad);
 		final buttonDown = onGamepadButtonDown.bind(gamepad);
 		final buttonUp = onGamepadButtonUp.bind(gamepad);
@@ -160,6 +174,36 @@ class Application extends Module
 		gamepadCallbacks.set(gamepad, () -> {
 			releaseControls();
 			gamepad.onDisconnect.remove(disconnect);
+		});
+	}
+
+	private function handleJoystickConnect(joystick:Joystick):Void
+	{
+		onJoystickConnect(joystick);
+		if (!joystick.connected || !controllerCallbacksAttached) return;
+		final axisMove = onJoystickAxisMove.bind(joystick);
+		final buttonDown = onJoystickButtonDown.bind(joystick);
+		final buttonUp = onJoystickButtonUp.bind(joystick);
+		final hatMove = onJoystickHatMove.bind(joystick);
+		final releaseControls = () -> {
+			joystick.onAxisMove.remove(axisMove);
+			joystick.onButtonDown.remove(buttonDown);
+			joystick.onButtonUp.remove(buttonUp);
+			joystick.onHatMove.remove(hatMove);
+		};
+		final disconnect = () -> {
+			joystickCallbacks.remove(joystick);
+			releaseControls();
+			onJoystickDisconnect(joystick);
+		};
+		joystick.onAxisMove.add(axisMove);
+		joystick.onButtonDown.add(buttonDown);
+		joystick.onButtonUp.add(buttonUp);
+		joystick.onHatMove.add(hatMove);
+		joystick.onDisconnect.add(disconnect, true);
+		joystickCallbacks.set(joystick, () -> {
+			releaseControls();
+			joystick.onDisconnect.remove(disconnect);
 		});
 	}
 

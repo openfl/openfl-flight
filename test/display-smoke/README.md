@@ -100,6 +100,12 @@ cc -I "$SDL3_INCLUDE" -I native/desktop-gamepad test/display-smoke/src/NativeDes
 build/desktop-gamepad-smoke
 ```
 
+For the Lime facade, build `SharedLimeJoystickDesktopProbe` with the Lime
+facade on the classpath. Run it with `OPENFL_GAMEPAD_FIXTURE_RAW=1` and the
+same `check-native-gamepad.sh` command. The fixture connects an unmapped
+device and drives an axis, button, and hat through two states in a single
+host turn. Run it with `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `winit`.
+
 ## FileReference HTTP transfer smoke
 
 Build `FileReferenceTransferSmoke` with `scripts/build-flight-app.mjs` for

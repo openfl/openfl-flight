@@ -39,19 +39,29 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
 
     // The packaged Flight library embeds SDL and keeps its symbols local.
     // The test runner passes these addresses relative to that exact library.
+    const bool raw = getenv("OPENFL_GAMEPAD_FIXTURE_RAW") != NULL;
     ++turn;
     if (turn == 4) {
         SDL_VirtualJoystickDesc description;
         SDL_INIT_INTERFACE(&description);
-        description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-        description.naxes = SDL_GAMEPAD_AXIS_COUNT;
-        description.nbuttons = 15;
-        description.name = "OpenFL Virtual Gamepad";
+        description.type = raw ? SDL_JOYSTICK_TYPE_UNKNOWN : SDL_JOYSTICK_TYPE_GAMEPAD;
+        description.naxes = raw ? 2 : SDL_GAMEPAD_AXIS_COUNT;
+        description.nbuttons = raw ? 3 : 15;
+        description.nhats = raw ? 1 : 0;
+        description.name = raw ? "Lime Virtual Raw Joystick" : "OpenFL Virtual Gamepad";
         id = ((__typeof__(&SDL_AttachVirtualJoystick))(base + SDL_FIXTURE_ATTACH))(&description);
         assert(id);
         joystick = ((__typeof__(&SDL_OpenJoystick))(base + SDL_FIXTURE_OPEN))(id);
         assert(joystick);
-    } else if (turn == 6 || turn == 8) {
+    } else if (raw && turn == 6) {
+        assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(joystick, 0, -16384));
+        assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(joystick, 2, true));
+        assert(((__typeof__(&SDL_SetJoystickVirtualHat))(base + SDL_FIXTURE_HAT))(joystick, 0, SDL_HAT_RIGHTUP));
+        ((__typeof__(&SDL_UpdateJoysticks))(base + SDL_FIXTURE_UPDATE))();
+        assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(joystick, 0, 0));
+        assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(joystick, 2, false));
+        assert(((__typeof__(&SDL_SetJoystickVirtualHat))(base + SDL_FIXTURE_HAT))(joystick, 0, SDL_HAT_CENTERED));
+    } else if (!raw && (turn == 6 || turn == 8)) {
         const bool pressed = turn == 6;
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(
             joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, pressed ? 0 : -32768));
