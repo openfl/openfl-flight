@@ -21,6 +21,10 @@ import openfl.display.Shape;
 import openfl.display.SimpleButton;
 import openfl.display.Stage;
 import openfl.display.StageQuality;
+import openfl.display.Tile;
+import openfl.display.TileContainer;
+import openfl.display.Tilemap;
+import openfl.display.Tileset;
 import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;
@@ -53,6 +57,7 @@ private typedef CairoDisplayRevision =
 class FlightCairoInputs
 {
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
+	private var hasTilemap = false;
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
 	#end
@@ -65,6 +70,12 @@ class FlightCairoInputs
 			displayObjects.set(object, {revision: object.__desktopCacheRevision, matrix: object.__getRenderTransform()});
 	}
 
+	public function recordTilemap():Void
+	{
+		// Cairo keeps tile groups dirty, including changes through a Tile's live matrix or atlas.
+		hasTilemap = true;
+	}
+
 	#if openfl_flight_desktop_bitmap_version
 	public function recordBitmap(bitmap:BitmapData):Void
 	{
@@ -75,6 +86,7 @@ class FlightCairoInputs
 
 	public function include(other:FlightCairoInputs):Void
 	{
+		hasTilemap = hasTilemap || other.hasTilemap;
 		for (object => revision in other.displayObjects)
 			if (!displayObjects.exists(object)) displayObjects.set(object, revision);
 		#if openfl_flight_desktop_bitmap_version
@@ -85,6 +97,7 @@ class FlightCairoInputs
 
 	public function hasChanged():Bool
 	{
+		if (hasTilemap) return true;
 		for (object => revision in displayObjects)
 			if (object.__desktopCacheRevision != revision.revision || !object.__getRenderTransform().equals(revision.matrix)) return true;
 		#if openfl_flight_desktop_bitmap_version
@@ -120,6 +133,9 @@ typedef FlightCairoCache =
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.Graphics)
 @:access(openfl.display.SimpleButton)
+@:access(openfl.display.Tile)
+@:access(openfl.display.TileContainer)
+@:access(openfl.display.Tilemap)
 #if openfl_flight_desktop_bitmap_version
 @:access(openfl.display.Shader)
 #end
@@ -295,8 +311,9 @@ class FlightCairoBitmapDraw
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_WITHOUT_EVENTS;
 		if (stageFrame && (source.shader != null || source.opaqueBackground != null)) return DRAW_UNSUPPORTED;
 		final button = Std.downcast(source, SimpleButton);
+		final tilemap = Std.downcast(source, Tilemap);
 		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
-			!(source is Bitmap || source is DisplayObjectContainer || source is Shape || button != null))
+			!(source is Bitmap || source is DisplayObjectContainer || source is Shape || button != null || tilemap != null))
 			return DRAW_UNSUPPORTED;
 		if (source.cacheAsBitmap)
 		{
@@ -318,6 +335,7 @@ class FlightCairoBitmapDraw
 		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
 			source.shader != null || source.opaqueBackground != null || hasColorTransform(source)))
 			return DRAW_UNSUPPORTED;
+		if (tilemap != null && !supportsTiles(tilemap.__group, tilemap.tileColorTransformEnabled)) return DRAW_UNSUPPORTED;
 		var state = source.hasEventListener(RenderEvent.RENDER_CAIRO) ? DRAW_EVENTS : DRAW_WITHOUT_EVENTS;
 		if (button != null)
 		{
@@ -352,6 +370,18 @@ class FlightCairoBitmapDraw
 		if (glow != null) return !glow.inner && !glow.knockout;
 		final shadow = Std.downcast(filter, DropShadowFilter);
 		return shadow != null && !shadow.inner && !shadow.knockout && !shadow.hideObject;
+	}
+
+	private static function supportsTiles(group:TileContainer, colorEnabled:Bool):Bool
+	{
+		for (tile in group.__tiles)
+		{
+			if (!tile.visible || tile.alpha <= 0) continue;
+			if (tile.__shader != null || (colorEnabled && tile.__colorTransform != null && !tile.__colorTransform.__isDefault(false)))
+				return false;
+			if (tile.__length > 0 && !supportsTiles(cast tile, colorEnabled)) return false;
+		}
+		return true;
 	}
 
 	private static inline function hasColorTransform(source:DisplayObject):Bool
@@ -404,6 +434,17 @@ class FlightCairoBitmapDraw
 				renderer.__setBlendMode(NORMAL);
 			}
 		}
+		final tilemap = Std.downcast(source, Tilemap);
+		if (!cached && tilemap != null)
+		{
+			if (inputs != null) inputs.recordTilemap();
+			if (tilemap.numTiles > 0 && tilemap.__width > 0 && tilemap.__height > 0)
+			{
+				pushClips(scrollRect, matrix, mask, maskMatrix);
+				drawTilemap(tilemap, matrix, alpha, blend);
+				popClips(scrollRect, mask);
+			}
+		}
 		drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 		if (!cached && source.__children != null)
 		{
@@ -430,6 +471,78 @@ class FlightCairoBitmapDraw
 		pushClips(scrollRect, matrix, mask, maskMatrix);
 		renderer.__renderEvent(source, matrix);
 		popClips(scrollRect, mask);
+	}
+
+	private function drawTilemap(tilemap:Tilemap, matrix:Matrix, alpha:Float, blend:BlendMode):Void
+	{
+		final images = new ObjectMap<BitmapData, CairoImageContext>();
+		final previousBlend = renderer.__blendMode;
+		context.save();
+		try
+		{
+			renderer.__setBlendMode(blend);
+			renderer.applyMatrix(matrix);
+			context.newPath();
+			context.rectangle(0, 0, tilemap.__width, tilemap.__height);
+			context.clip();
+			drawTiles(tilemap.__group, tilemap, matrix, tilemap.tileset, alpha, blend, images);
+		}
+		catch (error:Dynamic)
+		{
+			context.restore();
+			renderer.__blendMode = previousBlend;
+			for (image in images) image.close();
+			throw error;
+		}
+		context.restore();
+		renderer.__blendMode = previousBlend;
+		for (image in images) image.close();
+	}
+
+	private function drawTiles(group:TileContainer, tilemap:Tilemap, matrix:Matrix, inheritedTileset:Tileset, alpha:Float, blend:BlendMode,
+			images:ObjectMap<BitmapData, CairoImageContext>):Void
+	{
+		for (tile in group.__tiles)
+		{
+			if (!tile.visible || tile.alpha * alpha <= 0) continue;
+			final tileMatrix = new Matrix(1, 0, 0, 1, -tile.originX, -tile.originY);
+			tileMatrix.concat(tile.matrix);
+			tileMatrix.concat(matrix);
+			final tileset = tile.tileset ?? inheritedTileset;
+			final tileAlpha = tilemap.tileAlphaEnabled ? tile.alpha * alpha : 1;
+			final tileBlend = tilemap.tileBlendModeEnabled && tile.__blendMode != null ? tile.__blendMode : blend;
+			if (tile.__length > 0)
+			{
+				drawTiles(cast tile, tilemap, tileMatrix, tileset, tileAlpha, tileBlend, images);
+				continue;
+			}
+			final bitmap = tileset?.bitmapData;
+			if (bitmap == null || bitmap.__bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) continue;
+			final rect = tile.id == -1 ? tile.__rect : tileset.getRect(tile.id);
+			if (rect == null || rect.isEmpty()) continue;
+			var image = images.get(bitmap);
+			if (image == null)
+			{
+				image = new CairoImageContext(bitmap.width, bitmap.height);
+				images.set(bitmap, image);
+				if (bitmap != bitmapTarget) image.replacePixels(readPixels(bitmap));
+			}
+			if (bitmap == bitmapTarget)
+			{
+				final pixels = Bytes.alloc(bitmap.width * bitmap.height * 4);
+				context.copyPixels(pixels);
+				image.replacePixels(pixels);
+			}
+			renderer.__setBlendMode(tileBlend);
+			renderer.applyMatrix(tileMatrix);
+			context.save();
+			context.newPath();
+			context.rectangle(0, 0, rect.width, rect.height);
+			context.clip();
+			context.translate(-rect.x, -rect.y);
+			context.paintImage(image, tileAlpha, renderer.__allowSmoothing && tilemap.smoothing);
+			context.restore();
+		}
 	}
 
 	private function drawCache(source:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, mask:DisplayObject, maskMatrix:Matrix):Bool

@@ -672,6 +672,12 @@ and overrides and records the hook sequence with a test backend.
   button probe compares clipped pixels and callback matrices with OpenFL
   9.5.2 and checks idle redraws.
   Buttons with their own cache or filters use Flight's regular scene path.
+- Cairo samples `Tilemap` atlases under the tilemap's bounds and display
+  mask. It applies tile origins, nested transforms, source rectangles,
+  individual blend and alpha settings, and the renderer's smoothing flag.
+  Tile groups stay dirty in Cairo, so in-place atlas and matrix edits are
+  visible. Tile shaders and active tile color transforms use the regular
+  Flight scene path. The tilemap probe checks BitmapData draws and frames.
 - When Cairo is available, native software window requests expose a Cairo
   context. Bitmap and Graphics display lists draw into that context and
   Flight presents the resulting image on SDL or Winit. The software frame

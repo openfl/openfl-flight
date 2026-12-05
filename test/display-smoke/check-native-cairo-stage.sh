@@ -8,6 +8,7 @@ case "${1:-}" in
   --redraw) ready=OPENFL_CAIRO_REDRAW_READY; shift ;;
   --filters) ready=OPENFL_CAIRO_FILTER_READY; shift ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
+  --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -79,6 +80,10 @@ case "$ready" in
   OPENFL_CAIRO_BUTTON_READY)
     check_window 'button' 64x48 86b98faf46c6a24ef00886792becaf6078ff00a3c60631109a16892177a5f742
     printf 'PASS Cairo SimpleButton Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_TILEMAP_READY)
+    check_window 'tilemap' 72x54 bd5e4609bd3f359b2f2b4a184c4881d2f075937f2ca1b3a83025c5b834918994
+    printf 'PASS Cairo Tilemap Stage callbacks and pixels\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670

@@ -310,8 +310,12 @@ routers for those paths. The current core programmatic router is close to the
 - [x] The `--color` variant verifies callbacks on the color-transform
   intermediate, the explicit multiply blend, and transparent clear pixels.
   It also runs with `--scroll` or `--mask` to compare the combined operations.
-- [ ] **Owner builder2.** Connect `RenderEvent.RENDER_CAIRO` to native software
-  window presentation and the full display list.
+- [x] Native software windows dispatch `RenderEvent.RENDER_CAIRO` for Bitmap,
+  Graphics, SimpleButton and Tilemap display lists. The Cairo Stage probes
+  compare callback matrices and pixels with OpenFL 9.5.2.
+- [ ] **Owner builder2.** Extend the native Cairo display list to remaining
+  drawable types, including TextField. Keep Cairo callbacks available in
+  mixed display lists.
 
 ## 6. Display-list lifecycle events
 
