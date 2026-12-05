@@ -105,8 +105,9 @@ OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-native-app
 
 Build `NativeApplicationAutoExitProbe` the same way and run it with
 `check-native-application-auto-exit.sh`. It checks automatic exit after the
-last `CLOSE`, a canceled `EXITING`, and `autoExit` disabled in a `CLOSE`
-listener. The last two cases run a timer while the application has no windows.
+last `CLOSE`, a canceled `EXITING`, `autoExit` disabled in a `CLOSE` listener,
+and rendering a replacement window after a veto. The application runs timers
+while it has no windows in the three cases that suppress automatic exit.
 
 ## SDL and Winit gamepad smoke
 

@@ -102,9 +102,9 @@ Legend:
 - [ ] **Owner builder2.** A reference-created secondary window begins hidden at 400 by 228 pixels on
   current Lime, uses software rendering, takes `resizable` and borderless chrome from the options,
   and records ownership. The compatibility adapter initializes a hidden window and Stage shell.
-  The packaged desktop host supports one open window at a time. Following a vetoed exit, SDL GLX
-  and SDL EGL can open a replacement window. Winit can continue running without a window, but
-  opening a replacement requires reusing its event loop after the first host closes.
+  The packaged desktop host supports one open window at a time. SDL GLX, SDL EGL, and Winit
+  can open a replacement window after a vetoed exit. The pumped Winit host reuses its event loop
+  after releasing the old window and surface.
 - [x] A window's `type` remains `NORMAL` even when a different option is
   supplied. The desktop fixture uses `UTILITY` to exercise this case.
 - [x] Construction installs the stage's `nativeWindow`, appends to

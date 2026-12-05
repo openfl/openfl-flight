@@ -46,7 +46,7 @@ try {
     bridgeFiles.push(`diff --git a/${bridge} b/${bridge}`, 'new file mode 100644', '--- /dev/null', `+++ b/${bridge}`,
       `@@ -0,0 +1,${source.length} @@`, ...source.map(line => '+' + line));
   }
-  const patches = nativeOverlayPatches.map(filename => readFileSync(path.join(root, filename), 'utf8').trimEnd());
+  const patches = nativeOverlayPatches.map(filename => readFileSync(path.join(root, filename), 'utf8').replace(/\r?\n$/, ''));
   writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, ...patches, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));

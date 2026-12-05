@@ -42,4 +42,5 @@ export const nativeOverlayPatches = [
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',
   'native/desktop-window/winit-surface-alpha.patch',
+  'native/desktop-window/winit-reuse-event-loop.patch',
 ];
