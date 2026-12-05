@@ -90,7 +90,8 @@ Legend:
   [shader fill fixture](../test/fixtures/display/scale9-shader-fills.json)
   checks repeat and clamp behavior, a copied shader triangle with UVs above
   one, and a shader without inputs on Chromium Canvas and WebGL, SDL GLX/EGL,
-  and Winit. Desktop sampling can differ at exact repeated texel boundaries.
+  and Winit. The native probe also checks both sides of exact repeating
+  texel boundaries on overlapping faces.
 - [x] Scale9 shader quads use the bitmap atlas crop and authored affine
   transform. The drawing position follows the grid, while each quad keeps
   its size. The guarded [shader quad fixture](../test/fixtures/display/scale9-shader-quads.json)

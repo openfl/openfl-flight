@@ -24,7 +24,7 @@ pub(super) fn append_mask_contours(
     transform: &Matrix,
     contours: &mut Vec<Vec<f64>>,
 ) {
-    let (geometry, _) = collect_paints(commands);
+    let (geometry, _) = collect_paints(commands, Transform::identity());
     let fills = get_shape_fill_regions(&geometry).into_iter().flatten();
     let strokes = get_shape_stroke_outline_regions(&geometry).into_iter().flatten();
     let mut transformed = create_path(None);
@@ -79,8 +79,8 @@ pub(super) fn install_wgpu(state: &mut WgpuRenderState) {
 }
 
 fn paint_shape(context: &CanvasRenderingContext2D, commands: &[ShapeCommandToken]) {
-    let (geometry, paints) = collect_paints(commands);
     let _ = with_canvas_pixels(context, |canvas, transform, clip| {
+        let (geometry, paints) = collect_paints(commands, transform);
         for region in get_shape_fill_regions(&geometry).into_iter().flatten() {
             let Some(Some(paint)) = paints.get(region.color as usize) else {
                 continue;
@@ -136,7 +136,7 @@ fn paint_shape(context: &CanvasRenderingContext2D, commands: &[ShapeCommandToken
 
 // Reuse Flight's fill and stroke splitting for geometry. A color slot in this temporary
 // command stream identifies the authored paint. The stream attached to the Shape is untouched.
-fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Vec<Option<ShapePaint>>) {
+fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<ShapeCommandToken>, Vec<Option<ShapePaint>>) {
     use ShapeCommandToken::{Number, String as Name};
     let mut geometry = Vec::new();
     let mut paints = Vec::new();
@@ -187,7 +187,7 @@ fn collect_paints(commands: &[ShapeCommandToken]) -> (Vec<ShapeCommandToken>, Ve
             "drawTriangles" => {
                 if let Some(index) = fill {
                     let appended = if let Some(uvt) = numbers(args, 2) {
-                        append_textured_triangles(&mut geometry, &mut paints, index, args, uvt)
+                        append_textured_triangles(&mut geometry, &mut paints, index, args, uvt, raster)
                     } else {
                         append_triangles(&mut geometry, &mut paints, index, args)
                     };
@@ -273,10 +273,86 @@ fn append_atlas_quad(commands: &mut Vec<ShapeCommandToken>, paints: &mut Vec<Opt
     true
 }
 
-fn nearest_texel_bias(origin: f64, first_delta: f64, second_delta: f64, period: f64) -> f64 {
+fn nearest_texel_bias(origin: f64, first_delta: f64, second_delta: f64, period: f64, fixed: bool) -> f64 {
     let magnitude = origin.abs().max((origin + first_delta).abs()).max((origin + second_delta).abs());
-    // Keep Cairo's 16.16 tie bias representable when tiny-skia evaluates the transform and wraps in f32.
-    ((magnitude + period) * f64::from(f32::EPSILON)).max(1.0 / 65536.0)
+    let rounding = (magnitude + period) * f64::from(f32::EPSILON);
+    if fixed {
+        // A half-step above the exact tie is already rounded up by the fixed-point sampler.
+        (rounding * 0.5).max(0.25 * CAIRO_FIXED_STEP)
+    } else {
+        rounding.max(CAIRO_FIXED_STEP)
+    }
+}
+
+const CAIRO_FIXED_STEP: f64 = 1.0 / 65536.0;
+
+fn fixed_16_16(value: f64) -> f64 {
+    (value / CAIRO_FIXED_STEP).round_ties_even() * CAIRO_FIXED_STEP
+}
+
+fn nearest_raster_offset([ux, uy, u0]: [f64; 3], [vx, vy, v0]: [f64; 3]) -> [f64; 2] {
+    // Cairo keeps the translation small by shifting the integer sample origin.
+    let mut offset = [0.0, 0.0];
+    let mut best = u0.abs().max(v0.abs());
+    for u_sign in [-1.0, 1.0] {
+        for v_sign in [-1.0, 1.0] {
+            let determinant = (ux + u_sign) * (vy + v_sign) - uy * vx;
+            if determinant.abs() < f64::EPSILON { continue; }
+            let x = (uy * v0 - (vy + v_sign) * u0) / determinant;
+            let y = (vx * u0 - (ux + u_sign) * v0) / determinant;
+            let size = x.abs().max(y.abs());
+            if size < best {
+                best = size;
+                offset = [x.floor(), y.floor()];
+            }
+        }
+    }
+    offset
+}
+
+fn repeating_triangle_texels(points: [[f64; 2]; 3], texels: [[f64; 2]; 3], raster: Transform) -> Option<[[f64; 2]; 3]> {
+    let pixels = points.map(|[x, y]| [f64::from(raster.sx) * x + f64::from(raster.kx) * y + f64::from(raster.tx),
+        f64::from(raster.ky) * x + f64::from(raster.sy) * y + f64::from(raster.ty)]);
+    let [[x, y], [x1, y1], [x2, y2]] = pixels;
+    let (dx1, dy1, dx2, dy2) = (x1 - x, y1 - y, x2 - x, y2 - y);
+    let determinant = dx1 * dy2 - dx2 * dy1;
+    if !determinant.is_finite() || determinant == 0.0 { return None; }
+    let mapping = |axis: usize| {
+        let start = texels[0][axis];
+        let first = texels[1][axis] - start;
+        let second = texels[2][axis] - start;
+        let a = (first * dy2 - second * dy1) / determinant;
+        let b = (second * dx1 - first * dx2) / determinant;
+        [a, b, start - a * x - b * y]
+    };
+    let u = mapping(0);
+    let v = mapping(1);
+    let [ox, oy] = nearest_raster_offset(u, v);
+    let cx = (x.min(x1).min(x2).floor() + x.max(x1).max(x2).ceil()) * 0.5;
+    let cy = (y.min(y1).min(y2).floor() + y.max(y1).max(y2).ceil()) * 0.5;
+    let [ux, uy, _] = u;
+    let [vx, vy, _] = v;
+    let area_scale = ux * vy - uy * vx;
+    const UNITY_EPSILON: f64 = 1.0 / 256.0;
+    let small = |a: f64, b: f64| a.abs() < UNITY_EPSILON && b.abs() < UNITY_EPSILON;
+    let unity = (area_scale * area_scale - 1.0).abs() < UNITY_EPSILON && (small(uy, vx) || small(ux, vy));
+    let fit = |[a, b, origin]: [f64; 3]| {
+        let qa = fixed_16_16(a);
+        let qb = fixed_16_16(b);
+        let shifted_origin = origin + a * ox + b * oy;
+        let mut translation = fixed_16_16(shifted_origin);
+        if !unity {
+            // Cairo corrects the quantized source transform at the composite bounds' center.
+            let center = ((qa * cx + qb * cy + translation) / CAIRO_FIXED_STEP + 0.5).floor() * CAIRO_FIXED_STEP;
+            translation += fixed_16_16(a * cx + b * cy + shifted_origin - center);
+        }
+        [qa, qb, translation - qa * ox - qb * oy]
+    };
+    let [ux, uy, u0] = fit(u);
+    let [vx, vy, v0] = fit(v);
+    let determinant = ux * vy - vx * uy;
+    if !determinant.is_finite() || determinant == 0.0 { return None; }
+    Some(pixels.map(|[x, y]| [ux * x + uy * y + u0, vx * x + vy * y + v0]))
 }
 
 fn append_textured_triangles(
@@ -285,6 +361,7 @@ fn append_textured_triangles(
     fill: usize,
     args: &[ShapeCommandToken],
     uvt: &[f64],
+    raster: Transform,
 ) -> bool {
     let Some(Some(ShapePaint::Texture { pixels, border, spread, quality, .. })) = paints.get(fill) else {
         return false;
@@ -303,12 +380,15 @@ fn append_textured_triangles(
             vertices[offsets[1]], vertices[offsets[1] + 1],
             vertices[offsets[2]], vertices[offsets[2] + 1],
         ];
-        let u = first[0] * width;
-        let v = first[1] * height;
-        let du1 = second[0] * width - u;
-        let du2 = third[0] * width - u;
-        let dv1 = second[1] * height - v;
-        let dv2 = third[1] * height - v;
+        let texels = [first, second, third].map(|uv| [uv[0] * width, uv[1] * height]);
+        let [[u, v], [u1, v1], [u2, v2]] = texels;
+        let extent = (u1 - u) * (v2 - v) - (u2 - u) * (v1 - v);
+        if !extent.is_finite() || extent == 0.0 { return; }
+        let fixed = if repeating {
+            repeating_triangle_texels([[x, y], [x1, y1], [x2, y2]], texels, raster)
+        } else { None };
+        let [[u, v], [u1, v1], [u2, v2]] = fixed.unwrap_or(texels);
+        let (du1, dv1, du2, dv2) = (u1 - u, v1 - v, u2 - u, v2 - v);
         let determinant = du1 * dv2 - du2 * dv1;
         if !determinant.is_finite() || determinant == 0.0 { return; }
         let a = ((x1 - x) * dv2 - (x2 - x) * dv1) / determinant;
@@ -318,8 +398,8 @@ fn append_textured_triangles(
         let mut texel_u = if repeating { u.rem_euclid(width) } else { u + f64::from(border) };
         let mut texel_v = if repeating { v.rem_euclid(height) } else { v + f64::from(border) };
         if quality == FilterQuality::Nearest {
-            texel_u -= nearest_texel_bias(texel_u, du1, du2, if repeating { width } else { 0.0 });
-            texel_v -= nearest_texel_bias(texel_v, dv1, dv2, if repeating { height } else { 0.0 });
+            texel_u -= nearest_texel_bias(texel_u, du1, du2, if repeating { width } else { 0.0 }, fixed.is_some());
+            texel_v -= nearest_texel_bias(texel_v, dv1, dv2, if repeating { height } else { 0.0 }, fixed.is_some());
         }
         let transform = Transform::from_row(
             a as f32, b as f32, c as f32, d as f32,

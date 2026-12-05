@@ -410,7 +410,10 @@ and overrides and records the hook sequence with a test backend.
   for triangles with UVs above one and uses the previous bitmap fill's
   repeat setting. Native triangles sample the shader's bitmap directly.
   `StageScale9ShaderFillProbe` compares both routes against the guarded
-  reference.
+  reference. Native repeating nearest-neighbor triangle paints use Cairo’s
+  16.16 transform rounding. The rasterizer corrects the texture phase
+  at each face’s composite center and keeps Pixman’s lower-texel tie
+  behavior for the quantized pixel-center coordinates.
 - The software paths keep a shader quad's atlas crop and authored affine
   transform. The grid remaps the current drawing position and leaves the
   quad's size under its authored transform. The browser replays the crop

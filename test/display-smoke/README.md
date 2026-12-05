@@ -119,6 +119,8 @@ Use `?canvas` and `?webgl` to select the browser render context.
 Run the native probe with `check-native-scale9-triangles.sh --shader-fills`
 under Xvfb on SDL and Winit. The fixture covers repeated and clamped shader
 inputs, copying Graphics with textured triangles, and a shader without inputs.
+The native fixture checks exact repeated texel boundaries across both
+faces of the copied drawing.
 
 ## Scale9 shader quad smoke
 
