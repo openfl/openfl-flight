@@ -5,11 +5,14 @@ import { activeSections, captureOpenAL } from './native-openal-capture.mjs';
 const args = process.argv.slice(2);
 const reference = args[0] === '--reference';
 if (reference) args.shift();
+const extended = args[0] === '--extended';
+if (extended) args.shift();
 const [command, ...parameters] = args;
 if (!command) throw new Error('Supply the LimeOpenALBFormatProbe command.');
 
-const fixture = JSON.parse(await readFile(new URL('../fixtures/media/openal-bformat.json', import.meta.url), 'utf8'));
-const audio = await captureOpenAL(command, parameters, fixture.sampleRate, reference);
+const fixtureName = extended ? 'openal-bformat-ex.json' : 'openal-bformat.json';
+const fixture = JSON.parse(await readFile(new URL('../fixtures/media/' + fixtureName, import.meta.url), 'utf8'));
+const audio = await captureOpenAL(command, extended ? [...parameters, '--extended'] : parameters, fixture.sampleRate, reference);
 const sections = activeSections(audio);
 assert.equal(sections.length, fixture.scenes.length + 1, 'The capture must contain every B-format orientation');
 for (const [index, scene] of fixture.scenes.entries()) {
@@ -35,7 +38,7 @@ if (!reference) {
     assert(Math.abs(left) + Math.abs(right) > 0.00001, 'Live rotation introduced a gap');
   }
 }
-console.log('PASS OpenAL B-format stereo playback, speaker orientation and live rotation');
+console.log('PASS OpenAL B-format stereo playback, speaker orientation and live rotation' + (extended ? ' with configurable ordering and scaling' : ''));
 
 function checkStereo(frame, gains, amplitude, name) {
   for (let output = 0; output < 2; output++) {

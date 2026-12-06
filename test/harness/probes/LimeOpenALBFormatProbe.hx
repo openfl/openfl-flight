@@ -18,6 +18,8 @@ private typedef Scene =
 	final listenerForwardUp:Array<Int>;
 	final relative:Bool;
 	final live:Bool;
+	final layout:Int;
+	final scaling:Int;
 }
 
 class LimeOpenALBFormatProbe
@@ -27,6 +29,8 @@ class LimeOpenALBFormatProbe
 	private static final DEFAULT_ORIENTATION = [0, 0, -1, 0, 1, 0];
 	private static final YAW = [1, 0, 0, 0, 1, 0];
 	private static final PITCH = [0, 1, 0, 0, 0, 1];
+	private static var layoutParam:Int;
+	private static var scalingParam:Int;
 
 	static function main():Void
 	{
@@ -42,24 +46,22 @@ class LimeOpenALBFormatProbe
 		{
 			check(extensions.contains(extension) && AL.isExtensionPresent(extension.toLowerCase()), "discovering " + extension);
 		}
-		final scenes:Array<Scene> = [];
-		for (channels in [3, 4])
+		final extended = Sys.args().contains("--extended");
+		if (extended)
 		{
-			scenes.push(scene(channels, "_8", 1));
-			scenes.push(scene(channels, "_16", 2));
-			scenes.push(scene(channels));
-			scenes.push(scene(channels, "_MULAW", 1));
+			layoutParam = AL.getEnumValue("AL_AMBISONIC_LAYOUT_SOFT");
+			scalingParam = AL.getEnumValue("AL_AMBISONIC_SCALING_SOFT");
+			check(extensions.contains("AL_SOFT_bformat_ex") && AL.isExtensionPresent("al_soft_bformat_ex")
+				&& layoutParam == 0x1997 && scalingParam == 0x1998 && AL.getEnumValue("AL_FUMA_SOFT") == 0
+				&& AL.getEnumValue("AL_ACN_SOFT") == 1 && AL.getEnumValue("AL_SN3D_SOFT") == 1
+				&& AL.getEnumValue("AL_N3D_SOFT") == 2, "discovering configurable B-format");
+			checkAmbisonicProperties();
+			checkAmbisonicQueues(AL.getEnumValue("AL_FORMAT_BFORMAT3D_FLOAT32"), true);
+			checkAmbisonicQueues(AL.FORMAT_STEREO16, false);
 		}
-		scenes.push(scene(4, "_FLOAT32", 4, YAW));
-		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, YAW));
-		scenes.push(scene(4, "_FLOAT32", 4, YAW, YAW));
-		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, YAW, true));
-		scenes.push(scene(4, "_FLOAT32", 4, PITCH));
-		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, PITCH));
-		scenes.push(scene(4, "_FLOAT32", 4, [2, 0, 0, 1, 4, 0]));
-		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, DEFAULT_ORIENTATION, false, true));
-		final buffers = [for (entry in scenes) upload(entry)];
-		checkQueues(buffers[5]);
+		final scenes = extended ? extendedScenes() : defaultScenes();
+		final buffers = [for (entry in scenes) upload(entry, extended)];
+		if (!extended) checkQueues(buffers[5]);
 		checkOrientationProperties();
 		final finish = () -> {
 			AL.deleteBuffers(buffers);
@@ -93,16 +95,61 @@ class LimeOpenALBFormatProbe
 		Sys.println("PASS Lime OpenAL B-format metadata, orientation and queue layout");
 	}
 
+	private static function defaultScenes():Array<Scene>
+	{
+		final scenes:Array<Scene> = [];
+		for (channels in [3, 4])
+		{
+			scenes.push(scene(channels, "_8", 1));
+			scenes.push(scene(channels, "_16", 2));
+			scenes.push(scene(channels));
+			scenes.push(scene(channels, "_MULAW", 1));
+		}
+		scenes.push(scene(4, "_FLOAT32", 4, YAW));
+		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, YAW));
+		scenes.push(scene(4, "_FLOAT32", 4, YAW, YAW));
+		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, YAW, true));
+		scenes.push(scene(4, "_FLOAT32", 4, PITCH));
+		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, PITCH));
+		scenes.push(scene(4, "_FLOAT32", 4, [2, 0, 0, 1, 4, 0]));
+		scenes.push(scene(4, "_FLOAT32", 4, DEFAULT_ORIENTATION, DEFAULT_ORIENTATION, false, true));
+		return scenes;
+	}
+
+	private static function extendedScenes():Array<Scene>
+	{
+		final scenes = [
+			for (channels in [3, 4])
+			for (layout in [0, 1])
+			for (scaling in [0, 1, 2])
+			extendedScene(channels, layout, scaling)
+		];
+		scenes.push(extendedScene(3, 1, 1, "_MULAW", 1));
+		scenes.push(extendedScene(4, 1, 2, "_MULAW", 1));
+		scenes.push(extendedScene(4, 1, 2, "_FLOAT32", 4, PITCH));
+		scenes.push(extendedScene(4, 1, 2, "_FLOAT32", 4, DEFAULT_ORIENTATION, true));
+		return scenes;
+	}
+
 	private static function scene(channels:Int, suffix:String = "_FLOAT32", width:Int = 4, ?source:Array<Int>, ?listener:Array<Int>,
 			relative:Bool = false, live:Bool = false):Scene
 	{
 		return {
 			channels: channels, suffix: suffix, width: width, forwardUp: source ?? DEFAULT_ORIENTATION,
-			listenerForwardUp: listener ?? DEFAULT_ORIENTATION, relative: relative, live: live
+			listenerForwardUp: listener ?? DEFAULT_ORIENTATION, relative: relative, live: live, layout: 0, scaling: 0
 		};
 	}
 
-	private static function upload(entry:Scene):ALBuffer
+	private static function extendedScene(channels:Int, layout:Int, scaling:Int, suffix:String = "_FLOAT32", width:Int = 4,
+			?source:Array<Int>, live:Bool = false):Scene
+	{
+		return {
+			channels: channels, suffix: suffix, width: width, forwardUp: source ?? DEFAULT_ORIENTATION,
+			listenerForwardUp: DEFAULT_ORIENTATION, relative: false, live: live, layout: layout, scaling: scaling
+		};
+	}
+
+	private static function upload(entry:Scene, extended:Bool):ALBuffer
 	{
 		final name = "AL_FORMAT_BFORMAT" + (entry.channels == 3 ? "2D" : "3D") + entry.suffix;
 		final token = AL.getEnumValue(name);
@@ -112,9 +159,10 @@ class LimeOpenALBFormatProbe
 		// The guarded Lime HashLink binding reads from the start of the backing bytes.
 		final offset = #if harness_capture 0 #else 5 #end;
 		final pcm = Bytes.alloc(offset + frames * stride);
+		final forwardChannel = entry.layout == 1 ? entry.channels - 1 : 1;
 		for (frame in 0...frames)
 		{
-			final channel = entry.live ? 1 : Std.int(frame / BLOCK_FRAMES) % entry.channels;
+			final channel = entry.live ? forwardChannel : Std.int(frame / BLOCK_FRAMES) % entry.channels;
 			for (input in 0...entry.channels)
 			{
 				final position = offset + frame * stride + input * entry.width;
@@ -130,12 +178,62 @@ class LimeOpenALBFormatProbe
 		}
 		final buffer = AL.createBuffer();
 		final data = UInt8Array.fromBytes(pcm, offset, frames * stride);
+		if (extended) AL.bufferiv(buffer, layoutParam, [entry.layout]);
 		AL.bufferData(buffer, token, data, data.length, RATE);
+		if (extended)
+		{
+			AL.bufferi(buffer, scalingParam, entry.scaling);
+			check(AL.getBufferi(buffer, layoutParam) == entry.layout && AL.getBufferiv(buffer, scalingParam)[0] == entry.scaling,
+				"retaining layout through upload and applying scaling to uploaded samples");
+		}
 		check(AL.getBufferi(buffer, AL.CHANNELS) == entry.channels && AL.getBufferi(buffer, AL.SIZE) == data.length
 			&& AL.getBufferi(buffer, AL.BITS) == entry.width * 8 && AL.getError() == AL.NO_ERROR, "reading metadata for " + name);
 		AL.bufferData(buffer, token, data, data.length - 1, RATE);
 		check(AL.getError() == AL.INVALID_VALUE && AL.getBufferi(buffer, AL.SIZE) == data.length, "rejecting incomplete B-format frames");
 		return buffer;
+	}
+
+	private static function checkAmbisonicProperties():Void
+	{
+		final buffer = AL.createBuffer();
+		check(AL.getBufferi(buffer, layoutParam) == 0 && AL.getBufferi(buffer, scalingParam) == 0, "default ambisonic properties");
+		AL.bufferi(buffer, layoutParam, 1);
+		AL.bufferiv(buffer, scalingParam, [2]);
+		check(AL.getError() == AL.NO_ERROR, "setting ambisonic properties before upload");
+		AL.bufferi(buffer, layoutParam, 2);
+		check(AL.getError() == AL.INVALID_VALUE && AL.getBufferi(buffer, layoutParam) == 1, "rejecting an unknown ordering");
+		AL.bufferiv(buffer, scalingParam, [3]);
+		check(AL.getError() == AL.INVALID_VALUE && AL.getBufferiv(buffer, scalingParam)[0] == 2, "rejecting an unknown scaling");
+		AL.bufferf(buffer, layoutParam, 0);
+		check(AL.getError() == AL.INVALID_ENUM && AL.getBufferi(buffer, layoutParam) == 1, "requiring integer ambisonic properties");
+		AL.deleteBuffer(buffer);
+	}
+
+	private static function checkAmbisonicQueues(format:Int, bformat:Bool):Void
+	{
+		final buffers = AL.genBuffers(3);
+		AL.bufferi(buffers[1], layoutParam, 1);
+		AL.bufferi(buffers[2], scalingParam, 1);
+		for (buffer in buffers) AL.bufferData(buffer, format, new UInt8Array(64), 64, RATE);
+		check(AL.getError() == AL.NO_ERROR, "uploading buffers with different settings");
+		final source = AL.createSource();
+		AL.sourceQueueBuffer(source, buffers[0]);
+		for (index in 1...buffers.length)
+		{
+			AL.sourceQueueBuffer(source, buffers[index]);
+			check(AL.getError() == (bformat ? AL.INVALID_OPERATION : AL.NO_ERROR)
+				&& AL.getSourcei(source, AL.BUFFERS_QUEUED) == (bformat ? 1 : index + 1), "checking queue ambisonic compatibility");
+		}
+		AL.bufferi(buffers[0], layoutParam, 0);
+		check(AL.getError() == AL.INVALID_OPERATION, "rejecting a layout write while referenced");
+		AL.bufferi(buffers[0], scalingParam, 3);
+		check(AL.getError() == AL.INVALID_OPERATION && AL.getBufferi(buffers[0], scalingParam) == 0, "rejecting a scaling write while referenced");
+		AL.deleteSource(source);
+		AL.bufferi(buffers[0], layoutParam, 1);
+		AL.bufferi(buffers[0], scalingParam, 2);
+		check(AL.getError() == AL.NO_ERROR && AL.getBufferi(buffers[0], layoutParam) == 1 && AL.getBufferi(buffers[0], scalingParam) == 2,
+			"updating detached buffer properties");
+		AL.deleteBuffers(buffers);
 	}
 
 	private static function checkQueues(ambisonic:ALBuffer):Void

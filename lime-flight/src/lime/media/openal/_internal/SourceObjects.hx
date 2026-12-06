@@ -6,6 +6,8 @@ import haxe.io.Bytes;
 import haxe.io.Float32Array;
 import lime.math.Vector4;
 import lime.media.openal.AL;
+import lime.media.openal._internal.BFormatStereo.BFormatLayout;
+import lime.media.openal._internal.BFormatStereo.BFormatScaling;
 import lime.system.CFFIPointer.ManagedHandle;
 #if openfl_flight_desktop_audio_aux_echo
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
@@ -84,6 +86,8 @@ class PCMBuffer extends ManagedHandle
 	public var channelLayout = PCMChannels.Mono;
 	public var channels(get, never):Int;
 	public var encoding = PCMEncoding.Unsigned8;
+	public var ambisonicLayout = BFormatLayout.FuMa;
+	public var ambisonicScaling = BFormatScaling.FuMa;
 	public var bits(get, never):Int;
 	public var unpackAlignment = 0;
 	public var packAlignment = 0;
@@ -109,6 +113,12 @@ class PCMBuffer extends ManagedHandle
 	public inline function frameOffset(byteOffset:Float):Float return Math.ffloor(byteOffset / encodedBlockBytes) * encodedBlockFrames;
 
 	public inline function byteOffset(frameOffset:Float):Float return Math.ffloor(frameOffset / encodedBlockFrames) * encodedBlockBytes;
+
+	public inline function canQueueWith(other:PCMBuffer):Bool
+	{
+		return frequency == other.frequency && channelLayout == other.channelLayout && encoding == other.encoding
+			&& (!channelLayout.isBFormat() || ambisonicLayout == other.ambisonicLayout && ambisonicScaling == other.ambisonicScaling);
+	}
 
 	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float, gains:Array<Float>):Void
 	{
@@ -364,6 +374,8 @@ class Source extends ManagedHandle
 
 	private function startVoice(offset:Float):Void
 	{
+		final data = format;
+		if (data != null && data.channelLayout.isBFormat()) updateAmbisonic(data);
 		// A static source started at or beyond its loop end plays its remaining tail once.
 		loopingRun = looping && (type != AL.STATIC || offset < frameTime(buffer.loopEnd));
 		voice.currentTime = offset;
@@ -458,7 +470,7 @@ class Source extends ManagedHandle
 		final beginning = startFrame();
 		if (data == null || endFrame <= beginning) return 0;
 		final layout = data.channelLayout;
-		final gains = layout.isBFormat() && ambisonic != null ? ambisonic.gains : layout.stereoGains();
+		final gains = layout.isBFormat() ? ambisonic.gains : layout.stereoGains();
 		final staticLoop = loopingRun && type == AL.STATIC;
 		final loopStart = staticLoop ? data.loopStart : beginning;
 		final loopEnd = staticLoop ? data.loopEnd : endFrame;
@@ -521,15 +533,11 @@ class Source extends ManagedHandle
 	public function updateSpatial():Void
 	{
 		if (listener.suspended) return;
-		final layout = format?.channelLayout;
+		final data = format;
+		final layout = data?.channelLayout;
 		if (layout != PCMChannels.Mono)
 		{
-			var restart = false;
-			if (layout != null && layout.isBFormat())
-			{
-				if (ambisonic == null) ambisonic = new BFormatStereo();
-				restart = ambisonic.orient(forward, up, listener, relative) && voice.playing;
-			}
+			final restart = layout != null && layout.isBFormat() && updateAmbisonic(data) && voice.playing;
 			final sourceGain = listener.gain * volume(1);
 			voice.setGainAndPan(sourceGain, 0);
 			#if openfl_flight_desktop_audio_direct_filter
@@ -568,6 +576,12 @@ class Source extends ManagedHandle
 		updateAuxiliarySends(listener.gain * sourceGain);
 		#end
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
+	}
+
+	private function updateAmbisonic(data:PCMBuffer):Bool
+	{
+		if (ambisonic == null) ambisonic = new BFormatStereo();
+		return ambisonic.orient(forward, up, listener, relative, data);
 	}
 
 	#if openfl_flight_desktop_audio_aux_echo

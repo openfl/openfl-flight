@@ -55,13 +55,12 @@ enum abstract PCMChannels(Int)
 	{
 		return switch (cast this : PCMChannels)
 		{
-			case Mono, Stereo: null;
+			case Mono, Stereo, BFormat2D, BFormat3D: null;
 			case Rear: REAR_GAINS;
 			case Quad: QUAD_GAINS;
 			case Surround51: SURROUND_51_GAINS;
 			case Surround61: SURROUND_61_GAINS;
 			case Surround71: SURROUND_71_GAINS;
-			case BFormat2D, BFormat3D: BFormatStereo.DEFAULT_GAINS;
 		}
 	}
 }

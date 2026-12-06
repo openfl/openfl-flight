@@ -1,0 +1,86 @@
+{
+  "sampleRate": 44100,
+  "blockFrames": 1024,
+  "scenes": [
+    {
+      "name": "2D FuMa order FuMa scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.707106769, 0.707106769], [0.095662147, 0.095662147], [0.49999997, -0.49999997]]
+    },
+    {
+      "name": "2D FuMa order SN3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.095662147, 0.095662147], [0.49999997, -0.49999997]]
+    },
+    {
+      "name": "2D FuMa order N3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.055230565, 0.055230565], [0.288675129, -0.288675129]]
+    },
+    {
+      "name": "2D ACN order FuMa scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.707106769, 0.707106769], [0.49999997, -0.49999997], [0.095662147, 0.095662147]]
+    },
+    {
+      "name": "2D ACN order SN3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.49999997, -0.49999997], [0.095662147, 0.095662147]]
+    },
+    {
+      "name": "2D ACN order N3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.288675129, -0.288675129], [0.055230565, 0.055230565]]
+    },
+    {
+      "name": "3D FuMa order FuMa scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.707106769, 0.707106769], [0.095662147, 0.095662147], [0.49999997, -0.49999997], [0.0, 0.0]]
+    },
+    {
+      "name": "3D FuMa order SN3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.095662147, 0.095662147], [0.49999997, -0.49999997], [0.0, 0.0]]
+    },
+    {
+      "name": "3D FuMa order N3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.055230565, 0.055230565], [0.288675129, -0.288675129], [0.0, 0.0]]
+    },
+    {
+      "name": "3D ACN order FuMa scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.707106769, 0.707106769], [0.49999997, -0.49999997], [0.0, 0.0], [0.095662147, 0.095662147]]
+    },
+    {
+      "name": "3D ACN order SN3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.49999997, -0.49999997], [0.0, 0.0], [0.095662147, 0.095662147]]
+    },
+    {
+      "name": "3D ACN order N3D scaling",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.288675129, -0.288675129], [0.0, 0.0], [0.055230565, 0.055230565]]
+    },
+    {
+      "name": "2D ACN SN3D mu-law",
+      "sampleAmplitude": 0.2537841796875,
+      "stereoGains": [[0.5, 0.5], [0.5, -0.5], [0.095662141, 0.095662141]]
+    },
+    {
+      "name": "3D ACN N3D mu-law",
+      "sampleAmplitude": 0.2537841796875,
+      "stereoGains": [[0.5, 0.5], [0.288675122, -0.288675122], [0.0, 0.0], [0.055230567, 0.055230567]]
+    },
+    {
+      "name": "3D ACN N3D source pitch",
+      "sampleAmplitude": 0.25,
+      "stereoGains": [[0.5, 0.5], [0.288675129, -0.288675129], [-0.055230565, -0.055230565], [0.0, 0.0]]
+    }
+  ],
+  "liveSamples": [
+    {"frame": 4096, "stereoGains": [0.055230565, 0.055230565]},
+    {"frame": 14700, "stereoGains": [-0.288675129, 0.288675129]},
+    {"frame": 25600, "stereoGains": [0.055230565, 0.055230565]}
+  ]
+}

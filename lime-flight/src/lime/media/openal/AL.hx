@@ -6,6 +6,8 @@ import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.ADPCM;
+import lime.media.openal._internal.BFormatStereo.BFormatLayout;
+import lime.media.openal._internal.BFormatStereo.BFormatScaling;
 import lime.media.openal._internal.PCMChannels;
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.PCMEncoding;
@@ -174,8 +176,14 @@ class AL
 	@:alEnum private static inline final FORMAT_BFORMAT3D_8:Int = 0x20031;
 	@:alEnum private static inline final FORMAT_BFORMAT3D_16:Int = 0x20032;
 	@:alEnum private static inline final FORMAT_BFORMAT3D_FLOAT32:Int = 0x20033;
+	@:alEnum private static inline final AMBISONIC_LAYOUT_SOFT:Int = 0x1997;
+	@:alEnum private static inline final AMBISONIC_SCALING_SOFT:Int = 0x1998;
+	@:alEnum private static inline final FUMA_SOFT:Int = BFormatLayout.FuMa;
+	@:alEnum private static inline final ACN_SOFT:Int = BFormatLayout.ACN;
+	@:alEnum private static inline final SN3D_SOFT:Int = BFormatScaling.SN3D;
+	@:alEnum private static inline final N3D_SOFT:Int = BFormatScaling.N3D;
 	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_BFORMAT AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
-		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_LOKI_quadriphonic AL_SOFT_MSADPCM AL_SOFT_block_alignment AL_SOFT_loop_points";
+		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_LOKI_quadriphonic AL_SOFT_MSADPCM AL_SOFT_bformat_ex AL_SOFT_block_alignment AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -1063,7 +1071,7 @@ class AL
 	{
 		#if openfl_flight_desktop_audio_samples
 		final handle = requireBuffer(buffer);
-		if (handle != null) setBufferAlignment(handle, param, value);
+		if (handle != null) setBufferProperty(handle, param, value);
 		#end
 	}
 
@@ -1074,7 +1082,7 @@ class AL
 		if (handle == null) return;
 		if (param != LOOP_POINTS_SOFT)
 		{
-			setBufferAlignment(handle, param, values != null && values.length > 0 ? values[0] : -1);
+			setBufferProperty(handle, param, values != null && values.length > 0 ? values[0] : -1);
 			return;
 		}
 		if (handle.references != 0)
@@ -1161,13 +1169,17 @@ class AL
 		return false;
 	}
 
-	private static function setBufferAlignment(buffer:PCMBuffer, param:Int, value:Int):Void
+	private static function setBufferProperty(buffer:PCMBuffer, param:Int, value:Int):Void
 	{
 		switch (param)
 		{
 			case UNPACK_BLOCK_ALIGNMENT_SOFT if (value >= 0): buffer.unpackAlignment = value;
 			case PACK_BLOCK_ALIGNMENT_SOFT if (value >= 0): buffer.packAlignment = value;
 			case UNPACK_BLOCK_ALIGNMENT_SOFT, PACK_BLOCK_ALIGNMENT_SOFT: setError(INVALID_VALUE);
+			case AMBISONIC_LAYOUT_SOFT, AMBISONIC_SCALING_SOFT if (buffer.references != 0): setError(INVALID_OPERATION);
+			case AMBISONIC_LAYOUT_SOFT if (value == FUMA_SOFT || value == ACN_SOFT): buffer.ambisonicLayout = value;
+			case AMBISONIC_SCALING_SOFT if (value == FUMA_SOFT || value == SN3D_SOFT || value == N3D_SOFT): buffer.ambisonicScaling = value;
+			case AMBISONIC_LAYOUT_SOFT, AMBISONIC_SCALING_SOFT: setError(INVALID_VALUE);
 			default: setError(INVALID_ENUM);
 		}
 	}
@@ -1182,6 +1194,8 @@ class AL
 			case SIZE: buffer.size;
 			case UNPACK_BLOCK_ALIGNMENT_SOFT: buffer.unpackAlignment;
 			case PACK_BLOCK_ALIGNMENT_SOFT: buffer.packAlignment;
+			case AMBISONIC_LAYOUT_SOFT: buffer.ambisonicLayout;
+			case AMBISONIC_SCALING_SOFT: buffer.ambisonicScaling;
 			default:
 				setError(INVALID_ENUM);
 				0;
@@ -1339,7 +1353,7 @@ class AL
 			if (buffer.frequency > 0)
 			{
 				if (format == null) format = buffer;
-				else if (buffer.frequency != format.frequency || buffer.channelLayout != format.channelLayout || buffer.encoding != format.encoding)
+				else if (!buffer.canQueueWith(format))
 				{
 					setError(INVALID_OPERATION);
 					return;

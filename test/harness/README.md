@@ -441,6 +441,12 @@ source and listener orientations, and listener-relative playback. It
 compares the settled output during live rotations and checks Flight for
 lost, repeated, or silent frames.
 
+Pass `--extended` before the probe command to check `AL_SOFT_bformat_ex`.
+Use `--reference --extended` for Lime. The extended run covers FuMa and
+ACN ordering with FuMa, SN3D and N3D scaling in both layouts. It also
+checks property writes before and after upload, rejects changes on
+referenced buffers, and verifies queue compatibility.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate

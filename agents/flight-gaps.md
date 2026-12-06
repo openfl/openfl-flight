@@ -282,7 +282,14 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   cursor on live rotations. The
   [B-format capture](../test/harness/native-openal-bformat-capture.mjs)
   compares both outputs with guarded Lime and checks gapless live rotation
-  on Flight. Configurable ambisonic ordering and scaling remain open.
+  on Flight.
+- [x] `AL_SOFT_bformat_ex` buffer ordering and scaling. FuMa and ACN
+  ordering are independent of FuMa, SN3D and N3D normalization for both
+  first-order B-format layouts. The properties persist across uploads and
+  apply to already uploaded data when changed on a detached buffer.
+  B-format buffers in a queue must agree on both settings. The extended
+  B-format capture compares all 12 combinations, mu-law and live ACN/N3D
+  rotation against guarded Lime. Higher-order B-format remains open.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone
