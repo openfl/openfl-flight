@@ -1,6 +1,7 @@
 package openfl.text;
 
 #if !flash
+#if !openfl_flight_native_host
 #if (js && flight_esm)
 import flight.esm.Text as FlightText;
 import flight.esm.types.text.Types.TextLabel as FlightTextLabel;
@@ -8,7 +9,9 @@ import flight.esm.types.text.Types.TextLabel as FlightTextLabel;
 import flight.Text as FlightText;
 import flight.types.TextLabel as FlightTextLabel;
 #end
+#end
 import openfl.display.DisplayObject;
+import openfl.display.Graphics;
 
 /**
 	This class represents StaticText objects on the display list. You cannot
@@ -39,6 +42,7 @@ import openfl.display.DisplayObject;
 @:noDebug
 #end
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Graphics)
 class StaticText extends DisplayObject
 {
 	/**
@@ -49,20 +53,27 @@ class StaticText extends DisplayObject
 	**/
 	public var text(default, null):String;
 
+	#if !openfl_flight_native_host
 	@:noCompletion private var __flightText:FlightTextLabel;
+	#end
 
 	@:noCompletion private function new()
 	{
 		super();
+		#if !openfl_flight_native_host
 		__flightText = FlightText.createTextLabel();
 		__flightNode = __flightText;
 		__syncFlightNode();
+		#end
+		__graphics = new Graphics(this);
 	}
 
 	@:noCompletion private function __setText(value:String):Void
 	{
 		text = value;
+		#if !openfl_flight_native_host
 		FlightText.setTextLabelString(__flightText, value == null ? "" : value);
+		#end
 	}
 }
 #else

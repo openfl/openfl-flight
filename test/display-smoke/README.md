@@ -160,6 +160,12 @@ tile shaders across successive frames. It checks that Cairo callbacks continue
 on each frame with a new assignment. The runner compares the final pixels
 with the guarded OpenFL 9.5.2 software Stage.
 
+Build `StaticTextDisplayProbe` the same way and run
+`check-native-cairo-stage.sh --static-text` under Xvfb. Pass `--hardware`
+after the probe command to compare hardware output. The fixture checks authored
+glyph bounds, `BitmapData.draw`, and software Stage callbacks. Its browser build
+runs through `test/flight-app/check-web.mjs --public-render-event`.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for

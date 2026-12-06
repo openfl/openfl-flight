@@ -1360,12 +1360,12 @@ adapter does not add a new method for it.
   XMLSocket daemon. HTML5 therefore requires a WebSocket-capable endpoint or
   bridge; native targets use the Haxe system transport.
 
-- **Authored StaticText import**: Flight provides a renderable `TextLabel`, which
-  now backs `StaticText` and can mirror its read-only string through the private
-  authoring hook. OpenFL exposes no public `StaticText` constructor, and this
-  adapter has no SWF/authoring importer that supplies the source text, glyph
-  layout, formatting, and authored bounds. Existing authored static-text assets
-  therefore need an asset-import bridge before their full layout can appear.
+- **Authored StaticText** uses the private `Graphics` path from OpenFL 9.5.2 for
+  glyph outlines and bounds. `StaticTextDisplayProbe` draws authored geometry
+  through Cairo, SDL and Winit hardware rendering, Chromium, and
+  `BitmapData.draw`. The browser also keeps the Flight `TextLabel` path for the
+  private string hook. Importing glyph outlines and positions from SWF assets
+  remains open.
 
 - **Graphics shader paints** use Flight's tessellated shape mesh pass in the
   browser. The GLSL adapter maps the built-in OpenFL attributes to Flight's
@@ -2012,8 +2012,8 @@ class EffectsProbe {
 **Status: carried for desktop TextField.** The pinned Haxe package exposes
 `flight.Textlayout` and `flight.Textinput`. The desktop bridge supplements the
 native bindings with UTF-8 text and typed layout, and the canvas bridge supplies
-the renderer capabilities on SDL GL and Winit WGPU. `StageText` and `StaticText`
-retain their own host integration gaps. Native `FontResource` has no family
+the renderer capabilities on SDL GL and Winit WGPU. `StageText` and authored
+`StaticText` asset import remain open. Native `FontResource` has no family
 field or constructor argument.
 
 With Flight-hx `b3a8d979`, OpenFL uses the web font host and the native

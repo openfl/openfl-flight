@@ -43,6 +43,7 @@ import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.media.Video;
+import openfl.text.StaticText;
 import openfl.text.TextField;
 #if openfl_flight_desktop_text_raster
 import openfl.text._internal.FlightDesktopText;
@@ -532,7 +533,7 @@ class FlightCairoBitmapDraw
 
 	private static inline function isCairoDrawable(source:DisplayObject):Bool
 	{
-		return source is Bitmap || source is DisplayObjectContainer || source is Shape || source is SimpleButton || source is Tilemap
+		return source is Bitmap || source is DisplayObjectContainer || source is Shape || source is SimpleButton || source is StaticText || source is Tilemap
 			#if openfl_flight_desktop_text_raster || source is TextField #end;
 	}
 
