@@ -1,7 +1,9 @@
 import openfl.display.Application;
 import openfl.display.BitmapData;
 import openfl.display.CairoRenderer;
+import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
+import openfl.display.InteractiveObject;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.Event;
@@ -98,11 +100,25 @@ class NativeCairoInactiveContentProbe
 			renderer.cairo.fill();
 		});
 		root.addChild(overlay);
+		for (placeholder in ([new InteractiveObject(), new EmptyDisplayObject()] : Array<DisplayObject>))
+		{
+			placeholder.opaqueBackground = 0xB349B8;
+			placeholder.addEventListener(RenderEvent.RENDER_CAIRO, _ -> throw "An object without a Cairo drawable type delivered a callback.");
+			root.addChild(placeholder);
+		}
 		final video = new Video(25, 19);
 		video.x = 30;
 		video.y = 8;
 		video.opaqueBackground = 0xEE44BB;
 		video.addEventListener(RenderEvent.RENDER_CAIRO, _ -> throw "A Video with no frame delivered a Cairo callback.");
 		root.addChild(video);
+	}
+}
+
+private class EmptyDisplayObject extends DisplayObject
+{
+	public function new()
+	{
+		super();
 	}
 }

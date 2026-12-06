@@ -43,8 +43,8 @@ import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.media.Video;
-#if openfl_flight_desktop_text_raster
 import openfl.text.TextField;
+#if openfl_flight_desktop_text_raster
 import openfl.text._internal.FlightDesktopText;
 #end
 
@@ -457,13 +457,19 @@ class FlightCairoBitmapDraw
 			compensation:ColorTransform):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
-		if (isFramelessVideo(source)) return DRAW_DEFAULT;
+		if (!isCairoDrawable(source))
+		{
+			#if !openfl_flight_desktop_text_raster
+			if (source is TextField) return DRAW_UNSUPPORTED;
+			#end
+			final video = Std.downcast(source, Video);
+			return video != null && video.videoWidth > 0 && video.videoHeight > 0 ? DRAW_UNSUPPORTED : DRAW_DEFAULT;
+		}
+		#if !openfl_flight_desktop_graphics_raster
+		if (source.__graphics != null) return DRAW_UNSUPPORTED;
+		#end
 		final button = Std.downcast(source, SimpleButton);
 		final tilemap = Std.downcast(source, Tilemap);
-		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
-			!(source is Bitmap || source is DisplayObjectContainer || source is Shape || button != null || tilemap != null
-				#if openfl_flight_desktop_text_raster || source is TextField #end))
-			return DRAW_UNSUPPORTED;
 		#if openfl_flight_desktop_text_raster
 		final text = Std.downcast(source, TextField);
 		if (text != null) text.__resolveAutoSize();
@@ -496,7 +502,6 @@ class FlightCairoBitmapDraw
 			final attached = flight.FlightNode.same(owner, button.__flightNode);
 			flight.FlightNode.freeNullable(owner);
 			if (!attached) return DRAW_UNSUPPORTED;
-			if (Type.getClass(current) == DisplayObject) return state;
 			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
 			final currentState = inspect(current, false, stageFrame, cached, combineColor(current, worldColor), childCompensation);
 			return currentState == DRAW_DEFAULT ? state : currentState;
@@ -525,10 +530,10 @@ class FlightCairoBitmapDraw
 		return filter is GlowFilter || filter is DropShadowFilter;
 	}
 
-	private static inline function isFramelessVideo(source:DisplayObject):Bool
+	private static inline function isCairoDrawable(source:DisplayObject):Bool
 	{
-		final video = Std.downcast(source, Video);
-		return video != null && (video.videoWidth == 0 || video.videoHeight == 0);
+		return source is Bitmap || source is DisplayObjectContainer || source is Shape || source is SimpleButton || source is Tilemap
+			#if openfl_flight_desktop_text_raster || source is TextField #end;
 	}
 
 	private static function supportsTiles(group:TileContainer):Bool
@@ -591,7 +596,7 @@ class FlightCairoBitmapDraw
 	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false,
 			?worldColor:ColorTransform):Void
 	{
-		if (isFramelessVideo(source)) return;
+		if (!isCairoDrawable(source)) return;
 		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
 		final scrollRect = source.__scrollRect;
 		final mask = cacheRoot ? null : source.__mask;
@@ -609,7 +614,7 @@ class FlightCairoBitmapDraw
 			if (!cached)
 			{
 				inputs?.recordDisplayObject(current);
-				if (Type.getClass(current) != DisplayObject)
+				if (isCairoDrawable(current))
 				{
 					pushClips(scrollRect, matrix, mask, maskMatrix);
 					drawChild(current, matrix, alpha, blend, worldColor);

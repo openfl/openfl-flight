@@ -319,9 +319,10 @@ routers for those paths. The current core programmatic router is close to the
 - [x] Native Cairo draws TextField through Flight's text canvas and dispatches
   callbacks in mixed display lists. `NativeCairoTextFieldProbe` checks field
   bounds, clipping, mixed formatting, selection and callback order.
-- [x] `NativeCairoInactiveContentProbe` checks that a frameless Video, empty
-  shader filter and malformed color matrix preserve the surrounding Cairo
-  callbacks. The Stage probe also checks nested redraws after live matrix edits.
+- [x] `NativeCairoInactiveContentProbe` checks that a frameless Video, plain
+  display objects, an empty shader filter, and a malformed color matrix
+  preserve the surrounding Cairo callbacks. The Stage probe also checks nested
+  redraws after live matrix edits.
 - [x] `NativeCairoShaderProbe` checks software Stage callbacks and guarded
   OpenFL 9.5.2 pixels after assigning a display-object shader, a ShaderFilter,
   and shaders on tiles and tile groups. Cairo draws the underlying artwork
