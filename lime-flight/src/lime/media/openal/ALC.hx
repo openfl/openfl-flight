@@ -48,7 +48,12 @@ class ALC
 	public static inline var ALL_DEVICES_SPECIFIER:Int = 0x1013;
 
 	private static inline final DEVICE_NAME = "Flight";
+	private static inline final MAJOR_VERSION = 0x1000;
+	private static inline final MINOR_VERSION = 0x1001;
+	private static inline final ENUMERATION_EXTENSIONS = "ALC_ENUMERATE_ALL_EXT ALC_ENUMERATION_EXT";
 	#if openfl_flight_desktop_audio_aux_echo
+	private static inline final EFX_MAJOR_VERSION = 0x20001;
+	private static inline final EFX_MINOR_VERSION = 0x20002;
 	private static inline final MAX_AUXILIARY_SENDS = 0x20003;
 	private static inline final AUXILIARY_SEND_LIMIT = #if openfl_flight_desktop_audio_filtered_sends 16 #else 2 #end;
 	#end
@@ -186,16 +191,23 @@ class ALC
 	public static function getIntegerv(device:ALDevice, param:Int, size:Int):Array<Int>
 	{
 		#if openfl_flight_desktop_audio
-		if (param == 0x1000 || param == 0x1001)
+		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
+		if ((device : Dynamic) != null && handle == null) return [];
+		if (size <= 0)
 		{
-			if (size >= 1) return [1];
-			setError(INVALID_VALUE);
+			setError(INVALID_VALUE, handle);
 			return [];
 		}
-		final handle = deviceHandle(device);
-		if (handle == null) return [];
-		final attributes = [FREQUENCY, AudioDevice.SAMPLE_RATE, REFRESH, handle.refresh, SYNC, FALSE,
-			MONO_SOURCES, handle.monoSources, STEREO_SOURCES, handle.stereoSources, 0];
+		if (param == MAJOR_VERSION || param == MINOR_VERSION) return [1];
+		if (handle == null)
+		{
+			setError(switch (param)
+			{
+				case ATTRIBUTES_SIZE, ALL_ATTRIBUTES, FREQUENCY, REFRESH, SYNC, MONO_SOURCES, STEREO_SOURCES: INVALID_DEVICE;
+				default: INVALID_ENUM;
+			});
+			return [];
+		}
 		final values = switch (param)
 		{
 			case FREQUENCY: [AudioDevice.SAMPLE_RATE];
@@ -204,10 +216,12 @@ class ALC
 			case MONO_SOURCES: [handle.monoSources];
 			case STEREO_SOURCES: [handle.stereoSources];
 			#if openfl_flight_desktop_audio_aux_echo
+			case EFX_MAJOR_VERSION: [1];
+			case EFX_MINOR_VERSION: [0];
 			case MAX_AUXILIARY_SENDS: [handle.auxiliarySends];
 			#end
-			case ATTRIBUTES_SIZE: [attributes.length];
-			case ALL_ATTRIBUTES: attributes;
+			case ATTRIBUTES_SIZE: [deviceAttributes(handle).length];
+			case ALL_ATTRIBUTES: deviceAttributes(handle);
 			default:
 				setError(INVALID_ENUM, handle);
 				return [];
@@ -223,6 +237,24 @@ class ALC
 		#end
 	}
 
+	#if openfl_flight_desktop_audio
+	private static function deviceAttributes(handle:DeviceHandle):Array<Int>
+	{
+		return [
+			MAJOR_VERSION, 1, MINOR_VERSION, 1,
+			#if openfl_flight_desktop_audio_aux_echo
+			EFX_MAJOR_VERSION, 1, EFX_MINOR_VERSION, 0,
+			#end
+			FREQUENCY, AudioDevice.SAMPLE_RATE, REFRESH, handle.refresh, SYNC, FALSE,
+			MONO_SOURCES, handle.monoSources, STEREO_SOURCES, handle.stereoSources,
+			#if openfl_flight_desktop_audio_aux_echo
+			MAX_AUXILIARY_SENDS, handle.auxiliarySends,
+			#end
+			0
+		];
+	}
+	#end
+
 	public static function getString(device:ALDevice, param:Int):String
 	{
 		#if openfl_flight_desktop_audio
@@ -231,8 +263,15 @@ class ALC
 		return switch (param)
 		{
 			case DEFAULT_DEVICE_SPECIFIER, DEFAULT_ALL_DEVICES_SPECIFIER, DEVICE_SPECIFIER, ALL_DEVICES_SPECIFIER: DEVICE_NAME;
-			case EXTENSIONS:
-				"ALC_ENUMERATION_EXT ALC_ENUMERATE_ALL_EXT" #if openfl_flight_desktop_audio_suspend + " ALC_SOFT_pause_device" #end;
+			case EXTENSIONS if (handle == null): ENUMERATION_EXTENSIONS;
+			case EXTENSIONS: ENUMERATION_EXTENSIONS #if openfl_flight_desktop_audio_aux_echo + " ALC_EXT_EFX" #end
+				#if openfl_flight_desktop_audio_suspend + " ALC_SOFT_pause_device" #end;
+			case NO_ERROR: "No Error";
+			case INVALID_DEVICE: "Invalid Device";
+			case INVALID_CONTEXT: "Invalid Context";
+			case INVALID_ENUM: "Invalid Enum";
+			case INVALID_VALUE: "Invalid Value";
+			case OUT_OF_MEMORY: "Out of Memory";
 			default:
 				setError(INVALID_ENUM, handle);
 				null;
@@ -263,9 +302,14 @@ class ALC
 	{
 		#if openfl_flight_desktop_audio
 		final output = AudioDevice.desktop;
-		if (output == null || (deviceName != null && deviceName != "" && deviceName != DEVICE_NAME))
+		if (output == null)
 		{
 			setError(INVALID_DEVICE);
+			return null;
+		}
+		if (deviceName != null && deviceName != "" && deviceName != DEVICE_NAME)
+		{
+			setError(INVALID_VALUE);
 			return null;
 		}
 		if (devices.length == 0) releaseOutput = output.closing.subscribe(_ -> closeOutput());

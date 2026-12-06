@@ -366,8 +366,10 @@ Compile `LimeAudioContextNativeProbe` for HashLink with the guarded reference
 libraries and `-D harness_capture -D desktop -D linux -D lime_cffi
 -D lime_openal -D lime_vorbis`. Run it with the pinned `lime.hdll` and
 `ALSOFT_DRIVERS=null`. Build the Flight candidate with `-cp lime-flight/src`
-in the project HXML and run under SDL and Winit. The candidate also checks
-the manager's lifetime as the Flight window opens and closes.
+in the project HXML and run under SDL and Winit. The probe reopens the listed
+playback device and checks its extension names, core and EFX versions, and
+negotiated context attributes when supported. The Flight run also checks
+global device queries and the manager's lifetime as the window opens and closes.
 
 For playback through the manager, build `NativeAudioDeviceSuspendProbe` with
 `-cp lime-flight/src -D harness_lime_audio_manager` and run it through

@@ -230,6 +230,14 @@ The shared host must deliver ordered audio and input observations to both
 facades with independent subscription lifetimes. The existing host ownership
 and implementation order are in the [shared host plan](lime-flight-plan.md).
 
+- [x] OpenAL playback device discovery and ALC capability attributes. The
+  [native audio context probe](../test/harness/probes/LimeAudioContextNativeProbe.hx)
+  reopens the listed device and checks the ALC version, the EFX version and
+  send count when the SDK supports effects, and the terminated attribute list.
+  Global queries report enumeration extensions. Open device queries also
+  expose the pause and EFX capabilities supported by the SDK. The guarded
+  Lime HashLink probe checks queries on open devices. The Flight probe also
+  checks queries without a device and errors for unknown playback names.
 - [x] OpenAL streaming queue operations. The Lime queue and unqueue methods
   retain references to PCM buffers until removal, report processed buffers
   from the mixer cursor, and measure offsets from the current queue head.

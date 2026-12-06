@@ -8,8 +8,9 @@ import lime.system.CFFIPointer.ManagedHandle;
 @:noCompletion
 class Filter extends ManagedHandle
 {
-	public final owner:ManagedHandle;
-	public final name:Int;
+	// The hxcpp allocator assigns these fields even in device-only builds.
+	@:keep public final owner:ManagedHandle;
+	@:keep public final name:Int;
 	public var type(default, null) = AL.FILTER_NULL;
 	public var gain:Float = 1;
 	public var gainLF:Float = 1;
