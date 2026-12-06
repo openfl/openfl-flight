@@ -1,0 +1,20 @@
+diff --git a/packages/render/src/renderProxyAdapter.ts b/packages/render/src/renderProxyAdapter.ts
+--- a/packages/render/src/renderProxyAdapter.ts
++++ b/packages/render/src/renderProxyAdapter.ts
+@@ -9,11 +9,7 @@ export function applyRenderProxyAdapter(state: RenderState, source: NodeAny, data: RenderProxy2D): void {
+   const renderAdapter = getRenderStateRuntime(state).renderProxyAdapterMap.get(source) ?? null;
+-  let traverseChildren = true;
+-  if (renderAdapter !== null) {
+-    const result = renderAdapter.adapt(state, source, data);
+-    if (result !== null) {
+-      traverseChildren = result;
+-      updateRenderProxyRenderer(state, data);
+-    }
+-  }
+-  data.traverseChildren = traverseChildren;
++  const previousKind = data.kind;
++  data.kind = source.kind;
++  const traverseChildren = renderAdapter?.adapt(state, source, data);
++  if (traverseChildren != null || data.kind !== previousKind) updateRenderProxyRenderer(state, data);
++  data.traverseChildren = traverseChildren ?? true;
+ }
