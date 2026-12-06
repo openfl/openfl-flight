@@ -447,6 +447,15 @@ ACN ordering with FuMa, SN3D and N3D scaling in both layouts. It also
 checks property writes before and after upload, rejects changes on
 referenced buffers, and verifies queue compatibility.
 
+### Lime OpenAL source routing
+
+Build `LimeOpenALSourceRoutingProbe` with the same reference and candidate
+settings. Run `native-openal-source-routing-capture.mjs` with `--reference`
+for Lime, or with the Flight desktop probe command for SDL and Winit. The
+capture checks both direct-channel modes, stereo source angles, and the
+settled output after live property changes. It also checks the silent
+interval when drop mode has no matching output speakers.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate

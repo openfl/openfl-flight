@@ -290,6 +290,14 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   B-format buffers in a queue must agree on both settings. The extended
   B-format capture compares all 12 combinations, mu-law and live ACN/N3D
   rotation against guarded Lime. Higher-order B-format remains open.
+- [x] OpenAL stereo source angles and direct speaker routing. The adapter
+  supports `AL_EXT_STEREO_ANGLES`, `AL_SOFT_direct_channels` and
+  `AL_SOFT_direct_channels_remix`. It pans stereo inputs at their individual
+  angles and can drop or remix speakers without matching stereo outputs.
+  B-format retains its ambisonic decoder. The
+  [source routing capture](../test/harness/native-openal-source-routing-capture.mjs)
+  measures each speaker, direct mode priority, and live routing changes
+  while the source retains its playback cursor.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone

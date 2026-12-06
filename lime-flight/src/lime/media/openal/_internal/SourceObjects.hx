@@ -8,6 +8,7 @@ import lime.math.Vector4;
 import lime.media.openal.AL;
 import lime.media.openal._internal.BFormatStereo.BFormatLayout;
 import lime.media.openal._internal.BFormatStereo.BFormatScaling;
+import lime.media.openal._internal.PCMChannels.DirectChannelMode;
 import lime.system.CFFIPointer.ManagedHandle;
 #if openfl_flight_desktop_audio_aux_echo
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
@@ -189,6 +190,8 @@ class PCMBuffer extends ManagedHandle
 @:noCompletion
 class Source extends ManagedHandle
 {
+	private static inline final DEFAULT_STEREO_ANGLE = 0.5235987901687622;
+
 	public var buffer(get, never):PCMBuffer;
 	public var format(get, never):PCMBuffer;
 	public var type(default, null) = AL.UNDETERMINED;
@@ -206,6 +209,9 @@ class Source extends ManagedHandle
 	public final velocity = new Vector4();
 	public final forward = new Vector4(0, 0, -1);
 	public final up = new Vector4(0, 1, 0);
+	public var directChannels = DirectChannelMode.Disabled;
+	public var stereoLeft(default, null) = DEFAULT_STEREO_ANGLE;
+	public var stereoRight(default, null) = -DEFAULT_STEREO_ANGLE;
 	public var relative = false;
 	public var referenceDistance:Float = 1;
 	public var maxDistance:Float = 3.4028234663852886e38;
@@ -226,6 +232,8 @@ class Source extends ManagedHandle
 	private final listener:Listener;
 	private final displacement = new Vector4();
 	private var ambisonic:BFormatStereo;
+	private var stereoGains:Array<Float>;
+	private var playbackGains:Array<Float>;
 	private final spans:Array<{buffer:PCMBuffer, end:Float}> = [];
 	private var endFrame:Float = 0;
 	private var nextOffset:Null<Float>;
@@ -375,7 +383,7 @@ class Source extends ManagedHandle
 	private function startVoice(offset:Float):Void
 	{
 		final data = format;
-		if (data != null && data.channelLayout.isBFormat()) updateAmbisonic(data);
+		if (data != null) updatePlaybackGains(data);
 		// A static source started at or beyond its loop end plays its remaining tail once.
 		loopingRun = looping && (type != AL.STATIC || offset < frameTime(buffer.loopEnd));
 		voice.currentTime = offset;
@@ -469,8 +477,7 @@ class Source extends ManagedHandle
 		final data = format;
 		final beginning = startFrame();
 		if (data == null || endFrame <= beginning) return 0;
-		final layout = data.channelLayout;
-		final gains = layout.isBFormat() ? ambisonic.gains : layout.stereoGains();
+		final gains = playbackGains;
 		final staticLoop = loopingRun && type == AL.STATIC;
 		final loopStart = staticLoop ? data.loopStart : beginning;
 		final loopEnd = staticLoop ? data.loopEnd : endFrame;
@@ -530,6 +537,15 @@ class Source extends ManagedHandle
 		return value;
 	}
 
+	public function setStereoAngles(left:Float, right:Float):Void
+	{
+		if (stereoLeft == left && stereoRight == right) return;
+		stereoLeft = left;
+		stereoRight = right;
+		stereoGains = left == DEFAULT_STEREO_ANGLE && right == -DEFAULT_STEREO_ANGLE ? null : PCMChannels.stereoAngleGains(left, right);
+		updateSpatial();
+	}
+
 	public function updateSpatial():Void
 	{
 		if (listener.suspended) return;
@@ -537,7 +553,7 @@ class Source extends ManagedHandle
 		final layout = data?.channelLayout;
 		if (layout != PCMChannels.Mono)
 		{
-			final restart = layout != null && layout.isBFormat() && updateAmbisonic(data) && voice.playing;
+			final restart = data != null && updatePlaybackGains(data) && voice.playing;
 			final sourceGain = listener.gain * volume(1);
 			voice.setGainAndPan(sourceGain, 0);
 			#if openfl_flight_desktop_audio_direct_filter
@@ -552,7 +568,7 @@ class Source extends ManagedHandle
 			voice.pitch = pitch;
 			if (restart)
 			{
-				// The queued stereo samples still carry the previous orientation.
+				// Replace the queued samples with the new routing at the current cursor.
 				final offset = cursor();
 				stopVoice(offset);
 				startVoice(offset);
@@ -578,10 +594,20 @@ class Source extends ManagedHandle
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
 
-	private function updateAmbisonic(data:PCMBuffer):Bool
+	private function updatePlaybackGains(data:PCMBuffer):Bool
 	{
-		if (ambisonic == null) ambisonic = new BFormatStereo();
-		return ambisonic.orient(forward, up, listener, relative, data);
+		final layout = data.channelLayout;
+		final previous = playbackGains;
+		if (layout.isBFormat())
+		{
+			if (ambisonic == null) ambisonic = new BFormatStereo();
+			playbackGains = ambisonic.gains;
+			final changed = ambisonic.orient(forward, up, listener, relative, data);
+			return changed || previous != playbackGains;
+		}
+		playbackGains = layout == PCMChannels.Stereo && directChannels == DirectChannelMode.Disabled
+			? stereoGains : layout.stereoGains(directChannels);
+		return previous != playbackGains;
 	}
 
 	#if openfl_flight_desktop_audio_aux_echo

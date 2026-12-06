@@ -5,10 +5,12 @@ import lime.math.Vector4;
 import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
+import haxe.io.FPHelper;
 import lime.media.openal._internal.ADPCM;
 import lime.media.openal._internal.BFormatStereo.BFormatLayout;
 import lime.media.openal._internal.BFormatStereo.BFormatScaling;
 import lime.media.openal._internal.PCMChannels;
+import lime.media.openal._internal.PCMChannels.DirectChannelMode;
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.PCMEncoding;
 import lime.media.openal._internal.SourceObjects.Source;
@@ -129,6 +131,10 @@ class AL
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
 	#if openfl_flight_desktop_audio_samples
+	@:alEnum private static inline final STEREO_ANGLES:Int = 0x1030;
+	@:alEnum private static inline final DIRECT_CHANNELS_SOFT:Int = 0x1033;
+	@:alEnum private static inline final DROP_UNMATCHED_SOFT:Int = DirectChannelMode.Drop;
+	@:alEnum private static inline final REMIX_UNMATCHED_SOFT:Int = DirectChannelMode.Remix;
 	@:alEnum private static inline final FORMAT_QUAD8:Int = 0x1204;
 	@:alEnum private static inline final FORMAT_QUAD16:Int = 0x1205;
 	@:alEnum private static inline final FORMAT_QUAD32:Int = 0x1206;
@@ -182,8 +188,9 @@ class AL
 	@:alEnum private static inline final ACN_SOFT:Int = BFormatLayout.ACN;
 	@:alEnum private static inline final SN3D_SOFT:Int = BFormatScaling.SN3D;
 	@:alEnum private static inline final N3D_SOFT:Int = BFormatScaling.N3D;
-	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_BFORMAT AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
-		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_LOKI_quadriphonic AL_SOFT_MSADPCM AL_SOFT_bformat_ex AL_SOFT_block_alignment AL_SOFT_loop_points";
+	private static inline final SAMPLE_EXTENSIONS = "AL_EXT_ALAW AL_EXT_BFORMAT AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
+		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_EXT_STEREO_ANGLES AL_LOKI_quadriphonic AL_SOFT_MSADPCM "
+		+ "AL_SOFT_bformat_ex AL_SOFT_block_alignment AL_SOFT_direct_channels AL_SOFT_direct_channels_remix AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -583,7 +590,7 @@ class AL
 			case VENDOR if (ALC.current != null): "Flight";
 			case VERSION if (ALC.current != null): "1.1";
 			case RENDERER if (ALC.current != null): "Flight shared audio mixer";
-			case EXTENSIONS if (ALC.current != null): #if openfl_flight_desktop_audio_samples PCM_EXTENSIONS #else "" #end;
+			case EXTENSIONS if (ALC.current != null): #if openfl_flight_desktop_audio_samples SAMPLE_EXTENSIONS #else "" #end;
 			default:
 				setError(INVALID_ENUM);
 				null;
@@ -1041,7 +1048,7 @@ class AL
 	public static function isExtensionPresent(extname:String):Bool
 	{
 		#if openfl_flight_desktop_audio_samples
-		return ALC.current != null && extname != null && PCM_EXTENSIONS.toLowerCase().split(" ").contains(extname.toLowerCase());
+		return ALC.current != null && extname != null && SAMPLE_EXTENSIONS.toLowerCase().split(" ").contains(extname.toLowerCase());
 		#else
 		return false;
 		#end
@@ -1489,6 +1496,7 @@ class AL
 		if (!hasValues(values?.length, count)) return;
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
 		else if (param == ORIENTATION) setSourceOrientation(source, values);
+		else if (param == STEREO_ANGLES) setSourceStereoAngles(source, values[0], values[1]);
 		else sourcef(source, param, values[0]);
 		#end
 	}
@@ -1507,6 +1515,10 @@ class AL
 		#end
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
 		else if (param == ORIENTATION) setSourceOrientation(source, [for (index in 0...count) values[index] * 1.0]);
+		else if (param == STEREO_ANGLES)
+		{
+			if (requireSource(source) != null) setError(INVALID_ENUM);
+		}
 		else if (param == BUFFER)
 		{
 			final handle = requireSource(source);
@@ -1582,6 +1594,18 @@ class AL
 	}
 
 	#if openfl_flight_desktop_audio_samples
+	private static function setSourceStereoAngles(source:ALSource, left:Float, right:Float):Void
+	{
+		final handle = requireSource(source);
+		if (handle == null) return;
+		left = singlePrecision(left);
+		right = singlePrecision(right);
+		if (!Math.isFinite(left) || !Math.isFinite(right)) setError(INVALID_VALUE);
+		else handle.setStereoAngles(left, right);
+	}
+
+	private static inline function singlePrecision(value:Float):Float return FPHelper.i32ToFloat(FPHelper.floatToI32(value));
+
 	private static function setSourceOrientation(source:ALSource, values:Array<Float>):Void
 	{
 		final handle = requireSource(source);
@@ -1608,6 +1632,7 @@ class AL
 		{
 			case POSITION, VELOCITY, DIRECTION: 3;
 			case ORIENTATION: 6;
+			case STEREO_ANGLES: 2;
 			#if openfl_flight_desktop_audio_aux_echo
 			case AUXILIARY_SEND_FILTER: 3;
 			#end
@@ -1633,6 +1658,12 @@ class AL
 		final handle = requireSource(source);
 		if (handle == null) return copyValues([], count);
 		if (param == ORIENTATION) return copyValues(vectorValues(handle.forward).concat(vectorValues(handle.up)), count);
+		if (param == STEREO_ANGLES)
+		{
+			if (!integer) return copyValues([handle.stereoLeft, handle.stereoRight], count);
+			setError(INVALID_ENUM);
+			return copyValues([], count);
+		}
 		final value = integer && param == BUFFER ? (handle.buffer?.name ?? 0) : readScalar(handle, param);
 		return copyValues([value], count);
 	}
@@ -1648,6 +1679,15 @@ class AL
 	{
 		switch (param)
 		{
+			case DIRECT_CHANNELS_SOFT:
+				final mode = singlePrecision(value);
+				if (!Math.isFinite(mode) || mode <= -1 || mode >= 3) setError(INVALID_VALUE);
+				else
+				{
+					source.directChannels = Std.int(mode);
+					source.updateSpatial();
+				}
+				return;
 			case SOURCE_STATE, SOURCE_TYPE, BUFFERS_QUEUED, BUFFERS_PROCESSED:
 				setError(INVALID_OPERATION);
 				return;
@@ -1743,6 +1783,7 @@ class AL
 		{
 			case LOOPING: source.looping ? TRUE : FALSE;
 			case SOURCE_RELATIVE: source.relative ? TRUE : FALSE;
+			case DIRECT_CHANNELS_SOFT: source.directChannels;
 			case SOURCE_STATE: source.state;
 			case SOURCE_TYPE: source.type;
 			case BUFFERS_QUEUED: source.queued;
