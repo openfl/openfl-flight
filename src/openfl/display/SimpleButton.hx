@@ -407,6 +407,7 @@ class SimpleButton extends InteractiveObject
 			final previousParent = flight.Node.getNodeParent(previous.__flightNode);
 			if (flight.FlightNode.same(previousParent, __flightNode)) FlightDesktopDisplayNodes.removeNodeChild(__flightNode, previous.__flightNode);
 			flight.FlightNode.freeNullable(previousParent);
+			if (previous.__renderParent == this) previous.__renderParent = null;
 		}
 		#else
 		if (previous != null && cast FlightNode.getNodeParent(cast previous.__flightNode) == __flightNode)
@@ -427,6 +428,9 @@ class SimpleButton extends InteractiveObject
 			if (parent != null && !flight.FlightNode.same(parent, __flightNode)) FlightDesktopDisplayNodes.removeNodeChild(parent, value.__flightNode);
 			flight.FlightNode.freeNullable(parent);
 			FlightDesktopDisplayNodes.addNodeChildAt(__flightNode, value.__flightNode, 0);
+			final renderParent = flight.Node.getNodeParent(value.__flightNode);
+			if (flight.FlightNode.same(renderParent, __flightNode)) value.__renderParent = this;
+			flight.FlightNode.freeNullable(renderParent);
 			#else
 			var flightParent = FlightNode.getNodeParent(cast value.__flightNode);
 			if (flightParent != null && cast flightParent != __flightNode)

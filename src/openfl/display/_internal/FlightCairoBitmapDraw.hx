@@ -496,12 +496,9 @@ class FlightCairoBitmapDraw
 		{
 			final current = button.__currentState;
 			if (current == null || button.alpha <= 0) return DRAW_DEFAULT;
-			final owner = flight.Node.getNodeParent(current.__flightNode);
-			final attached = flight.FlightNode.same(owner, button.__flightNode);
-			flight.FlightNode.freeNullable(owner);
-			if (!attached) return DRAW_UNSUPPORTED;
+			if (current.__renderParent == null) return state;
 			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
-			final currentState = inspect(current, false, cached, combineColor(current, worldColor), childCompensation);
+			final currentState = inspect(current, false, cached, childColor(current, source, worldColor), childCompensation);
 			return currentState == DRAW_DEFAULT ? state : currentState;
 		}
 		if (source.__children != null)
@@ -509,7 +506,7 @@ class FlightCairoBitmapDraw
 			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
 			for (child in source.__children)
 			{
-				final childState = inspect(child, false, cached, combineColor(child, worldColor), childCompensation);
+				final childState = inspect(child, false, cached, childColor(child, source, worldColor), childCompensation);
 				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
 				if (childState == DRAW_CAIRO) state = DRAW_CAIRO;
 			}
@@ -571,6 +568,11 @@ class FlightCairoBitmapDraw
 		return color;
 	}
 
+	private static inline function childColor(child:DisplayObject, parent:DisplayObject, inherited:ColorTransform):ColorTransform
+	{
+		return child.__renderParent != null && child.__renderParent != parent ? getWorldColor(child) : combineColor(child, inherited);
+	}
+
 	private static function invertColor(color:ColorTransform):ColorTransform
 	{
 		if (color == null) return null;
@@ -602,13 +604,13 @@ class FlightCairoBitmapDraw
 			&& drawCache(source, matrix, alpha, blend, mask, maskMatrix, colorTransform, worldColor);
 		if (button != null)
 		{
-			if (!cached)
+			if (!cached && current.__renderParent != null)
 			{
 				inputs?.recordDisplayObject(current);
 				if (isCairoDrawable(current))
 				{
 					final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
-					drawChild(current, matrix, alpha, blend, worldColor);
+					drawChild(current, source, matrix, alpha, blend, worldColor);
 					popClips(scrollRect, mask, previousBlend);
 				}
 			}
@@ -679,17 +681,45 @@ class FlightCairoBitmapDraw
 		{
 			final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
-				drawChild(child, matrix, alpha, blend, worldColor);
+				drawChild(child, source, matrix, alpha, blend, worldColor);
 			popClips(scrollRect, mask, previousBlend);
 		}
 	}
 
-	private function drawChild(child:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode, inheritedColor:ColorTransform):Void
+	private function drawChild(child:DisplayObject, parent:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode,
+			inheritedColor:ColorTransform):Void
 	{
 		if (!child.visible || child.alpha <= 0 || child.__isMask) return;
 		final childMatrix = child.__transform.clone();
-		childMatrix.concat(matrix);
-		scrollTransform(childMatrix, child.__scrollRect);
+		var ancestor = child.__renderParent;
+		if (ancestor == null || ancestor == parent)
+		{
+			childMatrix.concat(matrix);
+			scrollTransform(childMatrix, child.__scrollRect);
+		}
+		else
+		{
+			// A shared button state keeps its render parent's placement across display-list visits.
+			alpha = 1;
+			blend = NORMAL;
+			inheritedColor = getWorldColor(ancestor);
+			scrollTransform(childMatrix, child.__scrollRect);
+			while (ancestor != null)
+			{
+				inputs?.recordDisplayObject(ancestor);
+				if (blend == NORMAL) blend = ancestor.blendMode;
+				if (ancestor == rootSource)
+				{
+					childMatrix.concat(rootMatrix);
+					break;
+				}
+				final local = ancestor.__transform.clone();
+				scrollTransform(local, ancestor.__scrollRect);
+				childMatrix.concat(local);
+				alpha *= ancestor.alpha;
+				ancestor = ancestor.__renderParent ?? ancestor.parent;
+			}
+		}
 		drawNode(child, childMatrix, alpha * child.alpha, blend, false, combineColor(child, inheritedColor));
 	}
 

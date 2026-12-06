@@ -3,6 +3,7 @@ set -eu
 
 ready=OPENFL_CAIRO_STAGE_READY
 neutral=false
+reparented=false
 case "${1:-}" in
   --cache) ready=OPENFL_CAIRO_CACHE_READY; shift ;;
   --bitmap-cache) ready=OPENFL_CAIRO_BITMAP_CACHE_READY; shift ;;
@@ -18,6 +19,8 @@ case "${1:-}" in
   --displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; shift ;;
   --neutral-displacement) ready=OPENFL_CAIRO_DISPLACEMENT_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --button) ready=OPENFL_CAIRO_BUTTON_READY; shift ;;
+  --shared-button) ready=OPENFL_CAIRO_SHARED_BUTTON_READY; shift ;;
+  --reparented-button) ready=OPENFL_CAIRO_SHARED_BUTTON_READY; reparented=true; shift; set -- "$@" --reparent ;;
   --cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; shift ;;
   --neutral-cached-button) ready=OPENFL_CAIRO_CACHED_BUTTON_READY; neutral=true; shift; set -- "$@" --neutral ;;
   --tilemap) ready=OPENFL_CAIRO_TILEMAP_READY; shift ;;
@@ -198,6 +201,14 @@ case "$ready" in
   OPENFL_CAIRO_BUTTON_READY)
     check_window 'button' 64x48 86b98faf46c6a24ef00886792becaf6078ff00a3c60631109a16892177a5f742
     printf 'PASS Cairo SimpleButton Stage callbacks and pixels\n'
+    ;;
+  OPENFL_CAIRO_SHARED_BUTTON_READY)
+    if [ "$reparented" = true ]; then
+      check_window 'shared button' 66x36 0285de53bf6eebba5a9f5d4c22fe7dc44514d2513dd0f3254aadc306bda32ee2
+    else
+      check_window 'shared button' 66x36 b3ae211d19f65983591e6fa2b0874d180b7d93d850230b96c0bf8867ec99dcb3
+    fi
+    printf 'PASS Cairo shared SimpleButton state callbacks, matrices and pixels\n'
     ;;
   OPENFL_CAIRO_CACHED_BUTTON_READY)
     if [ "$neutral" = true ]; then

@@ -821,6 +821,10 @@ and overrides and records the hook sequence with a test backend.
   The stock Cairo renderer ignores SimpleButton filters. The probe checks
   a color-matrix-filtered button against Flight's desktop hardware path and
   verifies callbacks in both the cache and the window.
+- SimpleButton carries OpenFL's private render-parent assignment for the native
+  active state. Cairo keeps the state's render matrix when another button or
+  a Sprite visits it. `NativeCairoSharedButtonProbe` checks the repeated state
+  callbacks, inherited placement, and translucent compositing in both cases.
 - Cairo samples `Tilemap` atlases under the tilemap's bounds and display
   mask. It applies tile origins, nested transforms, source rectangles,
   individual blend and alpha settings, and the renderer's smoothing flag.

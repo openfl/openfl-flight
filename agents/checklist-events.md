@@ -336,6 +336,10 @@ routers for those paths. The current core programmatic router is close to the
   checks multiply blending after a container's scroll rectangle or mask on
   the software Stage and in `BitmapData.draw`. Guarded OpenFL 9.5.2 supplies
   the expected frame with equivalent clips applied to the individual shapes.
+- [x] [NativeCairoSharedButtonProbe](../test/display-smoke/src/NativeCairoSharedButtonProbe.hx)
+  checks Cairo callback order, render matrices, and pixels when SimpleButtons
+  share a state and when that state also appears in a Sprite's display list.
+  Software Stage frames and `BitmapData.draw` match guarded OpenFL 9.5.2.
 - [ ] **Owner builder2.** Extend the native Cairo display list to the remaining
   drawable types and effects. Keep Cairo callbacks available in mixed
   display lists that use them.

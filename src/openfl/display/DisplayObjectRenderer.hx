@@ -82,11 +82,11 @@ class DisplayObjectRenderer extends EventDispatcher
 		event.allowSmoothing = __allowSmoothing;
 		event.objectMatrix.copyFrom(renderMatrix == null ? displayObject.__getRenderTransform() : renderMatrix);
 		event.objectColorTransform.__copyFrom(displayObject.transform.colorTransform);
-		var ancestor:DisplayObject = displayObject.parent;
+		var ancestor = displayObject.__renderParent ?? displayObject.parent;
 		while (ancestor != null)
 		{
 			if (ancestor.__objectTransform != null) event.objectColorTransform.__combine(ancestor.__objectTransform.__colorTransform);
-			ancestor = ancestor.parent;
+			ancestor = ancestor.__renderParent ?? ancestor.parent;
 		}
 		event.renderer = this;
 
