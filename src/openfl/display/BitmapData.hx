@@ -208,6 +208,12 @@ class BitmapData implements IBitmapDrawable
 				__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
 				lastBitmap = filtered;
 			}
+			#if (openfl_flight_native_host && (hl || cpp))
+			else
+			{
+				lastBitmap = filter.__applyFilter(filtered, this, sourceRect, destPoint);
+			}
+			#end
 
 			if (original != null)
 			{

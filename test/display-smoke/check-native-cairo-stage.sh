@@ -31,6 +31,7 @@ case "${1:-}" in
   --opaque-background) ready=OPENFL_CAIRO_OPAQUE_BACKGROUND_READY; shift ;;
   --color-transform) ready=OPENFL_CAIRO_COLOR_TRANSFORM_READY; shift ;;
   --inactive-content) ready=OPENFL_CAIRO_INACTIVE_CONTENT_READY; shift ;;
+  --custom-filter) ready=OPENFL_CAIRO_CUSTOM_FILTER_READY; shift ;;
   --shader) ready=OPENFL_CAIRO_SHADER_READY; shift ;;
   --static-text) ready=OPENFL_STATIC_TEXT_READY; shift ;;
   --clip-blend) ready=OPENFL_CAIRO_CLIP_BLEND_READY; shift ;;
@@ -251,6 +252,10 @@ case "$ready" in
   OPENFL_CAIRO_INACTIVE_CONTENT_READY)
     check_window 'inactive content' 64x42 b31a75979a53eb2625a2f914b457327a2198c18a7be19853c711c58ca347d558
     printf 'PASS Cairo mixed inactive content and live color-matrix caches\n'
+    ;;
+  OPENFL_CAIRO_CUSTOM_FILTER_READY)
+    check_window 'custom filter' 38x30 2e6cc7dcfa92af189a748a2e67069a0c0f7b309adb171b82b6783c2cf21e95dd
+    printf 'PASS Cairo custom bitmap filter callbacks and nested cache invalidation\n'
     ;;
   *)
     check_window primary 100x72 f0193960c80db95f10f735500c442305286332f92303a8cc6bd80d1898251670

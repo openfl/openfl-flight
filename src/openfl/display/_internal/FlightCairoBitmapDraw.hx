@@ -28,15 +28,12 @@ import openfl.display.Tileset;
 import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BevelFilter;
-import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
-#if openfl_flight_desktop_bitmap_version
 import openfl.filters.DisplacementMapFilter;
+#if openfl_flight_desktop_bitmap_version
 import openfl.filters.DisplacementMapFilterMode;
 #end
-import openfl.filters.DropShadowFilter;
-import openfl.filters.GlowFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -81,6 +78,7 @@ private typedef CairoDisplayRevision =
 @:noCompletion
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
+@:access(openfl.filters.BitmapFilter)
 @:access(openfl.filters.ColorMatrixFilter)
 class FlightCairoInputs
 {
@@ -90,6 +88,7 @@ class FlightCairoInputs
 	private final colorMatrices = new ObjectMap<ColorMatrixFilter, Array<Float>>();
 	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
 	private final glowShadows = new ObjectMap<BitmapFilter, FlightCairoGlowShadow>();
+	private final appliedFilters = new ObjectMap<BitmapFilter, Int>();
 	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
 	private final displacements = new ObjectMap<DisplacementMapFilter, CairoDisplacementRevision>();
@@ -142,6 +141,16 @@ class FlightCairoInputs
 		if (!glowShadows.exists(filter)) glowShadows.set(filter, revision);
 	}
 
+	public function recordAppliedFilter(filter:BitmapFilter):Void
+	{
+		if (filter.__renderDirty)
+		{
+			filter.__renderDirty = false;
+			filter.__cairoRevision++;
+		}
+		appliedFilters.set(filter, filter.__cairoRevision);
+	}
+
 	#if openfl_flight_desktop_bitmap_version
 	public function recordBitmap(bitmap:BitmapData):Void
 	{
@@ -176,6 +185,8 @@ class FlightCairoInputs
 			if (!convolutions.exists(filter)) convolutions.set(filter, revision);
 		for (filter => revision in other.glowShadows)
 			if (!glowShadows.exists(filter)) glowShadows.set(filter, revision);
+		for (filter => revision in other.appliedFilters)
+			if (!appliedFilters.exists(filter)) appliedFilters.set(filter, revision);
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
@@ -213,6 +224,8 @@ class FlightCairoInputs
 			if (revision.hasChanged(filter)) return true;
 		for (filter => revision in glowShadows)
 			if (revision.hasChanged(filter)) return true;
+		for (filter => revision in appliedFilters)
+			if (filter.__renderDirty || filter.__cairoRevision != revision) return true;
 		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
 			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
@@ -481,9 +494,11 @@ class FlightCairoBitmapDraw
 		if (needsCache)
 		{
 			cached = true;
+			#if !openfl_flight_desktop_bitmap_version
 			if (source.__filters != null)
 				for (filter in source.__filters)
-					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
+					if (filter is DisplacementMapFilter) return DRAW_UNSUPPORTED;
+			#end
 		}
 		#if !openfl_flight_desktop_bitmap_version
 		if (cached && source is Bitmap) return DRAW_UNSUPPORTED;
@@ -512,16 +527,6 @@ class FlightCairoBitmapDraw
 			}
 		}
 		return state;
-	}
-
-	private static function supportsFilter(filter:BitmapFilter):Bool
-	{
-		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter || filter is ColorMatrixFilter || isPassThroughFilter(filter))
-			return true;
-		#if openfl_flight_desktop_bitmap_version
-		if (filter is DisplacementMapFilter) return true;
-		#end
-		return filter is GlowFilter || filter is DropShadowFilter;
 	}
 
 	private static inline function isPassThroughFilter(filter:BitmapFilter):Bool
@@ -1066,6 +1071,7 @@ class FlightCairoBitmapDraw
 						}
 						#end
 						bitmap.__applyFilter(bitmap, bitmap.rect, origin, filter, prepareOriginal);
+						cacheInputs?.recordAppliedFilter(filter);
 					}
 				}
 				if (color != null)

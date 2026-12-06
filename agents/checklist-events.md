@@ -340,9 +340,14 @@ routers for those paths. The current core programmatic router is close to the
   checks Cairo callback order, render matrices, and pixels when SimpleButtons
   share a state and when that state also appears in a Sprite's display list.
   Software Stage frames and `BitmapData.draw` match guarded OpenFL 9.5.2.
-- [ ] **Owner builder2.** Extend the native Cairo display list to the remaining
-  drawable types and effects. Keep Cairo callbacks available in mixed
-  display lists that use them.
+- [x] Native Cairo draws the bitmap, vector, container, button, tile and text
+  types covered by the software Stage and `BitmapData.draw` probes above.
+  Mixed trees retain Cairo callbacks with built-in effects, custom CPU
+  filters and objects without software artwork.
+  [NativeCairoCustomFilterProbe](../test/display-smoke/src/NativeCairoCustomFilterProbe.hx)
+  checks direct bitmap filtering, callback pixels and redraw after an in-place
+  change within nested caches. The guarded reference reassigns the filter
+  to refresh its enclosing cache.
 
 ## 6. Display-list lifecycle events
 

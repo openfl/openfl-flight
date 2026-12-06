@@ -810,6 +810,11 @@ and overrides and records the hook sequence with a test backend.
   multiplication. `NativeCairoFilterProbe` checks a blur followed by a
   color matrix, glow over translucent content, and shadows with positive
   and negative offsets in both window and BitmapData renders.
+- Native `BitmapData.applyFilter` and Cairo caches call OpenFL's CPU
+  `BitmapFilter.__applyFilter` hook for filters implemented by the caller.
+  Cairo records their dirty revisions in the enclosing caches.
+  `NativeCairoCustomFilterProbe` checks the filter output and Cairo callback
+  after changing a filter inside a cached container.
 - Cairo draws `SimpleButton` through its current visual state and clips
   both that visual and the button's callback with the button's mask. The
   software frame tracks changes to this private render child directly. The

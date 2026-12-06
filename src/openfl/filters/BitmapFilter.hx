@@ -2,8 +2,8 @@ package openfl.filters;
 
 #if !flash
 import openfl.display.BlendMode;
-#if !(flight >= "0.6.0" && (hl || cpp))
 import openfl.display.BitmapData;
+#if !(flight >= "0.6.0" && (hl || cpp))
 import openfl.display.DisplayObjectRenderer;
 import openfl.display.Shader;
 #if openfl_flight_web
@@ -13,8 +13,8 @@ import flight.esm.types.adjustments_contract.Types.Adjustment;
 import flight.types.RenderEffect;
 import flight.types.Adjustment;
 #end
-import openfl.geom.Point;
 #end
+import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
 /**
@@ -42,6 +42,9 @@ class BitmapFilter
 	@:noCompletion private var __numShaderPasses:Int;
 	@:noCompletion private var __preserveObject:Bool;
 	@:noCompletion private var __renderDirty:Bool;
+	#if (openfl_flight_native_host && (hl || cpp))
+	@:noCompletion private var __cairoRevision:Int = 0;
+	#end
 	@:noCompletion private var __rightExtension:Int;
 	@:noCompletion private var __shaderBlendMode:BlendMode;
 	@:noCompletion private var __smooth:Bool;
@@ -91,12 +94,12 @@ class BitmapFilter
 		return cast (((color & 0xFFFFFF) << 8) | Math.round(Math.min(1, Math.max(0, alpha)) * 255));
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __applyFilter(bitmapData:BitmapData, sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point):BitmapData
 	{
 		return sourceBitmapData;
 	}
 
+	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private function __initShader(renderer:DisplayObjectRenderer, pass:Int, sourceBitmapData:BitmapData):Shader
 	{
 		// return renderer.__defaultShader;
