@@ -203,6 +203,36 @@ class OpenALAudioContext
 		AL.bufferData(buffer, format, data, size, freq);
 	}
 
+	public function buffer3f(buffer:ALBuffer, param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		AL.buffer3f(buffer, param, value1, value2, value3);
+	}
+
+	public function buffer3i(buffer:ALBuffer, param:Int, value1:Int, value2:Int, value3:Int):Void
+	{
+		AL.buffer3i(buffer, param, value1, value2, value3);
+	}
+
+	public function bufferf(buffer:ALBuffer, param:Int, value:Float):Void
+	{
+		AL.bufferf(buffer, param, value);
+	}
+
+	public function bufferfv(buffer:ALBuffer, param:Int, values:Array<Float>):Void
+	{
+		AL.bufferfv(buffer, param, values);
+	}
+
+	public function bufferi(buffer:ALBuffer, param:Int, value:Int):Void
+	{
+		AL.bufferi(buffer, param, value);
+	}
+
+	public function bufferiv(buffer:ALBuffer, param:Int, values:Array<Int>):Void
+	{
+		AL.bufferiv(buffer, param, values);
+	}
+
 	public function createBuffer():ALBuffer
 	{
 		return AL.createBuffer();
@@ -243,9 +273,44 @@ class OpenALAudioContext
 		return AL.genBuffers(n);
 	}
 
+	public function getBuffer3f(buffer:ALBuffer, param:Int):Array<Float>
+	{
+		return AL.getBuffer3f(buffer, param);
+	}
+
+	public function getBuffer3i(buffer:ALBuffer, param:Int):Array<Int>
+	{
+		return AL.getBuffer3i(buffer, param);
+	}
+
+	public function getBufferf(buffer:ALBuffer, param:Int):Float
+	{
+		return AL.getBufferf(buffer, param);
+	}
+
+	public function getBufferfv(buffer:ALBuffer, param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getBufferfv(buffer, param, count);
+	}
+
 	public function getBufferi(buffer:ALBuffer, param:Int):Int
 	{
 		return AL.getBufferi(buffer, param);
+	}
+
+	public function getBufferiv(buffer:ALBuffer, param:Int, count:Int = 1):Array<Int>
+	{
+		return AL.getBufferiv(buffer, param, count);
+	}
+
+	public function getEnumValue(ename:String):Int
+	{
+		return AL.getEnumValue(ename);
+	}
+
+	public function isExtensionPresent(extname:String):Bool
+	{
+		return AL.isExtensionPresent(extname);
 	}
 
 	public function getSource3f(source:ALSource, param:Int):Array<Float>

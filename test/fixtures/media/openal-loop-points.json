@@ -1,0 +1,9 @@
+{
+  "source": "Lime 8.3.2 OpenAL Soft WAVE capture",
+  "sampleRate": 44100,
+  "blockFrames": 512,
+  "loopStart": 512,
+  "loopEnd": 1536,
+  "tailSeek": 1792,
+  "levels": [1, 2, 3, 4]
+}

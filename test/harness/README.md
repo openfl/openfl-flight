@@ -391,6 +391,15 @@ and offsets before and after removing a buffer. Run the Flight probe on SDL
 and Winit with `native-sound-capture.mjs --openal-queue`. It checks frame order
 during live refill and interpolation at the boundaries of a 22.05 kHz loop.
 
+### Lime OpenAL buffer loop points
+
+Build `LimeOpenALBufferLoopProbe` with the same native reference and candidate
+settings. Run `node test/harness/native-openal-loop-capture.mjs --reference hl
+loops.hl` against guarded Lime. Omit `--reference` on SDL and Winit. The probe
+checks integer metadata and loop point validation. The capture checks the
+intro, custom loop, one-shot tail and full streaming loops. The Flight
+capture also checks half-speed interpolation across the loop boundary.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate

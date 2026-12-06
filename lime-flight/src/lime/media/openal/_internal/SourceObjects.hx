@@ -30,6 +30,8 @@ class PCMBuffer extends ManagedHandle
 	public var frequency = 0;
 	public var channels = 1;
 	public var bits = 8;
+	public var loopStart = 0;
+	public var loopEnd = 0;
 	public var bytes:Bytes;
 	public var frames(get, never):Int;
 	public var size(get, never):Int;
@@ -108,6 +110,7 @@ class Source extends ManagedHandle
 	private var nextOffset:Null<Float>;
 	private var activeOffset:Float = 0;
 	private var devicePaused = false;
+	private var loopingRun = false;
 	#if openfl_flight_desktop_audio_direct_filter
 	private var directFilter:{gain:Float, gainLF:Float, gainHF:Float};
 	#end
@@ -250,11 +253,13 @@ class Source extends ManagedHandle
 
 	private function startVoice(offset:Float):Void
 	{
+		// A static source started at or beyond its loop end plays its remaining tail once.
+		loopingRun = looping && (type != AL.STATIC || offset < frameTime(buffer.loopEnd));
 		voice.currentTime = offset;
 		voice.playSamples({
-			duration: looping || type == AL.STREAMING ? Math.POSITIVE_INFINITY : frameTime(endFrame),
+			duration: loopingRun || type == AL.STREAMING ? Math.POSITIVE_INFINITY : frameTime(endFrame),
 			render: (samples, count, time, step) -> render(samples, count, time, step),
-			appendable: type == AL.STREAMING && !looping
+			appendable: type == AL.STREAMING && !loopingRun
 		}, 0, null);
 		if (!voice.playing) state = AL.STOPPED;
 	}
@@ -263,6 +268,7 @@ class Source extends ManagedHandle
 	{
 		voice.stop();
 		activeOffset = offset;
+		loopingRun = false;
 	}
 
 	private function get_buffer():PCMBuffer return type == AL.STATIC ? spans[0].buffer : null;
@@ -294,11 +300,13 @@ class Source extends ManagedHandle
 	private function cursor():Float
 	{
 		final time = voice.playing ? voice.currentTime : activeOffset;
-		if (!looping) return time;
+		if (!loopingRun) return time;
 		final data = format;
-		final beginning = startFrame();
-		final length = endFrame - beginning;
-		return data == null || length <= 0 ? 0 : wrapFrame(time * data.frequency / 1000, beginning, length) * 1000.0 / data.frequency;
+		if (data == null) return 0;
+		final staticLoop = type == AL.STATIC;
+		final beginning = staticLoop ? data.loopStart : startFrame();
+		final end = staticLoop ? data.loopEnd : endFrame;
+		return end <= beginning ? 0 : frameTime(loopFrame(time * data.frequency / 1000, beginning, end, staticLoop));
 	}
 
 	private function frameTime(frame:Float):Float
@@ -327,12 +335,20 @@ class Source extends ManagedHandle
 		return beginning + (length - wrapped <= Math.max(frame, length) * 1e-15 ? 0 : wrapped);
 	}
 
+	private static function loopFrame(frame:Float, beginning:Float, end:Float, hasIntro:Bool):Float
+	{
+		if (hasIntro && frame + end * 1e-15 < end) return frame;
+		return wrapFrame(frame, beginning, end - beginning);
+	}
+
 	private function render(samples:Float32Array, count:Int, start:Float, step:Float):Int
 	{
 		final data = format;
 		final beginning = startFrame();
-		final length = endFrame - beginning;
-		if (data == null || length <= 0) return 0;
+		if (data == null || endFrame <= beginning) return 0;
+		final staticLoop = loopingRun && type == AL.STATIC;
+		final loopStart = staticLoop ? data.loopStart : beginning;
+		final loopEnd = staticLoop ? data.loopEnd : endFrame;
 		final frameStep = step * data.frequency / 1000;
 		final first = start * data.frequency / 1000;
 		// Convert the mixer clock back to frames without replaying an endpoint rounded just below its boundary.
@@ -342,12 +358,12 @@ class Source extends ManagedHandle
 		for (i in 0...count)
 		{
 			var frame = first + i * frameStep;
-			if (looping) frame = wrapFrame(frame, beginning, length);
+			if (loopingRun) frame = loopFrame(frame, loopStart, loopEnd, staticLoop);
 			if (frame < beginning) frame = beginning;
 			if (frame + tolerance >= endFrame)
 			{
-				if (!looping) return i;
-				frame = beginning;
+				if (!loopingRun) return i;
+				frame = loopStart;
 			}
 			if (selected < 0 || frame < lower || frame >= spans[selected].end)
 			{
@@ -359,10 +375,11 @@ class Source extends ManagedHandle
 			final index = Std.int(local);
 			var following = buffer;
 			var followingIndex = index + 1;
-			if (followingIndex == buffer.frames)
+			if (staticLoop && followingIndex == loopEnd) followingIndex = data.loopStart;
+			else if (followingIndex == buffer.frames)
 			{
 				var next = spanAt(spans[selected].end, selected + 1);
-				if (looping && next == spans.length) next = spanAt(beginning, 0);
+				if (loopingRun && next == spans.length) next = spanAt(beginning, 0);
 				if (next < spans.length)
 				{
 					following = spans[next].buffer;

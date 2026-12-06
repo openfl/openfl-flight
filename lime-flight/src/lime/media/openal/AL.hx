@@ -21,6 +21,9 @@ import lime.media.openal._internal.AuxiliaryEffects.Effect;
 @:noDebug
 #end
 @:access(lime._internal.backend.native.NativeCFFI)
+#if openfl_flight_desktop_audio_samples
+@:build(lime._internal.macros.OpenALEnums.build())
+#end
 class AL
 {
 	public static inline var NONE:Int = 0;
@@ -120,6 +123,10 @@ class AL
 	public static inline var FILTER_LOWPASS:Int = 0x0001;
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
+	#if openfl_flight_desktop_audio_samples
+	private static inline final LOOP_POINTS_SOFT:Int = 0x2015;
+	private static inline final LOOP_POINTS_EXTENSION = "AL_SOFT_loop_points";
+	#end
 
 	public static function getErrorString():String
 	{
@@ -518,7 +525,7 @@ class AL
 			case VENDOR if (ALC.current != null): "Flight";
 			case VERSION if (ALC.current != null): "1.1";
 			case RENDERER if (ALC.current != null): "Flight shared audio mixer";
-			case EXTENSIONS if (ALC.current != null): "";
+			case EXTENSIONS if (ALC.current != null): #if openfl_flight_desktop_audio_samples LOOP_POINTS_EXTENSION #else "" #end;
 			default:
 				setError(INVALID_ENUM);
 				null;
@@ -906,6 +913,75 @@ class AL
 		handle.frequency = freq;
 		handle.channels = channels;
 		handle.bits = bits;
+		handle.loopStart = 0;
+		handle.loopEnd = handle.frames;
+		#end
+	}
+
+	public static function getEnumValue(ename:String):Int
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (ALC.current != null && ename != null) return enumValue(ename);
+		#end
+		return 0;
+	}
+
+	public static function isExtensionPresent(extname:String):Bool
+	{
+		#if openfl_flight_desktop_audio_samples
+		return ALC.current != null && extname != null && extname.toLowerCase() == LOOP_POINTS_EXTENSION.toLowerCase();
+		#else
+		return false;
+		#end
+	}
+
+	public static function buffer3f(buffer:ALBuffer, param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		rejectBufferParameter(buffer);
+	}
+
+	public static function buffer3i(buffer:ALBuffer, param:Int, value1:Int, value2:Int, value3:Int):Void
+	{
+		rejectBufferParameter(buffer);
+	}
+
+	public static function bufferf(buffer:ALBuffer, param:Int, value:Float):Void
+	{
+		rejectBufferParameter(buffer);
+	}
+
+	public static function bufferfv(buffer:ALBuffer, param:Int, values:Array<Float>):Void
+	{
+		rejectBufferParameter(buffer);
+	}
+
+	public static function bufferi(buffer:ALBuffer, param:Int, value:Int):Void
+	{
+		rejectBufferParameter(buffer);
+	}
+
+	public static function bufferiv(buffer:ALBuffer, param:Int, values:Array<Int>):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireBuffer(buffer);
+		if (handle == null) return;
+		if (param != LOOP_POINTS_SOFT)
+		{
+			setError(INVALID_ENUM);
+			return;
+		}
+		if (handle.references != 0)
+		{
+			setError(INVALID_OPERATION);
+			return;
+		}
+		if (values == null || values.length < 2 || values[0] < 0 || values[1] <= values[0] || values[1] > handle.frames)
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		handle.loopStart = values[0];
+		handle.loopEnd = values[1];
 		#end
 	}
 
@@ -913,21 +989,85 @@ class AL
 	{
 		#if openfl_flight_desktop_audio_samples
 		final handle = requireBuffer(buffer);
-		if (handle == null) return 0;
-		return switch (param)
-		{
-			case FREQUENCY: handle.frequency;
-			case CHANNELS: handle.channels;
-			case BITS: handle.bits;
-			case SIZE: handle.size;
-			default:
-				setError(INVALID_ENUM);
-				0;
-		}
+		return handle == null ? 0 : bufferMetadata(handle, param);
 		#else
 		return 0;
 		#end
 	}
+
+	public static function getBufferiv(buffer:ALBuffer, param:Int, count:Int = 1):Array<Int>
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (!validBufferCount(count)) return [];
+		final handle = requireBuffer(buffer);
+		final values = if (handle == null) [] else if (param == LOOP_POINTS_SOFT) [handle.loopStart, handle.loopEnd] else [bufferMetadata(handle, param)];
+		return [for (i in 0...count) i < values.length ? values[i] : 0];
+		#else
+		return null;
+		#end
+	}
+
+	public static function getBuffer3f(buffer:ALBuffer, param:Int):Array<Float>
+	{
+		return getBufferfv(buffer, param, 3);
+	}
+
+	public static function getBuffer3i(buffer:ALBuffer, param:Int):Array<Int>
+	{
+		#if openfl_flight_desktop_audio_samples
+		rejectBufferParameter(buffer);
+		return [0, 0, 0];
+		#else
+		return null;
+		#end
+	}
+
+	public static function getBufferf(buffer:ALBuffer, param:Int):Float
+	{
+		rejectBufferParameter(buffer);
+		return 0;
+	}
+
+	public static function getBufferfv(buffer:ALBuffer, param:Int, count:Int = 1):Array<Float>
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (!validBufferCount(count)) return [];
+		rejectBufferParameter(buffer);
+		return [for (_ in 0...count) 0.0];
+		#else
+		return null;
+		#end
+	}
+
+	private static function rejectBufferParameter(buffer:ALBuffer):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (requireBuffer(buffer) != null) setError(INVALID_ENUM);
+		#end
+	}
+
+	#if openfl_flight_desktop_audio_samples
+	private static function validBufferCount(count:Int):Bool
+	{
+		if (count > 0) return true;
+		setError(INVALID_VALUE);
+		return false;
+	}
+
+	private static function bufferMetadata(buffer:PCMBuffer, param:Int):Int
+	{
+		return switch (param)
+		{
+			case FREQUENCY: buffer.frequency;
+			case CHANNELS: buffer.channels;
+			case BITS: buffer.bits;
+			case SIZE: buffer.size;
+			default:
+				setError(INVALID_ENUM);
+				0;
+		}
+	}
+	#end
 
 	public static function createSource():ALSource
 	{

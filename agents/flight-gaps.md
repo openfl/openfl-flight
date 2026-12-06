@@ -237,6 +237,13 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   compares format validation and state transitions with guarded Lime.
   The native capture verifies handle order, gapless live refill and
   resampled loops across buffer boundaries.
+- [x] OpenAL PCM buffer properties and `AL_SOFT_loop_points`. The adapter
+  resolves its declared enum names and advertises the loop extension. A
+  static source plays its intro and repeats the buffer's selected frame
+  range. Seeking into the tail plays through the end of the buffer. Queued
+  sources loop whole buffers. The [buffer loop probe](../test/harness/probes/LimeOpenALBufferLoopProbe.hx)
+  checks property queries, loop point validation and upload resets against
+  guarded Lime. The native capture checks the PCM at the custom loop boundary.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone
