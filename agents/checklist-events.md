@@ -329,7 +329,9 @@ routers for those paths. The current core programmatic router is close to the
   underlying artwork and applies the probe's color matrix.
 - [x] `StaticTextDisplayProbe` compares authored glyph outlines in
   `BitmapData.draw` and checks the software Stage callback and pixels against
-  guarded OpenFL 9.5.2. The same outlines render on SDL, Winit and Chromium.
+  guarded OpenFL 9.5.2. The same outlines render and clip as masks on SDL,
+  Winit and Chromium. The guarded mask capture supplies the outlines through
+  a Shape because the reference HashLink renderer throws on the StaticText cast.
 - [ ] **Owner builder2.** Extend the native Cairo display list to the remaining
   drawable types and effects. Keep Cairo callbacks available in mixed
   display lists that use them.

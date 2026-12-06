@@ -10,6 +10,7 @@ import openfl.display.GraphicsPath;
 import openfl.display.GraphicsPathCommand;
 import openfl.display.Shape;
 import openfl.display.SimpleButton;
+import openfl.text.StaticText;
 import openfl.text.TextField;
 
 /** Appends the OpenFL software mask geometry to the current Cairo path. **/
@@ -31,7 +32,7 @@ class FlightCairoMask
 		{
 			append(context, (cast source : SimpleButton).__currentState);
 		}
-		else if (source is Shape || source is DisplayObjectContainer || source is TextField)
+		else if (source is Shape || source is DisplayObjectContainer || source is StaticText || source is TextField)
 		{
 			if (source.__graphics != null) appendGraphics(context, source.__graphics);
 			if (source.__children != null)

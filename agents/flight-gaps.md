@@ -186,6 +186,7 @@ Flight-hx producer manifest.
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `6a8cec1` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [shape-triangles.patch](../native/desktop-graphics/shape-triangles.patch) | `flight-shape/src/{shape_fill.rs,shape_bounds.rs,scale9_shape_commands.rs}` | Keep triangle indices and UVs while remapping the vertices and resolving fill geometry | `6a8cec1` | `StageScale9TriangleFixture` in `PublicDesktopStageProbe` |
 | [closed-rectangles.patch](../native/desktop-graphics/closed-rectangles.patch) | `flight-shape/src/shape_fill.rs` | Close the rectangle contour so native rasterization strokes the first corner as a join | `6a8cec1` | `StageScale9GradientStrokeProbe` on SDL GLX/EGL and Winit |
+| [wgpu-clip-contours.patch](../native/desktop-graphics/wgpu-clip-contours.patch) | `flight-scene2d-wgpu/src/wgpu_clip_contours.rs` | Tessellate simple concave masks before stamping their geometry into the stencil | `6a8cec1` | `StaticTextDisplayProbe` on Winit |
 | [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `6a8cec1` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
 | [gl-quad-precision.patch](../native/desktop-graphics/gl-quad-precision.patch) | `flight-scene2d-gl/src/{gl_quad_batch_writer,gl_color_adjustment_material_feature}.rs` | Use full precision for texture and position calculations in native quad programs, including the color-adjusted variants | `6a8cec1` | `StageScale9ShaderFillProbe`, `StageScale9ShaderQuadProbe`, and `PublicDesktopStageProbe` on SDL GLX/EGL |
 | [solid-mesh-color.patch](../native/desktop-graphics/solid-mesh-color.patch) | `flight-scene2d-{gl,wgpu}/src/*_color_adjustment_material_feature.rs` | Apply the solid Graphics offset transform in the native mesh shaders | `6a8cec1` | `PublicDesktopStageProbe` on SDL GLX/EGL and Winit |
@@ -1363,7 +1364,8 @@ adapter does not add a new method for it.
 - **Authored StaticText** uses the private `Graphics` path from OpenFL 9.5.2 for
   glyph outlines and bounds. `StaticTextDisplayProbe` draws authored geometry
   through Cairo, SDL and Winit hardware rendering, Chromium, and
-  `BitmapData.draw`. The browser also keeps the Flight `TextLabel` path for the
+  `BitmapData.draw`. The same outlines clip artwork when used as a mask.
+  The browser also keeps the Flight `TextLabel` path for the
   private string hook. Importing glyph outlines and positions from SWF assets
   remains open.
 

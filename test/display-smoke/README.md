@@ -163,8 +163,8 @@ The runner compares the final Stage pixels with guarded OpenFL 9.5.2.
 Build `StaticTextDisplayProbe` the same way and run
 `check-native-cairo-stage.sh --static-text` under Xvfb. Pass `--hardware`
 after the probe command to compare hardware output. The fixture checks authored
-glyph bounds, `BitmapData.draw`, and software Stage callbacks. Its browser build
-runs through `test/flight-app/check-web.mjs --public-render-event`.
+glyph bounds, glyph masks, `BitmapData.draw`, and software Stage callbacks. Its
+browser build runs through `test/flight-app/check-web.mjs --public-render-event`.
 
 ## Native application lifecycle smoke
 

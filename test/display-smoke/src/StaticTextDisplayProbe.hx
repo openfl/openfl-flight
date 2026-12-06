@@ -2,6 +2,7 @@ import openfl.display.Application;
 import openfl.display.BitmapData;
 import openfl.display.CairoRenderer;
 import openfl.display.Graphics;
+import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.RenderEvent;
@@ -19,6 +20,7 @@ class StaticTextDisplayProbe
 {
 	private static inline final BACKGROUND = 0x182B39;
 	private static inline final INK = 0x2A76B9;
+	private static inline final MASKED_INK = 0xD26442;
 
 	static function main():Void
 	{
@@ -60,6 +62,28 @@ class StaticTextDisplayProbe
 		label.y = 11;
 		parent.addChild(label);
 		stage.addChild(parent);
+		final maskedGroup = new Sprite();
+		maskedGroup.x = 41;
+		maskedGroup.y = 5;
+		final fill = new Shape();
+		fill.graphics.beginFill(MASKED_INK);
+		fill.graphics.drawRect(0, 0, 24, 28);
+		fill.graphics.endFill();
+		maskedGroup.addChild(fill);
+		#if harness_capture
+		// OpenFL's HashLink Cairo renderer casts a StaticText mask to Shape.
+		final glyphMask = new Shape();
+		paintGlyphs(glyphMask.graphics);
+		#else
+		final glyphMask = new StaticText();
+		paintGlyphs(glyphMask.__graphics);
+		#end
+		glyphMask.x = 3;
+		glyphMask.y = 4;
+		maskedGroup.addChild(glyphMask);
+		fill.mask = glyphMask;
+		stage.addChild(maskedGroup);
+		checkMaskDraw(maskedGroup);
 
 		#if js
 		final gl:Dynamic = window.context.webgl;
@@ -75,6 +99,10 @@ class StaticTextDisplayProbe
 			checkPixel(26, 24, BACKGROUND);
 			checkPixel(38, 24, INK);
 			checkPixel(29, 35, INK);
+			checkPixel(45, 13, MASKED_INK);
+			checkPixel(50, 13, BACKGROUND);
+			checkPixel(61, 13, MASKED_INK);
+			checkPixel(53, 25, MASKED_INK);
 			Browser.document.body.dataset.renderEvent = "pass";
 		});
 		#else
@@ -96,6 +124,16 @@ class StaticTextDisplayProbe
 		});
 		app.exec();
 		#end
+	}
+
+	private static function checkMaskDraw(group:Sprite):Void
+	{
+		final image = new BitmapData(32, 38, false, 0xFF000000 | BACKGROUND);
+		image.draw(group, new Matrix(1, 0, 0, 1, 4, 5));
+		final pixels = [image.getPixel(8, 13), image.getPixel(13, 13), image.getPixel(24, 13), image.getPixel(16, 25)];
+		image.dispose();
+		final expected = [MASKED_INK, BACKGROUND, MASKED_INK, MASKED_INK];
+		if (pixels.join(",") != expected.join(",")) throw 'BitmapData.draw did not clip to the StaticText outlines. $pixels';
 	}
 
 	private static function paintGlyphs(graphics:Graphics):Void

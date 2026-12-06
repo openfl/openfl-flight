@@ -127,8 +127,8 @@ PY
 sleep 0.15
 case "$ready" in
   OPENFL_STATIC_TEXT_READY)
-    check_window 'static text' 64x48 498b70fa4d57aa0ca7bd77c69974f2cfa925a27bf399ebb7f1509be3c23b46f1
-    printf 'PASS StaticText authored glyph outlines and display pixels\n'
+    check_window 'static text' 64x48 9d6f970cc9e2556ba1719b1942322ab1439b24d8e54674d2b797b066c6229652
+    printf 'PASS StaticText authored glyph outlines, masks and display pixels\n'
     ;;
   OPENFL_CAIRO_SHADER_READY)
     check_window shader 96x42 d71c3075a09b86c9993bea98fa11615fd8ca9893f33a436b39a94554e454f6aa
