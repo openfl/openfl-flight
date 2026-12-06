@@ -5,6 +5,7 @@ import lime.math.Vector4;
 import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
+import lime.media.openal._internal.ADPCM;
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.PCMEncoding;
 import lime.media.openal._internal.SourceObjects.Source;
@@ -125,6 +126,12 @@ class AL
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
 	#if openfl_flight_desktop_audio_samples
+	@:alEnum private static inline final FORMAT_MONO_IMA4:Int = 0x1300;
+	@:alEnum private static inline final FORMAT_STEREO_IMA4:Int = 0x1301;
+	@:alEnum private static inline final FORMAT_MONO_MSADPCM_SOFT:Int = 0x1302;
+	@:alEnum private static inline final FORMAT_STEREO_MSADPCM_SOFT:Int = 0x1303;
+	@:alEnum private static inline final UNPACK_BLOCK_ALIGNMENT_SOFT:Int = 0x200C;
+	@:alEnum private static inline final PACK_BLOCK_ALIGNMENT_SOFT:Int = 0x200D;
 	@:alEnum private static inline final LOOP_POINTS_SOFT:Int = 0x2015;
 	@:alEnum private static inline final FORMAT_MONO_FLOAT32:Int = 0x10010;
 	@:alEnum private static inline final FORMAT_STEREO_FLOAT32:Int = 0x10011;
@@ -134,7 +141,8 @@ class AL
 	@:alEnum private static inline final FORMAT_STEREO_MULAW_EXT:Int = 0x10015;
 	@:alEnum private static inline final FORMAT_MONO_ALAW_EXT:Int = 0x10016;
 	@:alEnum private static inline final FORMAT_STEREO_ALAW_EXT:Int = 0x10017;
-	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_MULAW AL_SOFT_loop_points";
+	private static inline final PCM_EXTENSIONS =
+		"AL_EXT_ALAW AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MULAW AL_SOFT_MSADPCM AL_SOFT_block_alignment AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -912,6 +920,10 @@ class AL
 			case FORMAT_STEREO_MULAW_EXT: {channels: 2, encoding: PCMEncoding.MuLaw};
 			case FORMAT_MONO_ALAW_EXT: {channels: 1, encoding: PCMEncoding.ALaw};
 			case FORMAT_STEREO_ALAW_EXT: {channels: 2, encoding: PCMEncoding.ALaw};
+			case FORMAT_MONO_IMA4: {channels: 1, encoding: PCMEncoding.Ima4};
+			case FORMAT_STEREO_IMA4: {channels: 2, encoding: PCMEncoding.Ima4};
+			case FORMAT_MONO_MSADPCM_SOFT: {channels: 1, encoding: PCMEncoding.MsAdpcm};
+			case FORMAT_STEREO_MSADPCM_SOFT: {channels: 2, encoding: PCMEncoding.MsAdpcm};
 			default: null;
 		}
 		if (layout == null)
@@ -919,18 +931,30 @@ class AL
 			setError(INVALID_ENUM);
 			return;
 		}
-		final stride = layout.channels * (layout.encoding.bitDepth() >> 3);
-		if (freq <= 0 || size < 0 || size % stride != 0
+		final blockFrames = layout.encoding.uploadBlockFrames(handle.unpackAlignment);
+		final blockBytes = layout.encoding.uploadBlockBytes(layout.channels, blockFrames);
+		if (freq <= 0 || size < 0 || blockFrames == 0 || size % blockBytes != 0
 			|| (size > 0 && (data == null || data.buffer == null || data.byteOffset < 0 || size > data.byteLength
 				|| size > data.buffer.length - data.byteOffset)))
 		{
 			setError(INVALID_VALUE);
 			return;
 		}
-		handle.bytes = size == 0 ? null : data.buffer.sub(data.byteOffset, size);
+		final compressed = layout.encoding.isBlockCompressed();
+		final blocks = size / blockBytes;
+		if (compressed && blocks * blockFrames * layout.channels * 2 > 0x7fffffff)
+		{
+			setError(OUT_OF_MEMORY);
+			return;
+		}
+		handle.bytes = if (size == 0) null else if (compressed)
+			ADPCM.decode(layout.encoding, data.buffer, data.byteOffset, Std.int(blocks), blockFrames, layout.channels)
+		else data.buffer.sub(data.byteOffset, size);
 		handle.frequency = freq;
 		handle.channels = layout.channels;
 		handle.encoding = layout.encoding;
+		handle.encodedBlockFrames = compressed ? blockFrames : 1;
+		handle.encodedBlockBytes = compressed ? blockBytes : layout.channels * (layout.encoding.bitDepth() >> 3);
 		handle.loopStart = 0;
 		handle.loopEnd = handle.frames;
 		#end
@@ -975,7 +999,10 @@ class AL
 
 	public static function bufferi(buffer:ALBuffer, param:Int, value:Int):Void
 	{
-		rejectBufferParameter(buffer);
+		#if openfl_flight_desktop_audio_samples
+		final handle = requireBuffer(buffer);
+		if (handle != null) setBufferAlignment(handle, param, value);
+		#end
 	}
 
 	public static function bufferiv(buffer:ALBuffer, param:Int, values:Array<Int>):Void
@@ -985,7 +1012,7 @@ class AL
 		if (handle == null) return;
 		if (param != LOOP_POINTS_SOFT)
 		{
-			setError(INVALID_ENUM);
+			setBufferAlignment(handle, param, values != null && values.length > 0 ? values[0] : -1);
 			return;
 		}
 		if (handle.references != 0)
@@ -1072,6 +1099,17 @@ class AL
 		return false;
 	}
 
+	private static function setBufferAlignment(buffer:PCMBuffer, param:Int, value:Int):Void
+	{
+		switch (param)
+		{
+			case UNPACK_BLOCK_ALIGNMENT_SOFT if (value >= 0): buffer.unpackAlignment = value;
+			case PACK_BLOCK_ALIGNMENT_SOFT if (value >= 0): buffer.packAlignment = value;
+			case UNPACK_BLOCK_ALIGNMENT_SOFT, PACK_BLOCK_ALIGNMENT_SOFT: setError(INVALID_VALUE);
+			default: setError(INVALID_ENUM);
+		}
+	}
+
 	private static function bufferMetadata(buffer:PCMBuffer, param:Int):Int
 	{
 		return switch (param)
@@ -1080,6 +1118,8 @@ class AL
 			case CHANNELS: buffer.channels;
 			case BITS: buffer.bits;
 			case SIZE: buffer.size;
+			case UNPACK_BLOCK_ALIGNMENT_SOFT: buffer.unpackAlignment;
+			case PACK_BLOCK_ALIGNMENT_SOFT: buffer.packAlignment;
 			default:
 				setError(INVALID_ENUM);
 				0;
@@ -1586,7 +1626,7 @@ class AL
 				{
 					case SEC_OFFSET: value * 1000;
 					case SAMPLE_OFFSET: Math.floor(value) * 1000.0 / buffer.frequency;
-					default: Math.floor(value / (buffer.channels * (buffer.bits >> 3))) * 1000.0 / buffer.frequency;
+					default: buffer.frameOffset(value) * 1000.0 / buffer.frequency;
 				}
 				if (!source.seek(offset)) setError(INVALID_VALUE);
 				return;
@@ -1636,7 +1676,7 @@ class AL
 				else
 				{
 					final frame = Math.floor(source.currentTime * buffer.frequency / 1000 + 0.0000001);
-					param == SAMPLE_OFFSET ? frame : frame * buffer.channels * (buffer.bits >> 3);
+					param == SAMPLE_OFFSET ? frame : buffer.byteOffset(frame);
 				}
 			default:
 				setError(INVALID_ENUM);

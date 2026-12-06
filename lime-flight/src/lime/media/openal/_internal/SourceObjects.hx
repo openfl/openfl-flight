@@ -31,16 +31,45 @@ enum abstract PCMEncoding(Int)
 	var Float64;
 	var MuLaw;
 	var ALaw;
+	var Ima4;
+	var MsAdpcm;
 
 	public inline function bitDepth():Int
 	{
 		return switch (cast this : PCMEncoding)
 		{
 			case Unsigned8, MuLaw, ALaw: 8;
-			case Signed16: 16;
+			case Signed16, Ima4, MsAdpcm: 16;
 			case Float32: 32;
 			case Float64: 64;
 		}
+	}
+
+	public inline function isBlockCompressed():Bool
+	{
+		final encoding:PCMEncoding = cast this;
+		return encoding == Ima4 || encoding == MsAdpcm;
+	}
+
+	public function uploadBlockFrames(alignment:Int):Int
+	{
+		return switch (cast this : PCMEncoding)
+		{
+			case Ima4: alignment == 0 ? 65 : (alignment - 1) % 8 == 0 ? alignment : 0;
+			case MsAdpcm: alignment == 0 ? 64 : alignment % 2 == 0 ? alignment : 0;
+			default: alignment == 0 ? 1 : alignment;
+		}
+	}
+
+	public function uploadBlockBytes(channels:Int, blockFrames:Int):Float
+	{
+		final channelBytes:Float = switch (cast this : PCMEncoding)
+		{
+			case Ima4: 4 + ((blockFrames - 1) >> 1);
+			case MsAdpcm: 7 + ((blockFrames - 2) >> 1);
+			default: blockFrames * (bitDepth() / 8);
+		}
+		return channels * channelBytes;
 	}
 }
 
@@ -55,6 +84,10 @@ class PCMBuffer extends ManagedHandle
 	public var channels = 1;
 	public var encoding = PCMEncoding.Unsigned8;
 	public var bits(get, never):Int;
+	public var unpackAlignment = 0;
+	public var packAlignment = 0;
+	public var encodedBlockFrames = 1;
+	public var encodedBlockBytes:Float = 1;
 	public var loopStart = 0;
 	public var loopEnd = 0;
 	public var bytes:Bytes;
@@ -70,6 +103,10 @@ class PCMBuffer extends ManagedHandle
 	private function get_size():Int return bytes == null ? 0 : bytes.length;
 	private function get_frames():Int return Std.int(size / (channels * (bits >> 3)));
 	private inline function get_bits():Int return encoding.bitDepth();
+
+	public inline function frameOffset(byteOffset:Float):Float return Math.ffloor(byteOffset / encodedBlockBytes) * encodedBlockFrames;
+
+	public inline function byteOffset(frameOffset:Float):Float return Math.ffloor(frameOffset / encodedBlockFrames) * encodedBlockBytes;
 
 	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float):Void
 	{
@@ -91,7 +128,7 @@ class PCMBuffer extends ManagedHandle
 		return switch (encoding)
 		{
 			case Unsigned8: (bytes.get(index) - 128) / 128;
-			case Signed16:
+			case Signed16, Ima4, MsAdpcm:
 				final value = bytes.getUInt16(index);
 				(value >= 0x8000 ? value - 0x10000 : value) / 32768;
 			case Float32, Float64:

@@ -259,6 +259,14 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   HashLink binding reads from the start of the backing bytes. The adapter's
   capture also checks a nonzero typed-view offset in the
   [PCM formats probe](../test/harness/probes/LimeOpenALPCMFormatsProbe.hx).
+- [x] OpenAL IMA4 and MS ADPCM, including `AL_SOFT_block_alignment`. Buffers
+  decode to signed 16-bit samples and retain the compressed block geometry
+  for byte seeks. Buffer size and loop points use the decoded frame layout.
+  Streaming queues accept different block sizes within one codec. The
+  [ADPCM probe](../test/harness/probes/LimeOpenALADPCMProbe.hx) checks default
+  and custom blocks, channel order, decoded samples, and incomplete uploads
+  against guarded Lime. The shared Flight sample stream handles playback
+  on both desktop backends.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone

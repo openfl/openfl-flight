@@ -1,0 +1,45 @@
+{
+  "sampleRate": 44100,
+  "anchor": [
+    8192,
+    -6144
+  ],
+  "formats": [
+    {
+      "name": "IMA4 default",
+      "blockFrames": 65,
+      "leadingFrames": 4160,
+      "pcm16Sha256": [
+        "be61d125062f7e46840d713262dfe153de1e4fda8265e05251638b1ab338f67a",
+        "0daf8adbbda34e00de272621f06a1dc3699ff05c4c9dfe5ef8a9d87e79fe149d"
+      ]
+    },
+    {
+      "name": "IMA4 custom",
+      "blockFrames": 17,
+      "leadingFrames": 4097,
+      "pcm16Sha256": [
+        "fe98da04dccdecb86e0cdd91f0ead94e44aef54219c3df0a4b11cb1685f8af48",
+        "781fb10437e2e187cc32c40f38bdf55e4f5b7fd9069729aecd10c952cd7b6017"
+      ]
+    },
+    {
+      "name": "MSADPCM default",
+      "blockFrames": 64,
+      "leadingFrames": 4096,
+      "pcm16Sha256": [
+        "fcc7084b1dccb42920b2556e8b62454e01d25ba9318f0668bf8cdc2c565edca2",
+        "a5b74a5a25c20c9f73437554a065169b14b268a86a909e8b878ed7799b6c9f64"
+      ]
+    },
+    {
+      "name": "MSADPCM custom",
+      "blockFrames": 16,
+      "leadingFrames": 4096,
+      "pcm16Sha256": [
+        "16707e3d0a1de89903309940ef364ff743327dae8d704726536a38f097bbcb53",
+        "5bb4df2a10dc5c0630b9c0892b1e2732a6e4db8a891697be0b43f5ea90778010"
+      ]
+    }
+  ]
+}

@@ -412,6 +412,16 @@ and all 256 A-law and mu-law codewords through static and streaming sources.
 The probe also checks encoded byte offsets and queue format validation. The
 Flight candidate uploads from a nonzero typed-view offset.
 
+### Lime OpenAL ADPCM
+
+Build `LimeOpenALADPCMProbe` with the same reference and candidate settings.
+Run `native-openal-adpcm-capture.mjs` with `--reference` for the guarded
+Lime run, or with the Flight desktop probe command for SDL and Winit. The
+capture compares two full decoded blocks for mono and stereo IMA4 and
+MS ADPCM at default and custom alignments. The probe also checks decoded
+buffer metadata, compressed byte offsets, mixed-alignment queues, and
+nonzero input view offsets on Flight.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate
