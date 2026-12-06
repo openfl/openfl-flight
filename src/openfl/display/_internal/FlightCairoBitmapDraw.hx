@@ -458,7 +458,6 @@ class FlightCairoBitmapDraw
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
 		if (isFramelessVideo(source)) return DRAW_DEFAULT;
-		if (stageFrame && source.shader != null) return DRAW_UNSUPPORTED;
 		final button = Std.downcast(source, SimpleButton);
 		final tilemap = Std.downcast(source, Tilemap);
 		if (#if !openfl_flight_desktop_graphics_raster source.__graphics != null || #end
@@ -478,12 +477,13 @@ class FlightCairoBitmapDraw
 			cached = true;
 			if (source.__filters != null)
 				for (filter in source.__filters)
-					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
+					if (!supportsFilter(filter) && !(stageFrame && filter is ShaderFilter)) return DRAW_UNSUPPORTED;
 		}
-		if (cached && (#if !openfl_flight_desktop_bitmap_version source is Bitmap || #end
-			source.shader != null))
-			return DRAW_UNSUPPORTED;
-		if (tilemap != null && !supportsTiles(tilemap.__group)) return DRAW_UNSUPPORTED;
+		#if !openfl_flight_desktop_bitmap_version
+		if (cached && source is Bitmap) return DRAW_UNSUPPORTED;
+		#end
+		// The software Stage draws the underlying objects and dispatches Cairo callbacks for shader content.
+		if (!stageFrame && ((cached && source.shader != null) || (tilemap != null && !supportsTiles(tilemap.__group)))) return DRAW_UNSUPPORTED;
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
 			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap || tinted
 			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end

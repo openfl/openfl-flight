@@ -322,6 +322,10 @@ routers for those paths. The current core programmatic router is close to the
 - [x] `NativeCairoInactiveContentProbe` checks that a frameless Video, empty
   shader filter and malformed color matrix preserve the surrounding Cairo
   callbacks. The Stage probe also checks nested redraws after live matrix edits.
+- [x] `NativeCairoShaderProbe` checks software Stage callbacks and guarded
+  OpenFL 9.5.2 pixels after assigning a display-object shader, a ShaderFilter,
+  and shaders on tiles and tile groups. Cairo draws the underlying artwork
+  and continues applying supported filters, including the probe's color matrix.
 - [ ] **Owner builder2.** Extend the native Cairo display list to the remaining
   drawable types and effects. Keep Cairo callbacks available in mixed
   display lists that use them.

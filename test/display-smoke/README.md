@@ -151,6 +151,15 @@ when the grid shrinks. The shrink case also checks fractional vector edge
 coverage over the solid background and the atlas. The desktop samples
 include colors at the edge of the skewed quad to check native GL precision.
 
+## Software Stage with shaders
+
+Build `NativeCairoShaderProbe` with `scripts/build-flight-app.mjs` for the
+desktop SDK. Run `check-native-cairo-stage.sh --shader` under Xvfb on SDL and
+Winit. The probe assigns an active display-object shader, ShaderFilter, and
+tile shaders across successive frames. It checks that Cairo callbacks continue
+on each frame with a new assignment. The runner compares the final pixels
+with the guarded OpenFL 9.5.2 software Stage.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for

@@ -28,6 +28,7 @@ case "${1:-}" in
   --opaque-background) ready=OPENFL_CAIRO_OPAQUE_BACKGROUND_READY; shift ;;
   --color-transform) ready=OPENFL_CAIRO_COLOR_TRANSFORM_READY; shift ;;
   --inactive-content) ready=OPENFL_CAIRO_INACTIVE_CONTENT_READY; shift ;;
+  --shader) ready=OPENFL_CAIRO_SHADER_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -124,6 +125,10 @@ PY
 # The marker can arrive before the current frame is presented.
 sleep 0.15
 case "$ready" in
+  OPENFL_CAIRO_SHADER_READY)
+    check_window shader 96x42 d71c3075a09b86c9993bea98fa11615fd8ca9893f33a436b39a94554e454f6aa
+    printf 'PASS Cairo Stage callbacks and pixels with active shaders\n'
+    ;;
   OPENFL_CAIRO_CACHE_READY)
     check_window 'cached render event' 128x64 1d9c350ac5e6f4db61ba9552e0854593d418f3f8c789f333c3665cb8d3cfe5ba
     printf 'PASS Cairo cached Stage callbacks and pixels\n'
