@@ -24,6 +24,9 @@ void openfl_desktop_audio_aux_configure_echo(FlightSdlServiceHost *host, int32_t
                                             float delay, float lr_delay, float damping, float feedback, float spread);
 void openfl_desktop_audio_samples_set_sends(FlightSdlServiceHost *host, int32_t stream, int32_t first,
                                            int32_t second, float gain);
+void openfl_desktop_audio_samples_set_auxiliary_gain(FlightSdlServiceHost *host, int32_t stream, float gain);
+void openfl_desktop_audio_samples_set_auxiliary_send(FlightSdlServiceHost *host, int32_t stream, int32_t index,
+                                                    int32_t slot, float gain, float gain_lf, float gain_hf);
 
 #ifdef __cplusplus
 }

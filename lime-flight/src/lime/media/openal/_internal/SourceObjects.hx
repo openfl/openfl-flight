@@ -10,6 +10,9 @@ import lime.system.CFFIPointer.ManagedHandle;
 #if openfl_flight_desktop_audio_aux_echo
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 #end
+#if openfl_flight_desktop_audio_filtered_sends
+import flighthost.FlightDesktopAudioSamples.AudioSampleSend;
+#end
 
 @:noCompletion
 class PCMBuffer extends ManagedHandle
@@ -91,7 +94,9 @@ class Source extends ManagedHandle
 	#if openfl_flight_desktop_audio_direct_filter
 	private var directFilter:{gain:Float, gainLF:Float, gainHF:Float};
 	#end
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_desktop_audio_filtered_sends
+	private final auxiliarySends:Array<AudioSampleSend> = [];
+	#elseif openfl_flight_desktop_audio_aux_echo
 	private final auxiliarySends:Array<AuxiliarySlot> = [null, null];
 	#end
 
@@ -393,6 +398,41 @@ class Source extends ManagedHandle
 	}
 
 	#if openfl_flight_desktop_audio_aux_echo
+	public function limitAuxiliarySends(count:Int):Void
+	{
+		if (auxiliarySends.length <= count) return;
+		auxiliarySends.resize(count);
+		updateSpatial();
+	}
+
+	#if openfl_flight_desktop_audio_filtered_sends
+	public function setAuxiliarySend(index:Int, slot:AuxiliarySlot, filter:Filter):Void
+	{
+		if (slot != null)
+		{
+			auxiliarySends[index] = {
+				slot: slot.nativeSlot.handle,
+				gain: filter?.gain ?? 1,
+				gainLF: filter?.gainLF ?? 1,
+				gainHF: filter?.gainHF ?? 1
+			};
+		}
+		else if (index < auxiliarySends.length)
+		{
+			auxiliarySends[index] = null;
+			var count = auxiliarySends.length;
+			while (count > 0 && auxiliarySends[count - 1] == null) count--;
+			auxiliarySends.resize(count);
+		}
+		updateSpatial();
+	}
+
+	private function updateAuxiliarySends(gain:Float):Void
+	{
+		voice.setAuxiliarySends(auxiliarySends, gain);
+	}
+
+	#else
 	public function setAuxiliarySend(index:Int, slot:AuxiliarySlot):Void
 	{
 		auxiliarySends[index] = slot;
@@ -405,6 +445,7 @@ class Source extends ManagedHandle
 		final second = auxiliarySends[1]?.nativeSlot.handle ?? 0;
 		voice.setAuxiliarySends(first, second, gain);
 	}
+	#end
 	#end
 
 	#if openfl_flight_desktop_audio_direct_filter

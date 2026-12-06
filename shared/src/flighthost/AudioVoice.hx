@@ -3,6 +3,9 @@ package flighthost;
 #if openfl_flight_desktop_audio_samples
 import haxe.io.Float32Array;
 #end
+#if openfl_flight_desktop_audio_filtered_sends
+import flighthost.FlightDesktopAudioSamples.AudioSampleSend;
+#end
 #if (js && flight_esm)
 import flight.esm.Media as Media;
 import flight.esm.signals.Contract as Signals;
@@ -74,7 +77,10 @@ class AudioVoice
 	private var filterGainLF:Float = 1;
 	private var filterGainHF:Float = 1;
 	#end
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_desktop_audio_filtered_sends
+	private var auxiliarySends:Array<AudioSampleSend>;
+	private var sendGain = 1.0;
+	#elseif openfl_flight_desktop_audio_aux_echo
 	private var firstSend = 0;
 	private var secondSend = 0;
 	private var sendGain = 1.0;
@@ -467,7 +473,31 @@ class AudioVoice
 	}
 	#end
 
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_desktop_audio_filtered_sends
+	public function setAuxiliarySends(sends:Array<AudioSampleSend>, gain:Float):Void
+	{
+		if (auxiliarySends == null)
+		{
+			if (sends.length == 0) return;
+			auxiliarySends = [];
+		}
+		if (gain != sendGain)
+		{
+			sendGain = gain;
+			sampleQueue?.setAuxiliaryGain(gain);
+		}
+		final count = sends.length > auxiliarySends.length ? sends.length : auxiliarySends.length;
+		for (index in 0...count)
+		{
+			final send = sends[index];
+			if (send == auxiliarySends[index]) continue;
+			auxiliarySends[index] = send;
+			sampleQueue?.setAuxiliarySend(index, send);
+		}
+		auxiliarySends.resize(sends.length);
+	}
+
+	#elseif openfl_flight_desktop_audio_aux_echo
 	public function setAuxiliarySends(first:Int, second:Int, gain:Float):Void
 	{
 		if (first == firstSend && second == secondSend && (gain == sendGain || first == 0 && second == 0)) return;
@@ -492,7 +522,14 @@ class AudioVoice
 		if (filterGain != 1 || filterGainLF != 1 || filterGainHF != 1)
 			sampleQueue.setDirectFilter(filterGain, filterGainLF, filterGainHF);
 		#end
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_desktop_audio_filtered_sends
+		if (sendGain != 1) sampleQueue.setAuxiliaryGain(sendGain);
+		if (auxiliarySends != null)
+		{
+			for (index => send in auxiliarySends)
+				if (send != null) sampleQueue.setAuxiliarySend(index, send);
+		}
+		#elseif openfl_flight_desktop_audio_aux_echo
 		if (firstSend != 0 || secondSend != 0) sampleQueue.setAuxiliarySends(firstSend, secondSend, sendGain);
 		#end
 		sampleStart = start;

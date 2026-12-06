@@ -51,6 +51,8 @@ try {
         args.push('-D', 'openfl_flight_desktop_audio_direct_filter');
       if (samplesApi.includes('openfl_desktop_audio_aux_configure_echo('))
         args.push('-D', 'openfl_flight_desktop_audio_aux_echo');
+      if (samplesApi.includes('openfl_desktop_audio_samples_set_auxiliary_send('))
+        args.push('-D', 'openfl_flight_desktop_audio_filtered_sends');
     }
     const bitmapHeader = path.join(flight, 'native/include/openfl_desktop_bitmap.h');
     if (existsSync(bitmapHeader) && readFileSync(bitmapHeader, 'utf8').includes('openfl_desktop_bitmap_version('))

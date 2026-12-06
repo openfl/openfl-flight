@@ -434,6 +434,17 @@ slots' stereo taps and the damped feedback tail with the reference fixture.
 It includes mono and stereo input, fractional delay rounding, and a dry
 impulse after the sends are removed.
 
+### Lime OpenAL filtered sends
+
+Build `LimeOpenALFilteredSendProbe` with the same reference and candidate
+settings. Run `node test/harness/native-openal-filter-capture.mjs --auxiliary
+--reference hl filtered.hl` against guarded Lime. For Flight on SDL and
+Winit, use the filtered-send desktop SDK and omit `--reference`. The runner
+compares the three filter responses on an echo send at index 15. The probe
+also checks slot and filter name validation and send-count negotiation.
+The Flight capture checks that reattaching the filter and detaching the send
+preserve every dry frame during playback.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

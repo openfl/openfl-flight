@@ -570,9 +570,11 @@ class AL
 			setError(OUT_OF_MEMORY);
 			return null;
 		}
-		final slot = new AuxiliarySlot(nativeSlot, context.listener);
-		context.auxiliarySlots.set(slot, true);
-		return new ALAuxiliaryEffectSlot(slot);
+		final slot = context.createAuxiliarySlot(nativeSlot);
+		if (slot != null) return new ALAuxiliaryEffectSlot(slot);
+		nativeSlot.close();
+		setError(OUT_OF_MEMORY);
+		return null;
 		#else
 		return null;
 		#end
@@ -653,13 +655,20 @@ class AL
 	private static function findAux(aux:CFFIPointer):AuxiliarySlot
 	{
 		final slot = Std.downcast((aux : Dynamic), AuxiliarySlot);
-		return slot != null && ALC.current?.auxiliarySlots.exists(slot) == true ? slot : null;
+		return slot != null && ALC.current?.auxiliarySlots.get(slot.name) == slot ? slot : null;
 	}
 	#end
 
 	public static function createFilter():ALFilter
 	{
-		#if openfl_flight_desktop_audio_direct_filter
+		#if openfl_flight_desktop_audio_filtered_sends
+		final device = ALC.current?.device;
+		if (device == null) return null;
+		final filter = device.createNamedFilter();
+		if (filter != null) return new ALFilter(filter);
+		setError(OUT_OF_MEMORY);
+		return null;
+		#elseif openfl_flight_desktop_audio_direct_filter
 		final owner = ALC.current?.device.filterOwner;
 		return owner == null ? null : new ALFilter(new Filter(owner));
 		#else
@@ -1140,10 +1149,21 @@ class AL
 			final handle = requireSource(source);
 			if (handle == null) return;
 			final detach = isNullHandle(value1);
-			final slot = detach ? null : findAux(cast value1);
-			if (value2 < 0 || value2 >= ALC.current.device.auxiliarySends || value3 != FILTER_NULL || slot == null && !detach)
+			final context = ALC.current;
+			final slot = if (detach) null else if (Std.isOfType(value1, Int)) context.auxiliarySlots.get(value1) else findAux(cast value1);
+			if (value2 < 0 || value2 >= context.device.auxiliarySends || slot == null && !detach)
+			{
 				setError(INVALID_VALUE);
+				return;
+			}
+			#if openfl_flight_desktop_audio_filtered_sends
+			final filter = value3 == FILTER_NULL ? null : context.device.filters.get(value3);
+			if (filter == null && value3 != FILTER_NULL) setError(INVALID_VALUE);
+			else handle.setAuxiliarySend(value2, slot, filter);
+			#else
+			if (value3 != FILTER_NULL) setError(INVALID_VALUE);
 			else handle.setAuxiliarySend(value2, slot);
+			#end
 			return;
 		}
 		#end
@@ -1171,6 +1191,13 @@ class AL
 		#if openfl_flight_desktop_audio_samples
 		final count = sourceValueCount(param);
 		if (!hasValues(values?.length, count)) return;
+		#if openfl_flight_desktop_audio_aux_echo
+		if (param == AUXILIARY_SEND_FILTER)
+		{
+			source3i(source, param, values[0], values[1], values[2]);
+			return;
+		}
+		#end
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
 		else if (param == BUFFER)
 		{
@@ -1255,6 +1282,9 @@ class AL
 		return switch (param)
 		{
 			case POSITION, VELOCITY, DIRECTION: 3;
+			#if openfl_flight_desktop_audio_aux_echo
+			case AUXILIARY_SEND_FILTER: 3;
+			#end
 			default: 1;
 		}
 	}

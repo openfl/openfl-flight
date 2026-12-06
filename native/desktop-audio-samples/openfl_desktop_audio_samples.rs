@@ -153,3 +153,29 @@ pub extern "C" fn openfl_desktop_audio_samples_set_sends(
         flight_host_sdl::set_sdl_service_audio_sample_stream_sends(owner, stream, [first, second], gain);
     });
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_set_auxiliary_gain(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+    gain: f32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::set_sdl_service_audio_sample_stream_auxiliary_gain(owner, stream, gain);
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_samples_set_auxiliary_send(
+    host: *mut crate::FfiSdlServiceHostHandle,
+    stream: i32,
+    index: i32,
+    slot: i32,
+    gain: f32,
+    gain_lf: f32,
+    gain_hf: f32,
+) {
+    let _ = with_host(host, |owner| {
+        flight_host_sdl::set_sdl_service_audio_sample_stream_auxiliary_send(owner, stream, index, slot, [gain, gain_lf, gain_hf]);
+    });
+}

@@ -4,7 +4,11 @@ package lime.media.openal;
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.media.openal._internal.Listener;
 #if openfl_flight_desktop_audio_aux_echo
+import flighthost.FlightDesktopAudioAuxiliarySlot;
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
+#end
+#if openfl_flight_desktop_audio_filtered_sends
+import lime.media.openal._internal.Filter;
 #end
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
@@ -46,6 +50,7 @@ class ALC
 	private static inline final DEVICE_NAME = "Flight";
 	#if openfl_flight_desktop_audio_aux_echo
 	private static inline final MAX_AUXILIARY_SENDS = 0x20003;
+	private static inline final AUXILIARY_SEND_LIMIT = #if openfl_flight_desktop_audio_filtered_sends 16 #else 2 #end;
 	#end
 	@:allow(lime.media.openal.AL)
 	private static var current:ContextHandle;
@@ -94,7 +99,7 @@ class ALC
 					case MONO_SOURCES: monoSources = value;
 					case STEREO_SOURCES: stereoSources = value;
 					#if openfl_flight_desktop_audio_aux_echo
-					case MAX_AUXILIARY_SENDS: auxiliarySends = value < 2 ? value : 2;
+					case MAX_AUXILIARY_SENDS: auxiliarySends = value < AUXILIARY_SEND_LIMIT ? value : AUXILIARY_SEND_LIMIT;
 					#end
 					case FREQUENCY, REFRESH, SYNC:
 						// The shared output retains its negotiated timing.
@@ -107,6 +112,11 @@ class ALC
 		handle.monoSources = monoSources;
 		handle.stereoSources = stereoSources;
 		#if openfl_flight_desktop_audio_aux_echo
+		if (auxiliarySends < handle.auxiliarySends)
+		{
+			for (context in handle.contexts)
+				for (source in context.sources.keys()) source.limitAuxiliarySends(auxiliarySends);
+		}
 		handle.auxiliarySends = auxiliarySends;
 		#end
 		final context = new ContextHandle(handle);
@@ -383,6 +393,19 @@ private class DeviceHandle extends ManagedHandle
 	#if openfl_flight_desktop_audio_direct_filter
 	public final filterOwner = new ManagedHandle();
 	#end
+	#if openfl_flight_desktop_audio_filtered_sends
+	public final filters:Map<Int, Filter> = [];
+	private var nextFilterName = 1;
+
+	public function createNamedFilter():Filter
+	{
+		if (nextFilterName <= 0) return null;
+		final filter = new Filter(filterOwner, nextFilterName);
+		nextFilterName = nextFilterName == 0x7fffffff ? 0 : nextFilterName + 1;
+		filters.set(filter.name, filter);
+		return filter;
+	}
+	#end
 	#if openfl_flight_desktop_audio_samples
 	public final buffers:Map<Int, PCMBuffer> = [];
 	private var nextBufferName = 1;
@@ -413,6 +436,9 @@ private class DeviceHandle extends ManagedHandle
 		closed = true;
 		for (context in contexts) context.close();
 		contexts.resize(0);
+		#if openfl_flight_desktop_audio_filtered_sends
+		filters.clear();
+		#end
 		#if openfl_flight_desktop_audio_samples
 		for (buffer in buffers) buffer.bytes = null;
 		buffers.clear();
@@ -425,7 +451,17 @@ private class ContextHandle extends ManagedHandle
 	public final device:DeviceHandle;
 	public final listener = new Listener();
 	#if openfl_flight_desktop_audio_aux_echo
-	public final auxiliarySlots:Map<AuxiliarySlot, Bool> = [];
+	public final auxiliarySlots:Map<Int, AuxiliarySlot> = [];
+	private var nextAuxiliarySlotName = 1;
+
+	public function createAuxiliarySlot(nativeSlot:FlightDesktopAudioAuxiliarySlot):AuxiliarySlot
+	{
+		if (nextAuxiliarySlotName <= 0) return null;
+		final slot = new AuxiliarySlot(nextAuxiliarySlotName, nativeSlot, listener);
+		nextAuxiliarySlotName = nextAuxiliarySlotName == 0x7fffffff ? 0 : nextAuxiliarySlotName + 1;
+		auxiliarySlots.set(slot.name, slot);
+		return slot;
+	}
 	#end
 	#if openfl_flight_desktop_audio_samples
 	public final sources:Map<Source, Bool> = [];
@@ -452,7 +488,7 @@ private class ContextHandle extends ManagedHandle
 		sources.clear();
 		#end
 		#if openfl_flight_desktop_audio_aux_echo
-		for (slot in auxiliarySlots.keys()) slot.nativeSlot.close();
+		for (slot in auxiliarySlots) slot.nativeSlot.close();
 		auxiliarySlots.clear();
 		#end
 		listener.close();
@@ -462,7 +498,7 @@ private class ContextHandle extends ManagedHandle
 	{
 		listener.updateSpatial();
 		#if openfl_flight_desktop_audio_aux_echo
-		for (slot in auxiliarySlots.keys()) slot.update();
+		for (slot in auxiliarySlots) slot.update();
 		#end
 	}
 }

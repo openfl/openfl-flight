@@ -40,6 +40,7 @@ export const nativeOverlayPatches = [
   'native/desktop-audio/flight-device-suspend.patch',
   'native/desktop-audio-samples/flight-direct-filter.patch',
   'native/desktop-audio-samples/flight-aux-echo.patch',
+  'native/desktop-audio-samples/flight-filtered-sends.patch',
   'native/compression/flight-zlib-stream.patch',
   'native/desktop-tiles/wgpu-subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',

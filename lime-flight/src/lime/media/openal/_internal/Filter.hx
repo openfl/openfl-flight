@@ -9,15 +9,17 @@ import lime.system.CFFIPointer.ManagedHandle;
 class Filter extends ManagedHandle
 {
 	public final owner:ManagedHandle;
+	public final name:Int;
 	public var type(default, null) = AL.FILTER_NULL;
 	public var gain:Float = 1;
 	public var gainLF:Float = 1;
 	public var gainHF:Float = 1;
 
-	public function new(owner:ManagedHandle)
+	public function new(owner:ManagedHandle, name:Int = 0)
 	{
 		super();
 		this.owner = owner;
+		this.name = name;
 	}
 
 	public function setType(value:Int):Void

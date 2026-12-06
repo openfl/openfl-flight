@@ -29,8 +29,7 @@ class LimeOpenALFilterProbe
 		final filter = AL.createFilter();
 		final source = AL.createSource();
 		checkFilterState(filter, source);
-		final buffer = stereo(TONE_FRAMES, frame -> Std.int(4096 * Math.sin(frame * 2 * Math.PI * 100 / RATE)),
-			frame -> Std.int(4096 * Math.sin(frame * 2 * Math.PI * 10000 / RATE)));
+		final buffer = tone();
 		AL.sourcei(source, AL.BUFFER, buffer);
 		#if harness_capture
 		for (type in AL.FILTER_NULL...AL.FILTER_BANDPASS + 1)
@@ -194,6 +193,12 @@ class LimeOpenALFilterProbe
 		final buffer = AL.createBuffer();
 		AL.bufferData(buffer, AL.FORMAT_STEREO16, UInt8Array.fromBytes(bytes), bytes.length, RATE);
 		return buffer;
+	}
+
+	private static function tone():ALBuffer
+	{
+		return stereo(TONE_FRAMES, frame -> Std.int(4096 * Math.sin(frame * 2 * Math.PI * 100 / RATE)),
+			frame -> Std.int(4096 * Math.sin(frame * 2 * Math.PI * 10000 / RATE)));
 	}
 
 	private static function check(condition:Bool, detail:String):Void

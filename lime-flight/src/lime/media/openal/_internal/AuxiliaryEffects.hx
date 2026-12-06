@@ -42,14 +42,16 @@ class Effect extends ManagedHandle
 @:noCompletion
 class AuxiliarySlot extends ManagedHandle
 {
+	public final name:Int;
 	public final nativeSlot:FlightDesktopAudioAuxiliarySlot;
 	private final listener:Listener;
 	private var echo:Array<Float>;
 	private var gain:Float = 1;
 
-	public function new(nativeSlot:FlightDesktopAudioAuxiliarySlot, listener:Listener)
+	public function new(name:Int, nativeSlot:FlightDesktopAudioAuxiliarySlot, listener:Listener)
 	{
 		super();
+		this.name = name;
 		this.nativeSlot = nativeSlot;
 		this.listener = listener;
 	}

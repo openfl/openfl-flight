@@ -10,6 +10,17 @@ private typedef SamplePointer = hl.Bytes;
 private typedef SamplePointer = cpp.Star<cpp.UInt8>;
 #end
 
+#if openfl_flight_desktop_audio_filtered_sends
+@:noCompletion
+typedef AudioSampleSend =
+{
+	final slot:Int;
+	final gain:Float;
+	final gainLF:Float;
+	final gainHF:Float;
+}
+#end
+
 @:noCompletion
 class FlightDesktopAudioSamples
 {
@@ -56,7 +67,16 @@ class FlightDesktopAudioSamples
 	public inline function setDirectFilter(gain:Float, gainLF:Float, gainHF:Float):Void
 		SampleStreamAbi.setDirectFilter(host, stream, gain, gainLF, gainHF);
 	#end
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_desktop_audio_filtered_sends
+	public inline function setAuxiliaryGain(gain:Float):Void
+		SampleStreamAbi.setAuxiliaryGain(host, stream, gain);
+
+	public function setAuxiliarySend(index:Int, send:AudioSampleSend):Void
+	{
+		if (send == null) SampleStreamAbi.setAuxiliarySend(host, stream, index, 0, 1, 1, 1);
+		else SampleStreamAbi.setAuxiliarySend(host, stream, index, send.slot, send.gain, send.gainLF, send.gainHF);
+	}
+	#elseif openfl_flight_desktop_audio_aux_echo
 	public inline function setAuxiliarySends(first:Int, second:Int, gain:Float):Void
 		SampleStreamAbi.setAuxiliarySends(host, stream, first, second, gain);
 	#end
@@ -91,7 +111,13 @@ private extern class SampleStreamAbi
 	#if hl @:hlNative("flight", "openfl_desktop_audio_samples_set_direct_filter") #else @:native("openfl_desktop_audio_samples_set_direct_filter") #end
 	static function setDirectFilter(host:SdlServiceHost, stream:Int, gain:Single, gainLF:Single, gainHF:Single):Void;
 	#end
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_desktop_audio_filtered_sends
+	#if hl @:hlNative("flight", "openfl_desktop_audio_samples_set_auxiliary_gain") #else @:native("openfl_desktop_audio_samples_set_auxiliary_gain") #end
+	static function setAuxiliaryGain(host:SdlServiceHost, stream:Int, gain:Single):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_audio_samples_set_auxiliary_send") #else @:native("openfl_desktop_audio_samples_set_auxiliary_send") #end
+	static function setAuxiliarySend(host:SdlServiceHost, stream:Int, index:Int, slot:Int, gain:Single, gainLF:Single, gainHF:Single):Void;
+	#elseif openfl_flight_desktop_audio_aux_echo
 	#if hl @:hlNative("flight", "openfl_desktop_audio_samples_set_sends") #else @:native("openfl_desktop_audio_samples_set_sends") #end
 	static function setAuxiliarySends(host:SdlServiceHost, stream:Int, first:Int, second:Int, gain:Single):Void;
 	#end
