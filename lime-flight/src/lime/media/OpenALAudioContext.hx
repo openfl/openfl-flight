@@ -448,6 +448,21 @@ class OpenALAudioContext
 		AL.distanceModel(distanceModel);
 	}
 
+	public function enable(capability:Int):Void
+	{
+		AL.enable(capability);
+	}
+
+	public function disable(capability:Int):Void
+	{
+		AL.disable(capability);
+	}
+
+	public function isEnabled(capability:Int):Bool
+	{
+		return AL.isEnabled(capability);
+	}
+
 	public function dopplerFactor(value:Float):Void
 	{
 		AL.dopplerFactor(value);

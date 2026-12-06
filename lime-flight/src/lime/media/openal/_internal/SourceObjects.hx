@@ -213,6 +213,7 @@ class Source extends ManagedHandle
 	public var stereoLeft(default, null) = DEFAULT_STEREO_ANGLE;
 	public var stereoRight(default, null) = -DEFAULT_STEREO_ANGLE;
 	public var relative = false;
+	public var distanceModel = AL.INVERSE_DISTANCE_CLAMPED;
 	public var referenceDistance:Float = 1;
 	public var maxDistance:Float = 3.4028234663852886e38;
 	public var rolloff:Float = 1;
@@ -576,14 +577,15 @@ class Source extends ManagedHandle
 			return;
 		}
 		final distance = listener.directionTo(position, relative, displacement);
-		final distanceGain = listener.attenuation(distance, referenceDistance, maxDistance, rolloff);
+		final model = listener.sourceDistanceModelEnabled ? distanceModel : listener.distanceModel;
+		final distanceGain = listener.attenuation(distance, referenceDistance, maxDistance, rolloff, model);
 		final cone = coneAmount(distance);
 		final coneGain = 1 + (outerGain - 1) * cone;
 		final sourceGain = volume(distanceGain * coneGain);
 		listener.mixMono(voice, sourceGain, displacement, relative);
 		#if openfl_flight_desktop_audio_direct_filter
 		final coneGainHF = 1 + (outerGainHF - 1) * cone;
-		final airGain = listener.airGain(distance, referenceDistance, maxDistance, rolloff, airAbsorption);
+		final airGain = listener.airGain(distance, referenceDistance, maxDistance, rolloff, airAbsorption, model);
 		updateDirectFilter(airGain * (directGainHFAuto ? coneGainHF : 1));
 		#end
 		#if openfl_flight_desktop_audio_filtered_sends

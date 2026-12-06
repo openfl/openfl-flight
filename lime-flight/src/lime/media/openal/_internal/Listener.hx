@@ -21,6 +21,7 @@ class Listener
 	public var metersPerUnit:Float = 1;
 	#end
 	public var distanceModel:Int = AL.INVERSE_DISTANCE_CLAMPED;
+	public var sourceDistanceModelEnabled = false;
 	public var dopplerFactor:Float = 1;
 	public var dopplerVelocity:Float = 1;
 	public var speedOfSound:Float = 343.3;
@@ -56,11 +57,12 @@ class Listener
 		if (right.normalize() == 0) right.setTo(1, 0, 0);
 	}
 
-	public function attenuation(distance:Float, reference:Float, maximum:Float, rolloff:Float):Float
+	public function attenuation(distance:Float, reference:Float, maximum:Float, rolloff:Float, ?model:Int):Float
 	{
-		if (distanceModel == AL.NONE || rolloff == 0) return 1;
-		distance = modelDistance(distance, reference, maximum);
-		return switch (distanceModel)
+		final selected = model ?? distanceModel;
+		if (selected == AL.NONE || rolloff == 0) return 1;
+		distance = modelDistance(distance, reference, maximum, selected);
+		return switch (selected)
 		{
 			case AL.INVERSE_DISTANCE, AL.INVERSE_DISTANCE_CLAMPED:
 				final divisor = reference + rolloff * (distance - reference);
@@ -73,9 +75,9 @@ class Listener
 		}
 	}
 
-	private function modelDistance(distance:Float, reference:Float, maximum:Float):Float
+	private function modelDistance(distance:Float, reference:Float, maximum:Float, model:Int):Float
 	{
-		return switch (distanceModel)
+		return switch (model)
 		{
 			case AL.NONE: reference;
 			case AL.INVERSE_DISTANCE_CLAMPED, AL.LINEAR_DISTANCE_CLAMPED, AL.EXPONENT_DISTANCE_CLAMPED:
@@ -85,10 +87,10 @@ class Listener
 	}
 
 	#if openfl_flight_desktop_audio_direct_filter
-	public function airGain(distance:Float, reference:Float, maximum:Float, rolloff:Float, factor:Float):Float
+	public function airGain(distance:Float, reference:Float, maximum:Float, rolloff:Float, factor:Float, model:Int):Float
 	{
 		if (factor == 0 || rolloff == 0) return 1;
-		final effectiveDistance = modelDistance(distance, reference, maximum);
+		final effectiveDistance = modelDistance(distance, reference, maximum, model);
 		if (effectiveDistance <= reference) return 1;
 		final meters = (effectiveDistance - reference) * rolloff * metersPerUnit;
 		// The EFX high-frequency absorption rate is 0.05 dB per effective metre.

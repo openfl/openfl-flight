@@ -467,6 +467,12 @@ It checks deferred listener updates, stereo channel gains during live playback,
 distance attenuation, source cones, relative coordinates, and Doppler playback
 length while using the source array controls.
 
+For `AL_EXT_source_distance_model`, build `LimeOpenALDistanceModelProbe` and
+run it through `native-openal-distance-model-capture.mjs`. Use `--reference`
+for guarded Lime. The probe checks capability state, property validation and
+context isolation. The capture measures distance gain relative to the
+unattenuated signal, including clamping and changes while a source plays.
+
 ### Lime AudioSource listener
 
 Build `LimeAudioSourceListenerProbe` with the same native reference and

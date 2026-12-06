@@ -298,6 +298,14 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   [source routing capture](../test/harness/native-openal-source-routing-capture.mjs)
   measures each speaker, direct mode priority, and live routing changes
   while the source retains its playback cursor.
+- [x] OpenAL per-source distance models. The desktop adapter exposes
+  `AL_EXT_source_distance_model` through Lime's `enable`, `disable` and
+  `isEnabled` methods. The capability belongs to the current context.
+  While enabled, spatially attenuated sources use their own distance model
+  for gain and the clamped distance used by air absorption. Disabling it restores
+  the context model without changing the source property. The
+  [distance model capture](../test/harness/native-openal-distance-model-capture.mjs)
+  checks all models, context isolation, and live switching against Lime.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone

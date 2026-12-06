@@ -131,6 +131,7 @@ class AL
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
 	#if openfl_flight_desktop_audio_samples
+	@:alEnum private static inline final SOURCE_DISTANCE_MODEL:Int = 0x0200;
 	@:alEnum private static inline final STEREO_ANGLES:Int = 0x1030;
 	@:alEnum private static inline final DIRECT_CHANNELS_SOFT:Int = 0x1033;
 	@:alEnum private static inline final DROP_UNMATCHED_SOFT:Int = DirectChannelMode.Drop;
@@ -189,7 +190,7 @@ class AL
 	@:alEnum private static inline final SN3D_SOFT:Int = BFormatScaling.SN3D;
 	@:alEnum private static inline final N3D_SOFT:Int = BFormatScaling.N3D;
 	private static inline final SAMPLE_EXTENSIONS = "AL_EXT_ALAW AL_EXT_BFORMAT AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
-		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_EXT_STEREO_ANGLES AL_LOKI_quadriphonic AL_SOFT_MSADPCM "
+		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_EXT_STEREO_ANGLES AL_EXT_source_distance_model AL_LOKI_quadriphonic AL_SOFT_MSADPCM "
 		+ "AL_SOFT_bformat_ex AL_SOFT_block_alignment AL_SOFT_direct_channels AL_SOFT_direct_channels_remix AL_SOFT_loop_points";
 	#end
 
@@ -237,21 +238,63 @@ class AL
 		#end
 	}
 
+	public static function enable(capability:Int):Void
+	{
+		setCapability(capability, true);
+	}
+
+	public static function disable(capability:Int):Void
+	{
+		setCapability(capability, false);
+	}
+
+	public static function isEnabled(capability:Int):Bool
+	{
+		#if openfl_flight_desktop_audio_samples
+		final context = ALC.current;
+		if (context != null)
+		{
+			if (capability == SOURCE_DISTANCE_MODEL) return context.listener.sourceDistanceModelEnabled;
+			setError(INVALID_VALUE);
+		}
+		#end
+		return false;
+	}
+
+	private static function setCapability(capability:Int, enabled:Bool):Void
+	{
+		#if openfl_flight_desktop_audio_samples
+		final context = ALC.current;
+		if (context == null) return;
+		if (capability != SOURCE_DISTANCE_MODEL)
+		{
+			setError(INVALID_VALUE);
+			return;
+		}
+		if (context.listener.sourceDistanceModelEnabled != enabled)
+		{
+			context.listener.sourceDistanceModelEnabled = enabled;
+			context.updateSpatial();
+		}
+		#end
+	}
+
 	public static function distanceModel(distanceModel:Int):Void
 	{
 		#if openfl_flight_desktop_audio
 		final context = ALC.current;
 		if (context == null) return;
-		switch (distanceModel)
+		if (validDistanceModel(distanceModel))
 		{
-			case NONE, INVERSE_DISTANCE, INVERSE_DISTANCE_CLAMPED, LINEAR_DISTANCE, LINEAR_DISTANCE_CLAMPED,
-				EXPONENT_DISTANCE, EXPONENT_DISTANCE_CLAMPED:
-				context.listener.distanceModel = distanceModel;
-				context.updateSpatial();
-			default: setError(INVALID_VALUE);
+			context.listener.distanceModel = distanceModel;
+			context.updateSpatial();
 		}
+		else setError(INVALID_VALUE);
 		#end
 	}
+
+	private static inline function validDistanceModel(model:Int):Bool
+		return model == NONE || model >= INVERSE_DISTANCE && model <= EXPONENT_DISTANCE_CLAMPED;
 
 	public static function dopplerFactor(value:Float):Void
 	{
@@ -297,6 +340,11 @@ class AL
 			case DOPPLER_VELOCITY: listener.dopplerVelocity;
 			case SPEED_OF_SOUND: listener.speedOfSound;
 			case DISTANCE_MODEL: listener.distanceModel;
+			#if openfl_flight_desktop_audio_samples
+			case SOURCE_DISTANCE_MODEL:
+				setError(INVALID_VALUE);
+				0;
+			#end
 			default:
 				setError(INVALID_ENUM);
 				0;
@@ -1679,6 +1727,16 @@ class AL
 	{
 		switch (param)
 		{
+			case DISTANCE_MODEL:
+				final model = singlePrecision(value);
+				if (!Math.isFinite(model) || model <= -1 || model >= EXPONENT_DISTANCE_CLAMPED + 1 || !validDistanceModel(Std.int(model)))
+					setError(INVALID_VALUE);
+				else
+				{
+					source.distanceModel = Std.int(model);
+					source.updateSpatial();
+				}
+				return;
 			case DIRECT_CHANNELS_SOFT:
 				final mode = singlePrecision(value);
 				if (!Math.isFinite(mode) || mode <= -1 || mode >= 3) setError(INVALID_VALUE);
@@ -1784,6 +1842,7 @@ class AL
 			case LOOPING: source.looping ? TRUE : FALSE;
 			case SOURCE_RELATIVE: source.relative ? TRUE : FALSE;
 			case DIRECT_CHANNELS_SOFT: source.directChannels;
+			case DISTANCE_MODEL: source.distanceModel;
 			case SOURCE_STATE: source.state;
 			case SOURCE_TYPE: source.type;
 			case BUFFERS_QUEUED: source.queued;

@@ -1,0 +1,20 @@
+{
+  "sampleRate": 44100,
+  "baselineSection": 1,
+  "scenes": [
+    {"name": "global inverse", "gain": 0.40000002},
+    {"name": "none", "gain": 1.0},
+    {"name": "inverse", "gain": 0.40000002},
+    {"name": "inverse clamped", "gain": 0.5},
+    {"name": "linear", "gain": 0.25},
+    {"name": "linear clamped", "gain": 0.5},
+    {"name": "exponent", "gain": 0.5},
+    {"name": "exponent clamped", "gain": 0.577350275}
+  ],
+  "live": [
+    {"frame": 3072, "gain": 0.40000002},
+    {"frame": 11000, "gain": 0.25},
+    {"frame": 19600, "gain": 0.577350275},
+    {"frame": 28672, "gain": 0.40000002}
+  ]
+}
