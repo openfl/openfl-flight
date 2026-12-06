@@ -85,8 +85,14 @@ class AL
 	public static inline var LINEAR_DISTANCE_CLAMPED:Int = 0xD004;
 	public static inline var EXPONENT_DISTANCE:Int = 0xD005;
 	public static inline var EXPONENT_DISTANCE_CLAMPED:Int = 0xD006;
+	public static inline var METERS_PER_UNIT:Int = 0x20004;
 	public static inline var DIRECT_FILTER:Int = 0x20005;
 	public static inline var AUXILIARY_SEND_FILTER:Int = 0x20006;
+	public static inline var AIR_ABSORPTION_FACTOR:Int = 0x20007;
+	public static inline var CONE_OUTER_GAINHF:Int = 0x20009;
+	public static inline var DIRECT_FILTER_GAINHF_AUTO:Int = 0x2000A;
+	public static inline var AUXILIARY_SEND_FILTER_GAIN_AUTO:Int = 0x2000B;
+	public static inline var AUXILIARY_SEND_FILTER_GAINHF_AUTO:Int = 0x2000C;
 	public static inline var ECHO_DELAY:Int = 0x0001;
 	public static inline var ECHO_LRDELAY:Int = 0x0002;
 	public static inline var ECHO_DAMPING:Int = 0x0003;
@@ -274,13 +280,24 @@ class AL
 		#if openfl_flight_desktop_audio
 		final context = ALC.current;
 		if (context == null) return;
-		if (param != GAIN)
+		switch (param)
 		{
-			setError(INVALID_ENUM);
-			return;
+			case GAIN:
+				if (!validPositive(value, true)) return;
+				context.listener.gain = value;
+			#if openfl_flight_desktop_audio_direct_filter
+			case METERS_PER_UNIT:
+				if (!Math.isFinite(value) || value < 1.1754943508222875e-38 || value > 3.4028234663852886e38)
+				{
+					setError(INVALID_VALUE);
+					return;
+				}
+				context.listener.metersPerUnit = value;
+			#end
+			default:
+				setError(INVALID_ENUM);
+				return;
 		}
-		if (!validPositive(value, true)) return;
-		context.listener.gain = value;
 		context.updateSpatial();
 		#end
 	}
@@ -322,6 +339,9 @@ class AL
 		switch (param)
 		{
 			case GAIN: listenerf(param, values[0]);
+			#if openfl_flight_desktop_audio_direct_filter
+			case METERS_PER_UNIT: listenerf(param, values[0]);
+			#end
 			case POSITION, VELOCITY: listener3f(param, values[0], values[1], values[2]);
 			case ORIENTATION:
 				context.listener.setOrientation(values);
@@ -333,7 +353,7 @@ class AL
 	public static function listeneriv(param:Int, values:Array<Int>):Void
 	{
 		#if openfl_flight_desktop_audio
-		if (param == GAIN)
+		if (param == GAIN || param == METERS_PER_UNIT)
 		{
 			setError(INVALID_ENUM);
 			return;
@@ -348,6 +368,9 @@ class AL
 		final listener = ALC.current?.listener;
 		if (listener == null) return 0;
 		if (param == GAIN) return listener.gain;
+		#if openfl_flight_desktop_audio_direct_filter
+		if (param == METERS_PER_UNIT) return listener.metersPerUnit;
+		#end
 		setError(INVALID_ENUM);
 		#end
 		return 0;
@@ -390,6 +413,9 @@ class AL
 		return switch (param)
 		{
 			case GAIN: copyValues([listener.gain], count);
+			#if openfl_flight_desktop_audio_direct_filter
+			case METERS_PER_UNIT: copyValues([listener.metersPerUnit], count);
+			#end
 			case POSITION, VELOCITY: copyValues(getListener3f(param), count);
 			case ORIENTATION: copyValues(vectorValues(listener.forward).concat(vectorValues(listener.up)), count);
 			default:
@@ -404,7 +430,7 @@ class AL
 	public static function getListeneriv(param:Int, count:Int = 1):Array<Int>
 	{
 		#if openfl_flight_desktop_audio
-		if (param == GAIN)
+		if (param == GAIN || param == METERS_PER_UNIT)
 		{
 			setError(INVALID_ENUM);
 			return [];
@@ -441,6 +467,9 @@ class AL
 		return switch (param)
 		{
 			case GAIN: 1;
+			#if openfl_flight_desktop_audio_direct_filter
+			case METERS_PER_UNIT: 1;
+			#end
 			case POSITION, VELOCITY: 3;
 			case ORIENTATION: 6;
 			default:
@@ -607,6 +636,9 @@ class AL
 				else slot.setEffect(effect);
 			case EFFECTSLOT_AUXILIARY_SEND_AUTO:
 				if (!Std.isOfType(value, Int) || (value != FALSE && value != TRUE)) setError(INVALID_VALUE);
+				#if openfl_flight_desktop_audio_filtered_sends
+				else slot.setAutomatic(value == TRUE);
+				#end
 			default:
 				setError(INVALID_ENUM);
 		}
@@ -1333,6 +1365,29 @@ class AL
 					source.updateSpatial();
 				}
 				return;
+			#if openfl_flight_desktop_audio_direct_filter
+			case DIRECT_FILTER_GAINHF_AUTO
+				#if openfl_flight_desktop_audio_filtered_sends
+				, AUXILIARY_SEND_FILTER_GAIN_AUTO, AUXILIARY_SEND_FILTER_GAINHF_AUTO
+				#end
+				:
+				if (!Math.isFinite(value) || value <= -1 || value >= 2)
+				{
+					setError(INVALID_VALUE);
+					return;
+				}
+				final enabled = Std.int(value) == TRUE;
+				switch (param)
+				{
+					case DIRECT_FILTER_GAINHF_AUTO: source.directGainHFAuto = enabled;
+					#if openfl_flight_desktop_audio_filtered_sends
+					case AUXILIARY_SEND_FILTER_GAIN_AUTO: source.auxiliaryGainAuto = enabled;
+					case AUXILIARY_SEND_FILTER_GAINHF_AUTO: source.auxiliaryGainHFAuto = enabled;
+					#end
+				}
+				source.updateSpatial();
+				return;
+			#end
 			case BUFFER:
 				setError(INVALID_ENUM);
 				return;
@@ -1355,6 +1410,13 @@ class AL
 			case CONE_INNER_ANGLE if (value <= 360): source.innerCone = value;
 			case CONE_OUTER_ANGLE if (value <= 360): source.outerCone = value;
 			case CONE_OUTER_GAIN if (value <= 1): source.outerGain = value;
+			#if openfl_flight_desktop_audio_direct_filter
+			case AIR_ABSORPTION_FACTOR if (value <= 10): source.airAbsorption = value;
+			case CONE_OUTER_GAINHF if (value <= 1): source.outerGainHF = value;
+			case AIR_ABSORPTION_FACTOR, CONE_OUTER_GAINHF:
+				setError(INVALID_VALUE);
+				return;
+			#end
 			case SEC_OFFSET, SAMPLE_OFFSET, BYTE_OFFSET:
 				final buffer = source.format;
 				if (buffer == null)
@@ -1400,6 +1462,15 @@ class AL
 			case CONE_INNER_ANGLE: source.innerCone;
 			case CONE_OUTER_ANGLE: source.outerCone;
 			case CONE_OUTER_GAIN: source.outerGain;
+			#if openfl_flight_desktop_audio_direct_filter
+			case AIR_ABSORPTION_FACTOR: source.airAbsorption;
+			case CONE_OUTER_GAINHF: source.outerGainHF;
+			case DIRECT_FILTER_GAINHF_AUTO: source.directGainHFAuto ? TRUE : FALSE;
+			#end
+			#if openfl_flight_desktop_audio_filtered_sends
+			case AUXILIARY_SEND_FILTER_GAIN_AUTO: source.auxiliaryGainAuto ? TRUE : FALSE;
+			case AUXILIARY_SEND_FILTER_GAINHF_AUTO: source.auxiliaryGainHFAuto ? TRUE : FALSE;
+			#end
 			case SEC_OFFSET: source.currentTime / 1000;
 			case SAMPLE_OFFSET, BYTE_OFFSET:
 				final buffer = source.format;

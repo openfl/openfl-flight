@@ -62,3 +62,38 @@ function wavePCM(file, sampleRate) {
   }
   throw new Error('The reference WAVE recorder wrote no PCM.');
 }
+
+export function activeSections(audio) {
+  const sections = [];
+  let current;
+  for (let offset = 0; offset < audio.length; offset += 8) {
+    const left = audio.readFloatLE(offset);
+    const right = audio.readFloatLE(offset + 4);
+    assert(Number.isFinite(left) && Number.isFinite(right), 'The OpenAL recording contains a non-finite sample');
+    if (Math.abs(left) + Math.abs(right) <= 0.00001) continue;
+    const frame = offset / 8;
+    if (current == null || frame - current.last > 2000) {
+      current = { first: frame, last: frame };
+      sections.push(current);
+    }
+    current.last = frame;
+  }
+  return sections;
+}
+
+export function toneLevels(audio, section, sampleRate, frequencies) {
+  const start = section.first + 4096;
+  const count = 8820;
+  assert(section.last >= start + count - 1, 'The filter tone ended before the analysis window');
+  return frequencies.map((frequency, channel) => {
+    const step = 2 * Math.PI * frequency / sampleRate;
+    let real = 0;
+    let imaginary = 0;
+    for (let index = 0; index < count; index++) {
+      const sample = audio.readFloatLE((start + index) * 8 + channel * 4);
+      real += sample * Math.cos(index * step);
+      imaginary += sample * Math.sin(index * step);
+    }
+    return Math.hypot(real, imaginary);
+  });
+}

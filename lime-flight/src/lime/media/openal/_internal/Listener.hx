@@ -17,6 +17,9 @@ class Listener
 	public final changed = new HostSignal<Listener>();
 	public final closing = new HostSignal<Listener>();
 	public var gain:Float = 1;
+	#if openfl_flight_desktop_audio_direct_filter
+	public var metersPerUnit:Float = 1;
+	#end
 	public var distanceModel:Int = AL.INVERSE_DISTANCE_CLAMPED;
 	public var dopplerFactor:Float = 1;
 	public var dopplerVelocity:Float = 1;
@@ -56,13 +59,7 @@ class Listener
 	public function attenuation(distance:Float, reference:Float, maximum:Float, rolloff:Float):Float
 	{
 		if (distanceModel == AL.NONE || rolloff == 0) return 1;
-		switch (distanceModel)
-		{
-			case AL.INVERSE_DISTANCE_CLAMPED, AL.LINEAR_DISTANCE_CLAMPED, AL.EXPONENT_DISTANCE_CLAMPED:
-				if (maximum < reference) return 1;
-				distance = Math.min(maximum, Math.max(reference, distance));
-			default:
-		}
+		distance = modelDistance(distance, reference, maximum);
 		return switch (distanceModel)
 		{
 			case AL.INVERSE_DISTANCE, AL.INVERSE_DISTANCE_CLAMPED:
@@ -75,6 +72,29 @@ class Listener
 			default: 1;
 		}
 	}
+
+	private function modelDistance(distance:Float, reference:Float, maximum:Float):Float
+	{
+		return switch (distanceModel)
+		{
+			case AL.NONE: reference;
+			case AL.INVERSE_DISTANCE_CLAMPED, AL.LINEAR_DISTANCE_CLAMPED, AL.EXPONENT_DISTANCE_CLAMPED:
+				maximum < reference ? reference : Math.min(maximum, Math.max(reference, distance));
+			default: distance;
+		}
+	}
+
+	#if openfl_flight_desktop_audio_direct_filter
+	public function airGain(distance:Float, reference:Float, maximum:Float, rolloff:Float, factor:Float):Float
+	{
+		if (factor == 0 || rolloff == 0) return 1;
+		final effectiveDistance = modelDistance(distance, reference, maximum);
+		if (effectiveDistance <= reference) return 1;
+		final meters = (effectiveDistance - reference) * rolloff * metersPerUnit;
+		// The EFX high-frequency absorption rate is 0.05 dB per effective metre.
+		return Math.pow(10, -0.05 / 20 * meters * factor);
+	}
+	#end
 
 	public function pitchScale(direction:Vector4, sourceVelocity:Vector4, relative:Bool):Float
 	{

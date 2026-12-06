@@ -445,6 +445,15 @@ also checks slot and filter name validation and send-count negotiation.
 The Flight capture checks that reattaching the filter and detaching the send
 preserve every dry frame during playback.
 
+### Lime OpenAL automatic modulation
+
+Build `LimeOpenALModulationProbe` with the filtered-send SDK settings. Run
+`node test/harness/native-openal-modulation-capture.mjs --reference hl modulation.hl`
+against guarded Lime. Omit `--reference` for the SDL and Winit candidates.
+The runner compares the measured low-frequency gain and high-to-low ratio
+for cone and air absorption controls, automatic and manual echo slots,
+and stereo input.
+
 ### DNS loopback
 
 The runner provides a local TCP DNS server and checks A, AAAA, MX, PTR and

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { captureOpenAL } from './native-openal-capture.mjs';
+import { activeSections, captureOpenAL, toneLevels } from './native-openal-capture.mjs';
 
 const args = process.argv.slice(2);
 const auxiliary = args[0] === '--auxiliary';
@@ -14,10 +14,10 @@ const fixture = JSON.parse(await readFile(new URL('../fixtures/media/openal-dire
 const audio = await captureOpenAL(command, parameters, fixture.sampleRate, reference);
 const sections = activeSections(audio);
 assert.equal(sections.length, reference ? 4 : 5, 'The capture lost a filter playback section');
-const baseline = toneLevels(audio, sections[0]);
+const baseline = toneLevels(audio, sections[0], fixture.sampleRate, fixture.frequencies);
 const measured = {};
 for (const [index, [type, expected]] of Object.entries(fixture.relativeLevels).entries()) {
-  const levels = toneLevels(audio, sections[index]).map((value, channel) => value / baseline[channel]);
+  const levels = toneLevels(audio, sections[index], fixture.sampleRate, fixture.frequencies).map((value, channel) => value / baseline[channel]);
   levels.forEach((value, channel) => assert(Math.abs(value - expected[channel]) < 0.0015,
     `${type} at ${fixture.frequencies[channel]} Hz was ${value} of the unfiltered level, expected ${expected[channel]}`));
   measured[type] = levels.map(value => Number(value.toFixed(8)));
@@ -26,41 +26,6 @@ console.log('PASS OpenAL ' + (auxiliary ? 'auxiliary-send filter' : 'direct-filt
 if (!reference) {
   if (auxiliary) checkLiveAuxiliaryChanges(audio, sections[4]);
   else checkLiveChanges(audio, sections[4]);
-}
-
-function activeSections(audio) {
-  const sections = [];
-  let current;
-  for (let offset = 0; offset < audio.length; offset += 8) {
-    const left = audio.readFloatLE(offset);
-    const right = audio.readFloatLE(offset + 4);
-    assert(Number.isFinite(left) && Number.isFinite(right), 'The filter produced a non-finite sample');
-    if (Math.abs(left) + Math.abs(right) <= 0.00001) continue;
-    const frame = offset / 8;
-    if (current == null || frame - current.last > 2000) {
-      current = { first: frame, last: frame };
-      sections.push(current);
-    }
-    current.last = frame;
-  }
-  return sections;
-}
-
-function toneLevels(audio, section) {
-  const start = section.first + 4096;
-  const count = 8820;
-  assert(section.last >= start + count - 1, 'The filter tone ended before the analysis window');
-  return fixture.frequencies.map((frequency, channel) => {
-    const step = 2 * Math.PI * frequency / fixture.sampleRate;
-    let real = 0;
-    let imaginary = 0;
-    for (let index = 0; index < count; index++) {
-      const sample = audio.readFloatLE((start + index) * 8 + channel * 4);
-      real += sample * Math.cos(index * step);
-      imaginary += sample * Math.sin(index * step);
-    }
-    return Math.hypot(real, imaginary);
-  });
 }
 
 function checkLiveChanges(audio, section) {

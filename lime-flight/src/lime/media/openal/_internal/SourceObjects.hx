@@ -12,6 +12,14 @@ import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 #end
 #if openfl_flight_desktop_audio_filtered_sends
 import flighthost.FlightDesktopAudioSamples.AudioSampleSend;
+
+private typedef AuxiliarySendSnapshot =
+{
+	final slot:AuxiliarySlot;
+	final gain:Float;
+	final gainLF:Float;
+	final gainHF:Float;
+}
 #end
 
 @:noCompletion
@@ -83,6 +91,15 @@ class Source extends ManagedHandle
 	public var innerCone:Float = 360;
 	public var outerCone:Float = 360;
 	public var outerGain:Float = 0;
+	#if openfl_flight_desktop_audio_direct_filter
+	public var outerGainHF:Float = 1;
+	public var airAbsorption:Float = 0;
+	public var directGainHFAuto = true;
+	#end
+	#if openfl_flight_desktop_audio_filtered_sends
+	public var auxiliaryGainAuto = true;
+	public var auxiliaryGainHFAuto = true;
+	#end
 	private final voice = new AudioVoice();
 	private final listener:Listener;
 	private final displacement = new Vector4();
@@ -95,7 +112,8 @@ class Source extends ManagedHandle
 	private var directFilter:{gain:Float, gainLF:Float, gainHF:Float};
 	#end
 	#if openfl_flight_desktop_audio_filtered_sends
-	private final auxiliarySends:Array<AudioSampleSend> = [];
+	private final auxiliarySends:Array<AuxiliarySendSnapshot> = [];
+	private final effectiveSends:Array<AudioSampleSend> = [];
 	#elseif openfl_flight_desktop_audio_aux_echo
 	private final auxiliarySends:Array<AuxiliarySlot> = [null, null];
 	#end
@@ -373,14 +391,16 @@ class Source extends ManagedHandle
 	public function updateSpatial():Void
 	{
 		if (listener.suspended) return;
-		#if openfl_flight_desktop_audio_direct_filter
-		updateDirectFilter();
-		#end
 		if (format?.channels != 1)
 		{
 			final sourceGain = listener.gain * volume(1);
 			voice.setGainAndPan(sourceGain, 0);
-			#if openfl_flight_desktop_audio_aux_echo
+			#if openfl_flight_desktop_audio_direct_filter
+			updateDirectFilter(1);
+			#end
+			#if openfl_flight_desktop_audio_filtered_sends
+			updateAuxiliarySends(listener.gain * 2, 1, 1, 1);
+			#elseif openfl_flight_desktop_audio_aux_echo
 			// The mixer averages channels. A stereo send contributes both channels at unity.
 			updateAuxiliarySends(sourceGain * 2);
 			#end
@@ -389,9 +409,18 @@ class Source extends ManagedHandle
 		}
 		final distance = listener.directionTo(position, relative, displacement);
 		final distanceGain = listener.attenuation(distance, referenceDistance, maxDistance, rolloff);
-		final sourceGain = volume(distanceGain * coneGain(distance));
+		final cone = coneAmount(distance);
+		final coneGain = 1 + (outerGain - 1) * cone;
+		final sourceGain = volume(distanceGain * coneGain);
 		listener.mixMono(voice, sourceGain, displacement, relative);
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_desktop_audio_direct_filter
+		final coneGainHF = 1 + (outerGainHF - 1) * cone;
+		final airGain = listener.airGain(distance, referenceDistance, maxDistance, rolloff, airAbsorption);
+		updateDirectFilter(airGain * (directGainHFAuto ? coneGainHF : 1));
+		#end
+		#if openfl_flight_desktop_audio_filtered_sends
+		updateAuxiliarySends(listener.gain, distanceGain, coneGain, airGain * (auxiliaryGainHFAuto ? coneGainHF : 1));
+		#elseif openfl_flight_desktop_audio_aux_echo
 		updateAuxiliarySends(listener.gain * sourceGain);
 		#end
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
@@ -411,7 +440,7 @@ class Source extends ManagedHandle
 		if (slot != null)
 		{
 			auxiliarySends[index] = {
-				slot: slot.nativeSlot.handle,
+				slot: slot,
 				gain: filter?.gain ?? 1,
 				gainLF: filter?.gainLF ?? 1,
 				gainHF: filter?.gainHF ?? 1
@@ -427,9 +456,30 @@ class Source extends ManagedHandle
 		updateSpatial();
 	}
 
-	private function updateAuxiliarySends(gain:Float):Void
+	private function updateAuxiliarySends(outputGain:Float, distanceGain:Float, coneGain:Float, gainHF:Float):Void
 	{
-		voice.setAuxiliarySends(auxiliarySends, gain);
+		if (auxiliarySends.length > 0)
+		{
+			final cone = auxiliaryGainAuto ? coneGain : 1;
+			final automaticGain = volume(cone);
+			final manualGain = volume(distanceGain * cone);
+			for (index => send in auxiliarySends)
+			{
+				if (send == null)
+				{
+					effectiveSends[index] = null;
+					continue;
+				}
+				final slot = send.slot.nativeSlot.handle;
+				final gain = send.gain * (send.slot.automatic ? automaticGain : manualGain);
+				final high = send.gainHF * gainHF;
+				final current = effectiveSends[index];
+				if (current == null || current.slot != slot || current.gain != gain || current.gainLF != send.gainLF || current.gainHF != high)
+					effectiveSends[index] = {slot: slot, gain: gain, gainLF: send.gainLF, gainHF: high};
+			}
+		}
+		effectiveSends.resize(auxiliarySends.length);
+		voice.setAuxiliarySends(effectiveSends, outputGain);
 	}
 
 	#else
@@ -452,27 +502,26 @@ class Source extends ManagedHandle
 	public function setDirectFilter(filter:Filter):Void
 	{
 		directFilter = filter == null ? null : {gain: filter.gain, gainLF: filter.gainLF, gainHF: filter.gainHF};
-		if (!listener.suspended) updateDirectFilter();
+		updateSpatial();
 	}
 
-	private function updateDirectFilter():Void
+	private function updateDirectFilter(gainHF:Float):Void
 	{
-		if (directFilter == null) voice.setDirectFilter(1, 1, 1);
-		else voice.setDirectFilter(directFilter.gain, directFilter.gainLF, directFilter.gainHF);
+		voice.setDirectFilter(directFilter?.gain ?? 1, directFilter?.gainLF ?? 1, (directFilter?.gainHF ?? 1) * gainHF);
 	}
 	#end
 
-	private function coneGain(distance:Float):Float
+	private function coneAmount(distance:Float):Float
 	{
 		final facing = direction.length;
-		if (distance == 0 || facing == 0 || (innerCone >= 360 && outerCone >= 360)) return 1;
+		if (distance == 0 || facing == 0 || (innerCone >= 360 && outerCone >= 360)) return 0;
 		final cosine = Math.max(-1, Math.min(1, -direction.dotProduct(displacement) / facing));
 		final angle = Math.acos(cosine) * 180 / Math.PI;
 		final inner = innerCone * 0.5;
 		final outer = outerCone * 0.5;
-		if (angle <= inner) return 1;
-		if (angle >= outer) return outerGain;
-		return 1 + (outerGain - 1) * (angle - inner) / (outer - inner);
+		if (angle <= inner) return 0;
+		if (angle >= outer) return 1;
+		return (angle - inner) / (outer - inner);
 	}
 
 	private function volume(attenuation:Float):Float

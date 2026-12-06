@@ -1,0 +1,138 @@
+{
+  "source": "Lime 8.3.2 OpenAL Soft WAVE capture",
+  "sampleRate": 44100,
+  "frequencies": [
+    100,
+    10000
+  ],
+  "mono": [
+    {
+      "name": "direct",
+      "baseline": 0,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "direct cone",
+      "baseline": 0,
+      "low": 0.49999938,
+      "highToLow": 0.07775389
+    },
+    {
+      "name": "direct cone HF off",
+      "baseline": 0,
+      "low": 0.5,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "direct cone interpolation",
+      "baseline": 0,
+      "low": 0.74999969,
+      "highToLow": 0.40476732
+    },
+    {
+      "name": "direct air with AL.NONE",
+      "baseline": 0,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "direct air",
+      "baseline": 0,
+      "low": 0.02439013,
+      "highToLow": 0.02107632
+    },
+    {
+      "name": "direct air with cone HF off",
+      "baseline": 0,
+      "low": 0.02439013,
+      "highToLow": 0.02107632
+    },
+    {
+      "name": "direct air scaled units",
+      "baseline": 0,
+      "low": 0.02437374,
+      "highToLow": 0.00185962
+    },
+    {
+      "name": "direct air clamped distance",
+      "baseline": 0,
+      "low": 0.04761901,
+      "highToLow": 0.11574617
+    },
+    {
+      "name": "direct air half rolloff",
+      "baseline": 0,
+      "low": 0.04761901,
+      "highToLow": 0.11574617
+    },
+    {
+      "name": "echo",
+      "baseline": 10,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "echo cone",
+      "baseline": 10,
+      "low": 0.49999938,
+      "highToLow": 0.07775389
+    },
+    {
+      "name": "echo cone gain off",
+      "baseline": 10,
+      "low": 0.99999876,
+      "highToLow": 0.07775389
+    },
+    {
+      "name": "echo cone HF off",
+      "baseline": 10,
+      "low": 0.5,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "echo air and automatic slot",
+      "baseline": 10,
+      "low": 0.99999537,
+      "highToLow": 0.02107632
+    },
+    {
+      "name": "echo air and manual slot",
+      "baseline": 10,
+      "low": 0.02439013,
+      "highToLow": 0.02107632
+    }
+  ],
+  "stereo": [
+    {
+      "name": "direct stereo",
+      "baseline": 0,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "stereo cone",
+      "baseline": 0,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "stereo air",
+      "baseline": 0,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "echo stereo",
+      "baseline": 3,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    },
+    {
+      "name": "echo stereo air",
+      "baseline": 3,
+      "low": 1.0,
+      "highToLow": 0.99999991
+    }
+  ]
+}
