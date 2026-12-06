@@ -602,9 +602,9 @@ class FlightCairoBitmapDraw
 				inputs?.recordDisplayObject(current);
 				if (isCairoDrawable(current))
 				{
-					pushClips(scrollRect, matrix, mask, maskMatrix);
+					final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 					drawChild(current, matrix, alpha, blend, worldColor);
-					popClips(scrollRect, mask);
+					popClips(scrollRect, mask, previousBlend);
 				}
 			}
 			drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
@@ -617,22 +617,22 @@ class FlightCairoBitmapDraw
 			if (width > 0 && height > 0 && alpha > 0)
 			{
 				renderer.__setBlendMode(blend);
-				pushClips(scrollRect, matrix, mask, maskMatrix);
+				final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 				renderer.applyMatrix(matrix);
 				context.newPath();
 				context.rectangle(0, 0, width, height);
 				setBackgroundColor(context, source.opaqueBackground);
 				context.fill();
-				popClips(scrollRect, mask);
+				popClips(scrollRect, mask, previousBlend);
 			}
 		}
 		#if openfl_flight_desktop_graphics_raster
 		if (!cached && source.__graphics != null && source.__graphics.__visible)
 		{
 			renderer.__setBlendMode(blend);
-			pushClips(scrollRect, matrix, mask, maskMatrix);
+			final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 			drawGraphics(source.__graphics, matrix, alpha);
-			popClips(scrollRect, mask);
+			popClips(scrollRect, mask, previousBlend);
 		}
 		#end
 		if (!cached && source is Bitmap)
@@ -641,10 +641,10 @@ class FlightCairoBitmapDraw
 			if (bitmap.bitmapData != null && bitmap.bitmapData.__bitmap != null && bitmap.bitmapData.width > 0 && bitmap.bitmapData.height > 0)
 			{
 				renderer.__setBlendMode(blend);
-				pushClips(scrollRect, matrix, mask, maskMatrix);
+				final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 				renderer.applyMatrix(matrix);
 				drawImage(bitmap.bitmapData, alpha, renderer.__allowSmoothing && bitmap.smoothing);
-				popClips(scrollRect, mask);
+				popClips(scrollRect, mask, previousBlend);
 				renderer.__setBlendMode(NORMAL);
 			}
 		}
@@ -654,9 +654,9 @@ class FlightCairoBitmapDraw
 			if (inputs != null) inputs.recordTilemap(tilemap);
 			if (tilemap.numTiles > 0 && tilemap.__width > 0 && tilemap.__height > 0)
 			{
-				pushClips(scrollRect, matrix, mask, maskMatrix);
+				final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 				drawTilemap(tilemap, matrix, alpha, blend);
-				popClips(scrollRect, mask);
+				popClips(scrollRect, mask, previousBlend);
 			}
 		}
 		#if openfl_flight_desktop_text_raster
@@ -664,18 +664,18 @@ class FlightCairoBitmapDraw
 		if (!cached && text != null)
 		{
 			renderer.__setBlendMode(blend);
-			pushClips(scrollRect, matrix, mask, maskMatrix);
+			final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 			drawText(text, matrix, alpha);
-			popClips(scrollRect, mask);
+			popClips(scrollRect, mask, previousBlend);
 		}
 		#end
 		drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 		if (!cached && source.__children != null)
 		{
-			pushClips(scrollRect, matrix, mask, maskMatrix);
+			final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
 				drawChild(child, matrix, alpha, blend, worldColor);
-			popClips(scrollRect, mask);
+			popClips(scrollRect, mask, previousBlend);
 		}
 	}
 
@@ -692,9 +692,9 @@ class FlightCairoBitmapDraw
 	{
 		if (!source.hasEventListener(RenderEvent.RENDER_CAIRO)) return;
 		renderer.__setBlendMode(blend);
-		pushClips(scrollRect, matrix, mask, maskMatrix);
+		final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 		renderer.__renderEvent(source, matrix);
-		popClips(scrollRect, mask);
+		popClips(scrollRect, mask, previousBlend);
 	}
 
 	#if openfl_flight_desktop_text_raster
@@ -900,14 +900,14 @@ class FlightCairoBitmapDraw
 		placement.tx += cache.left;
 		placement.ty += cache.top;
 		renderer.__setBlendMode(blend);
-		pushClips(null, matrix, mask, maskMatrix);
+		final previousBlend = pushClips(null, matrix, mask, maskMatrix);
 		renderer.applyMatrix(placement);
 		try paintPixels(cache.pixels, cache.width, cache.height, alpha, smoothing) catch (error:Dynamic)
 		{
-			popClips(null, mask);
+			popClips(null, mask, previousBlend);
 			throw error;
 		}
-		popClips(null, mask);
+		popClips(null, mask, previousBlend);
 		return true;
 	}
 
@@ -1088,8 +1088,9 @@ class FlightCairoBitmapDraw
 		if (scrollRect != null) matrix.__translateTransformed(-scrollRect.x, -scrollRect.y);
 	}
 
-	private function pushClips(scrollRect:Rectangle, matrix:Matrix, mask:DisplayObject, maskMatrix:Matrix):Void
+	private function pushClips(scrollRect:Rectangle, matrix:Matrix, mask:DisplayObject, maskMatrix:Matrix):BlendMode
 	{
+		final previousBlend = renderer.__blendMode;
 		if (scrollRect != null)
 		{
 			context.save();
@@ -1106,12 +1107,15 @@ class FlightCairoBitmapDraw
 			FlightCairoMask.append(context, mask);
 			context.clip();
 		}
+		return previousBlend;
 	}
 
-	private function popClips(scrollRect:Rectangle, mask:DisplayObject):Void
+	private function popClips(scrollRect:Rectangle, mask:DisplayObject, previousBlend:BlendMode):Void
 	{
 		if (mask != null) context.restore();
 		if (scrollRect != null) context.restore();
+		// Cairo restores the operator along with the clip.
+		if (mask != null || scrollRect != null) renderer.__blendMode = previousBlend;
 	}
 
 	#if openfl_flight_desktop_graphics_raster

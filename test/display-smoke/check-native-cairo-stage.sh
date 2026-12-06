@@ -30,6 +30,7 @@ case "${1:-}" in
   --inactive-content) ready=OPENFL_CAIRO_INACTIVE_CONTENT_READY; shift ;;
   --shader) ready=OPENFL_CAIRO_SHADER_READY; shift ;;
   --static-text) ready=OPENFL_STATIC_TEXT_READY; shift ;;
+  --clip-blend) ready=OPENFL_CAIRO_CLIP_BLEND_READY; shift ;;
 esac
 
 work=$(mktemp -d)
@@ -126,6 +127,10 @@ PY
 # The marker can arrive before the current frame is presented.
 sleep 0.15
 case "$ready" in
+  OPENFL_CAIRO_CLIP_BLEND_READY)
+    check_window 'clip blend' 58x44 04997b3a458c15a2820b66d7fb00dcac3dd081a00bb84994e15f3487852f83a4
+    printf 'PASS Cairo Stage and BitmapData.draw blend modes after scroll rectangles and masks\n'
+    ;;
   OPENFL_STATIC_TEXT_READY)
     check_window 'static text' 64x48 9d6f970cc9e2556ba1719b1942322ab1439b24d8e54674d2b797b066c6229652
     printf 'PASS StaticText authored glyph outlines, masks and display pixels\n'

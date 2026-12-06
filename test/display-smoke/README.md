@@ -166,6 +166,16 @@ after the probe command to compare hardware output. The fixture checks authored
 glyph bounds, glyph masks, `BitmapData.draw`, and software Stage callbacks. Its
 browser build runs through `test/flight-app/check-web.mjs --public-render-event`.
 
+## Software Stage blend modes across clips
+
+Build `NativeCairoClipBlendProbe` for the desktop SDK and run
+`check-native-cairo-stage.sh --clip-blend` under Xvfb. The fixture checks
+`BitmapData.draw` samples and the Stage frame around multiply-blended
+siblings following containers with a scroll rectangle or mask. The guarded
+OpenFL 9.5.2 capture clips the individual shapes to produce the expected
+frame. Pass `--parent-clips` to that reference build to reproduce the
+incorrect sibling pixels after a container clip.
+
 ## Native application lifecycle smoke
 
 Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for

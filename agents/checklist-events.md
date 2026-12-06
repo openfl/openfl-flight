@@ -332,6 +332,10 @@ routers for those paths. The current core programmatic router is close to the
   guarded OpenFL 9.5.2. The same outlines render and clip as masks on SDL,
   Winit and Chromium. The guarded mask capture supplies the outlines through
   a Shape because the reference HashLink renderer throws on the StaticText cast.
+- [x] [NativeCairoClipBlendProbe](../test/display-smoke/src/NativeCairoClipBlendProbe.hx)
+  checks multiply blending after a container's scroll rectangle or mask on
+  the software Stage and in `BitmapData.draw`. Guarded OpenFL 9.5.2 supplies
+  the expected frame with equivalent clips applied to the individual shapes.
 - [ ] **Owner builder2.** Extend the native Cairo display list to the remaining
   drawable types and effects. Keep Cairo callbacks available in mixed
   display lists that use them.
