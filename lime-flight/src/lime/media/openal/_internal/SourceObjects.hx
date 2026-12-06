@@ -23,13 +23,38 @@ private typedef AuxiliarySendSnapshot =
 #end
 
 @:noCompletion
+enum abstract PCMEncoding(Int)
+{
+	var Unsigned8;
+	var Signed16;
+	var Float32;
+	var Float64;
+	var MuLaw;
+	var ALaw;
+
+	public inline function bitDepth():Int
+	{
+		return switch (cast this : PCMEncoding)
+		{
+			case Unsigned8, MuLaw, ALaw: 8;
+			case Signed16: 16;
+			case Float32: 32;
+			case Float64: 64;
+		}
+	}
+}
+
+@:noCompletion
 class PCMBuffer extends ManagedHandle
 {
+	private static inline final FLOAT32_MAX = 3.4028234663852886e38;
+
 	public final name:Int;
 	public var references = 0;
 	public var frequency = 0;
 	public var channels = 1;
-	public var bits = 8;
+	public var encoding = PCMEncoding.Unsigned8;
+	public var bits(get, never):Int;
 	public var loopStart = 0;
 	public var loopEnd = 0;
 	public var bytes:Bytes;
@@ -44,6 +69,7 @@ class PCMBuffer extends ManagedHandle
 
 	private function get_size():Int return bytes == null ? 0 : bytes.length;
 	private function get_frames():Int return Std.int(size / (channels * (bits >> 3)));
+	private inline function get_bits():Int return encoding.bitDepth();
 
 	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float):Void
 	{
@@ -62,9 +88,35 @@ class PCMBuffer extends ManagedHandle
 
 	private inline function sample(index:Int):Float
 	{
-		if (bits == 8) return (bytes.get(index) - 128) / 128;
-		final value = bytes.getUInt16(index);
-		return (value >= 0x8000 ? value - 0x10000 : value) / 32768;
+		return switch (encoding)
+		{
+			case Unsigned8: (bytes.get(index) - 128) / 128;
+			case Signed16:
+				final value = bytes.getUInt16(index);
+				(value >= 0x8000 ? value - 0x10000 : value) / 32768;
+			case Float32, Float64:
+				final value = encoding == Float32 ? bytes.getFloat(index) : bytes.getDouble(index);
+				Math.isFinite(value) ? Math.max(-FLOAT32_MAX, Math.min(FLOAT32_MAX, value)) : 0;
+			case MuLaw: decodeMuLaw(bytes.get(index)) / 32768;
+			case ALaw: decodeALaw(bytes.get(index)) / 32768;
+		}
+	}
+
+	private static inline function decodeMuLaw(code:Int):Int
+	{
+		final value = code ^ 0xff;
+		final exponent = (value >> 4) & 7;
+		final magnitude = (((value & 0xf) << 3) + 0x84) << exponent;
+		return (value & 0x80) != 0 ? 0x84 - magnitude : magnitude - 0x84;
+	}
+
+	private static inline function decodeALaw(code:Int):Int
+	{
+		final value = code ^ 0x55;
+		final exponent = (value >> 4) & 7;
+		final fraction = (value & 0xf) << 4;
+		final magnitude = exponent == 0 ? fraction + 8 : (fraction + 0x108) << (exponent - 1);
+		return (value & 0x80) != 0 ? magnitude : -magnitude;
 	}
 }
 

@@ -6,6 +6,7 @@ import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
+import lime.media.openal._internal.SourceObjects.PCMEncoding;
 import lime.media.openal._internal.SourceObjects.Source;
 #end
 #if openfl_flight_desktop_audio_direct_filter
@@ -124,8 +125,16 @@ class AL
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
 	#if openfl_flight_desktop_audio_samples
-	private static inline final LOOP_POINTS_SOFT:Int = 0x2015;
-	private static inline final LOOP_POINTS_EXTENSION = "AL_SOFT_loop_points";
+	@:alEnum private static inline final LOOP_POINTS_SOFT:Int = 0x2015;
+	@:alEnum private static inline final FORMAT_MONO_FLOAT32:Int = 0x10010;
+	@:alEnum private static inline final FORMAT_STEREO_FLOAT32:Int = 0x10011;
+	@:alEnum private static inline final FORMAT_MONO_DOUBLE_EXT:Int = 0x10012;
+	@:alEnum private static inline final FORMAT_STEREO_DOUBLE_EXT:Int = 0x10013;
+	@:alEnum private static inline final FORMAT_MONO_MULAW_EXT:Int = 0x10014;
+	@:alEnum private static inline final FORMAT_STEREO_MULAW_EXT:Int = 0x10015;
+	@:alEnum private static inline final FORMAT_MONO_ALAW_EXT:Int = 0x10016;
+	@:alEnum private static inline final FORMAT_STEREO_ALAW_EXT:Int = 0x10017;
+	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_MULAW AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -525,7 +534,7 @@ class AL
 			case VENDOR if (ALC.current != null): "Flight";
 			case VERSION if (ALC.current != null): "1.1";
 			case RENDERER if (ALC.current != null): "Flight shared audio mixer";
-			case EXTENSIONS if (ALC.current != null): #if openfl_flight_desktop_audio_samples LOOP_POINTS_EXTENSION #else "" #end;
+			case EXTENSIONS if (ALC.current != null): #if openfl_flight_desktop_audio_samples PCM_EXTENSIONS #else "" #end;
 			default:
 				setError(INVALID_ENUM);
 				null;
@@ -889,19 +898,28 @@ class AL
 			setError(INVALID_OPERATION);
 			return;
 		}
-		final channels = switch (format)
+		final layout = switch (format)
 		{
-			case FORMAT_MONO8, FORMAT_MONO16: 1;
-			case FORMAT_STEREO8, FORMAT_STEREO16: 2;
-			default: 0;
+			case FORMAT_MONO8: {channels: 1, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_STEREO8: {channels: 2, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_MONO16: {channels: 1, encoding: PCMEncoding.Signed16};
+			case FORMAT_STEREO16: {channels: 2, encoding: PCMEncoding.Signed16};
+			case FORMAT_MONO_FLOAT32: {channels: 1, encoding: PCMEncoding.Float32};
+			case FORMAT_STEREO_FLOAT32: {channels: 2, encoding: PCMEncoding.Float32};
+			case FORMAT_MONO_DOUBLE_EXT: {channels: 1, encoding: PCMEncoding.Float64};
+			case FORMAT_STEREO_DOUBLE_EXT: {channels: 2, encoding: PCMEncoding.Float64};
+			case FORMAT_MONO_MULAW_EXT: {channels: 1, encoding: PCMEncoding.MuLaw};
+			case FORMAT_STEREO_MULAW_EXT: {channels: 2, encoding: PCMEncoding.MuLaw};
+			case FORMAT_MONO_ALAW_EXT: {channels: 1, encoding: PCMEncoding.ALaw};
+			case FORMAT_STEREO_ALAW_EXT: {channels: 2, encoding: PCMEncoding.ALaw};
+			default: null;
 		}
-		if (channels == 0)
+		if (layout == null)
 		{
 			setError(INVALID_ENUM);
 			return;
 		}
-		final bits = format == FORMAT_MONO8 || format == FORMAT_STEREO8 ? 8 : 16;
-		final stride = channels * (bits >> 3);
+		final stride = layout.channels * (layout.encoding.bitDepth() >> 3);
 		if (freq <= 0 || size < 0 || size % stride != 0
 			|| (size > 0 && (data == null || data.buffer == null || data.byteOffset < 0 || size > data.byteLength
 				|| size > data.buffer.length - data.byteOffset)))
@@ -911,8 +929,8 @@ class AL
 		}
 		handle.bytes = size == 0 ? null : data.buffer.sub(data.byteOffset, size);
 		handle.frequency = freq;
-		handle.channels = channels;
-		handle.bits = bits;
+		handle.channels = layout.channels;
+		handle.encoding = layout.encoding;
 		handle.loopStart = 0;
 		handle.loopEnd = handle.frames;
 		#end
@@ -929,7 +947,7 @@ class AL
 	public static function isExtensionPresent(extname:String):Bool
 	{
 		#if openfl_flight_desktop_audio_samples
-		return ALC.current != null && extname != null && extname.toLowerCase() == LOOP_POINTS_EXTENSION.toLowerCase();
+		return ALC.current != null && extname != null && PCM_EXTENSIONS.toLowerCase().split(" ").contains(extname.toLowerCase());
 		#else
 		return false;
 		#end
@@ -1219,7 +1237,7 @@ class AL
 			if (buffer.frequency > 0)
 			{
 				if (format == null) format = buffer;
-				else if (buffer.frequency != format.frequency || buffer.channels != format.channels || buffer.bits != format.bits)
+				else if (buffer.frequency != format.frequency || buffer.channels != format.channels || buffer.encoding != format.encoding)
 				{
 					setError(INVALID_OPERATION);
 					return;

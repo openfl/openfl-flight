@@ -14,7 +14,7 @@ class OpenALEnums
 		for (field in fields)
 		{
 			if (field.access == null || !field.access.contains(AStatic) || !field.access.contains(AInline)) continue;
-			if (!field.access.contains(APublic) && field.name != "LOOP_POINTS_SOFT") continue;
+			if (!field.access.contains(APublic) && (field.meta == null || !Lambda.exists(field.meta, entry -> entry.name == ":alEnum"))) continue;
 			switch (field.kind)
 			{
 				case FVar(TPath(type), value) if (type.name == "Int" && value != null):

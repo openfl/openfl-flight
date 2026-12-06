@@ -400,6 +400,16 @@ checks integer metadata and loop point validation. The capture checks the
 intro, custom loop, one-shot tail and full streaming loops. The Flight
 capture also checks half-speed interpolation across the loop boundary.
 
+### Lime OpenAL PCM formats
+
+Build `LimeOpenALPCMFormatsProbe` with the same reference and candidate
+settings. Run `node test/harness/native-openal-pcm-formats-capture.mjs
+--reference hl formats.hl` against guarded Lime. Omit `--reference` for
+SDL and Winit. Both mono and stereo captures check float32 and double samples
+and all 256 A-law and mu-law codewords through static and streaming sources.
+The probe also checks encoded byte offsets and queue format validation. The
+Flight candidate uploads from a nonzero typed-view offset.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate
