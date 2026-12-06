@@ -275,6 +275,14 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   compares each speaker contribution for 8-bit, 16-bit, float32 and mu-law
   input against guarded Lime. The probe also checks that separate rear and
   front stereo layouts cannot share a queue.
+- [x] OpenAL first-order 2D and 3D FuMa B-format. The adapter supports
+  `AL_EXT_BFORMAT` and `AL_EXT_MULAW_BFORMAT` through the shared stereo
+  output. Its decoder follows source and listener orientation, including
+  listener-relative sources, and refreshes queued samples at the current
+  cursor on live rotations. The
+  [B-format capture](../test/harness/native-openal-bformat-capture.mjs)
+  compares both outputs with guarded Lime and checks gapless live rotation
+  on Flight. Configurable ambisonic ordering and scaling remain open.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone

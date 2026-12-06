@@ -166,8 +166,16 @@ class AL
 	@:alEnum private static inline final FORMAT_51CHN_MULAW:Int = 0x10023;
 	@:alEnum private static inline final FORMAT_61CHN_MULAW:Int = 0x10024;
 	@:alEnum private static inline final FORMAT_71CHN_MULAW:Int = 0x10025;
-	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
-		+ "AL_EXT_MULAW_MCFORMATS AL_LOKI_quadriphonic AL_SOFT_MSADPCM AL_SOFT_block_alignment AL_SOFT_loop_points";
+	@:alEnum private static inline final FORMAT_BFORMAT2D_MULAW:Int = 0x10031;
+	@:alEnum private static inline final FORMAT_BFORMAT3D_MULAW:Int = 0x10032;
+	@:alEnum private static inline final FORMAT_BFORMAT2D_8:Int = 0x20021;
+	@:alEnum private static inline final FORMAT_BFORMAT2D_16:Int = 0x20022;
+	@:alEnum private static inline final FORMAT_BFORMAT2D_FLOAT32:Int = 0x20023;
+	@:alEnum private static inline final FORMAT_BFORMAT3D_8:Int = 0x20031;
+	@:alEnum private static inline final FORMAT_BFORMAT3D_16:Int = 0x20032;
+	@:alEnum private static inline final FORMAT_BFORMAT3D_FLOAT32:Int = 0x20033;
+	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_BFORMAT AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
+		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_LOKI_quadriphonic AL_SOFT_MSADPCM AL_SOFT_block_alignment AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -969,6 +977,14 @@ class AL
 			case FORMAT_71CHN16: {channels: PCMChannels.Surround71, encoding: PCMEncoding.Signed16};
 			case FORMAT_71CHN32: {channels: PCMChannels.Surround71, encoding: PCMEncoding.Float32};
 			case FORMAT_71CHN_MULAW: {channels: PCMChannels.Surround71, encoding: PCMEncoding.MuLaw};
+			case FORMAT_BFORMAT2D_8: {channels: PCMChannels.BFormat2D, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_BFORMAT2D_16: {channels: PCMChannels.BFormat2D, encoding: PCMEncoding.Signed16};
+			case FORMAT_BFORMAT2D_FLOAT32: {channels: PCMChannels.BFormat2D, encoding: PCMEncoding.Float32};
+			case FORMAT_BFORMAT2D_MULAW: {channels: PCMChannels.BFormat2D, encoding: PCMEncoding.MuLaw};
+			case FORMAT_BFORMAT3D_8: {channels: PCMChannels.BFormat3D, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_BFORMAT3D_16: {channels: PCMChannels.BFormat3D, encoding: PCMEncoding.Signed16};
+			case FORMAT_BFORMAT3D_FLOAT32: {channels: PCMChannels.BFormat3D, encoding: PCMEncoding.Float32};
+			case FORMAT_BFORMAT3D_MULAW: {channels: PCMChannels.BFormat3D, encoding: PCMEncoding.MuLaw};
 			default: null;
 		}
 		if (layout == null)
@@ -1458,6 +1474,7 @@ class AL
 		final count = sourceValueCount(param);
 		if (!hasValues(values?.length, count)) return;
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
+		else if (param == ORIENTATION) setSourceOrientation(source, values);
 		else sourcef(source, param, values[0]);
 		#end
 	}
@@ -1475,6 +1492,7 @@ class AL
 		}
 		#end
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
+		else if (param == ORIENTATION) setSourceOrientation(source, [for (index in 0...count) values[index] * 1.0]);
 		else if (param == BUFFER)
 		{
 			final handle = requireSource(source);
@@ -1550,6 +1568,23 @@ class AL
 	}
 
 	#if openfl_flight_desktop_audio_samples
+	private static function setSourceOrientation(source:ALSource, values:Array<Float>):Void
+	{
+		final handle = requireSource(source);
+		if (handle == null) return;
+		for (index in 0...6)
+		{
+			if (!Math.isFinite(values[index]))
+			{
+				setError(INVALID_VALUE);
+				return;
+			}
+		}
+		handle.forward.setTo(values[0], values[1], values[2]);
+		handle.up.setTo(values[3], values[4], values[5]);
+		handle.updateSpatial();
+	}
+
 	private static inline function isNullHandle(value:Dynamic):Bool
 		return value == null || (Std.isOfType(value, Int) && value == 0);
 
@@ -1558,6 +1593,7 @@ class AL
 		return switch (param)
 		{
 			case POSITION, VELOCITY, DIRECTION: 3;
+			case ORIENTATION: 6;
 			#if openfl_flight_desktop_audio_aux_echo
 			case AUXILIARY_SEND_FILTER: 3;
 			#end
@@ -1582,6 +1618,7 @@ class AL
 		if (sourceValueCount(param) == 3) return copyValues(getSource3f(source, param), count);
 		final handle = requireSource(source);
 		if (handle == null) return copyValues([], count);
+		if (param == ORIENTATION) return copyValues(vectorValues(handle.forward).concat(vectorValues(handle.up)), count);
 		final value = integer && param == BUFFER ? (handle.buffer?.name ?? 0) : readScalar(handle, param);
 		return copyValues([value], count);
 	}

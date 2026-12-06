@@ -11,6 +11,8 @@ enum abstract PCMChannels(Int)
 	var Surround51;
 	var Surround61;
 	var Surround71;
+	var BFormat2D;
+	var BFormat3D;
 
 	private static inline final CENTER = 0.59566212;
 	private static inline final REAR_NEAR = 0.66715413;
@@ -35,11 +37,18 @@ enum abstract PCMChannels(Int)
 		{
 			case Mono: 1;
 			case Stereo, Rear: 2;
-			case Quad: 4;
+			case BFormat2D: 3;
+			case Quad, BFormat3D: 4;
 			case Surround51: 6;
 			case Surround61: 7;
 			case Surround71: 8;
 		}
+	}
+
+	public inline function isBFormat():Bool
+	{
+		final layout:PCMChannels = cast this;
+		return layout == BFormat2D || layout == BFormat3D;
 	}
 
 	public inline function stereoGains():Array<Float>
@@ -52,6 +61,7 @@ enum abstract PCMChannels(Int)
 			case Surround51: SURROUND_51_GAINS;
 			case Surround61: SURROUND_61_GAINS;
 			case Surround71: SURROUND_71_GAINS;
+			case BFormat2D, BFormat3D: BFormatStereo.DEFAULT_GAINS;
 		}
 	}
 }

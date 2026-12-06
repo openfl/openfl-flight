@@ -110,13 +110,12 @@ class PCMBuffer extends ManagedHandle
 
 	public inline function byteOffset(frameOffset:Float):Float return Math.ffloor(frameOffset / encodedBlockFrames) * encodedBlockBytes;
 
-	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float):Void
+	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float, gains:Array<Float>):Void
 	{
 		final stride = bits >> 3;
 		final count = channels;
 		final first = index * count * stride;
 		final second = nextIndex * count * stride;
-		final gains = channelLayout.stereoGains();
 		if (gains == null)
 		{
 			final left = interpolatedSample(first, next, second, fraction);
@@ -195,6 +194,8 @@ class Source extends ManagedHandle
 	public final position = new Vector4();
 	public final direction = new Vector4();
 	public final velocity = new Vector4();
+	public final forward = new Vector4(0, 0, -1);
+	public final up = new Vector4(0, 1, 0);
 	public var relative = false;
 	public var referenceDistance:Float = 1;
 	public var maxDistance:Float = 3.4028234663852886e38;
@@ -214,6 +215,7 @@ class Source extends ManagedHandle
 	private final voice = new AudioVoice();
 	private final listener:Listener;
 	private final displacement = new Vector4();
+	private var ambisonic:BFormatStereo;
 	private final spans:Array<{buffer:PCMBuffer, end:Float}> = [];
 	private var endFrame:Float = 0;
 	private var nextOffset:Null<Float>;
@@ -455,6 +457,8 @@ class Source extends ManagedHandle
 		final data = format;
 		final beginning = startFrame();
 		if (data == null || endFrame <= beginning) return 0;
+		final layout = data.channelLayout;
+		final gains = layout.isBFormat() && ambisonic != null ? ambisonic.gains : layout.stereoGains();
 		final staticLoop = loopingRun && type == AL.STATIC;
 		final loopStart = staticLoop ? data.loopStart : beginning;
 		final loopEnd = staticLoop ? data.loopEnd : endFrame;
@@ -496,7 +500,7 @@ class Source extends ManagedHandle
 				}
 				else followingIndex = index;
 			}
-			buffer.writeFrame(samples, i, index, following, followingIndex, local - index);
+			buffer.writeFrame(samples, i, index, following, followingIndex, local - index, gains);
 		}
 		return count;
 	}
@@ -517,8 +521,15 @@ class Source extends ManagedHandle
 	public function updateSpatial():Void
 	{
 		if (listener.suspended) return;
-		if (format?.channels != 1)
+		final layout = format?.channelLayout;
+		if (layout != PCMChannels.Mono)
 		{
+			var restart = false;
+			if (layout != null && layout.isBFormat())
+			{
+				if (ambisonic == null) ambisonic = new BFormatStereo();
+				restart = ambisonic.orient(forward, up, listener, relative) && voice.playing;
+			}
 			final sourceGain = listener.gain * volume(1);
 			voice.setGainAndPan(sourceGain, 0);
 			#if openfl_flight_desktop_audio_direct_filter
@@ -531,6 +542,13 @@ class Source extends ManagedHandle
 			updateAuxiliarySends(sourceGain * 2);
 			#end
 			voice.pitch = pitch;
+			if (restart)
+			{
+				// The queued stereo samples still carry the previous orientation.
+				final offset = cursor();
+				stopVoice(offset);
+				startVoice(offset);
+			}
 			return;
 		}
 		final distance = listener.directionTo(position, relative, displacement);

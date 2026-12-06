@@ -431,6 +431,16 @@ measures each speaker and the combined signal for five layouts and four
 encodings through the stereo output. The probe also checks the legacy quad
 aliases, encoded offsets, and rear versus front stereo queue validation.
 
+### Lime OpenAL B-format
+
+Build `LimeOpenALBFormatProbe` with the same reference and candidate
+settings. Run `native-openal-bformat-capture.mjs` with `--reference`
+for Lime, or with the Flight desktop probe command for SDL and Winit.
+The capture checks 2D and 3D input in 8-bit, 16-bit, float32 and mu-law,
+source and listener orientations, and listener-relative playback. It
+compares the settled output during live rotations and checks Flight for
+lost, repeated, or silent frames.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate
