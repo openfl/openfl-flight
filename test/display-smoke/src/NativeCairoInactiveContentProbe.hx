@@ -8,6 +8,7 @@ import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.RenderEvent;
+import openfl.filters.BitmapFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ShaderFilter;
 import openfl.media.Video;
@@ -81,7 +82,7 @@ class NativeCairoInactiveContentProbe
 		final group = new Sprite();
 		group.x = 9;
 		group.y = 10;
-		group.filters = [new ShaderFilter(null), new ColorMatrixFilter(matrix)];
+		group.filters = [new ShaderFilter(null), new ColorMatrixFilter(matrix), new BitmapFilter()];
 		parent.addChild(group);
 		final artwork = new Shape();
 		artwork.graphics.beginFill(0x286E95);

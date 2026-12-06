@@ -320,9 +320,9 @@ routers for those paths. The current core programmatic router is close to the
   callbacks in mixed display lists. `NativeCairoTextFieldProbe` checks field
   bounds, clipping, mixed formatting, selection and callback order.
 - [x] `NativeCairoInactiveContentProbe` checks that a frameless Video, plain
-  display objects, an empty shader filter, and a malformed color matrix
-  preserve the surrounding Cairo callbacks. The Stage probe also checks nested
-  redraws after live matrix edits.
+  display objects, an empty shader filter, a base BitmapFilter, and a malformed
+  color matrix preserve the surrounding Cairo callbacks. The Stage probe also
+  checks nested redraws after live matrix edits.
 - [x] `NativeCairoShaderProbe` checks software Stage and `BitmapData.draw`
   callbacks and guarded OpenFL 9.5.2 pixels with a display-object shader, a
   ShaderFilter, and shaders on tiles and tile groups. Cairo draws the

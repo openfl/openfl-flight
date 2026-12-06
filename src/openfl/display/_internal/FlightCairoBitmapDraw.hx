@@ -519,12 +519,17 @@ class FlightCairoBitmapDraw
 
 	private static function supportsFilter(filter:BitmapFilter):Bool
 	{
-		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter || filter is ColorMatrixFilter || filter is ShaderFilter)
+		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter || filter is ColorMatrixFilter || isPassThroughFilter(filter))
 			return true;
 		#if openfl_flight_desktop_bitmap_version
 		if (filter is DisplacementMapFilter) return true;
 		#end
 		return filter is GlowFilter || filter is DropShadowFilter;
+	}
+
+	private static inline function isPassThroughFilter(filter:BitmapFilter):Bool
+	{
+		return filter is ShaderFilter || Type.getClass(filter) == BitmapFilter;
 	}
 
 	private static inline function isCairoDrawable(source:DisplayObject):Bool
@@ -989,8 +994,8 @@ class FlightCairoBitmapDraw
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
 					{
-						// Custom shader filters preserve their input in OpenFL's Cairo filter chain.
-						if (filter is ShaderFilter) continue;
+						// The base filter and custom shader filters preserve their input in OpenFL's Cairo filter chain.
+						if (isPassThroughFilter(filter)) continue;
 						final colorMatrix = Std.downcast(filter, ColorMatrixFilter);
 						if (colorMatrix != null)
 						{
