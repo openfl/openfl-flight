@@ -126,7 +126,7 @@ class Listener
 		final right = Math.sqrt((1 + balance) * 0.5);
 		// Encode equal-power stereo gains in Flight's gain and linear balance controls.
 		final pan = balance >= 0 ? 1 - left / right : right / left - 1;
-		voice.setGainAndPan(gain * sourceGain * Math.max(left, right), pan);
+		voice.setGainAndPan(sourceGain * Math.max(left, right), pan);
 	}
 	#end
 }

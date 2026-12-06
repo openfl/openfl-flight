@@ -473,6 +473,13 @@ for guarded Lime. The probe checks capability state, property validation and
 context isolation. The capture measures distance gain relative to the
 unattenuated signal, including clamping and changes while a source plays.
 
+Build `LimeOpenALGainClampProbe` for `AL_SOFT_gain_clamp_ex` and run it through
+`native-openal-gain-clamp-capture.mjs`. Use `--reference` for guarded Lime. The
+probe checks the global gain limit, extended source gain bounds and validation.
+The capture measures when listener and filter gain enter the limit for stereo,
+spatial mono and filtered echo sends. The Flight build needs the filtered-send
+SDK.
+
 ### Lime AudioSource listener
 
 Build `LimeAudioSourceListenerProbe` with the same native reference and

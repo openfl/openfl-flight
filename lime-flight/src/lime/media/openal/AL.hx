@@ -157,6 +157,7 @@ class AL
 	@:alEnum private static inline final FORMAT_STEREO_MSADPCM_SOFT:Int = 0x1303;
 	@:alEnum private static inline final UNPACK_BLOCK_ALIGNMENT_SOFT:Int = 0x200C;
 	@:alEnum private static inline final PACK_BLOCK_ALIGNMENT_SOFT:Int = 0x200D;
+	@:alEnum private static inline final GAIN_LIMIT_SOFT:Int = 0x200E;
 	@:alEnum private static inline final LOOP_POINTS_SOFT:Int = 0x2015;
 	@:alEnum private static inline final FORMAT_QUAD8_LOKI:Int = 0x10004;
 	@:alEnum private static inline final FORMAT_QUAD16_LOKI:Int = 0x10005;
@@ -191,7 +192,7 @@ class AL
 	@:alEnum private static inline final N3D_SOFT:Int = BFormatScaling.N3D;
 	private static inline final SAMPLE_EXTENSIONS = "AL_EXT_ALAW AL_EXT_BFORMAT AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
 		+ "AL_EXT_MULAW_BFORMAT AL_EXT_MULAW_MCFORMATS AL_EXT_STEREO_ANGLES AL_EXT_source_distance_model AL_LOKI_quadriphonic AL_SOFT_MSADPCM "
-		+ "AL_SOFT_bformat_ex AL_SOFT_block_alignment AL_SOFT_direct_channels AL_SOFT_direct_channels_remix AL_SOFT_loop_points";
+		+ "AL_SOFT_bformat_ex AL_SOFT_block_alignment AL_SOFT_direct_channels AL_SOFT_direct_channels_remix AL_SOFT_gain_clamp_ex AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -341,6 +342,7 @@ class AL
 			case SPEED_OF_SOUND: listener.speedOfSound;
 			case DISTANCE_MODEL: listener.distanceModel;
 			#if openfl_flight_desktop_audio_samples
+			case GAIN_LIMIT_SOFT: Source.GAIN_LIMIT;
 			case SOURCE_DISTANCE_MODEL:
 				setError(INVALID_VALUE);
 				0;
@@ -1784,6 +1786,20 @@ class AL
 			case BUFFER:
 				setError(INVALID_ENUM);
 				return;
+			case GAIN, MIN_GAIN, MAX_GAIN:
+				final gain = singlePrecision(value);
+				if (gain >= 0)
+				{
+					switch (param)
+					{
+						case GAIN: source.gain = gain;
+						case MIN_GAIN: source.minGain = gain;
+						case MAX_GAIN: source.maxGain = gain;
+					}
+					source.updateSpatial();
+				}
+				else setError(INVALID_VALUE);
+				return;
 			default:
 		}
 		if (!Math.isFinite(value) || value < 0)
@@ -1794,9 +1810,6 @@ class AL
 		switch (param)
 		{
 			case PITCH if (value > 0): source.pitch = value;
-			case GAIN: source.gain = value;
-			case MIN_GAIN if (value <= 1): source.minGain = value;
-			case MAX_GAIN if (value <= 1): source.maxGain = value;
 			case REFERENCE_DISTANCE: source.referenceDistance = value;
 			case MAX_DISTANCE: source.maxDistance = value;
 			case ROLLOFF_FACTOR: source.rolloff = value;
@@ -1825,7 +1838,7 @@ class AL
 				}
 				if (!source.seek(offset)) setError(INVALID_VALUE);
 				return;
-			case PITCH, MIN_GAIN, MAX_GAIN, CONE_INNER_ANGLE, CONE_OUTER_ANGLE, CONE_OUTER_GAIN:
+			case PITCH, CONE_INNER_ANGLE, CONE_OUTER_ANGLE, CONE_OUTER_GAIN:
 				setError(INVALID_VALUE);
 				return;
 			default:

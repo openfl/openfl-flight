@@ -306,6 +306,12 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   the context model without changing the source property. The
   [distance model capture](../test/harness/native-openal-distance-model-capture.mjs)
   checks all models, context isolation, and live switching against Lime.
+- [x] OpenAL `AL_SOFT_gain_clamp_ex`. The adapter reports the mixer gain limit
+  and supports extended source gain bounds. Dry and auxiliary mixer gains
+  apply that limit after listener and filter gain, before output routing. The
+  [gain capture](../test/harness/native-openal-gain-clamp-capture.mjs) checks
+  source properties and recorded stereo, spatial mono and filtered echo
+  output against guarded Lime.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone

@@ -190,6 +190,7 @@ class PCMBuffer extends ManagedHandle
 @:noCompletion
 class Source extends ManagedHandle
 {
+	public static inline final GAIN_LIMIT = 1000.0;
 	private static inline final DEFAULT_STEREO_ANGLE = 0.5235987901687622;
 
 	public var buffer(get, never):PCMBuffer;
@@ -555,16 +556,16 @@ class Source extends ManagedHandle
 		if (layout != PCMChannels.Mono)
 		{
 			final restart = data != null && updatePlaybackGains(data) && voice.playing;
-			final sourceGain = listener.gain * volume(1);
-			voice.setGainAndPan(sourceGain, 0);
+			final sourceGain = volume(1);
+			voice.setGainAndPan(dryGain(sourceGain), 0);
 			#if openfl_flight_desktop_audio_direct_filter
 			updateDirectFilter(1);
 			#end
 			#if openfl_flight_desktop_audio_filtered_sends
-			updateAuxiliarySends(listener.gain * 2, 1, 1, 1);
+			updateAuxiliarySends(2, 1, 1, 1);
 			#elseif openfl_flight_desktop_audio_aux_echo
 			// The mixer averages channels. A stereo send contributes both channels at unity.
-			updateAuxiliarySends(sourceGain * 2);
+			updateAuxiliarySends(mixGain(sourceGain) * 2);
 			#end
 			voice.pitch = pitch;
 			if (restart)
@@ -582,16 +583,16 @@ class Source extends ManagedHandle
 		final cone = coneAmount(distance);
 		final coneGain = 1 + (outerGain - 1) * cone;
 		final sourceGain = volume(distanceGain * coneGain);
-		listener.mixMono(voice, sourceGain, displacement, relative);
+		listener.mixMono(voice, dryGain(sourceGain), displacement, relative);
 		#if openfl_flight_desktop_audio_direct_filter
 		final coneGainHF = 1 + (outerGainHF - 1) * cone;
 		final airGain = listener.airGain(distance, referenceDistance, maxDistance, rolloff, airAbsorption, model);
 		updateDirectFilter(airGain * (directGainHFAuto ? coneGainHF : 1));
 		#end
 		#if openfl_flight_desktop_audio_filtered_sends
-		updateAuxiliarySends(listener.gain, distanceGain, coneGain, airGain * (auxiliaryGainHFAuto ? coneGainHF : 1));
+		updateAuxiliarySends(1, distanceGain, coneGain, airGain * (auxiliaryGainHFAuto ? coneGainHF : 1));
 		#elseif openfl_flight_desktop_audio_aux_echo
-		updateAuxiliarySends(listener.gain * sourceGain);
+		updateAuxiliarySends(mixGain(sourceGain));
 		#end
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
@@ -642,13 +643,16 @@ class Source extends ManagedHandle
 		updateSpatial();
 	}
 
-	private function updateAuxiliarySends(outputGain:Float, distanceGain:Float, coneGain:Float, gainHF:Float):Void
+	private function updateAuxiliarySends(channelScale:Float, distanceGain:Float, coneGain:Float, gainHF:Float):Void
 	{
+		var gainScale = 1.0;
 		if (auxiliarySends.length > 0)
 		{
 			final cone = auxiliaryGainAuto ? coneGain : 1;
 			final automaticGain = volume(cone);
 			final manualGain = volume(distanceGain * cone);
+			// Flight accepts send filter gains up to unity and a separate stream-wide multiplier.
+			gainScale = Math.max(1, Math.max(mixGain(automaticGain), mixGain(manualGain)));
 			for (index => send in auxiliarySends)
 			{
 				if (send == null)
@@ -657,7 +661,7 @@ class Source extends ManagedHandle
 					continue;
 				}
 				final slot = send.slot.nativeSlot.handle;
-				final gain = send.gain * (send.slot.automatic ? automaticGain : manualGain);
+				final gain = mixGain(send.slot.automatic ? automaticGain : manualGain, send.gain) / gainScale;
 				final high = send.gainHF * gainHF;
 				final current = effectiveSends[index];
 				if (current == null || current.slot != slot || current.gain != gain || current.gainLF != send.gainLF || current.gainHF != high)
@@ -665,7 +669,7 @@ class Source extends ManagedHandle
 			}
 		}
 		effectiveSends.resize(auxiliarySends.length);
-		voice.setAuxiliarySends(effectiveSends, outputGain);
+		voice.setAuxiliarySends(effectiveSends, channelScale * gainScale);
 	}
 
 	#else
@@ -693,7 +697,7 @@ class Source extends ManagedHandle
 
 	private function updateDirectFilter(gainHF:Float):Void
 	{
-		voice.setDirectFilter(directFilter?.gain ?? 1, directFilter?.gainLF ?? 1, (directFilter?.gainHF ?? 1) * gainHF);
+		voice.setDirectFilter(1, directFilter?.gainLF ?? 1, (directFilter?.gainHF ?? 1) * gainHF);
 	}
 	#end
 
@@ -712,7 +716,18 @@ class Source extends ManagedHandle
 
 	private function volume(attenuation:Float):Float
 	{
-		return Math.min(maxGain, Math.max(minGain, gain * attenuation));
+		return Math.min(maxGain, Math.max(minGain, attenuation == 0 ? 0 : gain * attenuation));
+	}
+
+	private inline function dryGain(sourceGain:Float):Float
+	{
+		return mixGain(sourceGain #if openfl_flight_desktop_audio_direct_filter, directFilter?.gain ?? 1 #end);
+	}
+
+	private inline function mixGain(sourceGain:Float, filterGain:Float = 1):Float
+	{
+		// Apply the limit after listener and filter gain, before speaker routing.
+		return sourceGain == 0 || listener.gain == 0 || filterGain == 0 ? 0 : Math.min(GAIN_LIMIT, sourceGain * listener.gain * filterGain);
 	}
 }
 #end

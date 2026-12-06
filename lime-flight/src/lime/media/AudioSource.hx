@@ -247,7 +247,7 @@ class AudioSource
 		{
 			final distance = listener.directionTo(spatialPosition, false, displacement);
 			final gain = Math.min(1, sourceGain * listener.attenuation(distance, 1, 3.4028234663852886e38, 1));
-			listener.mixMono(voice, gain, displacement, false);
+			listener.mixMono(voice, listener.gain * gain, displacement, false);
 			effectivePitch *= listener.pitchScale(displacement, null, false);
 		}
 		else voice.setGainAndPan(listener.gain * Math.min(1, sourceGain), 0);
