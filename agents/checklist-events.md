@@ -323,10 +323,10 @@ routers for those paths. The current core programmatic router is close to the
   display objects, an empty shader filter, and a malformed color matrix
   preserve the surrounding Cairo callbacks. The Stage probe also checks nested
   redraws after live matrix edits.
-- [x] `NativeCairoShaderProbe` checks software Stage callbacks and guarded
-  OpenFL 9.5.2 pixels after assigning a display-object shader, a ShaderFilter,
-  and shaders on tiles and tile groups. Cairo draws the underlying artwork
-  and continues applying supported filters, including the probe's color matrix.
+- [x] `NativeCairoShaderProbe` checks software Stage and `BitmapData.draw`
+  callbacks and guarded OpenFL 9.5.2 pixels with a display-object shader, a
+  ShaderFilter, and shaders on tiles and tile groups. Cairo draws the
+  underlying artwork and applies the probe's color matrix.
 - [x] `StaticTextDisplayProbe` compares authored glyph outlines in
   `BitmapData.draw` and checks the software Stage callback and pixels against
   guarded OpenFL 9.5.2. The same outlines render on SDL, Winit and Chromium.

@@ -270,7 +270,6 @@ typedef FlightCairoCache =
 @:access(openfl.filters.ColorMatrixFilter)
 @:access(openfl.filters.BevelFilter)
 #if openfl_flight_desktop_filters
-@:access(openfl.filters.ShaderFilter)
 #end
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
@@ -307,7 +306,7 @@ class FlightCairoBitmapDraw
 		if (destination.width <= 0 || destination.height <= 0) return false;
 		final worldColor = getWorldColor(source);
 		final compensation = invertColor(worldColor);
-		if (inspect(source, true, false, false, worldColor, compensation) != DRAW_CAIRO) return false;
+		if (inspect(source, true, false, worldColor, compensation) != DRAW_CAIRO) return false;
 		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
 		final scrollRect = source.__scrollRect;
 		if (source.stage == null) scrollTransform(root, scrollRect);
@@ -351,7 +350,7 @@ class FlightCairoBitmapDraw
 
 	public static function canDrawStage(stage:Stage):Bool
 	{
-		return inspect(stage, true, true, false, combineColor(stage, null), null) != DRAW_UNSUPPORTED;
+		return inspect(stage, true, false, combineColor(stage, null), null) != DRAW_UNSUPPORTED;
 	}
 
 	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage, inputs:FlightCairoInputs):Void
@@ -454,7 +453,7 @@ class FlightCairoBitmapDraw
 	private static inline var DRAW_DEFAULT = 0;
 	private static inline var DRAW_CAIRO = 1;
 
-	private static function inspect(source:DisplayObject, root:Bool, stageFrame:Bool, cached:Bool, worldColor:ColorTransform,
+	private static function inspect(source:DisplayObject, root:Bool, cached:Bool, worldColor:ColorTransform,
 			compensation:ColorTransform):Int
 	{
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
@@ -484,13 +483,11 @@ class FlightCairoBitmapDraw
 			cached = true;
 			if (source.__filters != null)
 				for (filter in source.__filters)
-					if (!supportsFilter(filter) && !(stageFrame && filter is ShaderFilter)) return DRAW_UNSUPPORTED;
+					if (!supportsFilter(filter)) return DRAW_UNSUPPORTED;
 		}
 		#if !openfl_flight_desktop_bitmap_version
 		if (cached && source is Bitmap) return DRAW_UNSUPPORTED;
 		#end
-		// The software Stage draws the underlying objects and dispatches Cairo callbacks for shader content.
-		if (!stageFrame && ((cached && source.shader != null) || (tilemap != null && !supportsTiles(tilemap.__group)))) return DRAW_UNSUPPORTED;
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
 			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap || tinted
 			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
@@ -504,7 +501,7 @@ class FlightCairoBitmapDraw
 			flight.FlightNode.freeNullable(owner);
 			if (!attached) return DRAW_UNSUPPORTED;
 			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
-			final currentState = inspect(current, false, stageFrame, cached, combineColor(current, worldColor), childCompensation);
+			final currentState = inspect(current, false, cached, combineColor(current, worldColor), childCompensation);
 			return currentState == DRAW_DEFAULT ? state : currentState;
 		}
 		if (source.__children != null)
@@ -512,7 +509,7 @@ class FlightCairoBitmapDraw
 			final childCompensation = needsCache ? invertColor(colorTransform) : compensation;
 			for (child in source.__children)
 			{
-				final childState = inspect(child, false, stageFrame, cached, combineColor(child, worldColor), childCompensation);
+				final childState = inspect(child, false, cached, combineColor(child, worldColor), childCompensation);
 				if (childState == DRAW_UNSUPPORTED) return DRAW_UNSUPPORTED;
 				if (childState == DRAW_CAIRO) state = DRAW_CAIRO;
 			}
@@ -522,12 +519,11 @@ class FlightCairoBitmapDraw
 
 	private static function supportsFilter(filter:BitmapFilter):Bool
 	{
-		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter || filter is ColorMatrixFilter) return true;
+		if (filter is BlurFilter || filter is BevelFilter || filter is ConvolutionFilter || filter is ColorMatrixFilter || filter is ShaderFilter)
+			return true;
 		#if openfl_flight_desktop_bitmap_version
 		if (filter is DisplacementMapFilter) return true;
 		#end
-		final shader = Std.downcast(filter, ShaderFilter);
-		if (shader != null) return #if openfl_flight_desktop_filters shader.__flightFragmentSource == null #else shader.shader == null #end;
 		return filter is GlowFilter || filter is DropShadowFilter;
 	}
 
@@ -535,17 +531,6 @@ class FlightCairoBitmapDraw
 	{
 		return source is Bitmap || source is DisplayObjectContainer || source is Shape || source is SimpleButton || source is StaticText || source is Tilemap
 			#if openfl_flight_desktop_text_raster || source is TextField #end;
-	}
-
-	private static function supportsTiles(group:TileContainer):Bool
-	{
-		for (tile in group.__tiles)
-		{
-			if (!tile.visible || tile.alpha <= 0) continue;
-			if (tile.__shader != null) return false;
-			if (tile.__length > 0 && !supportsTiles(cast tile)) return false;
-		}
-		return true;
 	}
 
 	private static inline function hasColorTransform(source:DisplayObject):Bool
@@ -1004,6 +989,7 @@ class FlightCairoBitmapDraw
 						: (original:BitmapData) -> transformColors(original, localColor);
 					for (filter in source.__filters)
 					{
+						// Custom shader filters preserve their input in OpenFL's Cairo filter chain.
 						if (filter is ShaderFilter) continue;
 						final colorMatrix = Std.downcast(filter, ColorMatrixFilter);
 						if (colorMatrix != null)

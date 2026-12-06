@@ -156,9 +156,9 @@ include colors at the edge of the skewed quad to check native GL precision.
 Build `NativeCairoShaderProbe` with `scripts/build-flight-app.mjs` for the
 desktop SDK. Run `check-native-cairo-stage.sh --shader` under Xvfb on SDL and
 Winit. The probe assigns an active display-object shader, ShaderFilter, and
-tile shaders across successive frames. It checks that Cairo callbacks continue
-on each frame with a new assignment. The runner compares the final pixels
-with the guarded OpenFL 9.5.2 software Stage.
+tile shaders across successive frames. It checks Cairo callbacks on each frame
+with a new assignment and compares pixels and callbacks in `BitmapData.draw`.
+The runner compares the final Stage pixels with guarded OpenFL 9.5.2.
 
 Build `StaticTextDisplayProbe` the same way and run
 `check-native-cairo-stage.sh --static-text` under Xvfb. Pass `--hardware`
