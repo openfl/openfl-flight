@@ -422,6 +422,15 @@ MS ADPCM at default and custom alignments. The probe also checks decoded
 buffer metadata, compressed byte offsets, mixed-alignment queues, and
 nonzero input view offsets on Flight.
 
+### Lime OpenAL multichannel playback
+
+Build `LimeOpenALMultichannelProbe` with the same reference and candidate
+settings. Run `native-openal-multichannel-capture.mjs` with `--reference`
+for Lime, or with the Flight desktop probe command for SDL and Winit. It
+measures each speaker and the combined signal for five layouts and four
+encodings through the stereo output. The probe also checks the legacy quad
+aliases, encoded offsets, and rear versus front stereo queue validation.
+
 ### Lime OpenAL listener
 
 Build `LimeOpenALSpatialProbe` with the same native reference and candidate

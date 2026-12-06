@@ -81,7 +81,8 @@ class PCMBuffer extends ManagedHandle
 	public final name:Int;
 	public var references = 0;
 	public var frequency = 0;
-	public var channels = 1;
+	public var channelLayout = PCMChannels.Mono;
+	public var channels(get, never):Int;
 	public var encoding = PCMEncoding.Unsigned8;
 	public var bits(get, never):Int;
 	public var unpackAlignment = 0;
@@ -102,6 +103,7 @@ class PCMBuffer extends ManagedHandle
 
 	private function get_size():Int return bytes == null ? 0 : bytes.length;
 	private function get_frames():Int return Std.int(size / (channels * (bits >> 3)));
+	private inline function get_channels():Int return channelLayout.count();
 	private inline function get_bits():Int return encoding.bitDepth();
 
 	public inline function frameOffset(byteOffset:Float):Float return Math.ffloor(byteOffset / encodedBlockBytes) * encodedBlockFrames;
@@ -111,16 +113,34 @@ class PCMBuffer extends ManagedHandle
 	public function writeFrame(samples:Float32Array, output:Int, index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float):Void
 	{
 		final stride = bits >> 3;
-		final first = index * channels * stride;
-		final second = nextIndex * channels * stride;
-		final left = sample(first);
-		samples[2 * output] = left + (next.sample(second) - left) * fraction;
-		if (channels == 1) samples[2 * output + 1] = samples[2 * output];
-		else
+		final count = channels;
+		final first = index * count * stride;
+		final second = nextIndex * count * stride;
+		final gains = channelLayout.stereoGains();
+		if (gains == null)
 		{
-			final right = sample(first + stride);
-			samples[2 * output + 1] = right + (next.sample(second + stride) - right) * fraction;
+			final left = interpolatedSample(first, next, second, fraction);
+			samples[2 * output] = left;
+			samples[2 * output + 1] = count == 1 ? left : interpolatedSample(first + stride, next, second + stride, fraction);
+			return;
 		}
+		var left = 0.0;
+		var right = 0.0;
+		for (channel in 0...count)
+		{
+			final offset = channel * stride;
+			final value = interpolatedSample(first + offset, next, second + offset, fraction);
+			left += value * gains[2 * channel];
+			right += value * gains[2 * channel + 1];
+		}
+		samples[2 * output] = Math.max(-FLOAT32_MAX, Math.min(FLOAT32_MAX, left));
+		samples[2 * output + 1] = Math.max(-FLOAT32_MAX, Math.min(FLOAT32_MAX, right));
+	}
+
+	private inline function interpolatedSample(index:Int, next:PCMBuffer, nextIndex:Int, fraction:Float):Float
+	{
+		final value = sample(index);
+		return value + (next.sample(nextIndex) - value) * fraction;
 	}
 
 	private inline function sample(index:Int):Float

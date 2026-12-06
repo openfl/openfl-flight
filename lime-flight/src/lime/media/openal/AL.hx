@@ -6,6 +6,7 @@ import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 #if openfl_flight_desktop_audio_samples
 import lime.media.openal._internal.ADPCM;
+import lime.media.openal._internal.PCMChannels;
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.PCMEncoding;
 import lime.media.openal._internal.SourceObjects.Source;
@@ -126,6 +127,21 @@ class AL
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
 	#if openfl_flight_desktop_audio_samples
+	@:alEnum private static inline final FORMAT_QUAD8:Int = 0x1204;
+	@:alEnum private static inline final FORMAT_QUAD16:Int = 0x1205;
+	@:alEnum private static inline final FORMAT_QUAD32:Int = 0x1206;
+	@:alEnum private static inline final FORMAT_REAR8:Int = 0x1207;
+	@:alEnum private static inline final FORMAT_REAR16:Int = 0x1208;
+	@:alEnum private static inline final FORMAT_REAR32:Int = 0x1209;
+	@:alEnum private static inline final FORMAT_51CHN8:Int = 0x120A;
+	@:alEnum private static inline final FORMAT_51CHN16:Int = 0x120B;
+	@:alEnum private static inline final FORMAT_51CHN32:Int = 0x120C;
+	@:alEnum private static inline final FORMAT_61CHN8:Int = 0x120D;
+	@:alEnum private static inline final FORMAT_61CHN16:Int = 0x120E;
+	@:alEnum private static inline final FORMAT_61CHN32:Int = 0x120F;
+	@:alEnum private static inline final FORMAT_71CHN8:Int = 0x1210;
+	@:alEnum private static inline final FORMAT_71CHN16:Int = 0x1211;
+	@:alEnum private static inline final FORMAT_71CHN32:Int = 0x1212;
 	@:alEnum private static inline final FORMAT_MONO_IMA4:Int = 0x1300;
 	@:alEnum private static inline final FORMAT_STEREO_IMA4:Int = 0x1301;
 	@:alEnum private static inline final FORMAT_MONO_MSADPCM_SOFT:Int = 0x1302;
@@ -133,16 +149,25 @@ class AL
 	@:alEnum private static inline final UNPACK_BLOCK_ALIGNMENT_SOFT:Int = 0x200C;
 	@:alEnum private static inline final PACK_BLOCK_ALIGNMENT_SOFT:Int = 0x200D;
 	@:alEnum private static inline final LOOP_POINTS_SOFT:Int = 0x2015;
+	@:alEnum private static inline final FORMAT_QUAD8_LOKI:Int = 0x10004;
+	@:alEnum private static inline final FORMAT_QUAD16_LOKI:Int = 0x10005;
 	@:alEnum private static inline final FORMAT_MONO_FLOAT32:Int = 0x10010;
 	@:alEnum private static inline final FORMAT_STEREO_FLOAT32:Int = 0x10011;
 	@:alEnum private static inline final FORMAT_MONO_DOUBLE_EXT:Int = 0x10012;
 	@:alEnum private static inline final FORMAT_STEREO_DOUBLE_EXT:Int = 0x10013;
 	@:alEnum private static inline final FORMAT_MONO_MULAW_EXT:Int = 0x10014;
 	@:alEnum private static inline final FORMAT_STEREO_MULAW_EXT:Int = 0x10015;
+	@:alEnum private static inline final FORMAT_MONO_MULAW:Int = FORMAT_MONO_MULAW_EXT;
+	@:alEnum private static inline final FORMAT_STEREO_MULAW:Int = FORMAT_STEREO_MULAW_EXT;
 	@:alEnum private static inline final FORMAT_MONO_ALAW_EXT:Int = 0x10016;
 	@:alEnum private static inline final FORMAT_STEREO_ALAW_EXT:Int = 0x10017;
-	private static inline final PCM_EXTENSIONS =
-		"AL_EXT_ALAW AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MULAW AL_SOFT_MSADPCM AL_SOFT_block_alignment AL_SOFT_loop_points";
+	@:alEnum private static inline final FORMAT_QUAD_MULAW:Int = 0x10021;
+	@:alEnum private static inline final FORMAT_REAR_MULAW:Int = 0x10022;
+	@:alEnum private static inline final FORMAT_51CHN_MULAW:Int = 0x10023;
+	@:alEnum private static inline final FORMAT_61CHN_MULAW:Int = 0x10024;
+	@:alEnum private static inline final FORMAT_71CHN_MULAW:Int = 0x10025;
+	private static inline final PCM_EXTENSIONS = "AL_EXT_ALAW AL_EXT_DOUBLE AL_EXT_FLOAT32 AL_EXT_IMA4 AL_EXT_MCFORMATS AL_EXT_MULAW "
+		+ "AL_EXT_MULAW_MCFORMATS AL_LOKI_quadriphonic AL_SOFT_MSADPCM AL_SOFT_block_alignment AL_SOFT_loop_points";
 	#end
 
 	public static function getErrorString():String
@@ -908,22 +933,42 @@ class AL
 		}
 		final layout = switch (format)
 		{
-			case FORMAT_MONO8: {channels: 1, encoding: PCMEncoding.Unsigned8};
-			case FORMAT_STEREO8: {channels: 2, encoding: PCMEncoding.Unsigned8};
-			case FORMAT_MONO16: {channels: 1, encoding: PCMEncoding.Signed16};
-			case FORMAT_STEREO16: {channels: 2, encoding: PCMEncoding.Signed16};
-			case FORMAT_MONO_FLOAT32: {channels: 1, encoding: PCMEncoding.Float32};
-			case FORMAT_STEREO_FLOAT32: {channels: 2, encoding: PCMEncoding.Float32};
-			case FORMAT_MONO_DOUBLE_EXT: {channels: 1, encoding: PCMEncoding.Float64};
-			case FORMAT_STEREO_DOUBLE_EXT: {channels: 2, encoding: PCMEncoding.Float64};
-			case FORMAT_MONO_MULAW_EXT: {channels: 1, encoding: PCMEncoding.MuLaw};
-			case FORMAT_STEREO_MULAW_EXT: {channels: 2, encoding: PCMEncoding.MuLaw};
-			case FORMAT_MONO_ALAW_EXT: {channels: 1, encoding: PCMEncoding.ALaw};
-			case FORMAT_STEREO_ALAW_EXT: {channels: 2, encoding: PCMEncoding.ALaw};
-			case FORMAT_MONO_IMA4: {channels: 1, encoding: PCMEncoding.Ima4};
-			case FORMAT_STEREO_IMA4: {channels: 2, encoding: PCMEncoding.Ima4};
-			case FORMAT_MONO_MSADPCM_SOFT: {channels: 1, encoding: PCMEncoding.MsAdpcm};
-			case FORMAT_STEREO_MSADPCM_SOFT: {channels: 2, encoding: PCMEncoding.MsAdpcm};
+			case FORMAT_MONO8: {channels: PCMChannels.Mono, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_STEREO8: {channels: PCMChannels.Stereo, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_MONO16: {channels: PCMChannels.Mono, encoding: PCMEncoding.Signed16};
+			case FORMAT_STEREO16: {channels: PCMChannels.Stereo, encoding: PCMEncoding.Signed16};
+			case FORMAT_MONO_FLOAT32: {channels: PCMChannels.Mono, encoding: PCMEncoding.Float32};
+			case FORMAT_STEREO_FLOAT32: {channels: PCMChannels.Stereo, encoding: PCMEncoding.Float32};
+			case FORMAT_MONO_DOUBLE_EXT: {channels: PCMChannels.Mono, encoding: PCMEncoding.Float64};
+			case FORMAT_STEREO_DOUBLE_EXT: {channels: PCMChannels.Stereo, encoding: PCMEncoding.Float64};
+			case FORMAT_MONO_MULAW_EXT: {channels: PCMChannels.Mono, encoding: PCMEncoding.MuLaw};
+			case FORMAT_STEREO_MULAW_EXT: {channels: PCMChannels.Stereo, encoding: PCMEncoding.MuLaw};
+			case FORMAT_MONO_ALAW_EXT: {channels: PCMChannels.Mono, encoding: PCMEncoding.ALaw};
+			case FORMAT_STEREO_ALAW_EXT: {channels: PCMChannels.Stereo, encoding: PCMEncoding.ALaw};
+			case FORMAT_MONO_IMA4: {channels: PCMChannels.Mono, encoding: PCMEncoding.Ima4};
+			case FORMAT_STEREO_IMA4: {channels: PCMChannels.Stereo, encoding: PCMEncoding.Ima4};
+			case FORMAT_MONO_MSADPCM_SOFT: {channels: PCMChannels.Mono, encoding: PCMEncoding.MsAdpcm};
+			case FORMAT_STEREO_MSADPCM_SOFT: {channels: PCMChannels.Stereo, encoding: PCMEncoding.MsAdpcm};
+			case FORMAT_REAR8: {channels: PCMChannels.Rear, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_REAR16: {channels: PCMChannels.Rear, encoding: PCMEncoding.Signed16};
+			case FORMAT_REAR32: {channels: PCMChannels.Rear, encoding: PCMEncoding.Float32};
+			case FORMAT_REAR_MULAW: {channels: PCMChannels.Rear, encoding: PCMEncoding.MuLaw};
+			case FORMAT_QUAD8, FORMAT_QUAD8_LOKI: {channels: PCMChannels.Quad, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_QUAD16, FORMAT_QUAD16_LOKI: {channels: PCMChannels.Quad, encoding: PCMEncoding.Signed16};
+			case FORMAT_QUAD32: {channels: PCMChannels.Quad, encoding: PCMEncoding.Float32};
+			case FORMAT_QUAD_MULAW: {channels: PCMChannels.Quad, encoding: PCMEncoding.MuLaw};
+			case FORMAT_51CHN8: {channels: PCMChannels.Surround51, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_51CHN16: {channels: PCMChannels.Surround51, encoding: PCMEncoding.Signed16};
+			case FORMAT_51CHN32: {channels: PCMChannels.Surround51, encoding: PCMEncoding.Float32};
+			case FORMAT_51CHN_MULAW: {channels: PCMChannels.Surround51, encoding: PCMEncoding.MuLaw};
+			case FORMAT_61CHN8: {channels: PCMChannels.Surround61, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_61CHN16: {channels: PCMChannels.Surround61, encoding: PCMEncoding.Signed16};
+			case FORMAT_61CHN32: {channels: PCMChannels.Surround61, encoding: PCMEncoding.Float32};
+			case FORMAT_61CHN_MULAW: {channels: PCMChannels.Surround61, encoding: PCMEncoding.MuLaw};
+			case FORMAT_71CHN8: {channels: PCMChannels.Surround71, encoding: PCMEncoding.Unsigned8};
+			case FORMAT_71CHN16: {channels: PCMChannels.Surround71, encoding: PCMEncoding.Signed16};
+			case FORMAT_71CHN32: {channels: PCMChannels.Surround71, encoding: PCMEncoding.Float32};
+			case FORMAT_71CHN_MULAW: {channels: PCMChannels.Surround71, encoding: PCMEncoding.MuLaw};
 			default: null;
 		}
 		if (layout == null)
@@ -931,8 +976,9 @@ class AL
 			setError(INVALID_ENUM);
 			return;
 		}
+		final channels = layout.channels.count();
 		final blockFrames = layout.encoding.uploadBlockFrames(handle.unpackAlignment);
-		final blockBytes = layout.encoding.uploadBlockBytes(layout.channels, blockFrames);
+		final blockBytes = layout.encoding.uploadBlockBytes(channels, blockFrames);
 		if (freq <= 0 || size < 0 || blockFrames == 0 || size % blockBytes != 0
 			|| (size > 0 && (data == null || data.buffer == null || data.byteOffset < 0 || size > data.byteLength
 				|| size > data.buffer.length - data.byteOffset)))
@@ -942,19 +988,19 @@ class AL
 		}
 		final compressed = layout.encoding.isBlockCompressed();
 		final blocks = size / blockBytes;
-		if (compressed && blocks * blockFrames * layout.channels * 2 > 0x7fffffff)
+		if (compressed && blocks * blockFrames * channels * 2 > 0x7fffffff)
 		{
 			setError(OUT_OF_MEMORY);
 			return;
 		}
 		handle.bytes = if (size == 0) null else if (compressed)
-			ADPCM.decode(layout.encoding, data.buffer, data.byteOffset, Std.int(blocks), blockFrames, layout.channels)
+			ADPCM.decode(layout.encoding, data.buffer, data.byteOffset, Std.int(blocks), blockFrames, channels)
 		else data.buffer.sub(data.byteOffset, size);
 		handle.frequency = freq;
-		handle.channels = layout.channels;
+		handle.channelLayout = layout.channels;
 		handle.encoding = layout.encoding;
 		handle.encodedBlockFrames = compressed ? blockFrames : 1;
-		handle.encodedBlockBytes = compressed ? blockBytes : layout.channels * (layout.encoding.bitDepth() >> 3);
+		handle.encodedBlockBytes = compressed ? blockBytes : channels * (layout.encoding.bitDepth() >> 3);
 		handle.loopStart = 0;
 		handle.loopEnd = handle.frames;
 		#end
@@ -1277,7 +1323,7 @@ class AL
 			if (buffer.frequency > 0)
 			{
 				if (format == null) format = buffer;
-				else if (buffer.frequency != format.frequency || buffer.channels != format.channels || buffer.encoding != format.encoding)
+				else if (buffer.frequency != format.frequency || buffer.channelLayout != format.channelLayout || buffer.encoding != format.encoding)
 				{
 					setError(INVALID_OPERATION);
 					return;

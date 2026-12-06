@@ -267,6 +267,14 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   and custom blocks, channel order, decoded samples, and incomplete uploads
   against guarded Lime. The shared Flight sample stream handles playback
   on both desktop backends.
+- [x] OpenAL rear, quad, 5.1, 6.1 and 7.1 buffers. The adapter supports
+  `AL_EXT_MCFORMATS`, `AL_EXT_MULAW_MCFORMATS` and the legacy Loki quad
+  formats. It preserves the source layout and encoded offsets, and mixes the
+  channels into the shared stereo output. The
+  [multichannel capture](../test/harness/native-openal-multichannel-capture.mjs)
+  compares each speaker contribution for 8-bit, 16-bit, float32 and mu-law
+  input against guarded Lime. The probe also checks that separate rear and
+  front stereo layouts cannot share a queue.
 - [x] OpenAL listener and stereo spatial processing. Contexts own their
   listener pose, gain and distance and Doppler settings. Mono OpenAL sources
   use listener-relative equal-power stereo panning, distance and cone
@@ -276,7 +284,7 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   and position changes, deferred listener processing, and physical playback.
   The guarded HashLink listener vector getter returns all three coordinates.
   The adapter also returns all three from the triplet getter. HRTF and
-  multichannel rendering remain open.
+  discrete surround output remain open.
 - [x] OpenAL source property arrays. `AL` and `OpenALAudioContext` accept
   float and integer arrays for source position, velocity, direction and
   scalar controls. Integer arrays can query, detach and reattach a buffer
