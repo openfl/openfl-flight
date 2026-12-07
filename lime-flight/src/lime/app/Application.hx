@@ -160,6 +160,7 @@ class Application extends Module
 	public function onWindowCreate():Void {}
 	public function onWindowFocusIn():Void {}
 	public function onWindowFocusOut():Void {}
+	public function onWindowMove(x:Float, y:Float):Void {}
 	public function onWindowResize(width:Int, height:Int):Void {}
 	public function render(context:RenderContext):Void {}
 	public function update(deltaTime:Int):Void {}
@@ -318,6 +319,7 @@ class Application extends Module
 			previous.onMouseMoveRelative.remove(onMouseMoveRelative);
 			previous.onMouseUp.remove(onMouseUp);
 			previous.onMouseWheel.remove(onMouseWheel);
+			previous.onMove.remove(onWindowMove);
 			previous.onRender.remove(render);
 			previous.onRenderContextLost.remove(onRenderContextLost);
 			previous.onRenderContextRestored.remove(onRenderContextRestored);
@@ -335,6 +337,7 @@ class Application extends Module
 		window.onMouseMoveRelative.add(onMouseMoveRelative);
 		window.onMouseUp.add(onMouseUp);
 		window.onMouseWheel.add(onMouseWheel);
+		window.onMove.add(onWindowMove);
 		window.onRender.add(render);
 		window.onRenderContextLost.add(onRenderContextLost);
 		window.onRenderContextRestored.add(onRenderContextRestored);

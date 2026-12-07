@@ -17,6 +17,7 @@ class Window
 {
 	public var application(default, null):Application;
 	public var context(default, null):RenderContext;
+	public var element(default, null):#if (js && html5) js.html.Element #else Dynamic #end;
 	public var frameRate(get, set):Float;
 	public var hidden(get, null):Bool;
 	public var id(default, null):Int;
@@ -25,6 +26,8 @@ class Window
 	public var visible(get, set):Bool;
 	public var width(get, set):Int;
 	public var height(get, set):Int;
+	public var x(get, set):Int;
+	public var y(get, set):Int;
 	public var scale(get, null):Float;
 	public var textInputEnabled(get, set):Bool;
 	public var onClose(default, null) = new Event<Void->Void>();
@@ -55,6 +58,7 @@ class Window
 	**/
 	public var onMouseWheel(default, null) = new Event<Float->Float->MouseWheelMode->Void>();
 
+	public var onMove(default, null) = new Event<Float->Float->Void>();
 	public var onRender(default, null) = new Event<RenderContext->Void>();
 	public var onRenderContextLost(default, null) = new Event<Void->Void>();
 	public var onRenderContextRestored(default, null) = new Event<RenderContext->Void>();
@@ -63,6 +67,8 @@ class Window
 	private final host:WindowHost;
 	private static var nextId = #if (js && html5) 0 #else 1 #end;
 	private var requestingClose = false;
+	private var logicalX = 0;
+	private var logicalY = 0;
 	private final touches = new Map<String, Touch>();
 	private final touchPool:Array<Touch> = [];
 	#if (js && html5)
@@ -77,6 +83,7 @@ class Window
 		this.host = host;
 		id = nextId++;
 		parameters = host.parameters;
+		element = host.element;
 		context = host.operations.context();
 		#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 		if (GL.context == null && GL.supports(context)) GL.use(context);
@@ -85,6 +92,7 @@ class Window
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
 		host.resized.subscribe(metrics -> onResize.dispatch(metrics.width, metrics.height));
+		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
 		host.keyboard.subscribe(key -> {
 			final signal = key.down ? onKeyDown : onKeyUp;
 			signal.dispatch(key.code, key.modifier);
@@ -246,6 +254,41 @@ class Window
 
 	public function resize(width:Int, height:Int):Void host.operations.resize(width, height);
 	public function toString():String return "[object Window]";
+
+	public function focus():Void
+	{
+		if (!host.events.closed && host.operations.focus != null) host.operations.focus();
+	}
+
+	public function move(x:Int, y:Int):Void
+	{
+		if (host.events.closed) return;
+		if (host.operations.move != null) host.operations.move(x, y);
+		logicalX = x;
+		logicalY = y;
+	}
+
+	private function get_x():Int
+	{
+		return host.operations.position == null ? logicalX : host.operations.position().x;
+	}
+
+	private function set_x(value:Int):Int
+	{
+		move(value, y);
+		return x;
+	}
+
+	private function get_y():Int
+	{
+		return host.operations.position == null ? logicalY : host.operations.position().y;
+	}
+
+	private function set_y(value:Int):Int
+	{
+		move(x, value);
+		return y;
+	}
 
 	private function get_frameRate():Float
 	{

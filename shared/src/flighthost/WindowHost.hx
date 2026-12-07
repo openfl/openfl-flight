@@ -7,6 +7,12 @@ typedef WindowMetrics =
 	final scale:Float;
 }
 
+typedef WindowPosition =
+{
+	final x:Int;
+	final y:Int;
+}
+
 typedef WindowKey =
 {
 	final down:Bool;
@@ -67,6 +73,9 @@ typedef WindowOperations =
 	final setTitle:String->String;
 	final getVisible:Void->Bool;
 	final setVisible:Bool->Bool;
+	@:optional final position:Void->WindowPosition;
+	@:optional final move:(Int, Int)->Void;
+	@:optional final focus:Void->Void;
 	final resize:(Int, Int)->Void;
 	final close:Void->Void;
 	final exec:Void->Int;
@@ -82,9 +91,11 @@ class WindowHost
 {
 	private static var opened:HostSignal<{window:WindowHost, meta:Map<String, String>}>;
 	public final parameters:Dynamic;
+	public final element:Dynamic;
 	public final operations:WindowOperations;
 	public final events:WindowEvents;
 	public final resized = new HostSignal<WindowMetrics>();
+	public final moved = new HostSignal<WindowPosition>();
 	public final update = new HostSignal<Int>();
 	public final render = new HostSignal<RenderContext>();
 	public final renderContextChanged = new HostSignal<RenderContext>();
@@ -113,13 +124,15 @@ class WindowHost
 		keyboard.dispatch({down: down, code: code, modifier: modifier, preventDefault: preventDefault});
 	}
 
-	public function new(events:WindowEvents, operations:WindowOperations, ?parameters:Dynamic)
+	public function new(events:WindowEvents, operations:WindowOperations, ?parameters:Dynamic, ?element:Dynamic)
 	{
 		this.events = events;
 		this.operations = operations;
 		this.parameters = parameters;
+		this.element = element;
 		events.subscribeClose(() -> {
 			resized.clear();
+			moved.clear();
 			update.clear();
 			render.clear();
 			renderContextChanged.clear();

@@ -785,6 +785,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			if (moved) current.nativeWindow.window_onMove(__x, __y);
 			if (stage == current && resized) current.nativeWindow.window_onResize(__width, __height);
 		}
+		if (stage == current && moved) __sharedWindow.moved.dispatch({x: bounds.x, y: bounds.y});
 	}
 
 	private function __onDesktopPointer(event:FlightDesktopPointerEvent):Void
@@ -992,6 +993,14 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			setTitle: set_title,
 			getVisible: () -> visible,
 			setVisible: set_visible,
+			#if openfl_flight_native_host
+			position: () -> {
+				final bounds = __desktopHost?.getBounds();
+				return {x: __desktopRequestedX ?? bounds?.x ?? __x, y: __desktopRequestedY ?? bounds?.y ?? __y};
+			},
+			move: move,
+			focus: focus,
+			#end
 			resize: resize,
 			close: close,
 			exec: #if openfl_flight_native_host application.exec #else () -> 0 #end,
@@ -1001,7 +1010,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			setTextInputRect: bounds -> __webWindow.input.setTextInputRect(bounds),
 			#end
 			exitCode: #if openfl_flight_native_host () -> application.__desktopExitCode ?? 0 #else () -> 0 #end
-		}, Reflect.field(__attributes, "parameters"));
+		}, Reflect.field(__attributes, "parameters"), Reflect.field(__attributes, "element"));
 		host.keyboard.subscribe(key -> {
 			if (key.down) keyDown.dispatch(key.code, key.modifier) else keyUp.dispatch(key.code, key.modifier);
 		});

@@ -1371,6 +1371,11 @@ adapter does not add a new method for it.
 - **Lime URI parsing**: `URIParser` carries Lime 8.3.2's URI splitting and
   ordered query parsing, including duplicate keys and encoded query values.
 
+- **Lime window placement**: The Lime facade uses the existing desktop window
+  commands for focus and position. Native position changes reach both the
+  window event and the primary application callback. Browser position values
+  are logical and the facade exposes the caller's original element.
+
 - **Lime asset libraries and preloading**: Lime's asset registry, standard and
   packed libraries, and preloader retain the 8.3.2 asset lookup, progress and
   loading contracts. Text loading uses the existing Lime Bytes transport.

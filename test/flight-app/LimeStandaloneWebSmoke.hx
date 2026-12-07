@@ -19,6 +19,12 @@ class LimeStandaloneWebSmoke
 		final canvas:js.html.CanvasElement = cast container.firstElementChild;
 		if (canvas == null || canvas.width != 160 || canvas.height != 100 || app.window != window || document.title != "Lime standalone")
 			throw "The standalone Lime window did not attach its canvas.";
+		if (window.element != container || window.x != 0 || window.y != 0) throw "The Lime window did not retain its element and initial position.";
+		window.move(12, 34);
+		window.x = 23;
+		window.y = 45;
+		if (window.x != 23 || window.y != 45 || canvas.style.left != "" || canvas.style.top != "")
+			throw "Lime's browser position did not remain logical.";
 		if (window.context.type != CANVAS || window.context.canvas2D == null) throw "The standalone window has no Canvas2D context.";
 
 		final borrowedCanvas = document.createCanvasElement();

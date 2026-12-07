@@ -84,7 +84,7 @@ class LimeWebWindow
 			setTextInputEnabled: value -> textEnabled = web.input.setTextInputEnabled(value),
 			setTextInputRect: web.input.setTextInputRect,
 			exitCode: () -> 0
-		}, attributes.parameters);
+		}, attributes.parameters, element);
 		web.input.window = host;
 		if (automaticSize && element != canvas)
 		{
