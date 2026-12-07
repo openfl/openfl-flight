@@ -24,7 +24,7 @@ class Stage3DSdlHostProbe
 			#else
 			var pointer = cpp.Pointer.ofArray(pixels.getData()).raw;
 			#end
-			if (!readSdlHostGlPixels(host.sdlWindow, x, y, 1, 1, cast pointer, pixels.length)) throw "Flight SDL GL readback failed";
+			if (!readSdlHostGlPixels(host.window.sdlWindow, x, y, 1, 1, cast pointer, pixels.length)) throw "Flight SDL GL readback failed";
 			if (pixels.toHex() != expected) throw 'Unexpected SDL GL pixel at ($x, $y). Expected $expected, got ${pixels.toHex()}.';
 		}
 
@@ -32,12 +32,8 @@ class Stage3DSdlHostProbe
 		try
 		{
 			if (host.backend != FlightDesktopBackend.SDL || FlightDesktopHost.current != host) throw "SDL GL is not the default desktop host.";
-			var frameCount = 0;
-			host.run(delta -> {
-				if (delta < 0) throw "The desktop frame clock ran backwards.";
-				return ++frameCount < 2;
-			}, () -> 60);
-			if (frameCount != 2) throw "Flight SDL did not run the desktop frame loop.";
+			for (_ in 0...2)
+				if (!host.pump(true)) throw "Flight SDL did not pump the desktop window.";
 			NativeBitmapSceneContent.addBitmap(root, 0, 0, 32, 32, 0x0000FF);
 			NativeBitmapSceneContent.addBitmap(root, 12, 12, 8, 8, 0xFF0000);
 			if (!host.drawGlScene(root)) throw "Flight could not render the GL display list";
@@ -87,7 +83,7 @@ class Stage3DSdlHostProbe
 		}
 		host.close();
 		host.close();
-		if (FlightDesktopHost.current != null || host.pump() || host.renderScene(root)) throw "The closed SDL desktop host still accepts work.";
+		if (FlightDesktopHost.current != null || host.pump(true) || host.renderScene(root)) throw "The closed SDL desktop host still accepts work.";
 		root.free();
 		Sys.println("PASS Flight SDL GL host, display-list ordering, readback, and present");
 	}

@@ -86,7 +86,7 @@ class NativeStage3DCommandsSmoke
 			checkPixel(gl, 16, 16, "00ff00ff");
 			if (gl.getError() != 0) throw "The Stage3D GL composition reported an error.";
 			buffers.dispose();
-			if (!flight.HostSdl.presentSdlHostGl(host.sdlWindow)) throw "Could not present the Stage3D draw.";
+			if (!host.window.presentGl()) throw "Could not present the Stage3D draw.";
 		}
 		catch (error:Dynamic)
 		{
