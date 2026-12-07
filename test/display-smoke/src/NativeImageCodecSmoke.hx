@@ -1,7 +1,8 @@
+import openfl.display.BitmapData;
 import haxe.crypto.Base64;
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage;
-import openfl.display._internal.NativeImageCodecs;
+import flighthost.NativeImageCodecs;
 import openfl.utils.ByteArray;
 
 class NativeImageCodecSmoke
@@ -31,13 +32,13 @@ class NativeImageCodecSmoke
 			+ "AAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAJ/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AVAfzUP/Z");
 		if (jpeg == null || jpeg.width != 2 || jpeg.height != 1 || jpeg.pixels.get(3) != 255 || Math.abs(jpeg.pixels.get(0) - 224) > 2)
 			throw "Native JPEG decode failed.";
-		final bitmap = BitmapStorage.createPremultiplied(decoded.width, decoded.height, 0);
 		final rawAlpha = ByteArray.fromBytes(Bytes.ofHex("0040"));
 		rawAlpha.position = 1;
-		NativeImageCodecs.writeBitmap(decoded, bitmap, rawAlpha);
-		final first = BitmapStorage.read(bitmap, 0, 0);
-		final second = BitmapStorage.read(bitmap, 1, 0);
-		BitmapStorage.dispose(bitmap);
+		final bitmap = BitmapData.fromBytes(ByteArray.fromBytes(png), rawAlpha);
+		final pixels = @:privateAccess bitmap.__bitmap;
+		final first = BitmapStorage.read(pixels, 0, 0);
+		final second = BitmapStorage.read(pixels, 1, 0);
+		bitmap.dispose();
 		if (first != 0x08101840 || second != 0xE08040FF || rawAlpha.position != 2) throw "Native bitmap alpha merge or premultiplication failed.";
 		Sys.println("PASS Flight native PNG and JPEG decode from bytes, base64 and file, including a bitmap alpha plane");
 	}

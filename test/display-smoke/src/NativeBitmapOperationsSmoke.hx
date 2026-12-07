@@ -2,7 +2,7 @@ import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.NativeBitmapOperations as Operations;
-import openfl.display._internal.NativeImageCodecs;
+import flighthost.NativeImageCodecs;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;

@@ -1,30 +1,21 @@
-package openfl.display._internal;
+package flighthost;
 
 #if (flight >= "0.6.0" && (hl || cpp))
 import haxe.io.Bytes;
-import openfl.display._internal.BitmapStorage.BitmapHandle;
-import openfl.utils.ByteArray;
-
-typedef NativeDecodedImage =
-{
-	final width:Int;
-	final height:Int;
-	final pixels:Bytes;
-}
 
 /** Calls Flight's native PNG/JPEG decoder and takes an owned straight-RGBA snapshot. **/
 @:noCompletion
 @:build(flighthost.NativeBindingBuild.link("native/bitmap", "openfl_image_codecs", "FLIGHT_HOST_IMAGE_CODECS"))
 class NativeImageCodecs
 {
-	public static function decode(bytes:Bytes, ?mimeType:String):NativeDecodedImage
+	public static function decode(bytes:Bytes, ?mimeType:String):DecodedImagePixels
 	{
 		if (bytes == null || bytes.length == 0) return null;
 		final mime = mimeType == null ? null : Bytes.ofString(mimeType + "\x00");
 		final image = NativeImageAbi.decode(pointer(bytes), bytes.length, mime == null ? null : pointer(mime));
 		if (image == null) return null;
 
-		var decoded:NativeDecodedImage = null;
+		var decoded:DecodedImagePixels = null;
 		try
 		{
 			final width = NativeImageAbi.width(image);
@@ -44,7 +35,7 @@ class NativeImageCodecs
 		return decoded;
 	}
 
-	public static function decodeBase64(base64:String, ?mimeType:String):NativeDecodedImage
+	public static function decodeBase64(base64:String, ?mimeType:String):DecodedImagePixels
 	{
 		if (base64 == null) return null;
 		var bytes:Bytes;
@@ -59,7 +50,7 @@ class NativeImageCodecs
 		return decode(bytes, mimeType);
 	}
 
-	public static function decodeFile(path:String):NativeDecodedImage
+	public static function decodeFile(path:String):DecodedImagePixels
 	{
 		if (path == null) return null;
 		var bytes:Bytes;
@@ -74,20 +65,27 @@ class NativeImageCodecs
 		return decode(bytes);
 	}
 
-	public static function writeBitmap(image:NativeDecodedImage, bitmap:BitmapHandle, ?rawAlpha:ByteArray):Void
+	public static function encodeBitmap(bitmap:flight.Bitmap, format:String, quality:Float):Bytes
 	{
-		for (row in 0...image.height)
+		final encoded = ImageEncodeAbi.encode(bitmap, format == "jpeg", quality);
+		if (encoded == null) return null;
+		var result:Bytes = null;
+		try
 		{
-			for (column in 0...image.width)
+			final length = ImageEncodeAbi.encodedLength(encoded);
+			if (length > 0)
 			{
-				final offset = (row * image.width + column) * 4;
-				final alpha = rawAlpha != null && rawAlpha.bytesAvailable > 0 ? rawAlpha.readUnsignedByte() : image.pixels.get(offset + 3);
-				final red = Math.round(image.pixels.get(offset) * alpha / 255);
-				final green = Math.round(image.pixels.get(offset + 1) * alpha / 255);
-				final blue = Math.round(image.pixels.get(offset + 2) * alpha / 255);
-				BitmapStorage.write(bitmap, column, row, (red << 24) | (green << 16) | (blue << 8) | alpha);
+				final output = Bytes.alloc(length);
+				if (ImageEncodeAbi.readEncoded(encoded, pointer(output), length)) result = output;
 			}
 		}
+		catch (error:Dynamic)
+		{
+			ImageEncodeAbi.freeEncoded(encoded);
+			throw error;
+		}
+		ImageEncodeAbi.freeEncoded(encoded);
+		return result;
 	}
 
 	private static inline function pointer(bytes:Bytes):ImageBytes
@@ -123,5 +121,25 @@ private extern class NativeImageAbi
 
 	#if hl @:hlNative("openfl_image_codecs", "free") #else @:native("openfl_image_free") #end
 	static function free(image:DecodedImageHandle):Void;
+}
+private typedef EncodedBitmap = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
+
+#if cpp
+@:include("openfl_desktop_bitmap.h")
+#end
+@:unreflective
+private extern class ImageEncodeAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_encode") #else @:native("openfl_desktop_bitmap_encode") #end
+	static function encode(bitmap:flight.Bitmap, jpeg:Bool, quality:Single):EncodedBitmap;
+
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_encoded_length") #else @:native("openfl_desktop_bitmap_encoded_length") #end
+	static function encodedLength(bytes:EncodedBitmap):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_read_encoded") #else @:native("openfl_desktop_bitmap_read_encoded") #end
+	static function readEncoded(bytes:EncodedBitmap, output:ImageBytes, length:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_free_encoded") #else @:native("openfl_desktop_bitmap_free_encoded") #end
+	static function freeEncoded(bytes:EncodedBitmap):Void;
 }
 #end

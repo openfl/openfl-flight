@@ -102,28 +102,8 @@ class NativeBitmapOperations
 		};
 	}
 
-	public static function encodeBitmap(bitmap:BitmapHandle, format:String, quality:Float):Bytes
-	{
-		final encoded = BitmapAbi.encode(bitmap, format == "jpeg", quality);
-		if (encoded == null) return null;
-		var result:Bytes = null;
-		try
-		{
-			final length = BitmapAbi.encodedLength(encoded);
-			if (length > 0)
-			{
-				final output = Bytes.alloc(length);
-				if (BitmapAbi.readEncoded(encoded, pointer(output), length)) result = output;
-			}
-		}
-		catch (error:Dynamic)
-		{
-			BitmapAbi.freeEncoded(encoded);
-			throw error;
-		}
-		BitmapAbi.freeEncoded(encoded);
-		return result;
-	}
+	public static inline function encodeBitmap(bitmap:BitmapHandle, format:String, quality:Float):Bytes
+		return flighthost.NativeImageCodecs.encodeBitmap(bitmap, format, quality);
 
 	private static function run(operation:String, source:BitmapRegion, dest:BitmapRegion, args:Array<Dynamic>,
 			?map:BitmapRegion, ?output:Bytes):Int
@@ -148,7 +128,6 @@ class NativeBitmapOperations
 }
 
 private typedef BitmapBytes = #if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end;
-private typedef EncodedBitmap = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
 
 #if cpp
 @:include("openfl_desktop_bitmap.h")
@@ -165,16 +144,5 @@ private extern class BitmapAbi
 	static function operation(source:BitmapHandle, dest:BitmapHandle, map:BitmapHandle, data:BitmapBytes, length:Int,
 		output:BitmapBytes, outputLength:Int):Int;
 
-	#if hl @:hlNative("flight", "openfl_desktop_bitmap_encode") #else @:native("openfl_desktop_bitmap_encode") #end
-	static function encode(bitmap:BitmapHandle, jpeg:Bool, quality:Single):EncodedBitmap;
-
-	#if hl @:hlNative("flight", "openfl_desktop_bitmap_encoded_length") #else @:native("openfl_desktop_bitmap_encoded_length") #end
-	static function encodedLength(bytes:EncodedBitmap):Int;
-
-	#if hl @:hlNative("flight", "openfl_desktop_bitmap_read_encoded") #else @:native("openfl_desktop_bitmap_read_encoded") #end
-	static function readEncoded(bytes:EncodedBitmap, output:BitmapBytes, length:Int):Bool;
-
-	#if hl @:hlNative("flight", "openfl_desktop_bitmap_free_encoded") #else @:native("openfl_desktop_bitmap_free_encoded") #end
-	static function freeEncoded(bytes:EncodedBitmap):Void;
 }
 #end

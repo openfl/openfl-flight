@@ -5,7 +5,7 @@ import flighthost.PixelAlpha;
 #if (js && flight_esm && flight >= "0.6.0")
 import flight.esm.Bitmap as FlightBitmap;
 import flight.esm.HostWeb;
-import flight.esm.ImageCodec;
+import flighthost.WebImageCodecs;
 import js.lib.Uint8Array as FlightUInt8ClampedArray;
 import js.lib.Uint8Array as FlightUInt8Array;
 import openfl.utils.Promise;
@@ -21,8 +21,8 @@ import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle
 import openfl.display._internal.BitmapBufferGeometry;
 import openfl.display._internal.BitmapFilterBlur;
 #if (flight >= "0.6.0" && (hl || cpp))
-import openfl.display._internal.NativeImageCodecs;
-import openfl.display._internal.NativeImageCodecs.NativeDecodedImage;
+import flighthost.NativeImageCodecs;
+import flighthost.DecodedImagePixels;
 #end
 #if openfl_flight_web
 import flight.esm.Node as FlightNode;
@@ -788,7 +788,7 @@ class BitmapData implements IBitmapDrawable
 		}
 
 		#if (js && flight_esm && flight >= "0.6.0")
-		var encoded = FlightBitmap.encodeBitmap(flight.esm.HostWeb.webHostBitmapEncode, source, format, quality);
+		var encoded = WebImageCodecs.encodeBitmap(source, format, quality);
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		var encoded = FlightBitmap.encodeBitmap(source, format, quality);
 		BitmapStorage.dispose(source);
@@ -798,7 +798,7 @@ class BitmapData implements IBitmapDrawable
 		if (encoded == null) return null;
 		if (byteArray == null) byteArray = new ByteArray();
 		for (index in 0...encoded.length)
-			byteArray.writeByte(#if (flight >= "0.6.0" && (hl || cpp)) encoded.get(index) #else encoded[index] #end);
+			byteArray.writeByte(#if (flight >= "0.6.0" && ((js && flight_esm) || hl || cpp)) encoded.get(index) #else encoded[index] #end);
 		return byteArray;
 	}
 
@@ -876,11 +876,20 @@ class BitmapData implements IBitmapDrawable
 	}
 
 	#if (flight >= "0.6.0" && (hl || cpp))
-	@:noCompletion private static function __fromNativeImage(image:NativeDecodedImage, ?rawAlpha:ByteArray):BitmapData
+	@:noCompletion private static function __fromNativeImage(image:DecodedImagePixels, ?rawAlpha:ByteArray):BitmapData
 	{
 		if (image == null) return null;
 		final result = new BitmapData(image.width, image.height, true, 0);
-		NativeImageCodecs.writeBitmap(image, result.__bitmap, rawAlpha);
+		for (row in 0...image.height)
+			for (column in 0...image.width)
+			{
+				final offset = (row * image.width + column) * 4;
+				final alpha = rawAlpha != null && rawAlpha.bytesAvailable > 0 ? rawAlpha.readUnsignedByte() : image.pixels.get(offset + 3);
+				final red = Math.round(image.pixels.get(offset) * alpha / 255);
+				final green = Math.round(image.pixels.get(offset + 1) * alpha / 255);
+				final blue = Math.round(image.pixels.get(offset + 2) * alpha / 255);
+				BitmapStorage.write(result.__bitmap, column, row, (red << 24) | (green << 16) | (blue << 8) | alpha);
+			}
 		return result;
 	}
 	#end
@@ -1190,16 +1199,14 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private static function __loadWebBitmap(bytes:ByteArray, rawAlpha:ByteArray, ?mimeType:String):Future<BitmapData>
 	{
 		if (bytes == null || bytes.length == 0) return cast Future.withError("No encoded bitmap data");
-		var data:haxe.io.Bytes = bytes;
-		var input = new FlightUInt8Array(data.getData(), 0, data.length);
 		var alpha:haxe.io.Bytes = rawAlpha;
 		if (alpha != null) alpha = alpha.sub(0, alpha.length);
 		var promise = new Promise<BitmapData>();
-		ImageCodec.decodeImage(HostWeb.webHostImageDecode, input, mimeType).then(decoded -> {
+		WebImageCodecs.decode(bytes, mimeType).then(decoded -> {
 			if (decoded == null) throw new Error("Unable to decode the bitmap image");
-			var width = Std.int(decoded.width);
-			var height = Std.int(decoded.height);
-			var pixels = decoded.data;
+			final width = decoded.width;
+			final height = decoded.height;
+			final pixels = new FlightUInt8Array(decoded.pixels.getData(), 0, decoded.pixels.length);
 			if (alpha != null)
 			{
 				if (alpha.length < width * height) throw new Error("Bitmap alpha data is shorter than the image");

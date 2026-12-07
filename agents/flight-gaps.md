@@ -387,7 +387,7 @@ order within this scope. Start with image loading, the window's render context,
 | Lime surface | Reusable Flight behavior | Gap to cover |
 | --- | --- | --- |
 | `Image` and `ImageBuffer` | [BitmapStorage](../src/openfl/display/_internal/BitmapStorage.hx) and the [native bitmap operations](../native/desktop-bitmap/) already operate on Flight bitmap handles. | Keep shared pixel storage behind both facades. Lime can supply and replace the typed byte array, create multiple offset images over one buffer, and inspect stride, format and alpha flags. Expose writes in both directions and synchronize Flight texture invalidation. Preserve each Lime image's own dirty flag and version, independent of the backing texture version. Native region wrappers currently take a copy in the OpenFL path. |
-| Image codecs and source types | The [native codec bridge](../src/openfl/display/_internal/NativeImageCodecs.hx) exposes Flight's PNG and JPEG codecs. The browser provides canvas and image sources. | Add the BMP encoder and cover Lime's synchronous and Future-based loading, format and alpha preservation, and Canvas, HTML image and Flash sources on their profiles. Keep source-object lifetime and file and Base64 errors at the Lime boundary. |
+| Image codecs and source types | The [native](../shared/src/flighthost/NativeImageCodecs.hx) and [browser](../shared/src/flighthost/WebImageCodecs.hx) codec bindings sit below both facades. Lime also carries its BMP encoder and Canvas image sources. | Verify the Flash source profile and the native decoder's format coverage against the pinned release. |
 | Render contexts | The [browser frame](../src/openfl/display/_internal/FlightWebFrame.hx) owns the WebGL context and rebuilds Flight state after restoration. The [SDL GL frame](../src/openfl/display/_internal/FlightSdlGlFrame.hx) already runs within Flight's GL render pass. | Expose context type, version and attributes, the supported Canvas, DOM, Cairo, Flash, GL and GLES views, and the active window's context through the shared host subscriptions. Verify selection, resize and context recreation with both facades in one process. Winit supplies a WGPU device and needs a GL context provider for the raw GL profiles. |
 | `GL`, GL/GLES and WebGL wrappers | [Stage3D's native bridge](../native/stage3d/openfl_stage3d.c) already resolves GL procedures for the current SDL GLX or EGL context. The browser host supplies browser WebGL objects. | Extend the shared command binding to cover GL state and queries, extension discovery and dispatch, transfers and readbacks with typed-array offsets, and native GL object ownership and deletion. Preserve the profile-specific context types, overloads and extension constants. Use the context's reported limits for `MAX_TEXTURE_SIZE`. |
 | Cairo | The legacy [bitmap adapter](../src/openfl/display/_internal/BitmapStorage.hx) exports native-endian premultiplied ARGB32 pixels to Cairo. | Add a shared Cairo binding for contexts, surfaces, patterns, state, compositing and glyphs. `CairoImageSurface.fromImage` passes the image bytes and buffer stride to Cairo, so the shared path needs stable backing storage and synchronized writes. Retain the native surface, pattern and FreeType font dependencies for their full lifetimes. |
@@ -416,6 +416,14 @@ Lime 8.3.2 storage and enum contracts. The guarded comparison checks default
 format, row stride, cloning mutable bytes and cloning a source canvas in
 Chromium. The hxcpp audit for the graphics and math assignment moved from
 176 to 202 of 3,594 declarations.
+
+`Image` adds offset views, per-image versioning, pixel operations and
+canvas conversions using Lime 8.3.2's Haxe implementations. The
+[pinned comparison](../test/flight-app/LimeImageSmoke.hx) covers shared writes, cloning, packed channels, resizing and BMP
+encoding. Lime and OpenFL share the Flight PNG and JPEG bindings. Chromium
+exercises asynchronous decoding and cached `@:image` construction, and
+HashLink covers synchronous native decoding and a missing-file error. The
+hxcpp declaration count moved from 202 to 248 of 3,594.
 
 ## Starling Stage and path compatibility
 
