@@ -21,20 +21,65 @@ class CairoImageContext
 	public var lineWidth(get, set):Float;
 
 	private var handle:CairoHandle;
+	private final backing:Bytes;
+	private var sourceBacking:Bytes;
+	private final savedSources:Array<Bytes> = [];
 
-	public function new(width:Int, height:Int)
+	public function new(width:Int, height:Int, ?pixels:Bytes, format:Int = 0, offset:Int = 0, stride:Int = 0, ?surface:CairoImageContext)
 	{
 		this.width = width;
 		this.height = height;
-		handle = CairoAbi.create(width, height);
+		backing = surface == null ? pixels : surface.backing;
+		if (surface != null)
+		{
+			handle = CairoAbi.contextForSurface(surface.requireHandle());
+		}
+		else if (pixels != null && pixels.length > 0)
+		{
+			handle = CairoAbi.createForData(rawBytes(pixels), offset, pixels.length, format, width, height, stride);
+		}
+		else if (pixels == null)
+		{
+			handle = CairoAbi.create(width, height);
+		}
 		if (handle == null) throw new haxe.Exception('Could not create a Cairo image surface of size ${width}x${height}.');
+		#if cpp
+		cpp.vm.Gc.setFinalizer(this, cpp.Callable.fromStaticFunction(finalize));
+		#end
 	}
+
+	#if cpp
+	private static function finalize(context:CairoImageContext):Void context.close();
+	#end
 
 	public function close():Void
 	{
 		if (handle == null) return;
 		CairoAbi.close(handle);
 		handle = null;
+		sourceBacking = null;
+		savedSources.resize(0);
+	}
+
+	public static function strideForWidth(format:Int, width:Int):Int return CairoAbi.strideForWidth(format, width);
+	public function forDrawing():CairoImageContext return new CairoImageContext(width, height, null, 0, 0, 0, this);
+	public function flush():Void CairoAbi.flush(requireHandle());
+	public function status():Int return CairoAbi.status(requireHandle());
+	public function getOperator():Int return CairoAbi.getOperator(requireHandle());
+	public function getAntialias():Int return CairoAbi.getAntialias(requireHandle());
+	public function getFillRule():Int return CairoAbi.getFillRule(requireHandle());
+	public function setFillRule(value:Int):Void CairoAbi.setFillRule(requireHandle(), value);
+	public function getLineCap():Int return CairoAbi.getLineCap(requireHandle());
+	public function setLineCap(value:Int):Void CairoAbi.setLineCap(requireHandle(), value);
+	public function getLineJoin():Int return CairoAbi.getLineJoin(requireHandle());
+	public function setLineJoin(value:Int):Void CairoAbi.setLineJoin(requireHandle(), value);
+	public function hasCurrentPoint():Bool return CairoAbi.hasCurrentPoint(requireHandle());
+
+	public function currentPoint():{x:Float, y:Float}
+	{
+		final bytes = Bytes.alloc(16);
+		CairoAbi.getCurrentPoint(requireHandle(), rawBytes(bytes));
+		return {x: bytes.getDouble(0), y: bytes.getDouble(8)};
 	}
 
 	/** Copies the surface as tightly packed premultiplied RGBA. **/
@@ -60,6 +105,11 @@ class CairoImageContext
 	{
 		if (pixels == null || pixels.length != width * height * 4)
 			throw new haxe.Exception("The Cairo pixel buffer must match the surface dimensions.");
+		return rawBytes(pixels);
+	}
+
+	private static inline function rawBytes(pixels:Bytes):PixelPointer
+	{
 		final data = pixels.getData();
 		return #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
 	}
@@ -73,6 +123,18 @@ class CairoImageContext
 	public function setMatrix(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
 	{
 		CairoAbi.setMatrix(requireHandle(), a, b, c, d, tx, ty);
+	}
+
+	public function getMatrix():Array<Float>
+	{
+		final bytes = Bytes.alloc(6 * 8);
+		CairoAbi.getMatrix(requireHandle(), rawBytes(bytes));
+		return [for (index in 0...6) bytes.getDouble(index * 8)];
+	}
+
+	public function transform(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
+	{
+		CairoAbi.transform(requireHandle(), a, b, c, d, tx, ty);
 	}
 
 	public function identityMatrix():Void
@@ -90,14 +152,18 @@ class CairoImageContext
 		CairoAbi.scale(requireHandle(), x, y);
 	}
 
+	public function rotate(amount:Float):Void CairoAbi.rotate(requireHandle(), amount);
+
 	public function save():Void
 	{
 		CairoAbi.save(requireHandle());
+		savedSources.push(sourceBacking);
 	}
 
 	public function restore():Void
 	{
 		CairoAbi.restore(requireHandle());
+		if (savedSources.length > 0) sourceBacking = savedSources.pop();
 	}
 
 	public function newPath():Void
@@ -153,6 +219,24 @@ class CairoImageContext
 	public function setSourceRGBA(red:Float, green:Float, blue:Float, alpha:Float):Void
 	{
 		CairoAbi.setSourceRGBA(requireHandle(), red, green, blue, alpha);
+		sourceBacking = null;
+	}
+
+	public function setSourceSurface(surface:CairoImageContext, x:Float, y:Float):Void
+	{
+		CairoAbi.setSourceSurface(requireHandle(), surface.requireHandle(), x, y);
+		sourceBacking = surface.backing;
+	}
+
+	public function getSource():NativeCairoPattern
+	{
+		return @:privateAccess NativeCairoPattern.wrap(CairoAbi.createPattern(4, requireHandle(), 0, 0, 0, 0, 0, 0), sourceBacking);
+	}
+
+	public function setSource(pattern:NativeCairoPattern):Void
+	{
+		@:privateAccess CairoAbi.setSourcePattern(requireHandle(), pattern.handle);
+		sourceBacking = @:privateAccess pattern.backing;
 	}
 
 	public function setOperator(value:Int):Int
@@ -214,6 +298,72 @@ class CairoImageContext
 	}
 }
 
+/** Owns one Cairo pattern and keeps the pixels used by an image pattern alive. **/
+@:noCompletion
+class NativeCairoPattern
+{
+	private var handle:CairoHandle;
+	private var backing:Bytes;
+
+	private function new() {}
+
+	private static inline function wrap(handle:CairoHandle, ?backing:Bytes):NativeCairoPattern
+	{
+		if (handle == null) throw new haxe.Exception("Could not create a Cairo pattern.");
+		final pattern = new NativeCairoPattern();
+		pattern.handle = handle;
+		pattern.backing = backing;
+		#if cpp
+		cpp.vm.Gc.setFinalizer(pattern, cpp.Callable.fromStaticFunction(finalize));
+		#end
+		return pattern;
+	}
+
+	#if cpp
+	private static function finalize(pattern:NativeCairoPattern):Void CairoAbi.close(pattern.handle);
+	#end
+
+	public static function forSurface(surface:CairoImageContext):NativeCairoPattern
+	{
+		surface.flush();
+		return @:privateAccess wrap(CairoAbi.createPattern(3, surface.requireHandle(), 0, 0, 0, 0, 0, 0), surface.backing);
+	}
+
+	public static function rgba(r:Float, g:Float, b:Float, a:Float):NativeCairoPattern
+	{
+		return wrap(CairoAbi.createPattern(0, null, r, g, b, a, 0, 0));
+	}
+
+	public static function linear(x0:Float, y0:Float, x1:Float, y1:Float):NativeCairoPattern
+	{
+		return wrap(CairoAbi.createPattern(1, null, x0, y0, x1, y1, 0, 0));
+	}
+
+	public static function radial(x0:Float, y0:Float, radius0:Float, x1:Float, y1:Float, radius1:Float):NativeCairoPattern
+	{
+		return wrap(CairoAbi.createPattern(2, null, x0, y0, radius0, x1, y1, radius1));
+	}
+
+	public function addColorStop(offset:Float, r:Float, g:Float, b:Float, a:Float):Void CairoAbi.patternAddStop(handle, offset, r, g, b, a);
+	public function colorStopCount():Int return CairoAbi.patternStopCount(handle);
+	public function getExtend():Int return CairoAbi.patternGetExtend(handle);
+	public function setExtend(value:Int):Void CairoAbi.patternSetExtend(handle, value);
+	public function getFilter():Int return CairoAbi.patternGetFilter(handle);
+	public function setFilter(value:Int):Void CairoAbi.patternSetFilter(handle, value);
+
+	public function getMatrix():Array<Float>
+	{
+		final bytes = Bytes.alloc(6 * 8);
+		@:privateAccess CairoAbi.patternGetMatrix(handle, CairoImageContext.rawBytes(bytes));
+		return [for (index in 0...6) bytes.getDouble(index * 8)];
+	}
+
+	public function setMatrix(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
+	{
+		CairoAbi.patternSetMatrix(handle, a, b, c, d, tx, ty);
+	}
+}
+
 @:build(flighthost.NativeBindingBuild.link("native/cairo", "openfl_cairo"))
 #if cpp
 @:include("openfl_cairo.h")
@@ -222,6 +372,87 @@ private extern class CairoAbi
 {
 	#if hl @:hlNative("openfl_cairo", "create") #else @:native("openfl_cairo_create") #end
 	static function create(width:Int, height:Int):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "create_for_data") #else @:native("openfl_cairo_create_for_data") #end
+	static function createForData(pixels:PixelPointer, offset:Int, length:Int, format:Int, width:Int, height:Int, stride:Int):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "context_for_surface") #else @:native("openfl_cairo_context_for_surface") #end
+	static function contextForSurface(surface:CairoHandle):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "stride_for_width") #else @:native("openfl_cairo_stride_for_width") #end
+	static function strideForWidth(format:Int, width:Int):Int;
+
+	#if hl @:hlNative("openfl_cairo", "flush") #else @:native("openfl_cairo_flush") #end
+	static function flush(context:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "status") #else @:native("openfl_cairo_status") #end
+	static function status(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "get_operator") #else @:native("openfl_cairo_get_operator") #end
+	static function getOperator(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "get_antialias") #else @:native("openfl_cairo_get_antialias") #end
+	static function getAntialias(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "get_fill_rule") #else @:native("openfl_cairo_get_fill_rule") #end
+	static function getFillRule(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "set_fill_rule") #else @:native("openfl_cairo_set_fill_rule") #end
+	static function setFillRule(context:CairoHandle, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_line_cap") #else @:native("openfl_cairo_get_line_cap") #end
+	static function getLineCap(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "set_line_cap") #else @:native("openfl_cairo_set_line_cap") #end
+	static function setLineCap(context:CairoHandle, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_line_join") #else @:native("openfl_cairo_get_line_join") #end
+	static function getLineJoin(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "set_line_join") #else @:native("openfl_cairo_set_line_join") #end
+	static function setLineJoin(context:CairoHandle, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "has_current_point") #else @:native("openfl_cairo_has_current_point") #end
+	static function hasCurrentPoint(context:CairoHandle):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "get_current_point") #else @:native("openfl_cairo_get_current_point") #end
+	static function getCurrentPoint(context:CairoHandle, destination:PixelPointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "rotate") #else @:native("openfl_cairo_rotate") #end
+	static function rotate(context:CairoHandle, amount:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "set_source_surface") #else @:native("openfl_cairo_set_source_surface") #end
+	static function setSourceSurface(context:CairoHandle, source:CairoHandle, x:Float, y:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "create_pattern") #else @:native("openfl_cairo_create_pattern") #end
+	static function createPattern(type:Int, source:CairoHandle, a:Float, b:Float, c:Float, d:Float, e:Float, f:Float):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "set_source_pattern") #else @:native("openfl_cairo_set_source_pattern") #end
+	static function setSourcePattern(context:CairoHandle, pattern:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_add_stop") #else @:native("openfl_cairo_pattern_add_stop") #end
+	static function patternAddStop(pattern:CairoHandle, offset:Float, r:Float, g:Float, b:Float, a:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_stop_count") #else @:native("openfl_cairo_pattern_stop_count") #end
+	static function patternStopCount(pattern:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_get_extend") #else @:native("openfl_cairo_pattern_get_extend") #end
+	static function patternGetExtend(pattern:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_set_extend") #else @:native("openfl_cairo_pattern_set_extend") #end
+	static function patternSetExtend(pattern:CairoHandle, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_get_filter") #else @:native("openfl_cairo_pattern_get_filter") #end
+	static function patternGetFilter(pattern:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_set_filter") #else @:native("openfl_cairo_pattern_set_filter") #end
+	static function patternSetFilter(pattern:CairoHandle, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_get_matrix") #else @:native("openfl_cairo_pattern_get_matrix") #end
+	static function patternGetMatrix(pattern:CairoHandle, destination:PixelPointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "pattern_set_matrix") #else @:native("openfl_cairo_pattern_set_matrix") #end
+	static function patternSetMatrix(pattern:CairoHandle, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void;
 
 	#if hl @:hlNative("openfl_cairo", "close") #else @:native("openfl_cairo_close") #end
 	static function close(context:CairoHandle):Void;
@@ -237,6 +468,12 @@ private extern class CairoAbi
 
 	#if hl @:hlNative("openfl_cairo", "set_matrix") #else @:native("openfl_cairo_set_matrix") #end
 	static function setMatrix(context:CairoHandle, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_matrix") #else @:native("openfl_cairo_get_matrix") #end
+	static function getMatrix(context:CairoHandle, destination:PixelPointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "transform") #else @:native("openfl_cairo_transform") #end
+	static function transform(context:CairoHandle, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void;
 
 	#if hl @:hlNative("openfl_cairo", "identity_matrix") #else @:native("openfl_cairo_identity_matrix") #end
 	static function identityMatrix(context:CairoHandle):Void;

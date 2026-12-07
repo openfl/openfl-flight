@@ -4,6 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef OPENFL_HASHLINK
+#define HL_NAME(name) openfl_cairo_##name
+#include <hl.h>
+#endif
+
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -19,8 +24,12 @@ typedef struct cairo_matrix {
 
 #define CAIRO_FUNCTIONS(X) \
     X(cairo_surface_t *, image_surface_create, (int format, int width, int height)) \
+    X(cairo_surface_t *, image_surface_create_for_data, (unsigned char *pixels, int format, int width, int height, int stride)) \
     X(unsigned char *, image_surface_get_data, (cairo_surface_t *surface)) \
+    X(int, image_surface_get_format, (cairo_surface_t *surface)) \
     X(int, image_surface_get_stride, (cairo_surface_t *surface)) \
+    X(int, format_stride_for_width, (int format, int width)) \
+    X(cairo_surface_t *, surface_reference, (cairo_surface_t *surface)) \
     X(void, surface_destroy, (cairo_surface_t *surface)) \
     X(void, surface_flush, (cairo_surface_t *surface)) \
     X(void, surface_mark_dirty, (cairo_surface_t *surface)) \
@@ -28,10 +37,18 @@ typedef struct cairo_matrix {
     X(cairo_t *, create, (cairo_surface_t *surface)) \
     X(void, destroy, (cairo_t *context)) \
     X(int, status, (cairo_t *context)) \
+    X(int, get_antialias, (cairo_t *context)) \
+    X(int, get_fill_rule, (cairo_t *context)) \
+    X(int, get_line_cap, (cairo_t *context)) \
+    X(int, get_line_join, (cairo_t *context)) \
+    X(int, get_operator, (cairo_t *context)) \
+    X(void, get_matrix, (cairo_t *context, cairo_matrix_t *matrix)) \
     X(void, set_matrix, (cairo_t *context, const cairo_matrix_t *matrix)) \
+    X(void, transform, (cairo_t *context, const cairo_matrix_t *matrix)) \
     X(void, identity_matrix, (cairo_t *context)) \
     X(void, translate, (cairo_t *context, double x, double y)) \
     X(void, scale, (cairo_t *context, double x, double y)) \
+    X(void, rotate, (cairo_t *context, double radians)) \
     X(void, save, (cairo_t *context)) \
     X(void, restore, (cairo_t *context)) \
     X(void, new_path, (cairo_t *context)) \
@@ -47,10 +64,28 @@ typedef struct cairo_matrix {
     X(void, reset_clip, (cairo_t *context)) \
     X(void, set_source_rgba, (cairo_t *context, double red, double green, double blue, double alpha)) \
     X(void, set_source_surface, (cairo_t *context, cairo_surface_t *surface, double x, double y)) \
+    X(void, set_source, (cairo_t *context, cairo_pattern_t *pattern)) \
     X(cairo_pattern_t *, get_source, (cairo_t *context)) \
+    X(cairo_pattern_t *, pattern_create_for_surface, (cairo_surface_t *surface)) \
+    X(cairo_pattern_t *, pattern_create_rgba, (double r, double g, double b, double a)) \
+    X(cairo_pattern_t *, pattern_create_linear, (double x0, double y0, double x1, double y1)) \
+    X(cairo_pattern_t *, pattern_create_radial, (double x0, double y0, double radius0, double x1, double y1, double radius1)) \
+    X(cairo_pattern_t *, pattern_reference, (cairo_pattern_t *pattern)) \
+    X(void, pattern_destroy, (cairo_pattern_t *pattern)) \
+    X(int, pattern_status, (cairo_pattern_t *pattern)) \
+    X(void, pattern_add_color_stop_rgba, (cairo_pattern_t *pattern, double offset, double r, double g, double b, double a)) \
+    X(int, pattern_get_color_stop_count, (cairo_pattern_t *pattern, int *count)) \
+    X(void, pattern_set_extend, (cairo_pattern_t *pattern, int extend)) \
+    X(int, pattern_get_extend, (cairo_pattern_t *pattern)) \
     X(void, pattern_set_filter, (cairo_pattern_t *pattern, int filter)) \
+    X(int, pattern_get_filter, (cairo_pattern_t *pattern)) \
+    X(void, pattern_set_matrix, (cairo_pattern_t *pattern, const cairo_matrix_t *matrix)) \
+    X(void, pattern_get_matrix, (cairo_pattern_t *pattern, cairo_matrix_t *matrix)) \
     X(void, set_operator, (cairo_t *context, int op)) \
     X(void, set_antialias, (cairo_t *context, int antialias)) \
+    X(void, set_fill_rule, (cairo_t *context, int fill_rule)) \
+    X(void, set_line_cap, (cairo_t *context, int line_cap)) \
+    X(void, set_line_join, (cairo_t *context, int line_join)) \
     X(double, get_line_width, (cairo_t *context)) \
     X(void, set_line_width, (cairo_t *context, double width)) \
     X(void, fill, (cairo_t *context)) \
@@ -61,9 +96,13 @@ typedef struct cairo_matrix {
     X(void, paint_with_alpha, (cairo_t *context, double alpha))
 
 typedef struct OpenflCairo {
+#ifdef OPENFL_HASHLINK
+    void (*finalize)(void *);
+#endif
     void *library;
     cairo_t *context;
     cairo_surface_t *surface;
+    cairo_pattern_t *pattern;
     int width, height;
 #define DECLARE_FUNCTION(result, name, arguments) result (*name) arguments;
     CAIRO_FUNCTIONS(DECLARE_FUNCTION)
@@ -99,6 +138,8 @@ void openfl_cairo_close(void *handle)
         image->destroy(image->context);
     if (image->surface)
         image->surface_destroy(image->surface);
+    if (image->pattern)
+        image->pattern_destroy(image->pattern);
     if (image->library) {
 #ifdef _WIN32
         FreeLibrary((HMODULE)image->library);
@@ -106,16 +147,27 @@ void openfl_cairo_close(void *handle)
         dlclose(image->library);
 #endif
     }
+#ifdef OPENFL_HASHLINK
+    image->context = NULL;
+    image->surface = NULL;
+    image->pattern = NULL;
+    image->library = NULL;
+#else
     free(image);
+#endif
 }
 
-void *openfl_cairo_create(int width, int height)
+static OpenflCairo *allocate_image(void)
 {
-    if (width <= 0 || height <= 0 || width > INT32_MAX / 4 / height)
-        return NULL;
+#ifdef OPENFL_HASHLINK
+    OpenflCairo *image = (OpenflCairo *)hl_gc_alloc_finalizer(sizeof(OpenflCairo));
+    if (!image) return NULL;
+    memset(image, 0, sizeof(*image));
+    image->finalize = openfl_cairo_close;
+#else
     OpenflCairo *image = calloc(1, sizeof(*image));
-    if (!image)
-        return NULL;
+    if (!image) return NULL;
+#endif
     image->library = open_library();
     if (!image->library)
         goto failed;
@@ -126,8 +178,15 @@ void *openfl_cairo_create(int width, int height)
     CAIRO_FUNCTIONS(LOAD_FUNCTION)
 #undef LOAD_FUNCTION
 
-    /* cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height). */
-    image->surface = image->image_surface_create(0, width, height);
+    return image;
+
+failed:
+    openfl_cairo_close(image);
+    return NULL;
+}
+
+static OpenflCairo *initialize_context(OpenflCairo *image, int width, int height)
+{
     if (!image->surface || image->surface_status(image->surface) != 0)
         goto failed;
     image->context = image->create(image->surface);
@@ -142,10 +201,131 @@ failed:
     return NULL;
 }
 
+void *openfl_cairo_create(int width, int height)
+{
+    if (width <= 0 || height <= 0 || width > INT32_MAX / 4 / height)
+        return NULL;
+    OpenflCairo *image = allocate_image();
+    if (!image) return NULL;
+    image->surface = image->image_surface_create(0, width, height);
+    return initialize_context(image, width, height);
+}
+
+int openfl_cairo_stride_for_width(int format, int width)
+{
+    OpenflCairo *image = allocate_image();
+    if (!image) return -1;
+    int stride = image->format_stride_for_width(format, width);
+    openfl_cairo_close(image);
+    return stride;
+}
+
+void *openfl_cairo_create_for_data(unsigned char *pixels, int offset, int length, int format, int width, int height, int stride)
+{
+    if (!pixels || offset < 0 || offset > length || width <= 0 || height <= 0 || stride <= 0 || stride > (length - offset) / height)
+        return NULL;
+    OpenflCairo *image = allocate_image();
+    if (!image) return NULL;
+    image->surface = image->image_surface_create_for_data(pixels + offset, format, width, height, stride);
+    return initialize_context(image, width, height);
+}
+
+void *openfl_cairo_context_for_surface(void *handle)
+{
+    OpenflCairo *source = handle;
+    OpenflCairo *image = allocate_image();
+    if (!image) return NULL;
+    image->surface = image->surface_reference(source->surface);
+    return initialize_context(image, source->width, source->height);
+}
+
+void openfl_cairo_flush(void *handle)
+{
+    OpenflCairo *image = handle;
+    image->surface_flush(image->surface);
+}
+
+void openfl_cairo_set_source_surface(void *handle, void *source_handle, double x, double y)
+{
+    OpenflCairo *image = handle;
+    OpenflCairo *source = source_handle;
+    source->surface_mark_dirty(source->surface);
+    image->set_source_surface(image->context, source->surface, x, y);
+}
+
+void *openfl_cairo_create_pattern(int kind, void *source_handle, double a, double b, double c, double d, double e, double f)
+{
+    OpenflCairo *root = allocate_image();
+    if (!root) return NULL;
+
+    OpenflCairo *source = source_handle;
+    switch (kind) {
+        case 0: root->pattern = root->pattern_create_rgba(a, b, c, d); break;
+        case 1: root->pattern = root->pattern_create_linear(a, b, c, d); break;
+        case 2: root->pattern = root->pattern_create_radial(a, b, c, d, e, f); break;
+        case 3: root->pattern = root->pattern_create_for_surface(source->surface); break;
+        case 4: root->pattern = root->pattern_reference(source->get_source(source->context)); break;
+    }
+
+    if (root->pattern && root->pattern_status(root->pattern) == 0) return root;
+    openfl_cairo_close(root);
+    return NULL;
+}
+
+void openfl_cairo_set_source_pattern(void *handle, void *pattern_handle)
+{
+    OpenflCairo *image = handle;
+    OpenflCairo *pattern = pattern_handle;
+    image->set_source(image->context, pattern->pattern);
+}
+
+void openfl_cairo_pattern_add_stop(void *handle, double offset, double r, double g, double b, double a)
+{
+    OpenflCairo *root = handle;
+    root->pattern_add_color_stop_rgba(root->pattern, offset, r, g, b, a);
+}
+
+int openfl_cairo_pattern_stop_count(void *handle)
+{
+    OpenflCairo *root = handle;
+    int count = 0;
+    root->pattern_get_color_stop_count(root->pattern, &count);
+    return count;
+}
+
+#define PATTERN_PROPERTY(name) \
+    int openfl_cairo_pattern_get_##name(void *handle) { \
+        OpenflCairo *root = handle; \
+        return root->pattern_get_##name(root->pattern); \
+    } \
+    void openfl_cairo_pattern_set_##name(void *handle, int value) { \
+        OpenflCairo *root = handle; \
+        root->pattern_set_##name(root->pattern, value); \
+    }
+
+PATTERN_PROPERTY(extend)
+PATTERN_PROPERTY(filter)
+
+void openfl_cairo_pattern_get_matrix(void *handle, unsigned char *destination)
+{
+    OpenflCairo *root = handle;
+    cairo_matrix_t matrix;
+    root->pattern_get_matrix(root->pattern, &matrix);
+    memcpy(destination, &matrix, sizeof(matrix));
+}
+
+void openfl_cairo_pattern_set_matrix(void *handle, double a, double b, double c, double d, double tx, double ty)
+{
+    OpenflCairo *root = handle;
+    cairo_matrix_t matrix = {a, b, c, d, tx, ty};
+    root->pattern_set_matrix(root->pattern, &matrix);
+}
+
 bool openfl_cairo_copy_pixels(void *handle, unsigned char *out, int length)
 {
     OpenflCairo *image = handle;
-    if (!image || !out || length != image->width * image->height * 4)
+    if (!image || !out || image->image_surface_get_format(image->surface) != 0 ||
+        image->width > INT32_MAX / 4 / image->height || length != image->width * image->height * 4)
         return false;
     if (image->status(image->context) != 0)
         return false;
@@ -172,7 +352,8 @@ bool openfl_cairo_copy_pixels(void *handle, unsigned char *out, int length)
 bool openfl_cairo_replace_pixels(void *handle, const unsigned char *pixels, int length)
 {
     OpenflCairo *image = handle;
-    if (!image || !pixels || length != image->width * image->height * 4)
+    if (!image || !pixels || image->image_surface_get_format(image->surface) != 0 ||
+        image->width > INT32_MAX / 4 / image->height || length != image->width * image->height * 4)
         return false;
     if (image->status(image->context) != 0)
         return false;
@@ -233,6 +414,7 @@ void openfl_cairo_set_matrix(void *handle, double a, double b, double c, double 
 DRAW_0(identity_matrix)
 DRAW_2(translate)
 DRAW_2(scale)
+DRAW_1(rotate, double)
 DRAW_0(save)
 DRAW_0(restore)
 DRAW_0(new_path)
@@ -243,6 +425,9 @@ DRAW_0(clip)
 DRAW_0(reset_clip)
 DRAW_1(set_operator, int)
 DRAW_1(set_antialias, int)
+DRAW_1(set_fill_rule, int)
+DRAW_1(set_line_cap, int)
+DRAW_1(set_line_join, int)
 DRAW_1(set_line_width, double)
 DRAW_0(fill)
 DRAW_0(fill_preserve)
@@ -295,19 +480,71 @@ double openfl_cairo_get_line_width(void *handle)
     return image->get_line_width(image->context);
 }
 
-#ifdef OPENFL_HASHLINK
-#define HL_NAME(name) openfl_cairo_##name
-#include <hl.h>
+#define QUERY_0(result, name) \
+    result openfl_cairo_##name(void *handle) { \
+        OpenflCairo *image = handle; \
+        return image->name(image->context); \
+    }
 
+QUERY_0(int, status)
+QUERY_0(int, get_antialias)
+QUERY_0(int, get_fill_rule)
+QUERY_0(int, get_line_cap)
+QUERY_0(int, get_line_join)
+QUERY_0(int, get_operator)
+QUERY_0(bool, has_current_point)
+
+void openfl_cairo_get_current_point(void *handle, unsigned char *destination)
+{
+    OpenflCairo *image = handle;
+    double point[2] = {0, 0};
+    image->get_current_point(image->context, &point[0], &point[1]);
+    memcpy(destination, point, sizeof(point));
+}
+
+void openfl_cairo_get_matrix(void *handle, unsigned char *destination)
+{
+    OpenflCairo *image = handle;
+    cairo_matrix_t matrix;
+    image->get_matrix(image->context, &matrix);
+    memcpy(destination, &matrix, sizeof(matrix));
+}
+
+void openfl_cairo_transform(void *handle, double a, double b, double c, double d, double tx, double ty)
+{
+    OpenflCairo *image = handle;
+    cairo_matrix_t matrix = {a, b, c, d, tx, ty};
+    image->transform(image->context, &matrix);
+}
+
+#ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BYTES, create, _I32 _I32);
+DEFINE_PRIM(_BYTES, create_for_data, _BYTES _I32 _I32 _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_BYTES, context_for_surface, _BYTES);
+DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
+DEFINE_PRIM(_VOID, flush, _BYTES);
+DEFINE_PRIM(_VOID, set_source_surface, _BYTES _BYTES _F64 _F64);
+DEFINE_PRIM(_BYTES, create_pattern, _I32 _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_VOID, set_source_pattern, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, pattern_add_stop, _BYTES _F64 _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_I32, pattern_stop_count, _BYTES);
+DEFINE_PRIM(_I32, pattern_get_extend, _BYTES);
+DEFINE_PRIM(_VOID, pattern_set_extend, _BYTES _I32);
+DEFINE_PRIM(_I32, pattern_get_filter, _BYTES);
+DEFINE_PRIM(_VOID, pattern_set_filter, _BYTES _I32);
+DEFINE_PRIM(_VOID, pattern_get_matrix, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, pattern_set_matrix, _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_BOOL, copy_pixels, _BYTES _BYTES _I32);
 DEFINE_PRIM(_BOOL, replace_pixels, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, paint_image, _BYTES _BYTES _F64 _BOOL);
 DEFINE_PRIM(_VOID, set_matrix, _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_VOID, get_matrix, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, transform, _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, identity_matrix, _BYTES);
 DEFINE_PRIM(_VOID, translate, _BYTES _F64 _F64);
 DEFINE_PRIM(_VOID, scale, _BYTES _F64 _F64);
+DEFINE_PRIM(_VOID, rotate, _BYTES _F64);
 DEFINE_PRIM(_VOID, save, _BYTES);
 DEFINE_PRIM(_VOID, restore, _BYTES);
 DEFINE_PRIM(_VOID, new_path, _BYTES);
@@ -323,6 +560,9 @@ DEFINE_PRIM(_VOID, reset_clip, _BYTES);
 DEFINE_PRIM(_VOID, set_source, _BYTES _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, set_operator, _BYTES _I32);
 DEFINE_PRIM(_VOID, set_antialias, _BYTES _I32);
+DEFINE_PRIM(_VOID, set_fill_rule, _BYTES _I32);
+DEFINE_PRIM(_VOID, set_line_cap, _BYTES _I32);
+DEFINE_PRIM(_VOID, set_line_join, _BYTES _I32);
 DEFINE_PRIM(_F64, get_line_width, _BYTES);
 DEFINE_PRIM(_VOID, set_line_width, _BYTES _F64);
 DEFINE_PRIM(_VOID, fill, _BYTES);
@@ -331,4 +571,12 @@ DEFINE_PRIM(_VOID, stroke, _BYTES);
 DEFINE_PRIM(_VOID, stroke_preserve, _BYTES);
 DEFINE_PRIM(_VOID, paint, _BYTES);
 DEFINE_PRIM(_VOID, paint_with_alpha, _BYTES _F64);
+DEFINE_PRIM(_I32, status, _BYTES);
+DEFINE_PRIM(_I32, get_antialias, _BYTES);
+DEFINE_PRIM(_I32, get_fill_rule, _BYTES);
+DEFINE_PRIM(_I32, get_line_cap, _BYTES);
+DEFINE_PRIM(_I32, get_line_join, _BYTES);
+DEFINE_PRIM(_I32, get_operator, _BYTES);
+DEFINE_PRIM(_BOOL, has_current_point, _BYTES);
+DEFINE_PRIM(_VOID, get_current_point, _BYTES _BYTES);
 #endif

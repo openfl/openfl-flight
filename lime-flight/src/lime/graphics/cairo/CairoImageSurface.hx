@@ -1,0 +1,46 @@
+package lime.graphics.cairo;
+
+#if (hl || cpp)
+import flighthost.CairoImageContext;
+import haxe.io.Bytes;
+import lime.utils.ArrayBufferView;
+import lime.utils.DataPointer;
+
+@:forward
+abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface
+{
+	public var data(get, never):DataPointer;
+	public var format(get, never):CairoFormat;
+	public var height(get, never):Int;
+	public var stride(get, never):Int;
+	public var width(get, never):Int;
+
+	public function new(format:CairoFormat, width:Int, height:Int):CairoSurface
+	{
+		final stride = CairoImageContext.strideForWidth(format, width);
+		if (stride <= 0 || height <= 0 || stride > Std.int(0x7fffffff / height)) throw new haxe.Exception("Invalid Cairo image dimensions or format.");
+		this = create(Bytes.alloc(stride * height), format, width, height, stride);
+	}
+
+	public static function create(data:DataPointer, format:CairoFormat, width:Int, height:Int, stride:Int):CairoSurface
+	{
+		if (data == null || data.bytes == null) throw new haxe.Exception("A Cairo image surface requires a pixel buffer.");
+		final context = new CairoImageContext(width, height, data.bytes, format, data.offset, stride);
+		return new CairoSurface({context: context, data: data, format: format, stride: stride});
+	}
+
+	public static function fromImage(image:Image):CairoSurface
+	{
+		if (image == null || image.data == null) return null;
+		final stride = image.buffer.stride;
+		final data:DataPointer = (image.data : ArrayBufferView);
+		return create(data + image.offsetY * stride + image.offsetX * 4, CairoFormat.ARGB32, image.width, image.height, stride);
+	}
+
+	private inline function get_data():DataPointer return (cast this:CairoSurface.ImageSurfaceStorage).data;
+	private inline function get_format():CairoFormat return (cast this:CairoSurface.ImageSurfaceStorage).format;
+	private inline function get_height():Int return (cast this:CairoSurface.ImageSurfaceStorage).context.height;
+	private inline function get_stride():Int return (cast this:CairoSurface.ImageSurfaceStorage).stride;
+	private inline function get_width():Int return (cast this:CairoSurface.ImageSurfaceStorage).context.width;
+}
+#end

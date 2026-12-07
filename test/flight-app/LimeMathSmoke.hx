@@ -3,6 +3,7 @@ import lime.math.ARGB;
 import lime.math.BGRA;
 import lime.math.ColorMatrix;
 import lime.math.Matrix3;
+import lime.math.Matrix4;
 import lime.math.RGBA;
 import lime.math.Vector2;
 import lime.math.Vector4;
@@ -15,6 +16,7 @@ class LimeMathSmoke
 	{
 		checkPackedColors();
 		checkMatrices();
+		checkMatrix4();
 		checkVectors();
 		trace("PASS Lime packed colors, matrices, and vectors");
 	}
@@ -70,6 +72,29 @@ class LimeMathSmoke
 		final cross = new Vector4();
 		require(new Vector4(1, 0, 0, 7).crossProduct(new Vector4(0, 1, 0, 8), cross) == cross, "cross product returns supplied vector");
 		require(cross.x == 0 && cross.y == 0 && cross.z == 1 && cross.w == 1, "cross product components");
+	}
+
+	static function checkMatrix4():Void
+	{
+		final source = new Float32Array(20);
+		final offset = source.subarray(2, 18);
+		final matrix = new Matrix4(offset);
+		matrix.identity();
+		matrix.appendTranslation(3, 5, 7);
+		matrix.appendScale(2, 3, 4);
+		require(source[14] == 6 && source[15] == 15 && source[16] == 28, "Matrix4 column-major storage and append order");
+		final input = new Vector4(1, 2, 3);
+		final transformed = matrix.transformVector(input);
+		require(transformed.x == 8 && transformed.y == 21 && transformed.z == 40, "Matrix4 vector transform");
+		final inverse = matrix.clone();
+		require(inverse.invert(), "Matrix4 invertible affine transform");
+		final restored = inverse.transformVector(transformed);
+		require(Math.abs(restored.x - input.x) < 0.00001 && Math.abs(restored.y - input.y) < 0.00001
+			&& Math.abs(restored.z - input.z) < 0.00001, "Matrix4 inverse vector transform");
+		final singular = new Matrix4(new Float32Array(16));
+		singular.appendTranslation(3, 5, 7);
+		require(!singular.invert() && singular.position.x == 3 && singular.position.y == 5 && singular.position.z == 7,
+			"Matrix4 singular inverse preserves the input");
 	}
 
 	static function require(condition:Bool, description:String):Void

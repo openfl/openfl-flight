@@ -8,15 +8,22 @@ extern "C" {
 #endif
 
 void *openfl_cairo_create(int width, int height);
+void *openfl_cairo_create_for_data(unsigned char *pixels, int offset, int length, int format, int width, int height, int stride);
+void *openfl_cairo_context_for_surface(void *context);
+int openfl_cairo_stride_for_width(int format, int width);
 void openfl_cairo_close(void *context);
+void openfl_cairo_flush(void *context);
 bool openfl_cairo_copy_pixels(void *context, unsigned char *out, int length);
 bool openfl_cairo_replace_pixels(void *context, const unsigned char *pixels, int length);
 void openfl_cairo_paint_image(void *context, void *image, double alpha, bool smoothing);
 
 void openfl_cairo_set_matrix(void *context, double a, double b, double c, double d, double tx, double ty);
+void openfl_cairo_get_matrix(void *context, unsigned char *destination);
+void openfl_cairo_transform(void *context, double a, double b, double c, double d, double tx, double ty);
 void openfl_cairo_identity_matrix(void *context);
 void openfl_cairo_translate(void *context, double x, double y);
 void openfl_cairo_scale(void *context, double x, double y);
+void openfl_cairo_rotate(void *context, double radians);
 void openfl_cairo_save(void *context);
 void openfl_cairo_restore(void *context);
 
@@ -32,8 +39,30 @@ void openfl_cairo_clip(void *context);
 void openfl_cairo_reset_clip(void *context);
 
 void openfl_cairo_set_source(void *context, double red, double green, double blue, double alpha);
+void openfl_cairo_set_source_surface(void *context, void *source, double x, double y);
+void *openfl_cairo_create_pattern(int kind, void *source, double a, double b, double c, double d, double e, double f);
+void openfl_cairo_set_source_pattern(void *context, void *pattern);
+void openfl_cairo_pattern_add_stop(void *pattern, double offset, double r, double g, double b, double a);
+int openfl_cairo_pattern_stop_count(void *pattern);
+int openfl_cairo_pattern_get_extend(void *pattern);
+void openfl_cairo_pattern_set_extend(void *pattern, int value);
+int openfl_cairo_pattern_get_filter(void *pattern);
+void openfl_cairo_pattern_set_filter(void *pattern, int value);
+void openfl_cairo_pattern_get_matrix(void *pattern, unsigned char *destination);
+void openfl_cairo_pattern_set_matrix(void *pattern, double a, double b, double c, double d, double tx, double ty);
 void openfl_cairo_set_operator(void *context, int op);
+int openfl_cairo_get_operator(void *context);
 void openfl_cairo_set_antialias(void *context, int antialias);
+int openfl_cairo_get_antialias(void *context);
+void openfl_cairo_set_fill_rule(void *context, int fill_rule);
+int openfl_cairo_get_fill_rule(void *context);
+void openfl_cairo_set_line_cap(void *context, int line_cap);
+int openfl_cairo_get_line_cap(void *context);
+void openfl_cairo_set_line_join(void *context, int line_join);
+int openfl_cairo_get_line_join(void *context);
+int openfl_cairo_status(void *context);
+bool openfl_cairo_has_current_point(void *context);
+void openfl_cairo_get_current_point(void *context, unsigned char *destination);
 double openfl_cairo_get_line_width(void *context);
 void openfl_cairo_set_line_width(void *context, double width);
 void openfl_cairo_fill(void *context);

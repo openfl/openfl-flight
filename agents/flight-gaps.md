@@ -445,6 +445,23 @@ audit moved from 248 to 1,088 of 1,986 JavaScript declarations and from
 248 to 252 of 3,594 hxcpp declarations. Native GLES profiles, GL object
 ownership, more native commands and extension declarations remain open.
 
+Lime Cairo image surfaces, drawing contexts and patterns use the same
+[native Cairo loader](../native/cairo/openfl_cairo.c) as the OpenFL renderer.
+Image surfaces retain the original typed-array bytes. Drawing contexts and
+surface patterns retain those bytes for as long as Cairo can use them.
+[LimeCairoSmoke](../test/flight-app/LimeCairoSmoke.hx) checks shared writes,
+independent context state, clipping, transforms, compositing and gradients.
+The candidate also draws through a surface created from another surface's
+data pointer. The pinned HashLink library faults on that case.
+The remaining Cairo APIs include font and glyph bindings, groups and masks.
+
+`Matrix4` carries Lime's mutable Float32Array view and column-major math.
+[LimeMathSmoke](../test/flight-app/LimeMathSmoke.hx) compares offset views,
+append order, vector transforms and singular inverses with Lime 8.3.2. With
+these Cairo and Matrix4 additions, the pinned counts moved from 1,088 to
+1,255 of 1,986 JavaScript declarations and from 252 to 480 of 3,594 hxcpp
+declarations.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage
