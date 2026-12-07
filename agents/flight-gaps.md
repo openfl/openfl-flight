@@ -1345,6 +1345,11 @@ adapter does not add a new method for it.
   Each facade loads the bytes through its existing APIs. The native synchronous
   path uses the Haxe filesystem.
 
+- **Lime asset bundles and cache**: `AssetBundle` uses Haxe ZIP reading and
+  raw DEFLATE to extract its stored and compressed entries. The native facade
+  preserves Lime's null value for empty compressed entries. `AssetCache` and
+  `AssetType` preserve Lime's typed cache, prefix clearing and build version.
+
 - **SWF-specific loader metadata and sandboxes**: The portable image loader
   matches 9.5.2 in leaving SWF sandbox relationships unsupported and using
   defaults for image loads. The executable OpenFL 9.5.2 npm runtime
