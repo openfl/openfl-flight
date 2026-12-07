@@ -32,5 +32,24 @@ class SystemPaths
 		sys.FileSystem.createDirectory(directory);
 		return directory;
 	}
+
+	public static function fontsDirectory():String
+	{
+		#if android
+		return "/system/fonts/";
+		#elseif (ios || tvos)
+		return "/System/Library/Fonts/";
+		#else
+		return switch (Sys.systemName())
+		{
+			case "Windows":
+				final root = Sys.getEnv("WINDIR") ?? Sys.getEnv("SystemRoot");
+				root == null ? null : Path.removeTrailingSlashes(root) + "\\Fonts\\";
+			case "Mac": "/Library/Fonts/";
+			case "Linux", "BSD": "/usr/share/fonts/truetype/";
+			default: null;
+		};
+		#end
+	}
 }
 #end

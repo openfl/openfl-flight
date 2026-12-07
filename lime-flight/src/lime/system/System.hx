@@ -12,6 +12,7 @@ class System
 	public static var desktopDirectory(get, never):String;
 	public static var documentsDirectory(get, never):String;
 	public static var endianness(get, never):Endian;
+	public static var fontsDirectory(get, never):String;
 	public static var userDirectory(get, never):String;
 
 	private static final started = haxe.Timer.stamp();
@@ -23,6 +24,27 @@ class System
 		return Std.int(js.Browser.window.performance.now());
 		#else
 		return Std.int((haxe.Timer.stamp() - started) * 1000);
+		#end
+	}
+
+	public static function openFile(path:String):Void
+	{
+		openURL(path);
+	}
+
+	public static function openURL(url:String, target:String = "_blank"):Void
+	{
+		if (url == null) return;
+		#if (js && html5)
+		js.Browser.window.open(url, target);
+		#elseif (openfl_flight_desktop_window && (hl || cpp))
+		flighthost.FlightDesktopWindowGeometry.openURL(url);
+		#elseif (sys && linux)
+		Sys.command("/usr/bin/xdg-open", [url]);
+		#elseif (sys && mac)
+		Sys.command("/usr/bin/open", [url]);
+		#elseif (sys && windows)
+		Sys.command("start", ["", url]);
 		#end
 	}
 
@@ -55,6 +77,9 @@ class System
 		}
 		return nativeEndianness;
 	}
+
+	private static function get_fontsDirectory():String
+		return #if sys flighthost.SystemPaths.fontsDirectory() #else null #end;
 
 	private static function get_userDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory()) #else null #end;
