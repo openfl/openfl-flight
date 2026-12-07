@@ -16,6 +16,9 @@ import flight.CompressionFraming;
 #end
 import lime.app.Future;
 import lime.app.Promise;
+#if ((js && html5 && flight_esm) || hl || cpp)
+import lime.net.HTTPRequest;
+#end
 
 @:access(haxe.io.Bytes)
 @:forward()
@@ -150,7 +153,10 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 
 	public static function loadFromFile(path:String):Future<Bytes>
 	{
-		#if (js && html5)
+		if (path == null) return cast Future.withError("The URI must not be null");
+		#if (js && html5 && flight_esm)
+		return new HTTPRequest<Bytes>().load(path);
+		#elseif (js && html5)
 		final promise = new Promise<Bytes>();
 		js.Browser.window.fetch(path).then(response -> {
 			if (!response.ok) throw new haxe.Exception('HTTP ${response.status}');
@@ -164,12 +170,55 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		});
 		return promise.future;
 		#elseif sys
-		return new Future(() -> fromBytes(sys.io.File.getBytes(path)), true);
+		#if (hl || cpp)
+		if (~/^https?:\/\//i.match(path)) return new HTTPRequest<Bytes>().load(path);
+		#end
+		final separator = path.indexOf("?");
+		var localPath = separator < 0 ? path : path.substring(0, separator);
+		#if !windows
+		if (StringTools.startsWith(localPath, "~/")) localPath = haxe.io.Path.join([flighthost.SystemPaths.specialDirectory(), localPath.substr(2)]);
+		#end
+		final promise = new Promise<Bytes>();
+		new Future(() -> fromFile(localPath), true).onComplete(bytes -> {
+			if (bytes == null)
+			{
+				promise.error("Cannot load file: " + localPath);
+				return;
+			}
+			promise.progress(bytes.length, bytes.length);
+			promise.complete(bytes);
+		}).onError(promise.error);
+		return promise.future;
 		#else
-		return Future.withError("This target has no file transport.");
+		return cast Future.withError("This target has no file transport.");
 		#end
 	}
 
 	public static function ofData(b:BytesData):Bytes return fromBytes(HaxeBytes.ofData(b));
 	public static function ofString(s:String):Bytes return fromBytes(HaxeBytes.ofString(s));
+
+	#if (lime_cffi && (hl || cpp) && !macro)
+	public static function __fromNativePointer(data:Dynamic, length:Int):Bytes
+	{
+		final result = alloc(length);
+		if (data == null || length == 0) return result;
+		final backing = Std.downcast(data, lime.utils.BytePointer.BytePointerData);
+		if (backing != null)
+		{
+			result.blit(0, backing.bytes, backing.offset, length);
+			return result;
+		}
+
+		final address:Float = data;
+		if (address == 0) return result;
+		#if hl
+		final pointer = hl.Bytes.fromAddress(haxe.Int64.fromFloat(address));
+		result.getData().bytes.blit(0, pointer, 0, length);
+		#else
+		final destination = cpp.Pointer.ofArray(result.getData()).raw;
+		untyped __cpp__("memcpy({0}, reinterpret_cast<const void *>(static_cast<uintptr_t>({1})), {2})", destination, address, length);
+		#end
+		return result;
+	}
+	#end
 }

@@ -41,7 +41,7 @@ class LimeAssetManifestProbe
 		sys.io.File.saveContent(directory + "/library.json", serialized);
 		check(AssetManifest.fromFile(directory + "/"), directory + "/inner");
 		final app = new Application();
-		final pending = AssetManifest.loadFromFile(directory, "explicit");
+		final pending = AssetManifest.loadFromFile(directory + "?revision=1", "explicit");
 		pending.onError(error -> throw Std.string(error));
 		final deadline = haxe.Timer.stamp() + 3;
 		while (!pending.isComplete && haxe.Timer.stamp() < deadline)

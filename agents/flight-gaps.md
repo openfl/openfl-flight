@@ -1363,6 +1363,11 @@ adapter does not add a new method for it.
   Gzip wraps Flight's raw DEFLATE output and validates the header and trailer
   with Haxe's CRC-32 and raw inflater. Eval uses Haxe for DEFLATE and zlib.
 
+- **Lime byte loading**: Browser and native HTTP reads use the Lime request
+  facade over the shared Flight transports. Native file loading strips query
+  parameters and expands home-relative paths before reading. Native pointer
+  copies support the Lime address form and the Flight byte-backed pointer.
+
 - **SWF-specific loader metadata and sandboxes**: The portable image loader
   matches 9.5.2 in leaving SWF sandbox relationships unsupported and using
   defaults for image loads. The executable OpenFL 9.5.2 npm runtime
