@@ -1430,8 +1430,8 @@ adapter does not add a new method for it.
 - **Standalone Lime desktop windows**: `Application.createWindow` and `exec`
   use the same physical Flight windows, input queues and SDL services as the
   coupled OpenFL path. The SDL path selects each window's GL context before
-  dispatching render callbacks and presents afterward. The current Winit SDK
-  owns one event loop per process and exposes a custom context. Standalone
+  dispatching render callbacks and presents afterward. Winit shares its event
+  loop across the native windows and exposes a custom context. Standalone
   Cairo presentation, native IME rectangles and HiDPI window scaling remain open.
 
 - **Lime system identity**: Desktop platform and device metadata use the OS
