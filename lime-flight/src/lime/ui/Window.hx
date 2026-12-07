@@ -14,6 +14,12 @@ class Window
 {
 	public var application(default, null):Application;
 	public var context(default, null):RenderContext;
+	public var frameRate(get, set):Float;
+	public var hidden(get, null):Bool;
+	public var id(default, null):Int;
+	public var parameters:Dynamic;
+	public var title(get, set):String;
+	public var visible(get, set):Bool;
 	public var width(get, set):Int;
 	public var height(get, set):Int;
 	public var scale(get, null):Float;
@@ -52,6 +58,7 @@ class Window
 	public var onTextInput(default, null) = new Event<String->Void>();
 
 	private final host:WindowHost;
+	private static var nextId = #if (js && html5) 0 #else 1 #end;
 	private var requestingClose = false;
 	private final touches = new Map<String, Touch>();
 	private final touchPool:Array<Touch> = [];
@@ -65,6 +72,8 @@ class Window
 	{
 		this.application = application;
 		this.host = host;
+		id = nextId++;
+		parameters = host.parameters;
 		context = host.operations.context();
 		host.events.subscribeFocus(focused -> {
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
@@ -192,7 +201,36 @@ class Window
 	}
 
 	public function resize(width:Int, height:Int):Void host.operations.resize(width, height);
+	public function toString():String return "[object Window]";
 
+	private function get_frameRate():Float
+	{
+		#if (js && html5)
+		final active = application.window ?? this;
+		final rate = active.host.operations.getFrameRate();
+		if (rate <= 0) return 60;
+		return rate == 1 ? 0 : Math.min(rate, 60);
+		#else
+		return host.operations.getFrameRate();
+		#end
+	}
+
+	private function set_frameRate(value:Float):Float
+	{
+		#if (js && html5)
+		// Lime uses the browser cadence at 60 and one update per second at zero.
+		if (application.window == this) host.operations.setFrameRate(value >= 60 ? 0 : value > 0 ? value : 1);
+		return value;
+		#else
+		return host.operations.setFrameRate(value);
+		#end
+	}
+
+	private inline function get_hidden():Bool return !host.operations.getVisible();
+	private inline function get_title():String return host.operations.getTitle();
+	private inline function set_title(value:String):String return host.operations.setTitle(value);
+	private inline function get_visible():Bool return host.operations.getVisible();
+	private inline function set_visible(value:Bool):Bool return host.operations.setVisible(value);
 	private inline function get_width():Int return host.operations.measure().width;
 	private inline function get_height():Int return host.operations.measure().height;
 	private inline function get_scale():Float return host.operations.measure().scale;

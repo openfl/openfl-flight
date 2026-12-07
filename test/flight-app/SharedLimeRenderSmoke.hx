@@ -12,7 +12,8 @@ class SharedLimeRenderSmoke
 		if (lime.updates != 1 || removed.updates != 1) throw "The registered application missed its update.";
 
 		final app = new openfl.display.Application();
-		final window = app.createWindow({width: 160, height: 100
+		final parameters = {fixture: "shared render"};
+		final window = app.createWindow({width: 160, height: 100, parameters: parameters
 			#if !html5
 			, storageRoot: Sys.args()[0], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 			#end
@@ -20,6 +21,24 @@ class SharedLimeRenderSmoke
 		final shared = lime.window;
 		final context = shared.context;
 		if (context == null || context != window.context) throw "The facades did not share their original render context.";
+		if (shared.id < 0 || shared.parameters != parameters || shared.toString() != "[object Window]")
+			throw "The Lime window lost its identity or creation parameters.";
+		shared.title = "Lime title";
+		if (window.title != "Lime title") throw "The Lime title did not reach the host.";
+		window.title = "Shared title";
+		if (shared.title != "Shared title") throw "Lime did not observe the updated host title.";
+		shared.visible = false;
+		if (!shared.hidden || window.visible) throw "The shared window did not hide.";
+		window.visible = true;
+		if (shared.hidden || !shared.visible) throw "Lime did not observe its window becoming visible.";
+		shared.frameRate = 30;
+		if (window.frameRate != 30 || shared.frameRate != 30) throw "The frame rate did not reach the host.";
+		#if html5
+		shared.frameRate = 0;
+		if (window.frameRate != 1 || shared.frameRate != 0) throw "Expected Lime's one-second frame interval.";
+		shared.frameRate = 120;
+		if (window.frameRate != 0 || shared.frameRate != 60) throw "Expected the browser's native animation cadence.";
+		#end
 		var renders = 0;
 		var lost = false;
 		var restored = false;
@@ -62,8 +81,8 @@ class SharedLimeRenderSmoke
 			window.close();
 			#end
 		});
+		if (lime.exec() != 0) throw "The shared application returned an unexpected exit code.";
 		#if !html5
-		app.exec();
 		if (lime.exits != 1) throw "The desktop loop exited without delivering Lime's exit hook.";
 		#end
 	}

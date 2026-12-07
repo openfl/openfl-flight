@@ -76,6 +76,13 @@ class Application extends Module
 		modules.push(module);
 	}
 
+	/** Executes the host loop for the attached application. Browser windows already schedule frames on creation. **/
+	public function exec():Int
+	{
+		current = this;
+		return __window == null ? 0 : __window.host.operations.exec();
+	}
+
 	public function removeModule(module:IModule):Void
 	{
 		if (module == null) return;

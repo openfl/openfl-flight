@@ -60,8 +60,15 @@ typedef WindowOperations =
 {
 	final measure:Void->WindowMetrics;
 	final context:Void->RenderContext;
+	final getFrameRate:Void->Float;
+	final setFrameRate:Float->Float;
+	final getTitle:Void->String;
+	final setTitle:String->String;
+	final getVisible:Void->Bool;
+	final setVisible:Bool->Bool;
 	final resize:(Int, Int)->Void;
 	final close:Void->Void;
+	final exec:Void->Int;
 	final textInputEnabled:Void->Bool;
 	final setTextInputEnabled:Bool->Bool;
 	@:optional final setTextInputRect:TextInputRectangle->Void;
@@ -73,6 +80,7 @@ typedef WindowOperations =
 class WindowHost
 {
 	private static var opened:HostSignal<{window:WindowHost, meta:Map<String, String>}>;
+	public final parameters:Dynamic;
 	public final operations:WindowOperations;
 	public final events:WindowEvents;
 	public final resized = new HostSignal<WindowMetrics>();
@@ -95,10 +103,11 @@ class WindowHost
 		if (opened != null) opened.dispatch({window: this, meta: meta});
 	}
 
-	public function new(events:WindowEvents, operations:WindowOperations)
+	public function new(events:WindowEvents, operations:WindowOperations, ?parameters:Dynamic)
 	{
 		this.events = events;
 		this.operations = operations;
+		this.parameters = parameters;
 		events.subscribeClose(() -> {
 			resized.clear();
 			update.clear();

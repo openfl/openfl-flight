@@ -987,15 +987,22 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final host = new flighthost.WindowHost(events, {
 			measure: __windowMetrics,
 			context: () -> context,
+			getFrameRate: () -> frameRate,
+			setFrameRate: set_frameRate,
+			getTitle: () -> title,
+			setTitle: set_title,
+			getVisible: () -> visible,
+			setVisible: set_visible,
 			resize: resize,
 			close: close,
+			exec: #if openfl_flight_native_host application.exec #else () -> 0 #end,
 			textInputEnabled: () -> textInputEnabled,
 			setTextInputEnabled: value -> textInputEnabled = value,
 			#if openfl_flight_web
 			setTextInputRect: bounds -> __webWindow.input.setTextInputRect(bounds),
 			#end
 			exitCode: #if openfl_flight_native_host () -> application.__desktopExitCode ?? 0 #else () -> 0 #end
-		});
+		}, Reflect.field(__attributes, "parameters"));
 		host.keyboard.subscribe(key -> {
 			if (key.down) keyDown.dispatch(key.code, key.modifier) else keyUp.dispatch(key.code, key.modifier);
 		});
