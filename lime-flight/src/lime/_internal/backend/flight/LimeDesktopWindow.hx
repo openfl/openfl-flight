@@ -153,6 +153,7 @@ class LimeDesktopWindow
 	{
 		if (closing) return;
 		closing = true;
+		renderContext?.closeNativeGL();
 		try desktop?.destroy() catch (error:haxe.Exception)
 		{
 			closing = false;

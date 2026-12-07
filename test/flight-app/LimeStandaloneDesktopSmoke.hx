@@ -13,6 +13,10 @@ class LimeStandaloneDesktopSmoke
 		var resized = false;
 		var moved = false;
 		var timerFired = false;
+		#if !lime_window_reference
+		var nativeGl:flighthost.NativeGLCommands = null;
+		var bufferName = 0;
+		#end
 		app.meta.set("file", "LimeStandaloneDesktopSmoke");
 		app.onCreateWindow.add(_ -> creates++);
 		final first = app.createWindow({title: "Lime standalone desktop", width: 140, height: 96, resizable: true});
@@ -36,6 +40,13 @@ class LimeStandaloneDesktopSmoke
 			if (multiple && (context.type != RenderContextType.OPENGL || context.gl == null))
 				throw "Lime did not select the SDL GL context.";
 			if (!multiple && context.type != RenderContextType.CUSTOM) throw "Lime lost the Winit context.";
+			if (multiple && nativeGl == null)
+			{
+				nativeGl = context.gl;
+				final buffer = nativeGl.createObject(BUFFER);
+				bufferName = nativeGl.objectName(BUFFER, buffer);
+				if (bufferName == 0) throw "The window could not allocate a native GL buffer.";
+			}
 			#end
 			renders++;
 		});
@@ -63,5 +74,9 @@ class LimeStandaloneDesktopSmoke
 			first.close();
 		});
 		if (app.exec() != 0 || app.windows.length != 0) throw "The Lime app did not exit after the last window closed.";
+		#if !lime_window_reference
+		if (multiple && nativeGl.rememberObject(BUFFER, bufferName) != null)
+			throw "The window's GL object registry survived native teardown.";
+		#end
 	}
 }
