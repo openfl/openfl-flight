@@ -1434,6 +1434,11 @@ adapter does not add a new method for it.
   owns one event loop per process and exposes a custom context. Standalone
   Cairo presentation, native IME rectangles and HiDPI window scaling remain open.
 
+- **Lime system identity**: Desktop platform and device metadata use the OS
+  facilities behind the pinned Lime fields. Linux reads the distribution's
+  `os-release` data when `lsb_release` is unavailable. Pinned Lime returns
+  null in that case. The Linux device fields retain Lime's DMI file mapping.
+
 - **Lime asset libraries and preloading**: Lime's asset registry, standard and
   packed libraries, and preloader retain the 8.3.2 asset lookup, progress and
   loading contracts. Text loading uses the existing Lime Bytes transport.

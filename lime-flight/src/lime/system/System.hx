@@ -11,9 +11,14 @@ class System
 	public static var applicationDirectory(get, never):String;
 	public static var applicationStorageDirectory(get, never):String;
 	public static var desktopDirectory(get, never):String;
+	public static var deviceModel(get, never):String;
+	public static var deviceVendor(get, never):String;
 	public static var documentsDirectory(get, never):String;
 	public static var endianness(get, never):Endian;
 	public static var fontsDirectory(get, never):String;
+	public static var platformLabel(get, never):String;
+	public static var platformName(get, never):String;
+	public static var platformVersion(get, never):String;
 	public static var userDirectory(get, never):String;
 
 	private static final started = haxe.Timer.stamp();
@@ -74,6 +79,12 @@ class System
 	private static function get_desktopDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory("Desktop")) #else null #end;
 
+	private static function get_deviceModel():String
+		return #if (sys && !(android || ios || tvos)) flighthost.SystemIdentity.deviceModel() #else null #end;
+
+	private static function get_deviceVendor():String
+		return #if (ios || tvos) "Apple" #elseif (sys && !android) flighthost.SystemIdentity.deviceVendor() #else null #end;
+
 	private static function get_documentsDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory("Documents")) #else null #end;
 
@@ -97,6 +108,27 @@ class System
 
 	private static function get_fontsDirectory():String
 		return #if sys flighthost.SystemPaths.fontsDirectory() #else null #end;
+
+	private static function get_platformLabel():String
+	{
+		#if (sys && !(android || ios || tvos))
+		return flighthost.SystemIdentity.platformLabel();
+		#else
+		final name = platformName;
+		final version = platformVersion;
+		return name != null && version != null ? name + " " + version : name;
+		#end
+	}
+
+	private static function get_platformName():String
+	{
+		return #if android "Android" #elseif ios "iOS" #elseif tvos "tvOS" #elseif air "AIR" #elseif flash "Flash Player"
+			#elseif nodejs "Node.js" #elseif js "HTML5" #elseif sys flighthost.SystemIdentity.platformName() #else null #end;
+	}
+
+	private static function get_platformVersion():String
+		return #if flash flash.system.Capabilities.version #elseif (sys && !(android || ios || tvos)) flighthost.SystemIdentity.platformVersion()
+			#else null #end;
 
 	private static function get_userDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory()) #else null #end;

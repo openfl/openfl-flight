@@ -7,6 +7,18 @@ class LimeSystemPathsProbe
 		#if sys
 		if (Sys.systemName() == "Linux" && System.fontsDirectory != "/usr/share/fonts/truetype/")
 			throw "Lime reports a different Linux fonts directory.";
+		if (Sys.systemName() == "Linux")
+		{
+			if (System.deviceModel != readText("/sys/devices/virtual/dmi/id/sys_vendor")
+				|| System.deviceVendor != readText("/sys/devices/virtual/dmi/id/product_name"))
+				throw "Lime changed the Linux device identity field mapping.";
+			if (Sys.getEnv("LIME_SYSTEM_LSB_FIXTURE") == "1"
+				&& (System.platformName != "Flight Test" || System.platformLabel != "Flight Test 1.2" || System.platformVersion != "1.2"))
+				throw "Lime did not return the distributor identity.";
+			if (Sys.getEnv("LIME_SYSTEM_OS_RELEASE_FIXTURE") == "1"
+				&& (System.platformName == null || System.platformLabel == null || System.platformVersion == null))
+				throw "Lime did not read the available os-release fields.";
+		}
 		final log = Sys.getEnv("LIME_SYSTEM_OPEN_LOG");
 		if (log != null)
 		{
@@ -32,11 +44,23 @@ class LimeSystemPathsProbe
 		untyped browser.open = original;
 		if (System.fontsDirectory != null || calls.join(",") != "asset.txt _blank,asset.txt _self")
 			throw "Lime did not preserve the browser URL or target.";
+		if (System.platformName != "HTML5" || System.platformLabel != "HTML5" || System.platformVersion != null)
+			throw "Lime did not return the expected HTML5 platform identity.";
 		untyped console.log("PASS Lime system browser file and URL opening");
 		#end
 	}
 
 	#if sys
+	private static function readText(path:String):String
+	{
+		try
+		{
+			final value = StringTools.trim(sys.io.File.getContent(path));
+			return value == "" ? null : value;
+		}
+		catch (_:haxe.Exception) return null;
+	}
+
 	private static function waitForOpener(log:String, expected:String):Void
 	{
 		final deadline = Sys.time() + 2;
