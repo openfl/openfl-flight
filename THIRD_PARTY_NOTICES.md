@@ -43,8 +43,8 @@ enum, controller axis and button values, joystick hat position, browser
 haptic timing, standard browser controller mapping, Howler and Web Audio
 declarations, and the media context selection, HTML5 and Flash audio wrappers,
 and OpenAL lifecycle, source, listener, filter and effect declarations also come from that release.
-The Lime locale parsing, locale equality and endianness detection follow the
-same release.
+Lime locale parsing, locale equality, endianness detection, logging and the
+ThreadPool, WorkOutput and HTML5Thread sources follow the same release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors

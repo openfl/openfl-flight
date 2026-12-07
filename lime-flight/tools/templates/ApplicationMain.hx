@@ -5,6 +5,9 @@ class ApplicationMain
 {
 	static function main():Void
 	{
+		#if (html5 && lime_threads)
+		if (js.Syntax.code("typeof window === 'undefined'")) return;
+		#end
 		final application = new Application();
 		final metadata = new Map<String, String>();
 		::foreach metadata::metadata.set(::key::, ::value::);

@@ -119,6 +119,15 @@ same ingress makes its payload available to each facade. The desktop wheel
 signal reports `UNKNOWN` units as Lime 8.3.2 does. Browser dragging outside
 the canvas still needs parity verification.
 
+The Lime scheduler carries the 8.3.2 `ThreadPool` and `WorkOutput` code.
+Its update listener uses the shared application's frame signal. `Log` and
+`LogLevel` retain the pinned logging behavior. The HTML5 thread adapter
+uses the current module URL and module workers for Flight ESM builds. The
+CLI starts the application on the page and leaves the worker entry to the
+thread adapter. The guarded Lime 8.3.2 reference and Flight both hit a null
+work-output error when threaded jobs run on Haxe eval. The normal eval build
+uses the single-threaded scheduler.
+
 ## Lime CLI on Flight
 
 The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,
