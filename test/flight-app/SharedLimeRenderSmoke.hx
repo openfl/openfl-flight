@@ -4,6 +4,8 @@ import lime.graphics.WebGL2RenderContext;
 import lime.graphics.WebGLRenderContext;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLProgram;
+import lime.graphics.opengl.ext.ANGLE_instanced_arrays;
+import lime.graphics.opengl.ext.OES_vertex_array_object;
 import lime.graphics.opengl.ext.WEBGL_lose_context;
 import lime.utils.UInt8Array;
 #elseif openfl_flight_native_host
@@ -56,6 +58,7 @@ class SharedLimeRenderSmoke
 
 		#if html5
 		checkWebGL(context);
+		checkWebGL1Extensions();
 		final loss:WEBGL_lose_context = GL.getExtension("WEBGL_lose_context");
 		if (loss == null) throw "WEBGL_lose_context is required by this probe.";
 		shared.onRenderContextLost.add(() -> {
@@ -138,6 +141,22 @@ class SharedLimeRenderSmoke
 			"void main(){ gl_FragColor = vec4(0.2, 0.4, 0.6, 1.0); }");
 		if (!GL.getProgramParameter(program, GL.LINK_STATUS)) throw "Lime GL could not link a shader program.";
 		GL.deleteProgram(program);
+	}
+
+	private static function checkWebGL1Extensions():Void
+	{
+		final native = js.Browser.document.createCanvasElement().getContextWebGL();
+		final context:WebGL2RenderContext = cast native;
+		final arrays:OES_vertex_array_object = context.getExtension("OES_vertex_array_object");
+		final instancing:ANGLE_instanced_arrays = context.getExtension("ANGLE_instanced_arrays");
+		if (arrays == null || instancing == null) throw "WebGL 1 did not expose its vertex array and instancing extensions.";
+		final array = arrays.createVertexArrayOES();
+		arrays.bindVertexArrayOES(array);
+		instancing.vertexAttribDivisorANGLE(0, 1);
+		if (!arrays.isVertexArrayOES(array) || context.getVertexAttrib(0, instancing.VERTEX_ATTRIB_ARRAY_DIVISOR_ANGLE) != 1)
+			throw "The WebGL 1 extension did not keep its vertex state.";
+		arrays.deleteVertexArrayOES(array);
+		if (arrays.isVertexArrayOES(array)) throw "The WebGL 1 extension did not delete its vertex array.";
 	}
 	#end
 }

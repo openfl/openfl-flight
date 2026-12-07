@@ -3,6 +3,10 @@ import lime.graphics.OpenGLRenderContext;
 import lime.graphics.WebGLRenderContext;
 #if !harness_capture
 import lime.graphics.WebGL2RenderContext;
+import lime.graphics.opengl.GLVertexArrayObject;
+import lime.graphics.opengl.ext.ANGLE_instanced_arrays;
+import lime.graphics.opengl.ext.NativeGLExtensions;
+import lime.graphics.opengl.ext.OES_vertex_array_object;
 import lime.utils.ArrayBufferView;
 import lime.utils.UInt8Array;
 #end
@@ -176,6 +180,16 @@ class LimeNativeGLSmoke
 			"The native vertex array binding must query as an integer name.");
 		GL.deleteVertexArray(array);
 		check(!gl.isVertexArray(array) && gl.getError() == GL.NO_ERROR, "Deleting a vertex array must release its name.");
+		#if !harness_capture
+		final extension:OES_vertex_array_object = gl.getExtension("OES_vertex_array_object")
+			?? NativeGLExtensions.create("OES_vertex_array_object", gl);
+		final extended:GLVertexArrayObject = cast extension.createVertexArrayOES();
+		extension.bindVertexArrayOES(extended);
+		check(extension.isVertexArrayOES(extended) && gl.getParameter(extension.VERTEX_ARRAY_BINDING_OES) == (@:privateAccess extended.id),
+			"The OES vertex array extension did not bind its own typed object.");
+		extension.deleteVertexArrayOES(extended);
+		check(!extension.isVertexArrayOES(extended), "The OES vertex array extension did not release its object.");
+		#end
 	}
 
 	private static function checkDrawCommands(gl:OpenGLRenderContext):Void
@@ -231,6 +245,16 @@ class LimeNativeGLSmoke
 		checkDrawPixel(gl, "00ff00ff");
 		GL.drawRangeElements(GL.TRIANGLES, 0, 2, 3, GL.UNSIGNED_SHORT, 2);
 		checkDrawPixel(gl, "ff0000ff");
+
+		#if !harness_capture
+		final extension:ANGLE_instanced_arrays = gl.getExtension("ANGLE_instanced_arrays")
+			?? NativeGLExtensions.create("ANGLE_instanced_arrays", gl);
+		extension.vertexAttribDivisorANGLE(1, 1);
+		extension.drawArraysInstancedANGLE(GL.TRIANGLES, 0, 3, 2);
+		checkDrawPixel(gl, "00ff00ff");
+		extension.drawElementsInstancedANGLE(GL.TRIANGLES, 3, GL.UNSIGNED_SHORT, 2, 1);
+		checkDrawPixel(gl, "ff0000ff");
+		#end
 
 		gl.deleteVertexArray(array);
 		gl.deleteBuffer(positions);

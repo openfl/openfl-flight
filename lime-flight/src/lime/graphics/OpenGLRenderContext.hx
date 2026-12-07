@@ -520,7 +520,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function getExtension(name:String):Dynamic
 	{
 		final gl = commands();
-		return gl.getExtensionObject(name, () -> NativeGLExtensions.create(name) ?? gl.getExtension(name));
+		return gl.getExtensionObject(name, () -> NativeGLExtensions.create(name, this) ?? gl.getExtension(name));
 	}
 
 	@:from private static function fromRenderContext(context:RenderContext):OpenGLRenderContext

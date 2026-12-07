@@ -1,11 +1,13 @@
 package lime.graphics.opengl.ext;
 
 #if (openfl_flight_native_host && (hl || cpp))
-/** Constructs the Lime value types for the extensions reported by a native GL driver. **/
+import lime.graphics.OpenGLRenderContext;
+
+/** Constructs the Lime objects for the extensions reported by a native GL driver. **/
 @:noCompletion
 class NativeGLExtensions
 {
-	public static function create(name:String):Dynamic
+	public static function create(name:String, context:OpenGLRenderContext):Dynamic
 	{
 		return switch (name)
 		{
@@ -15,6 +17,7 @@ class NativeGLExtensions
 			case "AMD_program_binary_Z400": @:privateAccess new AMD_program_binary_Z400();
 			case "ANGLE_framebuffer_blit": @:privateAccess new ANGLE_framebuffer_blit();
 			case "ANGLE_framebuffer_multisample": @:privateAccess new ANGLE_framebuffer_multisample();
+			case "ANGLE_instanced_arrays": @:privateAccess new ANGLE_instanced_arrays(context);
 			case "ANGLE_pack_reverse_row_order": @:privateAccess new ANGLE_pack_reverse_row_order();
 			case "ANGLE_texture_compression_dxt3": @:privateAccess new ANGLE_texture_compression_dxt3();
 			case "ANGLE_texture_compression_dxt5": @:privateAccess new ANGLE_texture_compression_dxt5();
@@ -102,6 +105,7 @@ class NativeGLExtensions
 			case "OES_texture_half_float": @:privateAccess new OES_texture_half_float();
 			case "OES_texture_half_float_linear": @:privateAccess new OES_texture_half_float_linear();
 			case "OES_texture_npot": @:privateAccess new OES_texture_npot();
+			case "OES_vertex_array_object": @:privateAccess new OES_vertex_array_object(context);
 			case "OES_vertex_half_float": @:privateAccess new OES_vertex_half_float();
 			case "OES_vertex_type_10_10_10_2": @:privateAccess new OES_vertex_type_10_10_10_2();
 			case "QCOM_alpha_test": @:privateAccess new QCOM_alpha_test();
