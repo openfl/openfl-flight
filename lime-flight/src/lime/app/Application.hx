@@ -52,6 +52,7 @@ class Application extends Module
 	#end
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
+	private var dispatchingExit = false;
 	private final gamepadCallbacks = new Map<Gamepad, Void->Void>();
 	private final joystickCallbacks = new Map<Joystick, Void->Void>();
 
@@ -239,6 +240,24 @@ class Application extends Module
 
 	private function get_preloader():Preloader return __preloader;
 
+	@:allow(lime.system.System)
+	private function __exit(code:Int, ?complete:Void->Void):Void
+	{
+		if (dispatchingExit) return;
+		dispatchingExit = true;
+		try
+		{
+			onExit.dispatch(code);
+			if (!onExit.canceled && complete != null) complete();
+		}
+		catch (error:Dynamic)
+		{
+			dispatchingExit = false;
+			throw error;
+		}
+		dispatchingExit = false;
+	}
+
 	private function bind(host:WindowHost):Window
 	{
 		for (window in __windows) if (window.host == host) return window;
@@ -260,7 +279,7 @@ class Application extends Module
 		host.events.subscribeClose(() -> {
 			__windows.remove(window);
 			if (__window == window) bindPrimary(__windows[0]);
-			if (__windows.length == 0) onExit.dispatch(host.operations.exitCode());
+			if (__windows.length == 0) __exit(host.operations.exitCode());
 		});
 		if (primary) onWindowCreate();
 		onCreateWindow.dispatch(window);

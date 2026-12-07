@@ -1,6 +1,7 @@
 package lime.system;
 
 import haxe.io.Path;
+import lime.app.Application;
 import lime.utils.ArrayBuffer;
 import lime.utils.UInt8Array;
 import lime.utils.UInt16Array;
@@ -17,6 +18,22 @@ class System
 
 	private static final started = haxe.Timer.stamp();
 	private static var nativeEndianness:Endian;
+
+	public static function exit(code:Int):Void
+	{
+		#if ((sys || (js && html5)) && !macro)
+		final application = Application.current;
+		function complete():Void
+		{
+			#if sys
+			Sys.exit(code);
+			#else
+			application?.window?.close();
+			#end
+		}
+		if (application == null) complete(); else application.__exit(code, complete);
+		#end
+	}
 
 	public static function getTimer():Int
 	{
@@ -52,7 +69,7 @@ class System
 		return #if sys Path.addTrailingSlash(Path.directory(Sys.programPath())) #else null #end;
 
 	private static function get_applicationStorageDirectory():String
-		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.applicationStorageDirectory(lime.app.Application.current?.meta)) #else null #end;
+		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.applicationStorageDirectory(Application.current?.meta)) #else null #end;
 
 	private static function get_desktopDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory("Desktop")) #else null #end;
