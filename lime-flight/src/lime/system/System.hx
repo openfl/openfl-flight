@@ -1,6 +1,9 @@
 package lime.system;
 
 import haxe.io.Path;
+import lime.utils.ArrayBuffer;
+import lime.utils.UInt8Array;
+import lime.utils.UInt16Array;
 
 class System
 {
@@ -8,9 +11,11 @@ class System
 	public static var applicationStorageDirectory(get, never):String;
 	public static var desktopDirectory(get, never):String;
 	public static var documentsDirectory(get, never):String;
+	public static var endianness(get, never):Endian;
 	public static var userDirectory(get, never):String;
 
 	private static final started = haxe.Timer.stamp();
+	private static var nativeEndianness:Endian;
 
 	public static function getTimer():Int
 	{
@@ -32,6 +37,24 @@ class System
 
 	private static function get_documentsDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory("Documents")) #else null #end;
+
+	private static function get_endianness():Endian
+	{
+		if (nativeEndianness == null)
+		{
+			#if (ps3 || wiiu || flash)
+			nativeEndianness = BIG_ENDIAN;
+			#else
+			final buffer = new ArrayBuffer(2);
+			final bytes = new UInt8Array(buffer);
+			bytes[0] = 0xAA;
+			bytes[1] = 0xBB;
+			final words = new UInt16Array(buffer);
+			nativeEndianness = words[0] == 0xAABB ? BIG_ENDIAN : LITTLE_ENDIAN;
+			#end
+		}
+		return nativeEndianness;
+	}
 
 	private static function get_userDirectory():String
 		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory()) #else null #end;

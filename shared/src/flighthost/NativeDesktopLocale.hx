@@ -1,4 +1,4 @@
-package openfl.system._internal;
+package flighthost;
 
 #if openfl_flight_desktop_locale
 import haxe.io.Bytes;
