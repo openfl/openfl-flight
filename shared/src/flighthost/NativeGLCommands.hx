@@ -742,6 +742,7 @@ class NativeGLCommands
 
 	public function getExtensionObject(name:String, create:Void->Dynamic):Dynamic
 	{
+		if (name == null || name.length == 0) return null;
 		if (extensionObjects != null && extensionObjects.exists(name)) return extensionObjects.get(name);
 		if (!hasExtension(name)) return null;
 		final extension = create();

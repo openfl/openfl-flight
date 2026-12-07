@@ -507,6 +507,15 @@ so the probe exercises that copy on Flight. The hxcpp graphics and math
 count advances from 1,179 to 1,209 of 3,594. The native Cairo declarations
 are present and the audit records differences in implementation metadata.
 
+The Lime OpenGL extension inventory now carries the pinned constant types
+and browser interfaces. Native windows construct and cache a typed object
+when the driver advertises a recognized extension. The native GL probe
+checks `KHR_debug` token values and per-context ownership. Browser lookups
+continue to use the WebGL provider. The audited graphics and math coverage
+moves from 1,209 to 1,723 of 3,594 hxcpp declarations and from 1,282 to
+1,850 of 1,986 JavaScript declarations. The native command adapters for
+`ANGLE_instanced_arrays` and `OES_vertex_array_object` remain open.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage

@@ -9,6 +9,7 @@ import lime.utils.UInt8Array;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLShader;
+import lime.graphics.opengl.ext.KHR_debug;
 import lime.utils.DataPointer;
 
 class LimeNativeGLSmoke
@@ -31,9 +32,12 @@ class LimeNativeGLSmoke
 		checkPrograms(gl);
 		checkFramebuffer(gl);
 		checkTextureAndVertexArray(gl);
+		final debug = checkExtensions(gl);
 		#if !harness_capture
 		final other = app.createWindow({width: 64, height: 48, flightBackend: "sdl"});
 		final second:OpenGLRenderContext = lime.windows[1].context;
+		if (debug != null)
+			check(second.getExtension("KHR_debug") != debug, "Each context must own its own extension object.");
 		final firstBuffer = gl.createBuffer();
 		gl.bindBuffer(GL.ARRAY_BUFFER, firstBuffer);
 		final secondBuffer = second.createBuffer();
@@ -54,6 +58,21 @@ class LimeNativeGLSmoke
 		#end
 		Sys.println("PASS native Lime GL object lifetime, typed bindings and buffer ranges");
 		window.close();
+	}
+
+	private static function checkExtensions(gl:OpenGLRenderContext):KHR_debug
+	{
+		check(gl.getExtension("OPENFL_probe_unavailable") == null, "A driver must not expose an unadvertised extension.");
+		final extensions = gl.getSupportedExtensions();
+		if (!extensions.contains("KHR_debug") && !extensions.contains("GL_KHR_debug")) return null;
+		final debug:KHR_debug = gl.getExtension("KHR_debug");
+		check(debug != null && debug.DEBUG_OUTPUT == 0x92E0 && debug.DEBUG_TYPE_ERROR == 0x824C,
+			"An advertised KHR_debug extension must expose its typed token values.");
+		#if !harness_capture
+		check(debug == GL.getExtension("KHR_debug"), "The static and window views must share an extension object.");
+		#end
+		Sys.println("PASS native GL KHR_debug extension values");
+		return debug;
 	}
 
 	private static function checkBuffers(gl:OpenGLRenderContext):Void

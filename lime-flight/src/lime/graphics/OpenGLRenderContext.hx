@@ -14,10 +14,7 @@ import lime.graphics.opengl.GLUniformLocation;
 import lime.graphics.opengl.GLVertexArrayObject;
 import lime.utils.DataPointer;
 import lime.utils.Int32Array;
-import lime.graphics.opengl.ext.EXT_texture_compression_s3tc;
-import lime.graphics.opengl.ext.EXT_texture_filter_anisotropic;
-import lime.graphics.opengl.ext.IMG_texture_compression_pvrtc;
-import lime.graphics.opengl.ext.OES_compressed_ETC1_RGB8_texture;
+import lime.graphics.opengl.ext.NativeGLExtensions;
 
 @:forward(MAX_TEXTURE_SIZE, MAX_VIEWPORT_DIMS, VIEWPORT, VENDOR, VERSION, RENDERER, SHADING_LANGUAGE_VERSION, COLOR_BUFFER_BIT, DEPTH_BUFFER_BIT,
 	STENCIL_BUFFER_BIT, SCISSOR_TEST, ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, FRAMEBUFFER, RENDERBUFFER, TEXTURE_2D,
@@ -477,14 +474,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function getExtension(name:String):Dynamic
 	{
 		final gl = commands();
-		return switch (name)
-		{
-			case "EXT_texture_compression_s3tc": gl.getExtensionObject(name, () -> @:privateAccess new EXT_texture_compression_s3tc());
-			case "EXT_texture_filter_anisotropic": gl.getExtensionObject(name, () -> @:privateAccess new EXT_texture_filter_anisotropic());
-			case "IMG_texture_compression_pvrtc": gl.getExtensionObject(name, () -> @:privateAccess new IMG_texture_compression_pvrtc());
-			case "OES_compressed_ETC1_RGB8_texture": gl.getExtensionObject(name, () -> @:privateAccess new OES_compressed_ETC1_RGB8_texture());
-			default: gl.getExtension(name);
-		};
+		return gl.getExtensionObject(name, () -> NativeGLExtensions.create(name) ?? gl.getExtension(name));
 	}
 
 	@:from private static function fromRenderContext(context:RenderContext):OpenGLRenderContext
