@@ -107,6 +107,7 @@ class NativeGLCommands
 	public final ZERO:Int = 0;
 
 	private final selectContext:Void->Bool;
+	private var extensionObjects:Map<String, Dynamic>;
 
 	public function new(selectContext:Void->Bool)
 	{
@@ -520,8 +521,7 @@ class NativeGLCommands
 
 	public function getExtension(name:String):Dynamic
 	{
-		final extension = Bytes.ofString("GL_" + name + "\x00");
-		if (!NativeGLAbi.hasExtension(pointer(extension))) return null;
+		if (!hasExtension(name)) return null;
 		return switch (name)
 		{
 			case "NVX_gpu_memory_info":
@@ -529,7 +529,10 @@ class NativeGLCommands
 			case "EXT_bgra", "EXT_texture_format_BGRA8888", "APPLE_texture_format_BGRA8888":
 				{BGRA_EXT: 0x80E1};
 			case "EXT_texture_compression_s3tc":
-				{COMPRESSED_RGBA_S3TC_DXT1_EXT: 0x83F1, COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83F3};
+				{COMPRESSED_RGB_S3TC_DXT1_EXT: 0x83F0, COMPRESSED_RGBA_S3TC_DXT1_EXT: 0x83F1, COMPRESSED_RGBA_S3TC_DXT3_EXT: 0x83F2,
+					COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83F3};
+			case "EXT_texture_filter_anisotropic":
+				{TEXTURE_MAX_ANISOTROPY_EXT: 0x84FE, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF};
 			case "OES_compressed_ETC1_RGB8_texture":
 				{ETC1_RGB8_OES: 0x8D64};
 			case "IMG_texture_compression_pvrtc":
@@ -537,6 +540,36 @@ class NativeGLCommands
 			default:
 				{};
 		};
+	}
+
+	public function getExtensionObject(name:String, create:Void->Dynamic):Dynamic
+	{
+		if (extensionObjects != null && extensionObjects.exists(name)) return extensionObjects.get(name);
+		if (!hasExtension(name)) return null;
+		final extension = create();
+		if (extensionObjects == null) extensionObjects = [];
+		extensionObjects.set(name, extension);
+		return extension;
+	}
+
+	private function hasExtension(name:String):Bool
+	{
+		if (name == null || name.length == 0) return false;
+		return NativeGLAbi.hasExtension(pointer(Bytes.ofString("GL_" + name + "\x00")));
+	}
+
+	public function getSupportedExtensions():Array<String>
+	{
+		final result = [];
+		final name = Bytes.alloc(256);
+		for (index in 0...getInteger(0x821D))
+		{
+			final length = NativeGLAbi.getExtensionName(index, pointer(name), name.length);
+			if (length == 0) continue;
+			final value = name.getString(0, length);
+			result.push(StringTools.startsWith(value, "GL_") ? value.substr(3) : value);
+		}
+		return result;
 	}
 
 	public inline function getActiveUniform(program:Int, index:Int):NativeGLActiveInfo
@@ -805,6 +838,9 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getString") #else @:native("openfl_stage3d_getString") #end
 	static function getString(parameter:Int, out:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getExtensionName") #else @:native("openfl_stage3d_getExtensionName") #end
+	static function getExtensionName(index:Int, out:NativeGLBytes, capacity:Int):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "getMaxViewportDimensions") #else @:native("openfl_stage3d_getMaxViewportDimensions") #end
 	static function getMaxViewportDimensions(out:NativeGLBytes):Void;

@@ -605,11 +605,6 @@ class GL
 	}
 
 	#if (js && html5)
-	public static inline function activeTexture(texture:Int):Void
-	{
-		context.activeTexture(texture);
-	}
-
 	public static inline function attachShader(program:GLProgram, shader:GLShader):Void
 	{
 		context.attachShader(program, shader);
@@ -686,19 +681,9 @@ class GL
 		context.blendColor(red, green, blue, alpha);
 	}
 
-	public static inline function blendEquation(mode:Int):Void
-	{
-		context.blendEquation(mode);
-	}
-
 	public static inline function blendEquationSeparate(modeRGB:Int, modeAlpha:Int):Void
 	{
 		context.blendEquationSeparate(modeRGB, modeAlpha);
-	}
-
-	public static inline function blendFunc(sfactor:Int, dfactor:Int):Void
-	{
-		context.blendFunc(sfactor, dfactor);
 	}
 
 	public static inline function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void
@@ -741,24 +726,9 @@ class GL
 		context.clearBufferuiv(buffer, drawbuffer, values, srcOffset);
 	}
 
-	public static inline function clearDepth(depth:Float):Void
-	{
-		context.clearDepth(depth);
-	}
-
-	public static inline function clearStencil(s:Int):Void
-	{
-		context.clearStencil(s);
-	}
-
 	public static inline function clientWaitSync(sync:GLSync, flags:Int, timeout:#if (!js || !html5 || doc_gen) Int64 #else Dynamic #end):Int
 	{
 		return context.clientWaitSync(sync, flags, timeout);
-	}
-
-	public static inline function colorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void
-	{
-		context.colorMask(red, green, blue, alpha);
 	}
 
 	public static inline function compileShader(shader:GLShader):Void
@@ -855,11 +825,6 @@ class GL
 		return context.createVertexArray();
 	}
 
-	public static inline function cullFace(mode:Int):Void
-	{
-		context.cullFace(mode);
-	}
-
 	public static inline function deleteBuffer(buffer:GLBuffer):Void
 	{
 		context.deleteBuffer(buffer);
@@ -915,16 +880,6 @@ class GL
 		context.deleteVertexArray(vertexArray);
 	}
 
-	public static inline function depthFunc(func:Int):Void
-	{
-		context.depthFunc(func);
-	}
-
-	public static inline function depthMask(flag:Bool):Void
-	{
-		context.depthMask(flag);
-	}
-
 	public static inline function depthRange(zNear:Float, zFar:Float):Void
 	{
 		context.depthRange(zNear, zFar);
@@ -933,11 +888,6 @@ class GL
 	public static inline function detachShader(program:GLProgram, shader:GLShader):Void
 	{
 		context.detachShader(program, shader);
-	}
-
-	public static inline function disableVertexAttribArray(index:Int):Void
-	{
-		context.disableVertexAttribArray(index);
 	}
 
 	public static inline function drawArrays(mode:Int, first:Int, count:Int):Void
@@ -968,11 +918,6 @@ class GL
 	public static inline function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:DataPointer):Void
 	{
 		context.drawRangeElements(mode, start, end, count, type, offset);
-	}
-
-	public static inline function enableVertexAttribArray(index:Int):Void
-	{
-		context.enableVertexAttribArray(index);
 	}
 
 	public static inline function endQuery(target:Int):Void
@@ -1008,16 +953,6 @@ class GL
 	public static inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
 	{
 		context.framebufferTextureLayer(target, attachment, texture, level, layer);
-	}
-
-	public static inline function frontFace(mode:Int):Void
-	{
-		context.frontFace(mode);
-	}
-
-	public static inline function generateMipmap(target:Int):Void
-	{
-		context.generateMipmap(target);
 	}
 
 	public static inline function getActiveAttrib(program:GLProgram, index:Int):GLActiveInfo
@@ -1068,11 +1003,6 @@ class GL
 	public static inline function getContextAttributes():GLContextAttributes
 	{
 		return context.getContextAttributes();
-	}
-
-	public static inline function getExtension(name:String):Dynamic
-	{
-		return context.getExtension(name);
 	}
 
 	public static inline function getFragDataLocation(program:GLProgram, name:String):Int
@@ -1143,11 +1073,6 @@ class GL
 	public static inline function getShaderSource(shader:GLShader):String
 	{
 		return context.getShaderSource(shader);
-	}
-
-	public static inline function getSupportedExtensions():Array<String>
-	{
-		return context.getSupportedExtensions();
 	}
 
 	public static inline function getSyncParameter(sync:GLSync, pname:Int):Dynamic
@@ -1340,19 +1265,9 @@ class GL
 		context.shaderSource(shader, source);
 	}
 
-	public static inline function stencilFunc(func:Int, ref:Int, mask:Int):Void
-	{
-		context.stencilFunc(func, ref, mask);
-	}
-
 	public static inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
 	{
 		context.stencilFuncSeparate(face, func, ref, mask);
-	}
-
-	public static inline function stencilMask(mask:Int):Void
-	{
-		context.stencilMask(mask);
 	}
 
 	public static inline function stencilMaskSeparate(face:Int, mask:Int):Void
@@ -1363,11 +1278,6 @@ class GL
 	public static inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
 	{
 		context.stencilOp(fail, zfail, zpass);
-	}
-
-	public static inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void
-	{
-		context.stencilOpSeparate(face, fail, zfail, zpass);
 	}
 
 	public static inline function texImage2DWEBGL(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Dynamic, ?format:Int, ?type:Int,
@@ -1395,11 +1305,6 @@ class GL
 	public static inline function texParameterf(target:Int, pname:Int, param:Float):Void
 	{
 		context.texParameterf(target, pname, param);
-	}
-
-	public static inline function texParameteri(target:Int, pname:Int, param:Int):Void
-	{
-		context.texParameteri(target, pname, param);
 	}
 
 	public static inline function texSubImage2DWEBGL(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Dynamic, ?type:Int,
@@ -1726,6 +1631,101 @@ class GL
 		return context.getInteger(pname);
 	}
 	#end
+
+	public static inline function activeTexture(texture:Int):Void
+	{
+		context.activeTexture(texture);
+	}
+
+	public static inline function blendEquation(mode:Int):Void
+	{
+		context.blendEquation(mode);
+	}
+
+	public static inline function blendFunc(sfactor:Int, dfactor:Int):Void
+	{
+		context.blendFunc(sfactor, dfactor);
+	}
+
+	public static inline function clearDepth(depth:Float):Void
+	{
+		context.clearDepth(depth);
+	}
+
+	public static inline function clearStencil(s:Int):Void
+	{
+		context.clearStencil(s);
+	}
+
+	public static inline function colorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void
+	{
+		context.colorMask(red, green, blue, alpha);
+	}
+
+	public static inline function cullFace(mode:Int):Void
+	{
+		context.cullFace(mode);
+	}
+
+	public static inline function depthFunc(func:Int):Void
+	{
+		context.depthFunc(func);
+	}
+
+	public static inline function depthMask(flag:Bool):Void
+	{
+		context.depthMask(flag);
+	}
+
+	public static inline function disableVertexAttribArray(index:Int):Void
+	{
+		context.disableVertexAttribArray(index);
+	}
+
+	public static inline function enableVertexAttribArray(index:Int):Void
+	{
+		context.enableVertexAttribArray(index);
+	}
+
+	public static inline function frontFace(mode:Int):Void
+	{
+		context.frontFace(mode);
+	}
+
+	public static inline function generateMipmap(target:Int):Void
+	{
+		context.generateMipmap(target);
+	}
+
+	public static inline function getExtension(name:String):Dynamic
+	{
+		return context.getExtension(name);
+	}
+
+	public static inline function getSupportedExtensions():Array<String>
+	{
+		return context.getSupportedExtensions();
+	}
+
+	public static inline function stencilFunc(func:Int, ref:Int, mask:Int):Void
+	{
+		context.stencilFunc(func, ref, mask);
+	}
+
+	public static inline function stencilMask(mask:Int):Void
+	{
+		context.stencilMask(mask);
+	}
+
+	public static inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void
+	{
+		context.stencilOpSeparate(face, fail, zfail, zpass);
+	}
+
+	public static inline function texParameteri(target:Int, pname:Int, param:Int):Void
+	{
+		context.texParameteri(target, pname, param);
+	}
 
 	public static inline function getParameter(pname:Int):Dynamic
 	{

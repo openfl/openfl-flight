@@ -219,6 +219,7 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x8CA7: /* RENDERBUFFER_BINDING */
     case 0x8CAA: /* READ_FRAMEBUFFER_BINDING */
     case 0x8D57: /* MAX_SAMPLES */
+    case 0x821D: /* NUM_EXTENSIONS */
         break;
     default:
         return 0;
@@ -242,9 +243,8 @@ void openfl_stage3d_getMaxViewportDimensions(unsigned char *out)
     memcpy(out, dimensions, sizeof dimensions);
 }
 
-int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity)
+static int copy_gl_string(const unsigned char *value, unsigned char *out, int capacity)
 {
-    const unsigned char *value = glGetString(parameter);
     if (!value || capacity <= 0)
         return 0;
     size_t length = strlen((const char *)value);
@@ -252,6 +252,16 @@ int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity)
         length = (size_t)capacity;
     memcpy(out, value, length);
     return (int)length;
+}
+
+int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity)
+{
+    return copy_gl_string(glGetString(parameter), out, capacity);
+}
+
+int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity)
+{
+    return copy_gl_string(glGetStringi(0x1F03, (unsigned int)index), out, capacity);
 }
 
 bool openfl_stage3d_hasExtension(const unsigned char *name)
@@ -319,6 +329,7 @@ DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
+DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);
 DEFINE_PRIM(_BOOL, hasExtension, _BYTES);
 DEFINE_PRIM(_I32, getActiveInfo, _BOOL _I32 _I32 _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, clearDepth, _F64);

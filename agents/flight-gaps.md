@@ -462,6 +462,13 @@ these Cairo and Matrix4 additions, the pinned counts moved from 1,088 to
 1,255 of 1,986 JavaScript declarations and from 252 to 480 of 3,594 hxcpp
 declarations.
 
+SDL reports supported extensions from the active driver's indexed list.
+Lime exposes cached typed values for S3TC, anisotropic filtering, PVRTC and
+ETC1 where the driver advertises them. The browser exposes its original
+extension objects. This increment moved the pinned counts from 1,255 to
+1,282 of 1,986 JavaScript declarations and from 480 to 495 of 3,594 hxcpp
+declarations.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage

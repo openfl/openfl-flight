@@ -4,9 +4,11 @@ import lime.graphics.WebGL2RenderContext;
 import lime.graphics.WebGLRenderContext;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLProgram;
+import lime.graphics.opengl.ext.WEBGL_lose_context;
 import lime.utils.UInt8Array;
 #elseif openfl_flight_native_host
 import lime.graphics.opengl.GL;
+import lime.graphics.opengl.ext.EXT_texture_filter_anisotropic;
 #end
 
 class SharedLimeRenderSmoke
@@ -54,7 +56,7 @@ class SharedLimeRenderSmoke
 
 		#if html5
 		checkWebGL(context);
-		final loss:Dynamic = context.webgl.getExtension("WEBGL_lose_context");
+		final loss:WEBGL_lose_context = GL.getExtension("WEBGL_lose_context");
 		if (loss == null) throw "WEBGL_lose_context is required by this probe.";
 		shared.onRenderContextLost.add(() -> {
 			if (shared.context != null || lime.lost != 1) throw "Context was still live during the loss notification.";
@@ -73,6 +75,15 @@ class SharedLimeRenderSmoke
 		{
 			if (GL.context == null || GL.type != context.type || GL.version < 2 || GL.getParameter(GL.MAX_TEXTURE_SIZE) < 2048)
 				throw "Lime GL did not expose the active SDL context and driver limit.";
+			final extensions = GL.getSupportedExtensions();
+			if (extensions.length == 0 || GL.getExtension("openfl_invalid_extension") != null || GL.getError() != 0)
+				throw "Lime GL did not expose the driver extension list.";
+			if (extensions.contains("EXT_texture_filter_anisotropic"))
+			{
+				final extension:EXT_texture_filter_anisotropic = GL.getExtension("EXT_texture_filter_anisotropic");
+				if (extension == null || extension.MAX_TEXTURE_MAX_ANISOTROPY_EXT != 0x84FF || GL.getExtension("EXT_texture_filter_anisotropic") != extension)
+					throw "Lime GL did not provide the driver's typed extension object.";
+			}
 		}
 		#end
 
