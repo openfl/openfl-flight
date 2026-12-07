@@ -90,6 +90,83 @@ class LimeCairoSmoke
 		blank.flush();
 		if (same.status() != SUCCESS) throw "Cairo could not use an existing image data pointer.";
 		#end
+		checkGroupsAndMasks();
+		#if !harness_capture
+		checkGroupSourceLifetime();
+		#end
 		Sys.println("PASS Lime Cairo surface storage and shared drawing");
 	}
+
+	private static function checkGroupsAndMasks():Void
+	{
+		final image = new Image(null, 0, 0, 4, 2, 0, DATA);
+		image.format = BGRA32;
+		image.premultiplied = true;
+		final target = CairoImageSurface.fromImage(image);
+		final context = new Cairo(target);
+		context.setSourceRGB(1, 0, 0);
+		context.pushGroupWithContent(ALPHA);
+		context.setSourceRGBA(1, 1, 1, 0.5);
+		context.pushGroup();
+		context.rectangle(0, 0, 1, 1);
+		context.fill();
+		context.popGroupToSource();
+		context.paint();
+		final groupTarget = context.groupTarget;
+		groupTarget.flush();
+		final group = context.popGroup();
+		target.flush();
+		if (image.getPixel32(0, 0) != 0) throw "Cairo drew to the original surface while a group was active.";
+		context.mask(group);
+		target.flush();
+		if (image.getPixel32(0, 0) != 0xFF000080) throw "Cairo did not restore the red source and apply the nested alpha group.";
+
+		context.pushGroup();
+		context.setSourceRGB(0, 1, 0);
+		context.rectangle(1, 0, 1, 1);
+		context.fill();
+		context.popGroupToSource();
+		context.paint();
+		final mask = new CairoImageSurface(ARGB32, 1, 1);
+		final alpha = new Cairo(mask);
+		alpha.setSourceRGB(1, 1, 1);
+		alpha.paint();
+		context.setSourceRGB(0, 0, 1);
+		context.maskSurface(mask, 2, 0);
+		target.flush();
+		if (context.status() != SUCCESS || image.getPixel32(1, 0) != 0x00FF00FF || image.getPixel32(2, 0) != 0x0000FFFF || image.getPixel32(3, 0) != 0)
+			throw "Cairo did not paint the group source or apply the offset surface mask.";
+	}
+
+	#if !harness_capture
+	private static function checkGroupSourceLifetime():Void
+	{
+		final image = new Image(null, 0, 0, 1, 1, 0, DATA);
+		image.format = BGRA32;
+		image.premultiplied = true;
+		final surface = CairoImageSurface.fromImage(image);
+		final context = new Cairo(surface);
+		applyRedSurfaceSource(context);
+		context.pushGroup();
+		context.setSourceRGB(0, 0, 1);
+		#if hl
+		hl.Gc.major();
+		#elseif cpp
+		cpp.vm.Gc.run(true);
+		#end
+		context.popGroup();
+		context.paint();
+		surface.flush();
+		if (image.getPixel32(0, 0) != 0xFF0000FF) throw "Cairo lost the pixels of the source saved by the group.";
+	}
+
+	private static function applyRedSurfaceSource(context:Cairo):Void
+	{
+		final surface = new CairoImageSurface(ARGB32, 1, 1);
+		final red = new Cairo(surface);
+		red.setSourceRGB(1, 0, 0);
+		red.paint();
+		context.setSourceSurface(surface, 0, 0);
+	}
+	#end
 }

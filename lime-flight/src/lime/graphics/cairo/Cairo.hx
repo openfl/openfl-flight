@@ -10,6 +10,7 @@ class Cairo
 	public var antialias(get, set):CairoAntialias;
 	public var currentPoint(get, never):Vector2;
 	public var fillRule(get, set):CairoFillRule;
+	public var groupTarget(get, never):CairoSurface;
 	public var hasCurrentPoint(get, never):Bool;
 	public var lineCap(get, set):CairoLineCap;
 	public var lineJoin(get, set):CairoLineJoin;
@@ -36,10 +37,17 @@ class Cairo
 	public function getOperator():CairoOperator return context.getOperator();
 	public function identityMatrix():Void context.identityMatrix();
 	public function lineTo(x:Float, y:Float):Void context.lineTo(x, y);
+	public function mask(pattern:CairoPattern):Void context.mask(pattern);
+	public function maskSurface(surface:CairoSurface, x:Float, y:Float):Void
+		context.maskSurface((cast surface:CairoSurface.ImageSurfaceStorage).context, x, y);
 	public function moveTo(x:Float, y:Float):Void context.moveTo(x, y);
 	public function newPath():Void context.newPath();
 	public function paint():Void context.paint();
 	public function paintWithAlpha(alpha:Float):Void context.paintWithAlpha(alpha);
+	public function popGroup():CairoPattern return context.popGroup();
+	public function popGroupToSource():Void context.popGroupToSource();
+	public function pushGroup():Void context.pushGroup();
+	public function pushGroupWithContent(content:CairoContent):Void context.pushGroup(content);
 	public function rectangle(x:Float, y:Float, width:Float, height:Float):Void context.rectangle(x, y, width, height);
 	public function resetClip():Void context.resetClip();
 	public function restore():Void context.restore();
@@ -100,6 +108,12 @@ class Cairo
 		return value;
 	}
 	private function get_target():CairoSurface return surface;
+	private function get_groupTarget():CairoSurface
+	{
+		if (!context.hasGroup()) return surface;
+		final target = context.forGroupTarget();
+		return new CairoSurface({context: target, data: null, format: target.surfaceFormat(), stride: target.surfaceStride()});
+	}
 	private function get_source():CairoPattern return context.getSource();
 	private function set_source(value:CairoPattern):CairoPattern
 	{

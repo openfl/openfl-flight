@@ -10,6 +10,11 @@ extern "C" {
 void *openfl_cairo_create(int width, int height);
 void *openfl_cairo_create_for_data(unsigned char *pixels, int offset, int length, int format, int width, int height, int stride);
 void *openfl_cairo_context_for_surface(void *context);
+void *openfl_cairo_context_for_group_target(void *context);
+int openfl_cairo_surface_format(void *context);
+int openfl_cairo_surface_width(void *context);
+int openfl_cairo_surface_height(void *context);
+int openfl_cairo_surface_stride(void *context);
 int openfl_cairo_stride_for_width(int format, int width);
 void openfl_cairo_close(void *context);
 void openfl_cairo_flush(void *context);
@@ -42,6 +47,12 @@ void openfl_cairo_set_source(void *context, double red, double green, double blu
 void openfl_cairo_set_source_surface(void *context, void *source, double x, double y);
 void *openfl_cairo_create_pattern(int kind, void *source, double a, double b, double c, double d, double e, double f);
 void openfl_cairo_set_source_pattern(void *context, void *pattern);
+void openfl_cairo_push_group(void *context);
+void openfl_cairo_push_group_with_content(void *context, int content);
+void *openfl_cairo_pop_group(void *context);
+void openfl_cairo_pop_group_to_source(void *context);
+void openfl_cairo_mask(void *context, void *pattern);
+void openfl_cairo_mask_surface(void *context, void *surface, double x, double y);
 void openfl_cairo_pattern_add_stop(void *pattern, double offset, double r, double g, double b, double a);
 int openfl_cairo_pattern_stop_count(void *pattern);
 int openfl_cairo_pattern_get_extend(void *pattern);

@@ -27,6 +27,8 @@ typedef struct cairo_matrix {
     X(cairo_surface_t *, image_surface_create_for_data, (unsigned char *pixels, int format, int width, int height, int stride)) \
     X(unsigned char *, image_surface_get_data, (cairo_surface_t *surface)) \
     X(int, image_surface_get_format, (cairo_surface_t *surface)) \
+    X(int, image_surface_get_width, (cairo_surface_t *surface)) \
+    X(int, image_surface_get_height, (cairo_surface_t *surface)) \
     X(int, image_surface_get_stride, (cairo_surface_t *surface)) \
     X(int, format_stride_for_width, (int format, int width)) \
     X(cairo_surface_t *, surface_reference, (cairo_surface_t *surface)) \
@@ -66,6 +68,13 @@ typedef struct cairo_matrix {
     X(void, set_source_surface, (cairo_t *context, cairo_surface_t *surface, double x, double y)) \
     X(void, set_source, (cairo_t *context, cairo_pattern_t *pattern)) \
     X(cairo_pattern_t *, get_source, (cairo_t *context)) \
+    X(cairo_surface_t *, get_group_target, (cairo_t *context)) \
+    X(void, push_group, (cairo_t *context)) \
+    X(void, push_group_with_content, (cairo_t *context, int content)) \
+    X(cairo_pattern_t *, pop_group, (cairo_t *context)) \
+    X(void, pop_group_to_source, (cairo_t *context)) \
+    X(void, mask, (cairo_t *context, cairo_pattern_t *pattern)) \
+    X(void, mask_surface, (cairo_t *context, cairo_surface_t *surface, double x, double y)) \
     X(cairo_pattern_t *, pattern_create_for_surface, (cairo_surface_t *surface)) \
     X(cairo_pattern_t *, pattern_create_rgba, (double r, double g, double b, double a)) \
     X(cairo_pattern_t *, pattern_create_linear, (double x0, double y0, double x1, double y1)) \
@@ -230,14 +239,37 @@ void *openfl_cairo_create_for_data(unsigned char *pixels, int offset, int length
     return initialize_context(image, width, height);
 }
 
+static OpenflCairo *context_for_surface(cairo_surface_t *surface)
+{
+    if (!surface) return NULL;
+    OpenflCairo *image = allocate_image();
+    if (!image) return NULL;
+    image->surface = image->surface_reference(surface);
+    return initialize_context(image, image->image_surface_get_width(surface), image->image_surface_get_height(surface));
+}
+
 void *openfl_cairo_context_for_surface(void *handle)
 {
     OpenflCairo *source = handle;
-    OpenflCairo *image = allocate_image();
-    if (!image) return NULL;
-    image->surface = image->surface_reference(source->surface);
-    return initialize_context(image, source->width, source->height);
+    return context_for_surface(source->surface);
 }
+
+void *openfl_cairo_context_for_group_target(void *handle)
+{
+    OpenflCairo *source = handle;
+    return context_for_surface(source->get_group_target(source->context));
+}
+
+#define SURFACE_QUERY(name) \
+    int openfl_cairo_surface_##name(void *handle) { \
+        OpenflCairo *image = handle; \
+        return image->image_surface_get_##name(image->surface); \
+    }
+
+SURFACE_QUERY(format)
+SURFACE_QUERY(width)
+SURFACE_QUERY(height)
+SURFACE_QUERY(stride)
 
 void openfl_cairo_flush(void *handle)
 {
@@ -277,6 +309,32 @@ void openfl_cairo_set_source_pattern(void *handle, void *pattern_handle)
     OpenflCairo *image = handle;
     OpenflCairo *pattern = pattern_handle;
     image->set_source(image->context, pattern->pattern);
+}
+
+void *openfl_cairo_pop_group(void *handle)
+{
+    OpenflCairo *root = allocate_image();
+    if (!root) return NULL;
+    OpenflCairo *image = handle;
+    root->pattern = image->pop_group(image->context);
+    if (root->pattern) return root;
+    openfl_cairo_close(root);
+    return NULL;
+}
+
+void openfl_cairo_mask(void *handle, void *pattern_handle)
+{
+    OpenflCairo *image = handle;
+    OpenflCairo *pattern = pattern_handle;
+    image->mask(image->context, pattern->pattern);
+}
+
+void openfl_cairo_mask_surface(void *handle, void *source_handle, double x, double y)
+{
+    OpenflCairo *image = handle;
+    OpenflCairo *source = source_handle;
+    source->surface_mark_dirty(source->surface);
+    image->mask_surface(image->context, source->surface, x, y);
 }
 
 void openfl_cairo_pattern_add_stop(void *handle, double offset, double r, double g, double b, double a)
@@ -324,7 +382,7 @@ void openfl_cairo_pattern_set_matrix(void *handle, double a, double b, double c,
 bool openfl_cairo_copy_pixels(void *handle, unsigned char *out, int length)
 {
     OpenflCairo *image = handle;
-    if (!image || !out || image->image_surface_get_format(image->surface) != 0 ||
+    if (!image || !out || image->height <= 0 || image->image_surface_get_format(image->surface) != 0 ||
         image->width > INT32_MAX / 4 / image->height || length != image->width * image->height * 4)
         return false;
     if (image->status(image->context) != 0)
@@ -352,7 +410,7 @@ bool openfl_cairo_copy_pixels(void *handle, unsigned char *out, int length)
 bool openfl_cairo_replace_pixels(void *handle, const unsigned char *pixels, int length)
 {
     OpenflCairo *image = handle;
-    if (!image || !pixels || image->image_surface_get_format(image->surface) != 0 ||
+    if (!image || !pixels || image->height <= 0 || image->image_surface_get_format(image->surface) != 0 ||
         image->width > INT32_MAX / 4 / image->height || length != image->width * image->height * 4)
         return false;
     if (image->status(image->context) != 0)
@@ -417,6 +475,9 @@ DRAW_2(scale)
 DRAW_1(rotate, double)
 DRAW_0(save)
 DRAW_0(restore)
+DRAW_0(push_group)
+DRAW_1(push_group_with_content, int)
+DRAW_0(pop_group_to_source)
 DRAW_0(new_path)
 DRAW_0(close_path)
 DRAW_2(move_to)
@@ -521,12 +582,23 @@ void openfl_cairo_transform(void *handle, double a, double b, double c, double d
 DEFINE_PRIM(_BYTES, create, _I32 _I32);
 DEFINE_PRIM(_BYTES, create_for_data, _BYTES _I32 _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_BYTES, context_for_surface, _BYTES);
+DEFINE_PRIM(_BYTES, context_for_group_target, _BYTES);
+DEFINE_PRIM(_I32, surface_format, _BYTES);
+DEFINE_PRIM(_I32, surface_width, _BYTES);
+DEFINE_PRIM(_I32, surface_height, _BYTES);
+DEFINE_PRIM(_I32, surface_stride, _BYTES);
 DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
 DEFINE_PRIM(_VOID, flush, _BYTES);
 DEFINE_PRIM(_VOID, set_source_surface, _BYTES _BYTES _F64 _F64);
 DEFINE_PRIM(_BYTES, create_pattern, _I32 _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_VOID, set_source_pattern, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, push_group, _BYTES);
+DEFINE_PRIM(_VOID, push_group_with_content, _BYTES _I32);
+DEFINE_PRIM(_BYTES, pop_group, _BYTES);
+DEFINE_PRIM(_VOID, pop_group_to_source, _BYTES);
+DEFINE_PRIM(_VOID, mask, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, mask_surface, _BYTES _BYTES _F64 _F64);
 DEFINE_PRIM(_VOID, pattern_add_stop, _BYTES _F64 _F64 _F64 _F64 _F64);
 DEFINE_PRIM(_I32, pattern_stop_count, _BYTES);
 DEFINE_PRIM(_I32, pattern_get_extend, _BYTES);

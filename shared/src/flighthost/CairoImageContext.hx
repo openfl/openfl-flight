@@ -24,15 +24,16 @@ class CairoImageContext
 	private final backing:Bytes;
 	private var sourceBacking:Bytes;
 	private final savedSources:Array<Bytes> = [];
+	private var groupDepths:Array<Int>;
 
-	public function new(width:Int, height:Int, ?pixels:Bytes, format:Int = 0, offset:Int = 0, stride:Int = 0, ?surface:CairoImageContext)
+	public function new(width:Int, height:Int, ?pixels:Bytes, format:Int = 0, offset:Int = 0, stride:Int = 0, ?surface:CairoImageContext,
+			groupTarget:Bool = false)
 	{
-		this.width = width;
-		this.height = height;
-		backing = surface == null ? pixels : surface.backing;
+		backing = groupTarget ? null : surface == null ? pixels : surface.backing;
 		if (surface != null)
 		{
-			handle = CairoAbi.contextForSurface(surface.requireHandle());
+			final source = surface.requireHandle();
+			handle = groupTarget ? CairoAbi.contextForGroupTarget(source) : CairoAbi.contextForSurface(source);
 		}
 		else if (pixels != null && pixels.length > 0)
 		{
@@ -43,6 +44,8 @@ class CairoImageContext
 			handle = CairoAbi.create(width, height);
 		}
 		if (handle == null) throw new haxe.Exception('Could not create a Cairo image surface of size ${width}x${height}.');
+		this.width = groupTarget ? CairoAbi.surfaceWidth(handle) : width;
+		this.height = groupTarget ? CairoAbi.surfaceHeight(handle) : height;
 		#if cpp
 		cpp.vm.Gc.setFinalizer(this, cpp.Callable.fromStaticFunction(finalize));
 		#end
@@ -59,10 +62,14 @@ class CairoImageContext
 		handle = null;
 		sourceBacking = null;
 		savedSources.resize(0);
+		groupDepths = null;
 	}
 
 	public static function strideForWidth(format:Int, width:Int):Int return CairoAbi.strideForWidth(format, width);
 	public function forDrawing():CairoImageContext return new CairoImageContext(width, height, null, 0, 0, 0, this);
+	public function forGroupTarget():CairoImageContext return new CairoImageContext(width, height, null, 0, 0, 0, this, true);
+	public function surfaceFormat():Int return CairoAbi.surfaceFormat(requireHandle());
+	public function surfaceStride():Int return CairoAbi.surfaceStride(requireHandle());
 	public function flush():Void CairoAbi.flush(requireHandle());
 	public function status():Int return CairoAbi.status(requireHandle());
 	public function getOperator():Int return CairoAbi.getOperator(requireHandle());
@@ -163,7 +170,45 @@ class CairoImageContext
 	public function restore():Void
 	{
 		CairoAbi.restore(requireHandle());
-		if (savedSources.length > 0) sourceBacking = savedSources.pop();
+		if (savedSources.length > 0 && (!hasGroup() || groupDepths[groupDepths.length - 1] != savedSources.length))
+			sourceBacking = savedSources.pop();
+	}
+
+	public inline function hasGroup():Bool return groupDepths != null && groupDepths.length > 0;
+
+	public function pushGroup(?content:Int):Void
+	{
+		final context = requireHandle();
+		if (content == null) CairoAbi.pushGroup(context); else CairoAbi.pushGroupWithContent(context, content);
+		if (CairoAbi.status(context) != 0) return;
+		savedSources.push(sourceBacking);
+		if (groupDepths == null) groupDepths = [];
+		groupDepths.push(savedSources.length);
+	}
+
+	public function popGroup():NativeCairoPattern
+	{
+		final context = requireHandle();
+		final pattern = CairoAbi.popGroup(context);
+		if (CairoAbi.status(context) == 0) restoreGroupSource();
+		return @:privateAccess NativeCairoPattern.wrap(pattern);
+	}
+
+	public function popGroupToSource():Void
+	{
+		final context = requireHandle();
+		CairoAbi.popGroupToSource(context);
+		if (CairoAbi.status(context) != 0) return;
+		restoreGroupSource();
+		sourceBacking = null;
+	}
+
+	private function restoreGroupSource():Void
+	{
+		if (!hasGroup()) return;
+		final depth = groupDepths.pop() - 1;
+		sourceBacking = savedSources[depth];
+		savedSources.resize(depth);
 	}
 
 	public function newPath():Void
@@ -237,6 +282,16 @@ class CairoImageContext
 	{
 		@:privateAccess CairoAbi.setSourcePattern(requireHandle(), pattern.handle);
 		sourceBacking = @:privateAccess pattern.backing;
+	}
+
+	public function mask(pattern:NativeCairoPattern):Void
+	{
+		@:privateAccess CairoAbi.mask(requireHandle(), pattern.handle);
+	}
+
+	public function maskSurface(surface:CairoImageContext, x:Float, y:Float):Void
+	{
+		CairoAbi.maskSurface(requireHandle(), surface.requireHandle(), x, y);
 	}
 
 	public function setOperator(value:Int):Int
@@ -370,6 +425,39 @@ class NativeCairoPattern
 #end
 private extern class CairoAbi
 {
+	#if hl @:hlNative("openfl_cairo", "context_for_group_target") #else @:native("openfl_cairo_context_for_group_target") #end
+	static function contextForGroupTarget(context:CairoHandle):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "surface_format") #else @:native("openfl_cairo_surface_format") #end
+	static function surfaceFormat(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "surface_width") #else @:native("openfl_cairo_surface_width") #end
+	static function surfaceWidth(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "surface_height") #else @:native("openfl_cairo_surface_height") #end
+	static function surfaceHeight(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "surface_stride") #else @:native("openfl_cairo_surface_stride") #end
+	static function surfaceStride(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "push_group") #else @:native("openfl_cairo_push_group") #end
+	static function pushGroup(context:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "push_group_with_content") #else @:native("openfl_cairo_push_group_with_content") #end
+	static function pushGroupWithContent(context:CairoHandle, content:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "pop_group") #else @:native("openfl_cairo_pop_group") #end
+	static function popGroup(context:CairoHandle):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "pop_group_to_source") #else @:native("openfl_cairo_pop_group_to_source") #end
+	static function popGroupToSource(context:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "mask") #else @:native("openfl_cairo_mask") #end
+	static function mask(context:CairoHandle, pattern:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "mask_surface") #else @:native("openfl_cairo_mask_surface") #end
+	static function maskSurface(context:CairoHandle, surface:CairoHandle, x:Float, y:Float):Void;
+
 	#if hl @:hlNative("openfl_cairo", "create") #else @:native("openfl_cairo_create") #end
 	static function create(width:Int, height:Int):CairoHandle;
 

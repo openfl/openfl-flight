@@ -453,7 +453,7 @@ surface patterns retain those bytes for as long as Cairo can use them.
 independent context state, clipping, transforms, compositing and gradients.
 The candidate also draws through a surface created from another surface's
 data pointer. The pinned HashLink library faults on that case.
-The remaining Cairo APIs include font and glyph bindings, groups and masks.
+The remaining Cairo APIs include font and glyph bindings and additional context state.
 
 `Matrix4` carries Lime's mutable Float32Array view and column-major math.
 [LimeMathSmoke](../test/flight-app/LimeMathSmoke.hx) compares offset views,
@@ -483,6 +483,12 @@ The Lime audit now enables the Flight desktop host define for the candidate
 HashLink and hxcpp profiles. Applying it to the prior base counted 1,092
 of 3,594 hxcpp graphics and math declarations. The typed resource increment
 raises that count to 1,162. JavaScript remains at 1,282 of 1,986.
+
+Cairo groups and masks use the shared native Cairo context. Nested groups
+retain the saved source pixels, restore the source on pop and expose a
+retained group target. The pixel probe checks an alpha group used as a
+mask, a group painted as a source and a mask surface at a nonzero offset.
+The hxcpp count advances from 1,162 to 1,169 of 3,594 declarations.
 
 ## Starling Stage and path compatibility
 
