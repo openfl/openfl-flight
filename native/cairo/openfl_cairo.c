@@ -19,6 +19,7 @@ typedef struct _cairo cairo_t;
 typedef struct _cairo_surface cairo_surface_t;
 typedef struct _cairo_pattern cairo_pattern_t;
 typedef struct _cairo_font_face cairo_font_face_t;
+typedef struct _cairo_font_options cairo_font_options_t;
 typedef struct _cairo_user_data_key {
     int unused;
 } cairo_user_data_key_t;
@@ -120,7 +121,41 @@ typedef struct cairo_matrix {
     X(void, set_font_size, (cairo_t *context, double size)) \
     X(void, show_glyphs, (cairo_t *context, const cairo_glyph_t *glyphs, int count)) \
     X(void, show_text, (cairo_t *context, const char *text)) \
-    X(void, text_path, (cairo_t *context, const char *text))
+    X(void, text_path, (cairo_t *context, const char *text)) \
+    X(void, arc_negative, (cairo_t *context, double x, double y, double radius, double start, double end)) \
+    X(void, rel_curve_to, (cairo_t *context, double x1, double y1, double x2, double y2, double x3, double y3)) \
+    X(void, rel_move_to, (cairo_t *context, double x, double y)) \
+    X(void, rel_line_to, (cairo_t *context, double x, double y)) \
+    X(void, clip_preserve, (cairo_t *context)) \
+    X(void, copy_page, (cairo_t *context)) \
+    X(void, show_page, (cairo_t *context)) \
+    X(void, clip_extents, (cairo_t *context, double *x1, double *y1, double *x2, double *y2)) \
+    X(void, fill_extents, (cairo_t *context, double *x1, double *y1, double *x2, double *y2)) \
+    X(void, stroke_extents, (cairo_t *context, double *x1, double *y1, double *x2, double *y2)) \
+    X(int, in_clip, (cairo_t *context, double x, double y)) \
+    X(int, in_fill, (cairo_t *context, double x, double y)) \
+    X(int, in_stroke, (cairo_t *context, double x, double y)) \
+    X(double, get_miter_limit, (cairo_t *context)) \
+    X(void, set_miter_limit, (cairo_t *context, double limit)) \
+    X(double, get_tolerance, (cairo_t *context)) \
+    X(void, set_tolerance, (cairo_t *context, double tolerance)) \
+    X(int, get_dash_count, (cairo_t *context)) \
+    X(void, get_dash, (cairo_t *context, double *dashes, double *offset)) \
+    X(void, set_dash, (cairo_t *context, const double *dashes, int count, double offset)) \
+    X(int, version, (void)) \
+    X(const char *, version_string, (void)) \
+    X(cairo_font_options_t *, font_options_create, (void)) \
+    X(void, font_options_destroy, (cairo_font_options_t *options)) \
+    X(void, get_font_options, (cairo_t *context, cairo_font_options_t *options)) \
+    X(void, set_font_options, (cairo_t *context, const cairo_font_options_t *options)) \
+    X(int, font_options_get_antialias, (const cairo_font_options_t *options)) \
+    X(int, font_options_get_hint_metrics, (const cairo_font_options_t *options)) \
+    X(int, font_options_get_hint_style, (const cairo_font_options_t *options)) \
+    X(int, font_options_get_subpixel_order, (const cairo_font_options_t *options)) \
+    X(void, font_options_set_antialias, (cairo_font_options_t *options, int value)) \
+    X(void, font_options_set_hint_metrics, (cairo_font_options_t *options, int value)) \
+    X(void, font_options_set_hint_style, (cairo_font_options_t *options, int value)) \
+    X(void, font_options_set_subpixel_order, (cairo_font_options_t *options, int value))
 
 typedef struct OpenflCairo {
 #ifdef OPENFL_HASHLINK
@@ -131,6 +166,7 @@ typedef struct OpenflCairo {
     cairo_surface_t *surface;
     cairo_pattern_t *pattern;
     cairo_font_face_t *font_face;
+    cairo_font_options_t *font_options;
     int width, height;
 #define DECLARE_FUNCTION(result, name, arguments) result (*name) arguments;
     CAIRO_FUNCTIONS(DECLARE_FUNCTION)
@@ -178,12 +214,15 @@ void openfl_cairo_close(void *handle)
         image->pattern_destroy(image->pattern);
     if (image->font_face)
         image->font_face_destroy(image->font_face);
+    if (image->font_options)
+        image->font_options_destroy(image->font_options);
     close_library(image->library);
 #ifdef OPENFL_HASHLINK
     image->context = NULL;
     image->surface = NULL;
     image->pattern = NULL;
     image->font_face = NULL;
+    image->font_options = NULL;
     image->library = NULL;
 #else
     free(image);
@@ -348,6 +387,76 @@ void openfl_cairo_text_path(void *handle, const unsigned char *text)
 {
     OpenflCairo *context = handle;
     context->text_path(context->context, (const char *)text);
+}
+
+int openfl_cairo_version(void)
+{
+    OpenflCairo *library = allocate_image();
+    if (!library) return 0;
+    int version = library->version();
+    openfl_cairo_close(library);
+    return version;
+}
+
+int openfl_cairo_version_string(unsigned char *destination, int capacity)
+{
+    if (!destination || capacity <= 0) return 0;
+    OpenflCairo *library = allocate_image();
+    if (!library) return 0;
+    const char *version = library->version_string();
+    size_t length = strlen(version);
+    if (length <= (size_t)capacity)
+        memcpy(destination, version, length);
+    else
+        length = 0;
+    openfl_cairo_close(library);
+    return (int)length;
+}
+
+void *openfl_cairo_create_font_options(void *context_handle)
+{
+    OpenflCairo *options = allocate_image();
+    if (!options) return NULL;
+    options->font_options = options->font_options_create();
+    if (context_handle) {
+        OpenflCairo *context = context_handle;
+        context->get_font_options(context->context, options->font_options);
+    }
+    return options;
+}
+
+void openfl_cairo_set_font_options(void *context_handle, void *options_handle)
+{
+    OpenflCairo *context = context_handle;
+    OpenflCairo *options = options_handle;
+    context->set_font_options(context->context, options->font_options);
+}
+
+enum CairoFontOption {FONT_ANTIALIAS, FONT_HINT_METRICS, FONT_HINT_STYLE, FONT_SUBPIXEL_ORDER};
+
+int openfl_cairo_font_options_get(void *handle, int property)
+{
+    OpenflCairo *options = handle;
+    cairo_font_options_t *font = options->font_options;
+    switch (property) {
+        case FONT_ANTIALIAS: return options->font_options_get_antialias(font);
+        case FONT_HINT_METRICS: return options->font_options_get_hint_metrics(font);
+        case FONT_HINT_STYLE: return options->font_options_get_hint_style(font);
+        case FONT_SUBPIXEL_ORDER: return options->font_options_get_subpixel_order(font);
+        default: return 0;
+    }
+}
+
+void openfl_cairo_font_options_set(void *handle, int property, int value)
+{
+    OpenflCairo *options = handle;
+    cairo_font_options_t *font = options->font_options;
+    switch (property) {
+        case FONT_ANTIALIAS: options->font_options_set_antialias(font, value); break;
+        case FONT_HINT_METRICS: options->font_options_set_hint_metrics(font, value); break;
+        case FONT_HINT_STYLE: options->font_options_set_hint_style(font, value); break;
+        case FONT_SUBPIXEL_ORDER: options->font_options_set_subpixel_order(font, value); break;
+    }
 }
 
 static OpenflCairo *initialize_context(OpenflCairo *image, int width, int height)
@@ -638,14 +747,21 @@ DRAW_0(new_path)
 DRAW_0(close_path)
 DRAW_2(move_to)
 DRAW_2(line_to)
+DRAW_2(rel_move_to)
+DRAW_2(rel_line_to)
 DRAW_0(clip)
+DRAW_0(clip_preserve)
 DRAW_0(reset_clip)
+DRAW_0(copy_page)
+DRAW_0(show_page)
 DRAW_1(set_operator, int)
 DRAW_1(set_antialias, int)
 DRAW_1(set_fill_rule, int)
 DRAW_1(set_line_cap, int)
 DRAW_1(set_line_join, int)
 DRAW_1(set_line_width, double)
+DRAW_1(set_miter_limit, double)
+DRAW_1(set_tolerance, double)
 DRAW_0(fill)
 DRAW_0(fill_preserve)
 DRAW_0(stroke)
@@ -673,10 +789,22 @@ void openfl_cairo_curve_to(void *handle, double x1, double y1, double x2, double
     image->curve_to(image->context, x1, y1, x2, y2, x3, y3);
 }
 
+void openfl_cairo_rel_curve_to(void *handle, double x1, double y1, double x2, double y2, double x3, double y3)
+{
+    OpenflCairo *image = handle;
+    image->rel_curve_to(image->context, x1, y1, x2, y2, x3, y3);
+}
+
 void openfl_cairo_arc(void *handle, double x, double y, double radius, double start, double end)
 {
     OpenflCairo *image = handle;
     image->arc(image->context, x, y, radius, start, end);
+}
+
+void openfl_cairo_arc_negative(void *handle, double x, double y, double radius, double start, double end)
+{
+    OpenflCairo *image = handle;
+    image->arc_negative(image->context, x, y, radius, start, end);
 }
 
 void openfl_cairo_rectangle(void *handle, double x, double y, double width, double height)
@@ -709,7 +837,60 @@ QUERY_0(int, get_fill_rule)
 QUERY_0(int, get_line_cap)
 QUERY_0(int, get_line_join)
 QUERY_0(int, get_operator)
+QUERY_0(double, get_miter_limit)
+QUERY_0(double, get_tolerance)
+QUERY_0(int, get_dash_count)
 QUERY_0(bool, has_current_point)
+
+#define QUERY_POINT(name) \
+    bool openfl_cairo_##name(void *handle, double x, double y) { \
+        OpenflCairo *image = handle; \
+        return image->name(image->context, x, y) != 0; \
+    }
+
+QUERY_POINT(in_clip)
+QUERY_POINT(in_fill)
+QUERY_POINT(in_stroke)
+
+#define EXTENTS(name) \
+    void openfl_cairo_##name(void *handle, double x1, double y1, double x2, double y2) { \
+        OpenflCairo *image = handle; \
+        image->name(image->context, &x1, &y1, &x2, &y2); \
+    }
+
+EXTENTS(clip_extents)
+EXTENTS(fill_extents)
+EXTENTS(stroke_extents)
+
+bool openfl_cairo_get_dash(void *handle, unsigned char *destination, int count)
+{
+    OpenflCairo *image = handle;
+    if (!destination || count <= 0 || count > INT32_MAX / 8 || count != image->get_dash_count(image->context)) return false;
+    size_t length = (size_t)count * sizeof(double);
+    double *dashes = malloc(length);
+    if (!dashes) return false;
+    image->get_dash(image->context, dashes, NULL);
+    memcpy(destination, dashes, length);
+    free(dashes);
+    return true;
+}
+
+bool openfl_cairo_set_dash(void *handle, const unsigned char *source, int count)
+{
+    OpenflCairo *image = handle;
+    if (count == 0) {
+        image->set_dash(image->context, NULL, 0, 0);
+        return true;
+    }
+    if (!source || count < 0 || count > INT32_MAX / 8) return false;
+    size_t length = (size_t)count * sizeof(double);
+    double *dashes = malloc(length);
+    if (!dashes) return false;
+    memcpy(dashes, source, length);
+    image->set_dash(image->context, dashes, count, 0);
+    free(dashes);
+    return true;
+}
 
 void openfl_cairo_get_current_point(void *handle, unsigned char *destination)
 {
@@ -753,6 +934,32 @@ DEFINE_PRIM(_VOID, set_font_size, _BYTES _F64);
 DEFINE_PRIM(_BOOL, show_glyphs, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, show_text, _BYTES _BYTES);
 DEFINE_PRIM(_VOID, text_path, _BYTES _BYTES);
+DEFINE_PRIM(_I32, version, _NO_ARG);
+DEFINE_PRIM(_I32, version_string, _BYTES _I32);
+DEFINE_PRIM(_BYTES, create_font_options, _BYTES);
+DEFINE_PRIM(_VOID, set_font_options, _BYTES _BYTES);
+DEFINE_PRIM(_I32, font_options_get, _BYTES _I32);
+DEFINE_PRIM(_VOID, font_options_set, _BYTES _I32 _I32);
+DEFINE_PRIM(_VOID, arc_negative, _BYTES _F64 _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_VOID, rel_move_to, _BYTES _F64 _F64);
+DEFINE_PRIM(_VOID, rel_line_to, _BYTES _F64 _F64);
+DEFINE_PRIM(_VOID, rel_curve_to, _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_VOID, clip_preserve, _BYTES);
+DEFINE_PRIM(_VOID, copy_page, _BYTES);
+DEFINE_PRIM(_VOID, show_page, _BYTES);
+DEFINE_PRIM(_VOID, clip_extents, _BYTES _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_VOID, fill_extents, _BYTES _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_VOID, stroke_extents, _BYTES _F64 _F64 _F64 _F64);
+DEFINE_PRIM(_BOOL, in_clip, _BYTES _F64 _F64);
+DEFINE_PRIM(_BOOL, in_fill, _BYTES _F64 _F64);
+DEFINE_PRIM(_BOOL, in_stroke, _BYTES _F64 _F64);
+DEFINE_PRIM(_F64, get_miter_limit, _BYTES);
+DEFINE_PRIM(_VOID, set_miter_limit, _BYTES _F64);
+DEFINE_PRIM(_F64, get_tolerance, _BYTES);
+DEFINE_PRIM(_VOID, set_tolerance, _BYTES _F64);
+DEFINE_PRIM(_I32, get_dash_count, _BYTES);
+DEFINE_PRIM(_BOOL, get_dash, _BYTES _BYTES _I32);
+DEFINE_PRIM(_BOOL, set_dash, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, flush, _BYTES);
 DEFINE_PRIM(_VOID, set_source_surface, _BYTES _BYTES _F64 _F64);
 DEFINE_PRIM(_BYTES, create_pattern, _I32 _BYTES _F64 _F64 _F64 _F64 _F64 _F64);

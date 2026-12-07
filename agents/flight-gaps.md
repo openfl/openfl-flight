@@ -453,7 +453,6 @@ surface patterns retain those bytes for as long as Cairo can use them.
 independent context state, clipping, transforms, compositing and gradients.
 The candidate also draws through a surface created from another surface's
 data pointer. The pinned HashLink library faults on that case.
-Additional Cairo context state and font options remain open.
 
 `Matrix4` carries Lime's mutable Float32Array view and column-major math.
 [LimeMathSmoke](../test/flight-app/LimeMathSmoke.hx) compares offset views,
@@ -498,6 +497,15 @@ current path. [LimeCairoFontSmoke](../test/flight-app/LimeCairoFontSmoke.hx)
 checks glyph pixels, text advance, an accented outline and saved face
 lifetime across garbage collection. The hxcpp count advances from 1,169 to
 1,179 of 3,594 declarations.
+
+The Cairo context also exposes relative paths, winding and stroke queries,
+dashes, font options and runtime version information. Cairo surfaces and
+patterns round-trip through Lime's opaque CFFI pointers. The native state
+probe checks the dash gaps, clip preservation, and font option copies.
+The pinned HashLink library faults when reading options back from a context,
+so the probe exercises that copy on Flight. The hxcpp graphics and math
+count advances from 1,179 to 1,209 of 3,594. The native Cairo declarations
+are present and the audit records differences in implementation metadata.
 
 ## Starling Stage and path compatibility
 

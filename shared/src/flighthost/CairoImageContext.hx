@@ -82,12 +82,68 @@ class CairoImageContext
 	public function setLineJoin(value:Int):Void CairoAbi.setLineJoin(requireHandle(), value);
 	public function hasCurrentPoint():Bool return CairoAbi.hasCurrentPoint(requireHandle());
 
+	public static function version():Int return CairoAbi.version();
+
+	public static function versionString():String
+	{
+		final bytes = Bytes.alloc(64);
+		final length = CairoAbi.versionString(rawBytes(bytes), bytes.length);
+		return bytes.getString(0, length);
+	}
+
 	public function getFontFace():NativeCairoFontFace return @:privateAccess NativeCairoFontFace.wrap(CairoAbi.getFontFace(requireHandle()));
 	public function setFontFace(face:NativeCairoFontFace):Void
 		CairoAbi.setFontFace(requireHandle(), face == null ? null : @:privateAccess face.handle);
 	public function setFontSize(size:Float):Void CairoAbi.setFontSize(requireHandle(), size);
 	public function showText(text:String):Void CairoAbi.showText(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
 	public function textPath(text:String):Void CairoAbi.textPath(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
+
+	public function getFontOptions():NativeCairoFontOptions
+		return @:privateAccess NativeCairoFontOptions.wrap(CairoAbi.createFontOptions(requireHandle()));
+	public function setFontOptions(options:NativeCairoFontOptions):Void
+		@:privateAccess CairoAbi.setFontOptions(requireHandle(), options.handle);
+
+	public function arcNegative(x:Float, y:Float, radius:Float, start:Float, end:Float):Void
+		CairoAbi.arcNegative(requireHandle(), x, y, radius, start, end);
+	public function relCurveTo(x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float):Void
+		CairoAbi.relCurveTo(requireHandle(), x1, y1, x2, y2, x3, y3);
+	public function relLineTo(x:Float, y:Float):Void CairoAbi.relLineTo(requireHandle(), x, y);
+	public function relMoveTo(x:Float, y:Float):Void CairoAbi.relMoveTo(requireHandle(), x, y);
+	public function clipPreserve():Void CairoAbi.clipPreserve(requireHandle());
+	public function copyPage():Void CairoAbi.copyPage(requireHandle());
+	public function showPage():Void CairoAbi.showPage(requireHandle());
+	public function clipExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void CairoAbi.clipExtents(requireHandle(), x1, y1, x2, y2);
+	public function fillExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void CairoAbi.fillExtents(requireHandle(), x1, y1, x2, y2);
+	public function strokeExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void CairoAbi.strokeExtents(requireHandle(), x1, y1, x2, y2);
+	public function inClip(x:Float, y:Float):Bool return CairoAbi.inClip(requireHandle(), x, y);
+	public function inFill(x:Float, y:Float):Bool return CairoAbi.inFill(requireHandle(), x, y);
+	public function inStroke(x:Float, y:Float):Bool return CairoAbi.inStroke(requireHandle(), x, y);
+	public function getMiterLimit():Float return CairoAbi.getMiterLimit(requireHandle());
+	public function setMiterLimit(value:Float):Void CairoAbi.setMiterLimit(requireHandle(), value);
+	public function getTolerance():Float return CairoAbi.getTolerance(requireHandle());
+	public function setTolerance(value:Float):Void CairoAbi.setTolerance(requireHandle(), value);
+	public function getDashCount():Int return CairoAbi.getDashCount(requireHandle());
+
+	public function getDash():Array<Float>
+	{
+		final count = getDashCount();
+		if (count == 0) return [];
+		final bytes = Bytes.alloc(count * 8);
+		if (!CairoAbi.getDash(requireHandle(), rawBytes(bytes), count))
+			throw new haxe.Exception("Could not read the native Cairo dash array.");
+		return [for (index in 0...count) bytes.getDouble(index * 8)];
+	}
+
+	public function setDash(dashes:Array<Float>):Void
+	{
+		final count = dashes.length;
+		if (count > Std.int(0x7FFFFFFF / 8)) throw new haxe.Exception("Too many Cairo dashes.");
+		final bytes = Bytes.alloc(count * 8);
+		for (index in 0...count)
+			bytes.setDouble(index * 8, dashes[index]);
+		if (!CairoAbi.setDash(requireHandle(), count == 0 ? null : rawBytes(bytes), count))
+			throw new haxe.Exception("Could not set the native Cairo dash array.");
+	}
 
 	public function showGlyphs<T:{index:Int, x:Float, y:Float}>(glyphs:Array<T>):Void
 	{
@@ -476,12 +532,127 @@ class NativeCairoFontFace
 	public function status():Int return CairoAbi.fontFaceStatus(handle);
 }
 
+enum abstract CairoFontOption(Int) to Int
+{
+	var ANTIALIAS = 0;
+	var HINT_METRICS = 1;
+	var HINT_STYLE = 2;
+	var SUBPIXEL_ORDER = 3;
+}
+
+/** Owns an independent Cairo font options object. **/
+@:noCompletion
+class NativeCairoFontOptions
+{
+	private var handle:CairoHandle;
+
+	private function new() {}
+
+	private static inline function wrap(handle:CairoHandle):NativeCairoFontOptions
+	{
+		if (handle == null) throw new haxe.Exception("Could not create Cairo font options.");
+		final options = new NativeCairoFontOptions();
+		options.handle = handle;
+		#if cpp
+		cpp.vm.Gc.setFinalizer(options, cpp.Callable.fromStaticFunction(finalize));
+		#end
+		return options;
+	}
+
+	public static function create():NativeCairoFontOptions return wrap(CairoAbi.createFontOptions(null));
+
+	#if cpp
+	private static function finalize(options:NativeCairoFontOptions):Void CairoAbi.close(options.handle);
+	#end
+
+	public function get(property:CairoFontOption):Int return CairoAbi.fontOptionsGet(handle, property);
+	public function set(property:CairoFontOption, value:Int):Void CairoAbi.fontOptionsSet(handle, property, value);
+}
+
 @:build(flighthost.NativeBindingBuild.link("native/cairo", "openfl_cairo"))
 #if cpp
 @:include("openfl_cairo.h")
 #end
 private extern class CairoAbi
 {
+	#if hl @:hlNative("openfl_cairo", "version") #else @:native("openfl_cairo_version") #end
+	static function version():Int;
+
+	#if hl @:hlNative("openfl_cairo", "version_string") #else @:native("openfl_cairo_version_string") #end
+	static function versionString(destination:PixelPointer, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_cairo", "create_font_options") #else @:native("openfl_cairo_create_font_options") #end
+	static function createFontOptions(context:CairoHandle):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "set_font_options") #else @:native("openfl_cairo_set_font_options") #end
+	static function setFontOptions(context:CairoHandle, options:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "font_options_get") #else @:native("openfl_cairo_font_options_get") #end
+	static function fontOptionsGet(options:CairoHandle, property:Int):Int;
+
+	#if hl @:hlNative("openfl_cairo", "font_options_set") #else @:native("openfl_cairo_font_options_set") #end
+	static function fontOptionsSet(options:CairoHandle, property:Int, value:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "arc_negative") #else @:native("openfl_cairo_arc_negative") #end
+	static function arcNegative(context:CairoHandle, x:Float, y:Float, radius:Float, start:Float, end:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "rel_curve_to") #else @:native("openfl_cairo_rel_curve_to") #end
+	static function relCurveTo(context:CairoHandle, x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "rel_move_to") #else @:native("openfl_cairo_rel_move_to") #end
+	static function relMoveTo(context:CairoHandle, x:Float, y:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "rel_line_to") #else @:native("openfl_cairo_rel_line_to") #end
+	static function relLineTo(context:CairoHandle, x:Float, y:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "in_clip") #else @:native("openfl_cairo_in_clip") #end
+	static function inClip(context:CairoHandle, x:Float, y:Float):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "in_fill") #else @:native("openfl_cairo_in_fill") #end
+	static function inFill(context:CairoHandle, x:Float, y:Float):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "in_stroke") #else @:native("openfl_cairo_in_stroke") #end
+	static function inStroke(context:CairoHandle, x:Float, y:Float):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "clip_preserve") #else @:native("openfl_cairo_clip_preserve") #end
+	static function clipPreserve(context:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "copy_page") #else @:native("openfl_cairo_copy_page") #end
+	static function copyPage(context:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "show_page") #else @:native("openfl_cairo_show_page") #end
+	static function showPage(context:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "clip_extents") #else @:native("openfl_cairo_clip_extents") #end
+	static function clipExtents(context:CairoHandle, x1:Float, y1:Float, x2:Float, y2:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "fill_extents") #else @:native("openfl_cairo_fill_extents") #end
+	static function fillExtents(context:CairoHandle, x1:Float, y1:Float, x2:Float, y2:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "stroke_extents") #else @:native("openfl_cairo_stroke_extents") #end
+	static function strokeExtents(context:CairoHandle, x1:Float, y1:Float, x2:Float, y2:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_miter_limit") #else @:native("openfl_cairo_get_miter_limit") #end
+	static function getMiterLimit(context:CairoHandle):Float;
+
+	#if hl @:hlNative("openfl_cairo", "set_miter_limit") #else @:native("openfl_cairo_set_miter_limit") #end
+	static function setMiterLimit(context:CairoHandle, value:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_tolerance") #else @:native("openfl_cairo_get_tolerance") #end
+	static function getTolerance(context:CairoHandle):Float;
+
+	#if hl @:hlNative("openfl_cairo", "set_tolerance") #else @:native("openfl_cairo_set_tolerance") #end
+	static function setTolerance(context:CairoHandle, value:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_dash_count") #else @:native("openfl_cairo_get_dash_count") #end
+	static function getDashCount(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "get_dash") #else @:native("openfl_cairo_get_dash") #end
+	static function getDash(context:CairoHandle, destination:PixelPointer, count:Int):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "set_dash") #else @:native("openfl_cairo_set_dash") #end
+	static function setDash(context:CairoHandle, source:PixelPointer, count:Int):Bool;
+
 	#if hl @:hlNative("openfl_cairo", "create_ft_font_face") #else @:native("openfl_cairo_create_ft_font_face") #end
 	static function createFTFontFace(bytes:PixelPointer, length:Int, loadFlags:Int):CairoHandle;
 

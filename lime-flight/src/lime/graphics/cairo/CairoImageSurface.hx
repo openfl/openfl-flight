@@ -3,11 +3,12 @@ package lime.graphics.cairo;
 #if (hl || cpp)
 import flighthost.CairoImageContext;
 import haxe.io.Bytes;
+import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
 import lime.utils.DataPointer;
 
 @:forward
-abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface
+abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface from CFFIPointer to CFFIPointer
 {
 	public var data(get, never):DataPointer;
 	public var format(get, never):CairoFormat;

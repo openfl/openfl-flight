@@ -7,18 +7,26 @@ import lime.math.Vector2;
 
 class Cairo
 {
+	public static var version(get, null):Int;
+	public static var versionString(get, null):String;
+
 	public var antialias(get, set):CairoAntialias;
 	public var currentPoint(get, never):Vector2;
+	public var dash(get, set):Array<Float>;
+	public var dashCount(get, never):Int;
 	public var fillRule(get, set):CairoFillRule;
 	public var fontFace(get, set):CairoFontFace;
+	public var fontOptions(get, set):CairoFontOptions;
 	public var groupTarget(get, never):CairoSurface;
 	public var hasCurrentPoint(get, never):Bool;
 	public var lineCap(get, set):CairoLineCap;
 	public var lineJoin(get, set):CairoLineJoin;
 	public var lineWidth(get, set):Float;
 	public var matrix(get, set):Matrix3;
+	public var miterLimit(get, set):Float;
 	public var source(get, set):CairoPattern;
 	public var target(get, null):CairoSurface;
+	public var tolerance(get, set):Float;
 	public var userData:Dynamic;
 	private final context:CairoImageContext;
 	private final surface:CairoSurface;
@@ -30,26 +38,39 @@ class Cairo
 	}
 
 	public function arc(xc:Float, yc:Float, radius:Float, angle1:Float, angle2:Float):Void context.arc(xc, yc, radius, angle1, angle2);
+	public function arcNegative(xc:Float, yc:Float, radius:Float, angle1:Float, angle2:Float):Void
+		context.arcNegative(xc, yc, radius, angle1, angle2);
 	public function clip():Void context.clip();
+	public function clipExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void context.clipExtents(x1, y1, x2, y2);
+	public function clipPreserve():Void context.clipPreserve();
 	public function closePath():Void context.closePath();
+	public function copyPage():Void context.copyPage();
 	public function curveTo(x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float):Void context.curveTo(x1, y1, x2, y2, x3, y3);
 	public function fill():Void context.fill();
+	public function fillExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void context.fillExtents(x1, y1, x2, y2);
 	public function fillPreserve():Void context.fillPreserve();
 	public function getOperator():CairoOperator return context.getOperator();
 	public function identityMatrix():Void context.identityMatrix();
+	public function inClip(x:Float, y:Float):Bool return context.inClip(x, y);
+	public function inFill(x:Float, y:Float):Bool return context.inFill(x, y);
+	public function inStroke(x:Float, y:Float):Bool return context.inStroke(x, y);
 	public function lineTo(x:Float, y:Float):Void context.lineTo(x, y);
-	public function mask(pattern:CairoPattern):Void context.mask(pattern);
+	public function mask(pattern:CairoPattern):Void context.mask(cast pattern);
 	public function maskSurface(surface:CairoSurface, x:Float, y:Float):Void
 		context.maskSurface((cast surface:CairoSurface.ImageSurfaceStorage).context, x, y);
 	public function moveTo(x:Float, y:Float):Void context.moveTo(x, y);
 	public function newPath():Void context.newPath();
 	public function paint():Void context.paint();
 	public function paintWithAlpha(alpha:Float):Void context.paintWithAlpha(alpha);
-	public function popGroup():CairoPattern return context.popGroup();
+	public function popGroup():CairoPattern return cast context.popGroup();
 	public function popGroupToSource():Void context.popGroupToSource();
 	public function pushGroup():Void context.pushGroup();
 	public function pushGroupWithContent(content:CairoContent):Void context.pushGroup(content);
 	public function rectangle(x:Float, y:Float, width:Float, height:Float):Void context.rectangle(x, y, width, height);
+	public function relCurveTo(dx1:Float, dy1:Float, dx2:Float, dy2:Float, dx3:Float, dy3:Float):Void
+		context.relCurveTo(dx1, dy1, dx2, dy2, dx3, dy3);
+	public function relLineTo(dx:Float, dy:Float):Void context.relLineTo(dx, dy);
+	public function relMoveTo(dx:Float, dy:Float):Void context.relMoveTo(dx, dy);
 	public function resetClip():Void context.resetClip();
 	public function restore():Void context.restore();
 	public function rotate(amount:Float):Void context.rotate(amount);
@@ -62,13 +83,18 @@ class Cairo
 	public function setSourceSurface(surface:CairoSurface, x:Float, y:Float):Void
 		context.setSourceSurface((cast surface:CairoSurface.ImageSurfaceStorage).context, x, y);
 	public function showGlyphs(glyphs:Array<CairoGlyph>):Void context.showGlyphs(glyphs);
+	public function showPage():Void context.showPage();
 	public function showText(utf8:String):Void context.showText(utf8);
 	public function status():CairoStatus return context.status();
 	public function stroke():Void context.stroke();
+	public function strokeExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void context.strokeExtents(x1, y1, x2, y2);
 	public function strokePreserve():Void context.strokePreserve();
 	public function textPath(utf8:String):Void context.textPath(utf8);
 	public function transform(matrix:Matrix3):Void context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
 	public function translate(x:Float, y:Float):Void context.translate(x, y);
+
+	private static function get_version():Int return CairoImageContext.version();
+	private static function get_versionString():String return CairoImageContext.versionString();
 
 	private function get_antialias():CairoAntialias return context.getAntialias();
 	private function set_antialias(value:CairoAntialias):CairoAntialias
@@ -82,6 +108,13 @@ class Cairo
 		return new Vector2(point.x, point.y);
 	}
 	private function get_hasCurrentPoint():Bool return context.hasCurrentPoint();
+	private function get_dash():Array<Float> return context.getDash();
+	private function set_dash(value:Array<Float>):Array<Float>
+	{
+		context.setDash(value);
+		return value;
+	}
+	private function get_dashCount():Int return context.getDashCount();
 	private function get_fillRule():CairoFillRule return context.getFillRule();
 	private function set_fillRule(value:CairoFillRule):CairoFillRule
 	{
@@ -92,6 +125,12 @@ class Cairo
 	private function set_fontFace(value:CairoFontFace):CairoFontFace
 	{
 		context.setFontFace(cast value);
+		return value;
+	}
+	private function get_fontOptions():CairoFontOptions return cast context.getFontOptions();
+	private function set_fontOptions(value:CairoFontOptions):CairoFontOptions
+	{
+		context.setFontOptions(cast value);
 		return value;
 	}
 	private function get_lineCap():CairoLineCap return context.getLineCap();
@@ -118,6 +157,18 @@ class Cairo
 		context.setMatrix(value.a, value.b, value.c, value.d, value.tx, value.ty);
 		return value;
 	}
+	private function get_miterLimit():Float return context.getMiterLimit();
+	private function set_miterLimit(value:Float):Float
+	{
+		context.setMiterLimit(value);
+		return value;
+	}
+	private function get_tolerance():Float return context.getTolerance();
+	private function set_tolerance(value:Float):Float
+	{
+		context.setTolerance(value);
+		return value;
+	}
 	private function get_target():CairoSurface return surface;
 	private function get_groupTarget():CairoSurface
 	{
@@ -125,10 +176,10 @@ class Cairo
 		final target = context.forGroupTarget();
 		return new CairoSurface({context: target, data: null, format: target.surfaceFormat(), stride: target.surfaceStride()});
 	}
-	private function get_source():CairoPattern return context.getSource();
+	private function get_source():CairoPattern return cast context.getSource();
 	private function set_source(value:CairoPattern):CairoPattern
 	{
-		context.setSource(value);
+		context.setSource(cast value);
 		return value;
 	}
 }

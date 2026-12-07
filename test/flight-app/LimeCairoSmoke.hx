@@ -1,8 +1,10 @@
 import lime.graphics.Image;
 import lime.graphics.cairo.Cairo;
+import lime.graphics.cairo.CairoFontOptions;
 import lime.graphics.cairo.CairoImageSurface;
 import lime.graphics.cairo.CairoPattern;
 import lime.math.Matrix3;
+import lime.system.CFFIPointer;
 
 class LimeCairoSmoke
 {
@@ -91,10 +93,81 @@ class LimeCairoSmoke
 		if (same.status() != SUCCESS) throw "Cairo could not use an existing image data pointer.";
 		#end
 		checkGroupsAndMasks();
+		checkContextState();
 		#if !harness_capture
 		checkGroupSourceLifetime();
 		#end
 		Sys.println("PASS Lime Cairo surface storage and shared drawing");
+	}
+
+	private static function checkContextState():Void
+	{
+		final version = Cairo.versionString.split(".");
+		if (version.length < 3 || Std.parseInt(version[0]) != Std.int(Cairo.version / 10000))
+			throw "Cairo did not report its native library version.";
+
+		final surface:CairoImageSurface = new CairoImageSurface(ARGB32, 12, 12);
+		final surfaceHandle:CFFIPointer = surface;
+		final restoredSurface:CairoImageSurface = surfaceHandle;
+		final context = new Cairo(restoredSurface);
+		context.rectangle(2, 2, 6, 6);
+		context.clipPreserve();
+		context.clipExtents(0, 0, 0, 0);
+		context.fillExtents(0, 0, 0, 0);
+		if (!context.inFill(4, 4) || !context.inClip(4, 4) || context.inClip(1, 4))
+			throw "Cairo did not preserve the path and apply the clip.";
+		context.resetClip();
+		context.newPath();
+		context.moveTo(0, 4);
+		context.relMoveTo(1, 0);
+		context.relLineTo(8, 0);
+		context.relCurveTo(1, 0, 2, 1, 2, 2);
+		if (context.currentPoint.x != 11 || context.currentPoint.y != 6)
+			throw "Cairo did not use the current point for relative path commands.";
+
+		context.save();
+		context.miterLimit = 3;
+		context.tolerance = 0.25;
+		context.lineWidth = 1;
+		context.dash = [1.5, 2.25];
+		context.strokeExtents(0, 0, 0, 0);
+		if (context.miterLimit != 3 || context.tolerance != 0.25 || context.dashCount != 2 || context.dash.join(",") != "1.5,2.25")
+			throw "Cairo did not retain dash and stroke settings.";
+		if (!context.inStroke(1.75, 4) || context.inStroke(3.75, 4))
+			throw "Cairo stroke membership did not follow its dash pattern.";
+		context.dash = [];
+		if (context.dashCount != 0 || !context.inStroke(3.75, 4))
+			throw "Cairo did not clear its dash pattern.";
+		context.restore();
+		if (context.miterLimit == 3 || context.tolerance == 0.25) throw "Cairo did not restore the original stroke settings.";
+
+		context.newPath();
+		context.arcNegative(6, 6, 2, Math.PI / 2, 0);
+		if (context.currentPoint.x != 8 || context.currentPoint.y != 6)
+			throw "Cairo did not end the negative arc at the specified angle.";
+
+		final options = new CairoFontOptions();
+		options.antialias = GRAY;
+		options.hintMetrics = OFF;
+		options.hintStyle = FULL;
+		options.subpixelOrder = BGR;
+		if (options.antialias != GRAY || options.hintMetrics != OFF || options.hintStyle != FULL || options.subpixelOrder != BGR)
+			throw "Cairo did not round-trip the font option values.";
+		context.fontOptions = options;
+		#if !harness_capture
+		// The pinned HashLink library faults when reading options from a context.
+		options.antialias = NONE;
+		final active = context.fontOptions;
+		if (active.antialias != GRAY || active.hintMetrics != OFF || active.hintStyle != FULL || active.subpixelOrder != BGR)
+			throw "Cairo did not retain an independent copy of the font options.";
+		active.hintStyle = SLIGHT;
+		if (context.fontOptions.hintStyle != FULL) throw "Retrieving Cairo font options exposed the mutable context state.";
+		#end
+		final patternHandle:CFFIPointer = CairoPattern.createRGB(0, 1, 0);
+		context.source = new CairoPattern(patternHandle);
+		context.copyPage();
+		context.showPage();
+		if (context.status() != SUCCESS) throw "Cairo did not retain a valid image context.";
 	}
 
 	private static function checkGroupsAndMasks():Void
