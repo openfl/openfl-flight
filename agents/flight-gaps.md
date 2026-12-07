@@ -411,6 +411,12 @@ preserve typed-array aliasing, in-place output parameters and format-specific
 alpha rounding. Lime and OpenFL `BitmapData` now use the same
 [fixed-point alpha multiplier](../shared/src/flighthost/PixelAlpha.hx).
 
+`ImageBuffer`, `ImageType`, `ImageChannel` and `ImageFileFormat` carry the
+Lime 8.3.2 storage and enum contracts. The guarded comparison checks default
+format, row stride, cloning mutable bytes and cloning a source canvas in
+Chromium. The hxcpp audit for the graphics and math assignment moved from
+176 to 202 of 3,594 declarations.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage
