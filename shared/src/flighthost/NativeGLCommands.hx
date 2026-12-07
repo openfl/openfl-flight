@@ -484,9 +484,40 @@ class NativeGLCommands
 		NativeGLAbi.vertexAttribPointer(index, size, type, normalized, stride, offset);
 	}
 
+	public inline function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:Int):Void
+	{
+		NativeGLAbi.vertexAttribIPointer(index, size, type, stride, offset);
+	}
+
+	public inline function vertexAttribDivisor(index:Int, divisor:Int):Void
+	{
+		if (!NativeGLAbi.vertexAttribDivisor(index, divisor))
+			throw new haxe.Exception("OpenGL vertex attribute divisors are unavailable in this context.");
+	}
+
+	public inline function drawArrays(mode:Int, first:Int, count:Int):Void
+	{
+		NativeGLAbi.drawArrays(mode, first, count);
+	}
+
+	public inline function drawArraysInstanced(mode:Int, first:Int, count:Int, instanceCount:Int):Void
+	{
+		NativeGLAbi.drawArraysInstanced(mode, first, count, instanceCount);
+	}
+
 	public inline function drawElements(mode:Int, count:Int, type:Int, offset:Int):Void
 	{
 		NativeGLAbi.drawElements(mode, count, type, offset);
+	}
+
+	public inline function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:Int, instanceCount:Int):Void
+	{
+		NativeGLAbi.drawElementsInstanced(mode, count, type, offset, instanceCount);
+	}
+
+	public inline function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:Int):Void
+	{
+		NativeGLAbi.drawRangeElements(mode, start, end, count, type, offset);
 	}
 
 	public inline function viewport(x:Int, y:Int, width:Int, height:Int):Void
@@ -945,8 +976,26 @@ private extern class NativeGLAbi
 	#if hl @:hlNative("openfl_stage3d", "vertexAttribPointer") #else @:native("openfl_stage3d_vertexAttribPointer") #end
 	static function vertexAttribPointer(index:Int, size:Int, type:Int, normalized:Bool, stride:Int, offset:Int):Void;
 
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribIPointer") #else @:native("openfl_stage3d_vertexAttribIPointer") #end
+	static function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribDivisor") #else @:native("openfl_stage3d_vertexAttribDivisor") #end
+	static function vertexAttribDivisor(index:Int, divisor:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "drawArrays") #else @:native("openfl_stage3d_drawArrays") #end
+	static function drawArrays(mode:Int, first:Int, count:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "drawArraysInstanced") #else @:native("openfl_stage3d_drawArraysInstanced") #end
+	static function drawArraysInstanced(mode:Int, first:Int, count:Int, instanceCount:Int):Void;
+
 	#if hl @:hlNative("openfl_stage3d", "drawElements") #else @:native("openfl_stage3d_drawElements") #end
 	static function drawElements(mode:Int, count:Int, type:Int, offset:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "drawElementsInstanced") #else @:native("openfl_stage3d_drawElementsInstanced") #end
+	static function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:Int, instanceCount:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "drawRangeElements") #else @:native("openfl_stage3d_drawRangeElements") #end
+	static function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:Int):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "viewport") #else @:native("openfl_stage3d_viewport") #end
 	static function viewport(x:Int, y:Int, width:Int, height:Int):Void;

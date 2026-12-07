@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 bool openfl_stage3d_load(void);
+bool openfl_stage3d_vertexAttribDivisor(int index, int divisor);
 int openfl_stage3d_getInteger(int parameter);
 void openfl_stage3d_getViewport(unsigned char *out);
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);

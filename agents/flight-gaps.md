@@ -516,6 +516,12 @@ moves from 1,209 to 1,723 of 3,594 hxcpp declarations and from 1,282 to
 1,850 of 1,986 JavaScript declarations. The native command adapters for
 `ANGLE_instanced_arrays` and `OES_vertex_array_object` remain open.
 
+The shared SDL command binding now supports array, indexed, range and
+instanced draws with floating-point and integer vertex attributes. The
+native probe uses nonzero vertex and index byte offsets and compares the
+resulting pixels against Lime 8.3.2. This moves the hxcpp graphics and math
+count from 1,723 to 1,731 of 3,594 declarations.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage

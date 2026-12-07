@@ -32,6 +32,7 @@ class LimeNativeGLSmoke
 		checkPrograms(gl);
 		checkFramebuffer(gl);
 		checkTextureAndVertexArray(gl);
+		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
 		#if !harness_capture
 		final other = app.createWindow({width: 64, height: 48, flightBackend: "sdl"});
@@ -175,5 +176,81 @@ class LimeNativeGLSmoke
 			"The native vertex array binding must query as an integer name.");
 		GL.deleteVertexArray(array);
 		check(!gl.isVertexArray(array) && gl.getError() == GL.NO_ERROR, "Deleting a vertex array must release its name.");
+	}
+
+	private static function checkDrawCommands(gl:OpenGLRenderContext):Void
+	{
+		final web:WebGLRenderContext = gl;
+		final version:String = gl.getParameter(GL.VERSION);
+		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
+		final vertex = GLShader.fromSource(web, header
+			+ "in vec2 pos; in int instance; flat out int selected; void main(){gl_Position=vec4(pos,0.0,1.0); selected=instance;}",
+			GL.VERTEX_SHADER);
+		final fragment = GLShader.fromSource(web, header
+			+ "flat in int selected; out vec4 color; void main(){color=selected==0?vec4(1,0,0,1):vec4(0,1,0,1);}",
+			GL.FRAGMENT_SHADER);
+		final program = gl.createProgram();
+		gl.attachShader(program, vertex);
+		gl.attachShader(program, fragment);
+		gl.bindAttribLocation(program, 0, "pos");
+		gl.bindAttribLocation(program, 1, "instance");
+		gl.linkProgram(program);
+		check(gl.getProgrami(program, GL.LINK_STATUS) == 1, gl.getProgramInfoLog(program));
+		gl.useProgram(program);
+
+		final array = gl.createVertexArray();
+		gl.bindVertexArray(array);
+		final positions = gl.createBuffer();
+		gl.bindBuffer(GL.ARRAY_BUFFER, positions);
+		final vertices = Bytes.alloc(40);
+		final corners = [-7.0, -1.0, -1.0, -1.0, 3.0, -1.0, -1.0, 3.0];
+		for (index in 0...corners.length)
+			vertices.setFloat(index * 4, corners[index]);
+		vertices.setInt32(36, 1);
+		GL.bufferData(GL.ARRAY_BUFFER, vertices.length, vertices, GL.STATIC_DRAW);
+		GL.vertexAttribPointer(0, 2, GL.FLOAT, false, 8, 8);
+		GL.vertexAttribIPointer(1, 1, GL.INT, 4, 32);
+		GL.vertexAttribDivisor(1, 1);
+		GL.enableVertexAttribArray(0);
+		GL.enableVertexAttribArray(1);
+
+		final indices = gl.createBuffer();
+		gl.bindBuffer(GL.ELEMENT_ARRAY_BUFFER, indices);
+		GL.bufferData(GL.ELEMENT_ARRAY_BUFFER, 8, Bytes.ofHex("ffff000001000200"), GL.STATIC_DRAW);
+
+		gl.viewport(0, 0, 8, 8);
+		gl.clearColor(0, 0, 1, 1);
+		gl.clear(GL.COLOR_BUFFER_BIT);
+		GL.drawArrays(GL.TRIANGLES, 0, 3);
+		checkDrawPixel(gl, "ff0000ff");
+		GL.drawArraysInstanced(GL.TRIANGLES, 0, 3, 2);
+		checkDrawPixel(gl, "00ff00ff");
+		gl.drawElements(GL.TRIANGLES, 3, GL.UNSIGNED_SHORT, 2);
+		checkDrawPixel(gl, "ff0000ff");
+		GL.drawElementsInstanced(GL.TRIANGLES, 3, GL.UNSIGNED_SHORT, 2, 2);
+		checkDrawPixel(gl, "00ff00ff");
+		GL.drawRangeElements(GL.TRIANGLES, 0, 2, 3, GL.UNSIGNED_SHORT, 2);
+		checkDrawPixel(gl, "ff0000ff");
+
+		gl.deleteVertexArray(array);
+		gl.deleteBuffer(positions);
+		gl.deleteBuffer(indices);
+		gl.useProgram(null);
+		gl.deleteProgram(program);
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		Sys.println("PASS native GL array, indexed and instanced draw pixels");
+	}
+
+	private static function checkDrawPixel(gl:OpenGLRenderContext, expected:String):Void
+	{
+		final pixels = Bytes.alloc(4);
+		#if harness_capture
+		GL.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
+		#else
+		final commands:flighthost.NativeGLCommands = gl;
+		commands.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
+		#end
+		check(gl.getError() == GL.NO_ERROR && pixels.toHex() == expected, 'Expected draw pixel $expected, got ${pixels.toHex()}.');
 	}
 }

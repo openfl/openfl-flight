@@ -773,34 +773,9 @@ class GL
 		context.depthRange(zNear, zFar);
 	}
 
-	public static inline function drawArrays(mode:Int, first:Int, count:Int):Void
-	{
-		context.drawArrays(mode, first, count);
-	}
-
-	public static inline function drawArraysInstanced(mode:Int, first:Int, count:Int, instanceCount:Int):Void
-	{
-		context.drawArraysInstanced(mode, first, count, instanceCount);
-	}
-
 	public static inline function drawBuffers(buffers:Array<Int>):Void
 	{
 		context.drawBuffers(buffers);
-	}
-
-	public static inline function drawElements(mode:Int, count:Int, type:Int, offset:Int):Void
-	{
-		context.drawElements(mode, count, type, offset);
-	}
-
-	public static inline function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:DataPointer, instanceCount:Int):Void
-	{
-		context.drawElementsInstanced(mode, count, type, offset, instanceCount);
-	}
-
-	public static inline function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:DataPointer):Void
-	{
-		context.drawRangeElements(mode, start, end, count, type, offset);
 	}
 
 	public static inline function endQuery(target:Int):Void
@@ -1325,11 +1300,6 @@ class GL
 		context.vertexAttrib4fv(index, v);
 	}
 
-	public static inline function vertexAttribDivisor(index:Int, divisor:Int):Void
-	{
-		context.vertexAttribDivisor(index, divisor);
-	}
-
 	public static inline function vertexAttribI4i(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
 	{
 		context.vertexAttribI4i(index, v0, v1, v2, v3);
@@ -1362,16 +1332,6 @@ class GL
 	public static inline function vertexAttribI4uivWEBGL(index:Int, v:Dynamic):Void
 	{
 		context.vertexAttribI4uiv(index, v);
-	}
-
-	public static inline function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:DataPointer):Void
-	{
-		context.vertexAttribIPointer(index, size, type, stride, offset);
-	}
-
-	public static inline function vertexAttribPointer(index:Int, size:Int, type:Int, normalized:Bool, stride:Int, offset:DataPointer):Void
-	{
-		context.vertexAttribPointer(index, size, type, normalized, stride, offset);
 	}
 
 	public static inline function waitSync(sync:GLSync, flags:Int, timeout:#if (!js || !html5 || doc_gen) Int64 #else Dynamic #end):Void
@@ -1421,6 +1381,46 @@ class GL
 		return context.getInteger(pname);
 	}
 	#end
+
+	public static inline function drawArrays(mode:Int, first:Int, count:Int):Void
+	{
+		context.drawArrays(mode, first, count);
+	}
+
+	public static inline function drawArraysInstanced(mode:Int, first:Int, count:Int, instanceCount:Int):Void
+	{
+		context.drawArraysInstanced(mode, first, count, instanceCount);
+	}
+
+	public static inline function drawElements(mode:Int, count:Int, type:Int, offset:Int):Void
+	{
+		context.drawElements(mode, count, type, offset);
+	}
+
+	public static inline function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:DataPointer, instanceCount:Int):Void
+	{
+		context.drawElementsInstanced(mode, count, type, offset, instanceCount);
+	}
+
+	public static inline function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:DataPointer):Void
+	{
+		context.drawRangeElements(mode, start, end, count, type, offset);
+	}
+
+	public static inline function vertexAttribPointer(index:Int, size:Int, type:Int, normalized:Bool, stride:Int, offset:DataPointer):Void
+	{
+		context.vertexAttribPointer(index, size, type, normalized, stride, offset);
+	}
+
+	public static inline function vertexAttribDivisor(index:Int, divisor:Int):Void
+	{
+		context.vertexAttribDivisor(index, divisor);
+	}
+
+	public static inline function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:DataPointer):Void
+	{
+		context.vertexAttribIPointer(index, size, type, stride, offset);
+	}
 
 	public static inline function createBuffer():GLBuffer
 	{

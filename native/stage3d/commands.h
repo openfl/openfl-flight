@@ -30,8 +30,21 @@ GL_VOID(disableVertexAttribArray, glDisableVertexAttribArray, (int index), (unsi
 GL_VOID(vertexAttribPointer, glVertexAttribPointer, (int index, int size, int type, bool normalized, int stride, int offset),
     (unsigned int, int, unsigned int, unsigned char, int, const void *),
     (index, size, type, normalized, stride, (const void *)(intptr_t)offset), _I32 _I32 _I32 _BOOL _I32 _I32)
+GL_VOID(vertexAttribIPointer, glVertexAttribIPointer, (int index, int size, int type, int stride, int offset),
+    (unsigned int, int, unsigned int, int, const void *),
+    (index, size, type, stride, (const void *)(intptr_t)offset), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(drawArrays, glDrawArrays, (int mode, int first, int count),
+    (unsigned int, int, int), (mode, first, count), _I32 _I32 _I32)
+GL_VOID(drawArraysInstanced, glDrawArraysInstanced, (int mode, int first, int count, int instances),
+    (unsigned int, int, int, int), (mode, first, count, instances), _I32 _I32 _I32 _I32)
 GL_VOID(drawElements, glDrawElements, (int mode, int count, int type, int offset),
     (unsigned int, int, unsigned int, const void *), (mode, count, type, (const void *)(intptr_t)offset), _I32 _I32 _I32 _I32)
+GL_VOID(drawElementsInstanced, glDrawElementsInstanced, (int mode, int count, int type, int offset, int instances),
+    (unsigned int, int, unsigned int, const void *, int),
+    (mode, count, type, (const void *)(intptr_t)offset, instances), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(drawRangeElements, glDrawRangeElements, (int mode, int start, int end, int count, int type, int offset),
+    (unsigned int, unsigned int, unsigned int, int, unsigned int, const void *),
+    (mode, start, end, count, type, (const void *)(intptr_t)offset), _I32 _I32 _I32 _I32 _I32 _I32)
 GL_VOID(viewport, glViewport, (int x, int y, int width, int height), (int, int, int, int), (x, y, width, height), _I32 _I32 _I32 _I32)
 GL_VOID(clearColor, glClearColor, (double red, double green, double blue, double alpha),
     (float, float, float, float), ((float)red, (float)green, (float)blue, (float)alpha), _F64 _F64 _F64 _F64)

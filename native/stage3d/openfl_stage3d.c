@@ -169,6 +169,7 @@ static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
 static void *(GL_CALL *glMapBufferRange)(unsigned int, ptrdiff_t, ptrdiff_t, unsigned int);
 static unsigned char (GL_CALL *glUnmapBuffer)(unsigned int);
+static void (GL_CALL *glVertexAttribDivisor)(unsigned int, unsigned int);
 
 bool openfl_stage3d_load(void)
 {
@@ -189,6 +190,9 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetAttachedShaders)
     LOAD_GL(glMapBufferRange)
     LOAD_GL(glUnmapBuffer)
+    glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisor");
+    if (!glVertexAttribDivisor)
+        glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisorARB");
     const unsigned char *version = glGetString(0x1F02);
     if (!version)
         return false;
@@ -205,6 +209,13 @@ bool openfl_stage3d_load(void)
 #undef GL_PARAMETER
 #undef GL_LOG
 #undef LOAD_GL
+    return true;
+}
+
+bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
+{
+    if (!glVertexAttribDivisor) return false;
+    glVertexAttribDivisor(index, divisor);
     return true;
 }
 
@@ -347,6 +358,7 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
 DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);

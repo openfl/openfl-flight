@@ -128,6 +128,52 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().disableVertexAttribArray(index);
 	}
 
+	public function vertexAttribPointer(index:Int, size:Int, type:Int, normalized:Bool, stride:Int, offset:DataPointer):Void
+	{
+		commands().vertexAttribPointer(index, size, type, normalized, stride, vertexBufferOffset(offset));
+	}
+
+	public function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:DataPointer):Void
+	{
+		commands().vertexAttribIPointer(index, size, type, stride, vertexBufferOffset(offset));
+	}
+
+	public function vertexAttribDivisor(index:Int, divisor:Int):Void
+	{
+		commands().vertexAttribDivisor(index, divisor);
+	}
+
+	public function drawArrays(mode:Int, first:Int, count:Int):Void
+	{
+		commands().drawArrays(mode, first, count);
+	}
+
+	public function drawArraysInstanced(mode:Int, first:Int, count:Int, instanceCount:Int):Void
+	{
+		commands().drawArraysInstanced(mode, first, count, instanceCount);
+	}
+
+	public function drawElements(mode:Int, count:Int, type:Int, offset:Int):Void
+	{
+		commands().drawElements(mode, count, type, offset);
+	}
+
+	public function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:DataPointer, instanceCount:Int):Void
+	{
+		commands().drawElementsInstanced(mode, count, type, vertexBufferOffset(offset), instanceCount);
+	}
+
+	public function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:DataPointer):Void
+	{
+		commands().drawRangeElements(mode, start, end, count, type, vertexBufferOffset(offset));
+	}
+
+	private static function vertexBufferOffset(pointer:DataPointer):Int
+	{
+		if (pointer?.bytes != null) throw new haxe.Exception("The active OpenGL context requires a bound buffer and a byte offset.");
+		return pointer?.offset ?? 0;
+	}
+
 	public inline function enableVertexAttribArray(index:Int):Void
 	{
 		commands().enableVertexAttribArray(index);
