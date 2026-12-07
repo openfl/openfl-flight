@@ -10,6 +10,7 @@ class Cairo
 	public var antialias(get, set):CairoAntialias;
 	public var currentPoint(get, never):Vector2;
 	public var fillRule(get, set):CairoFillRule;
+	public var fontFace(get, set):CairoFontFace;
 	public var groupTarget(get, never):CairoSurface;
 	public var hasCurrentPoint(get, never):Bool;
 	public var lineCap(get, set):CairoLineCap;
@@ -54,14 +55,18 @@ class Cairo
 	public function rotate(amount:Float):Void context.rotate(amount);
 	public function save():Void context.save();
 	public function scale(x:Float, y:Float):Void context.scale(x, y);
+	public function setFontSize(size:Float):Void context.setFontSize(size);
 	public function setOperator(value:CairoOperator):CairoOperator return context.setOperator(value);
 	public function setSourceRGB(r:Float, g:Float, b:Float):Void context.setSourceRGB(r, g, b);
 	public function setSourceRGBA(r:Float, g:Float, b:Float, a:Float):Void context.setSourceRGBA(r, g, b, a);
 	public function setSourceSurface(surface:CairoSurface, x:Float, y:Float):Void
 		context.setSourceSurface((cast surface:CairoSurface.ImageSurfaceStorage).context, x, y);
+	public function showGlyphs(glyphs:Array<CairoGlyph>):Void context.showGlyphs(glyphs);
+	public function showText(utf8:String):Void context.showText(utf8);
 	public function status():CairoStatus return context.status();
 	public function stroke():Void context.stroke();
 	public function strokePreserve():Void context.strokePreserve();
+	public function textPath(utf8:String):Void context.textPath(utf8);
 	public function transform(matrix:Matrix3):Void context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
 	public function translate(x:Float, y:Float):Void context.translate(x, y);
 
@@ -81,6 +86,12 @@ class Cairo
 	private function set_fillRule(value:CairoFillRule):CairoFillRule
 	{
 		context.setFillRule(value);
+		return value;
+	}
+	private function get_fontFace():CairoFontFace return cast context.getFontFace();
+	private function set_fontFace(value:CairoFontFace):CairoFontFace
+	{
+		context.setFontFace(cast value);
 		return value;
 	}
 	private function get_lineCap():CairoLineCap return context.getLineCap();

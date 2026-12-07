@@ -82,6 +82,31 @@ class CairoImageContext
 	public function setLineJoin(value:Int):Void CairoAbi.setLineJoin(requireHandle(), value);
 	public function hasCurrentPoint():Bool return CairoAbi.hasCurrentPoint(requireHandle());
 
+	public function getFontFace():NativeCairoFontFace return @:privateAccess NativeCairoFontFace.wrap(CairoAbi.getFontFace(requireHandle()));
+	public function setFontFace(face:NativeCairoFontFace):Void
+		CairoAbi.setFontFace(requireHandle(), face == null ? null : @:privateAccess face.handle);
+	public function setFontSize(size:Float):Void CairoAbi.setFontSize(requireHandle(), size);
+	public function showText(text:String):Void CairoAbi.showText(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
+	public function textPath(text:String):Void CairoAbi.textPath(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
+
+	public function showGlyphs<T:{index:Int, x:Float, y:Float}>(glyphs:Array<T>):Void
+	{
+		final count = glyphs.length;
+		if (count == 0) return;
+		if (count > Std.int(0x7FFFFFFF / 24)) throw new haxe.Exception("Too many Cairo glyphs.");
+		final bytes = Bytes.alloc(count * 24);
+		for (i in 0...count)
+		{
+			final offset = i * 24;
+			final glyph = glyphs[i];
+			bytes.setInt32(offset, glyph.index);
+			bytes.setDouble(offset + 8, glyph.x);
+			bytes.setDouble(offset + 16, glyph.y);
+		}
+		if (!CairoAbi.showGlyphs(requireHandle(), rawBytes(bytes), count))
+			throw new haxe.Exception("Could not allocate the native Cairo glyph array.");
+	}
+
 	public function currentPoint():{x:Float, y:Float}
 	{
 		final bytes = Bytes.alloc(16);
@@ -419,12 +444,68 @@ class NativeCairoPattern
 	}
 }
 
+/** Owns a Cairo font face reference. Cairo retains its own reference when a context selects the face. **/
+@:noCompletion
+class NativeCairoFontFace
+{
+	private var handle:CairoHandle;
+
+	private function new() {}
+
+	private static inline function wrap(handle:CairoHandle):NativeCairoFontFace
+	{
+		if (handle == null) return null;
+		final face = new NativeCairoFontFace();
+		face.handle = handle;
+		#if cpp
+		cpp.vm.Gc.setFinalizer(face, cpp.Callable.fromStaticFunction(finalize));
+		#end
+		return face;
+	}
+
+	#if cpp
+	private static function finalize(face:NativeCairoFontFace):Void CairoAbi.close(face.handle);
+	#end
+
+	public static function fromFreeType(bytes:Bytes, loadFlags:Int):NativeCairoFontFace
+	{
+		if (bytes == null || bytes.length == 0) return null;
+		return wrap(CairoAbi.createFTFontFace(@:privateAccess CairoImageContext.rawBytes(bytes), bytes.length, loadFlags));
+	}
+
+	public function status():Int return CairoAbi.fontFaceStatus(handle);
+}
+
 @:build(flighthost.NativeBindingBuild.link("native/cairo", "openfl_cairo"))
 #if cpp
 @:include("openfl_cairo.h")
 #end
 private extern class CairoAbi
 {
+	#if hl @:hlNative("openfl_cairo", "create_ft_font_face") #else @:native("openfl_cairo_create_ft_font_face") #end
+	static function createFTFontFace(bytes:PixelPointer, length:Int, loadFlags:Int):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "get_font_face") #else @:native("openfl_cairo_get_font_face") #end
+	static function getFontFace(context:CairoHandle):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "set_font_face") #else @:native("openfl_cairo_set_font_face") #end
+	static function setFontFace(context:CairoHandle, font:CairoHandle):Void;
+
+	#if hl @:hlNative("openfl_cairo", "font_face_status") #else @:native("openfl_cairo_font_face_status") #end
+	static function fontFaceStatus(font:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "set_font_size") #else @:native("openfl_cairo_set_font_size") #end
+	static function setFontSize(context:CairoHandle, size:Float):Void;
+
+	#if hl @:hlNative("openfl_cairo", "show_glyphs") #else @:native("openfl_cairo_show_glyphs") #end
+	static function showGlyphs(context:CairoHandle, glyphs:PixelPointer, count:Int):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "show_text") #else @:native("openfl_cairo_show_text") #end
+	static function showText(context:CairoHandle, text:PixelPointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "text_path") #else @:native("openfl_cairo_text_path") #end
+	static function textPath(context:CairoHandle, text:PixelPointer):Void;
+
 	#if hl @:hlNative("openfl_cairo", "context_for_group_target") #else @:native("openfl_cairo_context_for_group_target") #end
 	static function contextForGroupTarget(context:CairoHandle):CairoHandle;
 

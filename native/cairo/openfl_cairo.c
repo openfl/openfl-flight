@@ -18,6 +18,14 @@
 typedef struct _cairo cairo_t;
 typedef struct _cairo_surface cairo_surface_t;
 typedef struct _cairo_pattern cairo_pattern_t;
+typedef struct _cairo_font_face cairo_font_face_t;
+typedef struct _cairo_user_data_key {
+    int unused;
+} cairo_user_data_key_t;
+typedef struct {
+    unsigned long index;
+    double x, y;
+} cairo_glyph_t;
 typedef struct cairo_matrix {
     double xx, yx, xy, yy, x0, y0;
 } cairo_matrix_t;
@@ -102,7 +110,17 @@ typedef struct cairo_matrix {
     X(void, stroke, (cairo_t *context)) \
     X(void, stroke_preserve, (cairo_t *context)) \
     X(void, paint, (cairo_t *context)) \
-    X(void, paint_with_alpha, (cairo_t *context, double alpha))
+    X(void, paint_with_alpha, (cairo_t *context, double alpha)) \
+    X(cairo_font_face_t *, get_font_face, (cairo_t *context)) \
+    X(void, set_font_face, (cairo_t *context, cairo_font_face_t *face)) \
+    X(cairo_font_face_t *, font_face_reference, (cairo_font_face_t *face)) \
+    X(void, font_face_destroy, (cairo_font_face_t *face)) \
+    X(int, font_face_status, (cairo_font_face_t *face)) \
+    X(int, font_face_set_user_data, (cairo_font_face_t *face, const cairo_user_data_key_t *key, void *data, void (*destroy)(void *))) \
+    X(void, set_font_size, (cairo_t *context, double size)) \
+    X(void, show_glyphs, (cairo_t *context, const cairo_glyph_t *glyphs, int count)) \
+    X(void, show_text, (cairo_t *context, const char *text)) \
+    X(void, text_path, (cairo_t *context, const char *text))
 
 typedef struct OpenflCairo {
 #ifdef OPENFL_HASHLINK
@@ -112,20 +130,29 @@ typedef struct OpenflCairo {
     cairo_t *context;
     cairo_surface_t *surface;
     cairo_pattern_t *pattern;
+    cairo_font_face_t *font_face;
     int width, height;
 #define DECLARE_FUNCTION(result, name, arguments) result (*name) arguments;
     CAIRO_FUNCTIONS(DECLARE_FUNCTION)
 #undef DECLARE_FUNCTION
 } OpenflCairo;
 
-static void *open_library(void)
+static void *open_library(const char *name)
 {
 #ifdef _WIN32
-    return LoadLibraryA("libcairo-2.dll");
-#elif defined(__APPLE__)
-    return dlopen("libcairo.2.dylib", RTLD_LOCAL | RTLD_NOW);
+    return LoadLibraryA(name);
 #else
-    return dlopen("libcairo.so.2", RTLD_LOCAL | RTLD_NOW);
+    return dlopen(name, RTLD_LOCAL | RTLD_NOW);
+#endif
+}
+
+static void close_library(void *library)
+{
+    if (!library) return;
+#ifdef _WIN32
+    FreeLibrary((HMODULE)library);
+#else
+    dlclose(library);
 #endif
 }
 
@@ -149,17 +176,14 @@ void openfl_cairo_close(void *handle)
         image->surface_destroy(image->surface);
     if (image->pattern)
         image->pattern_destroy(image->pattern);
-    if (image->library) {
-#ifdef _WIN32
-        FreeLibrary((HMODULE)image->library);
-#else
-        dlclose(image->library);
-#endif
-    }
+    if (image->font_face)
+        image->font_face_destroy(image->font_face);
+    close_library(image->library);
 #ifdef OPENFL_HASHLINK
     image->context = NULL;
     image->surface = NULL;
     image->pattern = NULL;
+    image->font_face = NULL;
     image->library = NULL;
 #else
     free(image);
@@ -177,7 +201,13 @@ static OpenflCairo *allocate_image(void)
     OpenflCairo *image = calloc(1, sizeof(*image));
     if (!image) return NULL;
 #endif
-    image->library = open_library();
+#ifdef _WIN32
+    image->library = open_library("libcairo-2.dll");
+#elif defined(__APPLE__)
+    image->library = open_library("libcairo.2.dylib");
+#else
+    image->library = open_library("libcairo.so.2");
+#endif
     if (!image->library)
         goto failed;
 
@@ -192,6 +222,132 @@ static OpenflCairo *allocate_image(void)
 failed:
     openfl_cairo_close(image);
     return NULL;
+}
+
+typedef struct {
+    void *module;
+    void *library;
+    void *face;
+    unsigned char *bytes;
+    int (*done_library)(void *library);
+    int (*done_face)(void *face);
+} FreeTypeFace;
+
+static const cairo_user_data_key_t free_type_key = {0};
+
+static void close_free_type_face(void *data)
+{
+    FreeTypeFace *font = data;
+    if (font->face) font->done_face(font->face);
+    if (font->library) font->done_library(font->library);
+    free(font->bytes);
+    close_library(font->module);
+    free(font);
+}
+
+void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags)
+{
+    if (!bytes || length <= 0) return NULL;
+    OpenflCairo *image = allocate_image();
+    if (!image) return NULL;
+    FreeTypeFace *font = calloc(1, sizeof(*font));
+    if (!font) {
+        openfl_cairo_close(image);
+        return NULL;
+    }
+    cairo_font_face_t *(*create_face)(void *, int) =
+        (cairo_font_face_t *(*)(void *, int))load_symbol(image->library, "cairo_ft_font_face_create_for_ft_face");
+    if (!create_face) goto failed;
+#ifdef _WIN32
+    font->module = open_library("libfreetype-6.dll");
+    if (!font->module) font->module = open_library("freetype.dll");
+#elif defined(__APPLE__)
+    font->module = open_library("libfreetype.6.dylib");
+#else
+    font->module = open_library("libfreetype.so.6");
+#endif
+    if (!font->module) goto failed;
+
+    int (*init)(void **) = (int (*)(void **))load_symbol(font->module, "FT_Init_FreeType");
+    int (*new_face)(void *, const unsigned char *, long, long, void **) =
+        (int (*)(void *, const unsigned char *, long, long, void **))load_symbol(font->module, "FT_New_Memory_Face");
+    font->done_library = (int (*)(void *))load_symbol(font->module, "FT_Done_FreeType");
+    font->done_face = (int (*)(void *))load_symbol(font->module, "FT_Done_Face");
+    if (!init || !new_face || !font->done_library || !font->done_face || init(&font->library) != 0) goto failed;
+
+    font->bytes = malloc((size_t)length);
+    if (!font->bytes) goto failed;
+    memcpy(font->bytes, bytes, (size_t)length);
+    if (new_face(font->library, font->bytes, length, 0, &font->face) != 0) goto failed;
+    image->font_face = create_face(font->face, load_flags);
+    if (image->font_face && image->font_face_status(image->font_face) == 0
+        && image->font_face_set_user_data(image->font_face, &free_type_key, font, close_free_type_face) == 0)
+        return image;
+
+failed:
+    openfl_cairo_close(image);
+    close_free_type_face(font);
+    return NULL;
+}
+
+void *openfl_cairo_get_font_face(void *handle)
+{
+    OpenflCairo *context = handle;
+    OpenflCairo *font = allocate_image();
+    if (font)
+        font->font_face = font->font_face_reference(context->get_font_face(context->context));
+    return font;
+}
+
+void openfl_cairo_set_font_face(void *handle, void *font_handle)
+{
+    OpenflCairo *context = handle;
+    OpenflCairo *font = font_handle;
+    context->set_font_face(context->context, font ? font->font_face : NULL);
+}
+
+int openfl_cairo_font_face_status(void *handle)
+{
+    OpenflCairo *font = handle;
+    return font->font_face_status(font->font_face);
+}
+
+void openfl_cairo_set_font_size(void *handle, double size)
+{
+    OpenflCairo *context = handle;
+    context->set_font_size(context->context, size);
+}
+
+bool openfl_cairo_show_glyphs(void *handle, const unsigned char *bytes, int count)
+{
+    OpenflCairo *context = handle;
+    if (count == 0) return true;
+    if (!bytes || count < 0 || count > INT32_MAX / 24) return false;
+    cairo_glyph_t *glyphs = malloc((size_t)count * sizeof(*glyphs));
+    if (!glyphs) return false;
+    for (int i = 0; i < count; ++i) {
+        const unsigned char *entry = bytes + i * 24;
+        uint32_t index;
+        memcpy(&index, entry, sizeof(index));
+        glyphs[i].index = index;
+        memcpy(&glyphs[i].x, entry + 8, sizeof(double));
+        memcpy(&glyphs[i].y, entry + 16, sizeof(double));
+    }
+    context->show_glyphs(context->context, glyphs, count);
+    free(glyphs);
+    return true;
+}
+
+void openfl_cairo_show_text(void *handle, const unsigned char *text)
+{
+    OpenflCairo *context = handle;
+    context->show_text(context->context, (const char *)text);
+}
+
+void openfl_cairo_text_path(void *handle, const unsigned char *text)
+{
+    OpenflCairo *context = handle;
+    context->text_path(context->context, (const char *)text);
 }
 
 static OpenflCairo *initialize_context(OpenflCairo *image, int width, int height)
@@ -589,6 +745,14 @@ DEFINE_PRIM(_I32, surface_height, _BYTES);
 DEFINE_PRIM(_I32, surface_stride, _BYTES);
 DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
+DEFINE_PRIM(_BYTES, create_ft_font_face, _BYTES _I32 _I32);
+DEFINE_PRIM(_BYTES, get_font_face, _BYTES);
+DEFINE_PRIM(_VOID, set_font_face, _BYTES _BYTES);
+DEFINE_PRIM(_I32, font_face_status, _BYTES);
+DEFINE_PRIM(_VOID, set_font_size, _BYTES _F64);
+DEFINE_PRIM(_BOOL, show_glyphs, _BYTES _BYTES _I32);
+DEFINE_PRIM(_VOID, show_text, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, text_path, _BYTES _BYTES);
 DEFINE_PRIM(_VOID, flush, _BYTES);
 DEFINE_PRIM(_VOID, set_source_surface, _BYTES _BYTES _F64 _F64);
 DEFINE_PRIM(_BYTES, create_pattern, _I32 _BYTES _F64 _F64 _F64 _F64 _F64 _F64);
