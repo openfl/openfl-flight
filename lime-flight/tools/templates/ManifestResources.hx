@@ -1,10 +1,18 @@
 import haxe.Resource;
+::if coupled::
 import openfl.utils.AssetLibrary;
 import openfl.utils.AssetManifest;
 import openfl.utils.Assets;
+::else::
+import lime.utils.AssetLibrary;
+import lime.utils.AssetManifest;
+import lime.utils.Assets;
+import lime.utils.Preloader;
+::end::
 
 class ManifestResources
 {
+	::if coupled::
 	public static function load(ready:Void->Void):Void
 	{
 		final names:Array<String> = ::libraries::;
@@ -14,17 +22,29 @@ class ManifestResources
 			ready();
 			return;
 		}
-		for (name in names)
-		{
-			final source = Resource.getString("flight-manifest-" + name);
-			final manifest = AssetManifest.parse(source);
-			final library = AssetLibrary.fromManifest(manifest);
-			if (library == null) throw 'Invalid asset manifest for ${name}';
-			Assets.registerLibrary(name, library);
-		}
+		for (name in names) register(name);
 		for (name in names)
 			Assets.loadLibrary(name).onError(error -> throw error).onComplete(_ -> {
 				if (--remaining == 0) ready();
 			});
+	}
+	::else::
+	public static function preload(preloader:Preloader):Void
+	{
+		final names:Array<String> = ::libraries::;
+		final startup:Array<String> = ::preload::;
+		for (name in names) register(name);
+		for (name in startup) preloader.addLibraryName(name);
+		preloader.load();
+	}
+	::end::
+
+	private static function register(name:String):Void
+	{
+		final source = Resource.getString("flight-manifest-" + name);
+		final manifest = AssetManifest.parse(source);
+		final library = AssetLibrary.fromManifest(manifest);
+		if (library == null) throw 'Invalid asset manifest for ${name}';
+		Assets.registerLibrary(name, library);
 	}
 }

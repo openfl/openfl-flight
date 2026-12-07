@@ -1,0 +1,8 @@
+<project>
+	<meta title="Standalone Lime CLI" package="test.flight.lime" version="1.0.0" company="Flight" />
+	<app main="LimeCliApplicationSmoke" file="StandaloneLime" path="export" />
+	<source path=".." />
+	<haxelib name="lime" />
+	<window width="140" height="96" fps="30" resizable="true" />
+	<assets path="assets" />
+</project>

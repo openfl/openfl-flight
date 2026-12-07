@@ -5,6 +5,7 @@ using Lambda;
 
 class ApplicationEntry
 {
+	::if coupled::
 	public static macro function run():Expr
 	{
 		final entry = ::entry::;
@@ -19,4 +20,13 @@ class ApplicationEntry
 		}
 		return Context.error('Invalid OpenFL entry point ${entry}', Context.currentPos());
 	}
+	::else::
+	public static macro function create():Expr
+	{
+		final entry = ::entry::;
+		if (!Context.unify(Context.getType(entry), Context.getType("lime.app.Application")))
+			return Context.error('The Lime entry point ${entry} must extend lime.app.Application', Context.currentPos());
+		return Context.parse('new ${entry}()', Context.currentPos());
+	}
+	::end::
 }

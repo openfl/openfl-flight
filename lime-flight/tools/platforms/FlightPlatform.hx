@@ -60,8 +60,13 @@ class FlightPlatform extends PlatformTarget
 		}
 
 		final names = ["default"];
+		final preload = ["default"];
 		for (library in project.libraries)
-			if (library.name != "default") names.push(library.name);
+		{
+			if (library.name == "default") continue;
+			names.push(library.name);
+			if (library.preload == true) preload.push(library.name);
+		}
 
 		var hxml = flags();
 		for (name in names)
@@ -84,12 +89,28 @@ class FlightPlatform extends PlatformTarget
 			File.saveContent(path, manifest.serialize());
 			hxml += '\n-resource "${path}@flight-manifest-${name}"';
 		}
-		write("ManifestResources.hx", {libraries: Json.stringify(names)});
-		var window = project.window;
-		final attributes = {
-			width: window.width, height: window.height, title: project.meta.title,
-			resizable: window.resizable, allowHighDPI: window.allowHighDPI,
-			frameRate: window.fps, background: window.background, fullscreen: window.fullscreen
+		final coupled = Lambda.exists(project.haxelibs, library -> library.name == "openfl");
+		write("ManifestResources.hx", {libraries: Json.stringify(names), preload: Json.stringify(preload), coupled: coupled});
+		final attributes:Dynamic = if (coupled)
+		{
+			final window = project.window;
+			{
+				width: window.width, height: window.height, title: project.meta.title,
+				resizable: window.resizable, allowHighDPI: window.allowHighDPI,
+				frameRate: window.fps, background: window.background, fullscreen: window.fullscreen
+			};
+		}
+		else
+		{
+			[for (window in project.windows) {
+				width: window.width, height: window.height, title: window.title ?? project.meta.title,
+				x: window.x == null ? null : Std.int(window.x), y: window.y == null ? null : Std.int(window.y),
+				resizable: window.resizable, allowHighDPI: window.allowHighDPI, frameRate: window.fps,
+				fullscreen: window.fullscreen, borderless: window.borderless, hidden: window.hidden,
+				maximized: window.maximized, minimized: window.minimized, alwaysOnTop: window.alwaysOnTop, parameters: window.parameters,
+				context: {background: window.background, hardware: window.hardware, vsync: window.vsync,
+					antialiasing: window.antialiasing, colorDepth: window.colorDepth, depth: window.depthBuffer, stencil: window.stencilBuffer}
+			}];
 		};
 		final metadata = [
 			{key: '"name"', value: Json.stringify(project.meta.title ?? project.app.file)},
@@ -98,10 +119,11 @@ class FlightPlatform extends PlatformTarget
 			{key: '"packageName"', value: Json.stringify(project.meta.packageName ?? "")},
 			{key: '"version"', value: Json.stringify(project.meta.version ?? "")}
 		];
-		write("ApplicationEntry.hx", {entry: Json.stringify(project.app.main)});
+		write("ApplicationEntry.hx", {entry: Json.stringify(project.app.main), coupled: coupled});
 		write("ApplicationMain.hx", {
 			attributes: Json.stringify(Json.stringify(attributes)),
-			metadata: metadata
+			metadata: metadata,
+			coupled: coupled
 		});
 		File.saveContent(Path.combine(haxeDirectory, buildType + ".hxml"), hxml + "\n");
 	}
@@ -124,7 +146,8 @@ class FlightPlatform extends PlatformTarget
 		File.copy(Path.combine(sdk, "native/bin/Linux64/" + library), Path.combine(bin, library));
 		if (runtime == "hl")
 		{
-			File.copy(Path.combine(sdk, "ndll/Linux64/flight.hdll"), Path.combine(bin, "flight.hdll"));
+			for (name in FileSystem.readDirectory(output))
+				if (StringTools.endsWith(name, ".hdll")) File.copy(Path.combine(output, name), Path.combine(bin, name));
 			File.copy(Path.combine(output, "app.hl"), Path.combine(bin, "app.hl"));
 			final launcher = Path.combine(root, "tools/templates/launch-hashlink.sh");
 			File.copy(launcher, executable);

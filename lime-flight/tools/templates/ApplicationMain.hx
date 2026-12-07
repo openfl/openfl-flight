@@ -1,5 +1,9 @@
+::if coupled::
 import lime._internal.backend.flight.ApplicationBootstrap;
 import openfl.display.Application;
+::else::
+import lime.ui.WindowAttributes;
+::end::
 
 class ApplicationMain
 {
@@ -8,10 +12,11 @@ class ApplicationMain
 		#if (html5 && lime_threads)
 		if (js.Syntax.code("typeof window === 'undefined'")) return;
 		#end
-		final application = new Application();
 		final metadata = new Map<String, String>();
 		::foreach metadata::metadata.set(::key::, ::value::);
 		::end::
+		::if coupled::
+		final application = new Application();
 		application.meta = metadata;
 		final attributes:Dynamic = haxe.Json.parse(::attributes::);
 		#if html5
@@ -28,11 +33,24 @@ class ApplicationMain
 		#if sys
 		Sys.exit(application.exec());
 		#end
+		::else::
+		final application = ApplicationEntry.create();
+		application.meta = metadata;
+		final windows:Array<WindowAttributes> = haxe.Json.parse(::attributes::);
+		for (attributes in windows) application.createWindow(attributes);
+		ManifestResources.preload(application.preloader);
+		final result = application.exec();
+		#if sys
+		Sys.exit(result);
+		#end
+		::end::
 	}
 
+	::if coupled::
 	static function start():Void
 	{
 		ApplicationEntry.run();
 	}
+	::end::
 
 }
