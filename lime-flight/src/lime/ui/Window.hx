@@ -80,7 +80,9 @@ class Window
 		});
 		host.resized.subscribe(metrics -> onResize.dispatch(metrics.width, metrics.height));
 		host.keyboard.subscribe(key -> {
-			if (key.down) onKeyDown.dispatch(key.code, key.modifier) else onKeyUp.dispatch(key.code, key.modifier);
+			final signal = key.down ? onKeyDown : onKeyUp;
+			signal.dispatch(key.code, key.modifier);
+			if (signal.canceled && key.preventDefault != null) key.preventDefault();
 		});
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
@@ -218,13 +220,22 @@ class Window
 	private function set_frameRate(value:Float):Float
 	{
 		#if (js && html5)
-		// Lime uses the browser cadence at 60 and one update per second at zero.
-		if (application.window == this) host.operations.setFrameRate(value >= 60 ? 0 : value > 0 ? value : 1);
+		if (application.window == this) host.operations.setFrameRate(browserHostFrameRate(value));
 		return value;
 		#else
 		return host.operations.setFrameRate(value);
 		#end
 	}
+
+	#if (js && html5)
+	@:allow(lime._internal.backend.flight.LimeWebWindow)
+	private static function browserHostFrameRate(rate:Float):Float
+	{
+		// Lime uses the browser cadence at 60 and one update per second at zero.
+		if (rate >= 60) return 0;
+		return rate > 0 ? rate : 1;
+	}
+	#end
 
 	private inline function get_hidden():Bool return !host.operations.getVisible();
 	private inline function get_title():String return host.operations.getTitle();

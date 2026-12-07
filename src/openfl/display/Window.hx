@@ -1035,11 +1035,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __publishWindowKey(down:Bool, code:Int, control:Bool, alt:Bool, shift:Bool, command:Bool):Bool
 	{
-		final modifier = (control ? (flighthost.KeyModifier.CTRL : Int) : 0)
-			| (alt ? (flighthost.KeyModifier.ALT : Int) : 0)
-			| (shift ? (flighthost.KeyModifier.SHIFT : Int) : 0)
-			| (command ? (flighthost.KeyModifier.META : Int) : 0);
-		__sharedWindow.keyboard.dispatch({down: down, code: code, modifier: modifier});
+		__sharedWindow.dispatchKey(down, code, control, alt, shift, command);
 		return down ? onKeyDown.canceled : onKeyUp.canceled;
 	}
 
@@ -1719,7 +1715,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		title = value;
 		__title = value;
 		#if openfl_flight_web
-		if (stage != null) FlightApplication.setWindowTitle(FlightHostWeb.webHostWindowAppearance, __flightWindow, value);
+		if (stage != null) __webWindow.setTitle(value);
 		#else
 		if (__flightWindow != null) FlightApplication.setWindowTitle(cast __flightHost, __flightWindow, value);
 		#end
@@ -1731,11 +1727,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		visible = value;
 		__visible = value;
 		#if openfl_flight_web
-		if (stage != null)
-		{
-			__flightWindow.visible = value;
-			__webWindow.canvas.hidden = !value;
-		}
+		if (stage != null) __webWindow.setVisible(value);
 		#else
 		if (__flightWindow != null)
 		{

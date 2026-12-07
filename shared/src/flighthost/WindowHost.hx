@@ -12,6 +12,7 @@ typedef WindowKey =
 	final down:Bool;
 	final code:KeyCode;
 	final modifier:KeyModifier;
+	@:optional final preventDefault:Void->Void;
 }
 
 enum WindowMouseAction
@@ -101,6 +102,15 @@ class WindowHost
 	public function publish(meta:Map<String, String>):Void
 	{
 		if (opened != null) opened.dispatch({window: this, meta: meta});
+	}
+
+	public function dispatchKey(down:Bool, code:Int, control:Bool, alt:Bool, shift:Bool, command:Bool, ?preventDefault:Void->Void):Void
+	{
+		final modifier = (control ? (KeyModifier.CTRL : Int) : 0)
+			| (alt ? (KeyModifier.ALT : Int) : 0)
+			| (shift ? (KeyModifier.SHIFT : Int) : 0)
+			| (command ? (KeyModifier.META : Int) : 0);
+		keyboard.dispatch({down: down, code: code, modifier: modifier, preventDefault: preventDefault});
 	}
 
 	public function new(events:WindowEvents, operations:WindowOperations, ?parameters:Dynamic)

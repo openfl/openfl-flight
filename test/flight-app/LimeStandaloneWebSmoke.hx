@@ -1,0 +1,85 @@
+import js.Browser;
+import js.html.InputElement;
+import js.html.InputEvent;
+import js.html.KeyboardEvent;
+import js.html.PointerEvent;
+import lime.app.Application;
+import lime.math.Rectangle;
+
+class LimeStandaloneWebSmoke
+{
+	static function main():Void
+	{
+		final app = new Application();
+		final document = Browser.document;
+		final container = document.createDivElement();
+		document.body.appendChild(container);
+		final window = app.createWindow({element: container, width: 160, height: 100, context: {hardware: false}, title: "Lime standalone"});
+		final canvas:js.html.CanvasElement = cast container.firstElementChild;
+		if (canvas == null || canvas.width != 160 || canvas.height != 100 || app.window != window || document.title != "Lime standalone")
+			throw "The standalone Lime window did not attach its canvas.";
+		if (window.context.type != CANVAS || window.context.canvas2D == null) throw "The standalone window has no Canvas2D context.";
+
+		final borrowedCanvas = document.createCanvasElement();
+		document.body.appendChild(borrowedCanvas);
+		final borrowed = app.createWindow({element: borrowedCanvas, width: 40, height: 20, context: {type: WEBGL}});
+		if (borrowed.id == window.id || borrowed.context.type != WEBGL || borrowed.context.webgl == null)
+			throw "The second standalone window did not obtain a distinct WebGL context.";
+		var duplicateCanvasRejected = false;
+		try app.createWindow({element: borrowedCanvas}) catch (_:haxe.Exception) duplicateCanvasRejected = true;
+		if (!duplicateCanvasRejected) throw "Two Flight input sources attached to one canvas.";
+		borrowed.close();
+		if (borrowedCanvas.parentNode != document.body || app.windows.length != 1)
+			throw "Closing the second window removed the caller's canvas or the primary window.";
+
+		window.resize(128, 80);
+		if (canvas.width != 128 || canvas.height != 80) throw "Lime did not resize the canvas.";
+		var keys = 0;
+		window.onKeyDown.add((key, modifier) -> {
+			if (key != A || modifier & lime.ui.KeyModifier.CTRL == 0) throw "Unexpected normalized Lime keyboard event.";
+			keys++;
+			window.onKeyDown.cancel();
+		});
+		if (canvas.dispatchEvent(new KeyboardEvent("keydown", {key: "a", code: "KeyA", keyCode: 65, ctrlKey: true, cancelable: true})))
+			throw "The standalone window did not cancel the browser key default.";
+		var pointerEvents = 0;
+		window.onMouseDown.add((x, y, button) -> {
+			if (x != 15 || y != 20 || button != LEFT) throw "Unexpected standalone pointer position.";
+			pointerEvents++;
+		});
+		final bounds = canvas.getBoundingClientRect();
+		canvas.dispatchEvent(new PointerEvent("pointerdown", {pointerType: "mouse", pointerId: 1, clientX: Std.int(bounds.left) + 15,
+			clientY: Std.int(bounds.top) + 20, button: 0, buttons: 1}));
+		var committed = "";
+		window.onTextInput.add(text -> committed += text);
+		canvas.focus();
+		window.setTextInputRect(new Rectangle(5, 9, 12, 14));
+		window.textInputEnabled = true;
+		final editor:InputElement = cast document.activeElement;
+		if (editor.tagName != "INPUT" || editor.style.width != "12px") throw "Lime did not attach its shared text editor.";
+		editor.dispatchEvent(new InputEvent("beforeinput", cast {inputType: "insertText", data: "é", bubbles: true}));
+		window.textInputEnabled = false;
+
+		var updates = 0;
+		var renders = 0;
+		app.onUpdate.add(_ -> updates++);
+		window.onRender.add(context -> {
+			final ctx = context.canvas2D;
+			ctx.fillStyle = "#204060";
+			ctx.fillRect(0, 0, 16, 16);
+			final pixel = ctx.getImageData(2, 2, 1, 1).data;
+			if (pixel[0] != 32 || pixel[1] != 64 || pixel[2] != 96 || pixel[3] != 255)
+				throw "The standalone render callback did not draw to the visible context.";
+			renders++;
+			window.close();
+		});
+		app.onExit.add(code -> {
+			if (code != 0 || updates != 1 || renders != 1 || keys != 1 || pointerEvents != 1 || committed != "é")
+				throw "Unexpected standalone window lifecycle or input.";
+			if (app.window != null || canvas.parentNode != null || editor.parentNode != null)
+				throw "The standalone window leaked resources when closed from onRender.";
+			document.body.dataset.flightApp = "pass";
+		});
+		if (renders != 0 || app.exec() != 0 || app.exec() != 0) throw "Unexpected standalone application startup.";
+	}
+}

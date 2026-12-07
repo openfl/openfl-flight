@@ -14,6 +14,10 @@ import lime.ui.MouseButton;
 import lime.ui.MouseWheelMode;
 import lime.ui.Touch;
 import lime.ui.Window;
+#if (js && html5 && flight_esm)
+import lime._internal.backend.flight.LimeWebWindow;
+import lime.ui.WindowAttributes;
+#end
 
 /** The application and modules associated with the active Flight window. **/
 #if !lime_debug
@@ -34,6 +38,9 @@ class Application extends Module
 
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
+	#if (js && html5 && flight_esm)
+	private var webRunning = false;
+	#end
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
 	private final gamepadCallbacks = new Map<Gamepad, Void->Void>();
@@ -76,11 +83,36 @@ class Application extends Module
 		modules.push(module);
 	}
 
-	/** Executes the host loop for the attached application. Browser windows already schedule frames on creation. **/
+	#if (js && html5 && flight_esm)
+	public function createWindow(attributes:WindowAttributes):Window
+	{
+		final host = LimeWebWindow.open(attributes ?? {});
+		try
+		{
+			final window = bind(host);
+			if (webRunning && !host.events.closed) host.operations.exec();
+			return window;
+		}
+		catch (error:Dynamic)
+		{
+			try host.operations.close() catch (_:Dynamic) {}
+			throw error;
+		}
+	}
+
+	#end
+
+	/** Executes the application through the Flight host. **/
 	public function exec():Int
 	{
 		current = this;
+		#if (js && html5 && flight_esm)
+		webRunning = true;
+		for (window in __windows.copy()) if (!window.host.events.closed) window.host.operations.exec();
+		return 0;
+		#else
 		return __window == null ? 0 : __window.host.operations.exec();
+		#end
 	}
 
 	public function removeModule(module:IModule):Void

@@ -23,12 +23,12 @@ class WebWindowHost
 	private final host:BrowserWindow;
 	private final initialPixelRatio:Float;
 	private final loop:AppLoop;
-	private final disposeSurface:Void->Void;
+	private final disposeSurface:Null<Void->Void>;
 	private var onFrame:Int->Void;
 	private var inFrame:Bool;
 	private var closed:Bool;
 
-	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, title:String, createSurface:Void->(Void->Void))
+	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, title:String, createSurface:Void->Null<Void->Void>)
 	{
 		if (WebInput.forCanvas(canvas) != null) throw new haxe.Exception("The canvas already has a Flight input source.");
 		this.canvas = canvas;
@@ -40,7 +40,7 @@ class WebWindowHost
 			throw new haxe.Exception("Flight could not attach the browser window.");
 		try
 		{
-			if (title != null) App.setWindowTitle(HostWeb.webHostWindowAppearance, window, title);
+			if (title != null) setTitle(title);
 			resize(width, height);
 			disposeSurface = createSurface();
 		}
@@ -66,6 +66,18 @@ class WebWindowHost
 		var deviceHeight = Math.round(height * window.devicePixelRatio);
 		if (canvas.width != deviceWidth) canvas.width = deviceWidth;
 		if (canvas.height != deviceHeight) canvas.height = deviceHeight;
+	}
+
+	public function setTitle(value:String):String
+	{
+		App.setWindowTitle(HostWeb.webHostWindowAppearance, window, value);
+		return window.title;
+	}
+
+	public function setVisible(value:Bool):Bool
+	{
+		canvas.hidden = !value;
+		return window.visible = value;
 	}
 
 	public function fitTo(element:Element, allowHighDPI:Bool):Void
@@ -146,7 +158,7 @@ class WebWindowHost
 	{
 		onFrame = null;
 		App.disposeAppLoop(loop);
-		disposeSurface();
+		if (disposeSurface != null) disposeSurface();
 	}
 }
 #end

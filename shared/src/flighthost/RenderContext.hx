@@ -9,14 +9,17 @@ class RenderContext
 	#end
 	#if js
 	public var webgl(default, null):js.html.webgl.WebGL2RenderingContext;
+	public var canvas2D(default, null):js.html.CanvasRenderingContext2D;
 	#end
 
-	public function new(type:RenderContextType, ?attributes:RenderContextAttributes #if js, ?webgl:js.html.webgl.WebGL2RenderingContext #end)
+	public function new(type:RenderContextType, ?attributes:RenderContextAttributes #if js, ?webgl:js.html.webgl.WebGL2RenderingContext,
+		?canvas2D:js.html.CanvasRenderingContext2D #end)
 	{
 		this.type = type;
 		this.attributes = attributes == null ? {} : attributes;
 		#if js
 		this.webgl = webgl;
+		this.canvas2D = canvas2D;
 		#end
 	}
 }
