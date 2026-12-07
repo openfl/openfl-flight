@@ -14,10 +14,12 @@ import lime.ui.MouseButton;
 import lime.ui.MouseWheelMode;
 import lime.ui.Touch;
 import lime.ui.Window;
+import lime.ui.WindowAttributes;
 import lime.utils.Preloader;
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
-import lime.ui.WindowAttributes;
+#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+import lime._internal.backend.flight.LimeDesktopWindow;
 #end
 
 /** The application and modules associated with the active Flight window. **/
@@ -43,6 +45,10 @@ class Application extends Module
 	@:noCompletion private final __windows:Array<Window> = [];
 	#if (js && html5 && flight_esm)
 	private var webRunning = false;
+	#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	private final desktopWindows:Array<LimeDesktopWindow> = [];
+	private var desktopRunning = false;
+	private var desktopFrameRate = 60.0;
 	#end
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
@@ -89,14 +95,25 @@ class Application extends Module
 		modules.push(module);
 	}
 
-	#if (js && html5 && flight_esm)
 	public function createWindow(attributes:WindowAttributes):Window
 	{
+		#if (js && html5 && flight_esm)
 		final host = LimeWebWindow.open(attributes ?? {});
+		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		final desktop = new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(), value -> desktopFrameRate = value);
+		final host = desktop.host;
+		desktopWindows.push(desktop);
+		host.events.subscribeClose(() -> desktopWindows.remove(desktop));
+		#end
+		#if ((js && html5 && flight_esm) || (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp)))
 		try
 		{
 			final window = bind(host);
+			#if (js && html5 && flight_esm)
 			if (webRunning && !host.events.closed) host.operations.exec();
+			#else
+			desktop.watchClose(() -> window.close());
+			#end
 			return window;
 		}
 		catch (error:Dynamic)
@@ -104,9 +121,10 @@ class Application extends Module
 			try host.operations.close() catch (_:Dynamic) {}
 			throw error;
 		}
+		#else
+		throw new haxe.Exception("Creating a Lime window requires the Flight desktop or browser host.");
+		#end
 	}
-
-	#end
 
 	/** Executes the application through the Flight host. **/
 	public function exec():Int
@@ -117,9 +135,51 @@ class Application extends Module
 		for (window in __windows.copy()) if (!window.host.events.closed) window.host.operations.exec();
 		return 0;
 		#else
+		#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		if (desktopWindows.length > 0) return runDesktop();
+		#end
 		return __window == null ? 0 : __window.host.operations.exec();
 		#end
 	}
+
+	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	private function runDesktop():Int
+	{
+		if (desktopRunning) return 0;
+		desktopRunning = true;
+		try
+		{
+			final events = sys.thread.Thread.current().events;
+			var lastFrame = haxe.Timer.stamp();
+			var nextFrame = lastFrame;
+			while (desktopWindows.length > 0)
+			{
+				final primary = desktopWindows[0];
+				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
+				events.progress();
+				final now = haxe.Timer.stamp();
+				if (desktopWindows.length == 0) break;
+				if (now >= nextFrame)
+				{
+					desktopWindows[0].host.update.dispatch(Std.int((now - lastFrame) * 1000));
+					for (desktop in desktopWindows.copy()) desktop.render();
+					lastFrame = now;
+					nextFrame = desktopFrameRate > 0 ? now + 1 / desktopFrameRate : now;
+				}
+				final remaining = nextFrame - haxe.Timer.stamp();
+				if (remaining > 0 && desktopWindows.length > 0) Sys.sleep(Math.min(remaining, 0.008));
+			}
+		}
+		catch (error:haxe.Exception)
+		{
+			desktopRunning = false;
+			for (desktop in desktopWindows.copy()) try desktop.close() catch (_:haxe.Exception) {}
+			throw error;
+		}
+		desktopRunning = false;
+		return 0;
+	}
+	#end
 
 	public function removeModule(module:IModule):Void
 	{

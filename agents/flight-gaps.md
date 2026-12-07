@@ -1395,6 +1395,13 @@ adapter does not add a new method for it.
   programmatic browser resizes. The Lime `maxWidth` setter updates the maximum
   width. The pinned implementation incorrectly calls `setMinSize` there.
 
+- **Standalone Lime desktop windows**: `Application.createWindow` and `exec`
+  use the same physical Flight windows, input queues and SDL services as the
+  coupled OpenFL path. The SDL path selects each window's GL context before
+  dispatching render callbacks and presents afterward. The current Winit SDK
+  owns one event loop per process and exposes a custom context. Standalone
+  Cairo presentation, native IME rectangles and HiDPI window scaling remain open.
+
 - **Lime asset libraries and preloading**: Lime's asset registry, standard and
   packed libraries, and preloader retain the 8.3.2 asset lookup, progress and
   loading contracts. Text loading uses the existing Lime Bytes transport.
