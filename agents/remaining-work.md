@@ -80,8 +80,9 @@ separately cover whether the CLI can compile and run a project.
    The gate checks all five alien sprite colors and silhouettes plus the
    embedded welcome text in PlayState. Manifest fonts register under the full
    face name used by the stock Lime asset template.
-   Flight's Mode build still rejects the asynchronous constructor callback
-   for embedded tile graphics in `FlxTilemap.hx`.
+   The unmodified Mode demo also builds and passes the Chromium artwork gate.
+   The HTML5 `@:bitmap` constructor accepts the cold decode callback used by
+   `FlxTilemap.hx` and reuses the decoded image synchronously on later calls.
    The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.

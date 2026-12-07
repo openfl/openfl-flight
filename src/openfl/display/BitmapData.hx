@@ -82,6 +82,9 @@ import js.html.CanvasElement;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Window)
 @:access(openfl.filters.BitmapFilter)
+#if (js && html5 && flight_esm && flight >= "0.6.0")
+@:autoBuild(openfl.utils._internal.BitmapDataMacro.embed())
+#end
 class BitmapData implements IBitmapDrawable
 {
 	#if openfl_flight_web
@@ -1174,6 +1177,16 @@ class BitmapData implements IBitmapDrawable
 	}
 
 	#if (js && flight_esm && flight >= "0.6.0")
+	@:noCompletion private function __applyEmbeddedBitmap(source:BitmapData):Void
+	{
+		width = source.width;
+		height = source.height;
+		rect = new Rectangle(0, 0, width, height);
+		readable = true;
+		__isValid = true;
+		__replaceBitmap(source.__bitmap);
+	}
+
 	@:noCompletion private static function __loadWebBitmap(bytes:ByteArray, rawAlpha:ByteArray, ?mimeType:String):Future<BitmapData>
 	{
 		if (bytes == null || bytes.length == 0) return cast Future.withError("No encoded bitmap data");

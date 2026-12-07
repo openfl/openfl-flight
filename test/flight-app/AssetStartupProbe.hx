@@ -5,6 +5,11 @@ import openfl.utils.AssetType;
 import openfl.utils.Assets;
 import openfl.utils.ByteArray;
 
+#if (js && html5 && flight_esm)
+@:bitmap("../../assets/openfl.png")
+private class StartupBitmap extends openfl.display.BitmapData {}
+#end
+
 class AssetStartupProbe
 {
 	static function main():Void
@@ -62,10 +67,29 @@ class AssetStartupProbe
 			if (!library.exists("startup-file", cast AssetType.TEXT))
 				throw "The asynchronous file factory skipped a manifest entry.";
 			#if js
-			js.Browser.document.body.setAttribute("data-asset-startup", "pass");
+			checkEmbed();
 			#else
 			Sys.println("PASS startup assets, lazy loading, and unload");
 			#end
 		});
 	}
+
+	#if (js && html5 && flight_esm)
+	static function checkEmbed():Void
+	{
+		var first:StartupBitmap = null;
+		first = new StartupBitmap(7, 9, true, 0, loaded -> {
+			if (loaded != first || first.width != 512 || first.height != 200 || first.rect.width != 512)
+				throw "The embedded bitmap callback did not receive the populated instance.";
+			final warm = new StartupBitmap(1, 1, false, 0, _ -> throw "A warm embedded bitmap called the decode callback.");
+			if (warm.width != first.width || warm.height != first.height || warm.transparent)
+				throw "The warm constructor did not return the cached image immediately.";
+			first.setPixel32(0, 0, 0xFFAABBCC);
+			first.dispose();
+			if (warm.getPixel32(0, 0) != 0xFFAABBCC) throw "The cached bitmap did not retain its shared pixels.";
+			js.Browser.document.body.setAttribute("data-asset-startup", "pass");
+		});
+		if (first.width != 0 || first.height != 0) throw "The cold browser embed initialized before decoding.";
+	}
+	#end
 }
