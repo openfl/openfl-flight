@@ -425,6 +425,17 @@ exercises asynchronous decoding and cached `@:image` construction, and
 HashLink covers synchronous native decoding and a missing-file error. The
 hxcpp declaration count moved from 202 to 248 of 3,594.
 
+Lime's WebGL wrappers and value types use the browser context shared with
+OpenFL. The static `GL` API follows the active Lime window through render,
+loss, restoration and close. A WebGL 1 host exposes its version and the
+WebGL 1 view. SDL Stage3D and Lime's initial OpenGL queries and state
+commands use the same [native command binding](../shared/src/flighthost/NativeGLCommands.hx).
+The probes check driver texture limits, shader linking, typed-array offsets,
+buffer deletion and context restoration. The pinned graphics and math
+audit moved from 248 to 1,088 of 1,986 JavaScript declarations and from
+248 to 252 of 3,594 hxcpp declarations. Native GLES profiles, GL object
+ownership, more native commands and extension declarations remain open.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage

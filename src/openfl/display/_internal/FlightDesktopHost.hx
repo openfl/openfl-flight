@@ -119,7 +119,8 @@ class FlightDesktopHost
 				if (context != null) cairoFrame = new FlightCairoStageFrame(context, contextAttributes);
 			}
 			renderContext = cairoFrame == null
-				? new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes)
+				? new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes,
+					this.backend == SDL ? () -> makeGlContextCurrent() : null)
 				: cairoFrame.renderContext;
 			#if openfl_flight_desktop_window
 			windowGeometry = FlightDesktopWindowGeometry.attach(sdlWindow, winitWindow);

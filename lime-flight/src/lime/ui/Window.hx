@@ -8,6 +8,9 @@ import lime.app.Application;
 import lime.app.Event;
 import lime.graphics.RenderContext;
 import lime.math.Rectangle;
+#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+import lime.graphics.opengl.GL;
+#end
 
 @:allow(lime.app.Application)
 class Window
@@ -75,6 +78,9 @@ class Window
 		id = nextId++;
 		parameters = host.parameters;
 		context = host.operations.context();
+		#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+		if (GL.context == null && GL.supports(context)) GL.use(context);
+		#end
 		host.events.subscribeFocus(focused -> {
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
@@ -86,13 +92,24 @@ class Window
 		});
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
-		host.render.subscribe(value -> onRender.dispatch(value));
+		host.render.subscribe(value -> {
+			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+			if (GL.supports(value)) GL.use(value);
+			#end
+			onRender.dispatch(value);
+		});
 		host.renderContextChanged.subscribe(value -> {
+			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+			updateGL(value);
+			#end
 			context = value;
 			if (value == null) onRenderContextLost.dispatch(); else onRenderContextRestored.dispatch(value);
 		});
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
 		host.events.subscribeClose(() -> {
+			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+			updateGL(null);
+			#end
 			context = null;
 			touches.clear();
 			touchPool.resize(0);
@@ -102,6 +119,31 @@ class Window
 			if (!requestingClose) onClose.dispatch();
 		});
 	}
+
+	#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+	private function updateGL(next:RenderContext):Void
+	{
+		if (GL.currentRender != null && GL.currentRender == context)
+		{
+			if (!GL.supports(next))
+			{
+				for (window in application.windows)
+				{
+					if (window != this && GL.supports(window.context))
+					{
+						next = window.context;
+						break;
+					}
+				}
+			}
+			GL.use(next);
+		}
+		else if (GL.context == null && GL.supports(next))
+		{
+			GL.use(next);
+		}
+	}
+	#end
 
 	private function dispatchTouch(record:WindowTouch):Void
 	{

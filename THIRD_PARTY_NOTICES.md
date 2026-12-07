@@ -35,7 +35,8 @@ DAMAGE.
 ## Lime
 
 The asset manifest support, CLI sources, typed events, byte buffers, typed
-arrays, window and render-context attribute declarations, and the packed color
+arrays, window and render-context attribute declarations, image pixel operations
+and BMP encoding, WebGL declarations and forwarding methods, and the packed color
 and math types listed in [Flight Gaps](agents/flight-gaps.md) come from Lime
 8.3.2 (commit `d78d5be`). The HTTP request type selector, header class, method
 enum, controller axis and button values, joystick hat position, browser

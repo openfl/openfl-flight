@@ -719,8 +719,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	@:noCompletion public function __openDesktopGl():NativeStage3DGL
 	{
-		if (__desktopHost == null || __desktopHost.backend != FlightDesktopBackend.SDL || context.type == flighthost.RenderContextType.CAIRO) return null;
-		return new NativeStage3DGL(__desktopHost);
+		return __desktopHost?.renderContext.gl;
 	}
 
 	private function __openDesktopWindow(attributes:Dynamic):Void

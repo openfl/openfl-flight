@@ -1,4 +1,13 @@
 import lime.graphics.RenderContext;
+#if (js && html5)
+import lime.graphics.WebGL2RenderContext;
+import lime.graphics.WebGLRenderContext;
+import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GLProgram;
+import lime.utils.UInt8Array;
+#elseif openfl_flight_native_host
+import lime.graphics.opengl.GL;
+#end
 
 class SharedLimeRenderSmoke
 {
@@ -44,18 +53,27 @@ class SharedLimeRenderSmoke
 		var restored = false;
 
 		#if html5
+		checkWebGL(context);
 		final loss:Dynamic = context.webgl.getExtension("WEBGL_lose_context");
 		if (loss == null) throw "WEBGL_lose_context is required by this probe.";
 		shared.onRenderContextLost.add(() -> {
 			if (shared.context != null || lime.lost != 1) throw "Context was still live during the loss notification.";
+			if (GL.context != null) throw "Lime GL retained the lost browser context.";
 			lost = true;
 			js.Browser.window.setTimeout(() -> loss.restoreContext(), 0);
 		});
 		shared.onRenderContextRestored.add(value -> {
 			if (!lost || value != context || shared.context != value || lime.restored != 1)
 				throw "The restored context was unavailable during notification.";
+			if (GL.context == null || GL.getParameter(GL.MAX_TEXTURE_SIZE) < 2048) throw "Lime GL did not restore the driver limit.";
 			restored = true;
 		});
+		#elseif openfl_flight_native_host
+		if (context.type == OPENGL)
+		{
+			if (GL.context == null || GL.type != context.type || GL.version < 2 || GL.getParameter(GL.MAX_TEXTURE_SIZE) < 2048)
+				throw "Lime GL did not expose the active SDL context and driver limit.";
+		}
 		#end
 
 		lime.onExit.add(code -> {
@@ -86,6 +104,31 @@ class SharedLimeRenderSmoke
 		if (lime.exits != 1) throw "The desktop loop exited without delivering Lime's exit hook.";
 		#end
 	}
+
+	#if html5
+	private static function checkWebGL(context:RenderContext):Void
+	{
+		final gl:WebGL2RenderContext = context;
+		final web:WebGLRenderContext = context;
+		final limit:Int = GL.getParameter(GL.MAX_TEXTURE_SIZE);
+		if (limit < 2048 || web.getParameter(web.MAX_TEXTURE_SIZE) != limit || gl.getParameter(gl.MAX_TEXTURE_SIZE) != limit
+			|| GL.type != WEBGL || GL.version != 2 || context.version != "2")
+			throw "Lime GL did not expose the shared WebGL context and driver limit.";
+		final buffer = GL.createBuffer();
+		GL.bindBuffer(GL.ARRAY_BUFFER, buffer);
+		GL.bufferDataWEBGL(GL.ARRAY_BUFFER, new UInt8Array([3, 7, 17, 41, 79]), GL.STATIC_DRAW, 1, 3);
+		final destination = new UInt8Array(5);
+		GL.getBufferSubDataWEBGL(GL.ARRAY_BUFFER, 0, destination, 1, 3);
+		if ([for (i in 0...5) destination[i]].join(",") != "0,7,17,41,0") throw "Lime GL buffer offsets changed.";
+		GL.bindBuffer(GL.ARRAY_BUFFER, null);
+		GL.deleteBuffer(buffer);
+		if (GL.isBuffer(buffer)) throw "Lime GL retained the deleted buffer.";
+		final program = GLProgram.fromSources(web, "attribute vec4 pos; void main(){ gl_Position = pos; }",
+			"void main(){ gl_FragColor = vec4(0.2, 0.4, 0.6, 1.0); }");
+		if (!GL.getProgramParameter(program, GL.LINK_STATUS)) throw "Lime GL could not link a shader program.";
+		GL.deleteProgram(program);
+	}
+	#end
 }
 
 private class LimeRenderApplication extends lime.app.Application

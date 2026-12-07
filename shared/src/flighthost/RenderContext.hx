@@ -4,22 +4,60 @@ class RenderContext
 {
 	public var type(default, null):RenderContextType;
 	public var attributes(default, null):RenderContextAttributes;
+	public var version(get, null):String;
 	#if openfl_flight_native_host
 	public var cairo(default, null):CairoImageContext;
+	public var gl(get, never):NativeGLCommands;
+	private final selectNativeGL:Void->Bool;
+	private var commands:NativeGLCommands;
+	private var nativeGLVersion:String;
 	#end
 	#if js
 	public var webgl(default, null):js.html.webgl.WebGL2RenderingContext;
 	public var canvas2D(default, null):js.html.CanvasRenderingContext2D;
+	public var webgl2(default, null):js.html.webgl.WebGL2RenderingContext;
 	#end
 
 	public function new(type:RenderContextType, ?attributes:RenderContextAttributes #if js, ?webgl:js.html.webgl.WebGL2RenderingContext,
-		?canvas2D:js.html.CanvasRenderingContext2D #end)
+			?canvas2D:js.html.CanvasRenderingContext2D #end
+			#if openfl_flight_native_host, ?selectNativeGL:Void->Bool #end)
 	{
 		this.type = type;
 		this.attributes = attributes == null ? {} : attributes;
 		#if js
 		this.webgl = webgl;
 		this.canvas2D = canvas2D;
+		if (webgl != null && Reflect.isFunction(Reflect.field(webgl, "texStorage2D"))) this.webgl2 = webgl;
 		#end
+		#if openfl_flight_native_host
+		this.selectNativeGL = selectNativeGL;
+		#end
+	}
+
+	#if openfl_flight_native_host
+	private function get_gl():NativeGLCommands
+	{
+		if (selectNativeGL == null || !selectNativeGL()) return null;
+		if (commands == null) commands = new NativeGLCommands(selectNativeGL);
+		return commands;
+	}
+	#end
+
+	private function get_version():String
+	{
+		#if js
+		if (webgl2 != null) return "2";
+		if (webgl != null) return "1";
+		#elseif openfl_flight_native_host
+		if (nativeGLVersion != null) return nativeGLVersion;
+		final gl = this.gl;
+		if (gl != null)
+		{
+			final reported:String = gl.getParameter(gl.VERSION);
+			final match = ~/^(?:OpenGL ES(?:-CM)? )?(\d+\.\d+)/;
+			if (match.match(reported)) return nativeGLVersion = match.matched(1);
+		}
+		#end
+		return "";
 	}
 }

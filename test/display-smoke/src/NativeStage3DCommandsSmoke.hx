@@ -29,10 +29,11 @@ class NativeStage3DCommandsSmoke
 		final root = flight.Scene2D.createSprite();
 		try
 		{
-			final gl = new GLContext(host);
+			final gl = host.renderContext.gl;
 			final version:String = gl.getParameter(gl.VERSION);
 			final viewport:Array<Int> = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
-			if (version.length == 0 || viewport[0] < 32 || viewport[1] < 32) throw "Native Stage3D did not report its GL driver or limits.";
+			if (version.length == 0 || viewport[0] < 32 || viewport[1] < 32 || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2048)
+				throw "Native Stage3D did not report its GL driver or limits.";
 			final context = @:privateAccess new Context3D(null);
 			@:privateAccess context.__attachGL(gl, gl);
 			if (Context3D.supportsVideoTexture) throw "The native Context3D advertised VideoTexture support.";

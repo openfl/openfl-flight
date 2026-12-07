@@ -4,6 +4,7 @@ import js.html.InputEvent;
 import js.html.KeyboardEvent;
 import js.html.PointerEvent;
 import lime.app.Application;
+import lime.graphics.opengl.GL;
 import lime.math.Rectangle;
 
 class LimeStandaloneWebSmoke
@@ -28,7 +29,14 @@ class LimeStandaloneWebSmoke
 		var duplicateCanvasRejected = false;
 		try app.createWindow({element: borrowedCanvas}) catch (_:haxe.Exception) duplicateCanvasRejected = true;
 		if (!duplicateCanvasRejected) throw "Two Flight input sources attached to one canvas.";
+		final webgl1 = app.createWindow({width: 40, height: 20, context: {type: WEBGL, version: "1"}});
+		if (GL.version != 2 || webgl1.context.webgl == null || webgl1.context.webgl2 != null || webgl1.context.version != "1")
+			throw "Lime did not distinguish WebGL 1 and WebGL 2 contexts.";
 		borrowed.close();
+		if (GL.version != 1 || GL.getParameter(GL.MAX_TEXTURE_SIZE) < 2048)
+			throw "Lime GL did not select the remaining WebGL 1 context.";
+		webgl1.close();
+		if (GL.context != null) throw "Lime GL retained a closed WebGL context.";
 		if (borrowedCanvas.parentNode != document.body || app.windows.length != 1)
 			throw "Closing the second window removed the caller's canvas or the primary window.";
 

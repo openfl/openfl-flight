@@ -206,6 +206,7 @@ int openfl_stage3d_getInteger(int parameter)
 {
     /* glGetIntegerv can also write vectors or variable-length arrays. */
     switch (parameter) {
+    case 0x0D33: /* MAX_TEXTURE_SIZE */
     case 0x8069: /* TEXTURE_BINDING_2D */
     case 0x84E0: /* ACTIVE_TEXTURE */
     case 0x8514: /* TEXTURE_BINDING_CUBE_MAP */
