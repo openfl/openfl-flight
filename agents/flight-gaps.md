@@ -1368,6 +1368,9 @@ adapter does not add a new method for it.
   parameters and expands home-relative paths before reading. Native pointer
   copies support the Lime address form and the Flight byte-backed pointer.
 
+- **Lime URI parsing**: `URIParser` carries Lime 8.3.2's URI splitting and
+  ordered query parsing, including duplicate keys and encoded query values.
+
 - **Lime asset libraries and preloading**: Lime's asset registry, standard and
   packed libraries, and preloader retain the 8.3.2 asset lookup, progress and
   loading contracts. Text loading uses the existing Lime Bytes transport.
