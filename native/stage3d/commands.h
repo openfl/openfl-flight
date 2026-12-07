@@ -6,6 +6,7 @@ GL_VOID(compileShader, glCompileShader, (int shader), (unsigned int), (shader), 
 GL_VOID(deleteShader, glDeleteShader, (int shader), (unsigned int), (shader), _I32)
 GL_VALUE(int, createProgram, unsigned int, glCreateProgram, (void), (void), (), _I32, _NO_ARG)
 GL_VOID(attachShader, glAttachShader, (int program, int shader), (unsigned int, unsigned int), (program, shader), _I32 _I32)
+GL_VOID(detachShader, glDetachShader, (int program, int shader), (unsigned int, unsigned int), (program, shader), _I32 _I32)
 GL_VOID(linkProgram, glLinkProgram, (int program), (unsigned int), (program), _I32)
 GL_VOID(useProgram, glUseProgram, (int program), (unsigned int), (program), _I32)
 GL_VOID(deleteProgram, glDeleteProgram, (int program), (unsigned int), (program), _I32)
@@ -75,6 +76,15 @@ GL_VALUE(bool, isEnabled, unsigned char, glIsEnabled, (int capability), (unsigne
 
 GL_OBJECT(framebuffer, glGenFramebuffers, glDeleteFramebuffers)
 GL_OBJECT(renderbuffer, glGenRenderbuffers, glDeleteRenderbuffers)
+
+GL_VALUE(bool, isBuffer, unsigned char, glIsBuffer, (int buffer), (unsigned int), (buffer), _BOOL, _I32)
+GL_VALUE(bool, isFramebuffer, unsigned char, glIsFramebuffer, (int framebuffer), (unsigned int), (framebuffer), _BOOL, _I32)
+GL_VALUE(bool, isProgram, unsigned char, glIsProgram, (int program), (unsigned int), (program), _BOOL, _I32)
+GL_VALUE(bool, isRenderbuffer, unsigned char, glIsRenderbuffer, (int renderbuffer), (unsigned int), (renderbuffer), _BOOL, _I32)
+GL_VALUE(bool, isShader, unsigned char, glIsShader, (int shader), (unsigned int), (shader), _BOOL, _I32)
+GL_VALUE(bool, isTexture, unsigned char, glIsTexture, (int texture), (unsigned int), (texture), _BOOL, _I32)
+GL_VALUE(bool, isVertexArray, unsigned char, glIsVertexArray, (int array), (unsigned int), (array), _BOOL, _I32)
+GL_PARAMETER(buffer, glGetBufferParameteriv)
 
 GL_VOID(clearStencil, glClearStencil, (int stencil), (int), (stencil), _I32)
 GL_VOID(colorMask, glColorMask, (bool red, bool green, bool blue, bool alpha),

@@ -165,4 +165,26 @@ abstract WebGLRenderContext(WebGL2RenderContext)
 		return cast GL.context;
 	}
 }
+#elseif (openfl_flight_native_host && (hl || cpp))
+import lime.graphics.opengl.GL;
+import lime.utils.ArrayBufferView;
+
+@:forward()
+@:transitive
+abstract WebGLRenderContext(WebGL2RenderContext) from WebGL2RenderContext to WebGL2RenderContext
+{
+	public function bufferData(target:Int, srcData:ArrayBufferView, usage:Int):Void
+	{
+		this.bufferData(target, srcData, usage);
+	}
+
+	public inline function bufferSubData(target:Int, offset:Int, srcData:ArrayBufferView):Void
+	{
+		this.bufferSubData(target, offset, srcData);
+	}
+
+	@:from private static function fromOpenGLContext(gl:OpenGLRenderContext):WebGLRenderContext return (gl : WebGL2RenderContext);
+	@:from private static function fromRenderContext(context:RenderContext):WebGLRenderContext return (context : WebGL2RenderContext);
+	@:from private static function fromGL(gl:Class<GL>):WebGLRenderContext return (GL.context : WebGL2RenderContext);
+}
 #end

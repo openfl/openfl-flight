@@ -2,28 +2,488 @@ package lime.graphics;
 
 #if (openfl_flight_native_host && (hl || cpp))
 import flighthost.NativeGLCommands;
+import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GLActiveInfo;
+import lime.graphics.opengl.GLBuffer;
+import lime.graphics.opengl.GLFramebuffer;
+import lime.graphics.opengl.GLProgram;
+import lime.graphics.opengl.GLRenderbuffer;
+import lime.graphics.opengl.GLShader;
+import lime.graphics.opengl.GLTexture;
+import lime.graphics.opengl.GLUniformLocation;
+import lime.graphics.opengl.GLVertexArrayObject;
+import lime.utils.DataPointer;
+import lime.utils.Int32Array;
 import lime.graphics.opengl.ext.EXT_texture_compression_s3tc;
 import lime.graphics.opengl.ext.EXT_texture_filter_anisotropic;
 import lime.graphics.opengl.ext.IMG_texture_compression_pvrtc;
 import lime.graphics.opengl.ext.OES_compressed_ETC1_RGB8_texture;
 
 @:forward(MAX_TEXTURE_SIZE, MAX_VIEWPORT_DIMS, VIEWPORT, VENDOR, VERSION, RENDERER, SHADING_LANGUAGE_VERSION, COLOR_BUFFER_BIT, DEPTH_BUFFER_BIT,
-	STENCIL_BUFFER_BIT, SCISSOR_TEST, getParameter, getInteger, getError, clear, clearColor, flush, viewport, scissor, enable, disable, isEnabled,
-	activeTexture, blendEquation, blendFunc, clearDepth, clearStencil, colorMask, cullFace, depthFunc, depthMask, disableVertexAttribArray,
-	enableVertexAttribArray, frontFace, generateMipmap, getSupportedExtensions, stencilFunc, stencilMask, stencilOpSeparate,
-	texParameteri)
+	STENCIL_BUFFER_BIT, SCISSOR_TEST, ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, FRAMEBUFFER, RENDERBUFFER, TEXTURE_2D,
+	COMPILE_STATUS, LINK_STATUS, VERTEX_SHADER, FRAGMENT_SHADER, STATIC_DRAW)
 @:transitive
 abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGLCommands
 {
+	private inline function commands():NativeGLCommands
+	{
+		this.makeCurrent();
+		return this;
+	}
+
+	public inline function getInteger(pname:Int):Int
+	{
+		return commands().getInteger(pname);
+	}
+
+	public inline function getError():Int
+	{
+		return commands().getError();
+	}
+
+	public inline function clear(mask:Int):Void
+	{
+		commands().clear(mask);
+	}
+
+	public inline function clearColor(red:Float, green:Float, blue:Float, alpha:Float):Void
+	{
+		commands().clearColor(red, green, blue, alpha);
+	}
+
+	public inline function flush():Void
+	{
+		commands().flush();
+	}
+
+	public inline function viewport(x:Int, y:Int, width:Int, height:Int):Void
+	{
+		commands().viewport(x, y, width, height);
+	}
+
+	public inline function scissor(x:Int, y:Int, width:Int, height:Int):Void
+	{
+		commands().scissor(x, y, width, height);
+	}
+
+	public inline function enable(cap:Int):Void
+	{
+		commands().enable(cap);
+	}
+
+	public inline function disable(cap:Int):Void
+	{
+		commands().disable(cap);
+	}
+
+	public inline function isEnabled(cap:Int):Bool
+	{
+		return commands().isEnabled(cap);
+	}
+
+	public inline function activeTexture(texture:Int):Void
+	{
+		commands().activeTexture(texture);
+	}
+
+	public inline function blendEquation(mode:Int):Void
+	{
+		commands().blendEquation(mode);
+	}
+
+	public inline function blendFunc(sfactor:Int, dfactor:Int):Void
+	{
+		commands().blendFunc(sfactor, dfactor);
+	}
+
+	public inline function clearDepth(depth:Float):Void
+	{
+		commands().clearDepth(depth);
+	}
+
+	public inline function clearStencil(s:Int):Void
+	{
+		commands().clearStencil(s);
+	}
+
+	public inline function colorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void
+	{
+		commands().colorMask(red, green, blue, alpha);
+	}
+
+	public inline function cullFace(mode:Int):Void
+	{
+		commands().cullFace(mode);
+	}
+
+	public inline function depthFunc(func:Int):Void
+	{
+		commands().depthFunc(func);
+	}
+
+	public inline function depthMask(flag:Bool):Void
+	{
+		commands().depthMask(flag);
+	}
+
+	public inline function disableVertexAttribArray(index:Int):Void
+	{
+		commands().disableVertexAttribArray(index);
+	}
+
+	public inline function enableVertexAttribArray(index:Int):Void
+	{
+		commands().enableVertexAttribArray(index);
+	}
+
+	public inline function frontFace(mode:Int):Void
+	{
+		commands().frontFace(mode);
+	}
+
+	public inline function generateMipmap(target:Int):Void
+	{
+		commands().generateMipmap(target);
+	}
+
+	public inline function stencilFunc(func:Int, ref:Int, mask:Int):Void
+	{
+		commands().stencilFunc(func, ref, mask);
+	}
+
+	public inline function stencilMask(mask:Int):Void
+	{
+		commands().stencilMask(mask);
+	}
+
+	public inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void
+	{
+		commands().stencilOpSeparate(face, fail, zfail, zpass);
+	}
+
+	public inline function texParameteri(target:Int, pname:Int, param:Int):Void
+	{
+		commands().texParameteri(target, pname, param);
+	}
+
+	public function getParameter(pname:Int):Dynamic
+	{
+		final gl = commands();
+		return switch (pname)
+		{
+			case GL.ARRAY_BUFFER_BINDING, GL.ELEMENT_ARRAY_BUFFER_BINDING:
+				gl.rememberObject(BUFFER, gl.getInteger(pname));
+			case GL.FRAMEBUFFER_BINDING:
+				gl.rememberObject(FRAMEBUFFER, gl.getInteger(pname));
+			case GL.RENDERBUFFER_BINDING:
+				gl.rememberObject(RENDERBUFFER, gl.getInteger(pname));
+			case GL.TEXTURE_BINDING_2D, GL.TEXTURE_BINDING_CUBE_MAP:
+				gl.rememberObject(TEXTURE, gl.getInteger(pname));
+			case GL.CURRENT_PROGRAM:
+				gl.rememberObject(PROGRAM, gl.getInteger(pname));
+			case GL.MAX_VIEWPORT_DIMS, GL.VIEWPORT:
+				new Int32Array((gl.getParameter(pname) : Array<Int>));
+			default:
+				gl.getParameter(pname);
+		};
+	}
+
+	public function bindBuffer(target:Int, buffer:GLBuffer):Void
+	{
+		commands().bindBuffer(target, this.objectName(BUFFER, buffer));
+	}
+
+	public function bufferData(target:Int, size:Int, srcData:DataPointer, usage:Int):Void
+	{
+		commands().bufferDataRange(target, srcData?.bytes, usage, srcData?.offset ?? 0, size);
+	}
+
+	public function bufferSubData(target:Int, dstByteOffset:Int, size:Int, srcData:DataPointer):Void
+	{
+		commands().bufferSubDataRange(target, dstByteOffset, srcData?.bytes, srcData?.offset ?? 0, size);
+	}
+
+	public function getBufferSubData(target:Int, offset:DataPointer, size:Int, data:DataPointer):Void
+	{
+		if (offset?.bytes != null) throw new haxe.Exception("OpenGL buffer readback requires a byte offset.");
+		commands().getBufferSubData(target, offset?.offset ?? 0, data?.bytes, data?.offset ?? 0, size);
+	}
+
+	public function getBufferParameter(target:Int, pname:Int):Dynamic
+	{
+		return getBufferParameteri(target, pname);
+	}
+
+	public function getBufferParameteri(target:Int, pname:Int):Int
+	{
+		return commands().getBufferParameter(target, pname);
+	}
+
+	public function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
+	{
+		commands().bindFramebuffer(target, this.objectName(FRAMEBUFFER, framebuffer));
+	}
+
+	public function bindRenderbuffer(target:Int, renderbuffer:GLRenderbuffer):Void
+	{
+		commands().bindRenderbuffer(target, this.objectName(RENDERBUFFER, renderbuffer));
+	}
+
+	public function bindTexture(target:Int, texture:GLTexture):Void
+	{
+		commands().bindTexture(target, this.objectName(TEXTURE, texture));
+	}
+
+	public function bindVertexArray(vertexArray:GLVertexArrayObject):Void
+	{
+		commands().bindVertexArray(this.objectName(VERTEX_ARRAY_OBJECT, vertexArray));
+	}
+
+	public function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
+	{
+		commands().framebufferRenderbuffer(target, attachment, renderbuffertarget, this.objectName(RENDERBUFFER, renderbuffer));
+	}
+
+	public function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
+	{
+		commands().framebufferTexture2D(target, attachment, textarget, this.objectName(TEXTURE, texture), level);
+	}
+
+	public function checkFramebufferStatus(target:Int):Int
+	{
+		return commands().checkFramebufferStatus(target);
+	}
+
+	public function renderbufferStorage(target:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		commands().renderbufferStorage(target, internalformat, width, height);
+	}
+
+	public function renderbufferStorageMultisample(target:Int, samples:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		commands().renderbufferStorageMultisample(target, samples, internalformat, width, height);
+	}
+
+	public function shaderSource(shader:GLShader, source:String):Void
+	{
+		commands().shaderSource(this.objectName(SHADER, shader), source);
+	}
+
+	public function compileShader(shader:GLShader):Void
+	{
+		commands().compileShader(this.objectName(SHADER, shader));
+	}
+
+	public function getShaderParameter(shader:GLShader, pname:Int):Dynamic
+	{
+		return getShaderi(shader, pname);
+	}
+
+	public function getShaderi(shader:GLShader, pname:Int):Int
+	{
+		return commands().getShaderParameter(this.objectName(SHADER, shader), pname);
+	}
+
+	public function getShaderInfoLog(shader:GLShader):String
+	{
+		return commands().getShaderInfoLog(this.objectName(SHADER, shader));
+	}
+
+	public function attachShader(program:GLProgram, shader:GLShader):Void
+	{
+		commands().attachShader(this.objectName(PROGRAM, program), this.objectName(SHADER, shader));
+	}
+
+	public function detachShader(program:GLProgram, shader:GLShader):Void
+	{
+		commands().detachShader(this.objectName(PROGRAM, program), this.objectName(SHADER, shader));
+	}
+
+	public function getAttachedShaders(program:GLProgram):Array<GLShader>
+	{
+		return [for (id in commands().getAttachedShaders(this.objectName(PROGRAM, program))) this.rememberObject(SHADER, id)];
+	}
+
+	public function bindAttribLocation(program:GLProgram, index:Int, name:String):Void
+	{
+		commands().bindAttribLocation(this.objectName(PROGRAM, program), index, name);
+	}
+
+	public function linkProgram(program:GLProgram):Void
+	{
+		commands().linkProgram(this.objectName(PROGRAM, program));
+	}
+
+	public function useProgram(program:GLProgram):Void
+	{
+		commands().useProgram(this.objectName(PROGRAM, program));
+	}
+
+	public function getProgramParameter(program:GLProgram, pname:Int):Dynamic
+	{
+		return getProgrami(program, pname);
+	}
+
+	public function getProgrami(program:GLProgram, pname:Int):Int
+	{
+		return commands().getProgramParameter(this.objectName(PROGRAM, program), pname);
+	}
+
+	public function getProgramInfoLog(program:GLProgram):String
+	{
+		return commands().getProgramInfoLog(this.objectName(PROGRAM, program));
+	}
+
+	public function getAttribLocation(program:GLProgram, name:String):Int
+	{
+		return commands().getAttribLocation(this.objectName(PROGRAM, program), name);
+	}
+
+	public function getUniformLocation(program:GLProgram, name:String):GLUniformLocation
+	{
+		return commands().getUniformLocation(this.objectName(PROGRAM, program), name);
+	}
+
+	public function getActiveAttrib(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return commands().getActiveAttrib(this.objectName(PROGRAM, program), index);
+	}
+
+	public function getActiveUniform(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return commands().getActiveUniform(this.objectName(PROGRAM, program), index);
+	}
+
+	public function uniform1i(location:GLUniformLocation, x:Int):Void
+	{
+		commands().uniform1i(location, x);
+	}
+
+	public function uniform4f(location:GLUniformLocation, x:Float, y:Float, z:Float, w:Float):Void
+	{
+		commands().uniform4f(location, x, y, z, w);
+	}
+
+	public function getSupportedExtensions():Array<String>
+	{
+		return commands().getSupportedExtensions();
+	}
+
+	public function createBuffer():GLBuffer
+	{
+		return this.createObject(BUFFER);
+	}
+
+	public function createFramebuffer():GLFramebuffer
+	{
+		return this.createObject(FRAMEBUFFER);
+	}
+
+	public function createProgram():GLProgram
+	{
+		return this.createObject(PROGRAM);
+	}
+
+	public function createRenderbuffer():GLRenderbuffer
+	{
+		return this.createObject(RENDERBUFFER);
+	}
+
+	public function createShader(type:Int):GLShader
+	{
+		return this.createObject(SHADER, type);
+	}
+
+	public function createTexture():GLTexture
+	{
+		return this.createObject(TEXTURE);
+	}
+
+	public function createVertexArray():GLVertexArrayObject
+	{
+		return this.createObject(VERTEX_ARRAY_OBJECT);
+	}
+
+	public function deleteBuffer(buffer:GLBuffer):Void
+	{
+		this.deleteObject(BUFFER, buffer);
+	}
+
+	public function deleteFramebuffer(framebuffer:GLFramebuffer):Void
+	{
+		this.deleteObject(FRAMEBUFFER, framebuffer);
+	}
+
+	public function deleteProgram(program:GLProgram):Void
+	{
+		this.deleteObject(PROGRAM, program);
+	}
+
+	public function deleteRenderbuffer(renderbuffer:GLRenderbuffer):Void
+	{
+		this.deleteObject(RENDERBUFFER, renderbuffer);
+	}
+
+	public function deleteShader(shader:GLShader):Void
+	{
+		this.deleteObject(SHADER, shader);
+	}
+
+	public function deleteTexture(texture:GLTexture):Void
+	{
+		this.deleteObject(TEXTURE, texture);
+	}
+
+	public function deleteVertexArray(vertexArray:GLVertexArrayObject):Void
+	{
+		this.deleteObject(VERTEX_ARRAY_OBJECT, vertexArray);
+	}
+
+	public function isBuffer(buffer:GLBuffer):Bool
+	{
+		return this.isObject(BUFFER, buffer);
+	}
+
+	public function isFramebuffer(framebuffer:GLFramebuffer):Bool
+	{
+		return this.isObject(FRAMEBUFFER, framebuffer);
+	}
+
+	public function isProgram(program:GLProgram):Bool
+	{
+		return this.isObject(PROGRAM, program);
+	}
+
+	public function isRenderbuffer(renderbuffer:GLRenderbuffer):Bool
+	{
+		return this.isObject(RENDERBUFFER, renderbuffer);
+	}
+
+	public function isShader(shader:GLShader):Bool
+	{
+		return this.isObject(SHADER, shader);
+	}
+
+	public function isTexture(texture:GLTexture):Bool
+	{
+		return this.isObject(TEXTURE, texture);
+	}
+
+	public function isVertexArray(vertexArray:GLVertexArrayObject):Bool
+	{
+		return this.isObject(VERTEX_ARRAY_OBJECT, vertexArray);
+	}
+
 	public function getExtension(name:String):Dynamic
 	{
+		final gl = commands();
 		return switch (name)
 		{
-			case "EXT_texture_compression_s3tc": this.getExtensionObject(name, () -> @:privateAccess new EXT_texture_compression_s3tc());
-			case "EXT_texture_filter_anisotropic": this.getExtensionObject(name, () -> @:privateAccess new EXT_texture_filter_anisotropic());
-			case "IMG_texture_compression_pvrtc": this.getExtensionObject(name, () -> @:privateAccess new IMG_texture_compression_pvrtc());
-			case "OES_compressed_ETC1_RGB8_texture": this.getExtensionObject(name, () -> @:privateAccess new OES_compressed_ETC1_RGB8_texture());
-			default: this.getExtension(name);
+			case "EXT_texture_compression_s3tc": gl.getExtensionObject(name, () -> @:privateAccess new EXT_texture_compression_s3tc());
+			case "EXT_texture_filter_anisotropic": gl.getExtensionObject(name, () -> @:privateAccess new EXT_texture_filter_anisotropic());
+			case "IMG_texture_compression_pvrtc": gl.getExtensionObject(name, () -> @:privateAccess new IMG_texture_compression_pvrtc());
+			case "OES_compressed_ETC1_RGB8_texture": gl.getExtensionObject(name, () -> @:privateAccess new OES_compressed_ETC1_RGB8_texture());
+			default: gl.getExtension(name);
 		};
 	}
 

@@ -41,6 +41,11 @@ class RenderContext
 		if (commands == null) commands = new NativeGLCommands(selectNativeGL);
 		return commands;
 	}
+
+	@:noCompletion public function closeNativeGL():Void
+	{
+		if (commands != null) commands.close();
+	}
 	#end
 
 	private function get_version():String

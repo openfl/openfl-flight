@@ -9,6 +9,9 @@ import lime.utils.DataPointer;
 import lime.graphics.WebGL2RenderContext;
 #else
 import lime.graphics.OpenGLRenderContext;
+import flighthost.NativeGLCommands;
+import flighthost.NativeGLObject.NativeGLObjectType;
+import lime.utils.DataPointer;
 #end
 
 @:allow(lime.ui.Window)
@@ -605,11 +608,6 @@ class GL
 	}
 
 	#if (js && html5)
-	public static inline function attachShader(program:GLProgram, shader:GLShader):Void
-	{
-		context.attachShader(program, shader);
-	}
-
 	public static inline function beginQuery(target:Int, query:GLQuery):Void
 	{
 		context.beginQuery(target, query);
@@ -618,16 +616,6 @@ class GL
 	public static inline function beginTransformFeedback(primitiveNode:Int):Void
 	{
 		context.beginTransformFeedback(primitiveNode);
-	}
-
-	public static inline function bindAttribLocation(program:GLProgram, index:Int, name:String):Void
-	{
-		context.bindAttribLocation(program, index, name);
-	}
-
-	public static inline function bindBuffer(target:Int, buffer:GLBuffer):Void
-	{
-		context.bindBuffer(target, buffer);
 	}
 
 	public static inline function bindBufferBase(target:Int, index:Int, buffer:GLBuffer):Void
@@ -640,34 +628,14 @@ class GL
 		context.bindBufferRange(target, index, buffer, offset, size);
 	}
 
-	public static inline function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
-	{
-		context.bindFramebuffer(target, framebuffer);
-	}
-
-	public static inline function bindRenderbuffer(target:Int, renderbuffer:GLRenderbuffer):Void
-	{
-		context.bindRenderbuffer(target, renderbuffer);
-	}
-
 	public static inline function bindSampler(unit:Int, sampler:GLSampler):Void
 	{
 		context.bindSampler(unit, sampler);
 	}
 
-	public static inline function bindTexture(target:Int, texture:GLTexture):Void
-	{
-		context.bindTexture(target, texture);
-	}
-
 	public static inline function bindTransformFeedback(target:Int, transformFeedback:GLTransformFeedback):Void
 	{
 		context.bindTransformFeedback(target, transformFeedback);
-	}
-
-	public static inline function bindVertexArray(vertexArray:GLVertexArrayObject):Void
-	{
-		context.bindVertexArray(vertexArray);
 	}
 
 	public static inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int, mask:Int,
@@ -701,11 +669,6 @@ class GL
 		context.bufferSubData(target, dstByteOffset, srcData, srcOffset, length);
 	}
 
-	public static inline function checkFramebufferStatus(target:Int):Int
-	{
-		return context.checkFramebufferStatus(target);
-	}
-
 	public static inline function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void
 	{
 		context.clearBufferfi(buffer, drawbuffer, depth, stencil);
@@ -729,11 +692,6 @@ class GL
 	public static inline function clientWaitSync(sync:GLSync, flags:Int, timeout:#if (!js || !html5 || doc_gen) Int64 #else Dynamic #end):Int
 	{
 		return context.clientWaitSync(sync, flags, timeout);
-	}
-
-	public static inline function compileShader(shader:GLShader):Void
-	{
-		context.compileShader(shader);
 	}
 
 	public static inline function compressedTexImage2DWEBGL(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, srcData:Dynamic,
@@ -775,29 +733,9 @@ class GL
 		context.copyTexSubImage3D(target, level, xoffset, yoffset, zoffset, x, y, width, height);
 	}
 
-	public static inline function createBuffer():GLBuffer
-	{
-		return context.createBuffer();
-	}
-
-	public static inline function createFramebuffer():GLFramebuffer
-	{
-		return context.createFramebuffer();
-	}
-
-	public static inline function createProgram():GLProgram
-	{
-		return context.createProgram();
-	}
-
 	public static inline function createQuery():GLQuery
 	{
 		return context.createQuery();
-	}
-
-	public static inline function createRenderbuffer():GLRenderbuffer
-	{
-		return context.createRenderbuffer();
 	}
 
 	public static inline function createSampler():GLSampler
@@ -805,39 +743,9 @@ class GL
 		return context.createSampler();
 	}
 
-	public static inline function createShader(type:Int):GLShader
-	{
-		return context.createShader(type);
-	}
-
-	public static inline function createTexture():GLTexture
-	{
-		return context.createTexture();
-	}
-
 	public static inline function createTransformFeedback():GLTransformFeedback
 	{
 		return context.createTransformFeedback();
-	}
-
-	public static inline function createVertexArray():GLVertexArrayObject
-	{
-		return context.createVertexArray();
-	}
-
-	public static inline function deleteBuffer(buffer:GLBuffer):Void
-	{
-		context.deleteBuffer(buffer);
-	}
-
-	public static inline function deleteFramebuffer(framebuffer:GLFramebuffer):Void
-	{
-		context.deleteFramebuffer(framebuffer);
-	}
-
-	public static inline function deleteProgram(program:GLProgram):Void
-	{
-		context.deleteProgram(program);
 	}
 
 	public static inline function deleteQuery(query:GLQuery):Void
@@ -845,19 +753,9 @@ class GL
 		context.deleteQuery(query);
 	}
 
-	public static inline function deleteRenderbuffer(renderbuffer:GLRenderbuffer):Void
-	{
-		context.deleteRenderbuffer(renderbuffer);
-	}
-
 	public static inline function deleteSampler(sampler:GLSampler):Void
 	{
 		context.deleteSampler(sampler);
-	}
-
-	public static inline function deleteShader(shader:GLShader):Void
-	{
-		context.deleteShader(shader);
 	}
 
 	public static inline function deleteSync(sync:GLSync):Void
@@ -865,29 +763,14 @@ class GL
 		context.deleteSync(sync);
 	}
 
-	public static inline function deleteTexture(texture:GLTexture):Void
-	{
-		context.deleteTexture(texture);
-	}
-
 	public static inline function deleteTransformFeedback(transformFeedback:GLTransformFeedback):Void
 	{
 		context.deleteTransformFeedback(transformFeedback);
 	}
 
-	public static inline function deleteVertexArray(vertexArray:GLVertexArrayObject):Void
-	{
-		context.deleteVertexArray(vertexArray);
-	}
-
 	public static inline function depthRange(zNear:Float, zFar:Float):Void
 	{
 		context.depthRange(zNear, zFar);
-	}
-
-	public static inline function detachShader(program:GLProgram, shader:GLShader):Void
-	{
-		context.detachShader(program, shader);
 	}
 
 	public static inline function drawArrays(mode:Int, first:Int, count:Int):Void
@@ -940,29 +823,9 @@ class GL
 		context.finish();
 	}
 
-	public static inline function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
-	{
-		context.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
-	}
-
-	public static inline function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
-	{
-		context.framebufferTexture2D(target, attachment, textarget, texture, level);
-	}
-
 	public static inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
 	{
 		context.framebufferTextureLayer(target, attachment, texture, level, layer);
-	}
-
-	public static inline function getActiveAttrib(program:GLProgram, index:Int):GLActiveInfo
-	{
-		return context.getActiveAttrib(program, index);
-	}
-
-	public static inline function getActiveUniform(program:GLProgram, index:Int):GLActiveInfo
-	{
-		return context.getActiveUniform(program, index);
 	}
 
 	public static inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
@@ -978,21 +841,6 @@ class GL
 	public static inline function getActiveUniforms(program:GLProgram, uniformIndices:Array<Int>, pname:Int):Dynamic
 	{
 		return context.getActiveUniforms(program, uniformIndices, pname);
-	}
-
-	public static inline function getAttachedShaders(program:GLProgram):Array<GLShader>
-	{
-		return context.getAttachedShaders(program);
-	}
-
-	public static inline function getAttribLocation(program:GLProgram, name:String):Int
-	{
-		return context.getAttribLocation(program, name);
-	}
-
-	public static inline function getBufferParameter(target:Int, pname:Int):Dynamic
-	{
-		return context.getBufferParameter(target, pname);
 	}
 
 	public static inline function getBufferSubDataWEBGL(target:Int, srcByteOffset:DataPointer, dstData:Dynamic, ?srcOffset:Dynamic, ?length:Int):Void
@@ -1025,16 +873,6 @@ class GL
 		return context.getInternalformatParameter(target, internalformat, pname);
 	}
 
-	public static inline function getProgramInfoLog(program:GLProgram):String
-	{
-		return context.getProgramInfoLog(program);
-	}
-
-	public static inline function getProgramParameter(program:GLProgram, pname:Int):Dynamic
-	{
-		return context.getProgramParameter(program, pname);
-	}
-
 	public static inline function getQuery(target:Int, pname:Int):GLQuery
 	{
 		return context.getQuery(target, pname);
@@ -1053,16 +891,6 @@ class GL
 	public static inline function getSamplerParameter(sampler:GLSampler, pname:Int):Dynamic
 	{
 		return context.getSamplerParameter(sampler, pname);
-	}
-
-	public static inline function getShaderInfoLog(shader:GLShader):String
-	{
-		return context.getShaderInfoLog(shader);
-	}
-
-	public static inline function getShaderParameter(shader:GLShader, pname:Int):Dynamic
-	{
-		return context.getShaderParameter(shader, pname);
 	}
 
 	public static inline function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int):GLShaderPrecisionFormat
@@ -1105,11 +933,6 @@ class GL
 		return context.getUniformIndices(program, uniformNames);
 	}
 
-	public static inline function getUniformLocation(program:GLProgram, name:String):GLUniformLocation
-	{
-		return context.getUniformLocation(program, name);
-	}
-
 	public static inline function getVertexAttrib(index:Int, pname:Int):Dynamic
 	{
 		return context.getVertexAttrib(index, pname);
@@ -1135,24 +958,9 @@ class GL
 		context.invalidateSubFramebuffer(target, attachments, x, y, width, height);
 	}
 
-	public static inline function isBuffer(buffer:GLBuffer):Bool
-	{
-		return context.isBuffer(buffer);
-	}
-
 	public static inline function isContextLost():Bool
 	{
 		return context.isContextLost();
-	}
-
-	public static inline function isFramebuffer(framebuffer:GLFramebuffer):Bool
-	{
-		return context.isFramebuffer(framebuffer);
-	}
-
-	public static inline function isProgram(program:GLProgram):Bool
-	{
-		return context.isProgram(program);
 	}
 
 	public static inline function isQuery(query:GLQuery):Bool
@@ -1160,19 +968,9 @@ class GL
 		return context.isQuery(query);
 	}
 
-	public static inline function isRenderbuffer(renderbuffer:GLRenderbuffer):Bool
-	{
-		return context.isRenderbuffer(renderbuffer);
-	}
-
 	public static inline function isSampler(sampler:GLSampler):Bool
 	{
 		return context.isSampler(sampler);
-	}
-
-	public static inline function isShader(shader:GLShader):Bool
-	{
-		return context.isShader(shader);
 	}
 
 	public static inline function isSync(sync:GLSync):Bool
@@ -1180,29 +978,14 @@ class GL
 		return context.isSync(sync);
 	}
 
-	public static inline function isTexture(texture:GLTexture):Bool
-	{
-		return context.isTexture(texture);
-	}
-
 	public static inline function isTransformFeedback(transformFeedback:GLTransformFeedback):Bool
 	{
 		return context.isTransformFeedback(transformFeedback);
 	}
 
-	public static inline function isVertexArray(vertexArray:GLVertexArrayObject):Bool
-	{
-		return context.isVertexArray(vertexArray);
-	}
-
 	public static inline function lineWidth(width:Float):Void
 	{
 		context.lineWidth(width);
-	}
-
-	public static inline function linkProgram(program:GLProgram):Void
-	{
-		context.linkProgram(program);
 	}
 
 	public static inline function pauseTransformFeedback():Void
@@ -1230,16 +1013,6 @@ class GL
 		context.readPixels(x, y, width, height, format, type, pixels, dstOffset);
 	}
 
-	public static inline function renderbufferStorage(target:Int, internalformat:Int, width:Int, height:Int):Void
-	{
-		context.renderbufferStorage(target, internalformat, width, height);
-	}
-
-	public static inline function renderbufferStorageMultisample(target:Int, samples:Int, internalformat:Int, width:Int, height:Int):Void
-	{
-		context.renderbufferStorageMultisample(target, samples, internalformat, width, height);
-	}
-
 	public static inline function resumeTransformFeedback():Void
 	{
 		context.resumeTransformFeedback();
@@ -1258,11 +1031,6 @@ class GL
 	public static inline function samplerParameteri(sampler:GLSampler, pname:Int, param:Int):Void
 	{
 		context.samplerParameteri(sampler, pname, param);
-	}
-
-	public static inline function shaderSource(shader:GLShader, source:String):Void
-	{
-		context.shaderSource(shader, source);
 	}
 
 	public static inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
@@ -1332,11 +1100,6 @@ class GL
 	public static inline function uniform1fvWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform1fv(location, data, srcOffset, srcLength);
-	}
-
-	public static inline function uniform1i(location:GLUniformLocation, v0:Int):Void
-	{
-		context.uniform1i(location, v0);
 	}
 
 	public static inline function uniform1ivWEBGL(location:GLUniformLocation, ?data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
@@ -1414,11 +1177,6 @@ class GL
 		context.uniform3uiv(location, data, srcOffset, srcLength);
 	}
 
-	public static inline function uniform4f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float, v3:Float):Void
-	{
-		context.uniform4f(location, v0, v1, v2, v3);
-	}
-
 	public static inline function uniform4fvWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform4fv(location, data, srcOffset, srcLength);
@@ -1492,11 +1250,6 @@ class GL
 	public static inline function uniformMatrix4x3fvWEBGL(location:GLUniformLocation, transpose:Dynamic, v:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniformMatrix4x3fv(location, transpose, v, srcOffset, srcLength);
-	}
-
-	public static inline function useProgram(program:GLProgram):Void
-	{
-		context.useProgram(program);
 	}
 
 	public static inline function validateProgram(program:GLProgram):Void
@@ -1626,11 +1379,298 @@ class GL
 		context.waitSync(sync, flags, timeout);
 	}
 	#else
+	@:allow(lime.graphics.opengl)
+	private static function __object(type:NativeGLObjectType, id:Int):GLObject
+	{
+		final commands:NativeGLCommands = context;
+		return commands?.rememberObject(type, id);
+	}
+
+	public static inline function bufferData(target:Int, size:Int, srcData:DataPointer, usage:Int):Void
+	{
+		context.bufferData(target, size, srcData, usage);
+	}
+
+	public static inline function bufferSubData(target:Int, dstByteOffset:Int, size:Int, srcData:DataPointer):Void
+	{
+		context.bufferSubData(target, dstByteOffset, size, srcData);
+	}
+
+	public static inline function getBufferSubData(target:Int, offset:DataPointer, size:Int, data:DataPointer):Void
+	{
+		context.getBufferSubData(target, offset, size, data);
+	}
+
+	public static inline function getBufferParameteri(target:Int, pname:Int):Int
+	{
+		return context.getBufferParameteri(target, pname);
+	}
+
+	public static inline function getProgrami(program:GLProgram, pname:Int):Int
+	{
+		return context.getProgrami(program, pname);
+	}
+
+	public static inline function getShaderi(shader:GLShader, pname:Int):Int
+	{
+		return context.getShaderi(shader, pname);
+	}
+
 	public static inline function getInteger(pname:Int):Int
 	{
 		return context.getInteger(pname);
 	}
 	#end
+
+	public static inline function createBuffer():GLBuffer
+	{
+		return context.createBuffer();
+	}
+
+	public static inline function createFramebuffer():GLFramebuffer
+	{
+		return context.createFramebuffer();
+	}
+
+	public static inline function createProgram():GLProgram
+	{
+		return context.createProgram();
+	}
+
+	public static inline function createRenderbuffer():GLRenderbuffer
+	{
+		return context.createRenderbuffer();
+	}
+
+	public static inline function createShader(type:Int):GLShader
+	{
+		return context.createShader(type);
+	}
+
+	public static inline function createTexture():GLTexture
+	{
+		return context.createTexture();
+	}
+
+	public static inline function createVertexArray():GLVertexArrayObject
+	{
+		return context.createVertexArray();
+	}
+
+	public static inline function deleteBuffer(buffer:GLBuffer):Void
+	{
+		context.deleteBuffer(buffer);
+	}
+
+	public static inline function deleteFramebuffer(framebuffer:GLFramebuffer):Void
+	{
+		context.deleteFramebuffer(framebuffer);
+	}
+
+	public static inline function deleteProgram(program:GLProgram):Void
+	{
+		context.deleteProgram(program);
+	}
+
+	public static inline function deleteRenderbuffer(renderbuffer:GLRenderbuffer):Void
+	{
+		context.deleteRenderbuffer(renderbuffer);
+	}
+
+	public static inline function deleteShader(shader:GLShader):Void
+	{
+		context.deleteShader(shader);
+	}
+
+	public static inline function deleteTexture(texture:GLTexture):Void
+	{
+		context.deleteTexture(texture);
+	}
+
+	public static inline function deleteVertexArray(vertexArray:GLVertexArrayObject):Void
+	{
+		context.deleteVertexArray(vertexArray);
+	}
+
+	public static inline function isBuffer(buffer:GLBuffer):Bool
+	{
+		return context.isBuffer(buffer);
+	}
+
+	public static inline function isFramebuffer(framebuffer:GLFramebuffer):Bool
+	{
+		return context.isFramebuffer(framebuffer);
+	}
+
+	public static inline function isProgram(program:GLProgram):Bool
+	{
+		return context.isProgram(program);
+	}
+
+	public static inline function isRenderbuffer(renderbuffer:GLRenderbuffer):Bool
+	{
+		return context.isRenderbuffer(renderbuffer);
+	}
+
+	public static inline function isShader(shader:GLShader):Bool
+	{
+		return context.isShader(shader);
+	}
+
+	public static inline function isTexture(texture:GLTexture):Bool
+	{
+		return context.isTexture(texture);
+	}
+
+	public static inline function isVertexArray(vertexArray:GLVertexArrayObject):Bool
+	{
+		return context.isVertexArray(vertexArray);
+	}
+
+	public static inline function attachShader(program:GLProgram, shader:GLShader):Void
+	{
+		context.attachShader(program, shader);
+	}
+
+	public static inline function detachShader(program:GLProgram, shader:GLShader):Void
+	{
+		context.detachShader(program, shader);
+	}
+
+	public static inline function getAttachedShaders(program:GLProgram):Array<GLShader>
+	{
+		return context.getAttachedShaders(program);
+	}
+
+	public static inline function bindAttribLocation(program:GLProgram, index:Int, name:String):Void
+	{
+		context.bindAttribLocation(program, index, name);
+	}
+
+	public static inline function bindBuffer(target:Int, buffer:GLBuffer):Void
+	{
+		context.bindBuffer(target, buffer);
+	}
+
+	public static inline function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
+	{
+		context.bindFramebuffer(target, framebuffer);
+	}
+
+	public static inline function bindRenderbuffer(target:Int, renderbuffer:GLRenderbuffer):Void
+	{
+		context.bindRenderbuffer(target, renderbuffer);
+	}
+
+	public static inline function bindTexture(target:Int, texture:GLTexture):Void
+	{
+		context.bindTexture(target, texture);
+	}
+
+	public static inline function bindVertexArray(vertexArray:GLVertexArrayObject):Void
+	{
+		context.bindVertexArray(vertexArray);
+	}
+
+	public static inline function checkFramebufferStatus(target:Int):Int
+	{
+		return context.checkFramebufferStatus(target);
+	}
+
+	public static inline function compileShader(shader:GLShader):Void
+	{
+		context.compileShader(shader);
+	}
+
+	public static inline function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
+	{
+		context.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+	}
+
+	public static inline function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
+	{
+		context.framebufferTexture2D(target, attachment, textarget, texture, level);
+	}
+
+	public static inline function getActiveAttrib(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return context.getActiveAttrib(program, index);
+	}
+
+	public static inline function getActiveUniform(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return context.getActiveUniform(program, index);
+	}
+
+	public static inline function getAttribLocation(program:GLProgram, name:String):Int
+	{
+		return context.getAttribLocation(program, name);
+	}
+
+	public static inline function getBufferParameter(target:Int, pname:Int):Dynamic
+	{
+		return context.getBufferParameter(target, pname);
+	}
+
+	public static inline function getProgramInfoLog(program:GLProgram):String
+	{
+		return context.getProgramInfoLog(program);
+	}
+
+	public static inline function getProgramParameter(program:GLProgram, pname:Int):Dynamic
+	{
+		return context.getProgramParameter(program, pname);
+	}
+
+	public static inline function getShaderInfoLog(shader:GLShader):String
+	{
+		return context.getShaderInfoLog(shader);
+	}
+
+	public static inline function getShaderParameter(shader:GLShader, pname:Int):Dynamic
+	{
+		return context.getShaderParameter(shader, pname);
+	}
+
+	public static inline function getUniformLocation(program:GLProgram, name:String):GLUniformLocation
+	{
+		return context.getUniformLocation(program, name);
+	}
+
+	public static inline function linkProgram(program:GLProgram):Void
+	{
+		context.linkProgram(program);
+	}
+
+	public static inline function renderbufferStorage(target:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		context.renderbufferStorage(target, internalformat, width, height);
+	}
+
+	public static inline function renderbufferStorageMultisample(target:Int, samples:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		context.renderbufferStorageMultisample(target, samples, internalformat, width, height);
+	}
+
+	public static inline function shaderSource(shader:GLShader, source:String):Void
+	{
+		context.shaderSource(shader, source);
+	}
+
+	public static inline function uniform1i(location:GLUniformLocation, v0:Int):Void
+	{
+		context.uniform1i(location, v0);
+	}
+
+	public static inline function uniform4f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float, v3:Float):Void
+	{
+		context.uniform4f(location, v0, v1, v2, v3);
+	}
+
+	public static inline function useProgram(program:GLProgram):Void
+	{
+		context.useProgram(program);
+	}
 
 	public static inline function activeTexture(texture:Int):Void
 	{
@@ -1777,4 +1817,8 @@ class GL
 		return context.isEnabled(cap);
 	}
 }
+#if (openfl_flight_native_host && (hl || cpp))
+@:dox(hide) @:noCompletion
+typedef GLObject = flighthost.NativeGLObject;
+#end
 #end

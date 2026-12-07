@@ -163,9 +163,12 @@ static const unsigned char *(GL_CALL *glGetString)(unsigned int);
 static const unsigned char *(GL_CALL *glGetStringi)(unsigned int, unsigned int);
 static void (GL_CALL *glGetActiveUniform)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
 static void (GL_CALL *glGetActiveAttrib)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glGetAttachedShaders)(unsigned int, int, int *, unsigned int *);
 static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
+static void *(GL_CALL *glMapBufferRange)(unsigned int, ptrdiff_t, ptrdiff_t, unsigned int);
+static unsigned char (GL_CALL *glUnmapBuffer)(unsigned int);
 
 bool openfl_stage3d_load(void)
 {
@@ -183,6 +186,9 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetStringi)
     LOAD_GL(glGetActiveUniform)
     LOAD_GL(glGetActiveAttrib)
+    LOAD_GL(glGetAttachedShaders)
+    LOAD_GL(glMapBufferRange)
+    LOAD_GL(glUnmapBuffer)
     const unsigned char *version = glGetString(0x1F02);
     if (!version)
         return false;
@@ -264,6 +270,22 @@ int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity)
     return copy_gl_string(glGetStringi(0x1F03, (unsigned int)index), out, capacity);
 }
 
+void openfl_stage3d_getBufferSubData(int target, int offset, int length, unsigned char *out)
+{
+    if (!out || offset < 0 || length <= 0) return;
+    const void *data = glMapBufferRange(target, offset, length, 0x0001 /* GL_MAP_READ_BIT */);
+    if (!data) return;
+    memcpy(out, data, (size_t)length);
+    glUnmapBuffer(target);
+}
+
+int openfl_stage3d_getAttachedShaders(int program, int capacity, unsigned char *out)
+{
+    int count = 0;
+    glGetAttachedShaders((unsigned int)program, capacity, &count, (unsigned int *)out);
+    return count;
+}
+
 bool openfl_stage3d_hasExtension(const unsigned char *name)
 {
     int count = 0;
@@ -330,6 +352,8 @@ DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);
+DEFINE_PRIM(_VOID, getBufferSubData, _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_I32, getAttachedShaders, _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, hasExtension, _BYTES);
 DEFINE_PRIM(_I32, getActiveInfo, _BOOL _I32 _I32 _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, clearDepth, _F64);

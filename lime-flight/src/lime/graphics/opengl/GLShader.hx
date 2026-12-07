@@ -1,11 +1,25 @@
 package lime.graphics.opengl;
 
-#if (js && html5)
+#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 import lime.graphics.WebGLRenderContext;
+#if openfl_flight_native_host
+import lime.graphics.opengl.GL.GLObject;
+#end
 
+#if (openfl_flight_native_host && (hl || cpp))
+@:forward(id)
+abstract GLShader(GLObject) from GLObject to GLObject
+{
+	@:from private static function fromInt(id:Int):GLShader
+	{
+		return GL.__object(SHADER, id);
+	}
+#else
 @:forward()
 abstract GLShader(js.html.webgl.Shader) from js.html.webgl.Shader to js.html.webgl.Shader
 {
+#end
+
 	public static function fromSource(gl:WebGLRenderContext, source:String, type:Int):GLShader
 	{
 		var shader = gl.createShader(type);

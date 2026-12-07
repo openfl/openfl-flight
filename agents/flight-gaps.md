@@ -469,6 +469,21 @@ extension objects. This increment moved the pinned counts from 1,255 to
 1,282 of 1,986 JavaScript declarations and from 480 to 495 of 3,594 hxcpp
 declarations.
 
+Native Lime buffer, texture, framebuffer, renderbuffer, vertex array,
+shader and program handles are scoped to one SDL context. Typed binding
+queries preserve object identity. Explicit deletion retires the name, and
+the driver keeps attached shaders and a current program live until they
+are released. Closing an SDL window invalidates its handles. The native
+WebGL views use the same commands for buffer transfer and readback.
+[The native probe](../test/flight-app/LimeNativeGLSmoke.hx) also exercises
+two live windows and a nonzero source and destination offset. Collection
+of otherwise unreleased GL objects remains open.
+
+The Lime audit now enables the Flight desktop host define for the candidate
+HashLink and hxcpp profiles. Applying it to the prior base counted 1,092
+of 3,594 hxcpp graphics and math declarations. The typed resource increment
+raises that count to 1,162. JavaScript remains at 1,282 of 1,986.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage

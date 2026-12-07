@@ -2,6 +2,7 @@ package flighthost;
 
 #if (openfl_flight_native_host && (hl || cpp))
 import haxe.io.Bytes;
+import flighthost.NativeGLObject.NativeGLObjectType;
 
 /** Raw GL commands on Flight's current SDL context. Resource names belong to that context. **/
 @:noCompletion
@@ -108,6 +109,10 @@ class NativeGLCommands
 
 	private final selectContext:Void->Bool;
 	private var extensionObjects:Map<String, Dynamic>;
+	private var objects:Map<Int, Map<Int, NativeGLObject>>;
+	private var deferredObjects:Array<NativeGLObject>;
+	private var hasDeferredPrograms = false;
+	private var closed = false;
 
 	public function new(selectContext:Void->Bool)
 	{
@@ -118,8 +123,147 @@ class NativeGLCommands
 
 	public function makeCurrent():Void
 	{
-		if (!selectContext())
+		if (closed || !selectContext())
 			throw new haxe.Exception("Could not activate the Flight SDL OpenGL context.");
+	}
+
+	public function close():Void
+	{
+		closed = true;
+		objects = null;
+		deferredObjects = null;
+		hasDeferredPrograms = false;
+		extensionObjects = null;
+	}
+
+	public function createObject(type:NativeGLObjectType, parameter:Int = 0):NativeGLObject
+	{
+		makeCurrent();
+		final id = switch (type)
+		{
+			case NativeGLObjectType.BUFFER: createBuffer();
+			case NativeGLObjectType.FRAMEBUFFER: createFramebuffer();
+			case NativeGLObjectType.PROGRAM: createProgram();
+			case NativeGLObjectType.RENDERBUFFER: createRenderbuffer();
+			case NativeGLObjectType.SHADER: createShader(parameter);
+			case NativeGLObjectType.TEXTURE: createTexture();
+			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: createVertexArray();
+		};
+		return rememberObject(type, id, true);
+	}
+
+	public function rememberObject(type:NativeGLObjectType, id:Null<Int>, fresh:Bool = false):NativeGLObject
+	{
+		if (id == null || id == 0 || closed) return null;
+		if (objects == null) objects = [];
+		var names = objects.get(type);
+		if (names == null)
+		{
+			names = [];
+			objects.set(type, names);
+		}
+		final existing = names.get(id);
+		if (!fresh && existing != null) return existing;
+		final object = new NativeGLObject(this, type, id);
+		names.set(id, object);
+		return object;
+	}
+
+	public function objectName(type:NativeGLObjectType, object:NativeGLObject):Int
+	{
+		if (object == null) return 0;
+		checkOwner(type, object);
+		if (!isCurrentObject(object)) throw new haxe.Exception("The OpenGL object has been deleted.");
+		return object.id;
+	}
+
+	public function deleteObject(type:NativeGLObjectType, object:NativeGLObject):Void
+	{
+		if (object == null) return;
+		checkOwner(type, object);
+		if (!isCurrentObject(object) || object.deletionRequested) return;
+		makeCurrent();
+		switch (type)
+		{
+			case NativeGLObjectType.BUFFER: deleteBuffer(object.id);
+			case NativeGLObjectType.FRAMEBUFFER: deleteFramebuffer(object.id);
+			case NativeGLObjectType.PROGRAM: deleteProgram(object.id);
+			case NativeGLObjectType.RENDERBUFFER: deleteRenderbuffer(object.id);
+			case NativeGLObjectType.SHADER: deleteShader(object.id);
+			case NativeGLObjectType.TEXTURE: deleteTexture(object.id);
+			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: deleteVertexArray(object.id);
+		}
+	}
+
+	public function isObject(type:NativeGLObjectType, object:NativeGLObject):Bool
+	{
+		if (object == null || object.owner != this || object.type != type || !isCurrentObject(object)) return false;
+		makeCurrent();
+		return isObjectName(type, object.id);
+	}
+
+	private function checkOwner(type:NativeGLObjectType, object:NativeGLObject):Void
+	{
+		if (object.owner != this) throw new haxe.Exception("The OpenGL object belongs to a different context.");
+		if (object.type != type) throw new haxe.Exception("The OpenGL object has the wrong resource type.");
+	}
+
+	private inline function isCurrentObject(object:NativeGLObject):Bool
+	{
+		return objects?.get(object.type)?.get(object.id) == object;
+	}
+
+	private function isObjectName(type:NativeGLObjectType, id:Int):Bool
+	{
+		return switch (type)
+		{
+			case NativeGLObjectType.BUFFER: NativeGLAbi.isBuffer(id);
+			case NativeGLObjectType.FRAMEBUFFER: NativeGLAbi.isFramebuffer(id);
+			case NativeGLObjectType.PROGRAM: NativeGLAbi.isProgram(id);
+			case NativeGLObjectType.RENDERBUFFER: NativeGLAbi.isRenderbuffer(id);
+			case NativeGLObjectType.SHADER: NativeGLAbi.isShader(id);
+			case NativeGLObjectType.TEXTURE: NativeGLAbi.isTexture(id);
+			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: NativeGLAbi.isVertexArray(id);
+		};
+	}
+
+	private inline function forgetObject(type:NativeGLObjectType, id:Int):Void
+	{
+		objects?.get(type)?.remove(id);
+	}
+
+	private function requestObjectDeletion(type:NativeGLObjectType, id:Int):Void
+	{
+		final object = objects?.get(type)?.get(id);
+		if (object != null && !object.deletionRequested)
+		{
+			object.deletionRequested = true;
+			if (deferredObjects == null) deferredObjects = [];
+			deferredObjects.push(object);
+		}
+		collectDeletedObjects();
+	}
+
+	private function collectDeletedObjects():Void
+	{
+		if (deferredObjects == null || deferredObjects.length == 0) return;
+		var keep = 0;
+		hasDeferredPrograms = false;
+		for (object in deferredObjects)
+		{
+			if (!isCurrentObject(object)) continue;
+			if (isObjectName(object.type, object.id))
+			{
+				deferredObjects[keep++] = object;
+				if (object.type == NativeGLObjectType.PROGRAM) hasDeferredPrograms = true;
+			}
+			else
+			{
+				forgetObject(object.type, object.id);
+				object.refs = null;
+			}
+		}
+		deferredObjects.resize(keep);
 	}
 
 	public inline function shaderSource(shader:Int, source:String):Void
@@ -163,13 +307,25 @@ class NativeGLCommands
 
 	public inline function bufferDataRange(target:Int, data:Bytes, usage:Int, offset:Int, length:Int):Void
 	{
-		if (offset < 0 || length < 0 || offset > data.length - length) throw haxe.io.Error.OutsideBounds;
-		NativeGLAbi.bufferData(target, length, pointer(data, offset), usage);
+		if (offset < 0 || length < 0 || (data == null ? offset != 0 : offset > data.length - length)) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.bufferData(target, length, data == null || length == 0 ? null : pointer(data, offset), usage);
 	}
 
 	public inline function bufferSubData(target:Int, offset:Int, data:Bytes):Void
 	{
 		NativeGLAbi.bufferSubData(target, offset, data.length, pointer(data));
+	}
+
+	public function bufferSubDataRange(target:Int, bufferOffset:Int, data:Bytes, offset:Int, length:Int):Void
+	{
+		if (bufferOffset < 0 || offset < 0 || length < 0 || offset > (data?.length ?? 0) - length) throw haxe.io.Error.OutsideBounds;
+		if (length > 0) NativeGLAbi.bufferSubData(target, bufferOffset, length, pointer(data, offset));
+	}
+
+	public function getBufferSubData(target:Int, bufferOffset:Int, data:Bytes, offset:Int, length:Int):Void
+	{
+		if (bufferOffset < 0 || offset < 0 || length < 0 || data == null || offset > data.length - length) throw haxe.io.Error.OutsideBounds;
+		if (length > 0) NativeGLAbi.getBufferSubData(target, bufferOffset, length, pointer(data, offset));
 	}
 
 	public inline function texImage2D(target:Int, level:Int, internalFormat:Int, width:Int, height:Int, border:Int, format:Int, type:Int,
@@ -189,11 +345,24 @@ class NativeGLCommands
 	}
 
 	public inline function createBuffer():Int return NativeGLAbi.create_buffer();
-	public inline function deleteBuffer(buffer:Int):Void NativeGLAbi.delete_buffer(buffer);
+	public inline function deleteBuffer(buffer:Int):Void
+	{
+		NativeGLAbi.delete_buffer(buffer);
+		forgetObject(NativeGLObjectType.BUFFER, buffer);
+	}
 	public inline function createVertexArray():Int return NativeGLAbi.create_vertexArray();
-	public inline function deleteVertexArray(array:Int):Void NativeGLAbi.delete_vertexArray(array);
+	public inline function deleteVertexArray(array:Int):Void
+	{
+		NativeGLAbi.delete_vertexArray(array);
+		forgetObject(NativeGLObjectType.VERTEX_ARRAY_OBJECT, array);
+	}
 	public inline function createTexture():Int return NativeGLAbi.create_texture();
-	public inline function deleteTexture(texture:Int):Void NativeGLAbi.delete_texture(texture);
+	public inline function deleteTexture(texture:Int):Void
+	{
+		NativeGLAbi.delete_texture(texture);
+		forgetObject(NativeGLObjectType.TEXTURE, texture);
+	}
+	public inline function getBufferParameter(target:Int, parameter:Int):Int return NativeGLAbi.get_buffer_parameter(target, parameter);
 	public inline function getShaderParameter(shader:Int, parameter:Int):Int return NativeGLAbi.get_shader_parameter(shader, parameter);
 	public inline function getProgramParameter(program:Int, parameter:Int):Int return NativeGLAbi.get_program_parameter(program, parameter);
 
@@ -225,6 +394,7 @@ class NativeGLCommands
 	public inline function deleteShader(shader:Int):Void
 	{
 		NativeGLAbi.deleteShader(shader);
+		requestObjectDeletion(NativeGLObjectType.SHADER, shader);
 	}
 
 	public inline function createProgram():Null<Int>
@@ -236,6 +406,30 @@ class NativeGLCommands
 	public inline function attachShader(program:Int, shader:Int):Void
 	{
 		NativeGLAbi.attachShader(program, shader);
+		final parent = objects?.get(NativeGLObjectType.PROGRAM)?.get(program);
+		final child = objects?.get(NativeGLObjectType.SHADER)?.get(shader);
+		if (parent != null && child != null)
+		{
+			if (parent.refs == null) parent.refs = [child];
+			else if (!parent.refs.contains(child)) parent.refs.push(child);
+		}
+	}
+
+	public inline function detachShader(program:Int, shader:Int):Void
+	{
+		NativeGLAbi.detachShader(program, shader);
+		final child = objects?.get(NativeGLObjectType.SHADER)?.get(shader);
+		if (child != null) objects?.get(NativeGLObjectType.PROGRAM)?.get(program)?.refs?.remove(child);
+		collectDeletedObjects();
+	}
+
+	public function getAttachedShaders(program:Int):Array<Int>
+	{
+		final capacity = getProgramParameter(program, 0x8B85); // ATTACHED_SHADERS
+		if (capacity <= 0) return [];
+		final names = Bytes.alloc(capacity * 4);
+		final count = NativeGLAbi.getAttachedShaders(program, capacity, pointer(names));
+		return [for (index in 0...count) names.getInt32(index * 4)];
 	}
 
 	public inline function linkProgram(program:Int):Void
@@ -246,11 +440,13 @@ class NativeGLCommands
 	public inline function useProgram(program:Null<Int>):Void
 	{
 		NativeGLAbi.useProgram(program ?? 0);
+		if (hasDeferredPrograms) collectDeletedObjects();
 	}
 
 	public inline function deleteProgram(program:Int):Void
 	{
 		NativeGLAbi.deleteProgram(program);
+		requestObjectDeletion(NativeGLObjectType.PROGRAM, program);
 	}
 
 	public inline function uniform1i(location:Int, value:Int):Void
@@ -386,6 +582,7 @@ class NativeGLCommands
 	public inline function deleteFramebuffer(framebuffer:Int):Void
 	{
 		NativeGLAbi.delete_framebuffer(framebuffer);
+		forgetObject(NativeGLObjectType.FRAMEBUFFER, framebuffer);
 	}
 
 	public inline function createRenderbuffer():Int
@@ -396,6 +593,7 @@ class NativeGLCommands
 	public inline function deleteRenderbuffer(renderbuffer:Int):Void
 	{
 		NativeGLAbi.delete_renderbuffer(renderbuffer);
+		forgetObject(NativeGLObjectType.RENDERBUFFER, renderbuffer);
 	}
 
 	public inline function getInteger(parameter:Int):Int
@@ -608,6 +806,39 @@ private typedef NativeGLBytes = #if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> 
 @:unreflective
 private extern class NativeGLAbi
 {
+	#if hl @:hlNative("openfl_stage3d", "getBufferSubData") #else @:native("openfl_stage3d_getBufferSubData") #end
+	static function getBufferSubData(target:Int, offset:Int, size:Int, data:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "get_buffer_parameter") #else @:native("openfl_stage3d_get_buffer_parameter") #end
+	static function get_buffer_parameter(target:Int, parameter:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "detachShader") #else @:native("openfl_stage3d_detachShader") #end
+	static function detachShader(program:Int, shader:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getAttachedShaders") #else @:native("openfl_stage3d_getAttachedShaders") #end
+	static function getAttachedShaders(program:Int, capacity:Int, out:NativeGLBytes):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "isBuffer") #else @:native("openfl_stage3d_isBuffer") #end
+	static function isBuffer(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "isFramebuffer") #else @:native("openfl_stage3d_isFramebuffer") #end
+	static function isFramebuffer(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "isProgram") #else @:native("openfl_stage3d_isProgram") #end
+	static function isProgram(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "isRenderbuffer") #else @:native("openfl_stage3d_isRenderbuffer") #end
+	static function isRenderbuffer(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "isShader") #else @:native("openfl_stage3d_isShader") #end
+	static function isShader(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "isTexture") #else @:native("openfl_stage3d_isTexture") #end
+	static function isTexture(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "isVertexArray") #else @:native("openfl_stage3d_isVertexArray") #end
+	static function isVertexArray(id:Int):Bool;
+
 	#if hl @:hlNative("openfl_stage3d", "load") #else @:native("openfl_stage3d_load") #end
 	static function load():Bool;
 

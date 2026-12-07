@@ -291,6 +291,7 @@ class FlightDesktopHost
 			cairoFrame.close();
 			cairoFrame = null;
 		}
+		renderContext?.closeNativeGL();
 		window?.destroy();
 		hosts.remove(this);
 		if (current == this) current = hosts[0];

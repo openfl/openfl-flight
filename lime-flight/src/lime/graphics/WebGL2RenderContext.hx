@@ -269,4 +269,42 @@ abstract WebGL2RenderContext(HTML5WebGL2RenderContext) from HTML5WebGL2RenderCon
 		return cast gl;
 	}
 }
+#elseif (openfl_flight_native_host && (hl || cpp))
+import lime.graphics.opengl.GL;
+import lime.utils.ArrayBuffer;
+import lime.utils.ArrayBufferView;
+import lime.utils.DataPointer;
+
+@:forward()
+@:transitive
+abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to OpenGLRenderContext
+{
+	public function bufferData(target:Int, srcData:ArrayBufferView, usage:Int, srcOffset:Int = 0, length:Int = 0):Void
+	{
+		final size = length == 0 ? (srcData?.byteLength ?? 0) - srcOffset : length;
+		this.bufferData(target, size, viewRange(srcData, srcOffset, size), usage);
+	}
+
+	public inline function bufferSubData(target:Int, offset:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?length:Int):Void
+	{
+		final size = length ?? (srcData?.byteLength ?? 0) - srcOffset;
+		this.bufferSubData(target, offset, size, viewRange(srcData, srcOffset, size));
+	}
+
+	public inline function getBufferSubData(target:Int, srcByteOffset:DataPointer, dstData:ArrayBuffer, srcOffset:Int = 0, ?length:Int):Void
+	{
+		this.getBufferSubData(target, srcByteOffset + srcOffset, length ?? dstData.length, dstData);
+	}
+
+	private static function viewRange(data:ArrayBufferView, offset:Int, size:Int):DataPointer
+	{
+		if (offset < 0 || size < 0 || offset > (data?.byteLength ?? 0) - size) throw haxe.io.Error.OutsideBounds;
+		if (data == null) return null;
+		final pointer:DataPointer = data;
+		return pointer + offset;
+	}
+
+	@:from private static function fromRenderContext(context:RenderContext):WebGL2RenderContext return (context : OpenGLRenderContext);
+	@:from private static function fromGL(gl:Class<GL>):WebGL2RenderContext return GL.context;
+}
 #end

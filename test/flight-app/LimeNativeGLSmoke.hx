@@ -1,0 +1,160 @@
+import haxe.io.Bytes;
+import lime.graphics.OpenGLRenderContext;
+import lime.graphics.WebGLRenderContext;
+#if !harness_capture
+import lime.graphics.WebGL2RenderContext;
+import lime.utils.ArrayBufferView;
+import lime.utils.UInt8Array;
+#end
+import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GLBuffer;
+import lime.graphics.opengl.GLShader;
+import lime.utils.DataPointer;
+
+class LimeNativeGLSmoke
+{
+	static function main():Void
+	{
+		#if harness_capture
+		Sys.println(harness.CaptureProvenance.requireReference());
+		final app = new lime.app.Application();
+		final window = app.createWindow({width: 64, height: 48});
+		final gl:OpenGLRenderContext = window.context;
+		#else
+		final lime = new lime.app.Application();
+		final app = new openfl.display.Application();
+		final window = app.createWindow({width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: "sdl"});
+		final gl:OpenGLRenderContext = lime.window.context;
+		#end
+		check(gl != null, "An SDL window must provide its OpenGL context.");
+		checkBuffers(gl);
+		checkPrograms(gl);
+		checkFramebuffer(gl);
+		checkTextureAndVertexArray(gl);
+		#if !harness_capture
+		final other = app.createWindow({width: 64, height: 48, flightBackend: "sdl"});
+		final second:OpenGLRenderContext = lime.windows[1].context;
+		final firstBuffer = gl.createBuffer();
+		gl.bindBuffer(GL.ARRAY_BUFFER, firstBuffer);
+		final secondBuffer = second.createBuffer();
+		second.bindBuffer(GL.ARRAY_BUFFER, secondBuffer);
+		check(!second.isBuffer(firstBuffer) && !gl.isBuffer(secondBuffer), "GL names must remain scoped to their own window.");
+		var foreignRejected = false;
+		try second.deleteBuffer(firstBuffer) catch (_:haxe.Exception) foreignRejected = true;
+		check(foreignRejected && gl.isBuffer(firstBuffer) && second.isBuffer(secondBuffer), "Deleting a foreign name must preserve both buffers.");
+		check(gl.getParameter(GL.ARRAY_BUFFER_BINDING) == firstBuffer && second.getParameter(GL.ARRAY_BUFFER_BINDING) == secondBuffer,
+			"Stored views must select their own bindings.");
+		gl.enable(GL.SCISSOR_TEST);
+		second.disable(GL.SCISSOR_TEST);
+		check(gl.isEnabled(GL.SCISSOR_TEST) && !second.isEnabled(GL.SCISSOR_TEST), "Stored views must select their own render state.");
+		gl.disable(GL.SCISSOR_TEST);
+		other.close();
+		check(!second.isBuffer(secondBuffer) && gl.isBuffer(firstBuffer), "Closing a window must invalidate only its own GL objects.");
+		gl.deleteBuffer(firstBuffer);
+		#end
+		Sys.println("PASS native Lime GL object lifetime, typed bindings and buffer ranges");
+		window.close();
+	}
+
+	private static function checkBuffers(gl:OpenGLRenderContext):Void
+	{
+		gl.bindBuffer(GL.ARRAY_BUFFER, null);
+		check(GL.getParameter(GL.ARRAY_BUFFER_BINDING) == null, "An unbound array buffer must query as null.");
+		final buffer = GL.createBuffer();
+		GL.bindBuffer(GL.ARRAY_BUFFER, buffer);
+		final alias:GLBuffer = @:privateAccess buffer.id;
+		check(gl.isBuffer(buffer) && alias == buffer && GL.getParameter(GL.ARRAY_BUFFER_BINDING) == buffer,
+			"Bindings and numeric aliases must refer to the original buffer.");
+
+		final source:DataPointer = Bytes.ofHex("aa00112233ff");
+		GL.bufferData(GL.ARRAY_BUFFER, 4, source + 1, GL.STATIC_DRAW);
+		GL.bufferSubData(GL.ARRAY_BUFFER, 1, 2, Bytes.ofHex("cdef"));
+		final bytes = Bytes.ofHex("cccccccccccc");
+		final target:DataPointer = bytes;
+		GL.getBufferSubData(GL.ARRAY_BUFFER, 0, 4, target + 1);
+		check(gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE) == 4 && bytes.toHex() == "cc00cdef33cc",
+			"Buffer upload and readback must honor the supplied byte offsets.");
+		#if !harness_capture
+		final webgl2:WebGL2RenderContext = gl;
+		final view:ArrayBufferView = new UInt8Array([0xAA, 0x00, 0x11, 0x22, 0x33, 0xFF]).subarray(1, 5);
+		webgl2.bufferData(GL.ARRAY_BUFFER, view, GL.STATIC_DRAW, 1, 2);
+		final viewBytes = Bytes.alloc(2);
+		webgl2.getBufferSubData(GL.ARRAY_BUFFER, 0, viewBytes);
+		check(gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE) == 2 && viewBytes.toHex() == "1122",
+			"The WebGL 2 view must preserve the typed array offset and requested length.");
+		#end
+		GL.deleteBuffer(buffer);
+		check(!gl.isBuffer(buffer) && GL.getParameter(GL.ARRAY_BUFFER_BINDING) == null, "Deleting a bound buffer must remove its binding.");
+		final next = gl.createBuffer();
+		gl.bindBuffer(GL.ARRAY_BUFFER, next);
+		#if !harness_capture
+		gl.deleteBuffer(buffer);
+		check(!gl.isBuffer(buffer) && gl.isBuffer(next), "A stale handle must never delete a later buffer.");
+		#end
+		gl.deleteBuffer(next);
+	}
+
+	private static function checkPrograms(gl:OpenGLRenderContext):Void
+	{
+		final web:WebGLRenderContext = gl;
+		final version:String = gl.getParameter(GL.VERSION);
+		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
+		final vertex = GLShader.fromSource(web, header + "in vec4 pos; void main(){gl_Position=pos;}", GL.VERTEX_SHADER);
+		final fragment = GLShader.fromSource(web, header + "out vec4 color; void main(){color=vec4(1.0);}", GL.FRAGMENT_SHADER);
+		check(gl.getShaderi(vertex, GL.COMPILE_STATUS) == 1 && gl.getShaderi(fragment, GL.COMPILE_STATUS) == 1, "Both shaders must compile.");
+		final program = gl.createProgram();
+		gl.attachShader(program, vertex);
+		gl.attachShader(program, fragment);
+		gl.linkProgram(program);
+		final shaders = GL.getAttachedShaders(program);
+		check(gl.getProgrami(program, GL.LINK_STATUS) == 1 && shaders.length == 2 && shaders.contains(vertex) && shaders.contains(fragment),
+			"Shader queries must preserve both attached identities.");
+		gl.deleteShader(vertex);
+		check(gl.isShader(vertex) && gl.getShaderi(vertex, GL.DELETE_STATUS) == 1, "An attached shader must survive a delete request.");
+		gl.detachShader(program, vertex);
+		check(!gl.isShader(vertex), "A detached shader with a delete request must be destroyed.");
+		gl.deleteShader(fragment);
+		gl.useProgram(program);
+		check(GL.getParameter(GL.CURRENT_PROGRAM) == program, "The current program query must preserve identity.");
+		gl.deleteProgram(program);
+		check(gl.isProgram(program), "A current program must survive a delete request.");
+		gl.useProgram(null);
+		check(!gl.isProgram(program) && !gl.isShader(fragment) && gl.getError() == GL.NO_ERROR, "Unbinding must release the deleted program and shader.");
+	}
+
+	private static function checkFramebuffer(gl:OpenGLRenderContext):Void
+	{
+		final framebuffer = gl.createFramebuffer();
+		final renderbuffer = gl.createRenderbuffer();
+		gl.bindFramebuffer(GL.FRAMEBUFFER, framebuffer);
+		gl.bindRenderbuffer(GL.RENDERBUFFER, renderbuffer);
+		gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 8, 8);
+		gl.framebufferRenderbuffer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, renderbuffer);
+		check(gl.isFramebuffer(framebuffer) && gl.isRenderbuffer(renderbuffer) && gl.getParameter(GL.FRAMEBUFFER_BINDING) == framebuffer
+			&& gl.getParameter(GL.RENDERBUFFER_BINDING) == renderbuffer && gl.checkFramebufferStatus(GL.FRAMEBUFFER) == GL.FRAMEBUFFER_COMPLETE,
+			"The bound framebuffer must retain its typed attachment and be complete.");
+		gl.deleteFramebuffer(framebuffer);
+		gl.deleteRenderbuffer(renderbuffer);
+		check(!gl.isFramebuffer(framebuffer) && !gl.isRenderbuffer(renderbuffer), "Framebuffer and renderbuffer names must expire on deletion.");
+	}
+
+	private static function check(ok:Bool, message:String):Void
+	{
+		if (!ok) throw message;
+	}
+
+	private static function checkTextureAndVertexArray(gl:OpenGLRenderContext):Void
+	{
+		final texture = GL.createTexture();
+		GL.bindTexture(GL.TEXTURE_2D, texture);
+		check(gl.isTexture(texture) && gl.getParameter(GL.TEXTURE_BINDING_2D) == texture, "The texture query must preserve its typed identity.");
+		GL.deleteTexture(texture);
+		check(!gl.isTexture(texture), "Deleting a texture must invalidate its name.");
+		final array = GL.createVertexArray();
+		GL.bindVertexArray(array);
+		check(gl.isVertexArray(array) && gl.getParameter(GL.VERTEX_ARRAY_BINDING) == (@:privateAccess array.id),
+			"The native vertex array binding must query as an integer name.");
+		GL.deleteVertexArray(array);
+		check(!gl.isVertexArray(array) && gl.getError() == GL.NO_ERROR, "Deleting a vertex array must release its name.");
+	}
+}

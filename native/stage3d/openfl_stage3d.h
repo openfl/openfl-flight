@@ -13,6 +13,8 @@ void openfl_stage3d_getViewport(unsigned char *out);
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity);
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity);
+void openfl_stage3d_getBufferSubData(int target, int offset, int length, unsigned char *out);
+int openfl_stage3d_getAttachedShaders(int program, int capacity, unsigned char *out);
 bool openfl_stage3d_hasExtension(const unsigned char *name);
 int openfl_stage3d_getActiveInfo(bool uniform, int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity);
 void openfl_stage3d_clearDepth(double depth);

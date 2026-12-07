@@ -71,20 +71,27 @@ function checkLime() {
       throw new Error('Lime reference must be the pinned Lime 8.3.2 source tree. lime-flight cannot be captured as the reference.');
     }
   }
-  const actual = Object.fromEntries(Object.entries(profiles).map(([profile, flags]) =>
-    [profile, collect(source, ['-D', 'lime=8.3.2', ...flags])]));
+  const actual = Object.fromEntries(Object.entries(profiles).map(([profile, flags]) => {
+    const flightHost = limeRoute === '--lime-api' && (profile === 'hashlink' || profile === 'hxcpp')
+      ? ['-D', 'openfl_flight_native_host'] : [];
+    return [profile, collect(source, ['-D', 'lime=8.3.2', ...flags, ...flightHost])];
+  }));
   if (mode === '--write-snapshot') {
     writeFileSync(fixture, JSON.stringify({ version: '8.3.2', sourceSha256: pinned, profiles: actual }, null, 2) + '\n');
   } else {
     const reference = JSON.parse(readFileSync(fixture, 'utf8'));
     if (reference.version !== '8.3.2' || reference.sourceSha256 !== pinned) throw new Error('Lime API snapshot source pin mismatch.');
     for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
-    summary = limeCoverage(reference.profiles.hxcpp, actual.hxcpp);
+    summary = [
+      ...limeCoverage('hxcpp', reference.profiles.hxcpp, actual.hxcpp),
+      '',
+      ...limeCoverage('JavaScript', reference.profiles.javascript, actual.javascript),
+    ];
   }
   writeReport('PASS Lime 8.3.2 public Haxe declarations', summary);
 }
 
-function limeCoverage(reference, candidate) {
+function limeCoverage(profile, reference, candidate) {
   const owners = { builder: [0, 0], builder2: [0, 0], builder3: [0, 0], integration: [0, 0] };
   const devices = /^(Gamepad|GamepadAxis|GamepadButton|Haptic|Joystick|JoystickHatPosition|Touch)$/u;
   for (const [name, signatures] of Object.entries(reference.declarations)) {
@@ -99,7 +106,7 @@ function limeCoverage(reference, candidate) {
     count[1] += expected.length;
   }
   return [
-    'Lime public API coverage (hxcpp)',
+    `Lime public API coverage (${profile})`,
     '| Owner | lime-flight present | Lime 8.3.2 expected |',
     '| --- | ---: | ---: |',
     ...Object.entries(owners).map(([owner, [present, expected]]) => `| ${owner} | ${present} | ${expected} |`),
