@@ -1,10 +1,16 @@
-package openfl.text._internal;
+package flighthost;
 
 import haxe.io.Bytes;
 
 @:noCompletion class FontFamily
 {
 	public static function read(bytes:Bytes, length:Int):{family:String, fullName:String}
+	{
+		final names = table(bytes, length, "name");
+		return names == null ? null : readNames(bytes, names.offset, names.length);
+	}
+
+	public static function table(bytes:Bytes, length:Int, tag:String):{offset:Int, length:Int}
 	{
 		if (length < 12) return null;
 		var directory = 0;
@@ -21,17 +27,18 @@ import haxe.io.Bytes;
 		for (index in 0...count)
 		{
 			final record = start + index * 16;
-			if (bytes.getString(record, 4) != "name") continue;
+			if (bytes.getString(record, 4) != tag) continue;
 			final offset = readUInt32(bytes, record + 8);
 			final size = readUInt32(bytes, record + 12);
-			if (offset < 0 || size < 6 || offset > length - size) return null;
-			return readNames(bytes, offset, size);
+			if (offset < 0 || size < 0 || offset > length - size) return null;
+			return {offset: offset, length: size};
 		}
 		return null;
 	}
 
 	private static function readNames(bytes:Bytes, table:Int, size:Int):{family:String, fullName:String}
 	{
+		if (size < 6) return null;
 		final count = readUInt16(bytes, table + 2);
 		final storage = readUInt16(bytes, table + 4);
 		if (storage < 6 + count * 12 || storage > size) return null;

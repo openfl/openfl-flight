@@ -20,7 +20,7 @@ class AssetCache
 		#if (macro || commonjs || lime_disable_assets_version)
 		version = 0;
 		#else
-		version = cacheVersion();
+		version = lime._internal.macros.AssetCacheMacro.version();
 		#end
 	}
 
@@ -75,11 +75,5 @@ class AssetCache
 		{
 			if (StringTools.startsWith(key, prefix)) cache.remove(key);
 		}
-	}
-
-	private static macro function cacheVersion():haxe.macro.Expr.ExprOf<Int>
-	{
-		final version = haxe.macro.Context.definedValue("lime-assets-version");
-		return macro $v{version == null ? Std.int(Math.random() * 1000000) : Std.parseInt(version)};
 	}
 }

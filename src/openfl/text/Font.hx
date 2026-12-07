@@ -5,24 +5,19 @@ package openfl.text;
 import flight.esm.Font as FlightFont;
 import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.font.Types.FontResource as FlightFontData;
-import js.html.FontFace;
-import js.html.FontFaceLoadStatus;
 import js.lib.Uint8Array;
 import openfl.utils.Promise;
 #elseif (flight >= "0.6.0" && (hl || cpp))
-import flight.HostText.createTextHost;
 import flight.HostText.discoverSystemFontWithTextHost;
-import flight.HostText.loadFontBytesWithTextHost;
 import flight.TextHost;
-import flight.TextHostPointer;
 #else
 import flight.Font as FlightFont;
 import flight.types.FontResource as FlightFontData;
 #end
 #if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
-import haxe.crypto.Sha256;
+import flighthost.EmbeddedFonts;
+import flighthost.FontFamily;
 import haxe.io.Bytes;
-import openfl.text._internal.FontFamily;
 #end
 import openfl.utils.ByteArray;
 import openfl.utils.Future;
@@ -71,7 +66,6 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	#end
 
 	#if (flight >= "0.6.0" && (hl || cpp))
-	@:noCompletion private static var __textHost:TextHost;
 	@:noCompletion private static var __desktopFontFamilies:Map<String, Bool> = new Map();
 	@:noCompletion private var __fontName:String;
 	@:noCompletion private var __loadedPath:String;
@@ -164,16 +158,9 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 		final font = __createEmbeddedFont(bytes);
 		try
 		{
-			// A FontFace constructed from bytes validates and loads synchronously.
-			final face = new FontFace(font.fontName, new Uint8Array((bytes : Bytes).getData(), 0, bytes.length));
-			if (face.status != FontFaceLoadStatus.LOADED)
-			{
-				face.loaded.catchError(_ -> null);
-				return new Font();
-			}
-			FlightHostWeb.webHostFontLoading.addFontFace(face);
+			final face = EmbeddedFonts.register(bytes, font.fontName);
+			if (face == null) return new Font();
 			font.__flightFont.face = face;
-			FlightHostWeb.clearCanvasTextShaperBackendCache(FlightHostWeb.webHostTextShaper);
 			return font;
 		}
 		catch (_:Dynamic)
@@ -183,10 +170,7 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		if (bytes == null || bytes.length == 0) return null;
 		final font = __createEmbeddedFont(bytes);
-		final data = (bytes : Bytes).getData();
-		final pointer:TextHostPointer = #if hl cast data.bytes #else cast cpp.Pointer.ofArray(data).raw #end;
-		final host = __getTextHost();
-		if (host == null || !loadFontBytesWithTextHost(host, font.fontName, pointer, bytes.length, null)) return null;
+		if (!EmbeddedFonts.register(bytes, font.fontName)) return null;
 		__desktopFontFamilies.set(font.fontName.toLowerCase(), true);
 		return font;
 		#else
@@ -511,7 +495,7 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 		final data:Bytes = bytes;
 		final names = FontFamily.read(data, bytes.length);
 		var family = names?.family;
-		if (family == null) family = "OpenFL " + Sha256.make(data.sub(0, bytes.length)).toHex();
+		if (family == null) family = EmbeddedFonts.generatedName(data, bytes.length);
 		final font = new Font(family);
 		font.__loadedFamily = family;
 		#if (js && flight_esm)
@@ -525,9 +509,7 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	#if (flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __getTextHost():TextHost
 	{
-		// The font registry belongs to the process and is shared across windows.
-		if (__textHost == null) __textHost = createTextHost(null);
-		return __textHost;
+		return EmbeddedFonts.host();
 	}
 
 	@:noCompletion private static function __loadDesktopFamily(family:String):Bool

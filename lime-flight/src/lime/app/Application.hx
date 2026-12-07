@@ -14,6 +14,7 @@ import lime.ui.MouseButton;
 import lime.ui.MouseWheelMode;
 import lime.ui.Touch;
 import lime.ui.Window;
+import lime.utils.Preloader;
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
 import lime.ui.WindowAttributes;
@@ -33,9 +34,11 @@ class Application extends Module
 	public var modules(default, null):Array<IModule>;
 	public var onUpdate = new Event<Int->Void>();
 	public var onCreateWindow = new Event<Window->Void>();
+	public var preloader(get, null):Preloader;
 	public var window(get, null):Window;
 	public var windows(get, null):Array<Window>;
 
+	private final __preloader:Preloader;
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
 	#if (js && html5 && flight_esm)
@@ -68,6 +71,9 @@ class Application extends Module
 		modules = [];
 		AudioManager.init();
 		__registerLimeModule(this);
+		__preloader = new Preloader();
+		__preloader.onProgress.add(onPreloadProgress);
+		__preloader.onComplete.add(onPreloadComplete);
 		attachTouchCallbacks();
 		attachControllerCallbacks();
 		onExit.add(_ -> {
@@ -141,6 +147,8 @@ class Application extends Module
 	public function onMouseMoveRelative(x:Float, y:Float):Void {}
 	public function onMouseUp(x:Float, y:Float, button:MouseButton):Void {}
 	public function onMouseWheel(deltaX:Float, deltaY:Float, deltaMode:MouseWheelMode):Void {}
+	public function onPreloadComplete():Void {}
+	public function onPreloadProgress(loaded:Int, total:Int):Void {}
 	public function onRenderContextLost():Void {}
 	public function onRenderContextRestored(context:RenderContext):Void {}
 	public function onTextInput(text:String):Void {}
@@ -167,6 +175,8 @@ class Application extends Module
 		application.onUpdate.remove(update);
 		application.onExit.remove(onModuleExit);
 	}
+
+	private function get_preloader():Preloader return __preloader;
 
 	private function bind(host:WindowHost):Window
 	{

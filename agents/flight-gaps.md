@@ -1368,6 +1368,13 @@ adapter does not add a new method for it.
   parameters and expands home-relative paths before reading. Native pointer
   copies support the Lime address form and the Flight byte-backed pointer.
 
+- **Lime asset libraries and preloading**: Lime's asset registry, standard and
+  packed libraries, and preloader retain the 8.3.2 asset lookup, progress and
+  loading contracts. Text loading uses the existing Lime Bytes transport.
+  Both facades register embedded font bytes on the shared Flight host. The
+  Lime asset font loader reads native SFNT metrics and embeds `@:font` resources
+  directly. Glyph operations and text layout remain separate from font loading.
+
 - **SWF-specific loader metadata and sandboxes**: The portable image loader
   matches 9.5.2 in leaving SWF sandbox relationships unsupported and using
   defaults for image loads. The executable OpenFL 9.5.2 npm runtime

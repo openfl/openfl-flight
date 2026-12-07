@@ -47,6 +47,8 @@ Lime locale parsing, locale equality, endianness detection, logging and the
 ThreadPool, WorkOutput and HTML5Thread sources follow the same release.
 The asset bundle, cache, asset type and compression algorithm declarations
 are based on that release.
+The asset library, packed library, registry and preloader are adapted from
+the same release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors
