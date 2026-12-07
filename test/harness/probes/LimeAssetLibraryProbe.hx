@@ -23,6 +23,8 @@ class LimeAssetLibraryProbe
 		final font = new EmbeddedNotoSans();
 		if (font.name != "Noto Sans" || font.src == null || !js.Syntax.code("document.fonts.has({0})", font.src))
 			throw "Flight did not register the embedded font face.";
+		if (font.getGlyph("A") != -1 || font.getGlyphs("A") != null)
+			throw "Browser Lime does not expose native glyph indices.";
 		#end
 		#else
 		final root = Sys.args()[0];

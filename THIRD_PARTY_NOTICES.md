@@ -49,6 +49,7 @@ The asset bundle, cache, asset type and compression algorithm declarations
 are based on that release.
 The asset library, packed library, registry, preloader and URI parser are
 adapted from the same release.
+The Lime glyph value type and glyph method declarations follow that release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors

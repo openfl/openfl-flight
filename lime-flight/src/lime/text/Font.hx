@@ -1,6 +1,7 @@
 package lime.text;
 
 import flighthost.EmbeddedFonts;
+import flighthost.FontCmap;
 import flighthost.FontFamily;
 import haxe.io.Bytes;
 import lime.app.Future;
@@ -33,6 +34,9 @@ class Font
 	public var unitsPerEM:Int = 0;
 
 	@:noCompletion private var __fontPath:String;
+	#if sys
+	private var cmap:FontCmap;
+	#end
 
 	public function new(name:String = null)
 	{
@@ -78,6 +82,33 @@ class Font
 		return new Font().__loadFromName(path);
 	}
 
+	public function getGlyph(character:String):Glyph
+	{
+		#if sys
+		if (cmap == null || character == null || character == "") return 0;
+		final iterator = new haxe.iterators.StringIteratorUnicode(character);
+		return glyphForCodePoint(iterator.next());
+		#else
+		return -1;
+		#end
+	}
+
+	public function getGlyphs(characters:String = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^`'\"/\\&*()[]{}<>|:;_-+=?,. "):Array<Glyph>
+	{
+		#if sys
+		if (characters == null) return [];
+		final glyphs:Array<Glyph> = [];
+		for (code in new haxe.iterators.StringIteratorUnicode(characters))
+		{
+			if (code == 0) break;
+			glyphs.push(glyphForCodePoint(code));
+		}
+		return glyphs;
+		#else
+		return null;
+		#end
+	}
+
 	@:noCompletion private function __fromBytes(bytes:Bytes):Bool
 	{
 		if (bytes.length == 0) return false;
@@ -95,6 +126,7 @@ class Font
 			#end
 			#if sys
 			readMetrics(bytes);
+			cmap = FontCmap.read(bytes);
 			#end
 			name = family;
 			return true;
@@ -106,6 +138,12 @@ class Font
 	}
 
 	#if sys
+	private function glyphForCodePoint(code:Int):Glyph
+	{
+		final glyph = cmap == null ? 0 : cmap.glyph(code);
+		return glyph >= 0 && glyph < numGlyphs ? glyph : 0;
+	}
+
 	private function readMetrics(bytes:Bytes):Void
 	{
 		final header = FontFamily.table(bytes, bytes.length, "head");

@@ -1376,7 +1376,12 @@ adapter does not add a new method for it.
   loading contracts. Text loading uses the existing Lime Bytes transport.
   Both facades register embedded font bytes on the shared Flight host. The
   Lime asset font loader reads native SFNT metrics and embeds `@:font` resources
-  directly. Glyph operations and text layout remain separate from font loading.
+  directly. Native glyph lookup reads the SFNT character map and returns Lime's
+  missing-glyph index. Browser Lime retains its native-glyph sentinels. Glyph
+  metrics, outline decomposition, rasterization and text layout remain open.
+  Glyph lookup uses Haxe's Unicode iterator. For example, DejaVu Sans U+1F600
+  resolves to glyph 5857. Lime 8.3.2's native UTF-8 parser rejects that valid
+  sequence and omits it from the glyph list.
 
 - **SWF-specific loader metadata and sandboxes**: The portable image loader
   matches 9.5.2 in leaving SWF sandbox relationships unsupported and using
