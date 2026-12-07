@@ -1,4 +1,4 @@
-package openfl.display._internal;
+package flighthost;
 
 #if openfl_flight_desktop_window
 import haxe.io.Bytes;
@@ -45,7 +45,7 @@ private typedef RecordPointer = cpp.Star<cpp.UInt8>;
 #end
 
 /** Accesses the host's logical window geometry outside its native event pump. */
-@:allow(openfl.display._internal.FlightDesktopHost)
+@:allow(flighthost.DesktopWindow)
 @:noCompletion
 class FlightDesktopWindowGeometry
 {

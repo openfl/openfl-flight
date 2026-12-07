@@ -18,7 +18,7 @@ import openfl.ui.MouseCursor;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
-import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
 import openfl.ui.MouseCursor;

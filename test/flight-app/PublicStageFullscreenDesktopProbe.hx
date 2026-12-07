@@ -1,7 +1,7 @@
 import openfl.display.Application;
 import openfl.display.StageDisplayState;
 import openfl.display._internal.FlightDesktopHost;
-import openfl.display._internal.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 import openfl.events.Event;
 import openfl.events.FullScreenEvent;
 import openfl.geom.Rectangle;

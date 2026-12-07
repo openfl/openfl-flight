@@ -492,7 +492,7 @@ class Lib
 		#if (!lime_flight && lime)
 		System.openURL(uri, window);
 		#else
-		openfl.display._internal.FlightDesktopWindowGeometry.openURL(uri);
+		flighthost.FlightDesktopWindowGeometry.openURL(uri);
 		#end
 		#end
 	}
