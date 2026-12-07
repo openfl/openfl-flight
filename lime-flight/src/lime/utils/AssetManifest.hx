@@ -1,0 +1,75 @@
+package lime.utils;
+
+import flighthost.AssetManifestCodec.parse as parseManifest;
+import flighthost.AssetManifestCodec.resolveFile as resolveManifestFile;
+import flighthost.AssetManifestCodec.serialize as serializeManifest;
+import lime.app.Future;
+
+#if !lime_debug
+@:fileXml('tags="haxe,release"')
+@:noDebug
+#end
+class AssetManifest
+{
+	public var assets:Array<Dynamic>;
+	public var libraryArgs:Array<String>;
+	public var libraryType:String;
+	public var name:String;
+	public var rootPath:String;
+	public var version:Int;
+
+	public function new()
+	{
+		assets = [];
+		libraryArgs = [];
+		version = 2;
+	}
+
+	public static function fromBytes(bytes:Bytes, rootPath:String = null):AssetManifest
+	{
+		return bytes == null ? null : parse(bytes.getString(0, bytes.length), rootPath);
+	}
+
+	public static function fromFile(path:String, rootPath:String = null):AssetManifest
+	{
+		if (path == null) return null;
+		final file = __resolveFile(path, rootPath);
+		return fromBytes(Bytes.fromFile(file.path), file.rootPath);
+	}
+
+	public static function loadFromBytes(bytes:Bytes, rootPath:String = null):Future<AssetManifest>
+	{
+		return Future.withValue(fromBytes(bytes, rootPath));
+	}
+
+	public static function loadFromFile(path:String, rootPath:String = null):Future<AssetManifest>
+	{
+		if (path == null) return null;
+		final file = __resolveFile(path, rootPath);
+		return Bytes.loadFromFile(file.path).then(bytes -> {
+			try
+			{
+				return Future.withValue(fromBytes(bytes, file.rootPath));
+			}
+			catch (error:Dynamic)
+			{
+				return cast Future.withError(error);
+			}
+		});
+	}
+
+	public static function parse(data:String, rootPath:String = null):AssetManifest
+	{
+		return parseManifest(data, rootPath, () -> new AssetManifest());
+	}
+
+	public function serialize():String
+	{
+		return serializeManifest(this);
+	}
+
+	private static function __resolveFile(path:String, rootPath:String):{path:String, rootPath:String}
+	{
+		return resolveManifestFile(path, rootPath);
+	}
+}

@@ -1322,11 +1322,11 @@ adapter does not add a new method for it.
   handles HXSF. A future Flight AMF codec would need compatible wire data,
   alias and externalizable hooks, and the number of bytes consumed.
 
-- **Lime asset manifest format**: `AssetManifest` carries Lime 8.3.2's JSON
-  envelope, version 2 Haxe-serialized assets, and `.bundle` path handling for
-  builds without Lime. Flight loads HTTP bytes through `URLLoader`, while the
-  manifest compatibility code interprets the bytes and resolves the asset root.
-  The native synchronous path uses the Haxe filesystem.
+- **Lime asset manifest format**: Both facades use the shared
+  `flighthost.AssetManifestCodec` for Lime 8.3.2's JSON envelope, version 2
+  Haxe-serialized assets, version 3 asset arrays, and `.bundle` path handling.
+  Each facade loads the bytes through its existing APIs. The native synchronous
+  path uses the Haxe filesystem.
 
 - **SWF-specific loader metadata and sandboxes**: The portable image loader
   matches 9.5.2 in leaving SWF sandbox relationships unsupported and using

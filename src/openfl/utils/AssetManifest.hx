@@ -4,10 +4,9 @@ import haxe.io.Bytes;
 #if (!lime_flight && lime)
 import lime.utils.AssetManifest as LimeAssetManifest;
 #else
-import haxe.io.Path;
-import haxe.Json;
-import haxe.Serializer;
-import haxe.Unserializer;
+import flighthost.AssetManifestCodec.parse as parseManifest;
+import flighthost.AssetManifestCodec.resolveFile as resolveManifestFile;
+import flighthost.AssetManifestCodec.serialize as serializeManifest;
 #end
 
 #if !openfl_debug
@@ -149,25 +148,8 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 		#if (!lime_flight && lime)
 		var manifest = LimeAssetManifest.parse(data, rootPath);
 		return __fromLimeManifest(manifest);
-		#elseif macro
-		return null;
 		#else
-		if (data == null || data == "") return null;
-		var source:Dynamic = Json.parse(data);
-		var manifest = new AssetManifest();
-		if (Reflect.hasField(source, "name")) manifest.name = source.name;
-		if (Reflect.hasField(source, "libraryType")) manifest.libraryType = source.libraryType;
-		if (Reflect.hasField(source, "rootPath")) manifest.rootPath = source.rootPath;
-		if (Reflect.hasField(source, "libraryArgs")) manifest.libraryArgs = source.libraryArgs;
-		if (Reflect.hasField(source, "assets"))
-		{
-			manifest.assets = Reflect.hasField(source, "version") && source.version <= 2 ? Unserializer.run(source.assets) : source.assets;
-		}
-		if (rootPath != null && rootPath != "")
-		{
-			manifest.rootPath = manifest.rootPath == null || manifest.rootPath == "" ? rootPath : rootPath + "/" + manifest.rootPath;
-		}
-		return manifest;
+		return parseManifest(data, rootPath, () -> new AssetManifest());
 		#end
 	}
 
@@ -190,30 +172,12 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 	#else
 	public function serialize():String
 	{
-		#if macro
-		return null;
-		#else
-		return Json.stringify({
-			version: version,
-			libraryType: libraryType,
-			libraryArgs: libraryArgs,
-			name: name,
-			assets: Serializer.run(assets),
-			rootPath: rootPath
-		});
-		#end
+		return serializeManifest(this);
 	}
 
 	@:noCompletion private static function __resolveFile(path:String, rootPath:String):{path:String, rootPath:String}
 	{
-		var queryIndex = path.indexOf("?");
-		var basePath = queryIndex < 0 ? path : path.substr(0, queryIndex);
-		basePath = StringTools.replace(basePath, "\\", "/");
-		while (basePath.length > 1 && StringTools.endsWith(basePath, "/")) basePath = basePath.substr(0, basePath.length - 1);
-		var bundle = StringTools.endsWith(basePath, ".bundle");
-		if (rootPath == null) rootPath = bundle || basePath == "/" ? basePath : Path.directory(basePath);
-		if (bundle) path = basePath + "/library.json" + (queryIndex < 0 ? "" : path.substr(queryIndex));
-		return {path: path, rootPath: rootPath};
+		return resolveManifestFile(path, rootPath);
 	}
 	#end
 }
