@@ -1357,6 +1357,12 @@ adapter does not add a new method for it.
   preserves Lime's null value for empty compressed entries. `AssetCache` and
   `AssetType` preserve Lime's typed cache, prefix clearing and build version.
 
+- **Lime byte compression**: `Bytes` uses the Flight encoders and decoders
+  for raw DEFLATE, zlib and LZMA on desktop and the browser. The OpenFL and
+  Lime facades share the Flight buffer conversions and ownership rules.
+  Gzip wraps Flight's raw DEFLATE output and validates the header and trailer
+  with Haxe's CRC-32 and raw inflater. Eval uses Haxe for DEFLATE and zlib.
+
 - **SWF-specific loader metadata and sandboxes**: The portable image loader
   matches 9.5.2 in leaving SWF sandbox relationships unsupported and using
   defaults for image loads. The executable OpenFL 9.5.2 npm runtime

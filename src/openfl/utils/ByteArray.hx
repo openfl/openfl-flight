@@ -1,6 +1,7 @@
 package openfl.utils;
 
 #if (flight >= "0.6.0")
+import flighthost.CompressionBuffers;
 import flight.Compression.compressDeflate as flightCompressDeflate;
 import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
 import flight.Compression.compressLzma as flightCompressLzma;
@@ -1877,7 +1878,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	#if (flight >= "0.6.0")
 	@:noCompletion private static function __compressWithFlight(source:Bytes, raw:Bool):Bytes
 	{
-		var input = __compressionInput(source);
+		var input = CompressionBuffers.input(source);
 		#if js
 		return __copyCompressionResult(raw ? flightCompressDeflate(input) : flightCompressDeflateZlib(input));
 		#else
@@ -1887,7 +1888,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	@:noCompletion private static function __inflateWithFlight(source:Bytes, raw:Bool):Bytes
 	{
-		var input = __compressionInput(source);
+		var input = CompressionBuffers.input(source);
 		// A zero decoded length lets Flight read the actual length from the stream.
 		#if js
 		return __copyCompressionResult(flightDecompressDeflate(input, 0, raw ? "Raw" : "Rfc1950"));
@@ -1899,7 +1900,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	@:noCompletion private static function __compressLzmaWithFlight(source:Bytes):Bytes
 	{
-		var input = __compressionInput(source);
+		var input = CompressionBuffers.input(source);
 		#if js
 		return __copyCompressionResult(flightCompressLzma(input));
 		#else
@@ -1909,7 +1910,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	@:noCompletion private static function __inflateLzmaWithFlight(source:Bytes):Bytes
 	{
-		var input = __compressionInput(source);
+		var input = CompressionBuffers.input(source);
 		#if js
 		return __copyCompressionResult(flightDecompressLzma(input, 0, "Raw"));
 		#else
@@ -1917,49 +1918,11 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		#end
 	}
 
-	#if js
-	@:noCompletion private static inline function __compressionInput(bytes:Bytes):js.lib.Uint8Array
+	@:noCompletion private static function __copyCompressionResult(buffer:#if js js.lib.Uint8Array #else ByteResult #end):Bytes
 	{
-		return new js.lib.Uint8Array(bytes.getData());
+		return CompressionBuffers.consume(buffer);
 	}
 
-	@:noCompletion private static function __copyCompressionResult(buffer:js.lib.Uint8Array):Bytes
-	{
-		if (buffer == null) return null;
-		var result = Bytes.alloc(buffer.length);
-		new js.lib.Uint8Array(result.getData()).set(buffer);
-		return result;
-	}
-	#else
-	#if hl
-	@:noCompletion private static inline function __compressionInput(bytes:Bytes):hl.Bytes
-	{
-		return bytes.getData().bytes;
-	}
-	#elseif cpp
-	@:noCompletion private static inline function __compressionInput(bytes:Bytes):cpp.Star<cpp.Void>
-	{
-		return cast cpp.Pointer.ofArray(bytes.getData()).raw;
-	}
-	#end
-
-	@:noCompletion private static function __copyCompressionResult(buffer:ByteResult):Bytes
-	{
-		if (buffer == null) return null;
-		var result:Bytes;
-		try
-		{
-			result = buffer.toBytes();
-		}
-		catch (error:Dynamic)
-		{
-			buffer.free();
-			throw error;
-		}
-		buffer.free();
-		return result;
-	}
-	#end
 	#else
 	@:noCompletion private static function __compressDeflate(source:Bytes):Bytes
 	{

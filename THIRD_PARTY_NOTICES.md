@@ -45,7 +45,8 @@ declarations, and the media context selection, HTML5 and Flash audio wrappers,
 and OpenAL lifecycle, source, listener, filter and effect declarations also come from that release.
 Lime locale parsing, locale equality, endianness detection, logging and the
 ThreadPool, WorkOutput and HTML5Thread sources follow the same release.
-The asset bundle, cache and asset type declarations are based on that release.
+The asset bundle, cache, asset type and compression algorithm declarations
+are based on that release.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors
