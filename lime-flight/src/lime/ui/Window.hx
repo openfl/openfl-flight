@@ -20,6 +20,7 @@ class Window
 	public var context(default, null):RenderContext;
 	public var element(default, null):#if (js && html5) js.html.Element #else Dynamic #end;
 	public var frameRate(get, set):Float;
+	public var fullscreen(get, set):Bool;
 	public var hidden(get, null):Bool;
 	public var id(default, null):Int;
 	public var maxHeight(get, set):Int;
@@ -39,6 +40,7 @@ class Window
 	public var onClose(default, null) = new Event<Void->Void>();
 	public var onFocusIn(default, null) = new Event<Void->Void>();
 	public var onFocusOut(default, null) = new Event<Void->Void>();
+	public var onFullscreen(default, null) = new Event<Void->Void>();
 	public var onResize(default, null) = new Event<Int->Int->Void>();
 	public var onKeyDown(default, null) = new Event<KeyCode->KeyModifier->Void>();
 	public var onKeyUp(default, null) = new Event<KeyCode->KeyModifier->Void>();
@@ -99,6 +101,9 @@ class Window
 		});
 		host.resized.subscribe(metrics -> onResize.dispatch(metrics.width, metrics.height));
 		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
+		host.fullscreenChanged.subscribe(fullscreen -> {
+			if (fullscreen) onFullscreen.dispatch();
+		});
 		host.keyboard.subscribe(key -> {
 			final signal = key.down ? onKeyDown : onKeyUp;
 			signal.dispatch(key.code, key.modifier);
@@ -359,6 +364,10 @@ class Window
 	#end
 
 	private inline function get_hidden():Bool return !host.operations.getVisible();
+	private inline function get_fullscreen():Bool
+		return !host.events.closed && host.operations.getFullscreen != null && host.operations.getFullscreen();
+	private inline function set_fullscreen(value:Bool):Bool
+		return !host.events.closed && host.operations.setFullscreen != null && host.operations.setFullscreen(value);
 	private inline function get_borderless():Bool return host.borderless;
 	private inline function set_borderless(value:Bool):Bool return host.setBorderless(value);
 	private inline function get_resizable():Bool return host.resizable;

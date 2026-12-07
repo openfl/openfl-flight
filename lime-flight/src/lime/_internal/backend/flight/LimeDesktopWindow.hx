@@ -22,6 +22,7 @@ class LimeDesktopWindow
 	private final renderContext:RenderContext;
 	private var bounds:FlightDesktopWindowBounds;
 	private var requestedPosition:WindowPosition;
+	private var fullscreen:Bool;
 	private var title:String;
 	private var visible:Bool;
 	private var frameRate:Float;
@@ -40,6 +41,7 @@ class LimeDesktopWindow
 		{
 			desktop = new DesktopWindow(title, attributes.width ?? 800, attributes.height ?? 600, visible);
 			bounds = desktop.getBounds();
+			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
 			if (attributes.borderless == true) desktop.windowCommand(DECORATED, 0);
 			if (attributes.x != null || attributes.y != null) move(attributes.x ?? bounds.x, attributes.y ?? bounds.y);
@@ -80,6 +82,11 @@ class LimeDesktopWindow
 				setSizeLimit: (minimum, width, height) -> desktop.windowCommand(minimum ? MINIMUM_SIZE : MAXIMUM_SIZE, width, height),
 				setBorderless: value -> desktop.windowCommand(DECORATED, value ? 0 : 1),
 				setResizable: value -> desktop.windowCommand(RESIZABLE, value ? 1 : 0),
+				getFullscreen: () -> desktop.isFullscreen(),
+				setFullscreen: value -> {
+					if (desktop.isFullscreen() != value) desktop.windowCommand(FULLSCREEN, value ? 1 : 0);
+					return desktop.isFullscreen();
+				},
 				resize: (width, height) -> desktop.resize(width, height),
 				close: () -> close(),
 				exec: exec,
@@ -138,6 +145,12 @@ class LimeDesktopWindow
 			host.resized.dispatch({width: bounds.width, height: bounds.height, scale: 1});
 		if (bounds.x != previous.x || bounds.y != previous.y)
 			host.moved.dispatch({x: bounds.x, y: bounds.y});
+		final nextFullscreen = desktop.isFullscreen();
+		if (nextFullscreen != fullscreen)
+		{
+			fullscreen = nextFullscreen;
+			host.fullscreenChanged.dispatch(fullscreen);
+		}
 	}
 
 	public function render():Void

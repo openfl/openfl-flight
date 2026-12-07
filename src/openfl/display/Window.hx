@@ -464,7 +464,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			canvas.addEventListener("webglcontextlost", __onWebContextLost);
 			canvas.addEventListener("webglcontextrestored", __onWebContextRestored);
 		}
-		FlightApplication.attachWindowFullscreen(FlightHostWeb.webHostFullscreen, __flightWindow);
+		__webWindow.observeElementFullscreen(canvas.ownerDocument.documentElement, value -> {
+			__flightWindow.fullscreen = value;
+			FlightSignals.emitSignal(cast __flightWindow.onFullscreenChanged, null);
+			__sharedWindow.fullscreenChanged.dispatch(value);
+		});
 		__webWindow.input.events.subscribeClose(__onWebClose);
 		__webWindow.start(__onWebFrame, __frameRate);
 	}
@@ -786,6 +790,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			if (stage == current && resized) current.nativeWindow.window_onResize(__width, __height);
 		}
 		if (stage == current && moved) __sharedWindow.moved.dispatch({x: bounds.x, y: bounds.y});
+		if (stage == current && fullscreenChanged) __sharedWindow.fullscreenChanged.dispatch(fullscreen);
 	}
 
 	private function __onDesktopPointer(event:FlightDesktopPointerEvent):Void
@@ -1004,6 +1009,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 				__desktopHost.windowCommand(minimum ? FlightDesktopWindowCommand.MINIMUM_SIZE : FlightDesktopWindowCommand.MAXIMUM_SIZE, width, height),
 			setBorderless: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, value ? 0 : 1),
 			setResizable: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, value ? 1 : 0),
+			getFullscreen: () -> fullscreen,
+			setFullscreen: set_fullscreen,
+		#elseif openfl_flight_web
+			getFullscreen: () -> __webWindow.isElementFullscreen(__webWindow.canvas.ownerDocument.documentElement),
+			setFullscreen: value -> __webWindow.setElementFullscreen(__webWindow.canvas.ownerDocument.documentElement, value),
 			#end
 			resize: resize,
 			close: close,

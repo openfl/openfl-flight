@@ -24,6 +24,7 @@ class LimeWebWindow
 		final doc = container.ownerDocument;
 		final existing = Std.downcast(element, CanvasElement);
 		final canvas = existing ?? doc.createCanvasElement();
+		final fullscreenTarget = element ?? canvas;
 		final automaticSize = (attributes.width ?? 0) == 0 && (attributes.height ?? 0) == 0;
 		final width = automaticSize ? (element == null ? doc.defaultView.innerWidth : element.clientWidth) : attributes.width ?? 0;
 		final height = automaticSize ? (element == null ? doc.defaultView.innerHeight : element.clientHeight) : attributes.height ?? 0;
@@ -66,6 +67,8 @@ class LimeWebWindow
 			},
 			getVisible: () -> window.visible,
 			setVisible: web.setVisible,
+			getFullscreen: () -> web.isElementFullscreen(fullscreenTarget),
+			setFullscreen: value -> web.setElementFullscreen(fullscreenTarget, value),
 			resize: (width, height) -> {
 				if (window.width == width && window.height == height) return;
 				web.resize(width, height);
@@ -85,6 +88,7 @@ class LimeWebWindow
 			setTextInputRect: web.input.setTextInputRect,
 			exitCode: () -> 0
 		}, attributes);
+		web.observeElementFullscreen(fullscreenTarget, value -> host.fullscreenChanged.dispatch(value));
 		web.input.window = host;
 		if (automaticSize && element != canvas)
 		{

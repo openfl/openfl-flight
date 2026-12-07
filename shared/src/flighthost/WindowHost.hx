@@ -93,6 +93,8 @@ typedef WindowOperations =
 	@:optional final setSizeLimit:(Bool, Int, Int)->Bool;
 	@:optional final setBorderless:Bool->Bool;
 	@:optional final setResizable:Bool->Bool;
+	@:optional final getFullscreen:Void->Bool;
+	@:optional final setFullscreen:Bool->Bool;
 	final resize:(Int, Int)->Void;
 	final close:Void->Void;
 	final exec:Void->Int;
@@ -117,6 +119,7 @@ class WindowHost
 	public final events:WindowEvents;
 	public final resized = new HostSignal<WindowMetrics>();
 	public final moved = new HostSignal<WindowPosition>();
+	public final fullscreenChanged = new HostSignal<Bool>();
 	public final update = new HostSignal<Int>();
 	public final render = new HostSignal<RenderContext>();
 	public final renderContextChanged = new HostSignal<RenderContext>();
@@ -177,6 +180,7 @@ class WindowHost
 		events.subscribeClose(() -> {
 			resized.clear();
 			moved.clear();
+			fullscreenChanged.clear();
 			update.clear();
 			render.clear();
 			renderContextChanged.clear();

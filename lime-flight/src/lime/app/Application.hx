@@ -221,6 +221,7 @@ class Application extends Module
 	public function onWindowCreate():Void {}
 	public function onWindowFocusIn():Void {}
 	public function onWindowFocusOut():Void {}
+	public function onWindowFullscreen():Void {}
 	public function onWindowMove(x:Float, y:Float):Void {}
 	public function onWindowResize(width:Int, height:Int):Void {}
 	public function render(context:RenderContext):Void {}
@@ -391,6 +392,7 @@ class Application extends Module
 		{
 			previous.onFocusIn.remove(onWindowFocusIn);
 			previous.onFocusOut.remove(onWindowFocusOut);
+			previous.onFullscreen.remove(onWindowFullscreen);
 			previous.onKeyDown.remove(onKeyDown);
 			previous.onKeyUp.remove(onKeyUp);
 			previous.onMouseDown.remove(onMouseDown);
@@ -409,6 +411,7 @@ class Application extends Module
 		if (window == null) return;
 		window.onFocusIn.add(onWindowFocusIn);
 		window.onFocusOut.add(onWindowFocusOut);
+		window.onFullscreen.add(onWindowFullscreen);
 		window.onKeyDown.add(onKeyDown);
 		window.onKeyUp.add(onKeyUp);
 		window.onMouseDown.add(onMouseDown);

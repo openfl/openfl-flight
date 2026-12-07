@@ -87,6 +87,40 @@ class WebWindowHost
 		return window.visible = value;
 	}
 
+	public function isElementFullscreen(target:Element):Bool
+	{
+		return !closed && target.ownerDocument.fullscreenElement == target;
+	}
+
+	public function setElementFullscreen(target:Element, value:Bool):Bool
+	{
+		final fullscreen = isElementFullscreen(target);
+		if (closed || fullscreen == value) return fullscreen;
+		if (value)
+			HostWeb.webHostFullscreen.request(HostWeb.createWebFullscreenTargetHandle(target));
+		else if (target.ownerDocument == js.Browser.document)
+			HostWeb.webHostFullscreen.exit();
+		else if (Reflect.isFunction(Reflect.field(target.ownerDocument, "exitFullscreen")))
+			target.ownerDocument.exitFullscreen().catchError(_ -> null);
+		return isElementFullscreen(target);
+	}
+
+	public function observeElementFullscreen(target:Element, changed:Bool->Void):Void
+	{
+		final document = target.ownerDocument;
+		var fullscreen = isElementFullscreen(target);
+		final listener = (_:js.html.Event) -> {
+			final next = isElementFullscreen(target);
+			if (next != fullscreen)
+			{
+				fullscreen = next;
+				changed(next);
+			}
+		};
+		document.addEventListener("fullscreenchange", listener);
+		input.events.subscribeClose(() -> document.removeEventListener("fullscreenchange", listener));
+	}
+
 	public function fitTo(element:Element, allowHighDPI:Bool):Void
 	{
 		Signals.connectSignal(window.onResize, cast function():Void {
