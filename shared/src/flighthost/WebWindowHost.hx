@@ -6,10 +6,12 @@ import flight.esm.HostWeb;
 import flight.esm.Signals;
 import flight.esm.types.app.Types.AppLoop;
 import flight.esm.types.app.Types.AppWindow;
+import js.Syntax;
 import js.html.CanvasElement;
 import js.html.Element;
 import js.html.Window as BrowserWindow;
 import js.lib.Promise;
+import js.lib.Proxy;
 
 /** Owns the browser window, frame loop and input used by either facade. **/
 @:noCompletion
@@ -36,7 +38,12 @@ class WebWindowHost
 		initialPixelRatio = host.devicePixelRatio > 0 ? host.devicePixelRatio : 1.0;
 		window = App.createAppWindow();
 		window.devicePixelRatio = pixelRatio;
-		if (!App.attachWindow(HostWeb.webHostWindowAttach, HostWeb.webHostWindowLifecycle, window, host, "host"))
+		// Flight keys attachments by handle identity. Each canvas borrows the page's operations through its own handle.
+		final handle = new Proxy(host, {get: (page, name, _) -> {
+			final value:Dynamic = Syntax.code("{0}[{1}]", page, name);
+			return Reflect.isFunction(value) ? Syntax.code("{0}.bind({1})", value, page) : value;
+		}});
+		if (!App.attachWindow(HostWeb.webHostWindowAttach, HostWeb.webHostWindowLifecycle, window, handle, "host"))
 			throw new haxe.Exception("Flight could not attach the browser window.");
 		try
 		{
