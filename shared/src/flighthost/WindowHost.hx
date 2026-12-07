@@ -77,6 +77,8 @@ class WindowHost
 	public final events:WindowEvents;
 	public final resized = new HostSignal<WindowMetrics>();
 	public final update = new HostSignal<Int>();
+	public final render = new HostSignal<RenderContext>();
+	public final renderContextChanged = new HostSignal<RenderContext>();
 	public final keyboard = new HostSignal<WindowKey>();
 	public final mouse = new HostSignal<WindowMouse>();
 	public final touch = new HostSignal<WindowTouch>();
@@ -100,6 +102,8 @@ class WindowHost
 		events.subscribeClose(() -> {
 			resized.clear();
 			update.clear();
+			render.clear();
+			renderContextChanged.clear();
 			keyboard.clear();
 			mouse.clear();
 			touch.clear();

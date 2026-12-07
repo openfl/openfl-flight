@@ -46,6 +46,9 @@ class Window
 	**/
 	public var onMouseWheel(default, null) = new Event<Float->Float->MouseWheelMode->Void>();
 
+	public var onRender(default, null) = new Event<RenderContext->Void>();
+	public var onRenderContextLost(default, null) = new Event<Void->Void>();
+	public var onRenderContextRestored(default, null) = new Event<RenderContext->Void>();
 	public var onTextInput(default, null) = new Event<String->Void>();
 
 	private final host:WindowHost;
@@ -72,6 +75,11 @@ class Window
 		});
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
+		host.render.subscribe(value -> onRender.dispatch(value));
+		host.renderContextChanged.subscribe(value -> {
+			context = value;
+			if (value == null) onRenderContextLost.dispatch(); else onRenderContextRestored.dispatch(value);
+		});
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
 		host.events.subscribeClose(() -> {
 			context = null;

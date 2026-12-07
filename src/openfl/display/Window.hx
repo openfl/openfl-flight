@@ -506,6 +506,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__webWindow.frame.loseContext();
 		context = null;
 		FlightSignals.emitSignal(cast onRenderContextLost, null);
+		__sharedWindow.renderContextChanged.dispatch(null);
 	}
 
 	private function __onWebContextRestored(_:js.html.Event):Void
@@ -521,6 +522,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			if (stage != current || __closing) return;
 		}
 		FlightSignals.emitSignal(cast onRenderContextRestored, context);
+		__sharedWindow.renderContextChanged.dispatch(context);
 	}
 
 	private function __setSystemCursor(value:MouseCursor):Void
@@ -639,6 +641,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);
 		FlightSignals.emitSignal(cast onRender, context);
+		if (stage == currentStage && context != null) __sharedWindow.render.dispatch(context);
 	}
 	#end
 

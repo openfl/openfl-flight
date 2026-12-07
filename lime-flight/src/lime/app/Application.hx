@@ -1,6 +1,7 @@
 package lime.app;
 
 import flighthost.WindowHost;
+import lime.graphics.RenderContext;
 import lime.media.AudioManager;
 import lime.ui.Gamepad;
 import lime.ui.GamepadAxis;
@@ -15,8 +16,11 @@ import lime.ui.Touch;
 import lime.ui.Window;
 
 /** The application and modules associated with the active Flight window. **/
+#if !lime_debug
+@:fileXml('tags="haxe,release"')
+@:noDebug
+#end
 @:access(lime.ui.Window)
-@:allow(lime._internal.backend.flight.ApplicationBootstrap)
 class Application extends Module
 {
 	public static var current(default, null):Application;
@@ -40,6 +44,7 @@ class Application extends Module
 		WindowHost.observeOpened((host, metadata) -> bindHost(host, metadata));
 	}
 
+	@:allow(lime._internal.backend.flight.ApplicationBootstrap)
 	private static function bindHost(host:WindowHost, metadata:Map<String, String>):Application
 	{
 		final application = current == null ? new Application() : current;
@@ -55,7 +60,7 @@ class Application extends Module
 		meta = new Map();
 		modules = [];
 		AudioManager.init();
-		onUpdate.add(update);
+		__registerLimeModule(this);
 		attachTouchCallbacks();
 		attachControllerCallbacks();
 		onExit.add(_ -> {
@@ -91,11 +96,14 @@ class Application extends Module
 	public function onJoystickHatMove(joystick:Joystick, hat:Int, position:JoystickHatPosition):Void {}
 	public function onKeyDown(keyCode:KeyCode, modifier:KeyModifier):Void {}
 	public function onKeyUp(keyCode:KeyCode, modifier:KeyModifier):Void {}
+	public function onModuleExit(code:Int):Void {}
 	public function onMouseDown(x:Float, y:Float, button:MouseButton):Void {}
 	public function onMouseMove(x:Float, y:Float):Void {}
 	public function onMouseMoveRelative(x:Float, y:Float):Void {}
 	public function onMouseUp(x:Float, y:Float, button:MouseButton):Void {}
 	public function onMouseWheel(deltaX:Float, deltaY:Float, deltaMode:MouseWheelMode):Void {}
+	public function onRenderContextLost():Void {}
+	public function onRenderContextRestored(context:RenderContext):Void {}
 	public function onTextInput(text:String):Void {}
 	public function onTouchCancel(touch:Touch):Void {}
 	public function onTouchEnd(touch:Touch):Void {}
@@ -106,7 +114,20 @@ class Application extends Module
 	public function onWindowFocusIn():Void {}
 	public function onWindowFocusOut():Void {}
 	public function onWindowResize(width:Int, height:Int):Void {}
+	public function render(context:RenderContext):Void {}
 	public function update(deltaTime:Int):Void {}
+
+	@:noCompletion private override function __registerLimeModule(application:Application):Void
+	{
+		application.onUpdate.add(update);
+		application.onExit.add(onModuleExit);
+	}
+
+	@:noCompletion private override function __unregisterLimeModule(application:Application):Void
+	{
+		application.onUpdate.remove(update);
+		application.onExit.remove(onModuleExit);
+	}
 
 	private function bind(host:WindowHost):Window
 	{
@@ -248,6 +269,9 @@ class Application extends Module
 			previous.onMouseMoveRelative.remove(onMouseMoveRelative);
 			previous.onMouseUp.remove(onMouseUp);
 			previous.onMouseWheel.remove(onMouseWheel);
+			previous.onRender.remove(render);
+			previous.onRenderContextLost.remove(onRenderContextLost);
+			previous.onRenderContextRestored.remove(onRenderContextRestored);
 			previous.onResize.remove(onWindowResize);
 			previous.onTextInput.remove(onTextInput);
 		}
@@ -262,6 +286,9 @@ class Application extends Module
 		window.onMouseMoveRelative.add(onMouseMoveRelative);
 		window.onMouseUp.add(onMouseUp);
 		window.onMouseWheel.add(onMouseWheel);
+		window.onRender.add(render);
+		window.onRenderContextLost.add(onRenderContextLost);
+		window.onRenderContextRestored.add(onRenderContextRestored);
 		window.onResize.add(onWindowResize);
 		window.onTextInput.add(onTextInput);
 	}

@@ -263,12 +263,24 @@ class FlightDesktopHost
 		switch (backend)
 		{
 			case SDL:
-				return drawGlScene(root, beforeDisplayList, transform, background, displayRoot, renderEvents) && flight.HostSdl.presentSdlHostGl(sdlWindow);
+				if (!drawGlScene(root, beforeDisplayList, transform, background, displayRoot, renderEvents)) return false;
+				notifyRender();
+				return flight.HostSdl.presentSdlHostGl(sdlWindow);
 			case WINIT:
 				if (beforeDisplayList != null) throw new haxe.Exception("Flight Winit does not expose a Stage3D composition context.");
 				if (wgpuFrame == null) wgpuFrame = new FlightDesktopFrame(this);
-				return wgpuFrame.render(renderTarget, root, transform, background, displayRoot);
+				if (!wgpuFrame.render(renderTarget, root, transform, background, displayRoot)) return false;
+				notifyRender();
+				return true;
 		}
+	}
+
+	private function notifyRender():Void
+	{
+		final window = input?.window;
+		if (window == null || window.render.isEmpty()) return;
+		final context = window.operations.context();
+		if (context != null) window.render.dispatch(context);
 	}
 
 	/** Returns null when the display list needs the regular Flight scene path. **/
