@@ -149,8 +149,6 @@ class NativeWindow extends EventDispatcher
 	@:noCompletion private var __window:Window;
 	#if openfl_flight_native_host
 	private var __flightWindow:Window;
-	private var __desktopMinSize = new Point();
-	private var __desktopMaxSize = new Point(-1, -1);
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
 	@:noCompletion private var __flightWindow:FlightApplicationWindow;
@@ -894,7 +892,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
-		return #if openfl_flight_native_host __desktopMinSize.clone() #else new Point(__flightWindow.minWidth, __flightWindow.minHeight) #end;
+		#if openfl_flight_native_host
+		final limit = __window.__sharedWindow.minimumSize;
+		return limit == null ? new Point() : new Point(limit.width, limit.height);
+		#else
+		return new Point(__flightWindow.minWidth, __flightWindow.minHeight);
+		#end
 	}
 
 	@:noCompletion private function set_minSize(value:Point):Point
@@ -904,8 +907,7 @@ class NativeWindow extends EventDispatcher
 			throw new Error(ERROR_CLOSED, 3200);
 		}
 		#if openfl_flight_native_host
-		if (__window.__desktopHost.windowCommand(FlightDesktopWindowCommand.MINIMUM_SIZE, Std.int(value.x), Std.int(value.y)))
-			__desktopMinSize.copyFrom(value);
+		__window.__sharedWindow.setSizeLimit(true, value.x, value.y);
 		#else
 		FlightApplication.setWindowMinimumSize(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
 		#end
@@ -953,7 +955,12 @@ class NativeWindow extends EventDispatcher
 		{
 			throw new Error(ERROR_CLOSED, 3200);
 		}
-		return #if openfl_flight_native_host __desktopMaxSize.clone() #else new Point(__flightWindow.maxWidth, __flightWindow.maxHeight) #end;
+		#if openfl_flight_native_host
+		final limit = __window.__sharedWindow.maximumSize;
+		return limit == null ? new Point(-1, -1) : new Point(limit.width, limit.height);
+		#else
+		return new Point(__flightWindow.maxWidth, __flightWindow.maxHeight);
+		#end
 	}
 
 	@:noCompletion private function set_maxSize(value:Point):Point
@@ -963,8 +970,7 @@ class NativeWindow extends EventDispatcher
 			throw new Error(ERROR_CLOSED, 3200);
 		}
 		#if openfl_flight_native_host
-		if (__window.__desktopHost.windowCommand(FlightDesktopWindowCommand.MAXIMUM_SIZE, Std.int(value.x), Std.int(value.y)))
-			__desktopMaxSize.copyFrom(value);
+		__window.__sharedWindow.setSizeLimit(false, value.x, value.y);
 		#else
 		FlightApplication.setWindowMaximumSize(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
 		#end

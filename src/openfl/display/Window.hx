@@ -1000,6 +1000,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			},
 			move: move,
 			focus: focus,
+			setSizeLimit: (minimum, width, height) ->
+				__desktopHost.windowCommand(minimum ? FlightDesktopWindowCommand.MINIMUM_SIZE : FlightDesktopWindowCommand.MAXIMUM_SIZE, width, height),
+			setBorderless: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, value ? 0 : 1),
+			setResizable: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, value ? 1 : 0),
 			#end
 			resize: resize,
 			close: close,
@@ -1010,7 +1014,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			setTextInputRect: bounds -> __webWindow.input.setTextInputRect(bounds),
 			#end
 			exitCode: #if openfl_flight_native_host () -> application.__desktopExitCode ?? 0 #else () -> 0 #end
-		}, Reflect.field(__attributes, "parameters"), Reflect.field(__attributes, "element"));
+		}, __attributes);
 		host.keyboard.subscribe(key -> {
 			if (key.down) keyDown.dispatch(key.code, key.modifier) else keyUp.dispatch(key.code, key.modifier);
 		});

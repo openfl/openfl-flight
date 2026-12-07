@@ -1375,6 +1375,10 @@ adapter does not add a new method for it.
   commands for focus and position. Native position changes reach both the
   window event and the primary application callback. Browser position values
   are logical and the facade exposes the caller's original element.
+  Both desktop facades share the same native size limits. Lime exposes
+  resizability and decoration through the desktop commands, and clamps
+  programmatic browser resizes. The Lime `maxWidth` setter updates the maximum
+  width. The pinned implementation incorrectly calls `setMinSize` there.
 
 - **Lime asset libraries and preloading**: Lime's asset registry, standard and
   packed libraries, and preloader retain the 8.3.2 asset lookup, progress and

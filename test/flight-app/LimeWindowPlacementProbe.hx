@@ -18,6 +18,7 @@ class LimeWindowPlacementProbe extends Application
 		final window = app.window;
 		#end
 		var windowMoved = false;
+		var resizeStep = 0;
 		window.onMove.add((x, y) -> {
 			if (x == 37 && y == 53) windowMoved = true;
 		});
@@ -28,12 +29,39 @@ class LimeWindowPlacementProbe extends Application
 		if (window.x != 37 || window.y != 53) throw "Sequential position changes lost one axis.";
 
 		app.onUpdate.add(_ -> {
-			if (!app.moved || !windowMoved) return;
-			if (window.x != 37 || window.y != 53) throw "The reported position differs from the move event.";
-			Sys.println("PASS Lime window position and application move callbacks");
-			window.close();
+			switch (resizeStep)
+			{
+				case 0 if (app.moved && windowMoved):
+					if (window.x != 37 || window.y != 53) throw "The reported position differs from the move event.";
+					window.borderless = true;
+					window.resizable = false;
+					if (!window.borderless || window.resizable) throw "The requested window style was not applied.";
+					window.borderless = false;
+					window.resizable = true;
+					window.setMaxSize(230, 160);
+					#if lime_window_reference
+					window.setMinSize(100, 75);
+					#else
+					final nativeWindow = openfl.window.stage.nativeWindow;
+					final maximum = @:privateAccess nativeWindow.maxSize;
+					if (maximum.x != 230 || maximum.y != 160) throw "OpenFL did not observe the Lime size limit.";
+					@:privateAccess nativeWindow.minSize = new openfl.geom.Point(100, 75);
+					#end
+					if (window.minWidth != 100 || window.minHeight != 75 || window.maxWidth != 230 || window.maxHeight != 160)
+						throw "Window size limits disagree.";
+					resizeStep++;
+					window.resize(250, 170);
+				case 1 if (window.width == 230 && window.height == 160):
+					resizeStep++;
+					window.resize(30, 40);
+				case 2 if (window.width == 100 && window.height == 75):
+					resizeStep++;
+					Sys.println("PASS Lime native placement, styles, size limits and move callbacks");
+					window.close();
+				default:
+			}
 		});
-		if (app.exec() != 0 || !app.moved || !windowMoved) throw "The window move did not reach both Lime callbacks.";
+		if (app.exec() != 0 || resizeStep != 3) throw "The window did not deliver the requested geometry changes.";
 	}
 
 	override public function onWindowMove(x:Float, y:Float):Void

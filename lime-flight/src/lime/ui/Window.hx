@@ -16,12 +16,18 @@ import lime.graphics.opengl.GL;
 class Window
 {
 	public var application(default, null):Application;
+	public var borderless(get, set):Bool;
 	public var context(default, null):RenderContext;
 	public var element(default, null):#if (js && html5) js.html.Element #else Dynamic #end;
 	public var frameRate(get, set):Float;
 	public var hidden(get, null):Bool;
 	public var id(default, null):Int;
+	public var maxHeight(get, set):Int;
+	public var maxWidth(get, set):Int;
+	public var minHeight(get, set):Int;
+	public var minWidth(get, set):Int;
 	public var parameters:Dynamic;
+	public var resizable(get, set):Bool;
 	public var title(get, set):String;
 	public var visible(get, set):Bool;
 	public var width(get, set):Int;
@@ -252,7 +258,37 @@ class Window
 		requestingClose = false;
 	}
 
-	public function resize(width:Int, height:Int):Void host.operations.resize(width, height);
+	public function resize(width:Int, height:Int):Void
+	{
+		if (host.events.closed) return;
+		host.operations.resize(clampSize(width, minWidth, maxWidth), clampSize(height, minHeight, maxHeight));
+	}
+
+	public function setMinSize(width:Int, height:Int):Void
+	{
+		if (host.setSizeLimit(true, width, height))
+		{
+			final size = host.operations.measure();
+			if (size.width < width || size.height < height) resize(size.width, size.height);
+		}
+	}
+
+	public function setMaxSize(width:Int, height:Int):Void
+	{
+		if (host.setSizeLimit(false, width, height))
+		{
+			final size = host.operations.measure();
+			if (size.width > width || size.height > height) resize(size.width, size.height);
+		}
+	}
+
+	private static function clampSize(value:Int, minimum:Int, maximum:Int):Int
+	{
+		if (value < minimum) return minimum;
+		if (value > maximum) return maximum;
+		return value;
+	}
+
 	public function toString():String return "[object Window]";
 
 	public function focus():Void
@@ -323,6 +359,14 @@ class Window
 	#end
 
 	private inline function get_hidden():Bool return !host.operations.getVisible();
+	private inline function get_borderless():Bool return host.borderless;
+	private inline function set_borderless(value:Bool):Bool return host.setBorderless(value);
+	private inline function get_resizable():Bool return host.resizable;
+	private inline function set_resizable(value:Bool):Bool return host.setResizable(value);
+	private inline function get_minWidth():Int return Std.int(host.minimumSize?.width ?? 0);
+	private inline function get_minHeight():Int return Std.int(host.minimumSize?.height ?? 0);
+	private inline function get_maxWidth():Int return Std.int(host.maximumSize?.width ?? 0x7FFFFFFF);
+	private inline function get_maxHeight():Int return Std.int(host.maximumSize?.height ?? 0x7FFFFFFF);
 	private inline function get_title():String return host.operations.getTitle();
 	private inline function set_title(value:String):String return host.operations.setTitle(value);
 	private inline function get_visible():Bool return host.operations.getVisible();
@@ -332,6 +376,30 @@ class Window
 	private inline function get_scale():Float return host.operations.measure().scale;
 	private inline function get_textInputEnabled():Bool return host.operations.textInputEnabled();
 	private inline function set_textInputEnabled(value:Bool):Bool return host.operations.setTextInputEnabled(value);
+
+	private function set_minWidth(value:Int):Int
+	{
+		setMinSize(value, minHeight);
+		return minWidth;
+	}
+
+	private function set_minHeight(value:Int):Int
+	{
+		setMinSize(minWidth, value);
+		return minHeight;
+	}
+
+	private function set_maxWidth(value:Int):Int
+	{
+		setMaxSize(value, maxHeight);
+		return maxWidth;
+	}
+
+	private function set_maxHeight(value:Int):Int
+	{
+		setMaxSize(maxWidth, value);
+		return maxHeight;
+	}
 
 	#if (js && html5)
 	public function setTextInputRect(value:Rectangle):Rectangle

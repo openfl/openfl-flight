@@ -48,6 +48,17 @@ class LimeStandaloneWebSmoke
 
 		window.resize(128, 80);
 		if (canvas.width != 128 || canvas.height != 80) throw "Lime did not resize the canvas.";
+		window.borderless = true;
+		window.resizable = true;
+		window.setMinSize(120, 70);
+		window.setMaxSize(132, 84);
+		window.maxWidth = 130;
+		window.resize(150, 100);
+		if (canvas.width != 130 || canvas.height != 84 || window.minWidth != 120 || !window.borderless || !window.resizable)
+			throw "Lime did not apply the browser maximum without changing the minimum.";
+		window.resize(50, 50);
+		if (canvas.width != 120 || canvas.height != 70) throw "Lime did not apply the browser minimum.";
+		window.resize(128, 80);
 		var keys = 0;
 		window.onKeyDown.add((key, modifier) -> {
 			if (key != A || modifier & lime.ui.KeyModifier.CTRL == 0) throw "Unexpected normalized Lime keyboard event.";

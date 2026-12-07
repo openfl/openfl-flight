@@ -13,6 +13,20 @@ typedef WindowPosition =
 	final y:Int;
 }
 
+typedef WindowSizeLimit =
+{
+	final width:Float;
+	final height:Float;
+}
+
+typedef WindowHostAttributes =
+{
+	@:optional var parameters:Dynamic;
+	@:optional var element:Dynamic;
+	@:optional var borderless:Bool;
+	@:optional var resizable:Bool;
+}
+
 typedef WindowKey =
 {
 	final down:Bool;
@@ -76,6 +90,9 @@ typedef WindowOperations =
 	@:optional final position:Void->WindowPosition;
 	@:optional final move:(Int, Int)->Void;
 	@:optional final focus:Void->Void;
+	@:optional final setSizeLimit:(Bool, Int, Int)->Bool;
+	@:optional final setBorderless:Bool->Bool;
+	@:optional final setResizable:Bool->Bool;
 	final resize:(Int, Int)->Void;
 	final close:Void->Void;
 	final exec:Void->Int;
@@ -92,6 +109,10 @@ class WindowHost
 	private static var opened:HostSignal<{window:WindowHost, meta:Map<String, String>}>;
 	public final parameters:Dynamic;
 	public final element:Dynamic;
+	public var minimumSize(default, null):WindowSizeLimit;
+	public var maximumSize(default, null):WindowSizeLimit;
+	public var borderless(default, null):Bool;
+	public var resizable(default, null):Bool;
 	public final operations:WindowOperations;
 	public final events:WindowEvents;
 	public final resized = new HostSignal<WindowMetrics>();
@@ -124,12 +145,35 @@ class WindowHost
 		keyboard.dispatch({down: down, code: code, modifier: modifier, preventDefault: preventDefault});
 	}
 
-	public function new(events:WindowEvents, operations:WindowOperations, ?parameters:Dynamic, ?element:Dynamic)
+	public function setSizeLimit(minimum:Bool, width:Float, height:Float):Bool
+	{
+		if (events.closed || (operations.setSizeLimit != null && !operations.setSizeLimit(minimum, Std.int(width), Std.int(height))))
+			return false;
+		final size:WindowSizeLimit = {width: width, height: height};
+		if (minimum) minimumSize = size else maximumSize = size;
+		return true;
+	}
+
+	public function setBorderless(value:Bool):Bool
+	{
+		if (!events.closed && (operations.setBorderless == null || operations.setBorderless(value))) borderless = value;
+		return borderless;
+	}
+
+	public function setResizable(value:Bool):Bool
+	{
+		if (!events.closed && (operations.setResizable == null || operations.setResizable(value))) resizable = value;
+		return resizable;
+	}
+
+	public function new(events:WindowEvents, operations:WindowOperations, ?attributes:WindowHostAttributes)
 	{
 		this.events = events;
 		this.operations = operations;
-		this.parameters = parameters;
-		this.element = element;
+		parameters = attributes?.parameters;
+		element = attributes?.element;
+		borderless = attributes?.borderless == true;
+		resizable = attributes?.resizable == true;
 		events.subscribeClose(() -> {
 			resized.clear();
 			moved.clear();
