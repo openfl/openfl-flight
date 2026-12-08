@@ -19,6 +19,17 @@ class Host {
 	}
 	#end
 
+	public static function requestedScenarios():Null<String> {
+		#if harness_browser_esm
+		return new js.html.URLSearchParams(js.Browser.location.search).get("scenario");
+		#elseif sys
+		final args = Sys.args();
+		return args[0] == "--scenario" ? (args[1] ?? "") : null;
+		#else
+		return null;
+		#end
+	}
+
 	public static function println(value:String):Void {
 		#if harness_browser_esm
 		js.Browser.document.getElementById("harness-log").textContent += value + "\n";

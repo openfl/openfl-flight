@@ -23,17 +23,16 @@ class Main {
 		var failures = 0;
 
 		var scenarios = Scenarios.all();
-		#if sys
-		var args = Sys.args();
-		if (args[0] == "--scenario") {
-			scenarios = scenarios.filter(scenario -> scenario.name == args[1]);
-			if (scenarios.length == 0) {
-				Host.println('Unknown compiled scenario: ${args[1]}');
-				Host.exit(2);
+		var requested = Host.requestedScenarios();
+		if (requested != null) {
+			var names = requested.split(",");
+			scenarios = scenarios.filter(scenario -> names.indexOf(scenario.name) >= 0);
+			if (scenarios.length != names.length) {
+				Host.println('Unknown or duplicate compiled scenario selection: $requested');
+				Host.exit(1);
 				return;
 			}
 		}
-		#end
 
 		for (scenario in scenarios) {
 			try {

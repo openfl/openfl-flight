@@ -4,7 +4,7 @@ import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
 
-export async function runBrowser(command, adapter, output) {
+export async function runBrowser(command, adapter, output, scenarios) {
   const fixtures = {};
   const root = path.join(adapter, 'test/fixtures');
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
@@ -29,9 +29,10 @@ try {
 </script>`;
   const bundle = readFileSync(path.join(output, 'bundle.mjs'));
   const server = createServer((request, response) => {
-    if (request.url === '/') {
+    const address = new URL(request.url, 'http://localhost');
+    if (address.pathname === '/') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page);
-    } else if (request.url === '/bundle.mjs') {
+    } else if (address.pathname === '/bundle.mjs') {
       response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(bundle);
     } else {
       response.writeHead(404).end();
@@ -40,7 +41,9 @@ try {
   await new Promise((resolve, reject) => server.listen(0, '127.0.0.1', resolve).once('error', reject));
   const profile = mkdtempSync(path.join(os.tmpdir(), 'openfl-fixture-browser-'));
   try {
-    const result = await dumpDom(command, `http://127.0.0.1:${server.address().port}/`, profile);
+    const address = new URL(`http://127.0.0.1:${server.address().port}/`);
+    if (scenarios) address.searchParams.set('scenario', scenarios.join(','));
+    const result = await dumpDom(command, address.href, profile);
     const match = /<pre id="harness-log" data-exit="([01]|pending)">([^]*?)<\/pre>/u.exec(result.stdout);
     const stdout = match?.[2].replace(/&(amp|lt|gt);/gu, (_, name) => ({ amp: '&', lt: '<', gt: '>' })[name]) ?? '';
     if (result.status !== 0 || !match || match[1] === 'pending') {
