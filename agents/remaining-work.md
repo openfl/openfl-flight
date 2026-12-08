@@ -209,3 +209,37 @@ its existing provider can retire.
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | Check notification teardown, file paths and cancellation, and locale formatting before removing `native/desktop-dialog`, `native/desktop-locale`, or the clipboard bridge. |
 | builder | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
 | builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
+
+## Same-target compatibility triage
+
+Use the interp fixtures as the common baseline and list exact per-target fields
+when a guarded OpenFL 9.5.2 and Lime 8.3.2 build reproduces Flight's value.
+The harness accepts only the listed target, scenario, path, and value.
+It still compares the rest of that scenario.
+
+| Scenario or probe | Tag | Evidence and next action |
+| --- | --- | --- |
+| `external/external-interface` availability | target-difference | Chromium HTML5 reports `true` on both implementations. |
+| `system/capabilities` printing and `printing/print-job` support | target-difference | Chromium HTML5 reports both capability flags as `true`; PrintJob starts successfully on both. |
+| `ui/defaults` and `ui/multitouch` touch capability | target-difference | Chromium HTML5 without touch emulation reports `false` on both implementations. |
+| `globalization/date-time-formatter` locale IDs | target-difference | Guarded Chromium HTML5 and Flight return an empty list and the same patterns and formatted values. |
+| `globalization/locale-id` language for `en_US` | target-difference | The guarded HTML5 getter yields no language or region for non-default locales, matching Flight. The observations list the exact fields. |
+| `ui/keyboard` caps-lock primitive | target-difference | Guarded HashLink and C++ expose a Bool, matching Flight. |
+| `system/capabilities` total-memory runtime type | target-difference | Guarded C++ and Flight both report TFloat. |
+| `utils/byte-array` zero-initialization | target-difference | The same ten-byte allocation reads as all zero in guarded Chromium, HashLink, and C++, matching Flight. |
+| `events/event-basics` non-cancelable default prevention | defect | Guarded HashLink and C++ leave the event unprevented. Flight reports it as prevented. Owner builder2. |
+| `display/bitmap-data` drawShape and `display/rendering-composition` cached draw | defect | Flight HashLink and C++ both return `-13408615` at expected transparent pixels. Priority candidate for builder's same-target rendering probe. |
+| `display/loader` and `display/loader-info` bitmap content | defect | Both Flight native backends fail to produce the expected Bitmap in the current fixture. Verify native codec availability and completion timing in builder's reference probe. |
+| `text/text-field` autoSize and `text/text-field-behavior` format metrics | defect | Both Flight native backends report widths of 60 and 219, against the interp fixture's 4 and 0. The owner’s same-target control found stock default font metrics of 54/67 and separate letter-spacing behavior. Keep the font-selection and spacing defects ahead of the interp-only width expectations. |
+| `events/advanced` mouse localX | defect | Both Flight native backends report 3.33333333333333 where the fixture expects 5. Priority candidate for builder2's stage-scale/input check. |
+| Native filter descriptor/color-adjustment and gamepad probe interfaces | stale-probe | These blocked cases reference legacy private state. Port the inspection to the active backend before using their results to judge parity. |
+
+Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
+compiles, as does importing only `flight.types.Vector2Like`. Importing
+`flight.Geometry` or `flight._Geometry` reproduces the compiler failure
+without running a scenario or loading OpenFL's macros. The facade import
+passes typing with `--no-output`, but fails during HashLink code generation
+even with full DCE. The equivalent OpenFL point compiles on JavaScript, and
+the pinned Flight 0.6 HashLink catalog builds and runs. These observations
+localize the issue to legacy Flight geometry code generation without
+identifying a specific recursive type.

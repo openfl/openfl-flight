@@ -1,0 +1,204 @@
+{
+  "browser": {
+    "globalization/locale-id": {
+      "fixture.rightToLeft.name": {
+        "interp": "ar-EG",
+        "reference": null
+      },
+      "fixture.rightToLeft.script": {
+        "interp": "",
+        "reference": null
+      },
+      "fixture.rightToLeft.language": {
+        "interp": "ar",
+        "reference": null
+      },
+      "fixture.rightToLeft.rightToLeft": {
+        "interp": true,
+        "reference": null
+      },
+      "fixture.rightToLeft.statusIsNoError": {
+        "interp": true,
+        "reference": false
+      },
+      "fixture.rightToLeft.region": {
+        "interp": "EG",
+        "reference": null
+      },
+      "fixture.languageAndRegion.name": {
+        "interp": "en-US",
+        "reference": null
+      },
+      "fixture.languageAndRegion.script": {
+        "interp": "",
+        "reference": null
+      },
+      "fixture.languageAndRegion.language": {
+        "interp": "en",
+        "reference": null
+      },
+      "fixture.languageAndRegion.rightToLeft": {
+        "interp": false,
+        "reference": null
+      },
+      "fixture.languageAndRegion.statusIsNoError": {
+        "interp": true,
+        "reference": false
+      },
+      "fixture.languageAndRegion.region": {
+        "interp": "US",
+        "reference": null
+      },
+      "fixture.scriptRegionAndVariant.name": {
+        "interp": "zh-Hant-TW",
+        "reference": null
+      },
+      "fixture.scriptRegionAndVariant.script": {
+        "interp": "Hant",
+        "reference": null
+      },
+      "fixture.scriptRegionAndVariant.language": {
+        "interp": "zh",
+        "reference": null
+      },
+      "fixture.scriptRegionAndVariant.rightToLeft": {
+        "interp": false,
+        "reference": null
+      },
+      "fixture.scriptRegionAndVariant.statusIsNoError": {
+        "interp": true,
+        "reference": false
+      },
+      "fixture.scriptRegionAndVariant.region": {
+        "interp": "TW",
+        "reference": null
+      }
+    },
+    "globalization/date-time-formatter": {
+      "fixture.changedStyles.pattern": {
+        "interp": "MMMM d, yyyy",
+        "reference": "M d, y"
+      },
+      "fixture.quotedCustom.formatted": {
+        "interp": "AD 2024 year February 30 Thursday PM 0 1 13 14 05 09",
+        "reference": "AD 2024 year February 29 Thursday PM 1 1 13 13 5 9"
+      },
+      "fixture.initial.pattern": {
+        "interp": "EEEE, MMMM d, yyyy h:mm a",
+        "reference": "E, M d, y at h:m a"
+      },
+      "fixture.initial.local": {
+        "interp": "Thursday, February 29, 2024 1:05 PM",
+        "reference": "Thursday, February 29, 2024 at 1:05 PM"
+      },
+      "fixture.initial.utc": {
+        "interp": "Thursday, February 30, 2024 1:05 PM",
+        "reference": "Thu, 2 29, 2024 PM 1:5 PM"
+      },
+      "fixture.availableLocaleIDs": {
+        "interp": [
+          "en-US"
+        ],
+        "reference": []
+      },
+      "fixture.nameLists.firstShortWeekday": {
+        "interp": "Su",
+        "reference": "S"
+      },
+      "fixture.custom.local": {
+        "interp": "2024-02-30 13:05:09",
+        "reference": "2024-02-29 13:5:9"
+      },
+      "fixture.custom.utc": {
+        "interp": "2024-02-30 13:05:09",
+        "reference": "2024-02-29 13:5:9"
+      }
+    },
+    "external/external-interface": {
+      "fixture.available": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "printing/print-job": {
+      "fixture.isSupported": {
+        "interp": false,
+        "reference": true
+      },
+      "fixture.lifecycle.startResult": {
+        "interp": false,
+        "reference": true
+      },
+      "fixture.lifecycle.unsupportedNoOp": {
+        "interp": true,
+        "reference": false
+      }
+    },
+    "ui/defaults": {
+      "fixture.touch.supportsTouchEvents": {
+        "interp": true,
+        "reference": false
+      }
+    },
+    "ui/multitouch": {
+      "fixture.supportsAfterFlightTouch": {
+        "interp": true,
+        "reference": false
+      },
+      "fixture.initial.supportsTouchEvents": {
+        "interp": true,
+        "reference": false
+      }
+    },
+    "system/capabilities": {
+      "fixture.capabilities.hasPrinting": {
+        "interp": false,
+        "reference": true
+      },
+      "fixture.capabilities.hasVideoEncoder": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "utils/byte-array": {
+      "fixture.zeroMemory.allZero": {
+        "interp": false,
+        "reference": true
+      }
+    }
+  },
+  "hl": {
+    "ui/keyboard": {
+      "fixture.locks.capsLockIsBool": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "utils/byte-array": {
+      "fixture.zeroMemory.allZero": {
+        "interp": false,
+        "reference": true
+      }
+    }
+  },
+  "cpp": {
+    "ui/keyboard": {
+      "fixture.locks.capsLockIsBool": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "utils/byte-array": {
+      "fixture.zeroMemory.allZero": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "system/capabilities": {
+      "fixture.system.totalMemoryNumberIsFloat": {
+        "interp": false,
+        "reference": true
+      }
+    }
+  }
+}

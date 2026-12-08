@@ -2,6 +2,8 @@ package harness;
 
 class JsonAssert {
 	public static function equals(expected:Dynamic, actual:Dynamic, path:String = "fixture", scenario:String = null):Void {
+		if (TargetDifferences.permits(scenario, path, expected, actual)) return;
+
 		if (expected == null || actual == null) {
 			if (expected != actual) {
 				if (StaticDefaults.permits(scenario, path, expected, actual)) return;
