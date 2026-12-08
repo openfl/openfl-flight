@@ -73,8 +73,6 @@ class FlightDesktopHost
 	private inline function get_inputIngress() return window?.inputIngress;
 	private inline function get_lifecycle() return window?.lifecycle;
 	private inline function get_appLoop() return window?.appLoop;
-	/** Available when the SDL host supplies filesystem services. */
-	public var fileSystem(default, null):flight.SdlServicesHostSdlServiceHostFileSystem;
 	/** Available when the SDL host supplies preferences services. */
 	public var preferences(default, null):flight.SdlServicesHostSdlServiceHostPreferences;
 
@@ -91,7 +89,6 @@ class FlightDesktopHost
 
 		try
 		{
-			fileSystem = flight.HostSdlServices.getSdlServiceHostFileSystem(services.handle);
 			preferences = flight.HostSdlServices.getSdlServiceHostPreferences(services.handle);
 			window = new DesktopWindow(title, width, height, visible, backend);
 			this.backend = window.backend;
@@ -274,7 +271,6 @@ class FlightDesktopHost
 		if (current == this) current = hosts[0];
 		final acquired = services;
 		services = null;
-		fileSystem = null;
 		preferences = null;
 		if (acquired != null && hosts.length == 0)
 		{
