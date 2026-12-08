@@ -22,7 +22,9 @@ typedef DecodedPCM =
 {
 	public static function createResource(channels:Array<Float32Array>, frames:Int, sampleRate:Float):AudioResource
 	{
-		if (frames <= 0 || channels.length == 0 || sampleRate <= 0 || !Math.isFinite(sampleRate)) return null;
+		// Flight's native constructor panics for parameters outside the AudioBuffer contract.
+		if (frames <= 0 || channels.length == 0 || channels.length > 32
+			|| !Math.isFinite(sampleRate) || sampleRate < 3000 || sampleRate > 768000) return null;
 		final buffer = AudioAbi.createAudioBuffer(frames, channels.length, sampleRate);
 		if (buffer == null) return null;
 		for (channel in 0...channels.length)
