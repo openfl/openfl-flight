@@ -58,13 +58,74 @@ class ScenarioRegistration {
 								&& (scenarios.length == 0 || scenarios.indexOf(name) >= 0);
 						});
 						if (selected.length == 0) Context.fatalError("Harness selection contains no scenarios", expr.pos);
-						{expr: EReturn({expr: EArrayDecl(selected), pos: values.pos}), pos: expr.pos};
+						{expr: EReturn({expr: EArrayDecl(selected.map(markBlocked)), pos: values.pos}), pos: expr.pos};
 					default:
 						Context.fatalError("Scenario registration must return an array literal", expr.pos);
 				}
 			default:
 				Context.fatalError("Unexpected scenario registration expression", expr.pos);
 		}
+	}
+
+	// Keep blocked cases in the inventory and in the result. Their original
+	// implementation is still typed on targets that supply the required API.
+	private static function markBlocked(entry:Expr):Expr {
+		if (!Context.defined("harness_compare")) return entry;
+
+		var name = nameOf(entry);
+		var reason = browserBlocker(name) ?? nativeBlocker(name);
+		if (reason == null) return entry;
+		return macro @:pos(entry.pos) {
+			name: $v{name},
+			blockedReason: $v{reason},
+			run: function():Dynamic throw $v{reason}
+		};
+	}
+
+	private static function browserBlocker(name:String):Null<String> {
+		if (!(Context.defined("js") && Context.defined("flight_esm"))) return null;
+		return switch (name) {
+			case "desktop/application-identity", "desktop/native-application", "desktop/native-process", "desktop/native-window":
+				"Requires native desktop application, window or process APIs";
+			case "display/screen-window", "display/value-types":
+				"Requires native Screen and window value types";
+			case "display3d/core", "display3d/eager-slots":
+				"Requires the native display host and Stage3D scenario adapters";
+			case "events/clone-inventory", "events/public-surface":
+				"Includes native DNS, file or device events";
+			case "filesystem/file", "filesystem/file-stream":
+				"Requires native filesystem access";
+			case "media/surface", "sensors/core":
+				"Includes native audio or device types";
+			case "net/datagram-socket", "net/socket-basics", "net/surface":
+				"Requires system socket APIs";
+			case "text/stage-text", "text/unmapped":
+				"Includes native StageText types";
+			case "utils/timer":
+				"Requires an asynchronous timer comparison in ESM";
+			default:
+				null;
+		};
+	}
+
+	private static function nativeBlocker(name:String):Null<String> {
+		if (!Context.defined("openfl_flight_native_host")) return null;
+		return switch (name) {
+			case "display/screen-window":
+				"Screen still requires the legacy Flight screen adapter";
+			case "filters/properties", "geom/transform":
+				"Requires a probe for native filter descriptors or color adjustment composition";
+			case "media/surface":
+				"Requires a native Video sampler";
+			case "net/shared-object":
+				"SharedObject still requires the legacy Flight storage adapter";
+			case "text/stage-text", "text/surface":
+				"Requires the pinned native StageText or text input adapter";
+			case "ui/game-input":
+				"Requires a synthetic input probe for the shared native gamepad provider";
+			default:
+				null;
+		};
 	}
 
 	private static function nameOf(entry:Expr):String {

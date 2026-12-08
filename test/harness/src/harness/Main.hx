@@ -21,9 +21,17 @@ class Main {
 
 	private static function compare():Void {
 		var failures = 0;
+		var blocked = 0;
 
 		var scenarios = Scenarios.all();
 		var requested = Host.requestedScenarios();
+		#if harness_browser_esm
+		if (requested == ":list") {
+			for (scenario in scenarios) Host.println('SCENARIO ${scenario.name}');
+			Host.exit(0);
+			return;
+		}
+		#end
 		if (requested != null) {
 			var names = requested.split(",");
 			scenarios = scenarios.filter(scenario -> names.indexOf(scenario.name) >= 0);
@@ -35,6 +43,12 @@ class Main {
 		}
 
 		for (scenario in scenarios) {
+			if (scenario.blockedReason != null) {
+				blocked++;
+				Host.println('BLOCKED ${scenario.name}: ${scenario.blockedReason}');
+				continue;
+			}
+
 			try {
 				var expected = FixtureStore.read(scenario.name);
 				var actual = scenario.run();
@@ -46,8 +60,8 @@ class Main {
 			}
 		}
 
-		if (failures > 0) {
-			Host.println('$failures scenario(s) failed');
+		if (failures > 0 || blocked > 0) {
+			Host.println('${scenarios.length - failures - blocked} passed, $failures failed, $blocked blocked');
 			Host.exit(1);
 			return;
 		}

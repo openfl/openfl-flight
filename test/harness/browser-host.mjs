@@ -56,6 +56,45 @@ try {
   }
 }
 
+/** Runs a full catalog in independent batches so a stalled case cannot hide the rest. */
+export async function runBrowserCatalog(command, adapter, output) {
+  const inventory = await runBrowser(command, adapter, output, [':list']);
+  const names = [...inventory.stdout.matchAll(/^SCENARIO (\S+)$/gmu)].map((match) => match[1]);
+  if (inventory.status !== 0 || names.length === 0) return inventory;
+
+  const results = new Map();
+  async function compare(scenarios) {
+    const result = await runBrowser(command, adapter, output, scenarios);
+    for (const line of result.stdout.split('\n')) {
+      const item = /^(PASS|FAIL|BLOCKED) ([^\s:]+)/u.exec(line);
+      if (item && scenarios.includes(item[2])) results.set(item[2], line);
+    }
+    const unfinished = scenarios.filter((name) => !results.has(name));
+    if (unfinished.length === 0) return;
+    if (scenarios.length === 1) {
+      results.set(unfinished[0], `FAIL ${unfinished[0]}: Browser did not finish the comparison`);
+      return;
+    }
+    const split = Math.ceil(unfinished.length / 2);
+    await compare(unfinished.slice(0, split));
+    if (split < unfinished.length) await compare(unfinished.slice(split));
+  }
+
+  const batches = [];
+  for (let index = 0; index < names.length; index += 12) batches.push(names.slice(index, index + 12));
+  await Promise.all([0, 1].map(async () => {
+    while (batches.length > 0) await compare(batches.shift());
+  }));
+  const lines = names.map((name) => results.get(name));
+  const pass = lines.filter((line) => line.startsWith('PASS ')).length;
+  const blocked = lines.filter((line) => line.startsWith('BLOCKED ')).length;
+  const fail = names.length - pass - blocked;
+  return {
+    status: fail + blocked > 0 ? 1 : 0,
+    stdout: lines.join('\n') + `\n${pass} passed, ${fail} failed, ${blocked} blocked\n`,
+  };
+}
+
 function dumpDom(command, url, profile) {
   return new Promise((resolve, reject) => {
     const args = ['--headless', '--disable-dev-shm-usage', '--no-first-run', '--dump-dom', '--virtual-time-budget=10000', `--user-data-dir=${profile}`];

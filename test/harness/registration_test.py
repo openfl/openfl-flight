@@ -69,8 +69,9 @@ class RegistrationTest(unittest.TestCase):
             for p in fixture_root.glob("*/**/*.json")
             if not p.name.endswith(".browser.json")
         }
-        self.assertEqual(len(names), len(fixtures))
-        self.assertEqual(set(names), fixtures)
+        # Some fixtures belong to dedicated native or browser probes.
+        self.assertFalse(set(names) - fixtures, "Every registered scenario needs a fixture")
+        self.assertEqual(len(names), len(set(names)), "Scenario names must be unique")
         self.assertEqual(names, [name for name, _, _ in self.entries])
 
     def test_geom_does_not_type_display_dependent_scenarios(self):
@@ -103,6 +104,12 @@ class RegistrationTest(unittest.TestCase):
     def test_single_scenario_does_not_type_other_scenarios(self):
         expected = ["geom/point"]
         self.assertEqual(self.names(self.compile("harness_scenario=geom/point", allowed=expected)), expected)
+
+    def test_native_blocker_is_registered_without_typing_legacy_code(self):
+        name = "net/shared-object"
+        result = self.compile("harness_compare", "openfl_flight_native_host",
+                              f"harness_scenario={name}", allowed=[])
+        self.assertEqual(self.names(result), [name])
 
     def test_unknown_package_is_an_error(self):
         result = self.compile("harness_package=goem")

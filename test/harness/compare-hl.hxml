@@ -2,6 +2,7 @@ test/harness/common-base.hxml
 -cp src
 -cp shared/src
 -lib flight
+--macro openfl.utils._internal.ExtraParamsMacro.include()
 -D openfl
 -D harness_compare
 -D harness_package=geom

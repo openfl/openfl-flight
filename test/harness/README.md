@@ -123,7 +123,7 @@ fixtures, and positions in the full run are unchanged. Other package groups may
 also have cross-package dependencies; exact scenario selection supports gradual
 porting within them.
 
-The Flight 0.6 HashLink port target starts with the seven `geom` scenarios:
+The Flight 0.6 HashLink port target starts with the eight `geom` scenarios:
 
 ```sh
 haxe test/harness/compare-hl.hxml
@@ -134,13 +134,22 @@ haxe test/harness/compare-hl.hxml -D harness_package=all
 
 `all` removes the corresponding filter when overriding an incremental target.
 
-This is an incremental port entry point, not a claim that the current adapters
-already compile with Flight 0.6. Keep a separate haxelib repository for that
-checkout while the legacy pin remains in use. See
-[`agents/flight-runtime.md`](../../agents/flight-runtime.md) for the native
-runtime toolchain and smoke commands. `haxelib dev` exposes Flight's JSON version
-as the `flight` compiler define; adapter ports must preserve the legacy branch
-with a verified `#if (flight >= "0.6.0")` guard.
+Register the patched desktop SDK in a separate haxelib repository while the
+legacy pin remains in use. Both native comparisons accept
+`-D harness_package=all`, and the C++ target uses the full catalog by default.
+See [the native runtime guide](../../agents/flight-runtime.md) for the SDK and
+HashLink setup. The full HashLink run loads HashLink's standard `ssl.hdll`.
+On Linux, run desktop scenarios under Xvfb when a display server is unavailable.
+
+A full pinned run reports 126 entries, including the Flight LZMA case. Legacy
+eval registers 125 entries. A `BLOCKED` entry has a target API or scenario
+adapter prerequisite recorded in `ScenarioRegistration.hx`. Blocked entries
+remain in the count and cause a nonzero exit alongside comparison failures.
+The native executable accepts `--scenario name` after the executable or HL
+bytecode path to isolate a failing case. The compiler's legacy HashLink
+out-of-memory error occurs before bytecode generation, even with the legacy
+geometry selection. There is no scenario execution in that failing compile.
+Neko remains a legacy diagnostic target.
 
 Run registration plumbing checks with `python3 test/harness/registration_test.py`.
 They compile the real registry/macro with inert scenarios and poison excluded
@@ -169,7 +178,10 @@ The ESM configuration enables `js-enums-as-arrays` to match the Flight
 generator's enum representation, including the AMF codec's value constructors.
 
 `--package` and `--scenario` override the corresponding selectors (and reset the
-other to `all` unless supplied). Unported selections can fail compilation.
+other to `all` unless supplied). Use `--package all --browser /path/to/chromium`
+for the full browser catalog. The browser runner compares batches in fresh
+processes and retries unfinished cases in smaller batches. Browser-only or
+native-only capability gaps appear as `BLOCKED` in the log and result JSON.
 `--out-dir` changes the default `build/test/harness-esm` artifact directory,
 which contains the ZIP, extracted package, compiler/run logs, bundle, esbuild
 metafile and provenance/results JSON. The old `compare-js.hxml` remains a

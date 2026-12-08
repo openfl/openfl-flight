@@ -102,13 +102,18 @@ for (const name of flightPackages) {
 writeFileSync(path.join(output, 'metafile.json'), JSON.stringify(metafile, null, 2) + '\n');
 
 // Execute from the adapter root: fixture paths have exactly the same meaning as native compare.
-const execution = browser
-  ? await (await import('./browser-host.mjs')).runBrowser(browser, adapter, output)
-  : spawnSync(process.execPath, [bundle], { cwd: adapter, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+let execution;
+if (browser) {
+  const { runBrowser, runBrowserCatalog } = await import('./browser-host.mjs');
+  const run = options.get('--package') === 'all' && !options.has('--scenario') ? runBrowserCatalog : runBrowser;
+  execution = await run(browser, adapter, output);
+} else {
+  execution = spawnSync(process.execPath, [bundle], { cwd: adapter, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+}
 const log = `${execution.stdout ?? ''}${execution.stderr ?? ''}`;
 writeFileSync(path.join(output, 'run.log'), log);
-const scenarioResults = [...log.matchAll(/^(PASS|FAIL) ([^\s:]+)/gmu)]
-  .map((match) => ({ name: match[2], pass: match[1] === 'PASS' }));
+const scenarioResults = [...log.matchAll(/^(PASS|FAIL|BLOCKED) ([^\s:]+)/gmu)]
+  .map((match) => ({ name: match[2], pass: match[1] === 'PASS', outcome: match[1].toLowerCase() }));
 const report = {
   flightHxSha: expectedFlight,
   flightSource: JSON.parse(readFileSync(path.join(flight, 'dependencies.lock.json'), 'utf8')),
@@ -119,6 +124,7 @@ const report = {
   scenarioResults,
   pass: (log.match(/^PASS /gmu) ?? []).length,
   fail: (log.match(/^FAIL /gmu) ?? []).length,
+  blocked: (log.match(/^BLOCKED /gmu) ?? []).length,
   exitCode: execution.status,
 };
 writeFileSync(path.join(output, 'result.json'), JSON.stringify(report, null, 2) + '\n');

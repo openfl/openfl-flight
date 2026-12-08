@@ -203,7 +203,9 @@ class UtilsSurfaceScenario
 	{
 		var value = new OpenFLObject();
 		value["answer"] = 42;
-		var fields = [for (field in value) field];
+		var fields = [];
+		var iterator = value.iterator();
+		while (iterator.hasNext()) fields.push(iterator.next());
 		fields.sort(Reflect.compare);
 		return {
 			hasAnswer: value.hasOwnProperty("answer"),
