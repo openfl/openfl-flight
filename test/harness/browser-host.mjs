@@ -41,11 +41,11 @@ try {
   const profile = mkdtempSync(path.join(os.tmpdir(), 'openfl-fixture-browser-'));
   try {
     const result = await dumpDom(command, `http://127.0.0.1:${server.address().port}/`, profile);
-    const match = /<pre id="harness-log" data-exit="([01])">([^]*?)<\/pre>/u.exec(result.stdout);
-    if (result.status !== 0 || !match) {
-      return { status: 1, stdout: 'Browser did not complete the fixture comparison\n', stderr: result.stderr };
+    const match = /<pre id="harness-log" data-exit="([01]|pending)">([^]*?)<\/pre>/u.exec(result.stdout);
+    const stdout = match?.[2].replace(/&(amp|lt|gt);/gu, (_, name) => ({ amp: '&', lt: '<', gt: '>' })[name]) ?? '';
+    if (result.status !== 0 || !match || match[1] === 'pending') {
+      return { status: 1, stdout: stdout + 'Browser did not complete the fixture comparison\n', stderr: result.stderr };
     }
-    const stdout = match[2].replace(/&(amp|lt|gt);/gu, (_, name) => ({ amp: '&', lt: '<', gt: '>' })[name]);
     return { status: Number(match[1]), stdout };
   } finally {
     server.close();
