@@ -1696,6 +1696,7 @@ class BitmapData implements IBitmapDrawable
 		#if openfl_flight_web
 		if (Std.isOfType(source, openfl.media.Video) || Std.isOfType(source, openfl.text.TextField) || Std.isOfType(source, Tilemap)
 			|| Std.isOfType(source, SimpleButton) || source.__scrollRect != null || source.__filters != null
+			|| (source.cacheAsBitmap && source.opaqueBackground != null)
 			|| source.__mask != null || (includeLocalTransform && source.__isMask)
 			|| (includeLocalTransform && __hasLocalColorTransform(source))) return false;
 		#end

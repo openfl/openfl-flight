@@ -50,6 +50,7 @@ private typedef BitmapCacheBake =
 	final y:Int;
 	final width:Int;
 	final height:Int;
+	final background:Null<Int>;
 	final effects:Array<FilterPass>;
 }
 
@@ -171,6 +172,7 @@ class FlightWebBitmapCaches
 		if (localBounds.isEmpty()) return false;
 		final cacheState = getCachePass(0).state;
 
+		final background = source.opaqueBackground;
 		final filters = source.__filters;
 		final passes = new Array<FilterPass>();
 		if (filters != null)
@@ -212,9 +214,9 @@ class FlightWebBitmapCaches
 					content.push(adjustment);
 				}
 			}
-			if (!hasEffect && !hasEvents) passes.resize(0);
+			if (!hasEffect && !hasEvents && background == null) passes.resize(0);
 		}
-		if (!source.__cacheAsBitmap && passes.length == 0) return false;
+		if (!source.__cacheAsBitmap && passes.length == 0 && background == null) return false;
 		if (passes.length == 0)
 		{
 			final color = source.__worldColorTransform;
@@ -234,15 +236,17 @@ class FlightWebBitmapCaches
 			filter.__expandFlightBounds(rasterBounds);
 			content.push(filter);
 		}
-		final x = Math.floor(rasterBounds.x);
-		final y = Math.floor(rasterBounds.y);
-		final width = Math.ceil(rasterBounds.right) - x;
-		final height = Math.ceil(rasterBounds.bottom) - y;
+		final x = background != null && rasterBounds.x > 0 ? Math.ceil(rasterBounds.x) : Math.floor(rasterBounds.x);
+		final y = background != null && rasterBounds.y > 0 ? Math.ceil(rasterBounds.y) : Math.floor(rasterBounds.y);
+		// OpenFL includes a trailing pixel when allocating its bitmap cache.
+		final width = background == null ? Math.ceil(rasterBounds.right) - x : Math.ceil(rasterBounds.width + 1);
+		final height = background == null ? Math.ceil(rasterBounds.bottom) - y : Math.ceil(rasterBounds.height + 1);
 		if (width <= 0 || height <= 0 || width > maxTextureSize || height > maxTextureSize) return false;
 		content.push(x);
 		content.push(y);
 		content.push(width);
 		content.push(height);
+		content.push(background);
 
 		var entry = entries.get(source);
 		if (entry == null)
@@ -263,7 +267,7 @@ class FlightWebBitmapCaches
 			inverse.tx += inverse.a * x + inverse.c * y;
 			inverse.ty += inverse.b * x + inverse.d * y;
 			Geometry.copyMatrix(entry.cache.transform, cast inverse);
-			entry.pending = {x: x, y: y, width: width, height: height, effects: passes};
+			entry.pending = {x: x, y: y, width: width, height: height, background: background, effects: passes};
 		}
 		if (!hasEvents && entry.pending != null) bake(source, entry);
 		return true;
@@ -401,7 +405,9 @@ class FlightWebBitmapCaches
 			if (effects.length > 1) layer.effectScratch = ensureScratch(cacheState, layer.effectScratch, width, height);
 			if (effectPool == null) effectPool = GlContract.createGlTextureRenderTargetPool();
 		}
-		final pass = RenderGl.beginGlRenderPass(cacheState, hasEffects ? layer.effectSource : target, {color: [0, 0, 0, 0], stencil: 0});
+		final color = pending.background;
+		final clear = color == null ? [0.0, 0, 0, 0] : [((color >> 16) & 0xFF) / 255, ((color >> 8) & 0xFF) / 255, (color & 0xFF) / 255, 1];
+		final pass = RenderGl.beginGlRenderPass(cacheState, hasEffects ? layer.effectSource : target, {color: clear, stencil: 0});
 		final alpha = node.alpha;
 		final blend = node.blendMode;
 		final adjustments = Node.getNodeColorAdjustments(node);
