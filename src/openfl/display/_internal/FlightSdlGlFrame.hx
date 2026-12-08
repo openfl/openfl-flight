@@ -13,11 +13,11 @@ import flight.HostSdl.freeGlScreenRenderTarget;
 import flight.HostSdl.makeSdlHostGlContextCurrent;
 import flight.HostSdl.prepareGlScene2dRender;
 import flight.SdlGlHost;
-import flight.SdlHostGlRenderPass;
-import flight.SdlHostGlRenderState;
-import flight.SdlHostGlRenderStateOptions;
+import flight.GlRenderPass;
+import flight.GlRenderState;
+import flight.GlRenderStateOptions;
 import flight.SdlHostGlScene2DRenderProxies;
-import flight.SdlHostGlScreenRenderTarget;
+import flight.GlScreenRenderTarget;
 
 /** Owns SDL's GL frame resources for the desktop host. **/
 @:noCompletion
@@ -25,8 +25,8 @@ import flight.SdlHostGlScreenRenderTarget;
 class FlightSdlGlFrame
 {
 	private var host:SdlGlHost;
-	private var target:SdlHostGlScreenRenderTarget;
-	private var state:SdlHostGlRenderState;
+	private var target:GlScreenRenderTarget;
+	private var state:GlRenderState;
 	private var proxies:SdlHostGlScene2DRenderProxies;
 	#if openfl_flight_desktop_render_events
 	private final customDraw = new FlightDesktopRenderEvents();
@@ -162,19 +162,19 @@ class FlightSdlGlFrame
 private extern class SdlGlFrameAbi
 {
 	#if hl @:hlNative("flight", "flight_gl_scene2d_render_preset") #else @:native("flight_gl_scene2d_render_preset") #end
-	static function scene2DPreset():SdlHostGlRenderStateOptions;
+	static function scene2DPreset():GlRenderStateOptions;
 
 	#if hl @:hlNative("flight", "flight_free_gl_render_state_options") #else @:native("flight_free_gl_render_state_options") #end
-	static function freeOptions(options:SdlHostGlRenderStateOptions):Void;
+	static function freeOptions(options:GlRenderStateOptions):Void;
 
 	#if hl @:hlNative("flight", "flight_render_gl_scene2d") #else @:native("flight_render_gl_scene2d") #end
-	static function drawScene(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:SdlHostGlRenderPass, root:FlightNode,
+	static function drawScene(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:GlRenderPass, root:FlightNode,
 		transform:flight.Matrix):Void;
 
 	#if hl @:hlNative("flight", "flight_destroy_gl_render_state") #else @:native("flight_destroy_gl_render_state") #end
-	static function destroyState(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies):Void;
+	static function destroyState(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies):Void;
 
 	#if hl @:hlNative("flight", "flight_free_gl_render_state") #else @:native("flight_free_gl_render_state") #end
-	static function freeState(state:SdlHostGlRenderState):Void;
+	static function freeState(state:GlRenderState):Void;
 }
 #end

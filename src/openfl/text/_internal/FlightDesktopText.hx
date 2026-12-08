@@ -47,7 +47,7 @@ class FlightDesktopText
 	}
 
 	#if openfl_flight_desktop_text_canvas
-	public static function installGl(state:flight.SdlHostGlRenderState):Void
+	public static function installGl(state:flight.GlRenderState):Void
 	{
 		if (!DesktopTextCanvasAbi.installGl(state, Font.__getTextHost())) throw new haxe.Exception("Could not install the SDL text canvas.");
 	}
@@ -202,7 +202,7 @@ private extern class DesktopTextAbi
 private extern class DesktopTextCanvasAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_install_gl") #else @:native("openfl_desktop_text_canvas_install_gl") #end
-	static function installGl(state:flight.SdlHostGlRenderState, host:TextHost):Bool;
+	static function installGl(state:flight.GlRenderState, host:TextHost):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_install_wgpu") #else @:native("openfl_desktop_text_canvas_install_wgpu") #end
 	static function installWgpu(state:flight.WgpuRenderState, host:TextHost):Bool;

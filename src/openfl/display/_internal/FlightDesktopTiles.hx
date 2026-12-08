@@ -2,7 +2,7 @@ package openfl.display._internal;
 
 #if openfl_flight_desktop_tiles
 import flight.FlightNode;
-import flight.SdlHostGlRenderState;
+import flight.GlRenderState;
 import flight.WgpuRenderState;
 import flight.WinitHostRenderTarget;
 import haxe.io.Bytes;
@@ -43,7 +43,7 @@ class FlightDesktopTiles
 	public static inline function copyShapeShader(source:FlightNode, target:FlightNode):Void TileAbi.copyShapeShader(source, target);
 	#end
 
-	public static inline function install(state:SdlHostGlRenderState):Void TileAbi.install(state);
+	public static inline function install(state:GlRenderState):Void TileAbi.install(state);
 
 	public static function installWgpu(state:WgpuRenderState):Void
 	{
@@ -94,7 +94,7 @@ private extern class TileAbi
 	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_gl") #else @:native("openfl_desktop_tiles_install_gl") #end
-	static function install(state:SdlHostGlRenderState):Void;
+	static function install(state:GlRenderState):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_wgpu") #else @:native("openfl_desktop_tiles_install_wgpu") #end
 	static function installWgpu(state:WgpuRenderState):Bool;

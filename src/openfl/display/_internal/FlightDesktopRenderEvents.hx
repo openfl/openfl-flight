@@ -2,8 +2,8 @@ package openfl.display._internal;
 
 #if openfl_flight_desktop_render_events
 import flight.FlightNode;
-import flight.SdlHostGlRenderPass;
-import flight.SdlHostGlRenderState;
+import flight.GlRenderPass;
+import flight.GlRenderState;
 import flight.SdlHostGlScene2DRenderProxies;
 import haxe.ds.IntMap;
 import openfl.display.DisplayObject;
@@ -85,12 +85,12 @@ class FlightDesktopRenderEvents
 		object.__setRenderDirty();
 	}
 
-	public static function install(state:SdlHostGlRenderState):Void
+	public static function install(state:GlRenderState):Void
 	{
 		if (!DesktopRenderEventAbi.install(state)) throw new haxe.Exception("Flight could not install the SDL render event renderer.");
 	}
 
-	public function draw(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:SdlHostGlRenderPass,
+	public function draw(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:GlRenderPass,
 			root:FlightNode, transform:flight.Matrix, stage:Stage, targets:IntMap<DisplayObject>
 			#if openfl_flight_desktop_cached_render_events , filters:DesktopRenderCacheHandle #end):Bool
 	{
@@ -222,16 +222,16 @@ private extern class DesktopRenderEventAbi
 	static function create(id:Int):FlightNode;
 
 	#if hl @:hlNative("flight", "openfl_desktop_render_event_install") #else @:native("openfl_desktop_render_event_install") #end
-	static function install(state:SdlHostGlRenderState):Bool;
+	static function install(state:GlRenderState):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_render_event_draw") #else @:native("openfl_desktop_render_event_draw") #end
-	static function draw(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:SdlHostGlRenderPass, root:FlightNode,
+	static function draw(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:GlRenderPass, root:FlightNode,
 		transform:flight.Matrix, #if hl callback:(Int, MatrixRecord)->Void #else callback:Callback, context:cpp.RawPointer<cpp.Void> #end):Void;
 
 	#if openfl_flight_desktop_cached_render_events
 	#if hl @:hlNative("flight", "openfl_desktop_render_event_draw_cached") #else @:native("openfl_desktop_render_event_draw_cached") #end
-	static function drawCached(filters:DesktopRenderCacheHandle, state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies,
-		pass:SdlHostGlRenderPass, root:FlightNode, transform:flight.Matrix,
+	static function drawCached(filters:DesktopRenderCacheHandle, state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies,
+		pass:GlRenderPass, root:FlightNode, transform:flight.Matrix,
 		#if hl callback:(Int, MatrixRecord)->Bool #else callback:CachedCallback, context:cpp.RawPointer<cpp.Void> #end):Bool;
 	#end
 }

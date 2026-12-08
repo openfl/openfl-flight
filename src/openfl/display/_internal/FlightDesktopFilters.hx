@@ -2,7 +2,7 @@ package openfl.display._internal;
 
 #if (openfl_flight_desktop_filters && (hl || cpp))
 import flight.FlightNode;
-import flight.SdlHostGlRenderState;
+import flight.GlRenderState;
 import flight.SdlHostGlScene2DRenderProxies;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
@@ -45,7 +45,7 @@ class FlightDesktopFilters
 
 	public function new() {}
 
-	public function prepareGl(state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject, renderEvents:Bool):Bool
+	public function prepareGl(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject, renderEvents:Bool):Bool
 	{
 		collect(root, false, renderEvents);
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
@@ -61,7 +61,7 @@ class FlightDesktopFilters
 		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
 	}
 
-	public function closeGl(state:SdlHostGlRenderState):Void
+	public function closeGl(state:GlRenderState):Void
 	{
 		if (handle != null) FilterAbi.closeGl(handle, state);
 		handle = null;
@@ -234,13 +234,13 @@ private extern class FilterAbi
 	static function addBitmap(filters:FilterHandle, bitmap:BitmapHandle):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_gl") #else @:native("openfl_desktop_filters_prepare_gl") #end
-	static function prepareGl(filters:FilterHandle, state:SdlHostGlRenderState, proxies:SdlHostGlScene2DRenderProxies):Bool;
+	static function prepareGl(filters:FilterHandle, state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_wgpu") #else @:native("openfl_desktop_filters_prepare_wgpu") #end
 	static function prepareWgpu(filters:FilterHandle, state:WgpuRenderState, proxies:FilterHandle):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_close_gl") #else @:native("openfl_desktop_filters_close_gl") #end
-	static function closeGl(filters:FilterHandle, state:SdlHostGlRenderState):Void;
+	static function closeGl(filters:FilterHandle, state:GlRenderState):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_close_wgpu") #else @:native("openfl_desktop_filters_close_wgpu") #end
 	static function closeWgpu(filters:FilterHandle, state:WgpuRenderState):Void;
