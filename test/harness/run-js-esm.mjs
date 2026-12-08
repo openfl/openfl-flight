@@ -5,9 +5,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../../scripts/flight-esm-runtime.mjs';
+import { createOpenflFlightBundler } from '../../scripts/flight-web-bundle.mjs';
+import { flightHxCommit as expectedFlight } from '../../scripts/flight-source-patches.mjs';
 
 const adapter = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const expectedFlight = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
+
 const options = new Map();
 for (let index = 2; index < process.argv.length; index += 2) {
   const flag = process.argv[index];
@@ -86,7 +88,7 @@ try {
 } finally {
   rmSync(neutral, { recursive: true, force: true });
 }
-const { bundleFlightJs } = await import(pathToFileURL(path.join(flight, 'tools/esm/bundle.mjs')).href);
+const bundleFlightJs = await createOpenflFlightBundler(flight);
 const entry = path.join(output, 'consumer.mjs');
 writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')));
 const bundle = path.join(output, 'bundle.mjs');

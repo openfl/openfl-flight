@@ -1,16 +1,15 @@
-diff --git a/crates/flight-scene2d-gl/src/gl_clip.rs b/crates/flight-scene2d-gl/src/gl_clip.rs
 --- a/crates/flight-scene2d-gl/src/gl_clip.rs
 +++ b/crates/flight-scene2d-gl/src/gl_clip.rs
 @@ -2,8 +2,9 @@
- 
+
  // flight-lint: allow-file(contract-vocabulary) D17 clip hooks are backend-typed dispatch tables over thread-bound render-gl state
- 
+
 +use flight_geometry::{create_matrix, inverse_matrix, multiply_matrix};
  use flight_node::NodeRef;
 -use flight_render::{RenderProxy2D, Scene2DClipHooks};
 +use flight_render::{RenderProxy2D, Scene2DClipHooks, get_render_proxy_cache};
  use flight_render_gl::{GlClipForm, GlRenderState};
- 
+
  use crate::gl_clip_contours::{pop_gl_clip_contours, push_gl_clip_contours};
 @@ -60,9 +61,17 @@
          return;
@@ -40,11 +39,10 @@ diff --git a/crates/flight-scene2d-gl/src/gl_clip.rs b/crates/flight-scene2d-gl/
              state
                  .gl_runtime
                  .borrow_mut()
-diff --git a/crates/flight-scene2d-wgpu/src/wgpu_clip.rs b/crates/flight-scene2d-wgpu/src/wgpu_clip.rs
 --- a/crates/flight-scene2d-wgpu/src/wgpu_clip.rs
 +++ b/crates/flight-scene2d-wgpu/src/wgpu_clip.rs
 @@ -7,8 +7,9 @@
- 
+
  use flight_clip::ClipRegion;
  use flight_entity::Ref;
 +use flight_geometry::{create_matrix, inverse_matrix, multiply_matrix};
@@ -80,15 +78,3 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_clip.rs b/crates/flight-scene2d
              get_wgpu_render_state_runtime_mut(state)
                  .clip_forms
                  .push(WgpuClipForm::Contour);
-diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl/src/gl_cache.rs
---- a/crates/flight-scene2d-gl/src/gl_cache.rs
-+++ b/crates/flight-scene2d-gl/src/gl_cache.rs
-@@ -144,7 +144,7 @@
-             color_attachments: None,
-             color_formats: None,
-             sample_count: None,
--            depth: None,
-+            depth: Some(flight_render::RenderTargetDepth::DepthStencil),
-             color_space: None,
-         },
-         None,

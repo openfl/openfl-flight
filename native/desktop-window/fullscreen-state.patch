@@ -1,10 +1,9 @@
-diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -1750,6 +1750,13 @@
- }
- 
- impl SdlHost {
+@@ -2289,6 +2289,13 @@
+         );
+     }
+
 +    /// Reports whether this host window is currently fullscreen.
 +    pub fn is_fullscreen(&self) -> bool {
 +        return self.native.window.as_ref().is_some_and(|window| {
@@ -15,13 +14,12 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
      fn apply_command(&mut self, command: SdlWindowCommand) {
          match command {
              SdlWindowCommand::ReconfigureWgpu(width, height) => {
-diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -958,6 +958,16 @@
+@@ -1102,6 +1102,16 @@
      return &host.native_window;
  }
- 
+
 +impl WinitHost {
 +    /// Reports whether this host window is currently fullscreen.
 +    pub fn is_fullscreen(&self) -> bool {

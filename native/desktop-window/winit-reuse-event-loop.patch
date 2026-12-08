@@ -1,19 +1,17 @@
-diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index bb6619e..c3d0e3a 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
 @@ -5,6 +5,7 @@
  // flight-lint: allow-file(contract-vocabulary, f64, hidden-state, sugar-delegates) This native host owns winit and wgpu platform values, Flight's f64 geometry/clock boundary, its required monotonic clock, and ApplicationHandler trait plumbing
- 
+
  use std::any::Any;
 +use std::cell::RefCell;
  use std::collections::BTreeMap;
  use std::fmt;
  use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
-@@ -170,9 +171,29 @@ struct WinitApplication {
+@@ -187,9 +188,29 @@
      frame_fired: bool,
  }
- 
+
 -/// Owns one event loop, window and the capability records backed by that window.
 -pub struct WinitHost {
 +thread_local! {
@@ -41,11 +39,11 @@ index bb6619e..c3d0e3a 100644
 +    event_loop: WinitEventLoop,
      application: WinitApplication,
      window_capabilities: HostWindowCapabilities,
-     app_loop_capability: HostAppLoopCapability,
-@@ -734,11 +755,11 @@ fn create_window_capabilities(state: &Arc<ProviderState>) -> HostWindowCapabilit
+     app_locale_capability: HostAppLocaleCapability,
+@@ -835,11 +856,11 @@
      };
  }
- 
+
 -/// Creates one native window, event loop and wgpu surface/device pair.
 +/// Creates one native window and wgpu surface/device pair on the thread's event loop.
  pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitHostFailure> {
@@ -58,7 +56,7 @@ index bb6619e..c3d0e3a 100644
      let attributes: WindowAttributes = Window::default_attributes()
          .with_title(options.title.clone())
          .with_inner_size(LogicalSize::new(
-@@ -748,7 +769,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+@@ -849,7 +870,7 @@
          .with_visible(options.visible);
      #[allow(deprecated)]
      let window = Arc::new(
@@ -67,25 +65,29 @@ index bb6619e..c3d0e3a 100644
              .create_window(attributes)
              .map_err(|error| failure(WinitHostFailureKind::Window, error))?,
      );
-@@ -811,7 +832,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+@@ -924,7 +945,7 @@
      }));
- 
+
      return Ok(WinitHost {
 -        event_loop: Some(event_loop),
 +        event_loop,
          application: WinitApplication {
              state,
              run_frame: None,
-@@ -893,7 +914,7 @@ fn attach_input(state: Arc<ProviderState>, kind: InputAttachmentKind) -> InputIn
+@@ -1028,9 +1049,9 @@
+     };
  }
- 
- /// Ends the host's lifetime on its creator thread: the wgpu surface and native window are released
--/// and the event loop is pumped so the platform destroys the window before the loop is dropped.
+
+-/// Ends the host's lifetime on its creator thread and pumps pending native window destruction.
+-/// Capability clones fail closed immediately. An acquired frame keeps its surface and native
+-/// window alive until the frame is retired.
++/// Ends the host's lifetime on its creator thread: the wgpu surface and native window are released
 +/// and the event loop is pumped to finish destruction before it can create another window.
- /// Capability clones held afterwards fail closed.
++/// Capability clones held afterwards fail closed.
  pub fn destroy_winit_host(host: WinitHost) -> Result<(), WinitHostFailure> {
      require_creator_thread(&host)?;
-@@ -1107,7 +1128,7 @@ fn monitor_to_screen(
+     drop(host);
+@@ -1313,7 +1334,7 @@
  /// Pumps pending OS events without taking ownership of the consumer's loop.
  pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHostFailure> {
      require_creator_thread(host)?;
@@ -94,7 +96,7 @@ index bb6619e..c3d0e3a 100644
          return Ok(WinitPumpStatus::Unavailable);
      };
      host.application.frame_fired = false;
-@@ -1143,7 +1164,7 @@ pub fn run_winit_host(
+@@ -1349,7 +1370,7 @@
      frame: impl FnMut(f64) -> bool + 'static,
  ) -> Result<(), WinitHostFailure> {
      require_creator_thread(host)?;
@@ -103,7 +105,7 @@ index bb6619e..c3d0e3a 100644
          return Err(failure(
              WinitHostFailureKind::RunLoop,
              "the event loop was already consumed",
-@@ -1426,7 +1447,10 @@ impl WinitApplication {
+@@ -1728,7 +1749,10 @@
                  (listener.close)();
              }
          }
@@ -113,9 +115,9 @@ index bb6619e..c3d0e3a 100644
 +            event_loop.exit();
 +        }
      }
- 
+
      fn dispatch_keyboard(&self, event: winit::event::KeyEvent) {
-@@ -1570,6 +1594,9 @@ impl ApplicationHandler for WinitApplication {
+@@ -1878,6 +1902,9 @@
          _device_id: DeviceId,
          event: DeviceEvent,
      ) {
@@ -125,7 +127,7 @@ index bb6619e..c3d0e3a 100644
          if let DeviceEvent::MouseMotion { delta } = event {
              let mut data = build_winit_pointer_data(
                  delta.0,
-@@ -1608,7 +1635,7 @@ impl ApplicationHandler for WinitApplication {
+@@ -1916,7 +1943,7 @@
          window_id: WindowId,
          event: WindowEvent,
      ) {
@@ -134,13 +136,8 @@ index bb6619e..c3d0e3a 100644
              return;
          }
          match event {
-@@ -1670,18 +1697,25 @@ impl WinitApplication {
- }
- 
- impl Drop for WinitHost {
--    // `WinitHost` is !Send, so this always runs on the creator thread. The window must be released
--    // while the event loop is alive and the loop pumped afterwards: winit queues the native destroy
--    // request and only the loop flushes it to the display server.
+@@ -1997,13 +2024,23 @@
+     // queued when the host releases its references.
      fn drop(&mut self) {
          self.application.state.release_native();
 +    }
@@ -163,4 +160,4 @@ index bb6619e..c3d0e3a 100644
 +        let _ = IDLE_EVENT_LOOP.try_with(|idle| *idle.borrow_mut() = Some(event_loop));
      }
  }
- 
+

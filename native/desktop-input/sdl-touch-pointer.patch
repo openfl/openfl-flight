@@ -1,15 +1,14 @@
-diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -61,6 +61,7 @@
+@@ -70,6 +70,7 @@
  use sdl3::joystick::JoystickId;
  use sdl3::keyboard::Mod;
- use sdl3::mouse::{MouseButton, MouseState};
+ use sdl3::mouse::{Cursor, MouseButton, MouseState};
 +use sdl3::sys::touch::{SDL_MOUSE_TOUCHID, SDL_TOUCH_MOUSEID};
  use sdl3::video::{Display, GLContext, GLProfile, SwapInterval, Window, WindowPos};
  use sdl3::{EventPump, GamepadSubsystem, Sdl, VideoSubsystem};
 
-@@ -1941,6 +1942,7 @@
+@@ -2542,6 +2543,7 @@
              Event::MouseMotion {
                  timestamp,
                  window_id,
@@ -17,7 +16,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  mousestate,
                  x,
                  y,
-@@ -1948,27 +1950,29 @@
+@@ -2549,27 +2551,29 @@
                  yrel,
                  ..
              } if self.is_our_window(window_id) => {
@@ -50,7 +49,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
              }
              Event::MouseWheel {
                  timestamp,
-@@ -1996,6 +2000,7 @@
+@@ -2597,6 +2601,7 @@
              }
              Event::FingerDown {
                  timestamp,
@@ -58,7 +57,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  finger_id,
                  x,
                  y,
-@@ -2004,7 +2009,7 @@
+@@ -2605,7 +2610,7 @@
                  pressure,
                  window_id,
                  ..
@@ -67,7 +66,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  self.dispatch_touch(
                      timestamp,
                      finger_id,
-@@ -2018,6 +2023,7 @@
+@@ -2619,6 +2624,7 @@
              }
              Event::FingerMotion {
                  timestamp,
@@ -75,7 +74,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  finger_id,
                  x,
                  y,
-@@ -2026,7 +2032,7 @@
+@@ -2627,7 +2633,7 @@
                  pressure,
                  window_id,
                  ..
@@ -84,7 +83,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  self.dispatch_touch(
                      timestamp,
                      finger_id,
-@@ -2040,6 +2046,7 @@
+@@ -2641,6 +2647,7 @@
              }
              Event::FingerUp {
                  timestamp,
@@ -92,7 +91,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  finger_id,
                  x,
                  y,
-@@ -2048,11 +2055,12 @@
+@@ -2649,11 +2656,12 @@
                  pressure,
                  window_id,
                  ..
@@ -106,7 +105,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  finger_id,
                  x,
                  y,
-@@ -2061,7 +2069,7 @@
+@@ -2662,7 +2670,7 @@
                  pressure,
                  window_id,
                  ..
@@ -115,7 +114,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
                  self.dispatch_touch(
                      timestamp,
                      finger_id,
-@@ -2170,6 +2178,7 @@
+@@ -2771,6 +2779,7 @@
          x: f32,
          y: f32,
          pressed: bool,
@@ -123,7 +122,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
      ) {
          let button = translate_sdl_mouse_button(mouse_button);
          let buttons = if pressed {
-@@ -2194,6 +2203,7 @@
+@@ -2795,6 +2804,7 @@
              timestamp,
          );
          data.button = button.button;
@@ -131,7 +130,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
          data.pressure = if pressed { 0.5 } else { 0.0 };
          for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
              if pressed {
-@@ -2204,6 +2214,7 @@
+@@ -2805,6 +2815,7 @@
          }
      }
 
@@ -139,7 +138,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
      fn dispatch_mouse_motion(
          &self,
          timestamp: u64,
-@@ -2212,11 +2223,12 @@
+@@ -2813,11 +2824,12 @@
          y: f32,
          x_relative: f32,
          y_relative: f32,
@@ -153,7 +152,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
              x,
              y,
              x_relative,
-@@ -2225,6 +2237,7 @@
+@@ -2826,6 +2838,7 @@
              *self.state.modifiers.lock().unwrap(),
              timestamp,
          );

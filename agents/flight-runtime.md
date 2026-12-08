@@ -2,13 +2,17 @@
 
 ## Current Flight-hx pin
 
-The installed-archive harness requires a clean checkout of Flight-hx
-`b3a8d979db12cfc592d23488f2b74899c5e3ede9` (0.6.0), which locks the Flight
-TypeScript and Rust producer at `6a8cec10890408e9b494b6c53bd2471a6b0433a0`.
+The source patch gate requires Flight-hx
+`29aeb0986bf9c4044cdd462db8a0236a17290427` (0.6.0) and its locked Flight producer
+`db412ead93855ca480d4a5ee507643d300872d75`. The
+[source register](../test/harness/vendored-sources.json) records both archive
+hashes and Git trees. The generated native externs contain 26,678 HashLink
+bindings and 26,740 C++ bindings, up from 5,691 and 10,394 respectively.
+
 Prepare the checkout with `npm ci` and `npm run rehydrate`. Package the stock
-externs with `npm run package:haxelib -- --externs-only`. The extern ZIP
-SHA-256 is `4cf9c12ff13bda2b14be64a4033962d2f3f2aeefb291153e78b84156df2b3c30`. The
-[installed-archive harness recipe](#reproduce) uses that stock profile.
+externs with `npm run package:haxelib -- --externs-only`. The prior pin's
+[installed-archive results](#reproduce) used the stock extern ZIP with SHA-256
+`4cf9c12ff13bda2b14be64a4033962d2f3f2aeefb291153e78b84156df2b3c30`.
 
 Build the stock Linux x86-64 development runtime with Rust 1.96.0 and the
 target HashLink SDK. Fetch Cargo dependencies with the producer lock before

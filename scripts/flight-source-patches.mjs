@@ -1,11 +1,10 @@
-export const flightHxCommit = 'b3a8d979db12cfc592d23488f2b74899c5e3ede9';
-export const flightSourceCommit = '6a8cec10890408e9b494b6c53bd2471a6b0433a0';
+export const flightHxCommit = '29aeb0986bf9c4044cdd462db8a0236a17290427';
+export const flightSourceCommit = 'db412ead93855ca480d4a5ee507643d300872d75';
 export const webSourcePatches = [
   ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
   ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
   ['packages/render/src/renderProxyAdapter.ts', 'scripts/flight-render-proxy-kind-web.patch'],
   ['packages/render/src/enableColorAdjustments.ts', 'scripts/flight-color-web.patch'],
-  ['packages/scene2d-gl/src/glCache.ts', 'scripts/flight-cache-stencil-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
   ['packages/scene2d-gl/src/glNode2D.ts', 'scripts/flight-render-pass-cleanup-web.patch'],
   ['packages/scene2d-gl/src/glColorAdjustmentMaterialFeature.ts', 'scripts/flight-solid-mesh-web.patch'],
@@ -53,7 +52,6 @@ export const nativeOverlayPatches = [
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',
   'native/desktop-window/sdl-close-requests.patch',
-  'native/desktop-window/winit-surface-alpha.patch',
   'native/desktop-window/winit-reuse-event-loop.patch',
   'native/desktop-window/multiple-native-windows.patch',
 ];

@@ -1,4 +1,3 @@
-diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl/src/gl_cache.rs
 --- a/crates/flight-scene2d-gl/src/gl_cache.rs
 +++ b/crates/flight-scene2d-gl/src/gl_cache.rs
 @@ -9,7 +9,7 @@
@@ -7,10 +6,10 @@ diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl
  use flight_render::{
 -    NodeRenderer, RenderCache, RenderCacheRefreshOptions, RenderProxies2D, RenderProxy2D,
 +    BatchFormat, NodeRenderer, RenderCache, RenderCacheRefreshOptions, RenderProxies2D, RenderProxy2D,
-     RenderTargetDescriptor, RenderTargetPadding, RenderTargetSize, compute_render_cache_transform,
-     compute_render_target_size, compute_scene_2d_render_target_transform, get_render_proxy_cache,
-     noop_renderer_data, prepare_scene_2d_render, register_render_cache_node_renderer,
-@@ -17,18 +17,23 @@
+     RenderTargetDepth, RenderTargetDescriptor, RenderTargetPadding, RenderTargetSize,
+     compute_render_cache_transform, compute_render_target_size,
+     compute_scene_2d_render_target_transform, get_render_proxy_cache, noop_renderer_data,
+@@ -18,18 +18,23 @@
  use flight_render_gl::{
      GlRenderState, GlRenderStateOptions, GlTextureRenderTarget, begin_gl_render_pass,
      create_gl_render_state, create_gl_texture_render_target, destroy_gl_texture_render_target,
@@ -38,7 +37,7 @@ diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl
      create_data: noop_renderer_data::<GlRenderState>,
      destroy_data: None,
      is_dirty: None,
-@@ -63,22 +68,45 @@
+@@ -64,22 +69,45 @@
      let Some(target) = get_gl_render_cache_target(state, &cache.read().unwrap()) else {
          return;
      };
@@ -46,24 +45,17 @@ diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl
 -    // cached result draws ahead of geometry submitted earlier in the walk.
 -    flush_gl_quad_batch_writer(state);
 -    let Some(pass) = get_gl_current_render_pass(state) else {
--        return;
--    };
++    let target = target.borrow();
++    let Some(material_renderer) = resolve_gl_quad_material_renderer(state, None) else {
+         return;
+     };
 -    // The proxy transform already carries the cache placement transform (folded in by the adapter),
 -    // so the target composites with an identity offset.
 -    let identity = create_matrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
 -    let _ = draw_gl_texture_render_target_result(
-+    let target = target.borrow();
-+    let Some(material_renderer) = resolve_gl_quad_material_renderer(state, None) else {
-+        return;
-+    };
 +    ensure_gl_quad_batch_shader(state);
 +    let instance = prepare_gl_quad_batch_write(
-         state,
--        &pass,
--        render_proxy,
--        &target.borrow(),
--        &identity,
--    );
++        state,
 +        target.texture,
 +        false,
 +        None,
@@ -91,10 +83,14 @@ diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl
 +    );
 +    pack_gl_quad_batch_material_instance(state, None, instance);
 +    record_gl_quad_batch_color_scale_bias(
-+        state,
+         state,
+-        &pass,
+-        render_proxy,
+-        &target.borrow(),
+-        &identity,
 +        get_gl_render_proxy_color_adjustment(render_proxy).as_ref(),
 +        instance,
-+    );
+     );
 +    state.gl_runtime.borrow_mut().quad_batch_writer_count += 1;
  }
 
