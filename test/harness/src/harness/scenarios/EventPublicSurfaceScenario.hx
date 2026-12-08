@@ -48,8 +48,7 @@ import openfl.utils.ByteArray;
 private typedef EventInput =
 {
 	var name:String;
-	var clazz:Class<Dynamic>;
-	var args:Array<Dynamic>;
+	var create:Void->Event;
 	var fields:Array<String>;
 }
 
@@ -166,57 +165,57 @@ class EventPublicSurfaceScenario
 	private static function defaultInputs():Array<EventInput>
 	{
 		return [
-			entry("event", Event, ["default"], []),
-			entry("accelerometer", AccelerometerEvent, ["default"], ["timestamp", "accelerationX", "accelerationY", "accelerationZ"]),
-			entry("activity", ActivityEvent, ["default"], ["activating"]),
-			entry("asyncError", AsyncErrorEvent, ["default"], ["text", "error", "errorID"]),
-			entry("contextMenu", ContextMenuEvent, ["default"], ["mouseTarget", "contextMenuOwner", "isMouseTargetInaccessible"]),
-			entry("dnsResolver", DNSResolverEvent, ["default"], ["host", "resourceRecords"]),
-			entry("data", DataEvent, ["default"], ["data"]),
-			entry("datagram", DatagramSocketDataEvent, ["default"], ["srcAddress", "srcPort", "dstAddress", "dstPort", "data"]),
-			entry("deviceRotation", DeviceRotationEvent, ["default"], ["timestamp", "roll", "pitch", "yaw", "quaternion"]),
-			entry("error", ErrorEvent, ["default"], ["text", "errorID"]),
-			entry("fileList", FileListEvent, ["default", []], ["files"]),
-			entry("focus", FocusEvent, ["default"], ["relatedObject", "shiftKey", "keyCode", "isRelatedObjectInaccessible"]),
-			entry("fullScreen", FullScreenEvent, ["default"], ["fullScreen", "interactive", "activating"]),
-			entry("gameInput", GameInputEvent, ["default"], ["device"]),
-			entry("geolocation", GeolocationEvent, ["default"], [
+			entry("event", () -> new Event("default"), []),
+			entry("accelerometer", () -> new AccelerometerEvent("default"), ["timestamp", "accelerationX", "accelerationY", "accelerationZ"]),
+			entry("activity", () -> new ActivityEvent("default"), ["activating"]),
+			entry("asyncError", () -> new AsyncErrorEvent("default"), ["text", "error", "errorID"]),
+			entry("contextMenu", () -> new ContextMenuEvent("default"), ["mouseTarget", "contextMenuOwner", "isMouseTargetInaccessible"]),
+			entry("dnsResolver", () -> new DNSResolverEvent("default"), ["host", "resourceRecords"]),
+			entry("data", () -> new DataEvent("default"), ["data"]),
+			entry("datagram", () -> new DatagramSocketDataEvent("default"), ["srcAddress", "srcPort", "dstAddress", "dstPort", "data"]),
+			entry("deviceRotation", () -> new DeviceRotationEvent("default"), ["timestamp", "roll", "pitch", "yaw", "quaternion"]),
+			entry("error", () -> new ErrorEvent("default"), ["text", "errorID"]),
+			entry("fileList", () -> new FileListEvent("default", []), ["files"]),
+			entry("focus", () -> new FocusEvent("default"), ["relatedObject", "shiftKey", "keyCode", "isRelatedObjectInaccessible"]),
+			entry("fullScreen", () -> new FullScreenEvent("default"), ["fullScreen", "interactive", "activating"]),
+			entry("gameInput", () -> new GameInputEvent("default"), ["device"]),
+			entry("geolocation", () -> new GeolocationEvent("default"), [
 				"latitude", "longitude", "altitude", "horizontalAccuracy", "verticalAccuracy", "speed", "heading", "timestamp"
 			]),
-			entry("httpStatus", HTTPStatusEvent, ["default"], ["status", "redirected", "responseURL", "responseHeaders"]),
-			entry("ioError", IOErrorEvent, ["default"], ["text", "errorID"]),
-			entry("invoke", InvokeEvent, ["default", false, false, null, []], ["currentDirectory", "arguments", "reason"]),
-			entry("keyboard", KeyboardEvent, ["default"], [
+			entry("httpStatus", () -> new HTTPStatusEvent("default"), ["status", "redirected", "responseURL", "responseHeaders"]),
+			entry("ioError", () -> new IOErrorEvent("default"), ["text", "errorID"]),
+			entry("invoke", () -> new InvokeEvent("default", false, false, null, []), ["currentDirectory", "arguments", "reason"]),
+			entry("keyboard", () -> new KeyboardEvent("default"), [
 				"charCode", "keyCode", "keyLocation", "ctrlKey", "altKey", "shiftKey", "controlKey", "commandKey"
 			]),
-			entry("mouse", MouseEvent, ["default"], [
+			entry("mouse", () -> new MouseEvent("default"), [
 				"localX", "localY", "relatedObject", "ctrlKey", "altKey", "shiftKey", "buttonDown", "delta",
 				"commandKey", "controlKey", "clickCount", "isRelatedObjectInaccessible"
 			]),
-			entry("nativeProcessExit", NativeProcessExitEvent, ["default"], ["exitCode"]),
-			entry("nativeWindowBounds", NativeWindowBoundsEvent, ["default"], ["beforeBounds", "afterBounds"]),
-			entry("nativeWindowDisplayState", NativeWindowDisplayStateEvent, ["default"], ["beforeDisplayState", "afterDisplayState"]),
-			entry("netStatus", NetStatusEvent, ["default"], ["info"]),
-			entry("outputProgress", OutputProgressEvent, ["default"], ["bytesPending", "bytesTotal"]),
-			entry("permission", PermissionEvent, ["default"], ["status"]),
-			entry("progress", ProgressEvent, ["default"], ["bytesLoaded", "bytesTotal"]),
-			entry("render", RenderEvent, ["default"], ["objectMatrix", "objectColorTransform", "renderer"]),
-			entry("sampleData", SampleDataEvent, ["default"], ["data", "position"]),
-			entry("screenMouse", ScreenMouseEvent, ["default"], [
+			entry("nativeProcessExit", () -> new NativeProcessExitEvent("default"), ["exitCode"]),
+			entry("nativeWindowBounds", () -> new NativeWindowBoundsEvent("default"), ["beforeBounds", "afterBounds"]),
+			entry("nativeWindowDisplayState", () -> new NativeWindowDisplayStateEvent("default"), ["beforeDisplayState", "afterDisplayState"]),
+			entry("netStatus", () -> new NetStatusEvent("default"), ["info"]),
+			entry("outputProgress", () -> new OutputProgressEvent("default"), ["bytesPending", "bytesTotal"]),
+			entry("permission", () -> new PermissionEvent("default"), ["status"]),
+			entry("progress", () -> new ProgressEvent("default"), ["bytesLoaded", "bytesTotal"]),
+			entry("render", () -> new RenderEvent("default"), ["objectMatrix", "objectColorTransform", "renderer"]),
+			entry("sampleData", () -> new SampleDataEvent("default"), ["data", "position"]),
+			entry("screenMouse", () -> new ScreenMouseEvent("default"), [
 				"screenX", "screenY", "ctrlKey", "altKey", "shiftKey", "buttonDown", "commandKey", "controlKey"
 			]),
-			entry("securityError", SecurityErrorEvent, ["default"], ["text", "errorID"]),
-			entry("serverSocket", ServerSocketConnectEvent, ["default"], ["socket"]),
-			entry("stageOrientation", StageOrientationEvent, ["default"], ["beforeOrientation", "afterOrientation"]),
-			entry("text", TextEvent, ["default"], ["text"]),
-			entry("timer", TimerEvent, ["default"], []),
-			entry("touch", TouchEvent, ["default"], [
+			entry("securityError", () -> new SecurityErrorEvent("default"), ["text", "errorID"]),
+			entry("serverSocket", () -> new ServerSocketConnectEvent("default"), ["socket"]),
+			entry("stageOrientation", () -> new StageOrientationEvent("default"), ["beforeOrientation", "afterOrientation"]),
+			entry("text", () -> new TextEvent("default"), ["text"]),
+			entry("timer", () -> new TimerEvent("default"), []),
+			entry("touch", () -> new TouchEvent("default"), [
 				"touchPointID", "isPrimaryTouchPoint", "localX", "localY", "sizeX", "sizeY", "pressure",
 				"relatedObject", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey", "timestamp",
 				"touchIntent", "samples", "isTouchPointCanceled"
 			]),
-			entry("uncaughtError", UncaughtErrorEvent, ["default"], ["error"]),
-			entry("videoTexture", VideoTextureEvent, ["default"], ["status", "colorSpace"])
+			entry("uncaughtError", () -> new UncaughtErrorEvent("default"), ["error"]),
+			entry("videoTexture", () -> new VideoTextureEvent("default"), ["status", "colorSpace"])
 		];
 	}
 
@@ -225,7 +224,7 @@ class EventPublicSurfaceScenario
 		var result:Dynamic = {};
 		for (input in defaultInputs())
 		{
-			var event:Event = cast Type.createInstance(input.clazz, input.args);
+			var event = input.create();
 			var fields:Dynamic = {};
 			for (field in input.fields) Reflect.setField(fields, field, value(Reflect.field(event, field)));
 			Reflect.setField(result, input.name, {
@@ -267,7 +266,7 @@ class EventPublicSurfaceScenario
 		var result:Dynamic = {};
 		for (input in defaultInputs())
 		{
-			var event:Event = cast Type.createInstance(input.clazz, input.args);
+			var event = input.create();
 			Reflect.setField(result, input.name, event.toString());
 		}
 		var formatted = new DataEvent("quoted", true, true, "some text");
@@ -350,9 +349,9 @@ class EventPublicSurfaceScenario
 		];
 	}
 
-	private static function entry(name:String, clazz:Class<Dynamic>, args:Array<Dynamic>, fields:Array<String>):EventInput
+	private static function entry(name:String, create:Void->Event, fields:Array<String>):EventInput
 	{
-		return {name: name, clazz: clazz, args: args, fields: fields};
+		return {name: name, create: create, fields: fields};
 	}
 
 	private static function value(input:Dynamic):Dynamic
@@ -370,6 +369,7 @@ class EventPublicSurfaceScenario
 			var rectangle:Rectangle = cast input;
 			return {kind: "Rectangle", x: rectangle.x, y: rectangle.y, width: rectangle.width, height: rectangle.height};
 		}
-		return {kind: Type.getClassName(Type.getClass(input))};
+		var type = Type.getClass(input);
+		return {kind: type == null ? null : Type.getClassName(type)};
 	}
 }

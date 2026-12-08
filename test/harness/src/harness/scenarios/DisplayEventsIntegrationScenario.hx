@@ -10,7 +10,7 @@ import openfl.events.FocusEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
 import openfl.geom.Point;
-#if lime
+#if (lime && !lime_flight && !openfl_flight_native_host)
 import lime.ui.KeyModifier;
 #end
 
@@ -291,8 +291,10 @@ class DisplayEventsIntegrationScenario
 		stage.addEventListener(KeyboardEvent.KEY_DOWN, function(_:Event):Void log.push("stage-second"), true);
 		parent.addEventListener(KeyboardEvent.KEY_DOWN, function(_:Event):Void log.push("parent"), true);
 		target.addEventListener(KeyboardEvent.KEY_DOWN, function(_:Event):Void log.push("target"));
-		#if (harness_compare && lime)
+		#if (harness_compare && lime && !lime_flight && !openfl_flight_native_host)
 		@:privateAccess stage.__dispatchKeyboardEvent(KeyboardEvent.KEY_DOWN, cast 65, KeyModifier.NONE);
+		#elseif (harness_compare && openfl_flight_native_host)
+		@:privateAccess stage.__dispatchKey(KeyboardEvent.KEY_DOWN, 97, 65, openfl.ui.KeyLocation.STANDARD, false, false, false, false);
 		#else
 		@:privateAccess stage.__dispatchStack(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, true), [stage, parent, target]);
 		#end

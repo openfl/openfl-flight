@@ -214,6 +214,16 @@
       "fixture.locks.capsLockIsBool": {
         "interp": false,
         "reference": true
+      },
+      "fixture.locks.numLockIsBool": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "events/public-surface": {
+      "fixture.strings.nativeProcessExit": {
+        "interp": "[NativeProcessExitEvent type=\"default\" bubbles=false cancelable=false exitCode=nan]",
+        "reference": "[NativeProcessExitEvent type=\"default\" bubbles=false cancelable=false exitCode=NaN]"
       }
     },
     "utils/byte-array": {
