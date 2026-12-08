@@ -17,7 +17,7 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
    Indexed npm ByteArray access restored Starling's vertex alpha. The
    optional Chromium exercise matches 140 of 140 background samples and
    passes every button texture, caption and driver label check. Mouse and
-   touch each open, render, and return from 11 of the 12 scenes. The Stage
+   touch each open, render, and return from all 12 scenes. The Stage
    routes browser contacts and emits compatible mouse events for the
    primary contact. The Back probe clicks above Starling's gesture margin.
    Chromium touch emulation reports one touch point. OpenFL reports
@@ -25,9 +25,9 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
    `inputMode=touchPoint`. The scene walk covers touch-driven browser
    input through the compatible primary mouse sequence.
 
-   | Owner | Observed failure |
-   | --- | --- |
-   | integration | Sprite 3D now resolves `Tween.fromPool` after the Royale overlay gives implicit namespaces the compiler-resolved URI. The Chromium scene walk still stops at `Invalid property: rotationX` for mouse and touch. `Juggler.tween` calls JavaScript `hasOwnProperty` on the target, and Royale emits the `rotationX` accessor on the prototype. |
+   The Royale bridge resolves public AS3 accessors emitted on class
+   prototypes. Sprite 3D renders and returns to the menu on both input
+   routes, including the `rotationX` tween.
 
    The pinned menu captions use Verdana. The TextFields scene exercises
    Desyrel. Its capital-I matches the atlas when the exercise compares
