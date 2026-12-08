@@ -22,7 +22,20 @@ class Main {
 	private static function compare():Void {
 		var failures = 0;
 
-		for (scenario in Scenarios.all()) {
+		var scenarios = Scenarios.all();
+		#if sys
+		var args = Sys.args();
+		if (args[0] == "--scenario") {
+			scenarios = scenarios.filter(scenario -> scenario.name == args[1]);
+			if (scenarios.length == 0) {
+				Host.println('Unknown compiled scenario: ${args[1]}');
+				Host.exit(2);
+				return;
+			}
+		}
+		#end
+
+		for (scenario in scenarios) {
 			try {
 				var expected = FixtureStore.read(scenario.name);
 				var actual = scenario.run();
@@ -40,7 +53,7 @@ class Main {
 			return;
 		}
 
-		Host.println('All ${Scenarios.all().length} scenario(s) passed');
+		Host.println('All ${scenarios.length} scenario(s) passed');
 		#if harness_browser_esm
 		Host.exit(0);
 		#end

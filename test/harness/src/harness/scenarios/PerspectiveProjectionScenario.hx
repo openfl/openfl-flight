@@ -2,7 +2,6 @@ package harness.scenarios;
 
 import openfl.Lib;
 import openfl.display.Stage;
-import openfl.display.Window;
 import openfl.geom.Matrix3D;
 import openfl.geom.PerspectiveProjection;
 import openfl.geom.Point;
@@ -10,17 +9,8 @@ import openfl.geom.Point;
 class PerspectiveProjectionScenario {
 	public static function run():Dynamic {
 		if (Lib.current.stage == null) {
-			var window:Dynamic = Type.createEmptyInstance(Window);
-			#if harness_capture
-			Reflect.setField(window, "__width", 0);
-			Reflect.setField(window, "__height", 0);
-			Reflect.setField(window, "__scale", 1);
-			#else
-			window.width = 0;
-			window.height = 0;
-			window.scale = 1;
-			#end
-			new Stage(cast window, 0).addChild(Lib.current);
+			var window = ScenarioWindow.create(0, 0, 1);
+			new Stage(window, 0).addChild(Lib.current);
 		}
 		var pp = new PerspectiveProjection();
 		pp.focalLength = 250;

@@ -8,7 +8,6 @@ import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.display.Stage;
 import openfl.display.StageScaleMode;
-import openfl.display.Window;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.events.FocusEvent;
@@ -680,19 +679,8 @@ class EventAdvancedScenario
 
 	private static function createStage():Stage
 	{
-		var window:Dynamic = Type.createEmptyInstance(Window);
-		#if harness_capture
-		Reflect.setField(window, "__width", 320);
-		Reflect.setField(window, "__height", 240);
-		Reflect.setField(window, "__scale", 1.0);
-		Reflect.setField(window, "__fullscreen", false);
-		#else
-		window.width = 320;
-		window.height = 240;
-		window.scale = 1.0;
-		window.fullscreen = false;
-		#end
-		var stage = new Stage(cast window, 0xFFFFFF);
+		var window = ScenarioWindow.create(320, 240, 1.0);
+		var stage = new Stage(window, 0xFFFFFF);
 		if (Lib.current != null && Lib.current.parent == stage) stage.removeChild(Lib.current);
 		return stage;
 	}

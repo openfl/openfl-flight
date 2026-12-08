@@ -125,19 +125,8 @@ class StageScenario {
 	}
 
 	private static function createStage(width:Int, height:Int, color:Int):Stage {
-		var window:Dynamic = Type.createEmptyInstance(Window);
-		#if harness_capture
-		Reflect.setField(window, "__width", width);
-		Reflect.setField(window, "__height", height);
-		Reflect.setField(window, "__scale", 1.5);
-		Reflect.setField(window, "__fullscreen", false);
-		#else
-		window.width = width;
-		window.height = height;
-		window.scale = 1.5;
-		window.fullscreen = false;
-		#end
-		return new Stage(cast window, color);
+		var window = ScenarioWindow.create(width, height, 1.5);
+		return new Stage(window, color);
 	}
 
 	public static function runLayout():Dynamic {

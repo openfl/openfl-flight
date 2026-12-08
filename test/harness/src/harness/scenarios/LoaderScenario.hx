@@ -7,7 +7,6 @@ import openfl.display.IDisplayObjectLoader;
 import openfl.display.Loader;
 import openfl.display.LoaderInfo;
 import openfl.display.Stage;
-import openfl.display.Window;
 import openfl.errors.Error;
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
@@ -170,19 +169,8 @@ class LoaderScenario {
 
 	private static function createRootStage():Stage
 	{
-		var window:Dynamic = Type.createEmptyInstance(Window);
-		#if harness_capture
-		Reflect.setField(window, "__width", 1);
-		Reflect.setField(window, "__height", 1);
-		Reflect.setField(window, "__scale", 1);
-		Reflect.setField(window, "__fullscreen", false);
-		#else
-		window.width = 1;
-		window.height = 1;
-		window.scale = 1;
-		window.fullscreen = false;
-		#end
-		return new Stage(cast window, 0);
+		var window = ScenarioWindow.create(1, 1, 1);
+		return new Stage(window, 0);
 	}
 }
 

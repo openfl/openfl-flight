@@ -3,7 +3,6 @@ package harness.scenarios;
 import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.display.Stage;
-import openfl.display.Window;
 import openfl.events.Event;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -118,19 +117,8 @@ class DisplayCompositionScenario {
 	}
 
 	private static function createStage(width:Int, height:Int):Stage {
-		var window:Dynamic = Type.createEmptyInstance(Window);
-		#if harness_capture
-		Reflect.setField(window, "__width", width);
-		Reflect.setField(window, "__height", height);
-		Reflect.setField(window, "__scale", 1);
-		Reflect.setField(window, "__fullscreen", false);
-		#else
-		window.width = width;
-		window.height = height;
-		window.scale = 1;
-		window.fullscreen = false;
-		#end
-		return new Stage(cast window, 0xFFFFFF);
+		var window = ScenarioWindow.create(width, height, 1);
+		return new Stage(window, 0xFFFFFF);
 	}
 
 	private static function point(value:Point):Dynamic {

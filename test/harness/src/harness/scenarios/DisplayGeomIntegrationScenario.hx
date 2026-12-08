@@ -3,7 +3,6 @@ package harness.scenarios;
 import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.display.Stage;
-import openfl.display.Window;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -152,19 +151,8 @@ class DisplayGeomIntegrationScenario
 
 	private static function createStage(width:Int, height:Int):Stage
 	{
-		var window:Dynamic = Type.createEmptyInstance(Window);
-		#if harness_capture
-		Reflect.setField(window, "__width", width);
-		Reflect.setField(window, "__height", height);
-		Reflect.setField(window, "__scale", 1.0);
-		Reflect.setField(window, "__fullscreen", false);
-		#else
-		window.width = width;
-		window.height = height;
-		window.scale = 1.0;
-		window.fullscreen = false;
-		#end
-		var stage = new Stage(cast window, 0);
+		var window = ScenarioWindow.create(width, height, 1.0);
+		var stage = new Stage(window, 0);
 		if (Lib.current != null && Lib.current.parent == stage) stage.removeChild(Lib.current);
 		return stage;
 	}
