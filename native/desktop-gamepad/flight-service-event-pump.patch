@@ -1,0 +1,80 @@
+diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-sdl/src/native_gamepad.rs
+--- a/crates/flight-host-sdl/src/native_gamepad.rs
++++ b/crates/flight-host-sdl/src/native_gamepad.rs
+@@ -5,6 +5,7 @@
+ // flight-lint: allow-file(contract-vocabulary, f64, hidden-state) SDL is a private native input implementation detail, while Flight input records carry f64 timestamps
+ 
+ use std::collections::BTreeMap;
++use std::mem::MaybeUninit;
+ 
+ use flight_input::{
+     GamepadAxisKind, GamepadButtonKind, GamepadMapping, InputGamepadAxisData,
+@@ -13,7 +14,11 @@
+ use sdl3::event::Event;
+ use sdl3::gamepad::{Axis, Button, Gamepad};
+ use sdl3::joystick::JoystickId;
+-use sdl3::{EventPump, GamepadSubsystem, Sdl};
++use sdl3::sys::events::{
++    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED, SDL_Event,
++    SDL_GETEVENT, SDL_PeepEvents, SDL_PumpEvents,
++};
++use sdl3::{EventSubsystem, GamepadSubsystem, Sdl};
+ 
+ const TRIGGER_PRESS_THRESHOLD: f32 = 0.5;
+ 
+@@ -37,7 +42,7 @@
+ /// no SDL window or video subsystem is involved.
+ pub(crate) struct NativeGamepadBackend {
+     subsystem: GamepadSubsystem,
+-    event_pump: EventPump,
++    _events: EventSubsystem,
+     gamepads: BTreeMap<JoystickId, Gamepad>,
+     ids: GamepadIds,
+     connected: BTreeMap<i32, InputGamepadConnectData>,
+@@ -47,10 +52,10 @@
+ impl NativeGamepadBackend {
+     pub(crate) fn new(sdl: &Sdl) -> Result<Self, String> {
+         let subsystem = sdl.gamepad().map_err(|error| error.to_string())?;
+-        let event_pump = sdl.event_pump().map_err(|error| error.to_string())?;
++        let events = sdl.event().map_err(|error| error.to_string())?;
+         let mut backend = Self {
+             subsystem,
+-            event_pump,
++            _events: events,
+             gamepads: BTreeMap::new(),
+             ids: GamepadIds::default(),
+             connected: BTreeMap::new(),
+@@ -71,9 +76,31 @@
+     }
+ 
+     pub(crate) fn poll(&mut self) -> Result<Vec<NativeGamepadEvent>, String> {
+-        let native_events: Vec<Event> = self.event_pump.poll_iter().collect();
++        // The service owner and the window host can coexist on the SDL thread.
++        // Pump without claiming the singleton EventPump and leave window events queued.
++        // SAFETY: The service owner only calls this on its SDL creator thread.
++        unsafe { SDL_PumpEvents() };
+         let mut events = Vec::new();
+-        for event in native_events {
++        loop {
++            let mut raw = MaybeUninit::<SDL_Event>::uninit();
++            // SAFETY: SDL receives space for one event and initializes it on success.
++            let count = unsafe {
++                SDL_PeepEvents(
++                    raw.as_mut_ptr(),
++                    1,
++                    SDL_GETEVENT,
++                    SDL_EVENT_GAMEPAD_AXIS_MOTION.into(),
++                    SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED.into(),
++                )
++            };
++            if count < 0 {
++                return Err(sdl3::get_error().to_string());
++            }
++            if count == 0 {
++                break;
++            }
++            // SAFETY: SDL returned one initialized event from the gamepad range.
++            let event = Event::from_ll(unsafe { raw.assume_init() });
+             match event {
+                 Event::GamepadAdded { which, .. } => {
+                     if let Some(data) = self.open(which)? {

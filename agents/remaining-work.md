@@ -195,8 +195,11 @@ In order of priority after the Starling and HaxeFlixel gates:
 ## Follow-up after the Flight re-pin
 
 Flight-hx 29aeb098 adds native surfaces that can replace parts of OpenFL's
-local desktop bindings. Verify each replacement before removing the existing
-provider.
+local desktop bindings. The generated desktop SDK confirms the SDL GL frame
+seam is present through `flight.HostSdl` with shared `GlRenderState` and
+`GlRenderPass` types. OpenFL's native Stage3D state bridge still needs a
+separate parity check. Each integration below needs runtime parity before
+its existing provider can retire.
 
 | Owner | Candidate | Verify before removing local code |
 | --- | --- | --- |
