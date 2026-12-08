@@ -1,7 +1,10 @@
 package harness.scenarios;
 
 #if harness_compare
-#if (js && flight_esm)
+import flighthost.GamepadHost.GamepadInputEvent;
+#if openfl_flight_desktop_gamepad
+import flighthost.GamepadHost;
+#elseif (js && flight_esm)
 import flight.esm.Signals as FlightSignals;
 #else
 import flight.Signals as FlightSignals;
@@ -18,12 +21,26 @@ class GameInputScenario
 {
 	public static function run():Dynamic
 	{
-		#if harness_compare
-		var manager = @:privateAccess GameInput.__flightInputManager;
-		var hostAttachedBeforeInstance = manager != null;
+		#if (harness_compare && openfl_flight_desktop_gamepad)
+		final release = GamepadHost.events.subscribe(@:privateAccess GameInput.__onHostGamepad);
+		var result:Dynamic;
+		try result = exercise(release != null) catch (error:Dynamic)
+		{
+			for (id in [2, 5, 9]) @:privateAccess GamepadHost.disconnect(id);
+			release();
+			throw error;
+		}
+		release();
+		return result;
+		#elseif harness_compare
+		return exercise(@:privateAccess GameInput.__flightInputManager != null);
 		#else
-		var hostAttachedBeforeInstance = true;
+		return exercise(true);
 		#end
+	}
+
+	private static function exercise(hostAttachedBeforeInstance:Bool):Dynamic
+	{
 		var input = new GameInput();
 		var addedCount = 0;
 		var removedCount = 0;
@@ -48,11 +65,7 @@ class GameInputScenario
 		};
 
 		#if harness_compare
-		FlightSignals.emitSignal(manager.onGamepadConnect, {
-			gamepad: 2,
-			id: "Harness Gamepad",
-			mapping: "standard"
-		});
+		dispatch(Connect({id: 2, name: "Harness Gamepad", guid: null}));
 		var device = GameInput.getDeviceAt(0);
 		#else
 		var device = @:privateAccess new GameInputDevice("2", "Harness Gamepad");
@@ -62,11 +75,7 @@ class GameInputScenario
 		#end
 
 		#if harness_compare
-		FlightSignals.emitSignal(manager.onGamepadConnect, {
-			gamepad: 5,
-			id: "Second Gamepad",
-			mapping: "standard"
-		});
+		dispatch(Connect({id: 5, name: "Second Gamepad", guid: null}));
 		var secondDevice = GameInput.getDeviceAt(1);
 		#else
 		var secondDevice = @:privateAccess new GameInputDevice("5", "Second Gamepad");
@@ -91,9 +100,9 @@ class GameInputScenario
 		});
 
 		#if harness_compare
-		FlightSignals.emitSignal(manager.onGamepadAxisMove, {axis: 0, gamepad: 2, timeStamp: 10, value: 0.5});
-		FlightSignals.emitSignal(manager.onGamepadButtonDown, {button: 0, gamepad: 2, timeStamp: 11, value: 0.25});
-		FlightSignals.emitSignal(manager.onGamepadButtonUp, {button: 0, gamepad: 2, timeStamp: 12, value: 0.75});
+		dispatch(Axis(2, 0, 0.5), 10);
+		dispatch(Button(2, 0, true), 11);
+		dispatch(Button(2, 0, false), 12);
 		#else
 		@:privateAccess axis.value = 0.5;
 		axis.dispatchEvent(new Event(Event.CHANGE));
@@ -123,11 +132,7 @@ class GameInputScenario
 		});
 
 		#if harness_compare
-		FlightSignals.emitSignal(manager.onGamepadDisconnect, {
-			gamepad: 2,
-			id: "Harness Gamepad",
-			mapping: "standard"
-		});
+		dispatch(Disconnect(2));
 		#else
 		@:privateAccess GameInput.__deviceList.remove(device);
 		@:privateAccess GameInput.numDevices = 1;
@@ -140,11 +145,7 @@ class GameInputScenario
 		};
 
 		#if harness_compare
-		FlightSignals.emitSignal(manager.onGamepadDisconnect, {
-			gamepad: 5,
-			id: "Second Gamepad",
-			mapping: "standard"
-		});
+		dispatch(Disconnect(5));
 		#else
 		@:privateAccess GameInput.__deviceList.remove(secondDevice);
 		@:privateAccess GameInput.numDevices = 0;
@@ -158,12 +159,12 @@ class GameInputScenario
 		var regularReplayedAddedCount = replayedAddedCount;
 
 		#if harness_compare
-		FlightSignals.emitSignal(manager.onGamepadAxisMove, {axis: 2, gamepad: 9, timeStamp: 20, value: 0.4});
+		dispatch(Axis(9, 2, 0.4), 20);
 		var unknownDevice = GameInput.getDeviceAt(0);
 		var unknownAddedAfterAxis = addedCount - regularAddedCount;
-		FlightSignals.emitSignal(manager.onGamepadConnect, {gamepad: 9, id: "Late Gamepad", mapping: "standard"});
+		dispatch(Connect({id: 9, name: "Late Gamepad", guid: null}));
 		var unknownAddedAfterConnect = addedCount - regularAddedCount;
-		FlightSignals.emitSignal(manager.onGamepadDisconnect, {gamepad: 9, id: "Late Gamepad", mapping: "standard"});
+		dispatch(Disconnect(9));
 		#else
 		var unknownDevice = @:privateAccess new GameInputDevice("9", "Late Gamepad");
 		@:privateAccess GameInput.__deviceList.push(unknownDevice);
@@ -237,6 +238,35 @@ class GameInputScenario
 			}
 		};
 	}
+
+	#if harness_compare
+	private static function dispatch(event:GamepadInputEvent, timeStamp:Float = 0):Void
+	{
+		#if openfl_flight_desktop_gamepad
+		switch (event)
+		{
+			case Connect(device): @:privateAccess GamepadHost.connect(device);
+			case Disconnect(id): @:privateAccess GamepadHost.disconnect(id);
+			default: GamepadHost.events.dispatch(event);
+		}
+		#else
+		final manager = @:privateAccess GameInput.__flightInputManager;
+		switch (event)
+		{
+			case Connect(device):
+				FlightSignals.emitSignal(manager.onGamepadConnect, {gamepad: device.id, id: device.name, mapping: "standard"});
+			case Disconnect(id):
+				FlightSignals.emitSignal(manager.onGamepadDisconnect, {gamepad: id, id: "", mapping: "standard"});
+			case Axis(id, axis, value):
+				FlightSignals.emitSignal(manager.onGamepadAxisMove, {axis: axis, gamepad: id, timeStamp: timeStamp, value: value});
+			case Button(id, button, down):
+				if (down) FlightSignals.emitSignal(manager.onGamepadButtonDown, {button: button, gamepad: id, timeStamp: timeStamp, value: 0.25});
+				else FlightSignals.emitSignal(manager.onGamepadButtonUp, {button: button, gamepad: id, timeStamp: timeStamp, value: 0.75});
+			case Reset:
+		}
+		#end
+	}
+	#end
 
 	private static function doesNotThrow(operation:Void->Dynamic):Bool
 	{

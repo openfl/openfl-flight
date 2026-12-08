@@ -164,7 +164,8 @@ class StageScenario {
 	}
 
 	private static function setFullscreenForLayout(stage:Stage, value:Bool):Void {
-		#if harness_capture
+		#if (harness_capture || openfl_flight_native_host)
+		// The synthetic window has no host to send a fullscreen notification.
 		@:privateAccess stage.window.__fullscreen = value;
 		#else
 		stage.window.fullscreen = value;

@@ -63,7 +63,7 @@ class EventScenario {
 			cancelableAfter: cancelable.isDefaultPrevented(),
 			nonCancelableBefore: nonCancelableBefore,
 			nonCancelableAfter: nonCancelableAfter,
-			nonCancelableStaysFalse: nonCancelableAfter == false
+			nonCancelableUnchanged: nonCancelableAfter == nonCancelableBefore
 		};
 	}
 

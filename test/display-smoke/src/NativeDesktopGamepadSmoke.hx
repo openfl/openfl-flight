@@ -1,3 +1,4 @@
+import flighthost.DesktopGamepadInput;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.events.Event;
@@ -14,12 +15,12 @@ class NativeDesktopGamepadSmoke
 		final host = new FlightDesktopHost("OpenFL Flight gamepad smoke", 160, 100, true, Sys.args()[0], "openfl-gamepad-smoke", backend);
 		try
 		{
-			if (!GameInput.isSupported || !host.pump()) throw "Native gamepad host failed to start.";
+			if (!GameInput.isSupported || !host.pump(true)) throw "Native gamepad host failed to start.";
 			switch (mode)
 			{
 				case "virtual": checkVirtualGamepad(host);
 				case "fail":
-					if (GameInput.numDevices != 0 || @:privateAccess host.gamepads != null)
+					if (GameInput.numDevices != 0 || DesktopGamepadInput.current != null)
 						throw "The gamepad attach failure was not exercised.";
 				default:
 			}
@@ -58,7 +59,7 @@ class NativeDesktopGamepadSmoke
 		});
 
 		final deadline = Sys.time() + 5;
-		while (!removed && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
+		while (!removed && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.01);
 		if (!removed || triggerValues.length != 2 || Math.abs(triggerValues[0] - 0.5) > 0.001 || triggerValues[1] != 0
 			|| buttonValues.join(",") != "1,0")
 			throw 'Unexpected virtual gamepad lifecycle, trigger values $triggerValues, button values $buttonValues';

@@ -203,12 +203,21 @@ its existing provider can retire.
 
 | Owner | Candidate | Verify before removing local code |
 | --- | --- | --- |
-| builder2 | Gamepad ingress and connect, axis, and button signals | Run the native gamepad probes on SDL and Winit. Check mappings, device identity, and rumble before retiring `native/desktop-gamepad`. |
+| builder2 | Gamepad ingress and connect, axis, and button signals | Keep `native/desktop-gamepad` for raw joystick events, GUIDs, SDL mapping changes, and controller rumble. The re-pinned ingress has partial mapped-controller coverage. |
 | builder3 | Shell process spawning with a working directory | Run `NativeProcessSmoke` for pipes, exit status, forced exit, and concurrent working directories before retiring `shared/native/process`. |
 | builder3 and builder2 | Channel, stream, and bus pan | Verify `SoundChannel.pan` on both hosts. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | Check notification teardown, file paths and cancellation, and locale formatting before removing `native/desktop-dialog`, `native/desktop-locale`, or the clipboard bridge. |
 | builder | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
 | builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
+
+The final Linux64 SDK with SDL 3.4.22 passes the local mapped gamepad and raw
+joystick probes on SDL and Winit with HashLink and hxcpp. The packaged bridge
+fixture also checks GUIDs, remapping, and both rumble motors. A direct
+`flight_attach_gamepad_input` probe on both window hosts receives mapped
+connect, stick, button, and disconnect callbacks, with extra stick events
+during a same-turn press and release. The same probe receives no callbacks for
+an unmapped SDL virtual joystick. The generated Flight API has no controller
+GUID, SDL remapping, or dual-motor rumble entry points.
 
 ## Same-target compatibility triage
 
@@ -227,12 +236,13 @@ It still compares the rest of that scenario.
 | `ui/keyboard` caps-lock primitive | target-difference | Guarded HashLink and C++ expose a Bool, matching Flight. |
 | `system/capabilities` total-memory runtime type | target-difference | Guarded C++ and Flight both report TFloat. |
 | `utils/byte-array` zero-initialization | target-difference | The same ten-byte allocation reads as all zero in guarded Chromium, HashLink, and C++, matching Flight. |
-| `events/event-basics` non-cancelable default prevention | defect | Guarded HashLink and C++ leave the event unprevented. Flight reports it as prevented. Owner builder2. |
+| `events/event-basics` non-cancelable default prevention | verified | Guarded OpenFL and Flight HashLink return the same prevention state. The fixture compares the value before and after the call, and the raw fields capture the target's default. |
 | `display/bitmap-data` drawShape and `display/rendering-composition` cached draw | defect | Flight HashLink and C++ both return `-13408615` at expected transparent pixels. Priority candidate for builder's same-target rendering probe. |
 | `display/loader` and `display/loader-info` bitmap content | defect | Both Flight native backends fail to produce the expected Bitmap in the current fixture. Verify native codec availability and completion timing in builder's reference probe. |
 | `text/text-field` autoSize and `text/text-field-behavior` format metrics | defect | Both Flight native backends report widths of 60 and 219, against the interp fixture's 4 and 0. The owner’s same-target control found stock default font metrics of 54/67 and separate letter-spacing behavior. Keep the font-selection and spacing defects ahead of the interp-only width expectations. |
-| `events/advanced` mouse localX | defect | Both Flight native backends report 3.33333333333333 where the fixture expects 5. Priority candidate for builder2's stage-scale/input check. |
-| Native filter descriptor/color-adjustment and gamepad probe interfaces | stale-probe | These blocked cases reference legacy private state. Port the inspection to the active backend before using their results to judge parity. |
+| `events/advanced` mouse localX and `display/stage-layout` fullscreen crop | verified | Native synthetic windows now supply their intended dimensions and fullscreen state. HashLink and C++ match the captured localX of 5 and crop scale of 6. |
+| `ui/game-input` native probe | verified | The scenario uses the shared gamepad signal on HashLink and C++. SDL and Winit device delivery is covered by the desktop smoke probes. |
+| Native filter descriptor and color-adjustment probe interfaces | stale-probe | Port the legacy private-state inspection to the active backend before using these results to judge parity. |
 
 Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
 compiles, as does importing only `flight.types.Vector2Like`. Importing

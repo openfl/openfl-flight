@@ -30,8 +30,8 @@
     "formatToString": "[CustomEvent type=\"stringEvent\" bubbles=true cancelable=true]"
   },
   "preventDefault": {
-    "nonCancelableStaysFalse": false,
     "cancelableAfter": true,
+    "nonCancelableUnchanged": true,
     "nonCancelableAfter": null,
     "cancelableBefore": null,
     "nonCancelableBefore": null

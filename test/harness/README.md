@@ -151,6 +151,12 @@ out-of-memory error occurs before bytecode generation, even with the legacy
 geometry selection. There is no scenario execution in that failing compile.
 Neko remains a legacy diagnostic target.
 
+With the desktop gamepad bindings, `ui/game-input` sends synthetic controller
+records through the shared host signal. It checks the same public GameInput
+results as the reference fixture without a physical controller. The
+[desktop gamepad probes](../display-smoke/README.md#sdl-and-winit-gamepad-smoke)
+exercise SDL device delivery on both hosts.
+
 Run registration plumbing checks with `python3 test/harness/registration_test.py`.
 They compile the real registry/macro with inert scenarios and poison excluded
 classes to verify that filtering happens before typing.

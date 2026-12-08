@@ -121,8 +121,8 @@ class ScenarioRegistration {
 				"SharedObject still requires the legacy Flight storage adapter";
 			case "text/stage-text", "text/surface":
 				"Requires the pinned native StageText or text input adapter";
-			case "ui/game-input":
-				"Requires a synthetic input probe for the shared native gamepad provider";
+			case "ui/game-input" if (!Context.defined("openfl_flight_desktop_gamepad")):
+				"Requires the desktop gamepad bindings";
 			default:
 				null;
 		};
