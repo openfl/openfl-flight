@@ -56,7 +56,10 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
    is to throw when the scope lookup fails.
    [Mode source](https://github.com/AdamAtomic/Mode) · [Adobe AVM2 overview](https://jmendeth.com/snapshot/4d9475cfb10af8142e331551dc9b91e1217dc8c6/media/2014-05-17-reverse-engineering-flash/avm2overview.pdf#page=63)
 3. **integration, font subsetting.** The browser receives full fonts when
-   metadata specifies `unicodeRange`.
+   metadata specifies `unicodeRange`. The pinned AS3 Mode and Flixel source
+   archives contain no `unicodeRange` embed. Flixel’s font embed requests
+   the full Nokia face. The separate `EmbeddedFontProbe` exercises
+   `U+0041-005A` and is the local verification entry point.
 Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
