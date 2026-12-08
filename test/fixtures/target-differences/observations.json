@@ -1,5 +1,15 @@
 {
   "browser": {
+    "text/surface": {
+      "fixture.layoutEdges.multilineCount": {
+        "interp": 3,
+        "reference": 4
+      },
+      "fixture.layoutEdges.singleLineCount": {
+        "interp": 3,
+        "reference": 4
+      }
+    },
     "display/rendering-composition": {
       "fixture.bitmapDraw.direct": {
         "interp": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
