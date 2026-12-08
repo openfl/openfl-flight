@@ -81,7 +81,7 @@ diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-s
 +        // event watch observes gamepad events without removing them from that queue.
 +        // SAFETY: The service owner only calls this on its SDL creator thread.
 +        unsafe { SDL_PumpEvents() };
-+        if !crate::sdl_host::has_live_sdl_host() {
++        if !crate::sdl_host::has_window_event_pump() {
 +            // In windowless mode the watch receives these events and no SDL
 +            // window drains the native queue.
 +            // SAFETY: This touches only the gamepad range of SDL's event queue.
@@ -99,17 +99,3 @@ diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-s
          let mut events = Vec::new();
          for event in native_events {
              match event {
-diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
---- a/crates/flight-host-sdl/src/sdl_host.rs
-+++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -308,6 +308,10 @@
- }
-
- static SDL_HOST_LIVE: AtomicBool = AtomicBool::new(false);
-+
-+pub(crate) fn has_live_sdl_host() -> bool {
-+    SDL_HOST_LIVE.load(Ordering::Acquire)
-+}
-
- /// Owns one SDL context, window, event pump, and the capabilities backed by that window.
- pub struct SdlHost {
