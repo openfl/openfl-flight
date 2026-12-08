@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use flight_sdk::host::{Canvas2DContext, CanvasRenderingContext2D, CanvasTextMetrics, HostImageSource, NativeSurfaceHandle, ProviderRef};
+use flight_sdk::host::{Canvas2DContext, Canvas2DGradient, CanvasGradient, CanvasPattern, CanvasRenderingContext2D, CanvasTextMetrics, CanvasTransform, HostImageSource, NativeSurfaceHandle, ProviderRef};
 use flight_sdk::image::{HostImageCapability, ImageResource};
 use flight_sdk::render_gl::contract::{GlImageSourceToken, GlLiveImageSource, GlRenderState};
 use flight_sdk::render_wgpu::contract::{WgpuExternalCopyError, WgpuExternalImageSource, WgpuRenderState, create_wgpu_external_host_image_source};
@@ -18,6 +18,9 @@ struct CanvasStyle {
     stroke: Color,
     alpha: f32,
     line_width: f32,
+    line_cap: tiny_skia::LineCap,
+    line_join: tiny_skia::LineJoin,
+    miter_limit: f32,
     font: TextFormat,
     align: String,
     baseline: String,
@@ -27,7 +30,8 @@ impl Default for CanvasStyle {
     fn default() -> Self {
         Self {
             transform: Transform::identity(), clip: None, fill: Color::BLACK, stroke: Color::BLACK,
-            alpha: 1.0, line_width: 1.0, font: TextFormat::default(), align: "start".into(), baseline: "alphabetic".into(),
+            alpha: 1.0, line_width: 1.0, line_cap: tiny_skia::LineCap::Butt,
+            line_join: tiny_skia::LineJoin::Miter, miter_limit: 10.0, font: TextFormat::default(), align: "start".into(), baseline: "alphabetic".into(),
         }
     }
 }
@@ -158,7 +162,140 @@ pub(super) fn with_canvas_pixels<R>(
     Some(draw(pixmap, style.transform, style.clip.as_ref()))
 }
 
+// This internal canvas backs text and OpenFL's shape rasterizer. General-purpose
+// Canvas 2D surfaces use Flight's native canvas provider.
+struct TextCanvasGradient;
+
+impl Canvas2DGradient for TextCanvasGradient {
+    fn add_color_stop(&self, _offset: f64, _color: &str) {}
+}
+
 impl Canvas2DContext for TextCanvas {
+    fn arc(&self, _x: f64, _y: f64, _radius: f64, _start: f64, _end: f64, _counterclockwise: bool) {}
+
+    fn bezier_curve_to(&self, cp1x: f64, cp1y: f64, cp2x: f64, cp2y: f64, x: f64, y: f64) {
+        self.state.lock().unwrap().path.cubic_to(cp1x as f32, cp1y as f32, cp2x as f32, cp2y as f32, x as f32, y as f32);
+    }
+
+    fn close_path(&self) { self.state.lock().unwrap().path.close(); }
+
+    fn create_linear_gradient(&self, _x0: f64, _y0: f64, _x1: f64, _y1: f64) -> CanvasGradient {
+        CanvasGradient { provider: Arc::new(()), handle: Arc::new(TextCanvasGradient) }
+    }
+
+    fn create_radial_gradient(&self, _x0: f64, _y0: f64, _r0: f64, _x1: f64, _y1: f64, _r1: f64) -> CanvasGradient {
+        self.create_linear_gradient(_x0, _y0, _x1, _y1)
+    }
+
+    fn create_pattern(&self, _image: &HostImageSource, _repetition: &str) -> Option<CanvasPattern> { None }
+    fn draw_image(&self, _image: &HostImageSource, _dx: f64, _dy: f64) {}
+    fn draw_image_region(&self, _image: &HostImageSource, _sx: f64, _sy: f64, _sw: f64, _sh: f64, _dx: f64, _dy: f64, _dw: f64, _dh: f64) {}
+    fn ellipse(&self, _x: f64, _y: f64, _rx: f64, _ry: f64, _rotation: f64, _start: f64, _end: f64, _counterclockwise: bool) {}
+
+    fn fill(&self, rule: &str) {
+        let mut state = self.state.lock().unwrap();
+        let CanvasState { pixmap, style, path, .. } = &mut *state;
+        let Some(path) = path.clone().finish() else { return };
+        let rule = if rule == "evenodd" { FillRule::EvenOdd } else { FillRule::Winding };
+        pixmap.fill_path(&path, &paint(style.fill, style.alpha), rule, style.transform, style.clip.as_ref());
+    }
+
+    fn get_canvas_height(&self) -> u32 { self.height }
+    fn get_canvas_width(&self) -> u32 { self.width }
+
+    fn get_image_data(&self, out: &mut Vec<u8>, sx: i32, sy: i32, sw: u32, sh: u32) -> bool {
+        out.clear();
+        let Some(size) = sw.checked_mul(sh).filter(|&n| n > 0 && n <= 16 * 1024 * 1024) else { return false };
+        out.resize(size as usize * 4, 0);
+        let pixels = self.pixels(false);
+        for y in 0..sh {
+            let source_y = i64::from(sy) + i64::from(y);
+            if !(0..i64::from(self.height)).contains(&source_y) { continue; }
+            for x in 0..sw {
+                let source_x = i64::from(sx) + i64::from(x);
+                if !(0..i64::from(self.width)).contains(&source_x) { continue; }
+                let source = (source_y as usize * self.width as usize + source_x as usize) * 4;
+                let destination = (y * sw + x) as usize * 4;
+                out[destination..destination + 4].copy_from_slice(&pixels[source..source + 4]);
+            }
+        }
+        true
+    }
+
+    fn get_transform(&self) -> CanvasTransform {
+        let matrix = self.state.lock().unwrap().style.transform;
+        CanvasTransform { a: matrix.sx as f64, b: matrix.ky as f64, c: matrix.kx as f64, d: matrix.sy as f64, e: matrix.tx as f64, f: matrix.ty as f64 }
+    }
+
+    fn put_image_data(&self, data: &[u8], width: u32, height: u32, dx: i32, dy: i32) {
+        if width.checked_mul(height).and_then(|size| size.checked_mul(4)).map(|size| size as usize) != Some(data.len()) { return; }
+        let mut state = self.state.lock().unwrap();
+        let pixels = state.pixmap.data_mut();
+        for y in 0..height {
+            let target_y = i64::from(dy) + i64::from(y);
+            if !(0..i64::from(self.height)).contains(&target_y) { continue; }
+            for x in 0..width {
+                let target_x = i64::from(dx) + i64::from(x);
+                if !(0..i64::from(self.width)).contains(&target_x) { continue; }
+                let source = (y * width + x) as usize * 4;
+                let destination = (target_y as usize * self.width as usize + target_x as usize) * 4;
+                let alpha = u32::from(data[source + 3]);
+                for channel in 0..3 {
+                    pixels[destination + channel] = ((u32::from(data[source + channel]) * alpha + 127) / 255) as u8;
+                }
+                pixels[destination + 3] = data[source + 3];
+            }
+        }
+    }
+
+    fn quadratic_curve_to(&self, cpx: f64, cpy: f64, x: f64, y: f64) {
+        self.state.lock().unwrap().path.quad_to(cpx as f32, cpy as f32, x as f32, y as f32);
+    }
+
+    fn round_rect(&self, x: f64, y: f64, width: f64, height: f64, _radius: f64) { self.rect(x, y, width, height); }
+
+    fn set_direction(&self, _direction: &str) {}
+    fn set_fill_style_gradient(&self, _gradient: &CanvasGradient) {}
+    fn set_fill_style_pattern(&self, _pattern: &CanvasPattern) {}
+    fn set_filter(&self, _filter: &str) {}
+    fn set_global_composite_operation(&self, _operation: &str) {}
+    fn set_image_smoothing_enabled(&self, _enabled: bool) {}
+    fn set_image_smoothing_quality(&self, _quality: &str) {}
+    fn set_letter_spacing(&self, _spacing: &str) {}
+
+    fn set_line_cap(&self, cap: &str) {
+        let value = match cap {
+            "butt" => tiny_skia::LineCap::Butt,
+            "round" => tiny_skia::LineCap::Round,
+            "square" => tiny_skia::LineCap::Square,
+            _ => return,
+        };
+        self.state.lock().unwrap().style.line_cap = value;
+    }
+
+    fn set_line_join(&self, join: &str) {
+        let value = match join {
+            "miter" => tiny_skia::LineJoin::Miter,
+            "round" => tiny_skia::LineJoin::Round,
+            "bevel" => tiny_skia::LineJoin::Bevel,
+            _ => return,
+        };
+        self.state.lock().unwrap().style.line_join = value;
+    }
+
+    fn set_miter_limit(&self, limit: f64) {
+        if limit.is_finite() && limit > 0.0 { self.state.lock().unwrap().style.miter_limit = limit as f32; }
+    }
+
+    fn set_stroke_style_gradient(&self, _gradient: &CanvasGradient) {}
+    fn set_stroke_style_pattern(&self, _pattern: &CanvasPattern) {}
+    fn set_word_spacing(&self, _spacing: &str) {}
+
+    fn transform(&self, a: f64, b: f64, c: f64, d: f64, e: f64, f: f64) {
+        let mut state = self.state.lock().unwrap();
+        state.style.transform = state.style.transform.pre_concat(Transform::from_row(a as f32, b as f32, c as f32, d as f32, e as f32, f as f32));
+    }
+
     fn begin_path(&self) { self.state.lock().unwrap().path = PathBuilder::new(); }
 
     fn clear_rect(&self, x: f64, y: f64, width: f64, height: f64) {
@@ -232,7 +369,7 @@ impl Canvas2DContext for TextCanvas {
     fn measure_text(&self, text: &str) -> CanvasTextMetrics {
         let state = self.state.lock().unwrap();
         let width = self.shape(text, &state.style.font).map_or(0.0, |run| run.read().unwrap().advance_width);
-        CanvasTextMetrics { width }
+        CanvasTextMetrics { width, ..CanvasTextMetrics::default() }
     }
 
     fn move_to(&self, x: f64, y: f64) { self.state.lock().unwrap().path.move_to(x as f32, y as f32); }
@@ -292,7 +429,7 @@ impl Canvas2DContext for TextCanvas {
 }
 
 fn stroke_path(pixmap: &mut Pixmap, style: &CanvasStyle, path: &Path) {
-    let stroke = Stroke { width: style.line_width, ..Stroke::default() };
+    let stroke = Stroke { width: style.line_width, line_cap: style.line_cap, line_join: style.line_join, miter_limit: style.miter_limit, ..Stroke::default() };
     pixmap.stroke_path(path, &paint(style.stroke, style.alpha), &stroke, style.transform, style.clip.as_ref());
 }
 
