@@ -191,3 +191,18 @@ In order of priority after the Starling and HaxeFlixel gates:
 - `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150)
 - `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
 
+
+## Follow-up after the Flight re-pin
+
+Flight-hx 29aeb098 adds native surfaces that can replace parts of OpenFL's
+local desktop bindings. Verify each replacement before removing the existing
+provider.
+
+| Owner | Candidate | Verify before removing local code |
+| --- | --- | --- |
+| builder2 | Gamepad ingress and connect, axis, and button signals | Run the native gamepad probes on SDL and Winit. Check mappings, device identity, and rumble before retiring `native/desktop-gamepad`. |
+| builder3 | Shell process spawning with a working directory | Run `NativeProcessSmoke` for pipes, exit status, forced exit, and concurrent working directories before retiring `shared/native/process`. |
+| builder3 and builder2 | Channel, stream, and bus pan | Verify `SoundChannel.pan` on both hosts. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
+| builder2 and builder3 | Clipboard watch, file dialog handles, and locale | Check notification teardown, file paths and cancellation, and locale formatting before removing `native/desktop-dialog`, `native/desktop-locale`, or the clipboard bridge. |
+| builder | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
+| builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
