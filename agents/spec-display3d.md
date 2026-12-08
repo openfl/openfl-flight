@@ -190,6 +190,8 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   Verify null, size and face validation, mipmap generation, and nonzero levels.
 - [ ] **Owner builder.** Raw and compressed uploads exist on supported GL paths. Compare byte
   offsets, subviews, mip dimensions, cube/rectangle formats, and asynchronous ATF completion.
+  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx)
+  proves nonzero ATF offsets and distinct DXT1 cube faces on SDL GLX and EGL.
 - [ ] **Owner builder.** WebGL 2D framebuffer attachments are exercised by Stage3DCompositionProbe.
   Verify cube face selection and rectangle attachment semantics.
 

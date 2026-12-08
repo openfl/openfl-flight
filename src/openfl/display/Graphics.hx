@@ -459,12 +459,15 @@ private typedef GraphicsCommandRecord =
 				{
 					case GraphicsPathCommand.MOVE_TO:
 						__record("moveTo", [data[dataIndex], data[dataIndex + 1]]);
+						__positionX = data[dataIndex];
+						__positionY = data[dataIndex + 1];
 						#if !openfl_flight_native_host
 						FlightPath.appendPathMoveTo(__flightPath, data[dataIndex], data[dataIndex + 1]);
 						#end
 					dataIndex += 2;
 					case GraphicsPathCommand.LINE_TO:
 						__record("lineTo", [data[dataIndex], data[dataIndex + 1]]);
+						__trackLineTo(data[dataIndex], data[dataIndex + 1]);
 					#if !openfl_flight_native_host
 					FlightPath.appendPathLineTo(__flightPath, data[dataIndex], data[dataIndex + 1]);
 					#end
@@ -472,9 +475,13 @@ private typedef GraphicsCommandRecord =
 					case GraphicsPathCommand.CURVE_TO:
 						__record("curveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]]);
 						__appendPathCurveTo(data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]);
+						__positionX = data[dataIndex + 2];
+						__positionY = data[dataIndex + 3];
 					dataIndex += 4;
 					case GraphicsPathCommand.CUBIC_CURVE_TO:
 						__record("cubicCurveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3], data[dataIndex + 4], data[dataIndex + 5]]);
+						__positionX = data[dataIndex + 4];
+						__positionY = data[dataIndex + 5];
 					#if !openfl_flight_native_host
 					FlightPath.appendPathCubicCurveTo(__flightPath, data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3],
 						data[dataIndex + 4], data[dataIndex + 5]);
@@ -482,12 +489,15 @@ private typedef GraphicsCommandRecord =
 					dataIndex += 6;
 					case GraphicsPathCommand.WIDE_MOVE_TO:
 						__record("moveTo", [data[dataIndex + 2], data[dataIndex + 3]]);
+						__positionX = data[dataIndex + 2];
+						__positionY = data[dataIndex + 3];
 					#if !openfl_flight_native_host
 					FlightPath.appendPathMoveTo(__flightPath, data[dataIndex + 2], data[dataIndex + 3]);
 					#end
 					dataIndex += 4;
 					case GraphicsPathCommand.WIDE_LINE_TO:
 						__record("lineTo", [data[dataIndex + 2], data[dataIndex + 3]]);
+						__trackLineTo(data[dataIndex + 2], data[dataIndex + 3]);
 					#if !openfl_flight_native_host
 					FlightPath.appendPathLineTo(__flightPath, data[dataIndex + 2], data[dataIndex + 3]);
 					#end
@@ -812,19 +822,11 @@ private typedef GraphicsCommandRecord =
 
 	public function lineTo(x:Float, y:Float):Void
 	{
-		if (__strokePadding > 0)
-		{
-			__inflateLineBounds(__positionX - __strokePadding, __positionY - __strokePadding);
-			__inflateLineBounds(__positionX + __strokePadding, __positionY + __strokePadding);
-			__inflateLineBounds(x - __strokePadding, y - __strokePadding);
-			__inflateLineBounds(x + __strokePadding * 2, y + __strokePadding);
-		}
+		__trackLineTo(x, y);
 		__record("lineTo", [x, y]);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathLineTo(__flightPath, x, y);
 		#end
-		__positionX = x;
-		__positionY = y;
 		FlightShape.appendShapeLineTo(__flightShape, x, y);
 		__invalidate();
 	}
@@ -1127,7 +1129,7 @@ private typedef GraphicsCommandRecord =
 	{
 		final bounds = new Rectangle();
 		#if openfl_flight_native_host
-		__getBounds(bounds, new Matrix());
+		__getNativeShapeBounds(bounds, new Matrix(), true);
 		#elseif openfl_flight_web
 		final segmentBounds = new Rectangle();
 		for (segment in __shapeSegments)
@@ -1422,14 +1424,7 @@ private typedef GraphicsCommandRecord =
 	@:noCompletion private function __getBounds(rect:Rectangle, matrix:Matrix, includeStroke:Bool = true):Void
 	{
 		#if openfl_flight_native_host
-		final bounds = flight.Geometry.createRectangle(0, 0, 0, 0);
-		for (owner in __shapeOwners)
-		{
-			if (!flight.Shape.getShapeBounds(bounds, owner.node, includeStroke ? 1 : 0) || (bounds.width == 0 && bounds.height == 0)) continue;
-			final transformed = DisplayObject.__transformRectangle(new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), matrix);
-			rect.copyFrom(rect.union(transformed));
-		}
-		flight.Geometry.freeRectangle(bounds);
+		__getNativeShapeBounds(rect, matrix, includeStroke);
 		#else
 		var bounds = FlightGeometry.createRectangle();
 		final hasPath = FlightPath.getPathBounds(__flightPath, bounds);
@@ -1445,13 +1440,27 @@ private typedef GraphicsCommandRecord =
 		if (hasPath && __triangleBounds != null) local = local.union(__triangleBounds);
 		var transformed = DisplayObject.__transformRectangle(local, matrix);
 		rect.copyFrom(transformed);
+		#end
 		if (includeStroke && __lineBounds != null)
 		{
 			var transformedLine = DisplayObject.__transformRectangle(__lineBounds, matrix);
 			rect.copyFrom(rect.union(transformedLine));
 		}
-		#end
 	}
+
+	#if openfl_flight_native_host
+	private function __getNativeShapeBounds(rect:Rectangle, matrix:Matrix, includeStroke:Bool):Void
+	{
+		final bounds = flight.Geometry.createRectangle(0, 0, 0, 0);
+		for (owner in __shapeOwners)
+		{
+			if (!flight.Shape.getShapeBounds(bounds, owner.node, includeStroke ? 1 : 0) || (bounds.width == 0 && bounds.height == 0)) continue;
+			final transformed = DisplayObject.__transformRectangle(new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), matrix);
+			rect.copyFrom(rect.union(transformed));
+		}
+		flight.Geometry.freeRectangle(bounds);
+	}
+	#end
 
 	@:noCompletion private function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{
@@ -1502,6 +1511,20 @@ private typedef GraphicsCommandRecord =
 			var maxY = Math.max(__lineBounds.bottom, y);
 			__lineBounds.setTo(minX, minY, maxX - minX, maxY - minY);
 		}
+	}
+
+	private function __trackLineTo(x:Float, y:Float):Void
+	{
+		if (__strokePadding > 0)
+		{
+			// OpenFL pads the ending x coordinate by twice the stroke padding.
+			__inflateLineBounds(__positionX - __strokePadding, __positionY - __strokePadding);
+			__inflateLineBounds(__positionX + __strokePadding, __positionY + __strokePadding);
+			__inflateLineBounds(x - __strokePadding, y - __strokePadding);
+			__inflateLineBounds(x + __strokePadding * 2, y + __strokePadding);
+		}
+		__positionX = x;
+		__positionY = y;
 	}
 
 	@:noCompletion private static function __colorsToFloat(values:Array<Int>):Array<Float>

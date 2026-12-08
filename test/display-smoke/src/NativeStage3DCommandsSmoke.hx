@@ -51,6 +51,7 @@ class NativeStage3DCommandsSmoke
 			if (context.driverInfo != driver + " (Disposed) (Disposed)") throw "Native Context3D did not append the disposal suffix for each call.";
 			if (!host.drawGlScene(root, () -> drawTriangle(gl))) throw "Could not render the Flight SDL frame.";
 			if (!host.drawGlScene(root, () -> drawMipmappedTriangle(gl))) throw "Could not render the Flight SDL texture frame.";
+			checkCompressedATF(gl);
 
 			final buffers = new Stage3DBuffers(gl, 16, 16, 4, true);
 			if ((@:privateAccess buffers.back.sampleCount) <= 1) throw "Expected a multisampled native Stage3D back buffer.";
@@ -157,6 +158,87 @@ class NativeStage3DCommandsSmoke
 		buffers.present();
 		buffers.readBack(() -> checkPixel(gl, 1, 1, "00000000"));
 		if (gl.getError() != 0) throw "The Context3D render targets reported a GL error.";
+	}
+
+	private static function checkCompressedATF(gl:GLContext):Void
+	{
+		if (gl.getExtension("EXT_texture_compression_s3tc") == null) return;
+
+		final context = @:privateAccess new Context3D(null);
+		@:privateAccess context.__attachGL(gl, gl);
+		final buffers = new Stage3DBuffers(gl, 8, 8, 0, false);
+		@:privateAccess context.__stageBuffers = buffers;
+		context.setCulling(NONE);
+		context.setColorMask(true, true, true, true);
+		final vertices = context.createVertexBuffer(3, 4);
+		vertices.uploadFromVector(Vector.ofArray([-1.0, -1.0, 0.0, 1.0, 3.0, -1.0, 0.0, 1.0, -1.0, 3.0, 0.0, 1.0]), 0, 3);
+		final indices = context.createIndexBuffer(3);
+		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		final assembler = new AGALMiniAssembler();
+		final vertexSource = "mov op, va0\nmov v0, vc0";
+		final textureProgram = assembler.assemble2(context, 1, vertexSource, "tex oc, v0, fs0 <2d,nearest,nomip>");
+		final cubeProgram = assembler.assemble2(context, 1, vertexSource, "tex oc, v0, fs0 <cube,nearest,nomip>");
+		final texture = context.createTexture(4, 4, COMPRESSED, false);
+		final cube = context.createCubeTexture(4, COMPRESSED, false);
+		context.setVertexBufferAt(0, vertices);
+		context.setSamplerStateAt(0, CLAMP, NEAREST, MIPNONE);
+		function sample(direction:Array<Float>, expected:String):Void
+		{
+			context.clear(0, 0, 0, 1);
+			context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray(direction));
+			context.drawTriangles(indices);
+			final drawError = gl.getError();
+			if (drawError != gl.NO_ERROR) throw 'Sampling ATF direction $direction raised GL error $drawError.';
+			buffers.readBack(() -> checkPixel(gl, 4, 4, expected));
+		}
+
+		texture.uploadCompressedTextureFromByteArray(compressedATF([0xF800]), 1);
+		var uploadError = gl.getError();
+		if (uploadError != gl.NO_ERROR) throw 'Uploading 2D ATF raised GL error $uploadError.';
+		if (!(@:privateAccess texture.__compressed)) throw "The 2D texture did not load its DXT1 block.";
+		context.setProgram(textureProgram);
+		context.setTextureAt(0, texture);
+		sample([0.5, 0.5, 0, 1], "ff0000ff");
+
+		cube.uploadCompressedTextureFromByteArray(compressedATF([0xF800, 0x07E0, 0x001F, 0x07FF, 0xF81F, 0xFFE0]), 1);
+		uploadError = gl.getError();
+		if (uploadError != gl.NO_ERROR) throw 'Uploading cube ATF raised GL error $uploadError.';
+		if (!(@:privateAccess cube.__compressed) || (@:privateAccess cube.__baseFaces) != 0x3F) throw "The cube texture did not load every DXT1 face.";
+		context.setProgram(cubeProgram);
+		context.setTextureAt(0, cube);
+		sample([1, 0, 0, 1], "ff0000ff");
+		sample([-1, 0, 0, 1], "00ff00ff");
+		sample([0, 1, 0, 1], "0000ffff");
+		sample([0, -1, 0, 1], "00ffffff");
+		sample([0, 0, 1, 1], "ff00ffff");
+		sample([0, 0, -1, 1], "ffff00ff");
+
+		context.setTextureAt(0, null);
+		cube.dispose();
+		texture.dispose();
+		cubeProgram.dispose();
+		textureProgram.dispose();
+		indices.dispose();
+		vertices.dispose();
+		context.dispose(false);
+		if (gl.getError() != gl.NO_ERROR) throw "The Stage3D ATF upload reported a GL error.";
+		Sys.println("PASS Flight SDL DXT1 ATF texture and six cube faces");
+	}
+
+	private static function compressedATF(colors:Array<Int>):ByteArray
+	{
+		final bytes = new ByteArray();
+		bytes.writeByte(0);
+		bytes.writeUTFBytes("ATF");
+		for (value in [0, 0, 4 + colors.length * 17, colors.length == 6 ? 0x83 : 3, 2, 2, 1])
+			bytes.writeByte(value);
+		for (color in colors)
+		{
+			// A single DXT1 block per face. The remaining PVRTC and ETC1 blocks are empty.
+			for (value in [0, 0, 8, color & 0xFF, color >> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+				bytes.writeByte(value);
+		}
+		return bytes;
 	}
 
 	private static function checkRegisterUploads(context:Context3D, gl:GLContext, indices:IndexBuffer3D):Void

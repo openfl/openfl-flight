@@ -219,6 +219,22 @@ during a same-turn press and release. The same probe receives no callbacks for
 an unmapped SDL virtual joystick. The generated Flight API has no controller
 GUID, SDL remapping, or dual-motor rumble entry points.
 
+The Linux64 SDK passed the OpenFL SDL Stage3D and Lime GL probes on GLX
+and EGL. The SDK's scoped GL callback restored the viewport and scissor
+state. It rejected context reselection inside the callback, which
+OpenFL's native Stage3D composite currently calls.
+
+The SDK parsed and uploaded a BC1 ATF block on SDL GL. Its upload helper
+used a temporary texture and cleared the caller's previous 2D texture
+binding. OpenFL's existing upload rendered the 2D texture and six
+distinct cube faces on both drivers. On the Linux Winit test device, the
+registered compressed-image resolver could not resolve the same BC1
+resource after enabling upload.
+
+Winit exposed the device-loss signal on a live render state. Closing
+the window left the retained device live. A forced device loss and
+replacement-device path remain needed to verify recovery and event order.
+
 ## Same-target compatibility triage
 
 Use the interp fixtures as the common baseline and list exact per-target fields
@@ -237,8 +253,9 @@ It still compares the rest of that scenario.
 | `system/capabilities` total-memory runtime type | target-difference | Guarded C++ and Flight both report TFloat. |
 | `utils/byte-array` zero-initialization | target-difference | The same ten-byte allocation reads as all zero in guarded Chromium, HashLink, and C++, matching Flight. |
 | `events/event-basics` non-cancelable default prevention | verified | Guarded OpenFL and Flight HashLink return the same prevention state. The fixture compares the value before and after the call, and the raw fields capture the target's default. |
-| `display/bitmap-data` drawShape and `display/rendering-composition` cached draw | defect | Flight HashLink and C++ both return `-13408615` at expected transparent pixels. Priority candidate for builder's same-target rendering probe. |
-| `display/loader` and `display/loader-info` bitmap content | defect | Both Flight native backends fail to produce the expected Bitmap in the current fixture. Verify native codec availability and completion timing in builder's reference probe. |
+| `display/bitmap-data` drawShape and `display/rendering-composition` bitmap draws | target-difference | Guarded OpenFL 9.5.2 and Lime 8.3.2 HashLink Cairo, C++ Cairo, and Chromium HTML5 capture six colored pixels in the direct draw and twelve in the cached draw. The native references also capture six colored pixels in `drawShape`. |
+| `display/loader` and `display/loader-info` bitmap content | verified | A guarded HashLink and C++ probe loads a valid red PNG and completes with an empty Bitmap for a corrupt PNG. Flight desktop matches the pixels, dimensions, byte counters, and completion event. The graphics and loader scenarios pass on HashLink and C++. |
+| `display/advanced` Perlin noise | target-difference | Guarded stock and Flight HashLink produce the same twelve pixels. The interpreter produces a different repeatable sequence. |
 | `text/text-field` autoSize and `text/text-field-behavior` format metrics | defect | Both Flight native backends report widths of 60 and 219, against the interp fixture's 4 and 0. The owner’s same-target control found stock default font metrics of 54/67 and separate letter-spacing behavior. Keep the font-selection and spacing defects ahead of the interp-only width expectations. |
 | `events/advanced` mouse localX and `display/stage-layout` fullscreen crop | verified | Native synthetic windows now supply their intended dimensions and fullscreen state. HashLink and C++ match the captured localX of 5 and crop scale of 6. |
 | `ui/game-input` native probe | verified | The scenario uses the shared gamepad signal on HashLink and C++. SDL and Winit device delivery is covered by the desktop smoke probes. |

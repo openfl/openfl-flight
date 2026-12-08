@@ -139,7 +139,16 @@ class Loader extends DisplayObjectContainer
 		#if openfl_flight_native_host
 		unload();
 		__unloaded = false;
-		__loadImageBytes(buffer);
+		var bitmap = BitmapData.fromBytes(buffer);
+		if (bitmap != null && (bitmap.width == 0 || bitmap.height == 0))
+		{
+			bitmap.dispose();
+			bitmap = null;
+		}
+		// The stock byte loader attaches an empty Bitmap when decoding returns no image.
+		contentLoaderInfo.width = bitmap == null ? 0 : bitmap.width;
+		contentLoaderInfo.height = bitmap == null ? 0 : bitmap.height;
+		Loader_onComplete(new Bitmap(bitmap), false);
 		#else
 		#if openfl_flight_web
 		if (context != null && context.imageDecodingPolicy == ImageDecodingPolicy.ON_LOAD)
@@ -297,7 +306,7 @@ class Loader extends DisplayObjectContainer
 		contentLoaderInfo.dispatchEvent(event);
 	}
 
-	@:noCompletion private function Loader_onComplete(content:DisplayObject, dispatchInit:Bool = false):Void
+	@:noCompletion private function Loader_onComplete(content:DisplayObject, dispatchInit:Bool = #if openfl_flight_native_host true #else false #end):Void
 	{
 		this.content = content;
 		if (content != null)
@@ -310,9 +319,6 @@ class Loader extends DisplayObjectContainer
 				contentLoaderInfo.height = Std.int(content.height);
 			}
 			super.addChildAt(content, 0);
-			#if openfl_flight_native_host
-			dispatchInit = true;
-			#end
 			if (dispatchInit)
 			{
 				contentLoaderInfo.dispatchEvent(new Event(Event.INIT));

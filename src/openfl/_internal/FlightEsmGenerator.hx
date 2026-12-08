@@ -4,7 +4,7 @@ package openfl._internal;
 import haxe.macro.Compiler;
 import haxe.macro.Type;
 
-/** Preserves Haxe property lookup in modules emitted by the pinned Flight generator. **/
+/** Preserves Haxe runtime type and property lookup in Flight ESM modules. **/
 class FlightEsmGenerator extends EsmGenerator
 {
 	public static function configure():Void
@@ -16,6 +16,17 @@ class FlightEsmGenerator extends EsmGenerator
 	{
 		super.genClass(type);
 		final binding = flatName(getPath(type));
+		if (type.isInterface && api.hasFeature("js.Boot.__instanceof"))
+		{
+			print('$binding.__isInterface__ = true');
+			newline();
+		}
+		if (type.interfaces.length > 0 && api.hasFeature("js.Boot.__interfLoop"))
+		{
+			final interfaces = type.interfaces.map(contract -> getType(TInst(contract.t, contract.params)));
+			print('$binding.__interfaces__ = [${interfaces.join(", ")}]');
+			newline();
+		}
 		emitProperties(binding + ".prototype", type.fields.get());
 		emitProperties(binding, type.statics.get());
 	}

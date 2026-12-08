@@ -1233,11 +1233,11 @@ a Neko pass or certify cpp.
   Workaround: drop the reference and let GC handle it. Impact: apps that allocate
   many large bitmaps and dispose them in a tight loop may see higher peak memory.
 
-- **Synchronous image decode for Loader.loadBytes**: OpenFL's `Loader.loadBytes()`
-  synchronously decodes image bytes into a Bitmap/BitmapData and makes them
-  available as `contentLoaderInfo.content`. Flight's image decoding is promise-based
-  and host-dependent — no synchronous Loader-to-DisplayObject adapter exists in
-  interp/headless mode.
+- **Image decoding in Loader.loadBytes**: The desktop loader uses the shared
+  native image codecs and publishes a Bitmap through `contentLoaderInfo.content`.
+  OpenFL 9.5.2 attaches an empty Bitmap and dispatches `complete` when the
+  Lime decoder returns no image. The desktop adapter preserves that behavior.
+  The interpreter fallback has no synchronous image decoder.
 
 - **Application event-error boundary**: OpenFL routes listener failures through
   private Stage and application internals. Flight exposes no corresponding
