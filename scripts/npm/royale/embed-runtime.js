@@ -1,5 +1,22 @@
 // Included inside the OpenFL browser package factory.
 function installRoyaleEmbedRuntime(api) {
+  const hasOwnProperty = Object.prototype.hasOwnProperty;
+  Object.defineProperty(api, '__royaleHasOwnProperty', {
+    value(receiver) {
+      const method = receiver.hasOwnProperty;
+      if (method !== hasOwnProperty) return key => Reflect.apply(method, receiver, [key]);
+      return key => {
+        if (hasOwnProperty.call(receiver, key)) return true;
+        // Royale represents public AS3 slots with accessors on class prototypes.
+        if (receiver.ROYALE_CLASS_INFO == null && receiver.__class__ == null) return false;
+        for (let proto = Object.getPrototypeOf(receiver); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+          const descriptor = Object.getOwnPropertyDescriptor(proto, key);
+          if (descriptor) return descriptor.get != null || descriptor.set != null;
+        }
+        return false;
+      };
+    },
+  });
   let nextClassId = 0;
   Object.defineProperty(api, '__royaleEmbeddedAsset', {
     value(kind, encoded, width, height, qualifiedName) {

@@ -1,0 +1,32 @@
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/FunctionCallEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/jx/FunctionCallEmitter.java
+@@ -61,6 +61,29 @@
+     @Override
+     public void emit(IFunctionCallNode node)
+     {
++        if (Boolean.getBoolean("openfl.dictionary.runtime") && !node.isNewExpression()
++                && node.getNameNode() instanceof IMemberAccessExpressionNode && node.getArgumentNodes().length == 1)
++        {
++            IMemberAccessExpressionNode access = (IMemberAccessExpressionNode)node.getNameNode();
++            IExpressionNode receiver = access.getLeftOperandNode();
++            IExpressionNode member = access.getRightOperandNode();
++            if (receiver.getNodeID() != ASTNodeID.SuperID && member instanceof IIdentifierNode
++                    && "hasOwnProperty".equals(((IIdentifierNode)member).getName()))
++            {
++                IDefinition definition = member.resolve(getProject());
++                if (definition == null || (definition.getParent() != null
++                        && "Object".equals(definition.getParent().getQualifiedName())))
++                {
++                    write("openfl[\\\"__royaleHasOwnProperty\\\"](");
++                    getWalker().walk(receiver);
++                    write(")(");
++                    getWalker().walk(node.getArgumentNodes()[0]);
++                    write(")");
++                    return;
++                }
++            }
++        }
++
+         // TODO (mschmalle) will remove this cast as more things get abstracted
+         JSRoyaleEmitter fjs = (JSRoyaleEmitter) getEmitter();
+         IASNode cnode = node.getChild(0);
