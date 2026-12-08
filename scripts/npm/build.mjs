@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../flight-web-bundle.mjs';
+import { flightHxCommit } from '../flight-source-patches.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -16,7 +17,7 @@ const reference = path.resolve(referenceArg);
 const output = path.resolve(outputArg);
 const manifest = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
 if (manifest.name !== 'openfl' || manifest.version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
-if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== 'b3a8d979db12cfc592d23488f2b74899c5e3ede9'
+if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== flightHxCommit
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
 
 const as3Overrides = new Map([
