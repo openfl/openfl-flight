@@ -5,6 +5,7 @@ test/harness/common-base.hxml
 --macro openfl.utils._internal.ExtraParamsMacro.include()
 -D openfl
 -D harness_compare
+-dce full
 -D HXCPP_CHECK_POINTER
 -D HXCPP_STACK_TRACE
 -cpp build/test/harness-cpp

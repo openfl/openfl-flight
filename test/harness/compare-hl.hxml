@@ -5,5 +5,6 @@ test/harness/common-base.hxml
 --macro openfl.utils._internal.ExtraParamsMacro.include()
 -D openfl
 -D harness_compare
+-dce full
 -D harness_package=geom
 -hl build/test/harness-hl.hl
