@@ -86,9 +86,12 @@ separately cover whether the CLI can compile and run a project.
    The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.
-2. **integration, SDK packaging.** Verify the generated executables and
-   rendered artwork once the application dependencies compile. The reference
-   renders both demos on HTML5 and Linux HashLink.
+2. **integration, SDK packaging.** The unmodified FlxInvaders and Mode
+   builds stop on both HashLink and hxcpp with the pinned desktop SDK.
+   The first SDL and Winit error is `openfl/net/SharedObject.hx:8` reporting
+   `Type not found : flight.Storage`. Builder3 owns the net adapter blocker.
+   The genuine Lime 8.3.2 reference binaries reran successfully in the
+   X11 artwork gate for both demos and both runtimes.
 
 The genuine Linux C++ and HashLink references both pass the X11 artwork
 check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
