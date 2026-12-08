@@ -3,7 +3,7 @@ import openfl.desktop.ClipboardFormats;
 import openfl.display.Application;
 
 #if sys
-import openfl.text._internal.FlightDesktopText;
+import flighthost.ClipboardText;
 #else
 import js.Browser;
 import js.html.ClipboardEvent;
@@ -38,18 +38,18 @@ class PublicClipboardProbe
 		final timer = new haxe.Timer(50);
 		if (Sys.args()[0] == "peer")
 		{
-			if (!FlightDesktopText.writeClipboard("external clipboard Ω")) throw "The external owner could not write the system clipboard.";
+			if (!ClipboardText.write("external clipboard Ω")) throw "The external owner could not write the system clipboard.";
 			Sys.println("OPENFL_CLIPBOARD_READY");
 			var readAdapterWrite = false;
 			timer.run = () -> {
 				if (Sys.time() >= deadline) throw "The external owner did not observe an OpenFL clipboard change.";
-				final current = FlightDesktopText.readClipboard();
+				final current = ClipboardText.read();
 				if (!readAdapterWrite && current == "<b>adapter clipboard</b>")
 				{
-					if (!FlightDesktopText.writeClipboard("external replacement あ")) throw "The external owner could not replace the system clipboard.";
+					if (!ClipboardText.write("external replacement あ")) throw "The external owner could not replace the system clipboard.";
 					readAdapterWrite = true;
 				}
-				else if (readAdapterWrite && current == "")
+				else if (readAdapterWrite && current == null)
 				{
 					completed = true;
 					timer.stop();

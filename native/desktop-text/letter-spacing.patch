@@ -1,0 +1,66 @@
+diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
+index 8f25257..de314fe 100644
+--- a/crates/flight-textlayout/src/text_layout.rs
++++ b/crates/flight-textlayout/src/text_layout.rs
+@@ -167,6 +167,18 @@ fn char_advances(
+ ) {
+     out.clear();
+     let letter_spacing = format.letter_spacing.unwrap_or(0.0);
++    // The shaper can include tracking in its widths. Measure the glyphs
++    // without it because layout adds it to each character advance below.
++    let unspaced;
++    let glyph_format = if letter_spacing != 0.0 {
++        unspaced = TextFormat {
++            letter_spacing: None,
++            ..format.clone()
++        };
++        &unspaced
++    } else {
++        format
++    };
+     let tab_stops = format.tab_stops.as_deref();
+     let kerning_enabled = format.kerning != Some(false);
+     let mut current_x = start_x;
+@@ -186,11 +198,11 @@ fn char_advances(
+         let advance = if kerning_enabled && next_start < end && text[next_start] != 0x0009 {
+             let next_length = utf16_code_point_len(text, next_start).min(end - next_start);
+             let next_character = utf16_slice(text, next_start, next_start + next_length);
+-            let next_width = measure(&next_character, format);
++            let next_width = measure(&next_character, glyph_format);
+             let pair = format!("{character}{next_character}");
+-            measure(&pair, format) - next_width
++            measure(&pair, glyph_format) - next_width
+         } else {
+-            measure(&character, format)
++            measure(&character, glyph_format)
+         };
+         out.push(advance + letter_spacing);
+         current_x += advance + letter_spacing;
+diff --git a/crates/flight-textlayout/tests/text_layout_test.rs b/crates/flight-textlayout/tests/text_layout_test.rs
+index 60382a9..0bda997 100644
+--- a/crates/flight-textlayout/tests/text_layout_test.rs
++++ b/crates/flight-textlayout/tests/text_layout_test.rs
+@@ -131,6 +131,23 @@ mod compute_text_layout {
+         assert_eq!(lines, ["abcd", "ef", "gh"]);
+     }
+
++    #[test]
++    fn applies_letter_spacing_once_when_the_shaper_supports_tracking() {
++        for spacing in [-2.5, 2.5] {
++            let mut format = base_format();
++            format.letter_spacing = Some(spacing);
++            let mut params = params_with_format("AV", 200.0, format);
++            params.measure = std::sync::Arc::new(|text, format| {
++                let width =
++                    text.chars().count() as f32 * (10.0 + format.letter_spacing.unwrap_or(0.0));
++                if text == "AV" { width - 1.0 } else { width }
++            });
++            let layout = do_layout(params);
++            assert_eq!(layout.groups[0].positions, [9.0 + spacing, 10.0 + spacing]);
++            assert_eq!(layout.text_width, 19.0 + 2.0 * spacing);
++        }
++    }
++
+     #[test]
+     fn breaks_an_overlong_word_without_splitting_surrogate_pairs() {
+         let lines = wrapped_line_texts("a\u{1F600}\u{1F600}\u{1F600}b c", 60.0);

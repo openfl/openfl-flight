@@ -1,6 +1,32 @@
+diff --git a/packages/textlayout/src/textLayout.ts b/packages/textlayout/src/textLayout.ts
+index 2619e77..1081622 100644
 --- a/packages/textlayout/src/textLayout.ts
 +++ b/packages/textlayout/src/textLayout.ts
-@@ -510,6 +510,7 @@
+@@ -109,6 +109,8 @@ function charAdvances(
+ ): void {
+   out.length = 0;
+   const letterSpacing = format.letterSpacing ?? 0;
++  // The shaper may apply tracking. Layout adds it to each character below.
++  const glyphFormat = letterSpacing === 0 ? format : { ...format, letterSpacing: 0 };
+   const tabStops = format.tabStops;
+   const kerningEnabled = format.kerning !== false;
+   let currentX = startX;
+@@ -135,11 +137,11 @@ function charAdvances(
+       const nextCp = text.codePointAt(nextStart) ?? 0;
+       const nextLen = nextCp > 0xffff ? 2 : 1;
+       const nextChar = text.slice(nextStart, nextStart + nextLen);
+-      const nextW = measure(nextChar, format);
+-      const pairW = measure(char + nextChar, format);
++      const nextW = measure(nextChar, glyphFormat);
++      const pairW = measure(char + nextChar, glyphFormat);
+       advance = pairW - nextW;
+     } else {
+-      advance = measure(char, format);
++      advance = measure(char, glyphFormat);
+     }
+     out.push(advance + letterSpacing);
+     currentX += advance + letterSpacing;
+@@ -510,6 +512,7 @@ function buildGroups(
        target !== null &&
        target.positions.length > 0 &&
        target.lineIndex === lineIndex &&
