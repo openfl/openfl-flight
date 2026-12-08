@@ -1,80 +1,115 @@
 diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-sdl/src/native_gamepad.rs
 --- a/crates/flight-host-sdl/src/native_gamepad.rs
 +++ b/crates/flight-host-sdl/src/native_gamepad.rs
-@@ -5,6 +5,7 @@
+@@ -5,15 +5,20 @@
  // flight-lint: allow-file(contract-vocabulary, f64, hidden-state) SDL is a private native input implementation detail, while Flight input records carry f64 timestamps
- 
+
  use std::collections::BTreeMap;
-+use std::mem::MaybeUninit;
- 
++use std::sync::{Arc, Mutex};
+
  use flight_input::{
      GamepadAxisKind, GamepadButtonKind, GamepadMapping, InputGamepadAxisData,
-@@ -13,7 +14,11 @@
- use sdl3::event::Event;
+     InputGamepadButtonData, InputGamepadConnectData,
+ };
+-use sdl3::event::Event;
++use sdl3::event::{Event, EventWatch};
  use sdl3::gamepad::{Axis, Button, Gamepad};
  use sdl3::joystick::JoystickId;
 -use sdl3::{EventPump, GamepadSubsystem, Sdl};
 +use sdl3::sys::events::{
-+    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED, SDL_Event,
-+    SDL_GETEVENT, SDL_PeepEvents, SDL_PumpEvents,
++    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED, SDL_FlushEvents,
++    SDL_PumpEvents,
 +};
 +use sdl3::{EventSubsystem, GamepadSubsystem, Sdl};
- 
+
  const TRIGGER_PRESS_THRESHOLD: f32 = 0.5;
- 
-@@ -37,7 +42,7 @@
+
+@@ -33,11 +38,15 @@
+     by_sdl: BTreeMap<JoystickId, i32>,
+ }
+
++type GamepadEventWatch = EventWatch<Box<dyn FnMut(Event) + Send>>;
++
+ /// Private native gamepad pump. The service owner supplies SDL core and drives polling explicitly;
  /// no SDL window or video subsystem is involved.
  pub(crate) struct NativeGamepadBackend {
++    _watch: GamepadEventWatch,
++    _events: EventSubsystem,
      subsystem: GamepadSubsystem,
 -    event_pump: EventPump,
-+    _events: EventSubsystem,
++    pending: Arc<Mutex<Vec<Event>>>,
      gamepads: BTreeMap<JoystickId, Gamepad>,
      ids: GamepadIds,
      connected: BTreeMap<i32, InputGamepadConnectData>,
-@@ -47,10 +52,10 @@
+@@ -47,10 +56,28 @@
  impl NativeGamepadBackend {
      pub(crate) fn new(sdl: &Sdl) -> Result<Self, String> {
          let subsystem = sdl.gamepad().map_err(|error| error.to_string())?;
 -        let event_pump = sdl.event_pump().map_err(|error| error.to_string())?;
 +        let events = sdl.event().map_err(|error| error.to_string())?;
++        let pending = Arc::new(Mutex::new(Vec::new()));
++        let observed = pending.clone();
++        let observe: Box<dyn FnMut(Event) + Send> = Box::new(move |event| {
++            if matches!(
++                event,
++                Event::GamepadAdded { .. }
++                    | Event::GamepadRemoved { .. }
++                    | Event::GamepadAxisMotion { .. }
++                    | Event::GamepadButtonDown { .. }
++                    | Event::GamepadButtonUp { .. }
++            ) && let Ok(mut pending) = observed.lock()
++            {
++                pending.push(event);
++            }
++        });
++        let watch = events.add_event_watch(observe);
          let mut backend = Self {
              subsystem,
 -            event_pump,
++            _watch: watch,
 +            _events: events,
++            pending,
              gamepads: BTreeMap::new(),
              ids: GamepadIds::default(),
              connected: BTreeMap::new(),
-@@ -71,9 +76,31 @@
+@@ -71,7 +98,25 @@
      }
- 
+
      pub(crate) fn poll(&mut self) -> Result<Vec<NativeGamepadEvent>, String> {
 -        let native_events: Vec<Event> = self.event_pump.poll_iter().collect();
-+        // The service owner and the window host can coexist on the SDL thread.
-+        // Pump without claiming the singleton EventPump and leave window events queued.
++        // The window owns the singleton SDL event pump when it exists. SDL's
++        // event watch observes gamepad events without removing them from that queue.
 +        // SAFETY: The service owner only calls this on its SDL creator thread.
 +        unsafe { SDL_PumpEvents() };
-         let mut events = Vec::new();
--        for event in native_events {
-+        loop {
-+            let mut raw = MaybeUninit::<SDL_Event>::uninit();
-+            // SAFETY: SDL receives space for one event and initializes it on success.
-+            let count = unsafe {
-+                SDL_PeepEvents(
-+                    raw.as_mut_ptr(),
-+                    1,
-+                    SDL_GETEVENT,
++        if !crate::sdl_host::has_live_sdl_host() {
++            // In windowless mode the watch receives these events and no SDL
++            // window drains the native queue.
++            // SAFETY: This touches only the gamepad range of SDL's event queue.
++            unsafe {
++                SDL_FlushEvents(
 +                    SDL_EVENT_GAMEPAD_AXIS_MOTION.into(),
 +                    SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED.into(),
 +                )
 +            };
-+            if count < 0 {
-+                return Err(sdl3::get_error().to_string());
-+            }
-+            if count == 0 {
-+                break;
-+            }
-+            // SAFETY: SDL returned one initialized event from the gamepad range.
-+            let event = Event::from_ll(unsafe { raw.assume_init() });
++        }
++        let native_events = {
++            let mut pending = self.pending.lock().map_err(|error| error.to_string())?;
++            std::mem::take(&mut *pending)
++        };
+         let mut events = Vec::new();
+         for event in native_events {
              match event {
-                 Event::GamepadAdded { which, .. } => {
-                     if let Some(data) = self.open(which)? {
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -308,6 +308,10 @@
+ }
+
+ static SDL_HOST_LIVE: AtomicBool = AtomicBool::new(false);
++
++pub(crate) fn has_live_sdl_host() -> bool {
++    SDL_HOST_LIVE.load(Ordering::Acquire)
++}
+
+ /// Owns one SDL context, window, event pump, and the capabilities backed by that window.
+ pub struct SdlHost {
