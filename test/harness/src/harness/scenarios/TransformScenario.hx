@@ -1,6 +1,8 @@
 package harness.scenarios;
 
-#if harness_compare
+#if (harness_compare && js && flight_esm)
+import flight.esm.Node as FlightNode;
+#elseif harness_compare
 import flight.Node as FlightNode;
 #end
 import openfl.Lib;
@@ -221,7 +223,7 @@ class TransformScenario {
 
 	private static function flightColorAdjustment(sprite:Sprite):Dynamic {
 		#if harness_compare
-		var adjustments = FlightNode.getNodeColorAdjustments(@:privateAccess sprite.__flightNode);
+		var adjustments = FlightNode.getNodeColorAdjustments(cast @:privateAccess sprite.__flightNode);
 		var adjustment:Dynamic = adjustments[0];
 		var value:Dynamic = adjustment.colorScaleBias;
 		return {
@@ -254,7 +256,7 @@ class TransformScenario {
 		sprite.filters = [new ColorMatrixFilter()];
 		sprite.transform.colorTransform = new ColorTransform(0.5, 0.6, 0.7, 0.8, 10, 20, 30, 40);
 		#if harness_compare
-		return FlightNode.getNodeColorAdjustments(@:privateAccess sprite.__flightNode).length == 2;
+		return FlightNode.getNodeColorAdjustments(cast @:privateAccess sprite.__flightNode).length == 2;
 		#else
 		return true;
 		#end
