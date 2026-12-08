@@ -83,9 +83,10 @@ are deliberate.
   The aliases must be true: no subclasses, one constructor, and `is`/`instanceof`
   agree in both directions. To keep the target from moving:
   - the OpenFL 9.5.2 public API and fixtures remain the baseline gate;
-  - Flash behavior replaces 9.5.2 behavior only where documented Flash
-    behavior differs and either an acceptance target needs it or the 9.5.2
-    behavior is a defect;
+  - Flash is the behavioral standard (user decision, 2026-12-08). Where
+    documented Flash behavior differs from 9.5.2, follow Flash, for
+    example solid-fill color multipliers, nested color transform offsets,
+    and blend modes compositing a container as a group;
   - each such divergence is recorded with its Flash reference in
     `agents/flight-gaps.md` and covered by a test.
   - Flash types with no OpenFL 9.5.2 counterpart (for example `Camera` or
