@@ -17,7 +17,7 @@
 +                if (definition == null || (definition.getParent() != null
 +                        && "Object".equals(definition.getParent().getQualifiedName())))
 +                {
-+                    write("openfl[\\\"__royaleHasOwnProperty\\\"](");
++                    write("openfl[\"__royaleHasOwnProperty\"](");
 +                    getWalker().walk(receiver);
 +                    write(")(");
 +                    getWalker().walk(node.getArgumentNodes()[0]);
