@@ -5,8 +5,8 @@ import flight.esm.Text as FlightText;
 #elseif harness_compare
 import flight.Text as FlightText;
 #end
-import openfl.Lib;
 import openfl.display.Sprite;
+import openfl.display.Stage;
 import openfl.events.Event;
 import openfl.events.TextEvent;
 import openfl.text.StyleSheet;
@@ -36,7 +36,7 @@ class TextSurfaceScenario
 		field.width = 125;
 		field.height = 45;
 		var bounds = field.getBounds(field);
-		var stage = Lib.current.stage;
+		var stage = new Stage(ScenarioWindow.create(320, 240, 1), 0);
 		stage.addChild(field);
 		stage.__invalidated = false;
 		field.text = "invalidate";
