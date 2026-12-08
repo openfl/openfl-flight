@@ -24,7 +24,7 @@ class TargetDifferences {
 			for (i in 0...a.length) if (!same(a[i], b[i])) return false;
 			return true;
 		}
-		return Type.typeof(left) == Type.typeof(right) && left == right;
+		return Type.enumEq(Type.typeof(left), Type.typeof(right)) && left == right;
 	}
 	#end
 
