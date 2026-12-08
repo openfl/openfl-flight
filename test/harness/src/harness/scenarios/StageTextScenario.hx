@@ -1,7 +1,7 @@
 package harness.scenarios;
 
-import openfl.Lib;
 import openfl.display.BitmapData;
+import openfl.display.Stage;
 import openfl.events.Event;
 import openfl.geom.Rectangle;
 import openfl.text.AutoCapitalize;
@@ -159,7 +159,7 @@ class StageTextScenario
 	private static function testLifecycle():Dynamic
 	{
 		var stageText = new StageText();
-		var stage = Lib.current.stage;
+		var stage = new Stage(ScenarioWindow.create(320, 240, 1), 0);
 		var completes = 0;
 		stageText.addEventListener(Event.COMPLETE, function(_:Event):Void completes++);
 		var viewport = new Rectangle(3, 4, 40, 20);
@@ -189,7 +189,7 @@ class StageTextScenario
 	private static function testBoundaries():Dynamic
 	{
 		var stageText = new StageText();
-		var stage = Lib.current.stage;
+		var stage = new Stage(ScenarioWindow.create(320, 240, 1), 0);
 		stageText.text = "abcdef";
 		stageText.viewPort = new Rectangle(0, 0, 30, 15);
 		stageText.selectRange(5, 2);
