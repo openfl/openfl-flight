@@ -1,0 +1,11 @@
+--- a/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/royale/JSRoyaleEmitter.java
++++ b/compiler-jx/src/main/java/org/apache/royale/compiler/internal/codegen/js/royale/JSRoyaleEmitter.java
+@@ -815,7 +815,7 @@
+         {
+             startMapping(node);
+             write(ASEmitterTokens.SINGLE_QUOTE);
+-            write(node.getName());
++            write(((INamespaceDefinition) node.getDefinition()).getURI());
+             write(ASEmitterTokens.SINGLE_QUOTE);
+             endMapping(node);
+         }

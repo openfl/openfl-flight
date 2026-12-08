@@ -27,7 +27,7 @@ Unmodified AS3 Flixel Mode also passed through Chromium state creation.
 
    | Owner | Observed failure |
    | --- | --- |
-   | integration | Sprite 3D threw a `TypeError` in `Juggler.tween`. Royale emits a dynamic `QName.objectAccessFormat()` lookup for `Tween.fromPool`, while the function is emitted under `starling_core_starling_internal__fromPool`. |
+   | integration | Sprite 3D now resolves `Tween.fromPool` after the Royale overlay gives implicit namespaces the compiler-resolved URI. The Chromium scene walk still stops at `Invalid property: rotationX` for mouse and touch. `Juggler.tween` calls JavaScript `hasOwnProperty` on the target, and Royale emits the `rotationX` accessor on the prototype. |
 
    The pinned menu captions use Verdana. The TextFields scene exercises
    Desyrel. Its capital-I matches the atlas when the exercise compares
