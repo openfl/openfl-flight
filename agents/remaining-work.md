@@ -67,13 +67,18 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 0 | 3594 |
+| builder | 1742 | 3594 |
 | builder2 | 0 | 801 |
 | builder3 | 212 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
+
+The current builder audit also matches 1,850 of 1,986 JavaScript declarations.
+All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
+ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
+JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
 
 1. **HaxeFlixel HTML5 acceptance.** The unmodified FlxInvaders 3.3.1 demo
    with HaxeFlixel 6.2.1 passes the Chromium artwork gate on stock and Flight.
@@ -265,6 +270,12 @@ It still compares the rest of that scenario.
 | `events/advanced` mouse localX and `display/stage-layout` fullscreen crop | verified | Native synthetic windows now supply their intended dimensions and fullscreen state. HashLink and C++ match the captured localX of 5 and crop scale of 6. |
 | `ui/game-input` native probe | verified | The scenario uses the shared gamepad signal on HashLink and C++. SDL and Winit device delivery is covered by the desktop smoke probes. |
 | Native filter descriptor and color-adjustment probe interfaces | stale-probe | Port the legacy private-state inspection to the active backend before using these results to judge parity. |
+
+The full pinned desktop rerun at `454ffcd` recorded 107 passed, 12 failed,
+and 7 blocked on HashLink and 109 passed, 10 failed, and 7 blocked on hxcpp.
+Both runtimes passed 31 display and Stage3D scenarios. The Screen scenario
+remains blocked on the desktop Screen adapter. The filter and Transform
+cases still require native observation of their renderer-specific assertions.
 
 Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
 compiles, as does importing only `flight.types.Vector2Like`. Importing
