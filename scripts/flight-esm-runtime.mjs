@@ -23,6 +23,17 @@ export function withHaxeRuntime(source) {
   }
   if (markers.length > 0) source = markers.join('\n') + '\n' + source;
 
+  // Dynamic reads of .iterator capture a method, including the Haxe Array factory.
+  if (/\$iterator\s*\(/u.test(source) && !/function\s+\$iterator\s*\(/u.test(source)) {
+    source += `
+function $iterator(owner) {
+  if (owner instanceof Array) return () => $getIterator(owner);
+  const iterator = owner.iterator;
+  return typeof iterator === 'function' ? $bind(owner, iterator) : iterator;
+}
+`;
+  }
+
   // Haxe's expression generator also emits identity-preserving method closures.
   if (!/\$bind\s*\(/u.test(source) || /function\s+\$bind\s*\(/u.test(source)) return source;
   return source + `
