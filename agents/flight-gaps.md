@@ -171,7 +171,24 @@ property descriptors.
 All rows target Flight `db412ead93855ca480d4a5ee507643d300872d75`
 through Flight-hx `29aeb0986bf9c4044cdd462db8a0236a17290427`. The web
 patches apply to the clean Flight source. Native patches apply after the
-Flight-hx producer manifest. Flight now provides WebGL bitmap-cache stencil storage and Winit surface alpha fallback.
+Flight-hx producer manifest.
+
+- Flight `db412ead` provides WebGL bitmap-cache stencil storage and Winit
+  surface alpha fallback. The two corresponding overlays are outside the
+  active patch lists.
+- Flight `db412ead` measures across text spans, moves overwide words to a
+  fresh line before splitting at code points, and wraps before explicit
+  line endings. The web and native wrap overlays keep OpenFL's rule for a
+  trailing space in justified text.
+- The scale9 overlay keeps triangle and paint remapping and uses Flight's
+  per-command path buffer. The shader overlay keeps OpenFL named texture
+  bindings and blend overrides alongside Flight's bitmap inputs.
+- The native cache color, cache clip, and SDL touch overlays remain active.
+  Their rebases keep Flight's render-target depth enum and cursor imports.
+- The [sample-stream mixer patch](../native/desktop-audio-samples/flight-sample-streams.patch)
+  carries device suspension, sample queues, direct filtering, echo,
+  and filtered sends into the shared software mixer. The corresponding
+  SDL patches retain the FFI exclusions for the OpenFL bridge.
 
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
@@ -349,7 +366,7 @@ and implementation order are in the [shared host plan](lime-flight-plan.md).
   context isolation and closure, Doppler, and listener-muted Vorbis.
 - [x] Native OpenAL EFX direct filters. The device owns null, low-pass,
   high-pass and band-pass filter handles. Attaching a filter copies its
-  settings to the source. The [desktop mixer extension](../native/desktop-audio-samples/flight-direct-filter.patch)
+  settings to the source. The [desktop mixer extension](../native/desktop-audio-samples/flight-sample-streams.patch)
   applies the gain and shelves as PCM is consumed. [LimeOpenALFilterProbe](../test/harness/probes/LimeOpenALFilterProbe.hx)
   checks filter state against guarded Lime, measures the two-tone frequency
   response, and checks that reattaching and removing a filter during playback
