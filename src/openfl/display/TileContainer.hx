@@ -79,7 +79,12 @@ class TileContainer extends Tile implements ITileContainer
 		tile.parent = this;
 		__length++;
 		#if !flash
+		#if (flight >= "0.6.0" && (hl || cpp))
+		// The native node removes an existing child before using the insertion index.
+		TileNodes.addAt(__flightNode, tile.__flightNode, __length - 1);
+		#else
 		TileNodes.add(__flightNode, tile.__flightNode);
+		#end
 		tile.__setSmoothing(__smoothing);
 		tile.__syncFlightNode();
 		#end
@@ -120,7 +125,11 @@ class TileContainer extends Tile implements ITileContainer
 		tile.parent = this;
 		__length++;
 		#if !flash
+		#if (flight >= "0.6.0" && (hl || cpp))
+		TileNodes.addAt(__flightNode, tile.__flightNode, __tiles.indexOf(tile));
+		#else
 		TileNodes.addAt(__flightNode, tile.__flightNode, index);
+		#end
 		tile.__setSmoothing(__smoothing);
 		tile.__syncFlightNode();
 		#end
