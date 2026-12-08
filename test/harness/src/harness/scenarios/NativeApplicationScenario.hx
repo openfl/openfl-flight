@@ -83,7 +83,7 @@ class NativeApplicationScenario {
 			application.setAsDefaultApplication("flight");
 		});
 		var systemPauseDidNotThrow = succeeds(System.pause);
-		var flightApplicationHandle = application.__flightApplication;
+		var applicationAfterPause = NativeApplication.nativeApplication;
 		var systemResumeDidNotThrow = succeeds(System.resume);
 
 		var defaults = {
@@ -129,9 +129,9 @@ class NativeApplicationScenario {
 				removeDidNotThrow: removeAsDefaultApplicationDidNotThrow,
 				setDidNotThrow: setAsDefaultApplicationDidNotThrow
 			},
-			flightApplicationHandle: {
-				available: flightApplicationHandle != null,
-				sameForSingleton: NativeApplication.nativeApplication.__flightApplication == flightApplicationHandle,
+			systemLifecycle: {
+				available: applicationAfterPause != null,
+				sameForSingleton: applicationAfterPause == application && NativeApplication.nativeApplication == application,
 				systemPauseDidNotThrow: systemPauseDidNotThrow,
 				systemResumeDidNotThrow: systemResumeDidNotThrow
 			},
@@ -208,7 +208,7 @@ class NativeApplicationScenario {
 				removeDidNotThrow: true,
 				setDidNotThrow: true
 			},
-			flightApplicationHandle: {
+			systemLifecycle: {
 				available: true,
 				sameForSingleton: true,
 				systemPauseDidNotThrow: true,

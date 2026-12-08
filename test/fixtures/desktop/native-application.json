@@ -37,7 +37,7 @@
     "paste": false,
     "clear": false
   },
-  "flightApplicationHandle": {
+  "systemLifecycle": {
     "systemPauseDidNotThrow": true,
     "available": true,
     "systemResumeDidNotThrow": true,
