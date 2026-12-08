@@ -9,8 +9,14 @@ import openfl.display.Sprite;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
+#if (flight >= "0.6.0" && hl)
+import flight._hl.raw.RawG2 as NativeScene;
+#elseif (flight >= "0.6.0" && cpp)
+import flight._cpp.raw.RawG1 as NativeScene;
+#end
 
 @:access(openfl.display.Bitmap)
+@:access(openfl.display.DisplayObject)
 class XPackageScenario
 {
 	public static function run():Dynamic
@@ -83,12 +89,17 @@ class XPackageScenario
 		var bitmap = new Bitmap(data, null, false);
 		#if harness_capture
 		var initialFilter = bitmap.smoothing ? "linear" : "nearest";
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		var initialFilter = bitmap.__textureSmoothing ? "linear" : "nearest";
 		#else
 		var initialFilter = bitmap.__flightTexture.sampler.magFilter;
 		#end
-		Reflect.setField(bitmap, "smoothing", true);
+		bitmap.smoothing = true;
 		#if harness_capture
 		var smoothedFilter = bitmap.smoothing ? "linear" : "nearest";
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		bitmap.__enterFrame(0);
+		var smoothedFilter = bitmap.__textureSmoothing ? "linear" : "nearest";
 		#else
 		bitmap.__enterFrame(0);
 		var smoothedFilter = bitmap.__flightTexture.sampler.magFilter;
@@ -98,6 +109,10 @@ class XPackageScenario
 		var after = bitmap.getBounds(bitmap);
 		#if harness_capture
 		var textureCleared = after.width == 0 && after.height == 0;
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		var texture = NativeScene.getSpriteTexture(cast bitmap.__flightNode);
+		var textureCleared = texture == null;
+		if (texture != null) flight.Image.freeTextureRef(cast texture);
 		#else
 		var textureCleared = bitmap.__flightTexture == null;
 		#end
