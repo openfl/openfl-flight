@@ -1,4 +1,16 @@
 {
+  "Flight re-pin source": {
+    "commit": "db412ead93855ca480d4a5ee507643d300872d75",
+    "tree": "fb109bdc13e6d3752a6e15177b5de528bad9edff",
+    "archive": "flight-db412ead.tar.gz",
+    "sha256": "ad974f2ed3b10355f971e6d0f59e0d548e45cd10dfce5d4e37984fdfbd22f697"
+  },
+  "Flight-hx re-pin source": {
+    "commit": "29aeb0986bf9c4044cdd462db8a0236a17290427",
+    "tree": "81b8543c399b18e6b4a61377bbf2dc8a15f137ca",
+    "archive": "flight-hx-29aeb098.tar.gz",
+    "sha256": "7035623016503e1b94337708b3abdff96e4b478f4ad1df933917dc047dc87036"
+  },
   "pp-rs": {
     "version": "0.2.1",
     "archive": "https://static.crates.io/crates/pp-rs/pp-rs-0.2.1.crate",
