@@ -83,6 +83,7 @@ private typedef GraphicsBitmapPaint =
 	private var __triangleBounds:Rectangle;
 	#else
 	private var __shapeOwners:Array<FlightDesktopNodeOwner>;
+	private var __shapeBlendModes:Array<BlendMode>;
 	private var __segmentRootOwner:FlightDesktopNodeOwner;
 	private var __scale9Owner:FlightDesktopNodeOwner;
 	private var __desktopShader:Shader;
@@ -142,6 +143,7 @@ private typedef GraphicsBitmapPaint =
 		__flightShape = FlightShape.createShape();
 		#if openfl_flight_native_host
 		__shapeOwners = [FlightDesktopNodeOwner.adopt(__flightShape)];
+		__shapeBlendModes = [BlendMode.NORMAL];
 		#elseif openfl_flight_web
 		__shapeSegments = [__flightShape];
 		#end
@@ -316,6 +318,7 @@ private typedef GraphicsBitmapPaint =
 			FlightShape.copyShapeCommands(__flightShape, source);
 			if (FlightShape.copyShaderPaint != null) FlightShape.copyShaderPaint(sourceGraphics.__shapeOwners[index], __shapeOwners[index]);
 		}
+		__shapeBlendModes = sourceGraphics.__shapeBlendModes.copy();
 		__desktopShader = sourceGraphics.__desktopShader;
 		__desktopShaderMatrix = sourceGraphics.__desktopShaderMatrix == null ? null : sourceGraphics.__desktopShaderMatrix.clone();
 		#else
@@ -939,6 +942,7 @@ private typedef GraphicsBitmapPaint =
 		#elseif openfl_flight_native_host
 		if (!__hasOpenContour()) __splitDesktopShape(true);
 		FlightNode.setBlendMode(__flightShape, blendMode);
+		__shapeBlendModes[__shapeBlendModes.length - 1] = blendMode;
 		__invalidate();
 		#else
 		__flightShape.blendMode = switch (blendMode)
@@ -1096,6 +1100,7 @@ private typedef GraphicsBitmapPaint =
 		#if openfl_flight_native_host
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeOwners.length);
 		__shapeOwners.push(FlightDesktopNodeOwner.adopt(__flightShape));
+		__shapeBlendModes.push(__shapeBlendModes[__shapeBlendModes.length - 1]);
 		#else
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeSegments.length);
 		__shapeSegments.push(__flightShape);
@@ -1108,6 +1113,8 @@ private typedef GraphicsBitmapPaint =
 		#if openfl_flight_native_host
 		__flightShape = __shapeOwners[0].node;
 		__flightShape.setNode2dBlendMode(4, false);
+		__shapeBlendModes.resize(1);
+		__shapeBlendModes[0] = BlendMode.NORMAL;
 		__desktopShader = null;
 		__desktopShaderMatrix = null;
 		#else

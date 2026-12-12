@@ -436,8 +436,12 @@ Legend:
   The [contour blend probe](../test/harness/probes/GraphicsContourBlendProbe.hx)
   draws the original and copied Graphics into BitmapData and checks the
   filled interior on both native and browser targets.
-- [ ] **Owner builder.** Command-level blend modes that sample the destination
-  still need renderer coverage.
+- [x] Native Cairo Graphics composes destination-reading commands against
+  the earlier paint in the same Graphics. The
+  [Graphics backdrop probe](../test/harness/probes/GraphicsBackdropProbe.hx)
+  checks copied commands, five modes, and opaque and translucent paint.
+- [ ] **Owner builder.** Retained GPU rendering and browser capture still
+  need the command-level backdrop composition.
 
 ### `DrawCommandBuffer` and `DrawCommandReader`
 

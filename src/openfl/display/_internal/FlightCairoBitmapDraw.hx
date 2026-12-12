@@ -1228,13 +1228,7 @@ class FlightCairoBitmapDraw
 			rasterTransform.translate(-left, -top);
 		}
 		final pixels = Bytes.alloc(width * height * 4);
-		for (index in 0...graphics.__shapeOwners.length)
-		{
-			final shape = scaled == null ? graphics.__shapeOwners[index].node : flight.Node.getNodeChildAt(scaled, index);
-			final drawn = FlightDesktopGraphics.rasterize(shape, pixels, width, height, rasterTransform);
-			if (scaled != null) flight.FlightNode.freeNullable(shape);
-			if (!drawn) throw new haxe.Exception("Flight could not rasterize the Graphics into a Cairo image.");
-		}
+		rasterizeGraphics(graphics, scaled, pixels, width, height, rasterTransform);
 		context.save();
 		if (clip != null)
 		{
@@ -1252,6 +1246,46 @@ class FlightCairoBitmapDraw
 		}
 		context.restore();
 		renderer.applyMatrix(matrix);
+	}
+
+	private function rasterizeGraphics(graphics:Graphics, scaled:DisplayNode, pixels:Bytes, width:Int, height:Int, transform:Matrix):Void
+	{
+		final blends = graphics.__shapeBlendModes;
+		final hasBackdrop = Lambda.exists(blends, mode -> FlightBlendGroups.backdropMode(mode) != null);
+		var composition:CairoImageContext = null;
+		var segment:CairoImageContext = null;
+		try
+		{
+			if (hasBackdrop)
+			{
+				// The software Graphics surface samples the paint drawn by its own earlier commands.
+				composition = new CairoImageContext(width, height);
+				segment = new CairoImageContext(width, height);
+			}
+			for (index in 0...graphics.__shapeOwners.length)
+			{
+				if (hasBackdrop) pixels.fill(0, pixels.length, 0);
+				final shape = scaled == null ? graphics.__shapeOwners[index].node : flight.Node.getNodeChildAt(scaled, index);
+				final drawn = FlightDesktopGraphics.rasterize(shape, pixels, width, height, transform);
+				if (scaled != null) flight.FlightNode.freeNullable(shape);
+				if (!drawn) throw new haxe.Exception("Flight could not rasterize the Graphics into a Cairo image.");
+				if (hasBackdrop)
+				{
+					segment.replacePixels(pixels);
+					renderer.__setBlendModeCairo(cast composition, blends[index]);
+					composition.paintImage(segment, 1, false);
+				}
+			}
+			if (hasBackdrop) composition.copyPixels(pixels);
+		}
+		catch (error:Dynamic)
+		{
+			segment?.close();
+			composition?.close();
+			throw error;
+		}
+		segment?.close();
+		composition?.close();
 	}
 	#end
 
