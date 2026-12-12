@@ -1310,37 +1310,14 @@ class FlightCairoBitmapDraw
 
 	private static function readPixels(bitmap:BitmapData):Bytes
 	{
-		final pixels = Bytes.alloc(bitmap.width * bitmap.height * 4);
-		var offset = 0;
-		for (y in 0...bitmap.height)
-		{
-			for (x in 0...bitmap.width)
-			{
-				final rgba = BitmapStorage.read(bitmap.__bitmap, x, y);
-				pixels.set(offset++, rgba >>> 24);
-				pixels.set(offset++, rgba >>> 16 & 0xFF);
-				pixels.set(offset++, rgba >>> 8 & 0xFF);
-				pixels.set(offset++, rgba & 0xFF);
-			}
-		}
-		return pixels;
+		return BitmapStorage.readRegion(bitmap.__bitmap, 0, 0, bitmap.width, bitmap.height);
 	}
 
 	private static function writePixels(bitmap:BitmapData, pixels:Bytes):Void
 	{
 		final target = bitmap.__bitmap;
-		if (target == null) return;
-		var offset = 0;
-		for (y in 0...bitmap.height)
-		{
-			for (x in 0...bitmap.width)
-			{
-				final rgba = (pixels.get(offset) << 24) | (pixels.get(offset + 1) << 16) | (pixels.get(offset + 2) << 8)
-					| pixels.get(offset + 3);
-				if (rgba != BitmapStorage.read(target, x, y)) BitmapStorage.write(target, x, y, rgba);
-				offset += 4;
-			}
-		}
+		if (target == null || pixels.length == 0 || pixels.compare(readPixels(bitmap)) == 0) return;
+		BitmapStorage.writeRegion(target, new Rectangle(0, 0, bitmap.width, bitmap.height), pixels);
 	}
 }
 #end
