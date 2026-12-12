@@ -1,6 +1,8 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index 7c1646e4..b1734af9 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -211,6 +211,8 @@
+@@ -212,6 +212,8 @@ struct ProviderState {
      modifiers: Mutex<ModifiersState>,
      pointer_position: Mutex<(f64, f64)>,
      pointer_buttons: AtomicU32,
@@ -9,7 +11,7 @@
      fullscreen: AtomicBool,
      touch_devices: Mutex<BTreeMap<DeviceId, i32>>,
      close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
-@@ -960,6 +962,8 @@
+@@ -964,6 +966,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
              modifiers: Mutex::new(ModifiersState::empty()),
              pointer_position: Mutex::new((0.0, 0.0)),
              pointer_buttons: AtomicU32::new(0),
@@ -18,10 +20,11 @@
              fullscreen: AtomicBool::new(false),
              touch_devices: Mutex::new(BTreeMap::new()),
              close_listeners: Mutex::new(Vec::new()),
-@@ -1124,6 +1128,107 @@
+@@ -1142,6 +1146,109 @@ impl WinitHost {
+     }
  }
 
- impl WinitHost {
++impl WinitHost {
 +    /// Enables a GPU copy of the presented frame for future synchronous readback.
 +    pub fn enable_presentation_capture(&self) -> bool {
 +        if require_creator_thread(self).is_err() { return false; }
@@ -93,7 +96,12 @@
 +}
 +
 +impl ProviderState {
-+    fn copy_presentation(&self, device: &WgpuNativeDevice, source: &wgpu::Texture) {
++    fn encode_presentation_copy(
++        &self,
++        device: &WgpuNativeDevice,
++        source: &wgpu::Texture,
++        encoder: &mut wgpu::CommandEncoder,
++    ) {
 +        if !self.capture_presentation.load(Ordering::Acquire)
 +            || !source.usage().contains(wgpu::TextureUsages::COPY_SRC)
 +            || !matches!(source.format(), wgpu::TextureFormat::Rgba8Unorm | wgpu::TextureFormat::Rgba8UnormSrgb
@@ -115,31 +123,32 @@
 +            }));
 +        }
 +        let target = snapshot.as_ref().unwrap();
-+        let mut encoder = device.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
 +        encoder.copy_texture_to_texture(source.as_image_copy(), target.as_image_copy(), source.size());
-+        // This follows the renderer's submission and precedes presenting the same swap-chain frame.
-+        device.queue.submit([encoder.finish()]);
 +    }
 +}
 +
-+impl WinitHost {
+ impl WinitHost {
      /// Returns the native X11 window ID when this host uses X11.
      pub fn x11_window_id(&self) -> Option<u64> {
-         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-@@ -1734,9 +1839,9 @@
+@@ -1752,6 +1859,17 @@ impl WgpuCanvasContext for WinitCanvasContext {
+         return WgpuCanvasFrame::acquire_from_owned_surface(surface);
      }
 
++    fn encode_presentation_copy(
++        &self,
++        device: &WgpuNativeDevice,
++        frame: &WgpuCanvasFrame,
++        encoder: &mut wgpu::CommandEncoder,
++    ) {
++        if let Some(state) = self.creator_thread_state().filter(|state| state.window().is_some()) {
++            state.encode_presentation_copy(device, &frame.texture, encoder);
++        }
++    }
++
      fn present(&self, device: &WgpuNativeDevice, frame: WgpuCanvasFrame) {
--        let Some(window) = self.creator_thread_state().and_then(|state| state.window()) else {
--            return;
--        };
-+        let Some(state) = self.creator_thread_state() else { return; };
-+        let Some(window) = state.window() else { return; };
-+        state.copy_presentation(device, &frame.texture);
-         window.pre_present_notify();
-         present_wgpu_native_surface_frame(device, frame);
-     }
-@@ -2247,6 +2352,7 @@
+         let Some(window) = self.creator_thread_state().and_then(|state| state.window()) else {
+             return;
+@@ -2266,6 +2384,7 @@ impl ProviderState {
          self.frame_callbacks.lock().unwrap().clear();
          #[cfg(target_os = "linux")]
          self.x11_window_notices.lock().unwrap().take();
@@ -147,3 +156,45 @@
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
+diff --git a/crates/flight-render-wgpu/src/wgpu_canvas_context.rs b/crates/flight-render-wgpu/src/wgpu_canvas_context.rs
+index d03dd42d..00add103 100644
+--- a/crates/flight-render-wgpu/src/wgpu_canvas_context.rs
++++ b/crates/flight-render-wgpu/src/wgpu_canvas_context.rs
+@@ -80,6 +80,14 @@ pub enum WgpuCanvasFrameError {
+ pub trait WgpuCanvasContext: Send + Sync {
+     fn configure(&self, configuration: &WgpuCanvasConfiguration);
+     fn get_current_texture(&self) -> Result<WgpuCanvasFrame, WgpuCanvasFrameError>;
++    /// Encodes an optional presentation snapshot after rendering and before the frame is submitted.
++    fn encode_presentation_copy(
++        &self,
++        _device: &WgpuNativeDevice,
++        _frame: &WgpuCanvasFrame,
++        _encoder: &mut wgpu::CommandEncoder,
++    ) {
++    }
+     fn present(&self, device: &WgpuNativeDevice, frame: WgpuCanvasFrame);
+     fn unconfigure(&self);
+ }
+diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-wgpu/src/wgpu_frame.rs
+index 85df020b..602a0dc6 100644
+--- a/crates/flight-render-wgpu/src/wgpu_frame.rs
++++ b/crates/flight-render-wgpu/src/wgpu_frame.rs
+@@ -8,6 +8,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+ use std::sync::Arc;
+
+ use crate::types::*;
++use crate::wgpu_canvas_context::narrow_wgpu_canvas_context;
+ use crate::wgpu_command_observer::{WgpuCommandRecord, record_wgpu_command, write_wgpu_buffer};
+ use crate::wgpu_render_state::get_wgpu_render_state_native_device;
+ use crate::wgpu_screen_render_target::end_wgpu_screen_render_target_frame;
+@@ -148,6 +149,10 @@ pub fn submit_wgpu_frame(state: &mut WgpuRenderState) {
+             if let Some(encode_capture) = target.encode_capture {
+                 encode_capture(&mut target, &mut encoder);
+             }
++            if let Some(frame) = &target.frame {
++                narrow_wgpu_canvas_context(&target.context)
++                    .encode_presentation_copy(&target.device, frame, &mut encoder);
++            }
+         }
+         record_wgpu_command(&native, || WgpuCommandRecord::Submit(1));
+         native.queue.submit([encoder.finish()]);

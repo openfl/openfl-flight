@@ -405,7 +405,7 @@ it would take to remove the whole patch.
 | `native/desktop-display/video-subsystem-lease.patch` | A | Retains SDL context and video lifetimes for display services after a window is destroyed. |
 | `native/desktop-window/winit-relative-mouse.patch` | A | Implements Winit mouse lock and delivers raw relative X11 motion during a grab. |
 | `native/desktop-window/winit-x11-notices.patch` | A | Delivers X11 exposure, visibility, and placement notifications without reporting transient reparent events as visibility changes. |
-| `native/desktop-window/winit-presented-readback.patch` | A | Optionally saves the presented WGPU frame and reads a rectangular RGBA region from that GPU copy. |
+| `native/desktop-window/winit-presented-readback.patch` | A | Optionally saves the presented WGPU frame in the render submission and reads a rectangular RGBA region from that GPU copy. |
 | `native/desktop-window/sdl-context-loss.patch` | A | Detects GL robustness resets on SDL and recreates an unshared GL context while retaining the window. |
 
 ### Re-pin history and verification routes
@@ -488,7 +488,7 @@ patches land to determine whether those four need changes.
 | [winit-relative-mouse.patch](../native/desktop-window/winit-relative-mouse.patch) | `flight-host-winit/src/winit_host.rs` and Cargo manifests | Lock the Winit cursor and carry raw X11 motion through confinement | `156f4dca` | `LimeMouseLockProbe` on X11 |
 | [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `156f4dca` | `LimeX11WindowNotificationsProbe` on X11 |
 | [sdl-context-loss.patch](../native/desktop-window/sdl-context-loss.patch) | `flight-host-sdl/src/sdl_host.rs` | Request GL reset notifications and replace an unshared context behind the same native window | `156f4dca` | `NativeStage3DLossSmoke` on SDL GLX and EGL |
-| [winit-presented-readback.patch](../native/desktop-window/winit-presented-readback.patch) | `flight-host-winit/src/winit_host.rs` | Retain a GPU copy of a presented frame for Lime window readback | `156f4dca` | `LimeWgpuReadbackProbe` |
+| [winit-presented-readback.patch](../native/desktop-window/winit-presented-readback.patch) | `flight-host-winit/src/winit_host.rs`, `flight-render-wgpu/src/{wgpu_canvas_context,wgpu_frame}.rs` | Encode a presentation snapshot in the render submission for Lime window readback | `156f4dca` | `LimeWgpuReadbackProbe` |
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/{Cargo.toml,text_host_section.rs}`, `flight-host-text/src/{opentype_backend.rs,text_host.rs}`, `flight-host/src/platform_handles.rs`, `flight-scene2d-gl/src/gl_rich_text.rs` | Keep glyph outlines, rich-text measurement and drawing, and the writable surface shared with the OpenFL shape rasterizer. Live GL images use Flight's upstream external image capability. | `156f4dca` | `PublicDesktopTextProbe` on SDL and Winit |
 
 When landing or re-pinning a producer patch, update the register and
