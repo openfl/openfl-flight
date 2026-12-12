@@ -60,8 +60,15 @@ class CFFIMacro
 							var typeSignature = type.signature;
 							var expr = "";
 
-							if (Context.defined("display") || Context.defined("disable_cffi") || !Context.defined("lime_cffi")
-								|| !Context.defined("cpp") || library == "lime")
+							final native = Context.defined("cpp") && Context.defined("lime_cffi")
+								&& !Context.defined("display") && !Context.defined("disable_cffi");
+							if (native && library == "lime")
+							{
+								final message = 'Lime NDLL primitive "$method" is unavailable in Flight.';
+								fun.expr = macro throw new haxe.Exception($v{message});
+								continue;
+							}
+							if (!native)
 							{
 								switch (type.result.toString())
 								{

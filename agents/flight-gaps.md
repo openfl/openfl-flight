@@ -187,8 +187,16 @@ Chromium and eval.
 
 Lime `CFFI` and `System.load` use the Haxe extension loader for application
 NDLLs. The carried CFFI macro retains the pinned typed primitive signatures.
-The `lime` module name uses the disabled fallback. Flight's native window,
-filesystem and other host operations use the shared Flight bindings.
+On the pinned hxcpp SDK, the first missing library or symbol throws when Lime's
+NDLL directory is registered and its legacy `std` lookup fails. Otherwise the
+initial lookup returns null, as it does on Neko. Cached and lazy loads retain the
+native loader's own return values and errors. Disabled CFFI retains the callable
+fallback. Enabled requests for the reserved `lime` module report unavailable
+primitives because Flight supplies its own host bindings. On Neko, the first
+eager reserved lookup returns null, like stock Lime's first missing-symbol
+lookup. On hxcpp the reserved module is treated as absent, so cached and lazy
+requests can throw where a stock Lime module would return null for an absent
+symbol.
 
 The Lime 8.3.2 HarfBuzz script tags, buffer flags, option enums and public
 glyph records preserve their values and representations across targets. The
