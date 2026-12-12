@@ -120,7 +120,8 @@
     "libraries": ["flixel-ui"],
     "requiredColors": [["808080", 0.1, 2]],
     "minForeground": 0.15,
-    "winitSoftware": { "timeoutMs": 28000, "captureTiming": true },
+    "captureTiming": true,
+    "winitSoftware": { "timeoutMs": 28000 },
     "guardedBlendFallbacks": {
       "browser": ["darken", "lighten", "overlay", "hardlight", "difference", "invert"],
       "sdl": ["overlay", "hardlight", "difference", "invert"],
