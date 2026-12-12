@@ -138,7 +138,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	@SuppressWarnings("checkstyle:Dynamic") public var onMouseWheel:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onRender:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onTextEdit:Dynamic;
+	#if (openfl_flight_web && lime_flight)
+	public var onTextInput(default, null) = new flighthost.Event<String->Void>();
+	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var onTextInput:Dynamic;
+	#end
 	@SuppressWarnings("checkstyle:Dynamic") private var __attributes:Dynamic;
 
 	@:noCompletion private var __frameRate:Float;
@@ -307,7 +311,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		onMouseWheel = FlightSignals.createSignal();
 		onRender = FlightSignals.createSignal();
 		onTextEdit = FlightSignals.createSignal();
+		#if !(openfl_flight_web && lime_flight)
 		onTextInput = FlightSignals.createSignal();
+		#end
 
 		#if !openfl_flight_web
 		if (openfl.display.Application.__hasFlightWindowHost())
@@ -470,7 +476,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 					|| currentStage.__cancelKeySignal;
 			}, text -> {
 				__dispatchCommittedWindowText(text);
+				#if lime_flight
+				onTextInput.dispatch(text);
+				#else
 				FlightSignals.emitSignal(cast onTextInput, text);
+				#end
 			}, data -> stage != null && stage.focus != null && stage.focus.__editFlightText(data),
 			(down, data) -> __publishWindowKey(down, Std.int(data.keyCode), data.ctrlKey, data.altKey, data.shiftKey, data.metaKey));
 		__webWindow.input.events.subscribeFocus(__onWebFocus);
