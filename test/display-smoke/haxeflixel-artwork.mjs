@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+
+function cropPixels(png, profile) {
+  assert.equal(png.subarray(1, 4).toString(), 'PNG', 'Expected a PNG frame');
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const dimensions = [width, height, width, height];
+  const [left, top, columns, rows] = (profile.crop ?? [0, 0, 1, 1])
+    .map((fraction, index) => Math.round(fraction * dimensions[index]));
+  const geometry = `${columns}x${rows}+${left}+${top}`;
+  const size = profile.sampleSize ?? [columns, rows];
+  const result = spawnSync('convert', [
+    'png:-', '-crop', geometry, '+repage', '-sample', size.join('x') + '!', '-alpha', 'off', '-depth', '8', 'rgb:-',
+  ], { input: png, maxBuffer: 16 * 1024 * 1024 });
+  if (result.status !== 0) throw new Error(result.error?.message ?? result.stderr.toString());
+  assert.equal(result.stdout.length, 3 * size[0] * size[1], `Artwork crop ${geometry} did not fit ${width}x${height}`);
+  return result.stdout;
+}
+
+function changedPixels(reference, candidate, tolerance) {
+  assert.equal(candidate.length, reference.length, 'Artwork crops have different dimensions');
+  let changed = 0;
+  for (let i = 0; i < reference.length; i += 3) {
+    if (Math.abs(reference[i] - candidate[i]) > tolerance
+      || Math.abs(reference[i + 1] - candidate[i + 1]) > tolerance
+      || Math.abs(reference[i + 2] - candidate[i + 2]) > tolerance) changed++;
+  }
+  return changed / (reference.length / 3);
+}
+
+function containsArtwork(pixels, profile) {
+  const colors = new Map();
+  let largest = 0;
+  for (let i = 0; i < pixels.length; i += 3) {
+    const color = pixels.readUIntBE(i, 3);
+    const count = (colors.get(color) ?? 0) + 1;
+    colors.set(color, count);
+    largest = Math.max(count, largest);
+  }
+  return colors.size >= (profile.minColors ?? 3) && 1 - largest / (pixels.length / 3) >= (profile.minForeground ?? 0.01);
+}
+
+export async function captureArtwork(readFrame, filename, profile) {
+  await delay(profile.settleMs ?? 1250);
+  const deadline = performance.now() + 15000;
+  let previous;
+  let stable = 0;
+  let last;
+  while (performance.now() < deadline) {
+    const frame = await readFrame();
+    if (frame) {
+      last = frame;
+      const pixels = cropPixels(frame, profile);
+      if (containsArtwork(pixels, profile)) {
+        const variation = previous ? changedPixels(previous, pixels, 8) : 1;
+        stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 0;
+        if (stable >= 2) {
+          writeFileSync(filename, frame);
+          return;
+        }
+        previous = pixels;
+      } else {
+        stable = 0;
+        previous = undefined;
+      }
+    }
+    await delay(125);
+  }
+  if (last) writeFileSync(filename, last);
+  throw new Error('Timed out waiting for stable, nonblank demo artwork');
+}
+
+export function compareArtwork(referenceFile, candidateFile, profile) {
+  const reference = cropPixels(readFileSync(referenceFile), profile);
+  const candidate = cropPixels(readFileSync(candidateFile), profile);
+  const changed = changedPixels(reference, candidate, profile.channelTolerance ?? 12);
+  const limit = profile.maxDifference ?? 0.02;
+  return {
+    result: changed <= limit ? 'PASS' : 'artwork mismatch',
+    changedPixels: changed,
+    limit,
+  };
+}

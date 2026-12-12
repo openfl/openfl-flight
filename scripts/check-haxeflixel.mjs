@@ -7,20 +7,30 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
+import { compareArtwork } from '../test/display-smoke/haxeflixel-artwork.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
-const args = process.argv.slice(2);
-if (args.length < 6 || args.length > 7 || (args[6] && !['html5', 'linux'].includes(args[6]))) {
-  throw new Error('Usage: check-haxeflixel.mjs <flixel archive> <demos archive> <reference Lime> <reference OpenFL> <Flight haxelib> <output> [html5|linux]');
+const args = process.argv.slice(2, 8);
+const options = process.argv.slice(8);
+const expanded = options.includes('--expanded');
+const targetOption = options.find(value => value !== '--expanded');
+if (args.length !== 6 || options.length > 2 || (targetOption && !['html5', 'linux'].includes(targetOption))) {
+  throw new Error('Usage: check-haxeflixel.mjs <flixel archive> <demos archive> <reference Lime> <reference OpenFL> <Flight haxelib> <output> [html5|linux] [--expanded]');
 }
-const [flixelArchive, demosArchive, limeReference, openflReference, flight, output] = args.slice(0, 6).map(value => path.resolve(value));
-const targets = args[6] ? [args[6]] : ['html5', 'linux'];
+const [flixelArchive, demosArchive, limeReference, openflReference, flight, output] = args.map(value => path.resolve(value));
+const targets = targetOption ? [targetOption] : ['html5', 'linux'];
 const linuxRuntime = process.env.HAXEFLIXEL_LINUX_RUNTIME ?? 'cpp';
 assert.ok(['cpp', 'hl'].includes(linuxRuntime), 'Linux runtime must be cpp or hl');
 const pins = JSON.parse(readFileSync(path.join(repo, 'test/harness/vendored-sources.json'), 'utf8'));
 const browser = path.join(repo, 'test/display-smoke/check-browser.mjs');
 const native = path.join(repo, 'test/display-smoke/check-haxeflixel-native.sh');
-const cases = ['Arcade/FlxInvaders', 'Platformers/Mode'];
+const artworkNative = path.join(repo, 'test/display-smoke/check-haxeflixel-artwork-native.mjs');
+const expandedCases = path.join(repo, 'test/display-smoke/haxeflixel-demos.json');
+const requestedDemo = process.env.HAXEFLIXEL_DEMO;
+const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
+  : [{ demo: 'Arcade/FlxInvaders' }, { demo: 'Platformers/Mode' }])
+  .filter(({ demo }) => !requestedDemo || demo === requestedDemo || path.basename(demo) === requestedDemo);
+assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemo}`);
 
 verifyReference(limeReference, 'lime', '8.3.2');
 verifyReference(openflReference, 'openfl', '9.5.2');
@@ -41,6 +51,16 @@ const profiles = {
   reference: { lime: limeReference, openfl: openflReference, flixel },
   candidate: { lime: path.join(repo, 'lime-flight'), openfl, flixel, flight },
 };
+const extraLibraries = {};
+if (expanded) {
+  for (const [name, variable] of [['flixel-ui', 'HAXEFLIXEL_UI_HAXELIB'], ['flixel-addons', 'HAXEFLIXEL_ADDONS_HAXELIB']]) {
+    if (!process.env[variable]) continue;
+    const location = path.resolve(process.env[variable]);
+    const manifest = JSON.parse(readFileSync(path.join(location, 'haxelib.json'), 'utf8'));
+    assert.equal(manifest.name, name, `${variable} haxelib`);
+    extraLibraries[name] = location;
+  }
+}
 const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries]) => {
   const root = path.join(work, name);
   const registry = path.join(root, '.haxelib');
@@ -59,7 +79,7 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
       }
     }
   }
-  for (const [library, location] of Object.entries(libraries)) {
+  for (const [library, location] of Object.entries({ ...libraries, ...extraLibraries })) {
     runSetup('haxelib', ['dev', library, location], root, env);
   }
   return [name, { root, env, temporary }];
@@ -67,16 +87,30 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
 
 const results = [];
 for (const target of targets) {
-  for (const demo of cases) {
-    const name = path.basename(demo);
-    const reference = await check('reference', demo, target);
-    const candidate = await check('candidate', demo, target);
-    results.push({ name, target, ...(target === 'linux' ? { runtime: linuxRuntime } : {}), reference, candidate });
-    console.log(target, name, 'reference', reference.result, 'candidate', candidate.result);
+  const runtimes = target === 'html5' ? ['web'] : expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME ? ['hl', 'cpp'] : [linuxRuntime];
+  for (const runtime of runtimes) {
+    for (const testcase of cases) {
+      const name = path.basename(testcase.demo);
+      const missing = (testcase.libraries ?? []).filter(library => !extraLibraries[library]);
+      const reference = missing.length ? { result: 'setup failure', detail: `Missing ${missing.join(', ')}` }
+        : await check('reference', testcase, target, runtime, 'sdl');
+      const hosts = expanded && target === 'linux' ? ['sdl', 'winit'] : ['sdl'];
+      for (const host of hosts) {
+        const candidate = missing.length ? { result: 'setup failure', detail: reference.detail }
+          : await check('candidate', testcase, target, runtime, host);
+        const comparison = expanded && reference.result === 'PASS' && candidate.result === 'PASS'
+          ? compareArtwork(reference.frame, candidate.frame, testcase) : undefined;
+        results.push({ name, target, ...(target === 'linux' ? { runtime } : {}),
+          ...(expanded ? { host: target === 'html5' ? 'browser' : host, comparison } : {}), reference, candidate });
+        console.log(target, runtime, host, name, 'reference', reference.result, 'candidate', candidate.result,
+          comparison ? `artwork ${comparison.result} (${(comparison.changedPixels * 100).toFixed(2)}%)` : '');
+        writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
+      }
+    }
   }
 }
-writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
-if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS')) process.exitCode = 1;
+if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS'
+  || (expanded && row.comparison?.result !== 'PASS'))) process.exitCode = 1;
 
 function extract(filename, name) {
   verifyArchive(filename, name);
@@ -105,33 +139,50 @@ function verifyReference(directory, name, version) {
   assert.equal(digest, pin, `${name} reference source digest`);
 }
 
-async function check(profile, demo, target) {
+async function check(profile, testcase, target, runtime, host) {
   const { root, env, temporary } = setups[profile];
+  const { demo } = testcase;
   const name = path.basename(demo);
-  const project = path.join(root, target, name);
+  const route = expanded && target === 'linux' ? `${target}-${runtime}-${host}` : target;
+  const project = path.join(root, route, name);
   mkdirSync(path.dirname(project), { recursive: true });
   cpSync(path.join(demos, demo), project, { recursive: true });
-  if (profile === 'candidate' && target === 'linux' && process.env.FLIGHT_DESKTOP_HAXELIB) {
-    runSetup('haxelib', ['dev', 'flight', path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB)], root, env);
+  if (profile === 'candidate') {
+    const sdk = target === 'linux' && process.env.FLIGHT_DESKTOP_HAXELIB ? path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB) : flight;
+    runSetup('haxelib', ['dev', 'flight', sdk], root, env);
   }
   const buildArgs = ['run', 'lime', 'build', target];
-  if (target === 'linux' && linuxRuntime === 'hl') buildArgs.push('-hl');
-  const build = await run('haxelib', buildArgs, project, { ...env, TMPDIR: temporary }, 600000);
+  if (target === 'linux' && runtime === 'hl') buildArgs.push('-hl');
+  if (host === 'winit') buildArgs.push('-Dopenfl_flight_winit');
+  const command = ['haxelib', ...buildArgs];
+  const storage = path.join(project, 'gate-data');
+  mkdirSync(storage, { recursive: true });
+  const childEnv = { ...env, TMPDIR: temporary, XDG_DATA_HOME: storage };
+  writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');
+  const build = await run(command[0], command.slice(1), project, childEnv, 900000);
   writeFileSync(path.join(project, 'gate-build.log'), build.text);
-  const base = { logDirectory: path.relative(output, project) };
+  const base = { logDirectory: path.relative(output, project), command };
   if (build.code !== 0) {
     const result = /run\.(?:n|hxml)|run script|missing executable file/i.test(build.text)
       ? 'CLI unavailable' : 'build failure';
     return { ...base, result, detail: buildFailure(build.text) };
   }
-  const exportTarget = target === 'linux' && linuxRuntime === 'hl' ? 'hl' : target;
+  const exportTarget = target === 'linux' && runtime === 'hl' ? 'hl' : target;
   const bin = path.join(project, 'export', exportTarget, 'bin');
-  const runtime = target === 'html5'
-    ? await checkBrowser(bin, env, name)
-    : await run('xvfb-run', ['-a', native, path.join(bin, name)], bin, env, 45000);
-  writeFileSync(path.join(project, 'gate-runtime.log'), runtime.text);
-  return { ...base, result: runtime.code === 0 ? 'PASS' : 'runtime failure',
-    detail: runtime.code === 0 ? 'Rendered demo artwork' : runtime.text.trim().split('\n').slice(-3).join(' ') };
+  const executable = path.join(bin, testcase.executable ?? name);
+  const frame = path.join(project, 'gate-frame.png');
+  const profileFile = path.join(project, 'gate-profile.json');
+  if (expanded) writeFileSync(profileFile, JSON.stringify(testcase, null, 2) + '\n');
+  const app = existsSync(executable) ? [executable] : runtime === 'hl' ? [process.env.FLIGHT_HL_RUNTIME ?? 'hl', 'hlboot.dat'] : [executable];
+  const nativeArgs = expanded
+    ? ['-a', '-s', '-screen 0 1280x960x24', process.execPath, artworkNative, profileFile, frame, ...app]
+    : ['-a', native, executable];
+  const launch = target === 'html5'
+    ? await checkBrowser(bin, childEnv, name, expanded ? [profileFile, frame] : [])
+    : await run('xvfb-run', nativeArgs, bin, childEnv, expanded ? 75000 : 45000);
+  writeFileSync(path.join(project, 'gate-runtime.log'), launch.text);
+  return { ...base, ...(expanded && existsSync(frame) ? { frame } : {}), result: launch.code === 0 ? 'PASS' : 'runtime failure',
+    detail: launch.code === 0 ? 'Rendered demo artwork' : buildFailure(launch.text) };
 }
 
 function buildFailure(text) {
@@ -142,7 +193,7 @@ function buildFailure(text) {
   return (diagnostics.length ? diagnostics : lines).slice(0, 4).join(' ');
 }
 
-async function checkBrowser(bin, env, name) {
+async function checkBrowser(bin, env, name, artwork) {
   const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json',
     '.css': 'text/css', '.png': 'image/png', '.woff': 'font/woff', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
   const server = createServer((request, response) => {
@@ -160,7 +211,7 @@ async function checkBrowser(bin, env, name) {
   server.listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
-    return await run(process.execPath, [browser, `http://127.0.0.1:${server.address().port}/index.html`, '--haxeflixel', name], bin, env, 75000);
+    return await run(process.execPath, [browser, `http://127.0.0.1:${server.address().port}/index.html`, '--haxeflixel', name, ...artwork], bin, env, 90000);
   } finally {
     server.close();
   }

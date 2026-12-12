@@ -1,0 +1,59 @@
+[
+  {
+    "demo": "Features/SplitScreen",
+    "coverage": "Tilemap, split scrolling cameras, and keyboard controls",
+    "actions": [{ "key": "Right", "holdMs": 250 }],
+    "maxDifference": 0.04
+  },
+  {
+    "demo": "Features/Particles",
+    "coverage": "Continuous FlxEmitter particles and the emitter controls",
+    "crop": [0, 0.86, 1, 0.14]
+  },
+  {
+    "demo": "UserInterface/FlxBitmapText",
+    "coverage": "XNA, AngelCode, monospace, and diacritic bitmap fonts",
+    "crop": [0, 0.1, 1, 0.9]
+  },
+  {
+    "demo": "UserInterface/FlxTextFormat",
+    "coverage": "FlxText format ranges, borders, alignment, and fonts",
+    "maxDifference": 0.03
+  },
+  {
+    "demo": "Platformers/ProjectJumper",
+    "coverage": "Game sound effects and looping level music",
+    "sampleSize": [320, 240]
+  },
+  {
+    "demo": "Input/GamepadTest",
+    "coverage": "Gamepad enumeration, connection state, and controller input",
+    "libraries": ["flixel-ui"]
+  },
+  {
+    "demo": "Effects/MosaicEffect",
+    "coverage": "FlxShader on a sprite and a pausable shader tween",
+    "actions": [{ "key": "space" }],
+    "sampleSize": [320, 240]
+  },
+  {
+    "demo": "Effects/Filters",
+    "coverage": "FlxShader inside a camera ShaderFilter and filter toggles",
+    "libraries": ["flixel-addons", "flixel-ui"]
+  },
+  {
+    "demo": "Effects/FlxSpriteFilters",
+    "coverage": "Sprite bitmap filter frames, displacement maps, and tween setup"
+  },
+  {
+    "demo": "Features/Pathfinding",
+    "coverage": "Mouse-triggered FlxPath movement across a tilemap",
+    "actions": [{ "click": [0.92, 0.05], "afterMs": 3500 }],
+    "maxMotion": 0
+  },
+  {
+    "demo": "Effects/BlendModes",
+    "coverage": "Sprite blend operators over paired source and background art",
+    "libraries": ["flixel-ui"]
+  }
+]

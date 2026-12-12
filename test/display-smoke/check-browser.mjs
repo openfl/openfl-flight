@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
+import { captureArtwork } from './haxeflixel-artwork.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
 const as3Startup = process.argv[3] === '--as3-startup';
 const haxeflixel = process.argv[3] === '--haxeflixel';
 const flxInvaders = haxeflixel && process.argv[4] === 'FlxInvaders';
+const flixelArtwork = haxeflixel && process.argv[5] ? JSON.parse(await readFile(process.argv[5], 'utf8')) : null;
 const starlingSample = as3Startup && process.argv[4] === 'starling/v2.8';
 const flixelSample = as3Startup && process.argv[4] === 'flixel/mode';
 const swfSample = as3Startup && !starlingSample && !flixelSample ? process.argv[4] : null;
@@ -57,9 +59,10 @@ const profile = await mkdtemp(join(tmpdir(), 'openfl-display-smoke-'));
 const launchStarted = performance.now();
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
-  `--user-data-dir=${profile}`, haxeflixel ? '--window-size=800,650'
+  `--user-data-dir=${profile}`, flixelArtwork ? '--window-size=1280,960' : haxeflixel ? '--window-size=800,650'
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
+  ...(flixelArtwork ? ['--disable-background-networking'] : []),
   ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
@@ -94,6 +97,10 @@ try {
   const pending = new Map();
   socket.addEventListener('message', message => {
     const reply = JSON.parse(message.data);
+    if (flixelArtwork && reply.method === 'Runtime.exceptionThrown') {
+      const { exception, text } = reply.params.exceptionDetails;
+      console.error('Demo exception', exception?.description ?? text);
+    }
     const callback = pending.get(reply.id);
     if (!callback) return;
     pending.delete(reply.id);
@@ -120,7 +127,11 @@ try {
       deviceScaleFactor, mobile: false
     });
   }
-  if (haxeflixel) {
+  if (flixelArtwork) {
+    await send('Runtime.enable');
+    await checkHaxeFlixelArtwork(send, evaluate, flixelArtwork, process.argv[6]);
+    console.log('PASS HTML5 HaxeFlixel artwork');
+  } else if (haxeflixel) {
     await until(async () => {
       const canvas = await evaluate(`(() => {
         const node = document.querySelector('canvas');
@@ -590,6 +601,45 @@ async function checkFlxInvadersArtwork(send, evaluate, rect) {
       return spriteRows.length >= height * 0.012 && Math.max(...spriteRows) >= Math.min(...spriteRows) * 1.5;
     });
   })()`);
+}
+
+async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
+  const rect = await until(() => evaluate(`(() => {
+    const bounds = document.querySelector('canvas')?.getBoundingClientRect();
+    return bounds?.width > 0 && bounds.height > 0 ? bounds.toJSON() : null;
+  })()`), 'HaxeFlixel canvas', renderReadinessTimeout);
+  const { x, y, width, height } = rect;
+  const readFrame = async () => {
+    const screenshot = await send('Page.captureScreenshot', {
+      format: 'png', clip: { x, y, width, height, scale: 1 },
+    });
+    return Buffer.from(screenshot.data, 'base64');
+  };
+  if (profile.actions?.length) {
+    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, maxMotion: 1 });
+    const controls = {
+      Left: ['ArrowLeft', 'ArrowLeft', 37], Right: ['ArrowRight', 'ArrowRight', 39],
+      Up: ['ArrowUp', 'ArrowUp', 38], Down: ['ArrowDown', 'ArrowDown', 40],
+      space: [' ', 'Space', 32], Return: ['Enter', 'Enter', 13],
+    };
+    for (const action of profile.actions) {
+      if (action.key) {
+        const [key, code, windowsVirtualKeyCode] = controls[action.key] ??
+          [action.key, `Key${action.key.toUpperCase()}`, action.key.toUpperCase().charCodeAt(0)];
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode });
+        await delay(action.holdMs ?? 80);
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+      } else {
+        const pointer = { x: x + action.click[0] * width, y: y + action.click[1] * height, button: 'left', clickCount: 1 };
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pointer.x, y: pointer.y });
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pointer });
+        await delay(action.holdMs ?? 80);
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer });
+      }
+      await delay(action.afterMs ?? 100);
+    }
+  }
+  await captureArtwork(readFrame, filename, profile);
 }
 
 async function evaluateScreenshot(send, evaluate, readPixels) {
