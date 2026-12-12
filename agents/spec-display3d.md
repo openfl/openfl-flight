@@ -162,8 +162,12 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   nonzero `antiAlias` argument, matching OpenFL 9.5.2. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
-- [ ] **Owner builder.** The required Camera and Mipmap projects exercise texture sampling. Verify
-  per-slot wrap, filtering, inheritance, and null transitions.
+- [x] Two sampler slots retain independent wrap and filter settings on distinct
+  textures. Clearing one slot leaves the other visible. An AGAL `ignoresampler`
+  instruction inherits the slot's state. Switching back to authored sampling
+  reapplies the program defaults. Flight uses the advertised anisotropy limit
+  on SDL and Chromium. The guarded Chromium backend leaves anisotropy disabled.
+  [Texture upload and sampler probe](../test/harness/probes/Stage3DTextureUploadProbe.hx)
 - [x] WebGL scissor copies the input rectangle, clips at the texture edge, clears across the
   full target, and disables clipping when requested after returning to the back buffer.
   Fractional coordinates scale before rounding for a best-resolution buffer at DPR 1 and 2.
@@ -236,7 +240,8 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 - [x] Disposing a texture releases its framebuffer, depth/stencil attachment,
   and companion alpha texture. Repeating disposal leaves the GL error state
   unchanged. [Texture storage probe](../test/harness/probes/Stage3DTextureStorageProbe.hx)
-- [ ] **Owner builder.** Verify sampler state across repeated texture allocation and disposal.
+- [x] Reallocating a texture for a cleared slot reapplies that slot's filter and
+  wrap state. [Texture upload and sampler probe](../test/harness/probes/Stage3DTextureUploadProbe.hx)
 
 ### `Texture`, `RectangleTexture`, and `CubeTexture`
 
@@ -246,12 +251,19 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   textures allocate their framebuffer on demand. Flight preserves the calling
   GL read, draw, and renderbuffer bindings while preparing optimized storage.
   [Texture storage probe](../test/harness/probes/Stage3DTextureStorageProbe.hx)
-- [ ] **Owner builder.** The public Stage probe and Mipmap sample cover bitmap texture uploads.
-  Verify null, size and face validation, mipmap generation, and nonzero levels.
-- [ ] **Owner builder.** Raw and compressed uploads exist on supported GL paths. Compare byte
-  offsets, subviews, mip dimensions, cube/rectangle formats, and asynchronous ATF completion.
-  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx)
-  proves nonzero ATF offsets and distinct DXT1 cube faces on SDL GLX and EGL.
+- [x] Bitmap uploads crop or pad to fit a 2D mip level. A null bitmap leaves
+  the current pixels intact. Cube bitmap uploads reject invalid faces. A
+  mipmapped sampler generates the smaller levels from the base image.
+  [Texture upload and sampler probe](../test/harness/probes/Stage3DTextureUploadProbe.hx)
+- [x] ByteArray offsets, typed subviews, non-square mip dimensions, rectangle
+  storage, and all six cube faces are checked with GPU readback. Flight rejects
+  short input using the logical ByteArray or view length. The async ATF path
+  emits `TEXTURE_READY` after uploading. Flight SDL, Flight Chromium, and the
+  guarded Chromium backend sample the DXT1 block. The guarded Linux HashLink
+  backend signals readiness and samples black for the same block.
+  [Texture upload and sampler probe](../test/harness/probes/Stage3DTextureUploadProbe.hx)
+- [x] [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx)
+  verifies nonzero ATF offsets and distinct DXT1 cube faces on SDL GLX and EGL.
 - [ ] **Owner builder.** WebGL 2D framebuffer attachments are exercised by Stage3DCompositionProbe.
   Verify cube face selection and rectangle attachment semantics.
 

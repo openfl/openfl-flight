@@ -502,6 +502,7 @@ int openfl_stage3d_getStateCount(int parameter, bool indexed)
     case 0x821E: /* CONTEXT_FLAGS */
     case 0x8256: /* RESET_NOTIFICATION_STRATEGY */
     case 0x0D33: /* MAX_TEXTURE_SIZE */
+    case 0x84FF: /* MAX_TEXTURE_MAX_ANISOTROPY_EXT */
     case 0x8069: /* TEXTURE_BINDING_2D */
     case 0x84E0: /* ACTIVE_TEXTURE */
     case 0x8514: /* TEXTURE_BINDING_CUBE_MAP */

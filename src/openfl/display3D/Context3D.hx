@@ -77,6 +77,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private static var __driverInfo:String;
 	@:noCompletion private var __limitedGLProfile:Bool;
 	private var __gpuMemoryInfo:{GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX:Int, GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX:Int};
+	private var __anisotropy:{parameter:Int, maximum:Float};
 	@:noCompletion private var __program:Program3D;
 	#if !openfl_flight_native_host
 	private var __stageRenderState:GlRenderState;
@@ -135,6 +136,19 @@ import openfl.display3D._internal.Stage3DBuffers;
 		__stageGL2 = stageGL2;
 		__activeGL();
 		__gpuMemoryInfo = cast gl.getExtension("NVX_gpu_memory_info");
+		var anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
+		#if js
+		if (anisotropy == null) anisotropy = gl.getExtension("MOZ_EXT_texture_filter_anisotropic");
+		if (anisotropy == null) anisotropy = gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+		#end
+		__anisotropy = null;
+		if (anisotropy != null)
+		{
+			final parameter:Int = anisotropy.TEXTURE_MAX_ANISOTROPY_EXT;
+			final maximum:Float = #if openfl_flight_native_host gl.getFloat(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT) #else
+			gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT) #end;
+			if (maximum >= 1) __anisotropy = {parameter: parameter, maximum: maximum};
+		}
 		var version:String = gl.getParameter(gl.VERSION);
 		__limitedGLProfile = StringTools.contains(version, "WebGL") || StringTools.contains(version, "OpenGL ES");
 		if (__driverInfo == null)

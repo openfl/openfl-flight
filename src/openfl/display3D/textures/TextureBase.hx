@@ -157,14 +157,26 @@ class TextureBase extends EventDispatcher
 		var target = side == null ? __glTarget : gl.TEXTURE_CUBE_MAP_POSITIVE_X + side;
 		#if openfl_flight_native_host
 		final view:NativeArrayBufferView = cast data;
-		final length = width * height * 4.0;
-		if (width < 0 || height < 0 || (view != null && view.byteLength < length)) throw new Error("Invalid texture data size.");
-		final pixels = view == null ? null : view.buffer.sub(view.byteOffset, Std.int(length));
 		#else
-		final pixels = data;
+		final view = data;
 		#end
+		if (width < 0 || height < 0 || (view != null && view.byteLength < width * height * 4.0))
+			throw new openfl.errors.RangeError("Bad Input Size");
 		gl.bindTexture(__glTarget, __glTexture);
-		gl.texImage2D(target, level, __glInternalFormat, width, height, 0, __glFormat, gl.UNSIGNED_BYTE, pixels);
+		try
+		{
+			#if openfl_flight_native_host
+			gl.texImage2DRange(target, level, __glInternalFormat, width, height, 0, __glFormat, gl.UNSIGNED_BYTE, view?.buffer,
+				view == null ? 0 : view.byteOffset, view?.byteLength);
+			#else
+			gl.texImage2D(target, level, __glInternalFormat, width, height, 0, __glFormat, gl.UNSIGNED_BYTE, view);
+			#end
+		}
+		catch (error:Dynamic)
+		{
+			gl.bindTexture(__glTarget, previous);
+			throw error;
+		}
 		gl.bindTexture(__glTarget, previous);
 		if (level == 0)
 		{
@@ -304,6 +316,19 @@ class TextureBase extends EventDispatcher
 		gl.texParameteri(__glTarget, gl.TEXTURE_MAG_FILTER, mag);
 		gl.texParameteri(__glTarget, gl.TEXTURE_WRAP_S, wrapS);
 		gl.texParameteri(__glTarget, gl.TEXTURE_WRAP_T, wrapT);
+		final anisotropy = __context.__anisotropy;
+		if (anisotropy != null)
+		{
+			final samples = switch (state.filter)
+			{
+				case ANISOTROPIC2X: 2;
+				case ANISOTROPIC4X: 4;
+				case ANISOTROPIC8X: 8;
+				case ANISOTROPIC16X: 16;
+				default: 1;
+			};
+			gl.texParameterf(__glTarget, anisotropy.parameter, Math.min(samples, anisotropy.maximum));
+		}
 		__samplerState = state.clone();
 	}
 

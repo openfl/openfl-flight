@@ -172,6 +172,14 @@ class Stage3DGL
 		#end
 	}
 
+	public static function textureBytes(data:ByteArray, offset:Float):UInt8Array
+	{
+		checkBufferUploadRange(data, offset, 0, 1);
+		final start = Std.int(offset);
+		final length = data.length - start;
+		return #if openfl_flight_native_host UInt8Array.fromBytes(byteBuffer(data), start, length) #else new UInt8Array(byteBuffer(data), start, length) #end;
+	}
+
 	public static function bitmapPixels(bitmap:BitmapHandle, width:Int, height:Int, bgra:Bool):UInt8Array
 	{
 		final length = width * height * 4;

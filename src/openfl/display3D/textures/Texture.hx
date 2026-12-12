@@ -13,7 +13,6 @@ import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
 #if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
-import openfl.display3D._internal.Stage3DGL.UInt8Array;
 #end
 
 /** A two-dimensional texture resource. **/
@@ -79,7 +78,7 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, miplevel:UInt = 0):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (data != null && __glTexture != null) uploadFromTypedArray(#if openfl_flight_native_host UInt8Array.fromBytes(Stage3DGL.byteBuffer(data), byteArrayOffset) #else new UInt8Array(Stage3DGL.byteBuffer(data), byteArrayOffset) #end, miplevel);
+		if (__glTexture != null) uploadFromTypedArray(Stage3DGL.textureBytes(data, byteArrayOffset), miplevel);
 		#end
 	}
 
