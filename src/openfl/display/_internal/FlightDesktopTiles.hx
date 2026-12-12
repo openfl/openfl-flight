@@ -29,7 +29,8 @@ class FlightDesktopTiles
 			vertex: desktopVertex,
 			fragment: desktopFragment,
 			atlasVertex: atlasVertex,
-			wgpu: tile ? FlightWgpuShaderSource.display(desktopVertex, desktopFragment) : null,
+			wgpu: FlightWgpuShaderSource.display(desktopVertex, desktopFragment),
+			wgpuAtlas: atlasVertex == null ? null : FlightWgpuShaderSource.display(atlasVertex, desktopFragment),
 			uniforms: uniforms,
 			samplers: samplers,
 			inverse: tile ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]

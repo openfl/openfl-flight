@@ -10,12 +10,15 @@ use flight_sdk::quadbatch::{QuadTransformType, create_quad_batch, create_quad_ba
     expand_quad_batch_triangles, resize_quad_batch, set_quad_batch_instance_matrix, set_quad_batch_transform_type};
 use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::{
-    WgpuRenderState, get_wgpu_render_pass_viewport, get_wgpu_render_state_runtime, get_wgpu_sampler,
+    WgpuRenderState, WgpuShapeMesh, get_wgpu_render_pass_viewport, get_wgpu_render_state_runtime, get_wgpu_sampler,
     register_wgpu_render_state_teardown, resolve_wgpu_texture, set_wgpu_matrix_from_transform,
 };
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
-use flight_sdk::scene2d_wgpu::contract::{WGPU_SPRITE_RENDERER, draw_wgpu_sprite};
+use flight_sdk::scene2d_wgpu::contract::{
+    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_shape, draw_wgpu_shape_meshes, draw_wgpu_sprite,
+    get_wgpu_shape_data,
+};
 use flight_sdk::shape::{expand_shape_draw_triangles_commands, get_shape_fill_regions, get_shape_stroke_outline_regions,
     Shape, ShapeCommandToken, ShapeFillRegion};
 use flight_sdk::shape::contract::SHAPE_KIND;
@@ -66,6 +69,7 @@ struct DisplayShader {
 struct ShapeShaderPaint {
     inverse: [f32; 6],
     atlas_vertex: Option<String>,
+    wgpu_atlas: Option<Arc<DisplaySource>>,
     meshes: RwLock<Option<Arc<ShapeShaderMeshes>>>,
 }
 
@@ -73,6 +77,7 @@ struct ShapeShaderMeshes {
     revision: u32,
     fills: Vec<ShaderFill>,
     strokes: Vec<GlShapeMesh>,
+    wgpu_strokes: OnceLock<Vec<WgpuShapeMesh>>,
 }
 
 enum ShaderFill {
@@ -152,6 +157,7 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNo
     let paint = value["inverse"].as_array().filter(|values| values.len() == 6).map(|values| ShapeShaderPaint {
         inverse: std::array::from_fn(|i| values[i].as_f64().unwrap_or(0.0) as f32),
         atlas_vertex: value["atlasVertex"].as_str().map(str::to_owned),
+        wgpu_atlas: DisplaySource::from_json(&value["wgpuAtlas"]).map(Arc::new),
         meshes: RwLock::new(None),
     });
     update_shader_binding(node, Some(DisplayShader {
@@ -195,7 +201,8 @@ pub unsafe extern "C" fn openfl_desktop_copy_shape_shader(
                 samplers: shader.samplers.clone(),
                 inputs: RwLock::new(shader.inputs.read().unwrap().clone()),
                 paint: Some(ShapeShaderPaint {
-                    inverse: paint.inverse, atlas_vertex: paint.atlas_vertex.clone(), meshes: RwLock::new(None),
+                    inverse: paint.inverse, atlas_vertex: paint.atlas_vertex.clone(),
+                    wgpu_atlas: paint.wgpu_atlas.clone(), meshes: RwLock::new(None),
                 }),
             })
         })
@@ -251,6 +258,7 @@ pub unsafe extern "C" fn openfl_desktop_tiles_install_wgpu(state: *mut WgpuRende
     let Some(_claim) = crate::ffi_claim_wgpu_render_state(state, true) else { return false };
     let state = unsafe { &mut *state };
     flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &WGPU_TILE_SPRITE_RENDERER);
+    flight_sdk::register_node_renderer(state, SHAPE_KIND.to_owned(), &WGPU_PAINTED_SHAPE_RENDERER);
     register_wgpu_render_state_teardown(state, Arc::new(clear_wgpu_programs));
     true
 }
@@ -274,60 +282,155 @@ fn draw_wgpu_tile_shader(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wgpu
     let source = proxy.source.read().unwrap();
     let Some(sprite) = source.as_any().downcast_ref::<Sprite>() else { return false; };
     let Some(shader) = flight_sdk::get_entity_binding_as::<DisplayShader, _>(sprite) else { return false; };
-    let Some(display) = &shader.wgpu else { return false; };
     let Some(texture) = &sprite.data.texture else { return false; };
     let texture = texture.read().unwrap();
     let mut size = flight_sdk::create_vector2(0.0, 0.0);
     get_texture_view_size(&mut size, &*texture);
     if size.x <= 0.0 || size.y <= 0.0 { return false; }
-    let Some(pipeline) = get_pipeline(state, display, proxy.blend_mode.as_ref()) else { return false; };
     let inputs = shader.inputs.read().unwrap();
+    let width = size.x as f32;
+    let height = size.y as f32;
+    let mesh = GlShapeMesh {
+        vertices: vec![0.0, 0.0, width, 0.0, width, height, 0.0, height],
+        indices: vec![0, 1, 2, 0, 2, 3], color: 0xffffffff, alpha: 1.0,
+    };
+    let mut uv = flight_sdk::create_matrix3();
+    get_texture_uv_matrix(&mut uv, &*texture);
+    let brush = BrushCoordinates {
+        width: get_texture_width(&*texture) as f32,
+        height: get_texture_height(&*texture) as f32,
+        x: [(uv.m[0] / size.x) as f32, (uv.m[3] / size.y) as f32, uv.m[6] as f32],
+        y: [(uv.m[1] / size.x) as f32, (uv.m[4] / size.y) as f32, uv.m[7] as f32],
+    };
+    draw_wgpu_shader_meshes(state, proxy, &[mesh], shader, &inputs, Some(&*texture), &brush, None)
+}
+
+static WGPU_PAINTED_SHAPE_RENDERER: NodeRenderer<WgpuRenderState> = NodeRenderer {
+    format: WGPU_SHAPE_RENDERER.format,
+    create_data: WGPU_SHAPE_RENDERER.create_data,
+    destroy_data: WGPU_SHAPE_RENDERER.destroy_data,
+    is_dirty: WGPU_SHAPE_RENDERER.is_dirty,
+    submit: draw_wgpu_painted_shape,
+};
+
+fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) {
+    let runtime = get_wgpu_render_state_runtime(state);
+    if runtime.render_pass.is_none() { return; }
+    if runtime.mask_write_mode {
+        draw_wgpu_shape(state, proxy);
+        return;
+    }
+    let source = proxy.source.read().unwrap();
+    let Some((shape, shader, paint)) = source.as_any().downcast_ref::<Shape>().and_then(|shape| {
+        let shader = flight_sdk::get_entity_binding_as::<DisplayShader, _>(shape)?;
+        Some((shape, shader, shader.paint.as_ref()?))
+    }) else {
+        drop(source);
+        draw_wgpu_shape(state, proxy);
+        return;
+    };
+    let meshes = shape_shader_meshes(shape, paint);
+    let inputs = shader.inputs.read().unwrap();
+    let texture = inputs.first().and_then(Option::as_ref);
+    let brush = shape_shader_brush(paint, texture);
+    let texture = texture.map(|texture| texture as &dyn TextureVariant);
+    for fill in &meshes.fills {
+        let (fill, atlas) = match fill {
+            ShaderFill::Geometry(fill) => (fill.as_slice(), None),
+            ShaderFill::Atlas(atlas) => (std::slice::from_ref(&atlas.mesh), Some(atlas.as_ref())),
+        };
+        draw_wgpu_shader_meshes(state, proxy, fill, shader, &inputs, texture, &brush, atlas);
+    }
+    drop(inputs);
+    drop(source);
+    if meshes.strokes.is_empty() { return; }
+    let Some(data) = proxy.renderer_data.as_ref() else { return; };
+    let mut data = data.write().unwrap();
+    let Some(data) = get_wgpu_shape_data(&mut *data) else { return; };
+    let strokes = meshes.wgpu_strokes.get_or_init(|| meshes.strokes.iter().map(|stroke| WgpuShapeMesh {
+        vertices: stroke.vertices.clone(), indices: stroke.indices.clone(), color: stroke.color, alpha: stroke.alpha,
+    }).collect());
+    draw_wgpu_shape_meshes(state, proxy, strokes, &mut data.mesh_buffers);
+}
+
+fn draw_wgpu_shader_meshes(
+    state: &mut WgpuRenderState,
+    proxy: &RenderProxy2D<WgpuRenderState>,
+    meshes: &[GlShapeMesh],
+    shader: &DisplayShader,
+    inputs: &[Option<Texture2D>],
+    texture: Option<&dyn TextureVariant>,
+    brush: &BrushCoordinates,
+    atlas: Option<&AtlasBatch>,
+) -> bool {
+    let display = if atlas.is_some() {
+        shader.paint.as_ref().and_then(|paint| paint.wgpu_atlas.as_ref())
+    } else {
+        shader.wgpu.as_ref()
+    };
+    let Some(display) = display else { return false; };
+    let Some(pipeline) = get_pipeline(state, display, proxy.blend_mode.as_ref()) else { return false; };
+    let premultiply = shader.paint.is_none() || atlas.is_some();
     let Some(textures) = display.textures.iter().map(|name| {
         let input = shader.samplers.iter().position(|sampler| sampler == name);
-        if input == Some(0) {
-            sampled_wgpu_texture(state, &*texture)
-        } else if let Some(input) = input.and_then(|index| inputs[index].as_ref()) {
-            sampled_wgpu_texture(state, input)
+        let sampled = if input == Some(0) {
+            texture
         } else {
-            static TRANSPARENT: OnceLock<Texture2D> = OnceLock::new();
-            let transparent = TRANSPARENT.get_or_init(|| {
-                let mut texture = create_texture_2d();
-                texture.source = Some(Arc::new(RwLock::new(flight_sdk::create_bitmap(1, 1, Some(0)))));
-                texture
-            });
-            sampled_wgpu_texture(state, transparent)
-        }
+            input.and_then(|index| inputs[index].as_ref()).map(|input| input as &dyn TextureVariant)
+        };
+        sampled_wgpu_texture(state, sampled.unwrap_or_else(|| transparent_shader_texture()), premultiply)
     }).collect::<Option<Vec<_>>>() else { return false; };
 
     let mut projection = [0.0_f32; 9];
     set_wgpu_matrix_from_transform(&mut projection, &proxy.transform_2d, &get_wgpu_render_pass_viewport(state));
-    let mut uv = flight_sdk::create_matrix3();
-    get_texture_uv_matrix(&mut uv, &*texture);
-    let brush_x = [uv.m[0] / size.x, uv.m[3] / size.y, uv.m[6]];
-    let brush_y = [uv.m[1] / size.x, uv.m[4] / size.y, uv.m[7]];
-    let texture_size = [get_texture_width(&*texture) as f64, get_texture_height(&*texture) as f64];
-    let color = proxy.color_scale_bias.as_ref();
+    let texture_size = [brush.width, brush.height];
+    let color = if premultiply { proxy.color_scale_bias.as_ref() } else { None };
     let (scale, bias) = color.map_or(([1.0; 4], [0.0; 4]), |color| (
         [color.red_scale, color.green_scale, color.blue_scale, color.alpha_scale],
         [color.red_bias, color.green_bias, color.blue_bias, color.alpha_bias],
     ));
-    pipeline.draw(state, size.x as f32, size.y as f32, &textures, |name, index| match name {
+    let uniform = |name: &str, index: usize| match name {
         "u_matrix" => f64::from(projection[index]),
-        "u_brushX" => brush_x[index],
-        "u_brushY" => brush_y[index],
+        "u_brushX" => f64::from(brush.x[index]),
+        "u_brushY" => f64::from(brush.y[index]),
         "u_color" => if index == 3 { f64::from(proxy.alpha) } else { 1.0 },
-        "openfl_TextureSize" => texture_size[index],
+        "openfl_TextureSize" | "u_openflQuadTextureSize" => f64::from(texture_size[index]),
         "openfl_HasColorTransform" => if color.is_some() { 1.0 } else { 0.0 },
         "openfl_ColorMultiplier" | "openfl_ColorMultiplierv" => f64::from(scale[index]),
         "openfl_ColorOffset" => f64::from(bias[index]) * 255.0,
         "openfl_ColorOffsetv" => f64::from(bias[index]),
         _ => uniform_number(&shader.uniforms, name, index),
-    });
+    };
+    let attribute = |name: &str, components: usize, vertex: usize, component: usize| {
+        let slot = if let Some(atlas) = atlas {
+            if name == "a_openflQuadSource" {
+                return atlas.source_pixels[vertex][component];
+            }
+            atlas.quad_slots[vertex / 4] * 4 + [0, 1, 3, 2][vertex % 4]
+        } else {
+            vertex
+        };
+        shader_attribute_value(&shader.uniforms, name, components, slot, component)
+    };
+    for mesh in meshes {
+        pipeline.draw(state, &mesh.vertices, &mesh.indices, &textures, uniform, attribute);
+    }
     true
 }
 
-fn sampled_wgpu_texture(state: &mut WgpuRenderState, texture: &dyn TextureVariant) -> Option<(wgpu::TextureView, wgpu::Sampler)> {
-    let entry = resolve_wgpu_texture(state, texture, Some(true), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE))?;
+fn transparent_shader_texture() -> &'static dyn TextureVariant {
+    static TRANSPARENT: OnceLock<Texture2D> = OnceLock::new();
+    TRANSPARENT.get_or_init(|| {
+        let mut texture = create_texture_2d();
+        texture.source = Some(Arc::new(RwLock::new(flight_sdk::create_bitmap(1, 1, Some(0)))));
+        texture
+    })
+}
+
+fn sampled_wgpu_texture(
+    state: &mut WgpuRenderState, texture: &dyn TextureVariant, premultiply: bool,
+) -> Option<(wgpu::TextureView, wgpu::Sampler)> {
+    let entry = resolve_wgpu_texture(state, texture, Some(premultiply), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE))?;
     let entry = entry.read().unwrap();
     let sampler = &texture.texture_fields().sampler;
     let filter = |filter| match filter {
@@ -422,12 +525,7 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
     let meshes = shape_shader_meshes(shape, paint);
     let inputs = shader.inputs.read().unwrap();
     let texture = inputs.first().and_then(Option::as_ref);
-    let (width, height) = texture.map_or((1.0, 1.0), |texture| (
-        (get_texture_width(texture) as f32).max(1.0),
-        (get_texture_height(texture) as f32).max(1.0),
-    ));
-    let [a, b, c, d, tx, ty] = paint.inverse;
-    let brush = BrushCoordinates { width, height, x: [a / width, c / width, tx / width], y: [b / height, d / height, ty / height] };
+    let brush = shape_shader_brush(paint, texture);
     let texture = texture.map(|texture| texture as &dyn TextureVariant);
     for fill in &meshes.fills {
         match fill {
@@ -440,6 +538,15 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
     drop(inputs);
     drop(source);
     draw_gl_shape_meshes(state, proxy, &meshes.strokes);
+}
+
+fn shape_shader_brush(paint: &ShapeShaderPaint, texture: Option<&Texture2D>) -> BrushCoordinates {
+    let (width, height) = texture.map_or((1.0, 1.0), |texture| (
+        (get_texture_width(texture) as f32).max(1.0),
+        (get_texture_height(texture) as f32).max(1.0),
+    ));
+    let [a, b, c, d, tx, ty] = paint.inverse;
+    BrushCoordinates { width, height, x: [a / width, c / width, tx / width], y: [b / height, d / height, ty / height] }
 }
 
 fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShaderMeshes> {
@@ -489,7 +596,7 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
     let commands = shader_shape_geometry(commands, &mut expanded);
     let strokes = get_shape_stroke_outline_regions(commands).unwrap_or_default();
     let meshes = Arc::new(ShapeShaderMeshes {
-        revision, fills, strokes: strokes.into_iter().filter_map(tessellate_region).collect(),
+        revision, fills, strokes: strokes.into_iter().filter_map(tessellate_region).collect(), wgpu_strokes: OnceLock::new(),
     });
     *cached = Some(meshes.clone());
     meshes

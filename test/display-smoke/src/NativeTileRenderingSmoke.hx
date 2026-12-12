@@ -75,11 +75,8 @@ class NativeTileRenderingSmoke
 			frame.draw(root);
 			frame.checkPixel(2, 0x603020);
 			frame.checkPixel(9, 0x0A3020);
-			if (backend == SDL)
-			{
-				frame.checkPixel(14, 0x807060);
-				frame.checkPixel(16, 0x605020);
-			}
+			frame.checkPixel(14, 0x807060);
+			frame.checkPixel(16, 0x605020);
 			frame.checkPixel(23, 0x204040);
 			frame.checkPixel(30, 0x807060);
 			frame.checkPixel(37, 0x204060);
@@ -116,8 +113,7 @@ class NativeTileRenderingSmoke
 		BitmapStorage.dispose(atlas);
 		BitmapStorage.dispose(overlay);
 		if (failure != null) throw failure;
-		final shaders = backend == SDL ? ", custom shader" : "";
-		Sys.println('PASS $backend tile alpha, color transform, subtract blend, and clipping$shaders');
+		Sys.println('PASS $backend tile alpha, color transform, subtract blend, clipping, and custom shader');
 	}
 }
 
@@ -131,7 +127,7 @@ private class TileFrame
 	public function new(host:FlightDesktopHost)
 	{
 		this.host = host;
-		gl = host.backend == SDL ? new GLContext(host) : null;
+		gl = host.backend == SDL ? new GLContext(() -> host.makeGlContextCurrent()) : null;
 		if (gl == null && !FlightDesktopTiles.enableCapture(host.renderTarget))
 			throw "Could not enable Winit tile frame capture.";
 	}
@@ -143,7 +139,7 @@ private class TileFrame
 			if (!host.drawGlScene(root, () -> {}) || gl.getError() != 0) throw "Could not render the SDL tile scene.";
 			return;
 		}
-		if (!host.pump() || !host.renderScene(root)) throw "Could not render the Winit tile scene.";
+		if (!host.pump(true) || !host.renderScene(root)) throw "Could not render the Winit tile scene.";
 		BitmapStorage.dispose(captured);
 		captured = FlightDesktopTiles.capture(host.renderTarget);
 		if (captured == null) throw "Could not read the Winit tile scene.";

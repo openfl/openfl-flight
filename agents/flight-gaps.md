@@ -1867,10 +1867,12 @@ adapter does not add a new method for it.
   preserve shader attribute alignment when indices are skipped. Chromium
   checks bitmap and shader fills, atlas selection, and copied Graphics. SDL
   uses the same GLSL adapter for Flight shape fills and retains bitmap
-  references when copying a paint. The public desktop Stage probe checks
-  the displaced, two-sampler fill after clearing its source shape. Winit
-  retains the transparent shape contour while WGPU GLSL remains open.
-  The desktop custom uniform binding still covers only floating-point values.
+  references when copying a paint. Winit translates the same GLSL through
+  Naga, binds the indexed geometry and reflected vertex inputs, and submits
+  the paint through the active Flight WGPU render pass. The public desktop
+  Stage probe checks the displaced, two-sampler fill after clearing its
+  source shape. The atlas probe checks skipped quad indices, a bool uniform,
+  interpolated coverage, and premultiplied sampling on SDL and Winit.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
@@ -2300,8 +2302,8 @@ the mapping work belongs in openfl-flight:
   clip hooks for atlas sprites. HashLink passes all color values in one byte
   buffer to preserve the alpha offset across its native ABI. The native
   smoke renders shared tile nodes and reads Winit output through Flight's
-  screen capture hook. WGPU GLSL realization and the public desktop display
-  graph's Flight 0.6 type migration remain open.
+  screen capture hook. SDL and Winit verify custom vertex displacement, atlas
+  sampling and a second texture input.
 
 - **Desktop/AIR metadata**: AIR-platform-specific. Adapter uses stubs.
 

@@ -421,11 +421,12 @@ Legend:
   stage, two bitmap inputs, matrix sampling, clipping, a succeeding solid
   fill, and changes to either input inside a retained cache.
 - [x] The public desktop Stage smoke checks `Graphics.beginShaderFill()` and
-  `Graphics.copyFrom()` together. SDL pixels verify vertex displacement and
-  a second bitmap sampler after the source shape is cleared. Winit displays
-  the transparent geometry placeholder. The probe also checks a public
-  `BitmapData.copyPixels()` with a clipped alpha mask.
-- [ ] **Owner builder.** WGPU GLSL and additional uniform types remain open.
+  `Graphics.copyFrom()` together. SDL and Winit pixels verify vertex
+  displacement and a second bitmap sampler after the source shape is cleared.
+  The shader quad atlas probe verifies sparse indices, per-vertex attributes,
+  a bool uniform, and premultiplied coverage on both desktop renderers.
+  The Stage probe also checks public `BitmapData.copyPixels()` with a clipped
+  alpha mask.
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
   Flight Shape segments. The public Stage smoke checks normal/add/normal
   pixels, active fill reuse, copying, and clearing.
@@ -479,11 +480,10 @@ Legend:
 - [x] `NativeTileRenderingSmoke` checks the shared tile node operations
   with HashLink and hxcpp on Winit and SDL. It checks ignored positive tile
   alpha, zero-alpha culling, tint and its alpha offset, subtract blending,
-  and a resized clip. SDL GLX and EGL also check custom vertex shading and
-  atlas sampling with an additional bitmap input.
+  and a resized clip. SDL GLX/EGL and Winit also check custom vertex shading
+  and atlas sampling with an additional bitmap input.
 - [x] `PublicDesktopStageProbe` checks a public Tilemap alongside a Sprite
   and Bitmap in the Lime-free Stage on SDL and Winit with HashLink and hxcpp.
-- [ ] **Owner builder.** The Winit/WGPU renderer still needs OpenFL GLSL shader realization.
 
 ## `BitmapData`
 
