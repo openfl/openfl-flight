@@ -12,7 +12,6 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glNode2D.ts', 'scripts/flight-render-pass-cleanup-web.patch'],
   ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   ['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'scripts/flight-atlas-quad-raster-web.patch'],
-  ['packages/scene2d-canvas/src/canvasFillPattern.ts', 'scripts/flight-gradient-spread-web.patch'],
   ['packages/shape/src/registerDefaultShapeBoundsCommands.ts', 'scripts/flight-shape-triangle-bounds-web.patch'],
   ['packages/scene2d-canvas/src/canvasShapeCommands.ts', 'scripts/flight-canvas-triangles-web.patch'],
   ['packages/effects-gl/src/glCustomShaderEffect.ts', 'scripts/flight-shader-filter-inputs-web.patch'],

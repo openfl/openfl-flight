@@ -101,7 +101,7 @@ class FlightWebFrame
 		Scene2DCanvas.registerCanvasBitmapTextureResolver(HostWeb.webHostImage, textureResolvers);
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
 			HostWeb.webHostCanvas, HostWeb.webHostImage);
-		renderOptions.canvasShapeCommands = cast Scene2DCanvas.canvasShapeCommandTable();
+		renderOptions.canvasShapeCommands = cast FlightWebCanvasCommands.table();
 		renderOptions.shapeRasterizer = Scene2DCanvas.createCanvasShapeRasterizer(textureResolvers);
 		state = RenderGl.createGlRenderState(gl, renderOptions);
 		RenderGl.enableGlBlendModeSupport(state);

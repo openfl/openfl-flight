@@ -39,8 +39,8 @@ class FlightWebAlternateFrame
 		{
 			surface = Surface.createCanvasSurfaceFromNativeHandle(HostWeb.webHostCanvas, canvas);
 			if (surface == null) throw new haxe.Exception("Flight could not acquire a Canvas2D surface.");
-			canvasState = Scene2DCanvas.createCanvasRenderState(Syntax.code("({...{0}, canvasHost: {1}, canvasTextureResolvers: {2}})",
-				Scene2DCanvas.canvasScene2DRenderPreset, HostWeb.webHostCanvas, textureResolvers));
+			canvasState = Scene2DCanvas.createCanvasRenderState(Syntax.code("({...{0}, canvasHost: {1}, canvasTextureResolvers: {2}, canvasShapeCommands: {3}})",
+				Scene2DCanvas.canvasScene2DRenderPreset, HostWeb.webHostCanvas, textureResolvers, FlightWebCanvasCommands.table()));
 			Scene2DCanvas.enableCanvasClip(canvasState);
 			trackGraphics(canvasState, CanvasContract.canvasShapeRenderer, didDrawGraphics);
 			target = Scene2DCanvas.createCanvasScreenRenderTarget(surface);
@@ -48,7 +48,7 @@ class FlightWebAlternateFrame
 		else
 		{
 			domState = Scene2DDom.createDomRenderState(domElement, Syntax.code("({...{0}, canvasShapeCommands: {1}, shapeRasterizer: {2}})",
-				Scene2DDom.domScene2DRenderPreset, Scene2DCanvas.canvasShapeCommandTable(), Scene2DCanvas.createCanvasShapeRasterizer(textureResolvers)));
+				Scene2DDom.domScene2DRenderPreset, FlightWebCanvasCommands.table(), Scene2DCanvas.createCanvasShapeRasterizer(textureResolvers)));
 			trackGraphics(domState, DomContract.domShapeRenderer, didDrawGraphics);
 		}
 	}
