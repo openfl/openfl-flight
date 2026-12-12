@@ -113,6 +113,18 @@
     "archive": "https://codeload.github.com/AdamAtomic/Mode/tar.gz/cb6bdaeaf8d5ad921b0b08bdfbd9c45057316839",
     "sha256": "44806a1a0d338f2a5dea82f522d1ff98d37b59448dee16ce105278289c32ceb3"
   },
+  "openfl-samples-as3": {
+    "repository": "https://github.com/openfl/openfl-samples-as3",
+    "commit": "4e8ce1f89699379009ad6f6e49fb9b5394aca12c",
+    "archive": "https://codeload.github.com/openfl/openfl-samples-as3/tar.gz/4e8ce1f89699379009ad6f6e49fb9b5394aca12c",
+    "sha256": "959a9ffb1cd6eff99c51986872737d78eb09d0bf5801389b631888de4b80d03c"
+  },
+  "generator-openfl": {
+    "repository": "https://github.com/openfl/generator-openfl",
+    "commit": "464dab5e138d3ab79992dbd9ed86a4879969985c",
+    "archive": "https://codeload.github.com/openfl/generator-openfl/tar.gz/464dab5e138d3ab79992dbd9ed86a4879969985c",
+    "sha256": "978706959b0db720cdd0469daac2a19bb9852343a8781a910278ad1c9480a175"
+  },
   "hxp": {
     "version": "1.3.1",
     "url": "https://lib.haxe.org/files/3.0/hxp-1,3,1.zip",

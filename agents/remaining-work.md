@@ -2,7 +2,10 @@
 
 The full paired AS3 gate scored 24/24 for Flight and 17/24 for OpenFL
 9.5.2 with Starling 2.8 scored on main-menu construction after asset loading.
-Unmodified AS3 Flixel Mode also passed through Chromium state creation.
+Unmodified AS3 Flixel Mode also passed through Chromium state creation. The
+rerun used samples at `4e8ce1f8` and generator at `464dab5e`, now recorded
+with archive hashes in the [source pins](../test/harness/vendored-sources.json).
+The earlier gate record did not capture those two revisions.
 
 1. **Starling 2.8 startup.** The focused Chromium gate passes root
    creation with the Royale XML reflection bridge and E4X iteration
@@ -70,16 +73,16 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 1753 | 3594 |
+| builder | 1761 | 3594 |
 | builder2 | 798 | 801 |
-| builder3 | 632 | 1259 |
+| builder3 | 703 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-The current audit also matches 1,850 of 1,986 JavaScript declarations for
-builder and 558 of 1,184 for builder3.
+The JavaScript audit matches 1,850 of 1,986 declarations for builder,
+772 of 773 for builder2, 630 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -146,11 +149,11 @@ accounts for the remaining JavaScript audit entry.
    hxcpp. FlxInvaders shows its welcome line, aliens, shields and ship. Mode
    shows its title, credit and three labeled buttons. Capture Mode before its
    timed attract replay. Genuine Lime 8.3.2 shows the same scene elements and
-   passes the startup gate for both demos on both runtimes. Glyph coverage
-   still differs in the FlxInvaders welcome line. The same crop contains
-   1,872 white pixels on genuine Lime. After the SDL shader atlas uses
-   premultiplied alpha, both Flight hosts show 1,112 white plus 1,520 gray
-   pixels on both runtimes. Local Winit runs use X11 and Mesa llvmpipe.
+   passes the startup gate for both demos on both runtimes. The monochrome
+   bitmap text fix matches all 10,880 pixels of the genuine Lime FlxInvaders
+   welcome crop on both Flight hosts and runtimes. The crop contains 1,872
+   white pixels and zero partial pixels. Local Winit runs use X11 and Mesa
+   llvmpipe.
 
 The genuine Linux C++ and HashLink references both pass the X11 artwork
 check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
