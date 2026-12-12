@@ -164,7 +164,9 @@
     "inputCrop": [0.02, 0.35, 0.9, 0.65],
     "minInputChange": 0.006,
     "native": {
-      "inputCrop": [0.045, 0.43, 0.18, 0.18],
+      "coverage": "TMX tilemaps, object layers, and keyboard-controlled jumping",
+      "actions": [{"key": "Up", "holdUntilChange": true}],
+      "inputCrop": [0.09, 0.12, 0.12, 0.5],
       "captureHeldInput": true
     },
     "winitSoftware": { "crop": [0, 0, 1, 0.89] }
