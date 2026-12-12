@@ -1,3 +1,5 @@
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
 import openfl.display.BlendMode;
 import openfl.display.DisplayObjectContainer;
 import openfl.display.Shape;
@@ -12,6 +14,7 @@ class StageBlendFixture
 		shape.y = y;
 		shape.graphics.beginFill(0xCC2266);
 		shape.graphics.drawRect(0, 0, 10, 6);
+		shape.graphics.drawRect(14, 0, 4, 6);
 		shape.graphics.endFill();
 		shape.graphics.overrideBlendMode(DIFFERENCE);
 		shape.graphics.beginFill(0x55CC44);
@@ -26,6 +29,11 @@ class StageBlendFixture
 		shape.graphics.drawRect(2, 0, 2, 6);
 		shape.graphics.endFill();
 		parent.addChild(shape);
+		final bitmap = new Bitmap(new BitmapData(4, 6, false, 0xFF201144));
+		bitmap.x = x + 14;
+		bitmap.y = y;
+		bitmap.blendMode = SUBTRACT;
+		parent.addChild(bitmap);
 		return shape;
 	}
 

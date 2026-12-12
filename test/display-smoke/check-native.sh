@@ -170,6 +170,11 @@ for _ in $(seq 1 30); do
       sleep 0.05
       continue
     fi
+    bitmap_subtract=$(convert "$work/frame.png" -format '%[hex:p{66,30}]' info:)
+    if ! desktop_pixels_match "$bitmap_subtract" AC1122; then
+      sleep 0.05
+      continue
+    fi
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]:%[hex:p{150,9}]:%[hex:p{145,5}]:%[hex:p{161,9}]' info:)
@@ -203,6 +208,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'Blend group pixels %s\n' "${blend_groups:-}" >&2
   printf 'Backdrop and layer mask pixels %s\n' "${blend_backdrops:-}" >&2
   printf 'Graphics command backdrop pixels %s\n' "${command_blend:-}" >&2
+  printf 'Subtract Bitmap pixel %s\n' "${bitmap_subtract:-}" >&2
   printf 'ShaderFilter pixels %s\n' "${shader_filter:-}" >&2
   printf 'Bitmap shader pixels %s\n' "${bitmap_shader:-}" >&2
   printf 'scale9Grid pixels %s\n' "${scale9:-}" >&2

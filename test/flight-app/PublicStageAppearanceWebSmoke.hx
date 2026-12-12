@@ -143,6 +143,7 @@ class PublicStageAppearanceWebSmoke
 				check(58, 172, 17, 34, 243);
 				check(60, 119, 170, 34, 243);
 				check(68, 85, 204, 68, 243);
+				check(71, 172, 17, 34, 243);
 			}
 			else check(60, 51, 17, 119, 243);
 			check(78, 204, 204, 0, 25);
