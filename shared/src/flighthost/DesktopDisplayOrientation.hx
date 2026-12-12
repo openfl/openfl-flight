@@ -23,15 +23,15 @@ class DesktopDisplayOrientation
 	private final record = Bytes.alloc(8);
 	private var pending:OrientationHandle;
 
-	private function new(pending:OrientationHandle)
-	{
-		this.pending = pending;
-	}
+	private function new() {}
 
 	public static function watch():DesktopDisplayOrientation
 	{
 		final pending = DisplayOrientationAbi.watch();
-		return pending == null ? null : new DesktopDisplayOrientation(pending);
+		if (pending == null) return null;
+		final observer = new DesktopDisplayOrientation();
+		observer.pending = pending;
+		return observer;
 	}
 
 	public function drain(listener:(Int, Int)->Void):Void
