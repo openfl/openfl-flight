@@ -75,7 +75,7 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1238 | 1259 |
+| builder3 | 1240 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
@@ -139,6 +139,10 @@ byte offset when a `BytePointer` is converted. Zero addresses stay zero under
 arithmetic. This restores six native declaration matches. The `Bytes` adapters
 name `haxe.io.Bytes` directly, restoring two matches per profile while keeping
 native and browser storage sharing and eval's copy behavior.
+Native `DataPointer` adds two hxcpp declaration matches through extension
+handles and typed `cpp.Pointer` conversions. Native byte copies and HarfBuzz
+blobs use those addresses and retain the originating extension handle when
+borrowing storage.
 `HBFace` adds seven matches on each profile. Its native probe covers a
 standalone font, indexed faces in a TrueType collection, metadata overrides,
 and the shared empty face.

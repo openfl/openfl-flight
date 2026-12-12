@@ -238,7 +238,10 @@ that each view fits its backing bytes. The guarded HashLink constructor
 reports a numeric address formed from the bits of its incoming double.
 Guarded hxcpp's public accessors return zero through a pointer conversion
 even though the native getter returns the input address. Flight preserves
-the backing bytes and their offset on both targets. `HBLanguage` keeps
+the backing bytes and their offset on both targets. On hxcpp, typed pointers
+and extension handles can also supply raw blob storage. Flight retains the
+extension handle for borrowed blobs and sub-blobs. Native byte copies and
+the SFNT face reader accept the same addresses. `HBLanguage` keeps
 HarfBuzz's ASCII tag normalization and the pinned runtime's default
 language, `c`.
 `HBFace` reads glyph counts and units per em through the shared SFNT table
