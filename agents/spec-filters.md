@@ -76,7 +76,11 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   translations, and linear pixel offsets. Interpreter and Chromium captures verify a nonzero
   rectangle, the effect of an offset crossing a row boundary, and a supplied source that differs
   from the receiver.
-- [x] A valid 20-element matrix maps to a Flight ColorMatrixAdjustment and is attached as a DisplayObject color adjustment; null resets to identity.
+- [x] The hardware filter pass transforms straight RGBA and premultiplies by the
+  resulting alpha. It writes zero for fully transparent input. A binding to Flight's
+  color adjustment is available for direct rendering. Null resets the matrix to identity.
+  `FilterPixelCapture` checks the matrix before and after both a blur and a user
+  shader with asymmetric, partially transparent artwork.
 - [x] Invalid lengths remain valid public state. Both Flight display paths skip the malformed
   effect. OpenFL 9.5.2 still reads the missing coefficients during shader setup; see the defect
   recorded in `flight-gaps.md`. The native Stage regression places a short matrix before convolution.

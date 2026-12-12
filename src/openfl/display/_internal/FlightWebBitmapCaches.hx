@@ -34,7 +34,6 @@ import openfl.display.Graphics;
 import openfl.display.Stage;
 import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
-import openfl.filters.ColorMatrixFilter;
 import openfl.filters.DisplacementMapFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Matrix;
@@ -315,7 +314,6 @@ class FlightWebBitmapCaches
 		final passes = new Array<FilterPass>();
 		if (filters != null)
 		{
-			var hasEffect = false;
 			for (bitmapFilter in filters)
 			for (filter in bitmapFilter.__getFlightPasses())
 			{
@@ -344,16 +342,12 @@ class FlightWebBitmapCaches
 					content.push(displacementFilter.color);
 					content.push(displacementFilter.alpha);
 				}
-				final adjustment = filter.__getFlightColorAdjustment();
-				if (hasMap || runner != null) hasEffect = true;
-				if (hasMap || runner != null || adjustment != null)
+				if (hasMap || runner != null)
 				{
 					passes.push({filter: filter, runner: runner, owner: bitmapFilter});
 					content.push(effect);
-					content.push(adjustment);
 				}
 			}
-			if (!hasEffect && !hasEvents && background == null) passes.resize(0);
 		}
 		if (!source.__cacheAsBitmap && passes.length == 0 && background == null) return false;
 		if (passes.length == 0)
@@ -849,12 +843,6 @@ class FlightWebBitmapCaches
 							layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
 						}
 						else effect.runner(context, descriptor);
-					}
-					else
-					{
-						final matrix = (cast effect.filter : ColorMatrixFilter).matrix;
-						for (channel in 0...4) matrix[channel * 5 + 4] /= 255;
-						EffectsContract.applyColorMatrixPassToGl(cacheState, input, output, matrix);
 					}
 					input = output;
 				}

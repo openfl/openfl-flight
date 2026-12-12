@@ -14,7 +14,6 @@ import openfl.display.Stage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
-import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
 import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DropShadowFilter;
@@ -202,11 +201,6 @@ class FlightDesktopFilters
 
 	private function describe(filter:BitmapFilter, wgpu:Bool):Dynamic
 	{
-		if (filter is ColorMatrixFilter)
-		{
-			final matrix:ColorMatrixFilter = cast filter;
-			return matrix.__hasFlightMatrix() ? {kind: "matrix", matrix: matrix.matrix} : null;
-		}
 		if (Std.isOfType(filter, GlowFilter))
 		{
 			final glow:GlowFilter = cast filter;

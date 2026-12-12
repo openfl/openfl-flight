@@ -26,6 +26,10 @@ import flight.types.ColorMatrixAdjustment;
 	@:noCompletion private var __flightAdjustment:ColorMatrixAdjustment;
 	#end
 	@:noCompletion private var __matrix:Array<Float>;
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	private var __flightMatrixValues:Array<Float>;
+	private var __flightPasses:Array<BitmapFilter>;
+	#end
 
 	public function new(matrix:Array<Float> = null)
 	{
@@ -49,6 +53,34 @@ import flight.types.ColorMatrixAdjustment;
 
 	@:noCompletion private function __hasFlightMatrix():Bool return __matrix.length == 20;
 
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
+	{
+		if (!__hasFlightMatrix()) return [];
+		if (__flightMatrixValues != null)
+		{
+			var changed = false;
+			for (i in 0...20)
+			{
+				if (__matrix[i] == __flightMatrixValues[i]) continue;
+				changed = true;
+				break;
+			}
+			if (!changed) return __flightPasses;
+		}
+
+		final shader = new OpenFLColorMatrixShader();
+		final data = shader.data;
+		data.redRow.value = __matrix.slice(0, 4);
+		data.greenRow.value = __matrix.slice(5, 9);
+		data.blueRow.value = __matrix.slice(10, 14);
+		data.alphaRow.value = __matrix.slice(15, 19);
+		data.offsets.value = [for (row in 0...4) __matrix[row * 5 + 4] / 255.0];
+		__flightMatrixValues = __matrix.copy();
+		return __flightPasses = [new ShaderFilter(shader)];
+	}
+	#end
+
 	@:noCompletion private function get_matrix():Array<Float>
 	{
 		return __matrix.copy();
@@ -68,6 +100,34 @@ import flight.types.ColorMatrixAdjustment;
 		return value;
 	}
 }
+
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+private class OpenFLColorMatrixShader extends BitmapFilterShader
+{
+	@:glFragmentSource("
+		varying vec2 openfl_TextureCoordv;
+		uniform sampler2D openfl_Texture;
+		uniform vec4 redRow;
+		uniform vec4 greenRow;
+		uniform vec4 blueRow;
+		uniform vec4 alphaRow;
+		uniform vec4 offsets;
+		void main() {
+			vec4 color = texture2D(openfl_Texture, openfl_TextureCoordv);
+			if (color.a == 0.0) {
+				gl_FragColor = vec4(0.0);
+			} else {
+				color = vec4(color.rgb / color.a, color.a);
+				color = vec4(dot(redRow, color), dot(greenRow, color), dot(blueRow, color), dot(alphaRow, color)) + offsets;
+				gl_FragColor = vec4(color.rgb * color.a, color.a);
+			}
+		}")
+	public function new()
+	{
+		super();
+	}
+}
+#end
 #else
 typedef ColorMatrixFilter = flash.filters.ColorMatrixFilter;
 #end

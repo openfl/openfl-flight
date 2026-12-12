@@ -197,6 +197,7 @@ class FilterPixelCapture
 				trace('FILTER FRAME $phase ${names[i]} ' + buffer.toString());
 			}
 			checkBlur(pixel, phase);
+			checkComposition(pixel, phase);
 			trace('FILTER FLAGS $phase ${nested.cacheAsBitmap} ${masked.cacheAsBitmap} ${ordered.cacheAsBitmap}');
 			switch (phase++)
 			{
@@ -247,11 +248,25 @@ class FilterPixelCapture
 			{
 				final location = locations[i];
 				final actual = pixel(cell * CELL_WIDTH + location.x, location.y);
-				for (shift in [0, 8, 16])
-					if (Math.abs(((actual >>> shift) & 255) - ((expected[i] >>> shift) & 255)) > 1)
-						throw 'Blur capture $cell phase $phase at ${location.x},${location.y} was ${StringTools.hex(actual, 6)}.';
+				checkPixel('Blur capture $cell phase $phase at ${location.x},${location.y}', actual, expected[i]);
 			}
 		}
+	}
+
+	static function checkComposition(pixel:(Int, Int)->Int, phase:Int):Void
+	{
+		checkPixel("Shader before color matrix", pixel(CELL_WIDTH + 31, 3 * CELL_HEIGHT + 15),
+			phase == 0 ? 0x884050 : 0x502C38);
+		checkPixel("Color matrix before shader", pixel(2 * CELL_WIDTH + 31, 3 * CELL_HEIGHT + 15), 0x804058);
+		checkPixel("Ordered filters in the parent cache", pixel(5 * CELL_WIDTH + 22, 3 * CELL_HEIGHT + 20),
+			phase == 2 ? 0x786048 : 0x6E3142);
+	}
+
+	static function checkPixel(label:String, actual:Int, expected:Int):Void
+	{
+		for (shift in [0, 8, 16])
+			if (Math.abs(((actual >>> shift) & 255) - ((expected >>> shift) & 255)) > 1)
+				throw '$label produced ${StringTools.hex(actual, 6)}. Expected ${StringTools.hex(expected, 6)}.';
 	}
 }
 

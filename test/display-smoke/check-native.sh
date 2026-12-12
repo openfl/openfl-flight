@@ -83,7 +83,7 @@ for _ in $(seq 1 30); do
     case "$glyphs:$paints" in 1:40CC66*:FFAA33*:111111*:1) ;; *) sleep 0.05; continue ;; esac
     filters=$(convert "$work/frame.png" -format '%[hex:p{163,85}]:%[hex:p{156,85}]:%[hex:p{178,85}]:%[fx:p{163,85}.b > 0.8 && p{163,85}.r < 0.1 && p{156,85}.b > p{178,85}.b + 0.1 && p{178,85}.b > 0.15]' info:)
     case "$filters" in *:1) ;; *) sleep 0.05; continue ;; esac
-    blur_extent=$(convert "$work/frame.png" -format '%[fx:p{138,96}.b > p{138,96}.r + 0.02]' info:)
+    blur_extent=$(convert "$work/frame.png" -format '%[fx:p{142,96}.b > 0.8 && abs(p{138,96}.b - p{138,96}.r) < 0.01]' info:)
     if [ "$blur_extent" != 1 ]; then sleep 0.05; continue; fi
     recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
     case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
