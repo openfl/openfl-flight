@@ -472,7 +472,8 @@ its existing provider can retire.
 | builder3 and builder2 | Channel, stream, and bus pan | Per-channel and mixer pan changes reached the repinned SDL audio device on both window hosts. The HashLink and hxcpp PCM captures matched. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | The clipboard watch now subscribes to Flight's SDL service. Keep the native clipboard text bridge for synchronous reads. The configured dialog bridge still supplies titles and starting paths. Locale keeps its host-independent lookup and Lime's raw Linux locale string. |
 | builder2 | Native WGPU device loss and app-window render-context loss | Winit device and surface replacement remains open. Keep the native Stage3D GL state binding for the scoped render pass. |
-| builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
+| builder3 and builder | Native video hosts | Compare playback and texture ownership on GL and WGPU. |
+| builder2 | Winit compressed texture upload | BC1 ATF 2D passes with the compressed-image resolver and uploader registered. The direct WGPU uploader samples all six cube faces. The compressed-image resolver accepts only single-face images. |
 
 The previous Linux64 SDK with SDL 3.4.22 passed the local mapped gamepad and
 raw joystick probes on SDL and Winit with HashLink and hxcpp. The packaged bridge
@@ -495,12 +496,15 @@ and EGL. The SDK's scoped GL callback restored the viewport and scissor
 state. It rejected context reselection inside the callback, which
 OpenFL's native Stage3D composite currently calls.
 
-The SDK parsed and uploaded a BC1 ATF block on SDL GL. Its upload helper
-used a temporary texture and cleared the caller's previous 2D texture
-binding. OpenFL's existing upload rendered the 2D texture and six
-distinct cube faces on both drivers. On the Linux Winit test device, the
-registered compressed-image resolver could not resolve the same BC1
-resource after enabling upload.
+The Linux Winit device advertises `TEXTURE_COMPRESSION_BC`. The original
+and rebuilt SDKs both render the same 4 × 4 BC1 ATF through a Flight sprite
+when the compressed-image resolver and upload function are registered.
+Disabling upload leaves the background visible. The direct WGPU container
+uploader samples all six cube faces, with the same RGBA values as the
+public SDL Stage3D uploads. Flight's
+`wgpu_compressed_texture.rs::upload_wgpu_compressed_image` limits the
+compressed-image resolver to single-face, single-layer sources. The
+Winit Stage3D command and composition interface remains open.
 
 The forced-loss probe destroys Winit's real WGPU device and verifies that the
 window reports loss, retires the frame renderer, and keeps delivering updates.

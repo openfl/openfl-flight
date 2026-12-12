@@ -3670,6 +3670,17 @@ reference GL texture storage, raw mip uploads and sampler parameters. Browser
 `TextureBase` and the SDL probe share premultiplied bitmap extraction through
 `Stage3DGL`. The native probe checks RGBA and BGRA byte order before uploading
 and drawing the mipmapped texture.
+
+Flight's Linux Winit BC1 texture path accepts a single-face ATF when both
+the compressed-image resolver and the uploader are registered. A 4 × 4
+BC1 sprite rendered red through that resolver in the original and rebuilt
+SDKs. The lower-level WGPU container uploader accepted the same texture
+and a six-face ATF cube. Sampling its 2D view and all six cube directions
+gave the same RGBA values as OpenFL's public SDL Stage3D upload. The
+registered compressed-image resolver covers only single-face,
+single-layer sources. Public Stage3D on Winit still needs its WGPU command
+and composition interface.
+
 The AGAL converter supplies each program's sampler defaults and GL bindings
 resolve from its active `samplerN` uniforms. The adapter applies the reference's
 word alignment and inferred count for ByteArray register uploads. It fills
