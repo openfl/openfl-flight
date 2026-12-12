@@ -27,20 +27,27 @@ class LimeHarfBuzzFontProbe
 		require(face.immutable && face.upem == 1000, "font makes its face immutable");
 		require(HBFont.empty.immutable && !font.immutable, "empty and regular font mutability");
 		require(font.glyphFromString("gid3") == 3 && font.glyphToString(3) == "space", "glyph names");
-		require(font.scale.x == 1000 && font.scale.y == 1000, "font scale");
+		requireScale(font, 1000, 1000, "font scale");
 		font.ppem = new Vector2(20, 30);
-		require(font.ppem.x == 1000 && font.ppem.y == 1000, "pinned ppem getter reads scale");
+		requireScale(font, 1000, 1000, "pinned ppem getter reads scale", true);
+		#if (cpp && harness_capture)
+		final raw:Dynamic = @:privateAccess lime._internal.backend.native.NativeCFFI.lime_hb_font_get_glyph_advance_for_direction(font, 82, HBDirection.LTR);
+		final advance = readVector(raw);
+		#else
 		final advance = font.getGlyphAdvanceForDirection(82, HBDirection.LTR);
+		#end
 		require(advance.x == 577 && advance.y == 0, "horizontal glyph advance");
 		assertOffice(font, [577, 1002, 492, 535]);
 
 		final subFont = font.createSubFont();
 		subFont.scale = new Vector2(2000, 900);
-		require(subFont.scale.x == 2000 && font.scale.x == 1000, "independent subfont scale");
+		requireScale(subFont, 2000, 900, "independent subfont scale");
+		requireScale(font, 1000, 1000, "parent scale remains stable");
 		assertOffice(subFont, [1154, 2004, 984, 1070]);
 		subFont.makeImmutable();
 		subFont.scale = new Vector2(900, 900);
-		require(subFont.immutable && subFont.scale.x == 2000, "immutable subfont has stable scale");
+		require(subFont.immutable, "subfont immutability");
+		requireScale(subFont, 2000, 900, "immutable subfont has stable scale");
 
 		final rtl = new HBBuffer();
 		rtl.add(0x61, 5);
@@ -75,6 +82,27 @@ class LimeHarfBuzzFontProbe
 	}
 
 	#if (lime_cffi && lime_harfbuzz && (hl || cpp))
+	private static function requireScale(font:HBFont, x:Int, y:Int, label:String, ppem:Bool = false):Void
+	{
+		#if (cpp && harness_capture)
+		// The pinned hxcpp wrapper casts the CFFI record to a Vector2 object and yields null.
+		final raw:Dynamic = ppem ? @:privateAccess lime._internal.backend.native.NativeCFFI.lime_hb_font_get_ppem(font)
+			: @:privateAccess lime._internal.backend.native.NativeCFFI.lime_hb_font_get_scale(font);
+		final value = readVector(raw);
+		#else
+		final value = ppem ? font.ppem : font.scale;
+		#end
+		require(value.x == x && value.y == y, label);
+	}
+
+	#if (cpp && harness_capture)
+	private static function readVector(raw:Dynamic):Vector2
+	{
+		if (raw == null) throw "The guarded hxcpp metric returned no CFFI record.";
+		return new Vector2(Reflect.field(raw, "x"), Reflect.field(raw, "y"));
+	}
+	#end
+
 	private static function assertOffice(font:HBFont, advances:Array<Int>):Void
 	{
 		final buffer = new HBBuffer();
