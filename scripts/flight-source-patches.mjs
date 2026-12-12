@@ -44,6 +44,7 @@ export const nativeManifestPatches = [
 ];
 
 export const nativeOverlayPatches = [
+  'native/desktop-bitmap/packed-region-rows.patch',
   'native/desktop-audio/flight-device-suspend.patch',
   'native/desktop-audio-samples/flight-direct-filter.patch',
   'native/desktop-audio-samples/flight-aux-echo.patch',
