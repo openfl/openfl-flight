@@ -501,19 +501,22 @@ fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
         set_quad_batch_transform_type(&mut batch, QuadTransformType::Matrix3x2);
         resize_quad_batch(&mut batch, quads.len());
         let mut regions = atlas.write().unwrap();
+        let mut region_ids = HashMap::new();
         for (index, quad) in quads.drain(..).enumerate() {
             let &[x, y, width, height, a, b, c, d, tx, ty, ..] = quad else { unreachable!() };
-            let region = create_texture_atlas_region();
-            {
-                let mut region = region.write().unwrap();
-                region.id = index as i32;
-                region.x = x as f32;
-                region.y = y as f32;
-                region.width = width as f32;
-                region.height = height as f32;
-            }
-            regions.regions.push(region);
-            set_quad_batch_instance_matrix(&mut batch, index as i32, index as u16, a, b, c, d, tx, ty);
+            let dimensions = [x as f32, y as f32, width as f32, height as f32];
+            let id = *region_ids.entry(dimensions.map(f32::to_bits)).or_insert_with(|| {
+                let id = regions.regions.len() as u16;
+                let region = create_texture_atlas_region();
+                {
+                    let mut region = region.write().unwrap();
+                    region.id = i32::from(id);
+                    [region.x, region.y, region.width, region.height] = dimensions;
+                }
+                regions.regions.push(region);
+                id
+            });
+            set_quad_batch_instance_matrix(&mut batch, index as i32, id, a, b, c, d, tx, ty);
             quad_slots.push(quad.get(12).map_or(index, |slot| *slot as usize));
         }
         batch.data.atlas = Some(atlas.clone());
