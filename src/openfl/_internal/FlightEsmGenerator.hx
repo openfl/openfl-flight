@@ -12,6 +12,21 @@ class FlightEsmGenerator extends EsmGenerator
 		Compiler.setCustomJSGenerator(api -> new FlightEsmGenerator(api).generate());
 	}
 
+	override function genType(type:Type):Void
+	{
+		super.genType(type);
+		switch (type)
+		{
+			case TInst(reference, _) if (reference.get().isExtern && getPath(reference.get()) == "Math"):
+				if (api.hasFeature("js.Boot.isClass") || api.hasFeature("Type.getClassName"))
+				{
+					print('Math.__name__ = "Math"');
+					newline();
+				}
+			default:
+		}
+	}
+
 	override function genClass(type:ClassType):Void
 	{
 		super.genClass(type);

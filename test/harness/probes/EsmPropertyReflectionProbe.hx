@@ -4,6 +4,10 @@ class EsmPropertyReflectionProbe
 {
 	static function main():Void
 	{
+		final math:Dynamic = Math;
+		if (!Std.isOfType(math, Class) || Type.getClassName(math) != "Math" || Type.resolveClass("Math") != math)
+			throw "Math was unavailable as a Haxe class.";
+
 		final sprite = new Sprite();
 		if (Reflect.getProperty(sprite, "alpha") != 1) throw "DisplayObject alpha getter was unavailable.";
 		Reflect.setProperty(sprite, "alpha", 0.25);
