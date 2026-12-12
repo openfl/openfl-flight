@@ -216,6 +216,10 @@ even though the native getter returns the input address. Flight preserves
 the backing bytes and their offset on both targets. `HBLanguage` keeps
 HarfBuzz's ASCII tag normalization and the pinned runtime's default
 language, `c`.
+`HBFace` reads glyph counts and units per em through the shared SFNT table
+reader. It keeps the collection face selected at construction when the
+public index changes, and supports numeric metadata overrides and the
+immutable shared empty face.
 
 Lime `DataView` uses the browser's native view in JavaScript and the existing
 `ArrayBufferIO` methods on native targets. The pinned native implementation

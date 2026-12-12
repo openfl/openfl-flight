@@ -1,0 +1,158 @@
+package lime.text.harfbuzz;
+
+#if (!lime_doc_gen || lime_harfbuzz)
+import lime.system.CFFIPointer;
+#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+import flighthost.FontFamily;
+import lime.system.CFFIPointer.ManagedHandle;
+#end
+
+abstract HBFace(CFFIPointer) from CFFIPointer to CFFIPointer
+{
+	public static var empty(get, never):HBFace;
+
+	public var glyphCount(get, set):Int;
+	public var immutable(get, never):Bool;
+	public var index(get, set):Int;
+	public var upem(get, set):Int;
+
+	public function new(blob:HBBlob, index:Int)
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		blob.makeImmutable();
+		this = new CFFIPointer(new FaceState(blob, index));
+		#else
+		this = null;
+		#end
+	}
+
+	#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+	private inline function state():FaceState
+	{
+		return cast this;
+	}
+	#end
+
+	private static inline function get_empty():HBFace
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return new CFFIPointer(FaceState.EMPTY);
+		#else
+		return null;
+		#end
+	}
+
+	@:noCompletion private inline function get_glyphCount():Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().readGlyphCount();
+		#else
+		return 0;
+		#end
+	}
+
+	@:noCompletion private inline function set_glyphCount(value:Int):Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final face = state();
+		if (!face.immutable) face.glyphCount = value;
+		#end
+		return value;
+	}
+
+	@:noCompletion private inline function get_immutable():Bool
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().immutable;
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private inline function get_index():Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().index;
+		#else
+		return 0;
+		#end
+	}
+
+	@:noCompletion private inline function set_index(value:Int):Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final face = state();
+		if (!face.immutable) face.index = value;
+		#end
+		return value;
+	}
+
+	@:noCompletion private inline function get_upem():Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().readUnitsPerEm();
+		#else
+		return 0;
+		#end
+	}
+
+	@:noCompletion private inline function set_upem(value:Int):Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final face = state();
+		if (!face.immutable) face.upem = value;
+		#end
+		return value;
+	}
+}
+
+#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+private class FaceState extends ManagedHandle
+{
+	public static final EMPTY = new FaceState(HBBlob.empty, 0, true);
+
+	public final immutable:Bool;
+	public var glyphCount:Int = -1;
+	public var index:Int;
+	public var upem:Int = 0;
+
+	private final blob:HBBlob;
+	private final tableIndex:Int;
+
+	public function new(blob:HBBlob, index:Int, immutable:Bool = false)
+	{
+		super();
+		this.blob = blob;
+		this.index = index;
+		this.tableIndex = index & 0xFFFF;
+		this.immutable = immutable;
+	}
+
+	public function readGlyphCount():Int
+	{
+		if (glyphCount == -1) glyphCount = readMetric("maxp", 4, 0);
+		return glyphCount;
+	}
+
+	public function readUnitsPerEm():Int
+	{
+		if (upem == 0)
+		{
+			final metric = readMetric("head", 18, 1000);
+			upem = metric == 0 ? 1000 : metric;
+		}
+		return upem;
+	}
+
+	private function readMetric(tag:String, field:Int, fallback:Int):Int
+	{
+		if (blob.length == 0) return fallback;
+		final data = blob.data;
+		final table = FontFamily.table(data.bytes, blob.length, tag, tableIndex, data.offset);
+		if (table == null || table.length < field + 2) return fallback;
+		final offset = table.offset + field;
+		return (data.bytes.get(offset) << 8) | data.bytes.get(offset + 1);
+	}
+}
+#end
+#end

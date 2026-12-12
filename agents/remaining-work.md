@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3318 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1018 | 1259 |
+| builder3 | 1025 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches 1,960 of 1,986 declarations for builder,
-772 of 773 for builder2, 953 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 960 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -113,6 +113,9 @@ directory addition, moves, deletion and subscription removal.
 matches and 22 JavaScript matches. The native blob probe covers immutable
 views, duplicate ownership and normalized language tags. Chromium retains
 the pinned disabled results.
+`HBFace` adds seven matches on each profile. Its native probe covers a
+standalone font, indexed faces in a TrueType collection, metadata overrides,
+and the shared empty face.
 
 The native OpenGL ES and WebGL 2 context views expose the pinned Lime constants
 and forward supported methods to the window's shared OpenGL context. Separate

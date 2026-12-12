@@ -10,28 +10,29 @@ import haxe.io.Bytes;
 		return names == null ? null : readNames(bytes, names.offset, names.length);
 	}
 
-	public static function table(bytes:Bytes, length:Int, tag:String):{offset:Int, length:Int}
+	public static function table(bytes:Bytes, length:Int, tag:String, faceIndex:Int = 0, offset:Int = 0):{offset:Int, length:Int}
 	{
-		if (length < 12) return null;
+		if (offset < 0 || length < 12 || length > bytes.length - offset) return null;
 		var directory = 0;
-		if (bytes.getString(0, 4) == "ttcf")
+		if (bytes.getString(offset, 4) == "ttcf")
 		{
-			if (length < 16 || readUInt32(bytes, 8) == 0) return null;
-			directory = readUInt32(bytes, 12);
+			final faces = readUInt32(bytes, offset + 8);
+			if (faceIndex < 0 || faceIndex >= faces || faces > (length - 12) / 4) return null;
+			directory = readUInt32(bytes, offset + 12 + faceIndex * 4);
 			if (directory < 0 || directory > length - 12) return null;
 		}
 
-		final count = readUInt16(bytes, directory + 4);
-		final start = directory + 12;
-		if (count > (length - start) / 16) return null;
+		final count = readUInt16(bytes, offset + directory + 4);
+		final start = offset + directory + 12;
+		if (count > (offset + length - start) / 16) return null;
 		for (index in 0...count)
 		{
 			final record = start + index * 16;
 			if (bytes.getString(record, 4) != tag) continue;
-			final offset = readUInt32(bytes, record + 8);
+			final tableOffset = readUInt32(bytes, record + 8);
 			final size = readUInt32(bytes, record + 12);
-			if (offset < 0 || size < 0 || offset > length - size) return null;
-			return {offset: offset, length: size};
+			if (tableOffset < 0 || size < 0 || tableOffset > length - size) return null;
+			return {offset: offset + tableOffset, length: size};
 		}
 		return null;
 	}
