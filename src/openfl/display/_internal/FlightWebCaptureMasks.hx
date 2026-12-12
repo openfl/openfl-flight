@@ -5,6 +5,7 @@ import flight.esm.Clip;
 import flight.esm.Node;
 import flight.esm.Path;
 import flight.esm.types.clip.Types.ClipRegion;
+import openfl.display.Bitmap;
 import openfl.display.DisplayObject;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -40,7 +41,7 @@ class FlightWebCaptureMasks
 		if (source.__isMask) return;
 		if (source.__mask != null)
 		{
-			final replacement = createMaskClip(source);
+			final replacement = createMaskClip(source, false);
 			final current = source.__flightNode.clip;
 			if (current != null && Clip.equalsClipRegion(current, replacement)) Clip.releaseClipRegion(replacement);
 			else source.__setFlightWebClip(replacement);
@@ -61,7 +62,7 @@ class FlightWebCaptureMasks
 		}
 		if (source.__mask != null)
 		{
-			final replacement = createMaskClip(source);
+			final replacement = createMaskClip(source, true);
 			clips.push({node: node, original: node.clip, replacement: replacement});
 			node.clip = replacement;
 			Node.invalidateNodeAppearance(node);
@@ -94,12 +95,15 @@ class FlightWebCaptureMasks
 		clips.resize(0);
 	}
 
-	private static function createMaskClip(source:DisplayObject):ClipRegion
+	private static function createMaskClip(source:DisplayObject, softwareCapture:Bool):ClipRegion
 	{
-		final target = source.__mask.parent == null ? new Matrix() : source.__getRenderTransform();
+		final mask = source.__mask;
+		final target = mask.parent == null ? new Matrix() : source.__getRenderTransform();
 		target.invert();
 		final contours = new Array<Array<Float>>();
-		collect(source.__mask, target, contours);
+		// Canvas appends the whole mask subtree under the mask root's transform.
+		final captureTransform = softwareCapture ? mask.__getRenderTransform() : null;
+		collect(mask, target, contours, captureTransform);
 		if (source.__scrollRect != null)
 		{
 			final scroll = source.__scrollRect;
@@ -111,17 +115,19 @@ class FlightWebCaptureMasks
 			: Clip.createClipRegionFromContours(filled, "nonZero");
 	}
 
-	private static function collect(mask:DisplayObject, target:Matrix, out:Array<Array<Float>>):Void
+	private static function collect(mask:DisplayObject, target:Matrix, out:Array<Array<Float>>, captureTransform:Matrix):Void
 	{
 		if (mask.__graphics != null || !mask.__localBounds.isEmpty())
 		{
-			final matrix = mask.__getRenderTransform();
+			final matrix = captureTransform == null ? mask.__getRenderTransform() : captureTransform.clone();
 			matrix.concat(target);
 			final path = Path.createPath();
 			if (mask.__graphics != null) Path.transformPath(mask.__graphics.__flightPath, cast matrix, path);
 			else
 			{
-				final bounds = mask.__localBounds;
+				final bounds = captureTransform != null && mask is Bitmap
+					? new Rectangle(0, 0, mask.width, mask.height)
+					: mask.__localBounds;
 				final rectangle = Path.createPath();
 				Path.appendPathRectangle(rectangle, bounds.x, bounds.y, bounds.width, bounds.height);
 				Path.transformPath(rectangle, cast matrix, path);
@@ -129,7 +135,7 @@ class FlightWebCaptureMasks
 			for (contour in Path.flattenPath(path)) out.push(contour);
 		}
 		if (mask.__children != null)
-			for (child in mask.__children) collect(child, target, out);
+			for (child in mask.__children) collect(child, target, out, captureTransform);
 	}
 
 	private static function intersect(polygon:Array<Float>, rect:Rectangle):Array<Float>

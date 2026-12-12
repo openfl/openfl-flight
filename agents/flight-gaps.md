@@ -2039,7 +2039,10 @@ adapter does not add a new method for it.
   clip changes, and removal in presented pixels. The OpenFL 9.5.2 Context3D
   Bitmap mask covers its transformed bounds, including transparent source
   pixels. Chromium, SDL GLX/EGL, and Winit verify this for cached and uncached
-  masks. Native `BitmapData.draw` capture still needs integration.
+  masks. In `BitmapData.draw`, the Canvas and Cairo references use a Bitmap
+  mask's public dimensions and append nested mask geometry under the root
+  mask transform. `BitmapMaskCaptureProbe` verifies both software rules in
+  Chromium and native Cairo.
 
 - **Audio peak metering**. `SoundChannel.leftPeak` and `rightPeak` both
   return `1` in the portable OpenFL 9.5.2 implementation. Flight has no
