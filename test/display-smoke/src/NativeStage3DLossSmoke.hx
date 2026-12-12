@@ -20,6 +20,7 @@ class NativeStage3DLossSmoke
 		final layer = stage.stage3Ds[0];
 		final initial = window.context;
 		final order = new Array<String>();
+		final sharedOrder = new Array<String>();
 		var oldContext:Context3D = null;
 		var oldBuffer:VertexBuffer3D = null;
 		var oldTexture:Texture = null;
@@ -77,6 +78,11 @@ class NativeStage3DLossSmoke
 				throw "The restored notification preceded Stage3D creation.";
 			order.push("restored");
 		});
+		@:privateAccess window.__sharedWindow.renderContextChanged.subscribe(context -> {
+			final event = context == null ? "lost" : "restored";
+			if (context != window.context || order[order.length - 1] != event) throw "Shared window context events were out of order.";
+			sharedOrder.push(event);
+		});
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			frames++;
 			if (!forced && frames >= 4 && order.length != 0)
@@ -88,6 +94,7 @@ class NativeStage3DLossSmoke
 			{
 				final expected = gl ? "create,lost,create,restored" : "unavailable,lost";
 				if (order.join(",") != expected) throw 'Expected $expected, got $order.';
+				if (sharedOrder.join(",") != (gl ? "lost,restored" : "lost")) throw "Unexpected shared window context events.";
 				if (!gl && (window.context != null || @:privateAccess window.__desktopHost.wgpuFrame != null))
 					throw "Winit retained a render state after device loss.";
 				finished = true;

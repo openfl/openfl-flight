@@ -726,12 +726,12 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (__desktopHost == null) return;
 		if (!__desktopHost.pump(__visible)) __closeDesktopWindow();
 		#if openfl_flight_desktop_context_loss
-		else __pollDesktopRenderContext();
+		else __pollDesktopRenderContext(true);
 		#end
 	}
 
 	#if openfl_flight_desktop_context_loss
-	private function __pollDesktopRenderContext():Void
+	private function __pollDesktopRenderContext(allowRestore:Bool = false):Void
 	{
 		final current = stage;
 		final host = __desktopHost;
@@ -747,7 +747,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			__desktopContextLost.dispatch();
 			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(null);
 		}
-		else if (__desktopRestorePending)
+		else if (allowRestore && __desktopRestorePending)
 		{
 			__desktopRestorePending = false;
 			if (!host.restoreGl(__desktopContextAttributes)) return;
@@ -881,7 +881,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (stage == null) return false;
 		__sharedWindow.update.dispatch(delta);
 		if (stage == null) return false;
-		__drawStage(__advanceDisplayFrame(delta));
+		final current = __advanceDisplayFrame(delta);
+		#if openfl_flight_desktop_context_loss
+		__pollDesktopRenderContext();
+		#end
+		__drawStage(current);
 		return stage != null;
 	}
 
