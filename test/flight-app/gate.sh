@@ -115,8 +115,8 @@ node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app A
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/cpp"
 asset_fixtures="$PWD/test/flight-app/asset-startup"
 LD_LIBRARY_PATH="$out/asset-startup-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  "${FLIGHT_HL_RUNTIME:-hl}" "$out/asset-startup-native/hl/app.hl" "$asset_fixtures"
-"$out/asset-startup-native/cpp/AssetStartupProbe" "$asset_fixtures"
+  "${FLIGHT_HL_RUNTIME:-hl}" "$out/asset-startup-native/hl/app.hl" "$asset_fixtures" "$PWD/assets/openfl.png"
+"$out/asset-startup-native/cpp/AssetStartupProbe" "$asset_fixtures" "$PWD/assets/openfl.png"
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/cpp"
 LD_LIBRARY_PATH="$out/bitmap-operations/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \

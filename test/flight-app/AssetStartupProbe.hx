@@ -71,6 +71,7 @@ class AssetStartupProbe
 			#else
 			#if (hl || cpp)
 			checkNativeEmbed();
+			checkNativeBitmapReload(Sys.args()[1] ?? haxe.io.Path.join([root, "../../../assets/openfl.png"]));
 			#end
 			Sys.println("PASS startup assets, lazy loading, and unload");
 			#end
@@ -113,6 +114,30 @@ class AssetStartupProbe
 		if (second.getPixel32(200, 100) != original || new StartupBitmap(0, 0).getPixel32(200, 100) != original)
 			throw "Disposing an embedded bitmap changed another instance.";
 		Sys.println("PASS native embedded bitmap construction and independent pixels");
+	}
+
+	static function checkNativeBitmapReload(path:String):Void
+	{
+		final id = "bitmap-reload:icon";
+		final manifest = new AssetManifest();
+		manifest.addBitmapData(path, "icon");
+		Assets.registerLibrary("bitmap-reload", AssetLibrary.fromManifest(manifest));
+		final first = Assets.getBitmapData(id);
+		if (first == null || first.width != 512 || first.height != 200) throw "The native bitmap asset did not load.";
+		final pixel = first.getPixel32(200, 100);
+		first.dispose();
+		Assets.cache.setBitmapData(id, first);
+		final second = Assets.getBitmapData(id);
+		if (second == null || second == first || second.getPixel32(200, 100) != pixel)
+			throw "A synchronous bitmap request returned disposed data.";
+		Assets.cache.removeBitmapData(id);
+		second.dispose();
+		Assets.loadBitmapData(id).onError(error -> throw error).onComplete(third -> {
+			if (third == null || third == second || third.getPixel32(200, 100) != pixel)
+				throw "An asynchronous bitmap request returned disposed data.";
+			Assets.unloadLibrary("bitmap-reload");
+			Sys.println("PASS native bitmap asset reload after disposal");
+		});
 	}
 	#end
 }

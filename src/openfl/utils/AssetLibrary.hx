@@ -289,7 +289,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	{
 		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
 		if (!exists(id, type)) return false;
-		return __loaded.exists(id) || __hasMovieClip(id, type) #if (hl || cpp) || __localPath(id) != null #end;
+		return __getLoaded(id) != null || __hasMovieClip(id, type) #if (hl || cpp) || __localPath(id) != null #end;
 		#else
 		return false;
 		#end
@@ -526,7 +526,8 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	private function __get(id:String, type:String):Dynamic
 	{
 		if (!exists(id, type)) return null;
-		if (__loaded.exists(id)) return __loaded.get(id);
+		final loaded = __getLoaded(id);
+		if (loaded != null) return loaded;
 		#if (hl || cpp)
 		final path = __localPath(id);
 		if (path != null)
@@ -549,6 +550,21 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		}
 		#end
 		return null;
+	}
+
+	private function __getLoaded(id:String):Dynamic
+	{
+		final value = __loaded.get(id);
+		#if (hl || cpp)
+		final bitmap = Std.downcast(value, BitmapData);
+		if (bitmap != null && !(@:privateAccess bitmap.__isValid))
+		{
+			// Native consumers can dispose the shared bitmap before requesting the asset again.
+			__loaded.remove(id);
+			return null;
+		}
+		#end
+		return value;
 	}
 
 	private function __hasMovieClip(id:String, type:String):Bool
@@ -614,7 +630,8 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	@:allow(openfl.utils.Assets)
 	private function __load(id:String):Future<Dynamic>
 	{
-		if (__loaded.exists(id)) return Future.withValue(__loaded.get(id));
+		final loaded = __getLoaded(id);
+		if (loaded != null) return Future.withValue(loaded);
 		final shared = __pending.get(id);
 		if (shared != null) return shared.future;
 

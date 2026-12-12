@@ -532,6 +532,8 @@ class Assets
 		#else
 		return (bitmapData != null && #if !lime_hybrid bitmapData.image != null #else bitmapData.__handle != null #end);
 		#end
+		#elseif (flight >= "0.6.0" && (hl || cpp))
+		return bitmapData != null && @:privateAccess bitmapData.__isValid;
 		#else
 		return true;
 		#end
