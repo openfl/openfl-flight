@@ -310,8 +310,9 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
   Stage3D command backend.
 - The display and render checks cover transform dirtiness, nested color and
   blend state, filter caching, focus removal, and frame broadcasts. The public
-  Stage passes ran on Chromium, SDL GLX/EGL and Winit. The guarded Flash SWF
-  fixes the color and compositing expectations where 9.5.2 diverges.
+  Stage probes run on Chromium, SDL GLX/EGL and Winit. The appearance
+  comparison uses the same Flash SWF under pinned Ruffle and the guarded
+  OpenFL 9.5.2 comparison. The Adobe projector capture is still pending.
   [Display checklist](checklist-display.md)
   [Event checklist](checklist-events.md)
   [Flash appearance reference](flight-gaps.md#flash-appearance-reference)

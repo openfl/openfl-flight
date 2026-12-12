@@ -36,10 +36,17 @@ Legend:
   programs. Pending create notifications wait until the context returns. Stage3D creates a new
   context before the window's restored notification and presents it alongside the display list.
   Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder2.** The native loss adapter wires SDL GL disposal and
-  recreation and Winit WGPU device-loss notification. Winit recreation requires
-  a replacement device and a Stage3D renderer. The [forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
-  checks resource invalidation and event order on the two hosts.
+- [x] SDL GL loss disposes the old Stage3D contexts and invalidates their
+  resources. After SDL replaces the context, pending Stage3D requests deliver
+  `CONTEXT3D_CREATE` before the window's restored notification. A pending
+  Stage invalidation renders after recovery.
+  [Forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
+- [x] Winit reports real WGPU device loss and retires the frame renderer.
+  Updates continue, and Stage keeps its pending render invalidation.
+  [Forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
+- [ ] **Owner builder2.** Winit recovery needs a replacement device and
+  surface configuration. Stage3D also needs native WGPU commands and
+  composition. [Upstream ask](flight-gaps.md#native-render-context-loss)
 
 ## `Context3D`
 
