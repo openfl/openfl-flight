@@ -171,17 +171,26 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 
 ### `Program3D`
 
-- [ ] **Owner builder.** Verify initial Program3D registry state and link-failure cleanup.
+- [x] Unuploaded programs have no GL name or shader reflection. Flight releases
+  failed shader and program allocations and retains the earlier linked program
+  when a replacement fails. The guarded 9.5.2 replacement discards its earlier
+  program reference and leaves that name alive in the driver.
+  [Program probe](../test/harness/probes/Stage3DProgramProbe.hx)
 - [x] For AGAL, `getAttributeIndex("vaN")` and `getConstantIndex("vcN"|"fcN")` return
   `Std.parseInt(N)`. A guarded `display3d/core` capture verifies the numeric values and the null
   result for matching prefixes with malformed suffixes.
-- [ ] **Owner builder.** GLSL links on the GL paths. Verify reflection for real attributes,
-  uniforms, samplers, and optimized-out names.
+- [x] GLSL binds the OpenFL position attribute to location zero. Reflection
+  uses declared constant names, skips sampler names, and returns the driver
+  location for active uniforms. An optimized-out declared uniform returns the
+  native missing-location sentinel or WebGL null. Flight reports `-1` for
+  optimized-out attributes. The guarded HashLink reference can throw while
+  recording those attributes. [Program probe](../test/harness/probes/Stage3DProgramProbe.hx)
 - [x] AGAL bytecode and authored GLSL compile into linked programs on the GL paths. Evidence —
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx) and
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder.** Verify shader deletion and repeated Program3D disposal using the GL
-  resource lifecycle.
+- [x] Flight releases temporary shaders after link and deletes the GL program
+  on disposal. Repeated disposal clears reflection and leaves the driver
+  error state unchanged. [Program probe](../test/harness/probes/Stage3DProgramProbe.hx)
 
 ### `IndexBuffer3D` and `VertexBuffer3D`
 

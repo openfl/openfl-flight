@@ -92,11 +92,19 @@ class Stage3DGL
 				var attributes:Int = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
 				for (index in 0...attributes) gl.bindAttribLocation(program, index, "va" + index);
 			}
+			else
+			{
+				// OpenFL reserves location zero for its GLSL position attribute.
+				final position = ~/\battribute\s+\w+\s+(openfl_\w*Position\w*)\b/;
+				if (position.match(vertexSource)) gl.bindAttribLocation(program, 0, position.matched(1));
+			}
 			gl.attachShader(program, vertex);
 			gl.attachShader(program, fragment);
 			gl.linkProgram(program);
 			if (gl.getProgramParameter(program, gl.LINK_STATUS) == 0)
 				throw new Error("Error linking program: " + gl.getProgramInfoLog(program));
+			gl.detachShader(program, vertex);
+			gl.detachShader(program, fragment);
 		}
 		catch (error:Dynamic)
 		{
@@ -114,13 +122,17 @@ class Stage3DGL
 	{
 		var shader = gl.createShader(type);
 		if (shader == null) throw new Error("Unable to create shader");
-		gl.shaderSource(shader, source);
-		gl.compileShader(shader);
-		if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) == 0)
+		try
 		{
-			var message = gl.getShaderInfoLog(shader);
+			gl.shaderSource(shader, source);
+			gl.compileShader(shader);
+			if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) == 0)
+				throw new Error("Error compiling shader: " + gl.getShaderInfoLog(shader));
+		}
+		catch (error:Dynamic)
+		{
 			gl.deleteShader(shader);
-			throw new Error("Error compiling shader: " + message);
+			throw error;
 		}
 		return shader;
 	}

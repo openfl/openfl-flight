@@ -130,6 +130,23 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 			var name = bracket < 0 ? uniformName : uniformName.substring(0, bracket);
 			__glslConstants[name] = gl.getUniformLocation(__glProgram, uniformName);
 		}
+		// WebGL returns a null location for a declared uniform eliminated by the linker.
+		final uniformDeclaration = ~/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+(\w+)/;
+		for (source in [__glslVertexSource, __glslFragmentSource])
+		{
+			var offset = 0;
+			while (uniformDeclaration.matchSub(source, offset))
+			{
+				final match = uniformDeclaration.matchedPos();
+				offset = match.pos + match.len;
+				final type = uniformDeclaration.matched(1);
+				final name = uniformDeclaration.matched(2);
+				if (StringTools.startsWith(type, "sampler"))
+					__glslConstants.remove(name);
+				else if (!StringTools.startsWith(name, "gl_") && !__glslConstants.exists(name))
+					__glslConstants[name] = gl.getUniformLocation(__glProgram, name);
+			}
+		}
 	}
 
 	private function __link(vertexSource:String, fragmentSource:String):Void
