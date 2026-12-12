@@ -61,6 +61,8 @@ export async function captureArtwork(readFrame, filename, profile) {
   let previousMotion;
   let hasMotion = !profile.motionCrop;
   let stable = 0;
+  let sampled = 0;
+  let matched = 0;
   let last;
   try {
     while (performance.now() < deadline) {
@@ -68,16 +70,18 @@ export async function captureArtwork(readFrame, filename, profile) {
       if (frame) {
         last = frame;
         if (performance.now() >= readyAt) {
+          sampled++;
           const pixels = cropPixels(frame, profile);
           if (containsArtwork(pixels, profile)) {
-            const variation = previous ? changedPixels(previous, pixels, 8) : 1;
-            stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 0;
+            matched++;
+            const variation = previous ? changedPixels(previous, pixels, 8) : Infinity;
+            stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 1;
             if (!hasMotion) {
               const motion = cropPixels(frame, { crop: profile.motionCrop });
               hasMotion = previousMotion != null && changedPixels(previousMotion, motion, 8) >= 0.0001;
               previousMotion = motion;
             }
-            if (stable >= 2 && hasMotion) return;
+            if (stable >= (profile.stableSamples ?? 3) && hasMotion) return;
             previous = pixels;
           } else {
             stable = 0;
@@ -90,8 +94,8 @@ export async function captureArtwork(readFrame, filename, profile) {
   } finally {
     if (last) writeFileSync(filename, last);
   }
-  throw new Error(profile.motionCrop && !hasMotion ? 'Timed out waiting for motion in the demo'
-    : 'Timed out waiting for stable, nonblank demo artwork');
+  const expected = profile.motionCrop && !hasMotion ? 'motion in the demo' : 'stable, nonblank demo artwork';
+  throw new Error(`Timed out waiting for ${expected} (${matched}/${sampled} frames matched scene colors)`);
 }
 
 export function beforeInput(profile) {
@@ -100,11 +104,17 @@ export function beforeInput(profile) {
     requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
     motionCrop: profile.beforeMotionCrop ?? profile.motionCrop,
     maxMotion: profile.compareBefore ? profile.maxMotion : 1,
+    stableSamples: profile.gamepad ? 1 : profile.stableSamples,
   };
 }
 
 export function afterInput(profile) {
-  return { ...profile, settleMs: profile.afterInputMs ?? 400, maxMotion: profile.gamepad ? 0.02 : profile.maxMotion };
+  return {
+    ...profile,
+    settleMs: profile.afterInputMs ?? 400,
+    maxMotion: profile.afterMaxMotion ?? profile.maxMotion,
+    stableSamples: profile.gamepad ? 1 : profile.stableSamples,
+  };
 }
 
 export function compareArtwork(referenceFile, candidateFile, profile) {

@@ -82,9 +82,11 @@
     "demo": "Features/Pathfinding",
     "size": [600, 400],
     "coverage": "Mouse-triggered FlxPath movement across a tilemap",
-    "actions": [{ "click": [0.92, 0.05], "afterMs": 3500 }],
+    "actions": [{ "click": [0.92, 0.05], "afterMs": 900 }],
     "maxMotion": 0,
+    "afterMaxMotion": 0.02,
     "compareBefore": true,
+    "inputCrop": [0, 0, 0.82, 1],
     "minInputChange": 0.001
   },
   {

@@ -628,7 +628,6 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     const bounds = document.querySelector('canvas')?.getBoundingClientRect();
     return bounds?.width > 0 && bounds.height > 0 ? bounds.toJSON() : null;
   })()`), 'HaxeFlixel canvas', renderReadinessTimeout);
-  await evaluate("document.querySelector('canvas').focus({ preventScroll: true })");
   const { x, y, width, height } = rect;
   const readFrame = async () => {
     const screenshot = await send('Page.captureScreenshot', {
