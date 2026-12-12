@@ -121,10 +121,12 @@ playback. `SharedObject.send` is a no-op and `getRemote` returns null.
 The Flight port sends `NetConnection.call` as an AMF0 or AMF3 HTTP POST
 and dispatches the corresponding result or fault to `Responder`. The
 loopback checks the encoding and callbacks on HashLink, hxcpp and Chromium.
-RTMP publishing
-and subscriber messaging require a native RTMP client or a server gateway
-because browser media, HTTP and WebSocket APIs cannot open an RTMP connection
-to a server. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
+Ordinary browser pages cannot open the TCP socket used by RTMP or the
+raw TLS socket used by RTMPS. An HTML media element, fetch request, or
+WebSocket cannot replace that transport. A browser can use a gateway that
+speaks HTTP media or WebSocket to the page and RTMP to the media server.
+RTMPT over HTTP would require a tunnel implementation and a server that
+allows the page's origin. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
 
 ## Lime Application and Window startup
 
@@ -972,10 +974,19 @@ and overrides and records the hook sequence with a test backend.
   decoded image before `INIT` and `COMPLETE`. The npm smoke injects a
   deterministic decoded pixel and checks both completion and cancellation.
   [Flash LoaderContext imageDecodingPolicy](https://airsdk.dev/reference/actionscript/3.0/flash/system/LoaderContext.html#imageDecodingPolicy)
+- A focused Chromium replay calls the original Starling 2.8
+  `BitmapTextureFactory` from the compiled demo. Its `ON_LOAD` request
+  exposes the same decoded PNG pixel at `INIT` and `COMPLETE`. The demo's
+  startup uses embedded assets and does not enter that byte decode path.
 - The canonical `Camera` shim reports capture unavailable and returns null
   from discovery. `VideoTexture.attachCamera(null)` detaches the current
   input and leaves the borrowed NetStream playing. The Stage3D video probe
-  exercises that path. [Flash Camera](https://airsdk.dev/reference/actionscript/3.0/flash/media/Camera.html)
+  exercises that path. The focused Starling replay also calls the original
+  `Texture.fromNetStream` and `Texture.fromCamera(null)` methods because the
+  demo has no video scene. The stream reports its native and scaled
+  dimensions, and disposing the texture retains the borrowed media source.
+  The stock OpenFL 9.5.2 SWC fails during Royale compilation of this
+  fixture. [Flash Camera](https://airsdk.dev/reference/actionscript/3.0/flash/media/Camera.html)
   [Flash VideoTexture attachCamera](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/textures/VideoTexture.html#attachCamera())
 - `System.pauseForGCIfCollectionImminent(0)` forwards to the existing
   collection operation on supported native runtimes. The browser accepts the
