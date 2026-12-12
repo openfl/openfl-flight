@@ -367,7 +367,9 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
   the zoom event, Stage color and numeric path coordinates. Chromium verifies
   the zoom event and the Royale vector conversion. See the
   [Stage and path compatibility notes](flight-gaps.md#starling-stage-and-path-compatibility).
-- `DisplayObject` · `checklist-display.md` · [86](checklist-display.md?plain=1#L86)
+- `PublicStageTouchProbe` checks real pointer targeting, capture and bubbling,
+  and keyboard cancellation on Chromium, SDL, and Winit.
+  [Stage input checklist](checklist-events.md#native-stage-router-difference)
 
 ### 2. Broader parity
 
@@ -383,6 +385,11 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
   [Display checklist](checklist-display.md)
   [Event checklist](checklist-events.md)
   [Flash appearance reference](flight-gaps.md#flash-appearance-reference)
+- On Xvfb with the repinned SDK, the Winit HashLink public Stage probe
+  failed 7 of 20 runs after the displacement expectations were aligned.
+  It passed 20 of 20 after the driver waited for Stage pointer and button
+  events, then a renderer callback and the updated window pixels. SDL
+  GLX and EGL also passed with the synchronized driver.
 - The guarded desktop checks cover `NativeApplication` activation and exit
   ordering, the four auto-exit outcomes, `NativeWindow` size limits and
   ownership, and concurrent window input and rendering. The repinned desktop
