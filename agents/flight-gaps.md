@@ -3402,6 +3402,8 @@ metadata until Flight can execute AGAL programs. The adapter supplies the GLSL
 profile from the active graphics context. It avoids caching a process-wide
 profile so desktop GL and WebGL contexts can coexist. The converter also
 carries OpenFL's `utils/_internal/Log.hx` dependency.
+The nullable Stage3D value types also carry OpenFL's `NullUtils` macro for
+their C# equality and inequality operators.
 
 The first GL path adapts the reference Program3D shader compilation and link
 flow, VertexBuffer3D and IndexBuffer3D uploads, and Context3D clear, program

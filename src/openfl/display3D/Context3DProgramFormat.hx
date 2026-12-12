@@ -1,6 +1,10 @@
 package openfl.display3D;
 
 #if (!flash && !openfljs)
+#if cs
+import openfl.utils._internal.NullUtils;
+#end
+
 /**
 	Defines the values to use for specifying a Program3D source format.
 **/
@@ -36,6 +40,19 @@ package openfl.display3D;
 		}
 	}
 
+	#if cs
+	@:noCompletion @:op(A == B) private static function equals(a:Context3DProgramFormat, b:Context3DProgramFormat):Bool
+	{
+		return NullUtils.valueEquals(a, b, Int);
+	}
+	#end
+
+	#if cs
+	@:noCompletion @:op(A != B) private static function notEquals(a:Context3DProgramFormat, b:Context3DProgramFormat):Bool
+	{
+		return !equals(a, b);
+	}
+	#end
 }
 #else
 @SuppressWarnings("checkstyle:FieldDocComment") #if (haxe_ver >= 4.0) enum #else @:enum #end abstract Context3DProgramFormat(String) from String to String

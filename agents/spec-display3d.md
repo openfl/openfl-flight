@@ -324,6 +324,8 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
     `repeat_u_clamp_v`.
 - [x] `Context3DClearMask` is a UInt bit mask:
   `COLOR = 0x01`, `DEPTH = 0x02`, `STENCIL = 0x04`, and `ALL = 0x07`.
-- [ ] **Owner builder.** The adapter preserves all constants and string mappings, but removes the
-  reference's explicit nullable-value equality/inequality overloads for the C# target. Other targets
-  have equivalent value behavior.
+- [x] The integer-backed Stage3D value types carry OpenFL's explicit nullable
+  equality and inequality overloads for C#. The guarded operator bodies
+  passed Haxe interpreter checks for equal values, unequal values, and nulls.
+  C# code generation remains unverified because the local Haxe installation
+  lacks `hxcs`.

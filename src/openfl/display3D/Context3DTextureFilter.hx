@@ -2,6 +2,9 @@ package openfl.display3D;
 
 #if !flash
 #if !openfljs
+#if cs
+import openfl.utils._internal.NullUtils;
+#end
 /**
 	Defines the values to use for sampler filter mode.
 **/
@@ -66,6 +69,19 @@ package openfl.display3D;
 		}
 	}
 
+	#if cs
+	@:noCompletion @:op(A == B) private static function equals(a:Context3DTextureFilter, b:Context3DTextureFilter):Bool
+	{
+		return NullUtils.valueEquals(a, b, Int);
+	}
+	#end
+
+	#if cs
+	@:noCompletion @:op(A != B) private static function notEquals(a:Context3DTextureFilter, b:Context3DTextureFilter):Bool
+	{
+		return !equals(a, b);
+	}
+	#end
 }
 #else
 @SuppressWarnings("checkstyle:FieldDocComment") #if (haxe_ver >= 4.0) enum #else @:enum #end abstract Context3DTextureFilter(String) from String to String
