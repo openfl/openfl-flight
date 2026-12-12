@@ -231,8 +231,11 @@ differ.
 - [x] `Transform.colorTransform` is clone-on-read and copy-on-write, and setting
   its alpha multiplier updates `DisplayObject.alpha` as the current harness
   expects.
-- [ ] **Owner builder.** Extend existing browser and SDL RGB transform checks to exact ancestor
-  composition and remaining backend combinations.
+- [x] The [browser appearance probe](../test/flight-app/PublicStageAppearanceWebSmoke.hx)
+  and [native Stage pixel check](../test/display-smoke/check-native.sh)
+  verify ancestor offsets and multipliers on solid and bitmap artwork,
+  including a parent color edit after presentation. The native check covers
+  SDL GLX, SDL EGL and Winit with HashLink and hxcpp.
 - [x] On guarded OpenFL 9.5.2 and Flight, `concatenatedColorTransform` remains
   an identity and `pixelBounds` stays empty after the Stage renders a nested,
   translated and recolored bitmap. The
@@ -292,16 +295,19 @@ differ.
 - [x] `BitmapData.draw(DisplayObject, ...)` applies the supplied matrix in the
   root's local coordinates, retains descendant transforms and restores root visibility.
   [BitmapCaptureStateProbe](../test/harness/probes/BitmapCaptureStateProbe.hx)
-- [ ] **Owner builder.** The portable bitmap-only display-tree flattener handles nested Bitmaps,
-  transforms, alpha, visibility, and blend modes, but ignores masks, `scrollRect`, object color
-  transforms, filters, shaders, opaque backgrounds, and cache surfaces. Encountering vector graphics
-  abandons that path.
+- [ ] **Owner builder.** The legacy headless bitmap flattener handles nested
+  Bitmaps, transforms, alpha, visibility and blend modes. Masks, `scrollRect`,
+  object color transforms, filters, shaders, opaque backgrounds, caches and
+  vector content require a scene renderer. Browser capture handles mixed
+  trees through the WebGL scene path. Native capture uses the Cairo scene path.
 - [x] Native mixed-tree BitmapData capture uses Flight's vector rasterization
   and the shared Cairo renderer. The Cairo draw, cache and filter probes cover
   mixed artwork and compositions with masks, scroll rectangles and filters.
-- [ ] **Owner builder.** The Cairo fallback still needs coordinate/order parity checks for the
-  source root transform, supplied matrix, scroll rectangle, filters, and source visibility
-  restoration against the 9.5.2 software renderer.
+- [x] The [plain Cairo draw probe](../test/display-smoke/src/NativeCairoPlainDrawProbe.hx)
+  compares the destination matrix, transformed source root, mask and scroll
+  clips, filter order, color transform, blend mode and restored visibility
+  against guarded OpenFL 9.5.2. The scaled-vector case records separate hashes
+  for stock cache resampling and Flight destination-scale rasterization.
 - [x] Disposing BitmapData clears the Flight texture and bounds of existing
   Bitmap users. The same probe checks the original and cached Bitmaps and
   their captured pixels after both retain a disposed BitmapData.
@@ -322,12 +328,14 @@ differ.
 - [x] The public TextField probes cover focus, keyboard editing, pointer selection, clipboard
   operations, and caret scrolling. The [guarded Stage commit probe](../test/flight-app/TextFieldCommitProbe.hx)
   captures `TEXT_INPUT` cancellation, bubbling `CHANGE`, restrictions, and `maxChars`.
-- [ ] **Owner builder.** Add rendered transform/filter fixtures after an actual frame to cover
-  concatenated color, pixel bounds, filter order/expansion, and cache invalidation rather than only
-  public property storage.
-- [ ] **Owner builder.** Add BitmapData draw fixtures with a transformed root source, nested
-  children, mask/scrollRect/color transform/filter/blend composition, smoothing changes, and
-  disposal while one or more Bitmaps retain the data.
+- [x] Live Stage probes check inherited color and the public transform
+  fields after rendering. The native Stage pixel check covers filter order,
+  expanded artwork and the final pixels after filter removal and cache edits.
+- [x] The plain Cairo probe checks transformed roots and nested artwork with
+  masks, scroll rectangles, colors, filters and blend modes. The
+  [sampling probe](../test/harness/probes/BitmapDrawSamplingProbe.hx) checks
+  smoothing and the [capture state probe](../test/harness/probes/BitmapCaptureStateProbe.hx)
+  checks shared BitmapData disposal while cached and uncached Bitmaps retain it.
 
 ## Verification
 

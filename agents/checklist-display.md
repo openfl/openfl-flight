@@ -199,8 +199,12 @@ Legend:
   clearing the public field on a software window.
 - [x] `NativeCairoColorTransformProbe` checks colored vector subtrees,
   nested Bitmap color transforms, a TextField background, and a filtered
-  Bitmap. The native Cairo draws match the reference pixels and callback
-  counts after translating and recoloring a cached subtree.
+  Bitmap. The live Cairo window passes the callback counts and public
+  transform checks after translating and recoloring a cached subtree.
+- [ ] **Owner builder.** The offscreen Cairo color probe has a red-channel
+  difference limited to the nested Bitmap rectangle. Guarded OpenFL 9.5.2
+  produced `FF4B563C` and Flight produced `FF45563C` at an interior pixel.
+  The capture covers compounded RGB transforms and parent alpha.
 - [x] Mask, cache, filter, shader, and scale9 setters dirty the object and its
   render ancestry when OpenFL does. The
   [render invalidation fixture](../test/fixtures/display/render-invalidation.json)
@@ -684,11 +688,14 @@ observable internal boundaries worth preserving:
 - [x] Stage separates render dirtiness from `Event.RENDER` requests. It clears
   the display-list dirty flags before updating the tree. Graphics acknowledges
   the corresponding software or hardware flag after consuming the revision.
-- [ ] **Owner builder.** Check the timing of child `__renderDirty` inside
-  rendered callbacks. OpenFL 9.5.2 clears it during renderer traversal.
-- [ ] **Owner builder.** OpenFL cache-bitmap renderers short-circuit normal subtree drawing, keep
-  cached bitmap stage state synchronized, and combine mask clipping with cache clipping. The adapter
-  retains the properties without those side effects.
+- [ ] **Owner builder.** In a guarded Cairo window, moving a Shape leaves its
+  parent dirty during the Shape's `RENDER_CAIRO` callback. Flight clears
+  the parent's flag before the callback. Both flags are clear by the next
+  frame. Callback-time parity remains open.
+- [x] Retained caches reuse the rendered subtree and apply current mask and
+  scroll clips. The [browser cache probe](../test/flight-app/NestedBitmapCacheWebSmoke.hx)
+  and [bitmap mask capture](../test/harness/probes/BitmapMaskCaptureProbe.hx)
+  check cache reuse, invalidation and clipped pixels on Stage and offscreen.
 - [x] Bitmap renderers remember an observed image version before refreshing
   pixels. Flight owns the analogous source-version cache: adapter mutations
   increment `Bitmap.version`, and Flight's GL texture cache compares that value
