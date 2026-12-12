@@ -431,8 +431,12 @@ Legend:
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
   Flight Shape segments. The public Stage smoke checks normal/add/normal
   pixels, active fill reuse, copying, and clearing.
-- [ ] **Owner builder.** Verify a path that crosses an override mid-contour. Native blending and
-  browser modes that sample the destination still need a render path.
+- [x] Blend overrides within an open contour preserve its geometry.
+  The [contour blend probe](../test/harness/probes/GraphicsContourBlendProbe.hx)
+  draws the original and copied Graphics into BitmapData and checks the
+  filled interior on both native and browser targets.
+- [ ] **Owner builder.** Command-level blend modes that sample the destination
+  still need renderer coverage.
 
 ### `DrawCommandBuffer` and `DrawCommandReader`
 
@@ -525,9 +529,11 @@ Legend:
 - [x] Drawing another `BitmapData` applies matrix resampling, optional color
   transform, clipping, and supported blend composition through Flight bitmap
   operations.
-- [ ] **Owner builder.** Browser mixed-tree capture, detached trees, quarter-turn transforms and
-  vector masks are covered by PublicStageWebSmoke. Verify cached and alpha masks and implement
-  native tree capture.
+- [x] `PublicStageWebSmoke` covers browser mixed-tree capture, detached trees,
+  quarter-turn transforms and vector masks. `NativeCairoBitmapDrawProbe`
+  compares native mixed trees, vector masks and scale-nine captures with
+  guarded OpenFL.
+- [ ] **Owner builder.** Verify cached and alpha masks in BitmapData capture.
 - [x] `threshold` compares unsigned RGBA channel order after masking the
   source pixel. `copySource` writes the source on a miss while the return
   value counts matches. [BitmapData threshold probe](../test/harness/probes/BitmapThresholdProbe.hx)
@@ -671,8 +677,10 @@ observable internal boundaries worth preserving:
   overlapping `copyPixels`, alpha-mask intersection and color-bounds alpha
   normalization. The copy pixels probe adds displaced source and destination
   regions and masks.
-- [ ] **Owner builder.** Capture seeded `noise` and `perlinNoise` pixel hashes, precise curve/stroke
-  bounds, and mutation-after-`Graphics.copyFrom` command ownership.
+- [x] The `display/advanced` fixture compares seeded `noise` and
+  `perlinNoise` pixels and mutation of a retained bitmap-fill matrix after
+  `Graphics.copyFrom`.
+- [ ] **Owner builder.** Verify precise curve and stroke bounds across the renderers.
 - [x] The public Stage probes cover roll order, synthesized clicks, focus
   cancellation, bounded dragging, and drop targeting. On Chromium, SDL, and
   Winit, physical input verifies SimpleButton state inside hover, press,

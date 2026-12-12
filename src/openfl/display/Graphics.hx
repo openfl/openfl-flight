@@ -901,11 +901,12 @@ private typedef GraphicsCommandRecord =
 		#if openfl_flight_web
 		final mode = BitmapData.__flightBlendMode(blendMode);
 		if (__flightShape.blendMode == mode) return;
-		__splitShape(true);
+		if (!__hasOpenContour()) __splitShape(true);
 		__flightShape.blendMode = mode;
+		FlightNode.invalidateNodeAppearance(__flightShape);
 		__invalidate();
 		#elseif openfl_flight_native_host
-		__splitDesktopShape(true);
+		if (!__hasOpenContour()) __splitDesktopShape(true);
 		FlightNode.setBlendMode(__flightShape, blendMode);
 		__invalidate();
 		#else
@@ -924,6 +925,32 @@ private typedef GraphicsCommandRecord =
 		FlightNode.invalidateNodeAppearance(__flightShape);
 		#end
 	}
+
+	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __hasOpenContour():Bool
+	{
+		// The software Graphics renderer keeps accumulating the contour
+		// when the paint operator changes in the middle of its path.
+		var drewSegment = false;
+		var index = __records.length;
+		while (index > 0)
+		{
+			final record = __records[--index];
+			switch (record.name)
+			{
+				case "lineTo", "curveTo", "cubicCurveTo":
+					drewSegment = true;
+				case "moveTo":
+					return drewSegment && (record.values[0] != __positionX || record.values[1] != __positionY);
+				case "lineStyle", "lineBitmapStyle", "lineGradientStyle", "overrideBlendMode":
+					continue;
+				default:
+					return drewSegment;
+			}
+		}
+		return drewSegment;
+	}
+	#end
 
 	#if openfl_flight_web
 	private function __finishShaderFill():Void
