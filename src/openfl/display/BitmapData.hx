@@ -789,6 +789,12 @@ class BitmapData implements IBitmapDrawable
 		#end
 		var inverse = bitmapMatrix == null ? new Matrix() : bitmapMatrix.clone();
 		inverse.invert();
+		// BitmapData.draw maps pixel rectangles. Flight's nearest sampler uses pixel indices.
+		if (!smoothing)
+		{
+			inverse.tx += (inverse.a + inverse.c - 1) * 0.5;
+			inverse.ty += (inverse.b + inverse.d - 1) * 0.5;
+		}
 		var transformed = BitmapStorage.create(width, height, 0);
 		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
 		if (ownsSourceBitmap) sourceBitmapData.dispose();

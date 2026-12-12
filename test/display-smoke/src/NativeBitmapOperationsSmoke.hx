@@ -69,6 +69,7 @@ class NativeBitmapOperationsSmoke
 		BitmapStorage.dispose(map);
 		checkBitmapDrawBlend();
 		checkTranslatedBitmapDraw();
+		checkScaledBitmapDraw();
 		checkBitmapCopyRegions();
 		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
@@ -105,6 +106,28 @@ class NativeBitmapOperationsSmoke
 		source.draw(source, new Matrix(1, 0, 0, 1, 1, 0));
 		if (source.getPixel32(1, 0) != 0xFF204080 || source.getPixel32(2, 0) != 0xFF80A040)
 			throw "An overlapping translated BitmapData draw must use the original source pixels.";
+		target.dispose();
+		source.dispose();
+	}
+
+	private static function checkScaledBitmapDraw():Void
+	{
+		final colors = [0xFFFF0000, 0xFF00FF00, 0xFF0000FF];
+		final source = new BitmapData(colors.length, 1, true, 0);
+		for (index in 0...colors.length) source.setPixel32(index, 0, colors[index]);
+		final target = new BitmapData(12, 3, true, 0);
+		target.draw(source, new Matrix(4, 0, 0, 3));
+		for (y in 0...target.height)
+			for (x in 0...target.width)
+				if (target.getPixel32(x, y) != colors[Std.int(x / 4)])
+					throw "A scaled BitmapData draw must paint every destination pixel from its source column.";
+
+		target.fillRect(target.rect, 0);
+		target.draw(source, new Matrix(-4, 0, 0, 3, target.width));
+		for (y in 0...target.height)
+			for (x in 0...target.width)
+				if (target.getPixel32(x, y) != colors[colors.length - 1 - Std.int(x / 4)])
+					throw "A reflected BitmapData draw must sample the mirrored source columns.";
 		target.dispose();
 		source.dispose();
 	}
