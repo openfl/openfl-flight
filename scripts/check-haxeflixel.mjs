@@ -26,7 +26,6 @@ const browser = path.join(repo, 'test/display-smoke/check-browser.mjs');
 const native = path.join(repo, 'test/display-smoke/check-haxeflixel-native.sh');
 const artworkNative = path.join(repo, 'test/display-smoke/check-haxeflixel-artwork-native.mjs');
 const gamepadFixture = path.join(repo, 'test/display-smoke/check-native-gamepad.sh');
-const referenceGamepad = path.join(repo, 'test/display-smoke/src/HaxeFlixelLimeGamepadFixture.c');
 const expandedCases = path.join(repo, 'test/display-smoke/haxeflixel-demos.json');
 const requestedDemos = process.env.HAXEFLIXEL_DEMO?.split(',');
 const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
@@ -113,16 +112,20 @@ for (const target of targets) {
         let comparison;
         if (expanded && reference.result === 'PASS' && candidate.result === 'PASS') {
           try {
+            const nativeGamepad = target === 'linux' && testcase.gamepad;
             comparison = compareArtwork(
               testcase.compareBefore ? reference.before : reference.frame,
-              testcase.compareBefore ? candidate.before : candidate.frame, testcase);
+              testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame, testcase);
             if (testcase.minInputChange != null) {
               const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop };
-              const changes = [reference, candidate].map(side => compareArtwork(side.before, side.frame, inputProfile).changedPixels);
+              const inputSides = nativeGamepad ? [candidate] : [reference, candidate];
+              const changes = inputSides.map(side => compareArtwork(side.before, side.frame, inputProfile).changedPixels);
+              if (nativeGamepad) comparison.inputCoverage = 'Flight virtual controller and shared disconnected baseline';
               comparison.inputChangedPixels = changes;
               if (changes.some(value => value < testcase.minInputChange)) {
                 comparison.result = 'input did not change artwork';
-                comparison.detail = `Reference and Flight input changed ${changes.map(value => (value * 100).toFixed(2)).join('% and ')}%`;
+                const input = nativeGamepad ? 'Flight input' : 'Reference and Flight input';
+                comparison.detail = `${input} changed ${changes.map(value => (value * 100).toFixed(2)).join('% and ')}%`;
               }
             }
           } catch (error) {
@@ -207,17 +210,13 @@ async function check(profile, testcase, target, runtime, host) {
     writeFileSync(profileFile, JSON.stringify({ ...testcase, actions }, null, 2) + '\n');
   }
   const app = existsSync(executable) ? [executable] : runtime === 'hl' ? [process.env.FLIGHT_HL_RUNTIME ?? 'hl', 'hlboot.dat'] : [executable];
-  if (target === 'linux' && testcase.gamepad) {
+  if (target === 'linux' && testcase.gamepad && profile === 'candidate') {
     const fixture = path.join(project, 'gate-gamepad.so');
-    const library = path.join(bin, profile === 'candidate' ? 'libflight_ffi.so' : runtime === 'hl' ? 'lime.hdll' : 'lime.ndll');
+    const library = path.join(bin, 'libflight_ffi.so');
     try {
-      if (profile === 'candidate') {
-        const headers = process.env.HAXEFLIXEL_SDL3_INCLUDE;
-        if (!headers) throw new Error('Set HAXEFLIXEL_SDL3_INCLUDE to the SDL3 headers used to build the desktop SDK');
-        runSetup('sh', [gamepadFixture, '--compile', fixture, library, path.resolve(headers)], project, childEnv);
-      } else {
-        runSetup('cc', ['-shared', '-fPIC', '-Wall', '-Wextra', '-Werror', referenceGamepad, '-ldl', '-o', fixture], project, childEnv);
-      }
+      const headers = process.env.HAXEFLIXEL_SDL3_INCLUDE;
+      if (!headers) throw new Error('Set HAXEFLIXEL_SDL3_INCLUDE to the SDL3 headers used to build the desktop SDK');
+      runSetup('sh', [gamepadFixture, '--compile', fixture, library, path.resolve(headers)], project, childEnv);
     } catch (error) {
       return { ...base, result: 'setup failure', detail: error.message };
     }

@@ -42,7 +42,15 @@ function containsArtwork(pixels, profile) {
   }
   const size = pixels.length / 3;
   if (colors.size < (profile.minColors ?? 3) || 1 - largest / size < (profile.minForeground ?? 0.01)) return false;
-  return (profile.requiredColors ?? []).every(([hex, fraction]) => (colors.get(Number.parseInt(hex, 16)) ?? 0) / size >= fraction);
+  return (profile.requiredColors ?? []).every(([hex, fraction, tolerance = 0]) => {
+    const expected = Number.parseInt(hex, 16);
+    if (tolerance === 0) return (colors.get(expected) ?? 0) / size >= fraction;
+    let count = 0;
+    for (const [color, samples] of colors) {
+      if ([16, 8, 0].every(shift => Math.abs((color >> shift & 255) - (expected >> shift & 255)) <= tolerance)) count += samples;
+    }
+    return count / size >= fraction;
+  });
 }
 
 export async function captureArtwork(readFrame, filename, profile) {
@@ -86,8 +94,17 @@ export async function captureArtwork(readFrame, filename, profile) {
     : 'Timed out waiting for stable, nonblank demo artwork');
 }
 
+export function beforeInput(profile) {
+  return {
+    ...profile,
+    requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
+    motionCrop: profile.beforeMotionCrop ?? profile.motionCrop,
+    maxMotion: profile.compareBefore ? profile.maxMotion : 1,
+  };
+}
+
 export function afterInput(profile) {
-  return { ...profile, settleMs: profile.afterInputMs ?? 400 };
+  return { ...profile, settleMs: profile.afterInputMs ?? 400, maxMotion: profile.gamepad ? 0.02 : profile.maxMotion };
 }
 
 export function compareArtwork(referenceFile, candidateFile, profile) {

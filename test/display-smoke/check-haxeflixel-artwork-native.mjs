@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterInput, captureArtwork } from './haxeflixel-artwork.mjs';
+import { afterInput, beforeInput, captureArtwork } from './haxeflixel-artwork.mjs';
 
 const [profileFile, frameFile, command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('Supply a demo profile, a frame PNG path, and the native app command.');
@@ -23,7 +23,8 @@ try {
   let window;
   for (let i = 0; i < 200 && !window; i++) {
     if (failure) throw failure;
-    if (child.exitCode != null) throw new Error(`Demo exited with status ${child.exitCode} before opening its window`);
+    if (child.exitCode != null || child.signalCode != null)
+      throw new Error(`Demo exited with status ${child.exitCode ?? child.signalCode} before opening its window`);
     const found = tool('xdotool', ['search', '--onlyvisible', '--pid', String(child.pid)]);
     window = found.stdout?.toString().trim().split('\n')[0];
     if (!window) await delay(50);
@@ -31,26 +32,30 @@ try {
   if (!window) throw new Error('The native demo did not open a visible window');
   if (tool('xdotool', ['windowfocus', window]).status !== 0) throw new Error('Could not focus the native demo window');
   function readFrame() {
-    if (child.exitCode != null) throw new Error(`Demo exited with status ${child.exitCode} while capturing artwork`);
+    if (child.exitCode != null || child.signalCode != null)
+      throw new Error(`Demo exited with status ${child.exitCode ?? child.signalCode} while capturing artwork`);
     const result = tool('import', ['-window', window, 'png:-']);
     return result.status === 0 ? result.stdout : null;
   }
-  if (profile.gamepad) {
-    await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), { ...profile, minColors: 2, minForeground: 0.001 });
-    writeFileSync(env.OPENFL_GAMEPAD_ARTWORK_TRIGGER, '');
+  const gamepadTrigger = profile.gamepad && env.OPENFL_GAMEPAD_ARTWORK_TRIGGER;
+  const hasInput = gamepadTrigger || profile.actions?.length;
+  if (hasInput) {
+    await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), beforeInput(profile));
   }
-  if (profile.actions?.length) {
-    await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), {
-      ...profile, requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
-      motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
-    });
+  if (gamepadTrigger) {
+    writeFileSync(gamepadTrigger, '');
+  } else if (profile.actions?.length) {
     const geometry = tool('xdotool', ['getwindowgeometry', '--shell', window]).stdout.toString();
     const width = Number(geometry.match(/^WIDTH=(\d+)$/m)?.[1]);
     const height = Number(geometry.match(/^HEIGHT=(\d+)$/m)?.[1]);
     if (!width || !height) throw new Error('Could not measure the native demo window');
     for (const action of profile.actions) {
-      const click = action.click?.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
-      const args = action.key ? ['keydown', action.key] : ['mousemove', '--window', window, ...click, 'mousedown', '1'];
+      if (action.click) {
+        const click = action.click.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
+        if (tool('xdotool', ['mousemove', '--window', window, ...click]).status !== 0) throw new Error('Could not move the native demo pointer');
+        await delay(80);
+      }
+      const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];
       if (tool('xdotool', args).status !== 0) throw new Error('Could not send native demo input');
       await delay(action.holdMs ?? 80);
@@ -58,7 +63,7 @@ try {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, frameFile, profile.actions?.length || profile.gamepad ? afterInput(profile) : profile);
+  await captureArtwork(readFrame, frameFile, hasInput ? afterInput(profile) : profile.gamepad ? beforeInput(profile) : profile);
   console.log('PASS native HaxeFlixel artwork');
 } finally {
   child.kill('SIGKILL');

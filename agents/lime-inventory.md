@@ -538,8 +538,11 @@ Flixel UI 2.6.3 predates the `OUTLINE_CARDINAL` enum case in Flixel 6.2.1.
 The gate adds that case to the existing caret outline in both extracted
 dependency copies. Each demo builds from its original sources and project file.
 
-`GamepadTest` uses the browser Gamepad API and native SDL virtual controllers.
-Set `HAXEFLIXEL_SDL3_INCLUDE` to the SDL3 headers used by the Flight SDK.
+`GamepadTest` exercises the browser Gamepad API on both builds. On Linux the
+paired capture shows the disconnected screen because the Lime 8.3.2 SDL build
+has virtual joysticks disabled. The native Flight routes also attach a virtual
+controller and check the highlighted A button. Set `HAXEFLIXEL_SDL3_INCLUDE`
+to the SDL3 headers used by the Flight SDK.
 The native runner uses X11 input for keyboard and mouse cases. The gate waits
 past Flixel's splash, samples stable parts of the scene, and records the fraction
 of crop pixels outside the configured channel tolerance. The particles profile

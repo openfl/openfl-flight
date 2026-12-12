@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
-import { afterInput, captureArtwork } from './haxeflixel-artwork.mjs';
+import { afterInput, beforeInput, captureArtwork } from './haxeflixel-artwork.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -628,6 +628,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     const bounds = document.querySelector('canvas')?.getBoundingClientRect();
     return bounds?.width > 0 && bounds.height > 0 ? bounds.toJSON() : null;
   })()`), 'HaxeFlixel canvas', renderReadinessTimeout);
+  await evaluate("document.querySelector('canvas').focus({ preventScroll: true })");
   const { x, y, width, height } = rect;
   const readFrame = async () => {
     const screenshot = await send('Page.captureScreenshot', {
@@ -635,8 +636,11 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     });
     return Buffer.from(screenshot.data, 'base64');
   };
+  const hasInput = profile.gamepad || profile.actions?.length;
+  if (hasInput) {
+    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), beforeInput(profile));
+  }
   if (profile.gamepad) {
-    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, minColors: 2, minForeground: 0.001 });
     await evaluate(`(() => {
       const pad = {
         id: 'Virtual Controller', index: 0, connected: true, mapping: 'standard',
@@ -650,12 +654,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     })()`);
     await delay(200);
     await evaluate(`Object.assign(navigator.getGamepads()[0].buttons[0], { pressed: true, touched: true, value: 1 }) && true`);
-  }
-  if (profile.actions?.length) {
-    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), {
-      ...profile, requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
-      motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
-    });
+  } else if (profile.actions?.length) {
     const controls = {
       Left: ['ArrowLeft', 'ArrowLeft', 37], Right: ['ArrowRight', 'ArrowRight', 39],
       Up: ['ArrowUp', 'ArrowUp', 38], Down: ['ArrowDown', 'ArrowDown', 40],
@@ -678,7 +677,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, filename, profile.actions?.length || profile.gamepad ? afterInput(profile) : profile);
+  await captureArtwork(readFrame, filename, hasInput ? afterInput(profile) : profile);
 }
 
 async function evaluateScreenshot(send, evaluate, readPixels) {

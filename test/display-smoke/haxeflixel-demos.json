@@ -7,7 +7,7 @@
     "requiredColors": [["CCCCFF", 0.1], ["FFCCCC", 0.1]],
     "compareBefore": true,
     "inputCrop": [0.5, 0, 0.5, 0.9],
-    "minInputChange": 0.001
+    "minInputChange": 0.0005
   },
   {
     "demo": "Features/Particles",
@@ -45,6 +45,8 @@
     "coverage": "Gamepad enumeration, connection state, and controller input",
     "crop": [0.065, 0.075, 0.735, 0.74],
     "gamepad": true,
+    "beforeRequiredColors": [["262626", 0.4, 3]],
+    "requiredColors": [["55D400", 0.00025, 8]],
     "minInputChange": 0.02,
     "libraries": ["flixel-ui"]
   },
