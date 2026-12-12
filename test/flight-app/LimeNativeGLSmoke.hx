@@ -47,6 +47,7 @@ class LimeNativeGLSmoke
 		checkFramebufferCommands(gl);
 		checkTextureStorage(gl);
 		checkTextureUploads(gl);
+		checkCompressedTextures(gl);
 		checkPixelReadback(gl);
 		checkRenderState(gl);
 		checkBlendState(gl);
@@ -532,6 +533,118 @@ class LimeNativeGLSmoke
 		gl.deleteTexture(layers);
 		gl.deleteFramebuffer(framebuffer);
 		Sys.println("PASS native GL texture upload byte ranges and unpack state");
+	}
+
+	private static function checkCompressedTextures(gl:OpenGLRenderContext):Void
+	{
+		final web:WebGLRenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
+		final etc2 = 0x9274; // COMPRESSED_RGB8_ETC2
+		final formats:UInt32Array = GL.getParameter(GL.COMPRESSED_TEXTURE_FORMATS);
+		var supportsETC2 = false;
+		for (index in 0...formats.length)
+			if (formats[index] == etc2) supportsETC2 = true;
+		check(supportsETC2, "The reference renderer must expose ETC2 compressed textures.");
+
+		final red = Bytes.ofHex("ff00000000000000");
+		final green = Bytes.ofHex("00ff000000000000");
+		final blue = Bytes.ofHex("0000ff0000000000");
+		final texture = gl.createTexture();
+		GL.activeTexture(GL.TEXTURE0);
+		gl.bindTexture(GL.TEXTURE_2D, texture);
+		gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.NEAREST);
+		final source = Bytes.alloc(20);
+		source.blit(8, red, 0, 8);
+		webgl2.compressedTexImage2D(GL.TEXTURE_2D, 0, etc2, 4, 4, 0, new UInt8Array(source, 4, 12), 4, 8);
+		#if !harness_capture
+		var rejected = false;
+		try webgl2.compressedTexImage2D(GL.TEXTURE_2D, 0, etc2, 4, 4, 0, new UInt8Array(source, 4, 11), 4, 8)
+		catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "A compressed upload must respect the end of its typed view.");
+		#end
+
+		final layers = gl.createTexture();
+		GL.activeTexture(GL.TEXTURE1);
+		gl.bindTexture(GL.TEXTURE_2D_ARRAY, layers);
+		gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MIN_FILTER, GL.NEAREST);
+		final arrayData = Bytes.alloc(16);
+		arrayData.blit(0, red, 0, 8);
+		arrayData.blit(8, green, 0, 8);
+		es3.compressedTexImage3D(GL.TEXTURE_2D_ARRAY, 0, etc2, 4, 4, 2, 0, arrayData.length, arrayData);
+
+		final version:String = gl.getParameter(GL.VERSION);
+		final header = StringTools.startsWith(version, "OpenGL ES")
+			? "#version 300 es\nprecision highp float; precision highp sampler2DArray;\n" : "#version 150\n";
+		final vertex = GLShader.fromSource(web, header + "void main(){vec2 p=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0);"
+			+ "gl_Position=vec4(p,0,1);}", GL.VERTEX_SHADER);
+		final fragment = GLShader.fromSource(web, header + "uniform sampler2D image; uniform sampler2DArray layers; uniform int layer;"
+			+ "out vec4 color; void main(){color=layer<0?texelFetch(image,ivec2(2),0):texelFetch(layers,ivec3(2,2,layer),0);}", GL.FRAGMENT_SHADER);
+		final program = gl.createProgram();
+		gl.attachShader(program, vertex);
+		gl.attachShader(program, fragment);
+		gl.linkProgram(program);
+		check(gl.getProgrami(program, GL.LINK_STATUS) == 1, gl.getProgramInfoLog(program));
+		gl.useProgram(program);
+		gl.uniform1i(gl.getUniformLocation(program, "image"), 0);
+		gl.uniform1i(gl.getUniformLocation(program, "layers"), 1);
+		final layer = gl.getUniformLocation(program, "layer");
+
+		final array = GL.createVertexArray();
+		GL.bindVertexArray(array);
+		final frame = gl.createFramebuffer();
+		final color = gl.createRenderbuffer();
+		gl.bindRenderbuffer(GL.RENDERBUFFER, color);
+		gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 8, 8);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, frame);
+		gl.framebufferRenderbuffer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, color);
+		gl.viewport(0, 0, 8, 8);
+		gl.uniform1i(layer, -1);
+		checkCompressedColor(gl, 0);
+		GL.activeTexture(GL.TEXTURE0);
+		web.compressedTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, 4, 4, etc2, new UInt8Array(green));
+		checkCompressedColor(gl, 1);
+
+		GL.activeTexture(GL.TEXTURE1);
+		gl.uniform1i(layer, 0);
+		checkCompressedColor(gl, 0);
+		gl.uniform1i(layer, 1);
+		checkCompressedColor(gl, 1);
+		final unpack = gl.createBuffer();
+		gl.bindBuffer(GL.PIXEL_UNPACK_BUFFER, unpack);
+		final packed = Bytes.alloc(12);
+		packed.blit(4, blue, 0, 8);
+		GL.bufferData(GL.PIXEL_UNPACK_BUFFER, packed.length, packed, GL.STATIC_DRAW);
+		final offset:DataPointer = 4;
+		GL.compressedTexSubImage3D(GL.TEXTURE_2D_ARRAY, 0, 0, 0, 1, 4, 4, 1, etc2, blue.length, offset);
+		gl.bindBuffer(GL.PIXEL_UNPACK_BUFFER, null);
+		gl.deleteBuffer(unpack);
+		checkCompressedColor(gl, 2);
+
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		gl.bindRenderbuffer(GL.RENDERBUFFER, null);
+		gl.deleteFramebuffer(frame);
+		gl.deleteRenderbuffer(color);
+		GL.bindVertexArray(null);
+		GL.deleteVertexArray(array);
+		gl.useProgram(null);
+		gl.deleteProgram(program);
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		gl.deleteTexture(texture);
+		gl.deleteTexture(layers);
+		GL.activeTexture(GL.TEXTURE0);
+		Sys.println("PASS native GL compressed textures and pixel unpack buffers");
+	}
+
+	private static function checkCompressedColor(gl:OpenGLRenderContext, channel:Int):Void
+	{
+		GL.drawArrays(GL.TRIANGLES, 0, 3);
+		final pixel = Bytes.alloc(4);
+		GL.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
+		check(gl.getError() == GL.NO_ERROR && pixel.get(channel) >= 240 && pixel.get((channel + 1) % 3) < 16
+			&& pixel.get((channel + 2) % 3) < 16 && pixel.get(3) == 255,
+			'The compressed sample must show the uploaded color, received ${pixel.toHex()}.');
 	}
 
 	private static function checkPixelReadback(gl:OpenGLRenderContext):Void

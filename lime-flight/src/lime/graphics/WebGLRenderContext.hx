@@ -217,6 +217,18 @@ abstract WebGLRenderContext(WebGL2RenderContext) from WebGL2RenderContext to Web
 		this.readPixels(x, y, width, height, format, type, pixels);
 	}
 
+	public function compressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			srcData:ArrayBufferView):Void
+	{
+		this.compressedTexImage2D(target, level, internalformat, width, height, border, srcData);
+	}
+
+	public inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, srcData:ArrayBufferView):Void
+	{
+		this.compressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, srcData);
+	}
+
 	@:from private static function fromOpenGLContext(gl:OpenGLRenderContext):WebGLRenderContext return (gl : WebGL2RenderContext);
 	@:from private static function fromRenderContext(context:RenderContext):WebGLRenderContext return (context : WebGL2RenderContext);
 	@:from private static function fromGL(gl:Class<GL>):WebGLRenderContext return (GL.context : WebGL2RenderContext);

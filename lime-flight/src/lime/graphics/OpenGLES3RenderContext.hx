@@ -1654,6 +1654,30 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		return textures;
 	}
 
+	public inline function compressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			imageSize:Int, data:DataPointer):Void
+	{
+		this.compressedTexImage2D(target, level, internalformat, width, height, border, imageSize, data);
+	}
+
+	public inline function compressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
+			border:Int, imageSize:Int, data:DataPointer):Void
+	{
+		this.compressedTexImage3D(target, level, internalformat, width, height, depth, border, imageSize, data);
+	}
+
+	public inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, imageSize:Int, data:DataPointer):Void
+	{
+		this.compressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, imageSize, data);
+	}
+
+	public inline function compressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer):Void
+	{
+		this.compressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data);
+	}
+
 	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
 	{
 		return this.getUniformf(program, location);

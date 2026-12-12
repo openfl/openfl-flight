@@ -1821,6 +1821,34 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.drawElements(mode, count, type, offset);
 	}
 
+	public function compressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadCompressedTexImage2D(target, level, internalformat, width, height, border, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+	}
+
+	public function compressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
+			srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadCompressedTexImage3D(target, level, internalformat, width, height, depth, border, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+	}
+
+	public inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadCompressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+	}
+
+	public inline function compressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadCompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+	}
+
 	public inline function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
 	{
 		return this.getUniform(program, location);

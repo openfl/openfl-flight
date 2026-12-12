@@ -1813,6 +1813,33 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function compressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int,
+			border:Int, imageSize:Int, data:DataPointer):Void
+	{
+		context.compressedTexImage2D(target, level, internalformat, width, height, border, imageSize, data);
+	}
+
+	public static inline function compressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int,
+			depth:Int, border:Int, imageSize:Int, data:DataPointer):Void
+	{
+		context.compressedTexImage3D(target, level, internalformat, width, height, depth, border, imageSize, data);
+	}
+
+	public static inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, imageSize:Int, data:DataPointer):Void
+	{
+		context.compressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, imageSize, data);
+	}
+
+	public static inline function compressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer):Void
+	{
+		context.compressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
 	{
 		return context.getUniformf(program, location);

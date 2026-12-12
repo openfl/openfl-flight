@@ -812,6 +812,58 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().invalidateSubFramebuffer(target, attachments, x, y, width, height);
 	}
 
+	public inline function compressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			imageSize:Int, data:DataPointer):Void
+	{
+		uploadCompressedTexImage2D(target, level, internalformat, width, height, border, imageSize, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	private inline function uploadCompressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int,
+			border:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().compressedTexImage2DRange(target, level, internalformat, width, height, border, imageSize, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function compressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
+			border:Int, imageSize:Int, data:DataPointer):Void
+	{
+		uploadCompressedTexImage3D(target, level, internalformat, width, height, depth, border, imageSize, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	private inline function uploadCompressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int,
+			depth:Int, border:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().compressedTexImage3DRange(target, level, internalformat, width, height, depth, border, imageSize, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, imageSize:Int, data:DataPointer):Void
+	{
+		uploadCompressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, imageSize, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	private inline function uploadCompressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().compressedTexSubImage2DRange(target, level, xoffset, yoffset, width, height, format, imageSize, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function compressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer):Void
+	{
+		uploadCompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	private inline function uploadCompressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().compressedTexSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data?.bytes, data?.offset ?? 0, available);
+	}
+
 	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
 	{
 		return commands().getUniformf(this.objectName(PROGRAM, program), location);

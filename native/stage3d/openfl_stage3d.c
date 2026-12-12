@@ -201,6 +201,9 @@ static void (GL_CALL *glGetActiveUniformBlockiv)(unsigned int, unsigned int, uns
 static void (GL_CALL *glGetActiveUniformBlockName)(unsigned int, unsigned int, int, int *, char *);
 static void (GL_CALL *glInvalidateFramebuffer)(unsigned int, int, const unsigned int *);
 static void (GL_CALL *glInvalidateSubFramebuffer)(unsigned int, int, const unsigned int *, int, int, int, int);
+static void (GL_CALL *glCompressedTexImage3D)(unsigned int, int, unsigned int, int, int, int, int, int, const void *);
+static void (GL_CALL *glCompressedTexSubImage2D)(unsigned int, int, int, int, int, int, unsigned int, int, const void *);
+static void (GL_CALL *glCompressedTexSubImage3D)(unsigned int, int, int, int, int, int, int, int, unsigned int, int, const void *);
 static void (GL_CALL *glGetInternalformativ)(unsigned int, unsigned int, unsigned int, int, int *);
 static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
@@ -258,6 +261,9 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetUniformfv)
     LOAD_GL(glGetUniformiv)
     LOAD_GL(glGetUniformuiv)
+    LOAD_GL(glCompressedTexImage3D)
+    LOAD_GL(glCompressedTexSubImage2D)
+    LOAD_GL(glCompressedTexSubImage3D)
     LOAD_GL(glGetUniformIndices)
     LOAD_GL(glGetActiveUniformsiv)
     LOAD_GL(glGetActiveUniformBlockiv)
@@ -995,6 +1001,66 @@ int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned 
     return length;
 }
 
+/* A staging unpack buffer lets GL validate the compressed read range under the active unpack layout. */
+static unsigned int stage_compressed_upload(const unsigned char *pixels, int length)
+{
+    unsigned int buffer = 0;
+    glGenBuffers(1, &buffer);
+    if (buffer) {
+        glBindBuffer(0x88EC /* PIXEL_UNPACK_BUFFER */, buffer);
+        glBufferData(0x88EC, length, pixels, 0x88E0 /* STREAM_DRAW */);
+    }
+    return buffer;
+}
+
+static void release_compressed_upload(unsigned int buffer)
+{
+    if (!buffer)
+        return;
+    glBindBuffer(0x88EC /* PIXEL_UNPACK_BUFFER */, 0);
+    glDeleteBuffers(1, &buffer);
+}
+
+bool openfl_stage3d_compressedTexImage2DRange(int target, int level, int internalformat, int width, int height, int border, int imageSize, const unsigned char *pixels, int offset, int length)
+{
+    const unsigned int staging = pixels ? stage_compressed_upload(pixels, length) : 0;
+    if (pixels && !staging)
+        return false;
+    glCompressedTexImage2D(target, level, internalformat, width, height, border, imageSize, staging ? NULL : (const void *)(intptr_t)offset);
+    release_compressed_upload(staging);
+    return true;
+}
+
+bool openfl_stage3d_compressedTexImage3DRange(int target, int level, int internalformat, int width, int height, int depth, int border, int imageSize, const unsigned char *pixels, int offset, int length)
+{
+    const unsigned int staging = pixels ? stage_compressed_upload(pixels, length) : 0;
+    if (pixels && !staging)
+        return false;
+    glCompressedTexImage3D(target, level, internalformat, width, height, depth, border, imageSize, staging ? NULL : (const void *)(intptr_t)offset);
+    release_compressed_upload(staging);
+    return true;
+}
+
+bool openfl_stage3d_compressedTexSubImage2DRange(int target, int level, int xoffset, int yoffset, int width, int height, int format, int imageSize, const unsigned char *pixels, int offset, int length)
+{
+    const unsigned int staging = pixels ? stage_compressed_upload(pixels, length) : 0;
+    if (pixels && !staging)
+        return false;
+    glCompressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, imageSize, staging ? NULL : (const void *)(intptr_t)offset);
+    release_compressed_upload(staging);
+    return true;
+}
+
+bool openfl_stage3d_compressedTexSubImage3DRange(int target, int level, int xoffset, int yoffset, int zoffset, int width, int height, int depth, int format, int imageSize, const unsigned char *pixels, int offset, int length)
+{
+    const unsigned int staging = pixels ? stage_compressed_upload(pixels, length) : 0;
+    if (pixels && !staging)
+        return false;
+    glCompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, staging ? NULL : (const void *)(intptr_t)offset);
+    release_compressed_upload(staging);
+    return true;
+}
+
 void openfl_stage3d_getTexParameterVector(int target, int pname, bool asFloat, unsigned char *out)
 {
     const bool vector = pname == 0x1004 || pname == 0x8E46 || pname == 0x8B9D; /* border, swizzle, crop rectangle */
@@ -1152,6 +1218,10 @@ DEFINE_PRIM(_BOOL, pauseTransformFeedback, _NO_ARG);
 DEFINE_PRIM(_BOOL, resumeTransformFeedback, _NO_ARG);
 DEFINE_PRIM(_BOOL, transformFeedbackVaryings, _I32 _I32 _BYTES _I32 _I32);
 DEFINE_PRIM(_I32, getTransformFeedbackVarying, _I32 _I32 _BYTES _BYTES _I32);
+DEFINE_PRIM(_BOOL, compressedTexImage2DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32 _I32);
+DEFINE_PRIM(_BOOL, compressedTexImage3DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32 _I32);
+DEFINE_PRIM(_BOOL, compressedTexSubImage2DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32 _I32);
+DEFINE_PRIM(_BOOL, compressedTexSubImage3DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32 _I32);
 DEFINE_PRIM(_VOID, getTexParameterVector, _I32 _I32 _BOOL _BYTES);
 DEFINE_PRIM(_I32, getContextCapabilities, _NO_ARG);
 DEFINE_PRIM(_VOID, invalidateFramebuffer, _I32 _I32 _BYTES);

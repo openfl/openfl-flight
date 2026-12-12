@@ -1925,6 +1925,61 @@ class NativeGLCommands
 		NativeGLAbi.uniform4fv(location, values.length >> 4, pointer(values));
 	}
 
+	public function compressedTexImage2DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			imageSize:Int, pixels:Bytes, offset:Int, available:Null<Int>):Void
+	{
+		final length = compressedUploadLength(pixels, offset, available, imageSize, false, false);
+		final source = pixels == null || length == 0 ? null : pointer(pixels, offset);
+		if (!NativeGLAbi.compressedTexImage2DRange(target, level, internalformat, width, height, border, imageSize, source, pixels == null ? offset : 0, length))
+			throw new haxe.Exception("Could not stage compressed OpenGL pixels.");
+	}
+
+	public function compressedTexImage3DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
+			border:Int, imageSize:Int, pixels:Bytes, offset:Int, available:Null<Int>):Void
+	{
+		final length = compressedUploadLength(pixels, offset, available, imageSize, true, false);
+		final source = pixels == null || length == 0 ? null : pointer(pixels, offset);
+		if (!NativeGLAbi.compressedTexImage3DRange(target, level, internalformat, width, height, depth, border, imageSize, source, pixels == null ? offset : 0, length))
+			throw new haxe.Exception("Could not stage compressed OpenGL pixels.");
+	}
+
+	public function compressedTexSubImage2DRange(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, imageSize:Int, pixels:Bytes, offset:Int, available:Null<Int>):Void
+	{
+		final length = compressedUploadLength(pixels, offset, available, imageSize, false, width > 0 && height > 0);
+		final source = pixels == null || length == 0 ? null : pointer(pixels, offset);
+		if (!NativeGLAbi.compressedTexSubImage2DRange(target, level, xoffset, yoffset, width, height, format, imageSize, source, pixels == null ? offset : 0, length))
+			throw new haxe.Exception("Could not stage compressed OpenGL pixels.");
+	}
+
+	public function compressedTexSubImage3DRange(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, imageSize:Int, pixels:Bytes, offset:Int, available:Null<Int>):Void
+	{
+		final length = compressedUploadLength(pixels, offset, available, imageSize, true, width > 0 && height > 0 && depth > 0);
+		final source = pixels == null || length == 0 ? null : pointer(pixels, offset);
+		if (!NativeGLAbi.compressedTexSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, source, pixels == null ? offset : 0, length))
+			throw new haxe.Exception("Could not stage compressed OpenGL pixels.");
+	}
+
+	private function compressedUploadLength(pixels:Bytes, offset:Int, available:Null<Int>, imageSize:Int, volume:Bool,
+			needsPixels:Bool):Int
+	{
+		final unpackBuffer = getInteger(0x88EF) != 0; // PIXEL_UNPACK_BUFFER_BINDING
+		if (offset < 0 || imageSize < 0) throw haxe.io.Error.OutsideBounds;
+		if (pixels == null)
+		{
+			if (!unpackBuffer && (offset != 0 || needsPixels)) throw haxe.io.Error.OutsideBounds;
+			return 0;
+		}
+		if (unpackBuffer) throw new haxe.Exception("A bound pixel unpack buffer requires a byte offset.");
+		final remaining = pixels.length - offset;
+		final limit = available != null && available < remaining ? available : remaining;
+		if (imageSize > limit) throw haxe.io.Error.OutsideBounds;
+		final layout = getInteger(0x0CF2) != 0 || getInteger(0x0CF3) != 0 || getInteger(0x0CF4) != 0 // UNPACK_ROW_LENGTH, SKIP_ROWS, SKIP_PIXELS
+			|| volume && (getInteger(0x806D) != 0 || getInteger(0x806E) != 0); // UNPACK_SKIP_IMAGES, UNPACK_IMAGE_HEIGHT
+		return layout ? limit : imageSize;
+	}
+
 	public inline function compressedTexImage2D(target:Int, level:Int, format:Int, width:Int, height:Int, border:Int, pixels:Bytes):Void
 	{
 		NativeGLAbi.compressedTexImage2D(target, level, format, width, height, border, pixels.length, pointer(pixels));
@@ -2681,6 +2736,22 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getContextCapabilities") #else @:native("openfl_stage3d_getContextCapabilities") #end
 	static function getContextCapabilities():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "compressedTexImage2DRange") #else @:native("openfl_stage3d_compressedTexImage2DRange") #end
+	static function compressedTexImage2DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			imageSize:Int, pixels:NativeGLBytes, offset:Int, length:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "compressedTexImage3DRange") #else @:native("openfl_stage3d_compressedTexImage3DRange") #end
+	static function compressedTexImage3DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
+			border:Int, imageSize:Int, pixels:NativeGLBytes, offset:Int, length:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "compressedTexSubImage2DRange") #else @:native("openfl_stage3d_compressedTexSubImage2DRange") #end
+	static function compressedTexSubImage2DRange(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, imageSize:Int, pixels:NativeGLBytes, offset:Int, length:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "compressedTexSubImage3DRange") #else @:native("openfl_stage3d_compressedTexSubImage3DRange") #end
+	static function compressedTexSubImage3DRange(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, imageSize:Int, pixels:NativeGLBytes, offset:Int, length:Int):Bool;
 
 	#if hl @:hlNative("openfl_stage3d", "getTexParameterVector") #else @:native("openfl_stage3d_getTexParameterVector") #end
 	static function getTexParameterVector(target:Int, pname:Int, asFloat:Bool, out:NativeGLBytes):Void;

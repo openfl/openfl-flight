@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3536 | 3594 |
+| builder | 3550 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1059 | 1259 |
 | integration | 388 | 388 |
@@ -146,6 +146,8 @@ The texture probe copies framebuffer pixels into mutable and immutable
 renderbuffer queries and reads back each selected attachment.
 The texture upload checks exercise 2D row alignment, 3D image strides,
 typed-view byte ranges, and offsets into bound pixel unpack buffers.
+Compressed texture checks sample ETC2 colors after 2D and array-layer uploads
+with typed views and pixel unpack buffer offsets.
 The public framebuffer readback checks verify packed row offsets,
 destination view bounds, and writes to bound pixel pack buffers.
 The shader probe round-trips source, validates a linked program, and
