@@ -326,6 +326,11 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
   render timing, and application metadata.
   [Transform specification](spec-geom.md#openflgeomtransform)
   [Telemetry specification](spec-remaining.md#openflprofilertelemetry)
+- The SDK with native context-loss handling passed all 126 catalog scenarios
+  on HashLink and hxcpp with SDL and Winit. The same SDK passed the six native
+  containment, Stage, and window lifecycle probes on SDL GLX, SDL EGL, and Winit
+  with both runtimes. Chromium passed the public Stage, public RenderEvent,
+  and Stage3D presentation probes.
 - The public TextField query and link probes are tracked in the text checklist.
   The remaining native catalog text layout and font discrepancies are owned
   by builder3. [Text checklist](checklist-text-and-xpkg.md#highest-value-follow-up-coverage)
