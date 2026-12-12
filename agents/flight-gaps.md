@@ -127,6 +127,12 @@ to a server. [ActionScript NetConnection reference](https://airsdk.dev/reference
 
 ## Lime Application and Window startup
 
+The application observes SDL display orientation through the native display
+bridge. It converts SDL3 display IDs to the indices Lime 8.3.2 delivers.
+One observer serves the application across multiple windows and is released
+with the final window. Flight's Winit host supplies no orientation notification,
+and mobile device orientation producers are outside the desktop host.
+
 The shared window binding exposes the existing Flight host to the Lime
 application and window facades. Both facades share the render context,
 dimensions, focus, resize, close and frame updates. The CLI binds the Lime
