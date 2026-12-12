@@ -524,14 +524,15 @@ Legend:
 - [ ] **Owner builder.** Browser mixed-tree capture, detached trees, quarter-turn transforms and
   vector masks are covered by PublicStageWebSmoke. Verify cached and alpha masks and implement
   native tree capture.
-- [x] `threshold` masks packed ARGB before applying all six comparison
-  operators, supports `copySource`, clips the region, and reports the changed
-  pixel count.
+- [x] `threshold` compares unsigned RGBA channel order after masking the
+  source pixel. `copySource` writes the source on a miss while the return
+  value counts matches. [BitmapData threshold probe](../test/harness/probes/BitmapThresholdProbe.hx)
 - [x] An invalid `threshold` operation returns zero in both OpenFL/Lime and the
   adapter rather than throwing the error described in the public documentation.
-- [ ] **Owner builder.** Exact self-source overlap and out-of-range `threshold` edge behavior need a
-  focused capture; the adapter snapshots source and destination into separate Flight bitmaps before
-  applying the operation.
+- [x] Self-overlapping `threshold` reads earlier writes in row order. Clipping
+  clamps negative source and destination origins independently and bounds the
+  region to both images. Fractional origins round up and sizes round down.
+  [BitmapData threshold probe](../test/harness/probes/BitmapThresholdProbe.hx)
 - [x] `getColorBoundsRect` forces opaque alpha for opaque bitmap comparisons.
   The `display/advanced` fixture checks a transparent bitmap with an
   alpha-only mask and RGB bits outside that mask. The `display/bitmap-data`

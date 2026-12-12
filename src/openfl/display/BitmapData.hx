@@ -1409,36 +1409,46 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable || __bitmap == null || sourceBitmapData == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null
 			|| sourceRect == null || destPoint == null) return 0;
-		if (operation != "<" && operation != "<=" && operation != ">" && operation != ">=" && operation != "==" && operation != "!=") return 0;
-		var regionWidth = Std.int(Math.max(0, sourceRect.width));
-		var regionHeight = Std.int(Math.max(0, sourceRect.height));
-		if (regionWidth == 0 || regionHeight == 0) return 0;
-
-		// Threshold compares packed ARGB values. Encode those values directly as
-		// Flight pixels so the packed numeric ordering remains ARGB, not RGBA.
-		var sourceBitmap = BitmapStorage.create(sourceBitmapData.width, sourceBitmapData.height, 0);
-		for (y in 0...sourceBitmapData.height)
-			for (x in 0...sourceBitmapData.width)
-				BitmapStorage.write(sourceBitmap, x, y, sourceBitmapData.getPixel32(x, y));
-		var destinationBitmap = BitmapStorage.create(width, height, 0);
-		for (y in 0...height)
-			for (x in 0...width)
-				BitmapStorage.write(destinationBitmap, x, y, getPixel32(x, y));
-
-		var source = FlightBitmap.createBitmapRegion(sourceBitmap, sourceRect.x, sourceRect.y, regionWidth, regionHeight);
-		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, destPoint.x, destPoint.y, regionWidth, regionHeight);
-		var changed = FlightBitmap.applyBitmapThreshold(destination, source, operation, threshold, color, mask, copySource);
+		// Lime compares unsigned RGBA values and applies the mask to the source pixel.
+		final rgbaMask = __argbToFlight(mask, false);
+		final comparison = __argbToFlight(threshold, false) ^ 0x80000000;
+		final matches:Int->Bool = switch (operation)
+		{
+			case "<": value -> value < comparison;
+			case "<=": value -> value <= comparison;
+			case ">": value -> value > comparison;
+			case ">=": value -> value >= comparison;
+			case "==": value -> value == comparison;
+			case "!=": value -> value != comparison;
+			default: return 0;
+		};
+		final sx = Math.max(0, sourceRect.x);
+		final sy = Math.max(0, sourceRect.y);
+		final dx = Math.max(0, destPoint.x);
+		final dy = Math.max(0, destPoint.y);
+		final regionWidth = Math.floor(Math.min(sourceRect.width, Math.min(sourceBitmapData.width - sx, width - dx)));
+		final regionHeight = Math.floor(Math.min(sourceRect.height, Math.min(sourceBitmapData.height - sy, height - dy)));
+		if (regionWidth <= 0 || regionHeight <= 0) return 0;
+		final sourceX = Math.ceil(sx);
+		final sourceY = Math.ceil(sy);
+		final destinationX = Math.ceil(dx);
+		final destinationY = Math.ceil(dy);
+		var changed = 0;
 		for (offsetY in 0...regionHeight)
+		{
 			for (offsetX in 0...regionWidth)
 			{
-				var bitmapX = Std.int(destPoint.x) + offsetX;
-				var bitmapY = Std.int(destPoint.y) + offsetY;
-				if (bitmapX < 0 || bitmapY < 0 || bitmapX >= width || bitmapY >= height) continue;
-				setPixel32(bitmapX, bitmapY, Std.int(BitmapStorage.read(destinationBitmap, bitmapX, bitmapY)));
+				final source = sourceBitmapData.getPixel32(sourceX + offsetX, sourceY + offsetY);
+				final masked = (__argbToFlight(source, false) & rgbaMask) ^ 0x80000000;
+				if (matches(masked))
+				{
+					setPixel32(destinationX + offsetX, destinationY + offsetY, color);
+					changed++;
+				}
+				else if (copySource) setPixel32(destinationX + offsetX, destinationY + offsetY, source);
 			}
-		BitmapStorage.dispose(sourceBitmap);
-		BitmapStorage.dispose(destinationBitmap);
-		return Std.int(changed);
+		}
+		return changed;
 	}
 
 	public function unlock(changeRect:Rectangle = null):Void {}
