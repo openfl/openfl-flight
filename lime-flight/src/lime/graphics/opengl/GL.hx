@@ -1685,6 +1685,61 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function createSampler():GLSampler
+	{
+		return context.createSampler();
+	}
+
+	public static inline function deleteSampler(sampler:GLSampler):Void
+	{
+		context.deleteSampler(sampler);
+	}
+
+	public static inline function isSampler(sampler:GLSampler):Bool
+	{
+		return context.isSampler(sampler);
+	}
+
+	public static inline function bindSampler(unit:Int, sampler:GLSampler):Void
+	{
+		context.bindSampler(unit, sampler);
+	}
+
+	public static inline function samplerParameterf(sampler:GLSampler, pname:Int, param:Float):Void
+	{
+		context.samplerParameterf(sampler, pname, param);
+	}
+
+	public static inline function samplerParameteri(sampler:GLSampler, pname:Int, param:Int):Void
+	{
+		context.samplerParameteri(sampler, pname, param);
+	}
+
+	public static inline function getSamplerParameter(sampler:GLSampler, pname:Int):Dynamic
+	{
+		return context.getSamplerParameter(sampler, pname);
+	}
+
+	public static inline function getSamplerParameterf(sampler:GLSampler, pname:Int):Float
+	{
+		return context.getSamplerParameterf(sampler, pname);
+	}
+
+	public static inline function getSamplerParameteri(sampler:GLSampler, pname:Int):Int
+	{
+		return context.getSamplerParameteri(sampler, pname);
+	}
+
+	public static inline function getSamplerParameterfv(sampler:GLSampler, pname:Int, params:DataPointer):Void
+	{
+		context.getSamplerParameterfv(sampler, pname, params);
+	}
+
+	public static inline function getSamplerParameteriv(sampler:GLSampler, pname:Int, params:DataPointer):Void
+	{
+		context.getSamplerParameteriv(sampler, pname, params);
+	}
+
 	public static inline function clearDepthf(depth:Float):Void
 	{
 		context.clearDepthf(depth);

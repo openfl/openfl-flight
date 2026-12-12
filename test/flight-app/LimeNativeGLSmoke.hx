@@ -42,6 +42,7 @@ class LimeNativeGLSmoke
 		checkRenderState(gl);
 		checkBlendState(gl);
 		checkDepthAndStencilState(gl);
+		checkSamplerState(gl);
 		checkTextureAndVertexArray(gl);
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
@@ -290,6 +291,35 @@ class LimeNativeGLSmoke
 		gl.stencilOpSeparate(GL.BACK, originalBack[4], originalBack[5], originalBack[6]);
 		check(gl.getError() == GL.NO_ERROR, "The depth and stencil calls must reach the driver without an error.");
 		Sys.println("PASS native GL depth range and separate stencil state");
+	}
+
+	private static function checkSamplerState(gl:OpenGLRenderContext):Void
+	{
+		final webgl2:WebGL2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
+		final sampler = webgl2.createSampler();
+		check(GL.isSampler(sampler) && es3.isSampler(sampler), "All views must recognize the same sampler object.");
+		final activeTexture = gl.getInteger(GL.ACTIVE_TEXTURE);
+		GL.activeTexture(GL.TEXTURE0);
+		GL.bindSampler(0, sampler);
+		check(gl.getInteger(GL.SAMPLER_BINDING) == @:privateAccess sampler.id, "The active texture unit must report the bound sampler.");
+		webgl2.samplerParameteri(sampler, GL.TEXTURE_WRAP_S, GL.CLAMP_TO_EDGE);
+		GL.samplerParameterf(sampler, GL.TEXTURE_MIN_LOD, -2.25);
+		check(es3.getSamplerParameteri(sampler, GL.TEXTURE_WRAP_S) == GL.CLAMP_TO_EDGE && GL.getSamplerParameterf(sampler, GL.TEXTURE_MIN_LOD) == -2.25,
+			"Sampler parameters must retain enum and fractional values.");
+		final values = Bytes.ofHex("aabbccdd00000000aabbccdd");
+		final pointer:DataPointer = values;
+		GL.getSamplerParameterfv(sampler, GL.TEXTURE_MIN_LOD, pointer + 4);
+		check(values.getFloat(4) == -2.25 && values.sub(0, 4).toHex() == "aabbccdd" && values.sub(8, 4).toHex() == "aabbccdd",
+			"Sampler queries must write the selected pointer range.");
+		GL.getSamplerParameteriv(sampler, GL.TEXTURE_WRAP_S, pointer + 4);
+		check(values.getInt32(4) == GL.CLAMP_TO_EDGE && GL.getSamplerParameter(sampler, GL.TEXTURE_WRAP_S) == null,
+			"Native Lime exposes the sampler value through its typed query.");
+		webgl2.deleteSampler(sampler);
+		check(!GL.isSampler(sampler) && gl.getInteger(GL.SAMPLER_BINDING) == 0 && gl.getError() == GL.NO_ERROR,
+			"Deleting a sampler must clear its binding and identity.");
+		GL.activeTexture(activeTexture);
+		Sys.println("PASS native GL sampler lifetime and typed parameters");
 	}
 
 	private static function checkTextureAndVertexArray(gl:OpenGLRenderContext):Void

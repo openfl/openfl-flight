@@ -1924,6 +1924,41 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.getBufferSubData(target, srcByteOffset + srcOffset, length ?? dstData.length, dstData);
 	}
 
+	public inline function createSampler():GLSampler
+	{
+		return this.createSampler();
+	}
+
+	public inline function deleteSampler(sampler:GLSampler):Void
+	{
+		this.deleteSampler(sampler);
+	}
+
+	public inline function isSampler(sampler:GLSampler):Bool
+	{
+		return this.isSampler(sampler);
+	}
+
+	public inline function bindSampler(unit:Int, sampler:GLSampler):Void
+	{
+		this.bindSampler(unit, sampler);
+	}
+
+	public inline function samplerParameterf(sampler:GLSampler, pname:Int, param:Float):Void
+	{
+		this.samplerParameterf(sampler, pname, param);
+	}
+
+	public inline function samplerParameteri(sampler:GLSampler, pname:Int, param:Int):Void
+	{
+		this.samplerParameteri(sampler, pname, param);
+	}
+
+	public inline function getSamplerParameter(sampler:GLSampler, pname:Int):Dynamic
+	{
+		return this.getSamplerParameter(sampler, pname);
+	}
+
 	private static function viewRange(data:ArrayBufferView, offset:Int, size:Int):DataPointer
 	{
 		if (offset < 0 || size < 0 || offset > (data?.byteLength ?? 0) - size) throw haxe.io.Error.OutsideBounds;

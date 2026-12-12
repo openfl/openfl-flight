@@ -295,6 +295,7 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x0D04: /* PACK_SKIP_PIXELS */
     case 0x0D05: /* PACK_ALIGNMENT */
     case 0x88ED: /* PIXEL_PACK_BUFFER_BINDING */
+    case 0x8919: /* SAMPLER_BINDING */
     case 0x85B5: /* VERTEX_ARRAY_BINDING */
     case 0x8CA6: /* DRAW_FRAMEBUFFER_BINDING */
     case 0x8CA7: /* RENDERBUFFER_BINDING */
@@ -403,6 +404,20 @@ void openfl_stage3d_depthRange(double zNear, double zFar)
         glDepthRange(zNear, zFar);
 }
 
+void openfl_stage3d_getSamplerParameterfv(int sampler, int pname, unsigned char *out)
+{
+    float values[4] = {0};
+    glGetSamplerParameterfv(sampler, pname, values);
+    memcpy(out, values, (pname == 0x1004 /* TEXTURE_BORDER_COLOR */ ? 4 : 1) * sizeof(values[0]));
+}
+
+void openfl_stage3d_getSamplerParameteriv(int sampler, int pname, unsigned char *out)
+{
+    int values[4] = {0};
+    glGetSamplerParameteriv(sampler, pname, values);
+    memcpy(out, values, (pname == 0x1004 /* TEXTURE_BORDER_COLOR */ ? 4 : 1) * sizeof(values[0]));
+}
+
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length)
 {
     const char *text = (const char *)source;
@@ -445,6 +460,8 @@ DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, getBlendColor, _BYTES);
 DEFINE_PRIM(_F64, getDepthClearValue, _NO_ARG);
 DEFINE_PRIM(_VOID, getDepthRange, _BYTES);
+DEFINE_PRIM(_VOID, getSamplerParameterfv, _I32 _I32 _BYTES);
+DEFINE_PRIM(_VOID, getSamplerParameteriv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);

@@ -145,6 +145,7 @@ class NativeGLCommands
 			case NativeGLObjectType.FRAMEBUFFER: createFramebuffer();
 			case NativeGLObjectType.PROGRAM: createProgram();
 			case NativeGLObjectType.RENDERBUFFER: createRenderbuffer();
+			case NativeGLObjectType.SAMPLER: NativeGLAbi.createSampler();
 			case NativeGLObjectType.SHADER: createShader(parameter);
 			case NativeGLObjectType.TEXTURE: createTexture();
 			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: createVertexArray();
@@ -189,6 +190,9 @@ class NativeGLCommands
 			case NativeGLObjectType.FRAMEBUFFER: deleteFramebuffer(object.id);
 			case NativeGLObjectType.PROGRAM: deleteProgram(object.id);
 			case NativeGLObjectType.RENDERBUFFER: deleteRenderbuffer(object.id);
+			case NativeGLObjectType.SAMPLER:
+				NativeGLAbi.deleteSampler(object.id);
+				forgetObject(type, object.id);
 			case NativeGLObjectType.SHADER: deleteShader(object.id);
 			case NativeGLObjectType.TEXTURE: deleteTexture(object.id);
 			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: deleteVertexArray(object.id);
@@ -221,6 +225,7 @@ class NativeGLCommands
 			case NativeGLObjectType.FRAMEBUFFER: NativeGLAbi.isFramebuffer(id);
 			case NativeGLObjectType.PROGRAM: NativeGLAbi.isProgram(id);
 			case NativeGLObjectType.RENDERBUFFER: NativeGLAbi.isRenderbuffer(id);
+			case NativeGLObjectType.SAMPLER: NativeGLAbi.isSampler(id);
 			case NativeGLObjectType.SHADER: NativeGLAbi.isShader(id);
 			case NativeGLObjectType.TEXTURE: NativeGLAbi.isTexture(id);
 			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: NativeGLAbi.isVertexArray(id);
@@ -824,6 +829,39 @@ class NativeGLCommands
 		return NativeGLAbi.getTexParameterf(target, pname);
 	}
 
+	public inline function bindSampler(unit:Int, sampler:Int):Void
+	{
+		NativeGLAbi.bindSampler(unit, sampler);
+	}
+
+	public inline function samplerParameterf(sampler:Int, pname:Int, param:Float):Void
+	{
+		NativeGLAbi.samplerParameterf(sampler, pname, param);
+	}
+
+	public inline function samplerParameteri(sampler:Int, pname:Int, param:Int):Void
+	{
+		NativeGLAbi.samplerParameteri(sampler, pname, param);
+	}
+
+	public inline function getSamplerParameterf(sampler:Int, pname:Int):Float
+	{
+		return NativeGLAbi.getSamplerParameterf(sampler, pname);
+	}
+
+	public inline function getSamplerParameteri(sampler:Int, pname:Int):Int
+	{
+		return NativeGLAbi.getSamplerParameteri(sampler, pname);
+	}
+
+	public function getSamplerParameterVector(sampler:Int, pname:Int, bytes:Bytes, offset:Int, asFloat:Bool):Void
+	{
+		final length = pname == 0x1004 ? 16 : 4; // TEXTURE_BORDER_COLOR
+		if (bytes == null || offset < 0 || offset > bytes.length - length) throw haxe.io.Error.OutsideBounds;
+		if (asFloat) NativeGLAbi.getSamplerParameterfv(sampler, pname, pointer(bytes, offset));
+		else NativeGLAbi.getSamplerParameteriv(sampler, pname, pointer(bytes, offset));
+	}
+
 	public inline function getTexParameteri(target:Int, pname:Int):Int
 	{
 		return NativeGLAbi.getTexParameteri(target, pname);
@@ -1315,6 +1353,36 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getTexParameterf") #else @:native("openfl_stage3d_getTexParameterf") #end
 	static function getTexParameterf(target:Int, pname:Int):Float;
+
+	#if hl @:hlNative("openfl_stage3d", "create_sampler") #else @:native("openfl_stage3d_create_sampler") #end
+	static function createSampler():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "delete_sampler") #else @:native("openfl_stage3d_delete_sampler") #end
+	static function deleteSampler(sampler:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "isSampler") #else @:native("openfl_stage3d_isSampler") #end
+	static function isSampler(sampler:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "bindSampler") #else @:native("openfl_stage3d_bindSampler") #end
+	static function bindSampler(unit:Int, sampler:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "samplerParameterf") #else @:native("openfl_stage3d_samplerParameterf") #end
+	static function samplerParameterf(sampler:Int, pname:Int, param:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "samplerParameteri") #else @:native("openfl_stage3d_samplerParameteri") #end
+	static function samplerParameteri(sampler:Int, pname:Int, param:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getSamplerParameterf") #else @:native("openfl_stage3d_getSamplerParameterf") #end
+	static function getSamplerParameterf(sampler:Int, pname:Int):Float;
+
+	#if hl @:hlNative("openfl_stage3d", "getSamplerParameteri") #else @:native("openfl_stage3d_getSamplerParameteri") #end
+	static function getSamplerParameteri(sampler:Int, pname:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getSamplerParameterfv") #else @:native("openfl_stage3d_getSamplerParameterfv") #end
+	static function getSamplerParameterfv(sampler:Int, pname:Int, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getSamplerParameteriv") #else @:native("openfl_stage3d_getSamplerParameteriv") #end
+	static function getSamplerParameteriv(sampler:Int, pname:Int, out:NativeGLBytes):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "getTexParameteri") #else @:native("openfl_stage3d_getTexParameteri") #end
 	static function getTexParameteri(target:Int, pname:Int):Int;

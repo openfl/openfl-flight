@@ -76,6 +76,15 @@ GL_VOID(bindTexture, glBindTexture, (int target, int texture), (unsigned int, un
 GL_VOID(texParameterf, glTexParameterf, (int target, int parameter, double value), (unsigned int, unsigned int, float),
     (target, parameter, (float)value), _I32 _I32 _F64)
 GL_LOOKUP_TEXTURE_PARAMETER(getTexParameterf, glGetTexParameterfv, double, float, _F64)
+GL_LOOKUP_TEXTURE_PARAMETER(getSamplerParameteri, glGetSamplerParameteriv, int, int, _I32)
+GL_LOOKUP_TEXTURE_PARAMETER(getSamplerParameterf, glGetSamplerParameterfv, double, float, _F64)
+GL_OBJECT(sampler, glGenSamplers, glDeleteSamplers)
+GL_VALUE(bool, isSampler, unsigned char, glIsSampler, (int sampler), (unsigned int), (sampler), _BOOL, _I32)
+GL_VOID(bindSampler, glBindSampler, (int unit, int sampler), (unsigned int, unsigned int), (unit, sampler), _I32 _I32)
+GL_VOID(samplerParameterf, glSamplerParameterf, (int sampler, int pname, double param),
+    (unsigned int, unsigned int, float), (sampler, pname, (float)param), _I32 _I32 _F64)
+GL_VOID(samplerParameteri, glSamplerParameteri, (int sampler, int pname, int param),
+    (unsigned int, unsigned int, int), (sampler, pname, param), _I32 _I32 _I32)
 GL_LOOKUP_TEXTURE_PARAMETER(getTexParameteri, glGetTexParameteriv, int, int, _I32)
 GL_VOID(texParameteri, glTexParameteri, (int target, int parameter, int value), (unsigned int, unsigned int, int),
     (target, parameter, value), _I32 _I32 _I32)

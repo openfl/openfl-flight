@@ -29,5 +29,6 @@ enum abstract NativeGLObjectType(Int) to Int
 	var FRAMEBUFFER = 5;
 	var RENDERBUFFER = 6;
 	var VERTEX_ARRAY_OBJECT = 7;
+	var SAMPLER = 8;
 }
 #end

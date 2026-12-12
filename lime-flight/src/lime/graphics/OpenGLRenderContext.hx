@@ -8,6 +8,7 @@ import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLFramebuffer;
 import lime.graphics.opengl.GLProgram;
 import lime.graphics.opengl.GLRenderbuffer;
+import lime.graphics.opengl.GLSampler;
 import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.GLTexture;
 import lime.graphics.opengl.GLUniformLocation;
@@ -656,6 +657,69 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function isVertexArray(vertexArray:GLVertexArrayObject):Bool
 	{
 		return this.isObject(VERTEX_ARRAY_OBJECT, vertexArray);
+	}
+
+	public inline function createSampler():GLSampler
+	{
+		return commands().createObject(SAMPLER);
+	}
+
+	public inline function deleteSampler(sampler:GLSampler):Void
+	{
+		commands().deleteObject(SAMPLER, sampler);
+	}
+
+	public inline function isSampler(sampler:GLSampler):Bool
+	{
+		return commands().isObject(SAMPLER, sampler);
+	}
+
+	public inline function bindSampler(unit:Int, sampler:GLSampler):Void
+	{
+		final gl = commands();
+		gl.bindSampler(unit, gl.objectName(SAMPLER, sampler));
+	}
+
+	public inline function samplerParameterf(sampler:GLSampler, pname:Int, param:Float):Void
+	{
+		final gl = commands();
+		gl.samplerParameterf(gl.objectName(SAMPLER, sampler), pname, param);
+	}
+
+	public inline function samplerParameteri(sampler:GLSampler, pname:Int, param:Int):Void
+	{
+		final gl = commands();
+		gl.samplerParameteri(gl.objectName(SAMPLER, sampler), pname, param);
+	}
+
+	public inline function getSamplerParameter(sampler:GLSampler, pname:Int):Dynamic
+	{
+		// Lime 8.3.2 reserves native sampler queries for the typed methods.
+		return null;
+	}
+
+	public inline function getSamplerParameterf(sampler:GLSampler, pname:Int):Float
+	{
+		final gl = commands();
+		return gl.getSamplerParameterf(gl.objectName(SAMPLER, sampler), pname);
+	}
+
+	public inline function getSamplerParameteri(sampler:GLSampler, pname:Int):Int
+	{
+		final gl = commands();
+		return gl.getSamplerParameteri(gl.objectName(SAMPLER, sampler), pname);
+	}
+
+	public inline function getSamplerParameterfv(sampler:GLSampler, pname:Int, params:DataPointer):Void
+	{
+		final gl = commands();
+		gl.getSamplerParameterVector(gl.objectName(SAMPLER, sampler), pname, params?.bytes, params?.offset ?? 0, true);
+	}
+
+	public inline function getSamplerParameteriv(sampler:GLSampler, pname:Int, params:DataPointer):Void
+	{
+		final gl = commands();
+		gl.getSamplerParameterVector(gl.objectName(SAMPLER, sampler), pname, params?.bytes, params?.offset ?? 0, false);
 	}
 
 	public function getExtension(name:String):Dynamic

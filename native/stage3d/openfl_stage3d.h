@@ -14,6 +14,8 @@ void openfl_stage3d_getViewport(unsigned char *out);
 void openfl_stage3d_getBlendColor(unsigned char *out);
 double openfl_stage3d_getDepthClearValue(void);
 void openfl_stage3d_getDepthRange(unsigned char *out);
+void openfl_stage3d_getSamplerParameterfv(int sampler, int pname, unsigned char *out);
+void openfl_stage3d_getSamplerParameteriv(int sampler, int pname, unsigned char *out);
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity);
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity);

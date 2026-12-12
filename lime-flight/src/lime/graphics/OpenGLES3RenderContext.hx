@@ -1647,6 +1647,56 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.viewport(x, y, width, height);
 	}
 
+	public inline function createSampler():GLSampler
+	{
+		return this.createSampler();
+	}
+
+	public inline function deleteSampler(sampler:GLSampler):Void
+	{
+		this.deleteSampler(sampler);
+	}
+
+	public inline function isSampler(sampler:GLSampler):Bool
+	{
+		return this.isSampler(sampler);
+	}
+
+	public inline function bindSampler(unit:Int, sampler:GLSampler):Void
+	{
+		this.bindSampler(unit, sampler);
+	}
+
+	public inline function samplerParameterf(sampler:GLSampler, pname:Int, param:Float):Void
+	{
+		this.samplerParameterf(sampler, pname, param);
+	}
+
+	public inline function samplerParameteri(sampler:GLSampler, pname:Int, param:Int):Void
+	{
+		this.samplerParameteri(sampler, pname, param);
+	}
+
+	public inline function getSamplerParameterf(sampler:GLSampler, pname:Int):Float
+	{
+		return this.getSamplerParameterf(sampler, pname);
+	}
+
+	public inline function getSamplerParameteri(sampler:GLSampler, pname:Int):Int
+	{
+		return this.getSamplerParameteri(sampler, pname);
+	}
+
+	public inline function getSamplerParameterfv(sampler:GLSampler, pname:Int, params:DataPointer):Void
+	{
+		this.getSamplerParameterfv(sampler, pname, params);
+	}
+
+	public inline function getSamplerParameteriv(sampler:GLSampler, pname:Int, params:DataPointer):Void
+	{
+		this.getSamplerParameteriv(sampler, pname, params);
+	}
+
 	@:noCompletion private function get_type():RenderContextType
 	{
 		return StringTools.startsWith(this.getParameter(GL.VERSION), "OpenGL ES") ? OPENGLES : OPENGL;
