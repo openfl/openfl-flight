@@ -77,7 +77,7 @@ struct ShapeShaderMeshes {
 
 enum ShaderFill {
     Geometry(Vec<GlShapeMesh>),
-    Atlas(AtlasBatch),
+    Atlas(Arc<AtlasBatch>),
 }
 
 struct AtlasBatch {
@@ -109,6 +109,7 @@ struct BrushCoordinates {
 thread_local! {
     static PROGRAMS: RefCell<HashMap<usize, HashMap<(String, String), Option<Arc<GlDisplayProgram>>>>> =
         RefCell::new(HashMap::new());
+    static ATLAS_BATCHES: RefCell<HashMap<Vec<u64>, Arc<AtlasBatch>>> = RefCell::new(HashMap::new());
 }
 
 #[unsafe(no_mangle)]
@@ -496,6 +497,17 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
 
 fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
     if quads.is_empty() { return; }
+    // Flixel records the same small batches again when it clears Graphics each frame.
+    let cache_key = (quads.len() <= 128).then(|| {
+        quads.iter().enumerate().flat_map(|(index, quad)| {
+            quad[..10].iter().copied().chain([quad.get(12).copied().unwrap_or(index as f64)])
+        }).map(f64::to_bits).collect::<Vec<_>>()
+    });
+    if let Some(cached) = cache_key.as_ref().and_then(|key| ATLAS_BATCHES.with(|cache| cache.borrow().get(key).cloned())) {
+        quads.clear();
+        fills.push(ShaderFill::Atlas(cached));
+        return;
+    }
     let atlas = create_texture_atlas();
     let node = create_quad_batch();
     let mut quad_slots = Vec::with_capacity(quads.len());
@@ -534,11 +546,19 @@ fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
     }).collect();
     // Without a texture bound at expansion, the UVs still represent source pixels.
     let source_pixels = triangles.uvs.chunks_exact(3).take(triangles.vertex_count).map(|uv| [uv[0], uv[1]]).collect();
-    fills.push(ShaderFill::Atlas(AtlasBatch {
+    let batch = Arc::new(AtlasBatch {
         mesh: GlShapeMesh { vertices: triangles.positions, indices, color: 0xffffffff, alpha: 1.0 },
         source_pixels,
         quad_slots,
-    }));
+    });
+    if let Some(key) = cache_key {
+        ATLAS_BATCHES.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            if cache.len() == 32 { cache.clear(); }
+            cache.insert(key, batch.clone());
+        });
+    }
+    fills.push(ShaderFill::Atlas(batch));
 }
 
 fn append_shader_geometry(fills: &mut Vec<ShaderFill>, commands: &[ShapeCommandToken]) {
@@ -738,6 +758,7 @@ fn get_program(state: &GlRenderState, vertex: &str, fragment: &str) -> Option<Ar
 }
 
 fn remove_programs(state: &mut GlRenderState) {
+    ATLAS_BATCHES.with_borrow_mut(|cache| cache.clear());
     let bindings = PROGRAMS.with_borrow_mut(|programs| programs.remove(&(state as *const GlRenderState as usize)));
     if let Some(bindings) = bindings {
         for binding in bindings.into_values().flatten() {
