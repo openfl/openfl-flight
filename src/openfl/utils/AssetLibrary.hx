@@ -460,6 +460,9 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
 	public function load():Future<AssetLibrary>
 	{
+		#if (js && flight_esm)
+		if (__swfDataPath == null) return __preloadWebAssets();
+		#end
 		final revision = __loadRevision;
 		var ready = Future.withValue(this);
 		for (id in __assets.keys())
@@ -494,6 +497,30 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		#end
 		return ready;
 	}
+
+	#if (js && flight_esm)
+	private function __preloadWebAssets():Future<AssetLibrary>
+	{
+		final ids = [for (id => asset in __assets) if (asset.preload != false) id];
+		var remaining = ids.length;
+		if (remaining == 0) return Future.withValue(this);
+		final promise = new Promise<AssetLibrary>();
+		final revision = __loadRevision;
+		function fail(error:Dynamic):Void
+		{
+			if (!promise.isError) promise.error(error);
+		}
+		for (id in ids)
+		{
+			if (promise.isError) break;
+			__load(id).onError(fail).onComplete(_ -> {
+				if (__loadRevision != revision) fail("Asset library was unloaded");
+				else if (--remaining == 0) promise.complete(this);
+			});
+		}
+		return promise.future;
+	}
+	#end
 
 	@:allow(openfl.utils.Assets)
 	private function __get(id:String, type:String):Dynamic
