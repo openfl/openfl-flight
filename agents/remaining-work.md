@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1184 | 1259 |
+| builder3 | 1211 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,113 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,140 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -107,6 +107,11 @@ the Haxe runtime. The hxcpp probe loads a fixture extension eagerly, lazily,
 and through its Prime entry point. The failure probe covers missing libraries
 and symbols on hxcpp and Neko, including cached and lazy loads. Enabled requests
 for the reserved Lime backend name report unavailable primitives.
+On hxcpp, `CFFIPointer.get()` exposes the address of an extension handle.
+Flight-managed handles retain their own identity. Portable JNI adds 27
+declaration matches per profile, with paired checks for reflected invocation,
+disabled Java fields and methods, and dispatch onto Haxe's main thread. The
+active Android JNI backend still requires Android host integration.
 The HarfBuzz value types and Haxe 4 `UTF8String` alias add 200 matching declarations
 on both hxcpp and JavaScript. Their values and Unicode code-point behavior pass
 on hxcpp, Chromium, and eval.

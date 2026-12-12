@@ -215,6 +215,14 @@ lookup. On hxcpp the reserved module is treated as absent, so cached and lazy
 requests can throw where a stock Lime module would return null for an absent
 symbol.
 
+The hxcpp CFFI pointer getter exposes the extension handle's native address
+and retains the identity of Flight-managed handles. The extension probe
+compares the Haxe getter with the native address of the fixture's buffer.
+The portable JNI adapter carries Lime's disabled Java field and method
+behavior, reflected calls, and the `JNISafety` main-thread build macro.
+Android builds with active CFFI still need the native JNI transport and VM
+lifecycle integration.
+
 The Lime 8.3.2 HarfBuzz script tags, buffer flags, option enums and public
 glyph records preserve their values and representations across targets. The
 Haxe 4 `UTF8String` alias uses the standard `UnicodeString` code-point API.
