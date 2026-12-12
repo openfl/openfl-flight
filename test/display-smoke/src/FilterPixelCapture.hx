@@ -159,6 +159,13 @@ class FilterPixelCapture
 			final destination = cpuDest.clone();
 			destination.applyFilter(cpuSource, new Rectangle(1, 1, 3, 2), new Point(2, 1),
 				new DisplacementMapFilter(cpuMap, new Point(1, 1), BitmapDataChannel.RED, BitmapDataChannel.GREEN, 3, 0, mode, 0xE020D0, 1));
+			for (sample in [{x: 2, y: 0, color: 0xFF474807}, {x: 0, y: 1, color: 0xFF9B4823},
+				{x: 2, y: 2, color: 0xFF477817}, {x: 4, y: 3, color: 0xFF6C9B30}])
+			{
+				final actual = destination.getPixel32(sample.x, sample.y);
+				if (actual != sample.color)
+					throw 'CPU displacement $mode at ${sample.x},${sample.y} produced ${StringTools.hex(actual, 8)}.';
+			}
 			trace("FILTER CPU " + mode + " " + [for (y in 0...5) for (x in 0...6) StringTools.hex(destination.getPixel32(x, y), 8)].join(""));
 		}
 

@@ -999,6 +999,10 @@ and overrides and records the hook sequence with a test backend.
   ignores `sourceRect` and `destPoint`, and its color matrix path reads the
   receiver with swapped destination translations. Those captured bitmap
   semantics still match the adapter.
+- Guarded bitmap displacement can read past the bitmap allocation at the
+  extreme edges. The resulting colors vary between builds. Flight retains the
+  reference's linear addressing for in-range taps and reads transparent black
+  beyond the allocation.
 - 9.5.2 can leave stale blur padding after a quality-only change, bevel
   padding after a type-only change, shadow pass counts after an inner or
   quality change, and glow pass counts after setters calculate from the old

@@ -112,8 +112,11 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] `clone()` shares `mapBitmap`, clones `mapPoint`, and copies all other values. Because the mapPoint setter accepts null, cloning after assigning null dereferences null and fails.
 - [x] RED/GREEN/BLUE component values select channel columns 0/1/2; every other value selects alpha. Displacement scales are normalized by `mapBitmap.width` and height, with mapPoint likewise converted to texture-coordinate offsets. Null mapBitmap fails when filtering rather than being treated as a no-op.
 - [x] In executable 9.5.2, `mode`, `color`, and `alpha` are retained and dirty rendering but never affect either the Lime displacement call or display shader. The actual edge behavior is therefore not selected by `WRAP`, `CLAMP`, `IGNORE`, or `COLOR` as comments claim.
-- [ ] **Owner builder.** CPU displacement is implemented. Verify the 9.5.2 sourceRect/destPoint
-  handling, map placement and edge behavior independently from the browser displacement shader.
+- [x] Bitmap displacement uses normalized map offsets, the receiver's linear stride
+  for smooth map sampling, and the reference's separately rounded bilinear steps.
+  `FilterPixelCapture` passes a different source, a subrectangle and destination
+  point, and checks the resulting receiver pixels with all four mode values.
+  Reads outside the bitmap allocation return transparent black.
 - [x] The filter has zero internal edge extensions and one shader pass; public bounds are unchanged.
 - [x] Hardware display nodes sample the premultiplied map in the reference's
   normalized coordinates and use clamped texture addressing for every mode.

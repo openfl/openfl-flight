@@ -401,51 +401,77 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private static function __applyDisplacement(destination:BitmapData, source:BitmapData, filter:DisplacementMapFilter):Void
 	{
-		if (filter.mapBitmap == null) return;
-		if (__isNeutralDisplacementMap(filter))
-		{
-			destination.__replaceBitmap(BitmapStorage.clone(source.__bitmap));
-			return;
-		}
-		var sourceBitmap = __toStraightBitmap(source);
-		var mapBitmap = __toStraightBitmap(filter.mapBitmap);
-		var bitmap = __toStraightBitmap(destination);
-		#if (flight >= "0.6.0" && (hl || cpp))
-		FlightBitmap.displaceBitmap(FlightBitmap.createBitmapRegion(bitmap), FlightBitmap.createBitmapRegion(sourceBitmap),
-			FlightBitmap.createBitmapRegion(mapBitmap, filter.mapPoint == null ? 0 : filter.mapPoint.x, filter.mapPoint == null ? 0 : filter.mapPoint.y),
-			__flightChannel(filter.componentX), __flightChannel(filter.componentY), filter.scaleX, filter.scaleY, Std.string(filter.mode),
-			__argbToFlight((Std.int(filter.alpha * 255) << 24) | (filter.color & 0xFFFFFF), false));
-		#else
-		var output = new FlightUInt8ClampedArray(source.width * source.height * 4);
-		FlightBitmap.displaceBitmap(output, FlightBitmap.createBitmapRegion(sourceBitmap), {
-			map: FlightBitmap.createBitmapRegion(mapBitmap, filter.mapPoint == null ? 0 : filter.mapPoint.x, filter.mapPoint == null ? 0 : filter.mapPoint.y),
-			componentX: __flightChannel(filter.componentX),
-			componentY: __flightChannel(filter.componentY),
-			scaleX: filter.scaleX,
-			scaleY: filter.scaleY,
-			mode: cast Std.string(filter.mode),
-			fillColor: __argbToFlight((Std.int(filter.alpha * 255) << 24) | (filter.color & 0xFFFFFF), false)
-		});
-		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(bitmap), output);
-		#end
-		destination.__writeStraightRegion(bitmap, 0, 0, source.width, source.height);
-		BitmapStorage.dispose(bitmap);
-		BitmapStorage.dispose(mapBitmap);
-		BitmapStorage.dispose(sourceBitmap);
-	}
+		final map = filter.mapBitmap;
+		final point = filter.mapPoint;
+		if (map == null || point == null) throw new Error("Displacement requires a map bitmap and map point.");
+		if (map.width <= 0 || map.height <= 0) return;
 
-	@:noCompletion private static function __isNeutralDisplacementMap(filter:DisplacementMapFilter):Bool
-	{
-		if (filter.componentX == 0 || filter.componentY == 0) return false;
-		for (y in 0...filter.mapBitmap.height)
+		final width = source.width;
+		final height = source.height;
+		final smooth = filter.__smooth;
+		final mapX = point.x / map.width;
+		final mapY = point.y / map.height;
+		final wholeMapX = Std.int(mapX);
+		final wholeMapY = Std.int(mapY);
+		// Lime's smooth path uses the receiver stride when it samples the map.
+		final mapStride = smooth ? width : map.width;
+		final scaleX = filter.scaleX / map.width;
+		final scaleY = filter.scaleY / map.height;
+		final xRed = filter.componentX == BitmapDataChannel.RED ? scaleX : 0.0;
+		final xGreen = filter.componentX == BitmapDataChannel.GREEN ? scaleX : 0.0;
+		final yRed = filter.componentY == BitmapDataChannel.RED ? scaleY : 0.0;
+		final yGreen = filter.componentY == BitmapDataChannel.GREEN ? scaleY : 0.0;
+		final premultiplied = BitmapStorage.isPremultiplied(destination.__bitmap);
+		for (y in 0...height)
 		{
-			for (x in 0...filter.mapBitmap.width)
+			for (x in 0...width)
 			{
-				var pixel = filter.mapBitmap.getPixel32(x, y);
-				if (__bitmapChannel(pixel, filter.componentX) != 0x80 || __bitmapChannel(pixel, filter.componentY) != 0x80) return false;
+				final mapIndex = (y - wholeMapY) * mapStride + x - wholeMapX;
+				final color = __sampleDisplacement(map, mapIndex, mapStride, mapX - wholeMapX, mapY - wholeMapY, smooth);
+				final alpha = (color >>> 24) / 255.0;
+				final red = ((color >>> 16 & 255) - 128) / 255.0 * alpha;
+				final green = ((color >>> 8 & 255) - 128) / 255.0 * alpha;
+				final dx = (red * xRed + green * yRed) * width;
+				final dy = (red * xGreen + green * yGreen) * height;
+				final wholeX = Math.floor(dx);
+				final wholeY = Math.floor(dy);
+				final index = (y + wholeY) * width + x + wholeX;
+				final sample = __sampleDisplacement(source, index, width, dx - wholeX, dy - wholeY, smooth);
+				BitmapStorage.write(destination.__bitmap, x, y, __argbToFlight(sample, premultiplied));
 			}
 		}
-		return true;
+	}
+
+	@:noCompletion private static function __sampleDisplacement(bitmap:BitmapData, index:Int, stride:Int, x:Float, y:Float,
+			smooth:Bool):Int
+	{
+		final first = __readDisplacementPixel(bitmap, index);
+		if (!smooth || (x == 0 && y == 0)) return first;
+		final top = __lerpDisplacementPixel(first, __readDisplacementPixel(bitmap, index + 1), x);
+		final bottom = __lerpDisplacementPixel(__readDisplacementPixel(bitmap, index + stride),
+			__readDisplacementPixel(bitmap, index + stride + 1), x);
+		return __lerpDisplacementPixel(top, bottom, y);
+	}
+
+	@:noCompletion private static inline function __readDisplacementPixel(bitmap:BitmapData, index:Int):Int
+	{
+		// Retain the reference's linear addressing while bounding every read.
+		if (index < 0 || index >= bitmap.width * bitmap.height) return 0;
+		return bitmap.getPixel32(index % bitmap.width, Std.int(index / bitmap.width));
+	}
+
+	@:noCompletion private static function __lerpDisplacementPixel(first:Int, second:Int, amount:Float):Int
+	{
+		var color = 0;
+		for (channel in 0...4)
+		{
+			final shift = channel * 8;
+			final a = (first >>> shift) & 255;
+			final b = (second >>> shift) & 255;
+			final value = Math.floor((1 - amount) * a + amount * b) & 255;
+			color |= value << shift;
+		}
+		return color;
 	}
 
 	@:noCompletion private static inline function __bitmapChannel(pixel:Int, channel:Int):Int
