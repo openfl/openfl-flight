@@ -20,7 +20,7 @@ use flight_sdk::scene2d_wgpu::contract::{
     get_wgpu_shape_data,
 };
 use flight_sdk::shape::{expand_shape_draw_triangles_commands, get_shape_fill_regions, get_shape_stroke_outline_regions,
-    Shape, ShapeCommandToken, ShapeFillRegion};
+    get_shape_stroke_regions, Shape, ShapeCommandToken, ShapeFillRegion};
 use flight_sdk::shape::contract::SHAPE_KIND;
 use flight_sdk::texture::*;
 use flight_sdk::textureatlas::{create_texture_atlas, create_texture_atlas_region};
@@ -594,9 +594,18 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
     append_shader_geometry(&mut fills, &geometry);
     let mut expanded = Vec::new();
     let commands = shader_shape_geometry(commands, &mut expanded);
-    let strokes = get_shape_stroke_outline_regions(commands).unwrap_or_default();
+    let strokes = if let Some(outlines) = get_shape_stroke_outline_regions(commands) {
+        outlines.into_iter().filter_map(tessellate_region).collect()
+    } else {
+        // The compact outline path defers closed strokes. Preserve their rings
+        // with Flight's stroke tessellator while the shader handles the fill.
+        get_shape_stroke_regions(commands).into_iter().flatten().filter_map(|region| {
+            let mesh = flight_sdk::path::tessellate_stroke_path(&region.path.read().unwrap(), &region.style, None)?;
+            colored_shape_mesh(mesh, region.color, region.alpha)
+        }).collect()
+    };
     let meshes = Arc::new(ShapeShaderMeshes {
-        revision, fills, strokes: strokes.into_iter().filter_map(tessellate_region).collect(), wgpu_strokes: OnceLock::new(),
+        revision, fills, strokes, wgpu_strokes: OnceLock::new(),
     });
     *cached = Some(meshes.clone());
     meshes
@@ -689,11 +698,15 @@ fn shader_shape_geometry<'a>(commands: &'a [ShapeCommandToken], expanded: &'a mu
 
 fn tessellate_region(region: ShapeFillRegion) -> Option<GlShapeMesh> {
     let mesh = flight_sdk::path::tessellate_path(&region.path.read().unwrap(), None);
+    colored_shape_mesh(mesh, region.color, region.alpha)
+}
+
+fn colored_shape_mesh(mesh: flight_sdk::path::PathMesh, color: u32, alpha: f32) -> Option<GlShapeMesh> {
     Some(GlShapeMesh {
-        vertices: mesh.vertices.iter().map(|value| *value as f32).collect(),
-        indices: mesh.indices.iter().map(|&index| u16::try_from(index)).collect::<Result<_, _>>().ok()?,
-        color: region.color,
-        alpha: region.alpha,
+        vertices: mesh.vertices.into_iter().map(|value| value as f32).collect(),
+        indices: mesh.indices.into_iter().map(u16::try_from).collect::<Result<_, _>>().ok()?,
+        color,
+        alpha,
     })
 }
 

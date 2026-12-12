@@ -424,7 +424,8 @@ Legend:
   `Graphics.copyFrom()` together. SDL and Winit pixels verify vertex
   displacement and a second bitmap sampler after the source shape is cleared.
   The shader quad atlas probe verifies sparse indices, per-vertex attributes,
-  a bool uniform, and premultiplied coverage on both desktop renderers.
+  a bool uniform, premultiplied coverage, and a closed solid stroke around a
+  shader fill on both desktop renderers.
   The Stage probe also checks public `BitmapData.copyPixels()` with a clipped
   alpha mask.
 - [x] Browser `overrideBlendMode` renders successive commands in ordered
