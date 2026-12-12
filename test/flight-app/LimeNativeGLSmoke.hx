@@ -41,6 +41,7 @@ class LimeNativeGLSmoke
 		checkBuffers(gl);
 		checkPrograms(gl);
 		checkFramebuffer(gl);
+		checkFramebufferCommands(gl);
 		checkRenderState(gl);
 		checkBlendState(gl);
 		checkDepthAndStencilState(gl);
@@ -228,6 +229,73 @@ class LimeNativeGLSmoke
 		GL.finish();
 		check(gl.getError() == GL.NO_ERROR, "Waiting for queued GL commands must preserve successful driver state.");
 		Sys.println("PASS native GL pixel storage, line width, hint, and texture parameters");
+	}
+
+	private static function checkFramebufferCommands(gl:OpenGLRenderContext):Void
+	{
+		final webgl2:WebGL2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
+		final source = gl.createFramebuffer();
+		final destination = gl.createFramebuffer();
+		final formats = [GL.RGBA8, GL.RGBA8I, GL.RGBA8UI, GL.DEPTH24_STENCIL8];
+		final attachments = [GL.COLOR_ATTACHMENT0, GL.COLOR_ATTACHMENT1, GL.COLOR_ATTACHMENT2, GL.DEPTH_STENCIL_ATTACHMENT];
+		final buffers = [for (format in formats) gl.createRenderbuffer()];
+		gl.bindFramebuffer(GL.FRAMEBUFFER, source);
+		for (index in 0...formats.length)
+		{
+			gl.bindRenderbuffer(GL.RENDERBUFFER, buffers[index]);
+			gl.renderbufferStorage(GL.RENDERBUFFER, formats[index], 8, 8);
+			gl.framebufferRenderbuffer(GL.FRAMEBUFFER, attachments[index], GL.RENDERBUFFER, buffers[index]);
+		}
+		check(gl.checkFramebufferStatus(GL.FRAMEBUFFER) == GL.FRAMEBUFFER_COMPLETE, "The color and depth/stencil attachments must be complete.");
+
+		webgl2.drawBuffers([GL.COLOR_ATTACHMENT0, GL.COLOR_ATTACHMENT1, GL.COLOR_ATTACHMENT2]);
+		webgl2.clearBufferfv(GL.COLOR, 0, new Float32Array([12.0, 1.0, 0.0, 0.0, 1.0]), 4);
+		es3.clearBufferiv(GL.COLOR, 1, new Int32Array([-3, 2, -1, 4]));
+		GL.clearBufferuiv(GL.COLOR, 2, new UInt32Array([5, 6, 7, 8]));
+		GL.clearBufferfi(GL.DEPTH_STENCIL, 0, 0.5, 7);
+		GL.readBuffer(GL.COLOR_ATTACHMENT1);
+		checkIntegerAttachment(gl, GL.INT, [-3, 2, -1, 4]);
+		GL.readBuffer(GL.COLOR_ATTACHMENT2);
+		checkIntegerAttachment(gl, GL.UNSIGNED_INT, [5, 6, 7, 8]);
+
+		final color = gl.createRenderbuffer();
+		gl.bindRenderbuffer(GL.RENDERBUFFER, color);
+		gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 8, 8);
+		gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, destination);
+		gl.framebufferRenderbuffer(GL.DRAW_FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, color);
+		GL.readBuffer(GL.COLOR_ATTACHMENT0);
+		es3.blitFramebuffer(0, 0, 8, 8, 0, 0, 8, 8, GL.COLOR_BUFFER_BIT, GL.NEAREST);
+		gl.bindFramebuffer(GL.READ_FRAMEBUFFER, destination);
+		checkDrawPixel(gl, "ff0000ff");
+
+		#if !harness_capture
+		var rejected = false;
+		try webgl2.clearBufferfv(GL.COLOR, 0, new Float32Array([1.0]), 0) catch (_:haxe.io.Error) rejected = true;
+		check(rejected, "An undersized color clear view must be rejected.");
+		#end
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		gl.bindRenderbuffer(GL.RENDERBUFFER, null);
+		gl.deleteFramebuffer(source);
+		gl.deleteFramebuffer(destination);
+		gl.deleteRenderbuffer(color);
+		for (buffer in buffers) gl.deleteRenderbuffer(buffer);
+		check(gl.getError() == GL.NO_ERROR, "Framebuffer operations must leave no driver errors.");
+		Sys.println("PASS native GL framebuffer routing, typed clears and blit pixels");
+	}
+
+	private static function checkIntegerAttachment(gl:OpenGLRenderContext, type:Int, expected:Array<Int>):Void
+	{
+		final result = Bytes.alloc(16);
+		#if harness_capture
+		GL.readPixels(4, 4, 1, 1, GL.RGBA_INTEGER, type, result);
+		#else
+		final commands:flighthost.NativeGLCommands = gl;
+		commands.readPixels(4, 4, 1, 1, GL.RGBA_INTEGER, type, result);
+		#end
+		final channels = [for (index in 0...4) result.getInt32(index * 4)];
+		check(gl.getError() == GL.NO_ERROR && channels.join(",") == expected.join(","),
+			'Expected integer attachment $expected, got $channels.');
 	}
 
 	private static function checkBlendState(gl:OpenGLRenderContext):Void

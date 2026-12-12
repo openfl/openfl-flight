@@ -145,6 +145,17 @@ GL_PARAMETER(program, glGetProgramiv)
 GL_LOG(shader, glGetShaderInfoLog)
 GL_LOG(program, glGetProgramInfoLog)
 
+GL_VOID(drawBuffers, glDrawBuffers, (int count, const unsigned char *buffers),
+    (int, const unsigned int *), (count, (const unsigned int *)buffers), _I32 _BYTES)
+GL_VOID(readBuffer, glReadBuffer, (int src), (unsigned int), (src), _I32)
+GL_VOID(clearBufferfi, glClearBufferfi, (int buffer, int drawbuffer, double depth, int stencil),
+    (unsigned int, int, float, int), (buffer, drawbuffer, (float)depth, stencil), _I32 _I32 _F64 _I32)
+GL_VOID(clearBufferfv, glClearBufferfv, (int buffer, int drawbuffer, const unsigned char *value),
+    (unsigned int, int, const float *), (buffer, drawbuffer, (const float *)value), _I32 _I32 _BYTES)
+GL_VOID(clearBufferiv, glClearBufferiv, (int buffer, int drawbuffer, const unsigned char *value),
+    (unsigned int, int, const int *), (buffer, drawbuffer, (const int *)value), _I32 _I32 _BYTES)
+GL_VOID(clearBufferuiv, glClearBufferuiv, (int buffer, int drawbuffer, const unsigned char *value),
+    (unsigned int, int, const unsigned int *), (buffer, drawbuffer, (const unsigned int *)value), _I32 _I32 _BYTES)
 GL_VOID(bindFramebuffer, glBindFramebuffer, (int target, int framebuffer),
     (unsigned int, unsigned int), (target, framebuffer), _I32 _I32)
 GL_VOID(bindRenderbuffer, glBindRenderbuffer, (int target, int renderbuffer),

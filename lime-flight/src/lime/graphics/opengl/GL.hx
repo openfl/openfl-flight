@@ -1793,6 +1793,45 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int,
+			mask:Int, filter:Int):Void
+	{
+		context.blitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+	}
+
+	public static inline function readBuffer(src:Int):Void
+	{
+		context.readBuffer(src);
+	}
+
+	public static inline function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void
+	{
+		context.clearBufferfi(buffer, drawbuffer, depth, stencil);
+	}
+
+	public static inline function drawBuffers(buffers:Array<Int>):Void
+	{
+		context.drawBuffers(buffers);
+	}
+
+	public static inline function clearBufferfv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		context.clearBufferfv(buffer, drawbuffer, value);
+	}
+
+	public static inline function clearBufferiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		context.clearBufferiv(buffer, drawbuffer, value);
+	}
+
+	public static inline function clearBufferuiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		context.clearBufferuiv(buffer, drawbuffer, value);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function beginQuery(target:Int, query:GLQuery):Void
 	{
 		context.beginQuery(target, query);

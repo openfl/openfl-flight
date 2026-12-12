@@ -1772,6 +1772,42 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.uniformMatrix4x3fv(location, count, transpose, v);
 	}
 
+	public inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int,
+			mask:Int, filter:Int):Void
+	{
+		this.blitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+	}
+
+	public inline function readBuffer(src:Int):Void
+	{
+		this.readBuffer(src);
+	}
+
+	public inline function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void
+	{
+		this.clearBufferfi(buffer, drawbuffer, depth, stencil);
+	}
+
+	public inline function drawBuffers(buffers:Array<Int>):Void
+	{
+		this.drawBuffers(buffers);
+	}
+
+	public inline function clearBufferfv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		this.clearBufferfv(buffer, drawbuffer, value);
+	}
+
+	public inline function clearBufferiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		this.clearBufferiv(buffer, drawbuffer, value);
+	}
+
+	public inline function clearBufferuiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		this.clearBufferuiv(buffer, drawbuffer, value);
+	}
+
 	public inline function beginQuery(target:Int, query:GLQuery):Void
 	{
 		this.beginQuery(target, query);

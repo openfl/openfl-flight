@@ -355,6 +355,42 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		return commands().getBufferParameter(target, pname);
 	}
 
+	public inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int,
+			mask:Int, filter:Int):Void
+	{
+		commands().blitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+	}
+
+	public inline function readBuffer(src:Int):Void
+	{
+		commands().readBuffer(src);
+	}
+
+	public inline function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void
+	{
+		commands().clearBufferfi(buffer, drawbuffer, depth, stencil);
+	}
+
+	public inline function drawBuffers(buffers:Array<Int>):Void
+	{
+		commands().drawBuffers(buffers);
+	}
+
+	public inline function clearBufferfv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		commands().clearBufferfv(buffer, drawbuffer, value?.bytes, value?.offset ?? 0);
+	}
+
+	public inline function clearBufferiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		commands().clearBufferiv(buffer, drawbuffer, value?.bytes, value?.offset ?? 0);
+	}
+
+	public inline function clearBufferuiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
+	{
+		commands().clearBufferuiv(buffer, drawbuffer, value?.bytes, value?.offset ?? 0);
+	}
+
 	public function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
 	{
 		commands().bindFramebuffer(target, this.objectName(FRAMEBUFFER, framebuffer));

@@ -2072,6 +2072,45 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		return requested;
 	}
 
+	public inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int,
+			mask:Int, filter:Int):Void
+	{
+		this.blitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+	}
+
+	public inline function readBuffer(src:Int):Void
+	{
+		this.readBuffer(src);
+	}
+
+	public inline function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void
+	{
+		this.clearBufferfi(buffer, drawbuffer, depth, stencil);
+	}
+
+	public inline function drawBuffers(buffers:Array<Int>):Void
+	{
+		this.drawBuffers(buffers);
+	}
+
+	public function clearBufferfv(buffer:Int, drawbuffer:Int, values:ArrayBufferView, srcOffset:Int = 0):Void
+	{
+		final size = buffer == GL.COLOR ? 16 : 4;
+		this.clearBufferfv(buffer, drawbuffer, viewRange(values, srcOffset, size));
+	}
+
+	public function clearBufferiv(buffer:Int, drawbuffer:Int, values:ArrayBufferView, ?srcOffset:Int):Void
+	{
+		final size = buffer == GL.COLOR ? 16 : 4;
+		this.clearBufferiv(buffer, drawbuffer, viewRange(values, srcOffset ?? 0, size));
+	}
+
+	public function clearBufferuiv(buffer:Int, drawbuffer:Int, values:ArrayBufferView, ?srcOffset:Int):Void
+	{
+		final size = buffer == GL.COLOR ? 16 : 4;
+		this.clearBufferuiv(buffer, drawbuffer, viewRange(values, srcOffset ?? 0, size));
+	}
+
 	public inline function beginQuery(target:Int, query:GLQuery):Void
 	{
 		this.beginQuery(target, query);

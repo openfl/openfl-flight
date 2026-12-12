@@ -522,110 +522,110 @@ class NativeGLCommands
 
 	public inline function uniform1fv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform1fv(location, count, uniformPointer(bytes, offset, count, 4));
+		NativeGLAbi.uniform1fv(location, count, inputPointer(bytes, offset, count, 4));
 	}
 
 	public inline function uniform1iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform1iv(location, count, uniformPointer(bytes, offset, count, 4));
+		NativeGLAbi.uniform1iv(location, count, inputPointer(bytes, offset, count, 4));
 	}
 
 	public inline function uniform1uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform1uiv(location, count, uniformPointer(bytes, offset, count, 4));
+		NativeGLAbi.uniform1uiv(location, count, inputPointer(bytes, offset, count, 4));
 	}
 
 	public inline function uniform2fv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform2fv(location, count, uniformPointer(bytes, offset, count, 8));
+		NativeGLAbi.uniform2fv(location, count, inputPointer(bytes, offset, count, 8));
 	}
 
 	public inline function uniform2iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform2iv(location, count, uniformPointer(bytes, offset, count, 8));
+		NativeGLAbi.uniform2iv(location, count, inputPointer(bytes, offset, count, 8));
 	}
 
 	public inline function uniform2uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform2uiv(location, count, uniformPointer(bytes, offset, count, 8));
+		NativeGLAbi.uniform2uiv(location, count, inputPointer(bytes, offset, count, 8));
 	}
 
 	public inline function uniform3fv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform3fv(location, count, uniformPointer(bytes, offset, count, 12));
+		NativeGLAbi.uniform3fv(location, count, inputPointer(bytes, offset, count, 12));
 	}
 
 	public inline function uniform3iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform3iv(location, count, uniformPointer(bytes, offset, count, 12));
+		NativeGLAbi.uniform3iv(location, count, inputPointer(bytes, offset, count, 12));
 	}
 
 	public inline function uniform3uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform3uiv(location, count, uniformPointer(bytes, offset, count, 12));
+		NativeGLAbi.uniform3uiv(location, count, inputPointer(bytes, offset, count, 12));
 	}
 
 	public inline function uniform4fvRange(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform4fv(location, count, uniformPointer(bytes, offset, count, 16));
+		NativeGLAbi.uniform4fv(location, count, inputPointer(bytes, offset, count, 16));
 	}
 
 	public inline function uniform4iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform4iv(location, count, uniformPointer(bytes, offset, count, 16));
+		NativeGLAbi.uniform4iv(location, count, inputPointer(bytes, offset, count, 16));
 	}
 
 	public inline function uniform4uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniform4uiv(location, count, uniformPointer(bytes, offset, count, 16));
+		NativeGLAbi.uniform4uiv(location, count, inputPointer(bytes, offset, count, 16));
 	}
 
 	public inline function uniformMatrix2fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix2fv(location, count, transpose, uniformPointer(bytes, offset, count, 16));
+		NativeGLAbi.uniformMatrix2fv(location, count, transpose, inputPointer(bytes, offset, count, 16));
 	}
 
 	public inline function uniformMatrix2x3fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix2x3fv(location, count, transpose, uniformPointer(bytes, offset, count, 24));
+		NativeGLAbi.uniformMatrix2x3fv(location, count, transpose, inputPointer(bytes, offset, count, 24));
 	}
 
 	public inline function uniformMatrix2x4fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix2x4fv(location, count, transpose, uniformPointer(bytes, offset, count, 32));
+		NativeGLAbi.uniformMatrix2x4fv(location, count, transpose, inputPointer(bytes, offset, count, 32));
 	}
 
 	public inline function uniformMatrix3fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix3fv(location, count, transpose, uniformPointer(bytes, offset, count, 36));
+		NativeGLAbi.uniformMatrix3fv(location, count, transpose, inputPointer(bytes, offset, count, 36));
 	}
 
 	public inline function uniformMatrix3x2fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix3x2fv(location, count, transpose, uniformPointer(bytes, offset, count, 24));
+		NativeGLAbi.uniformMatrix3x2fv(location, count, transpose, inputPointer(bytes, offset, count, 24));
 	}
 
 	public inline function uniformMatrix3x4fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix3x4fv(location, count, transpose, uniformPointer(bytes, offset, count, 48));
+		NativeGLAbi.uniformMatrix3x4fv(location, count, transpose, inputPointer(bytes, offset, count, 48));
 	}
 
 	public inline function uniformMatrix4fvRange(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix4fv(location, count, transpose, uniformPointer(bytes, offset, count, 64));
+		NativeGLAbi.uniformMatrix4fv(location, count, transpose, inputPointer(bytes, offset, count, 64));
 	}
 
 	public inline function uniformMatrix4x2fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix4x2fv(location, count, transpose, uniformPointer(bytes, offset, count, 32));
+		NativeGLAbi.uniformMatrix4x2fv(location, count, transpose, inputPointer(bytes, offset, count, 32));
 	}
 
 	public inline function uniformMatrix4x3fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
 	{
-		NativeGLAbi.uniformMatrix4x3fv(location, count, transpose, uniformPointer(bytes, offset, count, 48));
+		NativeGLAbi.uniformMatrix4x3fv(location, count, transpose, inputPointer(bytes, offset, count, 48));
 	}
 
-	private static function uniformPointer(bytes:Bytes, offset:Int, count:Int, stride:Int):NativeGLBytes
+	private static function inputPointer(bytes:Bytes, offset:Int, count:Int, stride:Int):NativeGLBytes
 	{
 		if (count <= 0) return null;
 		if (bytes == null || offset < 0 || offset > bytes.length || count > Std.int((bytes.length - offset) / stride))
@@ -738,6 +738,42 @@ class NativeGLCommands
 	public inline function generateMipmap(target:Int):Void
 	{
 		NativeGLAbi.generateMipmap(target);
+	}
+
+	public inline function readBuffer(src:Int):Void
+	{
+		NativeGLAbi.readBuffer(src);
+	}
+
+	public inline function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void
+	{
+		NativeGLAbi.clearBufferfi(buffer, drawbuffer, depth, stencil);
+	}
+
+	public inline function drawBuffers(buffers:Array<Int>):Void
+	{
+		final count = buffers.length;
+		final values = Bytes.alloc(count * 4);
+		for (index in 0...count) values.setInt32(index * 4, buffers[index]);
+		NativeGLAbi.drawBuffers(count, count == 0 ? null : pointer(values));
+	}
+
+	public inline function clearBufferfv(buffer:Int, drawbuffer:Int, bytes:Bytes, offset:Int):Void
+	{
+		final stride = buffer == 0x1800 ? 16 : 4; // COLOR or one depth/stencil component
+		NativeGLAbi.clearBufferfv(buffer, drawbuffer, inputPointer(bytes, offset, 1, stride));
+	}
+
+	public inline function clearBufferiv(buffer:Int, drawbuffer:Int, bytes:Bytes, offset:Int):Void
+	{
+		final stride = buffer == 0x1800 ? 16 : 4; // COLOR or one depth/stencil component
+		NativeGLAbi.clearBufferiv(buffer, drawbuffer, inputPointer(bytes, offset, 1, stride));
+	}
+
+	public inline function clearBufferuiv(buffer:Int, drawbuffer:Int, bytes:Bytes, offset:Int):Void
+	{
+		final stride = buffer == 0x1800 ? 16 : 4; // COLOR or one depth/stencil component
+		NativeGLAbi.clearBufferuiv(buffer, drawbuffer, inputPointer(bytes, offset, 1, stride));
 	}
 
 	public inline function bindFramebuffer(target:Int, framebuffer:Null<Int>):Void
@@ -1449,6 +1485,24 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "generateMipmap") #else @:native("openfl_stage3d_generateMipmap") #end
 	static function generateMipmap(target:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "readBuffer") #else @:native("openfl_stage3d_readBuffer") #end
+	static function readBuffer(src:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "clearBufferfi") #else @:native("openfl_stage3d_clearBufferfi") #end
+	static function clearBufferfi(buffer:Int, drawbuffer:Int, depth:Float, stencil:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "drawBuffers") #else @:native("openfl_stage3d_drawBuffers") #end
+	static function drawBuffers(count:Int, buffers:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "clearBufferfv") #else @:native("openfl_stage3d_clearBufferfv") #end
+	static function clearBufferfv(buffer:Int, drawbuffer:Int, value:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "clearBufferiv") #else @:native("openfl_stage3d_clearBufferiv") #end
+	static function clearBufferiv(buffer:Int, drawbuffer:Int, value:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "clearBufferuiv") #else @:native("openfl_stage3d_clearBufferuiv") #end
+	static function clearBufferuiv(buffer:Int, drawbuffer:Int, value:NativeGLBytes):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "bindFramebuffer") #else @:native("openfl_stage3d_bindFramebuffer") #end
 	static function bindFramebuffer(target:Int, framebuffer:Int):Void;
