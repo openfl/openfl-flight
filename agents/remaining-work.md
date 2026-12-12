@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1094 | 1259 |
+| builder3 | 1116 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,029 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,051 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -125,6 +125,9 @@ and the shared empty face.
 `HBBuffer` adds 27 matches on both profiles. The native probes cover code
 points, UTF-8 and UTF-16 cluster offsets, direction and script detection,
 cluster ordering, and reset behavior.
+`HBFont`, `HBFTFont` and `HB.shape` add 22 matches on both profiles. Guarded
+Lime and Flight agree on HarfBuzz ligature glyphs and metrics, explicit RTL
+clusters, subfont scaling and FreeType load flags.
 
 The native OpenGL ES and WebGL 2 context views expose the pinned Lime constants
 and forward supported methods to the window's shared OpenGL context. Separate

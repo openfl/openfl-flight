@@ -231,6 +231,14 @@ runtime's Unicode script properties for script detection and keeps Lime's
 cluster reversal, reset, and normalization conventions. Positions are zero
 before shaping. Guarded Lime returned nonzero position data after reading an
 empty buffer's positions, so the probe checks its position count on that path.
+`HBFont`, `HBFTFont` and `HB.shape` use host HarfBuzz and share the Cairo
+addon’s FreeType face loader. Flight’s text shaper accepts text runs with
+UTF-16 indices. The Lime bridge passes the buffer’s caller-supplied clusters
+to HarfBuzz and reads the glyph masks and positions back into that buffer.
+The probe includes ligatures, RTL clusters, and FreeType load flags. The
+guarded hxcpp probe reads the native metric records directly because pinned
+Lime’s `Vector2` cast returns null. Both Flight native targets return typed
+vectors, with Lime’s scale value retained for the `ppem` getter.
 
 Lime `DataView` uses the browser's native view in JavaScript and the existing
 `ArrayBufferIO` methods on native targets. The pinned native implementation
