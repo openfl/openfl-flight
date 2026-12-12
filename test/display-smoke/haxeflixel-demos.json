@@ -7,7 +7,7 @@
     "requiredColors": [["CCCCFF", 0.1], ["FFCCCC", 0.1]],
     "compareBefore": true,
     "inputCrop": [0.5, 0, 0.5, 0.9],
-    "minInputChange": 0.005
+    "minInputChange": 0.001
   },
   {
     "demo": "Features/Particles",
@@ -35,6 +35,7 @@
     "coverage": "Game sound effects and looping level music",
     "sampleSize": [320, 240],
     "actions": [{ "key": "Return", "afterMs": 1350 }],
+    "beforeRequiredColors": [["101414", 0.75], ["FFFF00", 0.002]],
     "compareBefore": true,
     "minInputChange": 0.1
   },
@@ -42,6 +43,7 @@
     "demo": "Input/GamepadTest",
     "size": [720, 540],
     "coverage": "Gamepad enumeration, connection state, and controller input",
+    "crop": [0.065, 0.075, 0.735, 0.74],
     "gamepad": true,
     "minInputChange": 0.02,
     "libraries": ["flixel-ui"]

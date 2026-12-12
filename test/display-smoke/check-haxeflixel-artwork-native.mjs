@@ -41,7 +41,8 @@ try {
   }
   if (profile.actions?.length) {
     await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), {
-      ...profile, motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
+      ...profile, requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
+      motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
     });
     const geometry = tool('xdotool', ['getwindowgeometry', '--shell', window]).stdout.toString();
     const width = Number(geometry.match(/^WIDTH=(\d+)$/m)?.[1]);

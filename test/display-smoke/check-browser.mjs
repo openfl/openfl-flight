@@ -62,7 +62,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   `--user-data-dir=${profile}`, flixelArtwork ? '--window-size=1280,960' : haxeflixel ? '--window-size=800,650'
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
-  ...(flixelArtwork ? ['--disable-background-networking'] : []),
+  ...(flixelArtwork ? ['--disable-background-networking', '--hide-scrollbars'] : []),
   ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
@@ -653,7 +653,8 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
   }
   if (profile.actions?.length) {
     await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), {
-      ...profile, motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
+      ...profile, requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
+      motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
     });
     const controls = {
       Left: ['ArrowLeft', 'ArrowLeft', 37], Right: ['ArrowRight', 'ArrowRight', 39],
