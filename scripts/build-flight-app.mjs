@@ -39,6 +39,8 @@ try {
   } else {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host',
       '--macro', 'openfl.utils._internal.FlixelBitmapTextMacro.configure()');
+    const nativeRuntime = process.env.HAXEFLIXEL_NATIVE_RUNTIME_ROOT;
+    if (nativeRuntime) args.push('-cp', path.join(nativeRuntime, 'haxe'));
     if (provenance.source.patches.some(patch => patch.path === 'patches/flight/openfl-text-font-vertical-metrics.patch'))
       args.push('-D', 'openfl_flight_desktop_font_vertical_metrics');
     const audioHeader = path.join(flight, 'native/include/openfl_desktop_audio.h');

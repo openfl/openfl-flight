@@ -21,5 +21,7 @@ export function stageFlightRuntimeFile(source, destination) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  stageFlightRuntimeFile(process.argv[2], process.argv[3]);
+  const [, , source, destination] = process.argv;
+  const runtime = process.env.HAXEFLIXEL_NATIVE_RUNTIME_ROOT;
+  stageFlightRuntimeFile(runtime ? path.join(runtime, path.basename(source)) : source, destination);
 }

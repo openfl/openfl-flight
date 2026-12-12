@@ -56,7 +56,7 @@ const profiles = {
   candidate: { lime: path.join(repo, 'lime-flight'), openfl, flixel, flight },
 };
 const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
-const nativeSdk = targets.includes('linux') ? stageNativeSdk(desktopPackage) : null;
+const nativeRuntime = targets.includes('linux') ? stageNativeSdkRuntime(desktopPackage) : null;
 const sharedCppCache = process.env.HXCPP_COMPILE_CACHE;
 const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
   ? path.resolve(sharedCppCache || path.join(work, 'hxcpp-cache')) : null;
@@ -213,37 +213,23 @@ function verifyReference(directory, name, version) {
   assert.equal(digest, pin, `${name} reference source digest`);
 }
 
-function stageNativeSdk(sdk) {
+function stageNativeSdkRuntime(sdk) {
   const manifestPath = 'native/artifacts/Linux64.json';
-  if (!existsSync(path.join(sdk, manifestPath))) return sdk;
-
-  const destination = path.join(work, 'native-sdk');
-  for (const [directory, exclusions] of [
-    ['', ['lib', 'native', 'ndll']], ['native', ['bin']], ['ndll', ['Linux64']],
-  ]) {
-    const source = path.join(sdk, directory);
-    if (!existsSync(source)) continue;
-    const staged = path.join(destination, directory);
-    mkdirSync(staged, { recursive: true });
-    for (const name of readdirSync(source)) {
-      if (!exclusions.includes(name)) symlinkSync(path.join(source, name), path.join(staged, name));
-    }
-  }
+  if (!existsSync(path.join(sdk, manifestPath))) return null;
+  const destination = path.join(work, 'native-runtime');
+  const macro = path.join(destination, 'haxe/flight_hx');
+  mkdirSync(macro, { recursive: true });
   const manifest = JSON.parse(readFileSync(path.join(sdk, manifestPath), 'utf8'));
   for (const { path: filename } of manifest.files) {
     if (!filename.startsWith('native/bin/') && !filename.endsWith('.hdll')) continue;
-    const target = path.join(destination, filename);
-    mkdirSync(path.dirname(target), { recursive: true });
-    stageFlightRuntimeFile(path.join(sdk, filename), target);
+    stageFlightRuntimeFile(path.join(sdk, filename), path.join(destination, path.basename(filename)));
   }
-  // Keep the installed SDK intact while changing the pinned macro's deployment
-  // of runtime binaries into the compiler output.
-  cpSync(path.join(sdk, 'lib'), path.join(destination, 'lib'), { recursive: true });
-  const wrapper = path.join(destination, 'lib/flight_hx/Native.hx');
-  const source = readFileSync(wrapper, 'utf8');
+  // The SDK root and compiler include paths stay stable across cache users.
+  // Only the test build's runtime deployment macro is redirected.
+  const source = readFileSync(path.join(sdk, 'lib/flight_hx/Native.hx'), 'utf8');
   const copy = 'if (Path.normalize(source) != Path.normalize(destination)) File.copy(source, destination);';
   assert.equal(source.split(copy).length, 2, 'Expected the pinned Flight native deployment macro');
-  writeFileSync(wrapper, source.replace(copy,
+  writeFileSync(path.join(macro, 'Native.hx'), source.replace(copy,
     'if (Sys.command("node", [Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME"), source, destination]) != 0) '
     + 'Context.fatalError("Could not stage Flight native runtime file: " + source, Context.currentPos());'));
   return destination;
@@ -265,7 +251,7 @@ async function check(profile, testcase, target, runtime, host) {
     writeFileSync(projectFile, xml.replace(window, '$1false$2'));
   }
   if (profile === 'candidate') {
-    const sdk = target === 'linux' ? nativeSdk : flight;
+    const sdk = target === 'linux' ? desktopPackage : flight;
     runSetup('haxelib', ['dev', 'flight', sdk], root, env);
   }
   const buildArgs = ['run', 'lime', 'build', target];
@@ -275,8 +261,9 @@ async function check(profile, testcase, target, runtime, host) {
   const storage = path.join(project, 'gate-data');
   mkdirSync(storage, { recursive: true });
   const childEnv = { ...env, XDG_DATA_HOME: storage };
-  if (profile === 'candidate' && target === 'linux' && nativeSdk !== desktopPackage) {
+  if (profile === 'candidate' && target === 'linux' && nativeRuntime) {
     childEnv.HAXEFLIXEL_LINK_NATIVE_RUNTIME = path.join(repo, 'scripts/stage-flight-runtime-file.mjs');
+    childEnv.HAXEFLIXEL_NATIVE_RUNTIME_ROOT = nativeRuntime;
   }
   writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');
   const buildEnv = { ...childEnv, TMPDIR: temporary };
