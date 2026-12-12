@@ -123,8 +123,12 @@ class ExtraParamsMacro
 				Compiler.define("openfl_flight_desktop_user_folders");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_rasterize(") != -1)
 				Compiler.define("openfl_flight_desktop_graphics_raster");
-			if (feature == "tiles" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_begin_frame(") != -1)
-				Compiler.define("openfl_flight_desktop_graphics_frame");
+			if (feature == "tiles")
+			{
+				final abi = sys.io.File.getContent(header);
+				if (abi.indexOf("openfl_desktop_graphics_begin_frame(") != -1) Compiler.define("openfl_flight_desktop_graphics_frame");
+				if (abi.indexOf("openfl_desktop_graphics_render_paths(") != -1) Compiler.define("openfl_flight_desktop_graphics_render_paths");
+			}
 			if (feature == "text_canvas")
 			{
 				final abi = sys.io.File.getContent(header);

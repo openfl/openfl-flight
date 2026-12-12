@@ -31,28 +31,52 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
      destroy_gl_shape_data, get_gl_shape_data,
  };
  use crate::gl_shape_rasterizer::get_gl_shape_rasterizer;
-@@ -48,6 +48,14 @@
+@@ -48,13 +48,22 @@
      state: &mut GlRenderState,
      render_proxy: &RenderProxy2D<GlRenderState>,
  ) {
 +    draw_gl_raster_shape_with_layout(state, render_proxy, None);
 +}
 +
++/// Reports whether the raster was submitted or the layout requested an empty surface.
 +pub fn draw_gl_raster_shape_with_layout(
 +    state: &mut GlRenderState,
 +    render_proxy: &RenderProxy2D<GlRenderState>,
 +    resolve_layout: Option<&ShapeRasterLayoutResolver<'_>>,
-+) {
++) -> bool {
      let Some(renderer_data) = &render_proxy.renderer_data else {
-         return;
+-        return;
++        return false;
      };
-@@ -75,9 +83,15 @@
+     {
+         let source = render_proxy.source.read().unwrap();
+         if get_gl_shape_commands(&*source).is_none_or(|commands| commands.is_empty()) {
+-            return;
++            return false;
+         }
+     }
+
+@@ -64,100 +73,91 @@
+             RenderRegistryTable::ShapeRasterizer,
+             SHAPE_KIND.to_string(),
+         );
+-        return;
++        return false;
+     };
+
+     let Some(material_renderer) = resolve_gl_proxy_material_renderer(state, render_proxy) else {
+-        return;
++        return false;
+     };
+
+     let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
      let source = render_proxy.source.read().unwrap();
      let commands = get_gl_shape_commands(&*source).unwrap_or(&[]);
      let version = i64::from(get_node_local_content_revision(&*source));
 -    let w = bounds.width.ceil();
 -    let h = bounds.height.ceil();
 -    if w <= 0.0 || h <= 0.0 {
+-        return;
 +    let pixel_ratio = state.render.pixel_ratio;
 +    let (x, y) = if flight_shape::contract::shape_uses_pixel_aligned_raster(&*source) {
 +        ((bounds.x * pixel_ratio).floor() / pixel_ratio, (bounds.y * pixel_ratio).floor() / pixel_ratio)
@@ -62,10 +86,10 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 +    let w = (bounds.width + (bounds.x - x)).ceil();
 +    let h = (bounds.height + (bounds.y - y)).ceil();
 +    if resolve_layout.is_none() && (w <= 0.0 || h <= 0.0) {
-         return;
++        return false;
      }
 
-@@ -85,7 +99,6 @@
+     // The raster is the shape's own pixels, so it is sized in device pixels and the replay is
      // pre-scaled to match. The quad below stays in local units and samples the whole texture, so a
      // denser raster is only sharper. The pixel ratio joins the invalidation check because a state
      // that changes it must re-rasterize at the new density.
@@ -73,10 +97,13 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
      let (Some(canvas_host), Some(image_host)) =
          (state.canvas_host.clone(), state.image_host.clone())
      else {
-@@ -95,69 +108,55 @@
-     let Some(shape_data) = get_gl_shape_data(&mut *guard) else {
-         return;
+-        return;
++        return false;
      };
+     let mut guard = renderer_data.write().unwrap();
+     let Some(shape_data) = get_gl_shape_data(&mut *guard) else {
+-        return;
+-    };
 -    let Some(mut surface) = acquire_gl_shape_raster_surface(
 -        &mut state.gl_runtime.borrow_mut().canvas_host_surfaces,
 -        &canvas_host,
@@ -119,6 +146,9 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 -            let Some(new_surface) = new_surface else {
 -                shape_data.surface = None;
 -                shape_data.image = None;
+-                return;
++        return false;
++    };
 +    let previous = shape_data.raster_cache;
 +    let layout = match resolve_layout {
 +        Some(resolve) => resolve(&bounds, previous.map(|cache| cache.backing_size)),
@@ -143,14 +173,14 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 +        shape_data.raster_cache = None;
 +    }
 +    let Some(ShapeRasterLayout { bounds, scale: [sx, sy], cache }) = layout else {
-+        return;
++        return true;
 +    };
 +    let (x, y, w, h) = (bounds.x, bounds.y, bounds.width, bounds.height);
 +    if version != shape_data.last_content_id || Some(cache) != previous {
 +        if shape_data.surface.is_none() {
 +            let [pw, ph] = cache.backing_size;
 +            let Some(surface) = create_canvas_host_surface(&mut state.gl_runtime.borrow_mut().canvas_host_surfaces, &canvas_host, pw, ph) else {
-                 return;
++                return false;
              };
 -            shape_data.surface = Some(new_surface.clone());
 -            let erased: SurfaceRef = new_surface.clone();
@@ -184,7 +214,7 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
          rasterizer(&context, commands, state);
          canvas.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
          // Re-reads the surface dimensions and bumps the resource version so the batch's
-@@ -165,6 +164,7 @@
+@@ -165,6 +165,7 @@
          if let Some(image) = &shape_data.image {
              invalidate_gl_surface_image(state, image);
          }
@@ -192,7 +222,7 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
          shape_data.last_content_id = version;
          shape_data.last_pixel_ratio = pixel_ratio;
          shape_data.last_w = w;
-@@ -177,8 +177,8 @@
+@@ -177,11 +178,11 @@
      ensure_gl_quad_batch_shader(state);
 
      let t = &render_proxy.transform_2d;
@@ -202,7 +232,26 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 +    let ty = t.ty + t.b * x + t.d * y;
 
      let Some(image) = image else {
-         return;
+-        return;
++        return false;
+     };
+     let Ok(texture) = bind_gl_image_resource_texture(
+         state,
+@@ -191,7 +192,7 @@
+         true,
+         TextureColorSpace::Linear,
+     ) else {
+-        return;
++        return false;
+     };
+     let straight_alpha = current_gl_straight_alpha(state);
+     let start_instance = prepare_gl_quad_batch_write(
+@@ -229,4 +230,5 @@
+         start_instance,
+     );
+     state.gl_runtime.borrow_mut().quad_batch_writer_count += 1;
++    true
+ }
 diff --git a/crates/flight-scene2d-gl/src/gl_shape_data.rs b/crates/flight-scene2d-gl/src/gl_shape_data.rs
 --- a/crates/flight-scene2d-gl/src/gl_shape_data.rs
 +++ b/crates/flight-scene2d-gl/src/gl_shape_data.rs
@@ -271,28 +320,33 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
      destroy_wgpu_premultiplied_image_texture, destroy_wgpu_shape_data, get_wgpu_shape_data,
  };
  use crate::wgpu_shape_rasterizer::get_wgpu_shape_rasterizer;
-@@ -49,11 +49,19 @@
+@@ -49,22 +49,32 @@
      state: &mut WgpuRenderState,
      render_proxy: &RenderProxy2D<WgpuRenderState>,
  ) {
 +    draw_wgpu_raster_shape_with_layout(state, render_proxy, None);
 +}
 +
++/// Reports whether the raster was submitted or the layout requested an empty surface.
 +pub fn draw_wgpu_raster_shape_with_layout(
 +    state: &mut WgpuRenderState,
 +    render_proxy: &RenderProxy2D<WgpuRenderState>,
 +    resolve_layout: Option<&ShapeRasterLayoutResolver<'_>>,
-+) {
++) -> bool {
      if get_wgpu_render_state_runtime(state).render_pass.is_none() {
-         return;
-     }
-
+-        return;
+-    }
+-
 -    let (commands, version) = {
++        return false;
++    }
++
 +    let (commands, version, pixel_aligned_raster) = {
          let source = render_proxy.source.read().unwrap();
          let Some(commands) = get_wgpu_shape_commands(&*source) else {
-             return;
-@@ -61,6 +69,7 @@
+-            return;
++            return false;
+         };
          (
              commands.to_vec(),
              get_node_local_content_revision(&*source) as i64,
@@ -300,8 +354,30 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
          )
      };
      if commands.is_empty() || render_proxy.renderer_data.is_none() {
-@@ -87,75 +96,77 @@
-         return;
+-        return;
++        return false;
+     }
+
+     let Some(rasterizer) = get_wgpu_shape_rasterizer(state) else {
+@@ -73,89 +83,91 @@
+             RenderRegistryTable::ShapeRasterizer,
+             SHAPE_KIND.to_string(),
+         );
+-        return;
++        return false;
+     };
+
+     let Some(material_renderer) = resolve_wgpu_render_proxy_material_renderer(state, render_proxy)
+     else {
+-        return;
++        return false;
+     };
+
+     let renderer_data = render_proxy.renderer_data.clone().unwrap();
+     let mut guard = renderer_data.write().unwrap();
+     let Some(shape_data) = get_wgpu_shape_data(&mut *guard) else {
+-        return;
++        return false;
      };
      let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
 -    let w = bounds.width.ceil();
@@ -319,14 +395,14 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 +    let w = (bounds.width + (bounds.x - x)).ceil();
 +    let h = (bounds.height + (bounds.y - y)).ceil();
 +    if resolve_layout.is_none() && (w <= 0.0 || h <= 0.0) {
-+        return;
++        return false;
 +    }
 +
      let (Some(canvas_host), Some(image_host)) =
          (state.canvas_host.clone(), state.image_host.clone())
      else {
-         return;
-     };
+-        return;
+-    };
 -    let Some(mut surface) = acquire_wgpu_shape_raster_surface(
 -        &mut ensure_scene2d_wgpu_runtime(state).canvas_host_surfaces,
 -        &canvas_host,
@@ -362,6 +438,9 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 -            else {
 -                shape_data.surface = None;
 -                shape_data.image = None;
+-                return;
++        return false;
++    };
 +    let previous = shape_data.raster_cache;
 +    let layout = match resolve_layout {
 +        Some(resolve) => resolve(&bounds, previous.map(|cache| cache.backing_size)),
@@ -386,14 +465,14 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 +        shape_data.raster_cache = None;
 +    }
 +    let Some(ShapeRasterLayout { bounds, scale: [sx, sy], cache }) = layout else {
-+        return;
++        return true;
 +    };
 +    let (x, y, w, h) = (bounds.x, bounds.y, bounds.width, bounds.height);
 +    if version != shape_data.last_content_id || Some(cache) != previous {
 +        if shape_data.surface.is_none() {
 +            let [pw, ph] = cache.backing_size;
 +            let Some(surface) = create_canvas_host_surface(&mut ensure_scene2d_wgpu_runtime(state).canvas_host_surfaces, &canvas_host, pw, ph) else {
-                 return;
++                return false;
              };
 -            shape_data.surface = Some(new_surface.clone());
 -            shape_data.image = create_wgpu_surface_image(&image_host, &new_surface);
@@ -428,7 +507,7 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
          shape_data.last_content_id = version;
          shape_data.last_pixel_ratio = pixel_ratio;
          shape_data.last_w = w;
-@@ -165,8 +176,8 @@
+@@ -165,11 +177,11 @@
      ensure_wgpu_quad_batch_resources(state);
 
      let t = &render_proxy.transform_2d;
@@ -438,7 +517,26 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 +    let ty = t.ty + t.b * x + t.d * y;
 
      let Some(image) = shape_data.image.clone() else {
-         return;
+-        return;
++        return false;
+     };
+     drop(guard);
+     let Some(texture_entry) = bind_wgpu_image_resource_texture(
+@@ -179,7 +191,7 @@
+         Some(true),
+         None,
+     ) else {
+-        return;
++        return false;
+     };
+     let start_instance = prepare_wgpu_quad_batch_write(
+         state,
+@@ -216,4 +228,5 @@
+         start_instance,
+     );
+     get_wgpu_render_state_runtime_mut(state).quad_batch_writer_count += 1;
++    true
+ }
 diff --git a/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs b/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs
 --- a/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs
 +++ b/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs

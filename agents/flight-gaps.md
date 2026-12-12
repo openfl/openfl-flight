@@ -2046,8 +2046,9 @@ adapter does not add a new method for it.
   raster outgrows its backing, the replacement reserves 25% above each required
   dimension. A later smaller raster can reuse that backing. Required size
   and backing size are separate so an edit within the reserved area redraws
-  without reallocating. Reporting software consumption to the Haxe Graphics
-  dirty flags still needs a presentation result for raster surfaces.
+  without reallocating. The render result distinguishes a raster submission
+  or a valid empty raster from a skipped draw. After presentation, the frame
+  clears the software and hardware flags for the matching Graphics revision.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line

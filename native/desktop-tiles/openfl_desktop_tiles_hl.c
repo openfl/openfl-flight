@@ -25,6 +25,11 @@ HL_PRIM bool HL_NAME(openfl_desktop_graphics_was_drawn)(const vbyte *node) {
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_graphics_was_drawn, _BYTES);
 
+HL_PRIM int32_t HL_NAME(openfl_desktop_graphics_render_paths)(const vbyte *node) {
+    return openfl_desktop_graphics_render_paths((const FlightNode *)node);
+}
+DEFINE_PRIM(_I32, openfl_desktop_graphics_render_paths, _BYTES);
+
 HL_PRIM void HL_NAME(openfl_desktop_graphics_end_frame)(void) {
     openfl_desktop_graphics_end_frame();
 }

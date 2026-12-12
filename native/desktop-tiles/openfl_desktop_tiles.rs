@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::task::{Context, Poll, Waker};
@@ -17,7 +17,7 @@ use flight_sdk::render_wgpu::contract::get_wgpu_render_state_native_device;
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{
-    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_raster_shape, draw_wgpu_raster_shape_with_layout,
+    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_raster_shape_with_layout,
     draw_wgpu_shape, draw_wgpu_shape_meshes, draw_wgpu_sprite,
     get_wgpu_shape_data,
 };
@@ -36,24 +36,36 @@ use crate::openfl_desktop_graphics::{ShapeTriangleBatch, graphics_raster_layout}
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
 
+const MESH_PATH: i32 = 1;
+const RASTER_PATH: i32 = 2;
+
 thread_local! {
-    static GRAPHICS_FRAME_DRAWS: RefCell<Vec<HashSet<u64>>> = const { RefCell::new(Vec::new()) };
+    static GRAPHICS_FRAME_DRAWS: RefCell<Vec<HashMap<u64, i32>>> = const { RefCell::new(Vec::new()) };
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_desktop_graphics_begin_frame() {
-    GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| frames.push(HashSet::new()));
+    GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| frames.push(HashMap::new()));
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_was_drawn(node: *const crate::FlightNode) -> bool {
-    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return false };
+    (unsafe { openfl_desktop_graphics_render_paths(node) } & MESH_PATH) != 0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_render_paths(node: *const crate::FlightNode) -> i32 {
+    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return 0 };
     GRAPHICS_FRAME_DRAWS.with_borrow(|frames| {
-        let Some(drawn) = frames.last() else { return false };
-        if drawn.contains(&flight_sdk::get_entity_id(&*node.node.read().unwrap())) { return true }
+        let Some(drawn) = frames.last() else { return 0 };
+        let paths = |node: &flight_sdk::NodeRef| {
+            drawn.get(&flight_sdk::get_entity_id(&*node.read().unwrap())).copied().unwrap_or(0)
+        };
+        let direct = paths(&node.node);
+        if direct != 0 { return direct; }
         let mut segments = Vec::new();
         flight_sdk::get_node_children(&mut segments, &node.node);
-        segments.iter().any(|segment| drawn.contains(&flight_sdk::get_entity_id(&*segment.read().unwrap())))
+        segments.iter().fold(0, |result, segment| result | paths(segment))
     })
 }
 
@@ -62,10 +74,10 @@ pub extern "C" fn openfl_desktop_graphics_end_frame() {
     GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| { frames.pop(); });
 }
 
-fn record_graphics_draw<S: flight_sdk::RenderState>(proxy: &RenderProxy2D<S>) {
+fn record_graphics_draw<S: flight_sdk::RenderState>(proxy: &RenderProxy2D<S>, path: i32) {
     GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| {
         if let Some(drawn) = frames.last_mut() {
-            drawn.insert(flight_sdk::get_entity_id(&*proxy.source.read().unwrap()));
+            *drawn.entry(flight_sdk::get_entity_id(&*proxy.source.read().unwrap())).or_default() |= path;
         }
     });
 }
@@ -373,13 +385,16 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         let pixel_aligned = shape_uses_pixel_aligned_raster(&*source);
         drop(source);
         if draw_wgpu_mesh_shape(state, proxy) {
-            record_graphics_draw(proxy);
-        } else if pixel_aligned {
-            draw_wgpu_raster_shape(state, proxy);
+            record_graphics_draw(proxy, MESH_PATH);
         } else {
-            let limit = get_wgpu_render_state_native_device(state).device.limits().max_texture_dimension_2d;
-            let layout = graphics_raster_layout(&proxy.source, &proxy.transform_2d, limit);
-            draw_wgpu_raster_shape_with_layout(state, proxy, Some(&layout));
+            let rendered = if pixel_aligned {
+                draw_wgpu_raster_shape_with_layout(state, proxy, None)
+            } else {
+                let limit = get_wgpu_render_state_native_device(state).device.limits().max_texture_dimension_2d;
+                let layout = graphics_raster_layout(&proxy.source, &proxy.transform_2d, limit);
+                draw_wgpu_raster_shape_with_layout(state, proxy, Some(&layout))
+            };
+            if rendered { record_graphics_draw(proxy, RASTER_PATH); }
         }
         return;
     };
@@ -398,7 +413,7 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
     }
     drop(inputs);
     drop(source);
-    if drawn { record_graphics_draw(proxy); }
+    if drawn { record_graphics_draw(proxy, MESH_PATH); }
     if meshes.strokes.is_empty() { return; }
     let Some(data) = proxy.renderer_data.as_ref() else { return; };
     let mut data = data.write().unwrap();
@@ -407,7 +422,7 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         vertices: stroke.vertices.clone(), indices: stroke.indices.clone(), color: stroke.color, alpha: stroke.alpha,
     }).collect());
     draw_wgpu_shape_meshes(state, proxy, strokes, &mut data.mesh_buffers);
-    if !drawn { record_graphics_draw(proxy); }
+    if !drawn { record_graphics_draw(proxy, MESH_PATH); }
 }
 
 fn draw_wgpu_shader_meshes(
@@ -572,20 +587,23 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
         draw.color_matrix = proxy.color_matrix;
         (GL_TRIANGLE_BATCH_RENDERER.submit)(state, &draw);
         drop(source);
-        record_graphics_draw(proxy);
+        record_graphics_draw(proxy, MESH_PATH);
         return;
     }
     let Some(shader) = flight_sdk::get_entity_binding_as::<DisplayShader, _>(shape) else {
         let pixel_aligned = shape.data.pixel_aligned_raster;
         drop(source);
         if draw_gl_mesh_shape(state, proxy) {
-            record_graphics_draw(proxy);
-        } else if pixel_aligned {
-            draw_gl_raster_shape(state, proxy);
+            record_graphics_draw(proxy, MESH_PATH);
         } else {
-            let limit = unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) }.max(0) as u32;
-            let layout = graphics_raster_layout(&proxy.source, &proxy.transform_2d, limit);
-            draw_gl_raster_shape_with_layout(state, proxy, Some(&layout));
+            let rendered = if pixel_aligned {
+                draw_gl_raster_shape_with_layout(state, proxy, None)
+            } else {
+                let limit = unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) }.max(0) as u32;
+                let layout = graphics_raster_layout(&proxy.source, &proxy.transform_2d, limit);
+                draw_gl_raster_shape_with_layout(state, proxy, Some(&layout))
+            };
+            if rendered { record_graphics_draw(proxy, RASTER_PATH); }
         }
         return;
     };
@@ -607,7 +625,7 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
     drop(inputs);
     drop(source);
     draw_gl_shape_meshes(state, proxy, &meshes.strokes);
-    if drawn || !meshes.strokes.is_empty() { record_graphics_draw(proxy); }
+    if drawn || !meshes.strokes.is_empty() { record_graphics_draw(proxy, MESH_PATH); }
 }
 
 fn shape_shader_brush(paint: &ShapeShaderPaint, texture: Option<&Texture2D>) -> BrushCoordinates {

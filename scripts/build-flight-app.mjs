@@ -133,8 +133,11 @@ try {
     const tileHeader = path.join(flight, 'native/include/openfl_desktop_tiles.h');
     if (existsSync(tileHeader)) {
       args.push('-D', 'openfl_flight_desktop_tiles');
-      if (readFileSync(tileHeader, 'utf8').includes('openfl_desktop_graphics_begin_frame('))
+      const tileApi = readFileSync(tileHeader, 'utf8');
+      if (tileApi.includes('openfl_desktop_graphics_begin_frame('))
         args.push('-D', 'openfl_flight_desktop_graphics_frame');
+      if (tileApi.includes('openfl_desktop_graphics_render_paths('))
+        args.push('-D', 'openfl_flight_desktop_graphics_render_paths');
     }
     const displayHeader = path.join(flight, 'native/include/openfl_desktop_display.h');
     if (existsSync(displayHeader)) {
