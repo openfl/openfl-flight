@@ -18,6 +18,7 @@ class System
 	public static var desktopDirectory(get, never):String;
 	public static var deviceModel(get, never):String;
 	public static var deviceVendor(get, never):String;
+	public static var disableCFFI:Bool;
 	public static var documentsDirectory(get, never):String;
 	public static var endianness(get, never):Endian;
 	public static var fontsDirectory(get, never):String;
@@ -45,6 +46,17 @@ class System
 		if (application == null) complete(); else application.__exit(code, complete);
 		#end
 	}
+
+	#if (!lime_doc_gen || lime_cffi)
+	public static inline function load(library:String, method:String, args:Int = 0, lazy:Bool = false):Dynamic
+	{
+		#if !macro
+		return CFFI.load(library, method, args, lazy);
+		#else
+		return null;
+		#end
+	}
+	#end
 
 	public static function getTimer():Int
 	{
