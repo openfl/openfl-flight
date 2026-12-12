@@ -244,7 +244,7 @@ pub unsafe extern "C" fn openfl_desktop_render_shader_parameters(program: i32, d
     true
 }
 
-fn apply_uniform(gl: &glow::Context, location: &glow::NativeUniformLocation, kind: u32, value: &Value) {
+pub(super) fn apply_uniform(gl: &glow::Context, location: &glow::NativeUniformLocation, kind: u32, value: &Value) {
     let values: Vec<f64> = if let Some(values) = value.as_array() {
         values.iter().filter_map(Value::as_f64).collect()
     } else {

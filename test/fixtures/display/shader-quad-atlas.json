@@ -1,0 +1,12 @@
+{
+  "reference": "OpenFL 9.5.2 and Lime 8.3.2, HashLink OpenGL",
+  "desktop": {
+    "maxChannelDelta": 1,
+    "samples": [
+      [12, 12, "00CC00"],
+      [24, 12, "111111"],
+      [35, 12, "6E0808"],
+      [32, 12, "111111"]
+    ]
+  }
+}

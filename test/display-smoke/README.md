@@ -151,6 +151,20 @@ when the grid shrinks. The shrink case also checks fractional vector edge
 coverage over the solid background and the atlas. The desktop samples
 include colors at the edge of the skewed quad to check native GL precision.
 
+## Hardware shader quad atlas smoke
+
+Build `StageShaderQuadAtlasProbe` with `scripts/build-flight-app.mjs`.
+Run `check-native-scale9-triangles.sh --shader-quad-atlas` under Xvfb on SDL
+GLX and EGL. The fixture checks transparent atlas texels, a skipped quad
+index, and opacity controlled by a boolean uniform and per-vertex data.
+
+## Embedded text into BitmapData
+
+Build `NativeEmbeddedTextBitmapProbe` with `scripts/build-flight-app.mjs`.
+Under Xvfb on SDL and Winit, run the probe with a font path and a writable
+storage directory. Pass `--unregistered` to check that the same embedded
+TextField paints no pixels before the font is registered.
+
 ## Software Stage with shaders
 
 Build `NativeCairoShaderProbe` with `scripts/build-flight-app.mjs` for the

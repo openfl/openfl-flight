@@ -24,9 +24,11 @@ class FlightDesktopTiles
 		final desktopVertex = vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile);
 		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
 			: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source);
+		final atlasVertex = tile ? null : FlightWebShaderSource.quadVertex(desktopVertex);
 		final payload = Bytes.ofString(haxe.Json.stringify({
 			vertex: desktopVertex,
 			fragment: desktopFragment,
+			atlasVertex: atlasVertex,
 			wgpu: tile ? FlightWgpuShaderSource.display(desktopVertex, desktopFragment) : null,
 			uniforms: uniforms,
 			samplers: samplers,

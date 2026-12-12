@@ -30,6 +30,12 @@ elif [ "${1:-}" = --shader-quads ]; then
   label='scale9 shader quads'
   ready=OPENFL_SHADER_QUADS_READY
   shift
+elif [ "${1:-}" = --shader-quad-atlas ]; then
+  fixture=shader-quad-atlas.json
+  title='OpenFL shader quad atlas'
+  label='shader quad atlas and vertex attributes'
+  ready=OPENFL_SHADER_QUAD_ATLAS_READY
+  shift
 fi
 if [ "$#" -eq 0 ]; then
   printf '%s\n' 'Supply the native probe command and its arguments.' >&2

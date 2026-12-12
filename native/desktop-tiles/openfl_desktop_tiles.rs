@@ -14,13 +14,14 @@ use flight_sdk::render_wgpu::{
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{WGPU_SPRITE_RENDERER, draw_wgpu_sprite};
-use flight_sdk::shape::{get_shape_fill_regions, get_shape_stroke_outline_regions, Shape, ShapeFillRegion};
+use flight_sdk::shape::{get_shape_fill_regions, get_shape_stroke_outline_regions, Shape, ShapeCommandToken, ShapeFillRegion};
 use flight_sdk::shape::contract::SHAPE_KIND;
 use flight_sdk::texture::*;
 use flight_sdk::{Entity, NodeRenderer, RenderProxy2D};
 use glow::HasContext;
 use serde_json::Value;
 
+use crate::openfl_desktop_scene::apply_uniform;
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
 
@@ -58,13 +59,38 @@ struct DisplayShader {
 
 struct ShapeShaderPaint {
     inverse: [f32; 6],
+    atlas_vertex: Option<String>,
     meshes: RwLock<Option<Arc<ShapeShaderMeshes>>>,
 }
 
 struct ShapeShaderMeshes {
     revision: u32,
-    fills: Vec<GlShapeMesh>,
+    fills: Vec<ShaderFill>,
     strokes: Vec<GlShapeMesh>,
+}
+
+enum ShaderFill {
+    Geometry(Vec<GlShapeMesh>),
+    Atlas(AtlasBatch),
+}
+
+struct AtlasBatch {
+    mesh: GlShapeMesh,
+    source_pixels: Vec<[f32; 2]>,
+    quad_slots: Vec<usize>,
+}
+
+struct ShaderAttribute {
+    name: String,
+    location: u32,
+    components: usize,
+}
+
+struct GlDisplayProgram {
+    binding: GlShapeMeshBinding,
+    uniforms: Vec<(String, u32)>,
+    attributes: Vec<ShaderAttribute>,
+    attribute_buffer: Option<glow::NativeBuffer>,
 }
 
 struct BrushCoordinates {
@@ -75,7 +101,7 @@ struct BrushCoordinates {
 }
 
 thread_local! {
-    static PROGRAMS: RefCell<HashMap<usize, HashMap<(String, String), Option<GlShapeMeshBinding>>>> =
+    static PROGRAMS: RefCell<HashMap<usize, HashMap<(String, String), Option<Arc<GlDisplayProgram>>>>> =
         RefCell::new(HashMap::new());
 }
 
@@ -118,6 +144,7 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNo
     let inputs = RwLock::new((0..samplers.len()).map(|_| None).collect());
     let paint = value["inverse"].as_array().filter(|values| values.len() == 6).map(|values| ShapeShaderPaint {
         inverse: std::array::from_fn(|i| values[i].as_f64().unwrap_or(0.0) as f32),
+        atlas_vertex: value["atlasVertex"].as_str().map(str::to_owned),
         meshes: RwLock::new(None),
     });
     update_shader_binding(node, Some(DisplayShader {
@@ -160,7 +187,9 @@ pub unsafe extern "C" fn openfl_desktop_copy_shape_shader(
                 uniforms: shader.uniforms.clone(),
                 samplers: shader.samplers.clone(),
                 inputs: RwLock::new(shader.inputs.read().unwrap().clone()),
-                paint: Some(ShapeShaderPaint { inverse: paint.inverse, meshes: RwLock::new(None) }),
+                paint: Some(ShapeShaderPaint {
+                    inverse: paint.inverse, atlas_vertex: paint.atlas_vertex.clone(), meshes: RwLock::new(None),
+                }),
             })
         })
     };
@@ -349,7 +378,7 @@ fn draw_tile(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
         alpha: 1.0,
     };
     let inputs = shader.inputs.read().unwrap();
-    draw_shader_meshes(state, proxy, &[mesh], shader, &inputs, Some(&*texture), &brush);
+    draw_shader_meshes(state, proxy, &[mesh], shader, &inputs, Some(&*texture), &brush, None);
 }
 
 static PAINTED_SHAPE_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
@@ -369,23 +398,7 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
         return;
     };
     let Some(paint) = &shader.paint else { return };
-    let revision = flight_sdk::get_node_local_content_revision(shape);
-    let mut cached = paint.meshes.write().unwrap();
-    if cached.as_ref().is_none_or(|previous| previous.revision != revision) {
-        let fills = get_shape_fill_regions(&shape.data.commands).unwrap_or_default();
-        let strokes = get_shape_stroke_outline_regions(&shape.data.commands).unwrap_or_default();
-        *cached = Some(Arc::new(ShapeShaderMeshes {
-            revision,
-            fills: fills.into_iter().filter_map(|mut region| {
-                // The shader supplies the fill alpha. The shape command carries its contour.
-                region.alpha = 1.0;
-                tessellate_region(region)
-            }).collect(),
-            strokes: strokes.into_iter().filter_map(tessellate_region).collect(),
-        }));
-    }
-    let meshes = cached.as_ref().unwrap().clone();
-    drop(cached);
+    let meshes = shape_shader_meshes(shape, paint);
     let inputs = shader.inputs.read().unwrap();
     let texture = inputs.first().and_then(Option::as_ref);
     let (width, height) = texture.map_or((1.0, 1.0), |texture| (
@@ -394,10 +407,92 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
     ));
     let [a, b, c, d, tx, ty] = paint.inverse;
     let brush = BrushCoordinates { width, height, x: [a / width, c / width, tx / width], y: [b / height, d / height, ty / height] };
-    draw_shader_meshes(state, proxy, &meshes.fills, shader, &inputs, texture.map(|texture| texture as &dyn TextureVariant), &brush);
+    let texture = texture.map(|texture| texture as &dyn TextureVariant);
+    for fill in &meshes.fills {
+        match fill {
+            ShaderFill::Geometry(meshes) => draw_shader_meshes(state, proxy, meshes, shader, &inputs, texture, &brush, None),
+            ShaderFill::Atlas(atlas) => draw_shader_meshes(
+                state, proxy, std::slice::from_ref(&atlas.mesh), shader, &inputs, texture, &brush, Some(atlas),
+            ),
+        }
+    }
     drop(inputs);
     drop(source);
     draw_gl_shape_meshes(state, proxy, &meshes.strokes);
+}
+
+fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShaderMeshes> {
+    let revision = flight_sdk::get_node_local_content_revision(shape);
+    let mut cached = paint.meshes.write().unwrap();
+    if let Some(meshes) = cached.as_ref().filter(|meshes| meshes.revision == revision) {
+        return meshes.clone();
+    }
+    let commands = &shape.data.commands;
+    let mut fills = Vec::new();
+    let mut active_fill = &[][..];
+    let mut geometry = Vec::new();
+    let mut remaining = commands.as_slice();
+    while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(length), payload @ ..] = remaining {
+        let Some(args) = payload.get(..*length as usize) else { break };
+        let record = &remaining[..2 + args.len()];
+        remaining = &remaining[record.len()..];
+        let quad = if paint.atlas_vertex.is_some() && name == "drawPath" {
+            args.get(3).and_then(ShapeCommandToken::as_numbers)
+                .zip(args.get(1).and_then(ShapeCommandToken::as_numbers))
+        } else {
+            None
+        };
+        if let Some((atlas, points)) = quad
+            && let [sx, sy, width, height, ..] = atlas.as_slice()
+            && let [x0, y0, x1, y1, x2, y2, x3, y3, ..] = points.as_slice()
+        {
+            if geometry.len() > active_fill.len() {
+                append_shader_geometry(&mut fills, &geometry);
+                geometry.clear();
+                geometry.extend_from_slice(active_fill);
+            }
+            if !matches!(fills.last(), Some(ShaderFill::Atlas(batch)) if batch.quad_slots.len() < 16384) {
+                fills.push(ShaderFill::Atlas(AtlasBatch {
+                    mesh: GlShapeMesh { vertices: Vec::new(), indices: Vec::new(), color: 0xffffffff, alpha: 1.0 },
+                    source_pixels: Vec::new(),
+                    quad_slots: Vec::new(),
+                }));
+            }
+            if let Some(ShaderFill::Atlas(batch)) = fills.last_mut() {
+                let vertex = (batch.mesh.vertices.len() / 2) as u16;
+                batch.mesh.vertices.extend([*x0, *y0, *x1, *y1, *x3, *y3, *x2, *y2].map(|point| point as f32));
+                batch.mesh.indices.extend([vertex, vertex + 1, vertex + 2, vertex + 2, vertex + 1, vertex + 3]);
+                let (left, top, right, bottom) = (*sx as f32, *sy as f32, (sx + width) as f32, (sy + height) as f32);
+                batch.source_pixels.extend([[left, top], [right, top], [left, bottom], [right, bottom]]);
+                batch.quad_slots.push(atlas.get(12).map_or(batch.quad_slots.len(), |slot| *slot as usize));
+            }
+        } else {
+            match name.as_str() {
+                "beginFill" => active_fill = record,
+                "endFill" => active_fill = &[],
+                _ => (),
+            }
+            geometry.extend_from_slice(record);
+        }
+    }
+    append_shader_geometry(&mut fills, &geometry);
+    let strokes = get_shape_stroke_outline_regions(commands).unwrap_or_default();
+    let meshes = Arc::new(ShapeShaderMeshes {
+        revision, fills, strokes: strokes.into_iter().filter_map(tessellate_region).collect(),
+    });
+    *cached = Some(meshes.clone());
+    meshes
+}
+
+fn append_shader_geometry(fills: &mut Vec<ShaderFill>, commands: &[ShapeCommandToken]) {
+    let meshes: Vec<_> = get_shape_fill_regions(commands).into_iter().flatten().filter_map(|mut region| {
+        // Shader paint supplies the fill opacity. The shape command supplies its contour.
+        region.alpha = 1.0;
+        tessellate_region(region)
+    }).collect();
+    if !meshes.is_empty() {
+        fills.push(ShaderFill::Geometry(meshes));
+    }
 }
 
 fn tessellate_region(region: ShapeFillRegion) -> Option<GlShapeMesh> {
@@ -418,9 +513,12 @@ fn draw_shader_meshes(
     inputs: &[Option<Texture2D>],
     texture: Option<&dyn TextureVariant>,
     brush: &BrushCoordinates,
+    atlas: Option<&AtlasBatch>,
 ) {
     if meshes.is_empty() { return }
-    let Some(binding) = get_program(state, shader) else { return };
+    let atlas_vertex = atlas.and_then(|_| shader.paint.as_ref()?.atlas_vertex.as_deref());
+    let Some(program) = get_program(state, atlas_vertex.unwrap_or(&shader.vertex), &shader.fragment) else { return };
+    let binding = &program.binding;
     flush_gl_quad_batch_writer(state);
     for (unit, input) in inputs.iter().enumerate().skip(1) {
         if unsafe { state.gl.get_uniform_location(binding.program, &shader.samplers[unit]) }.is_none() { continue }
@@ -429,19 +527,21 @@ fn draw_shader_meshes(
     }
     unsafe { state.gl.active_texture(glow::TEXTURE0) };
     if !bind_shader_texture(state, texture) && shader.paint.is_none() { return }
-    draw_gl_shape_mesh_batch(state, proxy, meshes, &binding, Some(&|state| {
+    let attributes = atlas.and_then(|atlas| bind_atlas_attributes(state, &program, atlas, &shader.uniforms));
+    draw_gl_shape_mesh_batch(state, proxy, meshes, binding, Some(&|state| {
         let gl = &state.gl;
         let location = |name| unsafe { gl.get_uniform_location(binding.program, name) };
         unsafe {
-            let atlas = shader.samplers.first().map(String::as_str).unwrap_or("openfl_Texture");
-            gl.uniform_1_i32(location(atlas).as_ref(), 0);
+            let primary_sampler = shader.samplers.first().map(String::as_str).unwrap_or("openfl_Texture");
+            gl.uniform_1_i32(location(primary_sampler).as_ref(), 0);
             for (unit, sampler) in shader.samplers.iter().enumerate().skip(1) {
                 gl.uniform_1_i32(location(sampler).as_ref(), unit as i32);
             }
             gl.uniform_2_f32(location("openfl_TextureSize").as_ref(), brush.width, brush.height);
+            gl.uniform_2_f32(location("u_openflQuadTextureSize").as_ref(), brush.width, brush.height);
             gl.uniform_3_f32_slice(location("u_brushX").as_ref(), &brush.x);
             gl.uniform_3_f32_slice(location("u_brushY").as_ref(), &brush.y);
-            let color = if shader.paint.is_none() { proxy.color_scale_bias.as_ref() } else { None };
+            let color = if shader.paint.is_none() || atlas.is_some() { proxy.color_scale_bias.as_ref() } else { None };
             gl.uniform_1_i32(location("openfl_HasColorTransform").as_ref(), i32::from(color.is_some()));
             let (scale, bias) = color.map_or(([1.0; 4], [0.0; 4]), |color| (
                 [color.red_scale, color.green_scale, color.blue_scale, color.alpha_scale],
@@ -451,25 +551,71 @@ fn draw_shader_meshes(
             gl.uniform_4_f32_slice(location("openfl_ColorOffsetv").as_ref(), &bias);
             gl.uniform_4_f32_slice(location("openfl_ColorMultiplier").as_ref(), &scale);
             gl.uniform_4_f32_slice(location("openfl_ColorOffset").as_ref(), &bias.map(|channel| channel * 255.0));
-            if let Some(uniforms) = shader.uniforms.as_object() {
-                for (name, value) in uniforms {
-                    if name == "openfl_TextureSize" { continue }
-                    let Some(uniform) = location(name) else { continue };
-                    if let Some(value) = value.as_f64() {
-                        gl.uniform_1_f32(Some(&uniform), value as f32);
-                    } else if let Some(values) = value.as_array() {
-                        let values: Vec<_> = values.iter().filter_map(|value| value.as_f64().map(|n| n as f32)).collect();
-                        match values.len() {
-                            2 => gl.uniform_2_f32_slice(Some(&uniform), &values),
-                            3 => gl.uniform_3_f32_slice(Some(&uniform), &values),
-                            4 => gl.uniform_4_f32_slice(Some(&uniform), &values),
-                            _ => gl.uniform_1_f32_slice(Some(&uniform), &values),
-                        }
-                    }
-                }
+            for (name, kind) in &program.uniforms {
+                let key = name.strip_suffix("[0]").unwrap_or(name);
+                if key == "openfl_TextureSize" { continue }
+                let Some(value) = shader.uniforms.get(key) else { continue };
+                let Some(uniform) = location(name) else { continue };
+                apply_uniform(gl, &uniform, *kind, value);
             }
         }
     }));
+    if let Some((previous_vao, previous_buffer)) = attributes {
+        unsafe {
+            for attribute in &program.attributes {
+                state.gl.disable_vertex_attrib_array(attribute.location);
+            }
+            state.gl.bind_vertex_array(previous_vao);
+            state.gl.bind_buffer(glow::ARRAY_BUFFER, previous_buffer);
+        }
+    }
+}
+
+fn bind_atlas_attributes(
+    state: &GlRenderState, program: &GlDisplayProgram, atlas: &AtlasBatch, uniforms: &Value,
+) -> Option<(Option<glow::NativeVertexArray>, Option<glow::NativeBuffer>)> {
+    let buffer = program.attribute_buffer?;
+    let stride = program.attributes.iter().map(|attribute| attribute.components).sum::<usize>() * 4;
+    let mut data = Vec::with_capacity(atlas.source_pixels.len() * stride);
+    for vertex in 0..atlas.source_pixels.len() {
+        let slot = atlas.quad_slots[vertex / 4] * 4 + vertex % 4;
+        for attribute in &program.attributes {
+            for component in 0..attribute.components {
+                let value = if attribute.name == "a_openflQuadSource" {
+                    atlas.source_pixels[vertex][component]
+                } else {
+                    shader_attribute_value(uniforms, &attribute.name, attribute.components, slot, component)
+                };
+                data.extend(value.to_ne_bytes());
+            }
+        }
+    }
+    let gl = &state.gl;
+    unsafe {
+        let previous_vao = gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING);
+        let previous_buffer = gl.get_parameter_buffer(glow::ARRAY_BUFFER_BINDING);
+        gl.bind_vertex_array(Some(program.binding.vertex_array));
+        gl.bind_buffer(glow::ARRAY_BUFFER, Some(buffer));
+        gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &data, glow::STREAM_DRAW);
+        let mut offset = 0;
+        for attribute in &program.attributes {
+            gl.enable_vertex_attrib_array(attribute.location);
+            gl.vertex_attrib_pointer_f32(attribute.location, attribute.components as i32, glow::FLOAT, false, stride as i32, offset);
+            offset += attribute.components as i32 * 4;
+        }
+        Some((previous_vao, previous_buffer))
+    }
+}
+
+fn shader_attribute_value(uniforms: &Value, name: &str, components: usize, vertex: usize, component: usize) -> f32 {
+    let value = &uniforms[name];
+    let number = if let Some(values) = value.as_array() {
+        let start = if values.len() > components { components * vertex } else { 0 };
+        values.get(start + component).and_then(Value::as_f64)
+    } else {
+        value.as_f64().filter(|_| component == 0)
+    };
+    number.map_or(if component == 3 { 1.0 } else { 0.0 }, |number| number as f32)
 }
 
 fn bind_shader_texture(state: &mut GlRenderState, texture: Option<&dyn TextureVariant>) -> bool {
@@ -481,22 +627,46 @@ fn bind_shader_texture(state: &mut GlRenderState, texture: Option<&dyn TextureVa
     false
 }
 
-fn get_program(state: &GlRenderState, shader: &DisplayShader) -> Option<GlShapeMeshBinding> {
+fn get_program(state: &GlRenderState, vertex: &str, fragment: &str) -> Option<Arc<GlDisplayProgram>> {
     PROGRAMS.with_borrow_mut(|programs| {
         let bindings = programs.entry(state as *const GlRenderState as usize).or_default();
-        bindings.entry((shader.vertex.clone(), shader.fragment.clone())).or_insert_with(|| {
+        bindings.entry((vertex.to_owned(), fragment.to_owned())).or_insert_with(|| {
             let stock = ensure_gl_shape_mesh_program(state);
             let gl = &state.gl;
-            let program = create_gl_program(gl, &native_glsl_source(&shader.vertex),
-                &native_glsl_source(&shader.fragment), Some("OpenFL display shader"))
+            let program = create_gl_program(gl, &native_glsl_source(vertex),
+                &native_glsl_source(fragment), Some("OpenFL display shader"))
                 .inspect_err(|message| eprintln!("{message}")).ok()?;
-            Some(unsafe { GlShapeMeshBinding {
-                program,
-                position_location: gl.get_attrib_location(program, "a_position").unwrap_or(0),
-                matrix_location: gl.get_uniform_location(program, "u_matrix"),
-                color_location: gl.get_uniform_location(program, "u_color"),
-                ..stock
-            } })
+            unsafe {
+                let binding = GlShapeMeshBinding {
+                    program,
+                    position_location: gl.get_attrib_location(program, "a_position").unwrap_or(0),
+                    matrix_location: gl.get_uniform_location(program, "u_matrix"),
+                    color_location: gl.get_uniform_location(program, "u_color"),
+                    ..stock
+                };
+                let uniforms = (0..gl.get_active_uniforms(program)).filter_map(|index| {
+                    let uniform = gl.get_active_uniform(program, index)?;
+                    Some((uniform.name, uniform.utype))
+                }).collect();
+                let mut attributes = Vec::new();
+                if vertex.contains("a_openflQuadSource") {
+                    for index in 0..gl.get_active_attributes(program) {
+                        let Some(attribute) = gl.get_active_attribute(program, index) else { continue };
+                        if attribute.name == "a_position" { continue; }
+                        let components = match attribute.atype {
+                            glow::FLOAT => 1,
+                            glow::FLOAT_VEC2 => 2,
+                            glow::FLOAT_VEC3 => 3,
+                            glow::FLOAT_VEC4 => 4,
+                            _ => continue,
+                        };
+                        let Some(location) = gl.get_attrib_location(program, &attribute.name) else { continue };
+                        attributes.push(ShaderAttribute { name: attribute.name, location, components });
+                    }
+                }
+                let attribute_buffer = if attributes.is_empty() { None } else { gl.create_buffer().ok() };
+                Some(Arc::new(GlDisplayProgram { binding, uniforms, attributes, attribute_buffer }))
+            }
         }).clone()
     })
 }
@@ -505,7 +675,12 @@ fn remove_programs(state: &mut GlRenderState) {
     let bindings = PROGRAMS.with_borrow_mut(|programs| programs.remove(&(state as *const GlRenderState as usize)));
     if let Some(bindings) = bindings {
         for binding in bindings.into_values().flatten() {
-            unsafe { state.gl.delete_program(binding.program) };
+            unsafe {
+                if let Some(buffer) = binding.attribute_buffer {
+                    state.gl.delete_buffer(buffer);
+                }
+                state.gl.delete_program(binding.binding.program);
+            }
         }
     }
 }
