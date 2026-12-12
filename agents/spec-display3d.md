@@ -53,8 +53,12 @@ Legend:
   Updates continue, and Stage keeps its pending render invalidation.
   [Forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
 - [ ] **Owner builder2.** Winit recovery needs a replacement device and
-  surface configuration. Stage3D also needs native WGPU commands and
-  composition. [Upstream ask](flight-gaps.md#native-render-context-loss)
+  surface configuration. The forced-loss smoke covers notification and renderer
+  retirement. The Winit host still needs to replace the device, reconfigure the
+  window surface and deliver the new capabilities before Stage3D can recover.
+  Native WGPU commands and composition are also open.
+  [Native loss probe](../test/display-smoke/src/NativeStage3DLossSmoke.hx) ·
+  [Flight host gap](flight-gaps.md#native-render-context-loss)
 
 ## `Context3D`
 
@@ -77,8 +81,9 @@ Legend:
   oversized dimensions at configuration time. Evidence — [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx)
   and [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
 - [ ] **Owner builder.** Compare undersized back buffers with a guarded Flash
-  capture. The 9.5.2 documentation describes a 32-pixel minimum, but the
-  guarded HashLink reference accepted a 31-by-32 buffer.
+  capture. The 9.5.2 documentation describes a 32-pixel minimum. The guarded
+  HashLink reference accepted a 31-by-32 buffer. The Adobe projector is
+  unavailable in the local test environment.
 - [x] `profile` is externally read-only and defaults to `STANDARD` in both.
 - [x] `enableErrorChecking` is adapter-local mutable Boolean state defaulting to
   false in both public implementations.
@@ -98,8 +103,10 @@ Legend:
   streamingLevels = 0)`, `createRectangleTexture(width, height, format,
   optimizeForRenderToTexture)`, and `createCubeTexture(size, format,
   optimizeForRenderToTexture, streamingLevels = 0)` return the corresponding
-  texture subclasses. The adapter retains dimensions/options internally and
-  creates a Flight texture handle.
+  texture subclasses. The adapter retains dimensions and options internally
+  and creates a Flight texture handle. The
+  [texture storage probe](../test/harness/probes/Stage3DTextureStorageProbe.hx)
+  checks all three factories, optimized attachments and cube sizing.
 - [x] `createVideoTexture()` returns a texture only on HTML5. Other targets throw
   `Error("Video textures are not supported on this platform")`, matching the guarded `display3d/core`
   fixture and the SDL Context3D probe.
@@ -131,8 +138,11 @@ Legend:
   follows the documented Stage3D behavior. OpenFL 9.5.2 leaves related buffers
   to individual disposal and ignores `recreate` here.
   [Context lifetime probe](../test/harness/probes/Stage3DContextLifetimeProbe.hx)
-- [x] The WebGL composition probe verifies that resources retained from a lost
-  context cannot affect the recreated context's rendering.
+- [x] Resources retained from a lost WebGL context cannot affect the recreated
+  context's rendering. The
+  [composition probe](../test/harness/probes/Stage3DCompositionProbe.hx)
+  checks invalidated texture, buffer and program handles and attempts to draw
+  with the old buffers and program after recovery.
 
 ### Pipeline state and binding commands
 
@@ -272,6 +282,11 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   [Texture upload and sampler probe](../test/harness/probes/Stage3DTextureUploadProbe.hx)
 - [x] [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx)
   verifies nonzero ATF offsets and distinct DXT1 cube faces on SDL GLX and EGL.
+- [x] On Winit with BC texture support, the registered compressed-image
+  resolver accepts a single-face BC1 ATF. A six-face ATF returns no image
+  through that resolver. The direct WGPU container upload samples all six
+  faces in the same order and colors as the public SDL Stage3D upload.
+  [BC1 verification and Winit Stage3D gap](flight-gaps.md#carried-openfl-stage3d-implementation)
 - [x] The [composition probe](../test/harness/probes/Stage3DCompositionProbe.hx)
   renders selected cube faces. The [pipeline probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
   switches a rectangle texture between depth/stencil and color-only rendering
@@ -324,6 +339,8 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
     `repeat_u_clamp_v`.
 - [x] `Context3DClearMask` is a UInt bit mask:
   `COLOR = 0x01`, `DEPTH = 0x02`, `STENCIL = 0x04`, and `ALL = 0x07`.
+  The [display3d/core scenario](../test/harness/src/harness/scenarios/Display3DScenario.hx)
+  captures the mask values and public abstract strings.
 - [x] The integer-backed Stage3D value types carry OpenFL's explicit nullable
   equality and inequality overloads for C#. The guarded operator bodies
   passed Haxe interpreter checks for equal values, unequal values, and nulls.
