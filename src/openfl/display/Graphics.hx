@@ -741,15 +741,21 @@ private typedef GraphicsCommandRecord =
 		#if openfl_flight_web
 		final triangles = FlightWebGraphicsShaders.createTriangles(__flightShape, positions, faces, textureCoordinates, culling);
 		if (triangles != null) __splitShape(true);
+		#elseif openfl_flight_native_host
+		final triangleFill = textureCoordinates == null ? __desktopTriangleFill() : null;
+		if (triangleFill != null) __splitDesktopShape(true);
 		#end
 		FlightShape.appendShapeDrawTriangles(__flightShape, positions, faces, textureCoordinates,
-			#if (js && flight_esm && flight >= "0.6.0") cast (culling : String) #else cast culling #end);
+			#if (js && flight_esm && flight >= "0.6.0") cast (culling : String) #else cast culling #end
+			#if openfl_flight_native_host , triangleFill #end);
 		#if openfl_flight_web
 		if (triangles != null)
 		{
 			FlightWebGraphicsShaders.attachTriangles(__flightShape, triangles);
 			__splitShape(true);
 		}
+		#elseif openfl_flight_native_host
+		if (triangleFill != null) __splitDesktopShape(true);
 		#end
 		__invalidate();
 	}
@@ -933,6 +939,34 @@ private typedef GraphicsCommandRecord =
 		if (copyFill) FlightWebGraphicsShaders.copy(previous, __flightShape, false);
 	}
 	#elseif openfl_flight_native_host
+	private function __desktopTriangleFill():Array<Float>
+	{
+		if (!__fillActive || __desktopShader != null) return null;
+		var fill:Array<Float> = null;
+		var sawFill = false;
+		var sawStroke = false;
+		var index = __records.length;
+		while (index > 0 && !(sawFill && sawStroke))
+		{
+			final command = __records[--index];
+			switch (command.name)
+			{
+				case "lineStyle" if (!sawStroke):
+					final width:Null<Float> = command.values[0];
+					if (width != null && !Math.isNaN(width)) return null;
+					sawStroke = true;
+				case "beginFill" if (!sawFill):
+					final alpha:Float = command.values[1];
+					if (!Math.isFinite(alpha) || alpha <= 0 || alpha > 1) return null;
+					fill = [__colorToFlight(command.values[0]), alpha];
+					sawFill = true;
+				case "beginBitmapFill", "beginGradientFill", "beginShaderFill", "endFill" if (!sawFill): return null;
+				default:
+			}
+		}
+		return fill;
+	}
+
 	private function __finishShaderFill():Void
 	{
 		if (__desktopShader == null) return;

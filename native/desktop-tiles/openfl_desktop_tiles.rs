@@ -6,6 +6,8 @@ use std::task::{Context, Poll, Waker};
 
 use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
+use flight_sdk::quadbatch::{QuadTransformType, create_quad_batch, create_quad_batch_triangles,
+    expand_quad_batch_triangles, resize_quad_batch, set_quad_batch_instance_matrix, set_quad_batch_transform_type};
 use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::{
     WgpuRenderState, get_wgpu_render_pass_viewport, get_wgpu_render_state_runtime, get_wgpu_sampler,
@@ -17,11 +19,14 @@ use flight_sdk::scene2d_wgpu::contract::{WGPU_SPRITE_RENDERER, draw_wgpu_sprite}
 use flight_sdk::shape::{get_shape_fill_regions, get_shape_stroke_outline_regions, Shape, ShapeCommandToken, ShapeFillRegion};
 use flight_sdk::shape::contract::SHAPE_KIND;
 use flight_sdk::texture::*;
+use flight_sdk::textureatlas::{create_texture_atlas, create_texture_atlas_region};
+use flight_sdk::trianglebatch::TRIANGLE_BATCH_KIND;
 use flight_sdk::{Entity, NodeRenderer, RenderProxy2D};
 use glow::HasContext;
 use serde_json::Value;
 
 use crate::openfl_desktop_scene::apply_uniform;
+use crate::openfl_desktop_graphics::ShapeTriangleBatch;
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
 
@@ -235,6 +240,7 @@ pub unsafe extern "C" fn openfl_desktop_tiles_install_gl(state: *const GlRenderS
     register_gl_color_adjustment_material_feature(state);
     flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &TILE_SPRITE_RENDERER);
     flight_sdk::register_node_renderer(state, SHAPE_KIND.to_owned(), &PAINTED_SHAPE_RENDERER);
+    flight_sdk::register_node_renderer(state, TRIANGLE_BATCH_KIND.to_owned(), &GL_TRIANGLE_BATCH_RENDERER);
     register_gl_render_state_teardown(state, remove_programs);
 }
 
@@ -392,6 +398,19 @@ static PAINTED_SHAPE_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
 fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
     let source = proxy.source.read().unwrap();
     let Some(shape) = source.as_any().downcast_ref::<Shape>() else { return };
+    if let Some(batch) = flight_sdk::get_entity_binding_as::<ShapeTriangleBatch, _>(shape)
+        && (batch.alpha == 1.0 || (proxy.color_scale_bias.is_none() && proxy.color_matrix.is_none()))
+    {
+        let mut draw = flight_sdk::create_render_proxy_2d(state, &batch.node);
+        draw.transform_2d = proxy.transform_2d.clone();
+        draw.clip_depth = proxy.clip_depth;
+        draw.alpha = proxy.alpha * batch.alpha;
+        draw.blend_mode = proxy.blend_mode.clone();
+        draw.color_scale_bias = proxy.color_scale_bias.clone();
+        draw.color_matrix = proxy.color_matrix;
+        (GL_TRIANGLE_BATCH_RENDERER.submit)(state, &draw);
+        return;
+    }
     let Some(shader) = flight_sdk::get_entity_binding_as::<DisplayShader, _>(shape) else {
         drop(source);
         draw_gl_shape(state, proxy);
@@ -431,6 +450,7 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
     let mut fills = Vec::new();
     let mut active_fill = &[][..];
     let mut geometry = Vec::new();
+    let mut atlas_quads = Vec::new();
     let mut remaining = commands.as_slice();
     while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(length), payload @ ..] = remaining {
         let Some(args) = payload.get(..*length as usize) else { break };
@@ -441,37 +461,18 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
         } else {
             None
         };
-        if let Some(atlas) = quad
-            && let [sx, sy, width, height, a, b, c, d, tx, ty, ..] = atlas.as_slice()
-        {
+        if let Some(atlas) = quad.filter(|atlas| atlas.len() >= 10) {
             if geometry.len() > active_fill.len() {
                 append_shader_geometry(&mut fills, &geometry);
                 geometry.clear();
                 geometry.extend_from_slice(active_fill);
             }
-            if !matches!(fills.last(), Some(ShaderFill::Atlas(batch)) if batch.quad_slots.len() < 16384) {
-                fills.push(ShaderFill::Atlas(AtlasBatch {
-                    mesh: GlShapeMesh { vertices: Vec::new(), indices: Vec::new(), color: 0xffffffff, alpha: 1.0 },
-                    source_pixels: Vec::new(),
-                    quad_slots: Vec::new(),
-                }));
+            if atlas_quads.len() == 16384 {
+                append_shader_atlas(&mut fills, &mut atlas_quads);
             }
-            if let Some(ShaderFill::Atlas(batch)) = fills.last_mut() {
-                let vertex = (batch.mesh.vertices.len() / 2) as u16;
-                let (ax, ay, cx, cy) = (a * width, b * width, c * height, d * height);
-                // With no explicit translation, OpenFL uses the source origin for hardware quads.
-                batch.mesh.vertices.extend([
-                    *tx, *ty,
-                    tx + ax, ty + ay,
-                    tx + cx, ty + cy,
-                    tx + ax + cx, ty + ay + cy,
-                ].map(|point| point as f32));
-                batch.mesh.indices.extend([vertex, vertex + 1, vertex + 2, vertex + 2, vertex + 1, vertex + 3]);
-                let (left, top, right, bottom) = (*sx as f32, *sy as f32, (sx + width) as f32, (sy + height) as f32);
-                batch.source_pixels.extend([[left, top], [right, top], [left, bottom], [right, bottom]]);
-                batch.quad_slots.push(atlas.get(12).map_or(batch.quad_slots.len(), |slot| *slot as usize));
-            }
+            atlas_quads.push(atlas.as_slice());
         } else {
+            append_shader_atlas(&mut fills, &mut atlas_quads);
             match name.as_str() {
                 "beginFill" => active_fill = record,
                 "endFill" => active_fill = &[],
@@ -480,6 +481,7 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
             geometry.extend_from_slice(record);
         }
     }
+    append_shader_atlas(&mut fills, &mut atlas_quads);
     append_shader_geometry(&mut fills, &geometry);
     let strokes = get_shape_stroke_outline_regions(commands).unwrap_or_default();
     let meshes = Arc::new(ShapeShaderMeshes {
@@ -487,6 +489,50 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
     });
     *cached = Some(meshes.clone());
     meshes
+}
+
+fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
+    if quads.is_empty() { return; }
+    let atlas = create_texture_atlas();
+    let node = create_quad_batch();
+    let mut quad_slots = Vec::with_capacity(quads.len());
+    {
+        let mut batch = node.write().unwrap();
+        set_quad_batch_transform_type(&mut batch, QuadTransformType::Matrix3x2);
+        resize_quad_batch(&mut batch, quads.len());
+        let mut regions = atlas.write().unwrap();
+        for (index, quad) in quads.drain(..).enumerate() {
+            let &[x, y, width, height, a, b, c, d, tx, ty, ..] = quad else { unreachable!() };
+            let region = create_texture_atlas_region();
+            {
+                let mut region = region.write().unwrap();
+                region.id = index as i32;
+                region.x = x as f32;
+                region.y = y as f32;
+                region.width = width as f32;
+                region.height = height as f32;
+            }
+            regions.regions.push(region);
+            set_quad_batch_instance_matrix(&mut batch, index as i32, index as u16, a, b, c, d, tx, ty);
+            quad_slots.push(quad.get(12).map_or(index, |slot| *slot as usize));
+        }
+        batch.data.atlas = Some(atlas.clone());
+    }
+    let mut triangles = create_quad_batch_triangles();
+    expand_quad_batch_triangles(&mut triangles, &node.read().unwrap());
+    triangles.positions.truncate(triangles.vertex_count * 2);
+    // Keep the reference diagonal and read shader attributes in their original corner order.
+    let indices = (0..triangles.vertex_count / 4).flat_map(|quad| {
+        let vertex = (quad * 4) as u16;
+        [vertex, vertex + 1, vertex + 3, vertex + 3, vertex + 1, vertex + 2]
+    }).collect();
+    // Without a texture bound at expansion, the UVs still represent source pixels.
+    let source_pixels = triangles.uvs.chunks_exact(3).take(triangles.vertex_count).map(|uv| [uv[0], uv[1]]).collect();
+    fills.push(ShaderFill::Atlas(AtlasBatch {
+        mesh: GlShapeMesh { vertices: triangles.positions, indices, color: 0xffffffff, alpha: 1.0 },
+        source_pixels,
+        quad_slots,
+    }));
 }
 
 fn append_shader_geometry(fills: &mut Vec<ShaderFill>, commands: &[ShapeCommandToken]) {
@@ -584,7 +630,7 @@ fn bind_atlas_attributes(
     let stride = program.attributes.iter().map(|attribute| attribute.components).sum::<usize>() * 4;
     let mut data = Vec::with_capacity(atlas.source_pixels.len() * stride);
     for vertex in 0..atlas.source_pixels.len() {
-        let slot = atlas.quad_slots[vertex / 4] * 4 + vertex % 4;
+        let slot = atlas.quad_slots[vertex / 4] * 4 + [0, 1, 3, 2][vertex % 4];
         for attribute in &program.attributes {
             for component in 0..attribute.components {
                 let value = if attribute.name == "a_openflQuadSource" {

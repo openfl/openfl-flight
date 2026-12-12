@@ -115,8 +115,12 @@ class FlightDesktopGraphics
 		command(shape, "drawPath", [commands, data, (winding : String)]);
 
 	public static inline function appendShapeDrawTriangles(shape:DisplayNode, vertices:Array<Float>, indices:Array<Float>, uvt:Array<Float>,
-			culling:TriangleCulling):Void
-		command(shape, "drawTriangles", [vertices, indices, uvt, (culling : String)]);
+			culling:TriangleCulling, solid:Array<Float>):Void
+	{
+		final args:Array<Dynamic> = [vertices, indices, uvt, (culling : String)];
+		if (solid != null) args.push(solid);
+		command(shape, "drawTriangles", args);
+	}
 
 	public static inline function appendShapeLineStyle(shape:DisplayNode, thickness:Null<Float>, color:Float, alpha:Float, hinting:Bool, scale:LineScaleMode,
 			caps:CapsStyle, joints:JointStyle, miter:Float):Void

@@ -14,9 +14,54 @@ use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScal
     register_default_shape_bounds_commands};
 use flight_sdk::shape::contract::{append_shape_geometry_command, get_path_command_operand_count};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
+use flight_sdk::trianglebatch::{TriangleBatchCulling, create_triangle_batch, resize_triangle_batch};
 use serde_json::Value;
 
 use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, paint_shape_pixels};
+
+#[derive(Clone)]
+pub(crate) struct ShapeTriangleBatch {
+    pub node: NodeRef,
+    pub alpha: f32,
+}
+
+fn triangle_batch(tokens: &[ShapeCommandToken]) -> Option<ShapeTriangleBatch> {
+    let [positions, indices, ShapeCommandToken::Null, culling, solid] = tokens else { return None; };
+    let &[color, alpha] = solid.as_numbers()?.as_slice() else { return None; };
+    let positions = positions.as_numbers()?;
+    let vertex_count = positions.len() / 2;
+    let indices = indices.as_numbers();
+    let count = indices.map_or(vertex_count, Vec::len);
+    let mut faces = Vec::with_capacity(count);
+    for first in (0..count.saturating_sub(2)).step_by(3) {
+        let index = |slot| {
+            let value = indices.map_or(slot as f64, |indices| indices[slot]);
+            (value >= 0.0 && value < vertex_count as f64).then_some(value as usize)
+        };
+        let (Some(a), Some(b), Some(c)) = (index(first), index(first + 1), index(first + 2)) else { continue; };
+        let area = (positions[b * 2] - positions[a * 2]) * (positions[c * 2 + 1] - positions[a * 2 + 1])
+            - (positions[c * 2] - positions[a * 2]) * (positions[b * 2 + 1] - positions[a * 2 + 1]);
+        if area == 0.0 || !area.is_finite() { continue; }
+        faces.extend([a as u32, b as u32, c as u32]);
+    }
+    if faces.is_empty() { return None; }
+    let node = create_triangle_batch();
+    {
+        let mut batch = node.write().unwrap();
+        resize_triangle_batch(&mut batch, vertex_count, faces.len());
+        for (out, value) in batch.data.positions.iter_mut().zip(positions) {
+            *out = *value as f32;
+        }
+        batch.data.indices[..faces.len()].copy_from_slice(&faces);
+        batch.data.colors = Some(vec![color as u32; vertex_count]);
+        batch.data.culling = match culling.as_str() {
+            Some("negative") => TriangleBatchCulling::Negative,
+            Some("positive") => TriangleBatchCulling::Positive,
+            _ => TriangleBatchCulling::None,
+        };
+    }
+    Some(ShapeTriangleBatch { node, alpha: alpha as f32 })
+}
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_rasterize(
@@ -161,6 +206,10 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
             register_default_shape_bounds_commands(&state);
         } else if command == "clear" {
             clear_shape_commands(&shape);
+            let mut shape = shape.write().unwrap();
+            if flight_sdk::get_entity_binding_as::<ShapeTriangleBatch, _>(&*shape).is_some() {
+                flight_sdk::detach_entity_binding(&mut *shape);
+            }
         } else if command == "bitmapStrokeOrigin" {
             let [x, y] = arguments.as_slice() else { return false; };
             let Some((x, y)) = x.as_f64().zip(y.as_f64()) else { return false; };
@@ -191,8 +240,16 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
                 sampler.mipmaps = false;
                 Arc::new(RwLock::new(Texture::Texture2D(texture)))
             });
-            let Some(tokens) = arguments.iter().map(|value| token(value, texture.as_ref())).collect::<Option<Vec<_>>>() else { return false; };
+            let Some(mut tokens) = arguments.iter().map(|value| token(value, texture.as_ref())).collect::<Option<Vec<_>>>() else { return false; };
+            let batch = if command == "drawTriangles" && tokens.len() == 5 {
+                let batch = triangle_batch(&tokens);
+                tokens.pop();
+                batch
+            } else { None };
             let mut shape = shape.write().unwrap();
+            if let Some(batch) = batch {
+                flight_sdk::attach_entity_binding(&mut *shape, Box::new(batch));
+            }
             shape.data.commands.push(ShapeCommandToken::String(command.to_owned()));
             shape.data.commands.push(ShapeCommandToken::Number(tokens.len() as f64));
             shape.data.commands.extend(tokens);
@@ -246,6 +303,12 @@ pub unsafe extern "C" fn openfl_desktop_graphics_copy(out: *const crate::FlightN
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let source = source.node.read().unwrap();
         copy_shape_commands(&out, &*source);
+        let mut out = out.write().unwrap();
+        if let Some(batch) = flight_sdk::get_entity_binding_as::<ShapeTriangleBatch, _>(&*source) {
+            flight_sdk::attach_entity_binding(&mut *out, Box::new(batch.clone()));
+        } else if flight_sdk::get_entity_binding_as::<ShapeTriangleBatch, _>(&*out).is_some() {
+            flight_sdk::detach_entity_binding(&mut *out);
+        }
     })).is_ok();
 }
 
