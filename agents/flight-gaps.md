@@ -219,6 +219,13 @@ The classic HTML5 template registers its startup callback with
 `System.__registerEntryPoint`. `System.embed` looks up the callback and passes
 the resolved element, dimensions, and normalized background configuration.
 
+`FileWatcher` samples watched directory entries during the application's
+update event. Like the pinned hxcpp backend, it watches subdirectories even
+when `recursive` is false. Flight pairs moves using file identity and
+coalesces changes between updates, so writes that restore the original
+snapshot can go unreported. The guarded HashLink library crashes on its
+first directory addition because its watcher creation function returns null.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
