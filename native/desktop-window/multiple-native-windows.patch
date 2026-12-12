@@ -1,3 +1,5 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 03e2ed24..48c1aa34 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
 @@ -5,6 +5,7 @@
@@ -8,7 +10,7 @@
  use std::collections::{BTreeMap, BTreeSet};
  use std::ffi::{CString, c_void};
  use std::fmt;
-@@ -296,11 +297,9 @@
+@@ -301,12 +302,10 @@ struct ProviderState {
  }
 
  struct SdlNativeState {
@@ -16,11 +18,12 @@
      sdl: Option<Sdl>,
      video: Option<VideoSubsystem>,
      gamepad: Option<GamepadSubsystem>,
+     joystick: Option<JoystickSubsystem>,
 -    event_pump: Option<EventPump>,
      gamepads: BTreeMap<JoystickId, Gamepad>,
+     joysticks: BTreeMap<JoystickId, Joystick>,
      gamepad_ids: SdlGamepadIdMap,
-     cursor: Option<Cursor>,
-@@ -309,9 +308,21 @@
+@@ -316,9 +315,21 @@ struct SdlNativeState {
      window: Option<Window>,
  }
 
@@ -44,7 +47,7 @@
  pub struct SdlHost {
      created_thread: ThreadId,
      native: SdlNativeState,
-@@ -790,25 +801,8 @@
+@@ -829,25 +840,8 @@ fn create_shell_external_capability(state: &Arc<ProviderState>) -> HostShellExte
      };
  }
 
@@ -69,11 +72,11 @@
 -
 -fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailure> {
      let sdl = sdl3::init().map_err(|error| failure(SdlHostFailureKind::Sdl, error))?;
-     // The host handles window close requests itself. SDL's additional quit event for the last
-     // window would exit the host even when a window close listener vetoes the request.
-@@ -820,9 +814,6 @@
-     let gamepad = sdl
-         .gamepad()
+     // Disable SDL's automatic last-window Quit so a close request reaches the veto once.
+     // An explicit Quit is still routed through the upstream close-request handler.
+@@ -867,9 +861,6 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
+     let joystick = sdl
+         .joystick()
          .map_err(|error| failure(SdlHostFailureKind::Gamepad, error))?;
 -    let event_pump = sdl
 -        .event_pump()
@@ -81,7 +84,7 @@
      if options.render_backend == SdlHostRenderBackend::Gl {
          configure_gl_attributes(&video, options.gl_context_options.as_ref(), true);
      }
-@@ -982,12 +973,19 @@
+@@ -1030,13 +1021,20 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
          provider,
          handle: source_handle,
      }));
@@ -99,11 +102,12 @@
          sdl: Some(sdl),
          video: Some(video),
          gamepad: Some(gamepad),
+         joystick: Some(joystick),
 -        event_pump: Some(event_pump),
          gamepads: BTreeMap::new(),
+         joysticks: BTreeMap::new(),
          gamepad_ids: create_sdl_gamepad_id_map(),
-         cursor: None,
-@@ -1371,6 +1369,12 @@
+@@ -1423,6 +1421,12 @@ fn create_window_capabilities(state: &Arc<ProviderState>) -> HostWindowCapabilit
  }
 
  impl SdlHost {
@@ -116,7 +120,7 @@
      /// Observes the native mouse cursor entering or leaving this window.
      pub fn on_cursor_crossing(&self, callback: Arc<dyn Fn(bool) + Send + Sync>) -> AppUnsubscribe {
          let (listener, release) = active_listener(callback);
-@@ -1860,18 +1864,23 @@
+@@ -1917,18 +1921,23 @@ pub fn pump_sdl_host(host: &mut SdlHost) -> Result<SdlPumpStatus, SdlHostFailure
          ));
      }
      host.drain_commands();
@@ -152,9 +156,9 @@
      for event in events {
          host.dispatch_event(event)?;
      }
-@@ -2264,21 +2273,27 @@
-         }
+@@ -2323,22 +2332,28 @@ impl SdlNativeState {
          self.gamepads.clear();
+         self.joysticks.clear();
          self.cursor.take();
 -        self.event_pump.take();
          if let (Some(video), Some(window)) = (&self.video, &self.window) {
@@ -175,6 +179,7 @@
 +            });
 +        }
          self.window.take();
+         self.joystick.take();
          self.gamepad.take();
          self.video.take();
          self.sdl.take();
@@ -185,6 +190,8 @@
      }
  }
 
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index fa50341b..a3e731a0 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
 @@ -6,7 +6,7 @@
@@ -196,7 +203,7 @@
  use std::fmt;
  use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
  use std::sync::{Arc, Mutex, RwLock, Weak};
-@@ -184,33 +184,33 @@
+@@ -185,33 +185,33 @@ struct ProviderState {
 
  struct WinitApplication {
      state: Arc<ProviderState>,
@@ -245,7 +252,7 @@
      application: WinitApplication,
      window_capabilities: HostWindowCapabilities,
      app_locale_capability: HostAppLocaleCapability,
-@@ -258,9 +258,6 @@
+@@ -259,9 +259,6 @@ enum InputAttachmentKind {
      Wheel,
  }
 
@@ -255,7 +262,7 @@
  fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapability {
      let request_state = state.clone();
      let cancel_state = state.clone();
-@@ -858,9 +855,6 @@
+@@ -863,9 +860,6 @@ fn create_element_fullscreen_capability(
 
  /// Creates one native window and wgpu surface/device pair on the thread's event loop.
  pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitHostFailure> {
@@ -265,7 +272,7 @@
      let attributes: WindowAttributes = Window::default_attributes()
          .with_title(options.title.clone())
          .with_inner_size(LogicalSize::new(
-@@ -868,12 +862,17 @@
+@@ -873,12 +867,17 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
              options.height.max(1.0),
          ))
          .with_visible(options.visible);
@@ -289,7 +296,7 @@
      let provider: ProviderRef = Arc::new(ProviderIdentity);
      // The source and native-window handles carry an identity token, never the window itself, so a
      // retained handle cannot keep the native window alive past destroy.
-@@ -944,11 +943,12 @@
+@@ -949,11 +948,12 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
          handle: source_handle,
      }));
 
@@ -304,7 +311,7 @@
              frame_fired: false,
          },
          window_capabilities,
-@@ -1139,6 +1139,14 @@
+@@ -1159,6 +1159,14 @@ pub fn get_winit_host_native_window(host: &WinitHost) -> &NativeWindowHandle {
  }
 
  impl WinitHost {
@@ -319,7 +326,7 @@
      /// Reports whether this host window is currently fullscreen.
      pub fn is_fullscreen(&self) -> bool {
          if require_creator_thread(self).is_err() {
-@@ -1334,13 +1342,32 @@
+@@ -1354,13 +1362,32 @@ fn monitor_to_screen(
  /// Pumps pending OS events without taking ownership of the consumer's loop.
  pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHostFailure> {
      require_creator_thread(host)?;
@@ -355,7 +362,7 @@
      }
      return Ok(match status {
          PumpStatus::Continue => {
-@@ -1364,22 +1391,25 @@
+@@ -1384,22 +1411,25 @@ fn require_creator_thread(host: &WinitHost) -> Result<(), WinitHostFailure> {
      return Ok(());
  }
 
@@ -393,7 +400,7 @@
  }
 
  fn screens(state: &ProviderState) -> Vec<ScreenInfo> {
-@@ -1735,7 +1765,7 @@
+@@ -1756,7 +1786,7 @@ impl ProviderState {
  }
 
  impl WinitApplication {
@@ -402,7 +409,7 @@
          let listeners = self.state.close_listeners.lock().unwrap().clone();
          let vetoed = listeners
              .iter()
-@@ -1749,10 +1779,6 @@
+@@ -1770,10 +1800,6 @@ impl WinitApplication {
                  (listener.close)();
              }
          }
@@ -413,7 +420,7 @@
      }
 
      fn dispatch_keyboard(&self, event: winit::event::KeyEvent) {
-@@ -1871,83 +1897,29 @@
+@@ -1892,83 +1918,29 @@ impl WinitApplication {
          }
      }
 
@@ -431,9 +438,9 @@
 -                event_loop.exit();
 -            }
 -        }
--    }
+     }
 -}
--
+
 -impl ApplicationHandler for WinitApplication {
 -    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
 -        if self.run_frame.is_some()
@@ -441,8 +448,8 @@
 -        {
 -            window.request_redraw();
 -        }
-     }
-
+-    }
+-
 -    fn device_event(
 -        &mut self,
 -        _event_loop: &ActiveEventLoop,
@@ -512,7 +519,7 @@
              WindowEvent::Focused(focused) => self.state.set_lifecycle(if focused {
                  AppLifecycleState::Active
              } else {
-@@ -1999,7 +1971,7 @@
+@@ -2022,7 +1994,7 @@ impl ApplicationHandler for WinitApplication {
                      self.dispatch_resize(window.inner_size());
                  }
              }
@@ -521,7 +528,7 @@
              _ => {}
          }
      }
-@@ -2019,39 +1991,64 @@
+@@ -2042,39 +2014,64 @@ impl WinitApplication {
      }
  }
 

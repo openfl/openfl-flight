@@ -1,14 +1,16 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 36df6691..8b109b47 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -70,6 +70,7 @@
- use sdl3::joystick::JoystickId;
+@@ -71,6 +71,7 @@ use sdl3::gamepad::Gamepad;
+ use sdl3::joystick::{Joystick, JoystickId};
  use sdl3::keyboard::Mod;
  use sdl3::mouse::{Cursor, MouseButton, MouseState};
 +use sdl3::sys::touch::{SDL_MOUSE_TOUCHID, SDL_TOUCH_MOUSEID};
  use sdl3::video::{Display, GLContext, GLProfile, SwapInterval, Window, WindowPos};
- use sdl3::{EventPump, GamepadSubsystem, Sdl, VideoSubsystem};
+ use sdl3::{EventPump, GamepadSubsystem, JoystickSubsystem, Sdl, VideoSubsystem};
 
-@@ -2542,6 +2543,7 @@
+@@ -2634,6 +2635,7 @@ impl SdlHost {
              Event::MouseMotion {
                  timestamp,
                  window_id,
@@ -16,7 +18,7 @@
                  mousestate,
                  x,
                  y,
-@@ -2549,27 +2551,29 @@
+@@ -2641,27 +2643,29 @@ impl SdlHost {
                  yrel,
                  ..
              } if self.is_our_window(window_id) => {
@@ -49,7 +51,7 @@
              }
              Event::MouseWheel {
                  timestamp,
-@@ -2597,6 +2601,7 @@
+@@ -2689,6 +2693,7 @@ impl SdlHost {
              }
              Event::FingerDown {
                  timestamp,
@@ -57,7 +59,7 @@
                  finger_id,
                  x,
                  y,
-@@ -2605,7 +2610,7 @@
+@@ -2697,7 +2702,7 @@ impl SdlHost {
                  pressure,
                  window_id,
                  ..
@@ -66,7 +68,7 @@
                  self.dispatch_touch(
                      timestamp,
                      finger_id,
-@@ -2619,6 +2624,7 @@
+@@ -2711,6 +2716,7 @@ impl SdlHost {
              }
              Event::FingerMotion {
                  timestamp,
@@ -74,7 +76,7 @@
                  finger_id,
                  x,
                  y,
-@@ -2627,7 +2633,7 @@
+@@ -2719,7 +2725,7 @@ impl SdlHost {
                  pressure,
                  window_id,
                  ..
@@ -83,7 +85,7 @@
                  self.dispatch_touch(
                      timestamp,
                      finger_id,
-@@ -2641,6 +2647,7 @@
+@@ -2733,6 +2739,7 @@ impl SdlHost {
              }
              Event::FingerUp {
                  timestamp,
@@ -91,7 +93,7 @@
                  finger_id,
                  x,
                  y,
-@@ -2649,11 +2656,12 @@
+@@ -2741,11 +2748,12 @@ impl SdlHost {
                  pressure,
                  window_id,
                  ..
@@ -105,7 +107,7 @@
                  finger_id,
                  x,
                  y,
-@@ -2662,7 +2670,7 @@
+@@ -2754,7 +2762,7 @@ impl SdlHost {
                  pressure,
                  window_id,
                  ..
@@ -114,7 +116,7 @@
                  self.dispatch_touch(
                      timestamp,
                      finger_id,
-@@ -2771,6 +2779,7 @@
+@@ -2922,6 +2930,7 @@ impl SdlHost {
          x: f32,
          y: f32,
          pressed: bool,
@@ -122,7 +124,7 @@
      ) {
          let button = translate_sdl_mouse_button(mouse_button);
          let buttons = if pressed {
-@@ -2795,6 +2804,7 @@
+@@ -2946,6 +2955,7 @@ impl SdlHost {
              timestamp,
          );
          data.button = button.button;
@@ -130,7 +132,7 @@
          data.pressure = if pressed { 0.5 } else { 0.0 };
          for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
              if pressed {
-@@ -2805,6 +2815,7 @@
+@@ -2956,6 +2966,7 @@ impl SdlHost {
          }
      }
 
@@ -138,7 +140,7 @@
      fn dispatch_mouse_motion(
          &self,
          timestamp: u64,
-@@ -2813,11 +2824,12 @@
+@@ -2964,11 +2975,12 @@ impl SdlHost {
          y: f32,
          x_relative: f32,
          y_relative: f32,
@@ -152,7 +154,7 @@
              x,
              y,
              x_relative,
-@@ -2826,6 +2838,7 @@
+@@ -2977,6 +2989,7 @@ impl SdlHost {
              *self.state.modifiers.lock().unwrap(),
              timestamp,
          );

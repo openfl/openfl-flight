@@ -1,6 +1,8 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 82aefe2d..32b32bd5 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -296,6 +296,7 @@
+@@ -301,6 +301,7 @@ struct ProviderState {
      cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      text_edit_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str, i32, i32) + Send + Sync>>>>,
      file_drop_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str) + Send + Sync>>>>,
@@ -8,7 +10,7 @@
      move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
      resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
      // The one app window attached to the host's own native window, and who owns that window.
-@@ -943,6 +944,7 @@
+@@ -990,6 +991,7 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
          cursor_crossing_listeners: Mutex::new(Vec::new()),
          text_edit_listeners: Mutex::new(Vec::new()),
          file_drop_listeners: Mutex::new(Vec::new()),
@@ -16,7 +18,7 @@
          move_listeners: Mutex::new(Vec::new()),
          resize_listeners: Mutex::new(Vec::new()),
          attachment: Mutex::new(None),
-@@ -1419,6 +1421,17 @@
+@@ -1471,6 +1473,17 @@ impl SdlHost {
      }
  }
 
@@ -34,7 +36,7 @@
  fn active_listener<T: ?Sized + Send + Sync + 'static>(
      callback: Arc<T>,
  ) -> (Arc<Listener<T>>, AppUnsubscribe) {
-@@ -2126,6 +2139,15 @@
+@@ -2184,6 +2197,15 @@ impl SdlWgpuCanvasContext {
  }
 
  impl ProviderState {
@@ -50,7 +52,7 @@
      fn configure_wgpu_alpha_mode(&self, alpha_mode: GpuCanvasAlphaMode) -> bool {
          if !self.is_alive_on_creator_thread() {
              return false;
-@@ -2532,6 +2554,11 @@
+@@ -2620,6 +2642,11 @@ impl SdlHost {
      }
 
      fn dispatch_event(&mut self, event: Event) -> Result<(), SdlHostFailure> {
@@ -60,9 +62,9 @@
 +            _ => {}
 +        }
          match event {
-             Event::Quit { .. } | Event::AppTerminating { .. } => {
-                 self.state.alive.store(false, Ordering::Release);
-@@ -2997,6 +3024,20 @@
+             // SDL reports the platform request to close its last window as Quit rather than a
+             // window-scoped CloseRequested on some backends. It is still a request and must honor
+@@ -3148,6 +3175,20 @@ impl SdlHost {
      }
 
      fn dispatch_window_event(&mut self, event: WindowEvent) {
@@ -83,9 +85,11 @@
          match event {
              WindowEvent::CloseRequested => self.dispatch_close_request(),
              WindowEvent::MouseEnter | WindowEvent::MouseLeave => {
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index 374b5663..27fafae4 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -192,6 +192,7 @@
+@@ -193,6 +193,7 @@ struct ProviderState {
      start: Instant,
      alive: AtomicBool,
      ime_allowed: AtomicBool,
@@ -93,7 +97,7 @@
      lifecycle: AtomicU32,
      exit_code: AtomicI32,
      physical_width: AtomicU32,
-@@ -210,6 +211,7 @@
+@@ -211,6 +212,7 @@ struct ProviderState {
      cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      text_edit_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str, i32, i32) + Send + Sync>>>>,
      file_drop_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str) + Send + Sync>>>>,
@@ -101,7 +105,7 @@
      move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
      resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
  }
-@@ -927,6 +929,7 @@
+@@ -931,6 +933,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
              start: Instant::now(),
              alive: AtomicBool::new(true),
              ime_allowed: AtomicBool::new(false),
@@ -109,7 +113,7 @@
              lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
              exit_code: AtomicI32::new(0),
              physical_width: AtomicU32::new(size.width),
-@@ -945,6 +948,7 @@
+@@ -949,6 +952,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
              cursor_crossing_listeners: Mutex::new(Vec::new()),
              text_edit_listeners: Mutex::new(Vec::new()),
              file_drop_listeners: Mutex::new(Vec::new()),
@@ -117,7 +121,7 @@
              move_listeners: Mutex::new(Vec::new()),
              resize_listeners: Mutex::new(Vec::new()),
          };
-@@ -1068,6 +1072,23 @@
+@@ -1087,6 +1091,23 @@ impl WinitHost {
      }
  }
 
@@ -141,7 +145,7 @@
  fn active_listener<T: ?Sized + Send + Sync + 'static>(
      callback: Arc<T>,
  ) -> (Arc<Listener<T>>, AppUnsubscribe) {
-@@ -1431,7 +1452,15 @@
+@@ -1450,7 +1471,15 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
          match event {
              QueuedEvent::Window(event) => host.application.dispatch_window_event(event),
              QueuedEvent::RelativeMotion(delta) => host.application.dispatch_relative_motion(delta),
@@ -158,7 +162,7 @@
          }
      }
      if !host.application.frame_fired && host.application.state.alive.load(Ordering::Acquire) {
-@@ -1622,6 +1651,21 @@
+@@ -1641,6 +1670,21 @@ impl WinitCanvasContext {
  }
 
  impl ProviderState {
@@ -180,7 +184,7 @@
      fn configure_surface(&self, canvas: &WgpuCanvasConfiguration) -> bool {
          let Some(surface) = self.surface() else {
              return false;
-@@ -1989,11 +2033,14 @@
+@@ -2008,11 +2052,14 @@ impl WinitApplication {
      fn dispatch_window_event(&mut self, event: WindowEvent) {
          match event {
              WindowEvent::CloseRequested => self.dispatch_close_request(),
@@ -197,6 +201,6 @@
 +                    AppLifecycleState::Inactive
 +                });
 +            }
-             WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
-                 // A held key restored on focus must not produce a second committed character.
-                 // Synthetic releases still resynchronize the app when it loses focus.
+             WindowEvent::KeyboardInput {
+                 event,
+                 is_synthetic,

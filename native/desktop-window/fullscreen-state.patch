@@ -1,22 +1,26 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 0d4626b8..1c539ed3 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -2289,6 +2289,13 @@
+@@ -2349,6 +2349,13 @@ impl SdlHost {
          );
      }
 
 +    /// Reports whether this host window is currently fullscreen.
 +    pub fn is_fullscreen(&self) -> bool {
-+        return self.native.window.as_ref().is_some_and(|window| {
++        self.native.window.as_ref().is_some_and(|window| {
 +            !matches!(window.fullscreen_state(), sdl3::video::FullscreenType::Off)
-+        });
++        })
 +    }
 +
      fn apply_command(&mut self, command: SdlWindowCommand) {
          match command {
-             SdlWindowCommand::ReconfigureWgpu(width, height) => {
+             SdlWindowCommand::GamepadRumble(gamepad, options) => {
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index e8843457..a00e6458 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -1102,6 +1102,16 @@
+@@ -1107,6 +1107,16 @@ pub fn get_winit_host_native_window(host: &WinitHost) -> &NativeWindowHandle {
      return &host.native_window;
  }
 

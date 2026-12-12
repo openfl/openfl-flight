@@ -26,7 +26,6 @@ export const nativeManifestPatches = [
   ['native/desktop-filters/inherited-appearance.patch', 'patches/flight/openfl-desktop-inherited-appearance.patch'],
   ['native/desktop-filters/blend-group-factors.patch', 'patches/flight/openfl-desktop-blend-group-factors.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
-  ['native/desktop-keyboard/winit-focus-keys.patch', 'patches/flight/openfl-winit-focus-keys.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text/letter-spacing.patch', 'patches/flight/openfl-text-letter-spacing.patch'],
   ['native/desktop-text/system-font-style.patch', 'patches/flight/openfl-system-font-style.patch'],

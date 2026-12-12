@@ -1,30 +1,32 @@
 diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-sdl/src/native_gamepad.rs
+index 2ccbbbbb..f3ffddf8 100644
 --- a/crates/flight-host-sdl/src/native_gamepad.rs
 +++ b/crates/flight-host-sdl/src/native_gamepad.rs
-@@ -5,15 +5,20 @@
+@@ -5,15 +5,21 @@
  // flight-lint: allow-file(contract-vocabulary, f64, hidden-state) SDL is a private native input implementation detail, while Flight input records carry f64 timestamps
 
  use std::collections::BTreeMap;
 +use std::sync::{Arc, Mutex};
 
  use flight_input::{
-     GamepadAxisKind, GamepadButtonKind, GamepadMapping, InputGamepadAxisData,
+     GamepadAxisKind, GamepadButtonKind, GamepadMapping, GamepadRumbleOptions, InputGamepadAxisData,
      InputGamepadButtonData, InputGamepadConnectData,
  };
 -use sdl3::event::Event;
 +use sdl3::event::{Event, EventWatch};
  use sdl3::gamepad::{Axis, Button, Gamepad};
- use sdl3::joystick::JoystickId;
--use sdl3::{EventPump, GamepadSubsystem, Sdl};
+ use sdl3::joystick::{Joystick, JoystickId};
+-use sdl3::{EventPump, GamepadSubsystem, JoystickSubsystem, Sdl};
 +use sdl3::sys::events::{
-+    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED, SDL_FlushEvents,
++    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED,
++    SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_JOYSTICK_UPDATE_COMPLETE, SDL_FlushEvents,
 +    SDL_PumpEvents,
 +};
-+use sdl3::{EventSubsystem, GamepadSubsystem, Sdl};
++use sdl3::{EventSubsystem, GamepadSubsystem, JoystickSubsystem, Sdl};
 
  const TRIGGER_PRESS_THRESHOLD: f32 = 0.5;
 
-@@ -33,11 +38,15 @@
+@@ -33,12 +39,16 @@ struct GamepadIds {
      by_sdl: BTreeMap<JoystickId, i32>,
  }
 
@@ -35,16 +37,17 @@ diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-s
  pub(crate) struct NativeGamepadBackend {
 +    _watch: GamepadEventWatch,
 +    _events: EventSubsystem,
-     subsystem: GamepadSubsystem,
--    event_pump: EventPump,
 +    pending: Arc<Mutex<Vec<Event>>>,
+     subsystem: GamepadSubsystem,
+     joystick_subsystem: JoystickSubsystem,
+-    event_pump: EventPump,
      gamepads: BTreeMap<JoystickId, Gamepad>,
+     joysticks: BTreeMap<JoystickId, Joystick>,
      ids: GamepadIds,
-     connected: BTreeMap<i32, InputGamepadConnectData>,
-@@ -47,10 +56,28 @@
- impl NativeGamepadBackend {
-     pub(crate) fn new(sdl: &Sdl) -> Result<Self, String> {
-         let subsystem = sdl.gamepad().map_err(|error| error.to_string())?;
+@@ -55,11 +65,34 @@ impl NativeGamepadBackend {
+                 .map_err(|error| error.to_string())?;
+         }
+         let joystick_subsystem = sdl.joystick().map_err(|error| error.to_string())?;
 -        let event_pump = sdl.event_pump().map_err(|error| error.to_string())?;
 +        let events = sdl.event().map_err(|error| error.to_string())?;
 +        let pending = Arc::new(Mutex::new(Vec::new()));
@@ -57,6 +60,11 @@ diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-s
 +                    | Event::GamepadAxisMotion { .. }
 +                    | Event::GamepadButtonDown { .. }
 +                    | Event::GamepadButtonUp { .. }
++                    | Event::JoyDeviceAdded { .. }
++                    | Event::JoyDeviceRemoved { .. }
++                    | Event::JoyAxisMotion { .. }
++                    | Event::JoyButtonDown { .. }
++                    | Event::JoyButtonUp { .. }
 +            ) && let Ok(mut pending) = observed.lock()
 +            {
 +                pending.push(event);
@@ -65,32 +73,36 @@ diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-s
 +        let watch = events.add_event_watch(observe);
          let mut backend = Self {
              subsystem,
+             joystick_subsystem,
 -            event_pump,
 +            _watch: watch,
 +            _events: events,
 +            pending,
              gamepads: BTreeMap::new(),
+             joysticks: BTreeMap::new(),
              ids: GamepadIds::default(),
-             connected: BTreeMap::new(),
-@@ -71,7 +98,25 @@
+@@ -81,7 +114,28 @@ impl NativeGamepadBackend {
      }
 
      pub(crate) fn poll(&mut self) -> Result<Vec<NativeGamepadEvent>, String> {
 -        let native_events: Vec<Event> = self.event_pump.poll_iter().collect();
-+        // The window owns the singleton SDL event pump when it exists. SDL's
-+        // event watch observes gamepad events without removing them from that queue.
-+        // SAFETY: The service owner only calls this on its SDL creator thread.
++        // The window owns SDL's event pump when it exists. The watch observes
++        // joystick and gamepad events without removing events from that queue.
++        // SAFETY: The SDL service owner polls on its creator thread.
 +        unsafe { SDL_PumpEvents() };
 +        if !crate::sdl_host::has_window_event_pump() {
-+            // In windowless mode the watch receives these events and no SDL
-+            // window drains the native queue.
-+            // SAFETY: This touches only the gamepad range of SDL's event queue.
++            // Without a window to drain the queue, remove only controller events.
++            // The watch already retained the input that this poll translates.
 +            unsafe {
++                SDL_FlushEvents(
++                    SDL_EVENT_JOYSTICK_AXIS_MOTION.into(),
++                    SDL_EVENT_JOYSTICK_UPDATE_COMPLETE.into(),
++                );
 +                SDL_FlushEvents(
 +                    SDL_EVENT_GAMEPAD_AXIS_MOTION.into(),
 +                    SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED.into(),
-+                )
-+            };
++                );
++            }
 +        }
 +        let native_events = {
 +            let mut pending = self.pending.lock().map_err(|error| error.to_string())?;
