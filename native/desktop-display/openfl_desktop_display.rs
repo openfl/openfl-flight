@@ -188,18 +188,18 @@ struct TemporaryVideo;
 
 impl Drop for TemporaryVideo {
     fn drop(&mut self) {
-        openfl_desktop_display_release_video();
+        unsafe { SDL_QuitSubSystem(SDL_INIT_VIDEO) };
     }
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_desktop_display_retain_video() -> bool {
-    unsafe { SDL_InitSubSystem(SDL_INIT_VIDEO) }
+    flight_host_sdl::retain_screen_timeout_video()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_desktop_display_release_video() {
-    unsafe { SDL_QuitSubSystem(SDL_INIT_VIDEO) };
+    flight_host_sdl::release_screen_timeout_video();
 }
 
 #[unsafe(no_mangle)]
@@ -222,7 +222,7 @@ fn with_sdl_video<T>(read: impl FnOnce() -> T) -> Option<T> {
     if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } != 0 {
         return Some(read());
     }
-    if !openfl_desktop_display_retain_video() {
+    if !unsafe { SDL_InitSubSystem(SDL_INIT_VIDEO) } {
         return None;
     }
     let _video = TemporaryVideo;

@@ -1,0 +1,27 @@
+--- a/crates/flight-host-sdl/src/lib.rs
++++ b/crates/flight-host-sdl/src/lib.rs
+@@ -92,3 +92,24 @@
+ pub use contract::pump_sdl_host;
+ pub use contract::request_sdl_host_exit;
+ pub use contract::run_sdl_host;
++
++thread_local! {
++    static SCREEN_TIMEOUT_VIDEO: std::cell::RefCell<Vec<sdl3::VideoSubsystem>> = const {
++        std::cell::RefCell::new(Vec::new())
++    };
++}
++
++// Keep the Rust SDL context alive along with video. The last SdlDrop shuts
++// down SDL even if a client retained the subsystem through the raw C API.
++#[doc(hidden)]
++pub fn retain_screen_timeout_video() -> bool {
++    let Some(video) = sdl3::init().ok().and_then(|sdl| sdl.video().ok()) else { return false };
++    SCREEN_TIMEOUT_VIDEO.with(|subsystems| subsystems.borrow_mut().push(video));
++    true
++}
++
++#[doc(hidden)]
++pub fn release_screen_timeout_video() {
++    let video = SCREEN_TIMEOUT_VIDEO.with(|subsystems| subsystems.borrow_mut().pop());
++    drop(video);
++}

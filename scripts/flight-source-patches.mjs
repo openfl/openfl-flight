@@ -61,6 +61,7 @@ export const nativeOverlayPatches = [
   'native/desktop-window/drop-files.patch',
   'native/desktop-window/window-notifications.patch',
   'native/desktop-display/window-modes.patch',
+  'native/desktop-display/video-subsystem-lease.patch',
   'native/desktop-window/winit-relative-mouse.patch',
   'native/desktop-window/winit-x11-notices.patch',
   'native/desktop-window/winit-presented-readback.patch',
