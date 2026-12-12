@@ -224,10 +224,10 @@ differ.
 - [x] `getRect` delegates to `getBounds`, matching OpenFL 9.5.2's current source
   implementation even though the API documentation distinguishes stroke
   handling.
-- [ ] **Owner builder.** Bounds coverage is incomplete for masks, zero-axis scales, empty/line-only
-  children, `scrollRect`, filters' render bounds, TextField, and disposed bitmaps. Current
-  `Rectangle.isEmpty` union gating can also discard degenerate geometry that the 9.5.2 `__expand`
-  path retains.
+- [x] The [advanced display fixture](../test/fixtures/display/advanced.json)
+  compares masks, zero-axis scale, empty and line-only children, `scrollRect`,
+  filter bounds, a rotated TextField and disposed Bitmaps. A disposed Bitmap
+  keeps its transformed origin as a zero-area point in logical bounds.
 - [x] `Transform.colorTransform` is clone-on-read and copy-on-write, and setting
   its alpha multiplier updates `DisplayObject.alpha` as the current harness
   expects.

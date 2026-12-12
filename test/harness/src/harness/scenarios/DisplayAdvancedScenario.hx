@@ -2,6 +2,7 @@ package harness.scenarios;
 
 import openfl.Lib;
 import openfl.Vector;
+import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.BitmapDataChannel;
 import openfl.display.BlendMode;
@@ -21,6 +22,7 @@ import openfl.filters.DropShadowFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+import openfl.text.TextField;
 import openfl.ui.Mouse;
 
 @:access(openfl.display.DisplayObject)
@@ -201,7 +203,57 @@ class DisplayAdvancedScenario
 			filterUnion: rect(privateBounds(multipleFilters, "filter")),
 			emptyFiltered: rect(privateBounds(emptyFiltered, "filter")),
 			childAndParentFilters: rect(privateBounds(layered, "filter")),
-			scrollRectRenderUnion: rect(prefilled)
+			scrollRectRenderUnion: rect(prefilled),
+			edges: testBoundsEdges()
+		};
+	}
+
+	private static function testBoundsEdges():Dynamic
+	{
+		final group = new Sprite();
+		final box = filledSprite(10, 8);
+		box.x = 17;
+		box.y = 19;
+		group.addChild(box);
+
+		final empty = new Sprite();
+		empty.x = 65;
+		empty.y = -12;
+		group.addChild(empty);
+		final emptyChild = rect(group.getBounds(group));
+
+		final line = new Sprite();
+		line.x = 43;
+		line.y = 34;
+		line.graphics.lineStyle(0, 0);
+		line.graphics.moveTo(0, 0);
+		line.graphics.lineTo(15, 0);
+		group.addChild(line);
+		final lineChild = rect(group.getBounds(group));
+
+		final field = new TextField();
+		field.width = 21;
+		field.height = 12;
+		field.x = 70;
+		field.y = -3;
+		field.rotation = 90;
+		group.addChild(field);
+		final textBounds = rect(field.getBounds(group));
+
+		final data = new BitmapData(12, 6);
+		final bitmap = new Bitmap(data);
+		bitmap.x = 85;
+		bitmap.y = 48;
+		group.addChild(bitmap);
+		final bitmapBounds = rect(bitmap.getBounds(group));
+		data.dispose();
+		return {
+			emptyChild: emptyChild,
+			lineChild: lineChild,
+			textBounds: textBounds,
+			bitmapBounds: bitmapBounds,
+			disposedBitmap: rect(bitmap.getBounds(group)),
+			disposedBitmapInGroup: rect(group.getBounds(group))
 		};
 	}
 

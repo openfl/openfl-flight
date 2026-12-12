@@ -48,6 +48,44 @@
       "height": 10,
       "width": 30
     },
+    "edges": {
+      "disposedBitmap": {
+        "x": 85,
+        "y": 48,
+        "height": 0,
+        "width": 0
+      },
+      "lineChild": {
+        "x": 17,
+        "y": 19,
+        "height": 15,
+        "width": 41
+      },
+      "bitmapBounds": {
+        "x": 85,
+        "y": 48,
+        "height": 6,
+        "width": 12
+      },
+      "textBounds": {
+        "x": 58,
+        "y": -3,
+        "height": 21,
+        "width": 12.000000000000002
+      },
+      "emptyChild": {
+        "x": 17,
+        "y": 19,
+        "height": 8,
+        "width": 10
+      },
+      "disposedBitmapInGroup": {
+        "x": 17,
+        "y": -3,
+        "height": 51,
+        "width": 68
+      }
+    },
     "filterUnion": {
       "x": -26,
       "y": -20,

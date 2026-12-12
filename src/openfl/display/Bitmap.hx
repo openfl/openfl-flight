@@ -190,8 +190,13 @@ class Bitmap extends DisplayObject
 
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
 	{
-		super.__getBounds(rect, matrix);
+		final width = __bitmapData == null ? 0 : __bitmapData.width;
+		final height = __bitmapData == null ? 0 : __bitmapData.height;
+		final bounds = DisplayObject.__transformRectangle(new Rectangle(0, 0, width, height), matrix);
+		@:privateAccess rect.__expand(bounds.x, bounds.y, bounds.width, bounds.height);
 	}
+
+	@:noCompletion private override function __hasBoundsContent():Bool return true;
 
 	@:noCompletion private override function __hitTest(x:Float, y:Float, shapeFlag:Bool):Bool
 	{

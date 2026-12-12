@@ -614,27 +614,15 @@ class DisplayObjectContainer extends InteractiveObject
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
 	{
 		super.__getBounds(rect, matrix);
-		var hasBounds = !rect.isEmpty();
 		for (child in __children)
 		{
 			if (child.__scaleX == 0 && child.__scaleY == 0) continue;
+			if (!child.__hasBoundsContent()) continue;
 			var childMatrix = child.__transform.clone();
 			childMatrix.concat(matrix);
 			var childRect = new Rectangle();
 			child.__getBounds(childRect, childMatrix);
-			if (child.__hasBoundsContent())
-			{
-				if (hasBounds)
-				{
-					var minX = Math.min(rect.x, childRect.x);
-					var minY = Math.min(rect.y, childRect.y);
-					var maxX = Math.max(rect.right, childRect.right);
-					var maxY = Math.max(rect.bottom, childRect.bottom);
-					rect.setTo(minX, minY, maxX - minX, maxY - minY);
-				}
-				else rect.copyFrom(childRect);
-				hasBounds = true;
-			}
+			@:privateAccess rect.__expand(childRect.x, childRect.y, childRect.width, childRect.height);
 		}
 	}
 
@@ -680,7 +668,10 @@ class DisplayObjectContainer extends InteractiveObject
 	@:noCompletion private override function __hasBoundsContent():Bool
 	{
 		if (super.__hasBoundsContent()) return true;
-		for (child in __children) if (child.__hasBoundsContent()) return true;
+		for (child in __children)
+		{
+			if ((child.__scaleX != 0 || child.__scaleY != 0) && child.__hasBoundsContent()) return true;
+		}
 		return false;
 	}
 
