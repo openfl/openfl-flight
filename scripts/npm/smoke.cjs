@@ -629,7 +629,8 @@ async function testEsmIdentity() {
   assert.equal(bytesModule.default, esm.ByteArray);
 }
 
-Promise.all([testFileLoading(), testEsmIdentity(), testImageDecodingPolicy(), testUtilityTimers(openfl)]).then(() => {
+// Give the loopback requests their own event-loop turns before importing modules and testing compression.
+testFileLoading().then(() => Promise.all([testEsmIdentity(), testImageDecodingPolicy(), testUtilityTimers(openfl)])).then(() => {
   console.log('PASS npm module identity, global bundle, events, subclassing, ByteArray and asset manifests');
 }, error => {
   console.error(error);
