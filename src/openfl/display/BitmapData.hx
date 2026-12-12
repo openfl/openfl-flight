@@ -119,6 +119,7 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __renderTransform:Matrix;
 	@:noCompletion private var __scrollRect:Rectangle;
 	@:noCompletion private var __texture:TextureBase;
+	private var __textureVersion:Null<Float>;
 	@:noCompletion private var __transform:Matrix;
 	@:noCompletion private var __vertexBuffer:VertexBuffer3D;
 	@:noCompletion private var __vertexBufferContext:Context3D;
@@ -996,13 +997,21 @@ class BitmapData implements IBitmapDrawable
 	@:dox(hide) public function getTexture(context:Context3D):TextureBase
 	{
 		if (!__isValid || context == null) return null;
-		if (__texture != null && __texture.__context == context) return __texture;
-		if (!readable || __bitmap == null) return null;
+		final current = __texture != null && __texture.__context == context;
+		if (!readable || __bitmap == null) return current ? __texture : null;
 
-		var texture:RectangleTexture = context.createRectangleTexture(width, height, Context3DTextureFormat.BGRA, false);
-		texture.uploadFromBitmapData(this);
-		__texture = texture;
-		return texture;
+		if (!current || __texture.__width != width || __texture.__height != height)
+		{
+			__texture = context.createRectangleTexture(width, height, Context3DTextureFormat.BGRA, false);
+			__textureVersion = null;
+		}
+		final version:Null<Float> = #if openfl_flight_desktop_bitmap_version FlightBitmap.getVersion(__bitmap) #elseif js __bitmap.version #else null #end;
+		if (version == null || version != __textureVersion)
+		{
+			(cast __texture : RectangleTexture).uploadFromBitmapData(this);
+			__textureVersion = version;
+		}
+		return __texture;
 	}
 
 	@:dox(hide) public function getVertexBuffer(context:Context3D, scale9Grid:Rectangle = null, targetObject:DisplayObject = null):VertexBuffer3D
@@ -1555,6 +1564,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		BitmapStorage.dispose(__bitmap);
 		__bitmap = bitmap;
+		__textureVersion = null;
 		#if openfl_flight_desktop_bitmap_version
 		__nativeBitmapGeneration++;
 		#end

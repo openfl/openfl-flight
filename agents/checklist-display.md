@@ -505,10 +505,9 @@ Legend:
   preserves that same final position.
 - [x] `compare` preserves sentinel ordering (`0`, `-1`, `-2`, `-3`, `-4`) and
   opaque absolute RGB-difference pixels.
-- [ ] **Owner builder.** For an alpha-only difference, the reference assigns `sourceAlpha -
-  otherAlpha` directly to the eight-bit alpha channel; the adapter uses an absolute difference. The
-  current fixture covers only the positive subtraction direction, so swapping the operands exposes a
-  mismatch.
+- [x] For an alpha-only difference, `compare` writes the signed alpha
+  difference into the eight-bit channel. The `display/advanced` fixture
+  covers the negative subtraction direction.
 
 ### Region operations and drawing
 
@@ -533,24 +532,24 @@ Legend:
 - [ ] **Owner builder.** Exact self-source overlap and out-of-range `threshold` edge behavior need a
   focused capture; the adapter snapshots source and destination into separate Flight bitmaps before
   applying the operation.
-- [ ] **Owner builder.** Reference `getColorBoundsRect` normalizes alpha in `color` when an opaque
-  bitmap or alpha-bearing mask makes zero-alpha RGB unobservable. Adapter sends raw mask/color
-  values to Flight and can return different bounds.
+- [x] `getColorBoundsRect` forces opaque alpha for opaque bitmap comparisons.
+  The `display/advanced` fixture checks a transparent bitmap with an
+  alpha-only mask and RGB bits outside that mask. The `display/bitmap-data`
+  fixture checks matched, inverted, and empty bounds.
 
 ### Procedural pixels and texture invalidation
 
-- [ ] **Owner builder.** `noise` uses OpenFL's exact one-warm-up LCG and a specific per-pixel,
-  per-selected-channel sample order; grayscale shares one RGB sample and alpha defaults to 255.
-  Flight noise is deterministic but uses a different stream, including a separately seeded alpha
-  bitmap, so seeded pixels are not parity.
-- [ ] **Owner builder.** `perlinNoise` delegates to different implementations. Both ignore
-  `fractalNoise`, offsets, and selected alpha in OpenFL 9.5.2-compatible ways, but exact seeded
-  pixels, octave persistence, and stitch behavior are not established as equal.
-- [x] Reference `getTexture` caches for the current Context3D and reuploads only
-  when `image.version` exceeds `__textureVersion`. The adapter binds its cached
-  texture to the same mutable Flight Bitmap; every Flight mutation bumps the
-  bitmap's version and the Flight GL realization cache reuploads on version
-  change, preserving the lazy texture-invalidation handshake.
+- [x] `noise` uses the OpenFL one-warm-up LCG and channel sample order.
+  The `display/advanced` fixture compares seeded RGB and alpha pixels.
+  `display/bitmap-data` also checks grayscale and selected channels.
+- [x] `perlinNoise` uses the pinned OpenFL algorithm. The `display/advanced`
+  fixture checks exact seeded pixels with stitching, three octaves, and
+  the ignored offsets. `display/bitmap-data` checks grayscale, channel
+  selection, and the ignored `fractalNoise` flag.
+- [x] `getTexture` uploads changed bitmap pixels into the existing Stage3D
+  texture. A lookup with the same bitmap revision keeps the GPU contents.
+  A `BitmapData` created from a texture retains that texture when queried and
+  releases its reference on disposal. [BitmapData texture probe](../test/harness/probes/BitmapStage3DTextureProbe.hx)
 - [ ] **Owner builder.** Reference texture upload may first flush a Cairo surface and create a
   premultiplied or power-of-two clone. Flight owns format conversion at its texture resolver
   instead; exact dimensions/format behavior for those build flags has not been captured.
