@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use flight_sdk::host::{Canvas2DContext, Canvas2DGradient, CanvasGradient, CanvasPattern, CanvasRenderingContext2D, CanvasTextMetrics, CanvasTransform, HostImageSource, NativeSurfaceHandle, ProviderRef};
 use flight_sdk::image::{HostImageCapability, ImageResource};
-use flight_sdk::render_gl::contract::{GlImageSourceToken, GlLiveImageSource, GlRenderState};
+use flight_sdk::render_gl::contract::{GlExternalImageSource, GlRenderState, create_gl_external_host_image_source};
 use flight_sdk::render_wgpu::contract::{WgpuExternalCopyError, WgpuExternalImageSource, WgpuRenderState, create_wgpu_external_host_image_source};
 use flight_sdk::scene2d_gl::contract::{draw_gl_text_input_overlay, draw_rich_text_to_canvas, layout_rich_text};
 use flight_sdk::surface::contract::{CanvasSurface, HostCanvasCapability, SurfaceRef, allocate_surface, get_surface_handle};
@@ -435,6 +435,13 @@ fn stroke_path(pixmap: &mut Pixmap, style: &CanvasStyle, path: &Path) {
     pixmap.stroke_path(path, &paint(style.stroke, style.alpha), &stroke, style.transform, style.clip.as_ref());
 }
 
+impl GlExternalImageSource for TextCanvas {
+    fn with_current_rgba8_frame(&self, visitor: &mut dyn FnMut(u32, u32, &[u8])) -> bool {
+        visitor(self.width, self.height, &self.pixels(false));
+        true
+    }
+}
+
 impl WgpuExternalImageSource for TextCanvas {
     fn copy_to_texture(&self, queue: &wgpu::Queue, texture: &wgpu::Texture, origin: wgpu::Origin3d,
         premultiplied_alpha: bool, width: u32, height: u32) -> Result<(), WgpuExternalCopyError> {
@@ -488,10 +495,7 @@ fn image_for_surface(canvas: Arc<TextCanvas>, provider: &ProviderRef, wgpu: bool
     let source = if wgpu {
         create_wgpu_external_host_image_source(provider.clone(), canvas)
     } else {
-        let handle = GlLiveImageSource(Arc::new(move || GlImageSourceToken {
-            width, height, ready: true, pixels: Arc::new(canvas.pixels(false)),
-        }));
-        HostImageSource { provider: provider.clone(), handle: Arc::new(handle) }
+        create_gl_external_host_image_source(provider.clone(), canvas)
     };
     let mut dimensions = flight_sdk::create_image_resolver_state();
     flight_sdk::image::contract::register_host_image_dimension_resolver(&mut dimensions, Arc::new(move |_, out| {
