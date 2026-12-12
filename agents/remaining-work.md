@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3393 | 3594 |
+| builder | 3415 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1059 | 1259 |
 | integration | 388 | 388 |
@@ -158,6 +158,9 @@ The transform feedback probe checks an indexed buffer range, linked varying
 metadata, pause and resume, and copies of the two captured vertices.
 The native capability probe checks driver and indexed extension strings,
 linked fragment output locations, and renderbuffer sample-count queries.
+The typed state probe checks Boolean, float, integer, and 64-bit values
+at byte offsets, indexed buffer identity and ranges, and variable-length
+compressed texture format lists.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.
 The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.
@@ -378,7 +381,7 @@ its existing provider can retire.
 | builder3 | Shell process spawning with a working directory | Flight `156f4dca` exposes child pipes, termination and a blocking wait. Flight-hx `5211e828` desktop still needs the shell feature, and the C spawn entry point needs to distinguish an OS launch failure from a started child so `NativeProcess.start` can throw error 3219. Verify the replacement with `NativeProcessSmoke`. |
 | builder3 and builder2 | Channel, stream, and bus pan | Per-channel and mixer pan changes reached the repinned SDL audio device on both window hosts. The HashLink and hxcpp PCM captures matched. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | The clipboard watch now subscribes to Flight's SDL service. Keep the native clipboard text bridge for synchronous reads. The configured dialog bridge still supplies titles and starting paths. Locale keeps its host-independent lookup and Lime's raw Linux locale string. |
-| builder | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
+| builder2 | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
 | builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
 
 The previous Linux64 SDK with SDL 3.4.22 passed the local mapped gamepad and

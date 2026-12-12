@@ -39,6 +39,7 @@ class LimeNativeGLSmoke
 		check(gl != null, "An SDL window must provide its OpenGL context.");
 		checkContextViews(gl);
 		checkContextQueries(gl);
+		checkTypedState(gl);
 		checkBuffers(gl);
 		checkPrograms(gl);
 		checkFramebuffer(gl);
@@ -140,6 +141,67 @@ class LimeNativeGLSmoke
 		#end
 		check(gl.getError() == GL.NO_ERROR, "Valid capability queries must succeed.");
 		Sys.println("PASS native GL strings and renderbuffer format queries");
+	}
+
+	private static function checkTypedState(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		gl.colorMask(true, false, true, false);
+		final mask = Bytes.ofHex("a500000000a5");
+		final maskPointer:DataPointer = mask;
+		es3.getBooleanv(GL.COLOR_WRITEMASK, maskPointer + 1);
+		check(mask.toHex() == "a501000100a5" && GL.getBoolean(GL.DEPTH_WRITEMASK), "Boolean state must preserve its byte layout.");
+		gl.colorMask(true, true, true, true);
+
+		final data = Bytes.alloc(24);
+		data.fill(0, data.length, 0xa5);
+		final pointer:DataPointer = data;
+		gl.blendColor(0.25, 0.5, 0.75, 1);
+		GL.getFloatv(GL.BLEND_COLOR, pointer + 4);
+		check(data.getFloat(4) == 0.25 && data.getFloat(8) == 0.5 && data.getFloat(12) == 0.75 && data.getFloat(16) == 1
+			&& data.sub(0, 4).toHex() == "a5a5a5a5" && data.sub(20, 4).toHex() == "a5a5a5a5",
+			"Float queries must preserve fractional values and surrounding bytes.");
+		gl.blendColor(0, 0, 0, 0);
+		GL.sampleCoverage(0.5, false);
+		check(es3.getFloat(GL.SAMPLE_COVERAGE_VALUE) == 0.5, "Scalar float state must retain fractional values.");
+		GL.sampleCoverage(1, false);
+
+		gl.scissor(2, 3, 5, 7);
+		GL.getIntegerv(GL.SCISSOR_BOX, pointer + 4);
+		final scissor:Int32Array = gl.getParameter(GL.SCISSOR_BOX);
+		check(data.getInt32(4) == 2 && data.getInt32(8) == 3 && data.getInt32(12) == 5 && data.getInt32(16) == 7
+			&& scissor[0] == 2 && scissor[3] == 7, "Typed and generic state queries must return the same scissor.");
+		gl.scissor(0, 0, 64, 48);
+		es3.getInteger64v(GL.MAX_UNIFORM_BLOCK_SIZE, pointer + 8);
+		final blockSize = data.getInt64(8);
+		check(haxe.Int64.compare(blockSize, haxe.Int64.ofInt(16)) > 0, "The driver must report a 64-bit uniform block limit.");
+
+		final buffer = gl.createBuffer();
+		gl.bindBuffer(GL.UNIFORM_BUFFER, buffer);
+		GL.bufferData(GL.UNIFORM_BUFFER, 32, Bytes.alloc(32), GL.STATIC_DRAW);
+		final start:DataPointer = 0;
+		es3.bindBufferRange(GL.UNIFORM_BUFFER, 0, buffer, start, 16);
+		GL.getIntegeri_v(GL.UNIFORM_BUFFER_BINDING, 0, pointer + 4);
+		GL.getInteger64i_v(GL.UNIFORM_BUFFER_SIZE, 0, pointer + 8);
+		check(data.getInt32(4) == @:privateAccess buffer.id && data.getInt64(8) == haxe.Int64.ofInt(16),
+			"Indexed queries must report the name and byte size of the indexed buffer range.");
+		#if harness_capture
+		check(webgl2.getIndexedParameter(GL.UNIFORM_BUFFER_BINDING, 0) == null && GL.getInteger64(GL.MAX_UNIFORM_BLOCK_SIZE) == haxe.Int64.ofInt(0),
+			"The guarded Lime target leaves generic indexed and scalar 64-bit queries unimplemented.");
+		#else
+		check(webgl2.getIndexedParameter(GL.UNIFORM_BUFFER_BINDING, 0) == buffer && GL.getInteger64(GL.MAX_UNIFORM_BLOCK_SIZE) == blockSize
+			&& GL.getInteger64i(GL.UNIFORM_BUFFER_SIZE) == haxe.Int64.ofInt(16), "The indexed view must preserve typed buffers and 64-bit results.");
+		var rejected = false;
+		try es3.getFloatv(GL.BLEND_COLOR, pointer + 12) catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "State vectors must reject insufficient destination bytes.");
+		#end
+		GL.bindBufferBase(GL.UNIFORM_BUFFER, 0, null);
+		gl.deleteBuffer(buffer);
+		final formats:UInt32Array = GL.getParameter(GL.COMPRESSED_TEXTURE_FORMATS);
+		check(formats.length == GL.getInteger(GL.NUM_COMPRESSED_TEXTURE_FORMATS) && gl.getError() == GL.NO_ERROR,
+			"The compressed format list must honor the driver count.");
+		Sys.println("PASS native GL typed and indexed state queries");
 	}
 
 	private static function checkExtensions(gl:OpenGLRenderContext):KHR_debug

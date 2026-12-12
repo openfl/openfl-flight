@@ -1780,6 +1780,64 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function getBoolean(pname:Int):Bool
+	{
+		return context.getBoolean(pname);
+	}
+
+	public static inline function getBooleanv(pname:Int, params:DataPointer):Void
+	{
+		context.getBooleanv(pname, params);
+	}
+
+	public static inline function getFloat(pname:Int):Float
+	{
+		return context.getFloat(pname);
+	}
+
+	public static inline function getFloatv(pname:Int, params:DataPointer):Void
+	{
+		context.getFloatv(pname, params);
+	}
+
+	public static inline function getInteger64(pname:Int):Int64
+	{
+		return context.getInteger64(pname);
+	}
+
+	public static inline function getInteger64i(pname:Int):Int64
+	{
+		return context.getInteger64i(pname);
+	}
+
+	public static inline function getIntegerv(pname:Int, params:DataPointer):Void
+	{
+		context.getIntegerv(pname, params);
+	}
+
+	public static inline function getInteger64v(pname:Int, params:DataPointer):Void
+	{
+		context.getInteger64v(pname, params);
+	}
+
+	public static inline function getIntegeri_v(pname:Int, index:Int, params:DataPointer):Void
+	{
+		context.getIntegeri_v(pname, index, params);
+	}
+
+	public static inline function getInteger64i_v(pname:Int, index:Int, params:DataPointer):Void
+	{
+		context.getInteger64i_v(pname, index, params);
+	}
+
+	public static inline function getIndexedParameter(target:Int, index:Int):Dynamic
+	{
+		return context.getIndexedParameter(target, index);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function getString(name:Int):String
 	{
 		return context.getString(name);

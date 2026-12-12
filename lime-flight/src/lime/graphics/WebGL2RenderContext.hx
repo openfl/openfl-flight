@@ -1716,6 +1716,11 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		return this.getFragDataLocation(program, name);
 	}
 
+	public inline function getIndexedParameter(target:Int, index:Int):Dynamic
+	{
+		return this.getIndexedParameter(target, index);
+	}
+
 	public inline function getInternalformatParameter(target:Int, internalformat:Int, pname:Int):Dynamic
 	{
 		return this.getInternalformatParameter(target, internalformat, pname);

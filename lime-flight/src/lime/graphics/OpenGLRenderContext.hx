@@ -20,6 +20,7 @@ import lime.graphics.opengl.GLUniformLocation;
 import lime.graphics.opengl.GLVertexArrayObject;
 import lime.utils.DataPointer;
 import lime.utils.Float32Array;
+import lime.utils.UInt32Array;
 import lime.utils.Int32Array;
 import lime.graphics.opengl.ext.NativeGLExtensions;
 
@@ -321,6 +322,30 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 				gl.rememberObject(TRANSFORM_FEEDBACK, gl.getInteger(pname));
 			case GL.CURRENT_PROGRAM:
 				gl.rememberObject(PROGRAM, gl.getInteger(pname));
+			case GL.BLEND, GL.CULL_FACE, GL.DEPTH_TEST, GL.DEPTH_WRITEMASK, GL.DITHER, GL.POLYGON_OFFSET_FILL, GL.SAMPLE_COVERAGE_INVERT,
+					GL.SCISSOR_TEST, GL.STENCIL_TEST, GL.UNPACK_FLIP_Y_WEBGL, GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL:
+				gl.getBoolean(pname);
+			case GL.COLOR_WRITEMASK:
+				final mask = haxe.io.Bytes.alloc(4);
+				gl.getBooleanv(pname, mask, 0);
+				[for (index in 0...4) mask.get(index) != 0];
+			case GL.LINE_WIDTH, GL.POLYGON_OFFSET_FACTOR, GL.POLYGON_OFFSET_UNITS, GL.SAMPLE_COVERAGE_VALUE:
+				gl.getFloat(pname);
+			case GL.ALIASED_LINE_WIDTH_RANGE, GL.ALIASED_POINT_SIZE_RANGE, GL.COLOR_CLEAR_VALUE:
+				final result = new Float32Array(pname == GL.COLOR_CLEAR_VALUE ? 4 : 2);
+				final output:DataPointer = result;
+				gl.getFloatv(pname, output.bytes, output.offset);
+				result;
+			case GL.SCISSOR_BOX:
+				final result = new Int32Array(4);
+				final output:DataPointer = result;
+				gl.getIntegerv(pname, output.bytes, output.offset);
+				result;
+			case GL.COMPRESSED_TEXTURE_FORMATS:
+				final result = new UInt32Array(gl.getInteger(GL.NUM_COMPRESSED_TEXTURE_FORMATS));
+				final output:DataPointer = result;
+				gl.getIntegerv(pname, output.bytes, output.offset);
+				result;
 			case GL.MAX_VIEWPORT_DIMS, GL.VIEWPORT:
 				new Int32Array((gl.getParameter(pname) : Array<Int>));
 			case GL.BLEND_COLOR, GL.DEPTH_RANGE:
@@ -654,6 +679,70 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public inline function transformFeedbackVaryings(program:GLProgram, varyings:Array<String>, bufferMode:Int):Void
 	{
 		commands().transformFeedbackVaryings(this.objectName(PROGRAM, program), varyings, bufferMode);
+	}
+
+	public inline function getBoolean(pname:Int):Bool
+	{
+		return commands().getBoolean(pname);
+	}
+
+	public inline function getBooleanv(pname:Int, params:DataPointer):Void
+	{
+		commands().getBooleanv(pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getFloat(pname:Int):Float
+	{
+		return commands().getFloat(pname);
+	}
+
+	public inline function getFloatv(pname:Int, params:DataPointer):Void
+	{
+		commands().getFloatv(pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getInteger64(pname:Int):Int64
+	{
+		return commands().getInteger64(pname);
+	}
+
+	public inline function getInteger64i(pname:Int):Int64
+	{
+		return commands().getIndexedInteger64(pname, 0);
+	}
+
+	public inline function getIntegerv(pname:Int, params:DataPointer):Void
+	{
+		commands().getIntegerv(pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getInteger64v(pname:Int, params:DataPointer):Void
+	{
+		commands().getInteger64v(pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getIntegeri_v(pname:Int, index:Int, params:DataPointer):Void
+	{
+		commands().getIntegeri_v(pname, index, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getInteger64i_v(pname:Int, index:Int, params:DataPointer):Void
+	{
+		commands().getInteger64i_v(pname, index, params?.bytes, params?.offset ?? 0);
+	}
+
+	public function getIndexedParameter(target:Int, index:Int):Dynamic
+	{
+		final backend = commands();
+		return switch (target)
+		{
+			case GL.UNIFORM_BUFFER_BINDING, GL.TRANSFORM_FEEDBACK_BUFFER_BINDING:
+				backend.rememberObject(BUFFER, backend.getIndexedInteger(target, index));
+			case GL.UNIFORM_BUFFER_START, GL.UNIFORM_BUFFER_SIZE, GL.TRANSFORM_FEEDBACK_BUFFER_START, GL.TRANSFORM_FEEDBACK_BUFFER_SIZE:
+				backend.getIndexedInteger64(target, index);
+			default:
+				null;
+		};
 	}
 
 	public inline function getString(name:Int):String

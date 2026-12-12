@@ -162,6 +162,10 @@ static GlProc find_gl(SdlGetProc sdl, const char *name)
 #undef GL_LOG
 
 static void (GL_CALL *glGetIntegerv)(unsigned int, int *);
+static void (GL_CALL *glGetBooleanv)(unsigned int, unsigned char *);
+static void (GL_CALL *glGetInteger64v)(unsigned int, int64_t *);
+static void (GL_CALL *glGetIntegeri_v)(unsigned int, unsigned int, int *);
+static void (GL_CALL *glGetInteger64i_v)(unsigned int, unsigned int, int64_t *);
 static void (GL_CALL *glGetFloatv)(unsigned int, float *);
 static const unsigned char *(GL_CALL *glGetString)(unsigned int);
 static const unsigned char *(GL_CALL *glGetStringi)(unsigned int, unsigned int);
@@ -210,6 +214,10 @@ bool openfl_stage3d_load(void)
     glReleaseShaderCompiler = (void *)find_gl(sdl, "glReleaseShaderCompiler");
     LOAD_GL(glShaderSource)
     LOAD_GL(glGetIntegerv)
+    LOAD_GL(glGetBooleanv)
+    LOAD_GL(glGetInteger64v)
+    LOAD_GL(glGetIntegeri_v)
+    LOAD_GL(glGetInteger64i_v)
     LOAD_GL(glGetFloatv)
     LOAD_GL(glGetString)
     LOAD_GL(glGetStringi)
@@ -330,10 +338,58 @@ bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
     return true;
 }
 
-int openfl_stage3d_getInteger(int parameter)
+int openfl_stage3d_getStateCount(int parameter, bool indexed)
 {
-    /* glGetIntegerv can also write vectors or variable-length arrays. */
+    if (indexed) {
+        switch (parameter) {
+        case 0x0C23: /* COLOR_WRITEMASK */
+        case 0x0BA2: /* VIEWPORT */
+        case 0x0C10: /* SCISSOR_BOX */
+            return 4;
+        case 0x0B70: /* DEPTH_RANGE */
+            return 2;
+        case 0x8C8F: /* TRANSFORM_FEEDBACK_BUFFER_BINDING */
+        case 0x8C84: /* TRANSFORM_FEEDBACK_BUFFER_START */
+        case 0x8C85: /* TRANSFORM_FEEDBACK_BUFFER_SIZE */
+        case 0x8A28: /* UNIFORM_BUFFER_BINDING */
+        case 0x8A29: /* UNIFORM_BUFFER_START */
+        case 0x8A2A: /* UNIFORM_BUFFER_SIZE */
+        case 0x90D3: /* SHADER_STORAGE_BUFFER_BINDING */
+        case 0x90D4: /* SHADER_STORAGE_BUFFER_START */
+        case 0x90D5: /* SHADER_STORAGE_BUFFER_SIZE */
+        case 0x91BE: /* MAX_COMPUTE_WORK_GROUP_COUNT */
+        case 0x91BF: /* MAX_COMPUTE_WORK_GROUP_SIZE */
+            return 1;
+        default:
+            return -1;
+        }
+    }
+
+    /* The query can write more than one element for these selectors. */
+    if (parameter >= 0x8825 && parameter <= 0x8834) /* DRAW_BUFFER0 .. DRAW_BUFFER15 */
+        return 1;
+    int count = 0;
     switch (parameter) {
+    case 0x846E: /* ALIASED_LINE_WIDTH_RANGE */ return 2;
+    case 0x846D: /* ALIASED_POINT_SIZE_RANGE */ return 2;
+    case 0x0B70: /* DEPTH_RANGE */ return 2;
+    case 0x0D3A: /* MAX_VIEWPORT_DIMS */ return 2;
+    case 0x8005: /* BLEND_COLOR */ return 4;
+    case 0x0C22: /* COLOR_CLEAR_VALUE */ return 4;
+    case 0x0C23: /* COLOR_WRITEMASK */ return 4;
+    case 0x0C10: /* SCISSOR_BOX */ return 4;
+    case 0x0BA2: /* VIEWPORT */ return 4;
+    case 0x86A3: /* COMPRESSED_TEXTURE_FORMATS */
+        glGetIntegerv(0x86A2, &count);
+        return count;
+    case 0x87FF: /* PROGRAM_BINARY_FORMATS */
+        glGetIntegerv(0x87FE, &count);
+        return count;
+    case 0x8DF8: /* SHADER_BINARY_FORMATS */
+        glGetIntegerv(0x8DF9, &count);
+        return count;
+    case 0x87FE: /* NUM_PROGRAM_BINARY_FORMATS */
+    case 0x8DF9: /* NUM_SHADER_BINARY_FORMATS */
     case 0x0B21: /* LINE_WIDTH */
     case 0x0B92: /* STENCIL_FUNC */
     case 0x0B93: /* STENCIL_VALUE_MASK */
@@ -396,13 +452,124 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x8CAA: /* READ_FRAMEBUFFER_BINDING */
     case 0x8D57: /* MAX_SAMPLES */
     case 0x821D: /* NUM_EXTENSIONS */
-        break;
+    case 0x0BE2: /* BLEND */
+    case 0x0B44: /* CULL_FACE */
+    case 0x0B71: /* DEPTH_TEST */
+    case 0x0B72: /* DEPTH_WRITEMASK */
+    case 0x0BD0: /* DITHER */
+    case 0x8037: /* POLYGON_OFFSET_FILL */
+    case 0x0C11: /* SCISSOR_TEST */
+    case 0x0B90: /* STENCIL_TEST */
+    case 0x8C89: /* RASTERIZER_DISCARD */
+    case 0x809E: /* SAMPLE_ALPHA_TO_COVERAGE */
+    case 0x80A0: /* SAMPLE_COVERAGE */
+    case 0x80AA: /* SAMPLE_COVERAGE_VALUE */
+    case 0x0D55: /* ALPHA_BITS */
+    case 0x0D54: /* BLUE_BITS */
+    case 0x0B45: /* CULL_FACE_MODE */
+    case 0x0D56: /* DEPTH_BITS */
+    case 0x0B74: /* DEPTH_FUNC */
+    case 0x0B46: /* FRONT_FACE */
+    case 0x8192: /* GENERATE_MIPMAP_HINT */
+    case 0x0D53: /* GREEN_BITS */
+    case 0x8B9B: /* IMPLEMENTATION_COLOR_READ_FORMAT */
+    case 0x8B9A: /* IMPLEMENTATION_COLOR_READ_TYPE */
+    case 0x8B4D: /* MAX_COMBINED_TEXTURE_IMAGE_UNITS */
+    case 0x851C: /* MAX_CUBE_MAP_TEXTURE_SIZE */
+    case 0x8DFD: /* MAX_FRAGMENT_UNIFORM_VECTORS */
+    case 0x84E8: /* MAX_RENDERBUFFER_SIZE */
+    case 0x8872: /* MAX_TEXTURE_IMAGE_UNITS */
+    case 0x8DFC: /* MAX_VARYING_VECTORS */
+    case 0x8B4C: /* MAX_VERTEX_TEXTURE_IMAGE_UNITS */
+    case 0x8DFB: /* MAX_VERTEX_UNIFORM_VECTORS */
+    case 0x0D52: /* RED_BITS */
+    case 0x80A8: /* SAMPLE_BUFFERS */
+    case 0x80A9: /* SAMPLES */
+    case 0x0B91: /* STENCIL_CLEAR_VALUE */
+    case 0x0D50: /* SUBPIXEL_BITS */
+    case 0x0B73: /* DEPTH_CLEAR_VALUE */
+    case 0x86A2: /* NUM_COMPRESSED_TEXTURE_FORMATS */
+    case 0x8073: /* MAX_3D_TEXTURE_SIZE */
+    case 0x88FF: /* MAX_ARRAY_TEXTURE_LAYERS */
+    case 0x8CDF: /* MAX_COLOR_ATTACHMENTS */
+    case 0x8824: /* MAX_DRAW_BUFFERS */
+    case 0x80E9: /* MAX_ELEMENTS_INDICES */
+    case 0x80E8: /* MAX_ELEMENTS_VERTICES */
+    case 0x8D6B: /* MAX_ELEMENT_INDEX */
+    case 0x8B4A: /* MAX_VERTEX_UNIFORM_COMPONENTS */
+    case 0x8B49: /* MAX_FRAGMENT_UNIFORM_COMPONENTS */
+    case 0x9122: /* MAX_VERTEX_OUTPUT_COMPONENTS */
+    case 0x9125: /* MAX_FRAGMENT_INPUT_COMPONENTS */
+    case 0x8B4B: /* MAX_VARYING_COMPONENTS */
+    case 0x8C8A: /* MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS */
+    case 0x8C8B: /* MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS */
+    case 0x8C80: /* MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS */
+    case 0x8A2E: /* MAX_COMBINED_UNIFORM_BLOCKS */
+    case 0x8A31: /* MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS */
+    case 0x8A33: /* MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS */
+    case 0x8A2D: /* MAX_FRAGMENT_UNIFORM_BLOCKS */
+    case 0x8A2B: /* MAX_VERTEX_UNIFORM_BLOCKS */
+    case 0x8A2F: /* MAX_UNIFORM_BUFFER_BINDINGS */
+    case 0x8A30: /* MAX_UNIFORM_BLOCK_SIZE */
+    case 0x8A34: /* UNIFORM_BUFFER_OFFSET_ALIGNMENT */
+    case 0x9111: /* MAX_SERVER_WAIT_TIMEOUT */
+    case 0x8904: /* MIN_PROGRAM_TEXEL_OFFSET */
+    case 0x8905: /* MAX_PROGRAM_TEXEL_OFFSET */
+    case 0x806A: /* TEXTURE_BINDING_3D */
+    case 0x8C1D: /* TEXTURE_BINDING_2D_ARRAY */
+    case 0x8A28: /* UNIFORM_BUFFER_BINDING */
+    case 0x8F36: /* COPY_READ_BUFFER_BINDING */
+    case 0x8F37: /* COPY_WRITE_BUFFER_BINDING */
+    case 0x0C02: /* READ_BUFFER */
+    case 0x84FD: /* MAX_TEXTURE_LOD_BIAS */
+        return 1;
     default:
-        return 0;
+        return -1;
     }
+}
+
+int openfl_stage3d_getInteger(int parameter)
+{
     int value = 0;
-    glGetIntegerv(parameter, &value);
+    if (openfl_stage3d_getStateCount(parameter, false) == 1)
+        glGetIntegerv((unsigned int)parameter, &value);
     return value;
+}
+
+enum StateKind {
+    STATE_BOOLEAN, STATE_FLOAT, STATE_INTEGER, STATE_INTEGER64, STATE_INDEXED_INTEGER, STATE_INDEXED_INTEGER64
+};
+
+bool openfl_stage3d_readState(int parameter, int index, int kind, unsigned char *out, int capacity)
+{
+    if (kind < STATE_BOOLEAN || kind > STATE_INDEXED_INTEGER64 || capacity < 0)
+        return false;
+    const bool indexed = kind == STATE_INDEXED_INTEGER || kind == STATE_INDEXED_INTEGER64;
+    const int count = openfl_stage3d_getStateCount(parameter, indexed);
+    const size_t width = kind == STATE_BOOLEAN ? 1 : kind == STATE_INTEGER64 || kind == STATE_INDEXED_INTEGER64 ? 8 : 4;
+    if (count < 0 || (size_t)count > (size_t)capacity / width || (count && !out))
+        return false;
+    if (!count)
+        return true;
+
+    union { unsigned char boolean[16]; float f32[16]; int i32[16]; int64_t i64[16]; } scratch;
+    const size_t length = width * (size_t)count;
+    void *values = length <= sizeof(scratch) ? &scratch : malloc(length);
+    if (!values)
+        return false;
+    memcpy(values, out, length);
+    switch (kind) {
+    case STATE_BOOLEAN: glGetBooleanv((unsigned int)parameter, values); break;
+    case STATE_FLOAT: glGetFloatv((unsigned int)parameter, values); break;
+    case STATE_INTEGER: glGetIntegerv((unsigned int)parameter, values); break;
+    case STATE_INTEGER64: glGetInteger64v((unsigned int)parameter, values); break;
+    case STATE_INDEXED_INTEGER: glGetIntegeri_v((unsigned int)parameter, (unsigned int)index, values); break;
+    case STATE_INDEXED_INTEGER64: glGetInteger64i_v((unsigned int)parameter, (unsigned int)index, values); break;
+    }
+    memcpy(out, values, length);
+    if (values != &scratch)
+        free(values);
+    return true;
 }
 
 void openfl_stage3d_getViewport(unsigned char *out)
@@ -739,6 +906,8 @@ DEFINE_PRIM(_BOOL, texStorage3D, _I32 _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getFramebufferAttachmentParameteri, _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getRenderbufferParameteri, _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
+DEFINE_PRIM(_I32, getStateCount, _I32 _BOOL);
+DEFINE_PRIM(_BOOL, readState, _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, getBlendColor, _BYTES);

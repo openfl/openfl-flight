@@ -6,6 +6,18 @@ import haxe.Int64;
 import haxe.io.Bytes;
 import flighthost.NativeGLObject.NativeGLObjectType;
 
+private enum abstract StateKind(Int) to Int
+{
+	var BOOLEAN = 0;
+	var FLOAT = 1;
+	var INTEGER = 2;
+	var INTEGER64 = 3;
+	var INDEXED_INTEGER = 4;
+	var INDEXED_INTEGER64 = 5;
+
+	public inline function indexed():Bool return this == INDEXED_INTEGER || this == INDEXED_INTEGER64;
+}
+
 /** Raw GL commands on Flight's current SDL context. Resource names belong to that context. **/
 @:noCompletion
 @:keep
@@ -1176,6 +1188,77 @@ class NativeGLCommands
 		forgetObject(NativeGLObjectType.RENDERBUFFER, renderbuffer);
 	}
 
+	public function getBoolean(pname:Int):Bool
+	{
+		return stateScalar(pname, 0, StateKind.BOOLEAN, 1).get(0) != 0;
+	}
+
+	public inline function getBooleanv(pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readState(pname, 0, StateKind.BOOLEAN, bytes, offset);
+	}
+
+	public function getFloat(pname:Int):Float
+	{
+		return stateScalar(pname, 0, StateKind.FLOAT, 4).getFloat(0);
+	}
+
+	public inline function getFloatv(pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readState(pname, 0, StateKind.FLOAT, bytes, offset);
+	}
+
+	public function getInteger64(pname:Int):Int64
+	{
+		return stateScalar(pname, 0, StateKind.INTEGER64, 8).getInt64(0);
+	}
+
+	public function getIndexedInteger(pname:Int, index:Int):Int
+	{
+		return stateScalar(pname, index, StateKind.INDEXED_INTEGER, 4).getInt32(0);
+	}
+
+	public function getIndexedInteger64(pname:Int, index:Int):Int64
+	{
+		return stateScalar(pname, index, StateKind.INDEXED_INTEGER64, 8).getInt64(0);
+	}
+
+	public inline function getIntegerv(pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readState(pname, 0, StateKind.INTEGER, bytes, offset);
+	}
+
+	public inline function getInteger64v(pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readState(pname, 0, StateKind.INTEGER64, bytes, offset);
+	}
+
+	public inline function getIntegeri_v(pname:Int, index:Int, bytes:Bytes, offset:Int):Void
+	{
+		readState(pname, index, StateKind.INDEXED_INTEGER, bytes, offset);
+	}
+
+	public inline function getInteger64i_v(pname:Int, index:Int, bytes:Bytes, offset:Int):Void
+	{
+		readState(pname, index, StateKind.INDEXED_INTEGER64, bytes, offset);
+	}
+
+	private function stateScalar(pname:Int, index:Int, kind:StateKind, width:Int):Bytes
+	{
+		final count = NativeGLAbi.getStateCount(pname, kind.indexed());
+		final value = Bytes.alloc((count <= 0 ? 1 : count) * width);
+		if (count > 0) readState(pname, index, kind, value, 0);
+		return value;
+	}
+
+	private function readState(pname:Int, index:Int, kind:StateKind, bytes:Bytes, offset:Int):Void
+	{
+		final size = bytes?.length ?? 0;
+		if (offset < 0 || offset > size) throw haxe.io.Error.OutsideBounds;
+		if (!NativeGLAbi.readState(pname, index, kind, offset == size ? null : pointer(bytes, offset), size - offset))
+			throw haxe.io.Error.OutsideBounds;
+	}
+
 	public inline function getInteger(parameter:Int):Int
 	{
 		return NativeGLAbi.getInteger(parameter);
@@ -1946,6 +2029,12 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "delete_renderbuffer") #else @:native("openfl_stage3d_delete_renderbuffer") #end
 	static function delete_renderbuffer(renderbuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getStateCount") #else @:native("openfl_stage3d_getStateCount") #end
+	static function getStateCount(pname:Int, indexed:Bool):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "readState") #else @:native("openfl_stage3d_readState") #end
+	static function readState(pname:Int, index:Int, kind:Int, out:NativeGLBytes, capacity:Int):Bool;
 
 	#if hl @:hlNative("openfl_stage3d", "getInteger") #else @:native("openfl_stage3d_getInteger") #end
 	static function getInteger(parameter:Int):Int;

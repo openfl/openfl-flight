@@ -1456,6 +1456,56 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		return transformFeedbacks;
 	}
 
+	public inline function getBoolean(pname:Int):Bool
+	{
+		return this.getBoolean(pname);
+	}
+
+	public inline function getBooleanv(pname:Int, params:DataPointer):Void
+	{
+		this.getBooleanv(pname, params);
+	}
+
+	public inline function getFloat(pname:Int):Float
+	{
+		return this.getFloat(pname);
+	}
+
+	public inline function getFloatv(pname:Int, params:DataPointer):Void
+	{
+		this.getFloatv(pname, params);
+	}
+
+	public inline function getInteger64(pname:Int):Int64
+	{
+		return this.getInteger64(pname);
+	}
+
+	public inline function getInteger64i(pname:Int):Int64
+	{
+		return this.getInteger64i(pname);
+	}
+
+	public inline function getIntegerv(pname:Int, params:DataPointer):Void
+	{
+		this.getIntegerv(pname, params);
+	}
+
+	public inline function getInteger64v(pname:Int, params:DataPointer):Void
+	{
+		this.getInteger64v(pname, params);
+	}
+
+	public inline function getIntegeri_v(pname:Int, index:Int, params:DataPointer):Void
+	{
+		this.getIntegeri_v(pname, index, params);
+	}
+
+	public inline function getInteger64i_v(pname:Int, index:Int, params:DataPointer):Void
+	{
+		this.getInteger64i_v(pname, index, params);
+	}
+
 	public inline function getString(name:Int):String
 	{
 		return this.getString(name);
