@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { freemem, loadavg, totalmem } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFlashAliasCompiler } from './royale-alias-compiler.mjs';
@@ -174,19 +175,22 @@ function reportOpenFLError(error) {
   if (nonstrict) compilerOptions.push('-compiler.strict=false');
   const launcher = external && flashCompiler ? flashCompiler(path.join(npm, 'dist/openfl.swc'), nonstrict, packageRoot === npm) : ['-jar', path.join(sdk, 'js/lib/mxmlc.jar')];
   const externs = external && flashCompiler ? flashCompiler.externs : [];
-  const compiler = await run(java, [...launcher,
+  const compileArgs = [...launcher,
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'), '-compiler.targets=JS',
     '-output=' + directory, '-html-template=' + htmlTemplate, '-debug=true',
     ...royaleLibraries.map(filename => '-library-path+=' + filename),
     ...externs, ...libraries.map(filename => '-external-library-path+=' + filename),
-    ...sources.map(source => '-source-path+=' + source), ...compilerOptions, main], project);
-  writeFileSync(path.join(directory, 'compile.log'), compiler.text);
+    ...sources.map(source => '-source-path+=' + source), ...compilerOptions, main];
+  const start = starling ? compileHostState() : null;
+  const compiler = await run(java, compileArgs, project);
+  const failure = starling && compiler.code !== 0 ? starlingCompileFailure(compiler, compileArgs, start) : '';
+  writeFileSync(path.join(directory, 'compile.log'), compiler.text + failure);
   if (compiler.code !== 0) {
     const errors = [...new Set(compiler.text.split('\n').map(line => line.match(/(?:Error|error):\s*(.+)/)?.[1]).filter(Boolean))];
     const unresolved = [...new Set(Array.from(compiler.text.matchAll(/Definition (flash\.[\w.]+) could not be found/g), match => match[1]))];
     const detail = external && unresolved.length
       ? `Royale could not resolve ${unresolved.length} Flash definitions, including ${unresolved.sort().slice(0, 6).join(', ')}. See compile.log.`
-      : errors.join(' | ') || 'See compile.log';
+      : errors.join(' | ') || `Compiler exit ${compiler.code ?? 'none'}, signal ${compiler.signal ?? 'none'}${compiler.timedOut ? ' (deadline exceeded)' : ''}. See compile.log.`;
     return { name, result: 'compile failure', detail };
   }
   const web = path.join(directory, 'bin/js-debug');
@@ -284,17 +288,53 @@ async function checkBrowser(web, project, swfSample, exerciseOutput) {
   }
 }
 
+function compileHostState() {
+  const processes = spawnSync('ps', ['-eo', 'pid,ppid,comm'], { encoding: 'utf8', timeout: 2000 });
+  return {
+    time: new Date().toISOString(),
+    freeMiB: Math.round(freemem() / 1048576),
+    totalMiB: Math.round(totalmem() / 1048576),
+    load: loadavg(),
+    relevantProcesses: (processes.stdout ?? '').split('\n')
+      .filter(line => /\b(?:java|node|haxe|hl|cc1plus|Xvfb|chromium|LimeNativeGLSmoke|FlxInvaders|Mode)\b/i.test(line))
+      .slice(0, 80),
+    processListStatus: processes.status,
+  };
+}
+
+function starlingCompileFailure(compiler, args, start) {
+  const end = compileHostState();
+  const heapFlag = /^-(?:Xm[sx]\S+|XX:(?:InitialHeapSize|MaxHeapSize|InitialRAMPercentage|MaxRAMPercentage|MinRAMPercentage)=\S+)$/;
+  const heapArgs = args.filter(arg => heapFlag.test(arg));
+  const envHeapArgs = ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS']
+    .flatMap(name => (process.env[name] ?? '').split(/\s+/).filter(arg => heapFlag.test(arg)).map(arg => `${name}: ${arg}`));
+  const jvm = spawnSync(java, [...heapArgs, '-XX:+PrintFlagsFinal', '-version'], { encoding: 'utf8', timeout: 5000 });
+  const heap = (jvm.stdout ?? '').split('\n')
+    .filter(line => /\b(?:InitialHeapSize|MaxHeapSize|InitialRAMPercentage|MaxRAMPercentage|MinRAMPercentage)\s*[:=]/.test(line))
+    .map(line => line.trim());
+  const kernel = spawnSync('dmesg', ['--since', start.time], { encoding: 'utf8', timeout: 2000 });
+  const oom = (kernel.stdout ?? '').split('\n').filter(line => /oom.kill|out of memory|killed process/i.test(line));
+  return '\nStarling compiler failure diagnostics\n' + JSON.stringify({
+    code: compiler.code, signal: compiler.signal, timedOut: compiler.timedOut,
+    heapArgs, envHeapArgs, heap, jvmFlagStatus: jvm.status, start, end,
+    oom: kernel.status === 0 ? oom : `dmesg unavailable (exit ${kernel.status ?? 'none'})`,
+  }, null, 2) + '\n';
+}
+
 function run(command, args, cwd, env = process.env, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, env });
     let text = '';
     child.stdout.on('data', data => text += data);
     child.stderr.on('data', data => text += data);
-    const timeout = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = child.kill('SIGKILL');
+    }, timeoutMs);
     child.on('error', reject);
-    child.on('close', code => {
+    child.on('close', (code, signal) => {
       clearTimeout(timeout);
-      resolve({ code, text });
+      resolve({ code, signal, timedOut, text });
     });
   });
 }
