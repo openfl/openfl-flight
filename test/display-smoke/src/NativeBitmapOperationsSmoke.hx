@@ -67,6 +67,7 @@ class NativeBitmapOperationsSmoke
 		BitmapStorage.dispose(dest);
 		BitmapStorage.dispose(map);
 		checkBitmapDrawBlend();
+		checkBitmapCopyRegions();
 		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
 	}
@@ -86,6 +87,25 @@ class NativeBitmapOperationsSmoke
 			throw "An explicit additive BitmapData draw must preserve the destination under black pixels.";
 		target.dispose();
 		source.dispose();
+	}
+
+	private static function checkBitmapCopyRegions():Void
+	{
+		final source = new BitmapData(2, 1, true, 0x80FF0000);
+		final opaque = new BitmapData(3, 1, false, 0xFF00FF00);
+		opaque.copyPixels(source, source.rect, new Point(1, 0));
+		if (opaque.getPixel32(0, 0) != 0xFF00FF00 || opaque.getPixel32(1, 0) != 0xFF807F00 || opaque.getPixel32(2, 0) != 0xFF807F00)
+			throw "Copying a transparent region into an opaque bitmap must blend only the destination rectangle.";
+
+		final overlapping = new BitmapData(3, 1, true, 0xFF0000FF);
+		overlapping.setPixel32(0, 0, 0xFFFF0000);
+		overlapping.setPixel32(1, 0, 0x8000FF00);
+		overlapping.copyPixels(overlapping, new Rectangle(0, 0, 2, 1), new Point(1, 0), null, null, true);
+		if (overlapping.getPixel32(1, 0) != 0xFFFF0000 || overlapping.getPixel32(2, 0) != 0xFF00807F)
+			throw "An overlapping bitmap copy must blend with the original source pixels.";
+		source.dispose();
+		opaque.dispose();
+		overlapping.dispose();
 	}
 
 	private static function checkBitmapFilters():Void
