@@ -3467,8 +3467,10 @@ under the stream's control.
 
 The [SDL host overlay](../native/desktop-window/sdl-context-loss.patch) requests
 GL reset notifications and resolves the `GL_ARB_robustness` or
-`GL_KHR_robustness` status entry point on the live context. SDL keeps the ordinary
-GL context as a fallback on drivers that reject reset notification. When the
+`GL_KHR_robustness` status entry point on the live context. SDL forwards its
+reset attribute to GLX. For EGL the overlay uses SDL's context attribute
+callback with `EGL_KHR_create_context`. SDL keeps the ordinary GL context as a
+fallback on drivers that reject reset notification. When the
 context is lost, OpenFL disposes its Stage3D contexts, retires the old renderer,
 and creates an unshared context behind the same native window. Pending Stage3D
 requests publish `CONTEXT3D_CREATE` before the window's restored notification.
@@ -3477,7 +3479,8 @@ replacement on the SDL host, with loss and restored signals for the window.
 
 Winit routes Flight's WGPU device-loss signal through the app-window
 render-context loss signal. The device's loss future covers intentional
-destruction and loss before the first render state. OpenFL retires the frame
+destruction and loss before the first render state. The window makes a
+nonblocking device poll to deliver WGPU's native callbacks. OpenFL retires the frame
 renderer and keeps the window and event loop available after notification.
 Recovery needs Flight to acquire a replacement device and queue, configure
 the existing window surface with that device, and notify clients when the
