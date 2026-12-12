@@ -574,7 +574,7 @@ private typedef GraphicsCommandRecord =
 				c * height + tx, d * height + ty];
 			#if openfl_flight_web
 			if (texturedQuads)
-				FlightWebGraphicsShaders.appendQuad(__flightShape, i, rects[rectIndex], rects[rectIndex + 1], width, height, a, b, c, d, tx, ty);
+				FlightWebGraphicsShaders.appendQuad(__flightShape, i, length, rects[rectIndex], rects[rectIndex + 1], width, height, a, b, c, d, tx, ty);
 			#end
 			#if !openfl_flight_native_host
 			FlightPath.appendPathMoveTo(__flightPath, points[0], points[1]);

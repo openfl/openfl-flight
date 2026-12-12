@@ -58,8 +58,8 @@ private typedef ShaderQuadBatch =
 {
 	final firstQuad:Int;
 	final batch:QuadBatch;
-	final sources:Array<Float>;
-	final vertexSlots:Array<Int>;
+	final slots:Array<Int>;
+	var sources:Float32Array;
 	var mesh:GlShapeMesh;
 }
 
@@ -243,7 +243,7 @@ class FlightWebGraphicsShaders
 		trianglePaints.set(shape, paint);
 	}
 
-	public static function appendQuad(shape:FlightShape, index:Int, x:Float, y:Float, width:Float, height:Float,
+	public static function appendQuad(shape:FlightShape, index:Int, count:Int, x:Float, y:Float, width:Float, height:Float,
 			a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
 	{
 		final batches = paints.get(shape).quads;
@@ -255,7 +255,8 @@ class FlightWebGraphicsShaders
 			final node = QuadBatches.createQuadBatch();
 			node.data.atlas = Textureatlas.createTextureAtlas();
 			QuadBatches.setQuadBatchTransformType(node, "matrix3x2");
-			batch = {firstQuad: first, batch: node, sources: [], vertexSlots: [], mesh: null};
+			QuadBatches.reserveQuadBatch(node, Std.int(Math.min(16384, count - first)));
+			batch = {firstQuad: first, batch: node, sources: null, slots: [], mesh: null};
 			batches.push(batch);
 		}
 		final node = batch.batch;
@@ -263,12 +264,7 @@ class FlightWebGraphicsShaders
 		node.data.atlas.regions.push(Textureatlas.createTextureAtlasRegion({id: slot, x: x, y: y, width: width, height: height}));
 		QuadBatches.resizeQuadBatch(node, slot + 1);
 		QuadBatches.setQuadBatchInstanceMatrix(node, slot, slot, a, b, c, d, tx, ty);
-		// OpenFL's bottom-left vertex precedes its bottom-right vertex in shader attributes.
-		final vertex = index * 4;
-		batch.vertexSlots.push(vertex);
-		batch.vertexSlots.push(vertex + 1);
-		batch.vertexSlots.push(vertex + 3);
-		batch.vertexSlots.push(vertex + 2);
+		batch.slots.push(index);
 		batch.mesh = null;
 	}
 
@@ -276,28 +272,36 @@ class FlightWebGraphicsShaders
 	{
 		final triangles = QuadBatches.createQuadBatchTriangles();
 		QuadBatches.expandQuadBatchTriangles(triangles, batch.batch);
-		batch.sources.resize(0);
-		for (index in 0...Std.int(triangles.vertexCount))
-		{
-			// The atlas has no texture bound here, so Flight leaves the UVs in source pixels.
-			batch.sources.push(triangles.uvs[index * 3]);
-			batch.sources.push(triangles.uvs[index * 3 + 1]);
-		}
+		final length = Std.int(triangles.vertexCount) * 2;
+		batch.sources = new Float32Array(length);
+		final vertices = triangles.positions.subarray(0, length);
 		final indices = new Uint16Array(Std.int(triangles.indexCount));
 		for (quad in 0...(Std.int(triangles.vertexCount) >> 2))
 		{
-			// Keep the reference diagonal for shaders with different values at each corner.
 			final vertex = quad * 4;
+			// Restore OpenFL's corner order and diagonal for custom per-vertex attributes.
+			for (lane in 0...2)
+			{
+				final back = (vertex + 2) * 2 + lane;
+				final swap = vertices[back];
+				vertices[back] = vertices[back + 2];
+				vertices[back + 2] = swap;
+				// With no texture bound, the expansion leaves these UVs in source pixels.
+				batch.sources[vertex * 2 + lane] = triangles.uvs[vertex * 3 + lane];
+				batch.sources[(vertex + 1) * 2 + lane] = triangles.uvs[(vertex + 1) * 3 + lane];
+				batch.sources[back] = triangles.uvs[(vertex + 3) * 3 + lane];
+				batch.sources[back + 2] = triangles.uvs[(vertex + 2) * 3 + lane];
+			}
 			final offset = quad * 6;
 			indices[offset] = vertex;
 			indices[offset + 1] = vertex + 1;
-			indices[offset + 2] = vertex + 3;
-			indices[offset + 3] = vertex + 3;
+			indices[offset + 2] = vertex + 2;
+			indices[offset + 3] = vertex + 2;
 			indices[offset + 4] = vertex + 1;
-			indices[offset + 5] = vertex + 2;
+			indices[offset + 5] = vertex + 3;
 		}
 		return {
-			vertices: triangles.positions.subarray(0, Std.int(triangles.vertexCount) * 2),
+			vertices: vertices,
 			indices: indices,
 			color: 0xFFFFFFFF,
 			alpha: 1
@@ -510,7 +514,7 @@ class FlightWebGraphicsShaders
 				for (batch in paint.quads)
 				{
 					if (batch.mesh == null) batch.mesh = quadMesh(batch);
-					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, batch.sources, batch.vertexSlots);
+					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, batch);
 				}
 			}
 			else
@@ -652,7 +656,7 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function drawMeshBatch(state:GlRenderState, proxy:RenderProxy2D, meshes:Array<GlShapeMesh>, binding:DisplayShaderBinding,
-			values:Dynamic, onProgramBound:GlRenderState->Void, ?quadSources:Array<Float>, ?vertexSlots:Array<Int>):Void
+			values:Dynamic, onProgramBound:GlRenderState->Void, ?atlas:ShaderQuadBatch):Void
 	{
 		if (binding.attributes.length == 0)
 		{
@@ -661,7 +665,7 @@ class FlightWebGraphicsShaders
 		}
 
 		final gl:Dynamic = state.gl;
-		var vertexOffset = 0;
+		var vertexOffset = atlas == null ? 0 : atlas.slots[0] * 4;
 		for (mesh in meshes)
 		{
 			final vertexCount = Std.int(mesh.vertices.length / 2);
@@ -670,9 +674,9 @@ class FlightWebGraphicsShaders
 				for (attribute in binding.attributes)
 				{
 					if (attribute.name == "a_openflQuadSource")
-						bindAttribute(gl, attribute, quadSources, 0, vertexCount);
+						uploadAttribute(gl, attribute, atlas.sources);
 					else
-						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount, vertexSlots);
+						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount, atlas?.slots);
 				}
 			});
 			for (attribute in binding.attributes) gl.disableVertexAttribArray(attribute.location);
@@ -681,25 +685,23 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function bindAttribute(gl:Dynamic, attribute:ShaderAttribute, value:Dynamic, vertexOffset:Int, vertexCount:Int,
-			?vertexSlots:Array<Int>):Void
+			?quadSlots:Array<Int>):Void
 	{
 		final values:Array<Float> = value == null ? [] : Std.isOfType(value, Array) ? cast value : [value];
 		final components = attribute.components;
-		final end = vertexSlots == null ? (vertexOffset + vertexCount) * components : (vertexSlots[vertexCount - 2] + 1) * components;
+		final lastVertex = quadSlots == null ? vertexOffset + vertexCount : (quadSlots[quadSlots.length - 1] + 1) * 4;
+		final end = lastVertex * components;
 		if (values.length > attribute.components && values.length >= end)
 		{
-			final data = if (vertexSlots == null) new Float32Array(values.slice(vertexOffset * components, end)) else {
+			final data = if (lastVertex - vertexOffset == vertexCount) new Float32Array(values.slice(vertexOffset * components, end)) else {
 				final gathered = new Float32Array(vertexCount * components);
-				for (vertex in 0...vertexCount)
-					for (component in 0...components)
-						gathered[vertex * components + component] = values[vertexSlots[vertex] * components + component];
+				final stride = 4 * components;
+				for (quad in 0...quadSlots.length)
+					for (component in 0...stride)
+						gathered[quad * stride + component] = values[quadSlots[quad] * stride + component];
 				gathered;
 			};
-			if (attribute.buffer == null) attribute.buffer = gl.createBuffer();
-			gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
-			gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
-			gl.enableVertexAttribArray(attribute.location);
-			gl.vertexAttribPointer(attribute.location, attribute.components, gl.FLOAT, false, 0, 0);
+			uploadAttribute(gl, attribute, data);
 		}
 		else
 		{
@@ -707,6 +709,15 @@ class FlightWebGraphicsShaders
 			gl.vertexAttrib4f(attribute.location, values.length > 0 ? values[0] : 0, values.length > 1 ? values[1] : 0,
 				values.length > 2 ? values[2] : 0, values.length > 3 ? values[3] : 1);
 		}
+	}
+
+	private static function uploadAttribute(gl:Dynamic, attribute:ShaderAttribute, data:Float32Array):Void
+	{
+		if (attribute.buffer == null) attribute.buffer = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
+		gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
+		gl.enableVertexAttribArray(attribute.location);
+		gl.vertexAttribPointer(attribute.location, attribute.components, gl.FLOAT, false, 0, 0);
 	}
 
 	private static function hasTexturedTriangles(commands:Array<Dynamic>):Bool
