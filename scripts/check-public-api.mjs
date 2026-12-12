@@ -96,7 +96,9 @@ function checkLime() {
 }
 
 function addSharedLimeAliasMembers(surface, root, flags) {
-  const sharedRoot = path.join(path.dirname(root), 'shared', 'src', 'flighthost');
+  const sharedDirectory = path.join(path.dirname(root), 'shared', 'src', 'flighthost');
+  if (!existsSync(sharedDirectory)) return;
+  const sharedRoot = realpathSync(sharedDirectory);
   const aliases = [];
   for (const [name, signatures] of Object.entries(surface.declarations)) {
     if (signatures.length !== 1) continue;
