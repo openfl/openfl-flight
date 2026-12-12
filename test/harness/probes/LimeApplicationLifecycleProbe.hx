@@ -13,6 +13,18 @@ class LimeApplicationLifecycleProbe
 		final app = new LifecycleApplication();
 		final expectedOrientation = #if (js && html5) System.getDisplay(0).orientation #else Orientation.UNKNOWN #end;
 		if (app.deviceOrientation != expectedOrientation) throw "The application reported the wrong device orientation.";
+		var deviceEvents = 0;
+		app.onDeviceOrientationChange.add(value -> {
+			if (value != Orientation.PORTRAIT_FLIPPED) throw "The device orientation event changed its payload.";
+			deviceEvents++;
+		});
+		app.onDeviceOrientationChange.dispatch(Orientation.PORTRAIT_FLIPPED);
+		if (deviceEvents != 1) throw "The application did not deliver the device orientation event.";
+		var displays = new Array<String>();
+		app.onDisplayOrientationChange.add((index, value) -> displays.push('$index:${(cast value : Int)}'));
+		app.onDisplayOrientationChange.dispatch(2, Orientation.LANDSCAPE_FLIPPED);
+		if (displays.join(",") != "2:2") throw "The display orientation event changed its payload.";
+		displays.resize(0);
 
 		final primary = app.createWindow({title: "Lifecycle primary", width: 96, height: 72, hidden: true});
 		final secondary = app.createWindow({title: "Lifecycle secondary", width: 96, height: 72, hidden: true});
@@ -31,6 +43,21 @@ class LimeApplicationLifecycleProbe
 		if (app.calls.length != 0) throw "A closed window retained the application listeners.";
 		emit(secondary);
 		checkCalls(app.calls);
+		#if (sys && openfl_flight_desktop_display_orientation)
+		if (Sys.getEnv("OPENFL_DISPLAY_ORIENTATION_FIXTURE") != null)
+		{
+			final deadline = Sys.time() + 3;
+			app.onUpdate.add(_ -> {
+				if (Sys.time() > deadline) throw 'SDL display orientation events did not arrive: $displays';
+				if (displays.length == 0) return;
+				if (displays.join(",") != "0:3,0:2") throw 'Unexpected SDL display orientation events: $displays';
+				secondary.close();
+			});
+			if (app.exec() != 0 || app.windows.length != 0 || displays.length != 2 || deviceEvents != 1)
+				throw "The orientation watcher did not deliver the SDL events and close with the last window.";
+			Sys.println("PASS SDL display orientation after primary window close");
+		}
+		#end
 		#end
 
 		#if (js && html5)

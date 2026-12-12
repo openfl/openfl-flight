@@ -1,4 +1,6 @@
+use std::collections::VecDeque;
 use std::ffi::{CStr, c_char, c_void};
+use std::sync::Mutex;
 
 use serde_json::{Value, json};
 
@@ -6,6 +8,21 @@ use super::openfl_desktop_input::with_window_host;
 use super::openfl_desktop_window::DesktopWindowGeometry;
 
 const SDL_INIT_VIDEO: u32 = 0x20;
+const SDL_EVENT_DISPLAY_ORIENTATION: u32 = 0x151;
+
+#[repr(C)]
+struct SdlDisplayEvent {
+    event_type: u32,
+    reserved: u32,
+    timestamp: u64,
+    display: u32,
+    data1: i32,
+    data2: i32,
+}
+
+type SdlEventWatch = unsafe extern "C" fn(*mut c_void, *const u32) -> bool;
+
+pub struct DisplayOrientationEvents(Mutex<VecDeque<(u32, i32)>>);
 
 #[derive(Clone, Copy, Default, PartialEq)]
 #[repr(C)]
@@ -108,6 +125,60 @@ unsafe extern "C" {
         display: u32, width: i32, height: i32, refresh_rate: f32, high_density: bool, output: *mut SdlDisplayMode,
     ) -> bool;
     fn SDL_SetWindowFullscreenMode(window: *mut c_void, mode: *const SdlDisplayMode) -> bool;
+    fn SDL_AddEventWatch(watch: SdlEventWatch, data: *mut c_void) -> bool;
+    fn SDL_RemoveEventWatch(watch: SdlEventWatch, data: *mut c_void);
+}
+
+unsafe extern "C" fn watch_orientation(data: *mut c_void, event: *const u32) -> bool {
+    if unsafe { *event } == SDL_EVENT_DISPLAY_ORIENTATION {
+        let event = unsafe { &*event.cast::<SdlDisplayEvent>() };
+        let pending = unsafe { &*data.cast::<DisplayOrientationEvents>() };
+        if let Ok(mut queue) = pending.0.lock() {
+            queue.push_back((event.display, event.data1));
+        }
+    }
+    true
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_watch_orientation() -> *mut DisplayOrientationEvents {
+    if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } == 0 {
+        return std::ptr::null_mut();
+    }
+    let mut pending = Box::new(DisplayOrientationEvents(Mutex::new(VecDeque::new())));
+    if unsafe { SDL_AddEventWatch(watch_orientation, std::ptr::from_mut(pending.as_mut()).cast()) } {
+        Box::into_raw(pending)
+    } else {
+        std::ptr::null_mut()
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_display_take_orientation(
+    pending: *const DisplayOrientationEvents, destination: *mut u8,
+) -> bool {
+    let Some(pending) = (unsafe { pending.as_ref() }) else { return false };
+    if destination.is_null() { return false; }
+    let Ok(mut queue) = pending.0.lock() else { return false };
+    if queue.is_empty() { return false; }
+    let displays = sdl_displays();
+    while let Some((display, orientation)) = queue.pop_front() {
+        // SDL3 uses stable IDs, while Lime dispatches the display's SDL2 index.
+        let Some(index) = displays.iter().position(|&id| id == display) else { continue };
+        let bytes = unsafe { std::slice::from_raw_parts_mut(destination, 8) };
+        bytes[..4].copy_from_slice(&(index as i32).to_le_bytes());
+        bytes[4..].copy_from_slice(&orientation.to_le_bytes());
+        return true;
+    }
+    false
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_display_unwatch_orientation(pending: *mut DisplayOrientationEvents) {
+    if !pending.is_null() {
+        unsafe { SDL_RemoveEventWatch(watch_orientation, pending.cast()) };
+        drop(unsafe { Box::from_raw(pending) });
+    }
 }
 
 struct TemporaryVideo;

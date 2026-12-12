@@ -7,6 +7,12 @@
 extern "C" {
 #endif
 
+typedef struct DisplayOrientationEvents DisplayOrientationEvents;
+DisplayOrientationEvents *openfl_desktop_display_watch_orientation(void);
+/* Writes the Lime display index and orientation as two little-endian 32-bit integers. */
+bool openfl_desktop_display_take_orientation(const DisplayOrientationEvents *pending, uint8_t *destination);
+void openfl_desktop_display_unwatch_orientation(DisplayOrientationEvents *pending);
+
 int32_t openfl_desktop_display_count(const DesktopWindowGeometry *geometry);
 /* A null window queries system displays. Index -1 selects the given window's display. */
 int32_t openfl_desktop_display_read(const DesktopWindowGeometry *geometry, int32_t index, uint8_t *destination, int32_t capacity);

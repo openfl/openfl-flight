@@ -47,6 +47,20 @@ class Application extends Module
 	public var modules(default, null):Array<IModule>;
 	public var onUpdate = new Event<Int->Void>();
 	public var onCreateWindow = new Event<Window->Void>();
+
+	/**
+		Dispatched when the orientation of the display has changed.
+	**/
+	public var onDisplayOrientationChange = new Event<Int->Orientation->Void>();
+
+	/**
+		Dispatched when the orientation of the device has changed. Typically,
+		the display and device orientation values are the same. However, if the
+		display orientation is locked to portrait or landscape, the display and
+		device orientations may be different.
+	**/
+	public var onDeviceOrientationChange = new Event<Orientation->Void>();
+
 	public var preloader(get, null):Preloader;
 	public var window(get, null):Window;
 	public var windows(get, null):Array<Window>;
@@ -66,6 +80,9 @@ class Application extends Module
 	private final desktopWindows:Array<LimeDesktopWindow> = [];
 	private var desktopRunning = false;
 	private var desktopFrameRate = 60.0;
+	#end
+	#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+	private var displayOrientation:flighthost.DesktopDisplayOrientation;
 	#end
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
@@ -325,11 +342,26 @@ class Application extends Module
 		window.onClose.add(() -> {
 			if (__window == window) onWindowClose();
 		}, false, -10000);
-		host.update.subscribe(deltaTime -> onUpdate.dispatch(deltaTime));
+		#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+		if (displayOrientation == null) displayOrientation = flighthost.DesktopDisplayOrientation.watch();
+		#end
+		host.update.subscribe(deltaTime -> {
+			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+			if (__window == window) displayOrientation?.drain((index, orientation) -> onDisplayOrientationChange.dispatch(index, cast orientation));
+			#end
+			onUpdate.dispatch(deltaTime);
+		});
 		host.events.subscribeClose(() -> {
 			__windows.remove(window);
 			if (__window == window) bindPrimary(__windows[0]);
-			if (__windows.length == 0) __exit(host.operations.exitCode());
+			if (__windows.length == 0)
+			{
+				#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+				displayOrientation?.close();
+				displayOrientation = null;
+				#end
+				__exit(host.operations.exitCode());
+			}
 		});
 		if (primary) onWindowCreate();
 		onCreateWindow.dispatch(window);

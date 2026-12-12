@@ -1,5 +1,20 @@
 #include "openfl_desktop_display.h"
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_display_watch_orientation)() {
+    return (vbyte *)openfl_desktop_display_watch_orientation();
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_display_watch_orientation, _NO_ARG);
+
+HL_PRIM bool HL_NAME(openfl_desktop_display_take_orientation)(const vbyte *pending, vbyte *destination) {
+    return openfl_desktop_display_take_orientation((const DisplayOrientationEvents *)pending, destination);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_display_take_orientation, _BYTES _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_display_unwatch_orientation)(vbyte *pending) {
+    openfl_desktop_display_unwatch_orientation((DisplayOrientationEvents *)pending);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_display_unwatch_orientation, _BYTES);
+
 HL_PRIM int HL_NAME(openfl_desktop_display_count)(const vbyte *geometry) {
     return openfl_desktop_display_count((const DesktopWindowGeometry *)geometry);
 }
