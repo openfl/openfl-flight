@@ -18,6 +18,7 @@ import flight.esm.Clip as FlightClip;
 import openfl.display._internal.FlightWebGraphicsShaders;
 #end
 #elseif openfl_flight_native_host
+import openfl.display._internal.FlightBlendGroups;
 import openfl.display._internal.FlightDesktopDisplayNodes as FlightNode;
 import openfl.display._internal.FlightDesktopGraphics as FlightShape;
 import openfl.display._internal.FlightDesktopNodeOwner;
@@ -941,7 +942,11 @@ private typedef GraphicsBitmapPaint =
 		__invalidate();
 		#elseif openfl_flight_native_host
 		if (!__hasOpenContour()) __splitDesktopShape(true);
+		#if openfl_flight_desktop_filters
+		FlightNode.setBlendMode(__flightShape, FlightBlendGroups.backdropMode(blendMode) == null ? blendMode : BlendMode.NORMAL);
+		#else
 		FlightNode.setBlendMode(__flightShape, blendMode);
+		#end
 		__shapeBlendModes[__shapeBlendModes.length - 1] = blendMode;
 		__invalidate();
 		#else

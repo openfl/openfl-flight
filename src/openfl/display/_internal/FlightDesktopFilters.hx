@@ -9,6 +9,8 @@ import haxe.io.Bytes;
 import openfl.events.RenderEvent;
 import openfl.display.BlendMode;
 import openfl.display.DisplayObject;
+import openfl.display.Graphics;
+import openfl.display.Stage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
@@ -35,6 +37,7 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 @:unreflective
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Graphics)
 @:access(openfl.display.Stage)
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Transform)
@@ -88,6 +91,9 @@ class FlightDesktopFilters
 				if (collect(child, wgpu, renderEvents)) containsEvents = true;
 		}
 
+		final stage = source.stage;
+		if (stage?.window != null && source.__graphics != null && !source.__isMask)
+			collectGraphics(source.__graphics, stage);
 		var passes:Array<Dynamic> = null;
 		final extension = new Rectangle();
 		if (source.__filters != null)
@@ -107,7 +113,6 @@ class FlightDesktopFilters
 				}
 			}
 		}
-		final stage = source.stage;
 		final group = !containsEvents && !source.cacheAsBitmap && stage?.window != null && FlightBlendGroups.required(source);
 		final operation = !FlightBlendGroups.layerMask(source.blendMode) ? FlightBlendGroups.backdropMode(source.blendMode)
 			: source.parent?.blendMode != BlendMode.LAYER ? "discard"
@@ -131,7 +136,7 @@ class FlightDesktopFilters
 		#if openfl_flight_desktop_cached_render_events
 		final raster = containsEvents && matrix == null ? source.transform.matrix : null;
 		#end
-		final packet = Bytes.ofString(haxe.Json.stringify({
+		addRequest(source.__flightNode, {
 			passes: passes,
 			padding: [-extension.x, -extension.y, extension.width + extension.x, extension.height + extension.y],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
@@ -143,12 +148,51 @@ class FlightDesktopFilters
 			, renderRevision: containsEvents ? source.__desktopCacheRevision : null
 			, raster: raster == null ? null : [raster.a, raster.b, raster.c, raster.d]
 			#end
-		}));
-		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;
-		if (handle == null) handle = FilterAbi.create();
-		FilterAbi.add(handle, source.__flightNode, data, packet.length);
+		});
 		bitmapCount = 0;
 		return containsEvents;
+	}
+
+	private function collectGraphics(graphics:Graphics, stage:Stage):Void
+	{
+		final blends = graphics.__shapeBlendModes;
+		final group = graphics.__scale9Root ?? graphics.__segmentRoot;
+		var hasBackdrop = false;
+		for (index in 0...blends.length)
+		{
+			final operation = FlightBlendGroups.backdropMode(blends[index]);
+			if (operation == null) continue;
+			hasBackdrop = true;
+			if (group == null) break;
+			final scaled = graphics.__scale9Root;
+			final node = scaled == null ? graphics.__shapeOwners[index].node : flight.Node.getNodeChildAt(scaled, index);
+			if (node == null) continue;
+			addGraphicsRequest(node, stage, operation);
+			if (scaled != null) flight.FlightNode.freeNullable(node);
+		}
+		if (hasBackdrop) addGraphicsRequest(group ?? graphics.__shapeOwners[0].node, stage, null);
+	}
+
+	private function addGraphicsRequest(node:DisplayNode, stage:Stage, operation:String):Void
+	{
+		final matrix = FlightDesktopDisplayNodes.getWorldTransform(node);
+		matrix.concat(stage.__displayMatrix);
+		final window = stage.window;
+		addRequest(node, {
+			matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
+			group: operation == null ? null : {
+				alpha: 1, width: window.width * window.scale, height: window.height * window.scale, operation: operation,
+				color: [1, 1, 1, 0, 0, 0, 0]
+			}
+		});
+	}
+
+	private function addRequest(node:DisplayNode, description:Dynamic):Void
+	{
+		final packet = Bytes.ofString(haxe.Json.stringify(description));
+		final data:FilterBytes = #if hl packet.getData() #else cpp.Pointer.arrayElem(packet.getData(), 0).ptr #end;
+		if (handle == null) handle = FilterAbi.create();
+		FilterAbi.add(handle, node, data, packet.length);
 	}
 
 	private function describe(filter:BitmapFilter, wgpu:Bool):Dynamic

@@ -436,14 +436,12 @@ Legend:
   The [contour blend probe](../test/harness/probes/GraphicsContourBlendProbe.hx)
   draws the original and copied Graphics into BitmapData and checks the
   filled interior on both native and browser targets.
-- [x] Native Cairo and Chromium WebGL compose destination-reading commands against
+- [x] Native Cairo, SDL GLX/EGL, Winit, and Chromium WebGL compose destination-reading commands against
   the earlier paint in the same Graphics. The
   [Graphics backdrop probe](../test/harness/probes/GraphicsBackdropProbe.hx)
   checks copied commands, five modes, and opaque and translucent paint.
-  The public Chromium Stage also checks the presented pixels, a retained
+  The public Stage probes also check the presented pixels, a retained
   bitmap cache, and clearing the commands.
-- [ ] **Owner builder.** Native hardware rendering still needs
-  command-level backdrop composition.
 
 ### `DrawCommandBuffer` and `DrawCommandReader`
 

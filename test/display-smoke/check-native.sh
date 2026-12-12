@@ -39,6 +39,10 @@ bitmap_shader_pixels() {
   convert "$work/frame.png" -format '%[hex:p{96,90}]:%[hex:p{108,90}]:%[hex:p{120,90}]:%[hex:p{132,90}]:%[hex:p{106,90}]' info:
 }
 
+command_blend_pixels() {
+  convert "$work/frame.png" -format '%[hex:p{55,30}]:%[hex:p{63,30}]' info:
+}
+
 # The probe sends input through X11 even when an SDL Wayland compositor is available.
 SDL_VIDEO_DRIVER=x11 "$@" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
@@ -133,6 +137,11 @@ for _ in $(seq 1 30); do
       sleep 0.05
       continue
     fi
+    command_blend=$(command_blend_pixels)
+    if ! desktop_pixels_match "$command_blend" 77AA22 55CC44; then
+      sleep 0.05
+      continue
+    fi
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     shader_filter=$(convert "$work/frame.png" -format '%[hex:p{137,7}]:%[hex:p{137,13}]:%[hex:p{150,9}]:%[hex:p{145,5}]:%[hex:p{161,9}]' info:)
@@ -165,6 +174,7 @@ if [ "$pixels_ready" = false ]; then
   printf 'Displacement pixels %s\n' "${displacement:-}" >&2
   printf 'Blend group pixels %s\n' "${blend_groups:-}" >&2
   printf 'Backdrop and layer mask pixels %s\n' "${blend_backdrops:-}" >&2
+  printf 'Graphics command backdrop pixels %s\n' "${command_blend:-}" >&2
   printf 'ShaderFilter pixels %s\n' "${shader_filter:-}" >&2
   printf 'Bitmap shader pixels %s\n' "${bitmap_shader:-}" >&2
   printf 'scale9Grid pixels %s\n' "${scale9:-}" >&2
@@ -217,6 +227,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       printf '%s\n' 'Changing the convolution divisor did not update the cached stripe.' >&2
       exit 1
     fi
+    command_blend=$(command_blend_pixels)
+    if ! desktop_pixels_match "$command_blend" 77AA22 55CC44; then
+      printf 'Cached Graphics command backdrop pixels %s\n' "$command_blend" >&2
+      exit 1
+    fi
     fill_high=$(convert "$work/frame.png" -format '%[hex:p{69,47}]' info:)
     if [ "$fill_high" != "$fill_low" ] || [ "$(stage_text_checksum)" != "$text_low" ]; then
       printf 'Stage quality changed the desktop Graphics bitmap fill or TextField pixels. Fill samples were %s and %s.\n' "$fill_low" "$fill_high" >&2
@@ -254,6 +269,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       FFFF00*:FFFF00*:00CC44*:00CC44*:FFFF00*) ;;
       *) printf 'Restoring the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
     esac
+    command_blend=$(command_blend_pixels)
+    if ! desktop_pixels_match "$command_blend" 331177 111111; then
+      printf 'Cleared Graphics command backdrop pixels %s\n' "$command_blend" >&2
+      exit 1
+    fi
     xdotool mousemove --window "$window" 85 28 click 1
   else
     # X11 represents one detent as a scroll-button press. Winit treats both

@@ -27,7 +27,8 @@ use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffe
 use flight_sdk::materials::contract::{ColorScaleBias, create_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
 use flight_sdk::render::contract::{RenderTargetDepth, create_render_proxy_2d, dispose_render_proxy,
-    get_render_proxy_cache, register_render_cache_node_renderer};
+    get_or_create_render_proxy_2d, get_render_proxy_cache, register_render_cache_node_renderer,
+    update_render_proxy_renderer};
 use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::*;
 use flight_sdk::render_wgpu::contract::{get_wgpu_active_render_pass_handle, get_wgpu_render_pass_copy_source};
@@ -800,13 +801,15 @@ fn remove_cache<S: RenderState>(
 }
 
 fn expire<S: RenderState>(
-    state: &mut S, entries: &mut HashMap<u64, Entry>, pending: &[Request],
+    state: &mut S, proxies: &mut RenderProxies2D<S>, entries: &mut HashMap<u64, Entry>, pending: &[Request],
     release: impl Fn(&mut S, &RenderCache),
 ) {
     let requested: HashSet<_> = pending.iter().map(|request| node_id(&request.node)).collect();
     let stale: Vec<_> = entries.keys().filter(|id| !requested.contains(id)).copied().collect();
     for id in stale {
-        remove_cache(state, entries.remove(&id).unwrap(), &release);
+        let entry = entries.remove(&id).unwrap();
+        reset_cache_proxy(state, proxies, &entry.node);
+        remove_cache(state, entry, &release);
     }
 }
 
@@ -843,11 +846,24 @@ fn gl_bake(
 ) -> Result<(), String> {
     let appearance = BakeAppearance::new(request);
     let pass = begin_gl_render_pass(state, target, Some(&clear()), None)?;
+    reset_cache_proxy(state, proxies, &request.node);
     prepare_scene_2d_render(state, proxies, &request.node);
     render_gl_scene2d(state, proxies, &pass, &request.node, Some(&size.transform));
+    get_or_create_render_proxy_2d(state, proxies, &request.node).last_local_transform_id = -1;
     let ended = end_gl_render_pass(state, &pass);
     drop(appearance);
     ended
+}
+
+fn reset_cache_proxy<S: RenderState>(state: &mut S, proxies: &mut RenderProxies2D<S>, node: &NodeRef) {
+    let kind = node.read().unwrap().node_fields().kind.clone();
+    let proxy = get_or_create_render_proxy_2d(state, proxies, node);
+    // The screen proxy may still use the cache renderer and its placement.
+    proxy.last_local_transform_id = -1;
+    if proxy.kind != kind {
+        proxy.kind = kind;
+        update_render_proxy_renderer(state, &mut proxy.proxy);
+    }
 }
 
 fn bake_gl_request(
@@ -1100,7 +1116,7 @@ fn prepare_gl(
     let pool = filters.gl_pool.get_or_insert_with(create_gl_texture_render_target_pool);
     reclaim_gl_groups(filters.entries.keys(), pool);
     let release = |state: &mut GlRenderState, cache: &RenderCache| release_gl_render_cache(state, cache);
-    expire(state, &mut filters.entries, &pending, release);
+    expire(state, proxies, &mut filters.entries, &pending, release);
     // SAFETY: the SDL FFI resolver requires the state to have its context current.
     let limit = f64::from(unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) });
     let mut dirty_ancestors = HashSet::new();
@@ -1108,6 +1124,7 @@ fn prepare_gl(
         let id = node_id(&request.node);
         let Some(size) = geometry(&request, &filters.entries, limit) else {
             if let Some(entry) = filters.entries.remove(&id) {
+                reset_cache_proxy(state, proxies, &entry.node);
                 remove_cache(state, entry, release);
             }
             continue;
@@ -1199,8 +1216,10 @@ fn wgpu_bake(
     let mut transform = identity();
     multiply_matrix(&mut transform, &flip, &size.transform);
     let mut pass = begin_wgpu_render_pass(state, &WgpuRenderTarget::Texture(target), Some(&clear()));
+    reset_cache_proxy(pass.state, proxies, &request.node);
     prepare_scene_2d_render(pass.state, proxies, &request.node);
     render_wgpu_scene2d(&mut pass, proxies, &request.node, Some(&transform));
+    get_or_create_render_proxy_2d(pass.state, proxies, &request.node).last_local_transform_id = -1;
     end_wgpu_render_pass(pass);
     drop(appearance);
 }
@@ -1218,13 +1237,14 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     }
     let pool = filters.wgpu_pool.get_or_insert_with(create_wgpu_render_target_pool);
     reclaim_wgpu_groups(filters.entries.keys(), pool);
-    expire(state, &mut filters.entries, &pending, release_wgpu_render_cache);
+    expire(state, proxies, &mut filters.entries, &pending, release_wgpu_render_cache);
     let device = get_wgpu_render_state_native_device(state);
     let limit = f64::from(device.device.limits().max_texture_dimension_2d);
     let [source_slot, scratch_slot, temp_slot] = &mut filters.wgpu_scratch;
     for request in pending {
         let Some(size) = geometry(&request, &filters.entries, limit) else {
             if let Some(entry) = filters.entries.remove(&node_id(&request.node)) {
+                reset_cache_proxy(state, proxies, &entry.node);
                 remove_cache(state, entry, release_wgpu_render_cache);
             }
             continue;

@@ -90,17 +90,7 @@ class PublicStageAppearanceWebSmoke
 		StageBlendFixture.add(Lib.current, 52, 202, LAYER, 0.5);
 		StageBlendFixture.add(Lib.current, 104, 202, NORMAL, 0.5, 1, null, true);
 		StageBlendFixture.add(Lib.current, 0, 240, LAYER, 1, 1, ALPHA);
-		final commandBlend = new Shape();
-		commandBlend.x = 55;
-		commandBlend.y = 240;
-		commandBlend.graphics.beginFill(0xCC2266);
-		commandBlend.graphics.drawRect(0, 0, 10, 6);
-		commandBlend.graphics.endFill();
-		commandBlend.graphics.overrideBlendMode(DIFFERENCE);
-		commandBlend.graphics.beginFill(0x55CC44);
-		commandBlend.graphics.drawRect(4, 0, 10, 6);
-		commandBlend.graphics.endFill();
-		Lib.current.addChild(commandBlend);
+		final commandBlend = StageBlendFixture.addCommands(Lib.current, 55, 240);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);

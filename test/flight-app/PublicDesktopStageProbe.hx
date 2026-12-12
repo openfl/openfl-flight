@@ -189,6 +189,7 @@ class PublicDesktopStageProbe
 		StageBlendFixture.add(root, 50, 116, HARDLIGHT, 1, 0.12);
 		StageBlendFixture.add(root, 100, 116, DIFFERENCE, 1, 0.12);
 		StageBlendFixture.add(root, 150, 116, LAYER, 1, 0.12, ERASE);
+		final commandBlend = StageBlendFixture.addCommands(root, 50, 27);
 		blendParent.blendMode = MULTIPLY;
 		final blendBranch = new Sprite();
 		blendParent.addChild(blendBranch);
@@ -242,6 +243,7 @@ class PublicDesktopStageProbe
 				if (filtered.cacheAsBitmap) throw "Removing filters did not release the implicit cache.";
 				mask.x = 21;
 				blendParent.blendMode = NORMAL;
+				commandBlend.cacheAsBitmap = true;
 				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
 				displacementMap.fillRect(new Rectangle(0, 0, 4, 4), 0x80FF8000);
 				if (shaderMap != null) shaderMap.fillRect(new Rectangle(0, 0, 2, 1), 0xFF003200);
@@ -257,6 +259,11 @@ class PublicDesktopStageProbe
 				masked.mask = null;
 				bitmapShader.setParentTint([1, 1, 0]);
 				bitmapShader.explicit.shader = null;
+				commandBlend.cacheAsBitmap = false;
+				commandBlend.graphics.clear();
+				commandBlend.graphics.beginFill(0x331177);
+				commandBlend.graphics.drawRect(0, 0, 10, 6);
+				commandBlend.graphics.endFill();
 			}
 		});
 

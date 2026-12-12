@@ -3687,6 +3687,14 @@ visible Stage pixels.
 
 The group raster uses the current transform and a pooled target clipped to the
 viewport. Overlapping draws bake their effective opacity into the raster.
+
+`Graphics.overrideBlendMode` isolates its command stream from neighboring
+display objects when the mode reads the destination. The native GL and WGPU
+cache passes restore a node's original renderer and transform before resampling
+its commands, so subsequent frames keep the same blend. Cairo composes the
+same segments through its image renderer. Chromium uses Flight's render-cache
+and blend-effect passes. The public Stage probes cover presented and cached
+pixels and clearing the Graphics commands.
 An opaque LAYER without a mask and disjoint normal descendants of a fixed-function
 blend group can draw directly. The destination-reading modes use Flight's BlendEffect
 and a copy of the pixels already drawn below the group.
