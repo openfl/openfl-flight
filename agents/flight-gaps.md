@@ -1635,6 +1635,13 @@ adapter does not add a new method for it.
   earlier writes. `BitmapThresholdProbe` checks those results, negative and
   fractional origins, and the replaced-pixel count.
 
+- **BitmapData region copying**: `BitmapData.copyPixels` applies the OpenFL
+  source and destination clipping before passing the resulting region to
+  Flight. The mask starts at the clipped source plus the supplied alpha
+  point. Partial copies into opaque images composite the effective source
+  alpha over the destination, while the full-image data path preserves
+  stored pixels. `BitmapCopyPixelsProbe` checks these behaviors and self-overlap.
+
 - **BitmapData stage geometry**: `BitmapBufferGeometry` carries the reference
   quad and scale-nine layout, including the single-axis variants. BitmapData
   creates and caches these buffers through the public Context3D buffer API.

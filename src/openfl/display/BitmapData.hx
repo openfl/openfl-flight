@@ -595,71 +595,73 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable || __bitmap == null || sourceBitmapData == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null
 			|| sourceRect == null || destPoint == null) return;
-		var regionWidth = Std.int(Math.max(0, sourceRect.width));
-		var regionHeight = Std.int(Math.max(0, sourceRect.height));
-		if (regionWidth == 0 || regionHeight == 0) return;
-		var sourceX = Std.int(sourceRect.x);
-		var sourceY = Std.int(sourceRect.y);
-		var destinationX = Std.int(destPoint.x);
-		var destinationY = Std.int(destPoint.y);
-		if (!mergeAlpha && alphaBitmapData == null
+		final clipX = Math.min(0, destPoint.x);
+		final clipY = Math.min(0, destPoint.y);
+		final left = Math.max(0, sourceRect.x);
+		final top = Math.max(0, sourceRect.y);
+		final sourceRight = Math.min(sourceRect.right, sourceBitmapData.width);
+		final sourceBottom = Math.min(sourceRect.bottom, sourceBitmapData.height);
+		final copyWidth = Math.min(sourceRight - left, width - destPoint.x) + clipX;
+		final copyHeight = Math.min(sourceBottom - top, height - destPoint.y) + clipY;
+		if (!(copyWidth >= 1 && copyHeight >= 1)) return;
+
+		final overlap = sourceBitmapData == this && Math.max(0, destPoint.x) < left - clipX + copyWidth
+			&& Math.max(0, destPoint.y) < top - clipY + copyHeight;
+		final sameMask = alphaBitmapData == sourceBitmapData && !overlap && (alphaPoint == null || (alphaPoint.x == 0 && alphaPoint.y == 0));
+		final hasMask = !sameMask && alphaBitmapData != null && alphaBitmapData.readable && alphaBitmapData.__bitmap != null;
+		final useMask = hasMask && alphaBitmapData.transparent;
+		final roundOrigin = #if (js && html5) useMask ? Math.ceil : Math.floor #else Math.ceil #end;
+		final sourceX = roundOrigin(left - clipX);
+		final sourceY = roundOrigin(top - clipY);
+		final destinationX = roundOrigin(Math.max(0, destPoint.x));
+		final destinationY = roundOrigin(Math.max(0, destPoint.y));
+		var regionWidth = Std.int(Math.min(Math.floor(copyWidth), Math.min(sourceBitmapData.width - sourceX, width - destinationX)));
+		var regionHeight = Std.int(Math.min(Math.floor(copyHeight), Math.min(sourceBitmapData.height - sourceY, height - destinationY)));
+		final alphaX = useMask ? Math.ceil(Math.max(0, sourceX + (alphaPoint == null ? 0 : alphaPoint.x))) : 0;
+		final alphaY = useMask ? Math.ceil(Math.max(0, sourceY + (alphaPoint == null ? 0 : alphaPoint.y))) : 0;
+		if (useMask)
+		{
+			regionWidth = Std.int(Math.min(regionWidth, alphaBitmapData.width - alphaX));
+			regionHeight = Std.int(Math.min(regionHeight, alphaBitmapData.height - alphaY));
+		}
+		if (regionWidth <= 0 || regionHeight <= 0) return;
+
+		// Lime's full-image data copy transfers the stored bytes directly.
+		final wholeImage = !hasMask && (alphaPoint == null || sameMask) && left == 0 && top == 0 && destPoint.x == 0 && destPoint.y == 0
+			&& copyWidth == width && copyHeight == height && width == sourceBitmapData.width && height == sourceBitmapData.height;
+		final composite = mergeAlpha || (!transparent && !wholeImage && (useMask || sourceBitmapData.transparent));
+		if (!composite && !useMask
 			&& BitmapStorage.isPremultiplied(__bitmap) == BitmapStorage.isPremultiplied(sourceBitmapData.__bitmap))
 		{
-			var sourceHandle = sourceBitmapData == this ? BitmapStorage.clone(sourceBitmapData.__bitmap) : sourceBitmapData.__bitmap;
+			var sourceHandle = overlap ? BitmapStorage.clone(sourceBitmapData.__bitmap) : sourceBitmapData.__bitmap;
 			var source = FlightBitmap.createBitmapRegion(sourceHandle, sourceX, sourceY, regionWidth, regionHeight);
 			var destination = FlightBitmap.createBitmapRegion(__bitmap, destinationX, destinationY, regionWidth, regionHeight);
 			FlightBitmap.copyBitmapPixels(destination, source, false);
-			if (sourceBitmapData == this) BitmapStorage.dispose(sourceHandle);
+			if (overlap) BitmapStorage.dispose(sourceHandle);
 			return;
 		}
 
 		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
-		if (alphaBitmapData != null && alphaBitmapData.readable && alphaBitmapData.__bitmap != null)
+		if (useMask)
 		{
-			var alphaX = alphaPoint == null ? 0 : Std.int(Math.max(0, alphaPoint.x));
-			var alphaY = alphaPoint == null ? 0 : Std.int(Math.max(0, alphaPoint.y));
-			final left = Std.int(Math.max(0, Math.max(-sourceX, -destinationX)));
-			final top = Std.int(Math.max(0, Math.max(-sourceY, -destinationY)));
-			final right = Std.int(Math.min(Math.min(regionWidth, sourceBitmapData.width - sourceX),
-				Math.min(width - destinationX, alphaBitmapData.width - alphaX)));
-			final bottom = Std.int(Math.min(Math.min(regionHeight, sourceBitmapData.height - sourceY),
-				Math.min(height - destinationY, alphaBitmapData.height - alphaY)));
-			if (right <= left || bottom <= top)
+			for (y in 0...regionHeight)
 			{
-				BitmapStorage.dispose(sourceBitmap);
-				return;
-			}
-			for (y in top...bottom)
-			{
-				for (x in left...right)
+				for (x in 0...regionWidth)
 				{
-					var bitmapX = sourceX + x;
-					var bitmapY = sourceY + y;
-					var sourcePixel = sourceBitmapData.getPixel32(bitmapX, bitmapY);
-					var maskAlpha = (alphaBitmapData.getPixel32(alphaX + x, alphaY + y) >>> 24) & 0xFF;
-					var sourceAlpha = (sourcePixel >>> 24) & 0xFF;
-					var combinedAlpha = Std.int(Math.round(sourceAlpha * maskAlpha / 255));
-					BitmapStorage.write(sourceBitmap, bitmapX, bitmapY, __argbToFlight((combinedAlpha << 24) | (sourcePixel & 0xFFFFFF), false));
+					final bitmapX = sourceX + x;
+					final bitmapY = sourceY + y;
+					final sourcePixel = BitmapStorage.read(sourceBitmap, bitmapX, bitmapY);
+					final maskAlpha = alphaBitmapData.getPixel32(alphaX + x, alphaY + y) >>> 24;
+					final combinedAlpha = Math.round((sourcePixel & 0xFF) * maskAlpha / 255);
+					BitmapStorage.write(sourceBitmap, bitmapX, bitmapY, (sourcePixel & 0xFFFFFF00) | combinedAlpha);
 				}
 			}
-			final destinationBitmap = __toStraightBitmap(this);
-			final destX = destinationX + left;
-			final destY = destinationY + top;
-			final copyWidth = right - left;
-			final copyHeight = bottom - top;
-			final sourceRegion = FlightBitmap.createBitmapRegion(sourceBitmap, sourceX + left, sourceY + top, copyWidth, copyHeight);
-			final destinationRegion = FlightBitmap.createBitmapRegion(destinationBitmap, destX, destY, copyWidth, copyHeight);
-			FlightBitmap.copyBitmapPixels(destinationRegion, sourceRegion, mergeAlpha);
-			__writeStraightRegion(destinationBitmap, destX, destY, copyWidth, copyHeight);
-			BitmapStorage.dispose(sourceBitmap);
-			BitmapStorage.dispose(destinationBitmap);
-			return;
 		}
 
 		var destinationBitmap = __toStraightBitmap(this);
 		var source = FlightBitmap.createBitmapRegion(sourceBitmap, sourceX, sourceY, regionWidth, regionHeight);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight);
-		FlightBitmap.copyBitmapPixels(destination, source, mergeAlpha);
+		FlightBitmap.copyBitmapPixels(destination, source, composite);
 		__writeStraightRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight);
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);

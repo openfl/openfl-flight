@@ -516,9 +516,11 @@ Legend:
   copies, affine transforms, color adjustments, thresholds, displacement,
   blending, color bounds, histograms, and PNG/JPEG encoding through Flight
   on HashLink and hxcpp.
-- [x] Masked copyPixels clipping against the source, destination and mask is exercised on public
-  native BitmapData. Self-overlap and unverified boundary combinations remain separate work.
-  Evidence — [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx).
+- [x] `copyPixels` clips negative source origins without shifting the
+  destination, preserves the overlapping source pixels, and uses a mask
+  offset relative to the source. Partial transparent copies composite into
+  an opaque destination, including masked copies. The native whole-image
+  copy preserves the stored pixels. [Copy pixels probe](../test/harness/probes/BitmapCopyPixelsProbe.hx)
 - [x] Drawing another `BitmapData` applies matrix resampling, optional color
   transform, clipping, and supported blend composition through Flight bitmap
   operations.
@@ -663,9 +665,11 @@ observable internal boundaries worth preserving:
 - [x] The [lifecycle mutation fixture](../test/fixtures/integration/display-lifecycle-mutation.json)
   records focused-child removal, descendant removal cancellation and
   identity, and `setChildIndex(child, numChildren)`.
-- [ ] **Owner builder.** Capture reversed alpha-only `compare`, overlapping/self `copyPixels`,
-  alpha-mask intersection, color-bounds alpha normalization, and texture dimension/format behavior
-  under power-of-two build flags.
+- [x] The `display/advanced` fixture covers reversed alpha-only `compare`,
+  overlapping `copyPixels`, alpha-mask intersection and color-bounds alpha
+  normalization. The copy pixels probe adds displaced source and destination
+  regions and masks.
+- [ ] **Owner builder.** Capture texture dimensions and format under power-of-two build flags.
 - [ ] **Owner builder.** Capture seeded `noise` and `perlinNoise` pixel hashes, precise curve/stroke
   bounds, and mutation-after-`Graphics.copyFrom` command ownership.
 - [x] The public Stage probes cover roll order, synthesized clicks, focus
