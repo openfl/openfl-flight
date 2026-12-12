@@ -385,7 +385,8 @@ class Window
 	{
 		if (context == null) return null;
 		#if (js && html5)
-		final canvas:js.html.CanvasElement = cast (context.canvas2D?.canvas ?? context.webgl?.canvas);
+		final webgl:js.html.webgl.RenderingContext = cast context.webgl;
+		final canvas:js.html.CanvasElement = cast (context.canvas2D?.canvas ?? webgl?.canvas);
 		if (canvas == null) return null;
 		final bounds = new Rectangle(0, 0, canvas.width, canvas.height);
 		rect = rect == null ? bounds : rect.intersection(bounds, rect);
