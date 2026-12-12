@@ -1727,6 +1727,31 @@ adapter does not add a new method for it.
   Exact behavior for a contour crossing an override, destination-reading blend
   modes and native segment rendering still need coverage.
 
+- **Graphics batches and FlxInvaders frame timing**. Flight 0.7.0
+  `TriangleBatch` draws eligible ordered fills on SDL GL and WebGL, and
+  `QuadBatch` expands the textured quads for the existing OpenFL shader pass.
+  Shape commands provide the Canvas, Cairo, Winit, and scale9 fallbacks.
+  Integration independently checked the clean Linux64 SDK against nine pixel
+  gates and all eight unmodified FlxInvaders and Mode runs.
+
+  A temporary timer in OpenFL `Window` measured the unmodified FlxInvaders
+  project. Each serial run sampled seconds 6 through 16 following its first
+  frame. Frame work includes the Stage advance, drawing, and submission on
+  the main thread. Frame interval also includes pacing. SDL GLX used HashLink
+  with Xvfb and Mesa llvmpipe. Chromium WebGL used ANGLE SwiftShader.
+  Values are median / 95th percentile in milliseconds.
+
+  | Renderer and trial | Before frame work | After frame work | Before frame interval | After frame interval |
+  | --- | ---: | ---: | ---: | ---: |
+  | SDL GLX 1 | 31.95 / 50.21 | 29.70 / 48.18 | 33.11 / 51.43 | 30.56 / 50.60 |
+  | SDL GLX 2 | 22.15 / 35.34 | 31.69 / 55.93 | 23.11 / 36.72 | 32.99 / 57.81 |
+  | Chromium WebGL | 18.30 / 36.97 | 4.50 / 23.93 | 29.55 / 46.06 | 31.00 / 34.42 |
+
+  The SDL trials varied and moved in opposite directions. Chromium frame work
+  was shorter in the paired run, while its median paced interval rose slightly.
+  These software-renderer runs do not establish a speedup. The raw measurements
+  were sent with the graphics batch handoff.
+
 - **Portable display-object rasterization**: Browser `BitmapData.draw` uses
   Flight's scene renderer and image readback. `FlightWebBitmapCaches` uses
   Flight's retained cache handles and target renderer, and carries OpenFL's
