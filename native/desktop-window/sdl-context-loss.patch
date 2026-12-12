@@ -35,23 +35,58 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
          window: Some(window),
      };
      let mut host = SdlHost {
-@@ -1859,6 +1861,70 @@
+@@ -1859,6 +1861,105 @@
      return Ok(());
  }
  
 +fn create_reset_aware_gl_context(window: &Window) -> Result<GLContext, sdl3::Error> {
 +    use sdl3::sys::video::{
 +        SDL_GL_CONTEXT_RESET_LOSE_CONTEXT, SDL_GL_CONTEXT_RESET_NO_NOTIFICATION,
-+        SDL_GL_CONTEXT_RESET_NOTIFICATION, SDL_GL_SetAttribute,
++        SDL_EGL_SetAttributeCallbacks, SDL_GL_CONTEXT_RESET_NOTIFICATION, SDL_GL_SetAttribute,
 +    };
 +    // Older GL implementations may refuse the robustness attributes.
 +    if unsafe { SDL_GL_SetAttribute(SDL_GL_CONTEXT_RESET_NOTIFICATION, SDL_GL_CONTEXT_RESET_LOSE_CONTEXT.0) } {
-+        if let Ok(context) = window.gl_create_context() {
-+            return Ok(context);
++        // SDL passes the reset attribute to GLX. Its EGL path accepts it through this callback.
++        unsafe { SDL_EGL_SetAttributeCallbacks(None, None, Some(egl_reset_attributes), std::ptr::null_mut()) };
++        let context = window.gl_create_context();
++        unsafe { SDL_EGL_SetAttributeCallbacks(None, None, None, std::ptr::null_mut()) };
++        if context.is_ok() {
++            return context;
 +        }
 +        unsafe { SDL_GL_SetAttribute(SDL_GL_CONTEXT_RESET_NOTIFICATION, SDL_GL_CONTEXT_RESET_NO_NOTIFICATION.0) };
 +    }
 +    return window.gl_create_context();
++}
++
++unsafe extern "C" fn egl_reset_attributes(
++    _: *mut c_void,
++    display: sdl3::sys::video::SDL_EGLDisplay,
++    _: sdl3::sys::video::SDL_EGLConfig,
++) -> *mut sdl3::sys::video::SDL_EGLint {
++    use sdl3::sys::{stdinc::SDL_malloc, video::SDL_EGL_GetProcAddress};
++    const EGL_EXTENSIONS: i32 = 0x3055;
++    const EGL_NONE: i32 = 0x3038;
++    const EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_KHR: i32 = 0x31BD;
++    const EGL_LOSE_CONTEXT_ON_RESET_KHR: i32 = 0x31BF;
++    type QueryExtensions = unsafe extern "system" fn(sdl3::sys::video::SDL_EGLDisplay, i32) -> *const std::ffi::c_char;
++
++    let supports_reset = unsafe { SDL_EGL_GetProcAddress(c"eglQueryString".as_ptr()) }.is_some_and(|query| {
++        let query: QueryExtensions = unsafe { std::mem::transmute(query) };
++        let extensions = unsafe { query(display, EGL_EXTENSIONS) };
++        !extensions.is_null()
++            && unsafe { std::ffi::CStr::from_ptr(extensions) }.to_bytes()
++                .split(|byte| *byte == b' ').any(|extension| extension == b"EGL_KHR_create_context")
++    });
++    let attributes: &[i32] = if supports_reset {
++        &[EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_KHR, EGL_LOSE_CONTEXT_ON_RESET_KHR, EGL_NONE]
++    } else {
++        &[EGL_NONE]
++    };
++    let result = unsafe { SDL_malloc(std::mem::size_of_val(attributes)) }.cast::<i32>();
++    if !result.is_null() {
++        unsafe { std::ptr::copy_nonoverlapping(attributes.as_ptr(), result, attributes.len()) };
++    }
++    return result;
 +}
 +
 +fn get_gl_reset_status(video: &VideoSubsystem) -> Option<unsafe extern "system" fn() -> u32> {
