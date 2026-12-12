@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
-import { afterInput, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
+import { afterInput, artworkChange, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -663,9 +663,19 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       if (action.key) {
         const [key, code, windowsVirtualKeyCode] = controls[action.key] ??
           [action.key, `Key${action.key.toUpperCase()}`, action.key.toUpperCase().charCodeAt(0)];
+        const initial = action.holdUntilChange ? await readFrame() : null;
         await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode });
-        await delay(action.holdMs ?? 80);
-        await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+        try {
+          if (initial) {
+            const inputProfile = { ...profile, crop: profile.inputCrop ?? profile.crop };
+            await until(async () => artworkChange(initial, await readFrame(), inputProfile) >= profile.minInputChange,
+              'HaxeFlixel artwork to respond to the held key', 5000);
+          } else {
+            await delay(action.holdMs ?? 80);
+          }
+        } finally {
+          await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+        }
       } else {
         const pointer = { x: x + action.click[0] * width, y: y + action.click[1] * height, button: 'left', clickCount: 1 };
         await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pointer.x, y: pointer.y });
