@@ -254,8 +254,8 @@ period and still requires three stable samples. ProjectJumper uses its
 first matches were 4.577 seconds on stock and 5.379 seconds on Flight with
 HashLink, and 4.421 and 4.394 seconds with hxcpp. The browser Filters pair
 first matched at 11.857 seconds on stock and 38.232 seconds on Flight with
-the extended allowance. The browser profile uses the default allowance
-while that startup cost is being profiled.
+the extended allowance. With the browser bitmap transfers batched, first
+matches were 7.217 and 7.328 seconds and the default allowance passed.
 
 BlendModes checks each operator against the Flash formula on the pinned
 sprite textures. Where the guarded renderer falls back to Normal, the
