@@ -611,7 +611,7 @@ class BitmapData implements IBitmapDrawable
 		var destinationBitmap = __toStraightBitmap(this);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
 		FlightBitmap.copyBitmapChannel(destination, __flightChannel(destChannel), source, __flightChannel(sourceChannel));
-		__writeStraightRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
+		__writeStraightRegion(destinationBitmap, new Rectangle(destPoint.x, destPoint.y, regionWidth, regionHeight));
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);
 	}
@@ -694,7 +694,7 @@ class BitmapData implements IBitmapDrawable
 		var source = FlightBitmap.createBitmapRegion(sourceBitmap);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap);
 		FlightBitmap.copyBitmapPixels(destination, source, composite);
-		__writeStraightRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight, 0, 0);
+		__writeStraightRegion(destinationBitmap, new Rectangle(destinationX, destinationY, regionWidth, regionHeight), new Point());
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);
 	}
@@ -769,7 +769,7 @@ class BitmapData implements IBitmapDrawable
 		if (colorTransform != null)
 		{
 			var transformedBitmapData = new BitmapData(width, height, true, 0);
-			transformedBitmapData.__writeStraightRegion(transformed, 0, 0, width, height);
+			transformedBitmapData.__writeStraightRegion(transformed, transformedBitmapData.rect);
 			transformedBitmapData.colorTransform(transformedBitmapData.rect, colorTransform);
 			BitmapStorage.dispose(transformed);
 			transformed = __toStraightBitmap(transformedBitmapData);
@@ -780,7 +780,7 @@ class BitmapData implements IBitmapDrawable
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, clipped.x, clipped.y, clipped.width, clipped.height);
 		var transformedRegion = FlightBitmap.createBitmapRegion(transformed, clipped.x, clipped.y, clipped.width, clipped.height);
 		FlightBitmap.compositeBitmapRegion(destination, transformedRegion, __flightBlendMode(blendMode));
-		__writeStraightRegion(destinationBitmap, Std.int(clipped.x), Std.int(clipped.y), Std.int(clipped.width), Std.int(clipped.height));
+		__writeStraightRegion(destinationBitmap, clipped);
 		BitmapStorage.dispose(transformed);
 		BitmapStorage.dispose(destinationBitmap);
 	}
@@ -894,7 +894,7 @@ class BitmapData implements IBitmapDrawable
 		var bitmap = FlightBitmap.createBitmapFromCanvas(cast canvas);
 		#end
 		var result = new BitmapData(Std.int(bitmap.width), Std.int(bitmap.height), transparent, 0);
-		result.__writeStraightRegion(bitmap, 0, 0, result.width, result.height);
+		result.__writeStraightRegion(bitmap, result.rect);
 		return result;
 	}
 	#end
@@ -1332,7 +1332,7 @@ class BitmapData implements IBitmapDrawable
 							blueMultiplier) << 8) | __mergeComponent(sourceColor & 0xFF, destinationColor & 0xFF, alphaMultiplier);
 				BitmapStorage.write(destinationBitmap, destinationX, destinationY, mergedColor);
 			}
-		__writeStraightRegion(destinationBitmap, Std.int(destPoint.x), Std.int(destPoint.y), regionWidth, regionHeight);
+		__writeStraightRegion(destinationBitmap, new Rectangle(destPoint.x, destPoint.y, regionWidth, regionHeight));
 		BitmapStorage.dispose(originalDestination);
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);
@@ -1637,16 +1637,18 @@ class BitmapData implements IBitmapDrawable
 		return result;
 	}
 
-	@:noCompletion private function __writeStraightRegion(bitmap:FlightBitmapHandle, x:Int, y:Int, width:Int, height:Int, ?sourceX:Int, ?sourceY:Int):Void
+	@:noCompletion private function __writeStraightRegion(bitmap:FlightBitmapHandle, destination:Rectangle, ?source:Point):Void
 	{
 		if (!readable || __bitmap == null) return;
+		final x = Std.int(destination.x);
+		final y = Std.int(destination.y);
 		final left = x < 0 ? 0 : x;
 		final top = y < 0 ? 0 : y;
-		final columns = Std.int(Math.min(this.width, x + width)) - left;
-		final rows = Std.int(Math.min(this.height, y + height)) - top;
+		final columns = Std.int(Math.min(width, x + Std.int(destination.width))) - left;
+		final rows = Std.int(Math.min(height, y + Std.int(destination.height))) - top;
 		if (columns <= 0 || rows <= 0) return;
-		final sourceLeft = (sourceX ?? x) + left - x;
-		final sourceTop = (sourceY ?? y) + top - y;
+		final sourceLeft = source == null ? left : Std.int(source.x) + left - x;
+		final sourceTop = source == null ? top : Std.int(source.y) + top - y;
 		#if (flight >= "0.6.0" && (hl || cpp))
 		final pixels = BitmapStorage.readRegion(bitmap, sourceLeft, sourceTop, columns, rows);
 		for (index in 0...columns * rows)
