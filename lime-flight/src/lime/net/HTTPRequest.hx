@@ -78,10 +78,15 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 
 		#if (js && flight_esm)
 		final controller = new AbortController();
+		function failRequest():Void
+		{
+			if (enableResponseHeaders) responseHeaders = [];
+			settle(promise, null, false, 0);
+		}
 		function cancelRequest():Void
 		{
 			controller.abort();
-			promise.error(0);
+			failRequest();
 		}
 		abort = cancelRequest;
 		final progress = Signals.createSignal();
@@ -114,8 +119,7 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			if (abort == cancelRequest)
 			{
 				abort = null;
-				if (enableResponseHeaders) responseHeaders = [];
-				promise.error(0);
+				failRequest();
 			}
 			return null;
 		});
@@ -156,11 +160,15 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 
 	private function decodeResponse(bytes:Bytes, contentType:String):T return fromBytes(bytes);
 
+	#if (js && flight_esm)
+	private function emptyResponse():T return null;
+	#end
+
 	private function settle(promise:Promise<T>, bytes:Bytes, success:Bool, error:Dynamic, ?contentType:String):Void
 	{
 		try
 		{
-			responseData = bytes == null ? null : decodeResponse(bytes, contentType);
+			responseData = bytes == null ? #if (js && flight_esm) emptyResponse() #else null #end : decodeResponse(bytes, contentType);
 		}
 		catch (conversionError:Dynamic)
 		{
@@ -222,6 +230,18 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	}
 }
 
+@:noCompletion class _HTTPRequestErrorResponse<T>
+{
+	public var error:Dynamic;
+	public var responseData:T;
+
+	public function new(error:Dynamic, responseData:T)
+	{
+		this.error = error;
+		this.responseData = responseData;
+	}
+}
+
 @:noCompletion interface _IHTTPRequest
 {
 	public var contentType:String;
@@ -253,6 +273,8 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	override private function fromBytes(bytes:Bytes):T return cast bytes.toString();
 
 	#if (js && flight_esm)
+	override private function emptyResponse():T return cast "";
+
 	override private function decodeResponse(bytes:Bytes, contentType:String):T
 	{
 		var encoding = "utf-8";
