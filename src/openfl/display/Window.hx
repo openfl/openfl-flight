@@ -9,6 +9,7 @@ import flight.esm.types.app.Types.AppWindow as FlightApplicationWindow;
 import flight.esm.types.input.Types.InputPointerData;
 import js.Browser;
 import js.html.CanvasElement;
+import openfl.display._internal.FlightWebFrame;
 import openfl.display._internal.FlightWebRenderEvents;
 import openfl.display._internal.FlightWebTextInput;
 import openfl.display._internal.FlightWebWindow;
@@ -512,12 +513,24 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (stage != null && !stage.showDefaultContextMenu) event.preventDefault();
 	}
 
+	private function __openWebStage3DFrame():FlightWebFrame
+	{
+		final frame = __webWindow.frame;
+		if (frame.context == null && frame.enableDomStage3D())
+		{
+			__webWindow.canvas.addEventListener("webglcontextlost", __onWebContextLost);
+			__webWindow.canvas.addEventListener("webglcontextrestored", __onWebContextRestored);
+		}
+		return frame;
+	}
+
 	private function __onWebContextLost(event:js.html.Event):Void
 	{
 		if (stage == null || __closing) return;
 		event.preventDefault();
 		for (layer in stage.stage3Ds) layer.__lostContext();
 		__webWindow.frame.loseContext();
+		if (__webWindow.renderContext.type == DOM) return;
 		__renderContext = null;
 		FlightSignals.emitSignal(cast onRenderContextLost, null);
 		__sharedWindow.renderContextChanged.dispatch(null);
@@ -528,13 +541,18 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final current = stage;
 		if (current == null || __closing) return;
 		__webWindow.frame.restoreContext();
-		__renderContext = __webWindow.renderContext;
-		FlightWebRenderEvents.install(__webWindow.frame, current);
+		final dom = __webWindow.renderContext.type == DOM;
+		if (!dom)
+		{
+			__renderContext = __webWindow.renderContext;
+			FlightWebRenderEvents.install(__webWindow.frame, current);
+		}
 		for (layer in current.stage3Ds)
 		{
 			layer.__restoreContext();
 			if (stage != current || __closing) return;
 		}
+		if (dom) return;
 		FlightSignals.emitSignal(cast onRenderContextRestored, context);
 		__sharedWindow.renderContextChanged.dispatch(__renderContext);
 	}

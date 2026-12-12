@@ -87,7 +87,7 @@ class Stage3D extends EventDispatcher
 		if (__contextLost || !__contextRequested) return;
 		#if openfl_flight_web
 		var window = __stage.window;
-		var frame = window == null ? null : window.__webWindow.frame;
+		var frame = window == null ? null : window.__openWebStage3DFrame();
 		if (frame != null && frame.context != null && !frame.context.isContextLost())
 		{
 			context3D = new Context3D(__stage, null, this);

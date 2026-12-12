@@ -3454,6 +3454,10 @@ the reference quad, including clipped negative origins and half-pixel ties.
 The browser frame probe places the presented front buffer between Flight's
 background and 2D display passes. Multisample resolve uses Flight's public
 render-pass bracket with color and depth preservation.
+DOM Stage3D uses the same Stage3D compositor with a WebGL canvas beneath
+Flight's DOM scene. Its context is acquired when a Stage3D layer requests it.
+The DOM scene continues rendering during loss of the Stage3D context.
+[DOM Stage3D probe](../test/harness/probes/Stage3DDomProbe.hx)
 Stage3D checks the configured pixel dimensions against the context's viewport
 limits before allocating GL targets. A rejected request preserves the active
 targets and leaves the driver error state clear. The OpenFL 9.5.2 reference

@@ -43,7 +43,7 @@ class FlightWebAlternateFrame
 		}
 	}
 
-	public function render(root:DisplayNode, background:Int, transform:Matrix):Void
+	public function render(root:DisplayNode, background:Int, transform:Matrix, stage3DBackdrop:Bool = false):Void
 	{
 		if (canvasState != null)
 		{
@@ -65,7 +65,7 @@ class FlightWebAlternateFrame
 			final element = domState.element;
 			element.style.width = canvas.style.width;
 			element.style.height = canvas.style.height;
-			element.style.backgroundColor = "#" + StringTools.hex(background & 0xFFFFFF, 6);
+			element.style.backgroundColor = stage3DBackdrop ? "transparent" : "#" + StringTools.hex(background & 0xFFFFFF, 6);
 			Render.prepareScene2DRender(domState, root);
 			Scene2DDom.renderDomScene2D(domState, root, transform);
 			element.style.position = "absolute";

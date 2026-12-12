@@ -36,9 +36,11 @@ class FlightWebFrame
 	private var readableTarget:GlTextureRenderTarget;
 	private var bitmapCaches:FlightWebBitmapCaches;
 	private var alternate:FlightWebAlternateFrame;
+	private final canvas:CanvasElement;
 
 	public function new(canvas:CanvasElement, ?options:GlContextOptions, ?mode:String, ?domElement:Element)
 	{
+		this.canvas = canvas;
 		if (mode == "canvas" || mode == "dom")
 		{
 			alternate = new FlightWebAlternateFrame(canvas, domElement);
@@ -47,6 +49,16 @@ class FlightWebFrame
 		// Stage clears to an opaque background. Preserve its RGB when a blend mode subtracts alpha.
 		context = cast HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
 		createRenderer(cast context);
+	}
+
+	public function enableDomStage3D():Bool
+	{
+		if (alternate?.domState == null) return false;
+		context = cast HostWeb.createWebGlContext(canvas, {contextAttributes: {alpha: false}});
+		if (context == null) return false;
+		createRenderer(cast context);
+		alternate.domState.element.style.zIndex = "1";
+		return true;
 	}
 
 	public function restoreContext():Void
@@ -65,6 +77,12 @@ class FlightWebFrame
 
 	private function createRenderer(gl:GlContext):Void
 	{
+		if (alternate != null)
+		{
+			state = RenderGl.createGlRenderState(gl, cast Scene2DGl.glScene2DRenderPreset);
+			target = RenderGl.createGlScreenRenderTarget(gl);
+			return;
+		}
 		final textureResolvers = Scene2DCanvas.createCanvasTextureResolvers(HostWeb.webHostCanvas);
 		Scene2DCanvas.registerCanvasBitmapTextureResolver(HostWeb.webHostImage, textureResolvers);
 		var renderOptions:GlRenderStateOptions = Syntax.code("({...{0}, canvasHost: {1}, imageHost: {2}})", Scene2DGl.glScene2DRenderPreset,
@@ -95,15 +113,15 @@ class FlightWebFrame
 	{
 		if (!canRender()) return;
 		if (displayRoot != null) syncTiles(displayRoot);
-		if (alternate != null)
+		if (alternate != null && (state == null || context.isContextLost()))
 		{
 			alternate.render(root, backgroundColor, transform);
 			return;
 		}
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
-		if (displayRoot != null) bitmapCaches.update(displayRoot, transform);
-		final readable = bitmapCaches.hasBackdrop && context.getContextAttributes().antialias;
+		if (displayRoot != null && bitmapCaches != null) bitmapCaches.update(displayRoot, transform);
+		final readable = bitmapCaches != null && bitmapCaches.hasBackdrop && context.getContextAttributes().antialias;
 		if (readable)
 		{
 			// WebGL cannot resolve a rectangle of the multisampled canvas to a smaller texture.
@@ -112,7 +130,7 @@ class FlightWebFrame
 			else
 				GlContract.resizeGlTextureRenderTarget(state, readableTarget, target.width, target.height);
 		}
-		Render.prepareScene2DRender(state, root);
+		if (alternate == null) Render.prepareScene2DRender(state, root);
 		var pass = RenderGl.beginGlRenderPass(state, readable ? readableTarget : target, {
 			color: [((backgroundColor >> 16) & 0xFF) / 255, ((backgroundColor >> 8) & 0xFF) / 255, (backgroundColor & 0xFF) / 255, 1.0],
 			stencil: 0
@@ -120,7 +138,7 @@ class FlightWebFrame
 		try
 		{
 			if (beforeDisplayList != null) beforeDisplayList();
-			Scene2DGl.renderGlScene2D(pass, root, transform);
+			if (alternate == null) Scene2DGl.renderGlScene2D(pass, root, transform);
 		}
 		catch (error:Dynamic)
 		{
@@ -129,6 +147,7 @@ class FlightWebFrame
 		}
 		RenderGl.endGlRenderPass(pass);
 		if (readable) GlContract.presentGlRenderTarget(state, readableTarget, target);
+		if (alternate != null) alternate.render(root, backgroundColor, transform, true);
 	}
 
 	private static function syncTiles(source:DisplayObject):Void
@@ -152,7 +171,7 @@ class FlightWebFrame
 	public function loseContext():Void
 	{
 		if (state == null) return;
-		bitmapCaches.close();
+		bitmapCaches?.close();
 		if (readableTarget != null) GlContract.destroyGlTextureRenderTarget(readableTarget);
 		readableTarget = null;
 		RenderGl.destroyGlRenderState(state);

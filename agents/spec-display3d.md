@@ -30,8 +30,14 @@ Legend:
 - [x] `requestContext3DMatchingProfiles` matches 9.5.2 by delegating directly to `requestContext3D`
   without choosing a profile from the vector. Evidence — OpenFL 9.5.2 npm runtime
   `lib/_gen/openfl/display/Stage3D.js` and `src/openfl/display/Stage3D.hx`.
-- [ ] **Owner builder.** Verify Stage3D resize and projection parity for DOM mode, zoom, and stage
-  alignment.
+- [x] DOM mode acquires WebGL when Stage3D requests a context. It presents
+  Stage3D behind the DOM display list and keeps that display list active
+  during Stage3D context loss. Chromium checks a bottom-right-aligned Stage
+  after window resize and context restoration. Guarded OpenFL 9.5.2 fails
+  while constructing the DOM Stage3D context in the same Chromium build.
+  [DOM Stage3D probe](../test/harness/probes/Stage3DDomProbe.hx)
+- [ ] **Owner builder.** Verify back-buffer resolution and layer placement
+  after browser zoom.
 - [x] Forced WebGL context loss clears the Stage3D slot and invalidates textures, buffers, and
   programs. Pending create notifications wait until the context returns. Stage3D creates a new
   context before the window's restored notification and presents it alongside the display list.
@@ -264,8 +270,10 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   [Texture upload and sampler probe](../test/harness/probes/Stage3DTextureUploadProbe.hx)
 - [x] [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx)
   verifies nonzero ATF offsets and distinct DXT1 cube faces on SDL GLX and EGL.
-- [ ] **Owner builder.** WebGL 2D framebuffer attachments are exercised by Stage3DCompositionProbe.
-  Verify cube face selection and rectangle attachment semantics.
+- [x] The [composition probe](../test/harness/probes/Stage3DCompositionProbe.hx)
+  renders selected cube faces. The [pipeline probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
+  switches a rectangle texture between depth/stencil and color-only rendering
+  and verifies the back-buffer state on return.
 
 ### `VideoTexture`
 
