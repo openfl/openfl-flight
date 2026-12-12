@@ -1,4 +1,5 @@
 import haxe.io.Bytes;
+import openfl.display.BitmapData;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display3D.Context3D;
@@ -324,15 +325,15 @@ class NativeStage3DCommandsSmoke
 		gl.activeTexture(0x84C0);
 		gl.bindTexture(texture2D, texture);
 		final size = 64;
-		final bitmap = BitmapStorage.createPremultiplied(size, size, 0x00ff00ff);
-		BitmapStorage.write(bitmap, 0, 0, 0x40201080);
+		final bitmap = new BitmapData(size, size, true, 0xff00ff00);
+		bitmap.setPixel32(0, 0, 0x80804020);
 		final rgba = Stage3DGL.bitmapPixels(bitmap, size, size, false);
 		final rgbaView:NativeArrayBufferView = #if lime rgba #else rgba.view #end;
 		final bgra = Stage3DGL.bitmapPixels(bitmap, 1, 1, true);
 		final bgraView:NativeArrayBufferView = #if lime bgra #else bgra.view #end;
 		if (rgbaView.buffer.sub(0, 4).toHex() != "40201080" || bgraView.buffer.toHex() != "10204080")
 			throw "The shared Stage3D texture upload changed the premultiplied channels.";
-		BitmapStorage.dispose(bitmap);
+		bitmap.dispose();
 		gl.texImage2D(texture2D, 0, 0x1908, size, size, 0, 0x1908, 0x1401, rgbaView.buffer);
 		gl.texParameteri(texture2D, 0x2801, 0x2703);
 		gl.texParameteri(texture2D, 0x2800, 0x2601);
