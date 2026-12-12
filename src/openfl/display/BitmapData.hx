@@ -82,7 +82,7 @@ import js.html.CanvasElement;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Window)
 @:access(openfl.filters.BitmapFilter)
-#if (js && html5 && flight_esm && flight >= "0.6.0")
+#if (flight >= "0.6.0" && ((js && html5 && flight_esm) || hl || cpp))
 @:autoBuild(openfl.utils._internal.BitmapDataMacro.embed())
 #end
 class BitmapData implements IBitmapDrawable
@@ -908,7 +908,20 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private static function __fromNativeImage(image:DecodedImagePixels, ?rawAlpha:ByteArray):BitmapData
 	{
 		if (image == null) return null;
-		final result = new BitmapData(image.width, image.height, true, 0);
+		final result = new BitmapData(0, 0, true, 0);
+		result.__applyNativeImage(image, rawAlpha);
+		return result;
+	}
+
+	@:noCompletion private function __loadNativeEmbeddedBitmap(bytes:haxe.io.Bytes):Void
+	{
+		final image = NativeImageCodecs.decode(bytes);
+		if (image != null) __applyNativeImage(image);
+	}
+
+	private function __applyNativeImage(image:DecodedImagePixels, ?rawAlpha:ByteArray):Void
+	{
+		final bitmap = BitmapStorage.createPremultiplied(image.width, image.height, 0);
 		for (row in 0...image.height)
 			for (column in 0...image.width)
 			{
@@ -917,9 +930,12 @@ class BitmapData implements IBitmapDrawable
 				final red = Math.round(image.pixels.get(offset) * alpha / 255);
 				final green = Math.round(image.pixels.get(offset + 1) * alpha / 255);
 				final blue = Math.round(image.pixels.get(offset + 2) * alpha / 255);
-				BitmapStorage.write(result.__bitmap, column, row, (red << 24) | (green << 16) | (blue << 8) | alpha);
+				BitmapStorage.write(bitmap, column, row, (red << 24) | (green << 16) | (blue << 8) | alpha);
 			}
-		return result;
+		width = image.width;
+		height = image.height;
+		rect = new Rectangle(0, 0, width, height);
+		__replaceBitmap(bitmap);
 	}
 	#end
 

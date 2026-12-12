@@ -5,7 +5,7 @@ import openfl.utils.AssetType;
 import openfl.utils.Assets;
 import openfl.utils.ByteArray;
 
-#if (js && html5 && flight_esm)
+#if ((js && html5 && flight_esm) || hl || cpp)
 @:bitmap("../../assets/openfl.png")
 private class StartupBitmap extends openfl.display.BitmapData {}
 #end
@@ -69,6 +69,9 @@ class AssetStartupProbe
 			#if js
 			checkEmbed();
 			#else
+			#if (hl || cpp)
+			checkNativeEmbed();
+			#end
 			Sys.println("PASS startup assets, lazy loading, and unload");
 			#end
 		});
@@ -90,6 +93,26 @@ class AssetStartupProbe
 			js.Browser.document.body.setAttribute("data-asset-startup", "pass");
 		});
 		if (first.width != 0 || first.height != 0) throw "The cold browser embed initialized before decoding.";
+	}
+	#elseif (hl || cpp)
+	static function checkNativeEmbed():Void
+	{
+		final first = new StartupBitmap(7, 9);
+		final second = new StartupBitmap(1, 1, false, 0);
+		if (first.width != 512 || first.height != 200 || first.rect.width != 512 || first.rect.height != 200
+			|| !first.readable || !first.transparent || second.width != 512 || second.height != 200 || second.transparent)
+			throw "A native embedded bitmap did not initialize synchronously.";
+
+		final original = first.getPixel32(200, 100);
+		if (original >>> 24 != 0x89 || second.getPixel32(200, 100) != original)
+			throw "Native embedded bitmap pixels did not decode consistently.";
+		first.setPixel32(200, 100, 0xFFAABBCC);
+		if (first.getPixel32(200, 100) != 0xFFAABBCC || second.getPixel32(200, 100) != original)
+			throw "Native embedded bitmap instances shared mutable pixels.";
+		first.dispose();
+		if (second.getPixel32(200, 100) != original || new StartupBitmap(0, 0).getPixel32(200, 100) != original)
+			throw "Disposing an embedded bitmap changed another instance.";
+		Sys.println("PASS native embedded bitmap construction and independent pixels");
 	}
 	#end
 }

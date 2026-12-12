@@ -27,28 +27,36 @@ class BitmapDataMacro
 		Context.addResource(resource, File.getBytes(path));
 
 		final fields = Context.getBuildFields();
-		fields.push({
-			name: "preload",
-			access: [APublic, AStatic],
-			kind: FVar(macro :openfl.display.BitmapData),
-			pos: embed.pos
-		});
-		final constructor = macro function(width:Int, height:Int, transparent:Bool = true, fillRGBA:Int = 0xFFFFFFFF, ?onload:Dynamic)
+		final constructor = if (Context.defined("js"))
+		{
+			fields.push({
+				name: "preload",
+				access: [APublic, AStatic],
+				kind: FVar(macro :openfl.display.BitmapData),
+				pos: embed.pos
+			});
+			macro function(width:Int, height:Int, transparent:Bool = true, fillRGBA:Int = 0xFFFFFFFF, ?onload:Dynamic)
+			{
+				super(0, 0, transparent, fillRGBA);
+				if (preload != null)
+				{
+					__applyEmbeddedBitmap(preload);
+				}
+				else
+				{
+					final bytes = openfl.utils.ByteArray.fromBytes(haxe.Resource.getBytes($v{resource}));
+					openfl.display.BitmapData.loadFromBytes(bytes).onComplete(bitmap -> {
+						__applyEmbeddedBitmap(bitmap);
+						if (preload == null) preload = bitmap;
+						if (Reflect.isFunction(onload)) onload(this);
+					});
+				}
+			};
+		}
+		else macro function(width:Int, height:Int, transparent:Bool = true, fillRGBA:Int = 0xFFFFFFFF)
 		{
 			super(0, 0, transparent, fillRGBA);
-			if (preload != null)
-			{
-				__applyEmbeddedBitmap(preload);
-			}
-			else
-			{
-				final bytes = openfl.utils.ByteArray.fromBytes(haxe.Resource.getBytes($v{resource}));
-				openfl.display.BitmapData.loadFromBytes(bytes).onComplete(bitmap -> {
-					__applyEmbeddedBitmap(bitmap);
-					if (preload == null) preload = bitmap;
-					if (Reflect.isFunction(onload)) onload(this);
-				});
-			}
+			__loadNativeEmbeddedBitmap(haxe.Resource.getBytes($v{resource}));
 		};
 		switch (constructor.expr)
 		{
