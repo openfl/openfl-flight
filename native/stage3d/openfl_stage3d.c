@@ -229,7 +229,6 @@ int openfl_stage3d_getInteger(int parameter)
     switch (parameter) {
     case 0x0B21: /* LINE_WIDTH */
     case 0x0CF5: /* UNPACK_ALIGNMENT */
-    case 0x0D05: /* PACK_ALIGNMENT */
     case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
     case 0x821E: /* CONTEXT_FLAGS */
     case 0x8256: /* RESET_NOTIFICATION_STRATEGY */
