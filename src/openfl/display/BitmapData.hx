@@ -667,28 +667,28 @@ class BitmapData implements IBitmapDrawable
 			return;
 		}
 
-		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
+		var sourceBitmap = __toStraightBitmap(sourceBitmapData, sourceX, sourceY, regionWidth, regionHeight);
 		if (useMask)
 		{
 			for (y in 0...regionHeight)
 			{
 				for (x in 0...regionWidth)
 				{
-					final bitmapX = sourceX + x;
-					final bitmapY = sourceY + y;
-					final sourcePixel = BitmapStorage.read(sourceBitmap, bitmapX, bitmapY);
+					final sourcePixel = BitmapStorage.read(sourceBitmap, x, y);
 					final maskAlpha = alphaBitmapData.getPixel32(alphaX + x, alphaY + y) >>> 24;
 					final combinedAlpha = Math.round((sourcePixel & 0xFF) * maskAlpha / 255);
-					BitmapStorage.write(sourceBitmap, bitmapX, bitmapY, (sourcePixel & 0xFFFFFF00) | combinedAlpha);
+					BitmapStorage.write(sourceBitmap, x, y, (sourcePixel & 0xFFFFFF00) | combinedAlpha);
 				}
 			}
 		}
 
-		var destinationBitmap = __toStraightBitmap(this);
-		var source = FlightBitmap.createBitmapRegion(sourceBitmap, sourceX, sourceY, regionWidth, regionHeight);
-		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight);
+		var destinationBitmap = __toStraightBitmap(this, destinationX, destinationY, regionWidth, regionHeight);
+		var source = FlightBitmap.createBitmapRegion(sourceBitmap);
+		var destination = FlightBitmap.createBitmapRegion(destinationBitmap);
 		FlightBitmap.copyBitmapPixels(destination, source, composite);
-		__writeStraightRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight);
+	for (row in 0...regionHeight)
+		for (column in 0...regionWidth)
+			setPixel32(destinationX + column, destinationY + row, __flightToArgb(BitmapStorage.read(destinationBitmap, column, row), false));
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);
 	}
@@ -1599,14 +1599,16 @@ class BitmapData implements IBitmapDrawable
 		return __bitmap;
 	}
 
-	@:noCompletion private static function __toStraightBitmap(value:BitmapData):FlightBitmapHandle
+	@:noCompletion private static function __toStraightBitmap(value:BitmapData, left:Int = 0, top:Int = 0, ?width:Int, ?height:Int):FlightBitmapHandle
 	{
-		var result = BitmapStorage.create(value.width, value.height, 0);
-		for (y in 0...value.height)
+		width = width ?? value.width;
+		height = height ?? value.height;
+		var result = BitmapStorage.create(width, height, 0);
+		for (y in 0...height)
 		{
-			for (x in 0...value.width)
+			for (x in 0...width)
 			{
-				BitmapStorage.write(result, x, y, __argbToFlight(value.getPixel32(x, y), false));
+				BitmapStorage.write(result, x, y, __argbToFlight(value.getPixel32(left + x, top + y), false));
 			}
 		}
 		return result;
@@ -1621,7 +1623,7 @@ class BitmapData implements IBitmapDrawable
 				var bitmapX = x + offsetX;
 				var bitmapY = y + offsetY;
 				if (bitmapX < 0 || bitmapY < 0 || bitmapX >= this.width || bitmapY >= this.height) continue;
-				setPixel32(bitmapX, bitmapY, __flightToArgb(Std.int(BitmapStorage.read(bitmap, bitmapX, bitmapY)), false));
+			setPixel32(bitmapX, bitmapY, __flightToArgb(Std.int(BitmapStorage.read(bitmap, bitmapX, bitmapY)), false));
 			}
 		}
 	}
