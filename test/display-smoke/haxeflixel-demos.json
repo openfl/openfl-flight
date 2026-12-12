@@ -4,7 +4,7 @@
     "size": [400, 300],
     "coverage": "Tilemap, split scrolling cameras, and keyboard controls",
     "actions": [{ "key": "Right", "holdMs": 250, "holdUntilChange": true }],
-    "actionsByRuntime": { "web": [{ "key": "Left", "holdMs": 250 }] },
+    "actionsByRuntime": { "web": [{ "key": "Left", "holdUntilChange": true }] },
     "requiredColors": [["CCCCFF", 0.1], ["FFCCCC", 0.1]],
     "beforeTimeoutMs": 22000,
     "captureTiming": true,
