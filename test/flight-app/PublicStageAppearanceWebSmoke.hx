@@ -90,6 +90,17 @@ class PublicStageAppearanceWebSmoke
 		StageBlendFixture.add(Lib.current, 52, 202, LAYER, 0.5);
 		StageBlendFixture.add(Lib.current, 104, 202, NORMAL, 0.5, 1, null, true);
 		StageBlendFixture.add(Lib.current, 0, 240, LAYER, 1, 1, ALPHA);
+		final commandBlend = new Shape();
+		commandBlend.x = 55;
+		commandBlend.y = 240;
+		commandBlend.graphics.beginFill(0xCC2266);
+		commandBlend.graphics.drawRect(0, 0, 10, 6);
+		commandBlend.graphics.endFill();
+		commandBlend.graphics.overrideBlendMode(DIFFERENCE);
+		commandBlend.graphics.beginFill(0x55CC44);
+		commandBlend.graphics.drawRect(4, 0, 10, 6);
+		commandBlend.graphics.endFill();
+		Lib.current.addChild(commandBlend);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -119,6 +130,12 @@ class PublicStageAppearanceWebSmoke
 			check(8, 128, 64, 32, 248);
 			check(18, 104, 80, 72, 248);
 			check(32, 80, 96, 112, 248);
+			if (shaderPhase < 3)
+			{
+				check(60, 119, 170, 34, 243);
+				check(68, 85, 204, 68, 243);
+			}
+			else check(60, 51, 17, 119, 243);
 			check(78, 204, 204, 0, 25);
 			check(103, 0, 204, 204, 25);
 			check(83, 223, 0, 32, 25);
@@ -169,6 +186,10 @@ class PublicStageAppearanceWebSmoke
 					check(68, 0, 0, 255, 35);
 					shader.setParentTint([1, 0, 1]);
 					shader.explicit.shader = null;
+					commandBlend.graphics.clear();
+					commandBlend.graphics.beginFill(0x331177);
+					commandBlend.graphics.drawRect(0, 0, 10, 6);
+					commandBlend.graphics.endFill();
 				case 3:
 					check(56, 255, 0, 255, 35);
 					check(68, 255, 0, 255, 35);
@@ -194,6 +215,7 @@ class PublicStageAppearanceWebSmoke
 					cached = true;
 					solid.cacheAsBitmap = true;
 					mixed.cacheAsBitmap = true;
+					commandBlend.cacheAsBitmap = true;
 					return;
 				}
 				inherited = false;

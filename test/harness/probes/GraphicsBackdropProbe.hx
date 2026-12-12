@@ -29,6 +29,7 @@ class GraphicsBackdropProbe
 		backdrop.graphics.drawRect(0, 0, 18, 8);
 		backdrop.graphics.endFill();
 		final root = new Sprite();
+		root.x = 19;
 		root.addChild(backdrop);
 		for (alpha in [1.0, 0.5])
 		{
@@ -48,6 +49,7 @@ class GraphicsBackdropProbe
 
 			final copy = new Shape();
 			copy.graphics.copyFrom(graphics);
+			copy.cacheAsBitmap = true;
 			for (candidate in [paint, copy])
 			{
 				root.addChild(candidate);
