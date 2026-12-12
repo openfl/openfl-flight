@@ -184,7 +184,8 @@ class Video extends DisplayObject
 	@:noCompletion private function get_videoHeight():Int
 	{
 		#if openfl_flight_desktop_video
-		return flight.Texture.getTextureHeightTexture(__desktopSurface.texture);
+		final height = flight.Texture.getTextureHeightTexture(__desktopSurface.texture);
+		return height < 0 ? 0 : height;
 		#elseif openfl_flight_native_host
 		return 0;
 		#else
@@ -195,7 +196,8 @@ class Video extends DisplayObject
 	@:noCompletion private function get_videoWidth():Int
 	{
 		#if openfl_flight_desktop_video
-		return flight.Texture.getTextureWidthTexture(__desktopSurface.texture);
+		final width = flight.Texture.getTextureWidthTexture(__desktopSurface.texture);
+		return width < 0 ? 0 : width;
 		#elseif openfl_flight_native_host
 		return 0;
 		#else

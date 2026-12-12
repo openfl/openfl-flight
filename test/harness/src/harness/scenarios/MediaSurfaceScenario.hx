@@ -27,16 +27,15 @@ class MediaSurfaceScenario
 
 	private static function testSoundSurface():Dynamic
 	{
-		var instanceFields = Type.getInstanceFields(Sound);
-		var classFields = Type.getClassFields(Sound);
+		var sound = new Sound();
 		return {
-			hasClose: instanceFields.indexOf("close") >= 0,
-			hasCompressedLoader: instanceFields.indexOf("loadCompressedDataFromByteArray") >= 0,
-			hasPCMLoader: instanceFields.indexOf("loadPCMFromByteArray") >= 0,
-			extractAbsent: instanceFields.indexOf("extract") == -1,
-			hasFromFile: classFields.indexOf("fromFile") >= 0,
-			hasLoadFromFile: classFields.indexOf("loadFromFile") >= 0,
-			hasLoadFromFiles: classFields.indexOf("loadFromFiles") >= 0
+			hasClose: Reflect.isFunction(sound.close),
+			hasCompressedLoader: Reflect.isFunction(sound.loadCompressedDataFromByteArray),
+			hasPCMLoader: Reflect.isFunction(sound.loadPCMFromByteArray),
+			extractAbsent: Type.getInstanceFields(Sound).indexOf("extract") == -1,
+			hasFromFile: Reflect.isFunction(Sound.fromFile),
+			hasLoadFromFile: Reflect.isFunction(Sound.loadFromFile),
+			hasLoadFromFiles: Reflect.isFunction(Sound.loadFromFiles)
 		};
 	}
 
