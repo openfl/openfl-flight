@@ -152,6 +152,7 @@ class NativeGLCommands
 			case NativeGLObjectType.SAMPLER: NativeGLAbi.createSampler();
 			case NativeGLObjectType.SHADER: createShader(parameter);
 			case NativeGLObjectType.TEXTURE: createTexture();
+			case NativeGLObjectType.TRANSFORM_FEEDBACK: NativeGLAbi.createTransformFeedback();
 			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: createVertexArray();
 		};
 		return rememberObject(type, id, true);
@@ -202,6 +203,9 @@ class NativeGLCommands
 				forgetObject(type, object.id);
 			case NativeGLObjectType.SHADER: deleteShader(object.id);
 			case NativeGLObjectType.TEXTURE: deleteTexture(object.id);
+			case NativeGLObjectType.TRANSFORM_FEEDBACK:
+				NativeGLAbi.deleteTransformFeedback(object.id);
+				forgetObject(type, object.id);
 			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: deleteVertexArray(object.id);
 		}
 	}
@@ -236,6 +240,7 @@ class NativeGLCommands
 			case NativeGLObjectType.SAMPLER: NativeGLAbi.isSampler(id);
 			case NativeGLObjectType.SHADER: NativeGLAbi.isShader(id);
 			case NativeGLObjectType.TEXTURE: NativeGLAbi.isTexture(id);
+			case NativeGLObjectType.TRANSFORM_FEEDBACK: NativeGLAbi.isTransformFeedback(id);
 			case NativeGLObjectType.VERTEX_ARRAY_OBJECT: NativeGLAbi.isVertexArray(id);
 		};
 	}
@@ -343,6 +348,70 @@ class NativeGLCommands
 	public inline function releaseShaderCompiler():Void
 	{
 		NativeGLAbi.releaseShaderCompiler();
+	}
+
+	public inline function beginTransformFeedback(primitiveMode:Int):Void
+	{
+		NativeGLAbi.beginTransformFeedback(primitiveMode);
+	}
+
+	public inline function endTransformFeedback():Void
+	{
+		NativeGLAbi.endTransformFeedback();
+	}
+
+	public function bindTransformFeedback(target:Int, name:Int):Void
+	{
+		if (!NativeGLAbi.bindTransformFeedback(target, name)) throw new haxe.Exception("OpenGL transform feedback objects are unavailable.");
+	}
+
+	public function pauseTransformFeedback():Void
+	{
+		if (!NativeGLAbi.pauseTransformFeedback()) throw new haxe.Exception("OpenGL transform feedback pause is unavailable.");
+	}
+
+	public function resumeTransformFeedback():Void
+	{
+		if (!NativeGLAbi.resumeTransformFeedback()) throw new haxe.Exception("OpenGL transform feedback resume is unavailable.");
+	}
+
+	public inline function bindBufferBase(target:Int, index:Int, buffer:Int):Void
+	{
+		NativeGLAbi.bindBufferBase(target, index, buffer);
+	}
+
+	public inline function bindBufferRange(target:Int, index:Int, buffer:Int, offset:Int, size:Int):Void
+	{
+		NativeGLAbi.bindBufferRange(target, index, buffer, offset, size);
+	}
+
+	public inline function copyBufferSubData(readTarget:Int, writeTarget:Int, readOffset:Int, writeOffset:Int, size:Int):Void
+	{
+		NativeGLAbi.copyBufferSubData(readTarget, writeTarget, readOffset, writeOffset, size);
+	}
+
+	public function transformFeedbackVaryings(program:Int, varyings:Array<String>, bufferMode:Int):Void
+	{
+		final names = new haxe.io.BytesBuffer();
+		for (name in varyings)
+		{
+			if (name == null || name.indexOf("\x00") >= 0) throw new haxe.Exception("Invalid transform feedback varying name.");
+			names.addString(name);
+			names.addByte(0);
+		}
+		final data = names.getBytes();
+		if (!NativeGLAbi.transformFeedbackVaryings(program, varyings.length, data.length == 0 ? null : pointer(data), data.length, bufferMode))
+			throw new haxe.Exception("Could not pass transform feedback varying names to the driver.");
+	}
+
+	public function getTransformFeedbackVarying(program:Int, index:Int):NativeGLActiveInfo
+	{
+		final capacity = getProgramParameter(program, 0x8C76); // TRANSFORM_FEEDBACK_VARYING_MAX_LENGTH
+		if (capacity <= 0) return null;
+		final name = Bytes.alloc(capacity);
+		final typeAndSize = Bytes.alloc(8);
+		final length = NativeGLAbi.getTransformFeedbackVarying(program, index, pointer(typeAndSize), pointer(name), capacity);
+		return length == 0 ? null : {name: name.getString(0, length), type: typeAndSize.getInt32(0), size: typeAndSize.getInt32(4)};
 	}
 
 	public function fenceSync(condition:Int, flags:Int):NativeGLSync
@@ -2027,6 +2096,45 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getShaderPrecisionFormat") #else @:native("openfl_stage3d_getShaderPrecisionFormat") #end
 	static function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int, out:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "createTransformFeedback") #else @:native("openfl_stage3d_createTransformFeedback") #end
+	static function createTransformFeedback():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "deleteTransformFeedback") #else @:native("openfl_stage3d_deleteTransformFeedback") #end
+	static function deleteTransformFeedback(id:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "isTransformFeedback") #else @:native("openfl_stage3d_isTransformFeedback") #end
+	static function isTransformFeedback(id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "bindTransformFeedback") #else @:native("openfl_stage3d_bindTransformFeedback") #end
+	static function bindTransformFeedback(target:Int, id:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "beginTransformFeedback") #else @:native("openfl_stage3d_beginTransformFeedback") #end
+	static function beginTransformFeedback(primitiveMode:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "endTransformFeedback") #else @:native("openfl_stage3d_endTransformFeedback") #end
+	static function endTransformFeedback():Void;
+
+	#if hl @:hlNative("openfl_stage3d", "pauseTransformFeedback") #else @:native("openfl_stage3d_pauseTransformFeedback") #end
+	static function pauseTransformFeedback():Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "resumeTransformFeedback") #else @:native("openfl_stage3d_resumeTransformFeedback") #end
+	static function resumeTransformFeedback():Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "bindBufferBase") #else @:native("openfl_stage3d_bindBufferBase") #end
+	static function bindBufferBase(target:Int, index:Int, buffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "bindBufferRange") #else @:native("openfl_stage3d_bindBufferRange") #end
+	static function bindBufferRange(target:Int, index:Int, buffer:Int, offset:Int, size:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "copyBufferSubData") #else @:native("openfl_stage3d_copyBufferSubData") #end
+	static function copyBufferSubData(readTarget:Int, writeTarget:Int, readOffset:Int, writeOffset:Int, size:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "transformFeedbackVaryings") #else @:native("openfl_stage3d_transformFeedbackVaryings") #end
+	static function transformFeedbackVaryings(program:Int, count:Int, names:NativeGLBytes, length:Int, bufferMode:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getTransformFeedbackVarying") #else @:native("openfl_stage3d_getTransformFeedbackVarying") #end
+	static function getTransformFeedbackVarying(program:Int, index:Int, typeAndSize:NativeGLBytes, name:NativeGLBytes, capacity:Int):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "fenceSync") #else @:native("openfl_stage3d_fenceSync") #end
 	static function fenceSync(condition:Int, flags:Int):NativeGLSyncAddress;

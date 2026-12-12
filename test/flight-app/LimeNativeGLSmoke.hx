@@ -51,6 +51,7 @@ class LimeNativeGLSmoke
 		checkSamplerState(gl);
 		checkTextureAndVertexArray(gl);
 		checkSync(gl);
+		checkTransformFeedback(gl);
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
 		#if !harness_capture
@@ -837,6 +838,93 @@ class LimeNativeGLSmoke
 		es3.deleteSync(fence);
 		check(!GL.isSync(fence) && gl.getError() == GL.NO_ERROR, "Deleting a fence must expire its handle.");
 		Sys.println("PASS native GL sync fences, typed parameters and waits");
+	}
+
+	private static function checkTransformFeedback(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final feedback = es3.genTransformFeedbacks(1)[0];
+		webgl2.bindTransformFeedback(GL.TRANSFORM_FEEDBACK, feedback);
+		check(GL.isTransformFeedback(feedback), "A bound transform feedback object must be valid.");
+		#if !harness_capture
+		check(GL.getParameter(GL.TRANSFORM_FEEDBACK_BINDING) == feedback, "The binding query must return the original object.");
+		#end
+		final source = gl.createBuffer();
+		final copy = gl.createBuffer();
+		final initial = Bytes.alloc(64);
+		#if (harness_capture && hl)
+		// Lime 8.3.2's HashLink varying-name marshaller passes only the first code point.
+		initial.setFloat(20, 2);
+		initial.setFloat(24, 3);
+		initial.setFloat(28, 4);
+		initial.setFloat(32, 1);
+		initial.setFloat(36, 2);
+		initial.setFloat(40, 3);
+		initial.setFloat(44, 4);
+		#end
+		gl.bindBuffer(GL.TRANSFORM_FEEDBACK_BUFFER, source);
+		GL.bufferData(GL.TRANSFORM_FEEDBACK_BUFFER, initial.length, initial, GL.STATIC_DRAW);
+		GL.bindBufferBase(GL.TRANSFORM_FEEDBACK_BUFFER, 0, source);
+		final start:DataPointer = 16;
+		es3.bindBufferRange(GL.TRANSFORM_FEEDBACK_BUFFER, 0, source, start, 32);
+
+		#if (!harness_capture || !hl)
+		final web:WebGLRenderContext = gl;
+		final version:String = gl.getParameter(GL.VERSION);
+		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
+		final vertex = GLShader.fromSource(web, header + "out vec4 outputValue; void main(){gl_Position=vec4(0,0,0,1);"
+			+ "outputValue=vec4(float(gl_VertexID),2,3,4);}", GL.VERTEX_SHADER);
+		final fragment = GLShader.fromSource(web, header + "out vec4 color; void main(){color=vec4(1.0);}", GL.FRAGMENT_SHADER);
+		final program = gl.createProgram();
+		gl.attachShader(program, vertex);
+		gl.attachShader(program, fragment);
+		webgl2.transformFeedbackVaryings(program, ["outputValue"], GL.INTERLEAVED_ATTRIBS);
+		gl.linkProgram(program);
+		check(gl.getProgrami(program, GL.LINK_STATUS) == 1, gl.getProgramInfoLog(program));
+		final varying = GL.getTransformFeedbackVarying(program, 0);
+		check(varying != null && varying.name == "outputValue" && varying.type == GL.FLOAT_VEC4 && varying.size == 1,
+			"The driver must report the linked varying's name, type and size.");
+		final array = GL.createVertexArray();
+		GL.bindVertexArray(array);
+		gl.useProgram(program);
+		gl.enable(GL.RASTERIZER_DISCARD);
+		es3.beginTransformFeedback(GL.POINTS);
+		GL.drawArrays(GL.POINTS, 0, 1);
+		webgl2.pauseTransformFeedback();
+		webgl2.resumeTransformFeedback();
+		GL.drawArrays(GL.POINTS, 1, 1);
+		es3.endTransformFeedback();
+		gl.disable(GL.RASTERIZER_DISCARD);
+		gl.useProgram(null);
+		GL.bindVertexArray(null);
+		GL.deleteVertexArray(array);
+		gl.deleteProgram(program);
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		#end
+
+		gl.bindBuffer(GL.COPY_READ_BUFFER, source);
+		gl.bindBuffer(GL.COPY_WRITE_BUFFER, copy);
+		GL.bufferData(GL.COPY_WRITE_BUFFER, 48, Bytes.alloc(48), GL.STATIC_DRAW);
+		final destination:DataPointer = 8;
+		webgl2.copyBufferSubData(GL.COPY_READ_BUFFER, GL.COPY_WRITE_BUFFER, start, destination, 32);
+		final captured = Bytes.alloc(48);
+		final zero:DataPointer = 0;
+		webgl2.getBufferSubData(GL.COPY_WRITE_BUFFER, zero, captured);
+		check(captured.getFloat(8) == 0 && captured.getFloat(12) == 2 && captured.getFloat(20) == 4 && captured.getFloat(24) == 1
+			&& captured.getFloat(36) == 4 && captured.sub(0, 8).toHex() == "0000000000000000"
+			&& captured.sub(40, 8).toHex() == "0000000000000000", "The copy must preserve both captured vertices and surrounding bytes.");
+
+		gl.bindBuffer(GL.COPY_READ_BUFFER, null);
+		gl.bindBuffer(GL.COPY_WRITE_BUFFER, null);
+		GL.bindBufferBase(GL.TRANSFORM_FEEDBACK_BUFFER, 0, null);
+		webgl2.bindTransformFeedback(GL.TRANSFORM_FEEDBACK, null);
+		webgl2.deleteTransformFeedback(feedback);
+		gl.deleteBuffer(source);
+		gl.deleteBuffer(copy);
+		check(!GL.isTransformFeedback(feedback) && gl.getError() == GL.NO_ERROR, "Deleting the transform feedback object must release its name.");
+		Sys.println("PASS native GL transform feedback and indexed buffer ranges");
 	}
 
 	private static function checkDrawPixel(gl:OpenGLRenderContext, expected:String):Void

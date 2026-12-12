@@ -1780,6 +1780,74 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function beginTransformFeedback(primitiveNode:Int):Void
+	{
+		context.beginTransformFeedback(primitiveNode);
+	}
+
+	public static inline function endTransformFeedback():Void
+	{
+		context.endTransformFeedback();
+	}
+
+	public static inline function pauseTransformFeedback():Void
+	{
+		context.pauseTransformFeedback();
+	}
+
+	public static inline function resumeTransformFeedback():Void
+	{
+		context.resumeTransformFeedback();
+	}
+
+	public static inline function createTransformFeedback():GLTransformFeedback
+	{
+		return context.createTransformFeedback();
+	}
+
+	public static inline function deleteTransformFeedback(transformFeedback:GLTransformFeedback):Void
+	{
+		context.deleteTransformFeedback(transformFeedback);
+	}
+
+	public static inline function isTransformFeedback(transformFeedback:GLTransformFeedback):Bool
+	{
+		return context.isTransformFeedback(transformFeedback);
+	}
+
+	public static inline function bindTransformFeedback(target:Int, transformFeedback:GLTransformFeedback):Void
+	{
+		context.bindTransformFeedback(target, transformFeedback);
+	}
+
+	public static inline function bindBufferBase(target:Int, index:Int, buffer:GLBuffer):Void
+	{
+		context.bindBufferBase(target, index, buffer);
+	}
+
+	public static inline function bindBufferRange(target:Int, index:Int, buffer:GLBuffer, offset:DataPointer, size:Int):Void
+	{
+		context.bindBufferRange(target, index, buffer, offset, size);
+	}
+
+	public static inline function copyBufferSubData(readTarget:Int, writeTarget:Int, readOffset:DataPointer, writeOffset:DataPointer, size:Int):Void
+	{
+		context.copyBufferSubData(readTarget, writeTarget, readOffset, writeOffset, size);
+	}
+
+	public static inline function transformFeedbackVaryings(program:GLProgram, varyings:Array<String>, bufferMode:Int):Void
+	{
+		context.transformFeedbackVaryings(program, varyings, bufferMode);
+	}
+
+	public static inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return context.getTransformFeedbackVarying(program, index);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function fenceSync(condition:Int, flags:Int):GLSync
 	{
 		return context.fenceSync(condition, flags);

@@ -175,6 +175,16 @@ GL_VOID(waitSync, glWaitSync, (void *sync, int flags, int timeoutHigh, int timeo
     _ABSTRACT(openfl_gl_sync) _I32 _I32 _I32)
 GL_VOID(deleteSync, glDeleteSync, (void *sync), (void *), (sync), _ABSTRACT(openfl_gl_sync))
 GL_VALUE(bool, isSync, unsigned char, glIsSync, (void *sync), (void *), (sync), _BOOL, _ABSTRACT(openfl_gl_sync))
+GL_VOID(bindBufferBase, glBindBufferBase, (int target, int index, int buffer), (unsigned int, unsigned int, unsigned int),
+    ((unsigned int)target, (unsigned int)index, (unsigned int)buffer), _I32 _I32 _I32)
+GL_VOID(bindBufferRange, glBindBufferRange, (int target, int index, int buffer, int offset, int size),
+    (unsigned int, unsigned int, unsigned int, ptrdiff_t, ptrdiff_t),
+    ((unsigned int)target, (unsigned int)index, (unsigned int)buffer, offset, size), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(copyBufferSubData, glCopyBufferSubData, (int readTarget, int writeTarget, int readOffset, int writeOffset, int size),
+    (unsigned int, unsigned int, ptrdiff_t, ptrdiff_t, ptrdiff_t),
+    ((unsigned int)readTarget, (unsigned int)writeTarget, readOffset, writeOffset, size), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(beginTransformFeedback, glBeginTransformFeedback, (int primitiveMode), (unsigned int), ((unsigned int)primitiveMode), _I32)
+GL_VOID(endTransformFeedback, glEndTransformFeedback, (void), (void), (), _NO_ARG)
 GL_VOID(polygonOffset, glPolygonOffset, (double factor, double units), (float, float), ((float)factor, (float)units), _F64 _F64)
 GL_VOID(sampleCoverage, glSampleCoverage, (double value, bool invert), (float, unsigned char), ((float)value, invert), _F64 _BOOL)
 GL_LOG(shader_source, glGetShaderSource)

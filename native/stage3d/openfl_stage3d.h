@@ -8,6 +8,14 @@ extern "C" {
 #endif
 
 bool openfl_stage3d_load(void);
+int openfl_stage3d_createTransformFeedback(void);
+void openfl_stage3d_deleteTransformFeedback(int id);
+bool openfl_stage3d_isTransformFeedback(int id);
+bool openfl_stage3d_bindTransformFeedback(int target, int id);
+bool openfl_stage3d_pauseTransformFeedback(void);
+bool openfl_stage3d_resumeTransformFeedback(void);
+bool openfl_stage3d_transformFeedbackVaryings(int program, int count, const unsigned char *data, int length, int bufferMode);
+int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity);
 int openfl_stage3d_getSyncParameteri(void *sync, int pname, int value);
 void openfl_stage3d_getShaderiv(int shader, int pname, unsigned char *out);
 void openfl_stage3d_getProgramiv(int program, int pname, unsigned char *out);

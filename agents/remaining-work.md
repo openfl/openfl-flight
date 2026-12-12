@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3339 | 3594 |
+| builder | 3380 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1052 | 1259 |
 | integration | 388 | 388 |
@@ -151,6 +151,8 @@ query and returns null for the guarded Lime desktop profile.
 The native fence probe verifies 64-bit waits, context ownership, and
 deletion. Flight reads typed fence status from the driver. Pinned Lime 8.3.2
 leaves native fence parameter queries unimplemented.
+The transform feedback probe checks an indexed buffer range, linked varying
+metadata, pause and resume, and copies of the two captured vertices.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.
 The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.

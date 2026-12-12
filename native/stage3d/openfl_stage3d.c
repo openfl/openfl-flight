@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef OPENFL_HASHLINK
@@ -177,6 +178,14 @@ static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glDepthRange)(double, double);
 static void (GL_CALL *glDepthRangef)(float, float);
+static void (GL_CALL *glGenTransformFeedbacks)(int, unsigned int *);
+static void (GL_CALL *glDeleteTransformFeedbacks)(int, const unsigned int *);
+static unsigned char (GL_CALL *glIsTransformFeedback)(unsigned int);
+static void (GL_CALL *glBindTransformFeedback)(unsigned int, unsigned int);
+static void (GL_CALL *glPauseTransformFeedback)(void);
+static void (GL_CALL *glResumeTransformFeedback)(void);
+static void (GL_CALL *glTransformFeedbackVaryings)(unsigned int, int, const char *const *, unsigned int);
+static void (GL_CALL *glGetTransformFeedbackVarying)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
 static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
 static void (GL_CALL *glReleaseShaderCompiler)(void);
@@ -205,6 +214,14 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetStringi)
     LOAD_GL(glGetActiveUniform)
     LOAD_GL(glGetActiveAttrib)
+    glGenTransformFeedbacks = (void *)find_gl(sdl, "glGenTransformFeedbacks");
+    glDeleteTransformFeedbacks = (void *)find_gl(sdl, "glDeleteTransformFeedbacks");
+    glIsTransformFeedback = (void *)find_gl(sdl, "glIsTransformFeedback");
+    glBindTransformFeedback = (void *)find_gl(sdl, "glBindTransformFeedback");
+    glPauseTransformFeedback = (void *)find_gl(sdl, "glPauseTransformFeedback");
+    glResumeTransformFeedback = (void *)find_gl(sdl, "glResumeTransformFeedback");
+    LOAD_GL(glTransformFeedbackVaryings)
+    LOAD_GL(glGetTransformFeedbackVarying)
     LOAD_GL(glGetSynciv)
     LOAD_GL(glGetAttachedShaders)
     LOAD_GL(glGetQueryiv)
@@ -347,6 +364,10 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
     case 0x2A00: /* POLYGON_OFFSET_UNITS */
     case 0x8038: /* POLYGON_OFFSET_FACTOR */
+    case 0x8E25: /* TRANSFORM_FEEDBACK_BINDING */
+    case 0x8C8F: /* TRANSFORM_FEEDBACK_BUFFER_BINDING */
+    case 0x8E23: /* TRANSFORM_FEEDBACK_PAUSED */
+    case 0x8E24: /* TRANSFORM_FEEDBACK_ACTIVE */
     case 0x80AB: /* SAMPLE_COVERAGE_INVERT */
     case 0x821B: /* MAJOR_VERSION */
     case 0x821C: /* MINOR_VERSION */
@@ -511,6 +532,86 @@ int openfl_stage3d_getQueryObjectui(int query, int pname, int value, bool query_
     return (int)result;
 }
 
+int openfl_stage3d_createTransformFeedback(void)
+{
+    unsigned int id = 0;
+    if (glGenTransformFeedbacks)
+        glGenTransformFeedbacks(1, &id);
+    return (int)id;
+}
+
+void openfl_stage3d_deleteTransformFeedback(int id)
+{
+    const unsigned int name = (unsigned int)id;
+    if (glDeleteTransformFeedbacks)
+        glDeleteTransformFeedbacks(1, &name);
+}
+
+bool openfl_stage3d_isTransformFeedback(int id)
+{
+    return glIsTransformFeedback && glIsTransformFeedback((unsigned int)id);
+}
+
+bool openfl_stage3d_bindTransformFeedback(int target, int id)
+{
+    if (!glBindTransformFeedback)
+        return false;
+    glBindTransformFeedback((unsigned int)target, (unsigned int)id);
+    return true;
+}
+
+bool openfl_stage3d_pauseTransformFeedback(void)
+{
+    if (!glPauseTransformFeedback)
+        return false;
+    glPauseTransformFeedback();
+    return true;
+}
+
+bool openfl_stage3d_resumeTransformFeedback(void)
+{
+    if (!glResumeTransformFeedback)
+        return false;
+    glResumeTransformFeedback();
+    return true;
+}
+
+bool openfl_stage3d_transformFeedbackVaryings(int program, int count, const unsigned char *data, int length, int bufferMode)
+{
+    if (count == 0) {
+        glTransformFeedbackVaryings((unsigned int)program, 0, NULL, (unsigned int)bufferMode);
+        return true;
+    }
+    if (!data || count < 0 || count > length || (size_t)count > SIZE_MAX / sizeof(char *))
+        return false;
+    const char **names = malloc((size_t)count * sizeof(*names));
+    if (!names)
+        return false;
+    const unsigned char *end = data + length;
+    for (int i = 0; i < count; ++i) {
+        const unsigned char *separator = memchr(data, 0, (size_t)(end - data));
+        if (!separator) {
+            free(names);
+            return false;
+        }
+        names[i] = (const char *)data;
+        data = separator + 1;
+    }
+    glTransformFeedbackVaryings((unsigned int)program, count, names, (unsigned int)bufferMode);
+    free(names);
+    return true;
+}
+
+int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity)
+{
+    int length = 0, size = 0;
+    unsigned int type = 0;
+    glGetTransformFeedbackVarying((unsigned int)program, (unsigned int)index, capacity, &length, &size, &type, (char *)name);
+    memcpy(typeAndSize, &type, sizeof(type));
+    memcpy(typeAndSize + 4, &size, sizeof(size));
+    return length;
+}
+
 int openfl_stage3d_getSyncParameteri(void *sync, int pname, int value)
 {
     glGetSynciv(sync, (unsigned int)pname, 1, NULL, &value);
@@ -586,6 +687,14 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_I32, createTransformFeedback, _NO_ARG);
+DEFINE_PRIM(_VOID, deleteTransformFeedback, _I32);
+DEFINE_PRIM(_BOOL, isTransformFeedback, _I32);
+DEFINE_PRIM(_BOOL, bindTransformFeedback, _I32 _I32);
+DEFINE_PRIM(_BOOL, pauseTransformFeedback, _NO_ARG);
+DEFINE_PRIM(_BOOL, resumeTransformFeedback, _NO_ARG);
+DEFINE_PRIM(_BOOL, transformFeedbackVaryings, _I32 _I32 _BYTES _I32 _I32);
+DEFINE_PRIM(_I32, getTransformFeedbackVarying, _I32 _I32 _BYTES _BYTES _I32);
 DEFINE_PRIM(_I32, getSyncParameteri, _ABSTRACT(openfl_gl_sync) _I32 _I32);
 DEFINE_PRIM(_VOID, getShaderiv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getProgramiv, _I32 _I32 _BYTES);

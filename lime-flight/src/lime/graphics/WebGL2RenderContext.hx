@@ -1651,6 +1651,71 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function beginTransformFeedback(primitiveNode:Int):Void
+	{
+		this.beginTransformFeedback(primitiveNode);
+	}
+
+	public inline function endTransformFeedback():Void
+	{
+		this.endTransformFeedback();
+	}
+
+	public inline function pauseTransformFeedback():Void
+	{
+		this.pauseTransformFeedback();
+	}
+
+	public inline function resumeTransformFeedback():Void
+	{
+		this.resumeTransformFeedback();
+	}
+
+	public inline function createTransformFeedback():GLTransformFeedback
+	{
+		return this.createTransformFeedback();
+	}
+
+	public inline function deleteTransformFeedback(transformFeedback:GLTransformFeedback):Void
+	{
+		this.deleteTransformFeedback(transformFeedback);
+	}
+
+	public inline function isTransformFeedback(transformFeedback:GLTransformFeedback):Bool
+	{
+		return this.isTransformFeedback(transformFeedback);
+	}
+
+	public inline function bindTransformFeedback(target:Int, transformFeedback:GLTransformFeedback):Void
+	{
+		this.bindTransformFeedback(target, transformFeedback);
+	}
+
+	public inline function bindBufferBase(target:Int, index:Int, buffer:GLBuffer):Void
+	{
+		this.bindBufferBase(target, index, buffer);
+	}
+
+	public inline function bindBufferRange(target:Int, index:Int, buffer:GLBuffer, offset:DataPointer, size:Int):Void
+	{
+		this.bindBufferRange(target, index, buffer, offset, size);
+	}
+
+	public inline function copyBufferSubData(readTarget:Int, writeTarget:Int, readOffset:DataPointer, writeOffset:DataPointer, size:Int):Void
+	{
+		this.copyBufferSubData(readTarget, writeTarget, readOffset, writeOffset, size);
+	}
+
+	public inline function transformFeedbackVaryings(program:GLProgram, varyings:Array<String>, bufferMode:Int):Void
+	{
+		this.transformFeedbackVaryings(program, varyings, bufferMode);
+	}
+
+	public inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return this.getTransformFeedbackVarying(program, index);
+	}
+
 	public inline function fenceSync(condition:Int, flags:Int):GLSync
 	{
 		return this.fenceSync(condition, flags);

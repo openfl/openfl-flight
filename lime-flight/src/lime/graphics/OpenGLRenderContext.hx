@@ -14,6 +14,7 @@ import lime.graphics.opengl.GLSampler;
 import lime.graphics.opengl.GLShaderPrecisionFormat;
 import lime.graphics.opengl.GLSync;
 import lime.graphics.opengl.GLShader;
+import lime.graphics.opengl.GLTransformFeedback;
 import lime.graphics.opengl.GLTexture;
 import lime.graphics.opengl.GLUniformLocation;
 import lime.graphics.opengl.GLVertexArrayObject;
@@ -308,7 +309,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		final gl = commands();
 		return switch (pname)
 		{
-			case GL.ARRAY_BUFFER_BINDING, GL.ELEMENT_ARRAY_BUFFER_BINDING:
+			case GL.ARRAY_BUFFER_BINDING, GL.ELEMENT_ARRAY_BUFFER_BINDING, GL.TRANSFORM_FEEDBACK_BUFFER_BINDING:
 				gl.rememberObject(BUFFER, gl.getInteger(pname));
 			case GL.FRAMEBUFFER_BINDING:
 				gl.rememberObject(FRAMEBUFFER, gl.getInteger(pname));
@@ -316,6 +317,8 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 				gl.rememberObject(RENDERBUFFER, gl.getInteger(pname));
 			case GL.TEXTURE_BINDING_2D, GL.TEXTURE_BINDING_CUBE_MAP:
 				gl.rememberObject(TEXTURE, gl.getInteger(pname));
+			case GL.TRANSFORM_FEEDBACK_BINDING:
+				gl.rememberObject(TRANSFORM_FEEDBACK, gl.getInteger(pname));
 			case GL.CURRENT_PROGRAM:
 				gl.rememberObject(PROGRAM, gl.getInteger(pname));
 			case GL.MAX_VIEWPORT_DIMS, GL.VIEWPORT:
@@ -585,6 +588,77 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function compileShader(shader:GLShader):Void
 	{
 		commands().compileShader(this.objectName(SHADER, shader));
+	}
+
+	private static function bufferOffset(value:DataPointer):Int
+	{
+		if (value?.bytes != null) throw new haxe.Exception("An OpenGL buffer offset must be numeric.");
+		return value?.offset ?? 0;
+	}
+
+	public inline function beginTransformFeedback(primitiveNode:Int):Void
+	{
+		commands().beginTransformFeedback(primitiveNode);
+	}
+
+	public inline function endTransformFeedback():Void
+	{
+		commands().endTransformFeedback();
+	}
+
+	public inline function pauseTransformFeedback():Void
+	{
+		commands().pauseTransformFeedback();
+	}
+
+	public inline function resumeTransformFeedback():Void
+	{
+		commands().resumeTransformFeedback();
+	}
+
+	public inline function createTransformFeedback():GLTransformFeedback
+	{
+		return this.createObject(TRANSFORM_FEEDBACK);
+	}
+
+	public inline function deleteTransformFeedback(transformFeedback:GLTransformFeedback):Void
+	{
+		this.deleteObject(TRANSFORM_FEEDBACK, transformFeedback);
+	}
+
+	public inline function isTransformFeedback(transformFeedback:GLTransformFeedback):Bool
+	{
+		return this.isObject(TRANSFORM_FEEDBACK, transformFeedback);
+	}
+
+	public inline function bindTransformFeedback(target:Int, transformFeedback:GLTransformFeedback):Void
+	{
+		commands().bindTransformFeedback(target, this.objectName(TRANSFORM_FEEDBACK, transformFeedback));
+	}
+
+	public inline function bindBufferBase(target:Int, index:Int, buffer:GLBuffer):Void
+	{
+		commands().bindBufferBase(target, index, this.objectName(BUFFER, buffer));
+	}
+
+	public inline function bindBufferRange(target:Int, index:Int, buffer:GLBuffer, offset:DataPointer, size:Int):Void
+	{
+		commands().bindBufferRange(target, index, this.objectName(BUFFER, buffer), bufferOffset(offset), size);
+	}
+
+	public inline function copyBufferSubData(readTarget:Int, writeTarget:Int, readOffset:DataPointer, writeOffset:DataPointer, size:Int):Void
+	{
+		commands().copyBufferSubData(readTarget, writeTarget, bufferOffset(readOffset), bufferOffset(writeOffset), size);
+	}
+
+	public inline function transformFeedbackVaryings(program:GLProgram, varyings:Array<String>, bufferMode:Int):Void
+	{
+		commands().transformFeedbackVaryings(this.objectName(PROGRAM, program), varyings, bufferMode);
+	}
+
+	public inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return commands().getTransformFeedbackVarying(this.objectName(PROGRAM, program), index);
 	}
 
 	public inline function fenceSync(condition:Int, flags:Int):GLSync
