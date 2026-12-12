@@ -1,0 +1,127 @@
+package lime.text.harfbuzz;
+
+#if (!lime_doc_gen || lime_harfbuzz)
+import lime.system.CFFIPointer;
+import lime.utils.DataPointer;
+#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+import lime.system.CFFIPointer.ManagedHandle;
+import lime.utils.BytePointer.BytePointerData;
+#end
+
+abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
+{
+	public static var empty(get, never):HBBlob;
+
+	public var data(get, never):DataPointer;
+	public var dataWritable(get, never):DataPointer;
+	public var immutable(get, never):Bool;
+	public var length(get, never):Int;
+
+	public function new(data:DataPointer, length:Int, memoryMode:Int)
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final pointer:BytePointerData = cast data;
+		if (pointer == null || pointer.bytes == null || pointer.offset < 0 || length <= 0 || length > pointer.bytes.length - pointer.offset)
+		{
+			this = get_empty();
+		}
+		else
+		{
+			if (memoryMode == HBMemoryMode.DUPLICATE) data = DataPointer.fromBytes(pointer.bytes.sub(pointer.offset, length));
+			this = new CFFIPointer(new BlobState(data, length));
+		}
+		#else
+		this = null;
+		#end
+	}
+
+	public function createSubBlob(offset:Int, length:Int):HBBlob
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final parent = state();
+		if (offset < 0 || offset >= parent.length || length == 0) return get_empty();
+		parent.immutable = true;
+		final available = parent.length - offset;
+		final size = length < 0 || length > available ? available : length;
+		return new CFFIPointer(new BlobState(parent.data + offset, size));
+		#else
+		return null;
+		#end
+	}
+
+	public function makeImmutable():Void
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		state().immutable = true;
+		#end
+	}
+
+	#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+	private inline function state():BlobState
+	{
+		return cast this;
+	}
+	#end
+
+	@:noCompletion private inline function get_data():DataPointer
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().data;
+		#else
+		return 0;
+		#end
+	}
+
+	@:noCompletion private inline function get_dataWritable():DataPointer
+	{
+		// Lime exposes HarfBuzz's read accessor for both getters.
+		return get_data();
+	}
+
+	private static inline function get_empty():HBBlob
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return new CFFIPointer(BlobState.EMPTY);
+		#else
+		return null;
+		#end
+	}
+
+	@:noCompletion private inline function get_immutable():Bool
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().immutable;
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private inline function get_length():Int
+	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		return state().length;
+		#else
+		return 0;
+		#end
+	}
+}
+
+#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+private class BlobState extends ManagedHandle
+{
+	public static final EMPTY = new BlobState(0, 0, true);
+
+	public final data:DataPointer;
+	public final length:Int;
+	public var immutable:Bool;
+
+	public function new(data:DataPointer, length:Int, immutable:Bool = false)
+	{
+		super();
+		this.data = data;
+		this.length = length;
+		this.immutable = immutable;
+	}
+}
+#end
+#end

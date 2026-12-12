@@ -206,6 +206,15 @@ interface. It preserves the immutable empty set, inverted-set membership,
 and the Lime iteration wrappers' starting point at code point zero. The
 browser build retains Lime's disabled HarfBuzz results.
 
+`HBBlob` keeps bytes alive through Flight's managed pointer, shares storage
+with subranges, and copies storage in duplicate mode. Both data getters
+follow Lime's read accessor, including for immutable blobs. Flight checks
+that each view fits its backing bytes. The guarded HashLink constructor
+reports a numeric address formed from the bits of its incoming double;
+Flight preserves the backing bytes and their offset. `HBLanguage` keeps
+HarfBuzz's ASCII tag normalization and the pinned runtime's default
+language, `c`.
+
 Lime `DataView` uses the browser's native view in JavaScript and the existing
 `ArrayBufferIO` methods on native targets. The pinned native implementation
 applies method offsets to the backing buffer and stores floating-point values
