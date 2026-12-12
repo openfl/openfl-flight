@@ -336,8 +336,16 @@ class DisplayAdvancedScenario
 
 		var gradient = new Sprite();
 		gradient.graphics.beginGradientFill(cast 0, [0xFF0000, 0x00FF00, 0x0000FF], null, null);
-		var gradientData = gradient.graphics.readGraphicsData(false);
-		var gradientFill:GraphicsGradientFill = cast gradientData[0];
+		var gradientFill:GraphicsGradientFill = null;
+		for (entry in gradient.graphics.readGraphicsData(false))
+		{
+			if (entry is GraphicsGradientFill)
+			{
+				gradientFill = cast entry;
+				break;
+			}
+		}
+		if (gradientFill == null) throw "Gradient fill missing from readGraphicsData.";
 		var rejected = new Sprite();
 		rejected.graphics.beginGradientFill(cast 0, [1, 2], [1], [0, 255]);
 

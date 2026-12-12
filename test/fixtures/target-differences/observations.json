@@ -6,6 +6,50 @@
         "reference": false
       }
     },
+    "display/graphics": {
+      "fixture.bitmapFill.data.types": {
+        "interp": ["GraphicsBitmapFill", "GraphicsPath", "GraphicsEndFill"],
+        "reference": ["GraphicsPath", "GraphicsBitmapFill", "GraphicsPath", "GraphicsEndFill"]
+      },
+      "fixture.bitmapStroke.data.types": {
+        "interp": ["GraphicsStroke", "GraphicsPath"],
+        "reference": ["GraphicsPath", "GraphicsStroke", "GraphicsPath"]
+      },
+      "fixture.graphicsData.count": {
+        "interp": 3,
+        "reference": 4
+      },
+      "fixture.graphicsData.types": {
+        "interp": ["GraphicsSolidFill", "GraphicsPath", "GraphicsEndFill"],
+        "reference": ["GraphicsPath", "GraphicsSolidFill", "GraphicsPath", "GraphicsEndFill"]
+      }
+    },
+    "display/advanced": {
+      "fixture.graphics.gradientDefaults.rejectedCount": {
+        "interp": 0,
+        "reference": 1
+      },
+      "fixture.graphics.nullBitmap.count": {
+        "interp": 1,
+        "reference": 2
+      },
+      "fixture.graphics.nullBitmap.isBitmapFill": {
+        "interp": true,
+        "reference": false
+      },
+      "fixture.graphics.omittedReadbackTypes": {
+        "interp": ["GraphicsSolidFill"],
+        "reference": ["GraphicsPath", "GraphicsSolidFill"]
+      },
+      "fixture.graphics.recurse.flatCount": {
+        "interp": 4,
+        "reference": 6
+      },
+      "fixture.graphics.recurse.ownCount": {
+        "interp": 2,
+        "reference": 3
+      }
+    },
     "text/surface": {
       "fixture.layoutEdges.multilineCount": {
         "interp": 3,
