@@ -26,7 +26,8 @@ class StageScale9TriangleOverlapProbe
 			width: 86,
 			height: #if js 104 #else 120 #end,
 			#if js element: Browser.document.body, #end
-			context: {background: 0x000000, hardware: #if js !canvas #else false #end #if js , type: cast(canvas ? "canvas" : "webgl") #end}
+			context: {background: 0x000000, hardware: #if js !canvas #else Sys.getEnv("OPENFL_FLIGHT_TEST_BATCH_RENDERING") == "1" #end
+				#if js , type: cast(canvas ? "canvas" : "webgl") #end}
 			#if (!harness_capture && !js) , flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND"), storageRoot: Sys.args()[0] #end
 		});
 		window.stage.color = 0;
@@ -34,9 +35,7 @@ class StageScale9TriangleOverlapProbe
 		window.stage.addChild(makeShape(36, true));
 		window.stage.addChild(makeOutsideUVShape(56, true));
 		window.stage.addChild(makeOutsideUVShape(78, false));
-		#if js
 		window.stage.addChild(makeOrderedTriangles());
-		#end
 		#if !js
 		final texture = new BitmapData(4, 4, false);
 		for (row in 0...4)
@@ -110,7 +109,6 @@ class StageScale9TriangleOverlapProbe
 		return shape;
 	}
 
-	#if js
 	private static function makeOrderedTriangles():Shape
 	{
 		final shape = new Shape();
@@ -127,7 +125,6 @@ class StageScale9TriangleOverlapProbe
 		graphics.endFill();
 		return shape;
 	}
-	#end
 
 	#if !js
 	private static function makeTexturedSquare(x:Float, texture:BitmapData, repeat:Bool, left:Float, right:Float, top:Float = 0,
