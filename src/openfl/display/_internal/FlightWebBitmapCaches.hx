@@ -34,6 +34,7 @@ import openfl.display.Graphics;
 import openfl.display.Stage;
 import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
+import openfl.filters.DisplacementMapFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -303,9 +304,10 @@ class FlightWebBitmapCaches
 		Node.computeNodeRootLocalBoundsRectangle(bounds, node);
 		var localBounds = new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
 		final content:Array<Dynamic> = [];
-		recordNode(node, content, true);
-		recordBitmaps(source, content);
-		localBounds = includeChildCaches(source, new Matrix(), localBounds, content);
+		final retainChildFilters = source.__cacheAsBitmap && source.__filters == null;
+		recordNode(node, content, true, retainChildFilters);
+		recordDisplayInputs(source, content);
+		localBounds = includeChildCaches(source, new Matrix(), localBounds, retainChildFilters ? null : content);
 		if (localBounds.isEmpty()) return false;
 		final cacheState = getCachePass(0).state;
 
@@ -360,14 +362,19 @@ class FlightWebBitmapCaches
 		final width = background == null ? Math.ceil(rasterBounds.right) - x + trailingPixel : Math.ceil(rasterBounds.width + 1);
 		final height = background == null ? Math.ceil(rasterBounds.bottom) - y + trailingPixel : Math.ceil(rasterBounds.height + 1);
 		if (width <= 0 || height <= 0 || width > maxTextureSize || height > maxTextureSize) return false;
-		content.push(x);
-		content.push(y);
-		content.push(width);
-		content.push(height);
+		// A stored child filter can change its output and halo without dirtying the parent.
+		if (!retainChildFilters)
+		{
+			content.push(x);
+			content.push(y);
+			content.push(width);
+			content.push(height);
+		}
 		content.push(background);
 
 		final entry = getEntry(source, false);
-		if (entry.matrix == null || !entry.matrix.equals(matrix) || !compareContents(entry.content, content))
+		if (entry.matrix == null || !entry.matrix.equals(matrix) || !compareContents(entry.content, content)
+			|| (retainChildFilters && source.__renderDirty))
 		{
 			entry.matrix = matrix;
 			entry.content = content;
@@ -674,7 +681,7 @@ class FlightWebBitmapCaches
 				final rect = new Rectangle();
 				@:privateAccess entry.bounds.__transform(rect, matrix);
 				bounds = bounds.union(rect);
-				content.push(entry.content);
+				if (content != null) content.push(entry.content);
 			}
 			else
 			{
@@ -858,7 +865,7 @@ class FlightWebBitmapCaches
 		SceneContract.releaseGlRenderCache(owner, entry.cache);
 	}
 
-	private function recordNode(node:NodeAny, out:Array<Dynamic>, root:Bool):Void
+	private function recordNode(node:NodeAny, out:Array<Dynamic>, root:Bool, visitCachedChildren:Bool):Void
 	{
 		out.push(node);
 		out.push(Node.getNodeLocalContentRevision(node));
@@ -883,15 +890,33 @@ class FlightWebBitmapCaches
 				out.push(display.enabled);
 				out.push(display.alpha);
 				out.push(display.blendMode);
-				return;
+				if (!visitCachedChildren) return;
 			}
-			out.push(Node.getNodeAppearanceRevision(node));
+			else out.push(Node.getNodeAppearanceRevision(node));
 		}
-		for (child in Node.getNodeChildren(node)) recordNode(child, out, false);
+		for (child in Node.getNodeChildren(node)) recordNode(child, out, false, visitCachedChildren);
 	}
 
-	private static function recordBitmaps(source:DisplayObject, out:Array<Dynamic>):Void
+	private static function recordDisplayInputs(source:DisplayObject, out:Array<Dynamic>):Void
 	{
+		out.push(source.__filters);
+		out.push(source.opaqueBackground);
+		if (source.__filters != null)
+		{
+			for (filter in source.__filters)
+			{
+				if (filter is DisplacementMapFilter)
+				{
+					final map = (cast filter : DisplacementMapFilter).mapBitmap?.__flightBitmap;
+					out.push(map);
+					if (map != null) out.push(map.version);
+				}
+				else if (filter is ShaderFilter)
+				{
+					FlightWebShaderFilterInputs.record((cast filter : ShaderFilter).__flightInputs, out);
+				}
+			}
+		}
 		if (Std.isOfType(source, Bitmap))
 		{
 			final bitmap:Bitmap = cast source;
@@ -904,7 +929,7 @@ class FlightWebBitmapCaches
 		}
 		if (source.__children != null)
 		{
-			for (child in source.__children) recordBitmaps(child, out);
+			for (child in source.__children) recordDisplayInputs(child, out);
 		}
 	}
 

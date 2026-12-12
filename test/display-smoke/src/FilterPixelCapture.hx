@@ -207,6 +207,8 @@ class FilterPixelCapture
 			checkBlur(pixel, phase);
 			checkComposition(pixel, phase);
 			checkBevelGlowAndShadow(pixel, phase);
+			checkPixel("Explicit parent cache and stored child filter", pixel(3 * CELL_WIDTH + 18, 3 * CELL_HEIGHT + 15),
+				phase == 2 ? BACKGROUND : 0x325440);
 			for (cell in 0...2)
 			{
 				checkPixel("Convolution interior", pixel(cell * CELL_WIDTH + 31, 2 * CELL_HEIGHT + 23), 0x406890);

@@ -19,6 +19,14 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Blur, color matrices, bevel, convolution, glow, and drop shadow reach live desktop display
   nodes. The public desktop Stage probe verifies ordered passes, implicit caching, and cache
   removal on SDL GL and Winit. Shader and displacement filter attachment remain tracked below.
+- [x] An explicitly cached parent retains the composited child when a stored child filter
+  changes without dirtying the parent. Assigning the child's filter array invalidates the
+  parent. `FilterPixelCapture` changes an attached glow color and then removes its filter.
+  Displacement maps and ShaderFilter bitmap inputs retain their live refresh behavior.
+- [ ] A guarded cache with an additive masked child briefly carries that child's blend
+  into the Stage composite. The guarded mask fixture also loses most of the child's
+  pixels when its filter is removed and its explicit cache is enabled. Flight retains
+  the visible masked source throughout that transition.
 
 ### Common `BitmapData.applyFilter` pipeline
 

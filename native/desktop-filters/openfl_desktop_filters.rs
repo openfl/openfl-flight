@@ -67,6 +67,7 @@ struct Request {
     matrix: Option<Matrix>,
     group: Option<BlendGroup>,
     render_signature: Option<Vec<u8>>,
+    cache_signature: Option<Vec<u8>>,
 }
 
 struct BlendGroup {
@@ -87,6 +88,7 @@ struct Entry {
     cache: Ref<RenderCache>,
     bounds: Rectangle,
     rendered: Rc<RefCell<Option<GlBakeSignature>>>,
+    retained: Option<RetainedCacheSignature>,
 }
 
 #[derive(Default)]
@@ -117,6 +119,12 @@ struct GlBakeSignature {
     options: Vec<u8>,
     width: f64,
     height: f64,
+}
+
+#[derive(PartialEq)]
+struct RetainedCacheSignature {
+    options: Vec<u8>,
+    transform: [f64; 4],
 }
 
 struct GlDeferredBake {
@@ -722,6 +730,7 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
         create_matrix(a, b, c, d, x, y)
     });
     let render_signature = value["renderRevision"].is_number().then(|| data.to_vec());
+    let cache_signature = value["cacheRevision"].is_array().then(|| data.to_vec());
     let group = value["group"].is_object().then(|| {
         let color = &value["group"]["color"];
         let mut adjustment = create_color_scale_bias();
@@ -740,7 +749,8 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
             color: adjustment,
         }
     });
-    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group, render_signature });
+    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group,
+        render_signature, cache_signature });
 }
 
 fn node_id(node: &NodeRef) -> u64 {
@@ -838,10 +848,26 @@ fn register_cache(entries: &mut HashMap<u64, Entry>, request: &Request, shape: &
         cache: Arc::new(RwLock::new(create_render_cache())),
         bounds: shape.bounds.clone(),
         rendered: Rc::new(RefCell::new(None)),
+        retained: None,
     });
     entry.bounds = shape.bounds.clone();
     entry.cache.write().unwrap().transform = shape.placement.clone();
     entry.cache.clone()
+}
+
+fn retained_cache_signature(request: &mut Request) -> Option<RetainedCacheSignature> {
+    let options = request.cache_signature.take()?;
+    let matrix = request.matrix.clone().unwrap_or_else(|| get_node_local_matrix(&request.node));
+    Some(RetainedCacheSignature { options, transform: [matrix.a, matrix.b, matrix.c, matrix.d] })
+}
+
+fn reuse_retained_cache<S: RenderState>(
+    state: &mut S, entry: Option<&Entry>, signature: Option<&RetainedCacheSignature>,
+) -> bool {
+    let (Some(entry), Some(signature)) = (entry, signature) else { return false };
+    if entry.retained.as_ref() != Some(signature) { return false }
+    use_render_cache(state, &entry.node, entry.cache.clone());
+    true
 }
 
 fn gl_scratch<'a>(
@@ -1156,6 +1182,8 @@ fn prepare_gl(
     let mut dirty_ancestors = HashSet::new();
     for mut request in pending {
         let id = node_id(&request.node);
+        let retained = retained_cache_signature(&mut request);
+        if reuse_retained_cache(state, filters.entries.get(&id), retained.as_ref()) { continue }
         let Some(size) = geometry(&request, &filters.entries, limit) else {
             if let Some(entry) = filters.entries.remove(&id) {
                 reset_cache_proxy(state, proxies, &entry.node);
@@ -1164,6 +1192,7 @@ fn prepare_gl(
             continue;
         };
         let cache = register_cache(&mut filters.entries, &request, &size);
+        filters.entries.get_mut(&id).unwrap().retained = None;
         if let Some(group) = &request.group {
             release_gl_render_cache(state, &cache.read().unwrap());
             if group.operation.as_deref() == Some("discard") {
@@ -1206,6 +1235,7 @@ fn prepare_gl(
             rendered.replace(None);
             set_render_proxy_adapter(state, &request.node, None);
             bake_gl_request(state, proxies, &request, &size, &target.borrow(), &mut filters.gl_scratch, pool)?;
+            filters.entries.get_mut(&id).unwrap().retained = retained;
             use_render_cache(state, &request.node, cache);
         }
     }
@@ -1275,9 +1305,12 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     let device = get_wgpu_render_state_native_device(state);
     let limit = f64::from(device.device.limits().max_texture_dimension_2d);
     let [source_slot, scratch_slot, spare_slot, temp_slot] = &mut filters.wgpu_scratch;
-    for request in pending {
+    for mut request in pending {
+        let id = node_id(&request.node);
+        let retained = retained_cache_signature(&mut request);
+        if reuse_retained_cache(state, filters.entries.get(&id), retained.as_ref()) { continue }
         let Some(size) = geometry(&request, &filters.entries, limit) else {
-            if let Some(entry) = filters.entries.remove(&node_id(&request.node)) {
+            if let Some(entry) = filters.entries.remove(&id) {
                 reset_cache_proxy(state, proxies, &entry.node);
                 remove_cache(state, entry, release_wgpu_render_cache);
             }
@@ -1286,7 +1319,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
         let cache = register_cache(&mut filters.entries, &request, &size);
         if let Some(group) = &request.group {
             release_wgpu_render_cache(state, &cache.read().unwrap());
-            let id = node_id(&request.node);
+            filters.entries.get_mut(&id).unwrap().retained = None;
             if group.operation.as_deref() == Some("discard") {
                 WGPU_GROUP_TARGETS.with_borrow_mut(|targets| targets.insert(id, GroupDraw {target: None, operation: None}));
                 use_render_cache(state, &request.node, cache);
@@ -1360,6 +1393,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
             }
             submit_wgpu_frame(state);
         }
+        filters.entries.get_mut(&id).unwrap().retained = retained;
         use_render_cache(state, &request.node, cache);
     }
     destroy_wgpu_render_target_pool(pool);

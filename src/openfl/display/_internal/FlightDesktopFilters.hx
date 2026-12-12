@@ -7,6 +7,7 @@ import flight.SdlHostGlScene2DRenderProxies;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.events.RenderEvent;
+import openfl.display.Bitmap;
 import openfl.display.BlendMode;
 import openfl.display.DisplayObject;
 import openfl.display.Graphics;
@@ -14,6 +15,7 @@ import openfl.display.Stage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ConvolutionFilter;
+import openfl.filters.DisplacementMapFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Rectangle;
 import openfl.geom.ColorTransform;
@@ -25,6 +27,13 @@ private typedef FilterBytes = hl.Bytes;
 private typedef FilterHandle = cpp.Star<cpp.Void>;
 private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 #end
+
+private typedef CacheInputs =
+{
+	final revisions:Array<Int>;
+	var hasFilters:Bool;
+	var hasLiveFilterInputs:Bool;
+}
 
 /** Collects per-object filter passes in child-first order for the Flight frame. **/
 @:noCompletion
@@ -132,10 +141,18 @@ class FlightDesktopFilters
 		final raster = containsEvents && matrix == null ? source.transform.matrix : null;
 		#end
 		final trailingPixel = passes == null ? 0 : 1;
+		var cacheRevision:Array<Int> = null;
+		if (source.__cacheAsBitmap && source.__filters == null && !containsEvents)
+		{
+			final inputs:CacheInputs = {revisions: [source.__desktopCacheRevision], hasFilters: false, hasLiveFilterInputs: false};
+			recordCacheInputs(source, inputs);
+			if (inputs.hasFilters && !inputs.hasLiveFilterInputs) cacheRevision = inputs.revisions;
+		}
 		addRequest(source.__flightNode, {
 			passes: passes,
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
+			cacheRevision: cacheRevision,
 			group: group ? {
 				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,
 				color: [color.redMultiplier, color.greenMultiplier, color.blueMultiplier, color.redOffset, color.greenOffset, color.blueOffset, color.alphaOffset]
@@ -147,6 +164,27 @@ class FlightDesktopFilters
 		});
 		bitmapCount = 0;
 		return containsEvents;
+	}
+
+	private static function recordCacheInputs(source:DisplayObject, inputs:CacheInputs):Void
+	{
+		#if openfl_flight_desktop_bitmap_version
+		final bitmap = Std.downcast(source, Bitmap)?.bitmapData;
+		if (bitmap?.__flightBitmap != null)
+		{
+			inputs.revisions.push(bitmap.__nativeBitmapGeneration);
+			inputs.revisions.push(NativeBitmapOperations.getVersion(bitmap.__flightBitmap));
+		}
+		#end
+		if (source.__filters != null)
+		{
+			inputs.hasFilters = true;
+			for (filter in source.__filters)
+				if (filter is DisplacementMapFilter || filter is ShaderFilter) inputs.hasLiveFilterInputs = true;
+		}
+		if (source.__children != null)
+			for (child in source.__children)
+				recordCacheInputs(child, inputs);
 	}
 
 	private function collectGraphics(graphics:Graphics, stage:Stage):Void
