@@ -130,16 +130,23 @@ Legend:
 
 The WebGL and SDL GL paths bind Context3D render state. The remaining checks compare deferred state, validation, and backend coverage.
 
-- [ ] **Owner builder.** The GL command path binds blend factors. Verify RGB and alpha factor parity
-  and deferred state order.
+- [x] The last pending blend settings apply to both RGB and alpha at draw time.
+  Invalid factors report `IllegalOperationError` when drawing. Guarded HashLink,
+  Chromium, and Flight SDL GLX/EGL agree on framebuffer blend results within
+  one byte of driver rounding. [Pipeline state probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
 - [x] Each color-mask channel can be enabled independently on WebGL. The SDL
   cube-face probe verifies that clear writes all channels and the next draw
   applies the selected mask on the current attachment. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
-- [ ] **Owner builder.** Verify face culling transitions and invalid argument behavior.
-- [ ] **Owner builder.** Verify compare mode and depth writes across back buffers and texture
-  attachments.
+- [x] AGAL winding agrees with the guarded reference for front, back, both,
+  and no culling on the back buffer and a render texture. An invalid face
+  reports `IllegalOperationError` when drawing.
+  [Pipeline state probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
+- [x] The back buffer and render textures apply all eight depth compare modes
+  and independently control depth writes. An invalid compare mode reports
+  `IllegalOperationError` when drawing.
+  [Pipeline state probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
 - [x] `setProgram` binds a linked AGAL/GLSL program on the tested GL paths. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
@@ -161,8 +168,10 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   full target, and disables clipping when requested after returning to the back buffer.
   Fractional coordinates scale before rounding for a best-resolution buffer at DPR 1 and 2.
   Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder.** Verify per-face stencil operations, reference values, masks, and target
-  state transitions.
+- [x] Front and back stencil operations update the selected bits after a pass,
+  stencil failure, or depth failure. The test switches a render texture to
+  color-only and checks that the back buffer still applies depth and stencil.
+  [Pipeline state probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
 - [x] `setTextureAt` binds the texture used by the SDL mipmapped sample and the required AS3 Camera
   and Mipmap projects. Evidence —
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx) and [Flight

@@ -94,7 +94,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private var __renderTextureDepthStencil:Bool;
 	private var __renderTextureSide:Int;
 	private var __colorMask:Array<Bool> = [true, true, true, true];
-	private var __blendFactors:{source:Int, destination:Int};
+	private var __blendFactors:{source:Context3DBlendFactor, destination:Context3DBlendFactor};
 	private var __cull:Context3DTriangleFace = NONE;
 	private var __depthMask:Bool = true;
 	private var __depthStencil:Bool;
@@ -462,12 +462,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (gl == null) return;
-		var source = __getGLBlend(sourceFactor);
-		var destination = __getGLBlend(destinationFactor);
-		__blendFactors = {source: source, destination: destination};
-		if (__usesStageBuffers()) return;
-		gl.enable(gl.BLEND);
-		gl.blendFunc(source, destination);
+		__blendFactors = {source: sourceFactor, destination: destinationFactor};
+		if (!__usesStageBuffers()) __applyBlendFactors();
 		#end
 	}
 
@@ -488,13 +484,34 @@ import openfl.display3D._internal.Stage3DBuffers;
 	}
 
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+	private function __applyBlendFactors():Void
+	{
+		if (__blendFactors == null)
+		{
+			gl.disable(gl.BLEND);
+			return;
+		}
+		var source = __getGLBlend(__blendFactors.source);
+		var destination = __getGLBlend(__blendFactors.destination);
+		gl.enable(gl.BLEND);
+		gl.blendEquation(gl.FUNC_ADD);
+		gl.blendFunc(source, destination);
+	}
+
 	private function __applyCulling():Void
 	{
 		if (__cull == NONE) gl.disable(gl.CULL_FACE);
 		else
 		{
+			var face = switch (__cull)
+			{
+				case FRONT: gl.FRONT;
+				case BACK: gl.BACK;
+				case FRONT_AND_BACK: gl.FRONT_AND_BACK;
+				default: throw new IllegalOperationError();
+			}
 			gl.enable(gl.CULL_FACE);
-			gl.cullFace(__getGLTriangleFace(__cull));
+			gl.cullFace(face);
 		}
 	}
 	#end
@@ -663,7 +680,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		if (gl == null || __usesStageBuffers()) return;
 		gl.stencilOpSeparate(__getGLTriangleFace(triangleFace), __getGLStencilAction(actionOnDepthPassStencilFail),
 			__getGLStencilAction(actionOnDepthFail), __getGLStencilAction(actionOnBothPass));
-		gl.stencilFunc(__getGLCompareMode(compareMode), __stencilReference, __stencilReadMask);
+		gl.stencilFunc(__getGLCompareMode(compareMode, true), __stencilReference, __stencilReadMask);
 		#end
 	}
 
@@ -675,7 +692,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		__stencilWriteMask = writeMask;
 		if (gl == null || __usesStageBuffers()) return;
 		gl.stencilMask(writeMask);
-		gl.stencilFunc(__getGLCompareMode(__stencilMode), referenceValue, readMask);
+		gl.stencilFunc(__getGLCompareMode(__stencilMode, true), referenceValue, readMask);
 		#end
 	}
 
@@ -722,17 +739,11 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private function __applyStageState():Void
 	{
 		gl.colorMask(__colorMask[0], __colorMask[1], __colorMask[2], __colorMask[3]);
-		if (__blendFactors == null) gl.disable(gl.BLEND);
-		else
-		{
-			gl.enable(gl.BLEND);
-			gl.blendEquation(gl.FUNC_ADD);
-			gl.blendFunc(__blendFactors.source, __blendFactors.destination);
-		}
+		__applyBlendFactors();
 		__applyDepthStencil(__targetHasDepthStencil());
 		gl.depthFunc(__getGLCompareMode(__depthMode));
 		gl.stencilMask(__stencilWriteMask);
-		gl.stencilFunc(__getGLCompareMode(__stencilMode), __stencilReference, __stencilReadMask);
+		gl.stencilFunc(__getGLCompareMode(__stencilMode, true), __stencilReference, __stencilReadMask);
 		__applyStencil(gl.FRONT, __stencilFront);
 		__applyStencil(gl.BACK, __stencilBack);
 		gl.frontFace(gl.CCW);
@@ -864,7 +875,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		return 0;
 	}
 
-	@:noCompletion private function __getGLCompareMode(mode:Context3DCompareMode):Int
+	@:noCompletion private function __getGLCompareMode(mode:Context3DCompareMode, stencil:Bool = false):Int
 	{
 		return switch (mode)
 		{
@@ -873,10 +884,10 @@ import openfl.display3D._internal.Stage3DBuffers;
 			case GREATER: gl.GREATER;
 			case GREATER_EQUAL: gl.GEQUAL;
 			case LESS: gl.LESS;
-			case LESS_EQUAL: gl.LEQUAL; // TODO : wrong value
+			case LESS_EQUAL: gl.LEQUAL;
 			case NEVER: gl.NEVER;
 			case NOT_EQUAL: gl.NOTEQUAL;
-			default: gl.EQUAL;
+			default: if (stencil) gl.EQUAL else throw new IllegalOperationError();
 		}
 	}
 
