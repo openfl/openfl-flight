@@ -418,9 +418,10 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 - **Starling follow-up.** The candidate supplies `ImageDecodingPolicy`,
   `LoaderContext.imageDecodingPolicy`, `Camera`, `VideoTexture.attachCamera`, and
   `System.pauseForGCIfCollectionImminent`. The paired run confirms these
-  definitions resolve on Flight. Verify behavior from the unmodified demo
-  once the generated MeshBatch initializer is corrected. The compiler now
-  accepts the Ubuntu font and non-font embeds.
+  definitions resolve on Flight. The original demo passed the 24-scene
+  input exercise. A targeted replay of its compiled Starling classes
+  verified eager bitmap decode, streamed texture readiness and detachment,
+  and unavailable camera discovery.
 
 ### 2. Broader parity
 
@@ -435,8 +436,9 @@ In order of priority after the Starling and HaxeFlixel gates:
    exclusive name ownership, ordered AMF arguments, sender status, and reuse
    after close. Chromium verifies iframe delivery, ownership contention, AMF
    arguments and sender status. The macOS and Windows transports remain open.
-3. `NetStream.send` and RTMP streaming. Record the browser transport limits
-   before adding support on runtimes that can reach an RTMP server.
+3. Native plain RTMP supports named streams, `NetStream.send`, ScreenVideo,
+   and linear PCM. H.264, AAC, native camera and microphone publication,
+   and secure or tunneled transport remain open.
    [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
 
 - `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63)

@@ -245,6 +245,9 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 	@:noCompletion private var __host:String;
 	@:noCompletion private var __input:ByteArray;
 	@:noCompletion private var __output:ByteArray;
+	#if sys
+	private var __flushed:Int = 0;
+	#end
 	#if (hl || cpp)
 	@:noCompletion private var __pollLoop:EventLoop;
 	@:noCompletion private var __pollTimer:EventHandler;
@@ -585,7 +588,9 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 					throw Error.Custom("Flight socket is not open");
 				}
 				#else
-				__socket.output.writeBytes(__output, 0, __output.length);
+				__flushed += __socket.output.writeBytes(__output, __flushed, __output.length - __flushed);
+				if (__flushed < __output.length) return;
+				__flushed = 0;
 				#end
 				__output = new ByteArray();
 				__output.endian = __endian;
@@ -1144,6 +1149,7 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		__flightSocket = null;
 		#else
 		var nativeSocket = __socket;
+		__flushed = 0;
 		#end
 		__socket = null;
 		__connected = false;
@@ -1363,6 +1369,24 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 			}
 		}
 
+		if (bLength > 0)
+		{
+			final source = __socket;
+			var newData = b.getBytes();
+
+			var rl = __input.length - __input.position;
+			if (rl < 0) rl = 0;
+
+			var newInput = Bytes.alloc(rl + newData.length);
+			if (rl > 0) newInput.blit(0, __input, __input.position, rl);
+			newInput.blit(rl, newData, 0, newData.length);
+			__input = newInput;
+			__input.endian = __endian;
+
+			dispatchEvent(new ProgressEvent(ProgressEvent.SOCKET_DATA, false, false, newData.length, 0));
+			if (__socket != source) return;
+		}
+
 		if (doClose && connected)
 		{
 			__cleanSocket();
@@ -1379,22 +1403,6 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		{
 			__connected = true;
 			dispatchEvent(new Event(Event.CONNECT));
-		}
-
-		if (bLength > 0)
-		{
-			var newData = b.getBytes();
-
-			var rl = __input.length - __input.position;
-			if (rl < 0) rl = 0;
-
-			var newInput = Bytes.alloc(rl + newData.length);
-			if (rl > 0) newInput.blit(0, __input, __input.position, rl);
-			newInput.blit(rl, newData, 0, newData.length);
-			__input = newInput;
-			__input.endian = __endian;
-
-			dispatchEvent(new ProgressEvent(ProgressEvent.SOCKET_DATA, false, false, newData.length, 0));
 		}
 
 		if (__socket != null)
@@ -1420,7 +1428,7 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 
 	@:noCompletion private function get_bytesPending():Int
 	{
-		return __output.length;
+		return __output.length #if sys - __flushed #end;
 	}
 
 	@:noCompletion private function get_connected():Bool

@@ -122,7 +122,7 @@ class NativeSocketLoopback
 		try
 		{
 			var limit = Sys.time() + 5;
-			while (!done && Sys.time() < limit && host.pump()) Sys.sleep(0.005);
+			while (!done && Sys.time() < limit && host.pump(true)) Sys.sleep(0.005);
 			if (!done) throw new haxe.Exception("Loopback lifecycle timed out.");
 		}
 		catch (error:Dynamic)

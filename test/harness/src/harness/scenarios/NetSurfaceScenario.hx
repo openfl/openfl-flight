@@ -219,6 +219,9 @@ class NetSurfaceScenario
 		stream.togglePause();
 		stream.requestVideoStatus();
 		stream.close();
+		#if (harness_compare && (hl || cpp))
+		if (!Reflect.isFunction(stream.publish)) throw "Missing NetStream.publish";
+		#end
 		var fields = Type.getInstanceFields(NetStream);
 		return {
 			defaults: {

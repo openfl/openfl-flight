@@ -10,6 +10,9 @@ import openfl.events.IOErrorEvent;
 import openfl.events.NetStatusEvent;
 import openfl.events.SecurityErrorEvent;
 import openfl.net._internal.AMFMessage;
+#if (hl || cpp)
+import openfl.net._internal.RtmpClient;
+#end
 import openfl.utils.ByteArray;
 
 /**
@@ -74,6 +77,9 @@ class NetConnection extends EventDispatcher
 	private var open = false;
 	private var requestID = 0;
 	private var requests:Map<URLLoader, Bool> = [];
+	#if (hl || cpp)
+	private var __rtmp:RtmpClient;
+	#end
 
 	#if false
 	/**
@@ -533,10 +539,31 @@ class NetConnection extends EventDispatcher
 	**/
 	public function connect(command:String, p1 = null, p2 = null, p3 = null, p4 = null, p5 = null):Void
 	{
+		#if (hl || cpp)
+		if (command != null && ~/^rtmp:\/\//i.match(command))
+		{
+			final address = RtmpClient.parse(command);
+			if (address == null) throw new ArgumentError("Invalid RTMP server or application path");
+			cancelRequests();
+			__rtmp?.close();
+			open = false;
+			uri = command;
+			final arguments = [p1, p2, p3, p4, p5];
+			while (arguments.length > 0 && arguments[arguments.length - 1] == null) arguments.pop();
+			final transport = new RtmpClient(address, arguments, dispatchRtmpStatus, onRtmpClose, dispatchAsyncError);
+			__rtmp = transport;
+			transport.start();
+			return;
+		}
+		#end
 		if (command != null && !~/^https?:\/\/[^\s\/?#]+(?:[\/?#]|$)/i.match(command))
 			throw new ArgumentError("NetConnection requires an HTTP or HTTPS URL");
 
 		cancelRequests();
+		#if (hl || cpp)
+		__rtmp?.close();
+		__rtmp = null;
+		#end
 		open = true;
 		uri = command;
 		requestID = 0;
@@ -548,6 +575,19 @@ class NetConnection extends EventDispatcher
 	{
 		if (uri == null) throw new IllegalOperationError("Connect to an HTTP endpoint before calling a remote method");
 		if (command == null || command == "") throw new ArgumentError("An AMF method name is required");
+		#if (hl || cpp)
+		if (__rtmp != null)
+		{
+			if (!__rtmp.connected) throw new IllegalOperationError("Connect to the RTMP server before calling a remote method");
+			__rtmp.call(command, args.toArray(), responder == null ? null : (success, values) -> {
+				final callback = success ? responder.__result : responder.__status;
+				if (callback != null)
+					try Reflect.callMethod(responder, callback, [values.length < 2 ? null : values[1]])
+					catch (error:Dynamic) dispatchAsyncError(error);
+			});
+			return;
+		}
+		#end
 		if (objectEncoding != ObjectEncoding.AMF0 && objectEncoding != ObjectEncoding.AMF3)
 			throw new ArgumentError("AMF remoting requires AMF0 or AMF3 encoding");
 
@@ -595,12 +635,38 @@ class NetConnection extends EventDispatcher
 	/** Closes remoting and stops outstanding calls. **/
 	public function close():Void
 	{
+		#if (hl || cpp)
+		if (!open && __rtmp == null) return;
+		__rtmp?.close();
+		__rtmp = null;
+		#else
 		if (!open) return;
+		#end
 		open = false;
 		uri = null;
 		cancelRequests();
 		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, {code: "NetConnection.Connect.Closed", level: "status"}));
 	}
+
+	#if (hl || cpp)
+	private function dispatchRtmpStatus(info:Dynamic):Void
+	{
+		open = info.code == CONNECT_SUCCESS;
+		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, info));
+	}
+
+	private function onRtmpClose():Void
+	{
+		__rtmp = null;
+		open = false;
+		uri = null;
+	}
+
+	private function dispatchAsyncError(error:Dynamic):Void
+	{
+		dispatchEvent(new AsyncErrorEvent(AsyncErrorEvent.ASYNC_ERROR, false, false, Std.string(error), error));
+	}
+	#end
 
 	private function cancelRequests():Void
 	{

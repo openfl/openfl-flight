@@ -2,6 +2,19 @@ package openfl.net;
 
 #if !flash
 import haxe.Timer;
+import openfl.errors.ArgumentError;
+import openfl.errors.IllegalOperationError;
+#if (hl || cpp)
+import openfl.events.AsyncErrorEvent;
+import openfl.net._internal.RtmpClient.RtmpStream;
+import openfl.net._internal.RtmpChunks.RtmpMessage;
+#end
+#if openfl_flight_desktop_audio_samples
+import openfl.net._internal.RtmpPcm;
+#end
+#if openfl_flight_desktop_video
+import openfl.net._internal.RtmpScreenVideo;
+#end
 #if openfl_flight_desktop_video
 import flighthost.DesktopVideoSurface.DesktopVideoPlayback;
 #end
@@ -514,6 +527,7 @@ import js.Browser;
 #if !openfl_debug
 @:fileXml('tags="haxe,release"') @:noDebug
 #end
+@:access(openfl.net.NetConnection)
 class NetStream extends EventDispatcher
 {
 	#if false
@@ -1126,6 +1140,15 @@ class NetStream extends EventDispatcher
 	// @:noCompletion @:dox(hide) @:require(flash11) public var videoStreamSettings:openfl.media.VideoStreamSettings;
 	@:noCompletion private var __closed:Bool;
 	@:noCompletion private var __connection:NetConnection;
+	#if (hl || cpp)
+	private var __rtmpStream:RtmpStream;
+	#end
+	#if openfl_flight_desktop_audio_samples
+	private var __rtmpAudio:RtmpPcm;
+	#end
+	#if openfl_flight_desktop_video
+	private var __rtmpVideo:RtmpScreenVideo;
+	#end
 	@:noCompletion private var __soundTransform:SoundTransform;
 	@:noCompletion private var __timer:Timer;
 	#if (js && html5)
@@ -1429,6 +1452,11 @@ class NetStream extends EventDispatcher
 	**/
 	public function close():Void
 	{
+		#if (hl || cpp)
+		final stream = __rtmpStream;
+		__rtmpStream = null;
+		stream?.close();
+		#end
 		#if (js && html5)
 		if (__video == null) return;
 
@@ -1458,11 +1486,9 @@ class NetStream extends EventDispatcher
 	**/
 	public function dispose():Void
 	{
+		close();
 		#if (js && html5)
-		close();
 		__video = null;
-		#elseif openfl_flight_desktop_video
-		close();
 		#end
 	}
 
@@ -1613,6 +1639,18 @@ class NetStream extends EventDispatcher
 	**/
 	public function play(url:#if (openfl_html5 && !openfl_doc_gen) Dynamic #else String #end, p1 = null, p2 = null, p3 = null, p4 = null, p5 = null):Void
 	{
+		#if (hl || cpp)
+		if (__connection?.__rtmp != null)
+		{
+			if (url == null || url == "") throw new ArgumentError("An RTMP stream name is required");
+			final arguments:Array<Dynamic> = [url, p1, p2, p3];
+			arguments[1] = arguments[1] ?? -2.0;
+			arguments[2] = arguments[2] ?? -1.0;
+			arguments[3] = arguments[3] ?? true;
+			__openRtmpStream("play", arguments);
+			return;
+		}
+		#end
 		#if (js && html5)
 		if (__video == null) return;
 
@@ -1823,7 +1861,93 @@ class NetStream extends EventDispatcher
 					name that matches the value passed to the `name` parameter
 					exists, it is deleted.
 	**/
-	// @:noCompletion @:dox(hide) public function publish (?name:String, ?type:String):Void;
+	#end
+
+	#if (hl || cpp || (js && flight_esm))
+	/** Publishes a named stream over a native RTMP connection. **/
+	public function publish(name:String = null, type:String = "live"):Void
+	{
+		#if (hl || cpp)
+		if (name == null)
+		{
+			close();
+			return;
+		}
+		if (name == "" || (type != "live" && type != "record" && type != "append" && type != "appendWithGap"))
+			throw new ArgumentError("Invalid RTMP stream name or publication type");
+		__openRtmpStream("publish", [name, type]);
+		#else
+		throw new IllegalOperationError("RTMP publishing requires a native connection");
+		#end
+	}
+	#end
+
+	#if (hl || cpp)
+	private function __openRtmpStream(operation:String, arguments:Array<Dynamic>):Void
+	{
+		final transport = __connection?.__rtmp;
+		if (transport == null || !transport.connected)
+			throw new IllegalOperationError("Connect to an RTMP server before opening a named stream");
+		close();
+		__rtmpStream = transport.openStream(operation, arguments, __rtmpStatus, __rtmpData, __rtmpMedia, __stopRtmpMedia);
+	}
+
+	private function __rtmpStatus(info:Dynamic):Void
+	{
+		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, info));
+	}
+
+	private function __rtmpData(handler:String, arguments:Array<Dynamic>):Void
+	{
+		if (client == null) return;
+		final callback = Reflect.field(client, handler);
+		if (Reflect.isFunction(callback))
+			try Reflect.callMethod(client, callback, arguments)
+			catch (error:Dynamic) dispatchEvent(new AsyncErrorEvent(AsyncErrorEvent.ASYNC_ERROR, false, false, Std.string(error), error));
+	}
+
+	private function __rtmpMedia(message:RtmpMessage):Void
+	{
+		final milliseconds:UInt = cast message.timestamp;
+		time = milliseconds / 1000.0;
+		switch (message.type)
+		{
+			#if openfl_flight_desktop_audio_samples
+			case 8:
+				if (__rtmpAudio == null) __rtmpAudio = new RtmpPcm();
+				__updateRtmpAudio();
+				__rtmpAudio.append(message.payload);
+			#end
+			#if openfl_flight_desktop_video
+			case 9:
+				if (__rtmpVideo == null) __rtmpVideo = new RtmpScreenVideo();
+				__rtmpVideo.append(message.payload);
+			#end
+			default:
+		}
+	}
+
+	private function __stopRtmpMedia():Void
+	{
+		__rtmpStream = null;
+		time = 0;
+		#if openfl_flight_desktop_audio_samples
+		__rtmpAudio?.close();
+		__rtmpAudio = null;
+		#end
+		#if openfl_flight_desktop_video
+		__rtmpVideo?.close();
+		__rtmpVideo = null;
+		#end
+	}
+
+	#if openfl_flight_desktop_audio_samples
+	private function __updateRtmpAudio():Void
+	{
+		final global = SoundMixer.__soundTransform;
+		__rtmpAudio?.transform(global.volume * __soundTransform.volume, Math.min(1, Math.max(-1, global.pan + __soundTransform.pan)));
+	}
+	#end
 	#end
 	#if false
 	/**
@@ -2101,7 +2225,22 @@ class NetStream extends EventDispatcher
 						   live stream or `@clearDataFrame` to remove a
 						   keyframe.
 	**/
-	// @:noCompletion @:dox(hide) public function send (handlerName:String, ?p1:Dynamic, ?p2:Dynamic, ?p3:Dynamic, ?p4:Dynamic, ?p5:Dynamic):Void;
+	#end
+
+	#if (hl || cpp || (js && flight_esm))
+	/** Sends AMF data to subscribers of this published stream. **/
+	public function send(handlerName:String, args:haxe.Rest<Dynamic>):Void
+	{
+		if (handlerName == null || handlerName.length == 0 || handlerName.indexOf("/") != -1 || handlerName == "close")
+			throw new ArgumentError("Invalid RTMP data handler name");
+		#if (hl || cpp)
+		if (__rtmpStream == null || !__rtmpStream.publishing)
+			throw new IllegalOperationError("Publish an RTMP stream before sending data");
+		__rtmpStream.send(handlerName, args.toArray());
+		#else
+		throw new IllegalOperationError("RTMP data messages require a native connection");
+		#end
+	}
 	#end
 	#if false
 	/**
@@ -2288,6 +2427,9 @@ class NetStream extends EventDispatcher
 		{
 			__soundTransform.pan = value.pan;
 			__soundTransform.volume = value.volume;
+			#if openfl_flight_desktop_audio_samples
+			__updateRtmpAudio();
+			#end
 
 			#if html5
 			if (__video != null)

@@ -312,6 +312,14 @@ node test/harness/net-connection-amf-loopback.mjs native build/amf/cpp/NetConnec
 node test/harness/net-connection-amf-loopback.mjs browser chromium build/amf/web/app.mjs
 ```
 
+### Native RTMP
+
+Build `NativeRtmpProbe` with `scripts/build-flight-app.mjs` and pass the
+probe command to `python3 test/harness/rtmp-loopback.py`. It verifies
+fragmented handshakes, publish and play, metadata, AMF callbacks, and a
+large data message. For media on Linux, use `NativeRtmpMediaProbe` and
+pass `--media`. The runner samples X11 window pixels and captures SDL PCM.
+
 ### File selections and transfers
 
 The desktop FileReference smoke uses SDL's dialog services and a scripted

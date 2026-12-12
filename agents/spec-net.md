@@ -322,20 +322,14 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
 
 ### `NetConnection`
 
-- `[x]` The portable class exposes only `new()` and `connect(command, p1..p5)`.
-  `connect(null)` synchronously dispatches a non-bubbling, cancelable
-  `NetStatusEvent.NET_STATUS` whose `info.code` is
-  `"NetConnection.Connect.Success"`; any non-null command throws the string
-  `Error: Can only connect in "HTTP streaming" mode`. Optional arguments are
-  ignored.
-- `[x]` The executable portable surface has no `close`, `call`, `client`,
-  `connected`, `connectedProxyType`, `defaultObjectEncoding`, `objectEncoding`,
-  `proxyType`, `uri`, or `usingTLS`; these are commented declarations and exist
-  only through the Flash typedef. The current source intentionally matches this
-  limited 9.5.2 surface.
-- `[x]` `Responder.new(result, status = null)` stores the callbacks privately
-  for a Flash-style `NetConnection.call`, but the portable NetConnection has no
-  call method and never invokes them.
+- `[x]` `connect(null)` synchronously dispatches the guarded
+  `NetConnection.Connect.Success` status. The Flight extension also accepts
+  HTTP and HTTPS remoting endpoints. `call` sends AMF0 or AMF3 over HTTP
+  and invokes the matching `Responder` callback.
+- `[x]` On HashLink and hxcpp, `connect("rtmp://host[:port]/app")` opens a
+  native TCP connection and reports success after the server accepts it.
+  RTMP calls use the negotiated AMF0 encoding. Closing releases active
+  streams and outstanding commands. Browser RTMP requires a gateway.
 
 ### `NetStream`
 
@@ -349,11 +343,15 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   `liveDelay`, `objectEncoding`, `time`, and the source's misspelled
   `videoCode`; plus get/set `soundTransform` and `speed`. Unassigned numeric
   fields remain zero, not the richer values promised by the Flash prose.
-- `[x]` `play(url, p1..p5)` is functional only on HTML5: it applies global times
-  local volume, assigns a string to video `src` or another value to `srcObject`,
-  and calls play. Extra arguments are ignored. Other targets do nothing.
-- `[ ]` **Owner builder3.** Native Video exposes bounds and stream association. Implement the
-  adapter-owned native decoder and frame delivery for NetStream.
+- `[x]` HTML5 `play` assigns URLs or media streams to the video element.
+  Native Video plays Y4M and can subscribe to a named RTMP stream. The
+  desktop RTMP provider decodes ScreenVideo frames and linear PCM.
+- `[x]` Native `publish` opens a named RTMP stream. `send` serializes a
+  handler name and variadic AMF values for its subscribers. Incoming data
+  invokes the handler on `NetStream.client`. Browser calls report that
+  native RTMP is required.
+- `[ ]` Native RTMP H.264 and AAC, camera and microphone publication, and
+  secure and tunneled RTMP transports require additional providers.
 - `[x]` `pause()` pauses, `resume()` plays, and `togglePause()` switches the
   element state on HTML5; all are no-ops elsewhere. `seek(seconds)` clamps to
   `[0, duration]`, dispatches `NetStream.SeekStart.Notify`, assigns currentTime,
@@ -375,9 +373,9 @@ of `NetConnection` and server/Data Generation Mode `NetStream`.
   canplaythrough, durationchange, pause, playing, seeking, timeupdate, error,
   and complete. `loadedmetadata` calls `client.onMetaData` with width, height,
   and duration. Missing handlers and exceptions are swallowed.
-- `[x]` The public signatures match the guarded 9.5.2 release across all
-  seven checked profiles. The Flash typedef supplies server and append-bytes
-  APIs. The portable codec fields remain at their defaults, including the
+- `[x]` The guarded signatures and allow-listed Flash compatibility
+  methods cover the seven profiles. The Flash typedef supplies the
+  append-bytes API. The portable codec fields remain at their defaults, including the
   reference spelling `videoCode`.
 
 ### Encoding and small value contracts

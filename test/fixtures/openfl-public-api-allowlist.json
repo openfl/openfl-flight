@@ -82,6 +82,8 @@
   "openfl.net.NetConnection.defaultObjectEncoding": {"kinds": ["ADDED"], "reason": "Flash default encoding for new remoting connections."},
   "openfl.net.NetConnection.objectEncoding": {"kinds": ["ADDED"], "reason": "Flash AMF encoding for remoting calls."},
   "openfl.net.NetConnection.uri": {"kinds": ["ADDED"], "reason": "Flash read-only URI for the remoting connection."},
+  "openfl.net.NetStream.publish": {"kinds": ["ADDED"], "reason": "Flash named RTMP publication compatibility."},
+  "openfl.net.NetStream.send": {"kinds": ["ADDED"], "reason": "Flash variadic RTMP data messages for a published stream."},
   "openfl.system.ImageDecodingPolicy": {"kinds": ["ADDED"], "reason": "Starling compatibility shim exposing the existing image policies on the web."},
   "openfl.system.ImageDecodingPolicy.ON_DEMAND": {"kinds": ["ADDED"], "reason": "Starling compatibility shim retaining Flash's default image policy."},
   "openfl.system.ImageDecodingPolicy.ON_LOAD": {"kinds": ["ADDED"], "reason": "Starling compatibility shim requesting decoded pixels before Loader completion."},

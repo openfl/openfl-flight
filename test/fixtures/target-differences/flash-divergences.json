@@ -12,6 +12,9 @@
     }
   },
   "hl": {
+    "net/surface": {
+      "fixture.netStream.publishAbsent": {"interp": true, "expected": false}
+    },
     "text/text-field-behavior": {
       "fixture.formatMetrics.after.width": {
         "interp": 0,
@@ -20,6 +23,9 @@
     }
   },
   "cpp": {
+    "net/surface": {
+      "fixture.netStream.publishAbsent": {"interp": true, "expected": false}
+    },
     "text/text-field-behavior": {
       "fixture.formatMetrics.after.width": {
         "interp": 0,

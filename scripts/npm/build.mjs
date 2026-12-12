@@ -42,6 +42,9 @@ const as3Overrides = new Map([
   ['net/NetStream', [[
     'play(url:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
     'play(...arguments)',
+  ], [
+    'public function requestVideoStatus()',
+    'public function publish(name:String = null, type:String = "live"):void {}\n\tpublic function send(handlerName:String, ...arguments):void {}\n\tpublic function requestVideoStatus()',
   ]]],
   ['system/Security', ['allowDomain', 'allowInsecureDomain'].map(name => [
     `${name}(p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)`,
@@ -85,6 +88,8 @@ const as3Overrides = new Map([
 const declarationOverrides = new Map([
   ['net/NetConnection', ['export class NetConnection extends EventDispatcher {',
     'export class NetConnection extends EventDispatcher {\n\t\tstatic defaultObjectEncoding: number;\n\t\tobjectEncoding: number;\n\t\treadonly uri: string | null;\n\t\tclose(): void;\n\t\tcall(command: string, responder: import("./Responder.js").default, ...args: any[]): void;']],
+  ['net/NetStream', ['export class NetStream extends EventDispatcher {',
+    'export class NetStream extends EventDispatcher {\n\t\tpublish(name?: string | null, type?: string): void;\n\t\tsend(handlerName: string, ...args: any[]): void;']],
   ['display/Stage', ['get contentsScaleFactor()', 'get browserZoomFactor(): number;\n\t\tget contentsScaleFactor()']],
   ['events/Event', ['static readonly CANCEL', 'static readonly BROWSER_ZOOM_CHANGE = "browserZoomChange";\n\t\tstatic readonly CANCEL']],
   ['system/LoaderContext', ['checkPolicyFile: boolean;',

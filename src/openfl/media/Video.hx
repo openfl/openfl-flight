@@ -62,6 +62,8 @@ class Video extends DisplayObject
 	#if openfl_flight_desktop_video
 	private var __desktopSurface:DesktopVideoSurface;
 	private var __desktopSprite:FlightDesktopNodeOwner;
+	private var __remoteFrame:openfl.display.BitmapData;
+	private var __remoteRevision = 0;
 	#end
 
 	public function new(width:Int = 320, height:Int = 240):Void
@@ -112,7 +114,8 @@ class Video extends DisplayObject
 		}
 		#end
 		#if openfl_flight_desktop_video
-		if (__desktopSurface.update(null)) __invalidateDesktopVideo();
+		final wasRemote = __resetRemoteTexture();
+		if (__desktopSurface.update(null) || wasRemote) __invalidateDesktopVideo();
 		#end
 	}
 
@@ -137,6 +140,26 @@ class Video extends DisplayObject
 		__setRenderDirty();
 		#end
 		#if openfl_flight_desktop_video
+		final decoded = __stream?.__rtmpVideo;
+		final frame = decoded?.frame;
+		if (frame != null)
+		{
+			final rebind = __remoteFrame != frame || __appliedSmoothing != smoothing;
+			if (rebind)
+			{
+				__desktopSurface.update(null);
+				__remoteFrame = frame;
+				__appliedSmoothing = smoothing;
+				BitmapSpriteTexture.assign(__desktopSprite.node, @:privateAccess frame.__bitmap, smoothing);
+			}
+			if (rebind || __remoteRevision != decoded.revision)
+			{
+				__remoteRevision = decoded.revision;
+				__invalidateDesktopVideo();
+			}
+			return;
+		}
+		if (__resetRemoteTexture()) __invalidateDesktopVideo();
 		if (__appliedSmoothing != smoothing)
 		{
 			__appliedSmoothing = smoothing;
@@ -151,6 +174,16 @@ class Video extends DisplayObject
 	}
 
 	#if openfl_flight_desktop_video
+	private function __resetRemoteTexture():Bool
+	{
+		if (__remoteFrame == null) return false;
+		__remoteFrame = null;
+		__remoteRevision = 0;
+		BitmapSpriteTexture.bindNativeTexture(__desktopSprite.node, __desktopSurface.texture);
+		BitmapSpriteTexture.setSmoothing(__desktopSurface.texture, smoothing);
+		return true;
+	}
+
 	private function __invalidateDesktopVideo():Void
 	{
 		final width = videoWidth;
@@ -184,6 +217,7 @@ class Video extends DisplayObject
 	@:noCompletion private function get_videoHeight():Int
 	{
 		#if openfl_flight_desktop_video
+		if (__remoteFrame != null) return __remoteFrame.height;
 		final height = flight.Texture.getTextureHeightTexture(__desktopSurface.texture);
 		return height < 0 ? 0 : height;
 		#elseif openfl_flight_native_host
@@ -196,6 +230,7 @@ class Video extends DisplayObject
 	@:noCompletion private function get_videoWidth():Int
 	{
 		#if openfl_flight_desktop_video
+		if (__remoteFrame != null) return __remoteFrame.width;
 		final width = flight.Texture.getTextureWidthTexture(__desktopSurface.texture);
 		return width < 0 ? 0 : width;
 		#elseif openfl_flight_native_host

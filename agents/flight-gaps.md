@@ -128,6 +128,14 @@ speaks HTTP media or WebSocket to the page and RTMP to the media server.
 RTMPT over HTTP would require a tunnel implementation and a server that
 allows the page's origin. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
 
+Native Flight uses the existing OpenFL Socket and AMF codecs for the
+version 3 RTMP handshake, named streams, status, and publisher data.
+`NetStream.send` sends AMF values on the published stream, and subscribers
+receive them through `client`. Native playback uses Flight bitmaps for
+ScreenVideo and the shared audio sample mixer for linear PCM. The Linux
+loopback verifies both runtimes and hosts, including aggregate media tags,
+rendered keyframe and delta pixels, and contiguous stereo samples.
+
 ## Lime Application and Window startup
 
 The application observes SDL display orientation through the native display
