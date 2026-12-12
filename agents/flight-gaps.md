@@ -336,6 +336,9 @@ to 58. The two WGPU blend entries cover pass handling and Subtract coverage.
 The adapter uses Flight's canonical `Subtract` spelling and implements
 layer masks and Flash Invert through fullscreen effects.
 
+Bulk bitmap region rows and the short-run shaping cache bring the total to 60.
+The expanded SDL controller observation stays in the existing event-pump entry.
+
 Class A covers upstream host capabilities and Flight defects. Class B covers
 adapter behavior expressible through the pinned public Flight API. Class C
 identifies the smallest neutral extension needed by adapter behavior. Where
@@ -360,7 +363,8 @@ it would take to remove the whole patch.
 | `scripts/flight-canvas-triangles-web.patch` | B | Draws Flash triangle texture windows, the adapter's atlas-quad command, and transformed bitmap strokes. Install adapter commands with `registerCanvasShapeCommands` using Flight's Canvas shape state and texture resolvers. |
 | `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
 | `scripts/flight-zlib-stream-web.patch` | C | Accepts trailing bytes after a verified RFC 1950 member. Flight already locates and verifies the trailer. Expose a single-member decode returning bytes and bytes consumed while keeping strict whole-buffer decode available. |
-| `native/desktop-gamepad/flight-service-event-pump.patch` | A | Adds ordered controller observations to Flight's SDL service and lets it share the window event pump. |
+| `native/desktop-bitmap/packed-region-rows.patch` | A | Reads, writes, and fills clipped bitmap regions by contiguous rows. Upstream the fast path in Flight's existing bitmap operations so callers retain the same clipping, pixels, and invalidation. |
+| `native/desktop-gamepad/flight-service-event-pump.patch` | A | Shares the window event pump and exposes ordered raw and mapped observations from Flight's SDL controller service. Upstream the observations alongside controller ownership so host consumers can receive hats, mapping changes, and other SDL controls in event order. |
 | `native/desktop-audio-samples/flight-sample-streams.patch` | A | Adds queued float PCM, per-device suspension, and direct and send processing to the shared SDL output mixer, with native-only ownership of mixer handles. |
 | `native/desktop-audio/flight-mp3-dev-profile.patch` | A | Optimizes the Symphonia MP3 decoder in debug builds to reduce startup decode time. |
 | `native/desktop-filters/gl-cache-color.patch` | A | Composites cached GL targets via the standard batch so effective alpha and color transforms apply in the correct draw order. |
@@ -372,6 +376,7 @@ it would take to remove the whole patch.
 | `native/desktop-text/letter-spacing.patch` | A | Prevents shaper tracking from being counted twice and removes only the true line's final tracking advance, including across formatted spans. |
 | `native/desktop-text/render-letter-spacing.patch` | A | Draws native Canvas, GL, and WGPU text at the tracked layout positions, including hosts without native Canvas tracking. |
 | `native/desktop-text/system-font-style.patch` | A | Matches system fonts by style with a fallback face and preserves family aliases used in font discovery. |
+| `native/desktop-text/short-text-runs.patch` | A | Caches short default shaping results per loaded OpenType face. Upstream the bounded cache in the font backend so repeated text can reuse shaping while callers receive independent glyph runs. |
 | `native/desktop-text/font-vertical-metrics.patch` | A | Supplies actual host ascents and descents to line layout and native raster sizing. |
 | `native/desktop-text-canvas/flight-canvas.patch` | A | Exposes native glyph outlines and Canvas-backed text painting to the C/Rust producer, with writable surfaces and upstream external GL images. |
 | `native/desktop-window/fullscreen-state.patch` | A | Reads actual SDL and Winit fullscreen state. The pinned fullscreen capability already sets it and lacks a corresponding getter. |
