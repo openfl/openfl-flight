@@ -210,8 +210,10 @@ browser build retains Lime's disabled HarfBuzz results.
 with subranges, and copies storage in duplicate mode. Both data getters
 follow Lime's read accessor, including for immutable blobs. Flight checks
 that each view fits its backing bytes. The guarded HashLink constructor
-reports a numeric address formed from the bits of its incoming double;
-Flight preserves the backing bytes and their offset. `HBLanguage` keeps
+reports a numeric address formed from the bits of its incoming double.
+Guarded hxcpp's public accessors return zero through a pointer conversion
+even though the native getter returns the input address. Flight preserves
+the backing bytes and their offset on both targets. `HBLanguage` keeps
 HarfBuzz's ASCII tag normalization and the pinned runtime's default
 language, `c`.
 
