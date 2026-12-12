@@ -244,6 +244,16 @@ at each capture's fitted tween phase, with the raw paired difference
 retained in the report. The result JSON records the native reference host
 as `sdl` or `cairo`.
 
+Keep a longer startup allowance only when Flight's first scene match is
+within 1.5 times the stock match time in the same paired profile. SplitScreen
+first matched at 4.343 seconds on stock and 5.835 seconds on Flight in the
+paired SDL HashLink run, and at 9.059 and 11.033 seconds in the paired browser
+run. Its initial scene has a 22-second allowance after the splash settle
+period and still requires three stable samples. ProjectJumper uses its
+32-second allowance on SDL. After aligning native asset preload with Lime,
+the paired SDL HashLink first match was 4.577 seconds on stock and 5.379
+seconds on Flight.
+
 BlendModes checks each operator against the Flash formula on the pinned
 sprite textures. Where the guarded renderer falls back to Normal, the
 gate verifies that fallback in the guarded artwork and uses the Flash
