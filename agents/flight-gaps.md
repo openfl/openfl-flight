@@ -3490,7 +3490,11 @@ composition backend.
 The [forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
 injects the SDL loss notification and exercises real context replacement. It
 destroys Winit's WGPU device and checks the terminal notification and retired
-render state.
+render state. On Mesa under Xvfb, EGL negotiated `GL_LOSE_CONTEXT_ON_RESET`.
+The GLX display lacked the platform reset extension and used the fallback
+context. A native check confirmed that both SDL routes replaced the actual
+context on the original window. Winit's loss reached OpenFL while the host
+still returned the original device handle.
 
 ### Stage vector masks and bitmap sampling
 
