@@ -2403,7 +2403,12 @@ the mapping work belongs in openfl-flight:
   Bitmaps use Flight's existing sprite renderer. The Stage probe exercises
   direct inheritance, an explicit shader with a texture-coordinate change
   and a second sampler, clearing the inherited shader, and updating the
-  parent's tint.
+  parent's tint. Winit lowers combined `sampler2D` helper parameters into
+  texture and sampler pairs before the pinned Naga GLSL frontend parses
+  them. The native tile probe covers nested calls and forwards two
+  different textures to the same helper. The original Flixel mosaic
+  shader produces the same 96 × 64 RGB capture through OpenFL
+  `beginShaderFill` and `drawQuads` on SDL and Winit with both runtimes.
 
 - **Per-node render effects**: The browser adapter uses Flight's explicit
   capture-and-compose lane for Blur, Bevel, Convolution, DropShadow, and inner

@@ -53,10 +53,17 @@ class NativeTileRenderingSmoke
 				uniform sampler2D openfl_Texture;
 				uniform sampler2D overlay;
 				uniform float gain;
+				vec4 readTexture(sampler2D, vec2);
+				vec4 readTexture(sampler2D image, vec2 coord) {
+					return texture2D(image, coord);
+				}
+				vec4 combine(sampler2D atlas, sampler2D accent, vec2 coord) {
+					vec4 base = readTexture(atlas, coord).bgra;
+					base.rgb += readTexture((accent), vec2(0.5)).rgb;
+					return base;
+				}
 				void main() {
-					vec4 base = texture2D(openfl_Texture, openfl_TextureCoordv).bgra;
-					base.rgb += texture2D(overlay, vec2(0.5)).rgb;
-					gl_FragColor = base * openfl_Alphav * gain;
+					gl_FragColor = combine(openfl_Texture, overlay, openfl_TextureCoordv) * openfl_Alphav * gain;
 				}";
 			final vertex = "attribute vec4 openfl_Position;
 				attribute vec2 openfl_TextureCoord;

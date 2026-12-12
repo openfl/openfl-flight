@@ -14,6 +14,20 @@ typedef FlightWgpuDisplaySource =
 	final textures:Array<String>;
 }
 
+private typedef ShaderToken =
+{
+	final value:String;
+	final start:Int;
+	final end:Int;
+}
+
+private typedef ShaderEdit =
+{
+	final start:Int;
+	final end:Int;
+	final text:String;
+}
+
 /** Supplies explicit stage IO and resource bindings for the native GLSL compiler. **/
 @:noCompletion
 class FlightWgpuShaderSource
@@ -108,7 +122,162 @@ class FlightWgpuShaderSource
 				+ '\nlayout(set = 0, binding = $uniformBinding, std140) uniform OpenFLUniforms {\n'
 				+ members.join("\n") + "\n};\n");
 		}
-		return source;
+		return lowerSamplerParameters(source, textures);
 	}
+
+	private static function lowerSamplerParameters(source:String, textures:Array<String>):String
+	{
+		if (!(~/\bsampler2D\s*[a-zA-Z_,)]/).match(source)) return source;
+		final tokens:Array<ShaderToken> = [];
+		final token = ~/[a-zA-Z_]\w*|[(){}\[\],.;]/g;
+		var offset = 0;
+		while (token.matchSub(source, offset))
+		{
+			final pos = token.matchedPos();
+			offset = pos.pos + pos.len;
+			tokens.push({value: token.matched(0), start: pos.pos, end: offset});
+		}
+
+		final closes = new Map<Int, Int>();
+		final opens = new Array<Int>();
+		for (index in 0...tokens.length)
+		{
+			switch (tokens[index].value)
+			{
+				case "(", "[", "{": opens.push(index);
+				case ")", "]", "}": if (opens.length > 0) closes.set(opens.pop(), index);
+				default:
+			}
+		}
+
+		final edits = new Array<ShaderEdit>();
+		final signatures = new Map<String, Array<Bool>>();
+		final bodies = new Map<Int, Map<String, Bool>>();
+		final declarations = new Map<Int, Bool>();
+		// Collect signatures before editing bodies, so calls can precede definitions.
+		var index = 0;
+		while (index < tokens.length)
+		{
+			final current = tokens[index].value;
+			if (current == "{" && closes.exists(index))
+			{
+				index = closes.get(index) + 1;
+				continue;
+			}
+			final close = closes.get(index);
+			if (current == "(" && index >= 2 && close != null && close + 1 < tokens.length)
+			{
+				final next = tokens[close + 1].value;
+				if (next == "{" || next == ";")
+				{
+					final args = argumentStarts(tokens, closes, index, close);
+					final key = tokens[index - 1].value + "/" + args.length;
+					final local = new Map<String, Bool>();
+					for (argument in 0...args.length)
+					{
+						var parameter = args[argument];
+						while (isParameterQualifier(tokens[parameter].value)) parameter++;
+						if (tokens[parameter].value != "sampler2D") continue;
+						final end = argument + 1 < args.length ? args[argument + 1] - 1 : close;
+						if (end > parameter + 2) continue;
+						final flags = signatures.get(key) ?? [for (_ in args) false];
+						flags[argument] = true;
+						signatures.set(key, flags);
+						var declaration = "texture2D, sampler";
+						if (end == parameter + 2)
+						{
+							final name = tokens[parameter + 1].value;
+							local.set(name, true);
+							declaration = 'texture2D openflImage_$name, sampler openflSampler_$name';
+						}
+						edits.push({start: tokens[args[argument]].start, end: tokens[end - 1].end, text: declaration});
+					}
+					declarations.set(index, true);
+					if (next == "{") bodies.set(close + 1, local);
+					index = close + 1;
+					continue;
+				}
+			}
+			index++;
+		}
+		if (!signatures.iterator().hasNext()) return source;
+
+		final splitArguments = new Map<Int, Bool>();
+		var parameters:Map<String, Bool> = null;
+		var bodyEnd = -1;
+		for (index in 0...tokens.length)
+		{
+			if (index == bodyEnd) parameters = null;
+			if (bodies.exists(index))
+			{
+				parameters = bodies.get(index);
+				bodyEnd = closes.get(index) ?? -1;
+			}
+			final current = tokens[index];
+			final close = closes.get(index);
+			if (current.value == "(" && index > 0 && close != null && !declarations.exists(index))
+			{
+				final args = argumentStarts(tokens, closes, index, close);
+				final flags = signatures.get(tokens[index - 1].value + "/" + args.length);
+				if (flags == null) continue;
+				for (argument in 0...args.length)
+				{
+					if (!flags[argument]) continue;
+					final start = args[argument];
+					final end = argument + 1 < args.length ? args[argument + 1] - 1 : close;
+					var first = start;
+					var last = end;
+					while (tokens[first].value == "(" && closes.get(first) == last - 1)
+					{
+						first++;
+						last--;
+					}
+					if (first + 1 != last) continue;
+					final name = tokens[first].value;
+					if ((parameters != null && parameters.exists(name)) || textures.contains(name))
+					{
+						splitArguments.set(first, true);
+						edits.push({start: tokens[start].start, end: tokens[end - 1].end, text: samplerPair(name)});
+					}
+				}
+			}
+			if (parameters != null && parameters.exists(current.value) && !splitArguments.exists(index)
+				&& (index == 0 || tokens[index - 1].value != "."))
+			{
+				edits.push({start: current.start, end: current.end, text: 'sampler2D(${samplerPair(current.value)})'});
+			}
+		}
+		edits.sort((a, b) -> a.start - b.start);
+		final output = new StringBuf();
+		offset = 0;
+		for (edit in edits)
+		{
+			output.addSub(source, offset, edit.start - offset);
+			output.add(edit.text);
+			offset = edit.end;
+		}
+		output.addSub(source, offset);
+		return output.toString();
+	}
+
+	private static function argumentStarts(tokens:Array<ShaderToken>, closes:Map<Int, Int>, open:Int, close:Int):Array<Int>
+	{
+		final starts = new Array<Int>();
+		if (open + 1 == close) return starts;
+		starts.push(open + 1);
+		var index = open + 1;
+		while (index < close)
+		{
+			if (tokens[index].value == ",") starts.push(index + 1);
+			index = (closes.get(index) ?? index) + 1;
+		}
+		return starts;
+	}
+
+	private static function isParameterQualifier(value:String):Bool
+		return value == "in" || value == "const" || value == "lowp" || value == "mediump" || value == "highp";
+
+	private static function samplerPair(name:String):String
+		return 'openflImage_$name, openflSampler_$name';
 }
 #end
