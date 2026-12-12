@@ -191,10 +191,20 @@ property descriptors.
 
 ## Flight source patches
 
-All rows target Flight `db412ead93855ca480d4a5ee507643d300872d75`
-through Flight-hx `29aeb0986bf9c4044cdd462db8a0236a17290427`. The web
-patches apply to the clean Flight source. Native patches apply after the
-Flight-hx producer manifest.
+The pins are Flight `156f4dca412277254e816eabd7a0ce93bd46c0a3` through
+Flight-hx `5211e828f101d53fba564bb78f27aa3d62178a62` (re-pinned
+2026-12-12). Rows still marked `db412ead` were written against the
+previous pin. The web patches apply to the clean Flight source. Native
+patches apply after the Flight-hx producer manifest.
+
+- Re-pin triage against Flight `156f4dca`, applied in build order:
+  - **Upstreamed, removed:** `closed-rectangles` and `gl-quad-precision`.
+  - **Apply cleanly:** 40 patches.
+  - **Conflicts handed to their owners:** 17. Most overlap upstream fixes
+    and may now be dropped: gamepad identity and rumble, Winit synthetic
+    focus keys, the zlib trailer, gradient space tiling, concave WGPU
+    clips, core-profile GL clips, the nine-slice remap seam, and canvas
+    text from C.
 
 - Flight `db412ead` provides WebGL bitmap-cache stencil storage and Winit
   surface alpha fallback. The two corresponding overlays are outside the
@@ -235,10 +245,8 @@ Flight-hx producer manifest.
 | [blend-group-factors.patch](../native/desktop-filters/blend-group-factors.patch) | `flight-render-gl` and `flight-render-wgpu` | Apply layer mask factors and allow a WGPU backdrop copy to preserve the active clip | `db412ead` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `db412ead` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [shape-triangles.patch](../native/desktop-graphics/shape-triangles.patch) | `flight-shape/src/{shape_fill.rs,shape_bounds.rs,scale9_shape_commands.rs}` | Keep triangle indices and UVs while remapping the vertices and resolving fill geometry | `db412ead` | `StageScale9TriangleFixture` in `PublicDesktopStageProbe` |
-| [closed-rectangles.patch](../native/desktop-graphics/closed-rectangles.patch) | `flight-shape/src/shape_fill.rs` | Close the rectangle contour so native rasterization strokes the first corner as a join | `db412ead` | `StageScale9GradientStrokeProbe` on SDL GLX/EGL and Winit |
 | [wgpu-clip-contours.patch](../native/desktop-graphics/wgpu-clip-contours.patch) | `flight-scene2d-wgpu/src/wgpu_clip_contours.rs` | Tessellate simple concave masks before stamping their geometry into the stencil | `db412ead` | `StaticTextDisplayProbe` on Winit |
 | [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `db412ead` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
-| [gl-quad-precision.patch](../native/desktop-graphics/gl-quad-precision.patch) | `flight-scene2d-gl/src/{gl_quad_batch_writer,gl_color_adjustment_material_feature}.rs` | Use full precision for texture and position calculations in native quad programs, including the color-adjusted variants | `db412ead` | `StageScale9ShaderFillProbe`, `StageScale9ShaderQuadProbe`, and `PublicDesktopStageProbe` on SDL GLX/EGL |
 | [gl-vector-color-shaders.patch](../native/desktop-graphics/gl-vector-color-shaders.patch) | `flight-scene2d-gl/src/gl_color_adjustment_material_feature.rs` | Compile vector color-adjustment shaders with the same GLSL version as the other native GL programs | `db412ead` | `PublicDesktopStageProbe` on SDL GLX/EGL |
 | [wgpu-shape-mesh-slots.patch](../native/desktop-graphics/wgpu-shape-mesh-slots.patch) | `flight-scene2d-wgpu/src/wgpu_shape_mesh.rs` | Keep dense buffer slots when nine-slice shrinking collapses a fill to an empty mesh | `db412ead` | `PublicDesktopStageProbe` on Winit |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/{types.rs,gl_clip_contours.rs}`, `flight-host-sdl/src/sdl_host.rs` | Clip masked geometry on SDL GL, including inside a `scrollRect` | `db412ead` | `PublicDesktopStageProbe` on SDL GLX and EGL |

@@ -1,5 +1,5 @@
-export const flightHxCommit = '29aeb0986bf9c4044cdd462db8a0236a17290427';
-export const flightSourceCommit = 'db412ead93855ca480d4a5ee507643d300872d75';
+export const flightHxCommit = '5211e828f101d53fba564bb78f27aa3d62178a62';
+export const flightSourceCommit = '156f4dca412277254e816eabd7a0ce93bd46c0a3';
 export const webSourcePatches = [
   ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
   ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
@@ -48,10 +48,8 @@ export const nativeOverlayPatches = [
   'native/desktop-tiles/wgpu-subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-graphics/shape-triangles.patch',
-  'native/desktop-graphics/closed-rectangles.patch',
   'native/desktop-graphics/wgpu-clip-contours.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
-  'native/desktop-graphics/gl-quad-precision.patch',
   'native/desktop-graphics/gl-vector-color-shaders.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',

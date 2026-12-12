@@ -3,7 +3,7 @@
 ## Build an application with Haxe
 
 Use a clean Flight-hx checkout at
-`29aeb0986bf9c4044cdd462db8a0236a17290427` with its local dependencies prepared,
+`5211e828f101d53fba564bb78f27aa3d62178a62` with its local dependencies prepared,
 including its locked Flight source and esbuild. Set `FLIGHT_HX_ROOT` to its
 absolute path and put Node.js and Haxe on `PATH`. Register this checkout as a
 Haxe library.
