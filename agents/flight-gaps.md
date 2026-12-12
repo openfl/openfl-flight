@@ -139,6 +139,11 @@ so the screen saver setting survives window creation and closure while the
 application is active. The retained video reference starts on first use and
 is released during application exit.
 
+The Lime system directory adapter caches the first lookup using the shared
+desktop path provider. On Linux HashLink, the application base path resolves
+the running HashLink executable to match the SDL result. Browser directory
+getters retain the pinned null results.
+
 The shared window binding exposes the existing Flight host to the Lime
 application and window facades. Both facades share the render context,
 dimensions, focus, resize, close and frame updates. The CLI binds the Lime

@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1240 | 1259 |
+| builder3 | 1241 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,167 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,168 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -97,6 +97,9 @@ reports orientation through the getter and leaves the events available to
 listeners, matching the pinned HTML5 backend.
 `System.allowScreenTimeout` adds one match per profile. It reads and updates the
 desktop SDL screen saver setting and exposes Lime's `true` getter on HTML5.
+`SystemDirectory` adds one match per profile. Lime caches system directory
+lookups and resolves the Linux HashLink executable directory from the running
+process. Browser directory getters return null.
 `Sensor` and `SensorType` add seven matches per profile. Lime and OpenFL use
 the same browser motion stream, verified with HaxeFlixel 6.2.1 acceleration
 updates and the pinned desktop sensor registry.
