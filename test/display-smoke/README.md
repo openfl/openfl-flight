@@ -358,3 +358,14 @@ Run `check-native-video-sampling.sh` under Xvfb with
 `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`.
 The two surfaces share a paused Y4M clip and swap nearest and linear
 sampling. The driver measures the displayed pixels before and after the swap.
+
+## Native Stage3D context loss
+
+Build `NativeStage3DLossSmoke` with the desktop package and add
+`-D openfl_flight_test_context_loss` in the project HXML. Pass a writable
+storage directory to the executable. Run with `OPENFL_FLIGHT_TEST_BACKEND=sdl`
+and `OPENFL_FLIGHT_TEST_BACKEND=winit`, on HashLink and hxcpp. The SDL case
+injects the window loss notification, replaces the actual GL context, and
+checks resource invalidation and `create,lost,create,restored`. The Winit
+case destroys the actual WGPU device and verifies loss delivery and renderer
+retirement.

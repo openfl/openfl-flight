@@ -281,18 +281,6 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 
 ### 2. Broader parity
 
-- Native Stage3D device loss · `spec-display3d.md` · [39](spec-display3d.md?plain=1#L39).
-  Detect SDL GL context resets through `GL_ARB_robustness` or `GL_KHR_robustness`
-  and WGPU device loss on Winit. Follow the browser sequence for Stage3D disposal,
-  recreation, and `Event.CONTEXT3D_CREATE`. A forced-loss smoke on each host
-  verifies resource invalidation and event order.
-  The pinned SDL host on Mesa reports both robustness extensions, a zero
-  context flag mask, and `GL_NO_RESET_NOTIFICATION` on GLX and EGL. The host
-  needs to request reset notification and replace the context behind its
-  existing window. Destroying a live Winit window's WGPU device resolves
-  its loss promise with `Destroyed`. After pumping, the host still returns
-  the same device. Winit needs a replacement device and surface
-  configuration, followed by a Stage3D command backend using that device.
 - `Graphics` · `checklist-display.md` · [243](checklist-display.md?plain=1#L243), [247](checklist-display.md?plain=1#L247), [250](checklist-display.md?plain=1#L250), [254](checklist-display.md?plain=1#L254), [257](checklist-display.md?plain=1#L257), [264](checklist-display.md?plain=1#L264), [268](checklist-display.md?plain=1#L268), [272](checklist-display.md?plain=1#L272), [284](checklist-display.md?plain=1#L284), [288](checklist-display.md?plain=1#L288), [299](checklist-display.md?plain=1#L299), [304](checklist-display.md?plain=1#L304), [309](checklist-display.md?plain=1#L309), [312](checklist-display.md?plain=1#L312), [316](checklist-display.md?plain=1#L316)
 - `BitmapData` · `checklist-display.md` · [365](checklist-display.md?plain=1#L365), [382](checklist-display.md?plain=1#L382), [390](checklist-display.md?plain=1#L390), [393](checklist-display.md?plain=1#L393), [399](checklist-display.md?plain=1#L399), [403](checklist-display.md?plain=1#L403), [416](checklist-display.md?plain=1#L416), [424](checklist-display.md?plain=1#L424), [431](checklist-display.md?plain=1#L431)
 - `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
@@ -316,6 +304,10 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 
 ### 2. Broader parity
 
+- [Native render context loss](flight-gaps.md#native-render-context-loss). SDL has
+  an in-place context replacement overlay. Winit reports WGPU device loss. Winit
+  recovery needs a replacement device, updated surface configuration, and a
+  Stage3D command backend.
 - The display and render checks cover transform dirtiness, nested color and
   blend state, filter caching, focus removal, and frame broadcasts. The public
   Stage passes ran on Chromium, SDL GLX/EGL and Winit. The guarded Flash SWF
@@ -397,7 +389,7 @@ its existing provider can retire.
 | builder3 | Shell process spawning with a working directory | Flight `156f4dca` exposes child pipes, termination and a blocking wait. Flight-hx `5211e828` desktop still needs the shell feature, and the C spawn entry point needs to distinguish an OS launch failure from a started child so `NativeProcess.start` can throw error 3219. Verify the replacement with `NativeProcessSmoke`. |
 | builder3 and builder2 | Channel, stream, and bus pan | Per-channel and mixer pan changes reached the repinned SDL audio device on both window hosts. The HashLink and hxcpp PCM captures matched. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | The clipboard watch now subscribes to Flight's SDL service. Keep the native clipboard text bridge for synchronous reads. The configured dialog bridge still supplies titles and starting paths. Locale keeps its host-independent lookup and Lime's raw Linux locale string. |
-| builder2 | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
+| builder2 | Native WGPU device loss and app-window render-context loss | Winit device and surface replacement remains open. Keep the native Stage3D GL state binding for the scoped render pass. |
 | builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
 
 The previous Linux64 SDK with SDL 3.4.22 passed the local mapped gamepad and

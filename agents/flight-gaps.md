@@ -3411,6 +3411,7 @@ and buffer handles whose owner was disposed. A disposed vertex buffer still
 assigned to an attribute slot disables the slot on the next draw.
 Native Stage3D makes its Lime window's GL context current before GPU commands
 so an asynchronous request cannot allocate resources in a different context.
+
 Texture-backed framebuffers use the reference color attachment, cube-face
 selection and depth/stencil allocation. The adapter allocates the missing base
 faces before binding a cube render target so WebGL accepts the framebuffer.
@@ -3432,6 +3433,32 @@ adapter carries OpenFL's ready-event timing and updates the sampled GL
 texture when the HTML video's frame time changes. The resource borrows the
 NetStream element, so replacing or disposing the texture leaves playback
 under the stream's control.
+
+### Native render context loss
+
+The [SDL host overlay](../native/desktop-window/sdl-context-loss.patch) requests
+GL reset notifications and resolves the `GL_ARB_robustness` or
+`GL_KHR_robustness` status entry point on the live context. SDL keeps the ordinary
+GL context as a fallback on drivers that reject reset notification. When the
+context is lost, OpenFL disposes its Stage3D contexts, retires the old renderer,
+and creates an unshared context behind the same native window. Pending Stage3D
+requests publish `CONTEXT3D_CREATE` before the window's restored notification.
+Flight could take over this overlay by exposing reset notification and
+replacement on the SDL host, with loss and restored signals for the window.
+
+Winit routes Flight's WGPU device-loss signal through the app-window
+render-context loss signal. The device's loss future covers intentional
+destruction and loss before the first render state. OpenFL retires the frame
+renderer and keeps the window and event loop available after notification.
+Recovery needs Flight to acquire a replacement device and queue, configure
+the existing window surface with that device, and notify clients when the
+new capabilities are ready. Stage3D on Winit also needs a WGPU command and
+composition backend.
+
+The [forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
+injects the SDL loss notification and exercises real context replacement. It
+destroys Winit's WGPU device and checks the terminal notification and retired
+render state.
 
 ### Stage vector masks and bitmap sampling
 

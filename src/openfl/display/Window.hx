@@ -170,7 +170,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#if openfl_flight_desktop_context_loss
 	private var __desktopContextLost:flighthost.Event<Void->Void>;
 	private var __desktopContextRestored:flighthost.Event<flighthost.RenderContext->Void>;
-	private var __desktopRestorePending = false;
+	private var __desktopRestoreAfter:Null<Float>;
 	private var __desktopContextAttributes:flighthost.RenderContextAttributes;
 	#end
 	#if openfl_flight_desktop_render_events
@@ -743,14 +743,20 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			context = null;
 			__desktopStage3DRender = null;
 			host.retireRenderContext();
-			__desktopRestorePending = host.backend == FlightDesktopBackend.SDL;
+			if (host.backend == FlightDesktopBackend.SDL) __desktopRestoreAfter = haxe.Timer.stamp();
 			__desktopContextLost.dispatch();
 			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(null);
 		}
-		else if (allowRestore && __desktopRestorePending)
+		else if (allowRestore && __desktopRestoreAfter != null)
 		{
-			__desktopRestorePending = false;
-			if (!host.restoreGl(__desktopContextAttributes)) return;
+			final now = haxe.Timer.stamp();
+			if (now < __desktopRestoreAfter) return;
+			if (!host.restoreGl(__desktopContextAttributes))
+			{
+				__desktopRestoreAfter = now + 0.25;
+				return;
+			}
+			__desktopRestoreAfter = null;
 			context = host.renderContext;
 			for (layer in current.stage3Ds)
 			{

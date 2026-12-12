@@ -36,8 +36,10 @@ Legend:
   programs. Pending create notifications wait until the context returns. Stage3D creates a new
   context before the window's restored notification and presents it alongside the display list.
   Evidence — [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [ ] **Owner builder.** Tier 2 covers native Stage3D disposal and recreation after an SDL GL reset
-  or Winit WGPU device loss. Use a forced-loss smoke on each host to verify event order and resource invalidation.
+- [ ] **Owner builder2.** The native loss adapter wires SDL GL disposal and
+  recreation and Winit WGPU device-loss notification. Winit recreation requires
+  a replacement device and a Stage3D renderer. The [forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
+  checks resource invalidation and event order on the two hosts.
 
 ## `Context3D`
 
