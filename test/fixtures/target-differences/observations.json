@@ -1,5 +1,11 @@
 {
   "browser": {
+    "integration/display-geom": {
+      "fixture.shapeHitTest.corner.shape": {
+        "interp": true,
+        "reference": false
+      }
+    },
     "text/surface": {
       "fixture.layoutEdges.multilineCount": {
         "interp": 3,

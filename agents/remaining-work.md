@@ -337,6 +337,7 @@ It still compares the rest of that scenario.
 
 | Scenario or probe | Tag | Evidence and next action |
 | --- | --- | --- |
+| `integration/display-geom` shape hit between two fills | target-difference | Guarded Chromium and Flight both include the gap in the bounds and exclude it from the filled shape. The interpreter fixture includes it in both tests. The browser observation covers only the precise hit at that point. |
 | `external/external-interface` availability | target-difference | Chromium HTML5 reports `true` on both implementations. |
 | `system/capabilities` printing and `printing/print-job` support | target-difference | Chromium HTML5 reports both capability flags as `true`; PrintJob starts successfully on both. |
 | `ui/defaults` and `ui/multitouch` touch capability | target-difference | Chromium HTML5 without touch emulation reports `false` on both implementations. |
