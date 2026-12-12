@@ -270,7 +270,7 @@ abstract WebGL2RenderContext(HTML5WebGL2RenderContext) from HTML5WebGL2RenderCon
 	}
 }
 #elseif (openfl_flight_native_host && (hl || cpp))
-import lime.graphics.opengl.GL;
+import lime.graphics.opengl.*;
 import lime.utils.ArrayBuffer;
 import lime.utils.ArrayBufferView;
 import lime.utils.DataPointer;
@@ -279,6 +279,1614 @@ import lime.utils.DataPointer;
 @:transitive
 abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to OpenGLRenderContext
 {
+	public var DEPTH_BUFFER_BIT(get, never):Int;
+	public var STENCIL_BUFFER_BIT(get, never):Int;
+	public var COLOR_BUFFER_BIT(get, never):Int;
+	public var POINTS(get, never):Int;
+	public var LINES(get, never):Int;
+	public var LINE_LOOP(get, never):Int;
+	public var LINE_STRIP(get, never):Int;
+	public var TRIANGLES(get, never):Int;
+	public var TRIANGLE_STRIP(get, never):Int;
+	public var TRIANGLE_FAN(get, never):Int;
+	public var ZERO(get, never):Int;
+	public var ONE(get, never):Int;
+	public var SRC_COLOR(get, never):Int;
+	public var ONE_MINUS_SRC_COLOR(get, never):Int;
+	public var SRC_ALPHA(get, never):Int;
+	public var ONE_MINUS_SRC_ALPHA(get, never):Int;
+	public var DST_ALPHA(get, never):Int;
+	public var ONE_MINUS_DST_ALPHA(get, never):Int;
+	public var DST_COLOR(get, never):Int;
+	public var ONE_MINUS_DST_COLOR(get, never):Int;
+	public var SRC_ALPHA_SATURATE(get, never):Int;
+	public var FUNC_ADD(get, never):Int;
+	public var BLEND_EQUATION(get, never):Int;
+	public var BLEND_EQUATION_RGB(get, never):Int;
+	public var BLEND_EQUATION_ALPHA(get, never):Int;
+	public var FUNC_SUBTRACT(get, never):Int;
+	public var FUNC_REVERSE_SUBTRACT(get, never):Int;
+	public var BLEND_DST_RGB(get, never):Int;
+	public var BLEND_SRC_RGB(get, never):Int;
+	public var BLEND_DST_ALPHA(get, never):Int;
+	public var BLEND_SRC_ALPHA(get, never):Int;
+	public var CONSTANT_COLOR(get, never):Int;
+	public var ONE_MINUS_CONSTANT_COLOR(get, never):Int;
+	public var CONSTANT_ALPHA(get, never):Int;
+	public var ONE_MINUS_CONSTANT_ALPHA(get, never):Int;
+	public var BLEND_COLOR(get, never):Int;
+	public var ARRAY_BUFFER(get, never):Int;
+	public var ELEMENT_ARRAY_BUFFER(get, never):Int;
+	public var ARRAY_BUFFER_BINDING(get, never):Int;
+	public var ELEMENT_ARRAY_BUFFER_BINDING(get, never):Int;
+	public var STREAM_DRAW(get, never):Int;
+	public var STATIC_DRAW(get, never):Int;
+	public var DYNAMIC_DRAW(get, never):Int;
+	public var BUFFER_SIZE(get, never):Int;
+	public var BUFFER_USAGE(get, never):Int;
+	public var CURRENT_VERTEX_ATTRIB(get, never):Int;
+	public var FRONT(get, never):Int;
+	public var BACK(get, never):Int;
+	public var FRONT_AND_BACK(get, never):Int;
+	public var CULL_FACE(get, never):Int;
+	public var BLEND(get, never):Int;
+	public var DITHER(get, never):Int;
+	public var STENCIL_TEST(get, never):Int;
+	public var DEPTH_TEST(get, never):Int;
+	public var SCISSOR_TEST(get, never):Int;
+	public var POLYGON_OFFSET_FILL(get, never):Int;
+	public var SAMPLE_ALPHA_TO_COVERAGE(get, never):Int;
+	public var SAMPLE_COVERAGE(get, never):Int;
+	public var NO_ERROR(get, never):Int;
+	public var INVALID_ENUM(get, never):Int;
+	public var INVALID_VALUE(get, never):Int;
+	public var INVALID_OPERATION(get, never):Int;
+	public var OUT_OF_MEMORY(get, never):Int;
+	public var CW(get, never):Int;
+	public var CCW(get, never):Int;
+	public var LINE_WIDTH(get, never):Int;
+	public var ALIASED_POINT_SIZE_RANGE(get, never):Int;
+	public var ALIASED_LINE_WIDTH_RANGE(get, never):Int;
+	public var CULL_FACE_MODE(get, never):Int;
+	public var FRONT_FACE(get, never):Int;
+	public var DEPTH_RANGE(get, never):Int;
+	public var DEPTH_WRITEMASK(get, never):Int;
+	public var DEPTH_CLEAR_VALUE(get, never):Int;
+	public var DEPTH_FUNC(get, never):Int;
+	public var STENCIL_CLEAR_VALUE(get, never):Int;
+	public var STENCIL_FUNC(get, never):Int;
+	public var STENCIL_FAIL(get, never):Int;
+	public var STENCIL_PASS_DEPTH_FAIL(get, never):Int;
+	public var STENCIL_PASS_DEPTH_PASS(get, never):Int;
+	public var STENCIL_REF(get, never):Int;
+	public var STENCIL_VALUE_MASK(get, never):Int;
+	public var STENCIL_WRITEMASK(get, never):Int;
+	public var STENCIL_BACK_FUNC(get, never):Int;
+	public var STENCIL_BACK_FAIL(get, never):Int;
+	public var STENCIL_BACK_PASS_DEPTH_FAIL(get, never):Int;
+	public var STENCIL_BACK_PASS_DEPTH_PASS(get, never):Int;
+	public var STENCIL_BACK_REF(get, never):Int;
+	public var STENCIL_BACK_VALUE_MASK(get, never):Int;
+	public var STENCIL_BACK_WRITEMASK(get, never):Int;
+	public var VIEWPORT(get, never):Int;
+	public var SCISSOR_BOX(get, never):Int;
+	public var COLOR_CLEAR_VALUE(get, never):Int;
+	public var COLOR_WRITEMASK(get, never):Int;
+	public var UNPACK_ALIGNMENT(get, never):Int;
+	public var PACK_ALIGNMENT(get, never):Int;
+	public var MAX_TEXTURE_SIZE(get, never):Int;
+	public var MAX_VIEWPORT_DIMS(get, never):Int;
+	public var SUBPIXEL_BITS(get, never):Int;
+	public var RED_BITS(get, never):Int;
+	public var GREEN_BITS(get, never):Int;
+	public var BLUE_BITS(get, never):Int;
+	public var ALPHA_BITS(get, never):Int;
+	public var DEPTH_BITS(get, never):Int;
+	public var STENCIL_BITS(get, never):Int;
+	public var POLYGON_OFFSET_UNITS(get, never):Int;
+	public var POLYGON_OFFSET_FACTOR(get, never):Int;
+	public var TEXTURE_BINDING_2D(get, never):Int;
+	public var SAMPLE_BUFFERS(get, never):Int;
+	public var SAMPLES(get, never):Int;
+	public var SAMPLE_COVERAGE_VALUE(get, never):Int;
+	public var SAMPLE_COVERAGE_INVERT(get, never):Int;
+	public var COMPRESSED_TEXTURE_FORMATS(get, never):Int;
+	public var DONT_CARE(get, never):Int;
+	public var FASTEST(get, never):Int;
+	public var NICEST(get, never):Int;
+	public var GENERATE_MIPMAP_HINT(get, never):Int;
+	public var BYTE(get, never):Int;
+	public var UNSIGNED_BYTE(get, never):Int;
+	public var SHORT(get, never):Int;
+	public var UNSIGNED_SHORT(get, never):Int;
+	public var INT(get, never):Int;
+	public var UNSIGNED_INT(get, never):Int;
+	public var FLOAT(get, never):Int;
+	public var DEPTH_COMPONENT(get, never):Int;
+	public var ALPHA(get, never):Int;
+	public var RGB(get, never):Int;
+	public var RGBA(get, never):Int;
+	public var LUMINANCE(get, never):Int;
+	public var LUMINANCE_ALPHA(get, never):Int;
+	public var UNSIGNED_SHORT_4_4_4_4(get, never):Int;
+	public var UNSIGNED_SHORT_5_5_5_1(get, never):Int;
+	public var UNSIGNED_SHORT_5_6_5(get, never):Int;
+	public var FRAGMENT_SHADER(get, never):Int;
+	public var VERTEX_SHADER(get, never):Int;
+	public var MAX_VERTEX_ATTRIBS(get, never):Int;
+	public var MAX_VERTEX_UNIFORM_VECTORS(get, never):Int;
+	public var MAX_VARYING_VECTORS(get, never):Int;
+	public var MAX_COMBINED_TEXTURE_IMAGE_UNITS(get, never):Int;
+	public var MAX_VERTEX_TEXTURE_IMAGE_UNITS(get, never):Int;
+	public var MAX_TEXTURE_IMAGE_UNITS(get, never):Int;
+	public var MAX_FRAGMENT_UNIFORM_VECTORS(get, never):Int;
+	public var SHADER_TYPE(get, never):Int;
+	public var DELETE_STATUS(get, never):Int;
+	public var LINK_STATUS(get, never):Int;
+	public var VALIDATE_STATUS(get, never):Int;
+	public var ATTACHED_SHADERS(get, never):Int;
+	public var ACTIVE_UNIFORMS(get, never):Int;
+	public var ACTIVE_ATTRIBUTES(get, never):Int;
+	public var SHADING_LANGUAGE_VERSION(get, never):Int;
+	public var CURRENT_PROGRAM(get, never):Int;
+	public var NEVER(get, never):Int;
+	public var LESS(get, never):Int;
+	public var EQUAL(get, never):Int;
+	public var LEQUAL(get, never):Int;
+	public var GREATER(get, never):Int;
+	public var NOTEQUAL(get, never):Int;
+	public var GEQUAL(get, never):Int;
+	public var ALWAYS(get, never):Int;
+	public var KEEP(get, never):Int;
+	public var REPLACE(get, never):Int;
+	public var INCR(get, never):Int;
+	public var DECR(get, never):Int;
+	public var INVERT(get, never):Int;
+	public var INCR_WRAP(get, never):Int;
+	public var DECR_WRAP(get, never):Int;
+	public var VENDOR(get, never):Int;
+	public var RENDERER(get, never):Int;
+	public var VERSION(get, never):Int;
+	public var NEAREST(get, never):Int;
+	public var LINEAR(get, never):Int;
+	public var NEAREST_MIPMAP_NEAREST(get, never):Int;
+	public var LINEAR_MIPMAP_NEAREST(get, never):Int;
+	public var NEAREST_MIPMAP_LINEAR(get, never):Int;
+	public var LINEAR_MIPMAP_LINEAR(get, never):Int;
+	public var TEXTURE_MAG_FILTER(get, never):Int;
+	public var TEXTURE_MIN_FILTER(get, never):Int;
+	public var TEXTURE_WRAP_S(get, never):Int;
+	public var TEXTURE_WRAP_T(get, never):Int;
+	public var TEXTURE_2D(get, never):Int;
+	public var TEXTURE(get, never):Int;
+	public var TEXTURE_CUBE_MAP(get, never):Int;
+	public var TEXTURE_BINDING_CUBE_MAP(get, never):Int;
+	public var TEXTURE_CUBE_MAP_POSITIVE_X(get, never):Int;
+	public var TEXTURE_CUBE_MAP_NEGATIVE_X(get, never):Int;
+	public var TEXTURE_CUBE_MAP_POSITIVE_Y(get, never):Int;
+	public var TEXTURE_CUBE_MAP_NEGATIVE_Y(get, never):Int;
+	public var TEXTURE_CUBE_MAP_POSITIVE_Z(get, never):Int;
+	public var TEXTURE_CUBE_MAP_NEGATIVE_Z(get, never):Int;
+	public var MAX_CUBE_MAP_TEXTURE_SIZE(get, never):Int;
+	public var TEXTURE0(get, never):Int;
+	public var TEXTURE1(get, never):Int;
+	public var TEXTURE2(get, never):Int;
+	public var TEXTURE3(get, never):Int;
+	public var TEXTURE4(get, never):Int;
+	public var TEXTURE5(get, never):Int;
+	public var TEXTURE6(get, never):Int;
+	public var TEXTURE7(get, never):Int;
+	public var TEXTURE8(get, never):Int;
+	public var TEXTURE9(get, never):Int;
+	public var TEXTURE10(get, never):Int;
+	public var TEXTURE11(get, never):Int;
+	public var TEXTURE12(get, never):Int;
+	public var TEXTURE13(get, never):Int;
+	public var TEXTURE14(get, never):Int;
+	public var TEXTURE15(get, never):Int;
+	public var TEXTURE16(get, never):Int;
+	public var TEXTURE17(get, never):Int;
+	public var TEXTURE18(get, never):Int;
+	public var TEXTURE19(get, never):Int;
+	public var TEXTURE20(get, never):Int;
+	public var TEXTURE21(get, never):Int;
+	public var TEXTURE22(get, never):Int;
+	public var TEXTURE23(get, never):Int;
+	public var TEXTURE24(get, never):Int;
+	public var TEXTURE25(get, never):Int;
+	public var TEXTURE26(get, never):Int;
+	public var TEXTURE27(get, never):Int;
+	public var TEXTURE28(get, never):Int;
+	public var TEXTURE29(get, never):Int;
+	public var TEXTURE30(get, never):Int;
+	public var TEXTURE31(get, never):Int;
+	public var ACTIVE_TEXTURE(get, never):Int;
+	public var REPEAT(get, never):Int;
+	public var CLAMP_TO_EDGE(get, never):Int;
+	public var MIRRORED_REPEAT(get, never):Int;
+	public var FLOAT_VEC2(get, never):Int;
+	public var FLOAT_VEC3(get, never):Int;
+	public var FLOAT_VEC4(get, never):Int;
+	public var INT_VEC2(get, never):Int;
+	public var INT_VEC3(get, never):Int;
+	public var INT_VEC4(get, never):Int;
+	public var BOOL(get, never):Int;
+	public var BOOL_VEC2(get, never):Int;
+	public var BOOL_VEC3(get, never):Int;
+	public var BOOL_VEC4(get, never):Int;
+	public var FLOAT_MAT2(get, never):Int;
+	public var FLOAT_MAT3(get, never):Int;
+	public var FLOAT_MAT4(get, never):Int;
+	public var SAMPLER_2D(get, never):Int;
+	public var SAMPLER_CUBE(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_ENABLED(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_SIZE(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_STRIDE(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_TYPE(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_NORMALIZED(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_POINTER(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_BUFFER_BINDING(get, never):Int;
+	public var COMPILE_STATUS(get, never):Int;
+	public var LOW_FLOAT(get, never):Int;
+	public var MEDIUM_FLOAT(get, never):Int;
+	public var HIGH_FLOAT(get, never):Int;
+	public var LOW_INT(get, never):Int;
+	public var MEDIUM_INT(get, never):Int;
+	public var HIGH_INT(get, never):Int;
+	public var FRAMEBUFFER(get, never):Int;
+	public var RENDERBUFFER(get, never):Int;
+	public var RGBA4(get, never):Int;
+	public var RGB5_A1(get, never):Int;
+	public var RGB565(get, never):Int;
+	public var DEPTH_COMPONENT16(get, never):Int;
+	public var STENCIL_INDEX(get, never):Int;
+	public var STENCIL_INDEX8(get, never):Int;
+	public var DEPTH_STENCIL(get, never):Int;
+	public var RENDERBUFFER_WIDTH(get, never):Int;
+	public var RENDERBUFFER_HEIGHT(get, never):Int;
+	public var RENDERBUFFER_INTERNAL_FORMAT(get, never):Int;
+	public var RENDERBUFFER_RED_SIZE(get, never):Int;
+	public var RENDERBUFFER_GREEN_SIZE(get, never):Int;
+	public var RENDERBUFFER_BLUE_SIZE(get, never):Int;
+	public var RENDERBUFFER_ALPHA_SIZE(get, never):Int;
+	public var RENDERBUFFER_DEPTH_SIZE(get, never):Int;
+	public var RENDERBUFFER_STENCIL_SIZE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_OBJECT_NAME(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE(get, never):Int;
+	public var COLOR_ATTACHMENT0(get, never):Int;
+	public var DEPTH_ATTACHMENT(get, never):Int;
+	public var STENCIL_ATTACHMENT(get, never):Int;
+	public var DEPTH_STENCIL_ATTACHMENT(get, never):Int;
+	public var NONE(get, never):Int;
+	public var FRAMEBUFFER_COMPLETE(get, never):Int;
+	public var FRAMEBUFFER_INCOMPLETE_ATTACHMENT(get, never):Int;
+	public var FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT(get, never):Int;
+	public var FRAMEBUFFER_INCOMPLETE_DIMENSIONS(get, never):Int;
+	public var FRAMEBUFFER_UNSUPPORTED(get, never):Int;
+	public var FRAMEBUFFER_BINDING(get, never):Int;
+	public var RENDERBUFFER_BINDING(get, never):Int;
+	public var MAX_RENDERBUFFER_SIZE(get, never):Int;
+	public var INVALID_FRAMEBUFFER_OPERATION(get, never):Int;
+	public var UNPACK_FLIP_Y_WEBGL(get, never):Int;
+	public var UNPACK_PREMULTIPLY_ALPHA_WEBGL(get, never):Int;
+	public var CONTEXT_LOST_WEBGL(get, never):Int;
+	public var UNPACK_COLORSPACE_CONVERSION_WEBGL(get, never):Int;
+	public var BROWSER_DEFAULT_WEBGL(get, never):Int;
+	public var READ_BUFFER(get, never):Int;
+	public var UNPACK_ROW_LENGTH(get, never):Int;
+	public var UNPACK_SKIP_ROWS(get, never):Int;
+	public var UNPACK_SKIP_PIXELS(get, never):Int;
+	public var PACK_ROW_LENGTH(get, never):Int;
+	public var PACK_SKIP_ROWS(get, never):Int;
+	public var PACK_SKIP_PIXELS(get, never):Int;
+	public var TEXTURE_BINDING_3D(get, never):Int;
+	public var UNPACK_SKIP_IMAGES(get, never):Int;
+	public var UNPACK_IMAGE_HEIGHT(get, never):Int;
+	public var MAX_3D_TEXTURE_SIZE(get, never):Int;
+	public var MAX_ELEMENTS_VERTICES(get, never):Int;
+	public var MAX_ELEMENTS_INDICES(get, never):Int;
+	public var MAX_TEXTURE_LOD_BIAS(get, never):Int;
+	public var MAX_FRAGMENT_UNIFORM_COMPONENTS(get, never):Int;
+	public var MAX_VERTEX_UNIFORM_COMPONENTS(get, never):Int;
+	public var MAX_ARRAY_TEXTURE_LAYERS(get, never):Int;
+	public var MIN_PROGRAM_TEXEL_OFFSET(get, never):Int;
+	public var MAX_PROGRAM_TEXEL_OFFSET(get, never):Int;
+	public var MAX_VARYING_COMPONENTS(get, never):Int;
+	public var FRAGMENT_SHADER_DERIVATIVE_HINT(get, never):Int;
+	public var RASTERIZER_DISCARD(get, never):Int;
+	public var VERTEX_ARRAY_BINDING(get, never):Int;
+	public var MAX_VERTEX_OUTPUT_COMPONENTS(get, never):Int;
+	public var MAX_FRAGMENT_INPUT_COMPONENTS(get, never):Int;
+	public var MAX_SERVER_WAIT_TIMEOUT(get, never):Int;
+	public var MAX_ELEMENT_INDEX(get, never):Int;
+	public var RED(get, never):Int;
+	public var RGB8(get, never):Int;
+	public var RGBA8(get, never):Int;
+	public var RGB10_A2(get, never):Int;
+	public var TEXTURE_3D(get, never):Int;
+	public var TEXTURE_WRAP_R(get, never):Int;
+	public var TEXTURE_MIN_LOD(get, never):Int;
+	public var TEXTURE_MAX_LOD(get, never):Int;
+	public var TEXTURE_BASE_LEVEL(get, never):Int;
+	public var TEXTURE_MAX_LEVEL(get, never):Int;
+	public var TEXTURE_COMPARE_MODE(get, never):Int;
+	public var TEXTURE_COMPARE_FUNC(get, never):Int;
+	public var SRGB(get, never):Int;
+	public var SRGB8(get, never):Int;
+	public var SRGB8_ALPHA8(get, never):Int;
+	public var COMPARE_REF_TO_TEXTURE(get, never):Int;
+	public var RGBA32F(get, never):Int;
+	public var RGB32F(get, never):Int;
+	public var RGBA16F(get, never):Int;
+	public var RGB16F(get, never):Int;
+	public var TEXTURE_2D_ARRAY(get, never):Int;
+	public var TEXTURE_BINDING_2D_ARRAY(get, never):Int;
+	public var R11F_G11F_B10F(get, never):Int;
+	public var RGB9_E5(get, never):Int;
+	public var RGBA32UI(get, never):Int;
+	public var RGB32UI(get, never):Int;
+	public var RGBA16UI(get, never):Int;
+	public var RGB16UI(get, never):Int;
+	public var RGBA8UI(get, never):Int;
+	public var RGB8UI(get, never):Int;
+	public var RGBA32I(get, never):Int;
+	public var RGB32I(get, never):Int;
+	public var RGBA16I(get, never):Int;
+	public var RGB16I(get, never):Int;
+	public var RGBA8I(get, never):Int;
+	public var RGB8I(get, never):Int;
+	public var RED_INTEGER(get, never):Int;
+	public var RGB_INTEGER(get, never):Int;
+	public var RGBA_INTEGER(get, never):Int;
+	public var R8(get, never):Int;
+	public var RG8(get, never):Int;
+	public var R16F(get, never):Int;
+	public var R32F(get, never):Int;
+	public var RG16F(get, never):Int;
+	public var RG32F(get, never):Int;
+	public var R8I(get, never):Int;
+	public var R8UI(get, never):Int;
+	public var R16I(get, never):Int;
+	public var R16UI(get, never):Int;
+	public var R32I(get, never):Int;
+	public var R32UI(get, never):Int;
+	public var RG8I(get, never):Int;
+	public var RG8UI(get, never):Int;
+	public var RG16I(get, never):Int;
+	public var RG16UI(get, never):Int;
+	public var RG32I(get, never):Int;
+	public var RG32UI(get, never):Int;
+	public var R8_SNORM(get, never):Int;
+	public var RG8_SNORM(get, never):Int;
+	public var RGB8_SNORM(get, never):Int;
+	public var RGBA8_SNORM(get, never):Int;
+	public var RGB10_A2UI(get, never):Int;
+	public var TEXTURE_IMMUTABLE_FORMAT(get, never):Int;
+	public var TEXTURE_IMMUTABLE_LEVELS(get, never):Int;
+	public var UNSIGNED_INT_2_10_10_10_REV(get, never):Int;
+	public var UNSIGNED_INT_10F_11F_11F_REV(get, never):Int;
+	public var UNSIGNED_INT_5_9_9_9_REV(get, never):Int;
+	public var FLOAT_32_UNSIGNED_INT_24_8_REV(get, never):Int;
+	public var UNSIGNED_INT_24_8(get, never):Int;
+	public var HALF_FLOAT(get, never):Int;
+	public var RG(get, never):Int;
+	public var RG_INTEGER(get, never):Int;
+	public var INT_2_10_10_10_REV(get, never):Int;
+	public var CURRENT_QUERY(get, never):Int;
+	public var QUERY_RESULT(get, never):Int;
+	public var QUERY_RESULT_AVAILABLE(get, never):Int;
+	public var ANY_SAMPLES_PASSED(get, never):Int;
+	public var ANY_SAMPLES_PASSED_CONSERVATIVE(get, never):Int;
+	public var MAX_DRAW_BUFFERS(get, never):Int;
+	public var DRAW_BUFFER0(get, never):Int;
+	public var DRAW_BUFFER1(get, never):Int;
+	public var DRAW_BUFFER2(get, never):Int;
+	public var DRAW_BUFFER3(get, never):Int;
+	public var DRAW_BUFFER4(get, never):Int;
+	public var DRAW_BUFFER5(get, never):Int;
+	public var DRAW_BUFFER6(get, never):Int;
+	public var DRAW_BUFFER7(get, never):Int;
+	public var DRAW_BUFFER8(get, never):Int;
+	public var DRAW_BUFFER9(get, never):Int;
+	public var DRAW_BUFFER10(get, never):Int;
+	public var DRAW_BUFFER11(get, never):Int;
+	public var DRAW_BUFFER12(get, never):Int;
+	public var DRAW_BUFFER13(get, never):Int;
+	public var DRAW_BUFFER14(get, never):Int;
+	public var DRAW_BUFFER15(get, never):Int;
+	public var MAX_COLOR_ATTACHMENTS(get, never):Int;
+	public var COLOR_ATTACHMENT1(get, never):Int;
+	public var COLOR_ATTACHMENT2(get, never):Int;
+	public var COLOR_ATTACHMENT3(get, never):Int;
+	public var COLOR_ATTACHMENT4(get, never):Int;
+	public var COLOR_ATTACHMENT5(get, never):Int;
+	public var COLOR_ATTACHMENT6(get, never):Int;
+	public var COLOR_ATTACHMENT7(get, never):Int;
+	public var COLOR_ATTACHMENT8(get, never):Int;
+	public var COLOR_ATTACHMENT9(get, never):Int;
+	public var COLOR_ATTACHMENT10(get, never):Int;
+	public var COLOR_ATTACHMENT11(get, never):Int;
+	public var COLOR_ATTACHMENT12(get, never):Int;
+	public var COLOR_ATTACHMENT13(get, never):Int;
+	public var COLOR_ATTACHMENT14(get, never):Int;
+	public var COLOR_ATTACHMENT15(get, never):Int;
+	public var SAMPLER_3D(get, never):Int;
+	public var SAMPLER_2D_SHADOW(get, never):Int;
+	public var SAMPLER_2D_ARRAY(get, never):Int;
+	public var SAMPLER_2D_ARRAY_SHADOW(get, never):Int;
+	public var SAMPLER_CUBE_SHADOW(get, never):Int;
+	public var INT_SAMPLER_2D(get, never):Int;
+	public var INT_SAMPLER_3D(get, never):Int;
+	public var INT_SAMPLER_CUBE(get, never):Int;
+	public var INT_SAMPLER_2D_ARRAY(get, never):Int;
+	public var UNSIGNED_INT_SAMPLER_2D(get, never):Int;
+	public var UNSIGNED_INT_SAMPLER_3D(get, never):Int;
+	public var UNSIGNED_INT_SAMPLER_CUBE(get, never):Int;
+	public var UNSIGNED_INT_SAMPLER_2D_ARRAY(get, never):Int;
+	public var MAX_SAMPLES(get, never):Int;
+	public var SAMPLER_BINDING(get, never):Int;
+	public var PIXEL_PACK_BUFFER(get, never):Int;
+	public var PIXEL_UNPACK_BUFFER(get, never):Int;
+	public var PIXEL_PACK_BUFFER_BINDING(get, never):Int;
+	public var PIXEL_UNPACK_BUFFER_BINDING(get, never):Int;
+	public var COPY_READ_BUFFER(get, never):Int;
+	public var COPY_WRITE_BUFFER(get, never):Int;
+	public var COPY_READ_BUFFER_BINDING(get, never):Int;
+	public var COPY_WRITE_BUFFER_BINDING(get, never):Int;
+	public var FLOAT_MAT2x3(get, never):Int;
+	public var FLOAT_MAT2x4(get, never):Int;
+	public var FLOAT_MAT3x2(get, never):Int;
+	public var FLOAT_MAT3x4(get, never):Int;
+	public var FLOAT_MAT4x2(get, never):Int;
+	public var FLOAT_MAT4x3(get, never):Int;
+	public var UNSIGNED_INT_VEC2(get, never):Int;
+	public var UNSIGNED_INT_VEC3(get, never):Int;
+	public var UNSIGNED_INT_VEC4(get, never):Int;
+	public var UNSIGNED_NORMALIZED(get, never):Int;
+	public var SIGNED_NORMALIZED(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_INTEGER(get, never):Int;
+	public var VERTEX_ATTRIB_ARRAY_DIVISOR(get, never):Int;
+	public var TRANSFORM_FEEDBACK_BUFFER_MODE(get, never):Int;
+	public var MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS(get, never):Int;
+	public var TRANSFORM_FEEDBACK_VARYINGS(get, never):Int;
+	public var TRANSFORM_FEEDBACK_BUFFER_START(get, never):Int;
+	public var TRANSFORM_FEEDBACK_BUFFER_SIZE(get, never):Int;
+	public var TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN(get, never):Int;
+	public var MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS(get, never):Int;
+	public var MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS(get, never):Int;
+	public var INTERLEAVED_ATTRIBS(get, never):Int;
+	public var SEPARATE_ATTRIBS(get, never):Int;
+	public var TRANSFORM_FEEDBACK_BUFFER(get, never):Int;
+	public var TRANSFORM_FEEDBACK_BUFFER_BINDING(get, never):Int;
+	public var TRANSFORM_FEEDBACK(get, never):Int;
+	public var TRANSFORM_FEEDBACK_PAUSED(get, never):Int;
+	public var TRANSFORM_FEEDBACK_ACTIVE(get, never):Int;
+	public var TRANSFORM_FEEDBACK_BINDING(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_RED_SIZE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_GREEN_SIZE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_BLUE_SIZE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE(get, never):Int;
+	public var FRAMEBUFFER_DEFAULT(get, never):Int;
+	public var DEPTH24_STENCIL8(get, never):Int;
+	public var DRAW_FRAMEBUFFER_BINDING(get, never):Int;
+	public var READ_FRAMEBUFFER(get, never):Int;
+	public var DRAW_FRAMEBUFFER(get, never):Int;
+	public var READ_FRAMEBUFFER_BINDING(get, never):Int;
+	public var RENDERBUFFER_SAMPLES(get, never):Int;
+	public var FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER(get, never):Int;
+	public var FRAMEBUFFER_INCOMPLETE_MULTISAMPLE(get, never):Int;
+	public var UNIFORM_BUFFER(get, never):Int;
+	public var UNIFORM_BUFFER_BINDING(get, never):Int;
+	public var UNIFORM_BUFFER_START(get, never):Int;
+	public var UNIFORM_BUFFER_SIZE(get, never):Int;
+	public var MAX_VERTEX_UNIFORM_BLOCKS(get, never):Int;
+	public var MAX_FRAGMENT_UNIFORM_BLOCKS(get, never):Int;
+	public var MAX_COMBINED_UNIFORM_BLOCKS(get, never):Int;
+	public var MAX_UNIFORM_BUFFER_BINDINGS(get, never):Int;
+	public var MAX_UNIFORM_BLOCK_SIZE(get, never):Int;
+	public var MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS(get, never):Int;
+	public var MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS(get, never):Int;
+	public var UNIFORM_BUFFER_OFFSET_ALIGNMENT(get, never):Int;
+	public var ACTIVE_UNIFORM_BLOCKS(get, never):Int;
+	public var UNIFORM_TYPE(get, never):Int;
+	public var UNIFORM_SIZE(get, never):Int;
+	public var UNIFORM_BLOCK_INDEX(get, never):Int;
+	public var UNIFORM_OFFSET(get, never):Int;
+	public var UNIFORM_ARRAY_STRIDE(get, never):Int;
+	public var UNIFORM_MATRIX_STRIDE(get, never):Int;
+	public var UNIFORM_IS_ROW_MAJOR(get, never):Int;
+	public var UNIFORM_BLOCK_BINDING(get, never):Int;
+	public var UNIFORM_BLOCK_DATA_SIZE(get, never):Int;
+	public var UNIFORM_BLOCK_ACTIVE_UNIFORMS(get, never):Int;
+	public var UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES(get, never):Int;
+	public var UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER(get, never):Int;
+	public var UNIFORM_BLOCK_REFERENCED_BY_FRAGMENT_SHADER(get, never):Int;
+	public var OBJECT_TYPE(get, never):Int;
+	public var SYNC_CONDITION(get, never):Int;
+	public var SYNC_STATUS(get, never):Int;
+	public var SYNC_FLAGS(get, never):Int;
+	public var SYNC_FENCE(get, never):Int;
+	public var SYNC_GPU_COMMANDS_COMPLETE(get, never):Int;
+	public var UNSIGNALED(get, never):Int;
+	public var SIGNALED(get, never):Int;
+	public var ALREADY_SIGNALED(get, never):Int;
+	public var TIMEOUT_EXPIRED(get, never):Int;
+	public var CONDITION_SATISFIED(get, never):Int;
+	public var WAIT_FAILED(get, never):Int;
+	public var SYNC_FLUSH_COMMANDS_BIT(get, never):Int;
+	public var COLOR(get, never):Int;
+	public var DEPTH(get, never):Int;
+	public var STENCIL(get, never):Int;
+	public var MIN(get, never):Int;
+	public var MAX(get, never):Int;
+	public var DEPTH_COMPONENT24(get, never):Int;
+	public var STREAM_READ(get, never):Int;
+	public var STREAM_COPY(get, never):Int;
+	public var STATIC_READ(get, never):Int;
+	public var STATIC_COPY(get, never):Int;
+	public var DYNAMIC_READ(get, never):Int;
+	public var DYNAMIC_COPY(get, never):Int;
+	public var DEPTH_COMPONENT32F(get, never):Int;
+	public var DEPTH32F_STENCIL8(get, never):Int;
+	public var INVALID_INDEX(get, never):Int;
+	public var TIMEOUT_IGNORED(get, never):Int;
+	public var MAX_CLIENT_WAIT_TIMEOUT_WEBGL(get, never):Int;
+
+	@:noCompletion private inline function get_DEPTH_BUFFER_BIT():Int return GL.DEPTH_BUFFER_BIT;
+	@:noCompletion private inline function get_STENCIL_BUFFER_BIT():Int return GL.STENCIL_BUFFER_BIT;
+	@:noCompletion private inline function get_COLOR_BUFFER_BIT():Int return GL.COLOR_BUFFER_BIT;
+	@:noCompletion private inline function get_POINTS():Int return GL.POINTS;
+	@:noCompletion private inline function get_LINES():Int return GL.LINES;
+	@:noCompletion private inline function get_LINE_LOOP():Int return GL.LINE_LOOP;
+	@:noCompletion private inline function get_LINE_STRIP():Int return GL.LINE_STRIP;
+	@:noCompletion private inline function get_TRIANGLES():Int return GL.TRIANGLES;
+	@:noCompletion private inline function get_TRIANGLE_STRIP():Int return GL.TRIANGLE_STRIP;
+	@:noCompletion private inline function get_TRIANGLE_FAN():Int return GL.TRIANGLE_FAN;
+	@:noCompletion private inline function get_ZERO():Int return GL.ZERO;
+	@:noCompletion private inline function get_ONE():Int return GL.ONE;
+	@:noCompletion private inline function get_SRC_COLOR():Int return GL.SRC_COLOR;
+	@:noCompletion private inline function get_ONE_MINUS_SRC_COLOR():Int return GL.ONE_MINUS_SRC_COLOR;
+	@:noCompletion private inline function get_SRC_ALPHA():Int return GL.SRC_ALPHA;
+	@:noCompletion private inline function get_ONE_MINUS_SRC_ALPHA():Int return GL.ONE_MINUS_SRC_ALPHA;
+	@:noCompletion private inline function get_DST_ALPHA():Int return GL.DST_ALPHA;
+	@:noCompletion private inline function get_ONE_MINUS_DST_ALPHA():Int return GL.ONE_MINUS_DST_ALPHA;
+	@:noCompletion private inline function get_DST_COLOR():Int return GL.DST_COLOR;
+	@:noCompletion private inline function get_ONE_MINUS_DST_COLOR():Int return GL.ONE_MINUS_DST_COLOR;
+	@:noCompletion private inline function get_SRC_ALPHA_SATURATE():Int return GL.SRC_ALPHA_SATURATE;
+	@:noCompletion private inline function get_FUNC_ADD():Int return GL.FUNC_ADD;
+	@:noCompletion private inline function get_BLEND_EQUATION():Int return GL.BLEND_EQUATION;
+	@:noCompletion private inline function get_BLEND_EQUATION_RGB():Int return GL.BLEND_EQUATION_RGB;
+	@:noCompletion private inline function get_BLEND_EQUATION_ALPHA():Int return GL.BLEND_EQUATION_ALPHA;
+	@:noCompletion private inline function get_FUNC_SUBTRACT():Int return GL.FUNC_SUBTRACT;
+	@:noCompletion private inline function get_FUNC_REVERSE_SUBTRACT():Int return GL.FUNC_REVERSE_SUBTRACT;
+	@:noCompletion private inline function get_BLEND_DST_RGB():Int return GL.BLEND_DST_RGB;
+	@:noCompletion private inline function get_BLEND_SRC_RGB():Int return GL.BLEND_SRC_RGB;
+	@:noCompletion private inline function get_BLEND_DST_ALPHA():Int return GL.BLEND_DST_ALPHA;
+	@:noCompletion private inline function get_BLEND_SRC_ALPHA():Int return GL.BLEND_SRC_ALPHA;
+	@:noCompletion private inline function get_CONSTANT_COLOR():Int return GL.CONSTANT_COLOR;
+	@:noCompletion private inline function get_ONE_MINUS_CONSTANT_COLOR():Int return GL.ONE_MINUS_CONSTANT_COLOR;
+	@:noCompletion private inline function get_CONSTANT_ALPHA():Int return GL.CONSTANT_ALPHA;
+	@:noCompletion private inline function get_ONE_MINUS_CONSTANT_ALPHA():Int return GL.ONE_MINUS_CONSTANT_ALPHA;
+	@:noCompletion private inline function get_BLEND_COLOR():Int return GL.BLEND_COLOR;
+	@:noCompletion private inline function get_ARRAY_BUFFER():Int return GL.ARRAY_BUFFER;
+	@:noCompletion private inline function get_ELEMENT_ARRAY_BUFFER():Int return GL.ELEMENT_ARRAY_BUFFER;
+	@:noCompletion private inline function get_ARRAY_BUFFER_BINDING():Int return GL.ARRAY_BUFFER_BINDING;
+	@:noCompletion private inline function get_ELEMENT_ARRAY_BUFFER_BINDING():Int return GL.ELEMENT_ARRAY_BUFFER_BINDING;
+	@:noCompletion private inline function get_STREAM_DRAW():Int return GL.STREAM_DRAW;
+	@:noCompletion private inline function get_STATIC_DRAW():Int return GL.STATIC_DRAW;
+	@:noCompletion private inline function get_DYNAMIC_DRAW():Int return GL.DYNAMIC_DRAW;
+	@:noCompletion private inline function get_BUFFER_SIZE():Int return GL.BUFFER_SIZE;
+	@:noCompletion private inline function get_BUFFER_USAGE():Int return GL.BUFFER_USAGE;
+	@:noCompletion private inline function get_CURRENT_VERTEX_ATTRIB():Int return GL.CURRENT_VERTEX_ATTRIB;
+	@:noCompletion private inline function get_FRONT():Int return GL.FRONT;
+	@:noCompletion private inline function get_BACK():Int return GL.BACK;
+	@:noCompletion private inline function get_FRONT_AND_BACK():Int return GL.FRONT_AND_BACK;
+	@:noCompletion private inline function get_CULL_FACE():Int return GL.CULL_FACE;
+	@:noCompletion private inline function get_BLEND():Int return GL.BLEND;
+	@:noCompletion private inline function get_DITHER():Int return GL.DITHER;
+	@:noCompletion private inline function get_STENCIL_TEST():Int return GL.STENCIL_TEST;
+	@:noCompletion private inline function get_DEPTH_TEST():Int return GL.DEPTH_TEST;
+	@:noCompletion private inline function get_SCISSOR_TEST():Int return GL.SCISSOR_TEST;
+	@:noCompletion private inline function get_POLYGON_OFFSET_FILL():Int return GL.POLYGON_OFFSET_FILL;
+	@:noCompletion private inline function get_SAMPLE_ALPHA_TO_COVERAGE():Int return GL.SAMPLE_ALPHA_TO_COVERAGE;
+	@:noCompletion private inline function get_SAMPLE_COVERAGE():Int return GL.SAMPLE_COVERAGE;
+	@:noCompletion private inline function get_NO_ERROR():Int return GL.NO_ERROR;
+	@:noCompletion private inline function get_INVALID_ENUM():Int return GL.INVALID_ENUM;
+	@:noCompletion private inline function get_INVALID_VALUE():Int return GL.INVALID_VALUE;
+	@:noCompletion private inline function get_INVALID_OPERATION():Int return GL.INVALID_OPERATION;
+	@:noCompletion private inline function get_OUT_OF_MEMORY():Int return GL.OUT_OF_MEMORY;
+	@:noCompletion private inline function get_CW():Int return GL.CW;
+	@:noCompletion private inline function get_CCW():Int return GL.CCW;
+	@:noCompletion private inline function get_LINE_WIDTH():Int return GL.LINE_WIDTH;
+	@:noCompletion private inline function get_ALIASED_POINT_SIZE_RANGE():Int return GL.ALIASED_POINT_SIZE_RANGE;
+	@:noCompletion private inline function get_ALIASED_LINE_WIDTH_RANGE():Int return GL.ALIASED_LINE_WIDTH_RANGE;
+	@:noCompletion private inline function get_CULL_FACE_MODE():Int return GL.CULL_FACE_MODE;
+	@:noCompletion private inline function get_FRONT_FACE():Int return GL.FRONT_FACE;
+	@:noCompletion private inline function get_DEPTH_RANGE():Int return GL.DEPTH_RANGE;
+	@:noCompletion private inline function get_DEPTH_WRITEMASK():Int return GL.DEPTH_WRITEMASK;
+	@:noCompletion private inline function get_DEPTH_CLEAR_VALUE():Int return GL.DEPTH_CLEAR_VALUE;
+	@:noCompletion private inline function get_DEPTH_FUNC():Int return GL.DEPTH_FUNC;
+	@:noCompletion private inline function get_STENCIL_CLEAR_VALUE():Int return GL.STENCIL_CLEAR_VALUE;
+	@:noCompletion private inline function get_STENCIL_FUNC():Int return GL.STENCIL_FUNC;
+	@:noCompletion private inline function get_STENCIL_FAIL():Int return GL.STENCIL_FAIL;
+	@:noCompletion private inline function get_STENCIL_PASS_DEPTH_FAIL():Int return GL.STENCIL_PASS_DEPTH_FAIL;
+	@:noCompletion private inline function get_STENCIL_PASS_DEPTH_PASS():Int return GL.STENCIL_PASS_DEPTH_PASS;
+	@:noCompletion private inline function get_STENCIL_REF():Int return GL.STENCIL_REF;
+	@:noCompletion private inline function get_STENCIL_VALUE_MASK():Int return GL.STENCIL_VALUE_MASK;
+	@:noCompletion private inline function get_STENCIL_WRITEMASK():Int return GL.STENCIL_WRITEMASK;
+	@:noCompletion private inline function get_STENCIL_BACK_FUNC():Int return GL.STENCIL_BACK_FUNC;
+	@:noCompletion private inline function get_STENCIL_BACK_FAIL():Int return GL.STENCIL_BACK_FAIL;
+	@:noCompletion private inline function get_STENCIL_BACK_PASS_DEPTH_FAIL():Int return GL.STENCIL_BACK_PASS_DEPTH_FAIL;
+	@:noCompletion private inline function get_STENCIL_BACK_PASS_DEPTH_PASS():Int return GL.STENCIL_BACK_PASS_DEPTH_PASS;
+	@:noCompletion private inline function get_STENCIL_BACK_REF():Int return GL.STENCIL_BACK_REF;
+	@:noCompletion private inline function get_STENCIL_BACK_VALUE_MASK():Int return GL.STENCIL_BACK_VALUE_MASK;
+	@:noCompletion private inline function get_STENCIL_BACK_WRITEMASK():Int return GL.STENCIL_BACK_WRITEMASK;
+	@:noCompletion private inline function get_VIEWPORT():Int return GL.VIEWPORT;
+	@:noCompletion private inline function get_SCISSOR_BOX():Int return GL.SCISSOR_BOX;
+	@:noCompletion private inline function get_COLOR_CLEAR_VALUE():Int return GL.COLOR_CLEAR_VALUE;
+	@:noCompletion private inline function get_COLOR_WRITEMASK():Int return GL.COLOR_WRITEMASK;
+	@:noCompletion private inline function get_UNPACK_ALIGNMENT():Int return GL.UNPACK_ALIGNMENT;
+	@:noCompletion private inline function get_PACK_ALIGNMENT():Int return GL.PACK_ALIGNMENT;
+	@:noCompletion private inline function get_MAX_TEXTURE_SIZE():Int return GL.MAX_TEXTURE_SIZE;
+	@:noCompletion private inline function get_MAX_VIEWPORT_DIMS():Int return GL.MAX_VIEWPORT_DIMS;
+	@:noCompletion private inline function get_SUBPIXEL_BITS():Int return GL.SUBPIXEL_BITS;
+	@:noCompletion private inline function get_RED_BITS():Int return GL.RED_BITS;
+	@:noCompletion private inline function get_GREEN_BITS():Int return GL.GREEN_BITS;
+	@:noCompletion private inline function get_BLUE_BITS():Int return GL.BLUE_BITS;
+	@:noCompletion private inline function get_ALPHA_BITS():Int return GL.ALPHA_BITS;
+	@:noCompletion private inline function get_DEPTH_BITS():Int return GL.DEPTH_BITS;
+	@:noCompletion private inline function get_STENCIL_BITS():Int return GL.STENCIL_BITS;
+	@:noCompletion private inline function get_POLYGON_OFFSET_UNITS():Int return GL.POLYGON_OFFSET_UNITS;
+	@:noCompletion private inline function get_POLYGON_OFFSET_FACTOR():Int return GL.POLYGON_OFFSET_FACTOR;
+	@:noCompletion private inline function get_TEXTURE_BINDING_2D():Int return GL.TEXTURE_BINDING_2D;
+	@:noCompletion private inline function get_SAMPLE_BUFFERS():Int return GL.SAMPLE_BUFFERS;
+	@:noCompletion private inline function get_SAMPLES():Int return GL.SAMPLES;
+	@:noCompletion private inline function get_SAMPLE_COVERAGE_VALUE():Int return GL.SAMPLE_COVERAGE_VALUE;
+	@:noCompletion private inline function get_SAMPLE_COVERAGE_INVERT():Int return GL.SAMPLE_COVERAGE_INVERT;
+	@:noCompletion private inline function get_COMPRESSED_TEXTURE_FORMATS():Int return GL.COMPRESSED_TEXTURE_FORMATS;
+	@:noCompletion private inline function get_DONT_CARE():Int return GL.DONT_CARE;
+	@:noCompletion private inline function get_FASTEST():Int return GL.FASTEST;
+	@:noCompletion private inline function get_NICEST():Int return GL.NICEST;
+	@:noCompletion private inline function get_GENERATE_MIPMAP_HINT():Int return GL.GENERATE_MIPMAP_HINT;
+	@:noCompletion private inline function get_BYTE():Int return GL.BYTE;
+	@:noCompletion private inline function get_UNSIGNED_BYTE():Int return GL.UNSIGNED_BYTE;
+	@:noCompletion private inline function get_SHORT():Int return GL.SHORT;
+	@:noCompletion private inline function get_UNSIGNED_SHORT():Int return GL.UNSIGNED_SHORT;
+	@:noCompletion private inline function get_INT():Int return GL.INT;
+	@:noCompletion private inline function get_UNSIGNED_INT():Int return GL.UNSIGNED_INT;
+	@:noCompletion private inline function get_FLOAT():Int return GL.FLOAT;
+	@:noCompletion private inline function get_DEPTH_COMPONENT():Int return GL.DEPTH_COMPONENT;
+	@:noCompletion private inline function get_ALPHA():Int return GL.ALPHA;
+	@:noCompletion private inline function get_RGB():Int return GL.RGB;
+	@:noCompletion private inline function get_RGBA():Int return GL.RGBA;
+	@:noCompletion private inline function get_LUMINANCE():Int return GL.LUMINANCE;
+	@:noCompletion private inline function get_LUMINANCE_ALPHA():Int return GL.LUMINANCE_ALPHA;
+	@:noCompletion private inline function get_UNSIGNED_SHORT_4_4_4_4():Int return GL.UNSIGNED_SHORT_4_4_4_4;
+	@:noCompletion private inline function get_UNSIGNED_SHORT_5_5_5_1():Int return GL.UNSIGNED_SHORT_5_5_5_1;
+	@:noCompletion private inline function get_UNSIGNED_SHORT_5_6_5():Int return GL.UNSIGNED_SHORT_5_6_5;
+	@:noCompletion private inline function get_FRAGMENT_SHADER():Int return GL.FRAGMENT_SHADER;
+	@:noCompletion private inline function get_VERTEX_SHADER():Int return GL.VERTEX_SHADER;
+	@:noCompletion private inline function get_MAX_VERTEX_ATTRIBS():Int return GL.MAX_VERTEX_ATTRIBS;
+	@:noCompletion private inline function get_MAX_VERTEX_UNIFORM_VECTORS():Int return GL.MAX_VERTEX_UNIFORM_VECTORS;
+	@:noCompletion private inline function get_MAX_VARYING_VECTORS():Int return GL.MAX_VARYING_VECTORS;
+	@:noCompletion private inline function get_MAX_COMBINED_TEXTURE_IMAGE_UNITS():Int return GL.MAX_COMBINED_TEXTURE_IMAGE_UNITS;
+	@:noCompletion private inline function get_MAX_VERTEX_TEXTURE_IMAGE_UNITS():Int return GL.MAX_VERTEX_TEXTURE_IMAGE_UNITS;
+	@:noCompletion private inline function get_MAX_TEXTURE_IMAGE_UNITS():Int return GL.MAX_TEXTURE_IMAGE_UNITS;
+	@:noCompletion private inline function get_MAX_FRAGMENT_UNIFORM_VECTORS():Int return GL.MAX_FRAGMENT_UNIFORM_VECTORS;
+	@:noCompletion private inline function get_SHADER_TYPE():Int return GL.SHADER_TYPE;
+	@:noCompletion private inline function get_DELETE_STATUS():Int return GL.DELETE_STATUS;
+	@:noCompletion private inline function get_LINK_STATUS():Int return GL.LINK_STATUS;
+	@:noCompletion private inline function get_VALIDATE_STATUS():Int return GL.VALIDATE_STATUS;
+	@:noCompletion private inline function get_ATTACHED_SHADERS():Int return GL.ATTACHED_SHADERS;
+	@:noCompletion private inline function get_ACTIVE_UNIFORMS():Int return GL.ACTIVE_UNIFORMS;
+	@:noCompletion private inline function get_ACTIVE_ATTRIBUTES():Int return GL.ACTIVE_ATTRIBUTES;
+	@:noCompletion private inline function get_SHADING_LANGUAGE_VERSION():Int return GL.SHADING_LANGUAGE_VERSION;
+	@:noCompletion private inline function get_CURRENT_PROGRAM():Int return GL.CURRENT_PROGRAM;
+	@:noCompletion private inline function get_NEVER():Int return GL.NEVER;
+	@:noCompletion private inline function get_LESS():Int return GL.LESS;
+	@:noCompletion private inline function get_EQUAL():Int return GL.EQUAL;
+	@:noCompletion private inline function get_LEQUAL():Int return GL.LEQUAL;
+	@:noCompletion private inline function get_GREATER():Int return GL.GREATER;
+	@:noCompletion private inline function get_NOTEQUAL():Int return GL.NOTEQUAL;
+	@:noCompletion private inline function get_GEQUAL():Int return GL.GEQUAL;
+	@:noCompletion private inline function get_ALWAYS():Int return GL.ALWAYS;
+	@:noCompletion private inline function get_KEEP():Int return GL.KEEP;
+	@:noCompletion private inline function get_REPLACE():Int return GL.REPLACE;
+	@:noCompletion private inline function get_INCR():Int return GL.INCR;
+	@:noCompletion private inline function get_DECR():Int return GL.DECR;
+	@:noCompletion private inline function get_INVERT():Int return GL.INVERT;
+	@:noCompletion private inline function get_INCR_WRAP():Int return GL.INCR_WRAP;
+	@:noCompletion private inline function get_DECR_WRAP():Int return GL.DECR_WRAP;
+	@:noCompletion private inline function get_VENDOR():Int return GL.VENDOR;
+	@:noCompletion private inline function get_RENDERER():Int return GL.RENDERER;
+	@:noCompletion private inline function get_VERSION():Int return GL.VERSION;
+	@:noCompletion private inline function get_NEAREST():Int return GL.NEAREST;
+	@:noCompletion private inline function get_LINEAR():Int return GL.LINEAR;
+	@:noCompletion private inline function get_NEAREST_MIPMAP_NEAREST():Int return GL.NEAREST_MIPMAP_NEAREST;
+	@:noCompletion private inline function get_LINEAR_MIPMAP_NEAREST():Int return GL.LINEAR_MIPMAP_NEAREST;
+	@:noCompletion private inline function get_NEAREST_MIPMAP_LINEAR():Int return GL.NEAREST_MIPMAP_LINEAR;
+	@:noCompletion private inline function get_LINEAR_MIPMAP_LINEAR():Int return GL.LINEAR_MIPMAP_LINEAR;
+	@:noCompletion private inline function get_TEXTURE_MAG_FILTER():Int return GL.TEXTURE_MAG_FILTER;
+	@:noCompletion private inline function get_TEXTURE_MIN_FILTER():Int return GL.TEXTURE_MIN_FILTER;
+	@:noCompletion private inline function get_TEXTURE_WRAP_S():Int return GL.TEXTURE_WRAP_S;
+	@:noCompletion private inline function get_TEXTURE_WRAP_T():Int return GL.TEXTURE_WRAP_T;
+	@:noCompletion private inline function get_TEXTURE_2D():Int return GL.TEXTURE_2D;
+	@:noCompletion private inline function get_TEXTURE():Int return GL.TEXTURE;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP():Int return GL.TEXTURE_CUBE_MAP;
+	@:noCompletion private inline function get_TEXTURE_BINDING_CUBE_MAP():Int return GL.TEXTURE_BINDING_CUBE_MAP;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP_POSITIVE_X():Int return GL.TEXTURE_CUBE_MAP_POSITIVE_X;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP_NEGATIVE_X():Int return GL.TEXTURE_CUBE_MAP_NEGATIVE_X;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP_POSITIVE_Y():Int return GL.TEXTURE_CUBE_MAP_POSITIVE_Y;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP_NEGATIVE_Y():Int return GL.TEXTURE_CUBE_MAP_NEGATIVE_Y;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP_POSITIVE_Z():Int return GL.TEXTURE_CUBE_MAP_POSITIVE_Z;
+	@:noCompletion private inline function get_TEXTURE_CUBE_MAP_NEGATIVE_Z():Int return GL.TEXTURE_CUBE_MAP_NEGATIVE_Z;
+	@:noCompletion private inline function get_MAX_CUBE_MAP_TEXTURE_SIZE():Int return GL.MAX_CUBE_MAP_TEXTURE_SIZE;
+	@:noCompletion private inline function get_TEXTURE0():Int return GL.TEXTURE0;
+	@:noCompletion private inline function get_TEXTURE1():Int return GL.TEXTURE1;
+	@:noCompletion private inline function get_TEXTURE2():Int return GL.TEXTURE2;
+	@:noCompletion private inline function get_TEXTURE3():Int return GL.TEXTURE3;
+	@:noCompletion private inline function get_TEXTURE4():Int return GL.TEXTURE4;
+	@:noCompletion private inline function get_TEXTURE5():Int return GL.TEXTURE5;
+	@:noCompletion private inline function get_TEXTURE6():Int return GL.TEXTURE6;
+	@:noCompletion private inline function get_TEXTURE7():Int return GL.TEXTURE7;
+	@:noCompletion private inline function get_TEXTURE8():Int return GL.TEXTURE8;
+	@:noCompletion private inline function get_TEXTURE9():Int return GL.TEXTURE9;
+	@:noCompletion private inline function get_TEXTURE10():Int return GL.TEXTURE10;
+	@:noCompletion private inline function get_TEXTURE11():Int return GL.TEXTURE11;
+	@:noCompletion private inline function get_TEXTURE12():Int return GL.TEXTURE12;
+	@:noCompletion private inline function get_TEXTURE13():Int return GL.TEXTURE13;
+	@:noCompletion private inline function get_TEXTURE14():Int return GL.TEXTURE14;
+	@:noCompletion private inline function get_TEXTURE15():Int return GL.TEXTURE15;
+	@:noCompletion private inline function get_TEXTURE16():Int return GL.TEXTURE16;
+	@:noCompletion private inline function get_TEXTURE17():Int return GL.TEXTURE17;
+	@:noCompletion private inline function get_TEXTURE18():Int return GL.TEXTURE18;
+	@:noCompletion private inline function get_TEXTURE19():Int return GL.TEXTURE19;
+	@:noCompletion private inline function get_TEXTURE20():Int return GL.TEXTURE20;
+	@:noCompletion private inline function get_TEXTURE21():Int return GL.TEXTURE21;
+	@:noCompletion private inline function get_TEXTURE22():Int return GL.TEXTURE22;
+	@:noCompletion private inline function get_TEXTURE23():Int return GL.TEXTURE23;
+	@:noCompletion private inline function get_TEXTURE24():Int return GL.TEXTURE24;
+	@:noCompletion private inline function get_TEXTURE25():Int return GL.TEXTURE25;
+	@:noCompletion private inline function get_TEXTURE26():Int return GL.TEXTURE26;
+	@:noCompletion private inline function get_TEXTURE27():Int return GL.TEXTURE27;
+	@:noCompletion private inline function get_TEXTURE28():Int return GL.TEXTURE28;
+	@:noCompletion private inline function get_TEXTURE29():Int return GL.TEXTURE29;
+	@:noCompletion private inline function get_TEXTURE30():Int return GL.TEXTURE30;
+	@:noCompletion private inline function get_TEXTURE31():Int return GL.TEXTURE31;
+	@:noCompletion private inline function get_ACTIVE_TEXTURE():Int return GL.ACTIVE_TEXTURE;
+	@:noCompletion private inline function get_REPEAT():Int return GL.REPEAT;
+	@:noCompletion private inline function get_CLAMP_TO_EDGE():Int return GL.CLAMP_TO_EDGE;
+	@:noCompletion private inline function get_MIRRORED_REPEAT():Int return GL.MIRRORED_REPEAT;
+	@:noCompletion private inline function get_FLOAT_VEC2():Int return GL.FLOAT_VEC2;
+	@:noCompletion private inline function get_FLOAT_VEC3():Int return GL.FLOAT_VEC3;
+	@:noCompletion private inline function get_FLOAT_VEC4():Int return GL.FLOAT_VEC4;
+	@:noCompletion private inline function get_INT_VEC2():Int return GL.INT_VEC2;
+	@:noCompletion private inline function get_INT_VEC3():Int return GL.INT_VEC3;
+	@:noCompletion private inline function get_INT_VEC4():Int return GL.INT_VEC4;
+	@:noCompletion private inline function get_BOOL():Int return GL.BOOL;
+	@:noCompletion private inline function get_BOOL_VEC2():Int return GL.BOOL_VEC2;
+	@:noCompletion private inline function get_BOOL_VEC3():Int return GL.BOOL_VEC3;
+	@:noCompletion private inline function get_BOOL_VEC4():Int return GL.BOOL_VEC4;
+	@:noCompletion private inline function get_FLOAT_MAT2():Int return GL.FLOAT_MAT2;
+	@:noCompletion private inline function get_FLOAT_MAT3():Int return GL.FLOAT_MAT3;
+	@:noCompletion private inline function get_FLOAT_MAT4():Int return GL.FLOAT_MAT4;
+	@:noCompletion private inline function get_SAMPLER_2D():Int return GL.SAMPLER_2D;
+	@:noCompletion private inline function get_SAMPLER_CUBE():Int return GL.SAMPLER_CUBE;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_ENABLED():Int return GL.VERTEX_ATTRIB_ARRAY_ENABLED;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_SIZE():Int return GL.VERTEX_ATTRIB_ARRAY_SIZE;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_STRIDE():Int return GL.VERTEX_ATTRIB_ARRAY_STRIDE;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_TYPE():Int return GL.VERTEX_ATTRIB_ARRAY_TYPE;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_NORMALIZED():Int return GL.VERTEX_ATTRIB_ARRAY_NORMALIZED;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_POINTER():Int return GL.VERTEX_ATTRIB_ARRAY_POINTER;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING():Int return GL.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING;
+	@:noCompletion private inline function get_COMPILE_STATUS():Int return GL.COMPILE_STATUS;
+	@:noCompletion private inline function get_LOW_FLOAT():Int return GL.LOW_FLOAT;
+	@:noCompletion private inline function get_MEDIUM_FLOAT():Int return GL.MEDIUM_FLOAT;
+	@:noCompletion private inline function get_HIGH_FLOAT():Int return GL.HIGH_FLOAT;
+	@:noCompletion private inline function get_LOW_INT():Int return GL.LOW_INT;
+	@:noCompletion private inline function get_MEDIUM_INT():Int return GL.MEDIUM_INT;
+	@:noCompletion private inline function get_HIGH_INT():Int return GL.HIGH_INT;
+	@:noCompletion private inline function get_FRAMEBUFFER():Int return GL.FRAMEBUFFER;
+	@:noCompletion private inline function get_RENDERBUFFER():Int return GL.RENDERBUFFER;
+	@:noCompletion private inline function get_RGBA4():Int return GL.RGBA4;
+	@:noCompletion private inline function get_RGB5_A1():Int return GL.RGB5_A1;
+	@:noCompletion private inline function get_RGB565():Int return GL.RGB565;
+	@:noCompletion private inline function get_DEPTH_COMPONENT16():Int return GL.DEPTH_COMPONENT16;
+	@:noCompletion private inline function get_STENCIL_INDEX():Int return GL.STENCIL_INDEX;
+	@:noCompletion private inline function get_STENCIL_INDEX8():Int return GL.STENCIL_INDEX8;
+	@:noCompletion private inline function get_DEPTH_STENCIL():Int return GL.DEPTH_STENCIL;
+	@:noCompletion private inline function get_RENDERBUFFER_WIDTH():Int return GL.RENDERBUFFER_WIDTH;
+	@:noCompletion private inline function get_RENDERBUFFER_HEIGHT():Int return GL.RENDERBUFFER_HEIGHT;
+	@:noCompletion private inline function get_RENDERBUFFER_INTERNAL_FORMAT():Int return GL.RENDERBUFFER_INTERNAL_FORMAT;
+	@:noCompletion private inline function get_RENDERBUFFER_RED_SIZE():Int return GL.RENDERBUFFER_RED_SIZE;
+	@:noCompletion private inline function get_RENDERBUFFER_GREEN_SIZE():Int return GL.RENDERBUFFER_GREEN_SIZE;
+	@:noCompletion private inline function get_RENDERBUFFER_BLUE_SIZE():Int return GL.RENDERBUFFER_BLUE_SIZE;
+	@:noCompletion private inline function get_RENDERBUFFER_ALPHA_SIZE():Int return GL.RENDERBUFFER_ALPHA_SIZE;
+	@:noCompletion private inline function get_RENDERBUFFER_DEPTH_SIZE():Int return GL.RENDERBUFFER_DEPTH_SIZE;
+	@:noCompletion private inline function get_RENDERBUFFER_STENCIL_SIZE():Int return GL.RENDERBUFFER_STENCIL_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE():Int return GL.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME():Int return GL.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL():Int return GL.FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE():Int return GL.FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT0():Int return GL.COLOR_ATTACHMENT0;
+	@:noCompletion private inline function get_DEPTH_ATTACHMENT():Int return GL.DEPTH_ATTACHMENT;
+	@:noCompletion private inline function get_STENCIL_ATTACHMENT():Int return GL.STENCIL_ATTACHMENT;
+	@:noCompletion private inline function get_DEPTH_STENCIL_ATTACHMENT():Int return GL.DEPTH_STENCIL_ATTACHMENT;
+	@:noCompletion private inline function get_NONE():Int return GL.NONE;
+	@:noCompletion private inline function get_FRAMEBUFFER_COMPLETE():Int return GL.FRAMEBUFFER_COMPLETE;
+	@:noCompletion private inline function get_FRAMEBUFFER_INCOMPLETE_ATTACHMENT():Int return GL.FRAMEBUFFER_INCOMPLETE_ATTACHMENT;
+	@:noCompletion private inline function get_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT():Int return GL.FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT;
+	@:noCompletion private inline function get_FRAMEBUFFER_INCOMPLETE_DIMENSIONS():Int return GL.FRAMEBUFFER_INCOMPLETE_DIMENSIONS;
+	@:noCompletion private inline function get_FRAMEBUFFER_UNSUPPORTED():Int return GL.FRAMEBUFFER_UNSUPPORTED;
+	@:noCompletion private inline function get_FRAMEBUFFER_BINDING():Int return GL.FRAMEBUFFER_BINDING;
+	@:noCompletion private inline function get_RENDERBUFFER_BINDING():Int return GL.RENDERBUFFER_BINDING;
+	@:noCompletion private inline function get_MAX_RENDERBUFFER_SIZE():Int return GL.MAX_RENDERBUFFER_SIZE;
+	@:noCompletion private inline function get_INVALID_FRAMEBUFFER_OPERATION():Int return GL.INVALID_FRAMEBUFFER_OPERATION;
+	@:noCompletion private inline function get_UNPACK_FLIP_Y_WEBGL():Int return GL.UNPACK_FLIP_Y_WEBGL;
+	@:noCompletion private inline function get_UNPACK_PREMULTIPLY_ALPHA_WEBGL():Int return GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL;
+	@:noCompletion private inline function get_CONTEXT_LOST_WEBGL():Int return GL.CONTEXT_LOST_WEBGL;
+	@:noCompletion private inline function get_UNPACK_COLORSPACE_CONVERSION_WEBGL():Int return GL.UNPACK_COLORSPACE_CONVERSION_WEBGL;
+	@:noCompletion private inline function get_BROWSER_DEFAULT_WEBGL():Int return GL.BROWSER_DEFAULT_WEBGL;
+	@:noCompletion private inline function get_READ_BUFFER():Int return GL.READ_BUFFER;
+	@:noCompletion private inline function get_UNPACK_ROW_LENGTH():Int return GL.UNPACK_ROW_LENGTH;
+	@:noCompletion private inline function get_UNPACK_SKIP_ROWS():Int return GL.UNPACK_SKIP_ROWS;
+	@:noCompletion private inline function get_UNPACK_SKIP_PIXELS():Int return GL.UNPACK_SKIP_PIXELS;
+	@:noCompletion private inline function get_PACK_ROW_LENGTH():Int return GL.PACK_ROW_LENGTH;
+	@:noCompletion private inline function get_PACK_SKIP_ROWS():Int return GL.PACK_SKIP_ROWS;
+	@:noCompletion private inline function get_PACK_SKIP_PIXELS():Int return GL.PACK_SKIP_PIXELS;
+	@:noCompletion private inline function get_TEXTURE_BINDING_3D():Int return GL.TEXTURE_BINDING_3D;
+	@:noCompletion private inline function get_UNPACK_SKIP_IMAGES():Int return GL.UNPACK_SKIP_IMAGES;
+	@:noCompletion private inline function get_UNPACK_IMAGE_HEIGHT():Int return GL.UNPACK_IMAGE_HEIGHT;
+	@:noCompletion private inline function get_MAX_3D_TEXTURE_SIZE():Int return GL.MAX_3D_TEXTURE_SIZE;
+	@:noCompletion private inline function get_MAX_ELEMENTS_VERTICES():Int return GL.MAX_ELEMENTS_VERTICES;
+	@:noCompletion private inline function get_MAX_ELEMENTS_INDICES():Int return GL.MAX_ELEMENTS_INDICES;
+	@:noCompletion private inline function get_MAX_TEXTURE_LOD_BIAS():Int return GL.MAX_TEXTURE_LOD_BIAS;
+	@:noCompletion private inline function get_MAX_FRAGMENT_UNIFORM_COMPONENTS():Int return GL.MAX_FRAGMENT_UNIFORM_COMPONENTS;
+	@:noCompletion private inline function get_MAX_VERTEX_UNIFORM_COMPONENTS():Int return GL.MAX_VERTEX_UNIFORM_COMPONENTS;
+	@:noCompletion private inline function get_MAX_ARRAY_TEXTURE_LAYERS():Int return GL.MAX_ARRAY_TEXTURE_LAYERS;
+	@:noCompletion private inline function get_MIN_PROGRAM_TEXEL_OFFSET():Int return GL.MIN_PROGRAM_TEXEL_OFFSET;
+	@:noCompletion private inline function get_MAX_PROGRAM_TEXEL_OFFSET():Int return GL.MAX_PROGRAM_TEXEL_OFFSET;
+	@:noCompletion private inline function get_MAX_VARYING_COMPONENTS():Int return GL.MAX_VARYING_COMPONENTS;
+	@:noCompletion private inline function get_FRAGMENT_SHADER_DERIVATIVE_HINT():Int return GL.FRAGMENT_SHADER_DERIVATIVE_HINT;
+	@:noCompletion private inline function get_RASTERIZER_DISCARD():Int return GL.RASTERIZER_DISCARD;
+	@:noCompletion private inline function get_VERTEX_ARRAY_BINDING():Int return GL.VERTEX_ARRAY_BINDING;
+	@:noCompletion private inline function get_MAX_VERTEX_OUTPUT_COMPONENTS():Int return GL.MAX_VERTEX_OUTPUT_COMPONENTS;
+	@:noCompletion private inline function get_MAX_FRAGMENT_INPUT_COMPONENTS():Int return GL.MAX_FRAGMENT_INPUT_COMPONENTS;
+	@:noCompletion private inline function get_MAX_SERVER_WAIT_TIMEOUT():Int return GL.MAX_SERVER_WAIT_TIMEOUT;
+	@:noCompletion private inline function get_MAX_ELEMENT_INDEX():Int return GL.MAX_ELEMENT_INDEX;
+	@:noCompletion private inline function get_RED():Int return GL.RED;
+	@:noCompletion private inline function get_RGB8():Int return GL.RGB8;
+	@:noCompletion private inline function get_RGBA8():Int return GL.RGBA8;
+	@:noCompletion private inline function get_RGB10_A2():Int return GL.RGB10_A2;
+	@:noCompletion private inline function get_TEXTURE_3D():Int return GL.TEXTURE_3D;
+	@:noCompletion private inline function get_TEXTURE_WRAP_R():Int return GL.TEXTURE_WRAP_R;
+	@:noCompletion private inline function get_TEXTURE_MIN_LOD():Int return GL.TEXTURE_MIN_LOD;
+	@:noCompletion private inline function get_TEXTURE_MAX_LOD():Int return GL.TEXTURE_MAX_LOD;
+	@:noCompletion private inline function get_TEXTURE_BASE_LEVEL():Int return GL.TEXTURE_BASE_LEVEL;
+	@:noCompletion private inline function get_TEXTURE_MAX_LEVEL():Int return GL.TEXTURE_MAX_LEVEL;
+	@:noCompletion private inline function get_TEXTURE_COMPARE_MODE():Int return GL.TEXTURE_COMPARE_MODE;
+	@:noCompletion private inline function get_TEXTURE_COMPARE_FUNC():Int return GL.TEXTURE_COMPARE_FUNC;
+	@:noCompletion private inline function get_SRGB():Int return GL.SRGB;
+	@:noCompletion private inline function get_SRGB8():Int return GL.SRGB8;
+	@:noCompletion private inline function get_SRGB8_ALPHA8():Int return GL.SRGB8_ALPHA8;
+	@:noCompletion private inline function get_COMPARE_REF_TO_TEXTURE():Int return GL.COMPARE_REF_TO_TEXTURE;
+	@:noCompletion private inline function get_RGBA32F():Int return GL.RGBA32F;
+	@:noCompletion private inline function get_RGB32F():Int return GL.RGB32F;
+	@:noCompletion private inline function get_RGBA16F():Int return GL.RGBA16F;
+	@:noCompletion private inline function get_RGB16F():Int return GL.RGB16F;
+	@:noCompletion private inline function get_TEXTURE_2D_ARRAY():Int return GL.TEXTURE_2D_ARRAY;
+	@:noCompletion private inline function get_TEXTURE_BINDING_2D_ARRAY():Int return GL.TEXTURE_BINDING_2D_ARRAY;
+	@:noCompletion private inline function get_R11F_G11F_B10F():Int return GL.R11F_G11F_B10F;
+	@:noCompletion private inline function get_RGB9_E5():Int return GL.RGB9_E5;
+	@:noCompletion private inline function get_RGBA32UI():Int return GL.RGBA32UI;
+	@:noCompletion private inline function get_RGB32UI():Int return GL.RGB32UI;
+	@:noCompletion private inline function get_RGBA16UI():Int return GL.RGBA16UI;
+	@:noCompletion private inline function get_RGB16UI():Int return GL.RGB16UI;
+	@:noCompletion private inline function get_RGBA8UI():Int return GL.RGBA8UI;
+	@:noCompletion private inline function get_RGB8UI():Int return GL.RGB8UI;
+	@:noCompletion private inline function get_RGBA32I():Int return GL.RGBA32I;
+	@:noCompletion private inline function get_RGB32I():Int return GL.RGB32I;
+	@:noCompletion private inline function get_RGBA16I():Int return GL.RGBA16I;
+	@:noCompletion private inline function get_RGB16I():Int return GL.RGB16I;
+	@:noCompletion private inline function get_RGBA8I():Int return GL.RGBA8I;
+	@:noCompletion private inline function get_RGB8I():Int return GL.RGB8I;
+	@:noCompletion private inline function get_RED_INTEGER():Int return GL.RED_INTEGER;
+	@:noCompletion private inline function get_RGB_INTEGER():Int return GL.RGB_INTEGER;
+	@:noCompletion private inline function get_RGBA_INTEGER():Int return GL.RGBA_INTEGER;
+	@:noCompletion private inline function get_R8():Int return GL.R8;
+	@:noCompletion private inline function get_RG8():Int return GL.RG8;
+	@:noCompletion private inline function get_R16F():Int return GL.R16F;
+	@:noCompletion private inline function get_R32F():Int return GL.R32F;
+	@:noCompletion private inline function get_RG16F():Int return GL.RG16F;
+	@:noCompletion private inline function get_RG32F():Int return GL.RG32F;
+	@:noCompletion private inline function get_R8I():Int return GL.R8I;
+	@:noCompletion private inline function get_R8UI():Int return GL.R8UI;
+	@:noCompletion private inline function get_R16I():Int return GL.R16I;
+	@:noCompletion private inline function get_R16UI():Int return GL.R16UI;
+	@:noCompletion private inline function get_R32I():Int return GL.R32I;
+	@:noCompletion private inline function get_R32UI():Int return GL.R32UI;
+	@:noCompletion private inline function get_RG8I():Int return GL.RG8I;
+	@:noCompletion private inline function get_RG8UI():Int return GL.RG8UI;
+	@:noCompletion private inline function get_RG16I():Int return GL.RG16I;
+	@:noCompletion private inline function get_RG16UI():Int return GL.RG16UI;
+	@:noCompletion private inline function get_RG32I():Int return GL.RG32I;
+	@:noCompletion private inline function get_RG32UI():Int return GL.RG32UI;
+	@:noCompletion private inline function get_R8_SNORM():Int return GL.R8_SNORM;
+	@:noCompletion private inline function get_RG8_SNORM():Int return GL.RG8_SNORM;
+	@:noCompletion private inline function get_RGB8_SNORM():Int return GL.RGB8_SNORM;
+	@:noCompletion private inline function get_RGBA8_SNORM():Int return GL.RGBA8_SNORM;
+	@:noCompletion private inline function get_RGB10_A2UI():Int return GL.RGB10_A2UI;
+	@:noCompletion private inline function get_TEXTURE_IMMUTABLE_FORMAT():Int return GL.TEXTURE_IMMUTABLE_FORMAT;
+	@:noCompletion private inline function get_TEXTURE_IMMUTABLE_LEVELS():Int return GL.TEXTURE_IMMUTABLE_LEVELS;
+	@:noCompletion private inline function get_UNSIGNED_INT_2_10_10_10_REV():Int return GL.UNSIGNED_INT_2_10_10_10_REV;
+	@:noCompletion private inline function get_UNSIGNED_INT_10F_11F_11F_REV():Int return GL.UNSIGNED_INT_10F_11F_11F_REV;
+	@:noCompletion private inline function get_UNSIGNED_INT_5_9_9_9_REV():Int return GL.UNSIGNED_INT_5_9_9_9_REV;
+	@:noCompletion private inline function get_FLOAT_32_UNSIGNED_INT_24_8_REV():Int return GL.FLOAT_32_UNSIGNED_INT_24_8_REV;
+	@:noCompletion private inline function get_UNSIGNED_INT_24_8():Int return GL.UNSIGNED_INT_24_8;
+	@:noCompletion private inline function get_HALF_FLOAT():Int return GL.HALF_FLOAT;
+	@:noCompletion private inline function get_RG():Int return GL.RG;
+	@:noCompletion private inline function get_RG_INTEGER():Int return GL.RG_INTEGER;
+	@:noCompletion private inline function get_INT_2_10_10_10_REV():Int return GL.INT_2_10_10_10_REV;
+	@:noCompletion private inline function get_CURRENT_QUERY():Int return GL.CURRENT_QUERY;
+	@:noCompletion private inline function get_QUERY_RESULT():Int return GL.QUERY_RESULT;
+	@:noCompletion private inline function get_QUERY_RESULT_AVAILABLE():Int return GL.QUERY_RESULT_AVAILABLE;
+	@:noCompletion private inline function get_ANY_SAMPLES_PASSED():Int return GL.ANY_SAMPLES_PASSED;
+	@:noCompletion private inline function get_ANY_SAMPLES_PASSED_CONSERVATIVE():Int return GL.ANY_SAMPLES_PASSED_CONSERVATIVE;
+	@:noCompletion private inline function get_MAX_DRAW_BUFFERS():Int return GL.MAX_DRAW_BUFFERS;
+	@:noCompletion private inline function get_DRAW_BUFFER0():Int return GL.DRAW_BUFFER0;
+	@:noCompletion private inline function get_DRAW_BUFFER1():Int return GL.DRAW_BUFFER1;
+	@:noCompletion private inline function get_DRAW_BUFFER2():Int return GL.DRAW_BUFFER2;
+	@:noCompletion private inline function get_DRAW_BUFFER3():Int return GL.DRAW_BUFFER3;
+	@:noCompletion private inline function get_DRAW_BUFFER4():Int return GL.DRAW_BUFFER4;
+	@:noCompletion private inline function get_DRAW_BUFFER5():Int return GL.DRAW_BUFFER5;
+	@:noCompletion private inline function get_DRAW_BUFFER6():Int return GL.DRAW_BUFFER6;
+	@:noCompletion private inline function get_DRAW_BUFFER7():Int return GL.DRAW_BUFFER7;
+	@:noCompletion private inline function get_DRAW_BUFFER8():Int return GL.DRAW_BUFFER8;
+	@:noCompletion private inline function get_DRAW_BUFFER9():Int return GL.DRAW_BUFFER9;
+	@:noCompletion private inline function get_DRAW_BUFFER10():Int return GL.DRAW_BUFFER10;
+	@:noCompletion private inline function get_DRAW_BUFFER11():Int return GL.DRAW_BUFFER11;
+	@:noCompletion private inline function get_DRAW_BUFFER12():Int return GL.DRAW_BUFFER12;
+	@:noCompletion private inline function get_DRAW_BUFFER13():Int return GL.DRAW_BUFFER13;
+	@:noCompletion private inline function get_DRAW_BUFFER14():Int return GL.DRAW_BUFFER14;
+	@:noCompletion private inline function get_DRAW_BUFFER15():Int return GL.DRAW_BUFFER15;
+	@:noCompletion private inline function get_MAX_COLOR_ATTACHMENTS():Int return GL.MAX_COLOR_ATTACHMENTS;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT1():Int return GL.COLOR_ATTACHMENT1;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT2():Int return GL.COLOR_ATTACHMENT2;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT3():Int return GL.COLOR_ATTACHMENT3;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT4():Int return GL.COLOR_ATTACHMENT4;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT5():Int return GL.COLOR_ATTACHMENT5;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT6():Int return GL.COLOR_ATTACHMENT6;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT7():Int return GL.COLOR_ATTACHMENT7;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT8():Int return GL.COLOR_ATTACHMENT8;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT9():Int return GL.COLOR_ATTACHMENT9;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT10():Int return GL.COLOR_ATTACHMENT10;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT11():Int return GL.COLOR_ATTACHMENT11;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT12():Int return GL.COLOR_ATTACHMENT12;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT13():Int return GL.COLOR_ATTACHMENT13;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT14():Int return GL.COLOR_ATTACHMENT14;
+	@:noCompletion private inline function get_COLOR_ATTACHMENT15():Int return GL.COLOR_ATTACHMENT15;
+	@:noCompletion private inline function get_SAMPLER_3D():Int return GL.SAMPLER_3D;
+	@:noCompletion private inline function get_SAMPLER_2D_SHADOW():Int return GL.SAMPLER_2D_SHADOW;
+	@:noCompletion private inline function get_SAMPLER_2D_ARRAY():Int return GL.SAMPLER_2D_ARRAY;
+	@:noCompletion private inline function get_SAMPLER_2D_ARRAY_SHADOW():Int return GL.SAMPLER_2D_ARRAY_SHADOW;
+	@:noCompletion private inline function get_SAMPLER_CUBE_SHADOW():Int return GL.SAMPLER_CUBE_SHADOW;
+	@:noCompletion private inline function get_INT_SAMPLER_2D():Int return GL.INT_SAMPLER_2D;
+	@:noCompletion private inline function get_INT_SAMPLER_3D():Int return GL.INT_SAMPLER_3D;
+	@:noCompletion private inline function get_INT_SAMPLER_CUBE():Int return GL.INT_SAMPLER_CUBE;
+	@:noCompletion private inline function get_INT_SAMPLER_2D_ARRAY():Int return GL.INT_SAMPLER_2D_ARRAY;
+	@:noCompletion private inline function get_UNSIGNED_INT_SAMPLER_2D():Int return GL.UNSIGNED_INT_SAMPLER_2D;
+	@:noCompletion private inline function get_UNSIGNED_INT_SAMPLER_3D():Int return GL.UNSIGNED_INT_SAMPLER_3D;
+	@:noCompletion private inline function get_UNSIGNED_INT_SAMPLER_CUBE():Int return GL.UNSIGNED_INT_SAMPLER_CUBE;
+	@:noCompletion private inline function get_UNSIGNED_INT_SAMPLER_2D_ARRAY():Int return GL.UNSIGNED_INT_SAMPLER_2D_ARRAY;
+	@:noCompletion private inline function get_MAX_SAMPLES():Int return GL.MAX_SAMPLES;
+	@:noCompletion private inline function get_SAMPLER_BINDING():Int return GL.SAMPLER_BINDING;
+	@:noCompletion private inline function get_PIXEL_PACK_BUFFER():Int return GL.PIXEL_PACK_BUFFER;
+	@:noCompletion private inline function get_PIXEL_UNPACK_BUFFER():Int return GL.PIXEL_UNPACK_BUFFER;
+	@:noCompletion private inline function get_PIXEL_PACK_BUFFER_BINDING():Int return GL.PIXEL_PACK_BUFFER_BINDING;
+	@:noCompletion private inline function get_PIXEL_UNPACK_BUFFER_BINDING():Int return GL.PIXEL_UNPACK_BUFFER_BINDING;
+	@:noCompletion private inline function get_COPY_READ_BUFFER():Int return GL.COPY_READ_BUFFER;
+	@:noCompletion private inline function get_COPY_WRITE_BUFFER():Int return GL.COPY_WRITE_BUFFER;
+	@:noCompletion private inline function get_COPY_READ_BUFFER_BINDING():Int return GL.COPY_READ_BUFFER_BINDING;
+	@:noCompletion private inline function get_COPY_WRITE_BUFFER_BINDING():Int return GL.COPY_WRITE_BUFFER_BINDING;
+	@:noCompletion private inline function get_FLOAT_MAT2x3():Int return GL.FLOAT_MAT2x3;
+	@:noCompletion private inline function get_FLOAT_MAT2x4():Int return GL.FLOAT_MAT2x4;
+	@:noCompletion private inline function get_FLOAT_MAT3x2():Int return GL.FLOAT_MAT3x2;
+	@:noCompletion private inline function get_FLOAT_MAT3x4():Int return GL.FLOAT_MAT3x4;
+	@:noCompletion private inline function get_FLOAT_MAT4x2():Int return GL.FLOAT_MAT4x2;
+	@:noCompletion private inline function get_FLOAT_MAT4x3():Int return GL.FLOAT_MAT4x3;
+	@:noCompletion private inline function get_UNSIGNED_INT_VEC2():Int return GL.UNSIGNED_INT_VEC2;
+	@:noCompletion private inline function get_UNSIGNED_INT_VEC3():Int return GL.UNSIGNED_INT_VEC3;
+	@:noCompletion private inline function get_UNSIGNED_INT_VEC4():Int return GL.UNSIGNED_INT_VEC4;
+	@:noCompletion private inline function get_UNSIGNED_NORMALIZED():Int return GL.UNSIGNED_NORMALIZED;
+	@:noCompletion private inline function get_SIGNED_NORMALIZED():Int return GL.SIGNED_NORMALIZED;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_INTEGER():Int return GL.VERTEX_ATTRIB_ARRAY_INTEGER;
+	@:noCompletion private inline function get_VERTEX_ATTRIB_ARRAY_DIVISOR():Int return GL.VERTEX_ATTRIB_ARRAY_DIVISOR;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_BUFFER_MODE():Int return GL.TRANSFORM_FEEDBACK_BUFFER_MODE;
+	@:noCompletion private inline function get_MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS():Int return GL.MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_VARYINGS():Int return GL.TRANSFORM_FEEDBACK_VARYINGS;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_BUFFER_START():Int return GL.TRANSFORM_FEEDBACK_BUFFER_START;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_BUFFER_SIZE():Int return GL.TRANSFORM_FEEDBACK_BUFFER_SIZE;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN():Int return GL.TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN;
+	@:noCompletion private inline function get_MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS():Int return GL.MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS;
+	@:noCompletion private inline function get_MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS():Int return GL.MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS;
+	@:noCompletion private inline function get_INTERLEAVED_ATTRIBS():Int return GL.INTERLEAVED_ATTRIBS;
+	@:noCompletion private inline function get_SEPARATE_ATTRIBS():Int return GL.SEPARATE_ATTRIBS;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_BUFFER():Int return GL.TRANSFORM_FEEDBACK_BUFFER;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_BUFFER_BINDING():Int return GL.TRANSFORM_FEEDBACK_BUFFER_BINDING;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK():Int return GL.TRANSFORM_FEEDBACK;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_PAUSED():Int return GL.TRANSFORM_FEEDBACK_PAUSED;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_ACTIVE():Int return GL.TRANSFORM_FEEDBACK_ACTIVE;
+	@:noCompletion private inline function get_TRANSFORM_FEEDBACK_BINDING():Int return GL.TRANSFORM_FEEDBACK_BINDING;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING():Int return GL.FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE():Int return GL.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_RED_SIZE():Int return GL.FRAMEBUFFER_ATTACHMENT_RED_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_GREEN_SIZE():Int return GL.FRAMEBUFFER_ATTACHMENT_GREEN_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_BLUE_SIZE():Int return GL.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE():Int return GL.FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE():Int return GL.FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE():Int return GL.FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE;
+	@:noCompletion private inline function get_FRAMEBUFFER_DEFAULT():Int return GL.FRAMEBUFFER_DEFAULT;
+	@:noCompletion private inline function get_DEPTH24_STENCIL8():Int return GL.DEPTH24_STENCIL8;
+	@:noCompletion private inline function get_DRAW_FRAMEBUFFER_BINDING():Int return GL.DRAW_FRAMEBUFFER_BINDING;
+	@:noCompletion private inline function get_READ_FRAMEBUFFER():Int return GL.READ_FRAMEBUFFER;
+	@:noCompletion private inline function get_DRAW_FRAMEBUFFER():Int return GL.DRAW_FRAMEBUFFER;
+	@:noCompletion private inline function get_READ_FRAMEBUFFER_BINDING():Int return GL.READ_FRAMEBUFFER_BINDING;
+	@:noCompletion private inline function get_RENDERBUFFER_SAMPLES():Int return GL.RENDERBUFFER_SAMPLES;
+	@:noCompletion private inline function get_FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER():Int return GL.FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER;
+	@:noCompletion private inline function get_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE():Int return GL.FRAMEBUFFER_INCOMPLETE_MULTISAMPLE;
+	@:noCompletion private inline function get_UNIFORM_BUFFER():Int return GL.UNIFORM_BUFFER;
+	@:noCompletion private inline function get_UNIFORM_BUFFER_BINDING():Int return GL.UNIFORM_BUFFER_BINDING;
+	@:noCompletion private inline function get_UNIFORM_BUFFER_START():Int return GL.UNIFORM_BUFFER_START;
+	@:noCompletion private inline function get_UNIFORM_BUFFER_SIZE():Int return GL.UNIFORM_BUFFER_SIZE;
+	@:noCompletion private inline function get_MAX_VERTEX_UNIFORM_BLOCKS():Int return GL.MAX_VERTEX_UNIFORM_BLOCKS;
+	@:noCompletion private inline function get_MAX_FRAGMENT_UNIFORM_BLOCKS():Int return GL.MAX_FRAGMENT_UNIFORM_BLOCKS;
+	@:noCompletion private inline function get_MAX_COMBINED_UNIFORM_BLOCKS():Int return GL.MAX_COMBINED_UNIFORM_BLOCKS;
+	@:noCompletion private inline function get_MAX_UNIFORM_BUFFER_BINDINGS():Int return GL.MAX_UNIFORM_BUFFER_BINDINGS;
+	@:noCompletion private inline function get_MAX_UNIFORM_BLOCK_SIZE():Int return GL.MAX_UNIFORM_BLOCK_SIZE;
+	@:noCompletion private inline function get_MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS():Int return GL.MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS;
+	@:noCompletion private inline function get_MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS():Int return GL.MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS;
+	@:noCompletion private inline function get_UNIFORM_BUFFER_OFFSET_ALIGNMENT():Int return GL.UNIFORM_BUFFER_OFFSET_ALIGNMENT;
+	@:noCompletion private inline function get_ACTIVE_UNIFORM_BLOCKS():Int return GL.ACTIVE_UNIFORM_BLOCKS;
+	@:noCompletion private inline function get_UNIFORM_TYPE():Int return GL.UNIFORM_TYPE;
+	@:noCompletion private inline function get_UNIFORM_SIZE():Int return GL.UNIFORM_SIZE;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_INDEX():Int return GL.UNIFORM_BLOCK_INDEX;
+	@:noCompletion private inline function get_UNIFORM_OFFSET():Int return GL.UNIFORM_OFFSET;
+	@:noCompletion private inline function get_UNIFORM_ARRAY_STRIDE():Int return GL.UNIFORM_ARRAY_STRIDE;
+	@:noCompletion private inline function get_UNIFORM_MATRIX_STRIDE():Int return GL.UNIFORM_MATRIX_STRIDE;
+	@:noCompletion private inline function get_UNIFORM_IS_ROW_MAJOR():Int return GL.UNIFORM_IS_ROW_MAJOR;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_BINDING():Int return GL.UNIFORM_BLOCK_BINDING;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_DATA_SIZE():Int return GL.UNIFORM_BLOCK_DATA_SIZE;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_ACTIVE_UNIFORMS():Int return GL.UNIFORM_BLOCK_ACTIVE_UNIFORMS;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES():Int return GL.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER():Int return GL.UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER;
+	@:noCompletion private inline function get_UNIFORM_BLOCK_REFERENCED_BY_FRAGMENT_SHADER():Int return GL.UNIFORM_BLOCK_REFERENCED_BY_FRAGMENT_SHADER;
+	@:noCompletion private inline function get_OBJECT_TYPE():Int return GL.OBJECT_TYPE;
+	@:noCompletion private inline function get_SYNC_CONDITION():Int return GL.SYNC_CONDITION;
+	@:noCompletion private inline function get_SYNC_STATUS():Int return GL.SYNC_STATUS;
+	@:noCompletion private inline function get_SYNC_FLAGS():Int return GL.SYNC_FLAGS;
+	@:noCompletion private inline function get_SYNC_FENCE():Int return GL.SYNC_FENCE;
+	@:noCompletion private inline function get_SYNC_GPU_COMMANDS_COMPLETE():Int return GL.SYNC_GPU_COMMANDS_COMPLETE;
+	@:noCompletion private inline function get_UNSIGNALED():Int return GL.UNSIGNALED;
+	@:noCompletion private inline function get_SIGNALED():Int return GL.SIGNALED;
+	@:noCompletion private inline function get_ALREADY_SIGNALED():Int return GL.ALREADY_SIGNALED;
+	@:noCompletion private inline function get_TIMEOUT_EXPIRED():Int return GL.TIMEOUT_EXPIRED;
+	@:noCompletion private inline function get_CONDITION_SATISFIED():Int return GL.CONDITION_SATISFIED;
+	@:noCompletion private inline function get_WAIT_FAILED():Int return GL.WAIT_FAILED;
+	@:noCompletion private inline function get_SYNC_FLUSH_COMMANDS_BIT():Int return GL.SYNC_FLUSH_COMMANDS_BIT;
+	@:noCompletion private inline function get_COLOR():Int return GL.COLOR;
+	@:noCompletion private inline function get_DEPTH():Int return GL.DEPTH;
+	@:noCompletion private inline function get_STENCIL():Int return GL.STENCIL;
+	@:noCompletion private inline function get_MIN():Int return GL.MIN;
+	@:noCompletion private inline function get_MAX():Int return GL.MAX;
+	@:noCompletion private inline function get_DEPTH_COMPONENT24():Int return GL.DEPTH_COMPONENT24;
+	@:noCompletion private inline function get_STREAM_READ():Int return GL.STREAM_READ;
+	@:noCompletion private inline function get_STREAM_COPY():Int return GL.STREAM_COPY;
+	@:noCompletion private inline function get_STATIC_READ():Int return GL.STATIC_READ;
+	@:noCompletion private inline function get_STATIC_COPY():Int return GL.STATIC_COPY;
+	@:noCompletion private inline function get_DYNAMIC_READ():Int return GL.DYNAMIC_READ;
+	@:noCompletion private inline function get_DYNAMIC_COPY():Int return GL.DYNAMIC_COPY;
+	@:noCompletion private inline function get_DEPTH_COMPONENT32F():Int return GL.DEPTH_COMPONENT32F;
+	@:noCompletion private inline function get_DEPTH32F_STENCIL8():Int return GL.DEPTH32F_STENCIL8;
+	@:noCompletion private inline function get_INVALID_INDEX():Int return GL.INVALID_INDEX;
+	@:noCompletion private inline function get_TIMEOUT_IGNORED():Int return GL.TIMEOUT_IGNORED;
+	@:noCompletion private inline function get_MAX_CLIENT_WAIT_TIMEOUT_WEBGL():Int return GL.MAX_CLIENT_WAIT_TIMEOUT_WEBGL;
+
+	public inline function activeTexture(texture:Int):Void
+	{
+		this.activeTexture(texture);
+	}
+
+	public inline function attachShader(program:GLProgram, shader:GLShader):Void
+	{
+		this.attachShader(program, shader);
+	}
+
+	public inline function bindAttribLocation(program:GLProgram, index:Int, name:String):Void
+	{
+		this.bindAttribLocation(program, index, name);
+	}
+
+	public inline function bindBuffer(target:Int, buffer:GLBuffer):Void
+	{
+		this.bindBuffer(target, buffer);
+	}
+
+	public inline function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
+	{
+		this.bindFramebuffer(target, framebuffer);
+	}
+
+	public inline function bindRenderbuffer(target:Int, renderbuffer:GLRenderbuffer):Void
+	{
+		this.bindRenderbuffer(target, renderbuffer);
+	}
+
+	public inline function bindTexture(target:Int, texture:GLTexture):Void
+	{
+		this.bindTexture(target, texture);
+	}
+
+	public inline function bindVertexArray(vertexArray:GLVertexArrayObject):Void
+	{
+		this.bindVertexArray(vertexArray);
+	}
+
+	public inline function blendColor(red:Float, green:Float, blue:Float, alpha:Float):Void
+	{
+		this.blendColor(red, green, blue, alpha);
+	}
+
+	public inline function blendEquation(mode:Int):Void
+	{
+		this.blendEquation(mode);
+	}
+
+	public inline function blendEquationSeparate(modeRGB:Int, modeAlpha:Int):Void
+	{
+		this.blendEquationSeparate(modeRGB, modeAlpha);
+	}
+
+	public inline function blendFunc(sfactor:Int, dfactor:Int):Void
+	{
+		this.blendFunc(sfactor, dfactor);
+	}
+
+	public inline function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void
+	{
+		this.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+	}
+
+	public inline function checkFramebufferStatus(target:Int):Int
+	{
+		return this.checkFramebufferStatus(target);
+	}
+
+	public inline function clear(mask:Int):Void
+	{
+		this.clear(mask);
+	}
+
+	public inline function clearColor(red:Float, green:Float, blue:Float, alpha:Float):Void
+	{
+		this.clearColor(red, green, blue, alpha);
+	}
+
+	public inline function clearDepth(depth:Float):Void
+	{
+		this.clearDepth(depth);
+	}
+
+	public inline function clearStencil(s:Int):Void
+	{
+		this.clearStencil(s);
+	}
+
+	public inline function colorMask(red:Bool, green:Bool, blue:Bool, alpha:Bool):Void
+	{
+		this.colorMask(red, green, blue, alpha);
+	}
+
+	public inline function compileShader(shader:GLShader):Void
+	{
+		this.compileShader(shader);
+	}
+
+	public inline function createBuffer():GLBuffer
+	{
+		return this.createBuffer();
+	}
+
+	public inline function createFramebuffer():GLFramebuffer
+	{
+		return this.createFramebuffer();
+	}
+
+	public inline function createProgram():GLProgram
+	{
+		return this.createProgram();
+	}
+
+	public inline function createRenderbuffer():GLRenderbuffer
+	{
+		return this.createRenderbuffer();
+	}
+
+	public inline function createShader(type:Int):GLShader
+	{
+		return this.createShader(type);
+	}
+
+	public inline function createTexture():GLTexture
+	{
+		return this.createTexture();
+	}
+
+	public inline function createVertexArray():GLVertexArrayObject
+	{
+		return this.createVertexArray();
+	}
+
+	public inline function cullFace(mode:Int):Void
+	{
+		this.cullFace(mode);
+	}
+
+	public inline function deleteBuffer(buffer:GLBuffer):Void
+	{
+		this.deleteBuffer(buffer);
+	}
+
+	public inline function deleteFramebuffer(framebuffer:GLFramebuffer):Void
+	{
+		this.deleteFramebuffer(framebuffer);
+	}
+
+	public inline function deleteProgram(program:GLProgram):Void
+	{
+		this.deleteProgram(program);
+	}
+
+	public inline function deleteRenderbuffer(renderbuffer:GLRenderbuffer):Void
+	{
+		this.deleteRenderbuffer(renderbuffer);
+	}
+
+	public inline function deleteShader(shader:GLShader):Void
+	{
+		this.deleteShader(shader);
+	}
+
+	public inline function deleteTexture(texture:GLTexture):Void
+	{
+		this.deleteTexture(texture);
+	}
+
+	public inline function deleteVertexArray(vertexArray:GLVertexArrayObject):Void
+	{
+		this.deleteVertexArray(vertexArray);
+	}
+
+	public inline function depthFunc(func:Int):Void
+	{
+		this.depthFunc(func);
+	}
+
+	public inline function depthMask(flag:Bool):Void
+	{
+		this.depthMask(flag);
+	}
+
+	public inline function detachShader(program:GLProgram, shader:GLShader):Void
+	{
+		this.detachShader(program, shader);
+	}
+
+	public inline function disable(cap:Int):Void
+	{
+		this.disable(cap);
+	}
+
+	public inline function disableVertexAttribArray(index:Int):Void
+	{
+		this.disableVertexAttribArray(index);
+	}
+
+	public inline function drawArrays(mode:Int, first:Int, count:Int):Void
+	{
+		this.drawArrays(mode, first, count);
+	}
+
+	public inline function drawArraysInstanced(mode:Int, first:Int, count:Int, instanceCount:Int):Void
+	{
+		this.drawArraysInstanced(mode, first, count, instanceCount);
+	}
+
+	public inline function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:DataPointer, instanceCount:Int):Void
+	{
+		this.drawElementsInstanced(mode, count, type, offset, instanceCount);
+	}
+
+	public inline function drawRangeElements(mode:Int, start:Int, end:Int, count:Int, type:Int, offset:DataPointer):Void
+	{
+		this.drawRangeElements(mode, start, end, count, type, offset);
+	}
+
+	public inline function enable(cap:Int):Void
+	{
+		this.enable(cap);
+	}
+
+	public inline function enableVertexAttribArray(index:Int):Void
+	{
+		this.enableVertexAttribArray(index);
+	}
+
+	public inline function finish():Void
+	{
+		this.finish();
+	}
+
+	public inline function flush():Void
+	{
+		this.flush();
+	}
+
+	public inline function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
+	{
+		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+	}
+
+	public inline function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
+	{
+		this.framebufferTexture2D(target, attachment, textarget, texture, level);
+	}
+
+	public inline function frontFace(mode:Int):Void
+	{
+		this.frontFace(mode);
+	}
+
+	public inline function generateMipmap(target:Int):Void
+	{
+		this.generateMipmap(target);
+	}
+
+	public inline function getActiveAttrib(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return this.getActiveAttrib(program, index);
+	}
+
+	public inline function getActiveUniform(program:GLProgram, index:Int):GLActiveInfo
+	{
+		return this.getActiveUniform(program, index);
+	}
+
+	public inline function getAttribLocation(program:GLProgram, name:String):Int
+	{
+		return this.getAttribLocation(program, name);
+	}
+
+	public inline function getBufferParameter(target:Int, pname:Int):Dynamic
+	{
+		return this.getBufferParameter(target, pname);
+	}
+
+	public inline function getError():Int
+	{
+		return this.getError();
+	}
+
+	public inline function getExtension(name:String):Dynamic
+	{
+		return this.getExtension(name);
+	}
+
+	public inline function getParameter(pname:Int):Dynamic
+	{
+		return this.getParameter(pname);
+	}
+
+	public inline function getProgramInfoLog(program:GLProgram):String
+	{
+		return this.getProgramInfoLog(program);
+	}
+
+	public inline function getProgramParameter(program:GLProgram, pname:Int):Dynamic
+	{
+		return this.getProgramParameter(program, pname);
+	}
+
+	public inline function getShaderInfoLog(shader:GLShader):String
+	{
+		return this.getShaderInfoLog(shader);
+	}
+
+	public inline function getShaderParameter(shader:GLShader, pname:Int):Dynamic
+	{
+		return this.getShaderParameter(shader, pname);
+	}
+
+	public inline function getTexParameter(target:Int, pname:Int):Dynamic
+	{
+		return this.getTexParameter(target, pname);
+	}
+
+	public inline function getUniformLocation(program:GLProgram, name:String):GLUniformLocation
+	{
+		return this.getUniformLocation(program, name);
+	}
+
+	public inline function hint(target:Int, mode:Int):Void
+	{
+		this.hint(target, mode);
+	}
+
+	public inline function isBuffer(buffer:GLBuffer):Bool
+	{
+		return this.isBuffer(buffer);
+	}
+
+	public inline function isEnabled(cap:Int):Bool
+	{
+		return this.isEnabled(cap);
+	}
+
+	public inline function isFramebuffer(framebuffer:GLFramebuffer):Bool
+	{
+		return this.isFramebuffer(framebuffer);
+	}
+
+	public inline function isProgram(program:GLProgram):Bool
+	{
+		return this.isProgram(program);
+	}
+
+	public inline function isRenderbuffer(renderbuffer:GLRenderbuffer):Bool
+	{
+		return this.isRenderbuffer(renderbuffer);
+	}
+
+	public inline function isShader(shader:GLShader):Bool
+	{
+		return this.isShader(shader);
+	}
+
+	public inline function isTexture(texture:GLTexture):Bool
+	{
+		return this.isTexture(texture);
+	}
+
+	public inline function isVertexArray(vertexArray:GLVertexArrayObject):Bool
+	{
+		return this.isVertexArray(vertexArray);
+	}
+
+	public inline function lineWidth(width:Float):Void
+	{
+		this.lineWidth(width);
+	}
+
+	public inline function linkProgram(program:GLProgram):Void
+	{
+		this.linkProgram(program);
+	}
+
+	public inline function pixelStorei(pname:Int, param:Int):Void
+	{
+		this.pixelStorei(pname, param);
+	}
+
+	public inline function renderbufferStorage(target:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		this.renderbufferStorage(target, internalformat, width, height);
+	}
+
+	public inline function renderbufferStorageMultisample(target:Int, samples:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		this.renderbufferStorageMultisample(target, samples, internalformat, width, height);
+	}
+
+	public inline function scissor(x:Int, y:Int, width:Int, height:Int):Void
+	{
+		this.scissor(x, y, width, height);
+	}
+
+	public inline function shaderSource(shader:GLShader, source:String):Void
+	{
+		this.shaderSource(shader, source);
+	}
+
+	public inline function stencilFunc(func:Int, ref:Int, mask:Int):Void
+	{
+		this.stencilFunc(func, ref, mask);
+	}
+
+	public inline function stencilMask(mask:Int):Void
+	{
+		this.stencilMask(mask);
+	}
+
+	public inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void
+	{
+		this.stencilOpSeparate(face, fail, zfail, zpass);
+	}
+
+	public inline function texParameterf(target:Int, pname:Int, param:Float):Void
+	{
+		this.texParameterf(target, pname, param);
+	}
+
+	public inline function texParameteri(target:Int, pname:Int, param:Int):Void
+	{
+		this.texParameteri(target, pname, param);
+	}
+
+	public inline function uniform1f(location:GLUniformLocation, v0:Float):Void
+	{
+		this.uniform1f(location, v0);
+	}
+
+	public inline function uniform1ui(location:GLUniformLocation, v0:Int):Void
+	{
+		this.uniform1ui(location, v0);
+	}
+
+	public inline function uniform2f(location:GLUniformLocation, v0:Float, v1:Float):Void
+	{
+		this.uniform2f(location, v0, v1);
+	}
+
+	public inline function uniform3f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float):Void
+	{
+		this.uniform3f(location, v0, v1, v2);
+	}
+
+	public inline function uniform3i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
+	{
+		this.uniform3i(location, v0, v1, v2);
+	}
+
+	public inline function uniform3ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
+	{
+		this.uniform3ui(location, v0, v1, v2);
+	}
+
+	public inline function uniform4i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		this.uniform4i(location, v0, v1, v2, v3);
+	}
+
+	public inline function uniform4ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		this.uniform4ui(location, v0, v1, v2, v3);
+	}
+
+	public inline function useProgram(program:GLProgram):Void
+	{
+		this.useProgram(program);
+	}
+
+	public inline function vertexAttribDivisor(index:Int, divisor:Int):Void
+	{
+		this.vertexAttribDivisor(index, divisor);
+	}
+
+	public inline function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:DataPointer):Void
+	{
+		this.vertexAttribIPointer(index, size, type, stride, offset);
+	}
+
+	public inline function viewport(x:Int, y:Int, width:Int, height:Int):Void
+	{
+		this.viewport(x, y, width, height);
+	}
+
 	public function bufferData(target:Int, srcData:ArrayBufferView, usage:Int, srcOffset:Int = 0, length:Int = 0):Void
 	{
 		final size = length == 0 ? (srcData?.byteLength ?? 0) - srcOffset : length;

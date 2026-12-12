@@ -1,8 +1,10 @@
 import haxe.io.Bytes;
 import lime.graphics.OpenGLRenderContext;
+import lime.graphics.OpenGLES2RenderContext;
+import lime.graphics.OpenGLES3RenderContext;
+import lime.graphics.WebGL2RenderContext;
 import lime.graphics.WebGLRenderContext;
 #if !harness_capture
-import lime.graphics.WebGL2RenderContext;
 import lime.graphics.opengl.GLVertexArrayObject;
 import lime.graphics.opengl.ext.ANGLE_instanced_arrays;
 import lime.graphics.opengl.ext.NativeGLExtensions;
@@ -33,6 +35,7 @@ class LimeNativeGLSmoke
 		final gl:OpenGLRenderContext = lime.window.context;
 		#end
 		check(gl != null, "An SDL window must provide its OpenGL context.");
+		checkContextViews(gl);
 		checkBuffers(gl);
 		checkPrograms(gl);
 		checkFramebuffer(gl);
@@ -66,6 +69,21 @@ class LimeNativeGLSmoke
 		#end
 		Sys.println("PASS native Lime GL object lifetime, typed bindings and buffer ranges");
 		window.close();
+	}
+
+	private static function checkContextViews(gl:OpenGLRenderContext):Void
+	{
+		final es2:OpenGLES2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		check(es2.FRAMEBUFFER_COMPLETE == GL.FRAMEBUFFER_COMPLETE && es3.TRANSFORM_FEEDBACK == GL.TRANSFORM_FEEDBACK
+			&& webgl2.SYNC_GPU_COMMANDS_COMPLETE == GL.SYNC_GPU_COMMANDS_COMPLETE,
+			"The context views must expose the reference GL constants.");
+		check(es2.getInteger(es2.MAX_TEXTURE_SIZE) == es3.getInteger(es3.MAX_TEXTURE_SIZE)
+			&& es3.getInteger(es3.MAX_TEXTURE_SIZE) == webgl2.getParameter(webgl2.MAX_TEXTURE_SIZE),
+			"All three views must address the same driver's limits.");
+		check(es3.version > 0 && es3.type == GL.type, "The ES 3 view must report the underlying context version and type.");
+		Sys.println("PASS native GL ES and WebGL 2 context views");
 	}
 
 	private static function checkExtensions(gl:OpenGLRenderContext):KHR_debug
