@@ -11,6 +11,9 @@ abstract GLQuery(GLObject) from GLObject to GLObject
 		return GL.__object(QUERY, id);
 	}
 }
+#elseif (js && html5 && !doc_gen)
+@:native("WebGLQuery")
+extern class GLQuery {}
 #else
 typedef GLQuery = Dynamic;
 #end

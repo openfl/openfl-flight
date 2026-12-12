@@ -11,6 +11,9 @@ abstract GLSampler(GLObject) from GLObject to GLObject
 		return GL.__object(SAMPLER, id);
 	}
 }
+#elseif (js && html5 && !doc_gen)
+@:native("WebGLSampler")
+extern class GLSampler {}
 #else
 typedef GLSampler = Dynamic;
 #end

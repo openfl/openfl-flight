@@ -11,6 +11,9 @@ abstract GLVertexArrayObject(GLObject) from GLObject to GLObject
 		return GL.__object(VERTEX_ARRAY_OBJECT, id);
 	}
 }
+#elseif (js && html5 && !doc_gen)
+@:native("WebGLVertexArrayObject")
+extern class GLVertexArrayObject {}
 #else
 typedef GLVertexArrayObject = Dynamic;
 #end

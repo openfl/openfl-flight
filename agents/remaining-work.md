@@ -81,7 +81,7 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-The JavaScript audit matches 1,960 of 1,986 declarations for builder,
+The JavaScript audit matches 1,965 of 1,986 declarations for builder,
 772 of 773 for builder2, 960 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
@@ -148,6 +148,8 @@ query and returns null for the guarded Lime desktop profile.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.
 The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.
+The guarded WebGL 2 probe verifies typed query, sampler, fence, transform
+feedback, and vertex array handles through creation, use, and deletion.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the
