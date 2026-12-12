@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3247 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 948 | 1259 |
+| builder3 | 992 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches 1,852 of 1,986 declarations for builder,
-772 of 773 for builder2, 875 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 916 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -101,6 +101,10 @@ for the reserved Lime backend name report unavailable primitives.
 The HarfBuzz value types and Haxe 4 `UTF8String` alias add 200 matching declarations
 on both hxcpp and JavaScript. Their values and Unicode code-point behavior pass
 on hxcpp, Chromium, and eval.
+Lime `DataView` matches the pinned native and Chromium view behavior.
+`HBSet` matches native set operations, complements and iteration, with the
+pinned disabled results in Chromium. Together these add 44 hxcpp and 41
+JavaScript declaration matches.
 
 The native OpenGL ES and WebGL 2 context views expose the pinned Lime constants
 and forward supported methods to the window's shared OpenGL context. Separate

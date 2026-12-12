@@ -201,6 +201,10 @@ symbol.
 The Lime 8.3.2 HarfBuzz script tags, buffer flags, option enums and public
 glyph records preserve their values and representations across targets. The
 Haxe 4 `UTF8String` alias uses the standard `UnicodeString` code-point API.
+Native `HBSet` stores unsigned code-point ranges behind the Lime pointer
+interface. It preserves the immutable empty set, inverted-set membership,
+and the Lime iteration wrappers' starting point at code point zero. The
+browser build retains Lime's disabled HarfBuzz results.
 
 Lime `DataView` uses the browser's native view in JavaScript and the existing
 `ArrayBufferIO` methods on native targets. The pinned native implementation
