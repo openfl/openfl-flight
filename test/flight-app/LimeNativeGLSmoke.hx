@@ -82,7 +82,9 @@ class LimeNativeGLSmoke
 		check(es2.getInteger(es2.MAX_TEXTURE_SIZE) == es3.getInteger(es3.MAX_TEXTURE_SIZE)
 			&& es3.getInteger(es3.MAX_TEXTURE_SIZE) == webgl2.getParameter(webgl2.MAX_TEXTURE_SIZE),
 			"All three views must address the same driver's limits.");
-		check(es3.version > 0 && es3.type == GL.type, "The ES 3 view must report the underlying context version and type.");
+		final version:String = gl.getParameter(GL.VERSION);
+		final expectedType:lime.graphics.RenderContextType = StringTools.startsWith(version, "OpenGL ES") ? OPENGLES : OPENGL;
+		check(es3.version > 0 && es3.type == expectedType, "The ES 3 view must report the underlying context version and type.");
 		Sys.println("PASS native GL ES and WebGL 2 context views");
 	}
 
