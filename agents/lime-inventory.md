@@ -548,8 +548,11 @@ The native runner uses X11 input for keyboard and mouse cases. The gate waits
 past Flixel's splash, samples stable parts of the scene, and records the fraction
 of crop pixels outside the configured channel tolerance. The particles profile
 also checks motion outside its stable crop and allows slight antialiasing
-differences around the stable control labels. Each pairing retains the original
-screenshots, build command, compiler output, and first runtime error.
+differences around the stable control labels. The BlendModes result includes
+each operator's art crop alongside the full grid. Genuine OpenFL's WebGL
+renderer draws some operators with normal blending, which can differ from
+Flight's implementations. Each pairing retains the original screenshots, build
+command, compiler output, and first runtime error.
 
 ## Flight CLI generated defines
 

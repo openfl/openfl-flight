@@ -113,9 +113,16 @@ for (const target of targets) {
         if (expanded && reference.result === 'PASS' && candidate.result === 'PASS') {
           try {
             const nativeGamepad = target === 'linux' && testcase.gamepad;
-            comparison = compareArtwork(
-              testcase.compareBefore ? reference.before : reference.frame,
-              testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame, testcase);
+            const referenceFrame = testcase.compareBefore ? reference.before : reference.frame;
+            const candidateFrame = testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame;
+            comparison = compareArtwork(referenceFrame, candidateFrame, testcase);
+            if (testcase.regions) {
+              const dimensions = [...testcase.size, ...testcase.size];
+              comparison.regions = Object.fromEntries(Object.entries(testcase.regions).map(([name, region]) => {
+                const crop = region.map((pixels, index) => pixels / dimensions[index]);
+                return [name, compareArtwork(referenceFrame, candidateFrame, { ...testcase, crop })];
+              }));
+            }
             if (testcase.minInputChange != null) {
               const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop };
               const inputSides = nativeGamepad ? [candidate] : [reference, candidate];

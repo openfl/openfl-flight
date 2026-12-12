@@ -96,6 +96,19 @@
     "demo": "Effects/BlendModes",
     "size": [1024, 768],
     "coverage": "Sprite blend operators over paired source and background art",
-    "libraries": ["flixel-ui"]
+    "libraries": ["flixel-ui"],
+    "regions": {
+      "normal": [10, 30, 232, 231],
+      "darken": [260, 30, 232, 231],
+      "multiply": [510, 30, 232, 231],
+      "lighten": [760, 30, 232, 231],
+      "screen": [10, 280, 232, 231],
+      "overlay": [260, 280, 232, 231],
+      "hardlight": [510, 280, 232, 231],
+      "difference": [760, 280, 232, 231],
+      "add": [10, 530, 232, 231],
+      "subtract": [260, 530, 232, 231],
+      "invert": [510, 530, 232, 231]
+    }
   }
 ]
