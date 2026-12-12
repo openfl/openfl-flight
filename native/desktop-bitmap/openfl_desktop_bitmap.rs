@@ -188,6 +188,42 @@ fn dim_pixels(dest: &mut [[u8; 4]], source: &[u8; 4], opaque: bool) {
     }
 }
 
+fn composite_pixels(dest: &mut [u8], source: &[u8], opaque: bool, black: &[[u8; 256]; 256]) {
+    for (dest, source) in dest.as_chunks_mut::<4>().0.iter_mut().zip(source.as_chunks::<4>().0) {
+        match *source {
+            [0, 0, 0, alpha] if dest[3] == 255 && alpha > 0 && alpha < 255 => {
+                let channels = &black[usize::from(alpha)];
+                dest[0] = channels[usize::from(dest[0])];
+                dest[1] = channels[usize::from(dest[1])];
+                dest[2] = channels[usize::from(dest[2])];
+            }
+            _ => composite_pixel(dest, source, opaque),
+        }
+    }
+}
+
+fn composite_row(dest: &mut [u8], source: &[u8], opaque: bool, black: &[[u8; 256]; 256]) {
+    // Inspect four RGBA alpha bytes together before compositing mixed pixels.
+    const ALPHA: u128 = 0xff00_0000_ff00_0000_ff00_0000_ff00_0000;
+    let (dest_groups, dest_tail) = dest.as_chunks_mut::<16>();
+    let (source_groups, source_tail) = source.as_chunks::<16>();
+    for (dest, source) in dest_groups.iter_mut().zip(source_groups) {
+        let alpha = u128::from_le_bytes(*source) & ALPHA;
+        if alpha == ALPHA {
+            *dest = *source;
+            continue;
+        }
+        if alpha == 0 {
+            let pixels = u128::from_le_bytes(*dest);
+            if pixels & ALPHA == ALPHA || (!opaque && pixels == 0) {
+                continue;
+            }
+        }
+        composite_pixels(dest, source, opaque, black);
+    }
+    composite_pixels(dest_tail, source_tail, opaque, black);
+}
+
 fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option<bool>) -> Option<()> {
     let columns = source.width.min(dest.width).max(0) as usize;
     let rows = source.height.min(dest.height).max(0) as usize;
@@ -211,22 +247,10 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option
         let offset = start + row * stride;
         let dest = &mut bitmap.data[offset..offset + length];
         if let (Some(opaque), Some(black)) = (opaque, black_over_opaque) {
-            let dest = dest.as_chunks_mut::<4>().0;
             if let Some(alpha) = solid {
-                dim_pixels(dest, &[0, 0, 0, alpha], opaque);
-                continue;
-            }
-            for (dest, source) in dest.iter_mut().zip(source.as_chunks::<4>().0) {
-                match *source {
-                    [0, 0, 0, alpha] if dest[3] == 255 && alpha > 0 && alpha < 255 => {
-                        // Dimming an opaque pixel uses the same conversion for each RGB channel.
-                        let channels = &black[usize::from(alpha)];
-                        dest[0] = channels[usize::from(dest[0])];
-                        dest[1] = channels[usize::from(dest[1])];
-                        dest[2] = channels[usize::from(dest[2])];
-                    }
-                    _ => composite_pixel(dest, source, opaque),
-                }
+                dim_pixels(dest.as_chunks_mut::<4>().0, &[0, 0, 0, alpha], opaque);
+            } else {
+                composite_row(dest, source, opaque, black);
             }
         } else {
             dest.copy_from_slice(source);
