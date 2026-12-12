@@ -287,26 +287,24 @@ differ.
   without render listeners. It covers a transformed vector source, a bitmap
   under a mask and scroll rectangle, a bitmap color-matrix cache, and mixed
   artwork with a destination color transform, clip and blend mode.
-- [ ] **Owner builder.** `BitmapData.draw(DisplayObject, ...)` incorrectly includes the root source
-  object's own local transform. OpenFL 9.5.2 treats the source as library-local and applies only the
-  method's matrix to the root, while retaining descendant transforms.
+- [x] `BitmapData.draw(DisplayObject, ...)` applies the supplied matrix in the
+  root's local coordinates, retains descendant transforms and restores root visibility.
+  [BitmapCaptureStateProbe](../test/harness/probes/BitmapCaptureStateProbe.hx)
 - [ ] **Owner builder.** The portable bitmap-only display-tree flattener handles nested Bitmaps,
   transforms, alpha, visibility, and blend modes, but ignores masks, `scrollRect`, object color
   transforms, filters, shaders, opaque backgrounds, and cache surfaces. Encountering vector graphics
   abandons that path.
-- [ ] **Owner builder.** Implement native mixed-tree BitmapData capture using the owned render path.
-  Verify filtered, cached and Cairo composition and resource lifetime.
+- [x] Native mixed-tree BitmapData capture uses Flight's vector rasterization
+  and the shared Cairo renderer. The Cairo draw, cache and filter probes cover
+  mixed artwork and compositions with masks, scroll rectangles and filters.
 - [ ] **Owner builder.** The Cairo fallback still needs coordinate/order parity checks for the
   source root transform, supplied matrix, scroll rectangle, filters, and source visibility
   restoration against the 9.5.2 software renderer.
-- [ ] **Owner builder.** Disposing BitmapData clears its adapter handle, dimensions, rect, and
-  readability, but existing Bitmap instances retain their Flight texture and a copied pre-disposal
-  local bound. They are not notified or resynchronized, so stale pixels/bounds may continue to
-  render until `bitmapData` is reassigned.
-- [x] Calls made directly on disposed BitmapData generally return the same
-  inert/null/zero forms enforced by the current readable/handle guards; the
-  outstanding defect is propagation to display objects that already reference
-  it.
+- [x] Disposing BitmapData clears the Flight texture and bounds of existing
+  Bitmap users. The same probe checks the original and cached Bitmaps and
+  their captured pixels after both retain a disposed BitmapData.
+- [x] Calls made directly on disposed BitmapData return the inert, null, or
+  zero results enforced by the readable and handle guards.
 
 ## Highest-value follow-up coverage
 

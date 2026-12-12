@@ -1656,8 +1656,12 @@ adapter does not add a new method for it.
   The browser Stage3D composition smoke draws the uploaded grid and checks
   cache reuse. The optional Lime CFFI lane converts the Flight bitmap into
   an owned Cairo ARGB32 surface. Native Cairo readback checks channel order,
-  premultiplication and surface lifetime. A shared backing store for Cairo
-  writes is still open.
+  premultiplication and surface lifetime. Guarded HashLink returns the same
+  surface twice and shares writes in both directions after flush. The Flight
+  adapter returns independent snapshots. An interoperable surface needs a
+  retained writable pixel view with a compatible format and stride, and a way
+  to publish Cairo writes to Flight's texture consumers. Flight's packed
+  pixel operations currently index the underlying bytes as RGBA.
 
 - **BitmapData palette map**: OpenFL 9.5.2 sums full packed ARGB table
   entries, while Flight maps individual channels. The adapter carries the
