@@ -6,6 +6,7 @@ import lime.utils.DataPointer;
 #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.utils.BytePointer.BytePointerData;
+import lime.utils.Bytes;
 #end
 
 abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
@@ -21,13 +22,16 @@ abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
 	{
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 		final pointer:BytePointerData = cast data;
-		if (pointer == null || pointer.bytes == null || pointer.offset < 0 || length <= 0 || length > pointer.bytes.length - pointer.offset)
+		final valid = pointer != null && length > 0 && (pointer.bytes != null
+			? pointer.offset >= 0 && length <= pointer.bytes.length - pointer.offset
+			: DataPointer.externalAddress(pointer) != 0);
+		if (!valid)
 		{
 			this = get_empty();
 		}
 		else
 		{
-			if (memoryMode == HBMemoryMode.DUPLICATE) data = DataPointer.fromBytes(pointer.bytes.sub(pointer.offset, length));
+			if (memoryMode == HBMemoryMode.DUPLICATE) data = DataPointer.fromBytes(Bytes.__fromNativePointer(data, length));
 			this = new CFFIPointer(new BlobState(data, length));
 		}
 		#else

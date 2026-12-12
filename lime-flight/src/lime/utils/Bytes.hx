@@ -203,13 +203,13 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		final result = alloc(length);
 		if (data == null || length == 0) return result;
 		final backing = Std.downcast(data, lime.utils.BytePointer.BytePointerData);
-		if (backing != null)
+		if (backing != null && backing.bytes != null)
 		{
 			result.blit(0, backing.bytes, backing.offset, length);
 			return result;
 		}
 
-		final address:Float = data;
+		final address:Float = backing == null ? data : DataPointer.externalAddress(backing);
 		if (address == 0) return result;
 		#if hl
 		final pointer = hl.Bytes.fromAddress(haxe.Int64.fromFloat(address));

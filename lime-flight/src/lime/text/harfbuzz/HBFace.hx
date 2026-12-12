@@ -6,7 +6,7 @@ import lime.system.CFFIPointer;
 import flighthost.FontFamily;
 import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
-import lime.utils.BytePointer.BytePointerData;
+import lime.utils.Bytes as LimeBytes;
 #end
 
 abstract HBFace(CFFIPointer) from CFFIPointer to CFFIPointer
@@ -160,19 +160,19 @@ private class FaceState extends ManagedHandle
 
 	private function copyBytes():Bytes
 	{
-		if (blob.length == 0) return null;
-		final data:BytePointerData = cast blob.data;
-		return data.bytes.sub(data.offset, blob.length);
+		return blob.length == 0 ? null : LimeBytes.__fromNativePointer(blob.data, blob.length);
 	}
 
 	private function readMetric(tag:String, field:Int, fallback:Int):Int
 	{
 		if (blob.length == 0) return fallback;
 		final data = blob.data;
-		final table = FontFamily.table(data.bytes, blob.length, tag, tableIndex, data.offset);
+		final bytes = data.bytes ?? copyBytes();
+		final start = data.bytes == null ? 0 : data.offset;
+		final table = FontFamily.table(bytes, blob.length, tag, tableIndex, start);
 		if (table == null || table.length < field + 2) return fallback;
 		final offset = table.offset + field;
-		return (data.bytes.get(offset) << 8) | data.bytes.get(offset + 1);
+		return (bytes.get(offset) << 8) | bytes.get(offset + 1);
 	}
 }
 #end
