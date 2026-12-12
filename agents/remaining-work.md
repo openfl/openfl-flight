@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3081 | 3594 |
+| builder | 3124 | 3594 |
 | builder2 | 798 | 801 |
 | builder3 | 703 | 1259 |
 | integration | 388 | 388 |
@@ -92,6 +92,8 @@ and forward supported methods to the window's shared OpenGL context. Separate
 blend equations, factors, and constant color use the same context and retain
 their types on readback. `LimeNativeGLSmoke` exercises these declarations on
 SDL GLX and EGL under HashLink and hxcpp and against guarded Lime 8.3.2.
+The same probe verifies fractional depth clear and range values, independent
+front and back stencil state, and sampler ownership and typed parameter queries.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the
