@@ -3,6 +3,7 @@ package lime.graphics;
 #if (openfl_flight_native_host && (hl || cpp))
 import haxe.Int64;
 import lime.graphics.opengl.*;
+import haxe.io.Bytes;
 import lime.utils.DataPointer;
 
 /** An OpenGL ES 3 view of a native Lime command context. **/
@@ -1676,6 +1677,26 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer):Void
 	{
 		this.compressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data);
+	}
+
+	public inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
+	{
+		return this.getProgramBinary(program, binaryFormat);
+	}
+
+	public inline function programBinary(program:GLProgram, binaryFormat:Int, binary:DataPointer, length:Int):Void
+	{
+		this.programBinary(program, binaryFormat, binary, length);
+	}
+
+	public inline function programParameteri(program:GLProgram, pname:Int, value:Int):Void
+	{
+		this.programParameteri(program, pname, value);
+	}
+
+	public inline function shaderBinary(shaders:Array<GLShader>, binaryformat:Int, binary:DataPointer, length:Int):Void
+	{
+		this.shaderBinary(shaders, binaryformat, binary, length);
 	}
 
 	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float

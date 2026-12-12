@@ -43,6 +43,7 @@ class LimeNativeGLSmoke
 		checkBuffers(gl);
 		checkPrograms(gl);
 		checkUniformBlocks(gl);
+		checkProgramBinaries(gl);
 		checkFramebuffer(gl);
 		checkFramebufferCommands(gl);
 		checkTextureStorage(gl);
@@ -370,6 +371,49 @@ class LimeNativeGLSmoke
 		gl.deleteShader(fragment);
 		check(gl.getError() == GL.NO_ERROR, "Valid uniform block queries must succeed.");
 		Sys.println("PASS native GL uniform block names, layouts and bindings");
+	}
+
+	private static function checkProgramBinaries(gl:OpenGLRenderContext):Void
+	{
+		final count = gl.getInteger(0x87FE); // NUM_PROGRAM_BINARY_FORMATS
+		check(count > 0, "The reference renderer must expose a program binary format.");
+		final formats = new UInt32Array(count);
+		GL.getIntegerv(0x87FF, formats); // PROGRAM_BINARY_FORMATS
+		final format = formats[0];
+		final es3:OpenGLES3RenderContext = gl;
+		final web:WebGLRenderContext = gl;
+		final version:String = gl.getParameter(GL.VERSION);
+		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
+		final vertex = GLShader.fromSource(web, header + "void main(){gl_Position=vec4(0.0,0.0,0.0,1.0);}", GL.VERTEX_SHADER);
+		final fragment = GLShader.fromSource(web, header + "out vec4 color; void main(){color=vec4(1.0);}", GL.FRAGMENT_SHADER);
+		final program = gl.createProgram();
+		es3.programParameteri(program, 0x8257, 1); // PROGRAM_BINARY_RETRIEVABLE_HINT
+		gl.attachShader(program, vertex);
+		gl.attachShader(program, fragment);
+		gl.linkProgram(program);
+		check(gl.getProgrami(program, GL.LINK_STATUS) == 1, gl.getProgramInfoLog(program));
+		final binary = es3.getProgramBinary(program, format);
+		check(binary != null && binary.length > 0 && binary.length <= gl.getProgrami(program, 0x8741),
+			"The driver must return the linked program binary within its reported length.");
+		final restored = gl.createProgram();
+		final storage = Bytes.alloc(binary.length + 8);
+		storage.blit(4, binary, 0, binary.length);
+		final data:DataPointer = storage;
+		GL.programBinary(restored, format, data + 4, binary.length);
+		check(gl.getProgrami(restored, GL.LINK_STATUS) == 1 && GL.getFragDataLocation(restored, "color") == 0 && gl.getError() == GL.NO_ERROR,
+			"The restored binary must retain its link state and fragment output.");
+		#if !harness_capture
+		var rejected = false;
+		try GL.programBinary(restored, format, data + 9, binary.length) catch (_:haxe.io.Error) rejected = true;
+		check(rejected, "Loading a binary must reject a short source range.");
+		#end
+		GL.shaderBinary([vertex], 0, Bytes.ofHex("00"), 1);
+		check(gl.getError() == GL.INVALID_ENUM, "The driver must receive and reject an unsupported shader binary format.");
+		gl.deleteProgram(restored);
+		gl.deleteProgram(program);
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		Sys.println("PASS native GL program binary round trip");
 	}
 
 	private static function checkFramebuffer(gl:OpenGLRenderContext):Void

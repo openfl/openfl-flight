@@ -192,6 +192,10 @@ static void (GL_CALL *glPauseTransformFeedback)(void);
 static void (GL_CALL *glResumeTransformFeedback)(void);
 static void (GL_CALL *glTransformFeedbackVaryings)(unsigned int, int, const char *const *, unsigned int);
 static void (GL_CALL *glGetTransformFeedbackVarying)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glGetProgramBinary)(unsigned int, int, int *, unsigned int *, void *);
+static void (GL_CALL *glProgramBinary)(unsigned int, unsigned int, const void *, int);
+static void (GL_CALL *glProgramParameteri)(unsigned int, unsigned int, int);
+static void (GL_CALL *glShaderBinary)(int, const unsigned int *, unsigned int, const void *, int);
 static void (GL_CALL *glGetUniformfv)(unsigned int, int, float *);
 static void (GL_CALL *glGetUniformiv)(unsigned int, int, int *);
 static void (GL_CALL *glGetUniformuiv)(unsigned int, int, unsigned int *);
@@ -264,6 +268,10 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glCompressedTexImage3D)
     LOAD_GL(glCompressedTexSubImage2D)
     LOAD_GL(glCompressedTexSubImage3D)
+    glGetProgramBinary = (void *)find_gl(sdl, "glGetProgramBinary");
+    glProgramBinary = (void *)find_gl(sdl, "glProgramBinary");
+    glProgramParameteri = (void *)find_gl(sdl, "glProgramParameteri");
+    glShaderBinary = (void *)find_gl(sdl, "glShaderBinary");
     LOAD_GL(glGetUniformIndices)
     LOAD_GL(glGetActiveUniformsiv)
     LOAD_GL(glGetActiveUniformBlockiv)
@@ -955,6 +963,40 @@ void openfl_stage3d_readUniform(int program, int location, int kind, int count, 
     memcpy(out, &values, length);
 }
 
+int openfl_stage3d_getProgramBinary(int program, int format, unsigned char *out, int capacity)
+{
+    if (!glGetProgramBinary)
+        return -1;
+    unsigned int binaryFormat = (unsigned int)format;
+    int length = 0;
+    glGetProgramBinary((unsigned int)program, capacity, &length, &binaryFormat, out);
+    return length;
+}
+
+bool openfl_stage3d_programBinary(int program, int format, const unsigned char *binary, int length)
+{
+    if (!glProgramBinary)
+        return false;
+    glProgramBinary((unsigned int)program, (unsigned int)format, binary, length);
+    return true;
+}
+
+bool openfl_stage3d_programParameteri(int program, int pname, int value)
+{
+    if (!glProgramParameteri)
+        return false;
+    glProgramParameteri((unsigned int)program, (unsigned int)pname, value);
+    return true;
+}
+
+bool openfl_stage3d_shaderBinary(int count, const unsigned char *shaders, int format, const unsigned char *binary, int length)
+{
+    if (!glShaderBinary)
+        return false;
+    glShaderBinary(count, (const unsigned int *)shaders, (unsigned int)format, binary, length);
+    return true;
+}
+
 int openfl_stage3d_getUniformBlockCount(int program, int block, int pname)
 {
     if (pname != 0x8A43) /* UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES */
@@ -1232,6 +1274,10 @@ DEFINE_PRIM(_BOOL, getUniformIndices, _I32 _I32 _BYTES _I32 _BYTES);
 DEFINE_PRIM(_BOOL, getActiveUniformsiv, _I32 _I32 _BYTES _I32 _BYTES);
 DEFINE_PRIM(_I32, getUniformType, _I32 _I32);
 DEFINE_PRIM(_VOID, readUniform, _I32 _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_I32, getProgramBinary, _I32 _I32 _BYTES _I32);
+DEFINE_PRIM(_BOOL, programBinary, _I32 _I32 _BYTES _I32);
+DEFINE_PRIM(_BOOL, programParameteri, _I32 _I32 _I32);
+DEFINE_PRIM(_BOOL, shaderBinary, _I32 _BYTES _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getUniformBlockCount, _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, readUniformBlock, _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getActiveUniformBlockName, _I32 _I32 _BYTES _I32);

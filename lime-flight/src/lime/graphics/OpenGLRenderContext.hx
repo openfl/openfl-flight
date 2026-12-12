@@ -19,6 +19,7 @@ import lime.graphics.opengl.GLTransformFeedback;
 import lime.graphics.opengl.GLTexture;
 import lime.graphics.opengl.GLUniformLocation;
 import lime.graphics.opengl.GLVertexArrayObject;
+import haxe.io.Bytes;
 import lime.utils.DataPointer;
 import lime.utils.Float32Array;
 import lime.utils.UInt32Array;
@@ -862,6 +863,26 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
 	{
 		commands().compressedTexSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
+	{
+		return commands().getProgramBinary(this.objectName(PROGRAM, program), binaryFormat);
+	}
+
+	public inline function programBinary(program:GLProgram, binaryFormat:Int, binary:DataPointer, length:Int):Void
+	{
+		commands().programBinary(this.objectName(PROGRAM, program), binaryFormat, binary?.bytes, binary?.offset ?? 0, length);
+	}
+
+	public inline function programParameteri(program:GLProgram, pname:Int, value:Int):Void
+	{
+		commands().programParameteri(this.objectName(PROGRAM, program), pname, value);
+	}
+
+	public inline function shaderBinary(shaders:Array<GLShader>, binaryformat:Int, binary:DataPointer, length:Int):Void
+	{
+		commands().shaderBinary([for (shader in shaders) this.objectName(SHADER, shader)], binaryformat, binary?.bytes, binary?.offset ?? 0, length);
 	}
 
 	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float

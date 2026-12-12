@@ -30,6 +30,10 @@ bool openfl_stage3d_getUniformIndices(int program, int count, const unsigned cha
 bool openfl_stage3d_getActiveUniformsiv(int program, int count, const unsigned char *ids, int pname, unsigned char *out);
 int openfl_stage3d_getUniformType(int program, int location);
 void openfl_stage3d_readUniform(int program, int location, int kind, int count, unsigned char *out);
+int openfl_stage3d_getProgramBinary(int program, int format, unsigned char *out, int capacity);
+bool openfl_stage3d_programBinary(int program, int format, const unsigned char *binary, int length);
+bool openfl_stage3d_programParameteri(int program, int pname, int value);
+bool openfl_stage3d_shaderBinary(int count, const unsigned char *shaders, int format, const unsigned char *binary, int length);
 int openfl_stage3d_getUniformBlockCount(int program, int block, int pname);
 bool openfl_stage3d_readUniformBlock(int program, int block, int pname, unsigned char *out, int capacity);
 int openfl_stage3d_getActiveUniformBlockName(int program, int block, unsigned char *out, int capacity);

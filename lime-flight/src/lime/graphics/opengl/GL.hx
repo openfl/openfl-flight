@@ -9,6 +9,7 @@ import lime.utils.DataPointer;
 import lime.graphics.WebGL2RenderContext;
 #else
 import lime.utils.ArrayBufferView;
+import haxe.io.Bytes;
 import lime.utils.BytePointer;
 import lime.graphics.OpenGLRenderContext;
 import flighthost.NativeGLCommands;
@@ -1835,6 +1836,29 @@ class GL
 			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer):Void
 	{
 		context.compressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data);
+	}
+
+	#end
+
+	#if !(js && html5)
+	public static inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
+	{
+		return context.getProgramBinary(program, binaryFormat);
+	}
+
+	public static inline function programBinary(program:GLProgram, binaryFormat:Int, binary:DataPointer, length:Int):Void
+	{
+		context.programBinary(program, binaryFormat, binary, length);
+	}
+
+	public static inline function programParameteri(program:GLProgram, pname:Int, value:Int):Void
+	{
+		context.programParameteri(program, pname, value);
+	}
+
+	public static inline function shaderBinary(shaders:Array<GLShader>, binaryformat:Int, binary:DataPointer, length:Int):Void
+	{
+		context.shaderBinary(shaders, binaryformat, binary, length);
 	}
 
 	#end

@@ -596,6 +596,43 @@ class NativeGLCommands
 		return NativeGLUniformKind.INTEGER;
 	}
 
+	public function getProgramBinary(program:Int, binaryFormat:Int):Bytes
+	{
+		final capacity = getProgramParameter(program, 0x8741); // PROGRAM_BINARY_LENGTH
+		if (capacity <= 0) return Bytes.alloc(0);
+		final binary = Bytes.alloc(capacity);
+		final length = NativeGLAbi.getProgramBinary(program, binaryFormat, pointer(binary), capacity);
+		if (length < 0) throw new haxe.Exception("OpenGL program binary queries are unavailable.");
+		return length == capacity ? binary : binary.sub(0, length);
+	}
+
+	public function programBinary(program:Int, binaryFormat:Int, bytes:Bytes, offset:Int, length:Int):Void
+	{
+		final binary = binaryPointer(bytes, offset, length);
+		if (!NativeGLAbi.programBinary(program, binaryFormat, binary, length))
+			throw new haxe.Exception("OpenGL program binary loads are unavailable.");
+	}
+
+	public function programParameteri(program:Int, pname:Int, value:Int):Void
+	{
+		if (!NativeGLAbi.programParameteri(program, pname, value))
+			throw new haxe.Exception("OpenGL program parameters are unavailable.");
+	}
+
+	public function shaderBinary(shaders:Array<Int>, binaryformat:Int, bytes:Bytes, offset:Int, length:Int):Void
+	{
+		final binary = binaryPointer(bytes, offset, length);
+		final names = packInts(shaders);
+		if (!NativeGLAbi.shaderBinary(shaders.length, names == null ? null : pointer(names), binaryformat, binary, length))
+			throw new haxe.Exception("OpenGL shader binary loads are unavailable.");
+	}
+
+	private static function binaryPointer(bytes:Bytes, offset:Int, length:Int):NativeGLBytes
+	{
+		if (offset < 0 || length < 0 || offset > (bytes?.length ?? 0) - length) throw haxe.io.Error.OutsideBounds;
+		return length == 0 ? null : pointer(bytes, offset);
+	}
+
 	public function getActiveUniformBlockName(program:Int, block:Int):String
 	{
 		final capacity = getActiveUniformBlocki(program, block, 0x8A41); // UNIFORM_BLOCK_NAME_LENGTH
@@ -2697,6 +2734,18 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "readUniform") #else @:native("openfl_stage3d_readUniform") #end
 	static function readUniform(program:Int, location:Int, kind:Int, count:Int, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getProgramBinary") #else @:native("openfl_stage3d_getProgramBinary") #end
+	static function getProgramBinary(program:Int, format:Int, out:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "programBinary") #else @:native("openfl_stage3d_programBinary") #end
+	static function programBinary(program:Int, format:Int, binary:NativeGLBytes, length:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "programParameteri") #else @:native("openfl_stage3d_programParameteri") #end
+	static function programParameteri(program:Int, pname:Int, value:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "shaderBinary") #else @:native("openfl_stage3d_shaderBinary") #end
+	static function shaderBinary(count:Int, shaders:NativeGLBytes, format:Int, binary:NativeGLBytes, length:Int):Bool;
 
 	#if hl @:hlNative("openfl_stage3d", "getUniformBlockCount") #else @:native("openfl_stage3d_getUniformBlockCount") #end
 	static function getUniformBlockCount(program:Int, block:Int, pname:Int):Int;
