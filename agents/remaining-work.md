@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1175 | 1259 |
+| builder3 | 1183 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,110 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,112 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -123,6 +123,11 @@ totals, multi-handle completion identity, and independent cloned uploads.
 matches and 22 JavaScript matches. The native blob probe covers immutable
 views, duplicate ownership and normalized language tags. Chromium retains
 the pinned disabled results.
+The native `DataPointer` conversions retain the source bytes and capture the
+byte offset when a `BytePointer` is converted. Zero addresses stay zero under
+arithmetic. This restores six native declaration matches. The `Bytes` adapters
+name `haxe.io.Bytes` directly, restoring two matches per profile while keeping
+native and browser storage sharing and eval's copy behavior.
 `HBFace` adds seven matches on each profile. Its native probe covers a
 standalone font, indexed faces in a TrueType collection, metadata overrides,
 and the shared empty face.
