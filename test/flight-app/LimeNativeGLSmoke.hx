@@ -35,6 +35,7 @@ class LimeNativeGLSmoke
 		checkBuffers(gl);
 		checkPrograms(gl);
 		checkFramebuffer(gl);
+		checkRenderState(gl);
 		checkTextureAndVertexArray(gl);
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
@@ -167,6 +168,42 @@ class LimeNativeGLSmoke
 		if (!ok) throw message;
 	}
 
+	private static function checkRenderState(gl:OpenGLRenderContext):Void
+	{
+		final pack = GL.getInteger(GL.PACK_ALIGNMENT);
+		final unpack = gl.getInteger(GL.UNPACK_ALIGNMENT);
+		GL.pixelStorei(GL.PACK_ALIGNMENT, 1);
+		gl.pixelStorei(GL.UNPACK_ALIGNMENT, 2);
+		check(GL.getInteger(GL.PACK_ALIGNMENT) == 1 && gl.getInteger(GL.UNPACK_ALIGNMENT) == 2,
+			"Pack and unpack alignment must retain independent values.");
+		gl.pixelStorei(GL.PACK_ALIGNMENT, pack);
+		gl.pixelStorei(GL.UNPACK_ALIGNMENT, unpack);
+
+		final hint = gl.getInteger(GL.FRAGMENT_SHADER_DERIVATIVE_HINT);
+		GL.hint(GL.FRAGMENT_SHADER_DERIVATIVE_HINT, GL.NICEST);
+		check(gl.getInteger(GL.FRAGMENT_SHADER_DERIVATIVE_HINT) == GL.NICEST, "The driver must retain a supported hint.");
+		gl.hint(GL.FRAGMENT_SHADER_DERIVATIVE_HINT, hint);
+		GL.lineWidth(1);
+		check(gl.getInteger(GL.LINE_WIDTH) == 1 && gl.getError() == GL.NO_ERROR, "A valid line width must reach the driver.");
+		gl.lineWidth(-1);
+		check(GL.getError() == GL.INVALID_VALUE, "The driver must reject a negative line width.");
+
+		final texture = gl.createTexture();
+		gl.bindTexture(GL.TEXTURE_2D, texture);
+		GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, -2.25);
+		gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, GL.CLAMP_TO_EDGE);
+		check(GL.getTexParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD) == -2.25
+			&& gl.getTexParameter(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD) == -2.25,
+			"The typed and generic LOD queries must retain a fractional value.");
+		check(GL.getTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S) == GL.CLAMP_TO_EDGE
+			&& gl.getTexParameter(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S) == GL.CLAMP_TO_EDGE,
+			"The typed and generic wrap queries must preserve the enum value.");
+		gl.deleteTexture(texture);
+		GL.finish();
+		check(gl.getError() == GL.NO_ERROR, "Waiting for queued GL commands must preserve successful driver state.");
+		Sys.println("PASS native GL pixel storage, line width, hint, and texture parameters");
+	}
+
 	private static function checkTextureAndVertexArray(gl:OpenGLRenderContext):Void
 	{
 		final texture = GL.createTexture();
@@ -201,7 +238,15 @@ class LimeNativeGLSmoke
 			+ "in vec2 pos; in int instance; flat out int selected; void main(){gl_Position=vec4(pos,0.0,1.0); selected=instance;}",
 			GL.VERTEX_SHADER);
 		final fragment = GLShader.fromSource(web, header
-			+ "flat in int selected; out vec4 color; void main(){color=selected==0?vec4(1,0,0,1):vec4(0,1,0,1);}",
+			+ "flat in int selected; out vec4 color;"
+			+ "uniform float f1; uniform vec2 f2; uniform vec3 f3;"
+			+ "uniform ivec2 i2; uniform ivec3 i3; uniform ivec4 i4;"
+			+ "uniform uint u1; uniform uvec2 u2; uniform uvec3 u3; uniform uvec4 u4;"
+			+ "void main(){"
+			+ "bool correct = f1==0.5 && f2==vec2(0.25,0.75) && f3==vec3(0.125,0.5,0.875)"
+			+ " && i2==ivec2(-2,3) && i3==ivec3(4,-5,6) && i4==ivec4(7,8,-9,10)"
+			+ " && u1==0xffffffffu && u2==uvec2(11,12) && u3==uvec3(13,14,15) && u4==uvec4(16,17,18,19);"
+			+ "color=correct?(selected==0?vec4(1,0,0,1):vec4(0,1,0,1)):vec4(1,1,0,1);}",
 			GL.FRAGMENT_SHADER);
 		final program = gl.createProgram();
 		gl.attachShader(program, vertex);
@@ -211,6 +256,16 @@ class LimeNativeGLSmoke
 		gl.linkProgram(program);
 		check(gl.getProgrami(program, GL.LINK_STATUS) == 1, gl.getProgramInfoLog(program));
 		gl.useProgram(program);
+		GL.uniform1f(gl.getUniformLocation(program, "f1"), 0.5);
+		gl.uniform2f(gl.getUniformLocation(program, "f2"), 0.25, 0.75);
+		GL.uniform3f(gl.getUniformLocation(program, "f3"), 0.125, 0.5, 0.875);
+		gl.uniform2i(gl.getUniformLocation(program, "i2"), -2, 3);
+		GL.uniform3i(gl.getUniformLocation(program, "i3"), 4, -5, 6);
+		gl.uniform4i(gl.getUniformLocation(program, "i4"), 7, 8, -9, 10);
+		GL.uniform1ui(gl.getUniformLocation(program, "u1"), -1);
+		gl.uniform2ui(gl.getUniformLocation(program, "u2"), 11, 12);
+		GL.uniform3ui(gl.getUniformLocation(program, "u3"), 13, 14, 15);
+		gl.uniform4ui(gl.getUniformLocation(program, "u4"), 16, 17, 18, 19);
 
 		final array = gl.createVertexArray();
 		gl.bindVertexArray(array);
@@ -263,7 +318,7 @@ class LimeNativeGLSmoke
 		gl.deleteProgram(program);
 		gl.deleteShader(vertex);
 		gl.deleteShader(fragment);
-		Sys.println("PASS native GL array, indexed and instanced draw pixels");
+		Sys.println("PASS native GL scalar uniforms and array, indexed and instanced draw pixels");
 	}
 
 	private static function checkDrawPixel(gl:OpenGLRenderContext, expected:String):Void

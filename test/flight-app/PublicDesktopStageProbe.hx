@@ -319,6 +319,17 @@ class PublicDesktopStageProbe
 				final context = layer.context3D;
 				context.configureBackBuffer(24, 16, 4);
 				context.clear(1, 0, 1, 1);
+				final gl = window.__openDesktopGl();
+				final limits:Array<Int> = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+				if (context.maxBackBufferWidth != limits[0] || context.maxBackBufferHeight != limits[1])
+					throw "Stage3D did not report both SDL viewport limits.";
+				for (size in [[limits[0] + 1, 16], [24, limits[1] + 1]])
+				{
+					var rejected = false;
+					try context.configureBackBuffer(size[0], size[1], 0, false) catch (error:openfl.errors.Error) rejected = error.message == "Bad Input Size";
+					if (!rejected || context.backBufferWidth != 24 || context.backBufferHeight != 16 || gl.getError() != gl.NO_ERROR)
+						throw "Stage3D did not preserve the back buffer after rejecting an oversized dimension.";
+				}
 				final image = new BitmapData(1, 1, false);
 				context.drawToBitmapData(image);
 				if (image.getPixel32(0, 0) != 0xFFFF00FF) throw "Stage3D did not read back the active SDL back buffer.";

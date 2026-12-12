@@ -459,6 +459,56 @@ class NativeGLCommands
 		NativeGLAbi.uniform4f(location, x, y, z, w);
 	}
 
+	public inline function uniform1f(location:Int, v0:Float):Void
+	{
+		NativeGLAbi.uniform1f(location, v0);
+	}
+
+	public inline function uniform2f(location:Int, v0:Float, v1:Float):Void
+	{
+		NativeGLAbi.uniform2f(location, v0, v1);
+	}
+
+	public inline function uniform3f(location:Int, v0:Float, v1:Float, v2:Float):Void
+	{
+		NativeGLAbi.uniform3f(location, v0, v1, v2);
+	}
+
+	public inline function uniform2i(location:Int, x:Int, y:Int):Void
+	{
+		NativeGLAbi.uniform2i(location, x, y);
+	}
+
+	public inline function uniform3i(location:Int, v0:Int, v1:Int, v2:Int):Void
+	{
+		NativeGLAbi.uniform3i(location, v0, v1, v2);
+	}
+
+	public inline function uniform4i(location:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		NativeGLAbi.uniform4i(location, v0, v1, v2, v3);
+	}
+
+	public inline function uniform1ui(location:Int, v0:Int):Void
+	{
+		NativeGLAbi.uniform1ui(location, v0);
+	}
+
+	public inline function uniform2ui(location:Int, x:Int, y:Int):Void
+	{
+		NativeGLAbi.uniform2ui(location, x, y);
+	}
+
+	public inline function uniform3ui(location:Int, v0:Int, v1:Int, v2:Int):Void
+	{
+		NativeGLAbi.uniform3ui(location, v0, v1, v2);
+	}
+
+	public inline function uniform4ui(location:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		NativeGLAbi.uniform4ui(location, v0, v1, v2, v3);
+	}
+
 	public inline function bindBuffer(target:Int, buffer:Null<Int>):Void
 	{
 		NativeGLAbi.bindBuffer(target, buffer ?? 0);
@@ -707,6 +757,41 @@ class NativeGLCommands
 	public inline function framebufferTexture2D(target:Int, attachment:Int, textureTarget:Int, texture:Int, level:Int):Void
 	{
 		NativeGLAbi.framebufferTexture2D(target, attachment, textureTarget, texture, level);
+	}
+
+	public inline function finish():Void
+	{
+		NativeGLAbi.finish();
+	}
+
+	public inline function hint(target:Int, mode:Int):Void
+	{
+		NativeGLAbi.hint(target, mode);
+	}
+
+	public inline function lineWidth(width:Float):Void
+	{
+		NativeGLAbi.lineWidth(width);
+	}
+
+	public inline function pixelStorei(pname:Int, param:Int):Void
+	{
+		NativeGLAbi.pixelStorei(pname, param);
+	}
+
+	public inline function texParameterf(target:Int, pname:Int, param:Float):Void
+	{
+		NativeGLAbi.texParameterf(target, pname, param);
+	}
+
+	public inline function getTexParameterf(target:Int, pname:Int):Float
+	{
+		return NativeGLAbi.getTexParameterf(target, pname);
+	}
+
+	public inline function getTexParameteri(target:Int, pname:Int):Int
+	{
+		return NativeGLAbi.getTexParameteri(target, pname);
 	}
 
 	public inline function flush():Void
@@ -961,6 +1046,36 @@ private extern class NativeGLAbi
 	#if hl @:hlNative("openfl_stage3d", "uniform4f") #else @:native("openfl_stage3d_uniform4f") #end
 	static function uniform4f(location:Int, x:Float, y:Float, z:Float, w:Float):Void;
 
+	#if hl @:hlNative("openfl_stage3d", "uniform1f") #else @:native("openfl_stage3d_uniform1f") #end
+	static function uniform1f(location:Int, v0:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform2f") #else @:native("openfl_stage3d_uniform2f") #end
+	static function uniform2f(location:Int, v0:Float, v1:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform3f") #else @:native("openfl_stage3d_uniform3f") #end
+	static function uniform3f(location:Int, v0:Float, v1:Float, v2:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform2i") #else @:native("openfl_stage3d_uniform2i") #end
+	static function uniform2i(location:Int, x:Int, y:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform3i") #else @:native("openfl_stage3d_uniform3i") #end
+	static function uniform3i(location:Int, v0:Int, v1:Int, v2:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform4i") #else @:native("openfl_stage3d_uniform4i") #end
+	static function uniform4i(location:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform1ui") #else @:native("openfl_stage3d_uniform1ui") #end
+	static function uniform1ui(location:Int, v0:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform2ui") #else @:native("openfl_stage3d_uniform2ui") #end
+	static function uniform2ui(location:Int, x:Int, y:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform3ui") #else @:native("openfl_stage3d_uniform3ui") #end
+	static function uniform3ui(location:Int, v0:Int, v1:Int, v2:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform4ui") #else @:native("openfl_stage3d_uniform4ui") #end
+	static function uniform4ui(location:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void;
+
 	#if hl @:hlNative("openfl_stage3d", "bindBuffer") #else @:native("openfl_stage3d_bindBuffer") #end
 	static function bindBuffer(target:Int, buffer:Int):Void;
 
@@ -1107,6 +1222,27 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "framebufferTexture2D") #else @:native("openfl_stage3d_framebufferTexture2D") #end
 	static function framebufferTexture2D(target:Int, attachment:Int, textureTarget:Int, texture:Int, level:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "finish") #else @:native("openfl_stage3d_finish") #end
+	static function finish():Void;
+
+	#if hl @:hlNative("openfl_stage3d", "hint") #else @:native("openfl_stage3d_hint") #end
+	static function hint(target:Int, mode:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "lineWidth") #else @:native("openfl_stage3d_lineWidth") #end
+	static function lineWidth(width:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "pixelStorei") #else @:native("openfl_stage3d_pixelStorei") #end
+	static function pixelStorei(pname:Int, param:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "texParameterf") #else @:native("openfl_stage3d_texParameterf") #end
+	static function texParameterf(target:Int, pname:Int, param:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getTexParameterf") #else @:native("openfl_stage3d_getTexParameterf") #end
+	static function getTexParameterf(target:Int, pname:Int):Float;
+
+	#if hl @:hlNative("openfl_stage3d", "getTexParameteri") #else @:native("openfl_stage3d_getTexParameteri") #end
+	static function getTexParameteri(target:Int, pname:Int):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "flush") #else @:native("openfl_stage3d_flush") #end
 	static function flush():Void;

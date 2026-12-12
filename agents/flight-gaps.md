@@ -543,6 +543,26 @@ owning native context's draw and vertex-array commands. Chromium's WebGL 1
 probe checks the real browser extension objects and vertex state. The hxcpp
 graphics and math count advances from 1,731 to 1,742 of 3,594 declarations.
 
+Lime's native scalar float, signed integer, and unsigned integer uniform
+setters call the same OpenGL binding used by Stage3D. The driver probe
+checks scalar and vector components, including the unsigned bit pattern
+of a negative Haxe Int, through shader output. The hxcpp graphics and math
+audit advances from 1,742 to 1,752 of 3,594 declarations.
+
+The Lime RenderContext view keeps the shared Flight context identity and
+exposes its owning Lime Window. Canvas2D, OpenGL and WebGL calls use their
+typed Lime views over the existing browser or native provider. The SDL and
+Winit standalone probes check window ownership and render callback identity.
+The Chromium probes also check the shared WebGL context through loss and
+restoration. The hxcpp audit advances to 1,753 of 3,594 declarations.
+
+Native GL now exposes pixel storage, line width, hints, completion, and
+floating-point and integer texture parameters through the same command
+bridge. The guarded Lime 8.3.2 probe and Flight verify independent pack and
+unpack alignment, driver validation of line width, enum texture queries,
+and fractional texture LOD on SDL. The hxcpp audit advances to 1,761 of
+3,594 declarations. JavaScript stays at 1,850 of 1,986.
+
 ## Starling Stage and path compatibility
 
 - `Stage.browserZoomFactor` and `Event.BROWSER_ZOOM_CHANGE` expose the Stage
@@ -3032,6 +3052,12 @@ the reference quad, including clipped negative origins and half-pixel ties.
 The browser frame probe places the presented front buffer between Flight's
 background and 2D display passes. Multisample resolve uses Flight's public
 render-pass bracket with color and depth preservation.
+Stage3D checks the configured pixel dimensions against the context's viewport
+limits before allocating GL targets. A rejected request preserves the active
+targets and leaves the driver error state clear. The OpenFL 9.5.2 reference
+documents `Bad Input Size` for requests above the limit, although the guarded
+HashLink run accepted 16,385 pixels on either axis with a reported limit of
+16,384. See the [Stage3D specification](spec-display3d.md#construction-and-properties).
 After WebGL device loss, the browser window disposes existing Stage3D contexts
 and rebuilds its Flight render state. WebGL restores the same JavaScript context
 object, so the rebuilt renderer uses a forwarding proxy with a fresh identity

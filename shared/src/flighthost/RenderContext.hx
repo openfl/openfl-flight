@@ -2,6 +2,8 @@ package flighthost;
 
 class RenderContext
 {
+	@:allow(lime.graphics.RenderContext)
+	private var limeWindow:Dynamic;
 	public var type(default, null):RenderContextType;
 	public var attributes(default, null):RenderContextAttributes;
 	public var version(get, null):String;

@@ -149,12 +149,14 @@ static GlProc find_gl(SdlGetProc sdl, const char *name)
 #define GL_OBJECT(name, create, destroy) \
     static void (GL_CALL *create)(int, unsigned int *); \
     static void (GL_CALL *destroy)(int, const unsigned int *);
+#define GL_LOOKUP_TEXTURE_PARAMETER(name, gl, result, scalar, hlResult) static void (GL_CALL *gl)(unsigned int, unsigned int, scalar *);
 #define GL_PARAMETER(name, gl) static void (GL_CALL *gl)(unsigned int, unsigned int, int *);
 #define GL_LOG(name, gl) static void (GL_CALL *gl)(unsigned int, int, int *, char *);
 #include "commands.h"
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
+#undef GL_LOOKUP_TEXTURE_PARAMETER
 #undef GL_PARAMETER
 #undef GL_LOG
 
@@ -178,6 +180,7 @@ bool openfl_stage3d_load(void)
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) LOAD_GL(gl)
 #define GL_VOID(name, gl, parameters, types, arguments, hlArgs) LOAD_GL(gl)
 #define GL_OBJECT(name, create, destroy) LOAD_GL(create) LOAD_GL(destroy)
+#define GL_LOOKUP_TEXTURE_PARAMETER(name, gl, result, scalar, hlResult) LOAD_GL(gl)
 #define GL_PARAMETER(name, gl) LOAD_GL(gl)
 #define GL_LOG(name, gl) LOAD_GL(gl)
 #include "commands.h"
@@ -206,6 +209,7 @@ bool openfl_stage3d_load(void)
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
+#undef GL_LOOKUP_TEXTURE_PARAMETER
 #undef GL_PARAMETER
 #undef GL_LOG
 #undef LOAD_GL
@@ -223,6 +227,12 @@ int openfl_stage3d_getInteger(int parameter)
 {
     /* glGetIntegerv can also write vectors or variable-length arrays. */
     switch (parameter) {
+    case 0x0B21: /* LINE_WIDTH */
+    case 0x0CF5: /* UNPACK_ALIGNMENT */
+    case 0x0D05: /* PACK_ALIGNMENT */
+    case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
+    case 0x821E: /* CONTEXT_FLAGS */
+    case 0x8256: /* RESET_NOTIFICATION_STRATEGY */
     case 0x0D33: /* MAX_TEXTURE_SIZE */
     case 0x8069: /* TEXTURE_BINDING_2D */
     case 0x84E0: /* ACTIVE_TEXTURE */
@@ -344,6 +354,14 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 #define GL_OBJECT(name, create, destroy) \
     int openfl_stage3d_create_##name(void) { unsigned int object = 0; create(1, &object); return (int)object; } \
     void openfl_stage3d_delete_##name(int object) { unsigned int id = (unsigned int)object; destroy(1, &id); }
+/* Vector-valued texture parameters (such as border color) write four values. */
+#define GL_LOOKUP_TEXTURE_PARAMETER(name, gl, result, scalar, hlResult) \
+    result openfl_stage3d_##name(int target, int parameter) \
+    { \
+        scalar values[4] = {0}; \
+        gl(target, parameter, values); \
+        return values[0]; \
+    }
 #define GL_PARAMETER(name, gl) \
     int openfl_stage3d_get_##name##_parameter(int object, int parameter) { int value = 0; gl(object, parameter, &value); return value; }
 #define GL_LOG(name, gl) \
@@ -353,6 +371,7 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
+#undef GL_LOOKUP_TEXTURE_PARAMETER
 #undef GL_PARAMETER
 #undef GL_LOG
 
@@ -376,12 +395,14 @@ DEFINE_PRIM(_VOID, shaderSource, _I32 _BYTES _I32);
 #define GL_OBJECT(name, create, destroy) \
     DEFINE_PRIM(_I32, create_##name, _NO_ARG); \
     DEFINE_PRIM(_VOID, delete_##name, _I32);
+#define GL_LOOKUP_TEXTURE_PARAMETER(name, gl, result, scalar, hlResult) DEFINE_PRIM(hlResult, name, _I32 _I32);
 #define GL_PARAMETER(name, gl) DEFINE_PRIM(_I32, get_##name##_parameter, _I32 _I32);
 #define GL_LOG(name, gl) DEFINE_PRIM(_I32, get_##name##_log, _I32 _BYTES _I32);
 #include "commands.h"
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
+#undef GL_LOOKUP_TEXTURE_PARAMETER
 #undef GL_PARAMETER
 #undef GL_LOG
 #endif

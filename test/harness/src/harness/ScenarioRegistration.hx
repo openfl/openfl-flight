@@ -113,8 +113,10 @@ class ScenarioRegistration {
 		return switch (name) {
 			case "display/screen-window":
 				"Screen still requires the legacy Flight screen adapter";
-			case "filters/properties", "geom/transform":
-				"Requires a probe for native filter descriptors or color adjustment composition";
+			case "filters/properties" if (!Context.defined("openfl_flight_desktop_filters")):
+				"Requires the native desktop filter descriptors";
+			case "geom/transform" if (!Context.defined("openfl_flight_desktop_bitmap_version")):
+				"Requires native BitmapData cache inputs for the color composition probe";
 			case "media/surface":
 				"Requires a native Video sampler";
 			case "net/shared-object":

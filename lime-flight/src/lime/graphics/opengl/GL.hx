@@ -793,11 +793,6 @@ class GL
 		return context.fenceSync(condition, flags);
 	}
 
-	public static inline function finish():Void
-	{
-		context.finish();
-	}
-
 	public static inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
 	{
 		context.framebufferTextureLayer(target, attachment, texture, level, layer);
@@ -883,11 +878,6 @@ class GL
 		return context.getSyncParameter(sync, pname);
 	}
 
-	public static inline function getTexParameter(target:Int, pname:Int):Dynamic
-	{
-		return context.getTexParameter(target, pname);
-	}
-
 	public static inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
 	{
 		return context.getTransformFeedbackVarying(program, index);
@@ -916,11 +906,6 @@ class GL
 	public static inline function getVertexAttribOffset(index:Int, pname:Int):DataPointer
 	{
 		return context.getVertexAttribOffset(index, pname);
-	}
-
-	public static inline function hint(target:Int, mode:Int):Void
-	{
-		context.hint(target, mode);
 	}
 
 	public static inline function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
@@ -958,19 +943,9 @@ class GL
 		return context.isTransformFeedback(transformFeedback);
 	}
 
-	public static inline function lineWidth(width:Float):Void
-	{
-		context.lineWidth(width);
-	}
-
 	public static inline function pauseTransformFeedback():Void
 	{
 		context.pauseTransformFeedback();
-	}
-
-	public static inline function pixelStorei(pname:Int, param:Int):Void
-	{
-		context.pixelStorei(pname, param);
 	}
 
 	public static inline function polygonOffset(factor:Float, units:Float):Void
@@ -1045,11 +1020,6 @@ class GL
 		context.texStorage3D(target, level, internalformat, width, height, depth);
 	}
 
-	public static inline function texParameterf(target:Int, pname:Int, param:Float):Void
-	{
-		context.texParameterf(target, pname, param);
-	}
-
 	public static inline function texSubImage2DWEBGL(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Dynamic, ?type:Int,
 			?srcData:Dynamic, ?srcOffset:Int):Void
 	{
@@ -1067,11 +1037,6 @@ class GL
 		context.transformFeedbackVaryings(program, varyings, bufferMode);
 	}
 
-	public static inline function uniform1f(location:GLUniformLocation, v0:Float):Void
-	{
-		context.uniform1f(location, v0);
-	}
-
 	public static inline function uniform1fvWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform1fv(location, data, srcOffset, srcLength);
@@ -1082,19 +1047,9 @@ class GL
 		context.uniform1iv(location, data, srcOffset, srcLength);
 	}
 
-	public static inline function uniform1ui(location:GLUniformLocation, v0:Int):Void
-	{
-		context.uniform1ui(location, v0);
-	}
-
 	public static inline function uniform1uivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform1uiv(location, data, srcOffset, srcLength);
-	}
-
-	public static inline function uniform2f(location:GLUniformLocation, v0:Float, v1:Float):Void
-	{
-		context.uniform2f(location, v0, v1);
 	}
 
 	public static inline function uniform2fvWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
@@ -1102,19 +1057,9 @@ class GL
 		context.uniform2fv(location, data, srcOffset, srcLength);
 	}
 
-	public static inline function uniform2i(location:GLUniformLocation, x:Int, y:Int):Void
-	{
-		context.uniform2i(location, x, y);
-	}
-
 	public static inline function uniform2ivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform2iv(location, data, srcOffset, srcLength);
-	}
-
-	public static inline function uniform2ui(location:GLUniformLocation, x:Int, y:Int):Void
-	{
-		context.uniform2ui(location, x, y);
 	}
 
 	public static inline function uniform2uivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
@@ -1122,29 +1067,14 @@ class GL
 		context.uniform2uiv(location, data, srcOffset, srcLength);
 	}
 
-	public static inline function uniform3f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float):Void
-	{
-		context.uniform3f(location, v0, v1, v2);
-	}
-
 	public static inline function uniform3fvWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform3fv(location, data, srcOffset, srcLength);
 	}
 
-	public static inline function uniform3i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
-	{
-		context.uniform3i(location, v0, v1, v2);
-	}
-
 	public static inline function uniform3ivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform3iv(location, data, srcOffset, srcLength);
-	}
-
-	public static inline function uniform3ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
-	{
-		context.uniform3ui(location, v0, v1, v2);
 	}
 
 	public static inline function uniform3uivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
@@ -1157,19 +1087,9 @@ class GL
 		context.uniform4fv(location, data, srcOffset, srcLength);
 	}
 
-	public static inline function uniform4i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
-	{
-		context.uniform4i(location, v0, v1, v2, v3);
-	}
-
 	public static inline function uniform4ivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
 	{
 		context.uniform4iv(location, data, srcOffset, srcLength);
-	}
-
-	public static inline function uniform4ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
-	{
-		context.uniform4ui(location, v0, v1, v2, v3);
 	}
 
 	public static inline function uniform4uivWEBGL(location:GLUniformLocation, data:Dynamic, ?srcOffset:Int, ?srcLength:Int):Void
@@ -1374,6 +1294,16 @@ class GL
 	public static inline function getShaderi(shader:GLShader, pname:Int):Int
 	{
 		return context.getShaderi(shader, pname);
+	}
+
+	public static inline function getTexParameterf(target:Int, pname:Int):Float
+	{
+		return context.getTexParameterf(target, pname);
+	}
+
+	public static inline function getTexParameteri(target:Int, pname:Int):Int
+	{
+		return context.getTexParameteri(target, pname);
 	}
 
 	public static inline function getInteger(pname:Int):Int
@@ -1657,6 +1587,56 @@ class GL
 		context.shaderSource(shader, source);
 	}
 
+	public static inline function uniform1f(location:GLUniformLocation, v0:Float):Void
+	{
+		context.uniform1f(location, v0);
+	}
+
+	public static inline function uniform2f(location:GLUniformLocation, v0:Float, v1:Float):Void
+	{
+		context.uniform2f(location, v0, v1);
+	}
+
+	public static inline function uniform3f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float):Void
+	{
+		context.uniform3f(location, v0, v1, v2);
+	}
+
+	public static inline function uniform2i(location:GLUniformLocation, x:Int, y:Int):Void
+	{
+		context.uniform2i(location, x, y);
+	}
+
+	public static inline function uniform3i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
+	{
+		context.uniform3i(location, v0, v1, v2);
+	}
+
+	public static inline function uniform4i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		context.uniform4i(location, v0, v1, v2, v3);
+	}
+
+	public static inline function uniform1ui(location:GLUniformLocation, v0:Int):Void
+	{
+		context.uniform1ui(location, v0);
+	}
+
+	public static inline function uniform2ui(location:GLUniformLocation, x:Int, y:Int):Void
+	{
+		context.uniform2ui(location, x, y);
+	}
+
+	public static inline function uniform3ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
+	{
+		context.uniform3ui(location, v0, v1, v2);
+	}
+
+	public static inline function uniform4ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		context.uniform4ui(location, v0, v1, v2, v3);
+	}
+
 	public static inline function uniform1i(location:GLUniformLocation, v0:Int):Void
 	{
 		context.uniform1i(location, v0);
@@ -1785,6 +1765,36 @@ class GL
 	public static inline function clearColor(red:Float, green:Float, blue:Float, alpha:Float):Void
 	{
 		context.clearColor(red, green, blue, alpha);
+	}
+
+	public static inline function finish():Void
+	{
+		context.finish();
+	}
+
+	public static inline function hint(target:Int, mode:Int):Void
+	{
+		context.hint(target, mode);
+	}
+
+	public static inline function lineWidth(width:Float):Void
+	{
+		context.lineWidth(width);
+	}
+
+	public static inline function pixelStorei(pname:Int, param:Int):Void
+	{
+		context.pixelStorei(pname, param);
+	}
+
+	public static inline function texParameterf(target:Int, pname:Int, param:Float):Void
+	{
+		context.texParameterf(target, pname, param);
+	}
+
+	public static inline function getTexParameter(target:Int, pname:Int):Dynamic
+	{
+		return context.getTexParameter(target, pname);
 	}
 
 	public static inline function flush():Void

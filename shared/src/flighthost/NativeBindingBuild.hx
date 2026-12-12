@@ -20,7 +20,10 @@ class NativeBindingBuild
 		if (Context.defined("cpp"))
 		{
 			final escaped = StringTools.htmlEscape(directory, true);
-			var xml = '<files id="haxe"><compilerflag value="-I$escaped" /><file name="$escaped/$module.c" /></files>'
+			final headers = [for (file in FileSystem.readDirectory(directory)) if (Path.extension(file) == "h") file];
+			headers.sort(Reflect.compare);
+			final dependencies = headers.map(file -> '<depend name="$escaped/${StringTools.htmlEscape(file, true)}" />').join("");
+			var xml = '<files id="haxe"><compilerflag value="-I$escaped" /><file name="$escaped/$module.c">$dependencies</file></files>'
 				+ '<target id="haxe"><lib name="-ldl" if="linux" /></target>';
 			if (sources.length > 0)
 			{

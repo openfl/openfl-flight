@@ -92,7 +92,7 @@ class Window
 		id = nextId++;
 		parameters = host.parameters;
 		element = host.element;
-		context = host.operations.context();
+		context = wrapContext(host.operations.context());
 		#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 		if (GL.context == null && GL.supports(context)) GL.use(context);
 		#end
@@ -112,17 +112,19 @@ class Window
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
 		host.render.subscribe(value -> {
+			final current = wrapContext(value);
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
-			if (GL.supports(value)) GL.use(value);
+			if (GL.supports(current)) GL.use(current);
 			#end
-			onRender.dispatch(value);
+			onRender.dispatch(current);
 		});
 		host.renderContextChanged.subscribe(value -> {
+			final current = wrapContext(value);
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
-			updateGL(value);
+			updateGL(current);
 			#end
-			context = value;
-			if (value == null) onRenderContextLost.dispatch(); else onRenderContextRestored.dispatch(value);
+			context = current;
+			if (current == null) onRenderContextLost.dispatch(); else onRenderContextRestored.dispatch(current);
 		});
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
 		host.events.subscribeClose(() -> {
@@ -137,6 +139,11 @@ class Window
 			#end
 			if (!requestingClose) onClose.dispatch();
 		});
+	}
+
+	private function wrapContext(value:flighthost.RenderContext):RenderContext
+	{
+		return value == null ? null : (value : RenderContext).bindWindow(this);
 	}
 
 	#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))

@@ -34,10 +34,12 @@ class LimeStandaloneDesktopSmoke
 			if (x == 45 && y == 63) moved = true;
 		});
 		first.onRender.add(context -> {
-			if (context != first.context) throw "The window lost its render context.";
+			if (context != first.context || context.window != first) throw "The window lost its render context.";
 			#if !lime_window_reference
 			if (!winit && (context.type != RenderContextType.OPENGL || context.gl == null))
 				throw "Lime did not select the SDL GL context.";
+			if (!winit && (context.webgl == null || context.webgl2 != null))
+				throw "The SDL desktop context exposed the wrong WebGL views.";
 			if (winit && context.type != RenderContextType.CUSTOM) throw "Lime lost the Winit context.";
 			if (!winit && nativeGl == null)
 			{
@@ -50,7 +52,8 @@ class LimeStandaloneDesktopSmoke
 			renders++;
 		});
 		second.onRender.add(context -> {
-			if (context != second.context || context == first.context) throw "The windows shared the wrong render context.";
+			if (context != second.context || context == first.context || context.window != second)
+				throw "The windows shared the wrong render context.";
 			extraRenders++;
 		});
 		haxe.Timer.delay(() -> {

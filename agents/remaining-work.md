@@ -70,7 +70,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 1742 | 3594 |
+| builder | 1753 | 3594 |
 | builder2 | 0 | 801 |
 | builder3 | 212 | 1259 |
 | integration | 388 | 388 |
@@ -127,6 +127,13 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
   and WGPU device loss on Winit. Follow the browser sequence for Stage3D disposal,
   recreation, and `Event.CONTEXT3D_CREATE`. A forced-loss smoke on each host
   verifies resource invalidation and event order.
+  The pinned SDL host on Mesa reports both robustness extensions, a zero
+  context flag mask, and `GL_NO_RESET_NOTIFICATION` on GLX and EGL. The host
+  needs to request reset notification and replace the context behind its
+  existing window. Destroying a live Winit window's WGPU device resolves
+  its loss promise with `Destroyed`. After pumping, the host still returns
+  the same device. Winit needs a replacement device and surface
+  configuration, followed by a Stage3D command backend using that device.
 - `Graphics` · `checklist-display.md` · [243](checklist-display.md?plain=1#L243), [247](checklist-display.md?plain=1#L247), [250](checklist-display.md?plain=1#L250), [254](checklist-display.md?plain=1#L254), [257](checklist-display.md?plain=1#L257), [264](checklist-display.md?plain=1#L264), [268](checklist-display.md?plain=1#L268), [272](checklist-display.md?plain=1#L272), [284](checklist-display.md?plain=1#L284), [288](checklist-display.md?plain=1#L288), [299](checklist-display.md?plain=1#L299), [304](checklist-display.md?plain=1#L304), [309](checklist-display.md?plain=1#L309), [312](checklist-display.md?plain=1#L312), [316](checklist-display.md?plain=1#L316)
 - `BitmapData` · `checklist-display.md` · [365](checklist-display.md?plain=1#L365), [382](checklist-display.md?plain=1#L382), [390](checklist-display.md?plain=1#L390), [393](checklist-display.md?plain=1#L393), [399](checklist-display.md?plain=1#L399), [403](checklist-display.md?plain=1#L403), [416](checklist-display.md?plain=1#L416), [424](checklist-display.md?plain=1#L424), [431](checklist-display.md?plain=1#L431)
 - `SimpleButton` · `checklist-display.md` · [460](checklist-display.md?plain=1#L460)
@@ -274,13 +281,13 @@ It still compares the rest of that scenario.
 | `text/text-field` autoSize and `text/text-field-behavior` format metrics | defect | After the font-selection and letter-spacing fixes, Flight HashLink and C++ measure 55 px for center autosize and 191 px for the formatted line. Stock native OpenFL with working Lime measures 54 px and 192.5 px. The interp fixture’s 4 px and 0 px values come from its fontless baseline. With bundled Noto, Flight base/positive/negative widths are 137/164/126 px and stock reports 137/164.5/126 px. |
 | `events/advanced` mouse localX and `display/stage-layout` fullscreen crop | verified | Native synthetic windows now supply their intended dimensions and fullscreen state. HashLink and C++ match the captured localX of 5 and crop scale of 6. |
 | `ui/game-input` native probe | verified | The scenario uses the shared gamepad signal on HashLink and C++. SDL and Winit device delivery is covered by the desktop smoke probes. |
-| Native filter descriptor and color-adjustment probe interfaces | stale-probe | Port the legacy private-state inspection to the active backend before using these results to judge parity. |
+| `filters/properties` and `geom/transform` desktop probes | verified | Native filter assertions use the descriptors consumed by the desktop renderer. The transform checks draw nested bitmaps and a color-matrix filter into BitmapData and compare the resulting pixels with guarded stock captures. Projection defaults are checked relative to the current Stage midpoint. |
 
 The full pinned desktop rerun at `454ffcd` recorded 107 passed, 12 failed,
 and 7 blocked on HashLink and 109 passed, 10 failed, and 7 blocked on hxcpp.
 Both runtimes passed 31 display and Stage3D scenarios. The Screen scenario
 remains blocked on the desktop Screen adapter. The filter and Transform
-cases still require native observation of their renderer-specific assertions.
+probes were added after that run.
 
 Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
 compiles, as does importing only `flight.types.Vector2Like`. Importing

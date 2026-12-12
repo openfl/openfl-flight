@@ -53,7 +53,15 @@ Legend:
 - [x] `driverInfo` includes the GL vendor, version, renderer, and shading-language version.
   WebGL and SDL probes check the queried strings and disposal suffix. The `display3d/core`
   fixture captures the suffix appended on each disposal call against OpenFL 9.5.2.
-- [ ] **Owner builder.** Verify viewport-derived back-buffer limit properties and boundary behavior.
+- [x] SDL and WebGL report both axes of the current viewport limit. An oversized
+  request throws `Error("Bad Input Size")` before allocation and preserves the
+  active back buffer and its driver state. The pinned OpenFL 9.5.2 documentation
+  specifies this error. The guarded HashLink implementation accepted the
+  oversized dimensions at configuration time. Evidence — [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx)
+  and [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
+- [ ] **Owner builder.** Compare undersized back buffers with a guarded Flash
+  capture. The 9.5.2 documentation describes a 32-pixel minimum, but the
+  guarded HashLink reference accepted a 31-by-32 buffer.
 - [x] `profile` is externally read-only and defaults to `STANDARD` in both.
 - [x] `enableErrorChecking` is adapter-local mutable Boolean state defaulting to
   false in both public implementations.
@@ -108,8 +116,11 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 
 - [ ] **Owner builder.** The GL command path binds blend factors. Verify RGB and alpha factor parity
   and deferred state order.
-- [ ] **Owner builder.** Verify all four color-mask channels and interaction with clear and target
-  rebinding.
+- [x] Each color-mask channel can be enabled independently on WebGL. The SDL
+  cube-face probe verifies that clear writes all channels and the next draw
+  applies the selected mask on the current attachment. Evidence —
+  [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
+  [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx).
 - [ ] **Owner builder.** Verify face culling transitions and invalid argument behavior.
 - [ ] **Owner builder.** Verify compare mode and depth writes across back buffers and texture
   attachments.

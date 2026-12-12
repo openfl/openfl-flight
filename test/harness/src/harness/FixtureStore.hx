@@ -14,11 +14,12 @@ class FixtureStore {
 		}
 
 		var fixture:Dynamic = Json.parse(Host.readText(fixturePath));
-		#if harness_browser_esm
-		var browserPath = path(name + ".browser");
-		if (Host.exists(browserPath)) {
-			var browser:Dynamic = Json.parse(Host.readText(browserPath));
-			for (field in Reflect.fields(browser)) Reflect.setField(fixture, field, Reflect.field(browser, field));
+		#if (harness_browser_esm || openfl_flight_native_host)
+		var profile = #if harness_browser_esm "browser" #else "native" #end;
+		var profilePath = path(name + "." + profile);
+		if (Host.exists(profilePath)) {
+			var observed:Dynamic = Json.parse(Host.readText(profilePath));
+			for (field in Reflect.fields(observed)) Reflect.setField(fixture, field, Reflect.field(observed, field));
 		}
 		#end
 		return fixture;

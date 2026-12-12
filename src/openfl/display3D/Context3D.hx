@@ -220,20 +220,18 @@ import openfl.display3D._internal.Stage3DBuffers;
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		__activeGL();
-		#if !openfl_dpi_aware
-		__backBufferWantsBestResolution = wantsBestResolution;
-		#end
 		if (__usesStageBuffers())
 		{
 			#if !openfl_dpi_aware
-			var scale = __stage.window.scale;
-			__stagePresentationScale = wantsBestResolution ? 1 : scale;
+			final scale = __stage.window.scale;
 			if (wantsBestResolution)
 			{
 				width = Std.int(width * scale);
 				height = Std.int(height * scale);
 			}
 			#end
+			if ((maxBackBufferWidth > 0 && width > maxBackBufferWidth) || (maxBackBufferHeight > 0 && height > maxBackBufferHeight))
+				throw new Error("Bad Input Size");
 			if (width != backBufferWidth || height != backBufferHeight || antiAlias != __stageSamples || enableDepthAndStencil != __depthStencil)
 			{
 				var next = width > 0 && height > 0 ? new Stage3DBuffers(#if !openfl_flight_native_host __stageRenderState, #end gl,
@@ -244,7 +242,13 @@ import openfl.display3D._internal.Stage3DBuffers;
 				__stageBufferCleared = false;
 				__stageSamples = antiAlias;
 			}
+			#if !openfl_dpi_aware
+			__stagePresentationScale = wantsBestResolution ? 1 : scale;
+			#end
 		}
+		#if !openfl_dpi_aware
+		__backBufferWantsBestResolution = wantsBestResolution;
+		#end
 		__depthStencil = enableDepthAndStencil;
 		if (gl != null && !__usesStageBuffers())
 		{

@@ -28,12 +28,14 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 #define GL_OBJECT(name, create, destroy) \
     int openfl_stage3d_create_##name(void); \
     void openfl_stage3d_delete_##name(int object);
+#define GL_LOOKUP_TEXTURE_PARAMETER(name, gl, result, scalar, hlResult) result openfl_stage3d_##name(int target, int parameter);
 #define GL_PARAMETER(name, gl) int openfl_stage3d_get_##name##_parameter(int object, int parameter);
 #define GL_LOG(name, gl) int openfl_stage3d_get_##name##_log(int object, unsigned char *buffer, int capacity);
 #include "commands.h"
 #undef GL_VALUE
 #undef GL_VOID
 #undef GL_OBJECT
+#undef GL_LOOKUP_TEXTURE_PARAMETER
 #undef GL_PARAMETER
 #undef GL_LOG
 

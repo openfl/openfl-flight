@@ -75,6 +75,17 @@ class Stage3DCompositionProbe extends Sprite
 		context.configureBackBuffer(80, 64, 4, true);
 		if ((@:privateAccess context.__stageBuffers.back.sampleCount) <= 1) throw "Expected a multisample Stage3D back buffer";
 		#if openfl_flight_web
+		final limits = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+		if (context.maxBackBufferWidth != limits[0] || context.maxBackBufferHeight != limits[1])
+			throw "Stage3D did not report both WebGL viewport limits.";
+		final back = @:privateAccess context.__stageBuffers.back;
+		for (size in [[context.maxBackBufferWidth + 1, 64], [80, context.maxBackBufferHeight + 1]])
+		{
+			var rejected = false;
+			try context.configureBackBuffer(size[0], size[1], 0, false) catch (error:openfl.errors.Error) rejected = error.message == "Bad Input Size";
+			if (!rejected || (@:privateAccess context.__stageBuffers.back) != back || gl.getError() != gl.NO_ERROR)
+				throw "Stage3D changed its WebGL back buffer while rejecting an oversized dimension.";
+		}
 		checkGpuMemory();
 		checkCubeTargets(context);
 		checkScissor(context);
@@ -179,6 +190,15 @@ class Stage3DCompositionProbe extends Sprite
 		context.setProgramConstantsFromByteArray(FRAGMENT, 0, -1, bytes, 0);
 		checkColor(0x00000000);
 		context.setProgram(program);
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1.0, 1.0, 1.0, 1.0]));
+		final channelColors:Array<UInt> = [0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFF000000];
+		for (channel in 0...channelColors.length)
+		{
+			context.setColorMask(channel == 0, channel == 1, channel == 2, channel == 3);
+			context.clear(0, 0, 0, channel == 3 ? 0 : 1);
+			checkColor(channelColors[channel]);
+		}
+		context.setColorMask(true, true, true, true);
 		late.dispose();
 		pixel.dispose();
 	}

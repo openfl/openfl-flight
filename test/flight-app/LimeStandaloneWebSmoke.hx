@@ -25,12 +25,13 @@ class LimeStandaloneWebSmoke
 		window.y = 45;
 		if (window.x != 23 || window.y != 45 || canvas.style.left != "" || canvas.style.top != "")
 			throw "Lime's browser position did not remain logical.";
-		if (window.context.type != CANVAS || window.context.canvas2D == null) throw "The standalone window has no Canvas2D context.";
+		if (window.context.type != CANVAS || window.context.canvas2D == null || window.context.window != window)
+			throw "The standalone window has no owned Canvas2D context.";
 
 		final borrowedCanvas = document.createCanvasElement();
 		document.body.appendChild(borrowedCanvas);
 		final borrowed = app.createWindow({element: borrowedCanvas, width: 40, height: 20, context: {type: WEBGL}});
-		if (borrowed.id == window.id || borrowed.context.type != WEBGL || borrowed.context.webgl == null)
+		if (borrowed.id == window.id || borrowed.context.type != WEBGL || borrowed.context.webgl == null || borrowed.context.window != borrowed)
 			throw "The second standalone window did not obtain a distinct WebGL context.";
 		var duplicateCanvasRejected = false;
 		try app.createWindow({element: borrowedCanvas}) catch (_:haxe.Exception) duplicateCanvasRejected = true;
@@ -89,6 +90,7 @@ class LimeStandaloneWebSmoke
 		var renders = 0;
 		app.onUpdate.add(_ -> updates++);
 		window.onRender.add(context -> {
+			if (context != window.context) throw "The standalone render callback received a different context.";
 			final ctx = context.canvas2D;
 			ctx.fillStyle = "#204060";
 			ctx.fillRect(0, 0, 16, 16);

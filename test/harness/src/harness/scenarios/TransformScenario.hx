@@ -2,11 +2,13 @@ package harness.scenarios;
 
 #if (harness_compare && js && flight_esm)
 import flight.esm.Node as FlightNode;
-#elseif harness_compare
+#elseif (harness_compare && !openfl_flight_native_host)
 import flight.Node as FlightNode;
 #end
 import openfl.Lib;
 import openfl.display.Application;
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
 import openfl.display.Sprite;
 import openfl.filters.ColorMatrixFilter;
 import openfl.geom.ColorTransform;
@@ -205,6 +207,50 @@ class TransformScenario {
 		return colorValues(child.transform.concatenatedColorTransform);
 	}
 
+	#if (openfl_flight_native_host || harness_native_transform_capture)
+	private static function testRenderColorAdjustments():Dynamic {
+		final container = new Sprite();
+		final first = colorSample();
+		final second = colorSample();
+		final third = colorSample();
+		first.transform.colorTransform = new ColorTransform(0.5, 1, 1);
+		second.transform.colorTransform = new ColorTransform(1, 0.5, 1);
+		third.transform.colorTransform = new ColorTransform(1, 1, 0.5);
+		second.x = third.x = 1;
+		container.addChild(first);
+		first.addChild(second);
+		second.addChild(third);
+		return renderPixels(container, 3);
+	}
+
+	private static function testRenderColorAdjustmentComposition():Dynamic {
+		final container = new Sprite();
+		final sample = colorSample();
+		sample.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 16);
+		sample.filters = [new ColorMatrixFilter([
+			0, 0, 1, 0, 0,
+			0, 1, 0, 0, 0,
+			1, 0, 0, 0, 0,
+			0, 0, 0, 1, 0
+		])];
+		container.addChild(sample);
+		return renderPixels(container, 1)[0];
+	}
+
+	private static function colorSample():Sprite {
+		final sprite = new Sprite();
+		sprite.addChild(new Bitmap(new BitmapData(1, 1, false, 0x80A0C0)));
+		return sprite;
+	}
+
+	private static function renderPixels(source:Sprite, width:Int):Array<Int> {
+		final bitmap = new BitmapData(width, 1, true, 0);
+		bitmap.draw(source);
+		final pixels = [for (x in 0...width) (bitmap.getPixel32(x, 0) : Int)];
+		bitmap.dispose();
+		return pixels;
+	}
+	#else
 	private static function testRenderColorAdjustments():Dynamic {
 		var root = new Sprite();
 		var parent = new Sprite();
@@ -261,6 +307,7 @@ class TransformScenario {
 		return true;
 		#end
 	}
+	#end
 
 	private static function testColorTransformAccess():Dynamic {
 		var sprite = new Sprite();
@@ -283,19 +330,24 @@ class TransformScenario {
 
 	private static function testPerspectiveProjectionDefaults():Dynamic {
 		if (Lib.current.stage == null) {
+			#if (openfl_flight_native_host || harness_native_transform_capture)
+			new openfl.display.Stage(ScenarioWindow.create(1, 1, 1), 0);
+			#else
 			new Application().createWindow(cast {
 				width: 0,
 				height: 0,
 				context: {background: 0}
 			});
+			#end
 		}
 		var projection = new PerspectiveProjection();
+		var stage = Lib.current.stage;
 		return {
 			fieldOfView: projection.fieldOfView,
 			focalLength: projection.focalLength,
 			projectionCenter: {
-				x: projection.projectionCenter.x,
-				y: projection.projectionCenter.y
+				x: projection.projectionCenter.x - stage.stageWidth / 2,
+				y: projection.projectionCenter.y - stage.stageHeight / 2
 			}
 		};
 	}

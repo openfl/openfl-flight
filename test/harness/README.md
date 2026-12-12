@@ -151,6 +151,12 @@ out-of-memory error occurs before bytecode generation, even with the legacy
 geometry selection. There is no scenario execution in that failing compile.
 Neko remains a legacy diagnostic target.
 
+The desktop fixture for `geom/transform` uses pixels from the guarded native
+OpenFL 9.5.2 renderer. Compile the reference scenario with
+`harness_native_transform_capture` and Lime Cairo enabled to capture the
+inherited color transforms and the composed color matrix. The native
+comparison reads those two fields from `geom/transform.native.json`.
+
 With the desktop gamepad bindings, `ui/game-input` sends synthetic controller
 records through the shared host signal. It checks the same public GameInput
 results as the reference fixture without a physical controller. The

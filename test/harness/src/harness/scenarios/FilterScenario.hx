@@ -24,7 +24,9 @@ import openfl.utils.ByteArray;
 @:access(openfl.display.DisplayObject)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.filters.ColorMatrixFilter)
+@:access(openfl.filters.ConvolutionFilter)
 @:access(openfl.filters.DropShadowFilter)
+@:access(openfl.filters.ShaderFilter)
 class FilterScenario {
 	public static function run():Dynamic {
 		var colorMatrixValues = [
@@ -166,20 +168,25 @@ class FilterScenario {
 		#if harness_compare
 		var invalidColorMatrix = new ColorMatrixFilter([1.0, 2, 3]);
 		var convolution = new ConvolutionFilter(2, 4, [1.0, 2, 3, 4, 5, 6, 7, 8, 9, 10], 2, 0.25, false, false, 0x123456, 0.5);
-		var convolutionEffect:Dynamic = convolution.__flightEffect;
+		var convolutionEffect:Dynamic = #if openfl_flight_native_host convolution.__flightOptions() #else convolution.__flightEffect #end;
 		var firstShader = new Shader();
 		firstShader.glFragmentSource = "first";
 		var shaderFilter = new ShaderFilter(firstShader);
-		var firstEffect = shaderFilter.__flightEffect;
+		var firstEffect = shaderDescriptor(shaderFilter);
 		var constructedFromShader = firstEffect != null;
 		var secondShader = new Shader();
 		secondShader.glFragmentSource = "second";
 		shaderFilter.shader = secondShader;
-		var directAssignmentStaysStale = shaderFilter.__flightEffect == firstEffect;
+		var directAssignmentStaysStale = shaderDescriptor(shaderFilter) == firstEffect;
 		shaderFilter.invalidate();
-		var invalidateRefreshes = shaderFilter.__flightEffect != null && shaderFilter.__flightEffect != firstEffect;
+		var refreshedEffect = shaderDescriptor(shaderFilter);
+		var invalidateRefreshes = refreshedEffect != null && refreshedEffect != firstEffect;
 		return {
-			colorMatrixInvalidLengthCreatesNoAdjustment: invalidColorMatrix.__flightAdjustment == null,
+			colorMatrixInvalidLengthCreatesNoAdjustment: #if openfl_flight_native_host
+				!invalidColorMatrix.__hasFlightMatrix()
+			#else
+				invalidColorMatrix.__flightAdjustment == null
+			#end,
 			convolution: {
 				matrixX: convolutionEffect.matrixX,
 				matrixY: convolutionEffect.matrixY,
@@ -199,6 +206,12 @@ class FilterScenario {
 		};
 		#end
 	}
+
+	#if harness_compare
+	private static function shaderDescriptor(filter:ShaderFilter):Dynamic {
+		return #if openfl_flight_native_host filter.__flightFragmentSource #else filter.__flightEffect #end;
+	}
+	#end
 
 	private static function testBitmapApplications():Dynamic {
 		return {

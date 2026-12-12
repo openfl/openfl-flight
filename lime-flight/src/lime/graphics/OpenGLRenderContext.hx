@@ -48,6 +48,41 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().clearColor(red, green, blue, alpha);
 	}
 
+	public inline function finish():Void
+	{
+		commands().finish();
+	}
+
+	public inline function hint(target:Int, mode:Int):Void
+	{
+		commands().hint(target, mode);
+	}
+
+	public inline function lineWidth(width:Float):Void
+	{
+		commands().lineWidth(width);
+	}
+
+	public inline function pixelStorei(pname:Int, param:Int):Void
+	{
+		commands().pixelStorei(pname, param);
+	}
+
+	public inline function texParameterf(target:Int, pname:Int, param:Float):Void
+	{
+		commands().texParameterf(target, pname, param);
+	}
+
+	public inline function getTexParameterf(target:Int, pname:Int):Float
+	{
+		return commands().getTexParameterf(target, pname);
+	}
+
+	public inline function getTexParameteri(target:Int, pname:Int):Int
+	{
+		return commands().getTexParameteri(target, pname);
+	}
+
 	public inline function flush():Void
 	{
 		commands().flush();
@@ -207,6 +242,19 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public inline function texParameteri(target:Int, pname:Int, param:Int):Void
 	{
 		commands().texParameteri(target, pname, param);
+	}
+
+	public function getTexParameter(target:Int, pname:Int):Dynamic
+	{
+		return switch (pname)
+		{
+			case GL.TEXTURE_MAX_LOD, GL.TEXTURE_MIN_LOD:
+				getTexParameterf(target, pname);
+			case GL.TEXTURE_IMMUTABLE_FORMAT:
+				getTexParameteri(target, pname) != 0;
+			default:
+				getTexParameteri(target, pname);
+		};
 	}
 
 	public function getParameter(pname:Int):Dynamic
@@ -405,6 +453,56 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function uniform4f(location:GLUniformLocation, x:Float, y:Float, z:Float, w:Float):Void
 	{
 		commands().uniform4f(location, x, y, z, w);
+	}
+
+	public function uniform1f(location:GLUniformLocation, v0:Float):Void
+	{
+		commands().uniform1f(location, v0);
+	}
+
+	public function uniform2f(location:GLUniformLocation, v0:Float, v1:Float):Void
+	{
+		commands().uniform2f(location, v0, v1);
+	}
+
+	public function uniform3f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float):Void
+	{
+		commands().uniform3f(location, v0, v1, v2);
+	}
+
+	public function uniform2i(location:GLUniformLocation, x:Int, y:Int):Void
+	{
+		commands().uniform2i(location, x, y);
+	}
+
+	public function uniform3i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
+	{
+		commands().uniform3i(location, v0, v1, v2);
+	}
+
+	public function uniform4i(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		commands().uniform4i(location, v0, v1, v2, v3);
+	}
+
+	public function uniform1ui(location:GLUniformLocation, v0:Int):Void
+	{
+		commands().uniform1ui(location, v0);
+	}
+
+	public function uniform2ui(location:GLUniformLocation, x:Int, y:Int):Void
+	{
+		commands().uniform2ui(location, x, y);
+	}
+
+	public function uniform3ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int):Void
+	{
+		commands().uniform3ui(location, v0, v1, v2);
+	}
+
+	public function uniform4ui(location:GLUniformLocation, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		commands().uniform4ui(location, v0, v1, v2, v3);
 	}
 
 	public function getSupportedExtensions():Array<String>

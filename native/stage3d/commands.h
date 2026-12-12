@@ -17,6 +17,26 @@ GL_VALUE(int, getUniformLocation, int, glGetUniformLocation, (int program, const
 GL_VOID(uniform1i, glUniform1i, (int location, int value), (int, int), (location, value), _I32 _I32)
 GL_VOID(uniform4f, glUniform4f, (int location, double x, double y, double z, double w),
     (int, float, float, float, float), (location, (float)x, (float)y, (float)z, (float)w), _I32 _F64 _F64 _F64 _F64)
+GL_VOID(uniform1f, glUniform1f, (int location, double v0),
+    (int, float), (location, (float)v0), _I32 _F64)
+GL_VOID(uniform2f, glUniform2f, (int location, double v0, double v1),
+    (int, float, float), (location, (float)v0, (float)v1), _I32 _F64 _F64)
+GL_VOID(uniform3f, glUniform3f, (int location, double v0, double v1, double v2),
+    (int, float, float, float), (location, (float)v0, (float)v1, (float)v2), _I32 _F64 _F64 _F64)
+GL_VOID(uniform2i, glUniform2i, (int location, int x, int y),
+    (int, int, int), (location, x, y), _I32 _I32 _I32)
+GL_VOID(uniform3i, glUniform3i, (int location, int v0, int v1, int v2),
+    (int, int, int, int), (location, v0, v1, v2), _I32 _I32 _I32 _I32)
+GL_VOID(uniform4i, glUniform4i, (int location, int v0, int v1, int v2, int v3),
+    (int, int, int, int, int), (location, v0, v1, v2, v3), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(uniform1ui, glUniform1ui, (int location, int v0),
+    (int, unsigned int), (location, (unsigned int)v0), _I32 _I32)
+GL_VOID(uniform2ui, glUniform2ui, (int location, int x, int y),
+    (int, unsigned int, unsigned int), (location, (unsigned int)x, (unsigned int)y), _I32 _I32 _I32)
+GL_VOID(uniform3ui, glUniform3ui, (int location, int v0, int v1, int v2),
+    (int, unsigned int, unsigned int, unsigned int), (location, (unsigned int)v0, (unsigned int)v1, (unsigned int)v2), _I32 _I32 _I32 _I32)
+GL_VOID(uniform4ui, glUniform4ui, (int location, int v0, int v1, int v2, int v3),
+    (int, unsigned int, unsigned int, unsigned int, unsigned int), (location, (unsigned int)v0, (unsigned int)v1, (unsigned int)v2, (unsigned int)v3), _I32 _I32 _I32 _I32 _I32)
 GL_VOID(uniformMatrix4fv, glUniformMatrix4fv, (int location, int count, bool transpose, const unsigned char *values),
     (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
 GL_VOID(bindBuffer, glBindBuffer, (int target, int buffer), (unsigned int, unsigned int), (target, buffer), _I32 _I32)
@@ -53,6 +73,10 @@ GL_VOID(enable, glEnable, (int capability), (unsigned int), (capability), _I32)
 GL_VOID(disable, glDisable, (int capability), (unsigned int), (capability), _I32)
 GL_VOID(activeTexture, glActiveTexture, (int texture), (unsigned int), (texture), _I32)
 GL_VOID(bindTexture, glBindTexture, (int target, int texture), (unsigned int, unsigned int), (target, texture), _I32 _I32)
+GL_VOID(texParameterf, glTexParameterf, (int target, int parameter, double value), (unsigned int, unsigned int, float),
+    (target, parameter, (float)value), _I32 _I32 _F64)
+GL_LOOKUP_TEXTURE_PARAMETER(getTexParameterf, glGetTexParameterfv, double, float, _F64)
+GL_LOOKUP_TEXTURE_PARAMETER(getTexParameteri, glGetTexParameteriv, int, int, _I32)
 GL_VOID(texParameteri, glTexParameteri, (int target, int parameter, int value), (unsigned int, unsigned int, int),
     (target, parameter, value), _I32 _I32 _I32)
 GL_VOID(texImage2D, glTexImage2D, (int target, int level, int internalFormat, int width, int height, int border, int format, int type,
@@ -123,4 +147,8 @@ GL_VOID(compressedTexImage2D, glCompressedTexImage2D, (int target, int level, in
     (target, level, format, width, height, border, length, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)
 GL_VALUE(int, getAttribLocation, int, glGetAttribLocation, (int program, const unsigned char *name),
     (unsigned int, const char *), (program, (const char *)name), _I32, _I32 _BYTES)
+GL_VOID(finish, glFinish, (void), (void), (), _NO_ARG)
+GL_VOID(hint, glHint, (int target, int mode), (unsigned int, unsigned int), (target, mode), _I32 _I32)
+GL_VOID(lineWidth, glLineWidth, (double width), (float), ((float)width), _F64)
+GL_VOID(pixelStorei, glPixelStorei, (int parameter, int value), (unsigned int, int), (parameter, value), _I32 _I32)
 GL_VOID(flush, glFlush, (void), (void), (), _NO_ARG)
