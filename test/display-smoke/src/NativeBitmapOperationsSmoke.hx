@@ -1,5 +1,6 @@
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
+import openfl.display.BlendMode;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.NativeBitmapOperations as Operations;
 import flighthost.NativeImageCodecs;
@@ -8,6 +9,7 @@ import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.geom.ColorTransform;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
@@ -64,8 +66,26 @@ class NativeBitmapOperationsSmoke
 		BitmapStorage.dispose(source);
 		BitmapStorage.dispose(dest);
 		BitmapStorage.dispose(map);
+		checkBitmapDrawBlend();
 		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
+	}
+
+	private static function checkBitmapDrawBlend():Void
+	{
+		final source = new BitmapData(2, 1, true, 0);
+		source.setPixel32(0, 0, 0xFFFFFFFF);
+		final target = new BitmapData(2, 1, true, 0xFF00FF00);
+		final tint = new ColorTransform(0, 0, 0, 1);
+		target.draw(source, null, tint);
+		if (target.getPixel32(0, 0) != 0xFF000000 || target.getPixel32(1, 0) != 0xFF00FF00)
+			throw "The default BitmapData draw blend must paint opaque pixels and preserve transparent pixels.";
+		target.fillRect(target.rect, 0xFF00FF00);
+		target.draw(source, null, tint, BlendMode.ADD);
+		if (target.getPixel32(0, 0) != 0xFF00FF00)
+			throw "An explicit additive BitmapData draw must preserve the destination under black pixels.";
+		target.dispose();
+		source.dispose();
 	}
 
 	private static function checkBitmapFilters():Void

@@ -988,7 +988,11 @@ Flixel selects bitmap blitting for Winit's custom context. While sizing
 `FlxBitmapText`, its width getter can revisit pending pixel changes before
 the text bitmap has been allocated. The desktop compiler hook defers the
 queued pixels through that sizing call for Flixel 6.2.1. The unmodified
-FlxBitmapText demo exercises the AngelCode shadow and combining marks.
+FlxBitmapText demo exercises the AngelCode shadow and combining marks. Its
+black mouse coordinates also exercise the default `BitmapData.draw` blend.
+On HashLink, the integer blend-mode switch could treat an omitted mode as
+`ADD` (zero), which left black glyphs invisible. A native BitmapData probe
+checks that the default paints the tint and explicit `ADD` remains additive.
 
 ## Filter defects observed in OpenFL 9.5.2
 

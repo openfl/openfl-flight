@@ -1560,6 +1560,8 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private static function __flightBlendMode(blendMode:OpenFLBlendMode):String
 	{
+		// HashLink's integer switch would otherwise dispatch null to ADD (zero).
+		if (blendMode == null) return "Normal";
 		return switch (blendMode)
 		{
 			case OpenFLBlendMode.ADD: "Add";
