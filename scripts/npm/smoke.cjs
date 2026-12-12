@@ -1,10 +1,22 @@
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { createServer } = require('node:http');
 const { endianness } = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
+
+// The smoke test serves its HTTP fixtures on loopback. Node configures its
+// environment proxy at startup, so run the test in a child with it disabled.
+if (process.env.NODE_USE_ENV_PROXY === '1' || process.execArgv.includes('--use-env-proxy')) {
+  const env = { ...process.env };
+  delete env.NODE_USE_ENV_PROXY;
+  const args = process.execArgv.filter(arg => arg !== '--use-env-proxy');
+  const result = spawnSync(process.execPath, [...args, ...process.argv.slice(1)], { env, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  process.exit(result.status ?? 1);
+}
 
 const root = path.resolve(process.argv[2] ?? 'build/npm/openfl');
 const referenceRoot = process.argv[3] ? path.resolve(process.argv[3]) : null;
