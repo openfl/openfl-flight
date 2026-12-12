@@ -4,10 +4,12 @@ import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createMonoPcmWave } from './pcm-wave.mjs';
 
 const commandLine = process.argv.slice(2);
 const staticOnly = commandLine[0] === '--static';
+const vorbis = commandLine[0] === '--vorbis';
 const suspend = commandLine[0] === '--suspend';
 const openalStatic = commandLine[0] === '--openal-static';
 const openalQueue = commandLine[0] === '--openal-queue';
@@ -15,7 +17,7 @@ const openalSpatial = commandLine[0] === '--openal-spatial';
 const limeListener = commandLine[0] === '--lime-listener';
 const openal = openalStatic || openalQueue || openalSpatial || limeListener;
 const deviceCapture = suspend || openal;
-if (staticOnly || deviceCapture) commandLine.shift();
+if (staticOnly || deviceCapture || vorbis) commandLine.shift();
 const [command, ...args] = commandLine;
 if (!command) throw new Error('Supply the command for the native audio probe');
 
@@ -25,8 +27,9 @@ const clip = join(work, 'pending.wav');
 const sampleRate = 44100;
 let timer;
 try {
-  if (!deviceCapture) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
-  const probe = spawn(command, deviceCapture ? args : [...args, clip], {
+  if (!deviceCapture && !vorbis) await writeFile(clip, createMonoPcmWave(sampleRate, 3528, () => -16384));
+  const input = vorbis ? fileURLToPath(new URL('../fixtures/media/vorbis-left-tone.ogg', import.meta.url)) : clip;
+  const probe = spawn(command, deviceCapture ? args : [...args, input], {
     stdio: 'inherit',
     env: {
       ...process.env,
@@ -36,6 +39,7 @@ try {
       SDL_AUDIO_FORMAT: 'F32LE',
       SDL_AUDIO_CHANNELS: '2',
       SDL_AUDIO_FREQUENCY: String(sampleRate),
+      ...(vorbis ? { OPENFL_FLIGHT_AUDIO_STALL: '1' } : {}),
       ...(openal ? { OPENFL_AL_CAPTURE: '1' } : {}),
     },
   });
@@ -49,10 +53,26 @@ try {
   else if (openalQueue) checkOpenALQueueCapture(audio);
   else if (openalSpatial || limeListener) checkOpenALSpatialCapture(audio, limeListener);
   else if (suspend) checkSuspendedCapture(audio);
+  else if (vorbis) checkVorbisRepeat(audio);
   else checkSoundCapture(audio);
 } finally {
   clearTimeout(timer);
   await rm(work, { recursive: true, force: true });
+}
+
+function checkVorbisRepeat(audio) {
+  const loopBytes = 2048 * 8;
+  const silent = offset => audio.readFloatLE(offset) === 0 && audio.readFloatLE(offset + 4) === 0;
+  let start = 0;
+  while (start < audio.length && silent(start)) start += 8;
+  const end = start + loopBytes * 2;
+  assert(end <= audio.length, 'The Vorbis capture ended before two loops');
+  for (let offset = start; offset < end; offset += 8) {
+    assert(!silent(offset), 'The Vorbis repeat contains a silent frame');
+  }
+  assert(audio.subarray(start, start + loopBytes).equals(audio.subarray(start + loopBytes, end)),
+    'The two Vorbis loops contain different samples');
+  console.log('PASS contiguous native Vorbis repeats during an application-thread stall');
 }
 
 function checkOpenALSpatialCapture(audio, limeListener) {

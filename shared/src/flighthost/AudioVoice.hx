@@ -40,11 +40,12 @@ class AudioVoice
 	public var gain(default, set):Float = 1;
 	public var pan(default, set):Float = 0;
 	public var pitch(default, set):Float = 1;
-	public var loops:Int = 0;
+	public var loops(get, set):Int;
 	public var position(default, set):AudioVoicePosition = {x: 0, y: 0, z: 0, w: 0};
 	public var playing(default, null) = false;
 
 	private var time:Float;
+	private var remainingLoops = 0;
 	private final repeatFrom:Float;
 	private var disposed = false;
 	private var managed = false;
@@ -67,7 +68,11 @@ class AudioVoice
 	private var sampleSource:AudioSampleSource;
 	private var sampleQueue:FlightDesktopAudioSamples;
 	private var sampleBuffer:Float32Array;
-	private var sampleStart:Float;
+	private var sampleRenderStart:Float;
+	private var samplePlaybackStart:Float;
+	private var samplePlaybackOffset:Float;
+	private var sampleOutputFrames:Float;
+	private final sampleRepeatOffsets:Array<Float> = [];
 	private var samplesProvided:Float;
 	private var samplesEnded:Bool;
 	private var disconnectSampleUpdate:Void->Void;
@@ -310,9 +315,9 @@ class AudioVoice
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
 		if (managed)
 		{
-			if (loops > 0 && regionEnd > regionStart)
+			if (remainingLoops > 0 && regionEnd > regionStart)
 			{
-				loops--;
+				remainingLoops--;
 				currentTime = regionStart;
 				play();
 				if (playing) return;
@@ -327,7 +332,7 @@ class AudioVoice
 	private function get_currentTime():Float
 	{
 		#if openfl_flight_desktop_audio_samples
-		if (sampleQueue != null) return Math.min(regionEnd, sampleStart + sampleQueue.position() * pitch);
+		if (sampleQueue != null) return samplePosition();
 		if (sampleSource != null) return time;
 		#end
 		#if (openfl_flight_desktop_audio || (js && flight_esm))
@@ -343,7 +348,11 @@ class AudioVoice
 		if (sampleSource != null)
 		{
 			time = Math.max(regionStart, Math.min(regionEnd, value));
-			if (sampleQueue != null) startSamples(time);
+			if (sampleQueue != null)
+			{
+				samplePosition();
+				startSamples(time);
+			}
 			return time;
 		}
 		#end
@@ -369,6 +378,31 @@ class AudioVoice
 		}
 		#end
 		return time;
+	}
+
+	private function get_loops():Int
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (sampleQueue != null) samplePosition();
+		#end
+		return remainingLoops;
+	}
+
+	private function set_loops(value:Int):Int
+	{
+		#if openfl_flight_desktop_audio_samples
+		if (sampleQueue != null)
+		{
+			final resumeAt = samplePosition();
+			if (sampleRepeatOffsets.length > 0 && value < sampleRepeatOffsets.length)
+			{
+				remainingLoops = value;
+				startSamples(resumeAt);
+				return value;
+			}
+		}
+		#end
+		return remainingLoops = value;
 	}
 
 	#if openfl_flight_desktop_audio
@@ -532,7 +566,9 @@ class AudioVoice
 		#elseif openfl_flight_desktop_audio_aux_echo
 		if (firstSend != 0 || secondSend != 0) sampleQueue.setAuxiliarySends(firstSend, secondSend, sendGain);
 		#end
-		sampleStart = start;
+		sampleRenderStart = samplePlaybackStart = start;
+		samplePlaybackOffset = 0;
+		sampleOutputFrames = 0;
 		samplesProvided = 0;
 		samplesEnded = false;
 		playing = true;
@@ -558,7 +594,7 @@ class AudioVoice
 		final step = pitch * (1000.0 / AudioDevice.SAMPLE_RATE);
 		while (pending <= SAMPLE_BLOCK)
 		{
-			final start = sampleStart + samplesProvided * step;
+			final start = sampleRenderStart + samplesProvided * step;
 			final frames = Math.ceil(Math.min(SAMPLE_BLOCK, Math.max(0, (regionEnd - start) / step)));
 			final provided = frames == 0 ? 0 : sampleSource.render(sampleBuffer, frames, start, step);
 			if (provided > 0 && !sampleQueue.queue(sampleBuffer, provided))
@@ -567,12 +603,21 @@ class AudioVoice
 				return;
 			}
 			samplesProvided += provided;
+			sampleOutputFrames += provided;
 			pending += provided;
 			if (provided < SAMPLE_BLOCK)
 			{
 				if (sampleSource.appendable == true)
 				{
 					if (pending == 0) completeSamples(currentTime);
+				}
+				else if (samplesProvided > 0 && get_loops() > sampleRepeatOffsets.length)
+				{
+					// Queue the repeat before the audio device reaches the boundary.
+					sampleRepeatOffsets.push(sampleOutputFrames * 1000.0 / AudioDevice.SAMPLE_RATE);
+					sampleRenderStart = regionStart;
+					samplesProvided = 0;
+					continue;
 				}
 				else
 				{
@@ -584,14 +629,27 @@ class AudioVoice
 		}
 	}
 
+	private function samplePosition():Float
+	{
+		final played = sampleQueue.position();
+		while (sampleRepeatOffsets.length > 0 && played >= sampleRepeatOffsets[0])
+		{
+			samplePlaybackOffset = sampleRepeatOffsets.shift();
+			samplePlaybackStart = regionStart;
+			if (remainingLoops > 0) remainingLoops--;
+		}
+		return Math.min(regionEnd, samplePlaybackStart + Math.max(0, played - samplePlaybackOffset) * pitch);
+	}
+
 	private function completeSamples(?completedAt:Float):Void
 	{
+		remainingLoops = Std.int(Math.max(0, remainingLoops - sampleRepeatOffsets.length));
 		closeSamples();
 		playing = false;
 		time = completedAt ?? regionEnd;
-		if (loops > 0 && regionEnd > regionStart)
+		if (remainingLoops > 0 && regionEnd > regionStart)
 		{
-			loops--;
+			remainingLoops--;
 			startSamples(regionStart);
 			if (playing) return;
 		}
@@ -607,6 +665,7 @@ class AudioVoice
 		disconnectSampleClosing = null;
 		sampleQueue.close();
 		sampleQueue = null;
+		sampleRepeatOffsets.resize(0);
 	}
 	#end
 }

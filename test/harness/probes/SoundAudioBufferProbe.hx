@@ -48,6 +48,7 @@ class SoundAudioBufferProbe
 			window.close();
 			#end
 		});
+		if (Sys.getEnv("OPENFL_FLIGHT_AUDIO_STALL") == "1") Sys.sleep(0.1);
 		if (app.exec() != 0) throw "The audio buffer probe failed.";
 	}
 

@@ -364,6 +364,9 @@ Build `SoundAudioBufferProbe` with the same desktop package and pass
 `test/fixtures/media/vorbis-left-tone.ogg` as its argument. The probe
 checks a seekable `Assets.getMusic` stream with and without lime-flight.
 The Lime build also checks lazy decoding and closing a shared AudioBuffer.
+Pass `--vorbis` to `test/harness/native-sound-capture.mjs` before the
+probe command to check two contiguous repeats during an application-thread
+stall.
 
 For a real-device check, clear `SDL_AUDIO_DRIVER` and
 `SDL_AUDIO_DISK_OUTPUT_FILE`. On a desktop with working audio, play an
