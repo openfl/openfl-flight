@@ -1765,6 +1765,21 @@ adapter does not add a new method for it.
   | Winit WGPU frame work | 11.84 [8.98–22.27] | 25.67 [9.36–31.29] | +3.75 | 6 / 6 |
   | Winit WGPU frame interval | 17.19 [17.04–25.39] | 31.38 [17.12–36.89] | +6.13 | 6 / 6 |
 
+  A separate instrumented pair measured SDL graphics recording at 3.64 ms
+  before and 3.81 ms after, and presentation at 1.64 ms before and 4.29 ms
+  after. Winit issued no `drawQuads` or `drawTriangles` calls during its timed
+  frames. Its presentation time rose from 6.72 to 27.58 ms in that pair.
+  Presentation includes scene preparation, GPU submission, and the window
+  present call.
+
+  A separate SDL candidate run timed the native atlas path for ten seconds.
+  The cache reused 1,359 batches and rebuilt 963. Rebuilds totaled 79.45 ms,
+  or about 0.14 ms per frame across the 569 sampled frames. All shader mesh
+  preparation took about 0.34 ms per frame. The shader mesh draw span,
+  including uploads and draw calls, took about 1.91 ms per frame. These
+  software-renderer probes place the larger cost in presentation and leave
+  the driver upload cost within that span unresolved.
+
   The Scale9 shader quad probe has a Canvas2D edge-coverage observation at
   `(40, 83)`. Forced ANGLE SwiftShader yields `2E3031` in guarded Lime 8.3.2
   Canvas and Flight Canvas and WebGL. This is about 10 percent coverage of
