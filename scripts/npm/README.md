@@ -4,6 +4,9 @@ Use Node 22 and Haxe 4.3.7. Prepare the pinned Flight-hx checkout with
 `npm ci` and `npm run rehydrate`. Extract the published OpenFL 9.5.2 npm
 archive into a separate directory, with its `package.json` at the root.
 
+Build desktop SDKs used for integration gates offline with a fresh Cargo
+target directory. The locked dependency cache can be reused.
+
 Finish the native builds and catalogs before starting the npm gates below.
 If an overlapping run times out, record it as a procedure error and rerun
 the gates in order.
