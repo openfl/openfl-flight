@@ -191,6 +191,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#end
 	private var __desktopLastFrame:Null<Float>;
 	private var __desktopNextFrame:Float = 0;
+	private final __desktopPressedSinceFrame:Map<Int, Bool> = [];
 	private var __desktopRequestedX:Null<Int>;
 	private var __desktopRequestedY:Null<Int>;
 	private var __desktopRequestedWidth:Null<Int>;
@@ -811,6 +812,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (__desktopHost == null) return Math.POSITIVE_INFINITY;
 		final time = haxe.Timer.stamp();
 		if (time < __desktopNextFrame) return __desktopNextFrame;
+		__desktopPressedSinceFrame.clear();
 		final elapsed = Std.int((time - (__desktopLastFrame ?? time)) * 1000);
 		if (!__onDesktopFrame(elapsed)) __closeDesktopWindow();
 		__desktopLastFrame = time;
@@ -864,6 +866,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			current.__dispatchPendingMouseEvent();
 			if (stage != current) return;
 		}
+		if (event.contact == null && event.action == UP && __desktopPressedSinceFrame.remove(event.button) && !__drawingStage)
+		{
+			// A slow frame can leave both edges queued in one native turn.
+			// Let a due frame observe the press before delivering its release.
+			__advanceDesktopFrame();
+			if (stage != current) return;
+		}
 		current.__setMouseModifiers(event.control, event.alt, event.shift, event.command);
 		final contact = event.contact;
 		if (contact != null)
@@ -886,6 +895,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale, event.fromTouch);
 			case DOWN, UP:
 				final pressed = event.action == DOWN;
+				if (pressed) __desktopPressedSinceFrame.set(event.button, true);
 				final count = __pointerClickCount(event.button, event.x, event.y, event.timeStamp, pressed);
 				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count, event.fromTouch);
 			case WHEEL:
@@ -894,6 +904,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 				current.__onMouseWheel(event.wheelPixels ? delta * scale : delta);
 			case CANCEL:
 				__pointerClicks.clear();
+				__desktopPressedSinceFrame.clear();
 				current.__cancelPointer();
 			case RELATIVE_MOVE, LEAVE, ENTER:
 		}
@@ -909,6 +920,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (active) current.__windowFocusIn(); else
 		{
 			__pointerClicks.clear();
+			__desktopPressedSinceFrame.clear();
 			current.__windowFocusOut();
 		}
 		if (stage == current && current.nativeWindow != null)

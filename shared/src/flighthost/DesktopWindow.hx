@@ -76,25 +76,43 @@ class DesktopWindow
 
 		afterNativePump();
 		if (!isOpen()) return false;
+		#if openfl_flight_desktop_window
+		#if openfl_flight_desktop_window_notifications
+		var notifications:Array<WindowHost.WindowNotification> = null;
+		windowGeometry?.drainNotifications(notification -> {
+			switch (notification)
+			{
+				case FocusIn: input.events.updateFocus(true);
+				case FocusOut: input.events.updateFocus(false);
+				default:
+					if (notifications == null) notifications = [];
+					notifications.push(notification);
+			}
+		});
+		if (!isOpen()) return false;
+		// Activation handlers can reset button state for the click that focused the window.
+		input.events.updateFocus(isActive());
+		#else
+		input.events.updateFocus(visible && isActive());
+		#end
+		#end
+		if (!isOpen()) return false;
 		input.drain();
+		if (!isOpen()) return false;
 		#if openfl_flight_desktop_window
 		#if openfl_flight_desktop_window_drop_files
 		windowGeometry?.drainFileDrops(path -> input.window?.fileDropped.dispatch(path));
 		if (!isOpen()) return false;
 		#end
 		#if openfl_flight_desktop_window_notifications
-		windowGeometry?.drainNotifications(notification -> {
-			switch (notification)
+		if (notifications != null)
+		{
+			for (notification in notifications)
 			{
-				case FocusIn: input.events.updateFocus(true);
-				case FocusOut: input.events.updateFocus(false);
-				default: input.window?.notifications.dispatch(notification);
+				input.window?.notifications.dispatch(notification);
+				if (!isOpen()) return false;
 			}
-		});
-		if (!isOpen()) return false;
-		input.events.updateFocus(isActive());
-		#else
-		input.events.updateFocus(visible && isActive());
+		}
 		#end
 		if (status == 0 && canCloseWindow != null)
 		{
