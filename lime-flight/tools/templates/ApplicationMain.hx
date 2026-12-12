@@ -24,6 +24,7 @@ class ApplicationMain
 		js.Browser.document.body.appendChild(canvas);
 		attributes.element = canvas;
 		application.createWindow(attributes);
+		canvas.focus();
 		ApplicationBootstrap.bind(metadata, canvas);
 		#else
 		application.createWindow(attributes);
