@@ -1,0 +1,14 @@
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -376,3 +376,10 @@
+ [profile.dev.package.proc-macro2]
+ opt-level = 3
+ debug = false
++
++# Asset preloading decodes complete music tracks even in desktop dev SDKs.
++[profile.dev.package.nanomp3]
++opt-level = 3
++
++[profile.dev.package.nanomp3-core]
++opt-level = 3
