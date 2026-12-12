@@ -519,7 +519,7 @@ private class DesktopEffectShader extends BitmapFilterShader
 			void main() {
 				vec4 color = texture2D(openfl_Texture, openfl_TextureCoordv);
 				vec3 rgb = swizzle && taps.x == 2 ? color.bgr : color.rgb;
-				if (openfl_TextureSize.x != 8.0 || openfl_TextureSize.y != 12.0) rgb = vec3(1, 0, 1);
+			if (openfl_TextureSize.x != 9.0 || openfl_TextureSize.y != 13.0) rgb = vec3(1, 0, 1);
 				gl_FragColor = vec4(rgb * gain + texture2D(overlay, basis * openfl_TextureCoordv).rgb, color.a);
 			}")
 	public function new() super();

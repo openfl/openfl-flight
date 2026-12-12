@@ -140,9 +140,10 @@ class FlightDesktopFilters
 		#if openfl_flight_desktop_cached_render_events
 		final raster = containsEvents && matrix == null ? source.transform.matrix : null;
 		#end
+		final trailingPixel = passes == null ? 0 : 1;
 		addRequest(source.__flightNode, {
 			passes: passes,
-			padding: [-extension.x, -extension.y, extension.width + extension.x, extension.height + extension.y],
+			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
 			group: group ? {
 				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,

@@ -374,9 +374,10 @@ class FlightWebBitmapCaches
 		}
 		final x = background != null && rasterBounds.x > 0 ? Math.ceil(rasterBounds.x) : Math.floor(rasterBounds.x);
 		final y = background != null && rasterBounds.y > 0 ? Math.ceil(rasterBounds.y) : Math.floor(rasterBounds.y);
-		// OpenFL includes a trailing pixel when allocating its bitmap cache.
-		final width = background == null ? Math.ceil(rasterBounds.right) - x : Math.ceil(rasterBounds.width + 1);
-		final height = background == null ? Math.ceil(rasterBounds.bottom) - y : Math.ceil(rasterBounds.height + 1);
+		// OpenFL includes a trailing pixel in its filtered and opaque bitmap caches.
+		final trailingPixel = passes.length > 0 ? 1 : 0;
+		final width = background == null ? Math.ceil(rasterBounds.right) - x + trailingPixel : Math.ceil(rasterBounds.width + 1);
+		final height = background == null ? Math.ceil(rasterBounds.bottom) - y + trailingPixel : Math.ceil(rasterBounds.height + 1);
 		if (width <= 0 || height <= 0 || width > maxTextureSize || height > maxTextureSize) return false;
 		content.push(x);
 		content.push(y);

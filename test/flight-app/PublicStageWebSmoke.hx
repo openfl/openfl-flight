@@ -578,7 +578,7 @@ class PublicStageWebSmoke
 			uniform float gain;
 			void main(void) {
 				vec4 color = texture2D(openfl_Texture, openfl_TextureCoordv);
-				gl_FragColor = vec4(color.bgr * gain * (openfl_TextureSize.y / 12.0), color.a);
+				gl_FragColor = vec4(color.bgr * gain * (openfl_TextureSize.y / 13.0), color.a);
 			}";
 		shader.data.gain.value = [0.5];
 		shape.filters = [new ShaderFilter(shader)];

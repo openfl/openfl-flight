@@ -62,8 +62,9 @@ class ConvolutionFilter extends BitmapFilter
 			// OpenFL 9.5.2 adds bias to normalized channels. Flight takes byte-range bias.
 			bias: bias * 255,
 			preserveAlpha: preserveAlpha,
-			clamp: clamp,
-			color: BitmapFilter.__flightColor(color, alpha)
+			// The reference shader samples the cached texture with clamped addressing.
+			clamp: true,
+			color: 0.0
 		};
 	}
 

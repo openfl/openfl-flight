@@ -198,6 +198,11 @@ class FilterPixelCapture
 			}
 			checkBlur(pixel, phase);
 			checkComposition(pixel, phase);
+			for (cell in 0...2)
+			{
+				checkPixel("Convolution interior", pixel(cell * CELL_WIDTH + 31, 2 * CELL_HEIGHT + 23), 0x406890);
+				checkPixel("Convolution trailing edge", pixel(cell * CELL_WIDTH + 32, 2 * CELL_HEIGHT + 23), BACKGROUND);
+			}
 			trace('FILTER FLAGS $phase ${nested.cacheAsBitmap} ${masked.cacheAsBitmap} ${ordered.cacheAsBitmap}');
 			switch (phase++)
 			{

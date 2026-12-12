@@ -94,14 +94,16 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] OpenFL's display shader is always a fixed 3×3 sample kernel regardless of `matrixX`/`matrixY`. It sums nine samples, divides only when `divisor>0`, adds bias, optionally replaces result alpha with the center pixel, and clamps output channels. The public `clamp`, `color`, and `alpha` fields are not consumed by that shader.
 - [x] Desktop uses a fixed 3×3 display kernel. The public desktop Stage probe specifies different
   public dimensions and verifies that an off-center tap moves a one-pixel stripe.
-- [x] A shared display descriptor handles bias, positive divisors and the edge fill. Public
-  desktop Stage probes verify these parameters and a divisor change on SDL and Winit.
+- [x] A shared display descriptor handles bias and positive divisors. The hardware filter
+  cache reserves the trailing row and column used by OpenFL's clamped sampling.
+  `FilterPixelCapture` verifies the last source pixel with both `clamp` settings and an
+  opaque fill color. Public desktop Stage probes cover bias and a divisor change.
   `ConvolutionPreserveAlphaProbe` compares the result over a colored background. Guarded OpenFL,
   Flight Chromium, SDL and Winit keep the convolved color channels when restoring the center alpha.
   The probe allows one level of per-channel rounding.
-- [ ] **Owner builder.** OpenFL does not override the base bitmap-filter operation for convolution,
-  so `BitmapData.applyFilter` leaves the source content, as the `filters/properties` fixture
-  confirms for the adapter. The documented bitmap convolution remains an open reference defect.
+- [x] OpenFL inherits the base bitmap-filter operation for convolution.
+  `BitmapData.applyFilter` leaves the receiver's pixels unchanged in the guarded
+  `filters/properties` fixture and on Flight.
 - [x] Convolution has zero internal edge extension in 9.5.2 and public bounds are unchanged.
 
 ## `DisplacementMapFilter`

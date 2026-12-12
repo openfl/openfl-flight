@@ -87,8 +87,8 @@ for _ in $(seq 1 30); do
     if [ "$blur_extent" != 1 ]; then sleep 0.05; continue; fi
     recipes=$(convert "$work/frame.png" -format '%[hex:p{79,105}]:%[hex:p{93,105}]:%[hex:p{128,105}]:%[hex:p{164,107}]:%[hex:p{187,107}]:%[hex:p{188,107}]:%[fx:p{79,105}.r > 0.2 && p{79,105}.r < 0.36 && p{93,105}.g > 0.25 && p{128,105}.g > 0.75 && (p{164,107}.b > 0.55 || p{157,107}.b > 0.55) && p{187,107}.r > 0.75 && p{188,107}.r < 0.2]' info:)
     case "$recipes" in *:1) ;; *) sleep 0.05; continue ;; esac
-    convolution=$(convert "$work/frame.png" -format '%[fx:p{185,107}.r > 0.10 && p{185,107}.r < 0.16 && p{193,107}.r > 0.9 && p{193,107}.g > 0.4 && p{193,107}.b < 0.22]' info:)
-    if [ "$convolution" != 1 ]; then sleep 0.05; continue; fi
+    convolution=$(convert "$work/frame.png" -format '%[hex:p{185,107}]:%[hex:p{193,107}]' info:)
+    if ! desktop_pixels_match "$convolution" 2020FF 2F2F2F; then sleep 0.05; continue; fi
     displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
     if ! desktop_pixels_match "$displacement" 880000 A04480 008800 888800 8044A0 A04480 008800 880000 880000 008800; then
       sleep 0.05

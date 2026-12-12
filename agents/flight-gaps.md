@@ -990,9 +990,10 @@ and overrides and records the hook sequence with a test backend.
   the output of that convolution. [Flash ColorMatrixFilter matrix](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ColorMatrixFilter.html#matrix)
 - The 9.5.2 convolution shader samples a 3×3 neighborhood but never consumes
   `clamp`, `color` or `alpha`. The Flash convolution contract uses those
-  values to select out-of-bounds samples. The shared descriptor passes them to
-  Flight along with the 9.5.2 bias and divisor conversion. The desktop Stage check
-  verifies the color of an out-of-bounds tap. [Flash ConvolutionFilter clamp](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html#clamp)
+  values to select out-of-bounds samples. Flight follows the guarded OpenFL
+  texture addressing and includes the trailing pixel in the filter cache.
+  `FilterPixelCapture` compares the right edge with both clamp values.
+  [Flash ConvolutionFilter clamp](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html#clamp)
 - The guarded bitmap fixture records convolution as a no-op. 9.5.2 inherits
   the base bitmap implementation. Its displacement implementation likewise
   ignores `sourceRect` and `destPoint`, and its color matrix path reads the
