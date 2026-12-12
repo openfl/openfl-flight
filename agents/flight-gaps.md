@@ -3458,6 +3458,11 @@ DOM Stage3D uses the same Stage3D compositor with a WebGL canvas beneath
 Flight's DOM scene. Its context is acquired when a Stage3D layer requests it.
 The DOM scene continues rendering during loss of the Stage3D context.
 [DOM Stage3D probe](../test/harness/probes/Stage3DDomProbe.hx)
+OpenFL applies an opted-in browser zoom change to Stage3D back buffers before
+dispatching the Stage event. The compositor preserves the layer's logical size
+as the browser canvas changes its pixel ratio. The OpenFL 9.5.2 implementation
+stores the zoom option. The adapter follows the documented Flash behavior.
+[Context3D API documentation](https://github.com/openfl/openfl/blob/9.5.2/src/openfl/display3D/Context3D.hx#L577)
 Stage3D checks the configured pixel dimensions against the context's viewport
 limits before allocating GL targets. A rejected request preserves the active
 targets and leaves the driver error state clear. The OpenFL 9.5.2 reference

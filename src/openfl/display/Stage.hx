@@ -2003,6 +2003,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		__browserZoomFactor = factor;
 		__browserZoomAffectsBackingScale = changesBackingScale;
 		__resize();
+		for (layer in stage3Ds) @:privateAccess layer.context3D?.__onBrowserZoom();
 		if (window != null && window.stage == this) dispatchEvent(new Event(Event.BROWSER_ZOOM_CHANGE));
 	}
 	#end

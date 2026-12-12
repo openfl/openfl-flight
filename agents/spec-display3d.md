@@ -36,8 +36,10 @@ Legend:
   after window resize and context restoration. Guarded OpenFL 9.5.2 fails
   while constructing the DOM Stage3D context in the same Chromium build.
   [DOM Stage3D probe](../test/harness/probes/Stage3DDomProbe.hx)
-- [ ] **Owner builder.** Verify back-buffer resolution and layer placement
-  after browser zoom.
+- [x] Browser zoom preserves Stage3D layer placement and its logical size.
+  Back buffers configured with `wantsBestResolutionOnBrowserZoom` resize
+  before `BROWSER_ZOOM_CHANGE` listeners run. The zoom and best-resolution
+  options scale independently. [Stage3D zoom probe](../test/harness/probes/Stage3DZoomProbe.hx)
 - [x] Forced WebGL context loss clears the Stage3D slot and invalidates textures, buffers, and
   programs. Pending create notifications wait until the context returns. Stage3D creates a new
   context before the window's restored notification and presents it alongside the display list.

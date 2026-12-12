@@ -87,6 +87,10 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private var __ownedResources:haxe.ds.ObjectMap<Dynamic, Void->Void>;
 	private var __stageBufferCleared:Bool;
 	private var __stagePresentationScale:Float = 1;
+	#if openfl_flight_web
+	private var __webBackBuffer:{width:Int, height:Int, bestResolution:Bool, tracksZoom:Bool};
+	private var __webBackBufferScale:Float = 1;
+	#end
 	#if !openfl_dpi_aware
 	private var __backBufferWantsBestResolution:Bool = false;
 	#end
@@ -245,11 +249,32 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function configureBackBuffer(width:Int, height:Int, antiAlias:Int, enableDepthAndStencil:Bool = true, wantsBestResolution:Bool = false,
 			wantsBestResolutionOnBrowserZoom:Bool = false):Void
 	{
+		__configureBackBuffer(width, height, antiAlias, enableDepthAndStencil, wantsBestResolution, wantsBestResolutionOnBrowserZoom, false);
+	}
+
+	private function __configureBackBuffer(width:Int, height:Int, antiAlias:Int, enableDepthAndStencil:Bool, wantsBestResolution:Bool,
+			wantsBestResolutionOnBrowserZoom:Bool, fromBrowserZoom:Bool):Void
+	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		__activeGL();
 		if (__usesStageBuffers())
 		{
-			#if !openfl_dpi_aware
+			#if openfl_flight_web
+			final requested = {width: width, height: height, bestResolution: wantsBestResolution, tracksZoom: wantsBestResolutionOnBrowserZoom};
+			var bufferScale = #if openfl_dpi_aware 1 #else wantsBestResolution ? __stage.window.scale : 1 #end;
+			if (requested.tracksZoom)
+			{
+				final deviceScale = #if openfl_dpi_aware 1 #else wantsBestResolution ? __stage.contentsScaleFactor : 1 #end;
+				bufferScale = deviceScale * __stage.browserZoomFactor;
+			}
+			if (fromBrowserZoom)
+			{
+				if (width > 0 && maxBackBufferWidth > 0) bufferScale = Math.min(bufferScale, maxBackBufferWidth / width);
+				if (height > 0 && maxBackBufferHeight > 0) bufferScale = Math.min(bufferScale, maxBackBufferHeight / height);
+			}
+			width = Std.int(width * bufferScale);
+			height = Std.int(height * bufferScale);
+			#elseif !openfl_dpi_aware
 			final scale = __stage.window.scale;
 			if (wantsBestResolution)
 			{
@@ -269,7 +294,13 @@ import openfl.display3D._internal.Stage3DBuffers;
 				__stageBufferCleared = false;
 				__stageSamples = antiAlias;
 			}
+			#if openfl_flight_web
+			__webBackBuffer = requested;
+			__webBackBufferScale = bufferScale;
 			#if !openfl_dpi_aware
+			__stagePresentationScale = __stage.window.scale / bufferScale;
+			#end
+			#elseif !openfl_dpi_aware
 			__stagePresentationScale = wantsBestResolution ? 1 : scale;
 			#end
 		}
@@ -286,6 +317,19 @@ import openfl.display3D._internal.Stage3DBuffers;
 		backBufferWidth = width;
 		backBufferHeight = height;
 	}
+
+	#if openfl_flight_web
+	private function __onBrowserZoom():Void
+	{
+		final requested = __webBackBuffer;
+		if (requested == null || gl == null) return;
+		if (requested.tracksZoom)
+			__configureBackBuffer(requested.width, requested.height, __stageSamples, __depthStencil, requested.bestResolution, true, true);
+		#if !openfl_dpi_aware
+		else __stagePresentationScale = __stage.window.scale / __webBackBufferScale;
+		#end
+	}
+	#end
 
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	private function __applyDepthStencil(enabled:Bool):Void
@@ -671,7 +715,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 		else
 		{
 			gl.enable(gl.SCISSOR_TEST);
-			final scale = #if openfl_dpi_aware 1 #else
+			final scale = #if openfl_dpi_aware 1 #elseif openfl_flight_web __webBackBufferScale #else
 			__backBufferWantsBestResolution && __stage != null && __stage.window != null ? __stage.window.scale : 1 #end;
 			final x = Std.int(__scissor.x * scale);
 			final y = Std.int(__scissor.y * scale);
