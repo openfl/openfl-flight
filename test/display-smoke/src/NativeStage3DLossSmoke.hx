@@ -29,6 +29,7 @@ class NativeStage3DLossSmoke
 		var frames = 0;
 		var lostFrame = 0;
 		var finished = false;
+		var renderedAfterLoss = false;
 
 		layer.addEventListener(ErrorEvent.ERROR, (event:ErrorEvent) -> {
 			if (gl || order.length != 0) throw event.text;
@@ -72,6 +73,7 @@ class NativeStage3DLossSmoke
 			order.push("lost");
 			lostFrame = frames;
 			layer.requestContext3D();
+			stage.invalidate();
 		});
 		(cast window.onRenderContextRestored : flighthost.Event<RenderContext->Void>).add(context -> {
 			if (!gl || order.join(",") != "create,lost,create" || context != window.context || layer.context3D == null)
@@ -82,6 +84,10 @@ class NativeStage3DLossSmoke
 			final event = context == null ? "lost" : "restored";
 			if (context != window.context || order[order.length - 1] != event) throw "Shared window context events were out of order.";
 			sharedOrder.push(event);
+		});
+		stage.addEventListener(Event.RENDER, _ -> {
+			if (window.context == null) throw "The lost context consumed a render invalidation.";
+			if (lostFrame != 0) renderedAfterLoss = true;
 		});
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			frames++;
@@ -95,8 +101,9 @@ class NativeStage3DLossSmoke
 				final expected = gl ? "create,lost,create,restored" : "unavailable,lost";
 				if (order.join(",") != expected) throw 'Expected $expected, got $order.';
 				if (sharedOrder.join(",") != (gl ? "lost,restored" : "lost")) throw "Unexpected shared window context events.";
-				if (!gl && (window.context != null || @:privateAccess window.__desktopHost.wgpuFrame != null))
-					throw "Winit retained a render state after device loss.";
+				if (gl && !renderedAfterLoss) throw "SDL did not render the pending invalidation after recovery.";
+				if (!gl && (window.context != null || @:privateAccess window.__desktopHost.wgpuFrame != null
+					|| !(@:privateAccess stage.__invalidated))) throw "Winit drew with a lost device.";
 				finished = true;
 				window.close();
 			}
