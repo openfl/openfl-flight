@@ -36,6 +36,12 @@ class System
 	private static final started = haxe.Timer.stamp();
 	private static var nativeEndianness:Endian;
 	private static final applicationEntryPoints = new Map<String, Dynamic->Void>();
+	#if sys
+	private static final directories = new Map<SystemDirectory, String>();
+	#if target.threaded
+	private static final directoryLock = new sys.thread.Mutex();
+	#end
+	#end
 
 	#if (js && html5)
 	@:keep @:expose("lime.embed")
@@ -226,13 +232,13 @@ class System
 	}
 
 	private static function get_applicationDirectory():String
-		return #if sys Path.addTrailingSlash(Path.directory(Sys.programPath())) #else null #end;
+		return getDirectory(APPLICATION);
 
 	private static function get_applicationStorageDirectory():String
-		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.applicationStorageDirectory(Application.current?.meta)) #else null #end;
+		return getDirectory(APPLICATION_STORAGE);
 
 	private static function get_desktopDirectory():String
-		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory("Desktop")) #else null #end;
+		return getDirectory(DESKTOP);
 
 	private static function get_deviceModel():String
 		return #if (sys && !(android || ios || tvos)) flighthost.SystemIdentity.deviceModel() #else null #end;
@@ -241,7 +247,7 @@ class System
 		return #if (ios || tvos) "Apple" #elseif (sys && !android) flighthost.SystemIdentity.deviceVendor() #else null #end;
 
 	private static function get_documentsDirectory():String
-		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory("Documents")) #else null #end;
+		return getDirectory(DOCUMENTS);
 
 	private static function get_endianness():Endian
 	{
@@ -262,7 +268,7 @@ class System
 	}
 
 	private static function get_fontsDirectory():String
-		return #if sys flighthost.SystemPaths.fontsDirectory() #else null #end;
+		return getDirectory(FONTS);
 
 	private static function get_platformLabel():String
 	{
@@ -286,5 +292,64 @@ class System
 			#else null #end;
 
 	private static function get_userDirectory():String
-		return #if sys Path.addTrailingSlash(flighthost.SystemPaths.specialDirectory()) #else null #end;
+		return getDirectory(USER);
+
+	private static function getDirectory(directory:SystemDirectory):String
+	{
+		#if sys
+		#if target.threaded
+		directoryLock.acquire();
+		#end
+		if (!directories.exists(directory))
+		{
+			final path = try
+			{
+				switch (directory)
+				{
+					case APPLICATION: applicationBasePath();
+					case APPLICATION_STORAGE: flighthost.SystemPaths.applicationStorageDirectory(Application.current?.meta);
+					case DESKTOP: flighthost.SystemPaths.specialDirectory("Desktop");
+					case DOCUMENTS: flighthost.SystemPaths.specialDirectory("Documents");
+					case FONTS: flighthost.SystemPaths.fontsDirectory();
+					case USER: flighthost.SystemPaths.specialDirectory();
+					default: null;
+				}
+			}
+			catch (_:haxe.Exception) null;
+			directories.set(directory, path == null || path == "" ? path : Path.addTrailingSlash(path));
+		}
+		final path = directories.get(directory);
+		#if target.threaded
+		directoryLock.release();
+		#end
+		return path;
+		#else
+		return null;
+		#end
+	}
+
+	#if sys
+	private static function applicationBasePath():String
+	{
+		#if hl
+		if (Sys.systemName() == "Linux")
+		{
+			// SDL reports the running executable's location, including for HashLink bytecode.
+			final executable = try sys.FileSystem.fullPath("/proc/self/exe") catch (_:haxe.Exception) null;
+			if (executable != null) return Path.directory(executable);
+		}
+		#end
+		return Path.directory(Sys.programPath());
+	}
+	#end
+}
+
+#if (haxe_ver >= 4.0) private enum #else @:enum private #end abstract SystemDirectory(Int) from Int to Int from UInt to UInt
+{
+	var APPLICATION = 0;
+	var APPLICATION_STORAGE = 1;
+	var DESKTOP = 2;
+	var DOCUMENTS = 3;
+	var FONTS = 4;
+	var USER = 5;
 }
