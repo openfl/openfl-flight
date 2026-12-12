@@ -460,7 +460,9 @@ class FlightCairoBitmapDraw
 	private static function colorTable(multiplier:Float, offset:Float):Array<Int>
 	{
 		final singleMultiplier = FPHelper.i32ToFloat(FPHelper.floatToI32(multiplier));
-		final singleOffset = FPHelper.i32ToFloat(FPHelper.floatToI32(offset / 255)) * 255;
+		// Cairo's color matrix expands the normalized offset in single precision before flooring the channel.
+		final normalizedOffset = FPHelper.i32ToFloat(FPHelper.floatToI32(offset / 255));
+		final singleOffset = FPHelper.i32ToFloat(FPHelper.floatToI32(normalizedOffset * 255));
 		return [for (i in 0...256) Math.floor(Math.max(0, Math.min(255, i * singleMultiplier + singleOffset)))];
 	}
 
