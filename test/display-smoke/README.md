@@ -315,6 +315,11 @@ from its output `bin` directory under Xvfb. For genuine Lime and OpenFL add
 `-Dharness_capture` to the build to verify both reference source trees. Use
 `hl hlboot.dat` in the reference HashLink output.
 
+Build `NativeFlixelWelcomeCropProbe` with `scripts/build-flight-app.mjs`
+and pass the pinned HaxeFlixel 6.2.1 `assets/fonts/nokiafc22.ttf` path.
+The probe draws the 8 px embedded label to a bitmap and compares its 2×
+nearest-neighbor crop to the genuine Lime/OpenFL FlxInvaders frame.
+
 ## Desktop RichText smoke
 
 Build `NativeDesktopTextLayoutSmoke` and `NativeDesktopTextFrameSmoke` for
