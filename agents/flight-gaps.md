@@ -1821,7 +1821,9 @@ adapter does not add a new method for it.
   The Lime layer supplies the fallback upload content type and native
   User-Agent, and publishes status, headers and the Future. Browser text
   responses honor the response charset and Unicode byte-order mark. Binary
-  responses use the original bytes. Legacy targets use Haxe HTTP.
+  responses use the original bytes. Browser aborts and timeouts publish
+  status zero with empty text or null binary data, matching Lime. Legacy
+  targets use Haxe HTTP.
 
 - **SharedObject quota prompts and remote synchronization**: Flight Preferences
   backs persistent local shared objects on the web and through the shared
