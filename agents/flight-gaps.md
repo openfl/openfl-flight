@@ -1804,6 +1804,45 @@ adapter does not add a new method for it.
   software-renderer probes place the larger cost in presentation and leave
   the driver upload cost within that span unresolved.
 
+  A Winit bisection rebuilt each revision with the same offline Cargo
+  profile, reused the native library across the browser-only step, and
+  focused each application window on Xvfb. It measured each revision twice
+  in opposite orders. The two frame-work medians, in milliseconds, were
+  26.17 and 10.49 before batching, 27.76 and 11.08 at `8422abf0`, 12.00 and
+  10.37 at `190e363f`, 9.60 and 9.76 at `d977d631`, 14.26 and 9.76 at
+  `8404c8ef`, and 25.81 and 9.06 at `1741fb91`. Winit recorded zero quad
+  and triangle commands throughout the timed frames. Scene preparation
+  took at most 0.27 ms at the median across those runs. Winit's draw and
+  end-pass timings varied substantially even at the browser-only step.
+
+  Driver counters in separate endpoint runs recorded a median of six
+  draws and 17 buffer data calls per SDL GLX frame on each revision.
+  Median buffer payload rose from 25,564 to 26,004 bytes per frame. Winit
+  recorded seven draws, 17 buffer writes totaling 1,224 bytes, and one
+  texture write of 307,200 bytes per median frame on each revision. The
+  observed WGPU allocation helpers created zero buffers and textures
+  during those samples.
+
+  Six more matched endpoint pairs per backend used focused windows and
+  the same builds with driver counters disabled. A separate six-pair
+  SDL GLX control started a fresh Xvfb server for each pair. The table
+  reports frame work in milliseconds. Brackets show the range of trial
+  medians and the paired change is the median of the paired deltas.
+
+  | Test | Before [min–max] | After [min–max] | Paired change | Slower pairs |
+  | --- | ---: | ---: | ---: | ---: |
+  | Winit WGPU | 9.94 [8.51–11.71] | 9.69 [8.18–11.89] | −0.26 | 3 / 6 |
+  | SDL GLX, shared Xvfb | 13.01 [12.15–33.55] | 13.13 [11.95–46.85] | +0.43 | 4 / 6 |
+  | SDL GLX, fresh Xvfb per pair | 26.48 [20.48–33.57] | 28.55 [15.21–30.71] | −2.57 | 2 / 6 |
+
+  Winit's paced frame interval was 17.04 ms on both revisions. SDL's
+  shared-display interval was 17.02 ms on each revision, and the
+  fresh-display paired interval change was −2.18 ms. Both SDL revisions
+  entered a slower presentation period in the last two shared-display
+  pairs, with fewer quad recording calls than in the first four pairs.
+  The bisection and endpoint controls put the initial difference within
+  the presentation variation observed on these software renderers.
+
   The Scale9 shader quad probe has a Canvas2D edge-coverage observation at
   `(40, 83)`. Forced ANGLE SwiftShader yields `2E3031` in guarded Lime 8.3.2
   Canvas and Flight Canvas and WebGL. This is about 10 percent coverage of
