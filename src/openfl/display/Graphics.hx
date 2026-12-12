@@ -15,6 +15,7 @@ import flight.esm.types.shape.Types.Shape as FlightShapeData;
 import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
 #if openfl_flight_web
 import flight.esm.Clip as FlightClip;
+import openfl.display._internal.FlightWebCanvasCommands;
 import openfl.display._internal.FlightWebGraphicsShaders;
 import openfl.display._internal.FlightWebScale9Paint;
 #end
@@ -140,6 +141,7 @@ private typedef GraphicsBitmapPaint =
 		__bitmapPaints = new ObjectMap();
 		FlightShape.registerDefaultShapeBoundsCommands();
 		#if openfl_flight_web
+		FlightShapeCommands.registerShapeBoundsCommand({key: "drawTriangles", fillBounds: FlightWebCanvasCommands.triangleBounds, strokeBounds: null});
 		FlightShapeCommands.registerScale9ShapeCommand("drawTriangles", FlightShapeCommands.mapScale9ShapeDrawTriangles);
 		FlightWebScale9Paint.register();
 		FlightInteraction.registerShapeDrawTrianglesHitTest();
