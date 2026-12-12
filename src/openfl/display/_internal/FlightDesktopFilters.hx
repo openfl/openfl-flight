@@ -14,7 +14,6 @@ import openfl.display.Stage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
-import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
 import openfl.filters.DisplacementMapFilter;
@@ -100,10 +99,16 @@ class FlightDesktopFilters
 		{
 			for (filter in source.__filters)
 			{
-				final pass = (filter is ShaderFilter) ? describeShader(cast filter, wgpu) : describe(filter, wgpu);
-				if (pass == null) continue;
-				if (passes == null) passes = [];
-				passes.push(pass);
+				var addedPass = false;
+				for (stageFilter in filter.__getFlightPasses())
+				{
+					final pass = (stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter, wgpu);
+					if (pass == null) continue;
+					if (passes == null) passes = [];
+					passes.push(pass);
+					addedPass = true;
+				}
+				if (!addedPass) continue;
 				final bevel = Std.downcast(filter, BevelFilter);
 				if (bevel == null) filter.__expandFlightBounds(extension);
 				else
@@ -201,11 +206,6 @@ class FlightDesktopFilters
 		{
 			final matrix:ColorMatrixFilter = cast filter;
 			return matrix.__hasFlightMatrix() ? {kind: "matrix", matrix: matrix.matrix} : null;
-		}
-		if (Std.isOfType(filter, BlurFilter))
-		{
-			final blur:BlurFilter = cast filter;
-			return {kind: "blur", x: blur.blurX, y: blur.blurY};
 		}
 		if (Std.isOfType(filter, GlowFilter))
 		{

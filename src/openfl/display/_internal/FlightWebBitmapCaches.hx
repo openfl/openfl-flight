@@ -73,6 +73,7 @@ private typedef FilterPass =
 {
 	final filter:BitmapFilter;
 	final runner:GlEffectRunner;
+	final owner:BitmapFilter;
 }
 
 private typedef GraphicsBlendLayer =
@@ -315,7 +316,8 @@ class FlightWebBitmapCaches
 		if (filters != null)
 		{
 			var hasEffect = false;
-			for (filter in filters)
+			for (bitmapFilter in filters)
+			for (filter in bitmapFilter.__getFlightPasses())
 			{
 				final effect = filter.__flightEffect;
 				final runner = effect == null ? null : EffectsContract.getGlEffectRunner(cacheState, effect.kind);
@@ -346,7 +348,7 @@ class FlightWebBitmapCaches
 				if (hasMap || runner != null) hasEffect = true;
 				if (hasMap || runner != null || adjustment != null)
 				{
-					passes.push({filter: filter, runner: runner});
+					passes.push({filter: filter, runner: runner, owner: bitmapFilter});
 					content.push(effect);
 					content.push(adjustment);
 				}
@@ -367,11 +369,14 @@ class FlightWebBitmapCaches
 		}
 		final rasterBounds = new Rectangle();
 		@:privateAccess localBounds.__transform(rasterBounds, matrix);
+		var lastFilter:BitmapFilter = null;
 		for (pass in passes)
 		{
-			final filter = pass.filter;
+			final filter = pass.owner;
+			if (filter == lastFilter) continue;
 			filter.__expandFlightBounds(rasterBounds);
 			content.push(filter);
+			lastFilter = filter;
 		}
 		final x = background != null && rasterBounds.x > 0 ? Math.ceil(rasterBounds.x) : Math.floor(rasterBounds.x);
 		final y = background != null && rasterBounds.y > 0 ? Math.ceil(rasterBounds.y) : Math.floor(rasterBounds.y);

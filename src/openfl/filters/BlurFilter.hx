@@ -1,7 +1,6 @@
 package openfl.filters;
 
 #if !flash
-import openfl.geom.Rectangle;
 #if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
@@ -26,6 +25,9 @@ import flight.Effects as FlightEffects;
 	@:noCompletion private var __horizontalPasses:Int;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __verticalPasses:Int;
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	private var __flightPasses:Array<BitmapFilter>;
+	#end
 
 	public function new(blurX:Float = 4, blurY:Float = 4, quality:Int = 1)
 	{
@@ -44,10 +46,32 @@ import flight.Effects as FlightEffects;
 		return new BlurFilter(__blurX, __blurY, __quality);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		__flightEffect = cast FlightEffects.createBlurEffect({blurX: __blurX, blurY: __blurY});
+		#end
+		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		__flightPasses = null;
+		#end
+	}
+
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
+	{
+		if (__flightPasses != null) return __flightPasses;
+		__flightPasses = [];
+		for (pass in 0...__numShaderPasses)
+		{
+			final horizontal = pass < __horizontalPasses;
+			final axisPass = horizontal ? pass : pass - __horizontalPasses;
+			final radius = (horizontal ? __blurX : __blurY) * Math.pow(0.5, axisPass >> 1);
+			final shader = new OpenFLBlurShader();
+			shader.data.openfl_Texture.filter = openfl.display3D.Context3DTextureFilter.LINEAR;
+			shader.data.radius.value = horizontal ? [radius, 0.0] : [0.0, radius];
+			__flightPasses.push(new ShaderFilter(shader));
+		}
+		return __flightPasses;
 	}
 	#end
 
@@ -57,22 +81,11 @@ import flight.Effects as FlightEffects;
 		return radius > 0 ? 'blur(' + radius + 'px)' : null;
 	}
 
-	@:noCompletion private override function __expandFlightBounds(bounds:Rectangle):Void
-	{
-		// Flight samples each axis through three standard deviations.
-		final x = __blurX > 0 ? Math.fceil(__blurX * 3) + 2 : 0;
-		final y = __blurY > 0 ? Math.fceil(__blurY * 3) + 2 : 0;
-		bounds.x -= x;
-		bounds.y -= y;
-		bounds.width += x * 2;
-		bounds.height += y * 2;
-	}
-
 	@:noCompletion private inline function __padFor(value:Float):Int
 	{
 		if (value <= 0) return 0;
 		var passes = __quality > 0 ? __quality : 1;
-		#if ((!lime_flight && lime) || harness_compare || openfl_flight_native_host)
+		#if ((!lime_flight && lime) || harness_compare || openfl_flight_native_host || openfl_flight_web)
 		var reach = value * passes * 3.0;
 		#else
 		var reach = value;
@@ -122,6 +135,29 @@ import flight.Effects as FlightEffects;
 		return __quality;
 	}
 }
+
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+private class OpenFLBlurShader extends BitmapFilterShader
+{
+	// OpenFL 9.5.2 samples seven texels at fractional radii on each axis.
+	@:glFragmentSource("
+		varying vec2 openfl_TextureCoordv;
+		uniform sampler2D openfl_Texture;
+		uniform vec2 radius;
+		void main() {
+			vec2 uv = openfl_TextureCoordv;
+			vec2 stepUV = radius / vec2(textureSize(openfl_Texture, 0));
+			gl_FragColor = texture2D(openfl_Texture, uv) * 0.39894
+				+ (texture2D(openfl_Texture, uv - stepUV * 0.5) + texture2D(openfl_Texture, uv + stepUV * 0.5)) * 0.24197
+				+ (texture2D(openfl_Texture, uv - stepUV * 0.75) + texture2D(openfl_Texture, uv + stepUV * 0.75)) * 0.05399
+				+ (texture2D(openfl_Texture, uv - stepUV) + texture2D(openfl_Texture, uv + stepUV)) * 0.00443;
+		}")
+	public function new()
+	{
+		super();
+	}
+}
+#end
 #else
 typedef BlurFilter = flash.filters.BlurFilter;
 #end

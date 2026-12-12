@@ -51,18 +51,19 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 ## `BlurFilter`
 
 - [x] The constructor defaults to `(blurX=4, blurY=4,quality=1)`, retains all three values verbatim without clamping or integer-range normalization, and `clone()` copies them to an independent filter. Every setter also stores its input verbatim.
-- [ ] **Owner builder.** OpenFL calculates horizontal passes as zero for `blurX<=0`, otherwise
-  `round(blurX*quality/4)+1`, likewise vertically, and sums them. A quality change recalculates pass
-  counts; arbitrary negative quality is permitted. The adapter's Flight blur descriptor omits
-  quality and therefore does not retain this pass behavior.
+- [x] OpenFL calculates horizontal passes as zero for `blurX<=0`, otherwise
+  `round(blurX*quality/4)+1`, likewise vertically, and sums them. A quality change recalculates
+  the pass counts. Flight runs the seven-tap shader in the same axis order and halves the
+  radius after each pair of passes. `FilterPixelCapture` checks low and high quality, then
+  changes the stored filter's quality on the live Stage. Guarded Chromium and SDL crops agree
+  with Flight Chromium, SDL GLX/EGL and Winit within one channel level.
 - [x] `BitmapData.applyFilter` uses the stack-blur kernel from the Lime bitmap path, with
   rounded half-radii and one to three iterations. It replaces the destination image with the
   blurred result. Interpreter and Chromium fixtures verify the full pixel pattern.
   The native bitmap operations smoke verifies edge and center pixels.
-- [x] The rendered cache expands each positive blur axis for Flight's full sampling radius.
-  Both render paths allocate through the same expansion. The desktop Stage probe samples a
-  horizontal halo beyond the old cutoff. The 9.5.2 bookkeeping still exhibits stale padding
-  after changing quality alone, as captured by `filters/properties`.
+- [x] The hardware cache uses the four extensions calculated by the blur setters and applies
+  them once per filter. As in 9.5.2, changing quality alone updates the passes and leaves those
+  extensions at their previous values. The `filters/properties` fixture records the stale padding.
 - [x] The public desktop Stage probe verifies blur on SDL and Winit and distinguishes blur
   before a color matrix from a color matrix before blur inside a cached parent.
 

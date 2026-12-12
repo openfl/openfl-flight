@@ -81,6 +81,10 @@ class BitmapFilter
 	#end
 	@:noCompletion private function __getCSSFilter():String return null;
 
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion private function __getFlightPasses():Array<BitmapFilter> return [this];
+	#end
+
 	@:noCompletion private function __expandFlightBounds(bounds:Rectangle):Void
 	{
 		bounds.x -= __leftExtension;
