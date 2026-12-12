@@ -1,5 +1,6 @@
 import haxe.crypto.Sha256;
 import haxe.io.Bytes;
+import openfl.display.Application;
 import openfl.display.BitmapData;
 import openfl.geom.Matrix;
 import openfl.text.Font;
@@ -15,6 +16,15 @@ class NativeFlixelWelcomeCropProbe
 		#if harness_capture
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
+		final app = new Application();
+		app.createWindow({
+			title: "Native Flixel welcome crop",
+			width: 320,
+			height: 48
+			#if openfl_flight_native_host
+			, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
+			#end
+		});
 		final font = Font.fromFile(Sys.args()[0]);
 		if (font == null) throw "Supply the pinned HaxeFlixel nokiafc22.ttf font.";
 		Font.registerFont(font);

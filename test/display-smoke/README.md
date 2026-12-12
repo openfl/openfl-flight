@@ -317,6 +317,7 @@ from its output `bin` directory under Xvfb. For genuine Lime and OpenFL add
 
 Build `NativeFlixelWelcomeCropProbe` with `scripts/build-flight-app.mjs`
 and pass the pinned HaxeFlixel 6.2.1 `assets/fonts/nokiafc22.ttf` path.
+Run it under Xvfb with `OPENFL_FLIGHT_TEST_BACKEND` set to `sdl` or `winit`.
 The probe draws the 8 px embedded label to a bitmap and compares its 2×
 nearest-neighbor crop to the genuine Lime/OpenFL FlxInvaders frame.
 
