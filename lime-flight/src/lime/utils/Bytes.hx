@@ -133,7 +133,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 
 	public static inline function fastGet(b:BytesData, pos:Int):Int return HaxeBytes.fastGet(b, pos);
 
-	public static function fromBytes(bytes:HaxeBytes):Bytes
+	public static function fromBytes(bytes:haxe.io.Bytes):Bytes
 		return bytes == null ? null : new Bytes(bytes.length, bytes.getData());
 
 	public static function fromFile(path:String):Bytes
@@ -149,7 +149,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		return null;
 	}
 
-	public static function loadFromBytes(bytes:HaxeBytes):Future<Bytes> return Future.withValue(fromBytes(bytes));
+	public static function loadFromBytes(bytes:haxe.io.Bytes):Future<Bytes> return Future.withValue(fromBytes(bytes));
 
 	public static function loadFromFile(path:String):Future<Bytes>
 	{

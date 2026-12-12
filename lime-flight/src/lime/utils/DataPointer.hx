@@ -16,19 +16,39 @@ import lime.utils.BytePointer.BytePointerData;
 @:transitive
 abstract DataPointer(BytePointerData)
 {
-	@:from public static function fromBytesPointer(pointer:BytePointer):DataPointer return cast pointer;
-	@:from public static function fromArrayBufferView(view:ArrayBufferView):DataPointer return fromBytesPointer(BytePointer.fromArrayBufferView(view));
-	@:from public static function fromArrayBuffer(buffer:ArrayBuffer):DataPointer return fromBytesPointer(BytePointer.fromArrayBuffer(buffer));
-	@:from public static function fromBytes(bytes:Bytes):DataPointer return fromBytesPointer(BytePointer.fromBytes(bytes));
-	@:from public static function fromBytesData(bytesData:BytesData):DataPointer return fromBytesPointer(BytePointer.fromBytesData(bytesData));
-	@:from public static function fromLimeBytes(bytes:lime.utils.Bytes):DataPointer return fromBytesPointer(BytePointer.fromLimeBytes(bytes));
-	public static function fromFile(path:String):DataPointer return fromBytesPointer(BytePointer.fromFile(path));
+	@:from @:noCompletion public static function fromBytesPointer(pointer:BytePointer):DataPointer
+	{
+		if (pointer == null || pointer.bytes == null) return fromInt(0);
+		return cast new BytePointerData(pointer.bytes, pointer.offset);
+	}
 
-	@:from private static function fromInt(offset:Int):DataPointer return cast new BytePointerData(null, offset);
+	@:from @:noCompletion public static function fromArrayBufferView(arrayBufferView:ArrayBufferView):DataPointer
+		return fromBytesPointer(BytePointer.fromArrayBufferView(arrayBufferView));
+
+	@:from @:noCompletion public static function fromArrayBuffer(buffer:ArrayBuffer):DataPointer
+		return fromBytes(buffer);
+
+	@:from @:noCompletion public static function fromBytes(bytes:Bytes):DataPointer
+		return cast new BytePointerData(bytes, 0);
+
+	@:from @:noCompletion public static function fromBytesData(bytesData:BytesData):DataPointer
+		return bytesData == null ? fromInt(0) : fromBytes(Bytes.ofData(bytesData));
+
+	@:from @:noCompletion public static function fromLimeBytes(bytes:LimeBytes):DataPointer
+		return fromBytes(bytes);
+
+	public static function fromFile(path:String):DataPointer return fromBytes(LimeBytes.fromFile(path));
+
+	@:from @:noCompletion private static function fromInt(value:Int):DataPointer return cast new BytePointerData(null, value);
+
 	@:op(A + B) private static function add(pointer:DataPointer, offset:Int):DataPointer
+	{
+		if (equals(pointer, 0)) return fromInt(0);
 		return cast new BytePointerData(pointer.bytes, pointer.offset + offset);
+	}
+
 	@:op(A - B) private static function subtract(pointer:DataPointer, offset:Int):DataPointer
-		return cast new BytePointerData(pointer.bytes, pointer.offset - offset);
+		return add(pointer, -offset);
 
 	@:op(A == B) private static function equals(pointer:DataPointer, offset:Int):Bool
 	{
