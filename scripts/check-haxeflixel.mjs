@@ -281,20 +281,28 @@ async function check(profile, testcase, target, runtime, host) {
   writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');
   const buildEnv = { ...childEnv, TMPDIR: temporary };
   let buildCommand = command;
+  let buildTimeout = 900000;
   const nativeCpp = target === 'linux' && runtime === 'cpp';
   if (nativeCpp) {
     buildEnv.HXCPP_COMPILE_CACHE = cppCache;
     // hxcpp rebuilds shared static archives in place. Keep the cache locked
     // through the final executable link, which also reads those archives.
-    buildCommand = ['flock', '--exclusive', path.join(cppCache, '.openfl-haxeflixel-build.lock'), ...command];
+    const lock = path.join(cppCache, '.openfl-haxeflixel-build.lock');
+    const lockWaitSeconds = 1800;
+    const buildSeconds = buildTimeout / 1000;
+    buildCommand = ['flock', '--exclusive', '--timeout', String(lockWaitSeconds), '--conflict-exit-code', '75', lock,
+      'timeout', '--verbose', '--kill-after=5', String(buildSeconds), ...command];
+    buildTimeout += (lockWaitSeconds + 10) * 1000;
   }
-  const build = await run(buildCommand[0], buildCommand.slice(1), project, buildEnv, 900000);
+  const build = await run(buildCommand[0], buildCommand.slice(1), project, buildEnv, buildTimeout);
   writeFileSync(path.join(project, 'gate-build.log'), build.text);
   const base = { logDirectory: path.relative(output, project), command };
   if (build.code !== 0) {
     const result = /run\.(?:n|hxml)|run script|missing executable file/i.test(build.text)
       ? 'CLI unavailable' : 'build failure';
-    return { ...base, result, detail: buildFailure(build.text) };
+    const detail = nativeCpp && build.code === 75 ? 'Timed out waiting for the shared hxcpp cache'
+      : buildFailure(build.text);
+    return { ...base, result, detail };
   }
   const exportTarget = target === 'linux' && runtime === 'hl' ? 'hl' : target;
   const bin = path.join(project, 'export', exportTarget, 'bin');
