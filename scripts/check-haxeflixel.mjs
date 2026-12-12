@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { compareArtwork } from '../test/display-smoke/haxeflixel-artwork.mjs';
+import { compareArtwork, compareBlendModes, compareMosaicPhases } from '../test/display-smoke/haxeflixel-artwork.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2, 8);
@@ -124,8 +124,18 @@ for (const target of targets) {
             const nativeGamepad = target === 'linux' && testcase.gamepad;
             const referenceFrame = testcase.compareBefore ? reference.before : reference.frame;
             const candidateFrame = testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame;
-            comparison = compareArtwork(referenceFrame, candidateFrame, paired);
-            if (testcase.regions) {
+            if (testcase.guardedBlendFallbacks) {
+              const assets = path.join(demos, testcase.demo, 'assets');
+              const renderer = target === 'html5' ? 'browser' : referenceHost;
+              comparison = compareBlendModes(referenceFrame, candidateFrame, paired, testcase.guardedBlendFallbacks[renderer],
+                path.join(assets, 'top_small.png'), path.join(assets, 'bottom_small.png'));
+            } else if (paired.mosaicPhase) {
+              comparison = compareMosaicPhases(referenceFrame, candidateFrame, paired,
+                path.join(demos, testcase.demo, 'assets/images/backdrop.png'));
+            } else {
+              comparison = compareArtwork(referenceFrame, candidateFrame, paired);
+            }
+            if (testcase.regions && !comparison.regions) {
               const dimensions = [...testcase.size, ...testcase.size];
               comparison.regions = Object.fromEntries(Object.entries(testcase.regions).map(([name, region]) => {
                 const crop = region.map((pixels, index) => pixels / dimensions[index]);
@@ -152,7 +162,7 @@ for (const target of targets) {
           ...(expanded ? { host: target === 'html5' ? 'browser' : host, referenceHost: target === 'html5' ? 'browser' : referenceHost, comparison } : {}),
           reference, candidate });
         console.log(target, runtime, host, name, 'reference', reference.result, 'candidate', candidate.result,
-          comparison?.detail ?? (comparison ? `artwork ${comparison.result} (${(comparison.changedPixels * 100).toFixed(2)}%)` : ''));
+          comparison?.detail ?? (comparison ? artworkSummary(comparison) : ''));
         writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
       }
     }
@@ -160,6 +170,12 @@ for (const target of targets) {
 }
 if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS'
   || (expanded && row.comparison?.result !== 'PASS'))) process.exitCode = 1;
+
+function artworkSummary(comparison) {
+  const raw = `${(comparison.changedPixels * 100).toFixed(2)}%`;
+  const checked = comparison.checkedChangedPixels;
+  return `artwork ${comparison.result} (${checked == null ? raw : `${(checked * 100).toFixed(2)}% checked, ${raw} raw`})`;
+}
 
 function extract(filename, name) {
   verifyArchive(filename, name);

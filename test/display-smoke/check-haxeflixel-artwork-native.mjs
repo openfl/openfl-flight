@@ -37,16 +37,16 @@ try {
     const result = tool('import', ['-window', window, 'png:-']);
     return result.status === 0 ? result.stdout : null;
   }
-  async function waitForPress(hover, crop) {
+  async function waitForInputChange(initial, crop, minimum, message) {
     const deadline = performance.now() + 5000;
     let pressed;
     do {
       pressed = readFrame();
-      if (pressed && artworkChange(hover, pressed, { crop }) >= 0.03) return;
+      if (pressed && artworkChange(initial, pressed, { crop }) >= minimum) return;
       await delay(70);
     } while (performance.now() < deadline);
     if (pressed) writeFileSync(frameFile.replace(/\.png$/, '-pressed.png'), pressed);
-    throw new Error('The demo button did not show a pressed state');
+    throw new Error(message);
   }
   const gamepadTrigger = profile.gamepad && env.OPENFL_GAMEPAD_ARTWORK_TRIGGER;
   const hasInput = gamepadTrigger || profile.actions?.length;
@@ -72,12 +72,18 @@ try {
       }
       const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];
-      const hover = action.pressedCrop ? readFrame() : null;
-      if (action.pressedCrop && !hover) throw new Error('Could not capture the native demo button');
+      const expectChange = action.pressedCrop || action.holdUntilChange;
+      const initial = expectChange ? readFrame() : null;
+      if (expectChange && !initial) throw new Error('Could not capture the native demo before input');
       if (tool('xdotool', args).status !== 0) throw new Error('Could not send native demo input');
       try {
-        if (hover) await waitForPress(hover, action.pressedCrop);
-        else await delay(action.holdMs ?? 80);
+        if (action.pressedCrop) {
+          await waitForInputChange(initial, action.pressedCrop, 0.03, 'The demo button did not show a pressed state');
+        } else if (action.holdUntilChange) {
+          await waitForInputChange(initial, profile.inputCrop, profile.minInputChange, 'The demo artwork did not respond to the held key');
+        } else {
+          await delay(action.holdMs ?? 80);
+        }
       } finally {
         if (tool('xdotool', finish).status !== 0) throw new Error('Could not release native demo input');
       }

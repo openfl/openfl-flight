@@ -239,8 +239,16 @@ Filters use the same guarded Lime and OpenFL versions with a Cairo window.
 Only the stock project's extracted copy sets `hardware="false"`. Its demo
 source is unchanged. MosaicEffect pairs static blitted artwork on these
 routes, and the Chromium and SDL routes still check the moving and paused
-sprite shader. The result JSON records the native reference host as
-`sdl` or `cairo`.
+sprite shader. Their paused frames are checked against the pinned backdrop
+at each capture's fitted tween phase, with the raw paired difference
+retained in the report. The result JSON records the native reference host
+as `sdl` or `cairo`.
+
+BlendModes checks each operator against the Flash formula on the pinned
+sprite textures. Where the guarded renderer falls back to Normal, the
+gate verifies that fallback in the guarded artwork and uses the Flash
+pixels for Flight. The report includes the raw paired difference and
+both sides' per-cell results.
 
 ## Stage telemetry smoke
 

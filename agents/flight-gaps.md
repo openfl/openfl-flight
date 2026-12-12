@@ -2383,8 +2383,9 @@ the mapping work belongs in openfl-flight:
   tiles before testing the alpha flag. The GL renderer takes a tile shader
   from its nearest TileContainer or Tilemap when it has no shader of its own
   and uses reverse subtraction with one/one factors for `SUBTRACT`.
-  OpenFL supplies that blend realization to Flight GL and patches Flight's
-  WGPU blend-state table. Winit registers Flight's existing color-adjustment
+  Flight GL and WGPU subtract the premultiplied colors and preserve
+  backdrop alpha. A native shape keeps its OpenFL blend mode when
+  `beginShaderFill` starts a new segment. Winit registers Flight's existing color-adjustment
   and rectangle-clip support. The browser and SDL GLSL adapters provide an
   atlas plus extra bitmap inputs and use Flight's mesh pass for the shader.
   The alternate Canvas frame registers Flight's bitmap texture resolver and
@@ -2413,7 +2414,41 @@ the mapping work belongs in openfl-flight:
   blitting for that context and its blit path omits sprite shaders. The Winit
   MosaicEffect gate compares the resulting static artwork with guarded
   OpenFL and Lime in a software Cairo window. An independent OpenFL
-  shader-fill probe covers Winit's programmable rendering support.
+  shader-fill probe covers Winit's programmable rendering support. The
+  Chromium and SDL demo captures fit the paused tween phase to the
+  pinned backdrop. Browser and SDL can pause at distinct block sizes
+  after presenting equivalent moving shader output.
+
+- **HaxeFlixel BlendModes and the Flash blend operators**. The expanded
+  gate compares all eleven cells using the pinned source and backdrop
+  images. It preserves the raw guarded comparison and verifies the
+  renderer-specific Normal fallbacks below through
+  `guardedBlendFallbacks` in `test/display-smoke/haxeflixel-demos.json`.
+  Flight compares with the Flash operator when the reference uses a
+  fallback. All other cells also compare directly with the reference.
+  [Adobe AIR BlendMode reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/BlendMode.html)
+
+  | Operator | Flash uses these source and backdrop channels | Guarded Normal fallback |
+  | --- | --- | --- |
+  | Normal | Source | |
+  | Darken | Minimum | Chromium |
+  | Multiply | Product | |
+  | Lighten | Maximum | Chromium |
+  | Screen | Inverted product of both inverted channels | |
+  | Overlay | Multiply or Screen based on the backdrop channel | Chromium, SDL |
+  | HardLight | Multiply or Screen based on the source channel | Chromium, SDL |
+  | Difference | Absolute difference | Chromium, SDL |
+  | Add | Clamped source plus backdrop | |
+  | Subtract | Clamped backdrop minus source | Cairo |
+  | Invert | Inverted backdrop under the source alpha | Chromium, SDL, Cairo |
+
+  Chromium, SDL and Winit use backdrop-aware GPU composition for Invert.
+  With partial coverage the source alpha controls how much of the
+  backdrop is inverted. Winit's Flixel BLITTING route exercises the
+  software BitmapData operator. The guarded SDL HardLight crop varies
+  from its Normal cell at raster edges and falls within the gate's
+  existing two-percent cell tolerance.
+  [Pinned Ruffle Invert shader](https://github.com/ruffle-rs/ruffle/blob/v0.8.0/render/wgpu/shaders/blend/invert.wgsl)
 
 - **Per-node render effects**: The browser adapter uses Flight's explicit
   capture-and-compose lane for Blur, Bevel, Convolution, DropShadow, and inner

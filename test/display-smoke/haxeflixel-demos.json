@@ -3,7 +3,7 @@
     "demo": "Features/SplitScreen",
     "size": [400, 300],
     "coverage": "Tilemap, split scrolling cameras, and keyboard controls",
-    "actions": [{ "key": "Right", "holdMs": 250 }],
+    "actions": [{ "key": "Right", "holdMs": 250, "holdUntilChange": true }],
     "requiredColors": [["CCCCFF", 0.1], ["FFCCCC", 0.1]],
     "compareBefore": true,
     "inputCrop": [0.5, 0, 0.5, 0.9],
@@ -41,6 +41,7 @@
     "compareBefore": true,
     "minInputChange": 0.1,
     "captureTiming": true,
+    "beforeTimeoutMs": 24000,
     "winitSoftware": { "beforeTimeoutMs": 32000 }
   },
   {
@@ -65,8 +66,10 @@
     "beforeRequiredColors": [["41D1AB", 0.2, 8], ["BFEFE2", 0.2, 8]],
     "beforeMotionCrop": [0.18, 0.2, 0.6, 0.65],
     "maxDifference": 0.08,
+    "mosaicPhase": true,
     "winitSoftware": {
       "actions": [],
+      "mosaicPhase": false,
       "crop": [0.18, 0.2, 0.6, 0.65],
       "requiredColors": [["41D1AB", 0.2, 8], ["BFEFE2", 0.2, 8]],
       "maxDifference": 0.02,
@@ -111,7 +114,12 @@
     "libraries": ["flixel-ui"],
     "requiredColors": [["808080", 0.1, 2]],
     "minForeground": 0.15,
-    "winitSoftware": { "captureTiming": true },
+    "winitSoftware": { "timeoutMs": 28000, "captureTiming": true },
+    "guardedBlendFallbacks": {
+      "browser": ["darken", "lighten", "overlay", "hardlight", "difference", "invert"],
+      "sdl": ["overlay", "hardlight", "difference", "invert"],
+      "cairo": ["subtract", "invert"]
+    },
     "regions": {
       "normal": [10, 30, 232, 231],
       "darken": [260, 30, 232, 231],

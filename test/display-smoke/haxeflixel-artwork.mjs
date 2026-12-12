@@ -145,3 +145,115 @@ export function compareArtwork(referenceFile, candidateFile, profile) {
     limit,
   };
 }
+
+export function compareMosaicPhases(referenceFile, candidateFile, profile, backdropFile) {
+  const backdrop = cropPixels(readFileSync(backdropFile), {});
+  const [width, height] = profile.size;
+  const [left, top, columns, rows] = profile.crop.map((value, index) => Math.round(value * (index % 2 ? height : width)));
+  assert.equal(backdrop.length, width * height * 3, 'MosaicEffect backdrop size');
+  const tolerance = profile.channelTolerance ?? 12;
+  const capture = [referenceFile, candidateFile].map(file => cropPixels(readFileSync(file), profile));
+  const originalDifference = changedPixels(...capture, tolerance);
+
+  function changedAtPhase(pixels, blockSize, stride) {
+    const sampleX = Array.from({ length: columns }, (_, x) => Math.floor(Math.floor((left + x + 0.5) / blockSize) * blockSize));
+    let changed = 0;
+    let samples = 0;
+    for (let y = 0; y < rows; y += stride) {
+      const sampleY = Math.floor(Math.floor((top + y + 0.5) / blockSize) * blockSize);
+      for (let x = 0; x < columns; x += stride) {
+        const src = (sampleY * width + sampleX[x]) * 3;
+        const dst = (y * columns + x) * 3;
+        if (Math.abs(backdrop[src] - pixels[dst]) > tolerance
+          || Math.abs(backdrop[src + 1] - pixels[dst + 1]) > tolerance
+          || Math.abs(backdrop[src + 2] - pixels[dst + 2]) > tolerance) changed++;
+        samples++;
+      }
+    }
+    return changed / samples;
+  }
+
+  // The unmodified demo pauses a 1..15 pixel ping-pong tween at whatever phase
+  // was presented when Space arrived. Fit that phase independently per host.
+  const phases = capture.map(pixels => {
+    let blockSize = 1;
+    let best = Infinity;
+    for (let step = 100; step <= 1500; step++) {
+      const candidate = step / 100;
+      const rate = changedAtPhase(pixels, candidate, 3);
+      if (rate < best) {
+        blockSize = candidate;
+        best = rate;
+      }
+    }
+    return { blockSize, changedPixels: changedAtPhase(pixels, blockSize, 1) };
+  });
+  const checkedChangedPixels = Math.max(...phases.map(phase => phase.changedPixels));
+  return {
+    result: checkedChangedPixels <= profile.maxDifference ? 'PASS' : 'artwork mismatch',
+    changedPixels: originalDifference, checkedChangedPixels, limit: profile.maxDifference, phases,
+  };
+}
+
+// The two pinned BlendModes assets are opaque, so the Flash blend formulas
+// apply directly to each source and backdrop color channel.
+const flashBlendChannels = {
+  normal: (source, backdrop) => source,
+  darken: Math.min,
+  multiply: (source, backdrop) => source * backdrop / 255,
+  lighten: Math.max,
+  screen: (source, backdrop) => 255 - (255 - source) * (255 - backdrop) / 255,
+  overlay: (source, backdrop) => backdrop < 128
+    ? 2 * source * backdrop / 255 : 255 - 2 * (255 - source) * (255 - backdrop) / 255,
+  hardlight: (source, backdrop) => source < 128
+    ? 2 * source * backdrop / 255 : 255 - 2 * (255 - source) * (255 - backdrop) / 255,
+  difference: (source, backdrop) => Math.abs(source - backdrop),
+  add: (source, backdrop) => Math.min(255, source + backdrop),
+  subtract: (source, backdrop) => Math.max(0, backdrop - source),
+  invert: (source, backdrop) => 255 - backdrop,
+};
+
+export function compareBlendModes(referenceFile, candidateFile, profile, fallbackModes, sourceFile, backdropFile) {
+  const [width, height] = profile.size;
+  const [reference, candidate] = [referenceFile, candidateFile].map(file => {
+    const png = readFileSync(file);
+    assert.equal(png.readUInt32BE(16), width, 'BlendModes frame width');
+    assert.equal(png.readUInt32BE(20), height, 'BlendModes frame height');
+    return cropPixels(png, {});
+  });
+  const [source, backdrop] = [sourceFile, backdropFile].map(file => cropPixels(readFileSync(file), {}));
+  const tolerance = profile.channelTolerance ?? 12;
+  const limit = profile.maxDifference ?? 0.02;
+  const checkedReference = Buffer.from(reference);
+  const regions = Object.fromEntries(Object.entries(profile.regions).map(([mode, bounds]) => {
+    const [left, top, columns, rows] = bounds;
+    assert.equal(source.length, rows * columns * 3, 'BlendModes source size');
+    assert.equal(backdrop.length, source.length, 'BlendModes backdrop size');
+    const expected = source.map((channel, index) => Math.round(flashBlendChannels[mode](channel, backdrop[index])));
+    const referenceCell = Buffer.alloc(source.length);
+    const candidateCell = Buffer.alloc(source.length);
+    const guardedFallback = fallbackModes.includes(mode);
+    for (let y = 0; y < rows; y++) {
+      const start = ((top + y) * width + left) * 3;
+      const offset = y * columns * 3;
+      reference.copy(referenceCell, offset, start, start + columns * 3);
+      candidate.copy(candidateCell, offset, start, start + columns * 3);
+      if (guardedFallback) expected.copy(checkedReference, start, offset, offset + columns * 3);
+    }
+    const changed = changedPixels(referenceCell, candidateCell, tolerance);
+    const candidateVsFlash = changedPixels(expected, candidateCell, tolerance);
+    const referenceVsFlash = changedPixels(expected, referenceCell, tolerance);
+    const referenceVsNormal = changedPixels(source, referenceCell, tolerance);
+    const pass = candidateVsFlash <= limit && (guardedFallback ? referenceVsNormal <= limit : changed <= limit);
+    return [mode, {
+      result: pass ? 'PASS' : 'artwork mismatch', changedPixels: changed, limit,
+      candidateVsFlash, referenceVsFlash, referenceVsNormal, guardedFallback,
+    }];
+  }));
+  const changed = changedPixels(reference, candidate, tolerance);
+  const checkedChanged = changedPixels(checkedReference, candidate, tolerance);
+  return {
+    result: checkedChanged <= limit && Object.values(regions).every(region => region.result === 'PASS') ? 'PASS' : 'artwork mismatch',
+    changedPixels: changed, checkedChangedPixels: checkedChanged, limit, regions,
+  };
+}
