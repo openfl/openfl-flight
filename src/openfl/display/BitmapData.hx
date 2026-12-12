@@ -988,20 +988,22 @@ class BitmapData implements IBitmapDrawable
 
 	private function __applyNativeImage(image:DecodedImagePixels, ?rawAlpha:ByteArray):Void
 	{
+		final pixels = haxe.io.Bytes.alloc(image.width * image.height * 4);
+		for (index in 0...image.width * image.height)
+		{
+			final offset = index * 4;
+			final alpha = rawAlpha != null && rawAlpha.bytesAvailable > 0 ? rawAlpha.readUnsignedByte() : image.pixels.get(offset + 3);
+			pixels.set(offset, Math.round(image.pixels.get(offset) * alpha / 255));
+			pixels.set(offset + 1, Math.round(image.pixels.get(offset + 1) * alpha / 255));
+			pixels.set(offset + 2, Math.round(image.pixels.get(offset + 2) * alpha / 255));
+			pixels.set(offset + 3, alpha);
+		}
 		final bitmap = BitmapStorage.createPremultiplied(image.width, image.height, 0);
-		for (row in 0...image.height)
-			for (column in 0...image.width)
-			{
-				final offset = (row * image.width + column) * 4;
-				final alpha = rawAlpha != null && rawAlpha.bytesAvailable > 0 ? rawAlpha.readUnsignedByte() : image.pixels.get(offset + 3);
-				final red = Math.round(image.pixels.get(offset) * alpha / 255);
-				final green = Math.round(image.pixels.get(offset + 1) * alpha / 255);
-				final blue = Math.round(image.pixels.get(offset + 2) * alpha / 255);
-				BitmapStorage.write(bitmap, column, row, (red << 24) | (green << 16) | (blue << 8) | alpha);
-			}
+		final bounds = new Rectangle(0, 0, image.width, image.height);
+		BitmapStorage.writeRegion(bitmap, bounds, pixels);
 		width = image.width;
 		height = image.height;
-		rect = new Rectangle(0, 0, width, height);
+		rect = bounds;
 		__replaceBitmap(bitmap);
 	}
 	#end
