@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const diagnostics = require('node:diagnostics_channel');
 const { readFileSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { createServer } = require('node:http');
@@ -362,6 +363,60 @@ async function testImageDecodingPolicy() {
   }
 }
 
+function traceFileClient(origin) {
+  const address = new URL(origin);
+  const start = performance.now();
+  const stages = [];
+  const sockets = new WeakSet();
+  const mark = stage => stages.push(`${Math.round(performance.now() - start)} ms ${stage}`);
+  const requestName = request => request.origin === origin ? request.path
+    : request.method === 'CONNECT' && request.path === address.host ? 'proxy tunnel' : null;
+  const isFixture = params => params.hostname === address.hostname && String(params.port) === address.port;
+  const observers = Object.entries({
+    'undici:request:create': ({ request }) => {
+      const name = requestName(request);
+      if (name) mark(`${name} dispatched (Undici)`);
+    },
+    'undici:client:beforeConnect': ({ connectParams }) => {
+      if (isFixture(connectParams)) mark('socket connecting');
+    },
+    'undici:client:connected': ({ connectParams }) => {
+      if (isFixture(connectParams)) mark('socket connected');
+    },
+    'undici:client:connectError': ({ connectParams, error }) => {
+      if (isFixture(connectParams)) mark(`socket error (${error.code ?? error.name})`);
+    },
+    'undici:client:sendHeaders': ({ request, socket }) => {
+      const name = requestName(request);
+      if (!name) return;
+      mark(`${name} headers sent (${sockets.has(socket) ? 'reused' : 'new'} socket)`);
+      sockets.add(socket);
+    },
+    'undici:request:headers': ({ request, response }) => {
+      const name = requestName(request);
+      if (name) mark(`${name} response headers (HTTP ${response.statusCode})`);
+    },
+    'undici:request:error': ({ request, error }) => {
+      const name = requestName(request);
+      if (name) mark(`${name} request error (${error.code ?? error.name})`);
+    },
+  });
+  for (const [channel, listener] of observers) diagnostics.subscribe(channel, listener);
+  return {
+    mark,
+    report() {
+      const envProxy = process.env.NODE_USE_ENV_PROXY === '1' || process.execArgv.includes('--use-env-proxy')
+        || /(?:^|\s)--use-env-proxy(?:\s|$)/.test(process.env.NODE_OPTIONS ?? '');
+      const proxyVars = Object.keys(process.env).filter(name => /^(https?|all|no)_proxy$/i.test(name)).sort();
+      return `${stages.join(', ')}. Node ${process.version}, Undici ${process.versions.undici ?? 'unknown'}, `
+        + `environment proxy ${envProxy ? 'enabled' : 'disabled'}, variables present ${proxyVars.join(', ') || 'none'}`;
+    },
+    close() {
+      for (const [channel, listener] of observers) diagnostics.unsubscribe(channel, listener);
+    },
+  };
+}
+
 async function testFileLoading() {
   const payload = Buffer.from([0, 128, 255, 3]);
   const serverStages = new Map();
@@ -384,36 +439,50 @@ async function testFileLoading() {
   });
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
+  const client = traceFileClient(origin);
 
-  function load(future, url, onProgress) {
+  function load(startLoad, url, onProgress) {
+    let immediate;
+    let timeout;
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
+      const pathname = new URL(url).pathname;
+      client.mark(`${pathname} load started`);
+      queueMicrotask(() => client.mark(`${pathname} microtask ran`));
+      immediate = setImmediate(() => client.mark(`${pathname} event loop reached check phase`));
+      const startedAt = performance.now();
+      timeout = setTimeout(() => {
         const stages = Array.from(serverStages, ([path, stage]) => `${path}: ${stage}`).join(', ');
-        reject(new Error(`Timed out completing file request ${url}. Server stages: ${stages || 'no requests received'}`));
+        const elapsed = Math.round(performance.now() - startedAt);
+        reject(new Error(`Timed out completing file request ${url} after ${elapsed} ms. `
+          + `Server stages: ${stages || 'no requests received'}. Client stages: ${client.report()}`));
       }, 5000);
-      future
+      startLoad()
         .onProgress(onProgress)
-        .onComplete(bytes => { clearTimeout(timeout); resolve(bytes); })
-        .onError(error => { clearTimeout(timeout); reject(new Error(String(error))); });
+        .onComplete(resolve)
+        .onError(error => reject(new Error(String(error))));
+    }).finally(() => {
+      clearTimeout(timeout);
+      clearImmediate(immediate);
     });
   }
 
   try {
     const progress = [];
     const bytesUrl = origin + '/bytes';
-    const bytes = await load(openfl.ByteArray.loadFromFile(bytesUrl), bytesUrl, (loaded, total) => progress.push([loaded, total]));
+    const bytes = await load(() => openfl.ByteArray.loadFromFile(bytesUrl), bytesUrl, (loaded, total) => progress.push([loaded, total]));
     assert.equal(bytes.position, 0);
     assert.equal(bytes.length, payload.length);
     for (const value of payload) assert.equal(bytes.readUnsignedByte(), value);
     assert.deepEqual(progress.at(-1), [payload.length, payload.length]);
     const missingUrl = origin + '/missing';
-    await assert.rejects(load(openfl.ByteArray.loadFromFile(missingUrl), missingUrl), /Not Found/);
+    await assert.rejects(load(() => openfl.ByteArray.loadFromFile(missingUrl), missingUrl), /Not Found/);
 
     const manifestUrl = origin + '/library.bundle/?rev=1';
-    const manifest = await load(openfl.AssetManifest.loadFromFile(manifestUrl), manifestUrl);
+    const manifest = await load(() => openfl.AssetManifest.loadFromFile(manifestUrl), manifestUrl);
     assert.equal(manifest.rootPath, origin + '/library.bundle/textures');
     assert.equal(manifest.assets[0].id, 'image');
   } finally {
+    client.close();
     await new Promise(resolve => server.close(resolve));
   }
 }
