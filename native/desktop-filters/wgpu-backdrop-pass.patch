@@ -1,39 +1,10 @@
-diff --git a/crates/flight-render-gl/src/types.rs b/crates/flight-render-gl/src/types.rs
---- a/crates/flight-render-gl/src/types.rs
-+++ b/crates/flight-render-gl/src/types.rs
-@@ -302,4 +302,5 @@
-     OneMinusSrcAlpha,
-     OneMinusSrcColor,
-     Zero,
-+    SrcAlpha,
- }
-diff --git a/crates/flight-render-gl/src/gl_draw.rs b/crates/flight-render-gl/src/gl_draw.rs
---- a/crates/flight-render-gl/src/gl_draw.rs
-+++ b/crates/flight-render-gl/src/gl_draw.rs
-@@ -684,5 +684,6 @@
-         GlBlendFactor::OneMinusSrcAlpha => glow::ONE_MINUS_SRC_ALPHA,
-         GlBlendFactor::OneMinusSrcColor => glow::ONE_MINUS_SRC_COLOR,
-         GlBlendFactor::Zero => glow::ZERO,
-+        GlBlendFactor::SrcAlpha => glow::SRC_ALPHA,
-     };
- }
 diff --git a/crates/flight-render-wgpu/src/wgpu_shader.rs b/crates/flight-render-wgpu/src/wgpu_shader.rs
 --- a/crates/flight-render-wgpu/src/wgpu_shader.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_shader.rs
-@@ -336,6 +336,17 @@
+@@ -336,6 +336,7 @@
          ),
          // BlendMode is open even though Subtract is not in the blessed vocabulary. Preserve the raw
          // intent's GL semantics: reverse subtraction computes destination minus source.
-+        "openflAlpha" => create_wgpu_blend_state(
-+            wgpu::BlendFactor::Zero,
-+            wgpu::BlendFactor::SrcAlpha,
-+            wgpu::BlendOperation::Add,
-+        ),
-+        "openflErase" => create_wgpu_blend_state(
-+            wgpu::BlendFactor::Zero,
-+            wgpu::BlendFactor::OneMinusSrcAlpha,
-+            wgpu::BlendOperation::Add,
-+        ),
 +        "openflBackdrop" => wgpu::BlendState::REPLACE,
          "Subtract" => create_wgpu_blend_state(
              wgpu::BlendFactor::One,
@@ -41,43 +12,41 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_shader.rs b/crates/flight-render
 diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-render-wgpu/src/wgpu_render_pass.rs
 --- a/crates/flight-render-wgpu/src/wgpu_render_pass.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_render_pass.rs
-@@ -208,4 +208,20 @@
- /// `getWgpuActiveRenderPass`); `None` outside any pass.
- pub fn get_wgpu_active_render_pass(state: &WgpuRenderState) -> Option<&WgpuRenderPassRecord> {
-     return state.runtime.pass_stack.last();
-+}
-+
-+/// Returns the active color attachment when its storage supports a GPU copy.
-+pub fn get_wgpu_render_pass_copy_source(state: &WgpuRenderState) -> Option<wgpu::Texture> {
-+    let pass = get_wgpu_active_render_pass(state)?;
-+    let texture = match &pass.target {
-+        WgpuRenderTarget::Texture(target) => target.read().unwrap().texture.clone(),
-+        WgpuRenderTarget::Screen(target) => {
-+            let target = target.read().unwrap();
-+            target.antialias_texture.as_ref()
-+                .or(target.capture_texture.as_ref())
-+                .or(target.frame.as_ref().map(|frame| &frame.texture))
-+                .or(target.skipped_frame_texture.as_ref())?.clone()
-+        }
-+    };
-+    (texture.sample_count() == 1 && texture.usage().contains(wgpu::TextureUsages::COPY_SRC)).then_some(texture)
- }
-@@ -292,7 +308,8 @@
+@@ -149,7 +149,7 @@
+     runtime.current_scissor_rect = None;
+     runtime.scissor_stack = Vec::new();
+ 
+-    let encoder = record_wgpu_render_pass_encoder(state, target, &color_view, clear);
++    let encoder = record_wgpu_render_pass_encoder(state, target, &color_view, clear, false);
+     let index = state.runtime.pass_stack.len() - 1;
+     state.runtime.pass_stack[index].has_encoder = true;
+     state.runtime.render_pass = Some(encoder);
+@@ -235,6 +235,7 @@
+     target: &WgpuRenderTarget,
+     color_view: &wgpu::TextureView,
+     clear: Option<&RenderTargetClear>,
++    resume: bool,
+ ) -> wgpu::RenderPass<'static> {
+     let has_color = clear.is_some_and(|clear| clear.color.is_some() || clear.colors.is_some());
+     let depth_stencil_view = get_wgpu_render_target_depth_stencil_view(target);
+@@ -291,8 +292,9 @@
+                     store: wgpu::StoreOp::Discard,
                  }),
                  stencil_ops: Some(wgpu::Operations {
-                     load: wgpu::LoadOp::Clear(stencil_clear),
+-                    load: wgpu::LoadOp::Clear(stencil_clear),
 -                    store: wgpu::StoreOp::Discard,
-+                    // Backdrop effects suspend this pass and resume with the same clip.
++                    // A resumed pass continues the enclosing clip stack.
++                    load: if resume { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(stencil_clear) },
 +                    store: wgpu::StoreOp::Store,
                  }),
              }),
              timestamp_writes: None,
-@@ -362,9 +379,10 @@
+@@ -362,10 +364,11 @@
      let target = state.runtime.pass_stack[index].target.clone();
      let color_view = bind_wgpu_render_pass_target(state, &target);
      state.runtime.pass_stack[index].color_view = color_view.clone();
 -    let encoder = record_wgpu_render_pass_encoder(state, &target, &color_view, None);
-+    let mut encoder = record_wgpu_render_pass_encoder(state, &target, &color_view, None);
++    let mut encoder = record_wgpu_render_pass_encoder(state, &target, &color_view, None, true);
 +    let [x, y, width, height] = state.runtime.pass_stack[index].physical_scissor;
 +    encoder.set_scissor_rect(x, y, width, height);
 +    encoder.set_stencil_reference(state.runtime.current_mask_depth);
@@ -86,17 +55,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-r
 -    state.runtime.pass_stack[index].physical_scissor = [0, 0, width, height];
      state.runtime.render_pass = Some(encoder);
  }
-diff --git a/crates/flight-render-wgpu/src/wgpu_texture_render_target.rs b/crates/flight-render-wgpu/src/wgpu_texture_render_target.rs
---- a/crates/flight-render-wgpu/src/wgpu_texture_render_target.rs
-+++ b/crates/flight-render-wgpu/src/wgpu_texture_render_target.rs
-@@ -31,6 +31,7 @@
-         format,
-         usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-             | wgpu::TextureUsages::TEXTURE_BINDING
-+            | wgpu::TextureUsages::COPY_DST
-             | wgpu::TextureUsages::COPY_SRC,
-         view_formats: &[],
-     });
+ 
 diff --git a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs b/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
 --- a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs

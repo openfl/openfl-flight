@@ -22,7 +22,17 @@ class FlightBlendGroups
 		};
 	}
 
-	public static function layerMask(mode:BlendMode):Bool return mode == BlendMode.ALPHA || mode == BlendMode.ERASE;
+	public static function layerMask(mode:BlendMode):Bool return compositeOperator(mode) != null;
+
+	public static function compositeOperator(mode:BlendMode):String
+	{
+		return switch (mode)
+		{
+			case ALPHA: "DestinationIn";
+			case ERASE: "DestinationOut";
+			default: null;
+		};
+	}
 
 	private static function hasLayerMask(source:DisplayObject):Bool
 	{

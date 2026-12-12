@@ -120,7 +120,7 @@ class FlightDesktopFilters
 		final group = !containsEvents && !source.cacheAsBitmap && stage?.window != null && FlightBlendGroups.required(source);
 		final operation = !FlightBlendGroups.layerMask(source.blendMode) ? FlightBlendGroups.backdropMode(source.blendMode)
 			: source.parent?.blendMode != BlendMode.LAYER ? "discard"
-			: source.blendMode == BlendMode.ALPHA ? "openflAlpha" : "openflErase";
+			: FlightBlendGroups.compositeOperator(source.blendMode);
 		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap && !group) return containsEvents;
 		final matrix = group ? source.__getRenderTransform() : source.cacheAsBitmapMatrix;
 		if (group) matrix.concat(stage.__displayMatrix);
@@ -153,6 +153,7 @@ class FlightDesktopFilters
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
 			cacheRevision: cacheRevision,
+			cacheOperation: !group && source.cacheAsBitmap ? operation : null,
 			group: group ? {
 				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,
 				color: [color.redMultiplier, color.greenMultiplier, color.blueMultiplier, color.redOffset, color.greenOffset, color.blueOffset, color.alphaOffset]

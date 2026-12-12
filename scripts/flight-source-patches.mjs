@@ -27,7 +27,7 @@ export const nativeManifestPatches = [
   ['native/desktop-audio/flight-mp3-dev-profile.patch', 'patches/flight/openfl-mp3-dev-profile.patch'],
   ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
   ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
-  ['native/desktop-filters/blend-group-factors.patch', 'patches/flight/openfl-desktop-blend-group-factors.patch'],
+  ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
   ['native/desktop-filters/invert-blend.patch', 'patches/flight/openfl-desktop-invert-blend.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],

@@ -393,8 +393,6 @@ class FlightWebBitmapCaches
 	private function installCacheRenderer(state:GlRenderState, dispatch:DisplayObject->Matrix->Void):Void
 	{
 		GlContract.registerGlBlendMode(state, "openflBackdrop", {src: "ONE", dst: "ZERO"});
-		GlContract.registerGlBlendMode(state, "openflAlpha", {src: "ZERO", dst: "SRC_ALPHA"});
-		GlContract.registerGlBlendMode(state, "openflErase", {src: "ZERO", dst: "ONE_MINUS_SRC_ALPHA"});
 		final identity = Geometry.createMatrix();
 		RenderContract.registerRenderCacheNodeRenderer(state, cast {
 			createData: RenderContract.noopRendererData,
@@ -555,11 +553,11 @@ class FlightWebBitmapCaches
 			matrix.tx += matrix.a * x + matrix.c * y;
 			matrix.ty += matrix.b * x + matrix.d * y;
 			proxy.alpha = 1;
-			if (source.blendMode == BlendMode.ALPHA) proxy.blendMode = "openflAlpha";
-			else if (source.blendMode == BlendMode.ERASE) proxy.blendMode = "openflErase";
 			final mode = FlightBlendGroups.backdropMode(source.blendMode);
-			if (mode == null) GlContract.drawGlTextureRenderTargetResult(pass, proxy, target, cast matrix);
-			else drawBackdrop(pass, proxy, target, cast matrix, mode, x + (viewport?.x ?? 0), pass.target.height - y - height - (viewport?.y ?? 0));
+			final composite = FlightBlendGroups.compositeOperator(source.blendMode);
+			if (mode == null && composite == null) GlContract.drawGlTextureRenderTargetResult(pass, proxy, target, cast matrix);
+			else drawBackdrop(pass, proxy, target, cast matrix, mode, x + (viewport?.x ?? 0),
+				pass.target.height - y - height - (viewport?.y ?? 0), composite);
 		}
 		catch (error:Dynamic)
 		{
@@ -598,10 +596,10 @@ class FlightWebBitmapCaches
 	}
 
 	private function drawBackdrop(pass:GlRenderPass, proxy:RenderProxy2D, source:GlTextureRenderTarget, placement:flight.esm.types.geometry.Types.Matrix,
-		mode:String, x:Float, y:Float):Void
+		mode:String, x:Float, y:Float, ?composite:String):Void
 	{
 		final state = pass.state;
-		final key = "openflStageBackdrop";
+		final key = "openflGroupBackdrop";
 		final size = {width: source.width, height: source.height};
 		var backdrop:GlTextureRenderTarget = null;
 		var output:GlTextureRenderTarget = null;
@@ -617,7 +615,10 @@ class FlightWebBitmapCaches
 				gl.blitFramebuffer(Std.int(x), Std.int(y), Std.int(x + size.width), Std.int(y + size.height), 0, 0, Std.int(size.width),
 					Std.int(size.height), WebGL2RenderingContext.COLOR_BUFFER_BIT, WebGL2RenderingContext.NEAREST);
 				EffectsContract.registerGlBlendEffectBackdrop(state, key, backdrop.texture);
-				EffectsContract.applyBlendEffectToGl(state, source, output, cast EffectDescriptors.createBlendEffect(mode, {backdropKey: key}));
+				if (composite == null)
+					EffectsContract.applyBlendEffectToGl(state, source, output, EffectDescriptors.createBlendEffect(mode, {backdropKey: key}));
+				else
+					EffectsContract.applyCompositeEffectToGl(state, source, output, EffectDescriptors.createCompositeEffect(composite, {backdropKey: key}));
 				return null;
 			});
 			proxy.blendMode = "openflBackdrop";
