@@ -150,11 +150,14 @@ class FlightPlatform extends PlatformTarget
 		}
 
 		final library = "libflight_ffi.so";
-		File.copy(Path.combine(sdk, "native/bin/Linux64/" + library), Path.combine(bin, library));
+		stageRuntimeFile(Path.combine(sdk, "native/bin/Linux64/" + library), Path.combine(bin, library));
 		if (runtime == "hl")
 		{
 			for (name in FileSystem.readDirectory(output))
-				if (StringTools.endsWith(name, ".hdll")) File.copy(Path.combine(output, name), Path.combine(bin, name));
+			{
+				if (name == "flight.hdll") stageRuntimeFile(Path.combine(output, name), Path.combine(bin, name));
+				else if (StringTools.endsWith(name, ".hdll")) File.copy(Path.combine(output, name), Path.combine(bin, name));
+			}
 			File.copy(Path.combine(output, "app.hl"), Path.combine(bin, "app.hl"));
 			final launcher = Path.combine(root, "tools/templates/launch-hashlink.sh");
 			File.copy(launcher, executable);
@@ -169,6 +172,20 @@ class FlightPlatform extends PlatformTarget
 		}
 		final chmod = Sys.command("chmod", ["+x", executable]);
 		if (chmod != 0) Sys.exit(chmod);
+	}
+
+	static function stageRuntimeFile(source:String, destination:String):Void
+	{
+		final staging = Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME");
+		if (staging == null)
+		{
+			File.copy(source, destination);
+		}
+		else
+		{
+			final result = Sys.command("node", [staging, source, destination]);
+			if (result != 0) Sys.exit(result);
+		}
 	}
 
 	override function run():Void

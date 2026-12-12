@@ -3,11 +3,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { compareArtwork, compareBlendModes, compareMosaicPhases } from '../test/display-smoke/haxeflixel-artwork.mjs';
+import { stageFlightRuntimeFile } from './stage-flight-runtime-file.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2, 8);
@@ -54,6 +55,11 @@ const profiles = {
   reference: { lime: limeReference, openfl: openflReference, flixel },
   candidate: { lime: path.join(repo, 'lime-flight'), openfl, flixel, flight },
 };
+const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
+const nativeSdk = targets.includes('linux') ? stageNativeSdk(desktopPackage) : null;
+const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
+  ? path.resolve(process.env.HXCPP_COMPILE_CACHE || path.join(work, 'hxcpp-cache')) : null;
+if (cppCache) mkdirSync(cppCache, { recursive: true });
 const extraLibraries = {};
 if (expanded) {
   for (const [name, variable] of [['flixel-ui', 'FLIXEL_UI_ARCHIVE'], ['flixel-addons', 'FLIXEL_ADDONS_ARCHIVE']]) {
@@ -205,6 +211,42 @@ function verifyReference(directory, name, version) {
   assert.equal(digest, pin, `${name} reference source digest`);
 }
 
+function stageNativeSdk(sdk) {
+  const manifestPath = 'native/artifacts/Linux64.json';
+  if (!existsSync(path.join(sdk, manifestPath))) return sdk;
+
+  const destination = path.join(work, 'native-sdk');
+  for (const [directory, exclusions] of [
+    ['', ['lib', 'native', 'ndll']], ['native', ['bin']], ['ndll', ['Linux64']],
+  ]) {
+    const source = path.join(sdk, directory);
+    if (!existsSync(source)) continue;
+    const staged = path.join(destination, directory);
+    mkdirSync(staged, { recursive: true });
+    for (const name of readdirSync(source)) {
+      if (!exclusions.includes(name)) symlinkSync(path.join(source, name), path.join(staged, name));
+    }
+  }
+  const manifest = JSON.parse(readFileSync(path.join(sdk, manifestPath), 'utf8'));
+  for (const { path: filename } of manifest.files) {
+    if (!filename.startsWith('native/bin/') && !filename.endsWith('.hdll')) continue;
+    const target = path.join(destination, filename);
+    mkdirSync(path.dirname(target), { recursive: true });
+    stageFlightRuntimeFile(path.join(sdk, filename), target);
+  }
+  // Keep the installed SDK intact while changing the pinned macro's deployment
+  // of runtime binaries into the compiler output.
+  cpSync(path.join(sdk, 'lib'), path.join(destination, 'lib'), { recursive: true });
+  const wrapper = path.join(destination, 'lib/flight_hx/Native.hx');
+  const source = readFileSync(wrapper, 'utf8');
+  const copy = 'if (Path.normalize(source) != Path.normalize(destination)) File.copy(source, destination);';
+  assert.equal(source.split(copy).length, 2, 'Expected the pinned Flight native deployment macro');
+  writeFileSync(wrapper, source.replace(copy,
+    'if (Sys.command("node", [Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME"), source, destination]) != 0) '
+    + 'Context.fatalError("Could not stage Flight native runtime file: " + source, Context.currentPos());'));
+  return destination;
+}
+
 async function check(profile, testcase, target, runtime, host) {
   const { root, env, temporary } = setups[profile];
   const { demo } = testcase;
@@ -221,7 +263,7 @@ async function check(profile, testcase, target, runtime, host) {
     writeFileSync(projectFile, xml.replace(window, '$1false$2'));
   }
   if (profile === 'candidate') {
-    const sdk = target === 'linux' && process.env.FLIGHT_DESKTOP_HAXELIB ? path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB) : flight;
+    const sdk = target === 'linux' ? nativeSdk : flight;
     runSetup('haxelib', ['dev', 'flight', sdk], root, env);
   }
   const buildArgs = ['run', 'lime', 'build', target];
@@ -231,8 +273,20 @@ async function check(profile, testcase, target, runtime, host) {
   const storage = path.join(project, 'gate-data');
   mkdirSync(storage, { recursive: true });
   const childEnv = { ...env, XDG_DATA_HOME: storage };
+  if (profile === 'candidate' && target === 'linux' && nativeSdk !== desktopPackage) {
+    childEnv.HAXEFLIXEL_LINK_NATIVE_RUNTIME = path.join(repo, 'scripts/stage-flight-runtime-file.mjs');
+  }
   writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');
-  const build = await run(command[0], command.slice(1), project, { ...childEnv, TMPDIR: temporary }, 900000);
+  const buildEnv = { ...childEnv, TMPDIR: temporary };
+  let buildCommand = command;
+  const nativeCpp = target === 'linux' && runtime === 'cpp';
+  if (nativeCpp) {
+    buildEnv.HXCPP_COMPILE_CACHE = cppCache;
+    // hxcpp rebuilds shared static archives in place. Keep the cache locked
+    // through the final executable link, which also reads those archives.
+    buildCommand = ['flock', '--exclusive', path.join(cppCache, '.openfl-haxeflixel-build.lock'), ...command];
+  }
+  const build = await run(buildCommand[0], buildCommand.slice(1), project, buildEnv, 900000);
   writeFileSync(path.join(project, 'gate-build.log'), build.text);
   const base = { logDirectory: path.relative(output, project), command };
   if (build.code !== 0) {
@@ -274,6 +328,10 @@ async function check(profile, testcase, target, runtime, host) {
     ? await checkBrowser(bin, childEnv, name, expanded ? [profileFile, frame] : [])
     : await run('xvfb-run', nativeArgs, bin, childEnv, expanded ? 75000 : 45000);
   writeFileSync(path.join(project, 'gate-runtime.log'), launch.text);
+  if (nativeCpp && launch.code === 0) {
+    // The exported application, artwork, and compiler log remain available.
+    rmSync(path.join(project, 'export', exportTarget, 'obj'), { recursive: true, force: true });
+  }
   const capture = [frame, frame.replace(/\.png$/, '-failure.png')].find(existsSync);
   return { ...base, ...(expanded && capture ? { frame: capture } : {}), ...(expanded && existsSync(before) ? { before } : {}),
     result: launch.code === 0 ? 'PASS' : 'runtime failure',
