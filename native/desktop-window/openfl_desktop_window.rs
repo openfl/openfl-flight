@@ -453,8 +453,7 @@ pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *cons
         // Flight's signal skips Destroyed. The promise also covers loss before the first render state.
         geometry.wgpu_device().is_some_and(|device| get_wgpu_native_device_lost(&device).now_or_never().is_some())
     } else {
-        with_window_host(geometry.native_window, false, flight_host_sdl::openfl_sdl_host_gl_reset, |_| false)
-            .unwrap_or(false)
+        with_window_host(geometry.native_window, false, |host| host.gl_context_reset(), |_| false).unwrap_or(false)
     };
     if lost { geometry.report_context_loss(); }
     return geometry.context_lost.swap(false, Ordering::AcqRel);
@@ -465,7 +464,7 @@ pub unsafe extern "C" fn openfl_desktop_window_restore_gl(geometry: *const Deskt
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| !geometry.winit) else { return false };
     let Some(token) = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast()) else { return false };
     crate::ffi_with_sdl_gl_registry(|registry| {
-        registry.hosts.get_mut(&token).is_some_and(|entry| flight_host_sdl::openfl_replace_sdl_host_gl_context(&mut entry.host))
+        registry.hosts.get_mut(&token).is_some_and(|entry| entry.host.replace_gl_context())
     }).unwrap_or(false)
 }
 

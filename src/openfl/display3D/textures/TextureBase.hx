@@ -126,9 +126,11 @@ class TextureBase extends EventDispatcher
 
 	private function __uploadGLBitmap(source:BitmapData, width:Int, height:Int, level:Int, ?side:Int):Void
 	{
+		final gl = __context?.gl;
+		if (gl == null) return;
 		var bitmap = @:privateAccess source.__flightBitmap;
 		if (bitmap == null) return;
-		final pixels = Stage3DGL.bitmapPixels(bitmap, width, height, __glFormat != __context.gl.RGBA);
+		final pixels = Stage3DGL.bitmapPixels(bitmap, width, height, __glFormat != gl.RGBA);
 		__uploadGLPixels(pixels, width, height, level, side);
 	}
 

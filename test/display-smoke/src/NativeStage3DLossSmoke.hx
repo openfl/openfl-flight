@@ -1,5 +1,6 @@
 import flighthost.RenderContext;
 import openfl.display.Application;
+import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
 import openfl.display3D.Program3D;
 import openfl.display3D.VertexBuffer3D;
@@ -63,6 +64,9 @@ class NativeStage3DLossSmoke
 					throw "The old SDL context is usable after loss.";
 				if (@:privateAccess oldBuffer.__context.gl != null || @:privateAccess oldTexture.__context.gl != null
 					|| @:privateAccess oldProgram.__context.gl != null) throw "A Stage3D resource survived loss.";
+				final bitmap = new BitmapData(4, 4, false, 0x804020);
+				oldTexture.uploadFromBitmapData(bitmap);
+				bitmap.dispose();
 			}
 			order.push("lost");
 			lostFrame = frames;

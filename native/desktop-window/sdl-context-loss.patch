@@ -35,7 +35,7 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
          window: Some(window),
      };
      let mut host = SdlHost {
-@@ -1859,6 +1861,68 @@
+@@ -1859,6 +1861,70 @@
      return Ok(());
  }
  
@@ -71,34 +71,36 @@ diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src
 +    return None;
 +}
 +
-+/// Queries the selected context on its owner thread, using the entry resolved while it was live.
-+pub fn openfl_sdl_host_gl_reset(host: &SdlHost) -> bool {
-+    let Some(reset_status) = host.native.gl_reset_status else { return false };
-+    if !is_sdl_host_gl_context_current(host) && make_sdl_host_gl_context_current(host).is_err() {
++impl SdlHost {
++    /// Queries the selected context on its owner thread, using the entry resolved while it was live.
++    pub fn gl_context_reset(&self) -> bool {
++        let Some(reset_status) = self.native.gl_reset_status else { return false };
++        if !is_sdl_host_gl_context_current(self) && make_sdl_host_gl_context_current(self).is_err() {
++            return true;
++        }
++        return unsafe { reset_status() } != 0;
++    }
++
++    /// Replaces an unshared GL context on the same SDL window after its old render states retire.
++    pub fn replace_gl_context(&mut self) -> bool {
++        if require_creator_thread(self).is_err() || self.state.backend != SdlHostRenderBackend::Gl {
++            return false;
++        }
++        let (Some(video), Some(window)) = (&self.native.video, &self.native.window) else { return false };
++        configure_gl_attributes(video, self.state.gl_options.as_ref(), false);
++        let Ok(replacement) = create_reset_aware_gl_context(window) else { return false };
++        if window.gl_make_current(&replacement).is_err() {
++            return false;
++        }
++        let desynchronized = self.state.gl_options.as_ref()
++            .and_then(|options| options.context_attributes.as_ref())
++            .and_then(|attributes| attributes.desynchronized)
++            .unwrap_or(false);
++        let _ = video.gl_set_swap_interval(if desynchronized { SwapInterval::Immediate } else { SwapInterval::VSync });
++        self.native.gl_reset_status = get_gl_reset_status(video);
++        self.native.gl_context = Some(replacement);
 +        return true;
 +    }
-+    return unsafe { reset_status() } != 0;
-+}
-+
-+/// Replaces an unshared GL context on the same SDL window after its old render states retire.
-+pub fn openfl_replace_sdl_host_gl_context(host: &mut SdlHost) -> bool {
-+    if require_creator_thread(host).is_err() || host.state.backend != SdlHostRenderBackend::Gl {
-+        return false;
-+    }
-+    let (Some(video), Some(window)) = (&host.native.video, &host.native.window) else { return false };
-+    configure_gl_attributes(video, host.state.gl_options.as_ref(), false);
-+    let Ok(replacement) = create_reset_aware_gl_context(window) else { return false };
-+    if window.gl_make_current(&replacement).is_err() {
-+        return false;
-+    }
-+    let desynchronized = host.state.gl_options.as_ref()
-+        .and_then(|options| options.context_attributes.as_ref())
-+        .and_then(|attributes| attributes.desynchronized)
-+        .unwrap_or(false);
-+    let _ = video.gl_set_swap_interval(if desynchronized { SwapInterval::Immediate } else { SwapInterval::VSync });
-+    host.native.gl_reset_status = get_gl_reset_status(video);
-+    host.native.gl_context = Some(replacement);
-+    return true;
 +}
 +
  fn mouse_state_to_mask(state: &MouseState) -> u32 {
