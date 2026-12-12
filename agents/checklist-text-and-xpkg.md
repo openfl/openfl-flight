@@ -275,10 +275,11 @@ differ.
   Bitmap instances continue to share the same underlying BitmapData content.
 - [x] Bitmap smoothing selects Flight's clamp-linear sampler when true and the
   pixel-art/nearest sampler when false.
-- [ ] **Owner builder.** `smoothing` is a plain field with no setter; changing it rebuilds the
-  sampler only during `Bitmap.__enterFrame`. Immediate render invalidation and rendering without an
-  intervening frame are not guaranteed. This is a likely interaction point for the observed bitmap
-  smoothing discrepancy.
+- [x] A smoothing assignment invalidates the Bitmap for the next render.
+  `BitmapData.draw` reads both the Bitmap and draw smoothing settings without
+  an intervening frame. The
+  [sampling probe](../test/harness/probes/BitmapDrawSamplingProbe.hx) checks
+  all four combinations in bitmap-only and mixed captures.
 - [x] `BitmapData.draw(BitmapData, ...)` applies the supplied matrix in
   destination coordinates, uses nearest/bilinear sampling from `smoothing`,
   applies the explicit color transform, clips in destination space, and

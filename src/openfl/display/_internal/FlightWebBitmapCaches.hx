@@ -84,6 +84,7 @@ private typedef GraphicsBlendLayer =
 /** Owns a window's bitmap caches, filter passes and their Flight render targets. **/
 @:noCompletion
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Bitmap)
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.Graphics)
 @:access(openfl.filters.BitmapFilter)
@@ -907,8 +908,13 @@ class FlightWebBitmapCaches
 	{
 		if (Std.isOfType(source, Bitmap))
 		{
-			final data = (cast source : Bitmap).bitmapData;
-			if (data != null && data.__flightBitmap != null) out.push(data.__flightBitmap.version);
+			final bitmap:Bitmap = cast source;
+			final data = bitmap.bitmapData;
+			if (data != null && data.__flightBitmap != null)
+			{
+				out.push(data.__flightBitmap.version);
+				out.push(bitmap.__flightTexture?.sampler.magFilter);
+			}
 		}
 		if (source.__children != null)
 		{

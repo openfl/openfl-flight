@@ -503,7 +503,7 @@ class FlightCairoBitmapDraw
 		#if !openfl_flight_desktop_bitmap_version
 		if (cached && source is Bitmap) return DRAW_UNSUPPORTED;
 		#end
-		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || button != null || tilemap != null
+		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || source is Bitmap || button != null || tilemap != null
 			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap || tinted
 			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
 			#if openfl_flight_desktop_text_raster || text != null #end) ? DRAW_CAIRO : DRAW_DEFAULT;

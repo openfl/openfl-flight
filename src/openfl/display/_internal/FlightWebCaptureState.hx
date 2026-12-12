@@ -4,7 +4,10 @@ package openfl.display._internal;
 import flight.esm.Clip;
 import flight.esm.Node;
 import flight.esm.Path;
+import flight.esm.Texture;
 import flight.esm.types.clip.Types.ClipRegion;
+import flight.esm.types.texture_contract.Types.Sampler;
+import flight.esm.types.texture_contract.Types.Texture2D;
 import openfl.display.Bitmap;
 import openfl.display.DisplayObject;
 import openfl.geom.Matrix;
@@ -17,17 +20,21 @@ private typedef CaptureClip =
 	final replacement:ClipRegion;
 }
 
-/** Temporarily realizes display-list vector masks in the browser capture pass. **/
+/** Applies software masks and bitmap sampling for a browser capture. **/
 @:noCompletion
+@:access(openfl.display.Bitmap)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Graphics)
-class FlightWebCaptureMasks
+class FlightWebCaptureState
 {
 	private final clips = new Array<CaptureClip>();
 	private final hidden = new Array<{node:DisplayNode, visible:Bool}>();
+	private final samplers = new Array<{texture:Texture2D, sampler:Sampler}>();
+	private final smoothing:Bool;
 
-	public function new(root:DisplayObject)
+	public function new(root:DisplayObject, smoothing:Bool)
 	{
+		this.smoothing = smoothing;
 		try visit(root, true)
 		catch (error:Dynamic)
 		{
@@ -67,12 +74,25 @@ class FlightWebCaptureMasks
 			node.clip = replacement;
 			Node.invalidateNodeAppearance(node);
 		}
+		if (source is Bitmap)
+		{
+			final bitmap:Bitmap = cast source;
+			final texture = bitmap.__flightTexture;
+			final smooth = smoothing && bitmap.smoothing;
+			if (texture != null && (texture.sampler.magFilter == "linear") != smooth)
+			{
+				samplers.push({texture: texture, sampler: texture.sampler});
+				texture.sampler = smooth ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler();
+			}
+		}
 		if (source.__children != null)
 			for (child in source.__children) visit(child, false);
 	}
 
 	public function restore():Void
 	{
+		for (saved in samplers) saved.texture.sampler = saved.sampler;
+		samplers.resize(0);
 		for (saved in hidden)
 		{
 			saved.node.visible = saved.visible;

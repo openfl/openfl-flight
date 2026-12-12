@@ -102,7 +102,7 @@ class Bitmap extends DisplayObject
 		`true`, the bitmap is smoothed when scaled. If
 		`false`, the bitmap is not smoothed when scaled.
 	**/
-	public var smoothing:Bool;
+	public var smoothing(default, set):Bool;
 
 	#if (js && html5)
 	@:noCompletion private var __image:ImageElement;
@@ -227,6 +227,16 @@ class Bitmap extends DisplayObject
 		else
 		{
 			scaleY = 0;
+		}
+		return value;
+	}
+
+	@:noCompletion private function set_smoothing(value:Bool):Bool
+	{
+		if (smoothing != value)
+		{
+			smoothing = value;
+			__setRenderDirty();
 		}
 		return value;
 	}

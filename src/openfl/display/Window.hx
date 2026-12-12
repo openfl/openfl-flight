@@ -650,7 +650,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __presentStage(currentStage:Stage):Void
 	{
-		openfl.display._internal.FlightWebCaptureMasks.updateStage(currentStage);
+		openfl.display._internal.FlightWebCaptureState.updateStage(currentStage);
 		__webWindow.frame.setSmoothing(currentStage.quality != StageQuality.LOW);
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);

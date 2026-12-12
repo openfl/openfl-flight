@@ -28,7 +28,7 @@ import flighthost.DecodedImagePixels;
 import flight.esm.Node as FlightNode;
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext;
-import openfl.display._internal.FlightWebCaptureMasks;
+import openfl.display._internal.FlightWebCaptureState;
 import openfl.display._internal.FlightWebFrame;
 #elseif (lime_cairo && !js && flight < "0.6.0")
 import flight.Render.*;
@@ -1623,6 +1623,7 @@ class BitmapData implements IBitmapDrawable
 		}
 		if (__captureCanvas.width != width) __captureCanvas.width = width;
 		if (__captureCanvas.height != height) __captureCanvas.height = height;
+		__captureFrame.setSmoothing(smoothing);
 		var transform = source.__transform.clone();
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
@@ -1643,10 +1644,10 @@ class BitmapData implements IBitmapDrawable
 			if (discardColor) FlightNode.setNodeColorAdjustments(node, adjustments);
 			source.__syncFlightNode();
 		}
-		var masks:FlightWebCaptureMasks = null;
+		var capture:FlightWebCaptureState = null;
 		try
 		{
-			masks = new FlightWebCaptureMasks(source);
+			capture = new FlightWebCaptureState(source, smoothing);
 			__captureFrame.render(node, 0, function():Void {
 				var gl = __captureFrame.context;
 				gl.clearColor(0, 0, 0, 0);
@@ -1655,11 +1656,11 @@ class BitmapData implements IBitmapDrawable
 		}
 		catch (error:Dynamic)
 		{
-			if (masks != null) masks.restore();
+			if (capture != null) capture.restore();
 			restoreNode();
 			throw error;
 		}
-		masks.restore();
+		capture.restore();
 		restoreNode();
 		return fromCanvas(__captureCanvas);
 		#elseif (lime_cairo && !js && flight < "0.6.0")
@@ -1744,12 +1745,17 @@ class BitmapData implements IBitmapDrawable
 		{
 			var bitmap:Bitmap = cast source;
 			if (bitmap.__bitmapData == null || bitmap.__bitmapData.__bitmap == null) return true;
+			#if openfl_flight_web
+			if ((transform.a != 1 || transform.b != 0 || transform.c != 0 || transform.d != 1
+				|| transform.tx != Math.floor(transform.tx) || transform.ty != Math.floor(transform.ty))
+				&& js.Syntax.code("typeof document !== 'undefined'")) return false;
+			#end
 			var inverse = transform.clone();
 			inverse.invert();
 			var transformed = BitmapStorage.create(width, height, 0);
 			var bitmapSource = __toStraightBitmap(bitmap.__bitmapData);
 			FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(bitmapSource),
-				[inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty], "transparent", smoothing ? "bilinear" : "nearest");
+				[inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty], "transparent", smoothing && bitmap.smoothing ? "bilinear" : "nearest");
 			BitmapStorage.dispose(bitmapSource);
 			if (alpha < 1)
 			{
