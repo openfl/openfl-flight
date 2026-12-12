@@ -30,6 +30,41 @@ class System
 
 	private static final started = haxe.Timer.stamp();
 	private static var nativeEndianness:Endian;
+	private static final applicationEntryPoints = new Map<String, Dynamic->Void>();
+
+	#if (js && html5)
+	@:keep @:expose("lime.embed")
+	public static function embed(projectName:String, element:Dynamic, width:Null<Int> = null, height:Null<Int> = null, config:Dynamic = null):Void
+	{
+		final start = applicationEntryPoints.get(projectName);
+		if (start == null) return;
+
+		final target:js.html.Element = if (element is String) js.Browser.document.getElementById(cast element)
+			else if (element == null) js.Browser.document.createDivElement()
+			else cast element;
+		if (target == null)
+		{
+			js.Browser.console.log("[lime.embed] ERROR: Cannot find target element: " + element);
+			return;
+		}
+		if (config == null) config = {};
+		if (Reflect.hasField(config, "background") && (config.background is String))
+		{
+			var background = StringTools.replace(config.background, "#", "");
+			if (background.indexOf("0x") == -1) background = "0x" + background;
+			config.background = Std.parseInt(background);
+		}
+		config.element = target;
+		config.width = width ?? 0;
+		config.height = height ?? 0;
+		start(config);
+	}
+	#end
+
+	@:noCompletion private static function __registerEntryPoint(projectName:String, entryPoint:Dynamic->Void):Void
+	{
+		applicationEntryPoints.set(projectName, entryPoint);
+	}
 
 	public static function exit(code:Int):Void
 	{

@@ -212,6 +212,13 @@ applies method offsets to the backing buffer and stores floating-point values
 in little-endian order. Chromium uses view-relative offsets, view bounds, and
 the requested floating-point byte order.
 
+The cURL option, status, information, and version enums preserve Lime's
+values and integer conversions for code that accepts the raw constants.
+
+The classic HTML5 template registers its startup callback with
+`System.__registerEntryPoint`. `System.embed` looks up the callback and passes
+the resolved element, dimensions, and normalized background configuration.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
