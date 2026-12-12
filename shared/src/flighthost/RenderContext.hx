@@ -40,10 +40,10 @@ class RenderContext
 	}
 
 	@:allow(openfl.display.Window)
-	private inline function publicView():Dynamic
+	private function publicView():WindowRenderContext
 	{
-		if (limeView != null) return limeView;
-		return this;
+		if (limeView != null) return new WindowRenderContext(limeView);
+		return new WindowRenderContext(this);
 	}
 
 	#if openfl_flight_native_host
@@ -78,4 +78,24 @@ class RenderContext
 		#end
 		return "";
 	}
+}
+
+/** Exposes a window's render context without changing the identity of its host or Lime view. **/
+abstract WindowRenderContext(Dynamic) to Dynamic
+{
+	public var attributes(get, never):RenderContextAttributes;
+	public var type(get, never):RenderContextType;
+	public var version(get, never):String;
+	@:allow(flighthost.RenderContext)
+	private inline function new(view:Dynamic) this = view;
+
+	private inline function get_attributes():RenderContextAttributes return this.attributes;
+	private inline function get_type():RenderContextType return this.type;
+	private inline function get_version():String
+	{
+		final host = Std.downcast(this, RenderContext);
+		return host == null ? this.version : host.version;
+	}
+
+	@:op(A.B) private inline function field(name:String):Dynamic return Reflect.getProperty(this, name);
 }

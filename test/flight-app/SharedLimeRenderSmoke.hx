@@ -40,9 +40,25 @@ class SharedLimeRenderSmoke
 			#end
 		});
 		final shared = lime.window;
-		final context = shared.context;
-		if (!Std.isOfType(context, RenderContext) || context != window.context || context.window != shared || context.attributes.type != context.type)
+		final context:RenderContext = window.context;
+		if (!Std.isOfType(context, RenderContext) || context != shared.context || context.window != shared || context.attributes.type != context.type)
 			throw "The facades did not share the Lime window's render context.";
+		final contextKind = switch (window.context.type)
+		{
+			case OPENGL, OPENGLES: "native GL";
+			case WEBGL: "browser GL";
+			case CAIRO: "Cairo";
+			case CUSTOM: "custom";
+			default: throw "Unexpected shared render context type.";
+		};
+		if (window.context.version != context.version || window.context.attributes != (cast context.attributes : flighthost.RenderContextAttributes))
+			throw "The shared window context did not expose the version and creation attributes.";
+		#if html5
+		if (contextKind != "browser GL") throw "The web window did not expose a WebGL context.";
+		#elseif openfl_flight_native_host
+		if (cairoRequested ? contextKind != "Cairo" : contextKind != "native GL" && contextKind != "custom")
+			throw "The desktop window did not expose its render context type.";
+		#end
 		if (shared.stage == null || shared.stage != window.stage) throw "Lime did not expose the borrowed Stage.";
 		if (shared.id < 0 || shared.parameters != parameters || shared.toString() != "[object Window]")
 			throw "The Lime window lost its identity or creation parameters.";
