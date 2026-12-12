@@ -12,27 +12,81 @@ index ecd122a..0f65ffd 100644
      }
  
 diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
-index 33267c6..ca83a1c 100644
 --- a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
 +++ b/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
-@@ -75,8 +75,14 @@ pub fn draw_gl_raster_shape(
-     let source = render_proxy.source.read().unwrap();
-     let commands = get_gl_shape_commands(&*source).unwrap_or(&[]);
-     let version = i64::from(get_node_local_content_revision(&*source));
+@@ -3,15 +3,16 @@
+ // flight-lint: allow-file(contract-vocabulary) D17 node renderers are backend-typed dispatch tables over thread-bound render-gl state
+
+ use flight_geometry::create_matrix;
+-use flight_node::{get_node_local_bounds_rectangle, get_node_local_content_revision};
++use flight_node::{get_node_local_bounds_rectangle, get_node_local_content_revision, get_node_world_matrix};
+ use flight_render::{
+     BatchFormat, NodeRenderer, RenderProxy2D, RenderRegistryTable, create_canvas_host_surface,
+     destroy_canvas_host_surface, emit_render_registry_miss,
+ };
+ use flight_render_gl::{GlRenderState, bind_gl_image_resource_texture};
+-use flight_shape::contract::SHAPE_KIND;
++use flight_shape::contract::{OpenFlShapeRasterCache, OpenFlShapeRasterLayout, SHAPE_KIND};
+ use flight_surface::SurfaceRef;
+ use flight_texture::TextureColorSpace;
++use glow::HasContext;
+
+ use crate::gl_color_adjustment_material_feature::get_gl_render_proxy_color_adjustment;
+ use crate::gl_quad_batch_common::{
+@@ -48,6 +49,21 @@
+     state: &mut GlRenderState,
+     render_proxy: &RenderProxy2D<GlRenderState>,
+ ) {
++    draw_gl_raster_shape_impl(state, render_proxy, false);
++}
++
++pub fn draw_gl_openfl_raster_shape(
++    state: &mut GlRenderState,
++    render_proxy: &RenderProxy2D<GlRenderState>,
++) {
++    draw_gl_raster_shape_impl(state, render_proxy, true);
++}
++
++fn draw_gl_raster_shape_impl(
++    state: &mut GlRenderState,
++    render_proxy: &RenderProxy2D<GlRenderState>,
++    openfl_padding: bool,
++) {
+     let Some(renderer_data) = &render_proxy.renderer_data else {
+         return;
+     };
+@@ -72,12 +88,24 @@
+     };
+
+     let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
+-    let source = render_proxy.source.read().unwrap();
+-    let commands = get_gl_shape_commands(&*source).unwrap_or(&[]);
+-    let version = i64::from(get_node_local_content_revision(&*source));
 -    let w = bounds.width.ceil();
 -    let h = bounds.height.ceil();
+-    if w <= 0.0 || h <= 0.0 {
++    let scale9_pixel_raster = flight_shape::contract::shape_uses_scale9_pixel_raster(&*render_proxy.source.read().unwrap());
 +    let pixel_ratio = state.render.pixel_ratio;
-+    let (x, y) = if flight_shape::contract::shape_uses_scale9_pixel_raster(&*source) {
++    let (default_x, default_y) = if scale9_pixel_raster {
 +        ((bounds.x * pixel_ratio).floor() / pixel_ratio, (bounds.y * pixel_ratio).floor() / pixel_ratio)
 +    } else {
 +        (bounds.x, bounds.y)
 +    };
-+    let w = (bounds.width + (bounds.x - x)).ceil();
-+    let h = (bounds.height + (bounds.y - y)).ceil();
-     if w <= 0.0 || h <= 0.0 {
++    let padded = openfl_padding && !scale9_pixel_raster;
++    let padded_layout = if padded {
++        let world = get_node_world_matrix(&render_proxy.source);
++        let limit = unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) }.max(0) as u32;
++        OpenFlShapeRasterLayout::new(&bounds, &world, &render_proxy.transform_2d, limit)
++    } else {
++        None
++    };
++    let default_width = (bounds.width + (bounds.x - default_x)).ceil();
++    let default_height = (bounds.height + (bounds.y - default_y)).ceil();
++    if !padded && (default_width <= 0.0 || default_height <= 0.0) {
          return;
      }
-@@ -85,7 +91,6 @@ pub fn draw_gl_raster_shape(
+
+@@ -85,15 +113,47 @@
      // pre-scaled to match. The quad below stays in local units and samples the whole texture, so a
      // denser raster is only sharper. The pixel ratio joins the invalidation check because a state
      // that changes it must re-rasterize at the new density.
@@ -40,29 +94,114 @@ index 33267c6..ca83a1c 100644
      let (Some(canvas_host), Some(image_host)) =
          (state.canvas_host.clone(), state.image_host.clone())
      else {
-@@ -154,10 +159,10 @@ pub fn draw_gl_raster_shape(
+         return;
+     };
++    let source = render_proxy.source.read().unwrap();
++    let commands = get_gl_shape_commands(&*source).unwrap_or(&[]);
++    let version = i64::from(get_node_local_content_revision(&*source));
+     let mut guard = renderer_data.write().unwrap();
+     let Some(shape_data) = get_gl_shape_data(&mut *guard) else {
+         return;
++    };
++    if padded && padded_layout.is_none() {
++        if let Some(image) = shape_data.image.take() {
++            delete_gl_premultiplied_image_texture(state, &image);
++        }
++        if let Some(surface) = shape_data.surface.take() {
++            destroy_canvas_host_surface(&mut state.gl_runtime.borrow_mut().canvas_host_surfaces, &surface);
++        }
++        shape_data.openfl_raster_cache = None;
++        shape_data.last_content_id = -1;
++        return;
++    }
++
++    let previous_cache = shape_data.openfl_raster_cache;
++    let cache = padded_layout.as_ref().map(|layout| OpenFlShapeRasterCache {
++        required: layout.required,
++        allocation: layout.allocation(previous_cache.map(|cache| cache.allocation)),
++    });
++    let (x, y, scale_x, scale_y, w, h) = if let (Some(layout), Some(cache)) = (padded_layout, cache) {
++        (layout.origin_x, layout.origin_y, layout.scale_x, layout.scale_y,
++         f64::from(cache.allocation[0]) / layout.scale_x, f64::from(cache.allocation[1]) / layout.scale_y)
++    } else {
++        (default_x, default_y, pixel_ratio, pixel_ratio, default_width, default_height)
++    };
++    let pixel_size = cache.map_or([(w * pixel_ratio).ceil(), (h * pixel_ratio).ceil()], |cache| cache.allocation.map(f64::from));
++    let previous_size = if shape_data.surface.is_some() {
++        previous_cache.map_or([(shape_data.last_w * shape_data.last_pixel_ratio).ceil(),
++                               (shape_data.last_h * shape_data.last_pixel_ratio).ceil()], |cache| cache.allocation.map(f64::from))
++    } else {
++        [0.0, 0.0]
+     };
+     let Some(mut surface) = acquire_gl_shape_raster_surface(
+         &mut state.gl_runtime.borrow_mut().canvas_host_surfaces,
+@@ -103,24 +163,11 @@
+     ) else {
+         return;
+     };
+-    if version != shape_data.last_content_id
+-        || w != f64::from(shape_data.last_w)
+-        || h != f64::from(shape_data.last_h)
+-        || pixel_ratio != f64::from(shape_data.last_pixel_ratio)
+-    {
+-        let pw = (w * pixel_ratio).ceil();
+-        let ph = (h * pixel_ratio).ceil();
+-        let old_pw = if shape_data.last_w > 0.0 {
+-            (shape_data.last_w * shape_data.last_pixel_ratio).ceil()
+-        } else {
+-            0.0
+-        };
+-        let old_ph = if shape_data.last_h > 0.0 {
+-            (shape_data.last_h * shape_data.last_pixel_ratio).ceil()
+-        } else {
+-            0.0
+-        };
+-        if pw != f64::from(old_pw) || ph != f64::from(old_ph) {
++    let default_size_changed = cache.is_none()
++        && (w != shape_data.last_w || h != shape_data.last_h || pixel_ratio != shape_data.last_pixel_ratio);
++    if version != shape_data.last_content_id || cache != previous_cache || default_size_changed || pixel_size != previous_size {
++        if pixel_size != previous_size {
++            let [pw, ph] = pixel_size;
+             if let Some(image) = &shape_data.image {
+                 delete_gl_premultiplied_image_texture(state, image);
+             }
+@@ -150,14 +197,14 @@
+         let context = surface.read().unwrap().context.clone();
+         let canvas = context.handle.clone();
+         canvas.set_transform(
+-            pixel_ratio,
++            scale_x,
              0.0,
              0.0,
-             pixel_ratio,
+-            pixel_ratio,
 -            -bounds.x * pixel_ratio,
 -            -bounds.y * pixel_ratio,
-+            -x * pixel_ratio,
-+            -y * pixel_ratio,
++            scale_y,
++            -x * scale_x,
++            -y * scale_y,
          );
 -        canvas.clear_rect(bounds.x, bounds.y, w, h);
 +        canvas.clear_rect(x, y, w, h);
          rasterizer(&context, commands, state);
          canvas.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
          // Re-reads the surface dimensions and bumps the resource version so the batch's
-@@ -177,8 +182,8 @@ pub fn draw_gl_raster_shape(
+@@ -165,6 +212,7 @@
+         if let Some(image) = &shape_data.image {
+             invalidate_gl_surface_image(state, image);
+         }
++        shape_data.openfl_raster_cache = cache;
+         shape_data.last_content_id = version;
+         shape_data.last_pixel_ratio = pixel_ratio;
+         shape_data.last_w = w;
+@@ -177,8 +225,8 @@
      ensure_gl_quad_batch_shader(state);
- 
+
      let t = &render_proxy.transform_2d;
 -    let tx = t.tx + t.a * bounds.x + t.c * bounds.y;
 -    let ty = t.ty + t.b * bounds.x + t.d * bounds.y;
 +    let tx = t.tx + t.a * x + t.c * y;
 +    let ty = t.ty + t.b * x + t.d * y;
- 
+
      let Some(image) = image else {
          return;
 diff --git a/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs b/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
@@ -81,19 +220,57 @@ index dff661a..2d2a906 100644
          }
          // Compact open outlines are the default. Explicitly enabling stroke-path tessellation adds
 diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
-index 026de67..b3e1104 100644
 --- a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
 +++ b/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
-@@ -53,7 +53,7 @@ pub fn draw_wgpu_raster_shape(
+@@ -6,16 +6,17 @@
+ //! draws as one textured quad. Mirrors scene2d-gl's raster shape renderer.
+
+ use flight_geometry::create_matrix;
+-use flight_node::{get_node_local_bounds_rectangle, get_node_local_content_revision};
++use flight_node::{get_node_local_bounds_rectangle, get_node_local_content_revision, get_node_world_matrix};
+ use flight_render::{
+     BatchFormat, NodeRenderer, RenderProxy2D, RenderRegistryTable, RenderState,
+     create_canvas_host_surface, destroy_canvas_host_surface, emit_render_registry_miss,
+ };
++use flight_render_wgpu::contract::get_wgpu_render_state_native_device;
+ use flight_render_wgpu::{
+     WgpuRenderState, bind_wgpu_image_resource_texture, get_wgpu_render_state_runtime,
+     get_wgpu_render_state_runtime_mut,
+ };
+-use flight_shape::contract::SHAPE_KIND;
++use flight_shape::contract::{OpenFlShapeRasterCache, OpenFlShapeRasterLayout, SHAPE_KIND};
+
+ use crate::scene2d_wgpu_runtime::{ensure_scene2d_wgpu_runtime, invalidate_wgpu_surface_image};
+ use crate::wgpu_mesh_shape_renderer::get_wgpu_shape_commands;
+@@ -49,11 +50,26 @@
+     state: &mut WgpuRenderState,
+     render_proxy: &RenderProxy2D<WgpuRenderState>,
+ ) {
++    draw_wgpu_raster_shape_impl(state, render_proxy, false);
++}
++
++pub fn draw_wgpu_openfl_raster_shape(
++    state: &mut WgpuRenderState,
++    render_proxy: &RenderProxy2D<WgpuRenderState>,
++) {
++    draw_wgpu_raster_shape_impl(state, render_proxy, true);
++}
++
++fn draw_wgpu_raster_shape_impl(
++    state: &mut WgpuRenderState,
++    render_proxy: &RenderProxy2D<WgpuRenderState>,
++    openfl_padding: bool,
++) {
+     if get_wgpu_render_state_runtime(state).render_pass.is_none() {
          return;
      }
- 
+
 -    let (commands, version) = {
 +    let (commands, version, scale9_pixel_raster) = {
          let source = render_proxy.source.read().unwrap();
          let Some(commands) = get_wgpu_shape_commands(&*source) else {
              return;
-@@ -61,6 +61,7 @@ pub fn draw_wgpu_raster_shape(
+@@ -61,6 +77,7 @@
          (
              commands.to_vec(),
              get_node_local_content_revision(&*source) as i64,
@@ -101,73 +278,272 @@ index 026de67..b3e1104 100644
          )
      };
      if commands.is_empty() || render_proxy.renderer_data.is_none() {
-@@ -87,13 +88,18 @@ pub fn draw_wgpu_raster_shape(
+@@ -81,23 +98,66 @@
          return;
      };
-     let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
--    let w = bounds.width.ceil();
--    let h = bounds.height.ceil();
+
++    let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
 +    let pixel_ratio = state.render_state().pixel_ratio;
-+    let (x, y) = if scale9_pixel_raster {
++    let (default_x, default_y) = if scale9_pixel_raster {
 +        ((bounds.x * pixel_ratio).floor() / pixel_ratio, (bounds.y * pixel_ratio).floor() / pixel_ratio)
 +    } else {
 +        (bounds.x, bounds.y)
 +    };
-+    let w = (bounds.width + (bounds.x - x)).ceil();
-+    let h = (bounds.height + (bounds.y - y)).ceil();
-     if w <= 0.0 || h <= 0.0 {
++    let padded = openfl_padding && !scale9_pixel_raster;
++    let padded_layout = if padded {
++        let world = get_node_world_matrix(&render_proxy.source);
++        let limit = get_wgpu_render_state_native_device(state).device.limits().max_texture_dimension_2d;
++        OpenFlShapeRasterLayout::new(&bounds, &world, &render_proxy.transform_2d, limit)
++    } else {
++        None
++    };
++    let default_width = (bounds.width + (bounds.x - default_x)).ceil();
++    let default_height = (bounds.height + (bounds.y - default_y)).ceil();
++    if !padded && (default_width <= 0.0 || default_height <= 0.0) {
++        return;
++    }
++
++    let (Some(canvas_host), Some(image_host)) =
++        (state.canvas_host.clone(), state.image_host.clone())
++    else {
++        return;
++    };
+     let renderer_data = render_proxy.renderer_data.clone().unwrap();
+     let mut guard = renderer_data.write().unwrap();
+     let Some(shape_data) = get_wgpu_shape_data(&mut *guard) else {
          return;
-     }
- 
+     };
+-    let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
+-    let w = bounds.width.ceil();
+-    let h = bounds.height.ceil();
+-    if w <= 0.0 || h <= 0.0 {
+-        return;
+-    }
+-
 -    let pixel_ratio = state.render_state().pixel_ratio;
-     let (Some(canvas_host), Some(image_host)) =
-         (state.canvas_host.clone(), state.image_host.clone())
-     else {
-@@ -147,10 +153,10 @@ pub fn draw_wgpu_raster_shape(
+-    let (Some(canvas_host), Some(image_host)) =
+-        (state.canvas_host.clone(), state.image_host.clone())
+-    else {
+-        return;
++    if padded && padded_layout.is_none() {
++        if let Some(image) = shape_data.image.take() {
++            destroy_wgpu_premultiplied_image_texture(state, &image);
++        }
++        if let Some(surface) = shape_data.surface.take() {
++            destroy_canvas_host_surface(&mut ensure_scene2d_wgpu_runtime(state).canvas_host_surfaces, &surface);
++        }
++        shape_data.openfl_raster_cache = None;
++        shape_data.last_content_id = -1;
++        return;
++    }
++
++    let previous_cache = shape_data.openfl_raster_cache;
++    let cache = padded_layout.as_ref().map(|layout| OpenFlShapeRasterCache {
++        required: layout.required,
++        allocation: layout.allocation(previous_cache.map(|cache| cache.allocation)),
++    });
++    let (x, y, scale_x, scale_y, w, h) = if let (Some(layout), Some(cache)) = (padded_layout, cache) {
++        (layout.origin_x, layout.origin_y, layout.scale_x, layout.scale_y,
++         f64::from(cache.allocation[0]) / layout.scale_x, f64::from(cache.allocation[1]) / layout.scale_y)
++    } else {
++        (default_x, default_y, pixel_ratio, pixel_ratio, default_width, default_height)
++    };
++    let pixel_size = cache.map_or([(w * pixel_ratio).ceil(), (h * pixel_ratio).ceil()], |cache| cache.allocation.map(f64::from));
++    let previous_size = if shape_data.surface.is_some() {
++        previous_cache.map_or([(shape_data.last_w * shape_data.last_pixel_ratio).ceil(),
++                               (shape_data.last_h * shape_data.last_pixel_ratio).ceil()], |cache| cache.allocation.map(f64::from))
++    } else {
++        [0.0, 0.0]
+     };
+     let Some(mut surface) = acquire_wgpu_shape_raster_surface(
+         &mut ensure_scene2d_wgpu_runtime(state).canvas_host_surfaces,
+@@ -107,24 +167,11 @@
+     ) else {
+         return;
+     };
+-    if version != shape_data.last_content_id
+-        || w != f64::from(shape_data.last_w)
+-        || h != f64::from(shape_data.last_h)
+-        || pixel_ratio != f64::from(shape_data.last_pixel_ratio)
+-    {
+-        let pw = (w * pixel_ratio).ceil();
+-        let ph = (h * pixel_ratio).ceil();
+-        let old_pw = if shape_data.last_w > 0.0 {
+-            (shape_data.last_w * shape_data.last_pixel_ratio).ceil()
+-        } else {
+-            0.0
+-        };
+-        let old_ph = if shape_data.last_h > 0.0 {
+-            (shape_data.last_h * shape_data.last_pixel_ratio).ceil()
+-        } else {
+-            0.0
+-        };
+-        if pw != f64::from(old_pw) || ph != f64::from(old_ph) {
++    let default_size_changed = cache.is_none()
++        && (w != shape_data.last_w || h != shape_data.last_h || pixel_ratio != shape_data.last_pixel_ratio);
++    if version != shape_data.last_content_id || cache != previous_cache || default_size_changed || pixel_size != previous_size {
++        if pixel_size != previous_size {
++            let [pw, ph] = pixel_size;
+             if let Some(image) = &shape_data.image {
+                 destroy_wgpu_premultiplied_image_texture(state, image);
+             }
+@@ -143,19 +190,20 @@
+         let context_handle = surface.read().unwrap().context.clone();
+         let context = context_handle.handle.clone();
+         context.set_transform(
+-            pixel_ratio,
++            scale_x,
              0.0,
              0.0,
-             pixel_ratio,
+-            pixel_ratio,
 -            -bounds.x * pixel_ratio,
 -            -bounds.y * pixel_ratio,
-+            -x * pixel_ratio,
-+            -y * pixel_ratio,
++            scale_y,
++            -x * scale_x,
++            -y * scale_y,
          );
 -        context.clear_rect(bounds.x, bounds.y, w, h);
 +        context.clear_rect(x, y, w, h);
          rasterizer(&context_handle, &commands, state);
          context.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
          if let Some(image) = &shape_data.image {
-@@ -165,8 +171,8 @@ pub fn draw_wgpu_raster_shape(
+             invalidate_wgpu_surface_image(state, image);
+         }
++        shape_data.openfl_raster_cache = cache;
+         shape_data.last_content_id = version;
+         shape_data.last_pixel_ratio = pixel_ratio;
+         shape_data.last_w = w;
+@@ -165,8 +213,8 @@
      ensure_wgpu_quad_batch_resources(state);
- 
+
      let t = &render_proxy.transform_2d;
 -    let tx = t.tx + t.a * bounds.x + t.c * bounds.y;
 -    let ty = t.ty + t.b * bounds.x + t.d * bounds.y;
 +    let tx = t.tx + t.a * x + t.c * y;
 +    let ty = t.ty + t.b * x + t.d * y;
- 
+
      let Some(image) = shape_data.image.clone() else {
          return;
 diff --git a/crates/flight-shape/src/shape.rs b/crates/flight-shape/src/shape.rs
-index e36f9ad..fa57957 100644
 --- a/crates/flight-shape/src/shape.rs
 +++ b/crates/flight-shape/src/shape.rs
-@@ -66,9 +66,15 @@ pub fn initialize_shape(out: &mut Shape) {
+@@ -6,7 +6,7 @@
+ use std::sync::Arc;
+
+ use flight_entity::{Ref, allocate_entity};
+-use flight_geometry::Rectangle;
++use flight_geometry::{Matrix, Rectangle, inverse_matrix, multiply_matrix};
+ use flight_node::contract::{Node, NodeRef, invalidate_content};
+ use flight_scene2d::contract::{
+     Node2DRuntime, Node2DRuntimeMethods, create_node2d, create_node2d_runtime,
+@@ -66,7 +66,107 @@
  // flight-lint: allow(conform-params) D23 B: TS data param removed; Rust out-parameter IS the data
  pub fn initialize_shape_data(out: &mut ShapeData) {
      out.commands = Vec::new();
 +    out.scale9_pixel_raster = false;
      out.bounds_state = new_shape_bounds_state();
- }
- 
++}
++
 +/// Reports whether this shape is a render copy of OpenFL scale9 graphics.
 +pub fn shape_uses_scale9_pixel_raster(source: &dyn Node) -> bool {
 +    source.as_any().downcast_ref::<Shape>().is_some_and(|shape| shape.data.scale9_pixel_raster)
 +}
 +
++/// The dimensions used to validate and allocate an existing vector surface.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct OpenFlShapeRasterCache {
++    pub required: [u32; 2],
++    pub allocation: [u32; 2],
++}
++
++/// The sampled area and backing size for a padded OpenFL vector raster.
++pub struct OpenFlShapeRasterLayout {
++    pub origin_x: f64,
++    pub origin_y: f64,
++    pub scale_x: f64,
++    pub scale_y: f64,
++    pub required: [u32; 2],
++    texture_limit: u32,
++}
++
++impl OpenFlShapeRasterLayout {
++    pub fn new(bounds: &Rectangle, world: &Matrix, target: &Matrix, texture_limit: u32) -> Option<Self> {
++        let mut inverse = world.clone();
++        if !inverse_matrix(&mut inverse, world) {
++            return None;
++        }
++        let mut display = target.clone();
++        multiply_matrix(&mut display, target, &inverse);
++
++        // OpenFL measures the world and display axes independently.
++        let axis_scale = |a: f64, b: f64| if b == 0.0 { a.abs() } else { (a * a + b * b).sqrt() };
++        let width = (bounds.width * axis_scale(world.a, world.b) * axis_scale(display.a, display.b)).abs();
++        let height = (bounds.height * axis_scale(world.d, world.c) * axis_scale(display.d, display.c)).abs();
++        if !width.is_finite() || !height.is_finite() || width < 1.0 || height < 1.0 || texture_limit == 0 {
++            return None;
++        }
++        let limit = f64::from(texture_limit);
++        let scale_x = width.min(limit) / bounds.width;
++        let scale_y = height.min(limit) / bounds.height;
++
++        // Align the displayed origin to a device pixel and replay the fractional offset in the surface.
++        let screen_x = target.a * bounds.x + target.c * bounds.y + target.tx;
++        let screen_y = target.b * bounds.x + target.d * bounds.y + target.ty;
++        let snap_dx = (screen_x + 0.5).floor() - screen_x;
++        let snap_dy = (screen_y + 0.5).floor() - screen_y;
++        let mut inverse_target = target.clone();
++        if !inverse_matrix(&mut inverse_target, target) {
++            return None;
++        }
++        let origin_x = bounds.x + inverse_target.a * snap_dx + inverse_target.c * snap_dy;
++        let origin_y = bounds.y + inverse_target.b * snap_dx + inverse_target.d * snap_dy;
++
++        Some(Self {
++            origin_x,
++            origin_y,
++            scale_x,
++            scale_y,
++            required: [(width + 1.0).ceil().min(limit) as u32, (height + 1.0).ceil().min(limit) as u32],
++            texture_limit,
++        })
++    }
++
++    pub fn allocation(&self, previous: Option<[u32; 2]>) -> [u32; 2] {
++        let Some(previous) = previous else { return self.required };
++        if previous[0] >= self.required[0] && previous[1] >= self.required[1] {
++            return previous;
++        }
++        self.required.map(|size| size.saturating_add(size / 4).min(self.texture_limit))
++    }
++}
++
++#[cfg(test)]
++mod openfl_raster_layout_tests {
++    use flight_geometry::{create_matrix, create_rectangle};
++
++    use super::OpenFlShapeRasterLayout;
++
++    #[test]
++    fn fractional_raster_snaps_and_grows_like_openfl() {
++        let bounds = create_rectangle(2.25, 3.375, 13.25, 10.5);
++        let world = create_matrix(1.5, 0.0, 0.0, 1.25, 8.25, 5.5);
++        let initial = OpenFlShapeRasterLayout::new(&bounds, &world, &world, 16384).unwrap();
++        assert_eq!(initial.required, [21, 15]);
++        assert_eq!(initial.allocation(None), [21, 15]);
++        assert!(((bounds.x - initial.origin_x) * initial.scale_x + 0.375).abs() < 1e-12);
++        assert!(((bounds.y - initial.origin_y) * initial.scale_y + 0.28125).abs() < 1e-12);
++
++        let resized = create_matrix(2.01, 0.0, 0.0, 1.25, 8.65, 5.5);
++        let grown = OpenFlShapeRasterLayout::new(&bounds, &resized, &resized, 16384).unwrap();
++        assert_eq!(grown.required, [28, 15]);
++        assert_eq!(grown.allocation(Some(initial.required)), [35, 18]);
++
++        let tiny = create_matrix(0.05, 0.0, 0.0, 1.25, 8.25, 5.5);
++        assert!(OpenFlShapeRasterLayout::new(&bounds, &tiny, &tiny, 16384).is_none());
++    }
+ }
+
  /// Clears the retained command stream (TS `clearShapeCommands`).
- pub fn clear_shape_commands<T: ShapeNode + 'static>(shape: &Ref<T>) {
-     {
 diff --git a/crates/flight-shape/src/types.rs b/crates/flight-shape/src/types.rs
 index afc111c..c2c173b 100644
 --- a/crates/flight-shape/src/types.rs
@@ -189,3 +565,25 @@ index afc111c..c2c173b 100644
              bounds_state: new_shape_bounds_state(),
              commands: Vec::new(),
          };
+diff --git a/crates/flight-scene2d-gl/src/types.rs b/crates/flight-scene2d-gl/src/types.rs
+--- a/crates/flight-scene2d-gl/src/types.rs
++++ b/crates/flight-scene2d-gl/src/types.rs
+@@ -20,6 +20,7 @@
+ #[derive(Default)]
+ // flight-lint: allow(f64) logical and allocated surface sizes, scales and the pixel ratio are f64 CPU cache values (Task Q)
+ pub struct GlShapeRendererData {
++    pub openfl_raster_cache: Option<flight_shape::contract::OpenFlShapeRasterCache>,
+     pub(crate) renderer_data: RendererDataFields,
+     pub image: Option<Ref<ImageResource>>,
+     pub last_content_id: i64,
+diff --git a/crates/flight-scene2d-wgpu/src/types.rs b/crates/flight-scene2d-wgpu/src/types.rs
+--- a/crates/flight-scene2d-wgpu/src/types.rs
++++ b/crates/flight-scene2d-wgpu/src/types.rs
+@@ -65,6 +65,7 @@
+ #[derive(Default)]
+ // flight-lint: allow(f64) logical and allocated surface sizes, scales and the pixel ratio are f64 CPU cache values (Task Q)
+ pub struct WgpuShapeRendererData {
++    pub openfl_raster_cache: Option<flight_shape::contract::OpenFlShapeRasterCache>,
+     pub(crate) renderer_data: RendererDataFields,
+     pub image: Option<Ref<ImageResource>>,
+     pub last_content_id: i64,

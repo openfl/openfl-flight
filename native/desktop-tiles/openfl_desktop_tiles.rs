@@ -16,7 +16,7 @@ use flight_sdk::render_wgpu::{
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{
-    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_raster_shape,
+    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_openfl_raster_shape,
     draw_wgpu_shape, draw_wgpu_shape_meshes, draw_wgpu_sprite,
     get_wgpu_shape_data,
 };
@@ -373,7 +373,7 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         if draw_wgpu_mesh_shape(state, proxy) {
             record_graphics_draw(proxy);
         } else {
-            draw_wgpu_raster_shape(state, proxy);
+            draw_wgpu_openfl_raster_shape(state, proxy);
         }
         return;
     };
@@ -574,7 +574,7 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
         if draw_gl_mesh_shape(state, proxy) {
             record_graphics_draw(proxy);
         } else {
-            draw_gl_raster_shape(state, proxy);
+            draw_gl_openfl_raster_shape(state, proxy);
         }
         return;
     };
