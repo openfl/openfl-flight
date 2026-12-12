@@ -98,15 +98,43 @@ class BitmapStorage
 		var width = Std.int(region.width);
 		var height = Std.int(region.height);
 		#if (flight >= "0.6.0" && (hl || cpp))
-		// Native BitmapRegion owns a copy. Write to the shared bitmap so every
-		// retained texture source still sees its pixels and version change.
-		for (row in y...y + height)
-			for (column in x...x + width)
-				write(bitmap, column, row, rgba);
+		final bounds = flight.Bitmap.createBitmapRegion(bitmap, x, y, width, height);
+		flight.Bitmap.fillBitmapRectangle(bounds, rgba);
+		flight.Bitmap.freeBitmapRegion(bounds);
 		#else
 		BitmapApi.fillBitmapRectangle(BitmapApi.createBitmapRegion(bitmap, x, y, width, height), rgba);
 		#end
 	}
+
+	#if (flight >= "0.6.0" && (hl || cpp))
+	public static function readRegion(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int):haxe.io.Bytes
+	{
+		final pixels = haxe.io.Bytes.alloc(width * height * 4);
+		final bounds = flight.Bitmap.createBitmapRegion(bitmap, x, y, width, height);
+		final data = pixels.getData();
+		#if hl
+		flight.Bitmap.extractBitmapPixels(data.bytes, pixels.length, bounds);
+		#else
+		final pointer:cpp.Star<cpp.Void> = cast cpp.Pointer.arrayElem(data, 0).ptr;
+		flight._cpp._fn.Bitmap.extractBitmapPixels(pointer, pixels.length, bounds);
+		#end
+		flight.Bitmap.freeBitmapRegion(bounds);
+		return pixels;
+	}
+
+	public static function writeRegion(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int, pixels:haxe.io.Bytes):Void
+	{
+		final bounds = flight.Bitmap.createBitmapRegion(bitmap, x, y, width, height);
+		final data = pixels.getData();
+		#if hl
+		flight.Bitmap.writeBitmapPixels(bounds, data.bytes, pixels.length);
+		#else
+		final pointer:cpp.Star<cpp.Void> = cast cpp.Pointer.arrayElem(data, 0).ptr;
+		flight._cpp._fn.Bitmap.writeBitmapPixels(bounds, pointer, pixels.length);
+		#end
+		flight.Bitmap.freeBitmapRegion(bounds);
+	}
+	#end
 
 	public static inline function floodFill(bitmap:BitmapHandle, x:Int, y:Int, rgba:Int):Void
 	{

@@ -686,9 +686,7 @@ class BitmapData implements IBitmapDrawable
 		var source = FlightBitmap.createBitmapRegion(sourceBitmap);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap);
 		FlightBitmap.copyBitmapPixels(destination, source, composite);
-	for (row in 0...regionHeight)
-		for (column in 0...regionWidth)
-			setPixel32(destinationX + column, destinationY + row, __flightToArgb(BitmapStorage.read(destinationBitmap, column, row), false));
+		__writeStraightRegion(destinationBitmap, destinationX, destinationY, regionWidth, regionHeight, 0, 0);
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);
 	}
@@ -1604,6 +1602,22 @@ class BitmapData implements IBitmapDrawable
 		width = width ?? value.width;
 		height = height ?? value.height;
 		var result = BitmapStorage.create(width, height, 0);
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (!value.readable || value.__bitmap == null || width <= 0 || height <= 0) return result;
+		final pixels = BitmapStorage.readRegion(value.__bitmap, left, top, width, height);
+		for (index in 0...width * height)
+		{
+			final offset = index * 4;
+			final alpha = pixels.get(offset + 3);
+			if (alpha > 0 && alpha < 0xFF)
+			{
+				pixels.set(offset, __unpremultiplyComponent(pixels.get(offset), alpha));
+				pixels.set(offset + 1, __unpremultiplyComponent(pixels.get(offset + 1), alpha));
+				pixels.set(offset + 2, __unpremultiplyComponent(pixels.get(offset + 2), alpha));
+			}
+		}
+		BitmapStorage.writeRegion(result, 0, 0, width, height, pixels);
+		#else
 		for (y in 0...height)
 		{
 			for (x in 0...width)
@@ -1611,21 +1625,42 @@ class BitmapData implements IBitmapDrawable
 				BitmapStorage.write(result, x, y, __argbToFlight(value.getPixel32(left + x, top + y), false));
 			}
 		}
+		#end
 		return result;
 	}
 
-	@:noCompletion private function __writeStraightRegion(bitmap:FlightBitmapHandle, x:Int, y:Int, width:Int, height:Int):Void
+	@:noCompletion private function __writeStraightRegion(bitmap:FlightBitmapHandle, x:Int, y:Int, width:Int, height:Int, ?sourceX:Int, ?sourceY:Int):Void
 	{
-		for (offsetY in 0...height)
+		if (!readable || __bitmap == null) return;
+		final left = x < 0 ? 0 : x;
+		final top = y < 0 ? 0 : y;
+		final columns = Std.int(Math.min(this.width, x + width)) - left;
+		final rows = Std.int(Math.min(this.height, y + height)) - top;
+		if (columns <= 0 || rows <= 0) return;
+		final sourceLeft = (sourceX ?? x) + left - x;
+		final sourceTop = (sourceY ?? y) + top - y;
+		#if (flight >= "0.6.0" && (hl || cpp))
+		final pixels = BitmapStorage.readRegion(bitmap, sourceLeft, sourceTop, columns, rows);
+		for (index in 0...columns * rows)
 		{
-			for (offsetX in 0...width)
+			final offset = index * 4;
+			if (!transparent) pixels.set(offset + 3, 0xFF);
+			else
 			{
-				var bitmapX = x + offsetX;
-				var bitmapY = y + offsetY;
-				if (bitmapX < 0 || bitmapY < 0 || bitmapX >= this.width || bitmapY >= this.height) continue;
-			setPixel32(bitmapX, bitmapY, __flightToArgb(Std.int(BitmapStorage.read(bitmap, bitmapX, bitmapY)), false));
+				final alpha = pixels.get(offset + 3);
+				if (alpha == 0xFF) continue;
+				final scale = PixelAlpha.multiplier16(alpha);
+				pixels.set(offset, (pixels.get(offset) * scale) >> 16);
+				pixels.set(offset + 1, (pixels.get(offset + 1) * scale) >> 16);
+				pixels.set(offset + 2, (pixels.get(offset + 2) * scale) >> 16);
 			}
 		}
+		BitmapStorage.writeRegion(__bitmap, left, top, columns, rows, pixels);
+		#else
+		for (row in 0...rows)
+			for (column in 0...columns)
+				setPixel32(left + column, top + row, __flightToArgb(BitmapStorage.read(bitmap, sourceLeft + column, sourceTop + row), false));
+		#end
 	}
 
 	@:noCompletion private function __replaceBitmap(bitmap:FlightBitmapHandle):Void
