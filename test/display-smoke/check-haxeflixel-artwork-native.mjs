@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterInput, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
+import { afterInput, artworkChange, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
 
 const [profileFile, frameFile, command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('Supply a demo profile, a frame PNG path, and the native app command.');
@@ -37,6 +37,17 @@ try {
     const result = tool('import', ['-window', window, 'png:-']);
     return result.status === 0 ? result.stdout : null;
   }
+  async function waitForPress(hover, crop) {
+    const deadline = performance.now() + 5000;
+    let pressed;
+    do {
+      pressed = readFrame();
+      if (pressed && artworkChange(hover, pressed, { crop }) >= 0.03) return;
+      await delay(70);
+    } while (performance.now() < deadline);
+    if (pressed) writeFileSync(frameFile.replace(/\.png$/, '-pressed.png'), pressed);
+    throw new Error('The demo button did not show a pressed state');
+  }
   const gamepadTrigger = profile.gamepad && env.OPENFL_GAMEPAD_ARTWORK_TRIGGER;
   const hasInput = gamepadTrigger || profile.actions?.length;
   if (hasInput) {
@@ -61,9 +72,15 @@ try {
       }
       const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];
+      const hover = action.pressedCrop ? readFrame() : null;
+      if (action.pressedCrop && !hover) throw new Error('Could not capture the native demo button');
       if (tool('xdotool', args).status !== 0) throw new Error('Could not send native demo input');
-      await delay(action.holdMs ?? 80);
-      if (tool('xdotool', finish).status !== 0) throw new Error('Could not release native demo input');
+      try {
+        if (hover) await waitForPress(hover, action.pressedCrop);
+        else await delay(action.holdMs ?? 80);
+      } finally {
+        if (tool('xdotool', finish).status !== 0) throw new Error('Could not release native demo input');
+      }
       await delay(action.afterMs ?? 100);
     }
   }

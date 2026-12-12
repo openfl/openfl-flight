@@ -121,10 +121,12 @@ export function connectedGamepad(profile) {
   return { ...afterInput(profile), requiredColors: profile.connectedRequiredColors };
 }
 
+export function artworkChange(reference, candidate, profile) {
+  return changedPixels(cropPixels(reference, profile), cropPixels(candidate, profile), profile.channelTolerance ?? 12);
+}
+
 export function compareArtwork(referenceFile, candidateFile, profile) {
-  const reference = cropPixels(readFileSync(referenceFile), profile);
-  const candidate = cropPixels(readFileSync(candidateFile), profile);
-  const changed = changedPixels(reference, candidate, profile.channelTolerance ?? 12);
+  const changed = artworkChange(readFileSync(referenceFile), readFileSync(candidateFile), profile);
   const limit = profile.maxDifference ?? 0.02;
   return {
     result: changed <= limit ? 'PASS' : 'artwork mismatch',
