@@ -16,3 +16,10 @@ bool HL_NAME(openfl_desktop_text_canvas_rasterize)(vbyte *node, vbyte *host, vby
         length, width, height, pixel_ratio);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_text_canvas_rasterize, _BYTES _BYTES _BYTES _I32 _I32 _I32 _F64);
+
+bool HL_NAME(openfl_desktop_text_canvas_rasterize_monochrome)(vbyte *node, vbyte *host, vbyte *pixels,
+    int length, int width, int height, double pixel_ratio) {
+    return openfl_desktop_text_canvas_rasterize_monochrome((const FlightNode *)node, (FlightTextHost *)host, pixels,
+        length, width, height, pixel_ratio);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_text_canvas_rasterize_monochrome, _BYTES _BYTES _BYTES _I32 _I32 _I32 _F64);

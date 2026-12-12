@@ -60,8 +60,12 @@ class FlightDesktopText
 		if (!DesktopTextCanvasAbi.installWgpu(state, Font.__getTextHost())) throw new haxe.Exception("Could not install the Winit text canvas.");
 	}
 	#if openfl_flight_desktop_text_raster
-	public static function rasterize(node:FlightNode, pixels:Bytes, width:Int, height:Int, pixelRatio:Float):Bool
+	public static function rasterize(node:FlightNode, pixels:Bytes, width:Int, height:Int, pixelRatio:Float, monochrome:Bool):Bool
 	{
+		#if openfl_flight_desktop_text_raster_monochrome
+		if (monochrome)
+			return DesktopTextCanvasAbi.rasterizeMonochrome(node, Font.__getTextHost(), pointer(pixels), pixels.length, width, height, pixelRatio);
+		#end
 		return DesktopTextCanvasAbi.rasterize(node, Font.__getTextHost(), pointer(pixels), pixels.length, width, height, pixelRatio);
 	}
 	#end
@@ -242,6 +246,10 @@ private extern class DesktopTextCanvasAbi
 	#if openfl_flight_desktop_text_raster
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_rasterize") #else @:native("openfl_desktop_text_canvas_rasterize") #end
 	static function rasterize(node:FlightNode, host:TextHost, pixels:BytePointer, length:Int, width:Int, height:Int, pixelRatio:Float):Bool;
+	#if openfl_flight_desktop_text_raster_monochrome
+	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_rasterize_monochrome") #else @:native("openfl_desktop_text_canvas_rasterize_monochrome") #end
+	static function rasterizeMonochrome(node:FlightNode, host:TextHost, pixels:BytePointer, length:Int, width:Int, height:Int, pixelRatio:Float):Bool;
+	#end
 	#end
 }
 #end

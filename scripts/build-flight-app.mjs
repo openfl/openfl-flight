@@ -96,8 +96,11 @@ try {
     const textCanvasHeader = path.join(flight, 'native/include/openfl_desktop_text_canvas.h');
     if (existsSync(textCanvasHeader)) {
       args.push('-D', 'openfl_flight_desktop_text_canvas');
-      if (readFileSync(textCanvasHeader, 'utf8').includes('openfl_desktop_text_canvas_rasterize('))
+      const textCanvasApi = readFileSync(textCanvasHeader, 'utf8');
+      if (textCanvasApi.includes('openfl_desktop_text_canvas_rasterize('))
         args.push('-D', 'openfl_flight_desktop_text_raster');
+      if (textCanvasApi.includes('openfl_desktop_text_canvas_rasterize_monochrome('))
+        args.push('-D', 'openfl_flight_desktop_text_raster_monochrome');
     }
     const windowHeader = path.join(flight, 'native/include/openfl_desktop_window.h');
     if (existsSync(windowHeader)) {

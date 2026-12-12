@@ -109,8 +109,12 @@ class ExtraParamsMacro
 				Compiler.define("openfl_flight_desktop_joystick");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_rasterize(") != -1)
 				Compiler.define("openfl_flight_desktop_graphics_raster");
-			if (feature == "text_canvas" && sys.io.File.getContent(header).indexOf("openfl_desktop_text_canvas_rasterize(") != -1)
-				Compiler.define("openfl_flight_desktop_text_raster");
+			if (feature == "text_canvas")
+			{
+				final abi = sys.io.File.getContent(header);
+				if (abi.indexOf("openfl_desktop_text_canvas_rasterize(") != -1) Compiler.define("openfl_flight_desktop_text_raster");
+				if (abi.indexOf("openfl_desktop_text_canvas_rasterize_monochrome(") != -1) Compiler.define("openfl_flight_desktop_text_raster_monochrome");
+			}
 			if (feature == "window" && sys.io.File.getContent(header).indexOf("openfl_desktop_window_text_input_rect(") != -1)
 				Compiler.define("openfl_flight_desktop_text_input_rect");
 			if (feature == "scene")

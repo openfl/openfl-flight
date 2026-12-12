@@ -11,6 +11,8 @@ bool openfl_desktop_text_canvas_install_gl(const void *state, FlightTextHost *ho
 bool openfl_desktop_text_canvas_install_wgpu(void *state, FlightTextHost *host);
 bool openfl_desktop_text_canvas_rasterize(const FlightNode *node, FlightTextHost *host, uint8_t *pixels,
     int32_t length, int32_t width, int32_t height, double pixel_ratio);
+bool openfl_desktop_text_canvas_rasterize_monochrome(const FlightNode *node, FlightTextHost *host, uint8_t *pixels,
+    int32_t length, int32_t width, int32_t height, double pixel_ratio);
 
 #ifdef __cplusplus
 }

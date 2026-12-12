@@ -750,7 +750,8 @@ class FlightCairoBitmapDraw
 		final rasterWidth = Std.int(Math.max(1, Math.min(4096, Math.ceil(width * ratio))));
 		final rasterHeight = Std.int(Math.max(1, Math.min(4096, Math.ceil(height * ratio))));
 		final pixels = Bytes.alloc(rasterWidth * rasterHeight * 4);
-		if (!FlightDesktopText.rasterize(text.__flightText, pixels, rasterWidth, rasterHeight, ratio))
+		final monochrome = text.antiAliasType == ADVANCED && text.sharpness == 400;
+		if (!FlightDesktopText.rasterize(text.__flightText, pixels, rasterWidth, rasterHeight, ratio, monochrome))
 			throw new haxe.Exception("Flight could not rasterize the TextField into a Cairo image.");
 		final placement = new Matrix(1 / ratio, 0, 0, 1 / ratio, text.__offsetX, text.__offsetY);
 		placement.concat(matrix);

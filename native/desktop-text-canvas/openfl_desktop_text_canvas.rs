@@ -24,12 +24,14 @@ struct CanvasStyle {
     font: TextFormat,
     align: String,
     baseline: String,
+    monochrome_scale: Option<f32>,
 }
 
 impl Default for CanvasStyle {
     fn default() -> Self {
         Self {
             transform: Transform::identity(), clip: None, fill: Color::BLACK, stroke: Color::BLACK,
+            monochrome_scale: None,
             alpha: 1.0, line_width: 1.0, line_cap: tiny_skia::LineCap::Butt,
             line_join: tiny_skia::LineJoin::Miter, miter_limit: 10.0, font: TextFormat::default(), align: "start".into(), baseline: "alphabetic".into(),
         }
@@ -356,10 +358,18 @@ impl Canvas2DContext for TextCanvas {
         };
         let mut pen_x = x as f32 - shift_x;
         let mut pen_y = y as f32 + shift_y;
-        let paint = paint(style.fill, style.alpha);
+        let mut paint = paint(style.fill, style.alpha);
+        paint.anti_alias = style.monochrome_scale.is_none();
         for glyph in run.glyphs.iter().take(run.glyph_count) {
             if let Some(path) = glyph_path(&outlines, glyph.glyph_id) {
-                let transform = style.transform.pre_translate(pen_x + glyph.x_offset, pen_y + glyph.y_offset).pre_scale(scale, scale);
+                let mut x = pen_x + glyph.x_offset;
+                let mut y = pen_y + glyph.y_offset;
+                if let Some(ratio) = style.monochrome_scale {
+                    // Match Cairo's whole-pixel glyph placement at the device pixel center.
+                    x = ((x * ratio + 0.5).floor() + 0.5) / ratio;
+                    y = ((y * ratio + 0.5).floor() + 0.5) / ratio;
+                }
+                let transform = style.transform.pre_translate(x, y).pre_scale(scale, scale);
                 pixmap.fill_path(&path, &paint, FillRule::Winding, transform, style.clip.as_ref());
             }
             pen_x += glyph.x_advance;
@@ -528,6 +538,21 @@ pub unsafe extern "C" fn openfl_desktop_text_canvas_rasterize(
     node: *const crate::FlightNode, host: *mut crate::FfiTextHostHandle, pixels: *mut u8,
     length: i32, width: i32, height: i32, pixel_ratio: f64,
 ) -> bool {
+    unsafe { rasterize_text(node, host, pixels, length, width, height, pixel_ratio, false) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_text_canvas_rasterize_monochrome(
+    node: *const crate::FlightNode, host: *mut crate::FfiTextHostHandle, pixels: *mut u8,
+    length: i32, width: i32, height: i32, pixel_ratio: f64,
+) -> bool {
+    unsafe { rasterize_text(node, host, pixels, length, width, height, pixel_ratio, true) }
+}
+
+unsafe fn rasterize_text(
+    node: *const crate::FlightNode, host: *mut crate::FfiTextHostHandle, pixels: *mut u8,
+    length: i32, width: i32, height: i32, pixel_ratio: f64, monochrome: bool,
+) -> bool {
     if width <= 0 || height <= 0 || pixels.is_null() || !pixel_ratio.is_finite() || pixel_ratio <= 0.0
         || width.checked_mul(height).and_then(|area| area.checked_mul(4)) != Some(length) {
         return false;
@@ -550,6 +575,9 @@ pub unsafe extern "C" fn openfl_desktop_text_canvas_rasterize(
     let layout = result.read().unwrap();
     let (field_width, field_height) = (data.width, data.height);
     canvas.set_transform(pixel_ratio, 0.0, 0.0, pixel_ratio, 0.0, 0.0);
+    if monochrome {
+        canvas.state.lock().unwrap().style.monochrome_scale = Some(pixel_ratio as f32);
+    }
     if data.background {
         canvas.set_fill_style(&compute_rgba_css_string(data.background_color));
         canvas.fill_rect(0.0, 0.0, field_width, field_height);
