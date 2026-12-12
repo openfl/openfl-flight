@@ -166,7 +166,23 @@ impl DesktopWindowGeometry {
         if self.winit {
             let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
             let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-            return host.set_system_cursor(style);
+            let cursor = match style {
+                -1 => "none",
+                0 => "default",
+                1 => "text",
+                2 => "wait",
+                3 => "crosshair",
+                4 => "progress",
+                5 => "nwse-resize",
+                6 => "nesw-resize",
+                7 => "ew-resize",
+                8 => "ns-resize",
+                9 => "move",
+                11 => "pointer",
+                _ => return false,
+            };
+            flight_host_winit::get_winit_host_cursor_backend(&host).set_cursor(Some(cursor));
+            return true;
         }
         if style == -1 {
             return unsafe { SDL_HideCursor() };

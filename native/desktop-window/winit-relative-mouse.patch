@@ -84,25 +84,6 @@
      /// Observes platform window notifications on this host.
      pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
          let (listener, release) = active_listener(callback);
-@@ -1297,6 +1338,7 @@
-         // The adapter uses SDL_SystemCursor codes on both hosts.
-         let icon = match style {
-             -1 => {
-+                self.application.state.cursor_visible.store(false, Ordering::Release);
-                 window.set_cursor_visible(false);
-                 return true;
-             }
-@@ -1314,7 +1356,9 @@
-             _ => return false,
-         };
-         window.set_cursor(icon);
--        window.set_cursor_visible(true);
-+        let state = &self.application.state;
-+        state.cursor_visible.store(true, Ordering::Release);
-+        window.set_cursor_visible(!state.relative_mouse_active.load(Ordering::Acquire));
-         return true;
-     }
- }
 @@ -1480,11 +1524,28 @@
 
      // Release the event-loop borrow before invoking any application callbacks.
@@ -133,6 +114,17 @@
              QueuedEvent::Lifecycle(state) => {
                  let provider = &host.application.state;
                  match state {
+@@ -1610,7 +1668,9 @@ impl CursorBackend for WinitCursorBackend {
+             return;
+         };
+         let translated = translate_winit_cursor(cursor);
+-        window.set_cursor_visible(translated.is_some());
++        let visible = translated.is_some();
++        state.cursor_visible.store(visible, Ordering::Release);
++        window.set_cursor_visible(visible && !state.relative_mouse_active.load(Ordering::Acquire));
+         if let Some(icon) = translated {
+             window.set_cursor(icon);
+         }
 @@ -1683,7 +1744,139 @@
      }
  }
