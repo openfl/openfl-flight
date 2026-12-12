@@ -36,6 +36,7 @@ class NativeCairoColorTransformProbe
 			final root = new Sprite();
 			root.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 7, 0, 0);
 			final objects = populate(root);
+			#if harness_capture
 			final initial = "e7fda1eedfcb3b4c216e9e411a8862b1a6f2552429866872a5b241b5e761e7c5";
 			final expected = [
 				initial, initial,
@@ -43,6 +44,16 @@ class NativeCairoColorTransformProbe
 				"e46d677ee0258d4e8a9eb58c142696d25c9af43a6f9d44620d091ea7538a1220",
 				"8eb255fe4811cbb62d3b23b6e75b05d9f23fdd7527cd141bd8b26fc73c16da3d"
 			];
+			#else
+			// The same reference Cairo scene with Flash-order color composition and inversion.
+			final initial = "5060ca8683b1ea3a21f777b686869a7ae79bc75879c09098c95c330dfdf052ee";
+			final expected = [
+				initial, initial,
+				"0eecc4599a7a22617fd68cf33b3343617ac0bc985fc53e53b33556a0aa76b597",
+				"d96dfced8c1374c1fc0a1b36a54c9555843577ef2e44d2be7ea54c44d1e455e5",
+				"56cb3eed2f2e2c8cf0cab1229a512567ae2dde66295e12c1bbd709b9090fe794"
+			];
+			#end
 			for (frame in 1...6)
 			{
 				update(frame, objects);

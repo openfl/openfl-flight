@@ -569,10 +569,15 @@ class FlightCairoBitmapDraw
 		var object = source;
 		while (object != null)
 		{
-			color = combineColor(object, color);
+			if (hasColorTransform(object))
+			{
+				final local = object.__objectTransform.__colorTransform;
+				if (color == null) color = local.__clone();
+				else color.__combine(local);
+			}
 			object = object.__renderParent ?? object.parent;
 		}
-		return color;
+		return color != null && color.__isDefault(true) ? null : color;
 	}
 
 	private static inline function childColor(child:DisplayObject, parent:DisplayObject, inherited:ColorTransform):ColorTransform

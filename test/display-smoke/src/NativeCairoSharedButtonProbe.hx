@@ -6,6 +6,7 @@ import openfl.display.SimpleButton;
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.events.RenderEvent;
+import openfl.geom.ColorTransform;
 
 class NativeCairoSharedButtonProbe
 {
@@ -22,6 +23,9 @@ class NativeCairoSharedButtonProbe
 			#end
 		});
 		if (window.context.type != "cairo") throw "A Cairo window is required.";
+		#if !harness_capture
+		checkSharedAncestorColor();
+		#end
 		window.stage.color = 0x243648;
 		final root = new Sprite();
 		final shared = new Shape();
@@ -92,6 +96,56 @@ class NativeCairoSharedButtonProbe
 		});
 		app.exec();
 	}
+
+	#if !harness_capture
+	private static function checkSharedAncestorColor():Void
+	{
+		function state():Shape
+		{
+			final shape = new Shape();
+			shape.graphics.beginFill(0xA05028, 0.5);
+			shape.graphics.drawRect(0, 0, 10, 10);
+			shape.graphics.endFill();
+			return shape;
+		}
+		final root = new Sprite();
+		final shared = state();
+		final first = new SimpleButton(shared);
+		first.x = first.y = 4;
+		root.addChild(first);
+		final parent = new Sprite();
+		parent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 8);
+		root.addChild(parent);
+		final second = new SimpleButton(shared);
+		second.x = 28;
+		second.y = 4;
+		second.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 64);
+		parent.addChild(second);
+
+		final pixels = new BitmapData(64, 40, false, 0xFF000000);
+		pixels.draw(root);
+		final sharedColor = pixels.getPixel(31, 7);
+		root.removeChild(first);
+		final control = new SimpleButton(state());
+		control.x = second.x;
+		control.y = second.y;
+		control.transform.colorTransform = second.transform.colorTransform;
+		parent.addChild(control);
+		pixels.fillRect(pixels.rect, 0xFF000000);
+		pixels.draw(root);
+		final controlColor = pixels.getPixel(31, 7);
+		pixels.dispose();
+		if (controlColor == 0) throw "The independently rendered button states must contain artwork.";
+		// Half-alpha compositing can round by one channel step across the two draw paths.
+		for (shift in [16, 8, 0])
+		{
+			final sharedChannel = (sharedColor >>> shift) & 0xFF;
+			final controlChannel = (controlColor >>> shift) & 0xFF;
+			if (Math.abs(sharedChannel - controlChannel) > 1)
+				throw 'Expected shared state color near ${StringTools.hex(controlColor, 6)}, got ${StringTools.hex(sharedColor, 6)}.';
+		}
+	}
+	#end
 
 	private static function checkCalls(calls:Array<String>, expected:String):Void
 	{

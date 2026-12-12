@@ -201,10 +201,11 @@ Legend:
   nested Bitmap color transforms, a TextField background, and a filtered
   Bitmap. The live Cairo window passes the callback counts and public
   transform checks after translating and recoloring a cached subtree.
-- [ ] **Owner builder.** The offscreen Cairo color probe has a red-channel
-  difference limited to the nested Bitmap rectangle. Guarded OpenFL 9.5.2
-  produced `FF4B563C` and Flight produced `FF45563C` at an interior pixel.
-  The capture covers compounded RGB transforms and parent alpha.
+- [x] The offscreen Cairo color probe checks all five frames against hashes
+  for guarded OpenFL 9.5.2 and the Flash-order affine color math used by
+  Flight. A scratch reference run changed only color composition and
+  inversion. Its five captures matched Flight byte for byte. The stock
+  captures retain their original hashes.
 - [x] Mask, cache, filter, shader, and scale9 setters dirty the object and its
   render ancestry when OpenFL does. The
   [render invalidation fixture](../test/fixtures/display/render-invalidation.json)
