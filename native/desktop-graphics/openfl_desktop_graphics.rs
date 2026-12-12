@@ -507,7 +507,12 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
         {
             let source = source.read().unwrap();
             let mut target = target.write().unwrap();
-            map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper);
+            map_scale9_shape_commands(
+                &mut target.data.commands,
+                &source.data.commands,
+                &mapper,
+                Some(&source.data.bounds_state),
+            );
             map_scale9_paints(&mut target.data.commands, &source.data.commands, &mapper, bounds, (stroke_x, stroke_y));
             target.data.scale9_pixel_raster = true;
         }
