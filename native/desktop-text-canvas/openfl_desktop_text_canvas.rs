@@ -97,7 +97,9 @@ impl TextCanvas {
 
     fn shape(&self, text: &str, format: &TextFormat) -> Option<Ref<ShapedRun>> {
         let host = std::ptr::with_exposed_provenance_mut(self.host);
-        crate::ffi_with_text_host(host, |entry| flight_host_text::shape_text_with_text_host(&entry.host, text, format, None)).flatten()
+        let run = crate::ffi_with_text_host(host, |entry| flight_host_text::shape_text_with_text_host(&entry.host, text, format, None)).flatten()?;
+        crate::openfl_desktop_text::round_desktop_text_advances(&run, format);
+        Some(run)
     }
 
     fn outlines(&self, family: &str) -> Option<Arc<GlyphOutlineSource>> {

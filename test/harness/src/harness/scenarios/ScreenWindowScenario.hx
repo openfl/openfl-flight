@@ -4,15 +4,81 @@ import openfl.display.Application;
 import openfl.display.Screen;
 import openfl.display.ScreenMode;
 import openfl.display.Window;
+import openfl.desktop.NativeApplication;
 import openfl.geom.Rectangle;
 
 class ScreenWindowScenario {
 	public static function run():Dynamic {
+		#if ((openfl_flight_native_host && openfl_flight_desktop_screens) || harness_native_screen_capture)
+		return captureNativeWindowAndScreens();
+		#else
 		return {
 			screens: captureScreens(),
 			window: captureWindow()
 		};
+		#end
 	}
+
+	#if ((openfl_flight_native_host && openfl_flight_desktop_screens) || harness_native_screen_capture)
+	private static function captureNativeWindowAndScreens():Dynamic {
+		final application = new Application();
+		final window = application.createWindow(cast {
+			width: 320, height: 240, title: "Screen probe", frameRate: 30,
+			context: {hardware: false}, parameters: {answer: "42"}
+			#if openfl_flight_native_host
+			, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
+			#end
+		});
+		final initial = {
+			applicationWindowSameReference: application.window == window,
+			size: [window.width, window.height], frameRate: window.frameRate,
+			scaleIsPositive: window.scale > 0, title: window.title,
+			stageLoaderParameter: Reflect.field(window.stage.loaderInfo.parameters, "answer")
+		};
+		final screens = Screen.screens;
+		final secondScreens = Screen.screens;
+		final main = Screen.mainScreen;
+		final bounds = main.bounds;
+		final visible = main.visibleBounds;
+		final safe = main.safeArea;
+		final mode = main.mode;
+		final modes = main.modes;
+		final secondModes = main.modes;
+		final available = {
+			boundsArePositive: bounds.width > 0 && bounds.height > 0,
+			mainIsEnumerated: Screen.getScreensForRectangle(bounds).length > 0,
+			arraysAreDistinct: screens != secondScreens && modes != secondModes,
+			objectsAreDistinct: screens.length > 0 && secondScreens.length > 0 && screens[0] != secondScreens[0],
+			modeMatchesVisibleBounds: mode.width == visible.width && mode.height == visible.height,
+			modeListIsNonempty: modes.length > 0,
+			safeAreaFitsVisibleBounds: safe.width <= visible.width && safe.height <= visible.height
+		};
+		bounds.width = 0;
+		screens.pop();
+		modes.pop();
+		final mutationsAreIsolated = main.bounds.width > 0 && Screen.screens.length == secondScreens.length
+			&& main.modes.length == secondModes.length;
+		window.move(17, 29);
+		window.resize(401, 233);
+		window.title = "Mutated title";
+		window.visible = false;
+		final mutated = {
+			position: [window.x, window.y], size: [window.width, window.height], title: window.title, visible: window.visible
+		};
+		final nativeApplication = NativeApplication.nativeApplication;
+		final autoExit = nativeApplication.autoExit;
+		nativeApplication.autoExit = false;
+		try window.close() catch (error:haxe.Exception) {
+			nativeApplication.autoExit = autoExit;
+			throw error;
+		}
+		nativeApplication.autoExit = autoExit;
+		return {
+			screens: available, arrayAndBoundsMutationsAreIsolated: mutationsAreIsolated,
+			initial: initial, mutated: mutated, stageClearedOnClose: window.stage == null
+		};
+	}
+	#end
 
 	private static function captureScreens():Dynamic {
 		try {

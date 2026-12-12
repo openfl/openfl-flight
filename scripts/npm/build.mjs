@@ -35,6 +35,9 @@ const as3Overrides = new Map([
   ['net/NetConnection', [[
     'connect(command:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
     'connect(command:String, ...arguments)',
+  ], [
+    'public static const CONNECT_SUCCESS:String',
+    'public static var defaultObjectEncoding:uint;\n\tpublic var objectEncoding:uint;\n\tpublic function get uri():String { return null; }\n\tpublic function close():void {}\n\tpublic function call(command:String, responder:Responder, ...arguments):void {}\n\tpublic static const CONNECT_SUCCESS:String',
   ]]],
   ['net/NetStream', [[
     'play(url:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
@@ -80,6 +83,8 @@ const as3Overrides = new Map([
   ]],
 ].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
 const declarationOverrides = new Map([
+  ['net/NetConnection', ['export class NetConnection extends EventDispatcher {',
+    'export class NetConnection extends EventDispatcher {\n\t\tstatic defaultObjectEncoding: number;\n\t\tobjectEncoding: number;\n\t\treadonly uri: string | null;\n\t\tclose(): void;\n\t\tcall(command: string, responder: import("./Responder.js").default, ...args: any[]): void;']],
   ['display/Stage', ['get contentsScaleFactor()', 'get browserZoomFactor(): number;\n\t\tget contentsScaleFactor()']],
   ['events/Event', ['static readonly CANCEL', 'static readonly BROWSER_ZOOM_CHANGE = "browserZoomChange";\n\t\tstatic readonly CANCEL']],
   ['system/LoaderContext', ['checkPolicyFile: boolean;',
@@ -99,6 +104,70 @@ public function setInterval(closure:Function, delay:Number, ...arguments):uint {
 /** @externs */
 public function clearInterval(id:uint):void {}
 }
+`],
+  ['lib/openfl/events/StatusEvent.as', `package openfl.events {
+/** @externs */
+public class StatusEvent extends Event {
+	public static const STATUS:String = "status";
+	public var code:String;
+	public var level:String;
+	public function StatusEvent(type:String, bubbles:Boolean = false, cancelable:Boolean = false, code:String = "", level:String = "") {
+		super(type, bubbles, cancelable);
+	}
+	override public function clone():Event { return null; }
+	override public function toString():String { return null; }
+}
+}
+`],
+  ['lib/openfl/events/StatusEvent.d.ts', `import Event from "./Event";
+
+declare namespace openfl.events {
+	class StatusEvent extends Event {
+		constructor(type: string, bubbles?: boolean, cancelable?: boolean, code?: string, level?: string);
+		static readonly STATUS: string;
+		code: string;
+		level: string;
+		clone(): StatusEvent;
+		toString(): string;
+	}
+}
+export default openfl.events.StatusEvent;
+`],
+  ['lib/openfl/net/LocalConnection.as', `package openfl.net {
+import openfl.events.EventDispatcher;
+/** @externs */
+public class LocalConnection extends EventDispatcher {
+	public static function get isSupported():Boolean { return false; }
+	public function get client():Object { return null; }
+	public function set client(value:Object):void {}
+	public function get domain():String { return null; }
+	public var isPerUser:Boolean;
+	public function LocalConnection() {}
+	public function allowDomain(...domains):void {}
+	public function allowInsecureDomain(...domains):void {}
+	public function connect(connectionName:String):void {}
+	public function close():void {}
+	public function send(connectionName:String, methodName:String, ...arguments):void {}
+}
+}
+`],
+  ['lib/openfl/net/LocalConnection.d.ts', `import EventDispatcher from "../events/EventDispatcher";
+
+declare namespace openfl.net {
+	class LocalConnection extends EventDispatcher {
+		constructor();
+		static readonly isSupported: boolean;
+		client: any;
+		readonly domain: string;
+		isPerUser: boolean;
+		allowDomain(...domains: string[]): void;
+		allowInsecureDomain(...domains: string[]): void;
+		connect(connectionName: string): void;
+		close(): void;
+		send(connectionName: string, methodName: string, ...args: any[]): void;
+	}
+}
+export default openfl.net.LocalConnection;
 `],
   ['lib/openfl/media/Camera.as', `package openfl.media {
 import openfl.events.EventDispatcher;

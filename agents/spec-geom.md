@@ -126,20 +126,21 @@ The six public fields describe the affine map `x' = x*a + y*c + tx`, `y' = x*b +
 - [x] `matrix3D` returns null unless 3D mode is active; otherwise it constructs a fresh 4×4 embedding of the same 2D affine matrix. Setting non-null `matrix3D` enables 3D mode, disables 2D mode, and retains only raw slots `0,1,4,5,12,13`; all other 3D information is discarded. Setting null only disables 3D mode.
 - [x] `concatenatedMatrix` returns a fresh clone of the current world affine transform in 2D mode and null in 3D mode. Parent order follows display ancestry; caller mutation cannot affect the DisplayObject.
 - [x] `colorTransform` gets a deep value copy. A non-null assignment copies all eight fields, mirrors its `alphaMultiplier` into `displayObject.alpha`, and dirties rendering only when values differ. Assigning null reaches the copy path and fails rather than clearing the transform.
-- [x] Chromium, SDL GLX/EGL, and Winit match the measured OpenFL Bitmap pixels
-  when a child and its parent apply both RGB multipliers and offsets. The
-  appearance probes check a live parent change and the identity and ownership of the
-  public `concatenatedColorTransform` object.
-- [x] Chromium, SDL GLX/EGL, and Winit match OpenFL's solid Graphics meshes.
-  The reference paints a solid color using offsets on a black texture. The
-  public probes verify those pixels beside a Bitmap with the same local and
-  ancestor transforms and change the ancestor's offset live.
-- [x] Chromium, SDL GLX/EGL, and Winit match the guarded OpenFL 9.5.2 pixels
-  for a solid fill in Graphics that also contain a gradient. The rasterized
-  solid matches the adjacent Bitmap before and after changing the ancestor's
-  RGB offset. Chromium also verifies both the raster and mesh cases with
-  `cacheAsBitmap` enabled.
+- [x] Chromium, SDL GLX/EGL, and Winit match the Flash appearance reference
+  when a Bitmap and its parent apply RGB multipliers and offsets. The probes
+  check a live parent change and the identity and ownership of the public
+  `concatenatedColorTransform` object. [Flash reference](flight-gaps.md#flash-appearance-reference)
+- [x] The same public Stage probes verify solid Graphics beside a Bitmap with
+  the same local and ancestor transforms. They sample both after changing the
+  ancestor's offset. [Flash reference](flight-gaps.md#flash-appearance-reference)
+- [x] Public probes also exercise solid fills in Graphics that contain a
+  gradient, including a live ancestor RGB offset update. Chromium covers
+  the raster and mesh cases with `cacheAsBitmap` enabled.
 - [x] `pixelBounds` is a read-only reference initialized to `(0,0,0,0)` and never updated by the 9.5.2 non-Flash implementation, even on-stage; callers can still mutate the returned Rectangle directly. The adapter preserves this source behavior.
+- [x] The native `geom/transform` scenario compares the public API with a
+  guarded desktop capture. It checks perspective centering against the live
+  Stage and rounds trigonometric values to twelve decimal places before JSON
+  serialization. Desktop renderer composition is covered by the Stage probes.
 - [x] Matrix and ColorTransform assignment store values without retaining caller objects. The
   whole DisplayObject `transform` setter retains the destination wrapper and alpha. A 2D source
   copies local affine values and preserves the destination's matrix flags. A source without a 2D

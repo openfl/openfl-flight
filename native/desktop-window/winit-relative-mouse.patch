@@ -1,0 +1,325 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1422,6 +1422,7 @@
+  "futures",
+  "wgpu",
+  "winit",
++ "x11-dl",
+ ]
+
+ [[package]]
+--- a/crates/flight-host-winit/Cargo.toml
++++ b/crates/flight-host-winit/Cargo.toml
+@@ -24,6 +24,9 @@
+ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"] }
+ winit = "0.30"
+
++[target.'cfg(target_os = "linux")'.dependencies]
++x11-dl = "2.21"
++
+ [dev-dependencies]
+ flight-bitmap = { workspace = true }
+ flight-node = { workspace = true }
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -194,6 +194,11 @@
+     ime_allowed: AtomicBool,
+     app_foreground: AtomicBool,
+     fullscreen_mode: Mutex<Option<winit::monitor::VideoModeHandle>>,
++    relative_mouse_requested: AtomicBool,
++    relative_mouse_active: AtomicBool,
++    #[cfg(target_os = "linux")]
++    x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
++    cursor_visible: AtomicBool,
+     lifecycle: AtomicU32,
+     exit_code: AtomicI32,
+     physical_width: AtomicU32,
+@@ -932,6 +937,11 @@
+             ime_allowed: AtomicBool::new(false),
+             app_foreground: AtomicBool::new(true),
+             fullscreen_mode: Mutex::new(None),
++            relative_mouse_requested: AtomicBool::new(false),
++            relative_mouse_active: AtomicBool::new(false),
++            #[cfg(target_os = "linux")]
++            x11_relative_motion: Mutex::new(None),
++            cursor_visible: AtomicBool::new(true),
+             lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
+             exit_code: AtomicI32::new(0),
+             physical_width: AtomicU32::new(size.width),
+@@ -1106,6 +1116,37 @@
+ }
+
+ impl WinitHost {
++    /// Returns the native X11 window ID when this host uses X11.
++    pub fn x11_window_id(&self) -> Option<u64> {
++        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
++        let window = self.platform_window()?;
++        match window.window_handle().ok()?.as_raw() {
++            RawWindowHandle::Xlib(handle) => Some(handle.window as u64),
++            RawWindowHandle::Xcb(handle) => Some(u64::from(handle.window.get())),
++            _ => None,
++        }
++    }
++
++    /// Reports whether this window requested relative mouse mode.
++    pub fn mouse_lock(&self) -> bool {
++        self.application.state.relative_mouse_requested.load(Ordering::Acquire)
++    }
++
++    /// Requests relative mouse mode, applying the grab while this window is focused.
++    pub fn set_mouse_lock(&self, enabled: bool) -> bool {
++        if require_creator_thread(self).is_err() { return false; }
++        let Some(window) = self.platform_window() else { return false };
++        let state = &self.application.state;
++        if self.mouse_lock() == enabled { return true; }
++        if (!enabled || window.has_focus()) && !state.set_relative_mouse_active(enabled) {
++            return false;
++        }
++        state.relative_mouse_requested.store(enabled, Ordering::Release);
++        true
++    }
++}
++
++impl WinitHost {
+     /// Observes platform window notifications on this host.
+     pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
+         let (listener, release) = active_listener(callback);
+@@ -1297,6 +1338,7 @@
+         // The adapter uses SDL_SystemCursor codes on both hosts.
+         let icon = match style {
+             -1 => {
++                self.application.state.cursor_visible.store(false, Ordering::Release);
+                 window.set_cursor_visible(false);
+                 return true;
+             }
+@@ -1314,7 +1356,9 @@
+             _ => return false,
+         };
+         window.set_cursor(icon);
+-        window.set_cursor_visible(true);
++        let state = &self.application.state;
++        state.cursor_visible.store(true, Ordering::Release);
++        window.set_cursor_visible(!state.relative_mouse_active.load(Ordering::Acquire));
+         return true;
+     }
+ }
+@@ -1480,11 +1524,28 @@
+
+     // Release the event-loop borrow before invoking any application callbacks.
+     host.application.frame_fired = false;
++    #[cfg(target_os = "linux")]
++    let x11_locked = {
++        let state = &host.application.state;
++        let deltas = state.x11_relative_motion.lock().unwrap().as_mut().map(X11RelativeMotion::poll);
++        if let Some(deltas) = deltas {
++            for delta in deltas {
++                host.application.dispatch_relative_motion(delta);
++            }
++            true
++        } else {
++            false
++        }
++    };
+     for event in events {
+         if !host.application.state.alive.load(Ordering::Acquire) { break; }
+         match event {
+             QueuedEvent::Window(event) => host.application.dispatch_window_event(event),
+-            QueuedEvent::RelativeMotion(delta) => host.application.dispatch_relative_motion(delta),
++            QueuedEvent::RelativeMotion(delta) => {
++                #[cfg(target_os = "linux")]
++                if x11_locked { continue; }
++                host.application.dispatch_relative_motion(delta);
++            }
+             QueuedEvent::Lifecycle(state) => {
+                 let provider = &host.application.state;
+                 match state {
+@@ -1683,7 +1744,139 @@
+     }
+ }
+
++#[cfg(target_os = "linux")]
++struct X11RelativeMotion {
++    xlib: x11_dl::xlib::Xlib,
++    display: *mut x11_dl::xlib::Display,
++    opcode: i32,
++}
++
++// Winit initializes Xlib threading before creating an X11 window. The mutex
++// around this private connection serializes access and closes it on teardown.
++#[cfg(target_os = "linux")]
++unsafe impl Send for X11RelativeMotion {}
++
++#[cfg(target_os = "linux")]
++impl X11RelativeMotion {
++    fn new() -> Option<Self> {
++        use x11_dl::xinput2::{XI_RawMotion, XIAllMasterDevices, XIEventMask, XISetMask, XInput2};
++
++        let xlib = x11_dl::xlib::Xlib::open().ok()?;
++        let input = XInput2::open().ok()?;
++        let display = unsafe { (xlib.XOpenDisplay)(std::ptr::null()) };
++        if display.is_null() { return None; }
++        let mut source = Self { xlib, display, opcode: 0 };
++        let mut first_event = 0;
++        let mut first_error = 0;
++        let (mut major, mut minor) = (2, 1);
++        let mut bits = [0; 3];
++        XISetMask(&mut bits, XI_RawMotion);
++        let mut mask = XIEventMask { deviceid: XIAllMasterDevices, mask_len: bits.len() as i32, mask: bits.as_mut_ptr() };
++        unsafe {
++            if (source.xlib.XQueryExtension)(display, c"XInputExtension".as_ptr(), &mut source.opcode,
++                &mut first_event, &mut first_error) == 0
++                || (input.XIQueryVersion)(display, &mut major, &mut minor) != 0
++                || (major, minor) < (2, 1)
++            {
++                return None;
++            }
++            // XI 2.1 observers receive one raw event during another connection's
++            // pointer grab. Selecting on the grabbing client can deliver it twice.
++            let root = (source.xlib.XDefaultRootWindow)(display);
++            if (input.XISelectEvents)(display, root, &mut mask, 1) != 0 {
++                return None;
++            }
++            (source.xlib.XSync)(display, 0);
++        }
++        Some(source)
++    }
++
++    fn poll(&mut self) -> Vec<(f64, f64)> {
++        use x11_dl::xinput2::{XI_RawMotion, XIMaskIsSet, XIRawEvent};
++        use x11_dl::xlib::{GenericEvent, XEvent};
++
++        let mut deltas = Vec::new();
++        // Only this connection dequeues these events. Xlib owns the cookie data
++        // from XGetEventData until XFreeEventData.
++        unsafe {
++            while (self.xlib.XPending)(self.display) > 0 {
++                let mut event = std::mem::MaybeUninit::<XEvent>::zeroed();
++                (self.xlib.XNextEvent)(self.display, event.as_mut_ptr());
++                let event = event.assume_init();
++                if event.type_ != GenericEvent { continue; }
++                let mut cookie = event.generic_event_cookie;
++                if cookie.extension != self.opcode || cookie.evtype != XI_RawMotion
++                    || (self.xlib.XGetEventData)(self.display, &mut cookie) == 0
++                {
++                    continue;
++                }
++                let motion = &*cookie.data.cast::<XIRawEvent>();
++                let mut axes = [0.0; 2];
++                if motion.valuators.mask_len > 0 && !motion.valuators.mask.is_null() && !motion.raw_values.is_null() {
++                    let mask = [*motion.valuators.mask];
++                    let mut value = motion.raw_values;
++                    for (axis, delta) in axes.iter_mut().enumerate() {
++                        if XIMaskIsSet(&mask, axis as i32) {
++                            *delta = value.read_unaligned();
++                            value = value.add(1);
++                        }
++                    }
++                }
++                (self.xlib.XFreeEventData)(self.display, &mut cookie);
++                if axes != [0.0, 0.0] { deltas.push((axes[0], axes[1])); }
++            }
++        }
++        deltas
++    }
++}
++
++#[cfg(target_os = "linux")]
++impl Drop for X11RelativeMotion {
++    fn drop(&mut self) {
++        unsafe { (self.xlib.XCloseDisplay)(self.display) };
++    }
++}
++
+ impl ProviderState {
++    fn set_relative_mouse_active(&self, enabled: bool) -> bool {
++        use winit::window::CursorGrabMode;
++
++        if self.relative_mouse_active.load(Ordering::Acquire) == enabled { return true; }
++        let Some(window) = self.window() else { return false };
++        #[cfg(target_os = "linux")]
++        let mut x11_motion = self.x11_relative_motion.lock().unwrap();
++        let applied = if enabled {
++            if window.set_cursor_grab(CursorGrabMode::Locked).is_ok() {
++                true
++            } else {
++                #[cfg(target_os = "linux")]
++                {
++                    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
++                    let handle = window.window_handle().ok().map(|handle| handle.as_raw());
++                    if !matches!(handle, Some(RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_))) {
++                        return false;
++                    }
++                    let Some(source) = X11RelativeMotion::new() else { return false };
++                    if window.set_cursor_grab(CursorGrabMode::Confined).is_err() {
++                        return false;
++                    }
++                    *x11_motion = Some(source);
++                    true
++                }
++                #[cfg(not(target_os = "linux"))]
++                false
++            }
++        } else {
++            window.set_cursor_grab(CursorGrabMode::None).is_ok()
++        };
++        if !applied { return false; }
++        #[cfg(target_os = "linux")]
++        if !enabled { x11_motion.take(); }
++        self.relative_mouse_active.store(enabled, Ordering::Release);
++        window.set_cursor_visible(!enabled && self.cursor_visible.load(Ordering::Acquire));
++        true
++    }
++
+     fn notify_window(&self, event: &'static str) {
+         let listeners = self.window_notification_listeners.lock().unwrap().clone();
+         for listener in listeners {
+@@ -2054,6 +2247,18 @@
+     }
+
+     fn dispatch_relative_motion(&self, delta: (f64, f64)) {
++        if self.state.relative_mouse_active.load(Ordering::Acquire)
++            && let Some(window) = self.state.window()
++        {
++            let (x, y) = *self.state.pointer_position.lock().unwrap();
++            let scale = window.scale_factor();
++            let size = window.inner_size();
++            // Lime delivers clamped window coordinates together with the full raw delta.
++            self.dispatch_pointer_move(PhysicalPosition::new(
++                (x * scale + delta.0).clamp(0.0, f64::from(size.width.saturating_sub(1))),
++                (y * scale + delta.1).clamp(0.0, f64::from(size.height.saturating_sub(1))),
++            ));
++        }
+         let mut data = build_winit_pointer_data(
+             delta.0,
+             delta.1,
+@@ -2072,6 +2277,9 @@
+         match event {
+             WindowEvent::CloseRequested => self.dispatch_close_request(),
+             WindowEvent::Focused(focused) => {
++                if self.state.relative_mouse_requested.load(Ordering::Acquire) {
++                    self.state.set_relative_mouse_active(focused);
++                }
+                 self.state.notify_window(if focused { "focusIn" } else { "focusOut" });
+                 self.state.set_lifecycle(if focused {
+                     AppLifecycleState::Active
+@@ -2097,7 +2305,11 @@
+                     }
+                 }
+             }
+-            WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
++            WindowEvent::CursorMoved { position, .. } => {
++                if !self.state.relative_mouse_active.load(Ordering::Acquire) {
++                    self.dispatch_pointer_move(position);
++                }
++            }
+             WindowEvent::MouseInput { state, button, .. } => {
+                 self.dispatch_pointer_button(button, is_winit_press(state));
+             }
+@@ -2202,6 +2414,7 @@
+
+ impl WinitHost {
+     fn release_window(&self) {
++        self.application.state.set_relative_mouse_active(false);
+         self.application.state.release_native();
+         let id = self.application.state.window_id;
+         let _ = EVENT_LOOP.try_with(|event_loop| {

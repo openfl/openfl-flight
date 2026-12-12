@@ -6,7 +6,15 @@ import flighthost.FontFamily;
 import haxe.io.Bytes;
 import lime.app.Future;
 import lime.app.Promise;
+import lime.graphics.Image;
+import lime.math.Vector2;
 import lime.utils.Bytes as LimeBytes;
+#if (hl || cpp)
+import flighthost.CairoImageContext.NativeCairoFontFace;
+import haxe.io.BytesInput;
+import lime.graphics.ImageBuffer;
+import lime.utils.UInt8Array;
+#end
 #if (js && flight_esm)
 import flight.esm.Font as FlightFont;
 import flight.esm.HostWeb;
@@ -34,6 +42,9 @@ class Font
 	public var unitsPerEM:Int = 0;
 
 	@:noCompletion private var __fontPath:String;
+	#if (hl || cpp)
+	private var rasterSize = -1;
+	#end
 	#if sys
 	private var cmap:FontCmap;
 	#end
@@ -41,6 +52,46 @@ class Font
 	public function new(name:String = null)
 	{
 		this.name = name;
+	}
+
+	public function decompose():NativeFontData
+	{
+		#if (hl || cpp)
+		final bytes = Std.downcast(src, Bytes);
+		if (bytes == null) throw "Uninitialized font handle.";
+		final outline = NativeCairoFontFace.decompose(bytes);
+		if (outline == null) return null;
+		// Outline operations use 320 points at 72 DPI, equivalent to 240 points at 96 DPI.
+		rasterSize = 240;
+		final input = new BytesInput(outline);
+		final flags = input.readInt32();
+		final style = input.readInt32();
+		final em = input.readInt32();
+		final metrics = readOutlineMetrics(bytes, input);
+		final family = input.readString(input.readInt32());
+		final styleName = input.readString(input.readInt32());
+		final glyphs:Array<NativeGlyphData> = [];
+		for (_ in 0...input.readInt32())
+		{
+			glyphs.push({
+				char_code: input.readInt32(), advance: input.readInt32(), min_x: input.readInt32(),
+				max_x: input.readInt32(), min_y: input.readInt32(), max_y: input.readInt32(),
+				points: [for (_ in 0...input.readInt32()) input.readInt32()]
+			});
+		}
+		final hasKerning = (flags & 64) != 0;
+		final pairCount = input.readInt32();
+		final kerning:Array<NativeKerningData> = hasKerning ? [for (_ in 0...pairCount)
+			{left_glyph: input.readInt32(), right_glyph: input.readInt32(), x: input.readInt32(), y: input.readInt32()}] : null;
+		return {
+			has_kerning: hasKerning, is_fixed_width: (flags & 4) != 0, has_glyph_names: (flags & 512) != 0,
+			is_italic: (style & 1) != 0, is_bold: (style & 2) != 0, num_glyphs: glyphs.length,
+			family_name: FontFamily.read(bytes, bytes.length)?.fullName ?? family, style_name: styleName, em_size: em,
+			ascend: metrics.ascend, descend: metrics.descend, height: metrics.height, glyphs: glyphs, kerning: kerning
+		};
+		#else
+		return null;
+		#end
 	}
 
 	public static function fromBytes(bytes:Bytes):Font
@@ -109,6 +160,114 @@ class Font
 		#end
 	}
 
+	public function getGlyphMetrics(glyph:Glyph):GlyphMetrics
+	{
+		#if (hl || cpp)
+		final metrics = NativeCairoFontFace.readGlyphMetrics(Std.downcast(src, Bytes), glyph, rasterSize);
+		if (metrics != null)
+		{
+			final result = new GlyphMetrics();
+			result.advance = new Vector2(metrics.horizontalAdvance, metrics.verticalAdvance);
+			result.height = metrics.height;
+			result.horizontalBearing = new Vector2(metrics.horizontalX, metrics.horizontalY);
+			result.verticalBearing = new Vector2(metrics.verticalX, metrics.verticalY);
+			return result;
+		}
+		#end
+		return null;
+	}
+
+	public function renderGlyph(glyph:Glyph, fontSize:Int):Image
+	{
+		#if (hl || cpp)
+		if (fontSize < 0) return null;
+		rasterSize = fontSize;
+		final raster = NativeCairoFontFace.renderGlyph(Std.downcast(src, Bytes), glyph, fontSize);
+		if (raster != null)
+		{
+			final buffer = new ImageBuffer(new UInt8Array(raster.pixels), raster.width, raster.height, 32);
+			final image = new Image(buffer, 0, 0, raster.width, raster.height);
+			image.x = raster.x;
+			image.y = raster.y;
+			return image;
+		}
+		#end
+		return null;
+	}
+
+	public function renderGlyphs(glyphs:Array<Glyph>, fontSize:Int):Map<Glyph, Image>
+	{
+		#if (hl || cpp)
+		if (fontSize < 0) return null;
+		rasterSize = fontSize;
+		#end
+		#if cpp
+		final unique = new Map<Int, Bool>();
+		for (glyph in glyphs) unique.set(glyph, true);
+		final images = new Map<Int, Image>();
+		final entries = [];
+		var width = 128;
+		var height = 128;
+		for (glyph in unique.keys())
+		{
+			final image = renderGlyph(glyph, fontSize);
+			if (image == null) continue;
+			entries.push({glyph: glyph, image: image, x: 0, y: 0});
+			while (image.width > width) width *= 2;
+		}
+		if (entries.length == 0) return null;
+
+		while (width <= Std.int(0x7fffffff / height))
+		{
+			var x = 0;
+			var y = 0;
+			var rowHeight = 0;
+			var fits = true;
+			for (entry in entries)
+			{
+				if (x + entry.image.width > width)
+				{
+					x = 0;
+					y += rowHeight + 1;
+					rowHeight = 0;
+				}
+				if (y + entry.image.height > height)
+				{
+					fits = false;
+					break;
+				}
+				entry.x = x;
+				entry.y = y;
+				x += entry.image.width + 1;
+				if (entry.image.height > rowHeight) rowHeight = entry.image.height;
+			}
+			if (!fits)
+			{
+				if (width < height) width *= 2 else height *= 2;
+				continue;
+			}
+			final data = new UInt8Array(width * height);
+			final buffer = new ImageBuffer(data, width, height, 8);
+			for (entry in entries)
+			{
+				final image = entry.image;
+				for (row in 0...image.height)
+				{
+					final source = row * image.width * 4 + 3;
+					final destination = (row + entry.y) * width + entry.x;
+					for (column in 0...image.width) data[destination + column] = image.buffer.data[source + column * 4];
+				}
+				final glyphImage = new Image(buffer, entry.x, entry.y, image.width, image.height);
+				glyphImage.x = image.x;
+				glyphImage.y = image.y;
+				images.set(entry.glyph, glyphImage);
+			}
+			return cast images;
+		}
+		#end
+		return null;
+	}
+
 	@:noCompletion private function __fromBytes(bytes:Bytes):Bool
 	{
 		if (bytes.length == 0) return false;
@@ -122,7 +281,10 @@ class Font
 			src = face;
 			#elseif (flight >= "0.6.0" && (hl || cpp))
 			if (!EmbeddedFonts.register(bytes, family)) return false;
+			#end
+			#if (hl || cpp)
 			src = bytes;
+			rasterSize = -1;
 			#end
 			#if sys
 			readMetrics(bytes);
@@ -184,6 +346,33 @@ class Font
 	{
 		return (readUnsigned16(bytes, offset) << 16) >> 16;
 	}
+
+	#if (hl || cpp)
+	private static function readOutlineMetrics(bytes:Bytes, input:BytesInput):{ascend:Int, descend:Int, height:Int}
+	{
+		final fallback = {ascend: input.readInt32(), descend: input.readInt32(), height: input.readInt32()};
+		final horizontal = FontFamily.table(bytes, bytes.length, "hhea");
+		if (horizontal != null && horizontal.length >= 10)
+		{
+			final ascend = readSigned16(bytes, horizontal.offset + 4);
+			final descend = readSigned16(bytes, horizontal.offset + 6);
+			if (ascend != 0 || descend != 0)
+				return ascend != 0 && descend != 0 ? {ascend: ascend, descend: descend, height: ascend - descend + readSigned16(bytes, horizontal.offset + 8)} : fallback;
+		}
+		final os2 = FontFamily.table(bytes, bytes.length, "OS/2");
+		if (os2 == null || os2.length < 78 || readUnsigned16(bytes, os2.offset) == 0xffff) return fallback;
+		var ascend = readSigned16(bytes, os2.offset + 68);
+		var descend = readSigned16(bytes, os2.offset + 70);
+		var lineGap = readSigned16(bytes, os2.offset + 72);
+		if (ascend == 0 && descend == 0)
+		{
+			ascend = readSigned16(bytes, os2.offset + 74);
+			descend = -readSigned16(bytes, os2.offset + 76);
+			lineGap = 0;
+		}
+		return ascend != 0 && descend != 0 ? {ascend: ascend, descend: descend, height: ascend - descend + lineGap} : fallback;
+	}
+	#end
 	#end
 
 	@:noCompletion private function __loadFromName(name:String):Future<Font>
@@ -205,4 +394,41 @@ class Font
 		return cast Future.withError("");
 		#end
 	}
+}
+
+typedef NativeFontData =
+{
+	var has_kerning:Bool;
+	var is_fixed_width:Bool;
+	var has_glyph_names:Bool;
+	var is_italic:Bool;
+	var is_bold:Bool;
+	var num_glyphs:Int;
+	var family_name:String;
+	var style_name:String;
+	var em_size:Int;
+	var ascend:Int;
+	var descend:Int;
+	var height:Int;
+	var glyphs:Array<NativeGlyphData>;
+	var kerning:Array<NativeKerningData>;
+}
+
+typedef NativeGlyphData =
+{
+	var char_code:Int;
+	var advance:Int;
+	var min_x:Int;
+	var max_x:Int;
+	var min_y:Int;
+	var max_y:Int;
+	var points:Array<Int>;
+}
+
+typedef NativeKerningData =
+{
+	var left_glyph:Int;
+	var right_glyph:Int;
+	var x:Int;
+	var y:Int;
 }

@@ -5,13 +5,24 @@ function installRoyaleEmbedRuntime(api) {
     value(receiver) {
       const method = receiver.hasOwnProperty;
       if (method !== hasOwnProperty) return key => Reflect.apply(method, receiver, [key]);
-      return key => {
+      return name => {
+        const key = typeof name === 'symbol' ? name : String(name);
         if (hasOwnProperty.call(receiver, key)) return true;
-        // Royale represents public AS3 slots with accessors on class prototypes.
+        // AS3 counts fixed class traits even when Royale emits them on a prototype.
         if (receiver.ROYALE_CLASS_INFO == null && receiver.__class__ == null) return false;
         for (let proto = Object.getPrototypeOf(receiver); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+          const reflect = Object.getOwnPropertyDescriptor(proto, 'ROYALE_REFLECTION_INFO')?.value;
+          // Royale prefixes static trait names with a pipe.
+          if (typeof reflect === 'function' && typeof key === 'string' && !key.startsWith('|')) {
+            const traits = reflect.call(proto);
+            if (['constants', 'variables', 'accessors', 'methods'].some(group => {
+              const members = traits[group]?.();
+              return members != null && hasOwnProperty.call(members, key) && (group !== 'methods' || members[key].type !== '');
+            })) return true;
+          }
+          // OpenFL aliases provide native Haxe accessors without Royale reflection metadata.
           const descriptor = Object.getOwnPropertyDescriptor(proto, key);
-          if (descriptor) return descriptor.get != null || descriptor.set != null;
+          if (hasOwnProperty.call(proto, '__class__') && (descriptor?.get != null || descriptor?.set != null)) return true;
         }
         return false;
       };

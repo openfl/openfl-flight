@@ -2,6 +2,7 @@ package flighthost;
 
 #if openfl_flight_desktop_window
 import haxe.io.Bytes;
+#end
 
 typedef FlightDesktopWindowBounds =
 {
@@ -11,6 +12,16 @@ typedef FlightDesktopWindowBounds =
 	final height:Int;
 }
 
+typedef FlightDesktopScreen =
+{
+	final bounds:FlightDesktopWindowBounds;
+	final modeWidth:Int;
+	final modeHeight:Int;
+	final refreshRate:Int;
+	final primary:Bool;
+}
+
+#if openfl_flight_desktop_window
 enum abstract FlightDesktopWindowCommand(Int) to Int
 {
 	var MOVE = 0;
@@ -27,6 +38,7 @@ enum abstract FlightDesktopWindowCommand(Int) to Int
 	var WATCH_CLOSE_REQUESTS = 11;
 	var TAKE_CLOSE_REQUEST = 12;
 	var DECORATED = 13;
+	var WARP_MOUSE = 14;
 }
 
 #if hl
@@ -78,6 +90,35 @@ class FlightDesktopWindowGeometry
 		return {x: record.getInt32(0), y: record.getInt32(4), width: record.getInt32(8), height: record.getInt32(12)};
 	}
 
+	#if openfl_flight_desktop_screens
+	private function getScreens():Array<FlightDesktopScreen>
+	{
+		final recordSize = 32;
+		var capacity = 8;
+		while (true)
+		{
+			final records = Bytes.alloc(capacity * recordSize);
+			final pointer:RecordPointer = #if hl records.getData() #else cpp.Pointer.arrayElem(records.getData(), 0).ptr #end;
+			final count = DesktopWindowAbi.screens(geometry, pointer, capacity);
+			if (count <= capacity)
+			{
+				return [for (i in 0...count) {
+					final offset = i * recordSize;
+					{
+						bounds: {
+							x: records.getInt32(offset), y: records.getInt32(offset + 4),
+							width: records.getInt32(offset + 8), height: records.getInt32(offset + 12)
+						},
+						modeWidth: records.getInt32(offset + 16), modeHeight: records.getInt32(offset + 20),
+						refreshRate: records.getInt32(offset + 24), primary: records.getInt32(offset + 28) != 0
+					};
+				}];
+			}
+			capacity = count;
+		}
+	}
+	#end
+
 	private function resize(width:Int, height:Int):Void
 	{
 		if (!DesktopWindowAbi.resize(geometry, width, height)) throw new haxe.Exception("Flight could not resize the desktop window.");
@@ -86,12 +127,131 @@ class FlightDesktopWindowGeometry
 	private inline function isActive():Bool return DesktopWindowAbi.active(geometry);
 	private inline function isFullscreen():Bool return DesktopWindowAbi.fullscreen(geometry);
 
+	#if openfl_flight_desktop_display_modes
+	public static inline function systemDisplayCount():Int return DisplayAbi.count(null);
+
+	public static inline function systemDisplay(index:Int):DisplayInfo return readDisplay(null, index);
+
+	private static function readDisplay(handle:GeometryHandle, index:Int):DisplayInfo
+	{
+		var buffer = Bytes.alloc(1024);
+		while (true)
+		{
+			final data:RecordPointer = #if hl buffer.getData() #else cpp.Pointer.arrayElem(buffer.getData(), 0).ptr #end;
+			final length = DisplayAbi.read(handle, index, data, buffer.length);
+			if (length <= 0) return null;
+			if (length <= buffer.length) return haxe.Json.parse(buffer.getString(0, length));
+			buffer = Bytes.alloc(length);
+		}
+	}
+
+	private function displayOperations():DisplayInfo.DisplayOperations
+	{
+		return {
+			count: () -> geometry == null ? 0 : DisplayAbi.count(geometry),
+			get: index -> geometry == null ? null : readDisplay(geometry, index),
+			getMode: () -> getDisplayMode(),
+			setMode: mode -> geometry != null && DisplayAbi.setMode(geometry, mode.width, mode.height, mode.refreshRate, mode.pixelFormat)
+		};
+	}
+
+	private function getDisplayMode():DisplayInfo.DisplayModeInfo
+	{
+		if (geometry == null) return null;
+		final data:RecordPointer = #if hl record.getData() #else cpp.Pointer.arrayElem(record.getData(), 0).ptr #end;
+		if (!DisplayAbi.mode(geometry, data)) return null;
+		return {width: record.getInt32(0), height: record.getInt32(4), refreshRate: record.getInt32(8), pixelFormat: record.getInt32(12)};
+	}
+	#end
+
+	#if openfl_flight_desktop_window_notifications
+	private function drainNotifications(listener:WindowHost.WindowNotification->Void):Void
+	{
+		while (geometry != null)
+		{
+			final notification = DesktopWindowAbi.takeNotification(geometry);
+			if (notification == 0) return;
+			listener(notification);
+		}
+	}
+	#end
+
+	#if openfl_flight_desktop_window_drop_files
+	private var dropBuffer = Bytes.alloc(256);
+
+	private function drainFileDrops(listener:String->Void):Void
+	{
+		while (geometry != null)
+		{
+			final data:RecordPointer = #if hl dropBuffer.getData() #else cpp.Pointer.arrayElem(dropBuffer.getData(), 0).ptr #end;
+			final length = DesktopWindowAbi.takeDropFile(geometry, data, dropBuffer.length);
+			if (length == 0) return;
+			if (length > dropBuffer.length) dropBuffer = Bytes.alloc(length);
+			else listener(dropBuffer.getString(0, length));
+		}
+	}
+	#end
+
 	private function title(value:String):Bool
 	{
 		final text = Bytes.ofString(value == null ? "" : value);
 		final data:RecordPointer = text.length == 0 ? null : #if hl text.getData() #else cpp.Pointer.arrayElem(text.getData(), 0).ptr #end;
 		return DesktopWindowAbi.title(geometry, data, text.length);
 	}
+
+	#if openfl_flight_desktop_window_icon
+	private function setIcon(pixels:Bytes, width:Int, height:Int):Void
+	{
+		if (pixels == null || pixels.length == 0) return;
+		final data:RecordPointer = #if hl pixels.getData() #else cpp.Pointer.arrayElem(pixels.getData(), 0).ptr #end;
+		DesktopWindowAbi.setIcon(geometry, data, pixels.length, width, height);
+	}
+	#end
+
+	#if openfl_flight_desktop_window_capture
+	private function captureOperations():WindowHost.WindowFrameCapture
+	{
+		return {
+			enable: () -> {
+				if (geometry != null) DesktopWindowAbi.enablePresentationCapture(geometry);
+			},
+			size: () -> {
+				if (geometry == null) return null;
+				final data:RecordPointer = #if hl record.getData() #else cpp.Pointer.arrayElem(record.getData(), 0).ptr #end;
+				if (!DesktopWindowAbi.presentationSize(geometry, data)) return null;
+				return {width: record.getInt32(0), height: record.getInt32(4)};
+			},
+			read: (x, y, width, height, pixels) -> {
+				if (geometry == null || pixels == null || pixels.length == 0) return false;
+				final data:RecordPointer = #if hl pixels.getData() #else cpp.Pointer.arrayElem(pixels.getData(), 0).ptr #end;
+				return DesktopWindowAbi.readPresentationPixels(geometry, x, y, width, height, data, pixels.length);
+			}
+		};
+	}
+	#end
+
+	#if openfl_flight_desktop_window_mouse_lock
+	private inline function getMouseLock():Bool return DesktopWindowAbi.mouseLock(geometry);
+	private inline function setMouseLock(value:Bool):Void DesktopWindowAbi.setMouseLock(geometry, value);
+	#end
+
+	#if openfl_flight_desktop_window_controls
+	private function alert(message:String, title:String):Void
+	{
+		final text = Bytes.ofString((title ?? "") + "\x00" + (message ?? ""));
+		final data:RecordPointer = #if hl text.getData() #else cpp.Pointer.arrayElem(text.getData(), 0).ptr #end;
+		DesktopWindowAbi.alert(geometry, data, text.length);
+	}
+
+	private inline function getOpacity():Float return DesktopWindowAbi.opacity(geometry);
+	private inline function setOpacity(value:Float):Void DesktopWindowAbi.setOpacity(geometry, value);
+
+	private function setTextInputRect(bounds:TextInputRectangle):Void
+	{
+		if (bounds == null) DesktopWindowAbi.textInputArea(geometry, 0, 0, -1, -1);
+		else DesktopWindowAbi.textInputArea(geometry, Std.int(bounds.x), Std.int(bounds.y), Std.int(bounds.width), Std.int(bounds.height));
+	}
+	#end
 
 	private inline function command(operation:FlightDesktopWindowCommand, first:Int, second:Int):Bool
 		return DesktopWindowAbi.command(geometry, operation, first, second);
@@ -114,8 +274,23 @@ private extern class DesktopWindowAbi
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry") #else @:native("openfl_desktop_window_geometry") #end
 	static function attach(window:WindowHandle, winit:Bool):GeometryHandle;
 
+	#if openfl_flight_desktop_window_notifications
+	#if hl @:hlNative("flight", "openfl_desktop_window_take_notification") #else @:native("openfl_desktop_window_take_notification") #end
+	static function takeNotification(geometry:GeometryHandle):Int;
+	#end
+
+	#if openfl_flight_desktop_window_drop_files
+	#if hl @:hlNative("flight", "openfl_desktop_window_take_drop_file") #else @:native("openfl_desktop_window_take_drop_file") #end
+	static function takeDropFile(geometry:GeometryHandle, destination:RecordPointer, capacity:Int):Int;
+	#end
+
 	#if hl @:hlNative("flight", "openfl_desktop_window_read") #else @:native("openfl_desktop_window_read") #end
 	static function read(geometry:GeometryHandle, destination:RecordPointer):Bool;
+
+	#if openfl_flight_desktop_screens
+	#if hl @:hlNative("flight", "openfl_desktop_window_screens") #else @:native("openfl_desktop_window_screens") #end
+	static function screens(geometry:GeometryHandle, destination:RecordPointer, capacity:Int):Int;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_resize") #else @:native("openfl_desktop_window_resize") #end
 	static function resize(geometry:GeometryHandle, width:Int, height:Int):Bool;
@@ -129,10 +304,68 @@ private extern class DesktopWindowAbi
 	#if hl @:hlNative("flight", "openfl_desktop_window_title") #else @:native("openfl_desktop_window_title") #end
 	static function title(geometry:GeometryHandle, title:RecordPointer, length:Int):Bool;
 
+	#if openfl_flight_desktop_window_icon
+	#if hl @:hlNative("flight", "openfl_desktop_window_set_icon") #else @:native("openfl_desktop_window_set_icon") #end
+	static function setIcon(geometry:GeometryHandle, pixels:RecordPointer, length:Int, width:Int, height:Int):Bool;
+	#end
+
+	#if openfl_flight_desktop_window_capture
+	#if hl @:hlNative("flight", "openfl_desktop_window_enable_presentation_capture") #else @:native("openfl_desktop_window_enable_presentation_capture") #end
+	static function enablePresentationCapture(geometry:GeometryHandle):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_presentation_size") #else @:native("openfl_desktop_window_presentation_size") #end
+	static function presentationSize(geometry:GeometryHandle, output:RecordPointer):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_read_presentation_pixels") #else @:native("openfl_desktop_window_read_presentation_pixels") #end
+	static function readPresentationPixels(geometry:GeometryHandle, x:Int, y:Int, width:Int, height:Int, output:RecordPointer, length:Int):Bool;
+	#end
+
+	#if openfl_flight_desktop_window_mouse_lock
+	#if hl @:hlNative("flight", "openfl_desktop_window_mouse_lock") #else @:native("openfl_desktop_window_mouse_lock") #end
+	static function mouseLock(geometry:GeometryHandle):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_set_mouse_lock") #else @:native("openfl_desktop_window_set_mouse_lock") #end
+	static function setMouseLock(geometry:GeometryHandle, enabled:Bool):Bool;
+	#end
+
+	#if openfl_flight_desktop_window_controls
+	#if hl @:hlNative("flight", "openfl_desktop_window_opacity") #else @:native("openfl_desktop_window_opacity") #end
+	static function opacity(geometry:GeometryHandle):Single;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_set_opacity") #else @:native("openfl_desktop_window_set_opacity") #end
+	static function setOpacity(geometry:GeometryHandle, opacity:Single):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_text_input_area") #else @:native("openfl_desktop_window_text_input_area") #end
+	static function textInputArea(geometry:GeometryHandle, x:Int, y:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_alert") #else @:native("openfl_desktop_window_alert") #end
+	static function alert(geometry:GeometryHandle, text:RecordPointer, length:Int):Bool;
+	#end
+
 	#if hl @:hlNative("flight", "openfl_desktop_window_command") #else @:native("openfl_desktop_window_command") #end
 	static function command(geometry:GeometryHandle, operation:Int, first:Int, second:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry_free") #else @:native("openfl_desktop_window_geometry_free") #end
 	static function free(geometry:GeometryHandle):Void;
 }
+
+#if openfl_flight_desktop_display_modes
+#if cpp
+@:include("openfl_desktop_display.h")
+#end
+private extern class DisplayAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_display_count") #else @:native("openfl_desktop_display_count") #end
+	static function count(geometry:GeometryHandle):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_display_read") #else @:native("openfl_desktop_display_read") #end
+	static function read(geometry:GeometryHandle, index:Int, output:RecordPointer, capacity:Int):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_display_mode") #else @:native("openfl_desktop_display_mode") #end
+	static function mode(geometry:GeometryHandle, output:RecordPointer):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_display_set_mode") #else @:native("openfl_desktop_display_set_mode") #end
+	static function setMode(geometry:GeometryHandle, width:Int, height:Int, refreshRate:Int, pixelFormat:Int):Bool;
+}
+#end
 #end

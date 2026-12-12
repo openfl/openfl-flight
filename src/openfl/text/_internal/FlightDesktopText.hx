@@ -8,6 +8,9 @@ import haxe.Json;
 import haxe.io.Bytes;
 import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.text.Font;
+#if openfl_flight_desktop_font_vertical_metrics
+import openfl.text.TextLineMetrics;
+#end
 
 #if hl
 private typedef BytePointer = hl.Bytes;
@@ -128,6 +131,30 @@ class FlightDesktopText
 	public static inline function lineHeight(layout:TextLayoutResult, index:Int):Float return DesktopTextAbi.lineHeight(layout, index);
 	public static inline function scroll(node:FlightNode, vertical:Bool):Int return Std.int(DesktopTextAbi.scroll(node, vertical));
 
+	#if openfl_flight_desktop_font_vertical_metrics
+	public static function emptyLineMetrics(format:Dynamic, x:Float):TextLineMetrics
+	{
+		final shaper = flight.HostText.getTextHostShaperCapabilities(Font.__getTextHost());
+		if (shaper == null) return null;
+		final native = DesktopTextAbi.createFormat();
+		if (native == null) return null;
+		native.font = format.font;
+		native.bold = format.bold;
+		native.italic = format.italic;
+		final metrics = flight.Textshaper.getFontMetrics(shaper, native);
+		flight.Text.freeTextFormatRef(native);
+		if (metrics == null) return null;
+		final units = metrics.unitsPerEm;
+		final scale = units > 0 ? (format.size ?? 12) / units : 0;
+		final ascent = metrics.ascent * scale;
+		final descent = metrics.descent * scale;
+		flight.Textshaper.freeFontMetrics(metrics);
+		if (units <= 0) return null;
+		final leading = format.leading ?? 0;
+		return new TextLineMetrics(x, 0, Math.ceil(ascent + descent + leading), ascent, descent, leading);
+	}
+	#end
+
 	public static function withLayout<T>(node:FlightNode, read:DesktopTextLayout->T):T
 	{
 		final layout = DesktopTextAbi.layout(node);
@@ -157,6 +184,11 @@ private extern class DesktopTextAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_text_create") #else @:native("openfl_desktop_text_create") #end
 	static function create(host:TextHost):FlightNode;
+
+	#if openfl_flight_desktop_font_vertical_metrics
+	#if hl @:hlNative("flight", "flight_create_text_format") #else @:native("flight_create_text_format") #end
+	static function createFormat():flight.TextFormat;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_formats") #else @:native("openfl_desktop_text_formats") #end
 	static function formats(node:FlightNode, bytes:BytePointer, length:Int):Bool;

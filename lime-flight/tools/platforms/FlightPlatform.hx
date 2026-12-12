@@ -44,18 +44,18 @@ class FlightPlatform extends PlatformTarget
 	{
 		System.mkdir(haxeDirectory);
 		System.mkdir(bin);
-		final fontPaths:Map<String, Map<String, String>> = new Map();
+		final assetPaths:Map<String, Map<String, String>> = new Map();
 		for (asset in project.assets)
 		{
 			if (asset.type == AssetType.TEMPLATE) continue;
 			final target = outputPath(bin, asset.targetPath);
 			System.mkdir(Path.directory(target));
 			AssetHelper.copyAssetIfNewer(asset, target);
-			if (asset.type == AssetType.FONT)
+			if (runtime != "web" || asset.type == AssetType.FONT)
 			{
 				final library = asset.library ?? "default";
-				if (!fontPaths.exists(library)) fontPaths.set(library, new Map());
-				fontPaths.get(library).set(asset.id, asset.targetPath);
+				if (!assetPaths.exists(library)) assetPaths.set(library, new Map());
+				assetPaths.get(library).set(asset.id, asset.targetPath);
 			}
 		}
 
@@ -68,18 +68,19 @@ class FlightPlatform extends PlatformTarget
 			if (library.preload == true) preload.push(library.name);
 		}
 
-		var hxml = flags();
+		var hxml = flags(true);
 		for (name in names)
 		{
 			final path = outputPath(haxeDirectory, name + ".json");
 			final manifest = AssetHelper.createManifest(project, name);
-			final fonts = fontPaths.get(name);
-			if (fonts != null)
+			final copiedAssets = assetPaths.get(name);
+			if (copiedAssets != null)
 			{
 				for (entry in manifest.assets)
 				{
-					final relative = fonts.get(entry.id);
-					if (entry.type == "FONT" && relative != null)
+					final relative = copiedAssets.get(entry.id);
+					final usesDesktopFile = runtime != "web" && entry.className != null && entry.path == null && entry.pathGroup == null;
+					if (relative != null && (entry.type == "FONT" || usesDesktopFile))
 					{
 						entry.path = StringTools.replace(relative, "\\", "/");
 						Reflect.deleteField(entry, "className");
@@ -175,18 +176,20 @@ class FlightPlatform extends PlatformTarget
 		}
 	}
 
-	function flags():String
+	function flags(build:Bool = false):String
 	{
 		final context = project.templateContext;
 		final lines:Array<String> = context.HAXE_FLAGS.split("\n");
-		final kept = runtime == "web" ? ["lime-html5", "lime-threads", "no-compilation"]
-			: ["lime-native", "lime-threads", "lime-threads-deque", "no-compilation"];
+		final compileCpp = build && runtime == "cpp";
+		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
+			: ["lime-native", "lime-threads", "lime-threads-deque"];
+		if (!compileCpp) kept.push("no-compilation");
 		final result = lines.filter(line -> {
 			if (line == "--macro openfl.utils._internal.ExtraParamsMacro.include()"
 				|| line == "--macro flight_hx.Package.configure()") return false;
 			if (!StringTools.startsWith(line, "-D ")) return true;
 			final name = line.substr(3).split("=")[0];
-			return !replacedDefines.contains(name);
+			return !(compileCpp && name == "no-compilation") && !replacedDefines.contains(name);
 		});
 		for (define in kept)
 		{

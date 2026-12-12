@@ -75,6 +75,8 @@ class ExtraParamsMacro
 
 		Compiler.define("openfl", "9.5.2");
 		Compiler.define("openfl_flight_native_host");
+		if (patchNames.contains("patches/flight/openfl-text-font-vertical-metrics.patch"))
+			Compiler.define("openfl_flight_desktop_font_vertical_metrics");
 		final audioHeader = Path.join([root, "native/include/openfl_desktop_audio.h"]);
 		if (sys.FileSystem.exists(audioHeader))
 		{
@@ -109,6 +111,8 @@ class ExtraParamsMacro
 				Compiler.define("openfl_flight_desktop_graphics_raster");
 			if (feature == "text_canvas" && sys.io.File.getContent(header).indexOf("openfl_desktop_text_canvas_rasterize(") != -1)
 				Compiler.define("openfl_flight_desktop_text_raster");
+			if (feature == "window" && sys.io.File.getContent(header).indexOf("openfl_desktop_window_text_input_rect(") != -1)
+				Compiler.define("openfl_flight_desktop_text_input_rect");
 			if (feature == "scene")
 			{
 				final abi = sys.io.File.getContent(header);

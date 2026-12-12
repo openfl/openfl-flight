@@ -71,17 +71,58 @@ tracks matches against the entire snapshot by owner.
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
 | builder | 1753 | 3594 |
-| builder2 | 0 | 801 |
-| builder3 | 212 | 1259 |
+| builder2 | 798 | 801 |
+| builder3 | 632 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-The current builder audit also matches 1,850 of 1,986 JavaScript declarations.
+The current audit also matches 1,850 of 1,986 JavaScript declarations for
+builder and 558 of 1,184 for builder3.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
+
+The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
+separately assigned Window and FileDialog declarations are counted in the
+builder3 total. Window placement, system cursors and FileDialog now use shared
+host adapters. `Window.readPixels` supports browser canvases, SDL GL, borrowed
+Cairo surfaces, and presented WGPU frames of borrowed Winit windows. The
+Winit adapter retains an 8-bit GPU copy and reads the requested area on
+demand. Standalone Winit exposes a `CUSTOM` context without a render API, so
+its window has no submitted frame to capture.
+`Window.opacity` queries and changes a live SDL window or the X11 compositor
+property of a Winit window. Winit opacity on other window systems needs a
+platform-specific provider.
+
+Lime uses the full backing image for `Window.setIcon`. The browser updates the
+favicon. SDL and Winit pass the icon to the OS. `Window.mouseLock` on SDL reads
+and sets relative mouse mode on that window. Winit uses native cursor lock
+where available. On X11 it combines confinement with raw device motion so the
+relative deltas continue at the window edge. The Lime HTML5 getter reports
+false, as in 8.3.2.
+Lime queries the display mode lists through SDL and Winit and remembers the
+selected fullscreen mode for each window. Winit applies the selection through
+exclusive fullscreen on platforms that support it. Wayland window mode
+selection needs a compositor capability.
+Lime's native `onTextEdit` preserves SDL selection ranges and converts
+Winit's UTF-8 byte ranges to character positions. `onDropFile` receives native
+path strings through the window overlay and a `FileList` in HTML5. SDL
+window notifications include visibility, exposure, placement, focus, and
+application activation. Winit forwards application suspend and resume and
+native focus. On X11, Winit observes actual map, unmap, expose, and window
+manager state transitions. Window manager reparenting preserves the visibility
+and placement state. Other Winit window systems still need native visibility,
+exposure, and placement providers.
+
+The media surface now includes the pinned EFX enums, Vorbis return codes and
+deprecated OpenAL context constructors. Browser `getProcAddress` queries
+return null on both Lime surfaces, matching guarded Chromium. Guarded native
+Lime resolves a known OpenAL symbol to an address and returns zero for an
+unknown name. Native Flight still needs callable OpenAL entry points
+corresponding to its logical handles. The private `AudioSourceBackend` typedef
+accounts for the remaining JavaScript audit entry.
 
 1. **HaxeFlixel HTML5 acceptance.** The unmodified FlxInvaders 3.3.1 demo
    with HaxeFlixel 6.2.1 passes the Chromium artwork gate on stock and Flight.
@@ -94,12 +135,17 @@ JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
    The Flight web pitch probe passed
    the live rate assertions. The stock web probe reported 2 on both
    channels after setting independent rates of 0.5 and 2.
-2. **integration, SDK packaging.** The unmodified FlxInvaders and Mode
-   builds stop on both HashLink and hxcpp with the pinned desktop SDK.
-   The first SDL and Winit error is `openfl/net/SharedObject.hx:8` reporting
-   `Type not found : flight.Storage`. Builder3 owns the net adapter blocker.
-   The genuine Lime 8.3.2 reference binaries reran successfully in the
-   X11 artwork gate for both demos and both runtimes.
+2. **HaxeFlixel Linux acceptance.** FlxInvaders and Mode compile on SDL and
+   Winit with both HashLink and hxcpp after the SharedObject Preferences
+   migration, the FlxSave path helpers, the text-input rectangle, and the Lime
+   hxcpp build fix. The native asset library decodes asynchronously read image
+   bytes. The desktop manifest points at copied files for assets that would
+   otherwise name embedded classes. All eight builds launch and render a
+   non-uniform frame. Captured Mode menu buttons lack their labels and
+   FlxInvaders sprites appear as thin grayscale shapes. Those captures are
+   with the graphics owner for parity work. Local Winit runs use X11 and
+   Mesa llvmpipe. The genuine Lime 8.3.2 reference binaries pass the X11
+   artwork gate for both demos and both runtimes.
 
 The genuine Linux C++ and HashLink references both pass the X11 artwork
 check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
@@ -143,7 +189,7 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [276](checklist-text-and-xpkg.md?plain=1#L276), [284](checklist-text-and-xpkg.md?plain=1#L284), [287](checklist-text-and-xpkg.md?plain=1#L287), [291](checklist-text-and-xpkg.md?plain=1#L291), [293](checklist-text-and-xpkg.md?plain=1#L293), [296](checklist-text-and-xpkg.md?plain=1#L296)
 - Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [319](checklist-text-and-xpkg.md?plain=1#L319), [322](checklist-text-and-xpkg.md?plain=1#L322)
 
-## builder2 (14 items)
+## builder2
 
 ### 1. Starling and AS3 acceptance follow-up
 
@@ -157,15 +203,26 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
 
 ### 2. Broader parity
 
-- `DisplayObject` · `checklist-display.md` · [53](checklist-display.md?plain=1#L53)
-- `DisplayObjectContainer` · `checklist-display.md` · [130](checklist-display.md?plain=1#L130)
-- `Stage` · `checklist-display.md` · [199](checklist-display.md?plain=1#L199), [228](checklist-display.md?plain=1#L228)
-- 5. Frame and render broadcasts · `checklist-events.md` · [281](checklist-events.md?plain=1#L281)
-- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [316](checklist-text-and-xpkg.md?plain=1#L316)
-- `NativeApplication` · `spec-desktop.md` · [73](spec-desktop.md?plain=1#L73), [77](spec-desktop.md?plain=1#L77)
-- `NativeWindow` · `spec-desktop.md` · [104](spec-desktop.md?plain=1#L104), [146](spec-desktop.md?plain=1#L146)
-- `Transform` · `spec-geom.md` · [137](spec-geom.md?plain=1#L137)
-- `openfl.profiler.Telemetry` · `spec-remaining.md` · [349](spec-remaining.md?plain=1#L349)
+- The display and render checks cover transform dirtiness, nested color and
+  blend state, filter caching, focus removal, and frame broadcasts. The public
+  Stage passes ran on Chromium, SDL GLX/EGL and Winit. The guarded Flash SWF
+  fixes the color and compositing expectations where 9.5.2 diverges.
+  [Display checklist](checklist-display.md)
+  [Event checklist](checklist-events.md)
+  [Flash appearance reference](flight-gaps.md#flash-appearance-reference)
+- The guarded desktop checks cover `NativeApplication` activation and exit
+  ordering, the four auto-exit outcomes, `NativeWindow` size limits and
+  ownership, and concurrent window input and rendering. The repinned desktop
+  SDL and Winit runs passed these probes. [Desktop specification](spec-desktop.md)
+- The native `geom/transform` scenario matches the guarded 9.5.2 capture on
+  HashLink and hxcpp. Both backends pass perspective centering against a live
+  Stage. `NativeStageTelemetryProbe` passes on SDL and Winit with frame markers,
+  render timing, and application metadata.
+  [Transform specification](spec-geom.md#openflgeomtransform)
+  [Telemetry specification](spec-remaining.md#openflprofilertelemetry)
+- The public TextField query and link probes are tracked in the text checklist.
+  The remaining native catalog text layout and font discrepancies are owned
+  by builder3. [Text checklist](checklist-text-and-xpkg.md#highest-value-follow-up-coverage)
 
 ## builder3 (26 items)
 
@@ -184,13 +241,15 @@ Prioritize font selection, text measurement and layout, plus asset and HTTP beha
 
 In order of priority after the Starling and HaxeFlixel gates:
 
-1. `NetConnection.call` over HTTP. Use an `application/x-amf` POST with the
-   existing AMF0 and AMF3 `ByteArray` codecs and HTTP transports on browser
-   and desktop. Verify the request envelope and `Responder` result and status
-   callbacks against a local server.
-2. `LocalConnection.connect` and `send`. Use `BroadcastChannel` in the browser
-   and local IPC on desktop. Preserve connection name ownership, argument
-   order, and send status across two peers.
+1. `NetConnection.call` over HTTP sends an `application/x-amf` POST using the
+   existing AMF0 and AMF3 `ByteArray` codecs. The local server checks both
+   encodings and the `Responder` result and status callbacks on HashLink,
+   hxcpp and bundled JavaScript under Node. Real Chromium verification remains.
+2. `LocalConnection.connect` and `send` use `BroadcastChannel` and Web Locks
+   in the browser and per-user Unix sockets on Linux. Native peers verify
+   exclusive name ownership, ordered AMF arguments, sender status, and reuse
+   after close. The Chromium iframe check and macOS and Windows transports
+   remain open.
 3. `NetStream.send` and RTMP streaming. Record the browser transport limits
    before adding support on runtimes that can reach an RTMP server.
    [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
@@ -223,8 +282,8 @@ its existing provider can retire.
 | --- | --- | --- |
 | builder2 | Gamepad ingress and connect, axis, and button signals | Keep `native/desktop-gamepad` for raw joystick events, GUIDs, SDL mapping changes, and controller rumble. The re-pinned ingress has partial mapped-controller coverage. |
 | builder3 | Shell process spawning with a working directory | Flight-hx 29aeb098 exposes `spawnShellProcess` and the `cwd` option. Migration requires a native `HostShellProcessCapability` and child pipe, exit, and termination bindings. Run `NativeProcessSmoke` against that provider before retiring `shared/native/process`. |
-| builder3 and builder2 | Channel, stream, and bus pan | Verify `SoundChannel.pan` on both hosts. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
-| builder2 and builder3 | Clipboard watch, file dialog handles, and locale | Check notification teardown, file paths and cancellation, and locale formatting before removing `native/desktop-dialog`, `native/desktop-locale`, or the clipboard bridge. |
+| builder3 and builder2 | Channel, stream, and bus pan | Per-channel and mixer pan changes reached the repinned SDL audio device on both window hosts. The HashLink and hxcpp PCM captures matched. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
+| builder2 and builder3 | Clipboard watch, file dialog handles, and locale | The clipboard watch now subscribes to Flight's SDL service. Keep the native clipboard text bridge for synchronous reads. The configured dialog bridge still supplies titles and starting paths. Locale keeps its host-independent lookup and Lime's raw Linux locale string. |
 | builder | Native WGPU device loss and app-window render-context loss | Verify Stage3D recovery and event ordering. Keep the native Stage3D GL state binding for the scoped render pass. |
 | builder3 and builder | Native video hosts and compressed texture upload | Compare playback, texture ownership, and compressed upload behavior on GL and WGPU. |
 
@@ -236,6 +295,13 @@ connect, stick, button, and disconnect callbacks, with extra stick events
 during a same-turn press and release. The same probe receives no callbacks for
 an unmapped SDL virtual joystick. The generated Flight API has no controller
 GUID, SDL remapping, or dual-motor rumble entry points.
+
+The SDL and Winit two-process clipboard probe receives an external replacement
+through the service notification before reading it. The current native locale
+guard preserves OpenFL `fr-FR` and the Lime `fr_FR.UTF-8` string when `LC_ALL`
+and `LANG` select different locales. Flight's Winit locale capability can
+return `de-DE` in that environment. The app-window capability also needs a
+live window, while OpenFL's public locale queries work before one opens.
 
 The Linux64 SDK passed the OpenFL SDL Stage3D and Lime GL probes on GLX
 and EGL. The SDK's scoped GL callback restored the viewport and scissor
@@ -272,13 +338,18 @@ It still compares the rest of that scenario.
 | `utils/byte-array` zero-initialization | target-difference | The same ten-byte allocation reads as all zero in guarded Chromium, HashLink, and C++, matching Flight. |
 | `events/event-basics` non-cancelable default prevention | verified | Guarded OpenFL and Flight HashLink return the same prevention state. The fixture compares the value before and after the call, and the raw fields capture the target's default. |
 | `events/clone-inventory` and `events/public-surface` HashLink execution | verified | Guarded OpenFL 9.5.2 and Flight reproduce the same null-class and reflective-constructor exceptions. Both catalogs use typed constructors and guard class lookups for anonymous field values. The HashLink exit-event string has the same uppercase `NaN` in both runs. |
-| `ui/keyboard` num-lock primitive on HashLink | target-difference | Guarded OpenFL 9.5.2 and Flight both expose a `Bool`. The interp fixture records a null value and a false runtime type check. |
+| `ui/keyboard` num-lock primitive | target-difference | Guarded OpenFL 9.5.2 and Flight both expose a `Bool` on HashLink and C++. The interp fixture records a null value and a false runtime type check. |
+| `desktop/native-window` activation and requested bounds | verified | Stock and Flight remain inactive immediately after requesting focus on HashLink and C++. Stock also exposes integer requested bounds and size limits before the event loop runs. Flight now exposes those values while continuing to dispatch geometry events from observed host changes. |
 | `display/bitmap-data` drawShape and `display/rendering-composition` bitmap draws | target-difference | Guarded OpenFL 9.5.2 and Lime 8.3.2 HashLink Cairo, C++ Cairo, and Chromium HTML5 capture six colored pixels in the direct draw and twelve in the cached draw. The native references also capture six colored pixels in `drawShape`. |
 | `display/rendering-composition` Chromium cached draw | verified | The WebGL bitmap cache clears to `opaqueBackground` and uses OpenFL's padded dimensions. The pinned Chromium harness matches both 30-pixel arrays. Guarded HTML5 probes also match background changes, nested caches, bitmap-only draws, and a color-matrix filter. |
 | `display/loader` and `display/loader-info` bitmap content | verified | A guarded HashLink and C++ probe loads a valid red PNG and completes with an empty Bitmap for a corrupt PNG. Flight desktop matches the pixels, dimensions, byte counters, and completion event. The graphics and loader scenarios pass on HashLink and C++. |
 | `display/advanced` Perlin noise | target-difference | Guarded stock and Flight HashLink produce the same twelve pixels. The interpreter produces a different repeatable sequence. |
-| `text/surface` layout-edge line counts | target-difference | The guarded Chromium HTML5 reference and Flight report four lines and identical line text for the mixed tab, CRLF, and Unicode sample. Both still report four with multiline disabled. Interp reports three in both modes. |
-| `text/text-field` autoSize and `text/text-field-behavior` format metrics | defect | After the font-selection and letter-spacing fixes, Flight HashLink and C++ measure 55 px for center autosize and 191 px for the formatted line. Stock native OpenFL with working Lime measures 54 px and 192.5 px. The interp fixture’s 4 px and 0 px values come from its fontless baseline. With bundled Noto, Flight base/positive/negative widths are 137/164/126 px and stock reports 137/164.5/126 px. |
+| `text/surface` layout-edge line counts | target-difference | Guarded Chromium, Linux HashLink, and Linux hxcpp report four lines before and after disabling multiline, matching Flight. The interpreter reports three. The native input path also verifies cancellation, bubbling, and link activation. The guarded HashLink probe registers the same DejaVu Serif face from bytes because the local stock `Font.fromFile` binding faults. |
+| `text/unmapped` native scroll and dimensions | verified | Guarded Linux HashLink and hxcpp agree with Flight on 44-by-42 px, three lines, and a maximum scroll position of three. The catalog checks those values on both native targets. |
+| `net/datagram-socket` and `text/font-and-style` | target-difference | Guarded HashLink and hxcpp both construct UDP sockets and agree on bind, close, and errors. Both return null for an empty `Font.fromBytes`. The fixtures check the exact native results. |
+| `net/file-reference` | verified | The synchronous catalog creates a hidden SDL host and discards pending dialog requests before pumping. The live HashLink SDL and Winit smoke exercises browse, upload, download, and selected files using the native services handle. |
+| `media/sound-lifecycle` PCM load | verified | The native resource keeps the source sample rate, including the 4 Hz input in the fixture. The same event sequence passes on HashLink and hxcpp. |
+| `text/text-field` autoSize and `text/text-field-behavior` format metrics | verified | Native layout and rendering round each glyph advance before applying letter spacing and scale ascent and descent from the selected face. Guarded stock and Flight on HashLink and hxcpp agree on 54-by-18 px for the initial autosize modes, center and right x positions of 63 and 86 px, a formatted line width of 192.5 px, and a first-character boundary height of 13.96875 px. Every field in both guarded captures matches and both native targets pass the two catalog rows. |
 | `events/advanced` mouse localX and `display/stage-layout` fullscreen crop | verified | Native synthetic windows now supply their intended dimensions and fullscreen state. HashLink and C++ match the captured localX of 5 and crop scale of 6. |
 | `ui/game-input` native probe | verified | The scenario uses the shared gamepad signal on HashLink and C++. SDL and Winit device delivery is covered by the desktop smoke probes. |
 | `filters/properties` and `geom/transform` desktop probes | verified | Native filter assertions use the descriptors consumed by the desktop renderer. The transform checks draw nested bitmaps and a color-matrix filter into BitmapData and compare the resulting pixels with guarded stock captures. Projection defaults are checked relative to the current Stage midpoint. |
@@ -288,6 +359,9 @@ and 7 blocked on HashLink and 109 passed, 10 failed, and 7 blocked on hxcpp.
 Both runtimes passed 31 display and Stage3D scenarios. The Screen scenario
 remains blocked on the desktop Screen adapter. The filter and Transform
 probes were added after that run.
+The latest packaged run passes Screen and Transform and records 116 passed,
+6 failed, and 4 blocked on both runtimes. The native filter descriptor
+inspection still needs a probe for the active renderer.
 
 Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
 compiles, as does importing only `flight.types.Vector2Like`. Importing

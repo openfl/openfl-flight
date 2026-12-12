@@ -35,6 +35,15 @@ them. Primitive keys use ordinary dynamic properties. Weak dictionaries store
 values in a `WeakMap` and use weak references to enumerate live object keys.
 [Adobe AVMPlus Dictionary implementation](https://github.com/adobe/avmplus/blob/master/core/DictionaryGlue.cpp)
 
+The Royale compiler overlay rewrites eligible AS3 `Object.hasOwnProperty`
+calls when `openfl.as3.ownProperty` is enabled. The npm bridge checks own
+properties, public fixed instance traits in Royale reflection metadata, and
+OpenFL's native Haxe accessors. It preserves custom `hasOwnProperty` methods.
+AVM2 looks up public fixed traits as well as dynamic properties, so declared
+methods and inherited accessors count as instance properties. The paired
+Chromium check compares the same AS3 probe with the bridge enabled and
+disabled. [Adobe AVMPlus Object implementation](https://github.com/adobe/avmplus/blob/master/core/ObjectClass.cpp#L73-L103) · [ActionScript Object reference](https://airsdk.dev/reference/actionscript/3.0/Object.html#hasOwnProperty())
+
 The standalone npm `setTimeout` and `setInterval` functions collect trailing
 arguments before forwarding them to the Haxe `Lib` timers. This preserves the
 event argument in Starling's deferred `dispatchEvent` call and lets both timer
@@ -87,12 +96,26 @@ one. The same SDK decodes the pinned Starling Mini bitmap and XML streams to
 
 ## Flash remoting and streaming transports
 
+Flight's pinned IPC contracts have no desktop provider and the web host's
+IPC group is empty. `LocalConnection` and `StatusEvent` are Flash compatibility
+shims for local method dispatch. Linux uses per-user Unix sockets with an
+exclusive name lock. Browser peers use BroadcastChannel within one origin
+and Web Locks for cross-context name ownership. A duplicate name throws
+synchronously in the same context and reports `AsyncErrorEvent` between
+browser contexts when the asynchronous lock request is denied. The transport
+acknowledges method delivery and reports failures through the sender's
+`StatusEvent`. Mac and Windows providers and AIR's cross-domain rules are
+open. [Flash LocalConnection](https://airsdk.dev/reference/actionscript/3.0/flash/net/LocalConnection.html)
+
 OpenFL 9.5.2 implements `NetConnection.connect(null)` for local HTTP media
 playback and reports success through `NetStatusEvent`. Its non-Flash source
 contains no working `NetConnection.call` or `NetStream.send`. The HTML5
 `NetStream.play` sets the attached video element's media source and starts
-playback. `SharedObject.send` is a no-op and `getRemote` returns null. HTTP AMF
-remoting can use regular browser and desktop HTTP transports. RTMP publishing
+playback. `SharedObject.send` is a no-op and `getRemote` returns null.
+The Flight port sends `NetConnection.call` as an AMF0 or AMF3 HTTP POST
+and dispatches the corresponding result or fault to `Responder`. The
+loopback checks the encoding and callbacks on HashLink, hxcpp and the
+bundled JavaScript path under Node. RTMP publishing
 and subscriber messaging require a native RTMP client or a server gateway
 because browser media, HTTP and WebSocket APIs cannot open an RTMP connection
 to a server. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
@@ -193,11 +216,10 @@ Flight-hx producer manifest.
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
 | [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `db412ead` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
-| [flight-blend-web.patch](../scripts/flight-blend-web.patch), [flight-color-web.patch](../scripts/flight-color-web.patch) | `render/src/{renderAppearance.ts,enableColorAdjustments.ts}` | Inherit the display parent's blend mode and compose Bitmap multipliers and offsets | `db412ead` | `PublicStageAppearanceWebSmoke` on Chromium |
+| [flight-blend-web.patch](../scripts/flight-blend-web.patch) | `render/src/renderAppearance.ts` | Carry blend modes through Flight draw nodes and subtrees with disjoint draws | `db412ead` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Clip cached nodes in display-object coordinates | `db412ead` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-render-proxy-kind-web.patch](../scripts/flight-render-proxy-kind-web.patch) | `render/src/renderProxyAdapter.ts` | Restore the node's renderer when a bitmap cache adapter is removed during a rebuild or when caching is disabled | `db412ead` | `NestedBitmapCacheWebSmoke` and `PublicStageWebSmoke` on Chromium |
 | [flight-render-pass-cleanup-web.patch](../scripts/flight-render-pass-cleanup-web.patch) | `scene2d-gl/src/glNode2D.ts` | Restore proxy transforms and unwind clips when a render callback throws | `db412ead` | Cached render callback retry on Chromium |
-| [flight-solid-mesh-web.patch](../scripts/flight-solid-mesh-web.patch) | `scene2d-gl/src/glColorAdjustmentMaterialFeature.ts` | Treat solid Graphics RGB as offsets in the mesh color transform | `db412ead` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-atlas-quad-raster-web.patch](../scripts/flight-atlas-quad-raster-web.patch) | `scene2d-gl/src/glRasterShapeRenderer.ts` | Align the scale9 atlas quad raster to the device pixel grid before compositing | `db412ead` | `StageScale9ShaderQuadProbe` on Chromium |
 | [flight-scale9-path-web.patch](../scripts/flight-scale9-path-web.patch) | `shape/src/scale9ShapeCommands.ts` | Remap path and triangle coordinates, gradient paints, and bitmap stroke matrices on a nine-sliced shape | `db412ead` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe`, `StageScale9BitmapStrokeProbe` |
 | [flight-gradient-spread-web.patch](../scripts/flight-gradient-spread-web.patch) | `scene2d-canvas/src/canvasFillPattern.ts` | Preserve the scale9 repeat and reflect gradient phase and the fill pattern origin | `db412ead` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9GradientStrokeProbe` |
@@ -209,14 +231,15 @@ Flight-hx producer manifest.
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `db412ead` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `db412ead` | `PublicDesktopStageProbe` |
 | [cache-clip.patch](../native/desktop-filters/cache-clip.patch) | `flight-scene2d-gl/src/{gl_cache.rs,gl_clip.rs}`, `flight-scene2d-wgpu/src/wgpu_clip.rs` | Clip bitmap caches in display-object coordinates and allocate stencil storage for SDL caches | `db412ead` | `PublicDesktopStageProbe` |
-| [inherited-appearance.patch](../native/desktop-filters/inherited-appearance.patch) | `flight-render/src/{render_appearance.rs,enable_color_adjustments.rs}` | Inherit display blend modes and compose Bitmap multipliers and offsets | `db412ead` | `PublicDesktopStageProbe` |
+| [inherited-appearance.patch](../native/desktop-filters/inherited-appearance.patch) | `flight-render/src/render_appearance.rs` | Carry blend modes through Flight draw nodes and subtrees with disjoint draws | `db412ead` | `PublicDesktopStageProbe` |
+| [blend-group-factors.patch](../native/desktop-filters/blend-group-factors.patch) | `flight-render-gl` and `flight-render-wgpu` | Apply layer mask factors and allow a WGPU backdrop copy to preserve the active clip | `db412ead` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `db412ead` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [shape-triangles.patch](../native/desktop-graphics/shape-triangles.patch) | `flight-shape/src/{shape_fill.rs,shape_bounds.rs,scale9_shape_commands.rs}` | Keep triangle indices and UVs while remapping the vertices and resolving fill geometry | `db412ead` | `StageScale9TriangleFixture` in `PublicDesktopStageProbe` |
 | [closed-rectangles.patch](../native/desktop-graphics/closed-rectangles.patch) | `flight-shape/src/shape_fill.rs` | Close the rectangle contour so native rasterization strokes the first corner as a join | `db412ead` | `StageScale9GradientStrokeProbe` on SDL GLX/EGL and Winit |
 | [wgpu-clip-contours.patch](../native/desktop-graphics/wgpu-clip-contours.patch) | `flight-scene2d-wgpu/src/wgpu_clip_contours.rs` | Tessellate simple concave masks before stamping their geometry into the stencil | `db412ead` | `StaticTextDisplayProbe` on Winit |
 | [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `db412ead` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
 | [gl-quad-precision.patch](../native/desktop-graphics/gl-quad-precision.patch) | `flight-scene2d-gl/src/{gl_quad_batch_writer,gl_color_adjustment_material_feature}.rs` | Use full precision for texture and position calculations in native quad programs, including the color-adjusted variants | `db412ead` | `StageScale9ShaderFillProbe`, `StageScale9ShaderQuadProbe`, and `PublicDesktopStageProbe` on SDL GLX/EGL |
-| [solid-mesh-color.patch](../native/desktop-graphics/solid-mesh-color.patch) | `flight-scene2d-{gl,wgpu}/src/*_color_adjustment_material_feature.rs` | Apply the solid Graphics offset transform in the native mesh shaders | `db412ead` | `PublicDesktopStageProbe` on SDL GLX/EGL and Winit |
+| [gl-vector-color-shaders.patch](../native/desktop-graphics/gl-vector-color-shaders.patch) | `flight-scene2d-gl/src/gl_color_adjustment_material_feature.rs` | Compile vector color-adjustment shaders with the same GLSL version as the other native GL programs | `db412ead` | `PublicDesktopStageProbe` on SDL GLX/EGL |
 | [wgpu-shape-mesh-slots.patch](../native/desktop-graphics/wgpu-shape-mesh-slots.patch) | `flight-scene2d-wgpu/src/wgpu_shape_mesh.rs` | Keep dense buffer slots when nine-slice shrinking collapses a fill to an empty mesh | `db412ead` | `PublicDesktopStageProbe` on Winit |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/{types.rs,gl_clip_contours.rs}`, `flight-host-sdl/src/sdl_host.rs` | Clip masked geometry on SDL GL, including inside a `scrollRect` | `db412ead` | `PublicDesktopStageProbe` on SDL GLX and EGL |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Mix generated stereo SampleData alongside decoded Sound clips | `db412ead` | `NativeSoundPlaybackProbe` and the SDL disk audio capture |
@@ -226,6 +249,9 @@ Flight-hx producer manifest.
 | [lime-touch-metadata.patch](../native/desktop-input/lime-touch-metadata.patch) | `flight-input/src/types.rs`, `flight-host-{sdl,winit}/src/*_host.rs` | Carry native touch device and contact IDs alongside Flight's normalized pointer ID | `db412ead` | `SharedLimeTouchSmoke`, SDL event-queue probe |
 | [multiple-native-windows.patch](../native/desktop-window/multiple-native-windows.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Share the native event pump per backend, route window events by native ID, and apply window chrome | `db412ead` | `NativeSecondaryWindowsProbe` on SDL GLX/EGL and Winit |
 | [fullscreen-state.patch](../native/desktop-window/fullscreen-state.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Report fullscreen from the native window before changing public Stage state | `db412ead` | `PublicStageFullscreenDesktopProbe` on SDL GLX/EGL and Winit |
+| [winit-relative-mouse.patch](../native/desktop-window/winit-relative-mouse.patch) | `flight-host-winit/src/winit_host.rs` and Cargo manifests | Lock the Winit cursor and carry raw X11 motion through confinement | `db412ead` | `LimeMouseLockProbe` on X11 |
+| [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `db412ead` | `LimeX11WindowNotificationsProbe` on X11 |
+| [winit-presented-readback.patch](../native/desktop-window/winit-presented-readback.patch) | `flight-host-winit/src/winit_host.rs` | Retain a GPU copy of a presented frame for Lime window readback | `db412ead` | `LimeWgpuReadbackProbe` |
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/{Cargo.toml,text_host_section.rs}`, `flight-host-text/src/{opentype_backend.rs,text_host.rs}`, `flight-render-gl/src/{gl_texture_upload.rs,gl_draw.rs}`, `flight-host/src/platform_handles.rs` | Shape and draw native text with the registered font on Flight canvas | `db412ead` | `PublicDesktopTextProbe` on SDL and Winit |
 
 When landing or re-pinning a producer patch, update the register and
@@ -799,8 +825,40 @@ and overrides and records the hook sequence with a test backend.
 - The same overlay delegates desktop URL opening to SDL's `SDL_OpenURL` on
   both window hosts. `Lib.navigateToURL` uses that path for external TextField
   hyperlinks, and the X11 text probe checks the URL passed to the opener.
+- The overlay passes a straight RGBA icon to SDL or Winit. Lime supplies
+  the full backing image, which matches the guarded 8.3.2 X11 icon. The
+  browser uses the same backing image to update the document favicon.
+- Lime's SDL `mouseLock` queries and changes relative mouse mode directly.
+  Winit X11 confines the pointer and subscribes to raw motion on a separate
+  XInput connection. The grabbing connection can deliver the same raw event
+  twice. The probe checks each full delta after the window coordinates have
+  reached the edge.
+- Winit X11 reads and writes the compositor's `_NET_WM_WINDOW_OPACITY`
+  property. Resetting opacity to 1 removes the property.
+- The overlay collects SDL and Winit file drop paths per window. Lime
+  uses those UTF-8 paths on desktop. Its browser event keeps the stock
+  HTML5 `FileList` payload and prevents the handled drop from navigating.
+- SDL's visibility, expose, and placement notifications reach Lime in
+  native event order. Winit X11 uses its own connection to observe window
+  visibility and exposure events and the compositor's placement property.
+  A window manager reparent can expose the window without changing its
+  visibility or placement. Application activation uses SDL's background
+  and foreground notifications and Winit's suspend and resume events.
+  The SDL and Winit focus state comes from the window itself.
+- Lime's `Window.display` and `displayMode` use the live monitor and its
+  available modes. The SDL and Winit adapters select actual fullscreen
+  modes and preserve Lime's cached window mode and assignment behavior.
+  Single-display X11 DPI uses the physical screen measurements. Other
+  configurations use the SDL content scale or Winit monitor scale where
+  physical measurements are unavailable.
 - When Winit reconfigures its surface, it preserves a supported alpha mode
   and lets WGPU select a mode when the driver cannot honor the requested one.
+- A borrowed Winit window can provide the latest presented frame to Lime
+  at its physical size. Capture retains an 8-bit GPU texture before the
+  swap-chain frame is presented. Readback maps only the requested in-frame
+  area, normalizes BGRA to RGBA, preserves premultiplied alpha, and leaves
+  out-of-bounds pixels transparent. The probe checks a new image and backing
+  size after a resize. A surface must support texture copies for this operation.
 - `NativeDesktopPointerSmoke` requests a real window resize, waits for the
   reported bounds, and renders into the grown window. The X11 runner samples
   a newly exposed pixel as well as the existing content and tests pointer
@@ -842,6 +900,11 @@ and overrides and records the hook sequence with a test backend.
   HashLink and hxcpp and preserves the public `LocaleID.DEFAULT` sentinel.
 
 ## Carried desktop keyboard and text binding
+
+- Lime `Window.onTextEdit` keeps native preedit text in the same queue as
+  keyboard and committed text events. The bridge carries SDL's signed
+  character range and converts Winit's byte range to characters. An absent
+  selection uses the Lime `-1, -1` sentinel.
 
 - `TextField` resolves auto-size when layout is needed, following the OpenFL
   9.5.2 width and right or center anchor calculation. Flight still measures
@@ -1307,9 +1370,10 @@ a Neko pass or certify cpp.
   selected shape and visibility. The SDL binding owns its cursor handles
   until the desktop window closes.
 
-- Flight's native pointer ingress lacks a window-leave signal. The SDL and
-  Winit adapters add the host's cursor departure to OpenFL's existing desktop
-  input queue, keeping it ordered with pointer motion and button events.
+- Flight's native pointer ingress lacks window crossing signals. SDL and
+  Winit add cursor enter and leave to the shared desktop input queue in
+  order with motion and button events. Lime emits `onEnter` and `onLeave`
+  from that queue or from the browser's mouse boundary events.
 
 - **Stage layout**: Stage carries OpenFL's logical viewport alignment and
   fullscreen source-rectangle transforms. It passes the resulting matrix to
@@ -1486,14 +1550,34 @@ adapter does not add a new method for it.
   `os-release` data when `lsb_release` is unavailable. Pinned Lime returns
   null in that case. The Linux device fields retain Lime's DMI file mapping.
 
+- **Lime window state.** The maximize and minimize properties use the shared desktop
+  commands and report requested state across both facades. Browser setters
+  return false as in stock Lime. Window-manager transitions still need a
+  native event feed.
+
 - **Lime asset libraries and preloading**: Lime's asset registry, standard and
   packed libraries, and preloader retain the 8.3.2 asset lookup, progress and
   loading contracts. Text loading uses the existing Lime Bytes transport.
   Both facades register embedded font bytes on the shared Flight host. The
   Lime asset font loader reads native SFNT metrics and embeds `@:font` resources
   directly. Native glyph lookup reads the SFNT character map and returns Lime's
-  missing-glyph index. Browser Lime retains its native-glyph sentinels. Glyph
-  metrics, outline decomposition, rasterization and text layout remain open.
+  missing-glyph index. Browser Lime retains its native-glyph sentinels and
+  returns null for glyph metrics and rendered glyphs, matching Lime without
+  CFFI. Native glyph metrics and `Font.renderGlyph` share Cairo's FreeType
+  loader and can run with FreeType alone. Metrics use the default slot until
+  a raster or outline size is selected. Single glyph images use the same
+  three shifted grayscale samples as Lime's FreeType build and store pixels
+  in RGBA. `Font.decompose` traverses the selected charmap and reports glyph
+  metrics, relative path commands, and indexed kerning pairs. Both native targets
+  use the same outline decoder. Guarded Lime hxcpp and Flight produce identical
+  Noto Serif and DejaVu Sans records when they use the same FreeType build.
+  System FreeType can produce different low-level hinting results. The guarded
+  Lime HashLink build faults while converting the family name. On hxcpp,
+  `Font.renderGlyphs` supplies an 8-bit shared glyph atlas using the alpha
+  channel from each raster. Stock reads those RGBA records with a one-byte
+  stride, which misreads the next glyph's metadata. HashLink retains Lime's
+  null atlas result and still selects the requested size. Lime's HarfBuzz
+  layout interfaces remain open.
   Glyph lookup uses Haxe's Unicode iterator. For example, DejaVu Sans U+1F600
   resolves to glyph 5857. Lime 8.3.2's native UTF-8 parser rejects that valid
   sequence and omits it from the glyph list.
@@ -1536,11 +1620,12 @@ adapter does not add a new method for it.
   The Lime layer maps response bytes to the requested type and publishes
   its own status, headers and Future. Legacy targets use Haxe HTTP.
 
-- **SharedObject quota prompts and remote synchronization**: Flight Storage's
-  host-explicit local string backend now backs OpenFL local shared objects via
-  the Web host and active sys Lime/Clay hosts; headless targets fall back to
-  adapter-local process memory. A rejected host write returns OpenFL's
-  `PENDING` status while retaining a process-local copy. Flight has no
+- **SharedObject quota prompts and remote synchronization**: Flight Preferences
+  backs persistent local shared objects on the web and through the shared
+  desktop services on SDL and Winit. Legacy Lime and Clay hosts use Flight
+  Storage. Headless targets keep an adapter-local process copy. A rejected
+  host write returns OpenFL's `PENDING` status while retaining a process-local
+  copy. Flight has no
   equivalent of Flash Player's quota-increase dialog, `minDiskSpace`
   reservation, or `NetStatusEvent` result after a pending flush. Flight also
   has no remote shared-object protocol for `connect`, `send`, `setDirty`, or
@@ -1655,9 +1740,11 @@ adapter does not add a new method for it.
 
 - **Raw PCM metadata outside the Web Audio sample rate range**: OpenFL 9.5.2
   keeps the raw PCM buffer and dispatches load events for such sample rates.
-  The adapter retains that behavior with a planar Flight resource and avoids
-  submitting it to the browser audio device. This path can move to Flight's
-  PCM factory if the factory supports storing those rates.
+  The browser adapter retains that data in a planar Flight resource. The
+  native adapter allocates the buffer within Flight's Web Audio limits, then
+  restores the requested rate on the resource so its duration uses the
+  original metadata. Guarded HashLink and candidate HashLink and hxcpp
+  probes verify the load events at 4, 44,100, and 800,000 Hz.
 
 - **Dynamic PCM sample streaming**. OpenFL requests stereo sample blocks on
   the desktop application thread. The
@@ -1725,9 +1812,12 @@ adapter does not add a new method for it.
   facade declares outcome-wrapped result records, but the same host currently
   resolves raw handles or handle arrays. The adapter tolerates both result
   shapes and forwards the extra options reflectively on that host. The
-  native SDL and Winit adapter passes titles and starting paths through
-  SDL's file dialog properties. The Flight dialog contract should expose
-  those options and make the native host return the declared result records.
+  native SDL and Winit adapter passes titles, starting paths, and filters
+  through SDL's file dialog properties. Both facades share the dialog handle
+  and completion decoding in `flighthost.DesktopFileDialog`. Lime completes
+  requests from the shared service pump and dispatches the selected paths or
+  resource bytes. The Flight dialog contract needs title and starting path
+  support before the configured native provider can retire.
 
 - **Native filesystem streaming and read-ahead**: Flight exposes file read and
   write stream factories plus ranged binary reads, but its maintained Lime host
@@ -1737,10 +1827,11 @@ adapter does not add a new method for it.
   existing OpenFL ByteArray object codecs. The legacy Flight adapter uses
   ranged reads and whole-buffer write snapshots.
 
-- **StageText host input ownership**: OpenFL's Stage surface does not yet
-  retain or expose the host-local Flight `InputManager`, so StageText cannot
-  autonomously connect native keyboard/text ingress. The display bridge needs
-  to own one host input source per Stage and make it available to StageText.
+- **Native text input rectangle**: A desktop window overlay bridges the shared
+  OpenFL and Lime operation to SDL text input areas and Winit IME cursor areas.
+  Both use logical window coordinates. The native Lime contract truncates to
+  integer pixels and passes zero coordinates and size when the caller clears
+  the rectangle. Winit on X11 forwards the position to the input method.
 
 - **StyleSheet CSS parsing**: Flight TextMarkup has no CSS text parser or
   mutable stylesheet abstraction. The carried OpenFL 9.5.2 parser supplies
@@ -1749,6 +1840,18 @@ adapter does not add a new method for it.
 - **Screen display modes and safe-area geometry**: Flight Screen has no query
   for the complete supported-mode list required by OpenFL `Screen.modes`, and
   no safe-area inset or rectangle for notches/cutouts/corners.
+  The `db412ead` Linux64 ABI exports `flight_get_screens` and
+  `flight_get_primary_screen`, both requiring a live `HostScreenQueryCapability`.
+  The native OpenFL window adapter reads that capability from the live Rust
+  SDL GL or Winit host and copies monitor bounds and current mode dimensions
+  into Haxe. The native fixture uses a real application window. Guarded
+  OpenFL 9.5.2 with Lime 8.3.2 reported a single 1280 by 1024 Xvfb display,
+  one selectable mode and an unknown refresh rate of zero. The fixture checks
+  geometry and fresh query results without depending on the monitor count or
+  resolution. Complete supported modes, platform safe-area insets and screen
+  enumeration before a desktop window opens still require host support.
+  The Winit provider currently identifies the window's current monitor as
+  primary where the SDL provider supplies the system primary display.
 
 - **OpenFL shader execution model**: Flight cannot execute the broader OpenFL
   shader model (Pixel Bender, bitmap/sampler inputs, Boolean/integer/matrix
@@ -1756,14 +1859,10 @@ adapter does not add a new method for it.
   reflects GLSL declarations into OpenFL data objects and retains a Flight
   custom-effect descriptor.
 
-- **TextField and StageText host input ownership**: Flight TextInput provides
-  the RichText editor, selection, restrictions, focus manager, and a connector
-  for an explicit `TextInputSource`. Flight Text also exposes change and scroll
-  signals, which the adapters can translate to OpenFL events. OpenFL's Stage
-  surface does not yet retain or expose the host-local Flight `InputManager`,
-  however. The desktop host now exposes one ordered keyboard and text stream
-  from Flight ingress, and the native display bridge must route it to the
-  focused TextField or StageText.
+- **StageText on desktop**: StageText uses the same focus, input, selection,
+  and layout route as its backing OpenFL TextField. The desktop host routes
+  its ordered keyboard and text stream to that focused field. Mobile-native
+  controls and their soft-keyboard hints require platform input providers.
 
 - **Embedded-versus-device text font selection**: Flight resolves registered
   font families for text formats but exposes no per-RichText policy equivalent
@@ -3112,9 +3211,12 @@ Stage quality, as verified by the scaled fill and text probe.
 OpenFL exposes the system text clipboard through HTML, rich text, and text
 formats. The desktop adapter uses the same SDL service as TextField on both
 window backends. It pumps selection notifications before querying the text
-slot, including the first read after a window opens. The browser keeps a
-synchronous value for the Clipboard API and refreshes it from trusted paste
-events before the application's handlers run.
+slot, including the first read after a window opens. The native clipboard
+watch subscribes to Flight's SDL change capability. Its callback marks a pending
+refresh for the shared service pump, which delivers changes to both facades
+on the Haxe thread. The adapter releases the subscription before destroying the
+service host. The browser keeps a synchronous value for the Clipboard API and
+refreshes it from trusted paste events before the application's handlers run.
 
 ### Inherited display blend modes
 
@@ -3124,8 +3226,61 @@ leaves inheriting modes unset. A Flight render-appearance patch carries the
 parent's resolved blend mode through nodes with no authored mode, including
 the internal graphics nodes that submit Shape pixels.
 
-OpenFL combines an ancestor and child color transform by multiplying the
-channel scales and adding the offsets. The browser resolver applies that
-rule to Flight's inherited scale and bias values. The public
-`concatenatedColorTransform` remains the Transform's own mutable identity
-object, as captured from OpenFL 9.5.2.
+### Flash appearance reference
+
+The Stage pixel comparison used [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0)
+at `cd4cb8f` and guarded OpenFL 9.5.2 with Lime 8.3.2 in Chromium. The Ruffle
+self-hosted archive has SHA-256
+`9c08a0220a79dbe410435499d576d7ce6d0f146b4691ceb1e4e4d46ed2cf0bc4`.
+The [SWF source](../test/flight-app/FlashDisplayReference.hx) draws the sample
+cells at their authored size. Each blend result below samples the overlap of
+two children over background `506070`.
+
+| Case | Ruffle Stage | OpenFL 9.5.2 Stage |
+| --- | --- | --- |
+| Nested color transform on a solid fill and a Bitmap | `682814` on both | `782814` on both |
+| MULTIPLY at full container alpha | `143054` | `0A0C0B` |
+| ADD at full container alpha | `90E0FF` | `FFFFFF` |
+| MULTIPLY at half container alpha | `283649` | `262D37` |
+| ADD at half container alpha | `90B0D8` | `B0C0E0` |
+| NORMAL with an ALPHA or ERASE child | `804020` for each | `606070` for each |
+| LAYER with an ALPHA child | `506070` | `606070` |
+| LAYER with an ERASE child | `685048` | `606070` |
+| NORMAL and LAYER at half container alpha | `546884` for each | `546884` for each |
+| Cached NORMAL at half container alpha | `487098` | `487098` |
+| OVERLAY, HARDLIGHT and DIFFERENCE | `2860A9`, `2861B8`, `102050` | `4080C0` for each |
+
+Flash color transforms multiply the source channel before adding the offset.
+When applying a local transform followed by its parent, the combined offset
+is `parentMultiplier * childOffset + parentOffset`. Flight's solid meshes
+and inherited transforms use that order. The previous Flight solid mesh
+override had produced `C85028` on the original mixed-color Stage smoke.
+[ActionScript ColorTransform](https://airsdk.dev/reference/actionscript/3.0/flash/geom/ColorTransform.html#concat())
+
+The Ruffle overlap samples show group compositing for MULTIPLY and ADD with
+bitmap caching disabled. The normal and LAYER half-alpha samples both retain
+per-child opacity. Bitmap caching changes the half-alpha overlap. The Stage
+and `BitmapData.draw` observations can differ for cached alpha and ALPHA or
+ERASE children. The table uses the visible Stage pixels.
+[ActionScript DisplayObject.blendMode](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#blendMode) ·
+[ActionScript BlendMode](https://airsdk.dev/reference/actionscript/3.0/flash/display/BlendMode.html)
+
+The group raster uses the current transform and a pooled target clipped to the
+viewport. Overlapping draws bake their effective opacity into the raster.
+An opaque LAYER without a mask and disjoint normal descendants of a fixed-function
+blend group can draw directly. The destination-reading modes use Flight's BlendEffect
+and a copy of the pixels already drawn below the group.
+Winit keeps copy-source access on the presentation surface when the adapter
+advertises it. It uses normal compositing for these groups on surfaces that
+expose only a render attachment.
+SDL custom OpenGL render events still use their existing draw order. A container
+with those callbacks needs an offscreen pass that can dispatch them during the
+display-list draw.
+
+Ruffle 0.8.0 clears the visible LAYER ALPHA reference sample at both half and full
+mask opacity. Its shader source multiplies the destination by source alpha where
+the mask contributes. The Flight implementation applies the mask alpha to the
+active layer. A Flash Player capture is still needed to resolve the pixel
+discrepancy inside the ALPHA overlap.
+[Pinned Ruffle ALPHA shader](https://github.com/ruffle-rs/ruffle/blob/v0.8.0/render/wgpu/shaders/blend/alpha.wgsl) ·
+[ActionScript ALPHA](https://airsdk.dev/reference/actionscript/3.0/flash/display/BlendMode.html#ALPHA)

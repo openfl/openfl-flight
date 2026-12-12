@@ -87,6 +87,11 @@ class NetSurfaceScenario
 	private static function testXMLSocketSurface():Dynamic
 	{
 		var socket = new XMLSocket();
+		#if (hl || cpp)
+		final methods:Array<Dynamic> = [socket.close, socket.connect, socket.send];
+		for (method in methods)
+			if (!Reflect.isFunction(method)) throw "Missing native XMLSocket method";
+		#end
 		var fields = Type.getInstanceFields(XMLSocket);
 		return {
 			connected: socket.connected,
@@ -99,6 +104,14 @@ class NetSurfaceScenario
 
 	private static function testDatagramSurface():Dynamic
 	{
+		#if (hl || cpp)
+		// Keep the inspected methods reachable in a standalone full-DCE build.
+		final socket = new DatagramSocket();
+		final methods:Array<Dynamic> = [socket.connect, socket.receive, socket.send, socket.close];
+		socket.close();
+		for (method in methods)
+			if (!Reflect.isFunction(method)) throw "Missing native DatagramSocket method";
+		#end
 		var fields = Type.getInstanceFields(DatagramSocket);
 		return {
 			isSupported: DatagramSocket.isSupported,
@@ -162,13 +175,22 @@ class NetSurfaceScenario
 		var codes:Array<String> = [];
 		connection.addEventListener(NetStatusEvent.NET_STATUS, function(event:NetStatusEvent):Void codes.push(Reflect.field(event.info, "code")));
 		connection.connect(null);
+		#if harness_compare
+		final call = connection.call;
+		// Keep both new methods visible when the native harness uses full DCE.
+		if (!Reflect.isFunction(call)) throw "Missing NetConnection.call";
+		#end
 		var fields = Type.getInstanceFields(NetConnection);
-		return {
-			codes: codes,
+		final result = {
+			codes: codes.copy(),
 			hasConnect: fields.indexOf("connect") >= 0,
 			closeAbsent: fields.indexOf("close") == -1,
 			callAbsent: fields.indexOf("call") == -1
 		};
+		#if harness_compare
+		connection.close();
+		#end
+		return result;
 	}
 
 	private static function testResponder():Dynamic

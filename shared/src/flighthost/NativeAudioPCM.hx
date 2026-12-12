@@ -22,11 +22,18 @@ typedef DecodedPCM =
 {
 	public static function createResource(channels:Array<Float32Array>, frames:Int, sampleRate:Float):AudioResource
 	{
-		// Flight's native constructor panics for parameters outside the AudioBuffer contract.
-		if (frames <= 0 || channels.length == 0 || channels.length > 32
-			|| !Math.isFinite(sampleRate) || sampleRate < 3000 || sampleRate > 768000) return null;
-		final buffer = AudioAbi.createAudioBuffer(frames, channels.length, sampleRate);
+		final nativeRate:Single = sampleRate;
+		if (frames <= 0 || channels.length == 0 || channels.length > 32 || !Math.isFinite(nativeRate) || nativeRate <= 0) return null;
+		// Flight allocates AudioBuffer storage under Web Audio's sample-rate limits.
+		// OpenFL PCM keeps the supplied rate for duration and playback.
+		final allocationRate = Math.max(3000, Math.min(768000, nativeRate));
+		final buffer = AudioAbi.createAudioBuffer(frames, channels.length, allocationRate);
 		if (buffer == null) return null;
+		if (nativeRate != allocationRate)
+		{
+			final pcm:flight.AudioBuffer = cast buffer;
+			pcm.sampleRate = nativeRate;
+		}
 		for (channel in 0...channels.length)
 		{
 			final data = channels[channel].getData().bytes.getData();

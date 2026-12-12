@@ -136,9 +136,42 @@ try {
     const browserProbe = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
     console.log(run(process.execPath, [browserProbe, pathToFileURL(probePage).href, '--royale-font']).trim());
     console.log('PASS Royale Flash identity, numeric Vector interop, Error hierarchy, RegExp results, checked non-strict lookups and inherited accessors');
+    checkOwnership(compiler, swc, libraries);
   }
 } finally {
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+}
+
+function checkOwnership(compiler, swc, libraries) {
+  const source = fileURLToPath(new URL('../../test/royale/ownership/', import.meta.url));
+  for (const bridged of [false, true]) {
+    const output = path.join(temp, bridged ? 'ownership-bridge' : 'ownership-javascript');
+    run(java, [...compiler(swc, false, true, bridged), ...compiler.externs,
+      '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
+      '-external-library-path+=' + swc, '-compiler.targets=JS', '-debug=true',
+      ...['XMLJS.swc', 'CoreJS.swc'].map(filename => '-library-path+=' + path.join(libraries, filename)),
+      '-source-path+=' + source, '-output=' + output, path.join(source, 'OwnPropertyProbe.as')]);
+    const web = path.join(output, 'bin/js-debug');
+    copyFileSync(path.join(npm, 'dist/openfl.min.js'), path.join(web, 'openfl.min.js'));
+    const html = path.join(web, 'ownership.html');
+    writeFileSync(html, `<!doctype html><body>
+<script>window.CLOSURE_NO_DEPS = true;</script>
+<script src="./library/closure/goog/base.js"></script>
+<script src="./openfl.min.js"></script>
+<script src="./OwnPropertyParent.js"></script>
+<script src="./OwnPropertyProbe.js"></script>
+<script>
+OwnPropertyProbe.prototype.latePrototypeMethod = () => true;
+document.body.dataset.ownership = new OwnPropertyProbe().observe().join(",");
+</script>`);
+    const dom = run(process.env.CHROMIUM ?? 'chromium', [
+      '--headless', '--user-data-dir=' + path.join(output, 'chromium'), '--disable-background-networking',
+      '--dump-dom', pathToFileURL(html).href,
+    ]);
+    const expected = [true, bridged, bridged, bridged, true, true, false, false, false, false, false].join(',');
+    assert.ok(dom.includes(`data-ownership="${expected}"`), dom);
+  }
+  console.log('PASS paired Royale ownership checks in Chromium');
 }
 
 function run(command, args) {

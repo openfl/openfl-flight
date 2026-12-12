@@ -113,8 +113,8 @@
 +            && self.native.window.as_mut().is_some_and(|window| window.set_bordered(decorated))
 +    }
 +
-     /// Observes departures of the native mouse cursor from this window.
-     pub fn on_cursor_leave(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
+     /// Observes the native mouse cursor entering or leaving this window.
+     pub fn on_cursor_crossing(&self, callback: Arc<dyn Fn(bool) + Send + Sync>) -> AppUnsubscribe {
          let (listener, release) = active_listener(callback);
 @@ -1860,18 +1864,23 @@
          ));

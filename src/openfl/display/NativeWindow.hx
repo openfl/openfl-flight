@@ -570,7 +570,7 @@ class NativeWindow extends EventDispatcher
 		#if openfl_flight_native_host
 		__window.move(Std.int(value.x), Std.int(value.y));
 		__window.resize(Std.int(value.width), Std.int(value.height));
-		return value.clone();
+		return get_bounds();
 		#else
 		FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
 		FlightApplication.setWindowSize(cast __flightHost, __flightWindow, Std.int(value.width), Std.int(value.height));
@@ -884,7 +884,7 @@ class NativeWindow extends EventDispatcher
 		@see `NativeWindow.width`
 		@see `NativeWindow.height`
 	**/
-	#if ((!lime_flight && lime >= "8.1.0")) public #else private #end var minSize(get, set):Point;
+	#if (openfl_flight_native_host || (!lime_flight && lime >= "8.1.0")) public #else private #end var minSize(get, set):Point;
 
 	@:noCompletion private function get_minSize():Point
 	{
@@ -907,7 +907,7 @@ class NativeWindow extends EventDispatcher
 			throw new Error(ERROR_CLOSED, 3200);
 		}
 		#if openfl_flight_native_host
-		__window.__sharedWindow.setSizeLimit(true, value.x, value.y);
+		__window.__sharedWindow.setSizeLimit(true, Std.int(value.x), Std.int(value.y));
 		#else
 		FlightApplication.setWindowMinimumSize(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
 		#end
@@ -947,7 +947,7 @@ class NativeWindow extends EventDispatcher
 		@see `NativeWindow.width`
 		@see `NativeWindow.height`
 	**/
-	#if ((!lime_flight && lime >= "8.1.0")) public #else private #end var maxSize(get, set):Point;
+	#if (openfl_flight_native_host || (!lime_flight && lime >= "8.1.0")) public #else private #end var maxSize(get, set):Point;
 
 	@:noCompletion private function get_maxSize():Point
 	{
@@ -970,7 +970,7 @@ class NativeWindow extends EventDispatcher
 			throw new Error(ERROR_CLOSED, 3200);
 		}
 		#if openfl_flight_native_host
-		__window.__sharedWindow.setSizeLimit(false, value.x, value.y);
+		__window.__sharedWindow.setSizeLimit(false, Std.int(value.x), Std.int(value.y));
 		#else
 		FlightApplication.setWindowMaximumSize(cast __flightHost, __flightWindow, Std.int(value.x), Std.int(value.y));
 		#end

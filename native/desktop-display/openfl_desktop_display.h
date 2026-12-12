@@ -1,0 +1,21 @@
+#ifndef OPENFL_DESKTOP_DISPLAY_H
+#define OPENFL_DESKTOP_DISPLAY_H
+
+#include "openfl_desktop_window.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int32_t openfl_desktop_display_count(const DesktopWindowGeometry *geometry);
+/* A null window queries system displays. Index -1 selects the given window's display. */
+int32_t openfl_desktop_display_read(const DesktopWindowGeometry *geometry, int32_t index, uint8_t *destination, int32_t capacity);
+/* Writes four little-endian 32-bit integers for the dimensions, refresh rate and pixel format. */
+bool openfl_desktop_display_mode(const DesktopWindowGeometry *geometry, uint8_t *destination);
+bool openfl_desktop_display_set_mode(const DesktopWindowGeometry *geometry, int32_t width, int32_t height, int32_t refresh_rate, int32_t pixel_format);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

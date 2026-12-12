@@ -1,6 +1,10 @@
 package openfl.display;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
+#if openfl_flight_native_host
+import flighthost.FlightDesktopWindowGeometry.FlightDesktopScreen as FlightScreenInfo;
+import openfl.display._internal.FlightDesktopHost;
+#else
 import flight.Screen as FlightScreen;
 #if (js && html5)
 import flight.HostWeb as FlightHostWeb;
@@ -12,6 +16,7 @@ import lime.app.Application as LimeApplication;
 #end
 import flight.types.HasScreenQuery as FlightScreenHost;
 import flight.types.ScreenInfo as FlightScreenInfo;
+#end
 import openfl.events.EventDispatcher;
 import openfl.geom.Rectangle;
 
@@ -40,7 +45,9 @@ import openfl.geom.Rectangle;
 @:access(openfl.display.ScreenMode)
 class Screen extends EventDispatcher
 {
+	#if !openfl_flight_native_host
 	@:noCompletion private static var __flightHost:FlightScreenHost;
+	#end
 
 	/**
 		The bounds of this screen.
@@ -116,6 +123,9 @@ class Screen extends EventDispatcher
 		var result:Array<Screen> = [];
 		for (screen in screens)
 		{
+			#if openfl_flight_native_host
+			if (!screen.__screenAvailable) continue;
+			#end
 			if (screen.bounds.intersects(rect))
 			{
 				result.push(screen);
@@ -145,32 +155,55 @@ class Screen extends EventDispatcher
 	@:noCompletion private function get_mode():ScreenMode
 	{
 		__requireAvailable();
-		return new ScreenMode(FlightScreen.getScreenCurrentMode(__flightScreen, FlightScreen.createScreenMode()));
+		#if openfl_flight_native_host
+		return new ScreenMode(__flightScreen.modeWidth, __flightScreen.modeHeight, __flightScreen.refreshRate);
+		#else
+		var mode = FlightScreen.getScreenCurrentMode(__flightScreen, FlightScreen.createScreenMode());
+		return new ScreenMode(Std.int(mode.width), Std.int(mode.height), Std.int(mode.refreshRate));
+		#end
 	}
 
 	@:noCompletion private function get_bounds():Rectangle
 	{
 		__requireAvailable();
+		#if openfl_flight_native_host
+		var bounds = __flightScreen.bounds;
+		#else
 		var bounds = FlightScreen.getScreenBounds(__flightScreen, {x: 0.0, y: 0.0, width: 0.0, height: 0.0});
+		#end
 		return new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
 	}
 
 	@:noCompletion private static function get_screens():Array<Screen>
 	{
+		#if openfl_flight_native_host
+		var flightScreens = __getDesktopScreens();
+		if (flightScreens.length == 0) return [new Screen(null, false)];
+		#else
 		var host = __getFlightHost();
 		var flightScreens = FlightScreen.getScreens(host, []);
 		if (flightScreens.length == 0)
 		{
 			return [new Screen(FlightScreen.getPrimaryScreen(host, __emptyScreenInfo()), false)];
 		}
+		#end
 		return [for (screen in flightScreens) new Screen(screen, true)];
 	}
 
 	@:noCompletion private static function get_mainScreen():Screen
 	{
+		#if openfl_flight_native_host
+		var flightScreens = __getDesktopScreens();
+		for (screen in flightScreens)
+		{
+			if (screen.primary) return new Screen(screen, true);
+		}
+		return new Screen(flightScreens[0], flightScreens.length > 0);
+		#else
 		var host = __getFlightHost();
 		var flightScreens = FlightScreen.getScreens(host, []);
 		return new Screen(FlightScreen.getPrimaryScreen(host, __emptyScreenInfo()), flightScreens.length > 0);
+		#end
 	}
 
 	@:noCompletion private function __requireAvailable():Void
@@ -178,6 +211,16 @@ class Screen extends EventDispatcher
 		if (!__screenAvailable) throw "Screen details are unavailable";
 	}
 
+	#if openfl_flight_native_host
+	private static function __getDesktopScreens():Array<FlightScreenInfo>
+	{
+		#if openfl_flight_desktop_screens
+		return FlightDesktopHost.current?.getScreens() ?? [];
+		#else
+		return [];
+		#end
+	}
+	#else
 	@:noCompletion private static function __emptyScreenInfo():FlightScreenInfo
 	{
 		return FlightScreen.createScreenInfo();
@@ -210,6 +253,7 @@ class Screen extends EventDispatcher
 
 		return __flightHost;
 	}
+	#end
 }
 #else
 #if air

@@ -22,6 +22,9 @@ class PublicDesktopTextProbe
 		final app = new Application();
 		final window = app.createWindow({title: "OpenFL desktop text", width: 240, height: 182,
 			storageRoot: Sys.args()[1], flightBackend: backend});
+		final composition = {x: 20.5, y: 20.5, width: 180.0, height: 36.0};
+		if (window.setTextInputRect(composition) != composition || window.setTextInputRect(null) != null)
+			throw "The native window did not preserve the supplied composition rectangle.";
 		final root = Lib.current;
 		TextFieldAutoSizeProbe.check(font.fontName, true);
 		TextFieldQueryProbe.check(font.fontName, true);

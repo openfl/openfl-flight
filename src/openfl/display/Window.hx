@@ -19,6 +19,7 @@ import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import flighthost.WindowHost.WindowPlacement;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
 import openfl.ui.MouseCursor;
@@ -173,13 +174,14 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private var __desktopNextFrame:Float = 0;
 	private var __desktopRequestedX:Null<Int>;
 	private var __desktopRequestedY:Null<Int>;
+	private var __desktopRequestedWidth:Null<Int>;
+	private var __desktopRequestedHeight:Null<Int>;
 	@:noCompletion public var __desktopStage3DRender:Void->Void;
 	#if openfl_flight_desktop_keyboard
 	private var __suppressDesktopText:Bool;
 	#end
 	private var __desktopRequestedFullscreen = false;
 	private var __closeAfterDesktopDraw = false;
-	private var __desktopCursorStyle = -2;
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
@@ -348,10 +350,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		#elseif openfl_flight_web
 		__startWebWindow();
 		#elseif openfl_flight_native_host
-			stage.__refreshMouseCursor();
 			__desktopHost.input.subscribePointer(__onDesktopPointer);
 			__desktopHost.input.events.subscribeFocus(__onDesktopFocus);
 			__sharedWindow = __makeSharedWindow(__desktopHost.input.events);
+			stage.__refreshMouseCursor();
 			__desktopHost.input.window = __sharedWindow;
 			#if openfl_flight_desktop_window
 			__desktopHost.listenForCloseRequests(() -> stage?.nativeWindow?.__desktopCanClose() ?? true);
@@ -529,24 +531,6 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__sharedWindow.renderContextChanged.dispatch(context);
 	}
 
-	private function __setSystemCursor(value:MouseCursor):Void
-	{
-		__webCursor.setCursor(switch (value)
-		{
-			case null: "none";
-			case MouseCursor.BUTTON: "pointer";
-			case MouseCursor.HAND: "move";
-			case MouseCursor.IBEAM: "text";
-			case "crosshair", "wait": (value : String);
-			case "resize_nesw": "nesw-resize";
-			case "resize_ns": "ns-resize";
-			case "resize_nwse": "nwse-resize";
-			case "resize_we": "ew-resize";
-			case "waitarrow": "progress";
-			default: "default";
-		});
-	}
-
 	private function __onWebClose():Void
 	{
 		final current = stage;
@@ -699,28 +683,6 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#end
 
 	#if openfl_flight_native_host
-	private function __setSystemCursor(value:MouseCursor):Void
-	{
-		// The cursor codes use SDL_SystemCursor values. Minus one hides the cursor.
-		final style = switch (value)
-		{
-			case null: -1;
-			case MouseCursor.IBEAM: 1;
-			case "wait": 2;
-			case "crosshair": 3;
-			case "waitarrow": 4;
-			case "resize_nwse": 5;
-			case "resize_nesw": 6;
-			case "resize_we": 7;
-			case "resize_ns": 8;
-			case MouseCursor.HAND: 9;
-			case MouseCursor.BUTTON: 11;
-			default: 0;
-		};
-		if (__desktopHost != null && style != __desktopCursorStyle && __desktopHost.windowCommand(FlightDesktopWindowCommand.CURSOR, style))
-			__desktopCursorStyle = style;
-	}
-
 	@:noCompletion public function __openDesktopGl():NativeStage3DGL
 	{
 		return __desktopHost?.renderContext.gl;
@@ -778,6 +740,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__y = bounds.y;
 		__desktopRequestedX = null;
 		__desktopRequestedY = null;
+		__desktopRequestedWidth = null;
+		__desktopRequestedHeight = null;
 		__width = bounds.width;
 		__height = bounds.height;
 		__fullscreen = fullscreen;
@@ -795,6 +759,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __onDesktopPointer(event:FlightDesktopPointerEvent):Void
 	{
+		if (event.action == ENTER) return;
 		__syncDesktopBounds();
 		final current = stage;
 		if (current == null) return;
@@ -839,7 +804,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			case CANCEL:
 				__pointerClicks.clear();
 				current.__cancelPointer();
-			case RELATIVE_MOVE, LEAVE:
+			case RELATIVE_MOVE, LEAVE, ENTER:
 		}
 	}
 
@@ -914,7 +879,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			case TextInput(text):
 				if (!__suppressDesktopText) __dispatchCommittedWindowText(text);
 				__suppressDesktopText = false;
-			case TextEdit(_):
+			case TextEdit(text, start, length):
+				if (__textInputEnabled) __sharedWindow.textEdit.dispatch({text: text, start: start, length: length});
 		}
 	}
 
@@ -966,6 +932,26 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#end
 
 	#if (openfl_flight_web || openfl_flight_native_host)
+	private function __setSystemCursor(value:MouseCursor):Void
+	{
+		final cursor:flighthost.WindowCursor = switch (value)
+		{
+			case null: Hidden;
+			case MouseCursor.BUTTON: Pointer;
+			case MouseCursor.HAND: Move;
+			case MouseCursor.IBEAM: Text;
+			case "crosshair": Crosshair;
+			case "wait": Wait;
+			case "resize_nesw": ResizeNorthEastSouthWest;
+			case "resize_ns": ResizeVertical;
+			case "resize_nwse": ResizeNorthWestSouthEast;
+			case "resize_we": ResizeHorizontal;
+			case "waitarrow": Progress;
+			default: Arrow;
+		};
+		if (__sharedWindow != null) __sharedWindow.setCursor(cursor);
+	}
+
 	private function __pointerClickCount(button:Int, x:Float, y:Float, timeStamp:Float, pressed:Bool):Int
 	{
 		final last = __pointerClicks.get(button);
@@ -1009,11 +995,49 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 				__desktopHost.windowCommand(minimum ? FlightDesktopWindowCommand.MINIMUM_SIZE : FlightDesktopWindowCommand.MAXIMUM_SIZE, width, height),
 			setBorderless: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, value ? 0 : 1),
 			setResizable: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, value ? 1 : 0),
+			setCursor: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.CURSOR, value.desktopStyle()),
+			#if openfl_flight_desktop_display_modes
+			displays: __desktopHost.displayOperations(),
+			#end
+			#if openfl_flight_desktop_window_icon
+			setIcon: (pixels, width, height) -> __desktopHost.setIcon(pixels, width, height),
+			#end
+			#if openfl_flight_desktop_window_capture
+			capture: __desktopHost.captureOperations(),
+			#end
+			#if openfl_flight_desktop_window_mouse_lock
+			getMouseLock: () -> __desktopHost.getMouseLock(),
+			setMouseLock: value -> __desktopHost.setMouseLock(value),
+			#end
+			#if openfl_flight_desktop_window_controls
+			alert: (message, title) -> __desktopHost.alert(message, title),
+			getOpacity: () -> __desktopHost.getOpacity(),
+			setOpacity: value -> __desktopHost.setOpacity(value),
+			warpMouse: (x, y) -> __desktopHost.windowCommand(FlightDesktopWindowCommand.WARP_MOUSE, x, y),
+			setTextInputRect: bounds -> __desktopHost.setTextInputRect(bounds),
+			#end
 			getFullscreen: () -> fullscreen,
 			setFullscreen: set_fullscreen,
+			getPlacement: () -> minimized ? Minimized : maximized ? Maximized : Normal,
+			setPlacement: placement -> {
+				switch (placement)
+				{
+					case Normal:
+						if (minimized) minimized = false;
+						else if (maximized) maximized = false;
+					case Minimized: minimized = true;
+					case Maximized: maximized = true;
+				}
+				return minimized ? Minimized : maximized ? Maximized : Normal;
+			},
 		#elseif openfl_flight_web
 			getFullscreen: () -> __webWindow.isElementFullscreen(__webWindow.canvas.ownerDocument.documentElement),
 			setFullscreen: value -> __webWindow.setElementFullscreen(__webWindow.canvas.ownerDocument.documentElement, value),
+			setCursor: value -> {
+				__webCursor.setCursor(value.webStyle());
+				return true;
+			},
+			alert: (message, _) -> { if (message != null) __webWindow.canvas.ownerDocument.defaultView.alert(message); },
 			#end
 			resize: resize,
 			close: close,
@@ -1024,10 +1048,29 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			setTextInputRect: bounds -> __webWindow.input.setTextInputRect(bounds),
 			#end
 			exitCode: #if openfl_flight_native_host () -> application.__desktopExitCode ?? 0 #else () -> 0 #end
-		}, __attributes);
+		}, __attributes, stage);
 		host.keyboard.subscribe(key -> {
 			if (key.down) keyDown.dispatch(key.code, key.modifier) else keyUp.dispatch(key.code, key.modifier);
 		});
+		#if openfl_flight_native_host
+		host.notifications.subscribe(notification -> {
+			switch (notification)
+			{
+				case Minimize:
+					__minimized = true;
+					__maximized = false;
+					__fullscreen = false;
+				case Maximize:
+					__minimized = false;
+					__maximized = true;
+					__fullscreen = false;
+				case Restore:
+					__minimized = false;
+					__fullscreen = false;
+				default:
+			}
+		});
+		#end
 		return host;
 	}
 
@@ -1502,7 +1545,16 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			FlightSignals.emitSignal(cast onResize, null);
 		}
 		#elseif openfl_flight_native_host
-		if (__desktopHost != null) __desktopHost.resize(width, height);
+		if (__desktopHost != null)
+		{
+			final minimum = __sharedWindow?.minimumSize;
+			final maximum = __sharedWindow?.maximumSize;
+			width = __limitDesktopDimension(width, minimum?.width, maximum?.width);
+			height = __limitDesktopDimension(height, minimum?.height, maximum?.height);
+			__desktopHost.resize(width, height);
+			__desktopRequestedWidth = width;
+			__desktopRequestedHeight = height;
+		}
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, width, height);
 		#end
@@ -1559,17 +1611,23 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			__desktopRequestedFullscreen = value;
 		return __fullscreen;
 	}
-	private inline function get_width():Int return __width;
-	private function set_width(value:Int):Int
+	private static function __limitDesktopDimension(value:Int, minimum:Null<Float>, maximum:Null<Float>):Int
 	{
-		resize(value, __height);
+		if (minimum != null && value < Std.int(minimum)) return Std.int(minimum);
+		if (maximum != null && maximum > 0 && value > Std.int(maximum)) return Std.int(maximum);
 		return value;
 	}
-	private inline function get_height():Int return __height;
+	private inline function get_width():Int return __desktopRequestedWidth ?? __width;
+	private function set_width(value:Int):Int
+	{
+		resize(value, height);
+		return width;
+	}
+	private inline function get_height():Int return __desktopRequestedHeight ?? __height;
 	private function set_height(value:Int):Int
 	{
-		resize(__width, value);
-		return value;
+		resize(width, value);
+		return height;
 	}
 	private inline function get_scale():Float return __scale;
 	private function set_scale(value:Float):Float
@@ -1581,13 +1639,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private inline function get_textInputEnabled():Bool return __textInputEnabled;
 	private inline function set_textInputEnabled(value:Bool):Bool return __textInputEnabled = value;
 
-	private inline function get_x():Int return __x;
+	private inline function get_x():Int return __desktopRequestedX ?? __x;
 	private function set_x(value:Int):Int
 	{
 		move(value, __desktopRequestedY ?? __y);
 		return value;
 	}
-	private inline function get_y():Int return __y;
+	private inline function get_y():Int return __desktopRequestedY ?? __y;
 	private function set_y(value:Int):Int
 	{
 		move(__desktopRequestedX ?? __x, value);
@@ -1698,10 +1756,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		return __textInputEnabled = value;
 	}
 
-	#if openfl_flight_web
+	#if (openfl_flight_web || openfl_flight_desktop_window_controls)
 	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
 	{
-		if (__webWindow != null && !__closing) __webWindow.input.setTextInputRect(value);
+		final setRect = __sharedWindow?.operations.setTextInputRect;
+		if (setRect != null && !__closing) setRect(value);
 		return value;
 	}
 	#end

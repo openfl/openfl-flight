@@ -10,6 +10,21 @@ import openfl.net.URLRequest;
 
 class FileReferenceScenario {
 	public static function run():Dynamic {
+		#if (openfl_flight_desktop_dialog || harness_native_file_reference_capture)
+		// Native browse queues a dialog on the desktop service owned by the window.
+		final ownedWindow = #if openfl_flight_desktop_dialog
+			openfl.display._internal.FlightDesktopHost.current == null
+		#else
+			openfl.Lib.current.stage == null
+		#end
+			? new openfl.display.Application().createWindow(cast {
+				width: 64,
+				height: 48,
+				hidden: true,
+				visible: false,
+				flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
+			}) : null;
+		#end
 		var filter = new FileFilter("Images", "*.jpg;*.png", "JPEG;PNGf");
 		var defaultFilter = new FileFilter(null, null);
 		var reference = new FileReference();
@@ -46,7 +61,7 @@ class FileReferenceScenario {
 		filter.extension = "*.gif";
 		filter.macType = null;
 
-		return {
+		final result = {
 			browseWithFilter: browseWithFilter,
 			browseWithoutFilter: browseWithoutFilter,
 			defaultFilter: {
@@ -73,6 +88,16 @@ class FileReferenceScenario {
 			referenceAfterOperations: metadata(reference),
 			uploadWithoutSelectionDispatchedError: uploadWithoutSelectionDispatchedError
 		};
+		#if (openfl_flight_desktop_dialog || harness_native_file_reference_capture)
+		if (ownedWindow != null) {
+			final application = openfl.desktop.NativeApplication.nativeApplication;
+			final autoExit = application.autoExit;
+			application.autoExit = false;
+			ownedWindow.close();
+			application.autoExit = autoExit;
+		}
+		#end
+		return result;
 	}
 
 	private static function metadata(reference:FileReference):Dynamic {

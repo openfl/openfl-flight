@@ -1161,6 +1161,10 @@ class TextField extends InteractiveObject
 		if (__text.length == 0) return new TextLineMetrics(x, 0, 0, 0, 0, 0);
 		final start = __layoutLineOffset(layout, lineIndex);
 		final format = __formatByCharacter[Std.int(Math.min(start, __text.length - 1))] ?? __textFormat;
+		#if openfl_flight_desktop_font_vertical_metrics
+		final nativeMetrics = FlightDesktopText.emptyLineMetrics(__toFlightTextFormat(format), x);
+		if (nativeMetrics != null) return nativeMetrics;
+		#end
 		final ascent:Float = format.size ?? 12;
 		final descent = ascent * 0.185;
 		final leading:Float = format.leading ?? 0;
@@ -1666,7 +1670,7 @@ class TextField extends InteractiveObject
 	{
 		__resolveAutoSize();
 		#if openfl_flight_desktop_text
-		return getRichTextTextWidth(__flightText);
+		return __withFlightLayout(layout -> layout.toNative().textWidth);
 		#else
 		if (__getFlightTextMeasure() == null) return 0;
 		return FlightTextMetrics.computeRichTextTextWidth(__createTextLayout());

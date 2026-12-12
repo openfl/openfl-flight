@@ -299,6 +299,19 @@ loopback server. It checks the trailing null byte on send, incoming text and
 binary message boundaries, remote close, and the error and close sequence
 after a rejected handshake. The runner can also use Node's WebSocket client.
 
+### HTTP AMF remoting
+
+Build `NetConnectionAmfProbe` from `test/harness/probes` with
+`scripts/build-flight-app.mjs`. The loopback checks both request encodings
+byte for byte, including UTF-8 arguments, and checks the result and fault
+callbacks.
+
+```sh
+node test/harness/net-connection-amf-loopback.mjs native hl build/amf/hl/app.hl
+node test/harness/net-connection-amf-loopback.mjs native build/amf/cpp/NetConnectionAmfProbe
+node test/harness/net-connection-amf-loopback.mjs browser chromium build/amf/web/app.mjs
+```
+
 ### File selections and transfers
 
 The desktop FileReference smoke uses SDL's dialog services and a scripted

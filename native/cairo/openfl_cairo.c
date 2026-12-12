@@ -1,5 +1,6 @@
 #include "openfl_cairo.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -277,6 +278,7 @@ static const cairo_user_data_key_t free_type_key = {0};
 static void close_free_type_face(void *data)
 {
     FreeTypeFace *font = data;
+    if (!font) return;
     if (font->face) font->done_face(font->face);
     if (font->library) font->done_library(font->library);
     free(font->bytes);
@@ -284,19 +286,11 @@ static void close_free_type_face(void *data)
     free(font);
 }
 
-void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags)
+static FreeTypeFace *open_free_type_face(const unsigned char *bytes, int length, bool copy)
 {
     if (!bytes || length <= 0) return NULL;
-    OpenflCairo *image = allocate_image();
-    if (!image) return NULL;
     FreeTypeFace *font = calloc(1, sizeof(*font));
-    if (!font) {
-        openfl_cairo_close(image);
-        return NULL;
-    }
-    cairo_font_face_t *(*create_face)(void *, int) =
-        (cairo_font_face_t *(*)(void *, int))load_symbol(image->library, "cairo_ft_font_face_create_for_ft_face");
-    if (!create_face) goto failed;
+    if (!font) return NULL;
 #ifdef _WIN32
     font->module = open_library("libfreetype-6.dll");
     if (!font->module) font->module = open_library("freetype.dll");
@@ -314,19 +308,442 @@ void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, i
     font->done_face = (int (*)(void *))load_symbol(font->module, "FT_Done_Face");
     if (!init || !new_face || !font->done_library || !font->done_face || init(&font->library) != 0) goto failed;
 
-    font->bytes = malloc((size_t)length);
-    if (!font->bytes) goto failed;
-    memcpy(font->bytes, bytes, (size_t)length);
-    if (new_face(font->library, font->bytes, length, 0, &font->face) != 0) goto failed;
+    if (copy) {
+        font->bytes = malloc((size_t)length);
+        if (!font->bytes) goto failed;
+        memcpy(font->bytes, bytes, (size_t)length);
+        bytes = font->bytes;
+    }
+    if (new_face(font->library, bytes, length, 0, &font->face) != 0) goto failed;
+    return font;
+
+failed:
+    close_free_type_face(font);
+    return NULL;
+}
+
+void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags)
+{
+    OpenflCairo *image = allocate_image();
+    if (!image) return NULL;
+    cairo_font_face_t *(*create_face)(void *, int) =
+        (cairo_font_face_t *(*)(void *, int))load_symbol(image->library, "cairo_ft_font_face_create_for_ft_face");
+    FreeTypeFace *font = create_face ? open_free_type_face(bytes, length, true) : NULL;
+    if (!font) {
+        openfl_cairo_close(image);
+        return NULL;
+    }
     image->font_face = create_face(font->face, load_flags);
     if (image->font_face && image->font_face_status(image->font_face) == 0
         && image->font_face_set_user_data(image->font_face, &free_type_key, font, close_free_type_face) == 0)
         return image;
 
-failed:
     openfl_cairo_close(image);
     close_free_type_face(font);
     return NULL;
+}
+
+/* Public FreeType ABI prefixes used to read the active slot without development headers. */
+typedef struct {
+    void *data;
+    void (*finalize)(void *);
+} FreeTypeGeneric;
+
+typedef struct {
+    long num_faces, face_index, face_flags, style_flags, num_glyphs;
+    char *family_name, *style_name;
+    int num_fixed_sizes;
+    void *available_sizes;
+    int num_charmaps;
+    void **charmaps;
+    FreeTypeGeneric generic;
+    long x_min, y_min, x_max, y_max;
+    unsigned short units_per_em;
+    short ascender, descender, height, max_advance_width, max_advance_height;
+    short underline_position, underline_thickness;
+    void *glyph;
+} FreeTypeFaceRecord;
+
+typedef struct {
+    unsigned int rows, width;
+    int pitch;
+    unsigned char *buffer;
+    unsigned short num_grays;
+    unsigned char pixel_mode, palette_mode;
+    void *palette;
+} FreeTypeBitmap;
+
+typedef struct {
+    long x, y;
+} FreeTypeVector;
+
+typedef struct {
+    short contours, points;
+    FreeTypeVector *positions;
+    char *tags;
+    short *ends;
+    int flags;
+} FreeTypeOutline;
+
+typedef struct {
+    void *library, *face, *next;
+    unsigned int glyph_index;
+    FreeTypeGeneric generic;
+    long width, height;
+    long horizontal_x, horizontal_y, horizontal_advance;
+    long vertical_x, vertical_y, vertical_advance;
+    long linear_horizontal_advance, linear_vertical_advance, advance_x, advance_y;
+    uint32_t format;
+    FreeTypeBitmap bitmap;
+    int bitmap_left, bitmap_top;
+    FreeTypeOutline outline;
+} FreeTypeGlyphSlotRecord;
+
+enum {
+    FREE_TYPE_LOAD_NO_BITMAP = 1 << 3,
+    FREE_TYPE_LOAD_FORCE_AUTOHINT = 1 << 5,
+    FREE_TYPE_FACE_KERNING = 1 << 6,
+    FREE_TYPE_RENDER_NORMAL = 0,
+    FREE_TYPE_PIXEL_MODE_GRAY = 2,
+    FREE_TYPE_FORMAT_OUTLINE = 0x6f75746c,
+};
+
+static bool set_free_type_size(FreeTypeFace *font, int point_size, unsigned int dpi)
+{
+    if (point_size < 0 || point_size > INT32_MAX / 64) return false;
+    int (*set_char_size)(void *, long, long, unsigned int, unsigned int) =
+        (int (*)(void *, long, long, unsigned int, unsigned int))load_symbol(font->module, "FT_Set_Char_Size");
+    return set_char_size && set_char_size(font->face, 0, (long)point_size * 64, dpi, dpi) == 0;
+}
+
+static void *load_free_type_glyph(FreeTypeFace *font, int glyph, int font_size, int32_t flags)
+{
+    if (glyph < 0) return NULL;
+    if (font_size >= 0 && !set_free_type_size(font, font_size, 96)) return NULL;
+    int (*load_glyph)(void *, unsigned int, int32_t) =
+        (int (*)(void *, unsigned int, int32_t))load_symbol(font->module, "FT_Load_Glyph");
+    if (!load_glyph || load_glyph(font->face, (unsigned int)glyph, flags) != 0) return NULL;
+
+    FreeTypeFaceRecord face;
+    memcpy(&face, font->face, sizeof(face));
+    return face.glyph;
+}
+
+bool openfl_cairo_read_sized_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *destination)
+{
+    if (!destination) return false;
+    FreeTypeFace *font = open_free_type_face(bytes, length, false);
+    if (!font) return false;
+    void *glyph_slot = load_free_type_glyph(font, glyph, font_size, FREE_TYPE_LOAD_NO_BITMAP | FREE_TYPE_LOAD_FORCE_AUTOHINT);
+    if (glyph_slot) {
+        FreeTypeGlyphSlotRecord slot;
+        memcpy(&slot, glyph_slot, sizeof(slot));
+        const int32_t metrics[] = {(int32_t)slot.height, (int32_t)slot.horizontal_x, (int32_t)slot.horizontal_y,
+            (int32_t)slot.horizontal_advance, (int32_t)slot.vertical_x, (int32_t)slot.vertical_y, (int32_t)slot.vertical_advance};
+        memcpy(destination, metrics, sizeof(metrics));
+    }
+    close_free_type_face(font);
+    return glyph_slot != NULL;
+}
+
+bool openfl_cairo_read_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, unsigned char *destination)
+{
+    return openfl_cairo_read_sized_ft_glyph_metrics(bytes, length, glyph, -1, destination);
+}
+
+typedef struct {
+    int length;
+    unsigned char rgba[];
+} FreeTypeGlyphPixels;
+
+typedef struct {
+    int width, height, left, top;
+    unsigned char *pixels;
+} FreeTypeCoverage;
+
+static bool copy_free_type_coverage(FreeTypeCoverage *coverage, const FreeTypeGlyphSlotRecord *slot)
+{
+    const FreeTypeBitmap *bitmap = &slot->bitmap;
+    if (bitmap->width == 0 || bitmap->rows == 0) return true;
+    if (!bitmap->buffer || bitmap->pixel_mode != FREE_TYPE_PIXEL_MODE_GRAY
+        || bitmap->width > (uint32_t)(INT32_MAX / 4) / bitmap->rows
+        || bitmap->width > (uint64_t)(bitmap->pitch < 0 ? -(int64_t)bitmap->pitch : bitmap->pitch)) return false;
+
+    int width = (int)bitmap->width;
+    int height = (int)bitmap->rows;
+    unsigned char *pixels = malloc((size_t)width * height);
+    if (!pixels) return false;
+    for (int y = 0; y < height; y++)
+        memcpy(pixels + (size_t)y * width, bitmap->buffer + (ptrdiff_t)y * bitmap->pitch, (size_t)width);
+    *coverage = (FreeTypeCoverage){width, height, slot->bitmap_left, slot->bitmap_top, pixels};
+    return true;
+}
+
+void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *bounds)
+{
+    if (font_size < 0 || !bounds) return NULL;
+    FreeTypeFace *font = open_free_type_face(bytes, length, false);
+    if (!font) return NULL;
+    FreeTypeGlyphPixels *image = NULL;
+    FreeTypeCoverage coverage[3] = {{0}};
+    int (*render_glyph)(void *, int) = (int (*)(void *, int))load_symbol(font->module, "FT_Render_Glyph");
+    void (*set_transform)(void *, const void *, const FreeTypeVector *) =
+        (void (*)(void *, const void *, const FreeTypeVector *))load_symbol(font->module, "FT_Set_Transform");
+    if (!render_glyph || !set_transform || !set_free_type_size(font, font_size, 96)) goto done;
+
+    // Lime uses Harmony's three shifted grayscale samples even when the system FreeType uses LCD filtering.
+    const FreeTypeVector offsets[] = {{21, 0}, {0, 0}, {-21, 0}};
+    int64_t left = INT64_MAX, right = INT64_MIN, bottom = INT64_MAX, top = INT64_MIN;
+    for (int channel = 0; channel < 3; channel++) {
+        set_transform(font->face, NULL, &offsets[channel]);
+        void *glyph_slot = load_free_type_glyph(font, glyph, -1, FREE_TYPE_LOAD_FORCE_AUTOHINT);
+        if (!glyph_slot || render_glyph(glyph_slot, FREE_TYPE_RENDER_NORMAL) != 0) goto done;
+        FreeTypeGlyphSlotRecord slot;
+        memcpy(&slot, glyph_slot, sizeof(slot));
+        FreeTypeCoverage *sample = &coverage[channel];
+        if (!copy_free_type_coverage(sample, &slot)) goto done;
+        if (!sample->pixels) continue;
+        if (sample->left < left) left = sample->left;
+        if (sample->top > top) top = sample->top;
+        int64_t sample_right = (int64_t)sample->left + sample->width;
+        int64_t sample_bottom = (int64_t)sample->top - sample->height;
+        if (sample_right > right) right = sample_right;
+        if (sample_bottom < bottom) bottom = sample_bottom;
+    }
+    if (left > right || bottom > top) goto done;
+    int64_t width = right - left;
+    int64_t height = top - bottom;
+    if (height == 0 || width == 0 || width > (INT32_MAX / 4) / height) goto done;
+    int pixel_length = (int)(width * height * 4);
+    image = calloc(1, sizeof(*image) + (size_t)pixel_length);
+    if (!image) goto done;
+    image->length = pixel_length;
+    const int32_t geometry[] = {(int32_t)width, (int32_t)height, (int32_t)left, (int32_t)top};
+    memcpy(bounds, geometry, sizeof(geometry));
+    for (int channel = 0; channel < 3; channel++) {
+        const FreeTypeCoverage *sample = &coverage[channel];
+        if (!sample->pixels) continue;
+        const size_t x_offset = (size_t)(sample->left - left);
+        const size_t y_offset = (size_t)(top - sample->top);
+        for (int y = 0; y < sample->height; y++) {
+            unsigned char *pixel = image->rgba + ((y_offset + y) * (size_t)width + x_offset) * 4 + channel;
+            const unsigned char *row = sample->pixels + (size_t)y * sample->width;
+            for (int x = 0; x < sample->width; x++) pixel[x * 4] = row[x];
+        }
+    }
+    for (int offset = 0; offset < pixel_length; offset += 4) {
+        unsigned char *pixel = image->rgba + offset;
+        pixel[3] = (unsigned char)((pixel[0] + pixel[1] + pixel[2]) / 3);
+    }
+
+done:
+    for (int channel = 0; channel < 3; channel++) free(coverage[channel].pixels);
+    close_free_type_face(font);
+    return image;
+}
+
+bool openfl_cairo_copy_ft_glyph(void *handle, unsigned char *destination, int length)
+{
+    const FreeTypeGlyphPixels *image = handle;
+    if (!image || !destination || length != image->length) return false;
+    memcpy(destination, image->rgba, (size_t)length);
+    return true;
+}
+
+void openfl_cairo_free_ft_glyph(void *handle) { free(handle); }
+
+typedef struct {
+    void *face;
+    unsigned int encoding;
+    unsigned short platform_id, encoding_id;
+} FreeTypeCharMap;
+
+typedef struct {
+    int (*move)(const FreeTypeVector *, void *);
+    int (*line)(const FreeTypeVector *, void *);
+    int (*conic)(const FreeTypeVector *, const FreeTypeVector *, void *);
+    int (*cubic)(const FreeTypeVector *, const FreeTypeVector *, const FreeTypeVector *, void *);
+    int shift;
+    long delta;
+} FreeTypeOutlineCallbacks;
+
+typedef struct {
+    size_t length, capacity;
+    unsigned char *bytes;
+    FreeTypeVector position;
+    bool failed;
+} FreeTypeOutlineData;
+
+static bool append_outline_data(FreeTypeOutlineData *data, const void *bytes, size_t length)
+{
+    if (data->failed) return false;
+    if (length <= INT32_MAX - data->length) {
+        size_t size = data->length + length;
+        if (size <= data->capacity) {
+            if (length > 0) memcpy(data->bytes + data->length, bytes, length);
+            data->length = size;
+            return true;
+        }
+        size_t capacity = data->capacity ? data->capacity * 2 : 4096;
+        if (capacity < size || capacity > INT32_MAX) capacity = size;
+        unsigned char *buffer = realloc(data->bytes, capacity);
+        if (buffer) {
+            data->bytes = buffer;
+            data->capacity = capacity;
+            memcpy(data->bytes + data->length, bytes, length);
+            data->length = size;
+            return true;
+        }
+    }
+    data->failed = true;
+    return false;
+}
+
+static bool append_outline_int(FreeTypeOutlineData *data, int32_t value)
+{
+    return append_outline_data(data, &value, sizeof(value));
+}
+
+static bool append_outline_string(FreeTypeOutlineData *data, const char *value)
+{
+    size_t length = value ? strlen(value) : 0;
+    return length <= INT32_MAX && append_outline_int(data, (int32_t)length) && append_outline_data(data, value, length);
+}
+
+static int append_outline_command(FreeTypeOutlineData *data, int32_t operation, const FreeTypeVector *points, int count)
+{
+    int32_t command[7] = {operation};
+    FreeTypeVector previous = operation == 1 ? (FreeTypeVector){0, 0} : data->position;
+    for (int i = 0; i < count; i++) {
+        command[1 + i * 2] = (int32_t)(points[i].x - previous.x);
+        command[2 + i * 2] = (int32_t)(points[i].y - previous.y);
+        previous = points[i];
+    }
+    data->position = previous;
+    return append_outline_data(data, command, (size_t)(1 + count * 2) * sizeof(int32_t)) ? 0 : 1;
+}
+
+static int outline_move(const FreeTypeVector *to, void *data) { return append_outline_command(data, 1, to, 1); }
+static int outline_line(const FreeTypeVector *to, void *data) { return append_outline_command(data, 2, to, 1); }
+
+static int outline_conic(const FreeTypeVector *control, const FreeTypeVector *to, void *data)
+{
+    const FreeTypeVector points[] = {*control, *to};
+    return append_outline_command(data, 3, points, 2);
+}
+
+static int outline_cubic(const FreeTypeVector *first, const FreeTypeVector *second, const FreeTypeVector *to, void *data)
+{
+    const FreeTypeVector points[] = {*first, *second, *to};
+    return append_outline_command(data, 4, points, 3);
+}
+
+static bool decompose_free_type_face(FreeTypeFace *font, FreeTypeOutlineData *data, FreeTypeOutlineData *indices)
+{
+    int (*set_charmap)(void *, void *) = (int (*)(void *, void *))load_symbol(font->module, "FT_Set_Charmap");
+    unsigned long (*first_character)(void *, unsigned int *) =
+        (unsigned long (*)(void *, unsigned int *))load_symbol(font->module, "FT_Get_First_Char");
+    unsigned long (*next_character)(void *, unsigned long, unsigned int *) =
+        (unsigned long (*)(void *, unsigned long, unsigned int *))load_symbol(font->module, "FT_Get_Next_Char");
+    int (*decompose)(FreeTypeOutline *, const FreeTypeOutlineCallbacks *, void *) =
+        (int (*)(FreeTypeOutline *, const FreeTypeOutlineCallbacks *, void *))load_symbol(font->module, "FT_Outline_Decompose");
+    int (*get_kerning)(void *, unsigned int, unsigned int, unsigned int, FreeTypeVector *) =
+        (int (*)(void *, unsigned int, unsigned int, unsigned int, FreeTypeVector *))load_symbol(font->module, "FT_Get_Kerning");
+    if (!set_charmap || !first_character || !next_character || !decompose || !get_kerning || !set_free_type_size(font, 320, 72))
+        return false;
+
+    FreeTypeFaceRecord face;
+    memcpy(&face, font->face, sizeof(face));
+    for (int i = 0; i < face.num_charmaps; i++) {
+        FreeTypeCharMap map;
+        memcpy(&map, face.charmaps[i], sizeof(map));
+        if ((map.platform_id == 0 && map.encoding_id == 3) || (map.platform_id == 3 && map.encoding_id == 1))
+            set_charmap(font->face, face.charmaps[i]);
+    }
+
+    const int32_t metadata[] = {(int32_t)face.face_flags, (int32_t)face.style_flags, face.units_per_em,
+        face.ascender, face.descender, face.height};
+    if (!append_outline_data(data, metadata, sizeof(metadata)) || !append_outline_string(data, face.family_name)
+        || !append_outline_string(data, face.style_name)) return false;
+    size_t count_offset = data->length;
+    if (!append_outline_int(data, 0)) return false;
+
+    const FreeTypeOutlineCallbacks callbacks = {outline_move, outline_line, outline_conic, outline_cubic, 0, 0};
+    unsigned int glyph;
+    for (unsigned long character = first_character(font->face, &glyph); glyph != 0;
+        character = next_character(font->face, character, &glyph)) {
+        void *glyph_slot = load_free_type_glyph(font, (int)glyph, -1, FREE_TYPE_LOAD_NO_BITMAP | FREE_TYPE_LOAD_FORCE_AUTOHINT);
+        if (!glyph_slot) continue;
+        FreeTypeGlyphSlotRecord slot;
+        memcpy(&slot, glyph_slot, sizeof(slot));
+        if (slot.format != FREE_TYPE_FORMAT_OUTLINE) continue;
+        const int32_t record[] = {(int32_t)character, (int32_t)slot.horizontal_advance, (int32_t)slot.horizontal_x,
+            (int32_t)(slot.horizontal_x + slot.width), (int32_t)(slot.horizontal_y - slot.height), (int32_t)slot.horizontal_y, 0};
+        size_t record_offset = data->length;
+        if (!append_outline_data(data, record, sizeof(record))) return false;
+        int error = decompose(&slot.outline, &callbacks, data);
+        if (data->failed) return false;
+        if (error) {
+            data->length = record_offset;
+            continue;
+        }
+        int32_t points = (int32_t)((data->length - record_offset - sizeof(record)) / sizeof(int32_t));
+        memcpy(data->bytes + record_offset + sizeof(record) - sizeof(points), &points, sizeof(points));
+        if (!append_outline_int(indices, (int32_t)glyph)) return false;
+    }
+    int32_t count = (int32_t)(indices->length / sizeof(int32_t));
+    memcpy(data->bytes + count_offset, &count, sizeof(count));
+    count_offset = data->length;
+    if (!append_outline_int(data, 0)) return false;
+    if (face.face_flags & FREE_TYPE_FACE_KERNING) {
+        const uint32_t *glyphs = (const uint32_t *)indices->bytes;
+        for (int i = 0; i < count; i++) {
+            for (int j = 0; j < count; j++) {
+                FreeTypeVector value;
+                if (get_kerning(font->face, glyphs[i], glyphs[j], 0, &value) != 0 || (value.x == 0 && value.y == 0)) continue;
+                const int32_t pair[] = {i, j, (int32_t)value.x, (int32_t)value.y};
+                if (!append_outline_data(data, pair, sizeof(pair))) return false;
+            }
+        }
+    }
+    int32_t pairs = (int32_t)((data->length - count_offset - sizeof(pairs)) / (4 * sizeof(pairs)));
+    memcpy(data->bytes + count_offset, &pairs, sizeof(pairs));
+    return true;
+}
+
+void *openfl_cairo_decompose_ft_font(const unsigned char *bytes, int length, unsigned char *result_length)
+{
+    if (!result_length) return NULL;
+    FreeTypeFace *font = open_free_type_face(bytes, length, false);
+    if (!font) return NULL;
+    FreeTypeOutlineData *data = calloc(1, sizeof(*data));
+    FreeTypeOutlineData indices = {0};
+    bool ok = data && decompose_free_type_face(font, data, &indices);
+    free(indices.bytes);
+    close_free_type_face(font);
+    if (!ok) {
+        openfl_cairo_free_ft_font(data);
+        return NULL;
+    }
+    const int32_t size = (int32_t)data->length;
+    memcpy(result_length, &size, sizeof(size));
+    return data;
+}
+
+bool openfl_cairo_copy_ft_font(void *handle, unsigned char *destination, int length)
+{
+    const FreeTypeOutlineData *data = handle;
+    if (!data || !destination || length < 0 || (size_t)length != data->length) return false;
+    memcpy(destination, data->bytes, (size_t)length);
+    return true;
+}
+
+void openfl_cairo_free_ft_font(void *handle)
+{
+    FreeTypeOutlineData *data = handle;
+    if (!data) return;
+    free(data->bytes);
+    free(data);
 }
 
 void *openfl_cairo_get_font_face(void *handle)
@@ -927,6 +1344,14 @@ DEFINE_PRIM(_I32, surface_stride, _BYTES);
 DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
 DEFINE_PRIM(_BYTES, create_ft_font_face, _BYTES _I32 _I32);
+DEFINE_PRIM(_BOOL, read_ft_glyph_metrics, _BYTES _I32 _I32 _BYTES);
+DEFINE_PRIM(_BOOL, read_sized_ft_glyph_metrics, _BYTES _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_BYTES, render_ft_glyph, _BYTES _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_BOOL, copy_ft_glyph, _BYTES _BYTES _I32);
+DEFINE_PRIM(_VOID, free_ft_glyph, _BYTES);
+DEFINE_PRIM(_BYTES, decompose_ft_font, _BYTES _I32 _BYTES);
+DEFINE_PRIM(_BOOL, copy_ft_font, _BYTES _BYTES _I32);
+DEFINE_PRIM(_VOID, free_ft_font, _BYTES);
 DEFINE_PRIM(_BYTES, get_font_face, _BYTES);
 DEFINE_PRIM(_VOID, set_font_face, _BYTES _BYTES);
 DEFINE_PRIM(_I32, font_face_status, _BYTES);

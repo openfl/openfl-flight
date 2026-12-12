@@ -1,0 +1,273 @@
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -198,6 +198,8 @@
+     relative_mouse_active: AtomicBool,
+     #[cfg(target_os = "linux")]
+     x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
++    #[cfg(target_os = "linux")]
++    x11_window_notices: Mutex<Option<X11WindowNotices>>,
+     cursor_visible: AtomicBool,
+     lifecycle: AtomicU32,
+     exit_code: AtomicI32,
+@@ -750,7 +752,7 @@
+             let win = win.read().unwrap();
+             window.set_title(&win.title);
+             window.set_resizable(win.resizable);
+-            window.set_visible(win.visible);
++            open_state.set_window_visible(&window, win.visible);
+             window.set_minimized(win.minimized);
+             window.set_maximized(win.maximized);
+             window.set_fullscreen(
+@@ -823,12 +825,16 @@
+         }),
+     };
+
+-    let hide_window = with_window(state);
+-    let show_window = with_window(state);
++    let hide_state = state.clone();
++    let show_state = state.clone();
+     let visibility = HostWindowVisibilityCapability {
+         provider: provider.clone(),
+-        hide: Arc::new(move |_win| hide_window(&|window| window.set_visible(false))),
+-        show: Arc::new(move |_win| show_window(&|window| window.set_visible(true))),
++        hide: Arc::new(move |_win| {
++            if let Some(window) = hide_state.window() { hide_state.set_window_visible(&window, false); }
++        }),
++        show: Arc::new(move |_win| {
++            if let Some(window) = show_state.window() { show_state.set_window_visible(&window, true); }
++        }),
+         subscribe_visibility: None,
+     };
+
+@@ -941,6 +947,8 @@
+             relative_mouse_active: AtomicBool::new(false),
+             #[cfg(target_os = "linux")]
+             x11_relative_motion: Mutex::new(None),
++            #[cfg(target_os = "linux")]
++            x11_window_notices: Mutex::new(None),
+             cursor_visible: AtomicBool::new(true),
+             lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
+             exit_code: AtomicI32::new(0),
+@@ -1149,6 +1157,13 @@
+ impl WinitHost {
+     /// Observes platform window notifications on this host.
+     pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
++        #[cfg(target_os = "linux")]
++        if let Some(window) = self.x11_window_id() {
++            let mut source = self.application.state.x11_window_notices.lock().unwrap();
++            if source.is_none() {
++                *source = X11WindowNotices::new(window as _);
++            }
++        }
+         let (listener, release) = active_listener(callback);
+         let mut listeners = self.application.state.window_notification_listeners.lock().unwrap();
+         listeners.retain(|entry| entry.active.load(Ordering::Acquire));
+@@ -1525,6 +1540,16 @@
+     // Release the event-loop borrow before invoking any application callbacks.
+     host.application.frame_fired = false;
+     #[cfg(target_os = "linux")]
++    {
++        let state = &host.application.state;
++        let notices = state.x11_window_notices.lock().unwrap().as_mut().map(X11WindowNotices::poll);
++        if let Some(notices) = notices {
++            for notice in notices {
++                state.notify_window(notice);
++            }
++        }
++    }
++    #[cfg(target_os = "linux")]
+     let x11_locked = {
+         let state = &host.application.state;
+         let deltas = state.x11_relative_motion.lock().unwrap().as_mut().map(X11RelativeMotion::poll);
+@@ -1745,6 +1770,167 @@
+ }
+
+ #[cfg(target_os = "linux")]
++struct X11WindowNotices {
++    xlib: x11_dl::xlib::Xlib,
++    display: *mut x11_dl::xlib::Display,
++    window: x11_dl::xlib::Window,
++    state: x11_dl::xlib::Atom,
++    hidden: x11_dl::xlib::Atom,
++    maximized_horizontal: x11_dl::xlib::Atom,
++    maximized_vertical: x11_dl::xlib::Atom,
++    requested_visible: bool,
++    pending_visibility: std::collections::VecDeque<bool>,
++    mapped: bool,
++    wm_hidden: bool,
++    wm_maximized: bool,
++    shown: bool,
++    minimized: bool,
++    maximized: bool,
++}
++
++// Winit initializes Xlib threading and access to this private connection is
++// serialized by the provider's mutex.
++#[cfg(target_os = "linux")]
++unsafe impl Send for X11WindowNotices {}
++
++#[cfg(target_os = "linux")]
++impl X11WindowNotices {
++    fn new(window: x11_dl::xlib::Window) -> Option<Self> {
++        use x11_dl::xlib::{ExposureMask, IsUnmapped, PropertyChangeMask, StructureNotifyMask, XWindowAttributes};
++
++        let xlib = x11_dl::xlib::Xlib::open().ok()?;
++        let display = unsafe { (xlib.XOpenDisplay)(std::ptr::null()) };
++        if display.is_null() { return None; }
++        let atom = |name: &std::ffi::CStr| unsafe { (xlib.XInternAtom)(display, name.as_ptr(), 0) };
++        let mut source = Self {
++            state: atom(c"_NET_WM_STATE"),
++            hidden: atom(c"_NET_WM_STATE_HIDDEN"),
++            maximized_horizontal: atom(c"_NET_WM_STATE_MAXIMIZED_HORZ"),
++            maximized_vertical: atom(c"_NET_WM_STATE_MAXIMIZED_VERT"),
++            xlib, display, window,
++            requested_visible: true,
++            pending_visibility: std::collections::VecDeque::new(),
++            mapped: false, wm_hidden: false, wm_maximized: false,
++            shown: false, minimized: false, maximized: false,
++        };
++        unsafe {
++            // This is a separate X client, so its masks leave Winit's selection intact.
++            (source.xlib.XSelectInput)(display, window, ExposureMask | PropertyChangeMask | StructureNotifyMask);
++            let mut attributes = std::mem::MaybeUninit::<XWindowAttributes>::zeroed();
++            if (source.xlib.XGetWindowAttributes)(display, window, attributes.as_mut_ptr()) == 0 {
++                return None;
++            }
++            source.mapped = attributes.assume_init().map_state != IsUnmapped;
++        }
++        source.read_placement();
++        source.shown = source.mapped && !source.wm_hidden;
++        source.minimized = source.wm_hidden;
++        source.maximized = source.wm_maximized && !source.minimized;
++        source.requested_visible = source.mapped || source.wm_hidden;
++        Some(source)
++    }
++
++    fn request_visible(&mut self, visible: bool) {
++        if self.pending_visibility.back().copied().unwrap_or(self.mapped) == visible {
++            if self.pending_visibility.is_empty() { self.requested_visible = visible; }
++        } else {
++            self.pending_visibility.push_back(visible);
++        }
++    }
++
++    fn observe_map(&mut self, mapped: bool) {
++        if self.pending_visibility.front() == Some(&mapped) {
++            self.pending_visibility.pop_front();
++            self.requested_visible = mapped;
++        } else if mapped {
++            self.requested_visible = true;
++        }
++        self.mapped = mapped;
++    }
++
++    fn read_placement(&mut self) {
++        use x11_dl::xlib::XA_ATOM;
++        let (mut kind, mut format, mut count, mut remaining) = (0, 0, 0, 0);
++        let mut data = std::ptr::null_mut();
++        unsafe {
++            let status = (self.xlib.XGetWindowProperty)(
++                self.display, self.window, self.state, 0, 64, 0, XA_ATOM,
++                &mut kind, &mut format, &mut count, &mut remaining, &mut data,
++            );
++            if status == 0 {
++                let atoms = if kind == XA_ATOM && format == 32 && !data.is_null() {
++                    std::slice::from_raw_parts(data.cast::<x11_dl::xlib::Atom>(), count as usize)
++                } else {
++                    &[]
++                };
++                self.wm_hidden = atoms.contains(&self.hidden);
++                self.wm_maximized = atoms.contains(&self.maximized_horizontal)
++                    && atoms.contains(&self.maximized_vertical);
++            }
++            if !data.is_null() { (self.xlib.XFree)(data.cast()); }
++        }
++    }
++
++    fn update_state(&mut self, notices: &mut Vec<&'static str>) {
++        let shown = self.mapped && !self.wm_hidden;
++        let minimized = !shown && self.requested_visible;
++        let maximized = self.wm_maximized && !minimized;
++        if self.shown && !shown { notices.push("hide"); }
++        if minimized && !self.minimized {
++            notices.push("minimize");
++        } else if !minimized {
++            if self.minimized || (self.maximized && !maximized) { notices.push("restore"); }
++            if !self.maximized && maximized { notices.push("maximize"); }
++        }
++        if !self.shown && shown { notices.push("show"); }
++        self.shown = shown;
++        self.minimized = minimized;
++        self.maximized = maximized;
++    }
++
++    fn poll(&mut self) -> Vec<&'static str> {
++        use x11_dl::xlib::{Expose, MapNotify, PropertyNotify, ReparentNotify, UnmapNotify, XEvent};
++
++        let mut notices = Vec::new();
++        unsafe {
++            while (self.xlib.XPending)(self.display) > 0 {
++                let mut event = std::mem::MaybeUninit::<XEvent>::zeroed();
++                (self.xlib.XNextEvent)(self.display, event.as_mut_ptr());
++                let event = event.assume_init();
++                match event.type_ {
++                    MapNotify => self.observe_map(true),
++                    UnmapNotify => {
++                        // Reparenting transiently unmaps and maps the client.
++                        // It leaves visibility and placement unchanged.
++                        let mut paired = std::mem::MaybeUninit::<XEvent>::zeroed();
++                        if (self.xlib.XCheckTypedWindowEvent)(self.display, self.window, ReparentNotify, paired.as_mut_ptr()) != 0 {
++                            (self.xlib.XCheckTypedWindowEvent)(self.display, self.window, MapNotify, paired.as_mut_ptr());
++                            continue;
++                        }
++                        self.observe_map(false);
++                    }
++                    PropertyNotify if event.property.atom == self.state => self.read_placement(),
++                    Expose if event.expose.count == 0 => {
++                        notices.push("expose");
++                        continue;
++                    }
++                    _ => continue,
++                }
++                self.update_state(&mut notices);
++            }
++        }
++        notices
++    }
++}
++
++#[cfg(target_os = "linux")]
++impl Drop for X11WindowNotices {
++    fn drop(&mut self) {
++        unsafe { (self.xlib.XCloseDisplay)(self.display) };
++    }
++}
++
++#[cfg(target_os = "linux")]
+ struct X11RelativeMotion {
+     xlib: x11_dl::xlib::Xlib,
+     display: *mut x11_dl::xlib::Display,
+@@ -1838,6 +2024,14 @@
+ }
+
+ impl ProviderState {
++    fn set_window_visible(&self, window: &Window, visible: bool) {
++        #[cfg(target_os = "linux")]
++        if let Some(notices) = self.x11_window_notices.lock().unwrap().as_mut() {
++            notices.request_visible(visible);
++        }
++        window.set_visible(visible);
++    }
++
+     fn set_relative_mouse_active(&self, enabled: bool) -> bool {
+         use winit::window::CursorGrabMode;
+
+@@ -2051,6 +2245,8 @@
+     fn release_native(&self) {
+         self.alive.store(false, Ordering::Release);
+         self.frame_callbacks.lock().unwrap().clear();
++        #[cfg(target_os = "linux")]
++        self.x11_window_notices.lock().unwrap().take();
+         drop(self.surface.write().unwrap().take());
+         drop(self.window.write().unwrap().take());
+     }

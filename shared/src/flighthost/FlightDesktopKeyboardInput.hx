@@ -22,7 +22,7 @@ enum FlightDesktopKeyboardEvent
 	KeyDown(key:FlightDesktopKey);
 	KeyUp(key:FlightDesktopKey);
 	TextInput(text:String);
-	TextEdit(composition:String);
+	TextEdit(composition:String, start:Int, length:Int);
 }
 
 #if hl
@@ -91,7 +91,9 @@ class FlightDesktopKeyboardInput
 					};
 					listener(kind == 1 ? KeyDown(event) : KeyUp(event));
 				case 3: listener(TextInput(key));
-				case 4: listener(TextEdit(key));
+				case 4:
+					final hasRange = (buffer.get(1) & 1) != 0;
+					listener(TextEdit(key, hasRange ? buffer.getInt32(4) : -1, hasRange ? buffer.getInt32(8) : -1));
 				default:
 			}
 		}

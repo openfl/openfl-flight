@@ -1,32 +1,55 @@
 package lime.ui;
 
 import flighthost.WindowHost;
+import flighthost.WindowCursor;
 import flighthost.WindowHost.WindowMouse;
+import flighthost.WindowHost.WindowPlacement;
 import flighthost.WindowHost.WindowTouch;
 import flighthost.WindowHost.WindowWheelMode;
 import lime.app.Application;
 import lime.app.Event;
+import lime.graphics.Image;
 import lime.graphics.RenderContext;
 import lime.math.Rectangle;
+import lime.system.Display;
+import lime.system.DisplayMode;
+import lime.system.System;
+#if (js && html5)
+import js.html.Element;
+#end
+#if (openfl_flight_native_host && (hl || cpp))
+import haxe.io.Bytes;
+import lime.graphics.ImageBuffer;
+import lime.utils.UInt8Array;
+#end
 #if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 import lime.graphics.opengl.GL;
 #end
 
+typedef Stage = Dynamic;
+
 @:allow(lime.app.Application)
+@:access(lime.system.DisplayMode)
 class Window
 {
 	public var application(default, null):Application;
 	public var borderless(get, set):Bool;
 	public var context(default, null):RenderContext;
-	public var element(default, null):#if (js && html5) js.html.Element #else Dynamic #end;
+	public var cursor(get, set):MouseCursor;
+	public var display(get, null):Display;
+	public var displayMode(get, set):DisplayMode;
+	public var element(default, null):#if (js && html5) Element #else Dynamic #end;
 	public var frameRate(get, set):Float;
 	public var fullscreen(get, set):Bool;
 	public var hidden(get, null):Bool;
 	public var id(default, null):Int;
 	public var maxHeight(get, set):Int;
+	public var maximized(get, set):Bool;
 	public var maxWidth(get, set):Int;
 	public var minHeight(get, set):Int;
+	public var minimized(get, set):Bool;
 	public var minWidth(get, set):Int;
+	public var mouseLock(get, set):Bool;
 	public var parameters:Dynamic;
 	public var resizable(get, set):Bool;
 	public var title(get, set):String;
@@ -36,14 +59,26 @@ class Window
 	public var x(get, set):Int;
 	public var y(get, set):Int;
 	public var scale(get, null):Float;
+	#if (!lime_doc_gen || flash || openfl)
+	public var stage(default, null):Stage;
+	#end
 	public var textInputEnabled(get, set):Bool;
+	public var onActivate(default, null) = new Event<Void->Void>();
 	public var onClose(default, null) = new Event<Void->Void>();
+	public var onDeactivate(default, null) = new Event<Void->Void>();
+	public var onDropFile(default, null) = new Event<String->Void>();
+	public var onEnter(default, null) = new Event<Void->Void>();
+	public var onExpose(default, null) = new Event<Void->Void>();
 	public var onFocusIn(default, null) = new Event<Void->Void>();
 	public var onFocusOut(default, null) = new Event<Void->Void>();
 	public var onFullscreen(default, null) = new Event<Void->Void>();
+	public var onHide(default, null) = new Event<Void->Void>();
 	public var onResize(default, null) = new Event<Int->Int->Void>();
 	public var onKeyDown(default, null) = new Event<KeyCode->KeyModifier->Void>();
 	public var onKeyUp(default, null) = new Event<KeyCode->KeyModifier->Void>();
+	public var onLeave(default, null) = new Event<Void->Void>();
+	public var onMaximize(default, null) = new Event<Void->Void>();
+	public var onMinimize(default, null) = new Event<Void->Void>();
 
 	/**
 		Fired when the user pressed a mouse button down.
@@ -70,9 +105,16 @@ class Window
 	public var onRender(default, null) = new Event<RenderContext->Void>();
 	public var onRenderContextLost(default, null) = new Event<Void->Void>();
 	public var onRenderContextRestored(default, null) = new Event<RenderContext->Void>();
+	public var onRestore(default, null) = new Event<Void->Void>();
+	public var onShow(default, null) = new Event<Void->Void>();
+	public var onTextEdit(default, null) = new Event<String->Int->Int->Void>();
 	public var onTextInput(default, null) = new Event<String->Void>();
+	public var opacity(get, set):Float;
 
 	private final host:WindowHost;
+	#if (openfl_flight_native_host && (hl || cpp))
+	private final windowDisplayMode = new DisplayMode(0, 0, 0, RGBA32);
+	#end
 	private static var nextId = #if (js && html5) 0 #else 1 #end;
 	private var requestingClose = false;
 	private var logicalX = 0;
@@ -92,12 +134,33 @@ class Window
 		id = nextId++;
 		parameters = host.parameters;
 		element = host.element;
+		#if (!lime_doc_gen || flash || openfl)
+		stage = host.stage;
+		#end
 		context = wrapContext(host.operations.context());
+		#if (openfl_flight_native_host && (hl || cpp))
+		if (context != null && context.cairo == null) host.operations.capture?.enable();
+		#end
 		#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 		if (GL.context == null && GL.supports(context)) GL.use(context);
 		#end
 		host.events.subscribeFocus(focused -> {
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
+		});
+		host.notifications.subscribe(notification -> {
+			final event = switch (notification)
+			{
+				case Activate: onActivate;
+				case Deactivate: onDeactivate;
+				case Show: onShow;
+				case Hide: onHide;
+				case Expose: onExpose;
+				case Minimize: onMinimize;
+				case Maximize: onMaximize;
+				case Restore: onRestore;
+				case FocusIn, FocusOut: null;
+			};
+			event?.dispatch();
 		});
 		host.resized.subscribe(metrics -> onResize.dispatch(metrics.width, metrics.height));
 		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
@@ -111,6 +174,7 @@ class Window
 		});
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
+		host.fileDropped.subscribe(path -> onDropFile.dispatch(path));
 		host.render.subscribe(value -> {
 			final current = wrapContext(value);
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
@@ -127,11 +191,15 @@ class Window
 			if (current == null) onRenderContextLost.dispatch(); else onRenderContextRestored.dispatch(current);
 		});
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
+		host.textEdit.subscribe(record -> onTextEdit.dispatch(record.text, record.start, record.length));
 		host.events.subscribeClose(() -> {
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 			updateGL(null);
 			#end
 			context = null;
+			#if (!lime_doc_gen || flash || openfl)
+			stage = null;
+			#end
 			touches.clear();
 			touchPool.resize(0);
 			#if (js && html5)
@@ -227,6 +295,10 @@ class Window
 	{
 		final canceled = switch (mouse.action)
 		{
+			case Boundary(entered):
+				final signal = entered ? onEnter : onLeave;
+				signal.dispatch();
+				signal.canceled;
 			case Button(true, button, x, y):
 				onMouseDown.dispatch(x, y, button);
 				onMouseDown.canceled;
@@ -270,11 +342,162 @@ class Window
 		requestingClose = false;
 	}
 
+	public function alert(message:String = null, title:String = null):Void
+	{
+		if (!host.events.closed && host.operations.alert != null) host.operations.alert(message, title);
+	}
+
+	public function warpMouse(x:Int, y:Int):Void
+	{
+		if (!host.events.closed && host.operations.warpMouse != null) host.operations.warpMouse(x, y);
+	}
+
+	public function setIcon(image:Image):Void
+	{
+		if (image?.buffer == null) return;
+		#if (js && html5)
+		lime._internal.graphics.ImageCanvasUtil.convertToCanvas(image);
+		final canvas:js.html.CanvasElement = cast image.buffer.src;
+		if (canvas == null) return;
+		final document = js.Browser.document;
+		final link:js.html.LinkElement = cast (document.querySelector("link[rel*='icon']") ?? document.createLinkElement());
+		link.type = "image/x-icon";
+		link.rel = "shortcut icon";
+		link.href = canvas.toDataURL("image/x-icon");
+		document.head.appendChild(link);
+		#elseif openfl_flight_desktop_window_icon
+		if (host.events.closed || host.operations.setIcon == null) return;
+		// Lime gives the window the full backing image, including pixels outside a view.
+		final source = new Image(image.buffer);
+		if (source.width <= 0 || source.height <= 0 || source.width > Std.int(0x1FFFFFFF / source.height)) return;
+		if (source.buffer.data == null || source.buffer.data.length < source.width * source.height * 4) return;
+		host.operations.setIcon(source.getPixels(source.rect, RGBA32), source.width, source.height);
+		#end
+	}
+
 	public function resize(width:Int, height:Int):Void
 	{
 		if (host.events.closed) return;
 		host.operations.resize(clampSize(width, minWidth, maxWidth), clampSize(height, minHeight, maxHeight));
 	}
+
+	public function readPixels(rect:Rectangle = null):Image
+	{
+		if (context == null) return null;
+		#if (js && html5)
+		final canvas:js.html.CanvasElement = cast (context.canvas2D?.canvas ?? context.webgl?.canvas);
+		if (canvas == null) return null;
+		final bounds = new Rectangle(0, 0, canvas.width, canvas.height);
+		rect = rect == null ? bounds : rect.intersection(bounds, rect);
+		if (Std.int(rect.width) <= 0 || Std.int(rect.height) <= 0) return null;
+		final copy = canvas.ownerDocument.createCanvasElement();
+		copy.width = Std.int(rect.width);
+		copy.height = Std.int(rect.height);
+		copy.getContext2d().drawImage(canvas, -rect.x, -rect.y);
+		return Image.fromCanvas(copy);
+		#elseif (openfl_flight_native_host && (hl || cpp))
+		final cairo = context.cairo;
+		final gl = cairo == null ? context.gl : null;
+		if (cairo == null && gl == null) return readCapturedPixels(rect);
+		final fullWidth = cairo?.width ?? Std.int(width * scale);
+		final fullHeight = cairo?.height ?? Std.int(height * scale);
+		final bounds = new Rectangle(0, 0, fullWidth, fullHeight);
+		if (cairo != null && rect != null) rect = rect.intersection(bounds);
+		final view = rect ?? bounds;
+		final columns = Std.int(view.width);
+		final rows = Std.int(view.height);
+		if (columns <= 0 || rows <= 0 || 4.0 * columns * rows > 0x7FFFFFFF) return null;
+		final pixels = Bytes.alloc(columns * rows * 4);
+		if (cairo != null)
+		{
+			if (4.0 * fullWidth * fullHeight > 0x7FFFFFFF) return null;
+			final source = Bytes.alloc(fullWidth * fullHeight * 4);
+			cairo.copyPixels(source);
+			for (row in 0...rows)
+			{
+				final offset = ((Std.int(view.y) + row) * fullWidth + Std.int(view.x)) * 4;
+				pixels.blit(row * columns * 4, source, offset, columns * 4);
+			}
+		}
+		else
+		{
+			if (!readGL(gl, Std.int(view.x), Std.int(fullHeight - view.y - view.height), columns, rows, pixels)) return null;
+		}
+		final buffer = new ImageBuffer(UInt8Array.fromBytes(pixels), columns, rows, 32, RGBA32);
+		buffer.premultiplied = cairo != null;
+		return new Image(buffer);
+		#else
+		return null;
+		#end
+	}
+
+	#if (openfl_flight_native_host && (hl || cpp))
+	private function readCapturedPixels(rect:Rectangle):Image
+	{
+		final capture = host.operations.capture;
+		final size = capture?.size();
+		if (size == null) return null;
+		final width = rect == null ? size.width : Std.int(rect.width);
+		final height = rect == null ? size.height : Std.int(rect.height);
+		if (width <= 0 || height <= 0 || 4.0 * width * height > 0x7FFFFFFF) return null;
+		final x = rect == null ? 0 : Std.int(rect.x);
+		final y = rect == null ? 0 : size.height - Std.int(size.height - rect.y - rect.height) - height;
+		final view = new Rectangle(x, y, width, height).intersection(new Rectangle(0, 0, size.width, size.height));
+		final pixels = Bytes.alloc(width * height * 4);
+		if (!view.isEmpty())
+		{
+			final columns = Std.int(view.width);
+			final rows = Std.int(view.height);
+			final crop = columns == width && rows == height ? pixels : Bytes.alloc(columns * rows * 4);
+			if (!capture.read(Std.int(view.x), Std.int(view.y), columns, rows, crop)) return null;
+			if (crop != pixels)
+			{
+				final left = Std.int(view.x) - x;
+				final top = Std.int(view.y) - y;
+				for (row in 0...rows)
+					pixels.blit(((top + row) * width + left) * 4, crop, row * columns * 4, columns * 4);
+			}
+		}
+		final buffer = new ImageBuffer(UInt8Array.fromBytes(pixels), width, height, 32, RGBA32);
+		buffer.premultiplied = true;
+		return new Image(buffer);
+	}
+
+	private static function readGL(gl:flighthost.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
+	{
+		final pixelBytes = columns * 4;
+		final alignment = gl.getInteger(0x0D05); // GL_PACK_ALIGNMENT
+		final rowLength = gl.getInteger(0x0D02); // GL_PACK_ROW_LENGTH
+		final skipRows = gl.getInteger(0x0D03); // GL_PACK_SKIP_ROWS
+		final skipPixels = gl.getInteger(0x0D04); // GL_PACK_SKIP_PIXELS
+		final packBuffer = gl.getInteger(0x88ED); // GL_PIXEL_PACK_BUFFER_BINDING
+		if (alignment <= 0 || rowLength < 0 || skipRows < 0 || skipPixels < 0) return false;
+		final stride = Math.fceil(4.0 * (rowLength == 0 ? columns : rowLength) / alignment) * alignment;
+		final offset = skipRows * stride + 4.0 * skipPixels;
+		final singleRow = stride < pixelBytes;
+		final size = offset + (singleRow ? 0 : (rows - 1) * stride) + pixelBytes;
+		if (size > 0x7FFFFFFF) return false;
+		final source = Bytes.alloc(Std.int(size));
+		if (packBuffer != 0) gl.bindBuffer(0x88EB, null); // GL_PIXEL_PACK_BUFFER
+		try
+		{
+			if (!singleRow) gl.readPixels(x, y, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, source);
+			for (row in 0...rows)
+			{
+				if (singleRow) gl.readPixels(x, y + row, columns, 1, gl.RGBA, gl.UNSIGNED_BYTE, source);
+				final start = Std.int(offset + (singleRow ? 0 : row * stride));
+				output.blit((rows - row - 1) * pixelBytes, source, start, pixelBytes);
+			}
+		}
+		catch (error:Dynamic)
+		{
+			if (packBuffer != 0) gl.bindBuffer(0x88EB, packBuffer);
+			throw error;
+		}
+		if (packBuffer != 0) gl.bindBuffer(0x88EB, packBuffer);
+		return true;
+	}
+	#end
 
 	public function setMinSize(width:Int, height:Int):Void
 	{
@@ -314,6 +537,50 @@ class Window
 		if (host.operations.move != null) host.operations.move(x, y);
 		logicalX = x;
 		logicalY = y;
+	}
+
+	private function get_cursor():MouseCursor
+	{
+		return switch (host.cursor)
+		{
+			case Auto: DEFAULT;
+			case Arrow: ARROW;
+			case Hidden: null;
+			case Text: TEXT;
+			case Wait: WAIT;
+			case Crosshair: CROSSHAIR;
+			case Progress, WaitArrow: WAIT_ARROW;
+			case ResizeNorthWestSouthEast: RESIZE_NWSE;
+			case ResizeNorthEastSouthWest: RESIZE_NESW;
+			case ResizeHorizontal: RESIZE_WE;
+			case ResizeVertical: RESIZE_NS;
+			case Move: MOVE;
+			case Pointer: POINTER;
+			case Custom: CUSTOM;
+		};
+	}
+
+	private function set_cursor(value:MouseCursor):MouseCursor
+	{
+		final style:WindowCursor = switch (value)
+		{
+			case DEFAULT: Auto;
+			case ARROW: Arrow;
+			case null: Hidden;
+			case TEXT: Text;
+			case WAIT: Wait;
+			case CROSSHAIR: Crosshair;
+			case WAIT_ARROW: WaitArrow;
+			case RESIZE_NWSE: ResizeNorthWestSouthEast;
+			case RESIZE_NESW: ResizeNorthEastSouthWest;
+			case RESIZE_WE: ResizeHorizontal;
+			case RESIZE_NS: ResizeVertical;
+			case MOVE: Move;
+			case POINTER: Pointer;
+			case CUSTOM: Custom;
+		};
+		host.setCursor(style);
+		return cursor;
 	}
 
 	private function get_x():Int
@@ -371,10 +638,88 @@ class Window
 	#end
 
 	private inline function get_hidden():Bool return !host.operations.getVisible();
+	private function get_display():Display
+	{
+		#if (js && html5)
+		return System.getDisplay(0);
+		#elseif (openfl_flight_desktop_display_modes && (hl || cpp))
+		return host.events.closed ? null : @:privateAccess System.makeDisplay(host.operations.displays?.get(-1));
+		#else
+		return null;
+		#end
+	}
+
+	private function get_displayMode():DisplayMode
+	{
+		#if (js && html5)
+		return System.getDisplay(0)?.currentMode;
+		#elseif (openfl_flight_native_host && (hl || cpp))
+		if (!host.events.closed) updateDisplayMode(windowDisplayMode, host.operations.displays?.getMode());
+		return windowDisplayMode;
+		#else
+		return null;
+		#end
+	}
+
+	private function set_displayMode(value:DisplayMode):DisplayMode
+	{
+		#if (openfl_flight_native_host && (hl || cpp))
+		final displays = host.operations.displays;
+		if (!host.events.closed && displays != null && value != null && displays.setMode({
+			width: value.width,
+			height: value.height,
+			refreshRate: value.refreshRate,
+			pixelFormat: cast value.pixelFormat
+		}))
+		{
+			final mode = displays.getMode();
+			updateDisplayMode(windowDisplayMode, mode);
+			#if hl
+			updateDisplayMode(value, mode);
+			#end
+		}
+		return windowDisplayMode;
+		#else
+		return value;
+		#end
+	}
+
+	#if (openfl_flight_native_host && (hl || cpp))
+	private function updateDisplayMode(target:DisplayMode, mode:flighthost.DisplayInfo.DisplayModeInfo):Void
+	{
+		if (mode == null) return;
+		target.width = mode.width;
+		target.height = mode.height;
+		target.refreshRate = mode.refreshRate;
+		target.pixelFormat = cast mode.pixelFormat;
+	}
+	#end
+
+	private function get_mouseLock():Bool
+		return !host.events.closed && host.operations.getMouseLock != null && host.operations.getMouseLock();
+
+	private function set_mouseLock(value:Bool):Bool
+	{
+		if (!host.events.closed && host.operations.setMouseLock != null) host.operations.setMouseLock(value);
+		return value;
+	}
+
+	private inline function get_opacity():Float return host.operations.getOpacity == null ? 1.0 : host.operations.getOpacity();
+	private function set_opacity(value:Float):Float
+	{
+		if (!host.events.closed && host.operations.setOpacity != null) host.operations.setOpacity(value);
+		return value;
+	}
 	private inline function get_fullscreen():Bool
 		return !host.events.closed && host.operations.getFullscreen != null && host.operations.getFullscreen();
 	private inline function set_fullscreen(value:Bool):Bool
 		return !host.events.closed && host.operations.setFullscreen != null && host.operations.setFullscreen(value);
+	private inline function get_maximized():Bool return host.operations.getPlacement != null && host.operations.getPlacement() == Maximized;
+	private inline function get_minimized():Bool return host.operations.getPlacement != null && host.operations.getPlacement() == Minimized;
+	private inline function set_maximized(value:Bool):Bool
+		return !host.events.closed && host.operations.setPlacement != null && host.operations.setPlacement(value ? Maximized : Normal) == Maximized;
+	private inline function set_minimized(value:Bool):Bool
+		return !host.events.closed && host.operations.setPlacement != null && host.operations.setPlacement(value ? Minimized : Normal) == Minimized;
 	private inline function get_borderless():Bool return host.borderless;
 	private inline function set_borderless(value:Bool):Bool return host.setBorderless(value);
 	private inline function get_resizable():Bool return host.resizable;
@@ -417,13 +762,11 @@ class Window
 		return maxHeight;
 	}
 
-	#if (js && html5)
 	public function setTextInputRect(value:Rectangle):Rectangle
 	{
-		host.operations.setTextInputRect(value);
+		if (!host.events.closed && host.operations.setTextInputRect != null) host.operations.setTextInputRect(value);
 		return value;
 	}
-	#end
 
 	private function set_width(value:Int):Int
 	{

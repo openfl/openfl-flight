@@ -1,0 +1,36 @@
+{
+  "arrayAndBoundsMutationsAreIsolated": true,
+  "initial": {
+    "applicationWindowSameReference": true,
+    "frameRate": 30,
+    "scaleIsPositive": true,
+    "size": [
+      320,
+      240
+    ],
+    "stageLoaderParameter": "42",
+    "title": "Screen probe"
+  },
+  "mutated": {
+    "position": [
+      17,
+      29
+    ],
+    "size": [
+      401,
+      233
+    ],
+    "title": "Mutated title",
+    "visible": false
+  },
+  "screens": {
+    "arraysAreDistinct": true,
+    "boundsArePositive": true,
+    "mainIsEnumerated": true,
+    "modeListIsNonempty": true,
+    "modeMatchesVisibleBounds": true,
+    "objectsAreDistinct": true,
+    "safeAreaFitsVisibleBounds": true
+  },
+  "stageClearedOnClose": true
+}

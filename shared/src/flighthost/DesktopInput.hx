@@ -84,13 +84,14 @@ class DesktopInput
 		if (target.mouse.isEmpty()) return;
 		final action:WindowMouseAction = switch (event.action)
 		{
+			case ENTER, LEAVE: Boundary(event.action == ENTER);
 			case DOWN, UP: Button(event.action == DOWN, event.button, event.x, event.y);
 			case MOVE: Move(event.x, event.y);
 			case RELATIVE_MOVE: MoveRelative(event.deltaX, event.deltaY);
 			case WHEEL:
 				final sign = winit == null ? 1 : -1;
 				Wheel(event.deltaX * sign, event.deltaY * sign, UNKNOWN);
-			case CANCEL, LEAVE: null;
+			case CANCEL: null;
 		};
 		if (action != null) target.mouse.dispatch({action: action, preventDefault: null});
 	}

@@ -126,7 +126,7 @@ class FileReferenceTransferSmoke
 		final deadline = Sys.time() + 8;
 		try
 		{
-			while (!done && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
+			while (!done && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.01);
 		}
 		catch (error:Dynamic)
 		{

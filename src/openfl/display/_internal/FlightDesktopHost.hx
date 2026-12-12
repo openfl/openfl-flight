@@ -55,7 +55,7 @@ class FlightDesktopHost
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
 	#if openfl_flight_desktop_dialog
-	private var dialogs:Array<FlightDesktopFileDialog> = [];
+	private var dialogs:Array<flighthost.DesktopFileDialog> = [];
 	#end
 	#if openfl_flight_desktop_gamepad
 	private static var releaseGamepads:Void->Void;
@@ -173,11 +173,35 @@ class FlightDesktopHost
 	#if openfl_flight_desktop_window
 	public inline function getBounds():FlightDesktopWindowBounds return window.getBounds();
 	public inline function resize(width:Int, height:Int):Void window.resize(width, height);
+
+	#if openfl_flight_desktop_screens
+	public inline function getScreens():Array<flighthost.FlightDesktopWindowGeometry.FlightDesktopScreen> return window.getScreens();
+	#end
 	public inline function isActive():Bool return window != null && window.isActive();
 	public inline function isFullscreen():Bool return window != null && window.isFullscreen();
+	#if openfl_flight_desktop_display_modes
+	public inline function displayOperations():flighthost.DisplayInfo.DisplayOperations return window?.displayOperations();
+	#end
 	public inline function setTitle(title:String):Bool return window != null && window.setTitle(title);
 	public inline function windowCommand(command:FlightDesktopWindowCommand, first:Int = 0, second:Int = 0):Bool
 		return window != null && window.windowCommand(command, first, second);
+	#if openfl_flight_desktop_window_icon
+	public inline function setIcon(pixels:haxe.io.Bytes, width:Int, height:Int):Void window?.setIcon(pixels, width, height);
+	#end
+	#if openfl_flight_desktop_window_capture
+	public inline function captureOperations():flighthost.WindowHost.WindowFrameCapture return window?.captureOperations();
+	#end
+
+	#if openfl_flight_desktop_window_mouse_lock
+	public inline function getMouseLock():Bool return window != null && window.getMouseLock();
+	public inline function setMouseLock(value:Bool):Void window?.setMouseLock(value);
+	#end
+	#if openfl_flight_desktop_window_controls
+	public inline function alert(message:String, title:String):Void window?.alert(message, title);
+	public inline function getOpacity():Float return window == null ? 1.0 : window.getOpacity();
+	public inline function setOpacity(value:Float):Void window?.setOpacity(value);
+	public inline function setTextInputRect(bounds:flighthost.TextInputRectangle):Void window?.setTextInputRect(bounds);
+	#end
 	public inline function listenForCloseRequests(canClose:Void->Bool):Void window.listenForCloseRequests(canClose);
 	#end
 

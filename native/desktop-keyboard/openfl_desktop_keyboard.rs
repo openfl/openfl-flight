@@ -7,17 +7,18 @@ use flight_sdk::{
     InputKeyboardData, InputTextData,
 };
 
-use super::openfl_desktop_input::find_window_input;
+use super::openfl_desktop_input::with_window_host;
 
 enum KeyboardEvent {
     Key(bool, InputKeyboardData),
-    Text(bool, InputTextData),
+    Text(String),
+    Edit(String, i32, i32),
 }
 
 type PendingEvents = Arc<Mutex<VecDeque<KeyboardEvent>>>;
 pub struct DesktopKeyboardInput {
     events: PendingEvents,
-    releases: [InputIngressRelease; 2],
+    releases: [InputIngressRelease; 3],
 }
 
 fn ignore<T>() -> Arc<dyn Fn(&T) + Send + Sync> {
@@ -33,17 +34,21 @@ fn key_listener(events: &PendingEvents, down: bool) -> Arc<dyn Fn(&InputKeyboard
     })
 }
 
-fn text_listener(events: &PendingEvents, composing: bool) -> Arc<dyn Fn(&InputTextData) + Send + Sync> {
+fn text_listener(events: &PendingEvents) -> Arc<dyn Fn(&InputTextData) + Send + Sync> {
     let events = Arc::clone(events);
     Arc::new(move |event| {
-        if let Ok(mut queue) = events.lock() {
-            queue.push_back(KeyboardEvent::Text(composing || event.is_composing, event.clone()));
+        if !event.is_composing && let Ok(mut queue) = events.lock() {
+            queue.push_back(KeyboardEvent::Text(event.text.clone()));
         }
     })
 }
 
 impl DesktopKeyboardInput {
-    fn new(ingress: &HostInputIngressCapability, source: &InputIngressSource) -> Self {
+    fn new(
+        ingress: &HostInputIngressCapability,
+        source: &InputIngressSource,
+        subscribe_edit: impl FnOnce(Arc<dyn Fn(&str, i32, i32) + Send + Sync>) -> InputIngressRelease,
+    ) -> Self {
         let events = PendingEvents::default();
         let sink = InputIngressSink {
             gamepad_axis_move: ignore(),
@@ -59,13 +64,20 @@ impl DesktopKeyboardInput {
             pointer_move: ignore(),
             pointer_move_relative: ignore(),
             pointer_up: ignore(),
-            text_edit: text_listener(&events, true),
-            text_input: text_listener(&events, false),
+            text_edit: ignore(),
+            text_input: text_listener(&events),
             wheel: ignore(),
         };
+        let edit_queue = Arc::downgrade(&events);
+        let edit = subscribe_edit(Arc::new(move |text, start, length| {
+            if let Some(events) = edit_queue.upgrade() && let Ok(mut queue) = events.lock() {
+                queue.push_back(KeyboardEvent::Edit(text.to_owned(), start, length));
+            }
+        }));
         let releases = [
             (ingress.attach_keyboard)(source, sink.clone(), None),
             (ingress.attach_text)(source, sink, None),
+            edit,
         ];
         Self { events, releases }
     }
@@ -82,9 +94,18 @@ impl Drop for DesktopKeyboardInput {
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_attach_desktop_keyboard(window: *const c_void, winit: bool) -> *mut DesktopKeyboardInput {
     std::panic::catch_unwind(|| {
-        find_window_input(window, winit).map_or(std::ptr::null_mut(), |(ingress, source)| {
-            Box::into_raw(Box::new(DesktopKeyboardInput::new(&ingress, &source)))
-        })
+        with_window_host(window, winit,
+            |host| DesktopKeyboardInput::new(
+                flight_host_sdl::get_sdl_host_input_ingress_capability(host),
+                flight_host_sdl::get_sdl_host_input_source(host),
+                |listener| host.on_text_edit(listener),
+            ),
+            |host| DesktopKeyboardInput::new(
+                flight_host_winit::get_winit_host_input_ingress_capability(host),
+                flight_host_winit::get_winit_host_input_source(host),
+                |listener| host.on_text_edit(listener),
+            ),
+        ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     }).unwrap_or(std::ptr::null_mut())
 }
 
@@ -100,7 +121,8 @@ pub unsafe extern "C" fn openfl_read_desktop_keyboard(input: *const DesktopKeybo
                 | (u8::from(event.repeat) << 4);
             (if *down { 1 } else { 2 }, flags, event.key_code, event.location, event.time_stamp, event.key.as_str(), event.code.as_str())
         }
-        KeyboardEvent::Text(composing, event) => (if *composing { 4 } else { 3 }, 0, 0, 0, 0.0, event.text.as_str(), ""),
+        KeyboardEvent::Text(text) => (3, 0, 0, 0, 0.0, text.as_str(), ""),
+        KeyboardEvent::Edit(text, start, length) => (4, 1, *start, *length, 0.0, text.as_str(), ""),
     };
     let length = 24 + key.len() + code.len();
     if output.is_null() || capacity < length as i32 { return length as i32; }

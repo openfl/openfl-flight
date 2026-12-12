@@ -16,7 +16,7 @@ class PublicStageAppearanceWebSmoke
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 110, height: 84, context: {background: 0x666666}});
+		final window = app.createWindow({width: 154, height: 276, context: {background: 0x666666}});
 		final ancestor = new Sprite();
 		ancestor.blendMode = MULTIPLY;
 		final parent = new Sprite();
@@ -76,6 +76,20 @@ class PublicStageAppearanceWebSmoke
 		StageScale9GradientFixture.addSpread(Lib.current, 76, 68);
 		StageScale9GradientFixture.addRadial(Lib.current, 4, 64);
 		StageScale9TriangleFixture.add(Lib.current, 40, 67);
+		StageBlendFixture.add(Lib.current, 0, 88, MULTIPLY);
+		StageBlendFixture.add(Lib.current, 52, 88, ADD);
+		StageBlendFixture.add(Lib.current, 0, 126, MULTIPLY, 0.5);
+		StageBlendFixture.add(Lib.current, 52, 126, ADD, 0.5);
+		StageBlendFixture.add(Lib.current, 104, 88, OVERLAY);
+		StageBlendFixture.add(Lib.current, 104, 126, HARDLIGHT);
+		StageBlendFixture.add(Lib.current, 104, 50, DIFFERENCE);
+		StageBlendFixture.add(Lib.current, 0, 164, NORMAL, 1, 1, ERASE);
+		StageBlendFixture.add(Lib.current, 52, 164, NORMAL, 1, 1, ALPHA);
+		StageBlendFixture.add(Lib.current, 104, 164, LAYER, 1, 1, ERASE);
+		StageBlendFixture.add(Lib.current, 0, 202, NORMAL, 0.5);
+		StageBlendFixture.add(Lib.current, 52, 202, LAYER, 0.5);
+		StageBlendFixture.add(Lib.current, 104, 202, NORMAL, 0.5, 1, null, true);
+		StageBlendFixture.add(Lib.current, 0, 240, LAYER, 1, 1, ALPHA);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -89,6 +103,22 @@ class PublicStageAppearanceWebSmoke
 		var cached = false;
 		var shaderPhase = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			check(18, 20, 48, 84, 96);
+			check(70, 144, 224, 255, 96);
+			check(18, 40, 54, 73, 134);
+			check(70, 144, 176, 216, 134);
+			check(122, 40, 96, 169, 96);
+			check(122, 40, 97, 184, 134);
+			check(122, 16, 32, 80, 58);
+			check(18, 128, 64, 32, 172);
+			check(70, 128, 64, 32, 172);
+			check(122, 104, 80, 72, 172);
+			check(18, 84, 104, 132, 210);
+			check(70, 84, 104, 132, 210);
+			check(122, 72, 112, 152, 210);
+			check(8, 128, 64, 32, 248);
+			check(18, 104, 80, 72, 248);
+			check(32, 80, 96, 112, 248);
 			check(78, 204, 204, 0, 25);
 			check(103, 0, 204, 204, 25);
 			check(83, 223, 0, 32, 25);
@@ -144,16 +174,16 @@ class PublicStageAppearanceWebSmoke
 					check(68, 255, 0, 255, 35);
 				default:
 			}
-			check(55, 170, 119, 119);
 			if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 				throw "Rendering replaced the public concatenated color transform.";
 			if (inherited)
 			{
+				check(55, 27, 7, 7);
 				check(15, 68, 41, 34);
 				check(35, 68, 41, 34);
-				check(75, 120, 40, 20);
-				check(90, 200, 80, 40);
-				check(102, 120, 40, 20);
+				check(75, 104, 40, 20);
+				check(90, 104, 40, 20);
+				check(102, 104, 40, 20);
 				for (y in [34, 47])
 				{
 					for (x in [8, 18, 28]) check(x, 85, 204, 51, y);
@@ -173,12 +203,14 @@ class PublicStageAppearanceWebSmoke
 			}
 			check(15, 170, 102, 85);
 			check(35, 170, 102, 85);
-			check(75, 112, 40, 20);
-			check(90, 192, 80, 40);
-			check(102, 112, 40, 20);
+			check(55, 170, 119, 119);
+			check(75, 96, 40, 20);
+			check(90, 96, 40, 20);
+			check(102, 96, 40, 20);
 			if (shaderPhase < 4) return;
 			window.close();
 			Browser.document.body.dataset.renderEvent = "pass";
 		});
 	}
+
 }

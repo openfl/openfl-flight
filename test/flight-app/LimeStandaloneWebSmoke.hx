@@ -20,6 +20,22 @@ class LimeStandaloneWebSmoke
 		if (canvas == null || canvas.width != 160 || canvas.height != 100 || app.window != window || document.title != "Lime standalone")
 			throw "The standalone Lime window did not attach its canvas.";
 		if (window.element != container || window.x != 0 || window.y != 0) throw "The Lime window did not retain its element and initial position.";
+		if (window.stage != null) throw "A standalone Lime window acquired a Stage.";
+		window.cursor = CROSSHAIR;
+		if (container.style.cursor != "crosshair" || window.cursor != CROSSHAIR) throw "Lime did not apply the browser crosshair.";
+		window.cursor = null;
+		if (container.style.cursor != "none" || window.cursor != null) throw "Lime did not hide the browser cursor.";
+		window.cursor = WAIT_ARROW;
+		if (container.style.cursor != "wait" || window.cursor != WAIT_ARROW) throw "Lime did not apply the browser wait cursor.";
+		window.opacity = 0.5;
+		if (window.opacity != 1.0) throw "The browser window opacity differs from Lime's default.";
+		var alertMessage:String = null;
+		final browserAlert = Browser.window.alert;
+		untyped Browser.window.alert = (message:String) -> alertMessage = message;
+		window.alert("Browser alert", "Ignored by browser");
+		window.alert();
+		untyped Browser.window.alert = browserAlert;
+		if (alertMessage != "Browser alert") throw "Lime did not deliver the browser alert.";
 		window.move(12, 34);
 		window.x = 23;
 		window.y = 45;
@@ -97,6 +113,9 @@ class LimeStandaloneWebSmoke
 			final pixel = ctx.getImageData(2, 2, 1, 1).data;
 			if (pixel[0] != 32 || pixel[1] != 64 || pixel[2] != 96 || pixel[3] != 255)
 				throw "The standalone render callback did not draw to the visible context.";
+			final capture = window.readPixels(new Rectangle(-2, 1, 8, 5));
+			if (capture == null || capture.width != 6 || capture.height != 5 || capture.getPixel32(2, 2, RGBA32) != 0x204060FF)
+				throw "Lime did not capture the clipped browser framebuffer.";
 			renders++;
 			window.close();
 		});

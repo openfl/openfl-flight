@@ -78,7 +78,24 @@ class DesktopWindow
 		if (!isOpen()) return false;
 		input.drain();
 		#if openfl_flight_desktop_window
+		#if openfl_flight_desktop_window_drop_files
+		windowGeometry?.drainFileDrops(path -> input.window?.fileDropped.dispatch(path));
+		if (!isOpen()) return false;
+		#end
+		#if openfl_flight_desktop_window_notifications
+		windowGeometry?.drainNotifications(notification -> {
+			switch (notification)
+			{
+				case FocusIn: input.events.updateFocus(true);
+				case FocusOut: input.events.updateFocus(false);
+				default: input.window?.notifications.dispatch(notification);
+			}
+		});
+		if (!isOpen()) return false;
+		input.events.updateFocus(isActive());
+		#else
 		input.events.updateFocus(visible && isActive());
+		#end
 		if (status == 0 && canCloseWindow != null)
 		{
 			while (windowCommand(FlightDesktopWindowCommand.TAKE_CLOSE_REQUEST))
@@ -97,6 +114,11 @@ class DesktopWindow
 		return windowGeometry.getBounds();
 	}
 
+	#if openfl_flight_desktop_screens
+	public function getScreens():Array<FlightDesktopWindowGeometry.FlightDesktopScreen>
+		return windowGeometry == null ? [] : windowGeometry.getScreens();
+	#end
+
 	public function resize(width:Int, height:Int):Void
 	{
 		if (windowGeometry == null) throw new haxe.Exception("The Flight desktop window is closed.");
@@ -107,10 +129,35 @@ class DesktopWindow
 	public inline function isActive():Bool return windowGeometry != null && windowGeometry.isActive();
 	public inline function isFullscreen():Bool return windowGeometry != null && windowGeometry.isFullscreen();
 
+	#if openfl_flight_desktop_display_modes
+	public inline function displayOperations():DisplayInfo.DisplayOperations return windowGeometry?.displayOperations();
+	#end
+
 	public inline function setTitle(title:String):Bool return windowGeometry != null && windowGeometry.title(title);
 
 	public inline function windowCommand(command:FlightDesktopWindowCommand, first:Int = 0, second:Int = 0):Bool
 		return windowGeometry != null && windowGeometry.command(command, first, second);
+
+	#if openfl_flight_desktop_window_icon
+	public inline function setIcon(pixels:haxe.io.Bytes, width:Int, height:Int):Void windowGeometry?.setIcon(pixels, width, height);
+	#end
+
+	#if openfl_flight_desktop_window_capture
+	public inline function captureOperations():WindowHost.WindowFrameCapture
+		return backend == WINIT ? windowGeometry?.captureOperations() : null;
+	#end
+
+	#if openfl_flight_desktop_window_mouse_lock
+	public inline function getMouseLock():Bool return windowGeometry != null && windowGeometry.getMouseLock();
+	public inline function setMouseLock(value:Bool):Void windowGeometry?.setMouseLock(value);
+	#end
+
+	#if openfl_flight_desktop_window_controls
+	public inline function alert(message:String, title:String):Void windowGeometry?.alert(message, title);
+	public inline function getOpacity():Float return windowGeometry == null ? 1.0 : windowGeometry.getOpacity();
+	public inline function setOpacity(value:Float):Void windowGeometry?.setOpacity(value);
+	public inline function setTextInputRect(bounds:TextInputRectangle):Void windowGeometry?.setTextInputRect(bounds);
+	#end
 
 	public function listenForCloseRequests(canClose:Void->Bool):Void
 	{

@@ -41,6 +41,12 @@ class LimeAudioContextNativeProbe
 		final alc = context.openal;
 		final first = alc.getCurrentContext();
 		check(first != null, "manager opened a current context");
+		final buffer = alc.genBuffer();
+		final source = alc.genSource();
+		check(alc.isBuffer(buffer) && alc.isSource(source), "deprecated constructors create live handles");
+		alc.deleteBuffer(buffer);
+		alc.deleteSource(source);
+		check(lime.media.openal.AL.getParameter(alc.VERSION) == null, "Lime generic parameter query");
 		final device = alc.getContextsDevice(first);
 		final pointer:CFFIPointer = device;
 		check(pointer.get() > 0 && alc.getContextsDevice(first) == device, "stable device handle");

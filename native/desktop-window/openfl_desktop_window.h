@@ -12,12 +12,32 @@ typedef struct DesktopWindowGeometry DesktopWindowGeometry;
 
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 DesktopWindowGeometry *openfl_desktop_window_geometry(const void *window, bool winit);
+/* Removes the next window notification and returns zero when the queue is empty. */
+int32_t openfl_desktop_window_take_notification(const DesktopWindowGeometry *geometry);
+/* Reads and removes one UTF-8 path if capacity is sufficient. Returns its byte count. */
+int32_t openfl_desktop_window_take_drop_file(const DesktopWindowGeometry *geometry, uint8_t *destination, int32_t capacity);
 /* destination must have space for four little-endian 32-bit integers. */
 bool openfl_desktop_window_read(const DesktopWindowGeometry *geometry, uint8_t *destination);
+/* Returns the count. Writes eight little-endian int32 fields per screen when capacity covers the count. */
+int32_t openfl_desktop_window_screens(const DesktopWindowGeometry *geometry, uint8_t *destination, int32_t capacity);
 bool openfl_desktop_window_resize(const DesktopWindowGeometry *geometry, int32_t width, int32_t height);
 bool openfl_desktop_window_active(const DesktopWindowGeometry *geometry);
 bool openfl_desktop_window_fullscreen(const DesktopWindowGeometry *geometry);
+void openfl_desktop_window_text_input_rect(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);
 bool openfl_desktop_window_title(const DesktopWindowGeometry *geometry, const uint8_t *title, uint32_t length);
+/* Capture the most recently presented Winit frame as premultiplied RGBA bytes. */
+bool openfl_desktop_window_enable_presentation_capture(const DesktopWindowGeometry *geometry);
+bool openfl_desktop_window_presentation_size(const DesktopWindowGeometry *geometry, uint8_t *output);
+bool openfl_desktop_window_read_presentation_pixels(const DesktopWindowGeometry *geometry, int32_t x, int32_t y,
+    int32_t width, int32_t height, uint8_t *output, int32_t length);
+/* Loads width * height straight RGBA octets, four per pixel. */
+bool openfl_desktop_window_set_icon(const DesktopWindowGeometry *geometry, const uint8_t *pixels, int32_t length, int32_t width, int32_t height);
+bool openfl_desktop_window_mouse_lock(const DesktopWindowGeometry *geometry);
+bool openfl_desktop_window_set_mouse_lock(const DesktopWindowGeometry *geometry, bool enabled);
+float openfl_desktop_window_opacity(const DesktopWindowGeometry *geometry);
+bool openfl_desktop_window_set_opacity(const DesktopWindowGeometry *geometry, float opacity);
+bool openfl_desktop_window_text_input_area(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);
+bool openfl_desktop_window_alert(const DesktopWindowGeometry *geometry, const uint8_t *text, int32_t length);
 bool openfl_desktop_window_command(const DesktopWindowGeometry *geometry, uint32_t command, int32_t first, int32_t second);
 void openfl_desktop_window_geometry_free(DesktopWindowGeometry *geometry);
 

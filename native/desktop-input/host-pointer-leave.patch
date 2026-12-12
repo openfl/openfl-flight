@@ -4,7 +4,7 @@
      close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
      fullscreen_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
-+    cursor_leave_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
++    cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
      resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
      // The one app window attached to the host's own native window, and who owns that window.
@@ -12,7 +12,7 @@
          close_listeners: Mutex::new(Vec::new()),
          fullscreen_listeners: Mutex::new(Vec::new()),
          lifecycle_listeners: Mutex::new(Vec::new()),
-+        cursor_leave_listeners: Mutex::new(Vec::new()),
++        cursor_crossing_listeners: Mutex::new(Vec::new()),
          move_listeners: Mutex::new(Vec::new()),
          resize_listeners: Mutex::new(Vec::new()),
          attachment: Mutex::new(None),
@@ -21,10 +21,10 @@
  }
 
 +impl SdlHost {
-+    /// Observes departures of the native mouse cursor from this window.
-+    pub fn on_cursor_leave(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
++    /// Observes the native mouse cursor entering or leaving this window.
++    pub fn on_cursor_crossing(&self, callback: Arc<dyn Fn(bool) + Send + Sync>) -> AppUnsubscribe {
 +        let (listener, release) = active_listener(callback);
-+        let mut listeners = self.state.cursor_leave_listeners.lock().unwrap();
++        let mut listeners = self.state.cursor_crossing_listeners.lock().unwrap();
 +        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
 +        listeners.push(listener);
 +        return release;
@@ -38,11 +38,11 @@
      fn dispatch_window_event(&mut self, event: WindowEvent) {
          match event {
              WindowEvent::CloseRequested => self.dispatch_close_request(),
-+            WindowEvent::MouseLeave => {
-+                let listeners = self.state.cursor_leave_listeners.lock().unwrap().clone();
++            WindowEvent::MouseEnter | WindowEvent::MouseLeave => {
++                let listeners = self.state.cursor_crossing_listeners.lock().unwrap().clone();
 +                for listener in listeners {
 +                    if listener.active.load(Ordering::Acquire) {
-+                        (listener.callback)();
++                        (listener.callback)(matches!(event, WindowEvent::MouseEnter));
 +                    }
 +                }
 +            }
@@ -55,7 +55,7 @@
      close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
      fullscreen_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
-+    cursor_leave_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
++    cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
      resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
  }
@@ -63,7 +63,7 @@
              close_listeners: Mutex::new(Vec::new()),
              fullscreen_listeners: Mutex::new(Vec::new()),
              lifecycle_listeners: Mutex::new(Vec::new()),
-+            cursor_leave_listeners: Mutex::new(Vec::new()),
++            cursor_crossing_listeners: Mutex::new(Vec::new()),
              move_listeners: Mutex::new(Vec::new()),
              resize_listeners: Mutex::new(Vec::new()),
          };
@@ -72,10 +72,10 @@
  }
 
 +impl WinitHost {
-+    /// Observes departures of the native mouse cursor from this window.
-+    pub fn on_cursor_leave(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
++    /// Observes the native mouse cursor entering or leaving this window.
++    pub fn on_cursor_crossing(&self, callback: Arc<dyn Fn(bool) + Send + Sync>) -> AppUnsubscribe {
 +        let (listener, release) = active_listener(callback);
-+        let mut listeners = self.application.state.cursor_leave_listeners.lock().unwrap();
++        let mut listeners = self.application.state.cursor_crossing_listeners.lock().unwrap();
 +        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
 +        listeners.push(listener);
 +        return release;
@@ -89,11 +89,11 @@
              WindowEvent::ModifiersChanged(modifiers) => {
                  *self.state.modifiers.lock().unwrap() = modifiers.state();
              }
-+            WindowEvent::CursorLeft { .. } => {
-+                let listeners = self.state.cursor_leave_listeners.lock().unwrap().clone();
++            WindowEvent::CursorEntered { .. } | WindowEvent::CursorLeft { .. } => {
++                let listeners = self.state.cursor_crossing_listeners.lock().unwrap().clone();
 +                for listener in listeners {
 +                    if listener.active.load(Ordering::Acquire) {
-+                        (listener.callback)();
++                        (listener.callback)(matches!(event, WindowEvent::CursorEntered { .. }));
 +                    }
 +                }
 +            }

@@ -52,6 +52,12 @@ export function publicRuntimeModules(ts, reference, source, packaged) {
     modules.push({ group, name, subpath, expression, named: values !== null });
   }
   modules.push({
+    group: 'events', name: 'StatusEvent', subpath: 'events/StatusEvent', named: false,
+    expression: 'NpmProperties.runtimeValue("openfl.events.StatusEvent")',
+  }, {
+    group: 'net', name: 'LocalConnection', subpath: 'net/LocalConnection', named: false,
+    expression: 'NpmProperties.runtimeValue("openfl.net.LocalConnection")',
+  }, {
     group: 'media', name: 'Camera', subpath: 'media/Camera', named: false,
     expression: 'NpmProperties.runtimeValue("openfl.media.Camera")',
   }, {

@@ -7,6 +7,7 @@ import flight.SdlHostGlScene2DRenderProxies;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.events.RenderEvent;
+import openfl.display.BlendMode;
 import openfl.display.DisplayObject;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
@@ -19,6 +20,7 @@ import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Rectangle;
+import openfl.geom.ColorTransform;
 
 #if hl
 private typedef FilterHandle = hl.Bytes;
@@ -33,6 +35,9 @@ private typedef FilterBytes = cpp.Star<cpp.UInt8>;
 @:unreflective
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Stage)
+@:access(openfl.geom.ColorTransform)
+@:access(openfl.geom.Transform)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.filters.BevelFilter)
 @:access(openfl.filters.ColorMatrixFilter)
@@ -102,15 +107,38 @@ class FlightDesktopFilters
 				}
 			}
 		}
-		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap) return containsEvents;
-		final matrix = source.cacheAsBitmapMatrix;
+		final stage = source.stage;
+		final group = !containsEvents && !source.cacheAsBitmap && stage?.window != null && FlightBlendGroups.required(source);
+		final operation = !FlightBlendGroups.layerMask(source.blendMode) ? FlightBlendGroups.backdropMode(source.blendMode)
+			: source.parent?.blendMode != BlendMode.LAYER ? "discard"
+			: source.blendMode == BlendMode.ALPHA ? "openflAlpha" : "openflErase";
+		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap && !group) return containsEvents;
+		final matrix = group ? source.__getRenderTransform() : source.cacheAsBitmapMatrix;
+		if (group) matrix.concat(stage.__displayMatrix);
+		var alpha = source.alpha;
+		var color:ColorTransform = null;
+		if (group)
+		{
+			color = source.__objectTransform == null ? new ColorTransform() : source.transform.colorTransform;
+			var ancestor:DisplayObject = source.parent;
+			while (ancestor != null && !ancestor.cacheAsBitmap)
+			{
+				alpha *= ancestor.alpha;
+				if (ancestor.__objectTransform != null) color.__combine(ancestor.__objectTransform.__colorTransform);
+				ancestor = ancestor.parent;
+			}
+		}
 		#if openfl_flight_desktop_cached_render_events
 		final raster = containsEvents && matrix == null ? source.transform.matrix : null;
 		#end
 		final packet = Bytes.ofString(haxe.Json.stringify({
 			passes: passes,
 			padding: [-extension.x, -extension.y, extension.width + extension.x, extension.height + extension.y],
-			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]
+			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
+			group: group ? {
+				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,
+				color: [color.redMultiplier, color.greenMultiplier, color.blueMultiplier, color.redOffset, color.greenOffset, color.blueOffset, color.alphaOffset]
+			} : null
 			#if openfl_flight_desktop_cached_render_events
 			, renderRevision: containsEvents ? source.__desktopCacheRevision : null
 			, raster: raster == null ? null : [raster.a, raster.b, raster.c, raster.d]

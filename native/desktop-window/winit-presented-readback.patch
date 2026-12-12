@@ -1,0 +1,149 @@
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -211,6 +211,8 @@
+     modifiers: Mutex<ModifiersState>,
+     pointer_position: Mutex<(f64, f64)>,
+     pointer_buttons: AtomicU32,
++    capture_presentation: AtomicBool,
++    presentation_copy: Mutex<Option<wgpu::Texture>>,
+     fullscreen: AtomicBool,
+     touch_devices: Mutex<BTreeMap<DeviceId, i32>>,
+     close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
+@@ -960,6 +962,8 @@
+             modifiers: Mutex::new(ModifiersState::empty()),
+             pointer_position: Mutex::new((0.0, 0.0)),
+             pointer_buttons: AtomicU32::new(0),
++            capture_presentation: AtomicBool::new(false),
++            presentation_copy: Mutex::new(None),
+             fullscreen: AtomicBool::new(false),
+             touch_devices: Mutex::new(BTreeMap::new()),
+             close_listeners: Mutex::new(Vec::new()),
+@@ -1124,6 +1128,107 @@
+ }
+
+ impl WinitHost {
++    /// Enables a GPU copy of the presented frame for future synchronous readback.
++    pub fn enable_presentation_capture(&self) -> bool {
++        if require_creator_thread(self).is_err() { return false; }
++        self.application.state.capture_presentation.store(true, Ordering::Release);
++        true
++    }
++
++    /// Reports the physical size of the latest presented image.
++    pub fn presentation_image_size(&self) -> Option<(u32, u32)> {
++        require_creator_thread(self).ok()?;
++        let snapshot = self.application.state.presentation_copy.lock().ok()?;
++        let texture = snapshot.as_ref()?;
++        Some((texture.width(), texture.height()))
++    }
++
++    /// Reads an in-bounds rectangle of the latest presented image as RGBA.
++    pub fn read_presentation_pixels(&self, x: u32, y: u32, width: u32, height: u32, output: &mut [u8]) -> bool {
++        if require_creator_thread(self).is_err() { return false; }
++        let state = &self.application.state;
++        let texture = state.presentation_copy.lock().ok().and_then(|snapshot| snapshot.clone());
++        let Some(texture) = texture else { return false; };
++        if width == 0 || height == 0 || x.checked_add(width).is_none_or(|end| end > texture.width())
++            || y.checked_add(height).is_none_or(|end| end > texture.height())
++            || 4 * u64::from(width) * u64::from(height) != output.len() as u64
++        {
++            return false;
++        }
++        let native = &state.gpu.native;
++        let row_bytes = width * 4;
++        let stride = row_bytes.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
++        let size = u64::from(stride) * u64::from(height);
++        if size > native.device.limits().max_buffer_size { return false; }
++        let buffer = native.device.create_buffer(&wgpu::BufferDescriptor {
++            label: None, size, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false,
++        });
++        let mut encoder = native.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
++        encoder.copy_texture_to_buffer(
++            wgpu::TexelCopyTextureInfo {
++                texture: &texture, mip_level: 0, origin: wgpu::Origin3d {x, y, z: 0}, aspect: wgpu::TextureAspect::All,
++            },
++            wgpu::TexelCopyBufferInfo {
++                buffer: &buffer,
++                layout: wgpu::TexelCopyBufferLayout {
++                    offset: 0, bytes_per_row: Some(stride), rows_per_image: None,
++                },
++            },
++            wgpu::Extent3d {width, height, depth_or_array_layers: 1},
++        );
++        let submission = native.queue.submit([encoder.finish()]);
++        let (mapped, result) = std::sync::mpsc::channel();
++        buffer.slice(..).map_async(wgpu::MapMode::Read, move |result| { let _ = mapped.send(result); });
++        if native.device.poll(wgpu::PollType::Wait {
++            submission_index: Some(submission), timeout: Some(Duration::from_secs(1)),
++        }).is_err() || !matches!(result.try_recv(), Ok(Ok(()))) {
++            return false;
++        }
++        let Ok(view) = buffer.slice(..).get_mapped_range() else { return false; };
++        let bgra = matches!(texture.format(), wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
++        for (source, destination) in view.chunks_exact(stride as usize).zip(output.chunks_exact_mut(row_bytes as usize)) {
++            destination.copy_from_slice(&source[..row_bytes as usize]);
++            if bgra {
++                for pixel in destination.chunks_exact_mut(4) { pixel.swap(0, 2); }
++            }
++        }
++        drop(view);
++        buffer.unmap();
++        true
++    }
++}
++
++impl ProviderState {
++    fn copy_presentation(&self, device: &WgpuNativeDevice, source: &wgpu::Texture) {
++        if !self.capture_presentation.load(Ordering::Acquire)
++            || !source.usage().contains(wgpu::TextureUsages::COPY_SRC)
++            || !matches!(source.format(), wgpu::TextureFormat::Rgba8Unorm | wgpu::TextureFormat::Rgba8UnormSrgb
++                | wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb)
++        {
++            return;
++        }
++        let mut snapshot = self.presentation_copy.lock().unwrap();
++        if snapshot.as_ref().is_none_or(|texture| texture.size() != source.size() || texture.format() != source.format()) {
++            *snapshot = Some(device.device.create_texture(&wgpu::TextureDescriptor {
++                label: None,
++                size: source.size(),
++                mip_level_count: 1,
++                sample_count: 1,
++                dimension: wgpu::TextureDimension::D2,
++                format: source.format(),
++                usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
++                view_formats: &[],
++            }));
++        }
++        let target = snapshot.as_ref().unwrap();
++        let mut encoder = device.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
++        encoder.copy_texture_to_texture(source.as_image_copy(), target.as_image_copy(), source.size());
++        // This follows the renderer's submission and precedes presenting the same swap-chain frame.
++        device.queue.submit([encoder.finish()]);
++    }
++}
++
++impl WinitHost {
+     /// Returns the native X11 window ID when this host uses X11.
+     pub fn x11_window_id(&self) -> Option<u64> {
+         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+@@ -1734,9 +1839,9 @@
+     }
+
+     fn present(&self, device: &WgpuNativeDevice, frame: WgpuCanvasFrame) {
+-        let Some(window) = self.creator_thread_state().and_then(|state| state.window()) else {
+-            return;
+-        };
++        let Some(state) = self.creator_thread_state() else { return; };
++        let Some(window) = state.window() else { return; };
++        state.copy_presentation(device, &frame.texture);
+         window.pre_present_notify();
+         present_wgpu_native_surface_frame(device, frame);
+     }
+@@ -2247,6 +2352,7 @@
+         self.frame_callbacks.lock().unwrap().clear();
+         #[cfg(target_os = "linux")]
+         self.x11_window_notices.lock().unwrap().take();
++        drop(self.presentation_copy.lock().unwrap().take());
+         drop(self.surface.write().unwrap().take());
+         drop(self.window.write().unwrap().take());
+     }

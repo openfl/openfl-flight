@@ -19,6 +19,17 @@ int openfl_cairo_stride_for_width(int format, int width);
 void openfl_cairo_close(void *context);
 void openfl_cairo_flush(void *context);
 void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags);
+/* destination must have space for seven 32-bit integers. */
+bool openfl_cairo_read_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, unsigned char *destination);
+bool openfl_cairo_read_sized_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *destination);
+/* bounds must have space for width, height, left and top as 32-bit integers. */
+void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *bounds);
+bool openfl_cairo_copy_ft_glyph(void *handle, unsigned char *destination, int length);
+void openfl_cairo_free_ft_glyph(void *handle);
+/* result_length must have space for one 32-bit integer. */
+void *openfl_cairo_decompose_ft_font(const unsigned char *bytes, int length, unsigned char *result_length);
+bool openfl_cairo_copy_ft_font(void *handle, unsigned char *destination, int length);
+void openfl_cairo_free_ft_font(void *handle);
 void *openfl_cairo_get_font_face(void *context);
 void openfl_cairo_set_font_face(void *context, void *font);
 int openfl_cairo_font_face_status(void *font);

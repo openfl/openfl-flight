@@ -607,7 +607,16 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		{
 			future = switch (asset.type)
 			{
-				case AssetType.IMAGE: cast BitmapData.loadFromFile(path);
+				case AssetType.IMAGE:
+					#if (flight >= "0.6.0" && (hl || cpp))
+					ByteArray.loadFromFile(path).then(bytes -> {
+						final bitmap = BitmapData.fromBytes(bytes);
+						if (bitmap.width == 0 || bitmap.height == 0) return Future.withError('Could not decode image asset $id');
+						return Future.withValue(bitmap);
+					});
+					#else
+					cast BitmapData.loadFromFile(path);
+					#end
 				case AssetType.BINARY: cast ByteArray.loadFromFile(path);
 				case AssetType.TEXT: ByteArray.loadFromFile(path).then(bytes -> Future.withValue(bytes.toString()));
 				case AssetType.FONT: cast __loadFont(path, asset.path);

@@ -37,6 +37,8 @@ try {
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
+    if (provenance.source.patches.some(patch => patch.path === 'patches/flight/openfl-text-font-vertical-metrics.patch'))
+      args.push('-D', 'openfl_flight_desktop_font_vertical_metrics');
     const audioHeader = path.join(flight, 'native/include/openfl_desktop_audio.h');
     if (existsSync(audioHeader)) {
       args.push('-D', 'openfl_flight_desktop_audio');
@@ -84,18 +86,41 @@ try {
       if (sceneAbi.includes('openfl_desktop_render_shader_program('))
         args.push('-D', 'openfl_flight_desktop_render_shaders');
     }
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_text.h')))
+    const textHeader = path.join(flight, 'native/include/openfl_desktop_text.h');
+    if (existsSync(textHeader)) {
       args.push('-D', 'openfl_flight_desktop_text');
+      if (readFileSync(textHeader, 'utf8').includes('openfl_desktop_clipboard_watch('))
+        args.push('-D', 'openfl_flight_desktop_clipboard_watch');
+    }
     const textCanvasHeader = path.join(flight, 'native/include/openfl_desktop_text_canvas.h');
     if (existsSync(textCanvasHeader)) {
       args.push('-D', 'openfl_flight_desktop_text_canvas');
       if (readFileSync(textCanvasHeader, 'utf8').includes('openfl_desktop_text_canvas_rasterize('))
         args.push('-D', 'openfl_flight_desktop_text_raster');
     }
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_window.h')))
+    const windowHeader = path.join(flight, 'native/include/openfl_desktop_window.h');
+    if (existsSync(windowHeader)) {
       args.push('-D', 'openfl_flight_desktop_window');
+      const windowApi = readFileSync(windowHeader, 'utf8');
+      if (windowApi.includes('openfl_desktop_window_screens('))
+        args.push('-D', 'openfl_flight_desktop_screens');
+      if (windowApi.includes('openfl_desktop_window_text_input_area('))
+        args.push('-D', 'openfl_flight_desktop_window_controls');
+      if (windowApi.includes('openfl_desktop_window_set_icon('))
+        args.push('-D', 'openfl_flight_desktop_window_icon');
+      if (windowApi.includes('openfl_desktop_window_set_mouse_lock('))
+        args.push('-D', 'openfl_flight_desktop_window_mouse_lock');
+      if (windowApi.includes('openfl_desktop_window_take_drop_file('))
+        args.push('-D', 'openfl_flight_desktop_window_drop_files');
+      if (windowApi.includes('openfl_desktop_window_take_notification('))
+        args.push('-D', 'openfl_flight_desktop_window_notifications');
+      if (windowApi.includes('openfl_desktop_window_read_presentation_pixels('))
+        args.push('-D', 'openfl_flight_desktop_window_capture');
+    }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_tiles.h')))
       args.push('-D', 'openfl_flight_desktop_tiles');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_display.h')))
+      args.push('-D', 'openfl_flight_desktop_display_modes');
     const graphicsHeader = path.join(flight, 'native/include/openfl_desktop_graphics.h');
     if (existsSync(graphicsHeader)) {
       args.push('-D', 'openfl_flight_desktop_graphics');

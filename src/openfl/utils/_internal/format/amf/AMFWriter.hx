@@ -49,21 +49,22 @@ class AMFWriter
 				o.writeByte(0x01);
 				o.writeByte(if (b) 1 else 0);
 			case AString(s):
-				if (s.length <= 0xFFFF)
+				final bytes = haxe.io.Bytes.ofString(s);
+				if (bytes.length <= 0xFFFF)
 				{
 					o.writeByte(0x02);
-					o.writeUInt16(s.length);
+					o.writeUInt16(bytes.length);
 				}
 				else
 				{
 					o.writeByte(0x0C);
 					#if haxe3
-					o.writeInt32(s.length);
+					o.writeInt32(bytes.length);
 					#else
-					o.writeUInt30(s.length);
+					o.writeUInt30(bytes.length);
 					#end
 				}
-				o.writeString(s);
+				o.write(bytes);
 			case AObject(h, size):
 				if (size == null) o.writeByte(0x03);
 				else
@@ -77,8 +78,9 @@ class AMFWriter
 				}
 				for (f in h.keys())
 				{
-					o.writeUInt16(f.length);
-					o.writeString(f);
+					final name = haxe.io.Bytes.ofString(f);
+					o.writeUInt16(name.length);
+					o.write(name);
 					write(h.get(f));
 				}
 				o.writeByte(0);

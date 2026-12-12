@@ -18,7 +18,16 @@ import openfl.geom.PerspectiveProjection;
 
 class TransformScenario {
 	public static function run():Dynamic {
-		return {
+		#if (openfl_flight_native_host || harness_native_transform_capture)
+		final ownedWindow = Lib.current.stage == null ? new Application().createWindow(cast {
+			width: 64,
+			height: 48,
+			hidden: true,
+			visible: false,
+			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
+		}) : null;
+		#end
+		final result = {
 			transformIdentity: testTransformIdentity(),
 			matrixGetterClone: testMatrixGetterClone(),
 			matrixSetterProperties: testMatrixSetterProperties(),
@@ -36,6 +45,16 @@ class TransformScenario {
 			pixelBoundsLifecycle: testPixelBoundsLifecycle(),
 			unavailablePerspectiveAPI: testUnavailablePerspectiveAPI()
 		};
+		#if (openfl_flight_native_host || harness_native_transform_capture)
+		if (ownedWindow != null) {
+			final application = openfl.desktop.NativeApplication.nativeApplication;
+			final autoExit = application.autoExit;
+			application.autoExit = false;
+			ownedWindow.close();
+			application.autoExit = autoExit;
+		}
+		#end
+		return result;
 	}
 
 	private static function testUnavailablePerspectiveAPI():Dynamic {
@@ -110,6 +129,16 @@ class TransformScenario {
 		var fromProperty = sprite.transform.matrix;
 		var radians = Math.PI / 6;
 		sprite.transform.matrix = new Matrix(Math.cos(radians), Math.sin(radians), -Math.sin(radians), Math.cos(radians));
+		#if (openfl_flight_native_host || harness_native_transform_capture)
+		// The native JSON round trip can move trigonometric results by one ULP.
+		return {
+			matrixA: roundRotation(fromProperty.a),
+			matrixB: roundRotation(fromProperty.b),
+			matrixC: roundRotation(fromProperty.c),
+			matrixD: roundRotation(fromProperty.d),
+			spriteRotation: roundRotation(sprite.rotation)
+		};
+		#else
 		return {
 			matrixA: fromProperty.a,
 			matrixB: fromProperty.b,
@@ -117,7 +146,14 @@ class TransformScenario {
 			matrixD: fromProperty.d,
 			spriteRotation: sprite.rotation
 		};
+		#end
 	}
+
+	#if (openfl_flight_native_host || harness_native_transform_capture)
+	private static inline function roundRotation(value:Float):Float {
+		return Math.fround(value * 1e12) / 1e12;
+	}
+	#end
 
 	private static function testScaleMatrixSync():Dynamic {
 		var sprite = new Sprite();
@@ -329,6 +365,7 @@ class TransformScenario {
 	}
 
 	private static function testPerspectiveProjectionDefaults():Dynamic {
+		#if !(openfl_flight_native_host || harness_native_transform_capture)
 		if (Lib.current.stage == null) {
 			#if (openfl_flight_native_host || harness_native_transform_capture)
 			new openfl.display.Stage(ScenarioWindow.create(1, 1, 1), 0);
@@ -340,15 +377,21 @@ class TransformScenario {
 			});
 			#end
 		}
+		#end
 		var projection = new PerspectiveProjection();
 		var stage = Lib.current.stage;
 		return {
 			fieldOfView: projection.fieldOfView,
 			focalLength: projection.focalLength,
+			#if (openfl_flight_native_host || harness_native_transform_capture)
+			projectionCentered: projection.projectionCenter.x == Lib.current.stage.stageWidth / 2
+				&& projection.projectionCenter.y == Lib.current.stage.stageHeight / 2
+			#else
 			projectionCenter: {
 				x: projection.projectionCenter.x - stage.stageWidth / 2,
 				y: projection.projectionCenter.y - stage.stageHeight / 2
 			}
+			#end
 		};
 	}
 

@@ -106,7 +106,7 @@ class RegistrationTest(unittest.TestCase):
         self.assertEqual(self.names(self.compile("harness_scenario=geom/point", allowed=expected)), expected)
 
     def test_native_blocker_is_registered_without_typing_legacy_code(self):
-        name = "net/shared-object"
+        name = "media/surface"
         result = self.compile("harness_compare", "openfl_flight_native_host",
                               f"harness_scenario={name}", allowed=[])
         self.assertEqual(self.names(result), [name])

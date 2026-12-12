@@ -122,7 +122,17 @@ for _ in $(seq 1 30); do
       continue
     fi
     appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
-    case "$appearance" in 442922*:AA7777*:782814*:C85028*:782814*) ;; *) sleep 0.05; continue ;; esac
+    case "$appearance" in 442922*:1B0707*:682814*:682814*:682814*) ;; *) sleep 0.05; continue ;; esac
+    blend_groups=$(convert "$work/frame.png" -format '%[hex:p{18,2}]:%[hex:p{68,2}]:%[hex:p{118,2}]:%[hex:p{168,2}]' info:)
+    if ! desktop_pixels_match "$blend_groups" 143054 90E0FF 283649 90B0D8; then
+      sleep 0.05
+      continue
+    fi
+    blend_backdrops=$(convert "$work/frame.png" -format '%[hex:p{18,118}]:%[hex:p{68,118}]:%[hex:p{118,118}]:%[hex:p{168,118}]' info:)
+    if ! desktop_pixels_match "$blend_backdrops" 2860A9 2861B8 102050 685048; then
+      sleep 0.05
+      continue
+    fi
     paint=$(convert "$work/frame.png" -format '%[hex:p{112,57}]' info:)
     paint_left=$(convert "$work/frame.png" -format '%[hex:p{110,57}]' info:)
     expected_paint=111111
@@ -155,6 +165,8 @@ if [ "$pixels_ready" = false ]; then
   printf 'Unexpected presented pixels: background=%s display object=%s BitmapData=%s tile=%s Stage3D=%s shader fill=%s shader edge=%s dimensions=%s resized pixel=%s glyphs=%s mixed paints=%s filtered pixels=%s filter recipes=%s vector mask=%s bitmap masks=%s inherited appearance=%s\n' \
     "${background:-}" "${bitmap:-}" "${bitmap_data:-}" "${tile:-}" "${stage3d:-}" "${paint:-}" "${paint_left:-}" "${dimensions:-}" "${grown_area:-}" "${glyphs:-}" "${paints:-}" "${filters:-}" "${recipes:-}" "${masks:-}" "${bitmap_masks:-}" "${appearance:-}" >&2
   printf 'Displacement pixels %s\n' "${displacement:-}" >&2
+  printf 'Blend group pixels %s\n' "${blend_groups:-}" >&2
+  printf 'Backdrop and layer mask pixels %s\n' "${blend_backdrops:-}" >&2
   printf 'ShaderFilter pixels %s\n' "${shader_filter:-}" >&2
   printf 'Bitmap shader pixels %s\n' "${bitmap_shader:-}" >&2
   printf 'scale9Grid pixels %s\n' "${scale9:-}" >&2
@@ -195,11 +207,11 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       case "$updated_shader_filter" in 003280*:128002*) ;; *) sleep 0.05; continue ;; esac
       bitmap_shader=$(bitmap_shader_pixels)
       case "$bitmap_shader" in 00CC44*:0000FF*:00CC44*:00CC44*:F08000*) ;; *) sleep 0.05; continue ;; esac
-      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) break ;; esac
+      case "$restored:$moved_mask:$smoothed:$updated_appearance" in FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:602814*:602814*:602814*) break ;; esac
       sleep 0.05
     done
     case "$restored:$moved_mask:${smoothed:-}:${updated_appearance:-}" in
-      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:702814*:C05028*:702814*) ;;
+      FF0000*:111111*:111111*:33AA55*:111111*:*:1:AA6655*:AA7777*:602814*:602814*:602814*) ;;
       *) cat "$work/probe.log" >&2; printf 'Filter removal, mask movement, linear sampling, and the appearance change produced pixels %s, %s, %s, and %s\n' "$restored" "$moved_mask" "${smoothed:-}" "${updated_appearance:-}" >&2; exit 1 ;;
     esac
     convolution_update=$(convert "$work/frame.png" -format '%[fx:p{187,107}.r > 0.55 && p{187,107}.r < 0.7]' info:)

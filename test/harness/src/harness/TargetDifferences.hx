@@ -24,6 +24,15 @@ class TargetDifferences {
 			for (i in 0...a.length) if (!same(a[i], b[i])) return false;
 			return true;
 		}
+		if (Type.typeof(left) == TObject) {
+			if (Type.typeof(right) != TObject) return false;
+			final fields = Reflect.fields(left);
+			if (fields.length != Reflect.fields(right).length) return false;
+			for (field in fields) {
+				if (!Reflect.hasField(right, field) || !same(Reflect.field(left, field), Reflect.field(right, field))) return false;
+			}
+			return true;
+		}
 		return Type.enumEq(Type.typeof(left), Type.typeof(right)) && left == right;
 	}
 	#end

@@ -47,9 +47,10 @@ export function buildFlashAliasCompiler(sdk, java, output) {
     '-load-config=' + path.join(sdk, 'frameworks/js-config.xml'),
     '-external-library-path=' + stockExterns,
     '-include-sources=' + path.join(directory, 'externs'), '-compiler.targets=SWF', '-output=' + flashExterns]);
-  const launcher = (swc, checkedComparisons = false, dictionaryRuntime = true) => ['-Dopenfl.alias.swc=' + swc,
+  const launcher = (swc, checkedComparisons = false, dictionaryRuntime = true, ownPropertyRuntime = dictionaryRuntime) => ['-Dopenfl.alias.swc=' + swc,
     ...(checkedComparisons ? ['-Dopenfl.flash.checkedComparisons=true'] : []),
-    ...(dictionaryRuntime ? ['-Dopenfl.dictionary.runtime=true'] : []), '-cp', [classes, classpath].join(path.delimiter),
+    ...(dictionaryRuntime ? ['-Dopenfl.dictionary.runtime=true'] : []),
+    ...(ownPropertyRuntime ? ['-Dopenfl.as3.ownProperty=true'] : []), '-cp', [classes, classpath].join(path.delimiter),
     'org.apache.royale.compiler.clients.MXMLJSC', '-source-path+=' + path.join(directory, 'bridges')];
   launcher.externs = ['-external-library-path=' + stockExterns, '-external-library-path+=' + path.join(sdk, 'js/libs/GCL.swc'),
     '-external-library-path+=' + flashExterns];

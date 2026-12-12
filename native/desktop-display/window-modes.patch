@@ -1,0 +1,70 @@
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -193,6 +193,7 @@
+     alive: AtomicBool,
+     ime_allowed: AtomicBool,
+     app_foreground: AtomicBool,
++    fullscreen_mode: Mutex<Option<winit::monitor::VideoModeHandle>>,
+     lifecycle: AtomicU32,
+     exit_code: AtomicI32,
+     physical_width: AtomicU32,
+@@ -930,6 +931,7 @@
+             alive: AtomicBool::new(true),
+             ime_allowed: AtomicBool::new(false),
+             app_foreground: AtomicBool::new(true),
++            fullscreen_mode: Mutex::new(None),
+             lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
+             exit_code: AtomicI32::new(0),
+             physical_width: AtomicU32::new(size.width),
+@@ -1073,6 +1075,37 @@
+ }
+
+ impl WinitHost {
++    /// Lends the current window for main-thread display queries.
++    pub fn platform_window(&self) -> Option<Arc<Window>> {
++        require_creator_thread(self).ok()?;
++        self.application.state.window()
++    }
++
++    /// Selects a real video mode for this window's exclusive fullscreen.
++    pub fn select_display_mode(&self, width: u32, height: u32, millihertz: u32) -> Option<(u32, u32, u32)> {
++        let window = self.platform_window()?;
++        let handle = winit::raw_window_handle::HasWindowHandle::window_handle(window.as_ref()).ok()?.as_raw();
++        if matches!(handle, winit::raw_window_handle::RawWindowHandle::Wayland(_)) {
++            return None;
++        }
++        let monitor = window.current_monitor()?;
++        let refresh = if millihertz == 0 { monitor.refresh_rate_millihertz().unwrap_or(0) } else { millihertz };
++        let chosen = monitor.video_modes().min_by_key(|mode| {
++            let size = mode.size();
++            let size_error = u64::from(size.width.abs_diff(width)) + u64::from(size.height.abs_diff(height));
++            (size_error, mode.refresh_rate_millihertz().abs_diff(refresh))
++        })?;
++        let size = chosen.size();
++        let chosen_refresh = chosen.refresh_rate_millihertz();
++        *self.application.state.fullscreen_mode.lock().ok()? = Some(chosen.clone());
++        if window.fullscreen().is_some() {
++            window.set_fullscreen(Some(Fullscreen::Exclusive(chosen)));
++        }
++        Some((size.width, size.height, chosen_refresh))
++    }
++}
++
++impl WinitHost {
+     /// Observes platform window notifications on this host.
+     pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
+         let (listener, release) = active_listener(callback);
+@@ -1784,7 +1817,12 @@
+         let Some(window) = self.window() else {
+             return false;
+         };
+-        window.set_fullscreen(enabled.then(|| Fullscreen::Borderless(window.current_monitor())));
++        window.set_fullscreen(enabled.then(|| {
++            let current = window.current_monitor();
++            let exclusive = self.fullscreen_mode.lock().ok().and_then(|mode| mode.clone())
++                .filter(|mode| Some(mode.monitor()) == current);
++            exclusive.map(Fullscreen::Exclusive).unwrap_or_else(|| Fullscreen::Borderless(current))
++        }));
+         self.refresh_fullscreen();
+         return true;
+     }

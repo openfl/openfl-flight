@@ -10,6 +10,8 @@ import flight.esm.types.input.Types.InputPointerData;
 import flighthost.WindowHost.WindowMouseAction;
 import flighthost.WindowHost.WindowTouchAction;
 import js.html.CanvasElement;
+import js.html.DragEvent;
+import js.html.Element;
 import js.html.Event;
 import js.html.FocusEvent;
 import js.html.InputElement;
@@ -24,11 +26,13 @@ class WebInput
 {
 	private static final sources = new WeakMap<WebInput>();
 	private static final touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
+	private static final dragTypes = ["dragstart", "dragover", "drop"];
 
 	public final events = new WindowEvents();
 	public var window:WindowHost;
 	public final manager:InputManagerRaw;
 	public final canvas:CanvasElement;
+	private final eventElement:Element;
 	private final source:InputIngressSource;
 	private final mouseSource:InputIngressSource;
 	private var activeMouseEvent:Event;
@@ -41,10 +45,11 @@ class WebInput
 
 	public static function forCanvas(canvas:CanvasElement):Null<WebInput> return sources.get(canvas);
 
-	public function new(canvas:CanvasElement)
+	public function new(canvas:CanvasElement, ?eventElement:Element)
 	{
 		if (sources.has(canvas)) throw new haxe.Exception("The canvas already has a Flight input source.");
 		this.canvas = canvas;
+		this.eventElement = eventElement ?? canvas;
 		manager = Input.createInputManager();
 		source = HostWeb.createWebInputIngressSource(canvas);
 		mouseSource = createMouseSource();
@@ -60,6 +65,10 @@ class WebInput
 		Input.attachTextInput(HostWeb.webHostInputIngress, manager, source);
 		for (type in touchTypes)
 			canvas.addEventListener(type, publishTouch, {passive: false});
+		this.eventElement.addEventListener("mouseenter", publishBoundary);
+		this.eventElement.addEventListener("mouseleave", publishBoundary);
+		for (type in dragTypes)
+			this.eventElement.addEventListener(type, onDrag, true);
 		watch(canvas);
 		sources.set(canvas, this);
 	}
@@ -77,6 +86,10 @@ class WebInput
 		Input.detachTextInput(manager, source);
 		for (type in touchTypes)
 			canvas.removeEventListener(type, publishTouch);
+		eventElement.removeEventListener("mouseenter", publishBoundary);
+		eventElement.removeEventListener("mouseleave", publishBoundary);
+		for (type in dragTypes)
+			eventElement.removeEventListener(type, onDrag, true);
 		window = null;
 	}
 
@@ -110,6 +123,32 @@ class WebInput
 	private function publishMouse(action:WindowMouseAction):Void
 	{
 		if (window != null) window.mouse.dispatch({action: action, preventDefault: preventMouseDefault});
+	}
+
+	private function publishBoundary(event:Event):Void
+	{
+		if (window != null && event.target == eventElement)
+			window.mouse.dispatch({action: Boundary(event.type == "mouseenter"), preventDefault: event.cancelable ? event.preventDefault : null});
+	}
+
+	private function onDrag(event:DragEvent):Void
+	{
+		switch (event.type)
+		{
+			case "dragstart":
+				final target = Std.downcast(event.target, Element);
+				if (target?.nodeName.toLowerCase() == "img" && event.cancelable) event.preventDefault();
+			case "dragover":
+				event.preventDefault();
+			case "drop":
+				final files = event.dataTransfer?.files;
+				if (files != null && files.length > 0)
+				{
+					// Stock HTML5 Lime sends a FileList through its String event.
+					window?.fileDropped.dispatch(cast files);
+					event.preventDefault();
+				}
+		}
 	}
 
 	private function publishTouch(event:TouchEvent):Void

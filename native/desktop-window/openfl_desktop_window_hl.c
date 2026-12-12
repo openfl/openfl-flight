@@ -11,10 +11,25 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_window_geometry)(vbyte *window, bool winit
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_window_geometry, _BYTES _BOOL);
 
+HL_PRIM int HL_NAME(openfl_desktop_window_take_notification)(const vbyte *geometry) {
+    return openfl_desktop_window_take_notification((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_I32, openfl_desktop_window_take_notification, _BYTES);
+
+HL_PRIM int HL_NAME(openfl_desktop_window_take_drop_file)(const vbyte *geometry, vbyte *destination, int capacity) {
+    return openfl_desktop_window_take_drop_file((const DesktopWindowGeometry *)geometry, destination, capacity);
+}
+DEFINE_PRIM(_I32, openfl_desktop_window_take_drop_file, _BYTES _BYTES _I32);
+
 HL_PRIM bool HL_NAME(openfl_desktop_window_read)(vbyte *geometry, vbyte *destination) {
     return openfl_desktop_window_read((const DesktopWindowGeometry *)geometry, destination);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_read, _BYTES _BYTES);
+
+HL_PRIM int HL_NAME(openfl_desktop_window_screens)(const vbyte *geometry, vbyte *destination, int capacity) {
+    return openfl_desktop_window_screens((const DesktopWindowGeometry *)geometry, destination, capacity);
+}
+DEFINE_PRIM(_I32, openfl_desktop_window_screens, _BYTES _BYTES _I32);
 
 HL_PRIM bool HL_NAME(openfl_desktop_window_resize)(vbyte *geometry, int width, int height) {
     return openfl_desktop_window_resize((const DesktopWindowGeometry *)geometry, width, height);
@@ -31,10 +46,67 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_fullscreen)(const vbyte *geometry) {
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_fullscreen, _BYTES);
 
+HL_PRIM void HL_NAME(openfl_desktop_window_text_input_rect)(const vbyte *geometry, int x, int y, int width, int height) {
+    openfl_desktop_window_text_input_rect((const DesktopWindowGeometry *)geometry, x, y, width, height);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_window_text_input_rect, _BYTES _I32 _I32 _I32 _I32);
+
 HL_PRIM bool HL_NAME(openfl_desktop_window_title)(vbyte *geometry, vbyte *title, int length) {
     return openfl_desktop_window_title((const DesktopWindowGeometry *)geometry, title, length);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_title, _BYTES _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_enable_presentation_capture)(const vbyte *geometry) {
+    return openfl_desktop_window_enable_presentation_capture((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_enable_presentation_capture, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_presentation_size)(const vbyte *geometry, vbyte *output) {
+    return openfl_desktop_window_presentation_size((const DesktopWindowGeometry *)geometry, output);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_presentation_size, _BYTES _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_read_presentation_pixels)(const vbyte *geometry,
+    int x, int y, int width, int height, vbyte *output, int length) {
+    return openfl_desktop_window_read_presentation_pixels((const DesktopWindowGeometry *)geometry,
+        x, y, width, height, output, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_read_presentation_pixels, _BYTES _I32 _I32 _I32 _I32 _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_set_icon)(const vbyte *geometry, const vbyte *pixels, int length, int width, int height) {
+    return openfl_desktop_window_set_icon((const DesktopWindowGeometry *)geometry, pixels, length, width, height);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_set_icon, _BYTES _BYTES _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_mouse_lock)(const vbyte *geometry) {
+    return openfl_desktop_window_mouse_lock((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_mouse_lock, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_set_mouse_lock)(const vbyte *geometry, bool enabled) {
+    return openfl_desktop_window_set_mouse_lock((const DesktopWindowGeometry *)geometry, enabled);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_set_mouse_lock, _BYTES _BOOL);
+
+HL_PRIM float HL_NAME(openfl_desktop_window_opacity)(const vbyte *geometry) {
+    return openfl_desktop_window_opacity((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_F32, openfl_desktop_window_opacity, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_set_opacity)(const vbyte *geometry, float opacity) {
+    return openfl_desktop_window_set_opacity((const DesktopWindowGeometry *)geometry, opacity);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_set_opacity, _BYTES _F32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_text_input_area)(const vbyte *geometry, int x, int y, int width, int height) {
+    return openfl_desktop_window_text_input_area((const DesktopWindowGeometry *)geometry, x, y, width, height);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_text_input_area, _BYTES _I32 _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_alert)(const vbyte *geometry, const vbyte *text, int length) {
+    return openfl_desktop_window_alert((const DesktopWindowGeometry *)geometry, text, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_alert, _BYTES _BYTES _I32);
 
 HL_PRIM bool HL_NAME(openfl_desktop_window_command)(vbyte *geometry, int command, int first, int second) {
     return openfl_desktop_window_command((const DesktopWindowGeometry *)geometry, command, first, second);

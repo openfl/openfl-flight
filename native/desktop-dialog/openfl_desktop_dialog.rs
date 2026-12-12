@@ -129,9 +129,14 @@ fn open_configured_dialog(operation: i32, multiple: bool, options: &str) -> Opti
     let title = CString::new(fields.next()?).ok()?;
     let start_path = fields.next()?;
     let payload = fields.next()?;
-    let location = CString::new(if start_path.is_empty() && operation == 5 { payload } else { start_path }).ok()?;
-    let filters = if operation == 4 {
-        filter_fields(payload)
+    let (default_name, filter_spec) = match operation {
+        4 => ("", payload),
+        5 => payload.split_once('\0').unwrap_or((payload, "")),
+        _ => ("", ""),
+    };
+    let location = CString::new(if start_path.is_empty() { default_name } else { start_path }).ok()?;
+    let filters = if !filter_spec.is_empty() {
+        filter_fields(filter_spec)
             .map(|(name, pattern)| Some((CString::new(name).ok()?, CString::new(pattern).ok()?)))
             .collect::<Option<Vec<_>>>()?
     } else {

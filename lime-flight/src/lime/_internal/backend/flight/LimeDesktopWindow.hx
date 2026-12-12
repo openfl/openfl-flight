@@ -9,6 +9,7 @@ import flighthost.RenderContext;
 import flighthost.RenderContextType;
 import flighthost.SystemPaths;
 import flighthost.WindowHost;
+import flighthost.WindowHost.WindowPlacement;
 import flighthost.WindowHost.WindowPosition;
 import lime.ui.WindowAttributes;
 
@@ -23,6 +24,7 @@ class LimeDesktopWindow
 	private var bounds:FlightDesktopWindowBounds;
 	private var requestedPosition:WindowPosition;
 	private var fullscreen:Bool;
+	private var placement:WindowPlacement = Normal;
 	private var title:String;
 	private var visible:Bool;
 	private var frameRate:Float;
@@ -46,8 +48,8 @@ class LimeDesktopWindow
 			if (attributes.borderless == true) desktop.windowCommand(DECORATED, 0);
 			if (attributes.x != null || attributes.y != null) move(attributes.x ?? bounds.x, attributes.y ?? bounds.y);
 			if (attributes.fullscreen == true) desktop.windowCommand(FULLSCREEN, 1);
-			if (attributes.maximized == true) desktop.windowCommand(MAXIMIZE);
-			if (attributes.minimized == true) desktop.windowCommand(MINIMIZE);
+			if (attributes.maximized == true) setPlacement(Maximized);
+			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
 			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, attributes.context,
 				gl ? () -> desktop.makeGlContextCurrent() : null);
@@ -87,6 +89,29 @@ class LimeDesktopWindow
 					if (desktop.isFullscreen() != value) desktop.windowCommand(FULLSCREEN, value ? 1 : 0);
 					return desktop.isFullscreen();
 				},
+				getPlacement: () -> placement,
+				setPlacement: setPlacement,
+				setCursor: value -> desktop.windowCommand(CURSOR, value.desktopStyle()),
+				#if openfl_flight_desktop_display_modes
+				displays: desktop.displayOperations(),
+				#end
+				#if openfl_flight_desktop_window_icon
+				setIcon: (pixels, width, height) -> desktop.setIcon(pixels, width, height),
+				#end
+				#if openfl_flight_desktop_window_capture
+				capture: desktop.captureOperations(),
+				#end
+				#if openfl_flight_desktop_window_mouse_lock
+				getMouseLock: () -> desktop.getMouseLock(),
+				setMouseLock: value -> desktop.setMouseLock(value),
+				#end
+				#if openfl_flight_desktop_window_controls
+				alert: (message, title) -> desktop.alert(message, title),
+				getOpacity: () -> desktop.getOpacity(),
+				setOpacity: value -> desktop.setOpacity(value),
+				warpMouse: (x, y) -> desktop.windowCommand(WARP_MOUSE, x, y),
+				setTextInputRect: bounds -> desktop.setTextInputRect(bounds),
+				#end
 				resize: (width, height) -> desktop.resize(width, height),
 				close: () -> close(),
 				exec: exec,
@@ -94,6 +119,21 @@ class LimeDesktopWindow
 				setTextInputEnabled: value -> textInput = value,
 				exitCode: () -> 0
 			}, attributes);
+			host.notifications.subscribe(notification -> {
+				switch (notification)
+				{
+					case Minimize:
+						placement = Minimized;
+						fullscreen = false;
+					case Maximize:
+						placement = Maximized;
+						fullscreen = false;
+					case Restore:
+						if (placement == Minimized) placement = Normal;
+						fullscreen = false;
+					default:
+				}
+			});
 			desktop.input.window = host;
 			#if openfl_flight_desktop_keyboard
 			desktop.input.subscribeKeyboard(event -> {
@@ -106,7 +146,8 @@ class LimeDesktopWindow
 					case TextInput(text):
 						if (textInput && !suppressText) host.textInput.dispatch(text);
 						suppressText = false;
-					case TextEdit(_):
+					case TextEdit(text, start, length):
+						if (textInput) host.textEdit.dispatch({text: text, start: start, length: length});
 				}
 			});
 			#end
@@ -184,6 +225,19 @@ class LimeDesktopWindow
 	private function move(x:Int, y:Int):Void
 	{
 		if (desktop.windowCommand(MOVE, x, y)) requestedPosition = {x: x, y: y};
+	}
+
+	private function setPlacement(value:WindowPlacement):WindowPlacement
+	{
+		if (placement == value) return placement;
+		final command = switch (value)
+		{
+			case Normal: FlightDesktopWindowCommand.RESTORE;
+			case Minimized: FlightDesktopWindowCommand.MINIMIZE;
+			case Maximized: FlightDesktopWindowCommand.MAXIMIZE;
+		};
+		if (desktop.windowCommand(command)) placement = value;
+		return placement;
 	}
 }
 #end

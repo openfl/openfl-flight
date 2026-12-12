@@ -17,6 +17,7 @@ enum PointerAction {
     Wheel,
     RelativeMove,
     Leave,
+    Enter,
 }
 
 type PointerQueue = Arc<Mutex<VecDeque<(PointerAction, InputPointerData)>>>;
@@ -48,7 +49,7 @@ impl DesktopPointerInput {
     fn new(
         ingress: &HostInputIngressCapability,
         source: &InputIngressSource,
-        subscribe_leave: impl FnOnce(Arc<dyn Fn() + Send + Sync>) -> InputIngressRelease,
+        subscribe_crossing: impl FnOnce(Arc<dyn Fn(bool) + Send + Sync>) -> InputIngressRelease,
     ) -> Self {
         let pending = PointerQueue::default();
         let sink = InputIngressSink {
@@ -69,19 +70,20 @@ impl DesktopPointerInput {
             text_input: ignore(),
             wheel: pointer_slot(&pending, PointerAction::Wheel),
         };
-        let leave_queue = Arc::downgrade(&pending);
-        let leave = subscribe_leave(Arc::new(move || {
-            if let Some(pending) = leave_queue.upgrade()
+        let crossing_queue = Arc::downgrade(&pending);
+        let crossing = subscribe_crossing(Arc::new(move |entered| {
+            if let Some(pending) = crossing_queue.upgrade()
                 && let Ok(mut queue) = pending.lock()
             {
-                queue.push_back((PointerAction::Leave, InputPointerData::default()));
+                let action = if entered { PointerAction::Enter } else { PointerAction::Leave };
+                queue.push_back((action, InputPointerData::default()));
             }
         }));
         let releases = [
             (ingress.attach_pointer)(source, sink.clone(), None),
             (ingress.attach_relative_pointer)(source, sink.clone(), None),
             (ingress.attach_wheel)(source, sink, None),
-            leave,
+            crossing,
         ];
         return Self { pending, releases };
     }
@@ -95,7 +97,7 @@ impl Drop for DesktopPointerInput {
     }
 }
 
-fn with_window_host<T>(
+pub(super) fn with_window_host<T>(
     window: *const c_void,
     winit: bool,
     sdl_host: impl FnOnce(&flight_host_sdl::SdlHost) -> T,
@@ -114,22 +116,6 @@ fn with_window_host<T>(
     .flatten();
 }
 
-pub(super) fn find_window_input(
-    window: *const c_void,
-    winit: bool,
-) -> Option<(HostInputIngressCapability, InputIngressSource)> {
-    return with_window_host(window, winit,
-        |host| (
-            flight_host_sdl::get_sdl_host_input_ingress_capability(host).clone(),
-            flight_host_sdl::get_sdl_host_input_source(host).clone(),
-        ),
-        |host| (
-            flight_host_winit::get_winit_host_input_ingress_capability(host).clone(),
-            flight_host_winit::get_winit_host_input_source(host).clone(),
-        ),
-    );
-}
-
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_attach_desktop_pointer(
     window: *const c_void,
@@ -140,12 +126,12 @@ pub extern "C" fn openfl_attach_desktop_pointer(
             |host| DesktopPointerInput::new(
                 flight_host_sdl::get_sdl_host_input_ingress_capability(host),
                 flight_host_sdl::get_sdl_host_input_source(host),
-                |listener| host.on_cursor_leave(listener),
+                |listener| host.on_cursor_crossing(listener),
             ),
             |host| DesktopPointerInput::new(
                 flight_host_winit::get_winit_host_input_ingress_capability(host),
                 flight_host_winit::get_winit_host_input_source(host),
-                |listener| host.on_cursor_leave(listener),
+                |listener| host.on_cursor_crossing(listener),
             ),
         ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     })

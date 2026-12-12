@@ -1,0 +1,21 @@
+#include "openfl_desktop_display.h"
+
+HL_PRIM int HL_NAME(openfl_desktop_display_count)(const vbyte *geometry) {
+    return openfl_desktop_display_count((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_I32, openfl_desktop_display_count, _BYTES);
+
+HL_PRIM int HL_NAME(openfl_desktop_display_read)(const vbyte *geometry, int index, vbyte *destination, int capacity) {
+    return openfl_desktop_display_read((const DesktopWindowGeometry *)geometry, index, destination, capacity);
+}
+DEFINE_PRIM(_I32, openfl_desktop_display_read, _BYTES _I32 _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_display_mode)(const vbyte *geometry, vbyte *destination) {
+    return openfl_desktop_display_mode((const DesktopWindowGeometry *)geometry, destination);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_display_mode, _BYTES _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_display_set_mode)(const vbyte *geometry, int width, int height, int refresh_rate, int pixel_format) {
+    return openfl_desktop_display_set_mode((const DesktopWindowGeometry *)geometry, width, height, refresh_rate, pixel_format);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_display_set_mode, _BYTES _I32 _I32 _I32 _I32);

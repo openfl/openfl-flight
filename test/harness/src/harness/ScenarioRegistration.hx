@@ -111,17 +111,15 @@ class ScenarioRegistration {
 	private static function nativeBlocker(name:String):Null<String> {
 		if (!Context.defined("openfl_flight_native_host")) return null;
 		return switch (name) {
-			case "display/screen-window":
-				"Screen still requires the legacy Flight screen adapter";
+			case "display/screen-window" if (!Context.defined("openfl_flight_desktop_screens")):
+				"Requires the native display enumeration binding";
 			case "filters/properties" if (!Context.defined("openfl_flight_desktop_filters")):
 				"Requires the native desktop filter descriptors";
 			case "geom/transform" if (!Context.defined("openfl_flight_desktop_bitmap_version")):
 				"Requires native BitmapData cache inputs for the color composition probe";
 			case "media/surface":
 				"Requires a native Video sampler";
-			case "net/shared-object":
-				"SharedObject still requires the legacy Flight storage adapter";
-			case "text/surface":
+			case "text/surface" if (!Context.defined("openfl_flight_desktop_text")):
 				"Requires the pinned native text input adapter";
 			case "ui/game-input" if (!Context.defined("openfl_flight_desktop_gamepad")):
 				"Requires the desktop gamepad bindings";

@@ -219,17 +219,17 @@ class ColorTransform
 		alphaOffset = ct.alphaOffset;
 	}
 
-	@:noCompletion private function __combine(ct:ColorTransform):Void
+	@:noCompletion private function __combine(parent:ColorTransform):Void
 	{
-		redMultiplier *= ct.redMultiplier;
-		greenMultiplier *= ct.greenMultiplier;
-		blueMultiplier *= ct.blueMultiplier;
-		alphaMultiplier *= ct.alphaMultiplier;
+		redMultiplier *= parent.redMultiplier;
+		greenMultiplier *= parent.greenMultiplier;
+		blueMultiplier *= parent.blueMultiplier;
+		alphaMultiplier *= parent.alphaMultiplier;
 
-		redOffset += ct.redOffset;
-		greenOffset += ct.greenOffset;
-		blueOffset += ct.blueOffset;
-		alphaOffset += ct.alphaOffset;
+		redOffset = redOffset * parent.redMultiplier + parent.redOffset;
+		greenOffset = greenOffset * parent.greenMultiplier + parent.greenOffset;
+		blueOffset = blueOffset * parent.blueMultiplier + parent.blueOffset;
+		alphaOffset = alphaOffset * parent.alphaMultiplier + parent.alphaOffset;
 	}
 
 	@:noCompletion private function __identity():Void

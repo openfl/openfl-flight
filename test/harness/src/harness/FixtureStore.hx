@@ -32,6 +32,12 @@ class FixtureStore {
 	}
 
 	private static function path(name:String):String {
+		#if ((openfl_flight_native_host && openfl_flight_desktop_screens) || harness_native_screen_capture)
+		if (name == "display/screen-window") name += ".native";
+		#end
+		#if (openfl_flight_native_host || harness_native_transform_capture)
+		if (name == "geom/transform") name += ".native";
+		#end
 		return Path.join([ROOT, name + ".json"]);
 	}
 

@@ -72,6 +72,11 @@ class SharedLimeBootstrapSmoke
 		final mouseActions:Array<String> = [];
 		var openflMouseDown = 0;
 		window.stage.addEventListener(openfl.events.MouseEvent.MOUSE_DOWN, _ -> openflMouseDown++);
+		shared.onEnter.add(() -> {
+			mouseActions.push("enter");
+			shared.onEnter.cancel();
+		});
+		shared.onLeave.add(() -> mouseActions.push("leave"));
 		shared.onMouseDown.add((x, y, button) -> {
 			if (x != 5 || y != 6 || button != lime.ui.MouseButton.LEFT) throw "Unexpected mouse press.";
 			mouseActions.push("down");
@@ -100,14 +105,28 @@ class SharedLimeBootstrapSmoke
 			return canvas.dispatchEvent(new js.html.PointerEvent(type, {pointerType: "mouse", pointerId: 1, clientX: Std.int(bounds.left) + x,
 				clientY: Std.int(bounds.top) + y, button: 0, buttons: buttons, cancelable: true}));
 		}
+		if (canvas.dispatchEvent(new js.html.MouseEvent("mouseenter", {cancelable: true})))
+			throw "Lime did not cancel the browser mouse-enter default.";
 		if (pointer("pointerdown", 5, 6, 1)) throw "Lime did not cancel the browser mouse default.";
 		pointer("pointermove", 17, 22, 1);
 		pointer("pointermove", 17, 22, 1);
 		pointer("pointerup", 17, 22, 0);
 		if (canvas.dispatchEvent(new js.html.WheelEvent("wheel", {deltaX: 2, deltaY: -3, deltaMode: 1, cancelable: true})))
 			throw "Lime did not cancel the browser wheel default.";
-		if (mouseActions.join(",") != "down,move,relative,up,wheel" || openflMouseDown != 1)
+		canvas.dispatchEvent(new js.html.MouseEvent("mouseleave"));
+		if (mouseActions.join(",") != "enter,down,move,relative,up,wheel,leave" || openflMouseDown != 1)
 			throw 'Unexpected mouse delivery through the shared window $mouseActions and $openflMouseDown';
+
+		var fileDrops = 0;
+		shared.onDropFile.add(value -> {
+			final files:js.html.FileList = cast value;
+			if (files.length != 1 || files.item(0).name != "é東京.txt") throw "The dropped file changed.";
+			fileDrops++;
+		});
+		final transfer = new js.html.DataTransfer();
+		transfer.items.add(new js.html.File(["drop payload"], "é東京.txt"));
+		if (canvas.dispatchEvent(new js.html.DragEvent("drop", {dataTransfer: transfer, cancelable: true})) || fileDrops != 1)
+			throw "Lime did not handle the browser file drop.";
 
 		final stageText:Array<String> = [];
 		final limeText:Array<String> = [];
@@ -138,6 +157,10 @@ class SharedLimeBootstrapSmoke
 		if (app.window != null || closeCount != 1 || exitCount != 1 || limeApp.windows.length != 0)
 			throw "Closing the shared window did not reach both facades.";
 		#if html5
+		canvas.dispatchEvent(new js.html.MouseEvent("mouseleave"));
+		if (mouseActions.length != 7) throw "Closing the shared window did not detach its mouse listeners.";
+		if (!canvas.dispatchEvent(new js.html.DragEvent("drop", {dataTransfer: transfer, cancelable: true})) || fileDrops != 1)
+			throw "Closing the shared window did not detach its file drop listener.";
 		js.Browser.document.body.setAttribute("data-flight-app", "pass");
 		#else
 		Sys.println("PASS Lime application and window bound to the OpenFL Flight host.");

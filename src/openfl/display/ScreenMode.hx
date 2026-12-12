@@ -1,8 +1,6 @@
 package openfl.display;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
-import flight.types.ScreenMode as FlightScreenMode;
-
 /**
 	The ScreenMode object provides information about the width, height and refresh rate of a Screen.
 **/
@@ -25,24 +23,28 @@ class ScreenMode
 
 	private function get_height():Int
 	{
-		return Std.int(__flightMode.height);
+		return __height;
 	}
 
 	private function get_refreshRate():Int
 	{
-		return Std.int(__flightMode.refreshRate);
+		return __refreshRate;
 	}
 
 	private function get_width():Int
 	{
-		return Std.int(__flightMode.width);
+		return __width;
 	}
 
-	@:noCompletion private var __flightMode:FlightScreenMode;
+	@:noCompletion private final __width:Int;
+	@:noCompletion private final __height:Int;
+	@:noCompletion private final __refreshRate:Int;
 
-	private function new(displayMode:FlightScreenMode)
+	private function new(width:Int, height:Int, refreshRate:Int)
 	{
-		__flightMode = displayMode;
+		__width = width;
+		__height = height;
+		__refreshRate = refreshRate;
 	}
 }
 #else

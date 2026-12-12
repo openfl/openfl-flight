@@ -35,6 +35,7 @@ class SharedLimeRenderSmoke
 		final context = shared.context;
 		if (context == null || context != window.context || context.window != shared)
 			throw "The facades did not share the Lime window's render context.";
+		if (shared.stage == null || shared.stage != window.stage) throw "Lime did not expose the borrowed Stage.";
 		if (shared.id < 0 || shared.parameters != parameters || shared.toString() != "[object Window]")
 			throw "The Lime window lost its identity or creation parameters.";
 		shared.title = "Lime title";

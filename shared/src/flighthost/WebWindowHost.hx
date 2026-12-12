@@ -30,7 +30,8 @@ class WebWindowHost
 	private var inFrame:Bool;
 	private var closed:Bool;
 
-	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, title:String, createSurface:Void->Null<Void->Void>)
+	public function new(canvas:CanvasElement, width:Int, height:Int, pixelRatio:Float, title:String, createSurface:Void->Null<Void->Void>,
+		?eventElement:Element)
 	{
 		if (WebInput.forCanvas(canvas) != null) throw new haxe.Exception("The canvas already has a Flight input source.");
 		this.canvas = canvas;
@@ -57,7 +58,7 @@ class WebWindowHost
 			throw error;
 		}
 
-		input = new WebInput(canvas);
+		input = new WebInput(canvas, eventElement);
 		loop = App.createAppLoop();
 		Signals.connectSignal(loop.onRender, cast renderFrame);
 		Signals.connectSignal(window.onClose, cast release);

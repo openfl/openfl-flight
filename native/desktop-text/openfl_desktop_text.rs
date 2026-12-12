@@ -1,7 +1,8 @@
 use std::sync::{Arc, RwLock};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll, Waker};
 
-use flight_sdk::{InputKeyboardData, Ref, RichText, TextFormat, TextFormatAlign, TextInputOptions};
+use flight_sdk::{InputKeyboardData, Ref, RichText, ShapedRun, TextDirection, TextFormat, TextFormatAlign, TextInputOptions};
 use serde_json::Value;
 
 fn text_node(node: *const crate::FlightNode) -> Option<Ref<RichText>> {
@@ -55,11 +56,45 @@ fn decode_format(json: &Value) -> TextFormat {
     }
 }
 
+pub(crate) fn round_desktop_text_advances(run: &Ref<ShapedRun>, format: &TextFormat) -> f32 {
+    let mut run = run.write().unwrap();
+    let glyph_count = run.glyph_count;
+    let vertical = run.direction == TextDirection::TopToBottom;
+    let spacing = format.letter_spacing.unwrap_or(0.0);
+    // The native OpenFL layout uses hinted pixel advances and adds tracking afterwards.
+    run.advance_width = run.glyphs.iter_mut().take(glyph_count).map(|glyph| {
+        let advance = if vertical { &mut glyph.y_advance } else { &mut glyph.x_advance };
+        *advance = (*advance - spacing).round() + spacing;
+        *advance
+    }).sum();
+    run.advance_width
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_desktop_text_create(host: *mut crate::FfiTextHostHandle) -> *mut crate::FlightNode {
     crate::ffi_with_text_host(host, |entry| {
         let capabilities = flight_host_text::get_text_host_shaper_capabilities(&entry.host);
-        let context = flight_sdk::text::contract::create_text_layout_context(capabilities.shaper.clone());
+        let mut shaper = capabilities.shaper.clone();
+        if let Some(shaper) = &mut shaper {
+            if let Some(shape_run) = shaper.shape_run.clone() {
+                shaper.measure_text = Arc::new(move |text, format| {
+                    round_desktop_text_advances(&shape_run(text, format, None), format)
+                });
+            }
+        }
+        let metrics = shaper.as_ref().and_then(|shaper| shaper.get_font_metrics.clone());
+        let context = flight_sdk::text::contract::create_text_layout_context(shaper);
+        if let Some(metrics) = metrics {
+            context.write().unwrap().vertical_metrics = Some(Arc::new(move |format| {
+                let metrics = metrics(format)?;
+                if metrics.units_per_em <= 0.0 {
+                    return None;
+                }
+                // Flight's fallback ascent is the requested font size in pixels.
+                let scale = flight_sdk::get_text_format_ascent(format) / metrics.units_per_em;
+                Some((metrics.ascent * scale, metrics.descent * scale))
+            }));
+        }
         Box::into_raw(Box::new(crate::ffi_node_from_concrete_2d(flight_sdk::create_rich_text(Some(context)))))
     })
     .unwrap_or(std::ptr::null_mut())
@@ -213,6 +248,36 @@ pub extern "C" fn openfl_desktop_text_scroll(node: *const crate::FlightNode, ver
 
 fn clipboard(host: *mut crate::FfiSdlServiceHostHandle) -> Option<flight_sdk::HostClipboardTextCapability> {
     crate::ffi_resolve_sdl_service_clipboard_text(unsafe { crate::flight_get_sdl_service_host_clipboard_text(host) })
+}
+
+pub struct DesktopClipboardWatch {
+    changed: Arc<AtomicBool>,
+    release: flight_sdk::ClipboardUnsubscribe,
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_clipboard_watch(host: *mut crate::FfiSdlServiceHostHandle) -> *mut DesktopClipboardWatch {
+    std::panic::catch_unwind(|| {
+        let handle = unsafe { crate::flight_get_sdl_service_host_clipboard_change(host) };
+        let subscribe = crate::ffi_resolve_sdl_service_clipboard_change(handle)?.subscribe?;
+        let changed = Arc::new(AtomicBool::new(false));
+        let pending = changed.clone();
+        let release = subscribe(Arc::new(move || pending.store(true, Ordering::Release)));
+        Some(Box::into_raw(Box::new(DesktopClipboardWatch { changed, release })))
+    }).ok().flatten().unwrap_or(std::ptr::null_mut())
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_clipboard_watch_take(watch: *const DesktopClipboardWatch) -> bool {
+    (unsafe { watch.as_ref() }).is_some_and(|watch| watch.changed.swap(false, Ordering::AcqRel))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_clipboard_watch_free(watch: *mut DesktopClipboardWatch) {
+    if !watch.is_null() {
+        let watch = unsafe { Box::from_raw(watch) };
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (watch.release)()));
+    }
 }
 
 #[unsafe(no_mangle)]

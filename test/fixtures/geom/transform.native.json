@@ -1,4 +1,126 @@
 {
+  "colorTransformAccess": {
+    "alphaMultiplier": 0.8,
+    "alphaOffset": 40,
+    "blueMultiplier": 0.7,
+    "blueOffset": 30,
+    "displayAlpha": 0.8,
+    "greenMultiplier": 0.6,
+    "greenOffset": 20,
+    "redMultiplier": 0.5,
+    "redOffset": 10,
+    "sameReference": false
+  },
+  "concatenatedColorTransform": {
+    "alphaMultiplier": 1,
+    "alphaOffset": 0,
+    "blueMultiplier": 1,
+    "blueOffset": 0,
+    "greenMultiplier": 1,
+    "greenOffset": 0,
+    "redMultiplier": 1,
+    "redOffset": 0
+  },
+  "concatenatedMatrix": {
+    "tx": 30,
+    "ty": 56
+  },
+  "concatenatedMatrixReadOnly": {
+    "childXUnchanged": 5,
+    "childYUnchanged": 7,
+    "getterReturnsDistinctInstances": true,
+    "rereadTX": 15,
+    "rereadTY": 27,
+    "secondTX": 15,
+    "secondTY": 27
+  },
+  "matrixGetterClone": {
+    "getterReturnsDistinctInstances": true,
+    "rereadA": 2,
+    "rereadTX": 12,
+    "secondA": 2,
+    "secondTX": 12,
+    "spriteScaleXAfterCloneMutation": 2,
+    "spriteXAfterCloneMutation": 12
+  },
+  "matrixMutualExclusion": {
+    "matrix3DIsNullAfterMatrix": true,
+    "matrix3DReadBackIsSameReference": false,
+    "matrix3DTranslation": [
+      12,
+      -7,
+      0
+    ],
+    "matrixAfterMatrix3D": {
+      "a": 2,
+      "d": 3,
+      "tx": 4,
+      "ty": 5
+    },
+    "matrixIsNullAfterMatrix3D": true
+  },
+  "matrixSetterProperties": {
+    "rotation": 90,
+    "scaleX": 2,
+    "scaleY": 3,
+    "x": 12,
+    "y": -8
+  },
+  "matrixSync": {
+    "matrixTX": 100,
+    "matrixTY": 50,
+    "spriteX": 200,
+    "spriteY": 75
+  },
+  "perspectiveProjectionDefaults": {
+    "fieldOfView": 0,
+    "focalLength": 0,
+    "projectionCentered": true
+  },
+  "pixelBoundsLifecycle": {
+    "detached": {
+      "height": 0,
+      "isEmpty": true,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "detachedAgain": {
+      "height": 0,
+      "isEmpty": true,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "onStage": {
+      "height": 0,
+      "isEmpty": true,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rotationMatrixSync": {
+    "matrixA": 0.707106781187,
+    "matrixB": 0.707106781187,
+    "matrixC": -0.707106781187,
+    "matrixD": 0.707106781187,
+    "spriteRotation": 30
+  },
+  "scaleMatrixSync": {
+    "matrixA": 2,
+    "scaleX": 3,
+    "scaleY": 4
+  },
+  "transformIdentity": {
+    "belongsToSprite": true,
+    "sameInstance": true
+  },
+  "unavailablePerspectiveAPI": {
+    "getRelativeMatrix3DAbsent": true,
+    "getRelativeMatrix3DToOutputAbsent": true,
+    "perspectiveProjectionAbsent": true
+  },
   "renderColorAdjustments": [
     -12541760,
     -14659392,

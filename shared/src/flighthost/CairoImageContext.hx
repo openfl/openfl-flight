@@ -529,6 +529,75 @@ class NativeCairoFontFace
 		return wrap(CairoAbi.createFTFontFace(@:privateAccess CairoImageContext.rawBytes(bytes), bytes.length, loadFlags));
 	}
 
+	public static function readGlyphMetrics(bytes:Bytes, glyph:Int, fontSize:Int):Null<{
+		height:Int, horizontalX:Int, horizontalY:Int, horizontalAdvance:Int, verticalX:Int, verticalY:Int, verticalAdvance:Int
+	}>
+	{
+		if (bytes == null || bytes.length == 0) return null;
+		final record = Bytes.alloc(28);
+		if (!CairoAbi.readSizedFTGlyphMetrics(@:privateAccess CairoImageContext.rawBytes(bytes), bytes.length, glyph, fontSize,
+			@:privateAccess CairoImageContext.rawBytes(record))) return null;
+		return {
+			height: record.getInt32(0),
+			horizontalX: record.getInt32(4),
+			horizontalY: record.getInt32(8),
+			horizontalAdvance: record.getInt32(12),
+			verticalX: record.getInt32(16),
+			verticalY: record.getInt32(20),
+			verticalAdvance: record.getInt32(24)
+		};
+	}
+
+	public static function renderGlyph(bytes:Bytes, glyph:Int, fontSize:Int):Null<{
+		width:Int, height:Int, x:Int, y:Int, pixels:Bytes
+	}>
+	{
+		if (bytes == null || bytes.length == 0) return null;
+		final bounds = Bytes.alloc(16);
+		final handle = CairoAbi.renderFTGlyph(@:privateAccess CairoImageContext.rawBytes(bytes), bytes.length, glyph, fontSize,
+			@:privateAccess CairoImageContext.rawBytes(bounds));
+		if (handle == null) return null;
+		final width = bounds.getInt32(0);
+		final height = bounds.getInt32(4);
+		var pixels:Bytes;
+		var copied:Bool;
+		try
+		{
+			pixels = Bytes.alloc(width * height * 4);
+			copied = CairoAbi.copyFTGlyph(handle, @:privateAccess CairoImageContext.rawBytes(pixels), pixels.length);
+		}
+		catch (error:Dynamic)
+		{
+			CairoAbi.freeFTGlyph(handle);
+			throw error;
+		}
+		CairoAbi.freeFTGlyph(handle);
+		return copied ? {width: width, height: height, x: bounds.getInt32(8), y: bounds.getInt32(12), pixels: pixels} : null;
+	}
+
+	public static function decompose(bytes:Bytes):Bytes
+	{
+		if (bytes == null || bytes.length == 0) return null;
+		final length = Bytes.alloc(4);
+		final handle = CairoAbi.decomposeFTFont(@:privateAccess CairoImageContext.rawBytes(bytes), bytes.length,
+			@:privateAccess CairoImageContext.rawBytes(length));
+		if (handle == null) return null;
+		var outline:Bytes;
+		var copied:Bool;
+		try
+		{
+			outline = Bytes.alloc(length.getInt32(0));
+			copied = CairoAbi.copyFTFont(handle, @:privateAccess CairoImageContext.rawBytes(outline), outline.length);
+		}
+		catch (error:Dynamic)
+		{
+			CairoAbi.freeFTFont(handle);
+			throw error;
+		}
+		CairoAbi.freeFTFont(handle);
+		return copied ? outline : null;
+	}
+
 	public function status():Int return CairoAbi.fontFaceStatus(handle);
 }
 
@@ -575,6 +644,24 @@ class NativeCairoFontOptions
 #end
 private extern class CairoAbi
 {
+	#if hl @:hlNative("openfl_cairo", "read_sized_ft_glyph_metrics") #else @:native("openfl_cairo_read_sized_ft_glyph_metrics") #end
+	static function readSizedFTGlyphMetrics(bytes:PixelPointer, length:Int, glyph:Int, fontSize:Int, destination:PixelPointer):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "render_ft_glyph") #else @:native("openfl_cairo_render_ft_glyph") #end
+	static function renderFTGlyph(bytes:PixelPointer, length:Int, glyph:Int, fontSize:Int, bounds:PixelPointer):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "copy_ft_glyph") #else @:native("openfl_cairo_copy_ft_glyph") #end
+	static function copyFTGlyph(handle:CairoHandle, destination:PixelPointer, length:Int):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "free_ft_glyph") #else @:native("openfl_cairo_free_ft_glyph") #end
+	static function freeFTGlyph(handle:CairoHandle):Void;
+	#if hl @:hlNative("openfl_cairo", "decompose_ft_font") #else @:native("openfl_cairo_decompose_ft_font") #end
+	static function decomposeFTFont(bytes:PixelPointer, length:Int, resultLength:PixelPointer):CairoHandle;
+	#if hl @:hlNative("openfl_cairo", "copy_ft_font") #else @:native("openfl_cairo_copy_ft_font") #end
+	static function copyFTFont(handle:CairoHandle, destination:PixelPointer, length:Int):Bool;
+	#if hl @:hlNative("openfl_cairo", "free_ft_font") #else @:native("openfl_cairo_free_ft_font") #end
+	static function freeFTFont(handle:CairoHandle):Void;
+
 	#if hl @:hlNative("openfl_cairo", "version") #else @:native("openfl_cairo_version") #end
 	static function version():Int;
 

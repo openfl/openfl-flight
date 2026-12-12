@@ -4,6 +4,9 @@ package openfl.net;
 #if (js && flight_esm)
 import flight.esm.Preferences as FlightStorage;
 import flight.esm.types.preferences_contract.Types.HostPreferencesCapability as FlightStorageHost;
+#elseif (flight >= "0.6.0" && (hl || cpp))
+import flighthost.DesktopPreferences as FlightStorage;
+import flight.HostPreferencesCapability as FlightStorageHost;
 #else
 import flight.Storage as FlightStorage;
 import flight.types.HasStorageLocal as FlightStorageHost;
@@ -18,9 +21,9 @@ import openfl.utils.Object;
 import flight.esm.HostWeb as FlightHostWeb;
 #elseif (js && html5)
 import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
+#elseif (clay && sys && !(flight >= "0.6.0" && (hl || cpp)))
 import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys)
+#elseif ((!lime_flight && lime) && sys && !(flight >= "0.6.0" && (hl || cpp)))
 import flight.hostLime.HostLime as FlightHostLime;
 import lime.app.Application as LimeApplication;
 #end
@@ -102,8 +105,12 @@ class SharedObject extends EventDispatcher
 
 		try
 		{
+			#if (flight >= "0.6.0" && (hl || cpp))
+			if (FlightStorage.setStorageItem(host, key, encodedData))
+			#else
 			var result:Any = FlightStorage.setStorageItem(host, key, encodedData);
 			if (result != null && Reflect.field(result, "reason") == "ok")
+			#end
 			{
 				__memoryValues.remove(key);
 				return SharedObjectFlushStatus.FLUSHED;
@@ -194,8 +201,12 @@ class SharedObject extends EventDispatcher
 			var host = __getStorageHost();
 			if (host != null)
 			{
+				#if (flight >= "0.6.0" && (hl || cpp))
+				encodedData = FlightStorage.getStorageItem(host, key);
+				#else
 				var result:Any = FlightStorage.getStorageItem(host, key);
 				if (result != null && Reflect.field(result, "reason") == "ok") encodedData = Reflect.field(result, "value");
+				#end
 			}
 			if (encodedData == null) encodedData = __memoryValues.get(key);
 			if (encodedData == null || encodedData == "") return;
@@ -210,6 +221,9 @@ class SharedObject extends EventDispatcher
 
 	@:noCompletion private static function __getStorageHost():FlightStorageHost
 	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		return #if openfl_flight_native_host flighthost.DesktopServices.getPreferences() #else null #end;
+		#else
 		if (__storageHost != null || __storageHostResolved) return __storageHost;
 
 		#if (js && flight_esm)
@@ -232,6 +246,7 @@ class SharedObject extends EventDispatcher
 		#end
 
 		return __storageHost;
+		#end
 	}
 
 	@:noCompletion private static function __resolveClass(name:String):Class<Dynamic>
@@ -244,6 +259,33 @@ class SharedObject extends EventDispatcher
 		if (StringTools.startsWith(name, "openfl._legacy.")) name = StringTools.replace(name, "openfl._legacy.", "openfl.");
 		return Type.resolveClass(name);
 	}
+
+	#if sys
+	// FlxSave uses the OpenFL 9.5.2 path to discover and migrate older saves.
+	@:noCompletion private static function __getPath(localPath:String, name:String):String
+	{
+		#if (!lime_flight && lime)
+		final root = lime.system.System.applicationStorageDirectory;
+		#elseif (lime_flight || openfl_flight_native_host)
+		final root = flighthost.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
+		#else
+		return name + ".sol";
+		#end
+		#if (lime || lime_flight || openfl_flight_native_host)
+		name = StringTools.replace(StringTools.replace(name, "//", "/"), "//", "/");
+		if (StringTools.startsWith(name, "/")) name = name.substr(1);
+		if (StringTools.endsWith(name, "/")) name = name.substr(0, name.length - 1);
+		final parts = name.split("/");
+		final file = parts.pop();
+		return root + "/" + localPath + "/" + [for (part in parts) "#" + part + "/"].join("") + file + ".sol";
+		#end
+	}
+
+	@:noCompletion private static function __mkdir(directory:String):Void
+	{
+		sys.FileSystem.createDirectory(directory);
+	}
+	#end
 
 	@:noCompletion private function get_size():Int
 	{

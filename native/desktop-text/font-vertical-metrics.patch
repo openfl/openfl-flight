@@ -1,0 +1,251 @@
+--- a/crates/flight-textlayout/src/text_layout.rs
++++ b/crates/flight-textlayout/src/text_layout.rs
+@@ -21,6 +21,8 @@
+ };
+ 
+ pub const TEXT_LAYOUT_GUTTER: f32 = 2.0;
++
++pub type TextVerticalMetricsProvider = Arc<dyn Fn(&TextFormat) -> Option<(f32, f32)> + Send + Sync>;
+ 
+ struct LayoutBuilder<'a> {
+     groups: &'a mut Vec<TextLayoutGroup>,
+@@ -30,6 +32,7 @@
+     line_breaks: &'a [usize],
+     container_width: f32,
+     measure: &'a TextMeasureFunction,
++    vertical_metrics: Option<&'a TextVerticalMetricsProvider>,
+     word_wrap: bool,
+     multiline: bool,
+     max_lines: i32,
+@@ -199,6 +202,15 @@
+ }
+ 
+ pub fn compute_text_layout(out: &mut TextLayoutResult, params: &TextLayoutParams) {
++    compute_text_layout_with_vertical_metrics(out, params, None);
++}
++
++/// Applies a host's font ascent and descent in pixels to the same breaking and alignment logic.
++pub fn compute_text_layout_with_vertical_metrics(
++    out: &mut TextLayoutResult,
++    params: &TextLayoutParams,
++    vertical_metrics: Option<&TextVerticalMetricsProvider>,
++) {
+     if params.text.is_empty() || params.format_ranges.is_empty() {
+         out.groups.clear();
+         out.line_ascents.clear();
+@@ -226,6 +238,7 @@
+             &line_breaks,
+             params.width,
+             &params.measure,
++            vertical_metrics,
+             params.word_wrap.unwrap_or(false),
+             params.multiline.unwrap_or(false),
+             params.max_lines.unwrap_or(-1),
+@@ -459,6 +472,7 @@
+         line_breaks: &'a [usize],
+         container_width: f32,
+         measure: &'a TextMeasureFunction,
++        vertical_metrics: Option<&'a TextVerticalMetricsProvider>,
+         word_wrap: bool,
+         multiline: bool,
+         max_lines: i32,
+@@ -473,6 +487,7 @@
+             line_breaks,
+             container_width,
+             measure,
++            vertical_metrics,
+             word_wrap,
+             multiline,
+             max_lines,
+@@ -897,8 +912,10 @@
+     }
+ 
+     fn update_line_metrics(&mut self) {
+-        self.ascent = get_text_format_ascent(&self.current_format);
+-        self.descent = get_text_format_descent(&self.current_format);
++        let format = &self.current_format;
++        (self.ascent, self.descent) = self.vertical_metrics
++            .and_then(|metrics| metrics(format))
++            .unwrap_or_else(|| (get_text_format_ascent(format), get_text_format_descent(format)));
+         self.leading = get_text_format_leading(&self.current_format);
+         self.line_height = (self.ascent + self.descent + self.leading).ceil();
+         if self.line_height > self.max_line_height {
+--- a/crates/flight-textlayout/src/lib.rs
++++ b/crates/flight-textlayout/src/lib.rs
+@@ -23,6 +23,8 @@
+ mod types;
+ 
+ pub mod contract;
++
++pub use text_layout::{TextVerticalMetricsProvider, compute_text_layout_with_vertical_metrics};
+ 
+ pub use contract::RichTextContent;
+ pub use contract::TEXT_BOUNDS_GUTTER;
+--- a/crates/flight-text/src/types.rs
++++ b/crates/flight-text/src/types.rs
+@@ -19,7 +19,7 @@
+ use flight_textformat::{TextFormat, TextFormatAlign, TextFormatRange};
+ use flight_textlayout::contract::TextLayoutMeasureState;
+ use flight_textlayout::{
+-    RichTextContent, TextAutoSize, TextLayoutParams, TextLayoutResult, TextVerticalAlign,
++    RichTextContent, TextAutoSize, TextLayoutParams, TextLayoutResult, TextVerticalAlign, TextVerticalMetricsProvider,
+ };
+ use flight_textshaper::{HostTextShaperCapability, TextMeasureFunction};
+ 
+@@ -40,6 +40,7 @@
+     pub guard: Option<TextLabelGuard>,
+     pub host_text_shaper: Option<HostTextShaperCapability>,
+     pub measure_state: TextLayoutMeasureState,
++    pub vertical_metrics: Option<TextVerticalMetricsProvider>,
+ }
+ 
+ pub struct TextLabel {
+@@ -235,6 +236,7 @@
+             guard: None,
+             host_text_shaper: None,
+             measure_state: TextLayoutMeasureState::default(),
++            vertical_metrics: None,
+         };
+     }
+ }
+--- a/crates/flight-text/src/text_layout_context.rs
++++ b/crates/flight-text/src/text_layout_context.rs
+@@ -16,5 +16,6 @@
+         guard: None,
+         host_text_shaper,
+         measure_state: create_text_layout_measure_state(),
++        vertical_metrics: None,
+     }));
+ }
+--- a/crates/flight-text/src/text_label_layout.rs
++++ b/crates/flight-text/src/text_label_layout.rs
+@@ -6,7 +6,7 @@
+ use flight_entity::Ref;
+ use flight_node::{Node, NodeRef, get_node_local_content_revision};
+ use flight_textlayout::{
+-    TextLayoutResult, TextMetrics, compute_text_layout, create_text_layout_result,
++    TextLayoutResult, TextMetrics, compute_text_layout_with_vertical_metrics, create_text_layout_result,
+     get_text_layout_measure_provider, get_text_metrics,
+ };
+ 
+@@ -43,9 +43,12 @@
+         return;
+     }
+ 
+-    let measure = {
++    let (measure, vertical_metrics) = {
+         let context = context.read().unwrap();
+-        get_text_layout_measure_provider(&context.measure_state, context.host_text_shaper.as_ref())
++        (
++            get_text_layout_measure_provider(&context.measure_state, context.host_text_shaper.as_ref()),
++            context.vertical_metrics.clone(),
++        )
+     };
+     let Some(measure) = measure else {
+         return;
+@@ -60,7 +63,7 @@
+ 
+     // Compute off-cache so a measure callback may reenter layout without locking the shared result.
+     let mut computed = create_text_layout_result();
+-    compute_text_layout(&mut computed, &params);
++    compute_text_layout_with_vertical_metrics(&mut computed, &params, vertical_metrics.as_ref());
+     *result.write().unwrap() = computed;
+ 
+     let mut runtime = runtime.write().unwrap();
+--- a/crates/flight-scene2d-gl/src/gl_rich_text.rs
++++ b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+@@ -25,8 +25,9 @@
+ use flight_textlayout::contract::{
+     TextAutoSize, TextBoundsSpec, TextLayoutParams, TextLayoutResult, TextMeasureFunction,
+     TextVerticalAlign, compute_text_bounds_height, compute_text_bounds_offset_x,
+-    compute_text_bounds_width, compute_text_layout,
++    compute_text_bounds_width,
+ };
++use flight_textlayout::compute_text_layout_with_vertical_metrics;
+ use flight_texture::TextureColorSpace;
+ 
+ use crate::gl_quad_batch_writer::flush_gl_quad_batch_writer;
+@@ -399,8 +400,12 @@
+         return measure_context.measure_text(value).width;
+     });
+ 
+-    let result = get_text_layout_result(&mut rich_text_runtime.text_label.write().unwrap());
+-    compute_text_layout(
++    let (result, layout_context) = {
++        let mut runtime = rich_text_runtime.text_label.write().unwrap();
++        (get_text_layout_result(&mut runtime), runtime.layout_context.clone())
++    };
++    let vertical_metrics = layout_context.read().unwrap().vertical_metrics.clone();
++    compute_text_layout_with_vertical_metrics(
+         &mut result.write().unwrap(),
+         &TextLayoutParams {
+             auto_size: None,
+@@ -422,6 +427,7 @@
+             width: data.width as f32,
+             word_wrap: Some(data.word_wrap),
+         },
++        vertical_metrics.as_ref(),
+     );
+     return result;
+ }
+--- a/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
+@@ -32,8 +32,10 @@
+ use flight_textlayout::contract::{
+     TextAutoSize, TextBoundsSpec, TextFormatRange, TextLayoutParams, TextLayoutResult,
+     TextVerticalAlign, compute_text_bounds_height, compute_text_bounds_offset_x,
+-    compute_text_bounds_width, compute_text_layout,
+-};
++    compute_text_bounds_width,
++};
++
++use flight_textlayout::{TextVerticalMetricsProvider, compute_text_layout_with_vertical_metrics};
+ 
+ use crate::scene2d_wgpu_runtime::{
+     ensure_scene2d_wgpu_runtime, get_scene2d_wgpu_runtime, invalidate_wgpu_surface_image,
+@@ -235,7 +237,11 @@
+     };
+ 
+     let label_runtime = rich_text_runtime.read().unwrap().text_label.clone();
+-    let result = get_text_layout_result(&mut label_runtime.write().unwrap());
++    let (result, layout_context) = {
++        let mut runtime = label_runtime.write().unwrap();
++        (get_text_layout_result(&mut runtime), runtime.layout_context.clone())
++    };
++    let vertical_metrics = layout_context.read().unwrap().vertical_metrics.clone();
+     let mut result = result.write().unwrap();
+     let measure_context = surface.read().unwrap().context.clone();
+     layout_rich_text(
+@@ -245,6 +251,7 @@
+         content_ranges,
+         state,
+         &measure_context,
++        vertical_metrics.as_ref(),
+     );
+     let max_tex_dim = f64::from(
+         get_wgpu_render_state_native_device(state)
+@@ -409,6 +416,7 @@
+     format_ranges: Vec<TextFormatRange>,
+     state: &WgpuRenderState,
+     context: &CanvasRenderingContext2D,
++    vertical_metrics: Option<&TextVerticalMetricsProvider>,
+ ) {
+     let max_tex_dim = f64::from(
+         get_wgpu_render_state_native_device(state)
+@@ -419,7 +427,7 @@
+     let max_logical = (max_tex_dim / state.render_state().pixel_ratio).floor();
+     let measure_context = context.handle.clone();
+ 
+-    compute_text_layout(
++    compute_text_layout_with_vertical_metrics(
+         result,
+         &TextLayoutParams {
+             auto_size: None,
+@@ -444,6 +452,7 @@
+             width: (if data.word_wrap { data.width } else { 10000.0 }).min(max_logical) as f32,
+             word_wrap: Some(data.word_wrap),
+         },
++        vertical_metrics,
+     );
+ }
+ 

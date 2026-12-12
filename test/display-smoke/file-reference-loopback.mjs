@@ -105,7 +105,7 @@ printf '%s\\n' "$OPENFL_FILE_FIXTURE/source.bin"
     const checkDialog = (title, location) => {
       const args = dialogs.find(dialog => dialog.includes('--title') && dialog[dialog.indexOf('--title') + 1] === title);
       assert.ok(args, `Missing dialog title ${title}`);
-      assert.equal(args[args.indexOf('--filename') + 1], location);
+      assert.equal(path.resolve(args[args.indexOf('--filename') + 1]), path.resolve(location));
       return args;
     };
     checkDialog('Choose a folder', path.join(directory, 'source.bin'));

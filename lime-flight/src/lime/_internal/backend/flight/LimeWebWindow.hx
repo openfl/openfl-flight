@@ -34,9 +34,10 @@ class LimeWebWindow
 		final web = new WebWindowHost(canvas, width, height, ratio > 0 ? ratio : 1, attributes.title, () -> {
 			renderContext = createContext(canvas, attributes.context);
 			return null;
-		});
+		}, element);
 		canvas.tabIndex = 0;
 		if (existing == null) container.appendChild(canvas);
+		final cursor = flight.esm.HostWeb.allocateWebCursorBackend(element ?? canvas);
 		final window = web.window;
 		web.setVisible(attributes.hidden != true);
 		var textEnabled = false;
@@ -69,6 +70,11 @@ class LimeWebWindow
 			setVisible: web.setVisible,
 			getFullscreen: () -> web.isElementFullscreen(fullscreenTarget),
 			setFullscreen: value -> web.setElementFullscreen(fullscreenTarget, value),
+			setCursor: value -> {
+				cursor.setCursor(value.webStyle());
+				return true;
+			},
+			alert: (message, _) -> { if (message != null) doc.defaultView.alert(message); },
 			resize: (width, height) -> {
 				if (window.width == width && window.height == height) return;
 				web.resize(width, height);

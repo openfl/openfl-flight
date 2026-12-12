@@ -241,6 +241,11 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x8B8D: /* CURRENT_PROGRAM */
     case 0x8895: /* ELEMENT_ARRAY_BUFFER_BINDING */
     case 0x8894: /* ARRAY_BUFFER_BINDING */
+    case 0x0D02: /* PACK_ROW_LENGTH */
+    case 0x0D03: /* PACK_SKIP_ROWS */
+    case 0x0D04: /* PACK_SKIP_PIXELS */
+    case 0x0D05: /* PACK_ALIGNMENT */
+    case 0x88ED: /* PIXEL_PACK_BUFFER_BINDING */
     case 0x85B5: /* VERTEX_ARRAY_BINDING */
     case 0x8CA6: /* DRAW_FRAMEBUFFER_BINDING */
     case 0x8CA7: /* RENDERBUFFER_BINDING */

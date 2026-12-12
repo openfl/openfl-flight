@@ -7,24 +7,30 @@ use std::sync::{Arc, RwLock};
 
 use crate::openfl_desktop_wgpu_filter::ShaderPipeline;
 use crate::openfl_desktop_scene::{dispatch_cached_render_event, render_event_failed, with_render_event_bake};
-use flight_sdk::effects::{EffectRef, EffectValue, create_bevel_effect, create_convolution_effect,
+use flight_sdk::adjustments::create_color_scale_bias_adjustment;
+use flight_sdk::effects::{EffectRef, EffectValue, create_bevel_effect, create_blend_effect, create_convolution_effect,
     create_drop_shadow_effect, create_inner_glow_effect, create_inner_shadow_effect,
     create_outer_glow_effect};
 use flight_sdk::effects_gl::contract::{GlEffectContext, GlGaussianBlurOptions,
-    apply_color_matrix_pass_to_gl, apply_gaussian_blur_to_gl, get_gl_effect_program, get_gl_effect_runner,
+    apply_blend_effect_to_gl, apply_color_matrix_pass_to_gl, apply_gaussian_blur_to_gl, get_gl_effect_program, get_gl_effect_runner,
     get_gl_effect_uniform_location,
     register_gl_bevel_effect, register_gl_convolution_effect, register_gl_drop_shadow_effect,
-    register_gl_inner_glow_effect, register_gl_inner_shadow_effect, register_gl_outer_glow_effect};
+    register_gl_inner_glow_effect, register_gl_inner_shadow_effect, register_gl_outer_glow_effect,
+    register_gl_blend_effect_backdrop, unregister_gl_blend_effect_backdrop};
 use flight_sdk::effects_wgpu::contract::{WgpuGaussianBlurOptions, apply_color_matrix_pass_to_wgpu, apply_gaussian_blur_to_wgpu};
 use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffectPipeline, WgpuEffectPipeline,
+    apply_blend_effect_to_wgpu, register_wgpu_blend_effect_backdrop, unregister_wgpu_blend_effect_backdrop,
     clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, get_wgpu_effect_pass_state,
     get_wgpu_effect_runner, register_wgpu_bevel_effect,
     register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
+use flight_sdk::materials::contract::{ColorScaleBias, create_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
-use flight_sdk::render::contract::{RenderTargetDepth, dispose_render_proxy, register_render_cache_node_renderer};
+use flight_sdk::render::contract::{RenderTargetDepth, create_render_proxy_2d, dispose_render_proxy,
+    get_render_proxy_cache, register_render_cache_node_renderer};
 use flight_sdk::render_gl::*;
 use flight_sdk::render_wgpu::*;
+use flight_sdk::render_wgpu::contract::{get_wgpu_active_render_pass_handle, get_wgpu_render_pass_copy_source};
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::*;
 use flight_sdk::texture::TextureColorSpace;
@@ -53,7 +59,21 @@ struct Request {
     passes: Vec<FilterPass>,
     padding: [f64; 4],
     matrix: Option<Matrix>,
+    group: Option<BlendGroup>,
     render_signature: Option<Vec<u8>>,
+}
+
+struct BlendGroup {
+    alpha: f32,
+    width: f64,
+    height: f64,
+    operation: Option<String>,
+    color: ColorScaleBias,
+}
+
+struct GroupDraw<T> {
+    target: Option<T>,
+    operation: Option<String>,
 }
 
 struct Entry {
@@ -110,6 +130,10 @@ struct GlDeferredFrame {
 
 thread_local! {
     static DEFERRED_GL_FRAME: RefCell<GlDeferredFrame> = RefCell::new(GlDeferredFrame::default());
+    static GL_GROUP_TARGETS: RefCell<HashMap<u64, GroupDraw<GlTextureRenderTarget>>> = RefCell::new(HashMap::new());
+    static WGPU_GROUP_TARGETS: RefCell<HashMap<u64, GroupDraw<Ref<WgpuTextureRenderTarget>>>> = RefCell::new(HashMap::new());
+    static GL_BACKDROP_POOLS: RefCell<HashMap<u64, GlTextureRenderTargetPool>> = RefCell::new(HashMap::new());
+    static WGPU_BACKDROP_POOLS: RefCell<HashMap<u64, WgpuRenderTargetPool>> = RefCell::new(HashMap::new());
 }
 
 struct Displacement {
@@ -571,11 +595,19 @@ impl<'a> BakeAppearance<'a> {
     fn new(request: &'a Request) -> Self {
         let mut appearance = request.appearance.write().unwrap();
         let fields = appearance.node2d_fields_mut();
-        let alpha = std::mem::replace(&mut fields.alpha, 1.0);
+        let alpha = std::mem::replace(&mut fields.alpha, request.group.as_ref().map_or(1.0, |group| group.alpha));
         let blend_mode = fields.blend_mode.take();
         drop(appearance);
         let color = get_node_color_adjustments(&*request.node.read().unwrap());
-        set_node_color_adjustments(&request.node, None);
+        let group_adjustment = request.group.as_ref().and_then(|group| {
+            let color = &group.color;
+            let identity = color.red_scale == 1.0 && color.green_scale == 1.0 && color.blue_scale == 1.0
+                && color.red_bias == 0.0 && color.green_bias == 0.0 && color.blue_bias == 0.0 && color.alpha_bias == 0.0;
+            if identity { return None }
+            let adjustment: AdjustmentRef = Arc::new(RwLock::new(create_color_scale_bias_adjustment(color)));
+            Some(Arc::new(RwLock::new(vec![adjustment])))
+        });
+        set_node_color_adjustments(&request.node, group_adjustment);
         Self { request, alpha, blend_mode, color }
     }
 }
@@ -670,7 +702,25 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
         create_matrix(a, b, c, d, x, y)
     });
     let render_signature = value["renderRevision"].is_number().then(|| data.to_vec());
-    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, render_signature });
+    let group = value["group"].is_object().then(|| {
+        let color = &value["group"]["color"];
+        let mut adjustment = create_color_scale_bias();
+        adjustment.red_scale = color[0].as_f64().unwrap_or(1.0) as f32;
+        adjustment.green_scale = color[1].as_f64().unwrap_or(1.0) as f32;
+        adjustment.blue_scale = color[2].as_f64().unwrap_or(1.0) as f32;
+        adjustment.red_bias = (number(&color[3]) / 255.0) as f32;
+        adjustment.green_bias = (number(&color[4]) / 255.0) as f32;
+        adjustment.blue_bias = (number(&color[5]) / 255.0) as f32;
+        adjustment.alpha_bias = (number(&color[6]) / 255.0) as f32;
+        BlendGroup {
+            alpha: number(&value["group"]["alpha"]) as f32,
+            width: number(&value["group"]["width"]),
+            height: number(&value["group"]["height"]),
+            operation: value["group"]["operation"].as_str().map(str::to_owned),
+            color: adjustment,
+        }
+    });
+    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group, render_signature });
 }
 
 fn node_id(node: &NodeRef) -> u64 {
@@ -713,10 +763,18 @@ fn geometry(request: &Request, entries: &HashMap<u64, Entry>, limit: f64) -> Opt
     let mut raster_bounds = bounds.clone();
     matrix_transform_rectangle(&mut raster_bounds, &raster, &bounds);
     let [left, top, right, bottom] = request.padding;
-    let x = (raster_bounds.x - left).floor();
-    let y = (raster_bounds.y - top).floor();
-    let width = (raster_bounds.x + raster_bounds.width + right).ceil() - x;
-    let height = (raster_bounds.y + raster_bounds.height + bottom).ceil() - y;
+    let mut x = (raster_bounds.x - left).floor();
+    let mut y = (raster_bounds.y - top).floor();
+    let mut far_x = (raster_bounds.x + raster_bounds.width + right).ceil();
+    let mut far_y = (raster_bounds.y + raster_bounds.height + bottom).ceil();
+    if let Some(group) = &request.group {
+        x = x.max(0.0);
+        y = y.max(0.0);
+        far_x = far_x.min(group.width);
+        far_y = far_y.min(group.height);
+    }
+    let width = far_x - x;
+    let height = far_y - y;
     if !(width > 0.0 && height > 0.0 && width <= limit && height <= limit) { return None }
 
     let mut transform = identity();
@@ -864,15 +922,126 @@ static GL_RENDER_EVENT_CACHE_RENDERER: NodeRenderer<GlRenderState> = NodeRendere
 
 fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderState>) {
     if render_event_failed() { return; }
-    let deferred = DEFERRED_GL_FRAME.with_borrow_mut(|frame| frame.pending.remove(&node_id(&proxy.source)));
+    let id = node_id(&proxy.source);
+    if GL_GROUP_TARGETS.with_borrow(|targets| targets.contains_key(&id)) {
+        flush_gl_quad_batch_writer(state);
+        let Some(pass) = get_gl_current_render_pass(state) else { return };
+        let mut composite = create_render_proxy_2d(state, &proxy.source);
+        composite.alpha = 1.0;
+        composite.transform_2d = proxy.transform_2d.clone();
+        let result = GL_GROUP_TARGETS.with_borrow(|targets| {
+            let entry = &targets[&id];
+            let Some(target) = &entry.target else { return Ok(()) };
+            composite.blend_mode = entry.operation.clone().or_else(|| proxy.blend_mode.clone());
+            draw_gl_group_composite(state, &pass, &mut composite, target)
+        });
+        if let Err(error) = result { eprintln!("Flight desktop blend group: {error}"); }
+        return;
+    }
+    let deferred = DEFERRED_GL_FRAME.with_borrow_mut(|frame| frame.pending.remove(&id));
     if let Some(deferred) = deferred {
         if let Err(error) = render_deferred_gl_cache(state, deferred) {
             DEFERRED_GL_FRAME.with_borrow_mut(|frame| { frame.error.get_or_insert(error); });
             return;
         }
     }
-    (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
+    if backdrop_blend(proxy.blend_mode.as_deref()) {
+        let Some(pass) = get_gl_current_render_pass(state) else { return };
+        let Some(cache) = get_render_proxy_cache(state, &proxy.source) else { return };
+        let Some(target) = get_gl_render_cache_target(state, &cache.read().unwrap()) else { return };
+        flush_gl_quad_batch_writer(state);
+        let mut composite = create_render_proxy_2d(state, &proxy.source);
+        composite.alpha = proxy.alpha;
+        composite.blend_mode = proxy.blend_mode.clone();
+        composite.transform_2d = proxy.transform_2d.clone();
+        if let Err(error) = draw_gl_group_composite(state, &pass, &mut composite, &target.borrow()) {
+            eprintln!("Flight desktop blend group: {error}");
+        }
+    } else {
+        (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
+    }
     dispatch_cached_render_event(state, proxy);
+}
+
+fn backdrop_blend(mode: Option<&str>) -> bool {
+    matches!(mode, Some("Darken" | "Difference" | "HardLight" | "Lighten" | "Overlay"))
+}
+
+fn backdrop_region(transform: &Matrix, width: u32, height: u32, viewport_width: f64, viewport_height: f64) -> Option<[u32; 4]> {
+    let local = create_rectangle(0.0, 0.0, f64::from(width), f64::from(height));
+    let mut raster = local.clone();
+    matrix_transform_rectangle(&mut raster, transform, &local);
+    let x = raster.x.floor().max(0.0) as u32;
+    let y = raster.y.floor().max(0.0) as u32;
+    let right = (raster.x + raster.width).ceil().min(viewport_width) as u32;
+    let bottom = (raster.y + raster.height).ceil().min(viewport_height) as u32;
+    (right > x && bottom > y).then(|| [x, y, right - x, bottom - y])
+}
+
+fn draw_gl_group_composite(
+    state: &mut GlRenderState, pass: &GlRenderPass, composite: &mut RenderProxy2D<GlRenderState>, target: &GlTextureRenderTarget,
+) -> Result<(), String> {
+    if !backdrop_blend(composite.blend_mode.as_deref()) {
+        return draw_gl_texture_render_target_result(state, pass, composite, target, &identity());
+    }
+    let mut viewport = [0; 4];
+    unsafe { state.gl.get_parameter_i32_slice(glow::VIEWPORT, &mut viewport); }
+    let Some([x, y, width, height]) = backdrop_region(&composite.transform_2d, target.axes.width, target.axes.height,
+        f64::from(viewport[2]), f64::from(viewport[3])) else { return Ok(()) };
+    let box_format = RenderTargetDescriptor {
+        width: f64::from(width), height: f64::from(height), format: None, color_attachments: None,
+        color_formats: None, sample_count: None, depth: None, color_space: None,
+    };
+    let key = "openflStageBackdrop";
+    let effect = create_blend_effect();
+    {
+        let mut effect = effect.write().unwrap();
+        effect.mode = composite.blend_mode.take().unwrap();
+        effect.backdrop_key = Some(key.into());
+    }
+    let viewport_x = viewport[0] + x as i32;
+    let viewport_y = viewport[1] + viewport[3] - (y + height) as i32;
+    let stage = pass.0.borrow().target.framebuffer;
+    let state_id = get_entity_id(state);
+    GL_BACKDROP_POOLS.with_borrow_mut(|pools| {
+        let pool = pools.entry(state_id).or_insert_with(create_gl_texture_render_target_pool);
+        let mut targets = Vec::with_capacity(3);
+        let prepared = with_gl_render_state(state, |state| -> Result<(), String> {
+            for _ in 0..3 {
+                let scratch = acquire_gl_texture_render_target(state, pool, &box_format, None)?
+                    .ok_or_else(|| "Flight could not allocate a backdrop texture".to_owned())?;
+                targets.push(scratch);
+            }
+            let [source, backdrop, output] = targets.as_slice() else { unreachable!() };
+            state.gl_runtime.borrow_mut().current_scissor_rect = None;
+            let offscreen = begin_gl_render_pass(state, source, Some(&clear()), None)?;
+            composite.transform_2d.tx -= f64::from(x);
+            composite.transform_2d.ty -= f64::from(y);
+            let draw = draw_gl_texture_render_target_result(state, &offscreen, composite, target, &identity());
+            let ended = end_gl_render_pass(state, &offscreen);
+            draw.and(ended)?;
+            unsafe {
+                state.gl.bind_framebuffer(glow::READ_FRAMEBUFFER, stage);
+                state.gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, Some(backdrop.framebuffer));
+                state.gl.disable(glow::SCISSOR_TEST);
+                state.gl.blit_framebuffer(viewport_x, viewport_y, viewport_x + width as i32, viewport_y + height as i32,
+                    0, 0, width as i32, height as i32, glow::COLOR_BUFFER_BIT, glow::NEAREST);
+            }
+            register_gl_blend_effect_backdrop(state, key, backdrop.texture);
+            let result = apply_blend_effect_to_gl(state, source, output, &effect.read().unwrap());
+            unregister_gl_blend_effect_backdrop(state, key);
+            result
+        });
+        state.gl_runtime.borrow_mut().current_pass = Some(pass.clone());
+        let drawn = prepared.and_then(|_| {
+            composite.transform_2d = create_matrix(1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y));
+            composite.blend_mode = Some("openflBackdrop".into());
+            composite.alpha = 1.0;
+            draw_gl_texture_render_target_result(state, pass, composite, &targets[2], &identity())
+        });
+        for target in targets { release_gl_texture_render_target(pool, target); }
+        drawn
+    })
 }
 
 fn render_deferred_gl_cache(state: &mut GlRenderState, deferred: GlDeferredBake) -> Result<(), String> {
@@ -910,10 +1079,17 @@ fn prepare_gl(
 ) -> Result<(), String> {
     let pending = std::mem::take(&mut filters.pending);
     filters.gl_deferred.clear();
-    let release = |state: &mut GlRenderState, cache: &RenderCache| release_gl_render_cache(state, cache);
-    expire(state, &mut filters.entries, &pending, release);
     if filters.gl_pool.is_none() {
         register_render_cache_node_renderer(state, &GL_RENDER_EVENT_CACHE_RENDERER);
+        register_gl_blend_mode(state, "openflAlpha".into(), GlBlendRealization {
+            src: GlBlendFactor::Zero, dst: GlBlendFactor::SrcAlpha, equation: None,
+        });
+        register_gl_blend_mode(state, "openflErase".into(), GlBlendRealization {
+            src: GlBlendFactor::Zero, dst: GlBlendFactor::OneMinusSrcAlpha, equation: None,
+        });
+        register_gl_blend_mode(state, "openflBackdrop".into(), GlBlendRealization {
+            src: GlBlendFactor::One, dst: GlBlendFactor::Zero, equation: None,
+        });
         register_gl_bevel_effect(state);
         register_gl_convolution_effect(state);
         register_gl_drop_shadow_effect(state);
@@ -922,6 +1098,9 @@ fn prepare_gl(
         register_gl_outer_glow_effect(state);
     }
     let pool = filters.gl_pool.get_or_insert_with(create_gl_texture_render_target_pool);
+    reclaim_gl_groups(filters.entries.keys(), pool);
+    let release = |state: &mut GlRenderState, cache: &RenderCache| release_gl_render_cache(state, cache);
+    expire(state, &mut filters.entries, &pending, release);
     // SAFETY: the SDL FFI resolver requires the state to have its context current.
     let limit = f64::from(unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) });
     let mut dirty_ancestors = HashSet::new();
@@ -934,6 +1113,28 @@ fn prepare_gl(
             continue;
         };
         let cache = register_cache(&mut filters.entries, &request, &size);
+        if let Some(group) = &request.group {
+            release_gl_render_cache(state, &cache.read().unwrap());
+            if group.operation.as_deref() == Some("discard") {
+                GL_GROUP_TARGETS.with_borrow_mut(|targets| targets.insert(id, GroupDraw {target: None, operation: None}));
+                use_render_cache(state, &request.node, cache);
+                continue;
+            }
+            let descriptor = RenderTargetDescriptor {
+                width: size.width, height: size.height, format: None, color_attachments: None,
+                color_formats: None, sample_count: None, depth: Some(RenderTargetDepth::DepthStencil), color_space: None,
+            };
+            let target = acquire_gl_texture_render_target(state, pool, &descriptor, None)?
+                .ok_or_else(|| "Flight could not allocate a blend group".to_owned())?;
+            set_render_proxy_adapter(state, &request.node, None);
+            if let Err(error) = gl_bake(state, proxies, &request, &size, &target) {
+                release_gl_texture_render_target(pool, target);
+                return Err(error);
+            }
+            GL_GROUP_TARGETS.with_borrow_mut(|targets| targets.insert(id, GroupDraw {target: Some(target), operation: group.operation.clone()}));
+            use_render_cache(state, &request.node, cache);
+            continue;
+        }
         let target = ensure_gl_render_cache_target(state, &cache.read().unwrap(), size.width, size.height);
         let rendered = filters.entries.get(&id).unwrap().rendered.clone();
         if let Some(options) = request.render_signature.take() {
@@ -959,6 +1160,22 @@ fn prepare_gl(
     }
     destroy_gl_texture_render_target_pool(pool);
     Ok(())
+}
+
+fn reclaim_gl_groups<'a>(ids: impl Iterator<Item = &'a u64>, pool: &mut GlTextureRenderTargetPool) {
+    GL_GROUP_TARGETS.with_borrow_mut(|targets| {
+        for id in ids {
+            if let Some(target) = targets.remove(id).and_then(|entry| entry.target) { release_gl_texture_render_target(pool, target); }
+        }
+    });
+}
+
+fn reclaim_wgpu_groups<'a>(ids: impl Iterator<Item = &'a u64>, pool: &mut WgpuRenderTargetPool) {
+    WGPU_GROUP_TARGETS.with_borrow_mut(|targets| {
+        for id in ids {
+            if let Some(target) = targets.remove(id).and_then(|entry| entry.target) { release_wgpu_texture_render_target(pool, target); }
+        }
+    });
 }
 
 fn wgpu_scratch(
@@ -990,9 +1207,8 @@ fn wgpu_bake(
 
 fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mut RenderProxies2D<WgpuRenderState>) {
     let pending = std::mem::take(&mut filters.pending);
-    expire(state, &mut filters.entries, &pending, release_wgpu_render_cache);
     if filters.wgpu_pool.is_none() {
-        enable_wgpu_render_cache(state);
+        register_render_cache_node_renderer(state, &WGPU_GROUP_CACHE_RENDERER);
         register_wgpu_bevel_effect(state);
         register_wgpu_convolution_effect(state);
         register_wgpu_drop_shadow_effect(state);
@@ -1001,6 +1217,8 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
         register_wgpu_outer_glow_effect(state);
     }
     let pool = filters.wgpu_pool.get_or_insert_with(create_wgpu_render_target_pool);
+    reclaim_wgpu_groups(filters.entries.keys(), pool);
+    expire(state, &mut filters.entries, &pending, release_wgpu_render_cache);
     let device = get_wgpu_render_state_native_device(state);
     let limit = f64::from(device.device.limits().max_texture_dimension_2d);
     let [source_slot, scratch_slot, temp_slot] = &mut filters.wgpu_scratch;
@@ -1012,6 +1230,23 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
             continue;
         };
         let cache = register_cache(&mut filters.entries, &request, &size);
+        if let Some(group) = &request.group {
+            release_wgpu_render_cache(state, &cache.read().unwrap());
+            let id = node_id(&request.node);
+            if group.operation.as_deref() == Some("discard") {
+                WGPU_GROUP_TARGETS.with_borrow_mut(|targets| targets.insert(id, GroupDraw {target: None, operation: None}));
+                use_render_cache(state, &request.node, cache);
+                continue;
+            }
+            let target = acquire_wgpu_texture_render_target(state, pool, &WgpuTextureRenderTargetDescriptor {
+                width: size.width, height: size.height, format: None, sample_count: None, color_space: None,
+            });
+            set_render_proxy_adapter(state, &request.node, None);
+            wgpu_bake(state, proxies, &request, &size, target.clone());
+            WGPU_GROUP_TARGETS.with_borrow_mut(|targets| targets.insert(id, GroupDraw {target: Some(target), operation: group.operation.clone()}));
+            use_render_cache(state, &request.node, cache);
+            continue;
+        }
         let target = ensure_wgpu_render_cache_target(state, &cache.read().unwrap(), size.width, size.height);
         set_render_proxy_adapter(state, &request.node, None);
         if request.passes.is_empty() {
@@ -1069,6 +1304,117 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     destroy_wgpu_render_target_pool(pool);
 }
 
+static WGPU_GROUP_CACHE_RENDERER: NodeRenderer<WgpuRenderState> = NodeRenderer {
+    format: None,
+    create_data: WGPU_RENDER_CACHE_RENDERER.create_data,
+    destroy_data: None,
+    is_dirty: None,
+    submit: submit_wgpu_group_cache,
+};
+
+fn submit_wgpu_group_cache(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) {
+    let group = WGPU_GROUP_TARGETS.with_borrow(|targets| targets.get(&node_id(&proxy.source))
+        .map(|entry| (entry.target.clone(), entry.operation.clone())));
+    if let Some((target, operation)) = group {
+        let Some(target) = target else { return };
+        flush_wgpu_quad_batch_writer(state);
+        let mode = operation.as_ref().or(proxy.blend_mode.as_ref());
+        draw_wgpu_group_composite(state, &proxy.transform_2d, 1.0, &target, mode);
+    } else if backdrop_blend(proxy.blend_mode.as_deref()) {
+        let Some(cache) = get_render_proxy_cache(state, &proxy.source) else { return };
+        let Some(target) = get_wgpu_render_cache_target(state, &cache.read().unwrap()) else { return };
+        flush_wgpu_quad_batch_writer(state);
+        draw_wgpu_group_composite(state, &proxy.transform_2d, proxy.alpha, &target, proxy.blend_mode.as_ref());
+    } else {
+        flush_wgpu_quad_batch_writer(state);
+        let previous = get_wgpu_render_state_runtime(state).current_blend_mode.clone();
+        apply_wgpu_blend_mode(state, proxy.blend_mode.as_ref());
+        (WGPU_RENDER_CACHE_RENDERER.submit)(state, proxy);
+        apply_wgpu_blend_mode(state, previous.as_ref());
+    }
+}
+
+fn draw_wgpu_group_composite(
+    state: &mut WgpuRenderState, transform: &Matrix, alpha: f32, target: &Ref<WgpuTextureRenderTarget>, mode: Option<&String>,
+) {
+    let previous = get_wgpu_render_state_runtime(state).current_blend_mode.clone();
+    if !backdrop_blend(mode.map(String::as_str)) {
+        apply_wgpu_blend_mode(state, mode);
+        draw_wgpu_texture_render_target_result(state, alpha, None, transform, &mut target.write().unwrap(), &identity());
+        apply_wgpu_blend_mode(state, previous.as_ref());
+        return;
+    }
+    let Some(attachment) = get_wgpu_render_pass_copy_source(state) else {
+        apply_wgpu_blend_mode(state, None);
+        draw_wgpu_texture_render_target_result(state, alpha, None, transform, &mut target.write().unwrap(), &identity());
+        apply_wgpu_blend_mode(state, previous.as_ref());
+        return;
+    };
+    let viewport = get_wgpu_render_pass_viewport(state);
+    let region = {
+        let target = target.read().unwrap();
+        backdrop_region(transform, target.width, target.height, f64::from(viewport.width), f64::from(viewport.height))
+    };
+    let Some([x, y, width, height]) = region else { return };
+    let descriptor = WgpuTextureRenderTargetDescriptor {
+        width: f64::from(width), height: f64::from(height), format: Some(attachment.format()), sample_count: None, color_space: None,
+    };
+    let key = "openflStageBackdrop";
+    let effect = create_blend_effect();
+    {
+        let mut effect = effect.write().unwrap();
+        effect.mode = mode.unwrap().clone();
+        effect.backdrop_key = Some(key.into());
+    }
+    let state_id = get_entity_id(state);
+    WGPU_BACKDROP_POOLS.with_borrow_mut(|pools| {
+        let pool = pools.entry(state_id).or_insert_with(create_wgpu_render_target_pool);
+        let copied = acquire_wgpu_texture_render_target(state, pool, &descriptor);
+        let backdrop = acquire_wgpu_texture_render_target(state, pool, &descriptor);
+        let source = acquire_wgpu_texture_render_target(state, pool, &descriptor);
+        let output = acquire_wgpu_texture_render_target(state, pool, &descriptor);
+        if let Some(mut active) = get_wgpu_active_render_pass_handle(state) {
+            suspend_wgpu_render_pass(&mut active);
+            let view = copied.read().unwrap();
+            if let Some(encoder) = get_wgpu_render_state_runtime_mut(active.state).command_encoder.as_mut() {
+                encoder.copy_texture_to_texture(
+                    wgpu::TexelCopyTextureInfo { texture: &attachment, mip_level: 0, origin: wgpu::Origin3d {x, y, z: 0}, aspect: wgpu::TextureAspect::All },
+                    wgpu::TexelCopyTextureInfo { texture: &view.texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                    wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+                );
+            }
+            resume_wgpu_render_pass(&mut active);
+        }
+        // Flight's bitmap cache textures store their first display row at the bottom.
+        // Convert the attachment copy to the same orientation before blending.
+        let pass = begin_wgpu_render_pass(state, &WgpuRenderTarget::Texture(backdrop.clone()), Some(&clear()));
+        apply_wgpu_blend_mode(pass.state, None);
+        draw_wgpu_texture_render_target_result(pass.state, 1.0, None, &identity(), &mut copied.write().unwrap(), &identity());
+        end_wgpu_render_pass(pass);
+        let mut region_transform = transform.clone();
+        region_transform.tx -= f64::from(x);
+        region_transform.ty -= f64::from(y);
+        let flip = create_matrix(1.0, 0.0, 0.0, -1.0, 0.0, f64::from(height));
+        let mut raster = identity();
+        multiply_matrix(&mut raster, &flip, &region_transform);
+        let pass = begin_wgpu_render_pass(state, &WgpuRenderTarget::Texture(source.clone()), Some(&clear()));
+        apply_wgpu_blend_mode(pass.state, None);
+        draw_wgpu_texture_render_target_result(pass.state, alpha, None, &raster, &mut target.write().unwrap(), &identity());
+        end_wgpu_render_pass(pass);
+        register_wgpu_blend_effect_backdrop(state, key, backdrop.clone());
+        apply_blend_effect_to_wgpu(state, &source.read().unwrap(), &output.read().unwrap(), &effect.read().unwrap());
+        unregister_wgpu_blend_effect_backdrop(state, key);
+        if let Some(mut active) = get_wgpu_active_render_pass_handle(state) {
+            resume_wgpu_render_pass(&mut active);
+        }
+        apply_wgpu_blend_mode(state, Some(&"openflBackdrop".to_owned()));
+        let placement = create_matrix(1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y));
+        draw_wgpu_texture_render_target_result(state, 1.0, None, &placement, &mut output.write().unwrap(), &identity());
+        apply_wgpu_blend_mode(state, previous.as_ref());
+        for target in [copied, backdrop, source, output] { release_wgpu_texture_render_target(pool, target); }
+    });
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_filters_prepare_gl(
     filters: *mut c_void, state: *mut GlRenderState, proxies: *mut c_void,
@@ -1101,6 +1447,10 @@ pub unsafe extern "C" fn openfl_desktop_filters_close_gl(filters: *mut c_void, s
     let mut filters = unsafe { Box::from_raw(filters.cast::<Filters>()) };
     let Some(state) = crate::ffi_resolve_sdl_gl_render_state(state) else { return };
     let state = unsafe { &mut *state };
+    if let Some(mut pool) = GL_BACKDROP_POOLS.with_borrow_mut(|pools| pools.remove(&get_entity_id(state))) {
+        destroy_gl_texture_render_target_pool(&mut pool);
+    }
+    if let Some(pool) = filters.gl_pool.as_mut() { reclaim_gl_groups(filters.entries.keys(), pool); }
     for (_, entry) in filters.entries.drain() {
         remove_cache(state, entry, |state, cache| release_gl_render_cache(state, cache));
     }
@@ -1117,6 +1467,10 @@ pub unsafe extern "C" fn openfl_desktop_filters_close_wgpu(filters: *mut c_void,
     if filters.is_null() { return }
     let mut filters = unsafe { Box::from_raw(filters.cast::<Filters>()) };
     let Some(state) = (unsafe { state.as_mut() }) else { return };
+    if let Some(mut pool) = WGPU_BACKDROP_POOLS.with_borrow_mut(|pools| pools.remove(&get_entity_id(state))) {
+        destroy_wgpu_render_target_pool(&mut pool);
+    }
+    if let Some(pool) = filters.wgpu_pool.as_mut() { reclaim_wgpu_groups(filters.entries.keys(), pool); }
     for (_, entry) in filters.entries.drain() {
         remove_cache(state, entry, release_wgpu_render_cache);
     }

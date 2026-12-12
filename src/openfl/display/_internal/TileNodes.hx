@@ -33,7 +33,7 @@ class TileNodes
 		if (parent == null) return local;
 		if (local == null) return parent;
 		final combined = parent.__clone();
-		combined.__combine(local);
+		combined.concat(local);
 		return combined;
 	}
 

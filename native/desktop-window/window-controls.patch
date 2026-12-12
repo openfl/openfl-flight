@@ -1,0 +1,54 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -94,4 +94,12 @@
++impl SdlHost {
++    /// Lends the SDL window for immediate platform operations on its creator thread.
++    pub fn platform_window(&self) -> Option<&Window> {
++        require_creator_thread(self).ok()?;
++        self.native.window.as_ref()
++    }
++}
++
+ /// Options applied before the host creates its one native window.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct SdlHostOptions {
+     pub title: String,
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -72,4 +72,34 @@
++impl WinitHost {
++    /// Copies an RGBA icon into the platform window.
++    pub fn set_window_icon(&self, pixels: &[u8], width: u32, height: u32) -> bool {
++        if require_creator_thread(self).is_err() { return false; }
++        let Some(window) = self.application.state.window() else { return false };
++        let Ok(icon) = winit::window::Icon::from_rgba(pixels.to_vec(), width, height)
++            else { return false };
++        window.set_window_icon(Some(icon));
++        true
++    }
++
++    /// Moves the pointer in the window's logical coordinate space.
++    pub fn warp_cursor(&self, x: i32, y: i32) -> bool {
++        require_creator_thread(self).is_ok() && self.application.state.window().is_some_and(|window| {
++            window.set_cursor_position(winit::dpi::LogicalPosition::new(x, y)).is_ok()
++        })
++    }
++
++    /// Positions the IME candidate window in logical window coordinates.
++    pub fn set_text_input_bounds(&self, x: i32, y: i32, width: i32, height: i32) -> bool {
++        require_creator_thread(self).is_ok() && self.application.state.window().is_some_and(|window| {
++            window.set_ime_cursor_area(
++                winit::dpi::LogicalPosition::new(x, y),
++                winit::dpi::LogicalSize::new(width.max(0), height.max(0)),
++            );
++            true
++        })
++    }
++}
++
+ /// Options applied when the host creates its one native window.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct WinitHostOptions {
+     pub title: String,

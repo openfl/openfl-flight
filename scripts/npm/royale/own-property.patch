@@ -4,7 +4,7 @@
      @Override
      public void emit(IFunctionCallNode node)
      {
-+        if (Boolean.getBoolean("openfl.dictionary.runtime") && !node.isNewExpression()
++        if (Boolean.getBoolean("openfl.as3.ownProperty") && !node.isNewExpression()
 +                && node.getNameNode() instanceof IMemberAccessExpressionNode && node.getArgumentNodes().length == 1)
 +        {
 +            IMemberAccessExpressionNode access = (IMemberAccessExpressionNode)node.getNameNode();

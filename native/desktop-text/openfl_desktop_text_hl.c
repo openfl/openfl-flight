@@ -69,3 +69,18 @@ bool HL_NAME(openfl_desktop_text_write_clipboard)(vbyte *host, vbyte *bytes, int
     return openfl_desktop_text_write_clipboard((FlightSdlServiceHost *)host, bytes, length);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_text_write_clipboard, _BYTES _BYTES _I32);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_clipboard_watch)(vbyte *host) {
+    return (vbyte *)openfl_desktop_clipboard_watch((FlightSdlServiceHost *)host);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_clipboard_watch, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_clipboard_watch_take)(const vbyte *watch) {
+    return openfl_desktop_clipboard_watch_take((const DesktopClipboardWatch *)watch);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_clipboard_watch_take, _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_clipboard_watch_free)(vbyte *watch) {
+    openfl_desktop_clipboard_watch_free((DesktopClipboardWatch *)watch);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_clipboard_watch_free, _BYTES);

@@ -38,8 +38,7 @@ import openfl.utils.ByteArray;
 import openfl.utils.ByteArray.ByteArrayData;
 #if (js && html5)
 import js.Browser;
-import js.html.Blob;
-import js.html.URL;
+import flighthost.WebFileDownload;
 #if !flight_esm
 import flight.HostWeb as FlightHostWeb;
 #end
@@ -165,15 +164,7 @@ class FileReference extends EventDispatcher
 			__transfer = null;
 			final bytes:ByteArray = cast loader.data;
 			final name = defaultFileName ?? __downloadName(request.url);
-			final url = URL.createObjectURL(new Blob([new js.lib.Uint8Array((bytes : haxe.io.Bytes).getData(), 0, bytes.length)],
-				{type: "application/octet-stream"}));
-			final link = Browser.document.createAnchorElement();
-			link.href = url;
-			link.download = name;
-			Browser.document.body.appendChild(link);
-			link.click();
-			link.remove();
-			Browser.window.setTimeout(() -> URL.revokeObjectURL(url), 0);
+			WebFileDownload.save(bytes, bytes.length, name, "application/octet-stream");
 			dispatchEvent(new Event(Event.COMPLETE));
 		});
 		#else

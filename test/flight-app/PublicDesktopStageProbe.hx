@@ -181,6 +181,14 @@ class PublicDesktopStageProbe
 		backdrop.graphics.endFill();
 		root.addChild(backdrop);
 		final blendParent = new Sprite();
+		StageBlendFixture.add(root, 0, 0, MULTIPLY, 1, 0.12);
+		StageBlendFixture.add(root, 50, 0, ADD, 1, 0.12);
+		StageBlendFixture.add(root, 100, 0, MULTIPLY, 0.5, 0.12);
+		StageBlendFixture.add(root, 150, 0, ADD, 0.5, 0.12);
+		StageBlendFixture.add(root, 0, 116, OVERLAY, 1, 0.12);
+		StageBlendFixture.add(root, 50, 116, HARDLIGHT, 1, 0.12);
+		StageBlendFixture.add(root, 100, 116, DIFFERENCE, 1, 0.12);
+		StageBlendFixture.add(root, 150, 116, LAYER, 1, 0.12, ERASE);
 		blendParent.blendMode = MULTIPLY;
 		final blendBranch = new Sprite();
 		blendParent.addChild(blendBranch);

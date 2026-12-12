@@ -24,6 +24,10 @@ int32_t openfl_desktop_text_restrict(const FlightNode *node, const uint8_t *inpu
 double openfl_desktop_text_scroll(const FlightNode *node, bool vertical);
 int32_t openfl_desktop_text_read_clipboard(FlightSdlServiceHost *host, uint8_t *bytes, int32_t capacity);
 bool openfl_desktop_text_write_clipboard(FlightSdlServiceHost *host, const uint8_t *bytes, int32_t length);
+typedef struct DesktopClipboardWatch DesktopClipboardWatch;
+DesktopClipboardWatch *openfl_desktop_clipboard_watch(FlightSdlServiceHost *host);
+bool openfl_desktop_clipboard_watch_take(const DesktopClipboardWatch *watch);
+void openfl_desktop_clipboard_watch_free(DesktopClipboardWatch *watch);
 
 #ifdef __cplusplus
 }

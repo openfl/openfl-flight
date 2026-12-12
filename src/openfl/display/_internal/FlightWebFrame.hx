@@ -6,12 +6,14 @@ import flight.esm.Render;
 import flight.esm.RenderGl;
 import flight.esm.Scene2DCanvas;
 import flight.esm.Scene2DGl;
+import flight.esm.render_gl.Contract as GlContract;
 import flight.esm.types.geometry.Types.Matrix;
 import flight.esm.types.render_gl.Types.GlContext;
 import flight.esm.types.render_gl.Types.GlContextOptions;
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlRenderStateOptions;
 import flight.esm.types.render_gl.Types.GlScreenRenderTarget;
+import flight.esm.types.render_gl.Types.GlTextureRenderTarget;
 import js.html.CanvasElement;
 import js.html.Element;
 import js.html.webgl.WebGL2RenderingContext;
@@ -31,6 +33,7 @@ class FlightWebFrame
 	@:allow(openfl.display.Stage3D)
 	private var state:GlRenderState;
 	private var target:GlScreenRenderTarget;
+	private var readableTarget:GlTextureRenderTarget;
 	private var bitmapCaches:FlightWebBitmapCaches;
 	private var alternate:FlightWebAlternateFrame;
 
@@ -100,8 +103,17 @@ class FlightWebFrame
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
 		if (displayRoot != null) bitmapCaches.update(displayRoot, transform);
+		final readable = bitmapCaches.hasBackdrop && context.getContextAttributes().antialias;
+		if (readable)
+		{
+			// WebGL cannot resolve a rectangle of the multisampled canvas to a smaller texture.
+			if (readableTarget == null)
+				readableTarget = GlContract.createGlTextureRenderTarget(state, {width: target.width, height: target.height, depth: "depth-stencil"});
+			else
+				GlContract.resizeGlTextureRenderTarget(state, readableTarget, target.width, target.height);
+		}
 		Render.prepareScene2DRender(state, root);
-		var pass = RenderGl.beginGlRenderPass(state, target, {
+		var pass = RenderGl.beginGlRenderPass(state, readable ? readableTarget : target, {
 			color: [((backgroundColor >> 16) & 0xFF) / 255, ((backgroundColor >> 8) & 0xFF) / 255, (backgroundColor & 0xFF) / 255, 1.0],
 			stencil: 0
 		});
@@ -116,6 +128,7 @@ class FlightWebFrame
 			throw error;
 		}
 		RenderGl.endGlRenderPass(pass);
+		if (readable) GlContract.presentGlRenderTarget(state, readableTarget, target);
 	}
 
 	private static function syncTiles(source:DisplayObject):Void
@@ -140,6 +153,8 @@ class FlightWebFrame
 	{
 		if (state == null) return;
 		bitmapCaches.close();
+		if (readableTarget != null) GlContract.destroyGlTextureRenderTarget(readableTarget);
+		readableTarget = null;
 		RenderGl.destroyGlRenderState(state);
 		bitmapCaches = null;
 		state = null;

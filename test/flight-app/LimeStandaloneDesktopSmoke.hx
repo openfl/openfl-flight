@@ -1,5 +1,6 @@
 import lime.app.Application;
 import lime.graphics.RenderContextType;
+import lime.math.Rectangle;
 
 class LimeStandaloneDesktopSmoke
 {
@@ -49,6 +50,28 @@ class LimeStandaloneDesktopSmoke
 				if (bufferName == 0) throw "The window could not allocate a native GL buffer.";
 			}
 			#end
+			if (!winit && renders == 0)
+			{
+				final gl = context.gl;
+				gl.clearColor(0, 0, 0, 1);
+				gl.clear(gl.COLOR_BUFFER_BIT);
+				gl.enable(gl.SCISSOR_TEST);
+				gl.scissor(0, 0, first.width, first.height - 1);
+				gl.clearColor(1, 0, 0, 1);
+				gl.clear(gl.COLOR_BUFFER_BIT);
+				gl.disable(gl.SCISSOR_TEST);
+				#if !lime_window_reference
+				gl.bindBuffer(0x88EB, bufferName);
+				#end
+				final image = first.readPixels(new Rectangle(0, 0, 2, 2));
+				if (image == null || image.width != 2 || image.height != 2
+					|| image.getPixel32(1, 0, RGBA32) != 0x000000FF || image.getPixel32(1, 1, RGBA32) != 0xFF0000FF)
+					throw 'Desktop framebuffer readback returned ${image?.getPixel32(1, 0, RGBA32)} and ${image?.getPixel32(1, 1, RGBA32)}. GL error ${gl.getError()}.';
+				#if !lime_window_reference
+				if (gl.getInteger(0x88ED) != bufferName) throw "The framebuffer read changed the pixel buffer binding.";
+				gl.bindBuffer(0x88EB, null);
+				#end
+			}
 			renders++;
 		});
 		second.onRender.add(context -> {
@@ -68,6 +91,12 @@ class LimeStandaloneDesktopSmoke
 			if (renders < 2 || extraRenders < 2 || !resized || !moved || !timerFired) return;
 			if (first.width != 170 || first.height != 114 || first.x != 45 || first.y != 63)
 				throw "Lime reports stale standalone geometry.";
+			first.maximized = true;
+			if (!first.maximized || first.minimized || second.maximized) throw "A maximize request changed the wrong standalone window.";
+			first.minimized = true;
+			if (first.maximized || !first.minimized || second.minimized) throw "A minimize request changed the wrong standalone window.";
+			first.minimized = false;
+			if (first.maximized || first.minimized) throw "A standalone restore request left the window minimized or maximized.";
 			second.close();
 			if (app.window != first || app.windows.length != 1)
 				throw "Closing the secondary window disturbed the primary window.";

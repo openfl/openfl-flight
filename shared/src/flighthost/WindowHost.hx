@@ -19,6 +19,27 @@ typedef WindowSizeLimit =
 	final height:Float;
 }
 
+enum WindowPlacement
+{
+	Normal;
+	Minimized;
+	Maximized;
+}
+
+enum abstract WindowNotification(Int) from Int
+{
+	var Activate = 1;
+	var Deactivate = 2;
+	var Show = 3;
+	var Hide = 4;
+	var Expose = 5;
+	var Minimize = 6;
+	var Maximize = 7;
+	var Restore = 8;
+	var FocusIn = 9;
+	var FocusOut = 10;
+}
+
 typedef WindowHostAttributes =
 {
 	@:optional var parameters:Dynamic;
@@ -35,8 +56,16 @@ typedef WindowKey =
 	@:optional final preventDefault:Void->Void;
 }
 
+typedef WindowTextEdit =
+{
+	final text:String;
+	final start:Int;
+	final length:Int;
+}
+
 enum WindowMouseAction
 {
+	Boundary(entered:Bool);
 	Button(down:Bool, button:Int, x:Float, y:Float);
 	Move(x:Float, y:Float);
 	MoveRelative(x:Float, y:Float);
@@ -77,6 +106,13 @@ typedef WindowTouch =
 	final pressure:Float;
 }
 
+typedef WindowFrameCapture =
+{
+	final enable:Void->Void;
+	final size:Void->{width:Int, height:Int};
+	final read:(Int, Int, Int, Int, haxe.io.Bytes)->Bool;
+}
+
 typedef WindowOperations =
 {
 	final measure:Void->WindowMetrics;
@@ -95,6 +131,18 @@ typedef WindowOperations =
 	@:optional final setResizable:Bool->Bool;
 	@:optional final getFullscreen:Void->Bool;
 	@:optional final setFullscreen:Bool->Bool;
+	@:optional final getPlacement:Void->WindowPlacement;
+	@:optional final setPlacement:WindowPlacement->WindowPlacement;
+	@:optional final setCursor:WindowCursor->Bool;
+	@:optional final setIcon:(haxe.io.Bytes, Int, Int)->Void;
+	@:optional final capture:WindowFrameCapture;
+	@:optional final getMouseLock:Void->Bool;
+	@:optional final setMouseLock:Bool->Void;
+	@:optional final displays:DisplayInfo.DisplayOperations;
+	@:optional final alert:(String, String)->Void;
+	@:optional final getOpacity:Void->Float;
+	@:optional final setOpacity:Float->Void;
+	@:optional final warpMouse:(Int, Int)->Void;
 	final resize:(Int, Int)->Void;
 	final close:Void->Void;
 	final exec:Void->Int;
@@ -111,22 +159,27 @@ class WindowHost
 	private static var opened:HostSignal<{window:WindowHost, meta:Map<String, String>}>;
 	public final parameters:Dynamic;
 	public final element:Dynamic;
+	public var stage(default, null):Dynamic;
 	public var minimumSize(default, null):WindowSizeLimit;
 	public var maximumSize(default, null):WindowSizeLimit;
 	public var borderless(default, null):Bool;
 	public var resizable(default, null):Bool;
+	public var cursor(default, null):WindowCursor = Auto;
 	public final operations:WindowOperations;
 	public final events:WindowEvents;
 	public final resized = new HostSignal<WindowMetrics>();
 	public final moved = new HostSignal<WindowPosition>();
 	public final fullscreenChanged = new HostSignal<Bool>();
+	public final notifications = new HostSignal<WindowNotification>();
 	public final update = new HostSignal<Int>();
 	public final render = new HostSignal<RenderContext>();
 	public final renderContextChanged = new HostSignal<RenderContext>();
 	public final keyboard = new HostSignal<WindowKey>();
+	public final fileDropped = new HostSignal<String>();
 	public final mouse = new HostSignal<WindowMouse>();
 	public final touch = new HostSignal<WindowTouch>();
 	public final textInput = new HostSignal<String>();
+	public final textEdit = new HostSignal<WindowTextEdit>();
 
 	public static function observeOpened(listener:(WindowHost, Map<String, String>)->Void):Void->Void
 	{
@@ -169,15 +222,23 @@ class WindowHost
 		return resizable;
 	}
 
-	public function new(events:WindowEvents, operations:WindowOperations, ?attributes:WindowHostAttributes)
+	public function setCursor(value:WindowCursor):WindowCursor
+	{
+		if (value != cursor && !events.closed && operations.setCursor != null && operations.setCursor(value)) cursor = value;
+		return cursor;
+	}
+
+	public function new(events:WindowEvents, operations:WindowOperations, ?attributes:WindowHostAttributes, ?stage:Dynamic)
 	{
 		this.events = events;
 		this.operations = operations;
 		parameters = attributes?.parameters;
 		element = attributes?.element;
+		this.stage = stage;
 		borderless = attributes?.borderless == true;
 		resizable = attributes?.resizable == true;
 		events.subscribeClose(() -> {
+			this.stage = null;
 			resized.clear();
 			moved.clear();
 			fullscreenChanged.clear();

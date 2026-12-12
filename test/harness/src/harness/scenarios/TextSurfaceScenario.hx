@@ -2,12 +2,16 @@ package harness.scenarios;
 
 #if (js && flight_esm)
 import flight.esm.Text as FlightText;
-#elseif harness_compare
+#elseif (harness_compare && !openfl_flight_desktop_text)
 import flight.Text as FlightText;
 #end
 import openfl.display.Sprite;
 import openfl.display.Stage;
 import openfl.events.Event;
+#if openfl_flight_desktop_text
+import openfl.events.MouseEvent;
+import openfl.text.TextFieldType;
+#end
 import openfl.events.TextEvent;
 import openfl.text.StyleSheet;
 import openfl.text.TextField;
@@ -150,17 +154,32 @@ class TextSurfaceScenario
 		field.addEventListener(Event.CHANGE, function(_):Void changes++);
 		parent.addEventListener(Event.CHANGE, function(_):Void bubbledChanges++);
 		field.addEventListener(TextEvent.LINK, function(event:TextEvent):Void link = event.text);
+		#if openfl_flight_desktop_text
+		field.type = TextFieldType.INPUT;
+		field.setSelection(1, 1);
+		if (field.__dispatchTextInput("b")) field.__insertDesktopText("b");
+		if (field.__dispatchTextInput("X")) field.__insertDesktopText("X");
+		final cancelledRollback = field.text == "ab";
+		field.type = TextFieldType.DYNAMIC;
+		final format = new TextFormat();
+		format.url = "event:open";
+		field.setTextFormat(format, 0, 1);
+		final bounds = field.getCharBoundaries(0);
+		field.dispatchEvent(new MouseEvent(MouseEvent.MOUSE_UP, true, false, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
+		#else
 		FlightText.setRichTextString(field.__flightText, "ab");
 		field.__flight_onTextFieldChange({previousText: "a", text: "ab"});
 		FlightText.setRichTextString(field.__flightText, "abX");
 		field.__flight_onTextFieldChange({previousText: "ab", text: "abX"});
 		field.__flight_onTextFieldLink({url: "event:open", x: 0, y: 0});
+		final cancelledRollback = FlightText.getRichTextString(field.__flightText) == "ab";
+		#end
 		return {
 			text: field.text,
 			textInputs: textInputs,
 			changes: changes,
 			bubbledChanges: bubbledChanges,
-			cancelledRollback: FlightText.getRichTextString(field.__flightText) == "ab",
+			cancelledRollback: cancelledRollback,
 			link: link
 		};
 		#end

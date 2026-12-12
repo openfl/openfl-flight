@@ -1,8 +1,16 @@
 package openfl.net;
 
 #if !flash
+import openfl.errors.ArgumentError;
+import openfl.errors.IllegalOperationError;
+import openfl.events.AsyncErrorEvent;
+import openfl.events.Event;
 import openfl.events.EventDispatcher;
+import openfl.events.IOErrorEvent;
 import openfl.events.NetStatusEvent;
+import openfl.events.SecurityErrorEvent;
+import openfl.net._internal.AMFMessage;
+import openfl.utils.ByteArray;
 
 /**
 	The NetConnection class creates a two-way connection between a client and
@@ -48,10 +56,24 @@ import openfl.events.NetStatusEvent;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
+@:access(openfl.net.Responder)
 class NetConnection extends EventDispatcher
 {
 	@SuppressWarnings("checkstyle:FieldDocComment")
 	@:noCompletion @:dox(hide) public static inline var CONNECT_SUCCESS:String = "NetConnection.Connect.Success";
+
+	/** Encoding used by newly created remoting connections. **/
+	public static var defaultObjectEncoding:ObjectEncoding = ObjectEncoding.AMF3;
+
+	/** Encoding used for outgoing HTTP remoting calls. **/
+	public var objectEncoding:ObjectEncoding;
+
+	/** URL of the current remoting endpoint. **/
+	public var uri(default, null):String;
+
+	private var open = false;
+	private var requestID = 0;
+	private var requests:Map<URLLoader, Bool> = [];
 
 	#if false
 	/**
@@ -309,6 +331,7 @@ class NetConnection extends EventDispatcher
 	public function new()
 	{
 		super();
+		objectEncoding = defaultObjectEncoding;
 	}
 
 	#if false
@@ -510,12 +533,89 @@ class NetConnection extends EventDispatcher
 	**/
 	public function connect(command:String, p1 = null, p2 = null, p3 = null, p4 = null, p5 = null):Void
 	{
-		if (command != null)
-		{
-			throw "Error: Can only connect in \"HTTP streaming\" mode";
-		}
+		if (command != null && !~/^https?:\/\/[^\s\/?#]+(?:[\/?#]|$)/i.match(command))
+			throw new ArgumentError("NetConnection requires an HTTP or HTTPS URL");
 
+		cancelRequests();
+		open = true;
+		uri = command;
+		requestID = 0;
 		this.dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, {code: NetConnection.CONNECT_SUCCESS}));
+	}
+
+	/** Calls a method on the connected HTTP remoting endpoint. **/
+	public function call(command:String, responder:Responder, args:haxe.Rest<Dynamic>):Void
+	{
+		if (uri == null) throw new IllegalOperationError("Connect to an HTTP endpoint before calling a remote method");
+		if (command == null || command == "") throw new ArgumentError("An AMF method name is required");
+		if (objectEncoding != ObjectEncoding.AMF0 && objectEncoding != ObjectEncoding.AMF3)
+			throw new ArgumentError("AMF remoting requires AMF0 or AMF3 encoding");
+
+		final responseURI = "/" + (++requestID);
+		final request = new URLRequest(uri);
+		request.method = URLRequestMethod.POST;
+		request.contentType = "application/x-amf";
+		request.data = AMFMessage.request(command, responseURI, args.toArray(), objectEncoding);
+		final loader = new URLLoader();
+		loader.dataFormat = URLLoaderDataFormat.BINARY;
+		requests.set(loader, true);
+		loader.addEventListener(Event.COMPLETE, _ -> {
+			if (!requests.remove(loader)) return;
+			final reply = try {
+				AMFMessage.reply(cast loader.data, responseURI);
+			} catch (error:Dynamic) {
+				dispatchCallFailure(Std.string(error));
+				return;
+			};
+			if (reply == null)
+			{
+				dispatchCallFailure("AMF reply did not identify the request");
+				return;
+			}
+			if (responder == null) return;
+			final callback = reply.success ? responder.__result : responder.__status;
+			if (callback == null) return;
+			try Reflect.callMethod(responder, callback, [reply.value])
+			catch (error:Dynamic) dispatchEvent(new AsyncErrorEvent(AsyncErrorEvent.ASYNC_ERROR, false, false, Std.string(error), error));
+		});
+		loader.addEventListener(IOErrorEvent.IO_ERROR, event -> {
+			if (requests.remove(loader)) dispatchCallFailure(event.text);
+		});
+		loader.addEventListener(SecurityErrorEvent.SECURITY_ERROR, event -> {
+			if (requests.remove(loader)) dispatchEvent(event.clone());
+		});
+		try loader.load(request)
+		catch (error:Dynamic)
+		{
+			requests.remove(loader);
+			throw error;
+		}
+	}
+
+	/** Closes remoting and stops outstanding calls. **/
+	public function close():Void
+	{
+		if (!open) return;
+		open = false;
+		uri = null;
+		cancelRequests();
+		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, {code: "NetConnection.Connect.Closed", level: "status"}));
+	}
+
+	private function cancelRequests():Void
+	{
+		final pending = requests;
+		requests = [];
+		for (loader in pending.keys()) loader.close();
+	}
+
+	private function dispatchCallFailure(message:String):Void
+	{
+		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, {
+			code: "NetConnection.Call.Failed",
+			level: "error",
+			description: message
+		}));
 	}
 }
 #else

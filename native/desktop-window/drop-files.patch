@@ -1,0 +1,103 @@
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -295,6 +295,7 @@
+     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
+     text_edit_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str, i32, i32) + Send + Sync>>>>,
++    file_drop_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str) + Send + Sync>>>>,
+     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
+     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
+     // The one app window attached to the host's own native window, and who owns that window.
+@@ -941,6 +942,7 @@
+         lifecycle_listeners: Mutex::new(Vec::new()),
+         cursor_crossing_listeners: Mutex::new(Vec::new()),
+         text_edit_listeners: Mutex::new(Vec::new()),
++        file_drop_listeners: Mutex::new(Vec::new()),
+         move_listeners: Mutex::new(Vec::new()),
+         resize_listeners: Mutex::new(Vec::new()),
+         attachment: Mutex::new(None),
+@@ -1406,6 +1408,17 @@
+     }
+ }
+
++impl SdlHost {
++    /// Observes file paths delivered to this native window.
++    pub fn on_file_drop(&self, callback: Arc<dyn Fn(&str) + Send + Sync>) -> AppUnsubscribe {
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.state.file_drop_listeners.lock().unwrap();
++        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        return release;
++    }
++}
++
+ fn active_listener<T: ?Sized + Send + Sync + 'static>(
+     callback: Arc<T>,
+ ) -> (Arc<Listener<T>>, AppUnsubscribe) {
+@@ -2562,6 +2575,14 @@
+                 let data = build_sdl_keyboard_data(keycode, scancode, keymod, repeat, timestamp);
+                 for sink in self.state.input_sinks(InputAttachmentKind::Keyboard) {
+                     (sink.key_up)(&data);
++                }
++            }
++            Event::DropFile { window_id, filename, .. } if self.is_our_window(window_id) => {
++                let listeners = self.state.file_drop_listeners.lock().unwrap().clone();
++                for listener in listeners {
++                    if listener.active.load(Ordering::Acquire) {
++                        (listener.callback)(&filename);
++                    }
+                 }
+             }
+             Event::TextInput {
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -209,6 +209,7 @@
+     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
+     text_edit_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str, i32, i32) + Send + Sync>>>>,
++    file_drop_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str) + Send + Sync>>>>,
+     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
+     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
+ }
+@@ -943,6 +944,7 @@
+             lifecycle_listeners: Mutex::new(Vec::new()),
+             cursor_crossing_listeners: Mutex::new(Vec::new()),
+             text_edit_listeners: Mutex::new(Vec::new()),
++            file_drop_listeners: Mutex::new(Vec::new()),
+             move_listeners: Mutex::new(Vec::new()),
+             resize_listeners: Mutex::new(Vec::new()),
+         };
+@@ -1055,6 +1057,17 @@
+     }
+ }
+
++impl WinitHost {
++    /// Observes file paths delivered to this native window.
++    pub fn on_file_drop(&self, callback: Arc<dyn Fn(&str) + Send + Sync>) -> AppUnsubscribe {
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.application.state.file_drop_listeners.lock().unwrap();
++        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        return release;
++    }
++}
++
+ fn active_listener<T: ?Sized + Send + Sync + 'static>(
+     callback: Arc<T>,
+ ) -> (Arc<Listener<T>>, AppUnsubscribe) {
+@@ -2004,6 +2017,15 @@
+                 self.dispatch_pointer_button(button, is_winit_press(state));
+             }
+             WindowEvent::MouseWheel { delta, .. } => self.dispatch_wheel(delta),
++            WindowEvent::DroppedFile(path) => {
++                let filename = path.to_string_lossy();
++                let listeners = self.state.file_drop_listeners.lock().unwrap().clone();
++                for listener in listeners {
++                    if listener.active.load(Ordering::Acquire) {
++                        (listener.callback)(&filename);
++                    }
++                }
++            }
+             WindowEvent::Ime(ime) => {
+                 if let winit::event::Ime::Preedit(text, cursor) = &ime {
+                     let (start, length) = text_edit_character_range(text, *cursor);
