@@ -656,6 +656,42 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().transformFeedbackVaryings(this.objectName(PROGRAM, program), varyings, bufferMode);
 	}
 
+	public inline function getString(name:Int):String
+	{
+		return commands().getString(name);
+	}
+
+	public inline function getStringi(name:Int, index:Int):String
+	{
+		return commands().getStringi(name, index);
+	}
+
+	public inline function getFragDataLocation(program:GLProgram, name:String):Int
+	{
+		return commands().getFragDataLocation(this.objectName(PROGRAM, program), name);
+	}
+
+	public inline function getInternalformati(target:Int, internalformat:Int, pname:Int):Int
+	{
+		return commands().getInternalformati(target, internalformat, pname);
+	}
+
+	public inline function getInternalformativ(target:Int, internalformat:Int, pname:Int, bufSize:Int, params:DataPointer):Void
+	{
+		commands().getInternalformativ(target, internalformat, pname, bufSize, params?.bytes, params?.offset ?? 0);
+	}
+
+	public function getInternalformatParameter(target:Int, internalformat:Int, pname:Int):Dynamic
+	{
+		if (pname != GL.SAMPLES) return getInternalformati(target, internalformat, pname);
+		final backend = commands();
+		final count = backend.getInternalformati(target, internalformat, 0x9380); // NUM_SAMPLE_COUNTS
+		final samples = new Int32Array(count);
+		final pointer:DataPointer = samples;
+		backend.getInternalformativ(target, internalformat, pname, count, pointer.bytes, pointer.offset);
+		return samples;
+	}
+
 	public inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
 	{
 		return commands().getTransformFeedbackVarying(this.objectName(PROGRAM, program), index);

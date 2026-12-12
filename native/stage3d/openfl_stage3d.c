@@ -186,6 +186,7 @@ static void (GL_CALL *glPauseTransformFeedback)(void);
 static void (GL_CALL *glResumeTransformFeedback)(void);
 static void (GL_CALL *glTransformFeedbackVaryings)(unsigned int, int, const char *const *, unsigned int);
 static void (GL_CALL *glGetTransformFeedbackVarying)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glGetInternalformativ)(unsigned int, unsigned int, unsigned int, int, int *);
 static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
 static void (GL_CALL *glReleaseShaderCompiler)(void);
@@ -222,6 +223,7 @@ bool openfl_stage3d_load(void)
     glResumeTransformFeedback = (void *)find_gl(sdl, "glResumeTransformFeedback");
     LOAD_GL(glTransformFeedbackVaryings)
     LOAD_GL(glGetTransformFeedbackVarying)
+    glGetInternalformativ = (void *)find_gl(sdl, "glGetInternalformativ");
     LOAD_GL(glGetSynciv)
     LOAD_GL(glGetAttachedShaders)
     LOAD_GL(glGetQueryiv)
@@ -419,9 +421,13 @@ void openfl_stage3d_getMaxViewportDimensions(unsigned char *out)
 
 static int copy_gl_string(const unsigned char *value, unsigned char *out, int capacity)
 {
-    if (!value || capacity <= 0)
-        return 0;
+    if (!value)
+        return out ? 0 : -1;
     size_t length = strlen((const char *)value);
+    if (!out)
+        return (int)length;
+    if (capacity <= 0)
+        return 0;
     if (length > (size_t)capacity)
         length = (size_t)capacity;
     memcpy(out, value, length);
@@ -431,6 +437,11 @@ static int copy_gl_string(const unsigned char *value, unsigned char *out, int ca
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity)
 {
     return copy_gl_string(glGetString(parameter), out, capacity);
+}
+
+int openfl_stage3d_getStringi(int parameter, int index, unsigned char *out, int capacity)
+{
+    return copy_gl_string(glGetStringi((unsigned int)parameter, (unsigned int)index), out, capacity);
 }
 
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity)
@@ -612,6 +623,25 @@ int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned 
     return length;
 }
 
+bool openfl_stage3d_getInternalformativ(int target, int internalformat, int pname, int count, unsigned char *out)
+{
+    if (!glGetInternalformativ || count < 0 || (size_t)count > SIZE_MAX / sizeof(int) || (count && !out))
+        return false;
+    int local[8];
+    const size_t size = (size_t)count * sizeof(int);
+    int *values = count <= 8 ? local : malloc(size);
+    if (!values)
+        return false;
+    if (count)
+        memcpy(values, out, size);
+    glGetInternalformativ((unsigned int)target, (unsigned int)internalformat, (unsigned int)pname, count, values);
+    if (count)
+        memcpy(out, values, size);
+    if (values != local)
+        free(values);
+    return true;
+}
+
 int openfl_stage3d_getSyncParameteri(void *sync, int pname, int value)
 {
     glGetSynciv(sync, (unsigned int)pname, 1, NULL, &value);
@@ -695,6 +725,8 @@ DEFINE_PRIM(_BOOL, pauseTransformFeedback, _NO_ARG);
 DEFINE_PRIM(_BOOL, resumeTransformFeedback, _NO_ARG);
 DEFINE_PRIM(_BOOL, transformFeedbackVaryings, _I32 _I32 _BYTES _I32 _I32);
 DEFINE_PRIM(_I32, getTransformFeedbackVarying, _I32 _I32 _BYTES _BYTES _I32);
+DEFINE_PRIM(_BOOL, getInternalformativ, _I32 _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_I32, getStringi, _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getSyncParameteri, _ABSTRACT(openfl_gl_sync) _I32 _I32);
 DEFINE_PRIM(_VOID, getShaderiv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getProgramiv, _I32 _I32 _BYTES);

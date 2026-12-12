@@ -38,6 +38,7 @@ class LimeNativeGLSmoke
 		#end
 		check(gl != null, "An SDL window must provide its OpenGL context.");
 		checkContextViews(gl);
+		checkContextQueries(gl);
 		checkBuffers(gl);
 		checkPrograms(gl);
 		checkFramebuffer(gl);
@@ -102,6 +103,43 @@ class LimeNativeGLSmoke
 		final expectedType:lime.graphics.RenderContextType = StringTools.startsWith(version, "OpenGL ES") ? OPENGLES : OPENGL;
 		check(es3.version > 0 && es3.type == expectedType, "The ES 3 view must report the underlying context version and type.");
 		Sys.println("PASS native GL ES and WebGL 2 context views");
+	}
+
+	private static function checkContextQueries(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		check(GL.getString(GL.VERSION) == gl.getParameter(GL.VERSION) && es3.getString(GL.VENDOR).length > 0,
+			"String queries must report the same active driver as the generic view.");
+		check(StringTools.startsWith(GL.getStringi(GL.EXTENSIONS, 0), "GL_"), "Indexed extension names must preserve their GL prefix.");
+
+		final values = Bytes.ofHex("aabbccdd00000000aabbccdd");
+		final data:DataPointer = values;
+		final numSampleCounts = 0x9380;
+		es3.getInternalformativ(GL.RENDERBUFFER, GL.RGBA8, numSampleCounts, 1, data + 4);
+		final count = values.getInt32(4);
+		check(count >= 0 && values.sub(0, 4).toHex() == "aabbccdd" && values.sub(8, 4).toHex() == "aabbccdd",
+			"The format query must write only the selected integer.");
+		#if harness_capture
+		check(GL.getInternalformati(GL.RENDERBUFFER, GL.RGBA8, numSampleCounts) == 0
+			&& webgl2.getInternalformatParameter(GL.RENDERBUFFER, GL.RGBA8, GL.SAMPLES) == null,
+			"The guarded Lime target leaves scalar and generic native format queries unimplemented.");
+		#else
+		check(GL.getInternalformati(GL.RENDERBUFFER, GL.RGBA8, numSampleCounts) == count, "The scalar format query must return the same sample count.");
+		final samples:Int32Array = webgl2.getInternalformatParameter(GL.RENDERBUFFER, GL.RGBA8, GL.SAMPLES);
+		check(samples.length == count, "The generic format query must return one entry per supported sample count.");
+		for (index in 0...samples.length)
+			check(samples[index] > 0, "Sample counts must be positive.");
+		var rejected = false;
+		try GL.getInternalformativ(GL.RENDERBUFFER, GL.RGBA8, GL.SAMPLES, 3, data + 4)
+		catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "The query must reject insufficient destination bytes.");
+		final extensions = gl.getInteger(0x821D); // NUM_EXTENSIONS
+		check(GL.getStringi(GL.EXTENSIONS, extensions) == null && GL.getError() == GL.INVALID_VALUE,
+			"An out-of-range extension index must preserve the driver's error.");
+		#end
+		check(gl.getError() == GL.NO_ERROR, "Valid capability queries must succeed.");
+		Sys.println("PASS native GL strings and renderbuffer format queries");
 	}
 
 	private static function checkExtensions(gl:OpenGLRenderContext):KHR_debug
@@ -181,6 +219,7 @@ class LimeNativeGLSmoke
 		final shaders = GL.getAttachedShaders(program);
 		check(gl.getProgrami(program, GL.LINK_STATUS) == 1 && shaders.length == 2 && shaders.contains(vertex) && shaders.contains(fragment),
 			"Shader queries must preserve both attached identities.");
+		check(webgl2.getFragDataLocation(program, "color") == 0, "The driver must expose the linked fragment output location.");
 		webgl2.validateProgram(program);
 		final results = Bytes.ofHex("aabbccdd0000000000000000aabbccdd");
 		final dst:DataPointer = results;

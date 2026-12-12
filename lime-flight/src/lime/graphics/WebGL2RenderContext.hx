@@ -1711,6 +1711,16 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.transformFeedbackVaryings(program, varyings, bufferMode);
 	}
 
+	public inline function getFragDataLocation(program:GLProgram, name:String):Int
+	{
+		return this.getFragDataLocation(program, name);
+	}
+
+	public inline function getInternalformatParameter(target:Int, internalformat:Int, pname:Int):Dynamic
+	{
+		return this.getInternalformatParameter(target, internalformat, pname);
+	}
+
 	public inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
 	{
 		return this.getTransformFeedbackVarying(program, index);

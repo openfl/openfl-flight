@@ -404,6 +404,46 @@ class NativeGLCommands
 			throw new haxe.Exception("Could not pass transform feedback varying names to the driver.");
 	}
 
+	public inline function getString(name:Int):String
+	{
+		return contextString(name, null);
+	}
+
+	public inline function getStringi(name:Int, index:Int):String
+	{
+		return contextString(name, index);
+	}
+
+	private function contextString(name:Int, index:Null<Int>):String
+	{
+		final length = index == null ? NativeGLAbi.getString(name, null, 0) : NativeGLAbi.getStringi(name, index, null, 0);
+		if (length <= 0) return length == 0 ? "" : null;
+		final bytes = Bytes.alloc(length);
+		final written = index == null ? NativeGLAbi.getString(name, pointer(bytes), length) : NativeGLAbi.getStringi(name, index, pointer(bytes), length);
+		return bytes.getString(0, written);
+	}
+
+	public inline function getFragDataLocation(program:Int, name:String):Int
+	{
+		return NativeGLAbi.getFragDataLocation(program, pointer(Bytes.ofString(name + "\x00")));
+	}
+
+	public function getInternalformati(target:Int, internalformat:Int, pname:Int):Int
+	{
+		final value = Bytes.alloc(4);
+		getInternalformativ(target, internalformat, pname, 1, value, 0);
+		return value.getInt32(0);
+	}
+
+	public function getInternalformativ(target:Int, internalformat:Int, pname:Int, count:Int, data:Bytes, offset:Int):Void
+	{
+		final length = data?.length ?? 0;
+		if (count < 0 || offset < 0 || offset > length || count > ((length - offset) >> 2))
+			throw haxe.io.Error.OutsideBounds;
+		if (!NativeGLAbi.getInternalformativ(target, internalformat, pname, count, count == 0 ? null : pointer(data, offset)))
+			throw new haxe.Exception("OpenGL internal format queries are unavailable.");
+	}
+
 	public function getTransformFeedbackVarying(program:Int, index:Int):NativeGLActiveInfo
 	{
 		final capacity = getProgramParameter(program, 0x8C76); // TRANSFORM_FEEDBACK_VARYING_MAX_LENGTH
@@ -1436,8 +1476,7 @@ class NativeGLCommands
 		return switch (parameter)
 		{
 			case 0x1F00, 0x1F01, 0x1F02, 0x8B8C: // VENDOR, RENDERER, VERSION, SHADING_LANGUAGE_VERSION
-				final out = Bytes.alloc(1024);
-				out.getString(0, NativeGLAbi.getString(parameter, pointer(out), out.length));
+				getString(parameter) ?? "";
 			case 0x0D3A: // MAX_VIEWPORT_DIMS
 				final out = Bytes.alloc(8);
 				NativeGLAbi.getMaxViewportDimensions(pointer(out));
@@ -2150,6 +2189,15 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "waitSync") #else @:native("openfl_stage3d_waitSync") #end
 	static function waitSync(sync:NativeGLSyncAddress, flags:Int, timeoutHigh:Int, timeoutLow:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getStringi") #else @:native("openfl_stage3d_getStringi") #end
+	static function getStringi(name:Int, index:Int, out:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getFragDataLocation") #else @:native("openfl_stage3d_getFragDataLocation") #end
+	static function getFragDataLocation(program:Int, name:NativeGLBytes):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getInternalformativ") #else @:native("openfl_stage3d_getInternalformativ") #end
+	static function getInternalformativ(target:Int, internalformat:Int, pname:Int, count:Int, out:NativeGLBytes):Bool;
 
 	#if hl @:hlNative("openfl_stage3d", "getSyncParameteri") #else @:native("openfl_stage3d_getSyncParameteri") #end
 	static function getSyncParameteri(sync:NativeGLSyncAddress, pname:Int, value:Int):Int;

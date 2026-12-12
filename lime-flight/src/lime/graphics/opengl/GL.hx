@@ -1780,6 +1780,39 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function getString(name:Int):String
+	{
+		return context.getString(name);
+	}
+
+	public static inline function getStringi(name:Int, index:Int):String
+	{
+		return context.getStringi(name, index);
+	}
+
+	public static inline function getFragDataLocation(program:GLProgram, name:String):Int
+	{
+		return context.getFragDataLocation(program, name);
+	}
+
+	public static inline function getInternalformati(target:Int, internalformat:Int, pname:Int):Int
+	{
+		return context.getInternalformati(target, internalformat, pname);
+	}
+
+	public static inline function getInternalformativ(target:Int, internalformat:Int, pname:Int, bufSize:Int, params:DataPointer):Void
+	{
+		context.getInternalformativ(target, internalformat, pname, bufSize, params);
+	}
+
+	public static inline function getInternalformatParameter(target:Int, internalformat:Int, pname:Int):Dynamic
+	{
+		return context.getInternalformatParameter(target, internalformat, pname);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function beginTransformFeedback(primitiveNode:Int):Void
 	{
 		context.beginTransformFeedback(primitiveNode);

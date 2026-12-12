@@ -1456,6 +1456,31 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		return transformFeedbacks;
 	}
 
+	public inline function getString(name:Int):String
+	{
+		return this.getString(name);
+	}
+
+	public inline function getStringi(name:Int, index:Int):String
+	{
+		return this.getStringi(name, index);
+	}
+
+	public inline function getFragDataLocation(program:GLProgram, name:String):Int
+	{
+		return this.getFragDataLocation(program, name);
+	}
+
+	public inline function getInternalformati(target:Int, internalformat:Int, pname:Int):Int
+	{
+		return this.getInternalformati(target, internalformat, pname);
+	}
+
+	public inline function getInternalformativ(target:Int, internalformat:Int, pname:Int, bufSize, params:DataPointer):Void
+	{
+		this.getInternalformativ(target, internalformat, pname, bufSize, params);
+	}
+
 	public inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
 	{
 		return this.getTransformFeedbackVarying(program, index);
