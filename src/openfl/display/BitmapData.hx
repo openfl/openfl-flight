@@ -108,6 +108,8 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __bitmap:FlightBitmapHandle;
 	#if openfl_flight_desktop_bitmap_version
 	private var __nativeBitmapGeneration:Int = 0;
+	private var __fullFillVersion:Null<Int>;
+	private var __fullFillColor:Int;
 	#end
 	@:noCompletion private var __bitmapUsers:Array<Bitmap>;
 	@:noCompletion private var __drawableType:Any;
@@ -922,7 +924,21 @@ class BitmapData implements IBitmapDrawable
 		var clipped = __clipRectangle(rect);
 		if (clipped == null) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
-		BitmapStorage.fill(__bitmap, clipped, __argbToFlight(color, BitmapStorage.isPremultiplied(__bitmap)));
+		final rgba = __argbToFlight(color, BitmapStorage.isPremultiplied(__bitmap));
+		#if openfl_flight_desktop_bitmap_version
+		final coversBitmap = clipped.width == width && clipped.height == height;
+		// A repeated clear leaves the same pixels in the renderer's existing texture.
+		if (coversBitmap && __fullFillVersion != null && __fullFillColor == rgba
+			&& FlightBitmap.getVersion(__bitmap) == __fullFillVersion) return;
+		#end
+		BitmapStorage.fill(__bitmap, clipped, rgba);
+		#if openfl_flight_desktop_bitmap_version
+		if (coversBitmap)
+		{
+			__fullFillColor = rgba;
+			__fullFillVersion = FlightBitmap.getVersion(__bitmap);
+		}
+		#end
 	}
 
 	public function floodFill(x:Int, y:Int, color:Int):Void
@@ -1766,6 +1782,7 @@ class BitmapData implements IBitmapDrawable
 		__textureVersion = null;
 		#if openfl_flight_desktop_bitmap_version
 		__nativeBitmapGeneration++;
+		__fullFillVersion = null;
 		#end
 		if (bitmap != null)
 			for (sprite in __bitmapUsers.copy()) sprite.__syncBitmapData();

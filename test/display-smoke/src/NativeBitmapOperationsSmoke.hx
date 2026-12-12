@@ -71,9 +71,30 @@ class NativeBitmapOperationsSmoke
 		checkTranslatedBitmapDraw();
 		checkScaledBitmapDraw();
 		checkBitmapCopyRegions();
+		#if openfl_flight_desktop_bitmap_version
+		checkRepeatedFullFill();
+		#end
 		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
 	}
+
+	#if openfl_flight_desktop_bitmap_version
+	private static function checkRepeatedFullFill():Void
+	{
+		final bitmap = new BitmapData(8, 4, true, 0);
+		final color = 0xFF214365;
+		bitmap.fillRect(bitmap.rect, color);
+		final version = @:privateAccess Operations.getVersion(bitmap.__bitmap);
+		bitmap.fillRect(bitmap.rect, color);
+		if ((@:privateAccess Operations.getVersion(bitmap.__bitmap)) != version)
+			throw "Repeating a full bitmap fill invalidated its texture.";
+		bitmap.setPixel32(2, 1, 0xFF102030);
+		bitmap.fillRect(bitmap.rect, color);
+		if (bitmap.getPixel32(2, 1) != color)
+			throw "A full bitmap fill skipped a changed pixel.";
+		bitmap.dispose();
+	}
+	#end
 
 	private static function checkBitmapDrawBlend():Void
 	{
