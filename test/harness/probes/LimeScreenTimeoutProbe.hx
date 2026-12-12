@@ -24,7 +24,16 @@ class LimeScreenTimeoutProbe
 		if (System.allowScreenTimeout) throw "Closing the primary window reset the screen timeout setting.";
 		System.allowScreenTimeout = true;
 		if (!System.allowScreenTimeout) throw "The remaining window lost access to the screen saver setting.";
+		#if lime_flight
+		System.allowScreenTimeout = false;
 		second.close();
+		if (!System.allowScreenTimeout) throw "Closing the application left video initialized for the screen timeout setting.";
+		#else
+		// The reference can exit the process when its final window closes.
+		Sys.println("PASS Lime screen timeout setting and application lifecycle");
+		second.close();
+		return;
+		#end
 		#else
 		System.allowScreenTimeout = false;
 		if (!System.allowScreenTimeout) throw "The disabled video backend changed the screen timeout setting.";

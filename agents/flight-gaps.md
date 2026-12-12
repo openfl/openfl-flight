@@ -133,6 +133,12 @@ One observer serves the application across multiple windows and is released
 with the final window. Flight's Winit host supplies no orientation notification,
 and mobile device orientation producers are outside the desktop host.
 
+The native display bridge implements `System.allowScreenTimeout` through SDL's
+screen saver API. It retains the SDL video subsystem through the Flight host
+so the screen saver setting survives window creation and closure while the
+application is active. The retained video reference starts on first use and
+is released during application exit.
+
 The shared window binding exposes the existing Flight host to the Lime
 application and window facades. Both facades share the render context,
 dimensions, focus, resize, close and frame updates. The CLI binds the Lime
