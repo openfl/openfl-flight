@@ -1,8 +1,8 @@
 package openfl.display3D._internal;
 
 #if ((!lime_flight && lime) || (js && html5) || (openfl_flight_native_host && (hl || cpp)))
+import openfl.display.BitmapData;
 import openfl.display._internal.BitmapStorage;
-import openfl.display._internal.BitmapStorage.BitmapHandle;
 #if (js && flight_esm)
 import flight.esm.Bitmap as FlightBitmap;
 import js.lib.Uint8Array as FlightBitmapArray;
@@ -180,14 +180,17 @@ class Stage3DGL
 		return #if openfl_flight_native_host UInt8Array.fromBytes(byteBuffer(data), start, length) #else new UInt8Array(byteBuffer(data), start, length) #end;
 	}
 
-	public static function bitmapPixels(bitmap:BitmapHandle, width:Int, height:Int, bgra:Bool):UInt8Array
+	public static function bitmapPixels(source:BitmapData, width:Int, height:Int, bgra:Bool):UInt8Array
 	{
+		final bitmap = @:privateAccess source.__flightBitmap;
 		final length = width * height * 4;
 		final pixels = new UInt8Array(length);
 		#if (openfl_flight_native_host && (hl || cpp))
-		for (y in 0...height)
+		final copyWidth = width < source.width ? width : source.width;
+		final copyHeight = height < source.height ? height : source.height;
+		for (y in 0...copyHeight)
 		{
-			for (x in 0...width)
+			for (x in 0...copyWidth)
 			{
 				final rgba = BitmapStorage.read(bitmap, x, y);
 				final offset = (y * width + x) * 4;

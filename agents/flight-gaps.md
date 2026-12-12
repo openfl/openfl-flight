@@ -1645,6 +1645,10 @@ adapter does not add a new method for it.
 - **BitmapData stage geometry**: `BitmapBufferGeometry` carries the reference
   quad and scale-nine layout, including the single-axis variants. BitmapData
   creates and caches these buffers through the public Context3D buffer API.
+  When `openfl_power_of_two` is enabled, BitmapData uploads the same
+  premultiplied pixels with transparent padding to the next power of two
+  for each axis. The logical texture dimensions and the texture identity
+  remain stable. The texture probe reads the padded region from the GPU.
   The browser Stage3D composition smoke draws the uploaded grid and checks
   cache reuse. The optional Lime CFFI lane converts the Flight bitmap into
   an owned Cairo ARGB32 surface. Native Cairo readback checks channel order,

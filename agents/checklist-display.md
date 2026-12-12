@@ -554,9 +554,10 @@ Legend:
   texture. A lookup with the same bitmap revision keeps the GPU contents.
   A `BitmapData` created from a texture retains that texture when queried and
   releases its reference on disposal. [BitmapData texture probe](../test/harness/probes/BitmapStage3DTextureProbe.hx)
-- [ ] **Owner builder.** Reference texture upload may first flush a Cairo surface and create a
-  premultiplied or power-of-two clone. Flight owns format conversion at its texture resolver
-  instead; exact dimensions/format behavior for those build flags has not been captured.
+- [x] With `openfl_power_of_two`, BitmapData uploads premultiplied pixels
+  into transparent power-of-two storage while preserving the texture's
+  logical dimensions. The texture probe clears the padded texels on the GPU
+  and checks that a new BitmapData revision restores the padding.
 - [x] The public native `fromBytes`, `fromBase64` and `fromFile` factories
   round-trip opaque and translucent PNG pixels encoded by `BitmapData`.
   Loading a missing file returns null. The [factory probe](../test/harness/probes/BitmapDataFactoryProbe.hx)
@@ -669,7 +670,6 @@ observable internal boundaries worth preserving:
   overlapping `copyPixels`, alpha-mask intersection and color-bounds alpha
   normalization. The copy pixels probe adds displaced source and destination
   regions and masks.
-- [ ] **Owner builder.** Capture texture dimensions and format under power-of-two build flags.
 - [ ] **Owner builder.** Capture seeded `noise` and `perlinNoise` pixel hashes, precise curve/stroke
   bounds, and mutation-after-`Graphics.copyFrom` command ownership.
 - [x] The public Stage probes cover roll order, synthesized clicks, focus

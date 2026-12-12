@@ -67,9 +67,26 @@ class BitmapStage3DTextureProbe
 		if (wrapper.getTexture(context) != texture) throw "A bitmap created from a texture must retain that texture.";
 		wrapper.dispose();
 		expectPixel(context, texture, 0, 0xFFFF00FF, "texture remains valid after wrapper disposal");
+
+		#if openfl_power_of_two
+		final padded = new BitmapData(3, 5, true, 0);
+		padded.setPixel32(0, 0, 0x80804020);
+		padded.setPixel32(2, 4, 0xFF11AA33);
+		final packed = padded.getTexture(context);
+		if (@:privateAccess packed.__width != 3 || @:privateAccess packed.__height != 5)
+			throw "Padding must preserve the texture's logical dimensions.";
+		expectPixel(context, packed, 0, 0x40201080, "premultiplied texture pixel");
+		expectPixel(context, packed, 2, 0x11AA33FF, "last source pixel", 4);
+		expectPixel(context, packed, 3, 0, "transparent texture padding", 7);
+		expectPixel(context, packed, 3, 0xFFFF00FF, "padded storage endpoint after GPU clear", 7, true);
+		padded.setPixel32(2, 4, 0xFF3355CC);
+		if (padded.getTexture(context) != packed) throw "A new padded upload must keep the existing texture.";
+		expectPixel(context, packed, 2, 0x3355CCFF, "updated padded texture", 4);
+		expectPixel(context, packed, 3, 0, "updated padding remains transparent", 7);
+		#end
 	}
 
-	static function expectPixel(context:Context3D, texture:TextureBase, x:Int, expected:Int, label:String):Void
+	static function expectPixel(context:Context3D, texture:TextureBase, x:Int, expected:Int, label:String, y:Int = 0, clear:Bool = false):Void
 	{
 		final gl = @:privateAccess context.gl;
 		final previous = gl.getParameter(gl.FRAMEBUFFER_BINDING);
@@ -78,11 +95,16 @@ class BitmapStage3DTextureProbe
 		gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, name, 0);
 		if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) != gl.FRAMEBUFFER_COMPLETE) throw "Bitmap texture framebuffer is incomplete.";
+		if (clear)
+		{
+			gl.clearColor(1, 1, 0, 1);
+			gl.clear(gl.COLOR_BUFFER_BIT);
+		}
 		final pixels = new UInt8Array(4);
 		#if harness_capture
-		gl.readPixels(x, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 		#else
-		Stage3DGL.readPixels(gl, x, 0, 1, 1, pixels);
+		Stage3DGL.readPixels(gl, x, y, 1, 1, pixels);
 		#end
 		gl.bindFramebuffer(gl.FRAMEBUFFER, previous);
 		gl.deleteFramebuffer(framebuffer);

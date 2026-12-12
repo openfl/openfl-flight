@@ -1010,6 +1010,16 @@ class BitmapData implements IBitmapDrawable
 		final version:Null<Float> = #if openfl_flight_desktop_bitmap_version FlightBitmap.getVersion(__bitmap) #elseif js __bitmap.version #else null #end;
 		if (version == null || version != __textureVersion)
 		{
+			#if (openfl_power_of_two && ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host))
+			if (__texture.__glTexture != null)
+			{
+				// Keep the logical RectangleTexture size. The bitmap quad uses
+				// coordinates normalized to the zero-padded backing allocation.
+				__texture.__uploadGLBitmap(this, @:privateAccess BitmapBufferGeometry.powerOfTwo(width),
+					@:privateAccess BitmapBufferGeometry.powerOfTwo(height), 0);
+			}
+			else
+			#end
 			(cast __texture : RectangleTexture).uploadFromBitmapData(this);
 			__textureVersion = version;
 		}
