@@ -141,7 +141,7 @@ for (const target of targets) {
               comparison = compareMosaicPhases(referenceFrame, candidateFrame, paired,
                 path.join(demos, testcase.demo, 'assets/images/backdrop.png'));
             } else {
-              comparison = compareArtwork(referenceFrame, candidateFrame, paired);
+              comparison = compareArtwork(referenceFrame, candidateFrame, { ...paired, crop: paired.comparisonCrop ?? paired.crop });
             }
             if (testcase.regions && !comparison.regions) {
               const dimensions = [...testcase.size, ...testcase.size];
