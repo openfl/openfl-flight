@@ -331,12 +331,10 @@ preallocation, cleanup, shrinking with active objects, and reuse.
 
 ### Adapter and upstream disposition
 
-This inventory covers the 62 manifest entries at `3b17f3e6`, with four
-Builder-owned blend overlays excluded from triage: `inherited-appearance`,
-`flight-blend-web`, `wgpu-subtract` (now `native/desktop-tiles/subtract.patch`),
-and `blend-group-factors`. Flight `156f4dca` already recognizes the canonical
-`Subtract` spelling in WGPU. The two separate Invert entries are inventoried
-below and belong to Builder's blend work.
+The blend migration reduced the 62 OpenFL patch manifest entries at `3b17f3e6`
+to 58. The two WGPU blend entries cover pass handling and Subtract coverage.
+The adapter uses Flight's canonical `Subtract` spelling and implements
+layer masks and Flash Invert through fullscreen effects.
 
 Class A covers upstream host capabilities and Flight defects. Class B covers
 adapter behavior expressible through the pinned public Flight API. Class C
@@ -361,14 +359,14 @@ it would take to remove the whole patch.
 | `scripts/flight-shape-triangle-bounds-web.patch` | B | Includes authored vertices outside the indexed triangle list in bounds. Use `registerShapeBoundsCommand` and `expandPoint`. Flight's optional triangle handler already exists and bounds the surviving triangles. |
 | `scripts/flight-canvas-triangles-web.patch` | B | Draws Flash triangle texture windows, the adapter's atlas-quad command, and transformed bitmap strokes. Install adapter commands with `registerCanvasShapeCommands` using Flight's Canvas shape state and texture resolvers. |
 | `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
-| `scripts/flight-invert-blend-web.patch` | B | Applies Flash Invert to the captured backdrop under the layer. Use a registered GL effect runner with the adapter's backdrop texture and Flight's fullscreen pass. |
 | `scripts/flight-zlib-stream-web.patch` | C | Accepts trailing bytes after a verified RFC 1950 member. Flight already locates and verifies the trailer. Expose a single-member decode returning bytes and bytes consumed while keeping strict whole-buffer decode available. |
 | `native/desktop-gamepad/flight-service-event-pump.patch` | A | Lets SDL service gamepads observe controller events without taking window events from the host's event pump. |
 | `native/desktop-audio-samples/flight-sample-streams.patch` | A | Adds queued float PCM, per-device suspension, and direct and send processing to the shared SDL output mixer, with native-only ownership of mixer handles. |
 | `native/desktop-audio/flight-mp3-dev-profile.patch` | A | Optimizes the Symphonia MP3 decoder in debug builds to reduce startup decode time. |
 | `native/desktop-filters/gl-cache-color.patch` | A | Composites cached GL targets via the standard batch so effective alpha and color transforms apply in the correct draw order. |
 | `native/desktop-filters/cache-clip.patch` | A | Computes GL and WGPU cache clipping in source-node space, with stencil storage where GL contours require it. |
-| `native/desktop-filters/invert-blend.patch` | B | Adds Flash Invert to native GL and WGPU backdrop passes. Use adapter effects through the public GL and WGPU effect registries with the backdrop already captured by the adapter. |
+| `native/desktop-filters/wgpu-backdrop-pass.patch` | C | Fixes the loss of stencil and scissor when a Flight pass resumes after a nested effect. Supplies copy-source presentation storage where supported and a clipped replacement draw for the effect result. |
+| `native/desktop-tiles/wgpu-subtract-coverage.patch` | A | Fixes Flight's canonical `Subtract` realization to preserve destination coverage while subtracting the premultiplied color channels. |
 | `native/desktop-graphics/gl-vector-clip.patch` | A | Preserves the GL array-buffer binding across contour draws and requests the SDL stencil attachment used for vector clips. |
 | `native/desktop-text/flight-wrap.patch` | C | Retains the justified trailing space at a wrap. Expose the same opt-in line-end whitespace policy as the web layout. |
 | `native/desktop-text/letter-spacing.patch` | A | Prevents shaper tracking from being counted twice and removes only the true line's final tracking advance, including across formatted spans. |
@@ -472,12 +470,12 @@ patches land to determine whether those four need changes.
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `db412ead` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `db412ead` | `PublicDesktopStageProbe` |
 | [cache-clip.patch](../native/desktop-filters/cache-clip.patch) | `flight-scene2d-gl/src/{gl_cache.rs,gl_clip.rs}`, `flight-scene2d-wgpu/src/wgpu_clip.rs` | Clip bitmap caches in display-object coordinates and allocate stencil storage for SDL caches | `db412ead` | `PublicDesktopStageProbe` |
-| [blend-group-factors.patch](../native/desktop-filters/blend-group-factors.patch) | `flight-render-gl` and `flight-render-wgpu` | Apply layer mask factors and allow a WGPU backdrop copy to preserve the active clip | `156f4dca` | `PublicDesktopStageProbe` |
+| [wgpu-backdrop-pass.patch](../native/desktop-filters/wgpu-backdrop-pass.patch) | `flight-render-wgpu`, `flight-host-winit` | Preserve stencil and scissor across pass suspension, capture color storage and replace the clipped destination with the effect result | `156f4dca` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `db412ead` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `db412ead` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
 | [gl-vector-clip.patch](../native/desktop-graphics/gl-vector-clip.patch) | `flight-scene2d-gl/src/gl_clip_contours.rs`, `flight-host-sdl/src/sdl_host.rs` | Preserve the array-buffer binding during clip draws and request an SDL stencil buffer for OpenFL masks | `156f4dca` | `PublicDesktopStageProbe` on SDL GLX and EGL |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Mix generated stereo SampleData alongside decoded Sound clips | `db412ead` | `NativeSoundPlaybackProbe` and the SDL disk audio capture |
-| [wgpu-subtract.patch](../native/desktop-tiles/wgpu-subtract.patch) | `flight-render-wgpu/src/wgpu_shader.rs` | Use destination-minus-source Tilemap blending | `db412ead` | `NativeTileRenderingSmoke` |
+| [wgpu-subtract-coverage.patch](../native/desktop-tiles/wgpu-subtract-coverage.patch) | `flight-render-wgpu/src/wgpu_shader.rs` | Preserve backdrop alpha for canonical `Subtract` | `156f4dca` | `NativeTileRenderingSmoke`, `PublicDesktopStageProbe` |
 | [sdl-touch-pointer.patch](../native/desktop-input/sdl-touch-pointer.patch) | `flight-host-sdl/src/sdl_host.rs` | Identify SDL mouse events generated by touch and suppress SDL's mouse-generated finger duplicates | `156f4dca` | `PublicDesktopStageContactProbe`, SDL event-queue probe |
 | [lime-touch-metadata.patch](../native/desktop-input/lime-touch-metadata.patch) | `flight-input/src/types.rs`, `flight-host-{sdl,winit}/src/*_host.rs` | Carry native touch device and contact IDs alongside Flight's normalized pointer ID | `156f4dca` | `SharedLimeTouchSmoke`, SDL event-queue probe |
 | [multiple-native-windows.patch](../native/desktop-window/multiple-native-windows.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Share the native event pump per backend, route window events by native ID, and apply window chrome | `156f4dca` | `NativeSecondaryWindowsProbe` on SDL GLX/EGL and Winit |
@@ -1571,6 +1569,14 @@ a Neko pass or certify cpp.
 
 ## Confirmed Gaps
 
+- **Gap 1 — WGPU blend registry parity with GL.** The pinned WGPU renderer
+  selects blend states in a closed pipeline table. A per-state registry
+  comparable to GL's would let the adapter specify a clipped write for the
+  result of a backdrop effect. The GL registry currently applies one equation
+  and factor pair to every channel, so the OpenFL GL adapter uses Flight's
+  blend callback to preserve destination alpha for `Subtract`.
+  [WGPU backdrop patch](../native/desktop-filters/wgpu-backdrop-pass.patch)
+
 - **Scene2D renderer registration variance in flight-hx**: The compile migration
   against Flight `81d74a4f` found that the default Canvas and GL renderers have
   `Scene2DRenderer` signatures taking `Node2D`, while `registerRenderer` expects
@@ -2518,7 +2524,7 @@ the mapping work belongs in openfl-flight:
   | Subtract | Clamped backdrop minus source | Cairo |
   | Invert | Inverted backdrop under the source alpha | Chromium, SDL, Cairo |
 
-  Chromium, SDL and Winit use backdrop-aware GPU composition for Invert.
+  Chromium, SDL and Winit use the adapter's `openfl.Invert` fullscreen pass.
   With partial coverage the source alpha controls how much of the
   backdrop is inverted. Winit's Flixel BLITTING route exercises the
   software BitmapData operator. The guarded SDL HardLight crop varies
@@ -3877,11 +3883,15 @@ same segments through its image renderer. Chromium uses Flight's render-cache
 and blend-effect passes. The public Stage probes cover presented and cached
 pixels and clearing the Graphics commands.
 An opaque LAYER without a mask can draw directly. A fixed-function blend group
-composites its raster once. The destination-reading modes use Flight's BlendEffect
-and a copy of the pixels already drawn below the group.
-Winit keeps copy-source access on the presentation surface when the adapter
-advertises it. It uses normal compositing for these groups on surfaces that
-expose only a render attachment.
+composites its raster once. Flight's BlendEffect uses a registered copy of the
+pixels already drawn below the group. The same registry supplies the LAYER's
+current content to CompositeEffect when an ALPHA or ERASE child is reached.
+The adapter applies `DestinationIn` for ALPHA and `DestinationOut` for ERASE,
+then writes the effect result back through the active clip. Cached children
+use their cached artwork as the effect source. Winit retains copy-source
+access on presentation surfaces that advertise it. The WGPU pass patch fixes
+stencil discard and rebinds scissor and stencil reference on resume. The
+renderer still needs a clip-aware write of the fullscreen effect result.
 SDL custom OpenGL render events still use their existing draw order. A container
 with those callbacks needs an offscreen pass that can dispatch them during the
 display-list draw.
