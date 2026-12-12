@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 1761 | 3594 |
+| builder | 3081 | 3594 |
 | builder2 | 798 | 801 |
 | builder3 | 703 | 1259 |
 | integration | 388 | 388 |
@@ -81,11 +81,17 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-The JavaScript audit matches 1,850 of 1,986 declarations for builder,
+The JavaScript audit matches 1,852 of 1,986 declarations for builder,
 772 of 773 for builder2, 630 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
+
+The native OpenGL ES and WebGL 2 context views expose the pinned Lime constants
+and forward supported methods to the window's shared OpenGL context. Separate
+blend equations, factors, and constant color use the same context and retain
+their types on readback. `LimeNativeGLSmoke` exercises these declarations on
+SDL GLX and EGL under HashLink and hxcpp and against guarded Lime 8.3.2.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the
