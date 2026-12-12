@@ -1600,6 +1600,15 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		stage = null;
 	}
 
+	#if (openfl_flight_web || openfl_flight_desktop_window_controls)
+	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
+	{
+		final setRect = __sharedWindow?.operations.setTextInputRect;
+		if (setRect != null && !__closing) setRect(value);
+		return value;
+	}
+	#end
+
 	#if openfl_flight_native_host
 	private inline function get_frameRate():Float return __frameRate;
 	private inline function set_frameRate(value:Float):Float return __frameRate = value;
@@ -1756,14 +1765,6 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		return __textInputEnabled = value;
 	}
 
-	#if (openfl_flight_web || openfl_flight_desktop_window_controls)
-	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
-	{
-		final setRect = __sharedWindow?.operations.setTextInputRect;
-		if (setRect != null && !__closing) setRect(value);
-		return value;
-	}
-	#end
 	@:noCompletion private function get_width():Int return __flightWindow == null ? width : Std.int(__flightWindow.width);
 	@:noCompletion private function set_width(value:Int):Int
 	{
