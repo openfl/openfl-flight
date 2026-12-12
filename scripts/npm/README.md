@@ -7,6 +7,11 @@ archive into a separate directory, with its `package.json` at the root.
 Build desktop SDKs used for integration gates offline with a fresh Cargo
 target directory. The locked dependency cache can be reused.
 
+Check free space on both `/tmp` and the workspace before each run. Keep the
+gate inputs and the two most recent verified SDKs. If space runs short,
+remove only old generated build or scratch files owned by the integration
+run. Report any remaining shortage to review.
+
 Finish the native builds and catalogs before starting the npm gates below.
 If an overlapping run times out, record it as a procedure error and rerun
 the gates in order.
