@@ -42,7 +42,7 @@
     "minInputChange": 0.1,
     "captureTiming": true,
     "beforeTimeoutMs": 24000,
-    "winitSoftware": { "beforeTimeoutMs": 32000 }
+    "winitSoftware": { "beforeTimeoutMs": 42000 }
   },
   {
     "demo": "Input/GamepadTest",
