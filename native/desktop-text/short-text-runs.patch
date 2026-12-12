@@ -1,0 +1,117 @@
+diff --git a/crates/flight-host-text/src/opentype_backend.rs b/crates/flight-host-text/src/opentype_backend.rs
+index 194a4c3e..02626af0 100644
+--- a/crates/flight-host-text/src/opentype_backend.rs
++++ b/crates/flight-host-text/src/opentype_backend.rs
+@@ -167,6 +167,60 @@ struct BackendFace {
+     bytes: Arc<[u8]>,
+     face_index: u32,
+     reverse_cmap: Box<[i32]>,
++    short_runs: RwLock<HashMap<ShortRunKey, CachedRun>>,
++}
++
++#[derive(Eq, Hash, PartialEq)]
++struct ShortRunKey {
++    text: [u8; 16],
++    len: u8,
++    size: u32,
++    letter_spacing: u32,
++}
++
++impl ShortRunKey {
++    fn new(text: &str, format: &TextFormat, options: &TextShaperOptions) -> Option<Self> {
++        if text.len() > 16 || *options != TextShaperOptions::default()
++            || format.variations.as_ref().is_some_and(|variations| !variations.is_empty())
++        {
++            return None;
++        }
++        let mut bytes = [0; 16];
++        bytes[..text.len()].copy_from_slice(text.as_bytes());
++        Some(Self {
++            text: bytes,
++            len: text.len() as u8,
++            size: format.size.unwrap_or(12.0).to_bits(),
++            letter_spacing: format.letter_spacing.unwrap_or(0.0).to_bits(),
++        })
++    }
++}
++
++#[derive(Clone)]
++struct CachedRun {
++    advance_width: f32,
++    direction: TextDirection,
++    glyphs: Vec<ShapedGlyph>,
++    script: String,
++}
++
++impl CachedRun {
++    fn into_shaped_run(self, face: &Arc<FontFace>) -> Ref<ShapedRun> {
++        let mut font = create_font_resource();
++        font.family = face.family.clone();
++        font.face = Some(face.clone());
++        let run = create_shaped_run();
++        {
++            let mut output = run.write().unwrap();
++            output.advance_width = self.advance_width;
++            output.direction = self.direction;
++            output.font = Some(Arc::new(RwLock::new(font)));
++            output.glyph_count = self.glyphs.len();
++            output.glyphs = self.glyphs;
++            output.script = self.script;
++        }
++        run
++    }
+ }
+
+ #[derive(Clone, Copy)]
+@@ -223,6 +277,7 @@ pub(crate) fn create_face(
+         bytes: Arc::from(bytes),
+         face_index,
+         reverse_cmap,
++        short_runs: RwLock::default(),
+     });
+     return Ok(Arc::new(FontFace {
+         handle: FontFaceHandle {
+@@ -1187,6 +1242,13 @@ pub(crate) fn shape(
+     options: &TextShaperOptions,
+ ) -> Result<Ref<ShapedRun>, BackendFailure> {
+     let backend = backend_face(face).ok_or(BackendFailure::MalformedFont)?;
++    let short_run = ShortRunKey::new(text, format, options);
++    if let Some(key) = short_run.as_ref() {
++        let cache = backend.short_runs.read().unwrap_or_else(std::sync::PoisonError::into_inner);
++        if let Some(run) = cache.get(key) {
++            return Ok(run.clone().into_shaped_run(face));
++        }
++    }
+     let mut shaping_face = ShapingFace::from_slice(&backend.bytes, backend.face_index)
+         .ok_or(BackendFailure::MalformedFont)?;
+     let variations = resolve_variations(format, options);
+@@ -1246,21 +1308,15 @@ pub(crate) fn shape(
+     } else {
+         glyphs.iter().map(|glyph| glyph.x_advance).sum()
+     };
+-    let mut font_resource = create_font_resource();
+-    font_resource.family = face.family.clone();
+-    font_resource.face = Some(face.clone());
+-    let font = Arc::new(RwLock::new(font_resource));
+-    let run = create_shaped_run();
+-    {
+-        let mut run = run.write().unwrap();
+-        run.advance_width = advance_width;
+-        run.direction = direction;
+-        run.font = Some(font);
+-        run.glyph_count = glyphs.len();
+-        run.glyphs = glyphs;
+-        run.script = script;
++    let shaped = CachedRun { advance_width, direction, glyphs, script };
++    if let Some(key) = short_run {
++        let mut cache = backend.short_runs.write().unwrap_or_else(std::sync::PoisonError::into_inner);
++        if cache.len() < 256 {
++            cache.insert(key, shaped.clone());
++        }
+     }
+-    return Ok(run);
++    // Callers own their run and may round or adjust its positions.
++    return Ok(shaped.into_shaped_run(face));
+ }
+
+ fn short_cmap_subtable(cmap: &[u8], offset: usize) -> Result<&[u8], BackendFailure> {
