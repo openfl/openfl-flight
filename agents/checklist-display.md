@@ -383,6 +383,10 @@ Legend:
 - [x] The implicit pen starts at `(0, 0)`, geometry updates it, and `clear()`
   resets pen, fill state, paths, retained bitmap paints, and recorded commands.
   `copyFrom()` copies the command/path state and current pen into the receiver.
+- [x] HTML5 readback records the origin after construction and `clear()`.
+  `drawRoundRectComplex()` emits quadratic corner segments, closes at its
+  starting pen position, and skips nonpositive dimensions.
+  [Rounded path probe](../test/harness/probes/GraphicsRoundedPathProbe.hx)
 - [ ] **Owner builder.** OpenFL `moveTo` and non-geometry style/state commands append without
   setting Graphics `__dirty`; later geometry is what dirties the owner. The adapter invalidates its
   owner for these calls, which can also cause an extra `RENDER` event through

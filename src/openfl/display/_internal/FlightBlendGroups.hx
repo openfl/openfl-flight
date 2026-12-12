@@ -99,7 +99,7 @@ class FlightBlendGroups
 		if (commands[0].name != "beginFill" && commands[0].name != "beginBitmapFill" && commands[0].name != "beginGradientFill") return false;
 		return switch (commands[1].name)
 		{
-			case "drawRect", "drawRoundRect", "drawRoundRectComplex", "drawCircle", "drawEllipse": true;
+			case "drawRect", "drawRoundRect", "drawCircle", "drawEllipse": true;
 			default: false;
 		};
 	}

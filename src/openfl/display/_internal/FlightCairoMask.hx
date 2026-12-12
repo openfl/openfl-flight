@@ -58,8 +58,6 @@ class FlightCairoMask
 					final path = new GraphicsPath();
 					path.__drawRoundRect(values[0], values[1], values[2], values[3], values[4], values[5]);
 					appendRoundedPath(context, path);
-				case "drawRoundRectComplex":
-					appendComplexRectangle(context, values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7]);
 				default:
 			}
 		}
@@ -100,37 +98,6 @@ class FlightCairoMask
 		context.curveTo(centerX + offsetX, y, right, centerY - offsetY, right, centerY);
 		context.curveTo(right, centerY + offsetY, centerX + offsetX, bottom, centerX, bottom);
 		context.curveTo(centerX - offsetX, bottom, x, centerY + offsetY, x, centerY);
-	}
-
-	private static function appendComplexRectangle(context:CairoImageContext, x:Float, y:Float, width:Float, height:Float,
-			topLeft:Float, topRight:Float, bottomLeft:Float, bottomRight:Float):Void
-	{
-		if (width <= 0 || height <= 0) return;
-		final right = x + width;
-		final bottom = y + height;
-		final maxRadius = Math.min(width, height) * 2;
-		topLeft = Math.min(topLeft, maxRadius);
-		topRight = Math.min(topRight, maxRadius);
-		bottomLeft = Math.min(bottomLeft, maxRadius);
-		bottomRight = Math.min(bottomRight, maxRadius);
-		context.moveTo(right, bottom - bottomRight);
-		appendCorner(context, right, bottom, bottomRight, 0, -1, -1, 0);
-		context.lineTo(x + bottomLeft, bottom);
-		appendCorner(context, x, bottom, bottomLeft, 1, 0, 0, -1);
-		context.lineTo(x, y + topLeft);
-		appendCorner(context, x, y, topLeft, 0, 1, 1, 0);
-		context.lineTo(right - topRight, y);
-		appendCorner(context, right, y, topRight, -1, 0, 0, 1);
-		context.lineTo(right, bottom - bottomRight);
-	}
-
-	private static function appendCorner(context:CairoImageContext, x:Float, y:Float, radius:Float,
-			fromX:Int, fromY:Int, toX:Int, toY:Int):Void
-	{
-		final anchor = radius * (1 - Math.sin(Math.PI / 4));
-		final control = radius * (1 - Math.tan(Math.PI / 8));
-		context.quadraticTo(x + fromX * control, y + fromY * control, x + (fromX + toX) * anchor, y + (fromY + toY) * anchor);
-		context.quadraticTo(x + toX * control, y + toY * control, x + toX * radius, y + toY * radius);
 	}
 }
 #end

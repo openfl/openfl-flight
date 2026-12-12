@@ -651,21 +651,31 @@ private typedef GraphicsCommandRecord =
 	public function drawRoundRectComplex(x:Float, y:Float, width:Float, height:Float, topLeftRadius:Float, topRightRadius:Float,
 			bottomLeftRadius:Float, bottomRightRadius:Float):Void
 	{
-		__record("drawRoundRectComplex", [x, y, width, height, topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius]);
-		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
-		#if !openfl_flight_native_host
-		FlightPath.appendPathRoundedRectangleWithCornerRadii(__flightPath, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius,
-			bottomLeftRadius);
-		#end
-		FlightShape.appendShapeRoundedRectangleWithCornerRadii(__flightShape, x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius,
-			bottomLeftRadius);
-		#else
-		FlightPath.appendPathRoundRectangle(__flightPath, x, y, width, height,
-			cast [topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius]);
-		FlightShape.appendShapeRoundRectangleVarying(__flightShape, x, y, width, height, topLeftRadius, topRightRadius, bottomLeftRadius,
-			bottomRightRadius);
-		#end
-		__invalidate();
+		if (width <= 0 || height <= 0) return;
+		final right = x + width;
+		final bottom = y + height;
+		final maximumRadius = (width < height ? width : height) * 2;
+		topLeftRadius = topLeftRadius < maximumRadius ? topLeftRadius : maximumRadius;
+		topRightRadius = topRightRadius < maximumRadius ? topRightRadius : maximumRadius;
+		bottomLeftRadius = bottomLeftRadius < maximumRadius ? bottomLeftRadius : maximumRadius;
+		bottomRightRadius = bottomRightRadius < maximumRadius ? bottomRightRadius : maximumRadius;
+		// OpenFL describes each corner with two quadratic segments. Recording
+		// those segments also leaves the pen at the end of the returned path.
+		final anchor = 1 - Math.sin(Math.PI / 4);
+		final control = 1 - Math.tan(Math.PI / 8);
+		moveTo(right, bottom - bottomRightRadius);
+		curveTo(right, bottom - control * bottomRightRadius, right - anchor * bottomRightRadius, bottom - anchor * bottomRightRadius);
+		curveTo(right - control * bottomRightRadius, bottom, right - bottomRightRadius, bottom);
+		lineTo(x + bottomLeftRadius, bottom);
+		curveTo(x + control * bottomLeftRadius, bottom, x + anchor * bottomLeftRadius, bottom - anchor * bottomLeftRadius);
+		curveTo(x, bottom - control * bottomLeftRadius, x, bottom - bottomLeftRadius);
+		lineTo(x, y + topLeftRadius);
+		curveTo(x, y + control * topLeftRadius, x + anchor * topLeftRadius, y + anchor * topLeftRadius);
+		curveTo(x + control * topLeftRadius, y, x + topLeftRadius, y);
+		lineTo(right - topRightRadius, y);
+		curveTo(right - control * topRightRadius, y, right - anchor * topRightRadius, y + anchor * topRightRadius);
+		curveTo(right, y + control * topRightRadius, right, y + topRightRadius);
+		lineTo(right, bottom - bottomRightRadius);
 	}
 
 	private inline function __closeFlightPath():Void
@@ -1377,6 +1387,11 @@ private typedef GraphicsCommandRecord =
 	{
 		var result = new Vector<IGraphicsData>();
 		var path:GraphicsPath = null;
+		#if (js && html5)
+		// The HTML5 reference stores an origin move when it initializes Graphics.
+		path = new GraphicsPath();
+		path.moveTo(0, 0);
+		#end
 		var flushPath = function():Void
 		{
 			if (path != null)
