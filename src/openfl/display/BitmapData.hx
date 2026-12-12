@@ -666,6 +666,14 @@ class BitmapData implements IBitmapDrawable
 			if (overlap) BitmapStorage.dispose(sourceHandle);
 			return;
 		}
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (composite && !useMask)
+		{
+			final source = FlightBitmap.createBitmapRegion(sourceBitmapData.__bitmap, sourceX, sourceY, regionWidth, regionHeight);
+			final destination = FlightBitmap.createBitmapRegion(__bitmap, destinationX, destinationY, regionWidth, regionHeight);
+			if (FlightBitmap.tryCompositePremultipliedBitmapPixels(destination, source, !transparent)) return;
+		}
+		#end
 
 		var sourceBitmap = __toStraightBitmap(sourceBitmapData, sourceX, sourceY, regionWidth, regionHeight);
 		if (useMask)
@@ -1616,7 +1624,7 @@ class BitmapData implements IBitmapDrawable
 				pixels.set(offset + 2, __unpremultiplyComponent(pixels.get(offset + 2), alpha));
 			}
 		}
-		BitmapStorage.writeRegion(result, 0, 0, width, height, pixels);
+		BitmapStorage.writeRegion(result, new Rectangle(0, 0, width, height), pixels);
 		#else
 		for (y in 0...height)
 		{
@@ -1655,7 +1663,7 @@ class BitmapData implements IBitmapDrawable
 				pixels.set(offset + 2, (pixels.get(offset + 2) * scale) >> 16);
 			}
 		}
-		BitmapStorage.writeRegion(__bitmap, left, top, columns, rows, pixels);
+		BitmapStorage.writeRegion(__bitmap, new Rectangle(left, top, columns, rows), pixels);
 		#else
 		for (row in 0...rows)
 			for (column in 0...columns)

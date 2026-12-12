@@ -90,6 +90,95 @@ fn displace(dest: &mut BitmapRegion, source: &BitmapRegion, map: BitmapRegion, a
     Some(())
 }
 
+fn pixel_rows(bitmap: &Bitmap, region: &BitmapRegion, columns: usize, rows: usize) -> Option<(usize, usize, usize)> {
+    let x = usize::try_from(region.x).ok()?;
+    let y = usize::try_from(region.y).ok()?;
+    if x.checked_add(columns)? > bitmap.width as usize || y.checked_add(rows)? > bitmap.height as usize {
+        return None;
+    }
+    let stride = (bitmap.width as usize).checked_mul(4)?;
+    let start = y.checked_mul(stride)?.checked_add(x.checked_mul(4)?)?;
+    let length = columns.checked_mul(4)?;
+    let end = start.checked_add((rows - 1).checked_mul(stride)?)?.checked_add(length)?;
+    (end <= bitmap.data.len()).then_some((start, stride, length))
+}
+
+#[inline]
+fn straight_channel(value: u8, alpha: u8) -> f32 {
+    if alpha == 0 || alpha == 255 {
+        f32::from(value)
+    } else {
+        (f64::from(value) * (255.0 / f64::from(alpha))).round().min(255.0) as f32
+    }
+}
+
+// This is Flight's straight-alpha source-over calculation, with the conversions
+// used by BitmapData.getPixel32 and setPixel32 at the boundaries of that operation.
+#[inline]
+fn composite_pixel(dest: &mut [u8], source: &[u8], opaque: bool) {
+    let source_alpha = source[3];
+    let dest_alpha = dest[3];
+    if source_alpha == 255 {
+        dest.copy_from_slice(source);
+        return;
+    }
+    if source_alpha == 0 && dest_alpha == 255 {
+        return;
+    }
+    let sa = f32::from(source_alpha) / 255.0;
+    let da = f32::from(dest_alpha) / 255.0;
+    let output_alpha = sa + da * (1.0 - sa);
+    if output_alpha == 0.0 {
+        if opaque {
+            dest[3] = 255;
+        } else {
+            dest.fill(0);
+        }
+        return;
+    }
+    let alpha = if opaque { 255 } else { (output_alpha * 255.0).round() as u8 };
+    let scale = (u32::from(alpha) * 65536).div_ceil(255);
+    for (dest, source) in dest[..3].iter_mut().zip(&source[..3]) {
+        let s = straight_channel(*source, source_alpha);
+        let d = straight_channel(*dest, dest_alpha);
+        let result = ((s * sa + d * da * (1.0 - sa)) / output_alpha).round() as u8;
+        *dest = ((u32::from(result) * scale) >> 16) as u8;
+    }
+    dest[3] = alpha;
+}
+
+fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option<bool>) -> Option<()> {
+    let columns = source.width.min(dest.width).max(0) as usize;
+    let rows = source.height.min(dest.height).max(0) as usize;
+    if columns == 0 || rows == 0 { return Some(()); }
+    // Snapshot only the source rectangle so overlapping copies use the original pixels.
+    let mut snapshot = Vec::new();
+    {
+        let bitmap = source.bitmap.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let (start, stride, length) = pixel_rows(&bitmap, source, columns, rows)?;
+        snapshot.reserve_exact(length.checked_mul(rows)?);
+        for row in 0..rows {
+            let offset = start + row * stride;
+            snapshot.extend_from_slice(&bitmap.data[offset..offset + length]);
+        }
+    }
+    let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
+    for (row, source) in snapshot.chunks_exact(length).enumerate() {
+        let offset = start + row * stride;
+        let dest = &mut bitmap.data[offset..offset + length];
+        if let Some(opaque) = opaque {
+            for (dest, source) in dest.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
+                composite_pixel(dest, source, opaque);
+            }
+        } else {
+            dest.copy_from_slice(source);
+        }
+    }
+    invalidate_bitmap(&mut bitmap);
+    Some(())
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
     source: *const Ref<Bitmap>, dest: *const Ref<Bitmap>, map: *const Ref<Bitmap>,
@@ -127,7 +216,15 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
     let Some(dest) = (unsafe { dest.as_ref() }) else { return -1; };
     let mut dest = region(dest, &request["dest"]);
     match operation {
-        Some("copy") => copy_bitmap_pixels(&mut dest, &source, args[0].as_bool().unwrap_or(false)),
+        Some("copy") => {
+            let composite = args[0].as_bool().unwrap_or(false);
+            if composite || copy_packed_region(&dest, &source, None).is_none() {
+                copy_bitmap_pixels(&mut dest, &source, composite);
+            }
+        }
+        Some("compositePremultiplied") => {
+            if copy_packed_region(&dest, &source, Some(args[0].as_bool().unwrap_or(false))).is_none() { return -1; }
+        }
         Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
         Some("transform") => {
             let matrix: [f64; 6] = std::array::from_fn(real);

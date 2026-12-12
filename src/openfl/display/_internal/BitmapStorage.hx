@@ -122,9 +122,9 @@ class BitmapStorage
 		return pixels;
 	}
 
-	public static function writeRegion(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int, pixels:haxe.io.Bytes):Void
+	public static function writeRegion(bitmap:BitmapHandle, region:Rectangle, pixels:haxe.io.Bytes):Void
 	{
-		final bounds = flight.Bitmap.createBitmapRegion(bitmap, x, y, width, height);
+		final bounds = flight.Bitmap.createBitmapRegion(bitmap, Std.int(region.x), Std.int(region.y), Std.int(region.width), Std.int(region.height));
 		final data = pixels.getData();
 		#if hl
 		flight.Bitmap.writeBitmapPixels(bounds, data.bytes, pixels.length);

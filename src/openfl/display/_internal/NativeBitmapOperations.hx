@@ -59,6 +59,9 @@ class NativeBitmapOperations
 	public static function copyBitmapPixels(dest:BitmapRegion, source:BitmapRegion, composite:Bool):Void
 		run("copy", source, dest, [composite]);
 
+	public static function tryCompositePremultipliedBitmapPixels(dest:BitmapRegion, source:BitmapRegion, opaqueDestination:Bool):Bool
+		return run("compositePremultiplied", source, dest, [opaqueDestination], null, null, true) >= 0;
+
 	public static function copyBitmapChannel(dest:BitmapRegion, destChannel:Int, source:BitmapRegion, sourceChannel:Int):Void
 		run("channel", source, dest, [destChannel, sourceChannel]);
 
@@ -106,7 +109,7 @@ class NativeBitmapOperations
 		return flighthost.NativeImageCodecs.encodeBitmap(bitmap, format, quality);
 
 	private static function run(operation:String, source:BitmapRegion, dest:BitmapRegion, args:Array<Dynamic>,
-			?map:BitmapRegion, ?output:Bytes):Int
+			?map:BitmapRegion, ?output:Bytes, allowUnavailable:Bool = false):Int
 	{
 		final request = Bytes.ofString(haxe.Json.stringify({
 			operation: operation,
@@ -117,7 +120,7 @@ class NativeBitmapOperations
 		}));
 		final count = BitmapAbi.operation(source.bitmap, dest == null ? null : dest.bitmap, map == null ? null : map.bitmap,
 			pointer(request), request.length, output == null ? null : pointer(output), output == null ? 0 : output.length);
-		if (count < 0) throw new haxe.Exception('Flight could not perform bitmap $operation.');
+		if (count < 0 && !allowUnavailable) throw new haxe.Exception('Flight could not perform bitmap $operation.');
 		return count;
 	}
 
