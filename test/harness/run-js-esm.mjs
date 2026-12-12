@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../../scripts/flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../../scripts/flight-web-bundle.mjs';
-import { flightHxCommit as expectedFlight } from '../../scripts/flight-source-patches.mjs';
+import { flightHxCommit as expectedFlight, flightPackageVersion } from '../../scripts/flight-source-patches.mjs';
 
 const adapter = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -48,7 +48,7 @@ const installParent = mkdtempSync(path.join(output, 'consumer-'));
 const installed = path.join(installParent, 'installed');
 unpack(readFileSync(archive), installed);
 const manifest = JSON.parse(readFileSync(path.join(installed, 'haxelib.json'), 'utf8'));
-if (manifest.name !== 'flight' || manifest.version !== '0.6.0') throw new Error('Unexpected installed Flight manifest');
+if (manifest.name !== 'flight' || manifest.version !== flightPackageVersion) throw new Error('Unexpected installed Flight manifest');
 
 // Expand this repository's simple, checked-in HXML syntax into absolute paths.
 // Compilation then runs outside any local .haxelib, so the legacy pin is untouched.

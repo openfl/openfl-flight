@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { flightPackageVersion } from './flight-source-patches.mjs';
 
 const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml] = process.argv.slice(2);
 if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
@@ -11,7 +12,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const flight = path.resolve(packagePath);
 const output = path.resolve(outputPath);
 const manifest = JSON.parse(readFileSync(path.join(flight, 'haxelib.json'), 'utf8'));
-if (manifest.name !== 'flight' || manifest.version !== '0.6.0') throw new Error('Use the pinned Flight 0.6.0 package');
+if (manifest.name !== 'flight' || manifest.version !== flightPackageVersion) throw new Error(`Use the pinned Flight ${flightPackageVersion} package`);
 const provenance = JSON.parse(readFileSync(path.join(flight, 'generated/externs/provenance.json'), 'utf8'));
 if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_WINIT')) {
   throw new Error('Use the Flight desktop package for native builds');
@@ -20,7 +21,7 @@ if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_W
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
   '-cp', path.join(root, 'src'), '-cp', path.join(root, 'shared/src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
-  '--macro', 'flight_hx.Package.configure()', '-D', 'flight=0.6.0', '-D', 'openfl=9.5.2',
+  '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`, '-D', 'openfl=9.5.2',
   '-main', main, '-dce', 'full',
 ];
 mkdirSync(output, { recursive: true });

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../flight-web-bundle.mjs';
-import { flightHxCommit } from '../flight-source-patches.mjs';
+import { flightHxCommit, flightPackageVersion } from '../flight-source-patches.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -295,7 +295,7 @@ try {
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),
-      '-D', 'flight=0.6.0', '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'openfl_big_endian',
+      '-D', `flight=${flightPackageVersion}`, '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'openfl_big_endian',
       // The npm runtime exposes native JavaScript property descriptors.
       '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',

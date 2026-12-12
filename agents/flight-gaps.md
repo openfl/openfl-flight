@@ -206,6 +206,21 @@ patches apply after the Flight-hx producer manifest.
     clips, core-profile GL clips, the nine-slice remap seam, and canvas
     text from C.
 
+The supplied triage can apply clean hunks from a rejected native patch before
+checking later patches. The strict build-style check leaves a rejected patch
+unapplied, which exposes four additional dependent conflicts.
+
+| Patch disposition | Web | Native |
+| --- | ---: | ---: |
+| Applies without partial predecessors | 11 | 25 |
+| Needs owner verification or rebase | 3 | 18 |
+| Upstreamed and removed | 0 | 2 |
+
+The additional native checks that fail without partial predecessors are
+`lime-touch-metadata`, `window-modes`, `winit-x11-notices`, and
+`winit-presented-readback`. Rerun the strict check after the earlier native
+patches land to determine whether those four need changes.
+
 - Flight `db412ead` provides WebGL bitmap-cache stencil storage and Winit
   surface alpha fallback. The two corresponding overlays are outside the
   active patch lists.
