@@ -51,6 +51,29 @@ private typedef CacheInputs =
 @:access(openfl.filters.ShaderFilter)
 class FlightDesktopFilters
 {
+	private static final convolutionSource = FlightWgpuShaderSource.filter(''
+		+ '#version 300 es\n'
+		+ 'precision highp float;\n'
+		+ 'in vec2 v_texCoord;\n'
+		+ 'out vec4 color;\n'
+		+ 'uniform sampler2D source;\n'
+		+ 'uniform vec2 openfl_TextureSize;\n'
+		+ 'uniform mat3 kernel;\n'
+		+ 'uniform float divisor;\n'
+		+ 'uniform float bias;\n'
+		+ 'uniform bool preserveAlpha;\n'
+		+ 'void main() {\n'
+		+ '  vec4 sum = vec4(0.0);\n'
+		+ '  for (int y = 0; y < 3; ++y) {\n'
+		+ '    for (int x = 0; x < 3; ++x) {\n'
+		+ '      vec2 uv = v_texCoord + vec2(x - 1, y - 1) / openfl_TextureSize;\n'
+		+ '      sum += textureLod(source, uv, 0.0) * kernel[y][x];\n'
+		+ '    }\n'
+		+ '  }\n'
+		+ '  color = clamp(sum / divisor + bias / 255.0, 0.0, 1.0);\n'
+		+ '  if (preserveAlpha) color.a = textureLod(source, v_texCoord, 0.0).a;\n'
+		+ '}\n');
+
 	private var handle:FilterHandle;
 	private var bitmapCount = 0;
 
@@ -106,7 +129,7 @@ class FlightDesktopFilters
 				var addedPass = false;
 				for (stageFilter in filter.__getFlightPasses())
 				{
-					final pass = (stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter);
+					final pass = (stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter, wgpu);
 					if (pass == null) continue;
 					if (passes == null) passes = [];
 					if (!addedPass) Reflect.setField(pass, "preserveInput", filter.__preserveObject);
@@ -230,11 +253,19 @@ class FlightDesktopFilters
 		FilterAbi.add(handle, node, data, packet.length);
 	}
 
-	private function describe(filter:BitmapFilter):Dynamic
+	private function describe(filter:BitmapFilter, wgpu:Bool):Dynamic
 	{
-		if (filter is ConvolutionFilter)
-			return (cast filter : ConvolutionFilter).__flightOptions();
-		return null;
+		if (!(filter is ConvolutionFilter)) return null;
+		final options = (cast filter : ConvolutionFilter).__flightOptions();
+		if (options == null || !wgpu) return options;
+		return {
+			kind: "shader",
+			key: "openfl.convolution",
+			fragment: convolutionSource.fragment,
+			samplers: [{name: "source", source: true}],
+			textureBindings: convolutionSource.textures,
+			uniforms: {kernel: options.matrix, divisor: options.divisor, bias: options.bias, preserveAlpha: options.preserveAlpha}
+		};
 	}
 
 	private function addBitmap(bitmap:BitmapHandle):Int

@@ -40,7 +40,6 @@ export const nativeManifestPatches = [
   ['native/desktop-window/text-input-rect.patch', 'patches/flight/openfl-desktop-text-input-rect.patch'],
   ['native/desktop-input/host-pointer-leave.patch', 'patches/flight/openfl-desktop-pointer-leave.patch'],
   ['native/desktop-filters/wgpu-glsl.patch', 'patches/flight/openfl-desktop-wgpu-glsl.patch'],
-  ['native/desktop-filters/wgpu-convolution-alpha.patch', 'patches/flight/openfl-desktop-wgpu-convolution-alpha.patch'],
 ];
 
 export const nativeOverlayPatches = [

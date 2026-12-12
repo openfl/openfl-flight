@@ -24,7 +24,7 @@ use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffe
     clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, draw_wgpu_dual_source_effect_pass,
     get_wgpu_effect_pass_state,
     get_wgpu_effect_runner, register_wgpu_bevel_effect,
-    register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
+    register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
 use flight_sdk::materials::contract::{ColorScaleBias, create_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
@@ -1360,7 +1360,6 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     if filters.wgpu_pool.is_none() {
         register_render_cache_node_renderer(state, &WGPU_GROUP_CACHE_RENDERER);
         register_wgpu_bevel_effect(state);
-        register_wgpu_convolution_effect(state);
         register_wgpu_drop_shadow_effect(state);
         register_wgpu_inner_glow_effect(state);
         register_wgpu_inner_shadow_effect(state);
