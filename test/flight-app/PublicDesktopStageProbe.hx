@@ -47,7 +47,8 @@ class PublicDesktopStageProbe
 		final nativeApplication = NativeApplication.nativeApplication;
 		app.meta.set("packageName", "test.openfl.desktop-stage");
 		if (nativeApplication.applicationID != "test.openfl.desktop-stage") throw "NativeApplication did not read the live package name.";
-		nativeApplication.addEventListener(Event.EXITING, _ -> throw "The native exit request dispatched EXITING.");
+		var exiting = false;
+		nativeApplication.addEventListener(Event.EXITING, _ -> exiting = true);
 		stage.frameRate = 45;
 		if (window.frameRate != 45) throw "Stage frameRate did not reach the desktop window.";
 		stage.quality = StageQuality.LOW;
@@ -235,6 +236,21 @@ class PublicDesktopStageProbe
 		concatenated.redOffset = 250;
 
 		var convolution:ConvolutionFilter = null;
+		var deadline = Sys.time() + 20;
+		var pendingPresent:Null<String> = null;
+		stage.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
+			deadline = Sys.time() + 20;
+			Sys.println('OPENFL_FLIGHT_STAGE_POINTER ${event.stageX} ${event.stageY}');
+		});
+		stage.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
+			deadline = Sys.time() + 20;
+			Sys.println('OPENFL_FLIGHT_STAGE_DOWN ${event.stageX} ${event.stageY}');
+		});
+		@:privateAccess window.__sharedWindow.render.subscribe(_ -> {
+			if (pendingPresent == null) return;
+			Sys.println('OPENFL_FLIGHT_STAGE_DRAWN $pendingPresent');
+			pendingPresent = null;
+		});
 		stage.addEventListener(MouseEvent.CLICK, event -> {
 			if (event.stageX == 163 && event.stageY == 85)
 			{
@@ -253,6 +269,7 @@ class PublicDesktopStageProbe
 				stage.quality = StageQuality.HIGH;
 				sampledFill.draw(true);
 				stage.invalidate();
+				pendingPresent = "163 85";
 			}
 			if (event.stageX == 28 && event.stageY == 114)
 			{
@@ -264,6 +281,7 @@ class PublicDesktopStageProbe
 				commandBlend.graphics.beginFill(0x331177);
 				commandBlend.graphics.drawRect(0, 0, 10, 6);
 				commandBlend.graphics.endFill();
+				pendingPresent = "28 114";
 			}
 		});
 
@@ -363,7 +381,6 @@ class PublicDesktopStageProbe
 		var presented = false;
 		var clicked = false;
 		var framePhase = 0;
-		final deadline = Sys.time() + 20;
 		stage.addEventListener(Event.RESIZE, _ -> {
 			if (stage.stageWidth != 200 || stage.stageHeight != 120) throw "The native window resize did not reach Stage.";
 			resized = true;
@@ -399,6 +416,7 @@ class PublicDesktopStageProbe
 		});
 		haxe.Timer.delay(() -> window.resize(200, 120), 20);
 		if (app.exec() != 29 || !presented || !clicked || app.window != null) throw "The native exit request did not close the window and return its code.";
+		if (exiting) throw "The native exit request dispatched EXITING.";
 		Sys.println('PASS public desktop Stage on $backend');
 	}
 

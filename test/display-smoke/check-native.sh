@@ -39,6 +39,28 @@ bitmap_shader_pixels() {
   convert "$work/frame.png" -format '%[hex:p{96,90}]:%[hex:p{108,90}]:%[hex:p{120,90}]:%[hex:p{132,90}]:%[hex:p{106,90}]' info:
 }
 
+wait_for_stage_record() {
+  for _ in $(seq 1 160); do
+    if grep -qxF "$1" "$work/probe.log"; then return; fi
+    if ! kill -0 "$probe" 2>/dev/null; then break; fi
+    sleep 0.025
+  done
+  cat "$work/probe.log" >&2
+  printf 'The Stage did not report %s\n' "$1" >&2
+  exit 1
+}
+
+click_stage() {
+  xdotool mousemove --window "$window" "$1" "$2" &&
+    wait_for_stage_record "OPENFL_FLIGHT_STAGE_POINTER $1 $2" &&
+    xdotool mousedown 1 &&
+    wait_for_stage_record "OPENFL_FLIGHT_STAGE_DOWN $1 $2" &&
+    xdotool mouseup 1 || {
+      cat "$work/probe.log" >&2
+      exit 1
+    }
+}
+
 command_blend_pixels() {
   convert "$work/frame.png" -format '%[hex:p{55,30}]:%[hex:p{63,30}]' info:
 }
@@ -196,7 +218,10 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       exit 1
     fi
     text_low=$(stage_text_checksum)
-    xdotool mousemove --window "$window" 163 85 click 1
+    xdotool windowfocus "$window"
+    click_stage 163 85
+    # A renderer callback follows scene submission. X11 can still show the preceding frame.
+    wait_for_stage_record 'OPENFL_FLIGHT_STAGE_DRAWN 163 85'
     restored=
     moved_mask=
     for _ in $(seq 1 30); do
@@ -250,7 +275,8 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       00CC44*:0000FF*:00CC44*:00CC44*:F08000*) ;;
       *) printf 'Clearing the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
     esac
-    xdotool mousemove --window "$window" 28 114 click 1
+    click_stage 28 114
+    wait_for_stage_record 'OPENFL_FLIGHT_STAGE_DRAWN 28 114'
     unmasked=
     for _ in $(seq 1 30); do
       if ! kill -0 "$probe" 2>/dev/null; then break; fi
@@ -274,7 +300,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       printf 'Cleared Graphics command backdrop pixels %s\n' "$command_blend" >&2
       exit 1
     fi
-    xdotool mousemove --window "$window" 85 28 click 1
+    click_stage 85 28
   else
     # X11 represents one detent as a scroll-button press. Winit treats both
     # edges of a synthetic scroll-button click as separate wheel events.
