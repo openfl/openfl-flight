@@ -500,9 +500,10 @@ distinct cube faces on both drivers. On the Linux Winit test device, the
 registered compressed-image resolver could not resolve the same BC1
 resource after enabling upload.
 
-Winit exposed the device-loss signal on a live render state. Closing
-the window left the retained device live. A forced device loss and
-replacement-device path remain needed to verify recovery and event order.
+The forced-loss probe destroys Winit's real WGPU device and verifies that the
+window reports loss, retires the frame renderer, and keeps delivering updates.
+The pinned host exposes the current device and surface creation, and the
+replacement-device and surface-reconfiguration API remains open.
 
 ## Same-target compatibility triage
 
