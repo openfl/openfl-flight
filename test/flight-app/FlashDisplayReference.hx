@@ -15,7 +15,8 @@ class FlashDisplayReference extends Sprite {
 	}
 
 	final names = ["multiply", "add", "layer-alpha", "layer-erase",
-		"normal-alpha", "normal-erase", "normal-half", "layer-half", "cached-half", "nested-color", "multiply-half", "add-half", "overlay", "hardlight", "difference"];
+		"normal-alpha", "normal-erase", "normal-half", "layer-half", "cached-half", "nested-color",
+		"multiply-half", "add-half", "overlay", "hardlight", "difference", "layer-alpha-full"];
 
 	function new() {
 		super();
@@ -61,10 +62,10 @@ class FlashDisplayReference extends Sprite {
 				case "overlay": group.blendMode = BlendMode.OVERLAY;
 				case "hardlight": group.blendMode = BlendMode.HARDLIGHT;
 				case "difference": group.blendMode = BlendMode.DIFFERENCE;
-				case "layer-alpha" | "layer-erase":
+				case "layer-alpha" | "layer-erase" | "layer-alpha-full":
 					group.blendMode = BlendMode.LAYER;
-					second.blendMode = names[index] == "layer-alpha" ? BlendMode.ALPHA : BlendMode.ERASE;
-					second.alpha = 0.5;
+					second.blendMode = names[index] == "layer-erase" ? BlendMode.ERASE : BlendMode.ALPHA;
+					if (names[index] != "layer-alpha-full") second.alpha = 0.5;
 				case "normal-alpha" | "normal-erase":
 					second.blendMode = names[index] == "normal-alpha" ? BlendMode.ALPHA : BlendMode.ERASE;
 					second.alpha = 0.5;
@@ -74,7 +75,7 @@ class FlashDisplayReference extends Sprite {
 					if (names[index] == "cached-half") group.cacheAsBitmap = true;
 			}
 		}
-		addEventListener(Event.ENTER_FRAME, report);
+		if (ExternalInterface.available) addEventListener(Event.ENTER_FRAME, report);
 	}
 
 	function report(_) {

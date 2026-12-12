@@ -3278,6 +3278,9 @@ self-hosted archive has SHA-256
 The [SWF source](../test/flight-app/FlashDisplayReference.hx) draws the sample
 cells at their authored size. Each blend result below samples the overlap of
 two children over background `506070`.
+The standalone reference draws half-opacity layer ALPHA in the top row and
+full-opacity layer ALPHA in the bottom-right cell. The overlap samples are
+at Stage coordinates `(114, 8)` and `(162, 116)`.
 
 | Case | Ruffle Stage | OpenFL 9.5.2 Stage |
 | --- | --- | --- |
