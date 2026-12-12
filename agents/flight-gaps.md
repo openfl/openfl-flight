@@ -240,6 +240,13 @@ the requested floating-point byte order.
 
 The cURL option, status, information, and version enums preserve Lime's
 values and integer conversions for code that accepts the raw constants.
+`CURL` and `CURLMulti` use the host's libcurl through the shared native addon.
+It retains upload storage and request headers independently when duplicating
+handles. The addon buffers native progress, header and body callbacks, then
+dispatches them from Haxe after each `perform` call, as Lime does. Transfers
+need a host libcurl shared library. An enabled build without it reports
+`FAILED_INIT`. Browser and eval expose Lime's disabled behavior, and
+`versionInfo` returns the pinned Lime value of `null`.
 
 The classic HTML5 template registers its startup callback with
 `System.__registerEntryPoint`. `System.embed` looks up the callback and passes
