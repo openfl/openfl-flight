@@ -555,10 +555,10 @@ Legend:
 - [ ] **Owner builder.** Reference texture upload may first flush a Cairo surface and create a
   premultiplied or power-of-two clone. Flight owns format conversion at its texture resolver
   instead; exact dimensions/format behavior for those build flags has not been captured.
-- [x] The public native `fromBytes` factory round-trips PNG data produced by
-  `BitmapData.encode()` on HashLink and hxcpp.
-- [ ] **Owner builder.** Synchronous `fromBase64` and `fromFile` use the native Flight codec bridge
-  and still need direct public factory coverage.
+- [x] The public native `fromBytes`, `fromBase64` and `fromFile` factories
+  round-trip opaque and translucent PNG pixels encoded by `BitmapData`.
+  Loading a missing file returns null. The [factory probe](../test/harness/probes/BitmapDataFactoryProbe.hx)
+  passes guarded OpenFL HashLink and Flight HashLink and hxcpp.
 - [x] Stage3D caches the quad and scale-nine buffers for the context, grid,
   and target dimensions. The public composition smoke verifies quad and
   scale-nine buffer sizes, reuse, and a pixel drawn from the uploaded grid.

@@ -1617,9 +1617,15 @@ adapter does not add a new method for it.
   providers complete on the calling thread. The repository C bridge captures
   that completion before returning to HashLink or hxcpp. `BitmapData` uses
   the native bridge for its bytes, Base64 and local-path factories, and keeps
-  OpenFL's synchronous HTML5 result. The native smoke verifies the codec and
-  the write into shared Flight bitmap storage. Verification of the public
-  native class awaits the rest of the native display graph.
+  OpenFL's synchronous HTML5 result. `BitmapDataFactoryProbe` checks
+  round-trip PNG pixels through all three public factories on guarded OpenFL
+  HashLink and Flight HashLink and hxcpp. A missing path returns null.
+
+- **BitmapData threshold**: The compatibility loop compares unsigned RGBA
+  after masking the source channels and walks the clipped source region in
+  row order. Overlapping source and destination regions on one bitmap see
+  earlier writes. `BitmapThresholdProbe` checks those results, negative and
+  fractional origins, and the replaced-pixel count.
 
 - **BitmapData stage geometry**: `BitmapBufferGeometry` carries the reference
   quad and scale-nine layout, including the single-axis variants. BitmapData
