@@ -202,6 +202,12 @@ The Lime 8.3.2 HarfBuzz script tags, buffer flags, option enums and public
 glyph records preserve their values and representations across targets. The
 Haxe 4 `UTF8String` alias uses the standard `UnicodeString` code-point API.
 
+Lime `DataView` uses the browser's native view in JavaScript and the existing
+`ArrayBufferIO` methods on native targets. The pinned native implementation
+applies method offsets to the backing buffer and stores floating-point values
+in little-endian order. Chromium uses view-relative offsets, view bounds, and
+the requested floating-point byte order.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
