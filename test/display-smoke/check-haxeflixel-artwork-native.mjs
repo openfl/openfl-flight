@@ -11,6 +11,7 @@ const env = { ...process.env };
 if (env.HAXEFLIXEL_APP_PRELOAD) env.LD_PRELOAD = [env.HAXEFLIXEL_APP_PRELOAD, env.LD_PRELOAD].filter(Boolean).join(' ');
 const child = spawn(command, args, { stdio: 'inherit', env });
 let failure;
+let heldInputFrame;
 const exited = once(child, 'close').catch(error => failure = error);
 
 function tool(program, args) {
@@ -99,7 +100,7 @@ try {
         } else if (action.holdUntilChange) {
           const responding = await waitForInputChange(initial, profile.inputCrop, profile.minInputChange,
             'The demo artwork did not respond to the held key');
-          if (profile.captureHeldInput) writeFileSync(frameFile.replace(/\.png$/, '-input.png'), responding);
+          if (profile.captureHeldInput) heldInputFrame = responding;
         } else {
           await delay(action.holdMs ?? 80);
         }
@@ -109,7 +110,8 @@ try {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, frameFile, hasInput ? afterInput(profile) : profile.gamepad ? beforeInput(profile) : profile);
+  if (heldInputFrame) writeFileSync(frameFile, heldInputFrame);
+  else await captureArtwork(readFrame, frameFile, hasInput ? afterInput(profile) : profile.gamepad ? beforeInput(profile) : profile);
   console.log('PASS native HaxeFlixel artwork');
 } finally {
   child.kill('SIGKILL');

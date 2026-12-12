@@ -146,8 +146,7 @@ for (const target of targets) {
             if (testcase.minInputChange != null) {
               const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop };
               const inputSides = nativeGamepad ? [candidate] : [reference, candidate];
-              const changes = inputSides.map(side => compareArtwork(side.before,
-                testcase.captureHeldInput ? side.input : side.frame, inputProfile).changedPixels);
+              const changes = inputSides.map(side => compareArtwork(side.before, side.frame, inputProfile).changedPixels);
               if (nativeGamepad) comparison.inputCoverage = 'Flight virtual controller and shared disconnected baseline';
               comparison.inputChangedPixels = changes;
               if (changes.some(value => value < testcase.minInputChange)) {
@@ -246,7 +245,6 @@ async function check(profile, testcase, target, runtime, host) {
   const executable = path.join(bin, testcase.executable ?? name);
   const frame = path.join(project, 'gate-frame.png');
   const before = frame.replace(/\.png$/, '-before.png');
-  const input = frame.replace(/\.png$/, '-input.png');
   const profileFile = path.join(project, 'gate-profile.json');
   if (expanded) {
     const actions = testcase.actionsByRuntime?.[runtime] ?? testcase.actions;
@@ -278,7 +276,6 @@ async function check(profile, testcase, target, runtime, host) {
   writeFileSync(path.join(project, 'gate-runtime.log'), launch.text);
   const capture = [frame, frame.replace(/\.png$/, '-failure.png')].find(existsSync);
   return { ...base, ...(expanded && capture ? { frame: capture } : {}), ...(expanded && existsSync(before) ? { before } : {}),
-    ...(expanded && existsSync(input) ? { input } : {}),
     result: launch.code === 0 ? 'PASS' : 'runtime failure',
     detail: launch.code === 0 ? 'Rendered demo artwork' : buildFailure(launch.text) };
 }
