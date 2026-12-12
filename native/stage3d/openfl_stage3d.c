@@ -177,6 +177,8 @@ static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glDepthRange)(double, double);
 static void (GL_CALL *glDepthRangef)(float, float);
+static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
+static void (GL_CALL *glReleaseShaderCompiler)(void);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
 static void *(GL_CALL *glMapBufferRange)(unsigned int, ptrdiff_t, ptrdiff_t, unsigned int);
 static unsigned char (GL_CALL *glUnmapBuffer)(unsigned int);
@@ -193,6 +195,8 @@ bool openfl_stage3d_load(void)
 #define GL_PARAMETER(name, gl) LOAD_GL(gl)
 #define GL_LOG(name, gl) LOAD_GL(gl)
 #include "commands.h"
+    glGetShaderPrecisionFormat = (void *)find_gl(sdl, "glGetShaderPrecisionFormat");
+    glReleaseShaderCompiler = (void *)find_gl(sdl, "glReleaseShaderCompiler");
     LOAD_GL(glShaderSource)
     LOAD_GL(glGetIntegerv)
     LOAD_GL(glGetFloatv)
@@ -339,6 +343,9 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x88EF: /* PIXEL_UNPACK_BUFFER_BINDING */
     case 0x0CF5: /* UNPACK_ALIGNMENT */
     case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
+    case 0x2A00: /* POLYGON_OFFSET_UNITS */
+    case 0x8038: /* POLYGON_OFFSET_FACTOR */
+    case 0x80AB: /* SAMPLE_COVERAGE_INVERT */
     case 0x821B: /* MAJOR_VERSION */
     case 0x821C: /* MINOR_VERSION */
     case 0x821E: /* CONTEXT_FLAGS */
@@ -502,6 +509,39 @@ int openfl_stage3d_getQueryObjectui(int query, int pname, int value, bool query_
     return (int)result;
 }
 
+void openfl_stage3d_getShaderiv(int shader, int pname, unsigned char *out)
+{
+    int value;
+    memcpy(&value, out, sizeof(value));
+    glGetShaderiv((unsigned int)shader, (unsigned int)pname, &value);
+    memcpy(out, &value, sizeof(value));
+}
+
+void openfl_stage3d_getProgramiv(int program, int pname, unsigned char *out)
+{
+    int value;
+    memcpy(&value, out, sizeof(value));
+    glGetProgramiv((unsigned int)program, (unsigned int)pname, &value);
+    memcpy(out, &value, sizeof(value));
+}
+
+bool openfl_stage3d_getShaderPrecisionFormat(int shadertype, int precisiontype, unsigned char *out)
+{
+    const unsigned char *version = glGetString(0x1F02); /* GL_VERSION */
+    if (!glGetShaderPrecisionFormat || !version || strncmp((const char *)version, "OpenGL ES", 9) != 0)
+        return false;
+    int result[3] = {0};
+    glGetShaderPrecisionFormat((unsigned int)shadertype, (unsigned int)precisiontype, result, result + 2);
+    memcpy(out, result, sizeof(result));
+    return true;
+}
+
+void openfl_stage3d_releaseShaderCompiler(void)
+{
+    if (glReleaseShaderCompiler)
+        glReleaseShaderCompiler();
+}
+
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length)
 {
     const char *text = (const char *)source;
@@ -538,6 +578,10 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_VOID, getShaderiv, _I32 _I32 _BYTES);
+DEFINE_PRIM(_VOID, getProgramiv, _I32 _I32 _BYTES);
+DEFINE_PRIM(_BOOL, getShaderPrecisionFormat, _I32 _I32 _BYTES);
+DEFINE_PRIM(_VOID, releaseShaderCompiler, _NO_ARG);
 DEFINE_PRIM(_VOID, texImage2DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_VOID, readPixelsRange, _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_BOOL, texStorage2D, _I32 _I32 _I32 _I32 _I32);

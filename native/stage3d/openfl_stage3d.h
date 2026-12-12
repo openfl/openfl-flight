@@ -8,6 +8,10 @@ extern "C" {
 #endif
 
 bool openfl_stage3d_load(void);
+void openfl_stage3d_getShaderiv(int shader, int pname, unsigned char *out);
+void openfl_stage3d_getProgramiv(int program, int pname, unsigned char *out);
+bool openfl_stage3d_getShaderPrecisionFormat(int shadertype, int precisiontype, unsigned char *out);
+void openfl_stage3d_releaseShaderCompiler(void);
 void openfl_stage3d_texImage2DRange(int target, int level, int internalformat, int width, int height, int border,
     int format, int type, const unsigned char *pixels, int offset);
 void openfl_stage3d_readPixelsRange(int x, int y, int width, int height, int format, int type, unsigned char *pixels, int offset);

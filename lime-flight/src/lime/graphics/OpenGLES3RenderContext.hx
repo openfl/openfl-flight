@@ -1387,6 +1387,51 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function getAttachedShaders(program:GLProgram):Array<GLShader>
+	{
+		return this.getAttachedShaders(program);
+	}
+
+	public inline function getShaderSource(shader:GLShader):String
+	{
+		return this.getShaderSource(shader);
+	}
+
+	public inline function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int):GLShaderPrecisionFormat
+	{
+		return this.getShaderPrecisionFormat(shadertype, precisiontype);
+	}
+
+	public inline function getShaderiv(shader:GLShader, pname:Int, params:DataPointer):Void
+	{
+		this.getShaderiv(shader, pname, params);
+	}
+
+	public inline function getProgramiv(program:GLProgram, pname:Int, params:DataPointer):Void
+	{
+		this.getProgramiv(program, pname, params);
+	}
+
+	public inline function validateProgram(program:GLProgram):Void
+	{
+		this.validateProgram(program);
+	}
+
+	public inline function polygonOffset(factor:Float, units:Float):Void
+	{
+		this.polygonOffset(factor, units);
+	}
+
+	public inline function sampleCoverage(value:Float, invert:Bool):Void
+	{
+		this.sampleCoverage(value, invert);
+	}
+
+	public inline function releaseShaderCompiler():Void
+	{
+		this.releaseShaderCompiler();
+	}
+
 	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, data:DataPointer):Void
 	{
 		this.readPixels(x, y, width, height, format, type, data);

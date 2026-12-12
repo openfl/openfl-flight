@@ -164,6 +164,10 @@ GL_VOID(beginQuery, glBeginQuery, (int target, int query), (unsigned int, unsign
 GL_VOID(endQuery, glEndQuery, (int target), (unsigned int), (target), _I32)
 GL_PARAMETER(shader, glGetShaderiv)
 GL_PARAMETER(program, glGetProgramiv)
+GL_VOID(validateProgram, glValidateProgram, (int program), (unsigned int), ((unsigned int)program), _I32)
+GL_VOID(polygonOffset, glPolygonOffset, (double factor, double units), (float, float), ((float)factor, (float)units), _F64 _F64)
+GL_VOID(sampleCoverage, glSampleCoverage, (double value, bool invert), (float, unsigned char), ((float)value, invert), _F64 _BOOL)
+GL_LOG(shader_source, glGetShaderSource)
 GL_LOG(shader, glGetShaderInfoLog)
 GL_LOG(program, glGetProgramInfoLog)
 

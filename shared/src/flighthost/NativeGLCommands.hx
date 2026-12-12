@@ -295,6 +295,54 @@ class NativeGLCommands
 		return NativeGLAbi.getUniformLocation(program, pointer(text));
 	}
 
+	public function getShaderSource(shader:Int):String
+	{
+		final capacity = NativeGLAbi.get_shader_parameter(shader, 0x8B88); // SHADER_SOURCE_LENGTH
+		if (capacity <= 0) return "";
+		final buffer = Bytes.alloc(capacity);
+		final length = NativeGLAbi.get_shader_source_log(shader, pointer(buffer), capacity);
+		return buffer.getString(0, length);
+	}
+
+	public function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int):{rangeMin:Int, rangeMax:Int, precision:Int}
+	{
+		final result = Bytes.alloc(12);
+		if (!NativeGLAbi.getShaderPrecisionFormat(shadertype, precisiontype, pointer(result))) return null;
+		return {rangeMin: result.getInt32(0), rangeMax: result.getInt32(4), precision: result.getInt32(8)};
+	}
+
+	public function getShaderiv(shader:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.getShaderiv(shader, pname, pointer(bytes, offset));
+	}
+
+	public function getProgramiv(program:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.getProgramiv(program, pname, pointer(bytes, offset));
+	}
+
+	public inline function validateProgram(program:Int):Void
+	{
+		NativeGLAbi.validateProgram(program);
+	}
+
+	public inline function polygonOffset(factor:Float, units:Float):Void
+	{
+		NativeGLAbi.polygonOffset(factor, units);
+	}
+
+	public inline function sampleCoverage(value:Float, invert:Bool):Void
+	{
+		NativeGLAbi.sampleCoverage(value, invert);
+	}
+
+	public inline function releaseShaderCompiler():Void
+	{
+		NativeGLAbi.releaseShaderCompiler();
+	}
+
 	public inline function getShaderInfoLog(shader:Int):String
 	{
 		final buffer = Bytes.alloc(NativeGLAbi.get_shader_parameter(shader, 0x8B84));
@@ -1915,6 +1963,30 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getAttribLocation") #else @:native("openfl_stage3d_getAttribLocation") #end
 	static function getAttribLocation(program:Int, name:NativeGLBytes):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "get_shader_source_log") #else @:native("openfl_stage3d_get_shader_source_log") #end
+	static function get_shader_source_log(shader:Int, out:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getShaderPrecisionFormat") #else @:native("openfl_stage3d_getShaderPrecisionFormat") #end
+	static function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int, out:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getShaderiv") #else @:native("openfl_stage3d_getShaderiv") #end
+	static function getShaderiv(shader:Int, pname:Int, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getProgramiv") #else @:native("openfl_stage3d_getProgramiv") #end
+	static function getProgramiv(program:Int, pname:Int, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "validateProgram") #else @:native("openfl_stage3d_validateProgram") #end
+	static function validateProgram(program:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "polygonOffset") #else @:native("openfl_stage3d_polygonOffset") #end
+	static function polygonOffset(factor:Float, units:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "sampleCoverage") #else @:native("openfl_stage3d_sampleCoverage") #end
+	static function sampleCoverage(value:Float, invert:Bool):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "releaseShaderCompiler") #else @:native("openfl_stage3d_releaseShaderCompiler") #end
+	static function releaseShaderCompiler():Void;
 
 	#if hl @:hlNative("openfl_stage3d", "getString") #else @:native("openfl_stage3d_getString") #end
 	static function getString(parameter:Int, out:NativeGLBytes, capacity:Int):Int;

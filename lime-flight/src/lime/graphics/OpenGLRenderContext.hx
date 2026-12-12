@@ -10,6 +10,7 @@ import lime.graphics.opengl.GLProgram;
 import lime.graphics.opengl.GLQuery;
 import lime.graphics.opengl.GLRenderbuffer;
 import lime.graphics.opengl.GLSampler;
+import lime.graphics.opengl.GLShaderPrecisionFormat;
 import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.GLTexture;
 import lime.graphics.opengl.GLUniformLocation;
@@ -582,6 +583,46 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function compileShader(shader:GLShader):Void
 	{
 		commands().compileShader(this.objectName(SHADER, shader));
+	}
+
+	public inline function getShaderSource(shader:GLShader):String
+	{
+		return commands().getShaderSource(this.objectName(SHADER, shader));
+	}
+
+	public inline function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int):GLShaderPrecisionFormat
+	{
+		return commands().getShaderPrecisionFormat(shadertype, precisiontype);
+	}
+
+	public inline function getShaderiv(shader:GLShader, pname:Int, params:DataPointer):Void
+	{
+		commands().getShaderiv(this.objectName(SHADER, shader), pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getProgramiv(program:GLProgram, pname:Int, params:DataPointer):Void
+	{
+		commands().getProgramiv(this.objectName(PROGRAM, program), pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function validateProgram(program:GLProgram):Void
+	{
+		commands().validateProgram(this.objectName(PROGRAM, program));
+	}
+
+	public inline function polygonOffset(factor:Float, units:Float):Void
+	{
+		commands().polygonOffset(factor, units);
+	}
+
+	public inline function sampleCoverage(value:Float, invert:Bool):Void
+	{
+		commands().sampleCoverage(value, invert);
+	}
+
+	public inline function releaseShaderCompiler():Void
+	{
+		commands().releaseShaderCompiler();
 	}
 
 	public function getShaderParameter(shader:GLShader, pname:Int):Dynamic

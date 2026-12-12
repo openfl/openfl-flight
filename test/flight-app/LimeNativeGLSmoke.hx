@@ -152,11 +152,20 @@ class LimeNativeGLSmoke
 	private static function checkPrograms(gl:OpenGLRenderContext):Void
 	{
 		final web:WebGLRenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
 		final version:String = gl.getParameter(GL.VERSION);
 		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
-		final vertex = GLShader.fromSource(web, header + "in vec4 pos; void main(){gl_Position=pos;}", GL.VERTEX_SHADER);
+		final vertexSource = header + "in vec4 pos; void main(){gl_Position=pos;}\n// " + StringTools.rpad("", "a", 2048) + "\n";
+		final vertex = GLShader.fromSource(web, vertexSource, GL.VERTEX_SHADER);
 		final fragment = GLShader.fromSource(web, header + "out vec4 color; void main(){color=vec4(1.0);}", GL.FRAGMENT_SHADER);
 		check(gl.getShaderi(vertex, GL.COMPILE_STATUS) == 1 && gl.getShaderi(fragment, GL.COMPILE_STATUS) == 1, "Both shaders must compile.");
+		check(webgl2.getShaderSource(vertex) == vertexSource, "Shader source must round-trip through the driver without truncation.");
+		final precision = GL.getShaderPrecisionFormat(GL.FRAGMENT_SHADER, GL.HIGH_FLOAT);
+		if (StringTools.startsWith(version, "OpenGL ES"))
+			check(precision != null && precision.rangeMax > 0 && precision.precision > 0, "OpenGL ES must report floating-point shader precision.");
+		else
+			check(precision == null, "The desktop Lime profile must return null for shader precision.");
 		final program = gl.createProgram();
 		gl.attachShader(program, vertex);
 		gl.attachShader(program, fragment);
@@ -164,6 +173,14 @@ class LimeNativeGLSmoke
 		final shaders = GL.getAttachedShaders(program);
 		check(gl.getProgrami(program, GL.LINK_STATUS) == 1 && shaders.length == 2 && shaders.contains(vertex) && shaders.contains(fragment),
 			"Shader queries must preserve both attached identities.");
+		webgl2.validateProgram(program);
+		final results = Bytes.ofHex("aabbccdd0000000000000000aabbccdd");
+		final dst:DataPointer = results;
+		GL.getProgramiv(program, GL.VALIDATE_STATUS, dst + 4);
+		es3.getShaderiv(fragment, GL.COMPILE_STATUS, dst + 8);
+		check(results.getInt32(4) == 1 && results.getInt32(8) == 1 && results.sub(0, 4).toHex() == "aabbccdd"
+			&& results.sub(12, 4).toHex() == "aabbccdd", "Typed shader and program queries must write only the selected values.");
+		es3.releaseShaderCompiler();
 		gl.deleteShader(vertex);
 		check(gl.isShader(vertex) && gl.getShaderi(vertex, GL.DELETE_STATUS) == 1, "An attached shader must survive a delete request.");
 		gl.detachShader(program, vertex);
@@ -175,6 +192,7 @@ class LimeNativeGLSmoke
 		check(gl.isProgram(program), "A current program must survive a delete request.");
 		gl.useProgram(null);
 		check(!gl.isProgram(program) && !gl.isShader(fragment) && gl.getError() == GL.NO_ERROR, "Unbinding must release the deleted program and shader.");
+		Sys.println("PASS native GL shader source, precision, validation and typed status");
 	}
 
 	private static function checkFramebuffer(gl:OpenGLRenderContext):Void
@@ -418,6 +436,13 @@ class LimeNativeGLSmoke
 		check(gl.getInteger(GL.LINE_WIDTH) == 1 && gl.getError() == GL.NO_ERROR, "A valid line width must reach the driver.");
 		gl.lineWidth(-1);
 		check(GL.getError() == GL.INVALID_VALUE, "The driver must reject a negative line width.");
+		final webgl2:WebGL2RenderContext = gl;
+		webgl2.polygonOffset(2, -3);
+		GL.sampleCoverage(0.5, true);
+		check(gl.getInteger(GL.POLYGON_OFFSET_FACTOR) == 2 && gl.getInteger(GL.POLYGON_OFFSET_UNITS) == -3
+			&& GL.getInteger(GL.SAMPLE_COVERAGE_INVERT) == 1, "Raster settings must reach the driver.");
+		webgl2.polygonOffset(0, 0);
+		GL.sampleCoverage(1, false);
 
 		final texture = gl.createTexture();
 		gl.bindTexture(GL.TEXTURE_2D, texture);

@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3295 | 3594 |
+| builder | 3318 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1018 | 1259 |
 | integration | 388 | 388 |
@@ -139,6 +139,9 @@ The texture upload checks exercise 2D row alignment, 3D image strides,
 typed-view byte ranges, and offsets into bound pixel unpack buffers.
 The public framebuffer readback checks verify packed row offsets,
 destination view bounds, and writes to bound pixel pack buffers.
+The shader probe round-trips source, validates a linked program, and
+checks typed status output. Shader precision uses the OpenGL ES driver
+query and returns null for the guarded Lime desktop profile.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.
 The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.

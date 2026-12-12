@@ -1780,6 +1780,49 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function getShaderSource(shader:GLShader):String
+	{
+		return context.getShaderSource(shader);
+	}
+
+	public static inline function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int):GLShaderPrecisionFormat
+	{
+		return context.getShaderPrecisionFormat(shadertype, precisiontype);
+	}
+
+	public static inline function getShaderiv(shader:GLShader, pname:Int, params:DataPointer):Void
+	{
+		context.getShaderiv(shader, pname, params);
+	}
+
+	public static inline function getProgramiv(program:GLProgram, pname:Int, params:DataPointer):Void
+	{
+		context.getProgramiv(program, pname, params);
+	}
+
+	public static inline function validateProgram(program:GLProgram):Void
+	{
+		context.validateProgram(program);
+	}
+
+	public static inline function polygonOffset(factor:Float, units:Float):Void
+	{
+		context.polygonOffset(factor, units);
+	}
+
+	public static inline function sampleCoverage(value:Float, invert:Bool):Void
+	{
+		context.sampleCoverage(value, invert);
+	}
+
+	public static inline function releaseShaderCompiler():Void
+	{
+		context.releaseShaderCompiler();
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:BytePointer):Void
 	{
 		context.readPixels(x, y, width, height, format, type, pixels);
