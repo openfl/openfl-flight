@@ -983,21 +983,6 @@ class GL
 		context.samplerParameteri(sampler, pname, param);
 	}
 
-	public static inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
-	{
-		context.stencilFuncSeparate(face, func, ref, mask);
-	}
-
-	public static inline function stencilMaskSeparate(face:Int, mask:Int):Void
-	{
-		context.stencilMaskSeparate(face, mask);
-	}
-
-	public static inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
-	{
-		context.stencilOp(fail, zfail, zpass);
-	}
-
 	public static inline function texImage2DWEBGL(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Dynamic, ?format:Int, ?type:Int,
 			?srcData:Dynamic, ?srcOffset:Int):Void
 	{
