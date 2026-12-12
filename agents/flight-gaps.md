@@ -267,6 +267,11 @@ coalesces changes between updates, so writes that restore the original
 snapshot can go unreported. The guarded HashLink library crashes on its
 first directory addition because its watcher creation function returns null.
 
+Lime `ObjectPool` carries the same pooling behavior as standalone OpenFL.
+When a build includes Lime, `openfl.utils.ObjectPool` resolves to Lime’s
+class, as it does in the pinned OpenFL build. The paired probes cover
+preallocation, cleanup, shrinking with active objects, and reuse.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
