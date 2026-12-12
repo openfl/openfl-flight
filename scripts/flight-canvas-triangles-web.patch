@@ -1,17 +1,15 @@
 diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene2d-canvas/src/canvasShapeCommands.ts
 --- a/packages/scene2d-canvas/src/canvasShapeCommands.ts
 +++ b/packages/scene2d-canvas/src/canvasShapeCommands.ts
-@@ -7,7 +7,9 @@
+@@ -7,6 +7,7 @@
    defaultShapeBoundsDrawPath,
    defaultShapeBoundsDrawRectangle,
    defaultShapeBoundsDrawRoundedRectangle,
 +  defaultShapeBoundsDrawTriangles,
    defaultShapeBoundsFlush,
-+  forEachShapeTriangle,
    defaultShapeBoundsLineStyle,
    defaultShapeBoundsLineTo,
-   defaultShapeBoundsMoveTo,
-@@ -15,15 +17,17 @@
+@@ -15,15 +16,17 @@
    normalizeShapeStrokeMiterLimit,
    normalizeShapeStrokeWidth,
  } from '@flighthq/shape/contract';
@@ -30,7 +28,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
  import { resolveCanvasTextureWindowSource } from './canvasTextureWindowSource.ts';
 
  export const canvasBeginTextureFill: CanvasShapeCommand<'beginTextureFill'> = {
-@@ -195,6 +199,15 @@
+@@ -195,6 +198,15 @@
    key: 'drawPath',
    strokeBounds: defaultShapeBoundsDrawPath,
    draw(context, state, buf, i) {
@@ -46,13 +44,35 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
      const commands = buf[i] as number[];
      const data = buf[i + 1] as number[];
      const winding = buf[i + 2] as string;
-@@ -278,6 +291,89 @@
-           state.currentY = state.subpathStartY;
-           break;
-       }
-+    }
-+  },
-+};
+@@ -282,6 +294,115 @@
+   },
+ };
+
++// The OpenFL fallback also needs the authored UVs before the reference texture window is applied.
++function forEachShapeTriangle(
++  commands: readonly ShapeCommandToken[],
++  start: number,
++  visit: (vertices: readonly number[], a: number, b: number, c: number) => void,
++): void {
++  const vertices = commands[start] as readonly number[];
++  const indices = commands[start + 1] as readonly number[] | null;
++  const culling = commands[start + 3];
++  const vertexCount = Math.floor(vertices.length / 2);
++  const count = indices?.length ?? vertexCount;
++  const valid = (vertex: number) => Number.isInteger(vertex) && vertex >= 0 && vertex < vertexCount;
++  for (let i = 0; i + 2 < count; i += 3) {
++    const ia = indices?.[i] ?? i;
++    const ib = indices?.[i + 1] ?? (i + 1);
++    const ic = indices?.[i + 2] ?? (i + 2);
++    if (!valid(ia) || !valid(ib) || !valid(ic)) continue;
++    const [a, b, c] = [ia * 2, ib * 2, ic * 2];
++    const area = (vertices[b] - vertices[a]) * (vertices[c + 1] - vertices[a + 1])
++      - (vertices[b + 1] - vertices[a + 1]) * (vertices[c] - vertices[a]);
++    if (!Number.isFinite(area) || area === 0) continue;
++    if (culling === 'positive' ? area > 0 : culling === 'negative' && area < 0) continue;
++    visit(vertices, a, b, c);
++  }
++}
 +
 +const canvasDrawTriangles: CanvasShapeCommand<'drawTriangles'> = {
 +  key: 'drawTriangles',
@@ -133,10 +153,14 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
 +      });
 +    } finally {
 +      if (surface !== null) destroyCanvasSurfaceOwned(surface);
-     }
-   },
- };
-@@ -370,9 +466,29 @@
++    }
++  },
++};
++
+ export const canvasDrawRectangle: CanvasShapeCommand<'drawRectangle'> = {
+   fillBounds: defaultShapeBoundsDrawRectangle,
+   key: 'drawRectangle',
+@@ -370,9 +491,29 @@
    key: 'lineTextureStyle',
    strokeBounds: null,
    draw(context, state, buf, i) {
@@ -166,7 +190,7 @@ diff --git a/packages/scene2d-canvas/src/canvasShapeCommands.ts b/packages/scene
        state.strokeStyle = pattern;
        state.hasStroke = true;
      }
-@@ -484,6 +600,7 @@
+@@ -484,6 +625,7 @@
    canvasDrawPath,
    canvasDrawRectangle,
    canvasDrawRoundedRectangle,

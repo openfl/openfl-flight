@@ -39,23 +39,7 @@ index c371cd9..8860eaf 100644
        case 'moveTo':
        case 'lineTo':
          out[i + 2] = mapper.mapX(out[i + 2] as number);
-@@ -86,6 +112,15 @@ export function mapScale9ShapeCommands(
-         out[i + 2] = mapper.mapX(out[i + 2] as number);
-         out[i + 3] = mapper.mapY(out[i + 3] as number);
-         break;
-+      case 'drawTriangles': {
-+        const vertices = (out[i + 2] as readonly number[]).slice();
-+        for (let v = 0; v + 1 < vertices.length; v += 2) {
-+          vertices[v] = mapper.mapX(vertices[v]);
-+          vertices[v + 1] = mapper.mapY(vertices[v + 1]);
-+        }
-+        out[i + 2] = vertices;
-+        break;
-+      }
-       case 'drawPath': {
-         const remappedPathData: number[] = [];
-         remapPathData(remappedPathData, out[i + 3] as readonly number[], out[i + 2] as readonly number[], mapper);
-@@ -113,6 +148,75 @@ export function unregisterScale9ShapeCommand(key: string): void {
+@@ -113,6 +139,75 @@ export function unregisterScale9ShapeCommand(key: string): void {
    _scale9ShapeCommands.delete(key);
  }
 

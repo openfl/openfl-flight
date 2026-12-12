@@ -464,7 +464,13 @@ class FlightWebGraphicsShaders
 			paint.revision = revision;
 			paint.fills = [];
 			paint.strokes = [];
-			final commands = paint.fragment == BITMAP_FRAGMENT ? solidBitmapFillCommands(shape.data.commands) : shape.data.commands;
+			var commands = paint.fragment == BITMAP_FRAGMENT ? solidBitmapFillCommands(shape.data.commands) : shape.data.commands;
+			if (commands.indexOf("drawTriangles") >= 0)
+			{
+				final expanded = [];
+				Shape.expandShapeDrawTrianglesCommands(expanded, commands);
+				commands = expanded;
+			}
 			if (!hasQuads)
 			{
 				final fills = Shape.getShapeFillRegions(commands);

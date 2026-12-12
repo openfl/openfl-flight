@@ -16,7 +16,8 @@ use flight_sdk::render_wgpu::{
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{WGPU_SPRITE_RENDERER, draw_wgpu_sprite};
-use flight_sdk::shape::{get_shape_fill_regions, get_shape_stroke_outline_regions, Shape, ShapeCommandToken, ShapeFillRegion};
+use flight_sdk::shape::{expand_shape_draw_triangles_commands, get_shape_fill_regions, get_shape_stroke_outline_regions,
+    Shape, ShapeCommandToken, ShapeFillRegion};
 use flight_sdk::shape::contract::SHAPE_KIND;
 use flight_sdk::texture::*;
 use flight_sdk::textureatlas::{create_texture_atlas, create_texture_atlas_region};
@@ -483,6 +484,8 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
     }
     append_shader_atlas(&mut fills, &mut atlas_quads);
     append_shader_geometry(&mut fills, &geometry);
+    let mut expanded = Vec::new();
+    let commands = shader_shape_geometry(commands, &mut expanded);
     let strokes = get_shape_stroke_outline_regions(commands).unwrap_or_default();
     let meshes = Arc::new(ShapeShaderMeshes {
         revision, fills, strokes: strokes.into_iter().filter_map(tessellate_region).collect(),
@@ -539,6 +542,8 @@ fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
 }
 
 fn append_shader_geometry(fills: &mut Vec<ShaderFill>, commands: &[ShapeCommandToken]) {
+    let mut expanded = Vec::new();
+    let commands = shader_shape_geometry(commands, &mut expanded);
     let meshes: Vec<_> = get_shape_fill_regions(commands).into_iter().flatten().filter_map(|mut region| {
         // Shader paint supplies the fill opacity. The shape command supplies its contour.
         region.alpha = 1.0;
@@ -547,6 +552,12 @@ fn append_shader_geometry(fills: &mut Vec<ShaderFill>, commands: &[ShapeCommandT
     if !meshes.is_empty() {
         fills.push(ShaderFill::Geometry(meshes));
     }
+}
+
+fn shader_shape_geometry<'a>(commands: &'a [ShapeCommandToken], expanded: &'a mut Vec<ShapeCommandToken>) -> &'a [ShapeCommandToken] {
+    if !commands.iter().any(|token| token.as_str() == Some("drawTriangles")) { return commands; }
+    expand_shape_draw_triangles_commands(expanded, commands);
+    expanded
 }
 
 fn tessellate_region(region: ShapeFillRegion) -> Option<GlShapeMesh> {

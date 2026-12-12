@@ -12,12 +12,13 @@ use flight_sdk::{
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
     register_default_shape_bounds_commands};
-use flight_sdk::shape::contract::{append_shape_geometry_command, get_path_command_operand_count};
+use flight_sdk::shape::contract::{ShapeBoundsCommand, append_shape_geometry_command, get_path_command_operand_count,
+    map_scale9_shape_draw_triangles, register_scale9_shape_command, register_shape_bounds_command};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
-use flight_sdk::trianglebatch::{TriangleBatchCulling, create_triangle_batch, resize_triangle_batch};
+use flight_sdk::trianglebatch::{create_triangle_batch, resize_triangle_batch};
 use serde_json::Value;
 
-use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, paint_shape_pixels};
+use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, for_each_shape_triangle, paint_shape_pixels};
 
 #[derive(Clone)]
 pub(crate) struct ShapeTriangleBatch {
@@ -26,24 +27,12 @@ pub(crate) struct ShapeTriangleBatch {
 }
 
 fn triangle_batch(tokens: &[ShapeCommandToken]) -> Option<ShapeTriangleBatch> {
-    let [positions, indices, ShapeCommandToken::Null, culling, solid] = tokens else { return None; };
+    let [positions, _, ShapeCommandToken::Null, _, solid] = tokens else { return None; };
     let &[color, alpha] = solid.as_numbers()?.as_slice() else { return None; };
     let positions = positions.as_numbers()?;
     let vertex_count = positions.len() / 2;
-    let indices = indices.as_numbers();
-    let count = indices.map_or(vertex_count, Vec::len);
-    let mut faces = Vec::with_capacity(count);
-    for first in (0..count.saturating_sub(2)).step_by(3) {
-        let index = |slot| {
-            let value = indices.map_or(slot as f64, |indices| indices[slot]);
-            (value >= 0.0 && value < vertex_count as f64).then_some(value as usize)
-        };
-        let (Some(a), Some(b), Some(c)) = (index(first), index(first + 1), index(first + 2)) else { continue; };
-        let area = (positions[b * 2] - positions[a * 2]) * (positions[c * 2 + 1] - positions[a * 2 + 1])
-            - (positions[c * 2] - positions[a * 2]) * (positions[b * 2 + 1] - positions[a * 2 + 1]);
-        if area == 0.0 || !area.is_finite() { continue; }
-        faces.extend([a as u32, b as u32, c as u32]);
-    }
+    let mut faces = Vec::new();
+    for_each_shape_triangle(tokens, |_, offsets| faces.extend(offsets.map(|offset| (offset / 2) as u32)));
     if faces.is_empty() { return None; }
     let node = create_triangle_batch();
     {
@@ -54,11 +43,6 @@ fn triangle_batch(tokens: &[ShapeCommandToken]) -> Option<ShapeTriangleBatch> {
         }
         batch.data.indices[..faces.len()].copy_from_slice(&faces);
         batch.data.colors = Some(vec![color as u32; vertex_count]);
-        batch.data.culling = match culling.as_str() {
-            Some("negative") => TriangleBatchCulling::Negative,
-            Some("positive") => TriangleBatchCulling::Positive,
-            _ => TriangleBatchCulling::None,
-        };
     }
     Some(ShapeTriangleBatch { node, alpha: alpha as f32 })
 }
@@ -204,6 +188,19 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
         if command == "initialize" {
             let state = shape.read().unwrap().data.bounds_state.clone();
             register_default_shape_bounds_commands(&state);
+            register_scale9_shape_command(&state, "drawTriangles", Arc::new(map_scale9_shape_draw_triangles));
+            register_shape_bounds_command(&state, ShapeBoundsCommand {
+                key: "drawTriangles".to_owned(),
+                fill_bounds: Some(Arc::new(|context, command| {
+                    // OpenFL bounds include authored vertices, including unused or culled ones.
+                    if let Some(positions) = command.get_argument(0).and_then(ShapeCommandToken::as_numbers) {
+                        for point in positions.chunks_exact(2) {
+                            context.expand_point(point[0], point[1]);
+                        }
+                    }
+                })),
+                stroke_bounds: Some(Arc::new(|context, _| context.flush_path())),
+            });
         } else if command == "clear" {
             clear_shape_commands(&shape);
             let mut shape = shape.write().unwrap();
@@ -329,12 +326,22 @@ fn scale9_axis(start: f64, center: f64, size: f64, scale: f64) -> impl Fn(f64) -
     }
 }
 
+fn append_graphics_geometry(path: &mut flight_sdk::Path, name: &str, command: &[ShapeCommandToken]) {
+    if name == "drawTriangles" {
+        for_each_shape_triangle(&command[2..], |vertices, [a, b, c]| {
+            append_path_polygon(path, &[vertices[a], vertices[a + 1], vertices[b], vertices[b + 1], vertices[c], vertices[c + 1]]);
+        });
+    } else {
+        append_shape_geometry_command(path, name, command, 2);
+    }
+}
+
 fn scale9_fill_bounds(mut commands: &[ShapeCommandToken]) -> Option<Rectangle> {
     let mut path = create_path(None);
     while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = commands {
         let end = 2 + *count as usize;
         if end > commands.len() { return None; }
-        append_shape_geometry_command(&mut path, name, &commands[..end], 2);
+        append_graphics_geometry(&mut path, name, &commands[..end]);
         commands = &commands[end..];
     }
     let mut bounds = Rectangle::default();
@@ -437,7 +444,7 @@ fn map_scale9_bitmap_stroke(matrix: &ShapeCommandToken, mut commands: &[ShapeCom
     while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = commands {
         if matches!(name.as_str(), "lineStyle" | "lineTextureStyle" | "lineGradientStyle") { break; }
         let end = 2 + *count as usize;
-        append_shape_geometry_command(&mut path, name, commands.get(..end)?, 2);
+        append_graphics_geometry(&mut path, name, commands.get(..end)?);
         commands = &commands[end..];
     }
     // The reference tracks stroke endpoints when it measures the texture scale.

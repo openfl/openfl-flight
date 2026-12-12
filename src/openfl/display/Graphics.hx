@@ -8,6 +8,7 @@ import flight.esm.Node as FlightNode;
 import flight.esm.Path as FlightPath;
 import flight.esm.Scene2D as FlightScene2D;
 import flight.esm.Shape as FlightShape;
+import flight.esm.shape.Contract as FlightShapeCommands;
 import flight.esm.Texture as FlightTexture;
 import flight.esm.types.path.Types.Path as FlightPathData;
 import flight.esm.types.shape.Types.Shape as FlightShapeData;
@@ -128,6 +129,10 @@ private typedef GraphicsCommandRecord =
 		#if !openfl_flight_native_host
 		__bitmapPaints = new ObjectMap();
 		FlightShape.registerDefaultShapeBoundsCommands();
+		#if openfl_flight_web
+		FlightShapeCommands.registerScale9ShapeCommand("drawTriangles", FlightShapeCommands.mapScale9ShapeDrawTriangles);
+		FlightInteraction.registerShapeDrawTrianglesHitTest();
+		#end
 		FlightInteraction.registerDefaultHitTests();
 		FlightInteraction.registerShapeHitTest();
 		__flightPath = FlightPath.createPath();

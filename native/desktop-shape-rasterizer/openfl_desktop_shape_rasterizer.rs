@@ -4,7 +4,6 @@ use std::sync::Arc;
 use flight_sdk::shape::{
     ShapeCommandNumbers, ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_outline_regions, get_shape_stroke_regions,
 };
-use flight_sdk::shape::contract::for_each_shape_triangle;
 use flight_sdk::texture::{
     AlphaType, PixelFormat, TextureFilter, TextureUvTransform, TextureWrap, get_texture_source,
 };
@@ -18,6 +17,25 @@ use tiny_skia::{
 };
 
 use crate::openfl_desktop_text_canvas::{canvas_path, with_canvas_pixels};
+
+pub(super) fn for_each_shape_triangle(args: &[ShapeCommandToken], mut visit: impl FnMut(&[f64], [usize; 3])) {
+    let Some(vertices) = numbers(args, 0) else { return; };
+    let indices = numbers(args, 1);
+    let culling = args.get(3).and_then(ShapeCommandToken::as_str);
+    let count = indices.map_or(vertices.len() / 2, |indices| indices.len());
+    let offset = |slot: usize| {
+        let vertex = indices.map_or(slot as f64, |indices| indices[slot]);
+        (vertex >= 0.0 && vertex.fract() == 0.0 && vertex < (vertices.len() / 2) as f64).then(|| vertex as usize * 2)
+    };
+    for first in (0..count.saturating_sub(2)).step_by(3) {
+        let (Some(a), Some(b), Some(c)) = (offset(first), offset(first + 1), offset(first + 2)) else { continue; };
+        let area = (vertices[b] - vertices[a]) * (vertices[c + 1] - vertices[a + 1])
+            - (vertices[b + 1] - vertices[a + 1]) * (vertices[c] - vertices[a]);
+        if !area.is_finite() || area == 0.0 { continue; }
+        if culling == Some("positive") && area > 0.0 || culling == Some("negative") && area < 0.0 { continue; }
+        visit(vertices, [a, b, c]);
+    }
+}
 
 pub(super) fn append_mask_contours(
     commands: &[ShapeCommandToken],
@@ -201,7 +219,7 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
                         begin_fill(&mut geometry, index);
                     }
                 } else if numbers(args, 2).is_none() {
-                    for_each_shape_triangle(args, 0, |vertices, [a, b, c]| {
+                    for_each_shape_triangle(args, |vertices, [a, b, c]| {
                         append_triangle(&mut geometry, [
                             vertices[a], vertices[a + 1],
                             vertices[b], vertices[b + 1],
@@ -251,7 +269,7 @@ fn append_triangles(commands: &mut Vec<ShapeCommandToken>, paints: &mut Vec<Opti
     }
     let paint_index = paints.len();
     let start = commands.len();
-    for_each_shape_triangle(args, 0, |vertices, [a, b, c]| {
+    for_each_shape_triangle(args, |vertices, [a, b, c]| {
         begin_fill(commands, paint_index);
         append_triangle(commands, [vertices[a], vertices[a + 1], vertices[b], vertices[b + 1], vertices[c], vertices[c + 1]]);
     });
@@ -384,7 +402,7 @@ fn append_textured_triangles(
     let height = f64::from(pixels.height() - border * 2);
     let repeating = quality == FilterQuality::Nearest && spread == SpreadMode::Repeat;
     let start = commands.len();
-    for_each_shape_triangle(args, 0, |vertices, offsets| {
+    for_each_shape_triangle(args, |vertices, offsets| {
         let stride = if uvt.len() == vertices.len() { 2 } else { 3 };
         let uv = offsets.map(|i| uvt.get(i / 2 * stride..i / 2 * stride + 2));
         let [Some(first), Some(second), Some(third)] = uv else { return; };
