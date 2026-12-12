@@ -308,14 +308,15 @@ impl Canvas2DContext for TextCanvas {
         pixmap.fill_rect(rect, &paint, style.transform, style.clip.as_ref());
     }
 
-    fn clip(&self) {
+    fn clip(&self, rule: &str) {
         let mut state = self.state.lock().unwrap();
         let CanvasState { path, style, .. } = &mut *state;
         let Some(path) = path.clone().finish() else { return };
+        let rule = if rule == "evenodd" { FillRule::EvenOdd } else { FillRule::Winding };
         if let Some(mask) = style.clip.as_mut() {
-            mask.intersect_path(&path, FillRule::Winding, true, style.transform);
+            mask.intersect_path(&path, rule, true, style.transform);
         } else if let Some(mut mask) = Mask::new(self.width, self.height) {
-            mask.fill_path(&path, FillRule::Winding, true, style.transform);
+            mask.fill_path(&path, rule, true, style.transform);
             style.clip = Some(mask);
         }
     }
