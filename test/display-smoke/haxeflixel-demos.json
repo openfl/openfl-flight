@@ -43,7 +43,7 @@
     "compareBefore": true,
     "minInputChange": 0.1,
     "captureTiming": true,
-    "beforeTimeoutMs": 40000,
+    "beforeTimeoutMs": 32000,
     "winitSoftware": { "beforeTimeoutMs": 50000 }
   },
   {
