@@ -1,7 +1,9 @@
 import haxe.Resource;
 ::if coupled::
+import openfl.text.FontType;
 import openfl.utils.AssetLibrary;
 import openfl.utils.AssetManifest;
+import openfl.utils.AssetType;
 import openfl.utils.Assets;
 ::else::
 import lime.utils.AssetLibrary;
@@ -46,5 +48,15 @@ class ManifestResources
 		final library = AssetLibrary.fromManifest(manifest);
 		if (library == null) throw 'Invalid asset manifest for ${name}';
 		Assets.registerLibrary(name, library);
+		::if coupled::
+		#if sys
+		for (asset in manifest.assets)
+		{
+			if (asset.type != AssetType.FONT) continue;
+			final font = Assets.getFont(name + ":" + asset.id, false);
+			if (font.fontType == FontType.EMBEDDED) @:privateAccess font.__registerAssetFont();
+		}
+		#end
+		::end::
 	}
 }

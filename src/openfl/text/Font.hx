@@ -61,7 +61,7 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	@:allow(openfl.text.TextField)
 	@:noCompletion private static var __registryRevision:Int = 0;
 	@:noCompletion private var __loadedFamily:String;
-	#if (js && flight_esm)
+	#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private var __fullName:String;
 	#end
 
@@ -420,11 +420,11 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 		}
 	}
 
-	#if (js && flight_esm)
+	#if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 	@:allow(openfl.utils.AssetLibrary)
 	@:noCompletion private function __registerAssetFont():Void
 	{
-		// The HTML5 asset template exposes the full face name, which can differ from the CSS family.
+		// Project assets expose the full face name while shaping uses the loaded family.
 		if (__fullName != null) fontName = __fullName;
 		registerFont(this);
 	}
@@ -498,9 +498,7 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 		if (family == null) family = EmbeddedFonts.generatedName(data, bytes.length);
 		final font = new Font(family);
 		font.__loadedFamily = family;
-		#if (js && flight_esm)
 		font.__fullName = names?.fullName;
-		#end
 		font.fontType = FontType.EMBEDDED;
 		return font;
 	}
