@@ -118,6 +118,8 @@ class PublicStageAppearanceWebSmoke
 				throw "The browser Stage did not acknowledge the solid Graphics mesh independently of the software raster.";
 			check(18, 20, 48, 84, 96);
 			check(70, 144, 224, 255, 96);
+			check(43, 170, 51, 102, 96);
+			check(95, 170, 51, 102, 96);
 			check(18, 40, 54, 73, 134);
 			check(70, 144, 176, 216, 134);
 			check(122, 40, 96, 169, 96);

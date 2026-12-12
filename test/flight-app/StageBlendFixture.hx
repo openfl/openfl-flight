@@ -48,7 +48,18 @@ class StageBlendFixture
 				fill.blendMode = mask;
 				fill.alpha = 0.5;
 			}
-			group.addChild(fill);
+			if (index == 1 && mask == null)
+			{
+				final nested = new Sprite();
+				group.addChild(nested);
+				nested.addChild(fill);
+			}
+			else group.addChild(fill);
 		}
+		final normal = new Sprite();
+		normal.graphics.beginFill(0xAA3366);
+		normal.graphics.drawRect(40, 2, 6, 24);
+		normal.graphics.endFill();
+		tile.addChild(normal);
 	}
 }

@@ -155,6 +155,11 @@ for _ in $(seq 1 30); do
       sleep 0.05
       continue
     fi
+    normal_siblings=$(convert "$work/frame.png" -format '%[hex:p{43,2}]:%[hex:p{93,2}]' info:)
+    if ! desktop_pixels_match "$normal_siblings" AA3366 AA3366; then
+      sleep 0.05
+      continue
+    fi
     blend_backdrops=$(convert "$work/frame.png" -format '%[hex:p{18,118}]:%[hex:p{68,118}]:%[hex:p{118,118}]:%[hex:p{168,118}]' info:)
     if ! desktop_pixels_match "$blend_backdrops" 2860A9 2861B8 102050 685048; then
       sleep 0.05

@@ -766,6 +766,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __transformDirty:Bool;
 	@:noCompletion private var __visible:Bool;
 	@:noCompletion private var __worldAlpha:Float;
+	// Preserve the stock OpenFL derived value for compatibility inspection. Rendering uses authored modes.
 	@:noCompletion private var __worldBlendMode:BlendMode;
 	@:noCompletion private var __worldColorTransform:ColorTransform;
 	@:noCompletion private var __worldScale9Grid:Rectangle;
@@ -1354,9 +1355,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			if (renderParent == null)
 			{
 				__worldAlpha = __alpha;
+				__worldBlendMode = __blendMode;
 				if (__objectTransform == null) __worldColorTransform.__identity();
 				else __worldColorTransform.__copyFrom(__objectTransform.__colorTransform);
-				__worldBlendMode = __blendMode;
 				__worldShader = __shader;
 				__worldScale9Grid = __scale9Grid;
 			}

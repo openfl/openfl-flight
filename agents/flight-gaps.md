@@ -457,7 +457,6 @@ patches land to determine whether those four need changes.
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
 | [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `db412ead` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
-| [flight-blend-web.patch](../scripts/flight-blend-web.patch) | `render/src/renderAppearance.ts` | Carry blend modes through Flight draw nodes and subtrees with disjoint draws | `db412ead` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-cache-clip-web.patch](../scripts/flight-cache-clip-web.patch) | `scene2d-gl/src/{glCache.ts,glClip.ts}` | Clip cached nodes in display-object coordinates | `db412ead` | `PublicStageAppearanceWebSmoke` on Chromium |
 | [flight-render-proxy-kind-web.patch](../scripts/flight-render-proxy-kind-web.patch) | `render/src/renderProxyAdapter.ts` | Restore the node's renderer when a bitmap cache adapter is removed during a rebuild or when caching is disabled | `db412ead` | `NestedBitmapCacheWebSmoke` and `PublicStageWebSmoke` on Chromium |
 | [flight-render-pass-cleanup-web.patch](../scripts/flight-render-pass-cleanup-web.patch) | `scene2d-gl/src/glNode2D.ts` | Restore proxy transforms and unwind clips when a render callback throws | `db412ead` | Cached render callback retry on Chromium |
@@ -473,7 +472,6 @@ patches land to determine whether those four need changes.
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `db412ead` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `db412ead` | `PublicDesktopStageProbe` |
 | [cache-clip.patch](../native/desktop-filters/cache-clip.patch) | `flight-scene2d-gl/src/{gl_cache.rs,gl_clip.rs}`, `flight-scene2d-wgpu/src/wgpu_clip.rs` | Clip bitmap caches in display-object coordinates and allocate stencil storage for SDL caches | `db412ead` | `PublicDesktopStageProbe` |
-| [inherited-appearance.patch](../native/desktop-filters/inherited-appearance.patch) | `flight-render/src/render_appearance.rs` | Carry blend modes through Flight draw nodes and subtrees with disjoint draws | `db412ead` | `PublicDesktopStageProbe` |
 | [blend-group-factors.patch](../native/desktop-filters/blend-group-factors.patch) | `flight-render-gl` and `flight-render-wgpu` | Apply layer mask factors and allow a WGPU backdrop copy to preserve the active clip | `156f4dca` | `PublicDesktopStageProbe` |
 | [shape-command-numbers.patch](../native/desktop-graphics/shape-command-numbers.patch) | `flight-shape/src/lib.rs` | Preserve decimal geometry in native shape commands | `db412ead` | `PublicDesktopStageProbe` and native graphics pixel checks |
 | [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `db412ead` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
@@ -3808,13 +3806,17 @@ on the Haxe thread. The adapter releases the subscription before destroying the
 service host. The browser keeps a synchronous value for the Clipboard API and
 refreshes it from trusted paste events before the application's handlers run.
 
-### Inherited display blend modes
+### Display blend groups
 
-OpenFL's `NORMAL` and null display modes inherit their render parent's blend.
-The browser translates the public constants to Flight's wire values and
-leaves inheriting modes unset. A Flight render-appearance patch carries the
-parent's resolved blend mode through nodes with no authored mode, including
-the internal graphics nodes that submit Shape pixels.
+OpenFL composites a blended container or Graphics object as one group. The
+group raster draws each child with its own mode, including NORMAL, then the
+group's mode combines that raster with the backdrop. The same rule applies
+when a NORMAL container is nested inside a blended container. A Bitmap with
+a single draw uses its own Flight node's blend mode directly. Graphics
+commands recorded with `overrideBlendMode` apply to their own draw segments
+inside the group. Chromium, SDL GL, and Winit WGPU check the group overlap
+and NORMAL siblings in the public Stage probes.
+[ActionScript DisplayObject.blendMode](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#blendMode)
 
 ### Flash appearance reference
 
@@ -3874,8 +3876,8 @@ its commands, so subsequent frames keep the same blend. Cairo composes the
 same segments through its image renderer. Chromium uses Flight's render-cache
 and blend-effect passes. The public Stage probes cover presented and cached
 pixels and clearing the Graphics commands.
-An opaque LAYER without a mask and disjoint normal descendants of a fixed-function
-blend group can draw directly. The destination-reading modes use Flight's BlendEffect
+An opaque LAYER without a mask can draw directly. A fixed-function blend group
+composites its raster once. The destination-reading modes use Flight's BlendEffect
 and a copy of the pixels already drawn below the group.
 Winit keeps copy-source access on the presentation surface when the adapter
 advertises it. It uses normal compositing for these groups on surfaces that
