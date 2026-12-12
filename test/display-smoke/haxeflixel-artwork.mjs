@@ -101,6 +101,7 @@ export async function captureArtwork(readFrame, filename, profile) {
 export function beforeInput(profile) {
   return {
     ...profile,
+    crop: profile.beforeCrop ?? profile.crop,
     requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
     motionCrop: profile.beforeMotionCrop ?? profile.motionCrop,
     maxMotion: profile.compareBefore ? profile.maxMotion : 1,
