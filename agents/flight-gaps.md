@@ -329,6 +329,84 @@ preallocation, cleanup, shrinking with active objects, and reuse.
 
 ## Flight source patches
 
+### Adapter and upstream disposition
+
+This inventory covers the 62 manifest entries at `3b17f3e6`, with four
+Builder-owned blend overlays excluded from triage: `inherited-appearance`,
+`flight-blend-web`, `wgpu-subtract` (now `native/desktop-tiles/subtract.patch`),
+and `blend-group-factors`. Flight `156f4dca` already recognizes the canonical
+`Subtract` spelling in WGPU. The two separate Invert entries are inventoried
+below and belong to Builder's blend work.
+
+Class A covers upstream host capabilities and Flight defects. Class B covers
+adapter behavior expressible through the pinned public Flight API. Class C
+identifies the smallest neutral extension needed by adapter behavior. Where
+one patch mixes generic fixes and adapter policy, the class accounts for what
+it would take to remove the whole patch.
+
+| Manifest patch | Class | Behavior and disposition |
+| --- | --- | --- |
+| `scripts/flight-wrap-web.patch` | C | Corrects tracking at line ends and preserves a justified trailing space at an explicit wrap. Upstream the tracking fix and expose an opt-in line-end whitespace policy in text layout. |
+| `scripts/flight-text-group-spacing-web.patch` | A | Shares Canvas text group painting with positioned fallback for tracking, kerning, and tabs. Layout already supplies group positions and formats. |
+| `scripts/flight-text-canvas-spacing-web.patch` | A | Makes the Canvas rich-text renderer honor the text group's tracking and kerning. |
+| `scripts/flight-text-wgpu-spacing-web.patch` | A | Makes the WebGPU rich-text raster honor the text group's tracking and kerning. |
+| `scripts/flight-text-dom-spacing-web.patch` | A | Applies tracking and kerning to DOM spans and uses positioned glyphs for tabbed groups. |
+| `scripts/flight-render-proxy-kind-web.patch` | A | Restores the renderer kind when a cache adapter detaches, including on content rebuilds. |
+| `scripts/flight-cache-clip-web.patch` | A | Uses the source node transform for rectangle and contour clips when the cache proxy includes bitmap placement. |
+| `scripts/flight-render-pass-cleanup-web.patch` | A | Restores proxy transforms, releases temporary matrices, and unwinds the internal clip stack when a renderer throws. An outer caller cannot unwind those resources. |
+| `scripts/flight-text-sampling-web.patch` | C | Forces smooth texture sampling for TextField rasters and applies text group positioning. Upstream positioning and expose a sampler override for the rich-text raster image. |
+| `scripts/flight-atlas-quad-raster-web.patch` | C | Snaps the intermediate nine-slice atlas raster origin to device pixels. Expose an opt-in pixel-aligned origin on the shape rasterizer and retain fractional geometry within the raster. |
+| `scripts/flight-scale9-path-web.patch` | B | Remaps linear and radial gradient paints and bitmap stroke matrices on nine-slice copies. Use `registerScale9ShapeCommand` with Flight's existing geometry remapper. |
+| `scripts/flight-gradient-spread-web.patch` | B | Preserves Flash phase and fill translation for mapped repeat and reflect gradients. Generate the mapped paint from expanded stops and a matrix in the registered nine-slice paint remapper. Flight already tiles ordinary spread gradients. |
+| `scripts/flight-shape-triangle-bounds-web.patch` | B | Includes authored vertices outside the indexed triangle list in bounds. Use `registerShapeBoundsCommand` and `expandPoint`. Flight's optional triangle handler already exists and bounds the surviving triangles. |
+| `scripts/flight-canvas-triangles-web.patch` | B | Draws Flash triangle texture windows, the adapter's atlas-quad command, and transformed bitmap strokes. Install adapter commands with `registerCanvasShapeCommands` using Flight's Canvas shape state and texture resolvers. |
+| `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
+| `scripts/flight-invert-blend-web.patch` | B | Applies Flash Invert to the captured backdrop under the layer. Use a registered GL effect runner with the adapter's backdrop texture and Flight's fullscreen pass. |
+| `scripts/flight-zlib-stream-web.patch` | C | Accepts trailing bytes after a verified RFC 1950 member. Flight already locates and verifies the trailer. Expose a single-member decode returning bytes and bytes consumed while keeping strict whole-buffer decode available. |
+| `native/desktop-gamepad/flight-service-event-pump.patch` | A | Lets SDL service gamepads observe controller events without taking window events from the host's event pump. |
+| `native/desktop-audio-samples/flight-sample-streams.patch` | A | Adds queued float PCM, per-device suspension, and direct and send processing to the shared SDL output mixer, with native-only ownership of mixer handles. |
+| `native/desktop-audio/flight-mp3-dev-profile.patch` | A | Optimizes the Symphonia MP3 decoder in debug builds to reduce startup decode time. |
+| `native/desktop-filters/gl-cache-color.patch` | A | Composites cached GL targets via the standard batch so effective alpha and color transforms apply in the correct draw order. |
+| `native/desktop-filters/cache-clip.patch` | A | Computes GL and WGPU cache clipping in source-node space, with stencil storage where GL contours require it. |
+| `native/desktop-filters/invert-blend.patch` | B | Adds Flash Invert to native GL and WGPU backdrop passes. Use adapter effects through the public GL and WGPU effect registries with the backdrop already captured by the adapter. |
+| `native/desktop-graphics/gl-vector-clip.patch` | A | Preserves the GL array-buffer binding across contour draws and requests the SDL stencil attachment used for vector clips. |
+| `native/desktop-text/flight-wrap.patch` | C | Retains the justified trailing space at a wrap. Expose the same opt-in line-end whitespace policy as the web layout. |
+| `native/desktop-text/letter-spacing.patch` | A | Prevents shaper tracking from being counted twice and removes only the true line's final tracking advance, including across formatted spans. |
+| `native/desktop-text/render-letter-spacing.patch` | A | Draws native Canvas, GL, and WGPU text at the tracked layout positions, including hosts without native Canvas tracking. |
+| `native/desktop-text/system-font-style.patch` | A | Matches system fonts by style with a fallback face and preserves family aliases used in font discovery. |
+| `native/desktop-text/font-vertical-metrics.patch` | A | Supplies actual host ascents and descents to line layout and native raster sizing. |
+| `native/desktop-text-canvas/flight-canvas.patch` | A | Exposes native glyph outlines and Canvas-backed text painting to the C/Rust producer, with writable surfaces and upstream external GL images. |
+| `native/desktop-window/fullscreen-state.patch` | A | Reads actual SDL and Winit fullscreen state. The pinned fullscreen capability already sets it and lacks a corresponding getter. |
+| `native/desktop-window/winit-system-cursor.patch` | B | Maps Lime's SDL-style cursor IDs onto Winit cursor shapes and visibility. Translate IDs in the adapter and call `get_winit_host_cursor_backend` and `CursorBackend::set_cursor` through the existing bridge. |
+| `native/desktop-window/text-input-rect.patch` | A | Supplies a native IME candidate rectangle in logical window coordinates on both hosts. |
+| `native/desktop-input/host-pointer-leave.patch` | A | Exposes native cursor enter and leave subscriptions for a particular window. |
+| `native/desktop-filters/wgpu-glsl.patch` | A | Enables WGPU's existing GLSL frontend in the FFI Cargo feature graph. |
+| `native/desktop-filters/wgpu-convolution-alpha.patch` | B | Restores only the center alpha while retaining Flash's convolved RGB. Route the adapter's convolution descriptor through a registered WGPU effect, using the existing custom shader path for its pass. Verify the convolution capture on Winit HashLink and hxcpp and the stage graphics catalog. |
+| `native/desktop-audio/flight-device-suspend.patch` | A | Adds the native mixer suspend function to the FFI generator's Rust-owned handle exclusions. The implementation lives in the sample stream patch. |
+| `native/desktop-audio-samples/flight-direct-filter.patch` | A | Records the direct-filter setter as Rust-owned in the FFI seam for the native sample stream. |
+| `native/desktop-audio-samples/flight-aux-echo.patch` | A | Records auxiliary slot lifecycle, echo configuration, and send selection as Rust-owned in the FFI seam. |
+| `native/desktop-audio-samples/flight-filtered-sends.patch` | A | Records the per-stream auxiliary gain and filtered-send setters as Rust-owned in the FFI seam. |
+| `native/compression/flight-zlib-stream.patch` | C | Allows data following a verified RFC 1950 member on native. Expose the same member result and consumed-byte count as the web decoder. |
+| `native/desktop-graphics/shape-command-numbers.patch` | A | Exports the existing `ShapeCommandNumbers` token payload used to construct numeric command arrays across crate boundaries. |
+| `native/desktop-graphics/scale9-shape-raster.patch` | C | Routes tagged nine-slice geometry through pixel-aligned GL and WGPU rasterization. Expose a raster strategy and origin override through shape raster options, shared with the web case. |
+| `native/desktop-input/sdl-touch-pointer.patch` | A | Distinguishes SDL touch-generated mouse events and suppresses mouse-generated duplicate contacts. |
+| `native/desktop-input/lime-touch-metadata.patch` | C | Allows the adapter to report native device and contact IDs after pointer normalization. Carry optional raw touch IDs in the neutral pointer event. |
+| `native/desktop-window/sdl-close-requests.patch` | A | Sends a last-window close through its veto callback once by disabling SDL's duplicate implicit quit event. |
+| `native/desktop-window/winit-reuse-event-loop.patch` | A | Reuses the creator-thread Winit event loop across sequential window lifetimes. |
+| `native/desktop-window/multiple-native-windows.patch` | A | Multiplexes SDL and Winit window events by native ID and isolates per-window lifetime, rendering, and decorations. |
+| `native/desktop-window/window-controls.patch` | A | Exposes native window operations for icon, pointer warp, and IME bounds through the creator-thread hosts. |
+| `native/desktop-keyboard/ime-ranges.patch` | A | Exposes platform preedit text and character selection ranges alongside committed text. |
+| `native/desktop-window/drop-files.patch` | A | Forwards platform file drops to listeners for the receiving window. |
+| `native/desktop-window/window-notifications.patch` | A | Exposes platform window notifications and actual focus, and reports draw-related callbacks at the presentation boundary. |
+| `native/desktop-display/window-modes.patch` | A | Exposes Winit monitor mode information and selects a real exclusive fullscreen video mode. |
+| `native/desktop-display/video-subsystem-lease.patch` | A | Retains SDL context and video lifetimes for display services after a window is destroyed. |
+| `native/desktop-window/winit-relative-mouse.patch` | A | Implements Winit mouse lock and delivers raw relative X11 motion during a grab. |
+| `native/desktop-window/winit-x11-notices.patch` | A | Delivers X11 exposure, visibility, and placement notifications without reporting transient reparent events as visibility changes. |
+| `native/desktop-window/winit-presented-readback.patch` | A | Optionally saves the presented WGPU frame and reads a rectangular RGBA region from that GPU copy. |
+| `native/desktop-window/sdl-context-loss.patch` | A | Detects GL robustness resets on SDL and recreates an unshared GL context while retaining the window. |
+
+### Re-pin history and verification routes
+
 The pins are Flight `156f4dca412277254e816eabd7a0ce93bd46c0a3` through
 Flight-hx `5211e828f101d53fba564bb78f27aa3d62178a62` (re-pinned
 2026-12-12). Rows still marked `db412ead` were written against the
