@@ -161,6 +161,7 @@ static GlProc find_gl(SdlGetProc sdl, const char *name)
 #undef GL_LOG
 
 static void (GL_CALL *glGetIntegerv)(unsigned int, int *);
+static void (GL_CALL *glGetFloatv)(unsigned int, float *);
 static const unsigned char *(GL_CALL *glGetString)(unsigned int);
 static const unsigned char *(GL_CALL *glGetStringi)(unsigned int, unsigned int);
 static void (GL_CALL *glGetActiveUniform)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
@@ -186,6 +187,7 @@ bool openfl_stage3d_load(void)
 #include "commands.h"
     LOAD_GL(glShaderSource)
     LOAD_GL(glGetIntegerv)
+    LOAD_GL(glGetFloatv)
     LOAD_GL(glGetString)
     LOAD_GL(glGetStringi)
     LOAD_GL(glGetActiveUniform)
@@ -216,6 +218,13 @@ bool openfl_stage3d_load(void)
     return true;
 }
 
+void openfl_stage3d_getBlendColor(unsigned char *out)
+{
+    float color[4] = {0};
+    glGetFloatv(0x8005, color); /* BLEND_COLOR */
+    memcpy(out, color, sizeof(color));
+}
+
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
 {
     if (!glVertexAttribDivisor) return false;
@@ -228,6 +237,12 @@ int openfl_stage3d_getInteger(int parameter)
     /* glGetIntegerv can also write vectors or variable-length arrays. */
     switch (parameter) {
     case 0x0B21: /* LINE_WIDTH */
+    case 0x8009: /* BLEND_EQUATION_RGB */
+    case 0x883D: /* BLEND_EQUATION_ALPHA */
+    case 0x80C8: /* BLEND_DST_RGB */
+    case 0x80C9: /* BLEND_SRC_RGB */
+    case 0x80CA: /* BLEND_DST_ALPHA */
+    case 0x80CB: /* BLEND_SRC_ALPHA */
     case 0x0CF5: /* UNPACK_ALIGNMENT */
     case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
     case 0x821E: /* CONTEXT_FLAGS */
@@ -384,6 +399,7 @@ DEFINE_PRIM(_BOOL, load, _NO_ARG);
 DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
 DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
+DEFINE_PRIM(_VOID, getBlendColor, _BYTES);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);

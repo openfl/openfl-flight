@@ -15,6 +15,7 @@ import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.ext.KHR_debug;
 import lime.utils.DataPointer;
+import lime.utils.Float32Array;
 
 class LimeNativeGLSmoke
 {
@@ -36,6 +37,7 @@ class LimeNativeGLSmoke
 		checkPrograms(gl);
 		checkFramebuffer(gl);
 		checkRenderState(gl);
+		checkBlendState(gl);
 		checkTextureAndVertexArray(gl);
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
@@ -202,6 +204,33 @@ class LimeNativeGLSmoke
 		GL.finish();
 		check(gl.getError() == GL.NO_ERROR, "Waiting for queued GL commands must preserve successful driver state.");
 		Sys.println("PASS native GL pixel storage, line width, hint, and texture parameters");
+	}
+
+	private static function checkBlendState(gl:OpenGLRenderContext):Void
+	{
+		final equationRGB = gl.getInteger(GL.BLEND_EQUATION_RGB);
+		final equationAlpha = gl.getInteger(GL.BLEND_EQUATION_ALPHA);
+		final srcRGB = gl.getInteger(GL.BLEND_SRC_RGB);
+		final dstRGB = gl.getInteger(GL.BLEND_DST_RGB);
+		final srcAlpha = gl.getInteger(GL.BLEND_SRC_ALPHA);
+		final dstAlpha = gl.getInteger(GL.BLEND_DST_ALPHA);
+		final oldColor:Float32Array = gl.getParameter(GL.BLEND_COLOR);
+		GL.blendEquationSeparate(GL.FUNC_REVERSE_SUBTRACT, GL.FUNC_ADD);
+		gl.blendFuncSeparate(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA, GL.ONE, GL.ZERO);
+		GL.blendColor(0.125, 0.25, 0.5, 0.75);
+		check(gl.getInteger(GL.BLEND_EQUATION_RGB) == GL.FUNC_REVERSE_SUBTRACT && GL.getInteger(GL.BLEND_EQUATION_ALPHA) == GL.FUNC_ADD,
+			"RGB and alpha must retain independent blend equations.");
+		check(GL.getInteger(GL.BLEND_SRC_RGB) == GL.SRC_ALPHA && gl.getInteger(GL.BLEND_DST_RGB) == GL.ONE_MINUS_SRC_ALPHA
+			&& GL.getInteger(GL.BLEND_SRC_ALPHA) == GL.ONE && gl.getInteger(GL.BLEND_DST_ALPHA) == GL.ZERO,
+			"Blend factors must retain each of the four selected values.");
+		final color:Float32Array = GL.getParameter(GL.BLEND_COLOR);
+		check(color.length == 4 && color[0] == 0.125 && color[1] == 0.25 && color[2] == 0.5 && color[3] == 0.75,
+			"The blend color query must retain all four fractional values.");
+		gl.blendEquationSeparate(equationRGB, equationAlpha);
+		GL.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+		gl.blendColor(oldColor[0], oldColor[1], oldColor[2], oldColor[3]);
+		check(gl.getError() == GL.NO_ERROR, "Valid blend state changes must reach the driver without an error.");
+		Sys.println("PASS native GL separate blend equations, factors, and constant color");
 	}
 
 	private static function checkTextureAndVertexArray(gl:OpenGLRenderContext):Void

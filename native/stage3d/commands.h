@@ -138,6 +138,12 @@ GL_VOID(frontFace, glFrontFace, (int mode), (unsigned int), (mode), _I32)
 GL_VOID(cullFace, glCullFace, (int mode), (unsigned int), (mode), _I32)
 GL_VOID(blendEquation, glBlendEquation, (int mode), (unsigned int), (mode), _I32)
 GL_VOID(blendFunc, glBlendFunc, (int source, int destination), (unsigned int, unsigned int), (source, destination), _I32 _I32)
+GL_VOID(blendColor, glBlendColor, (double red, double green, double blue, double alpha),
+    (float, float, float, float), ((float)red, (float)green, (float)blue, (float)alpha), _F64 _F64 _F64 _F64)
+GL_VOID(blendEquationSeparate, glBlendEquationSeparate, (int modeRGB, int modeAlpha),
+    (unsigned int, unsigned int), (modeRGB, modeAlpha), _I32 _I32)
+GL_VOID(blendFuncSeparate, glBlendFuncSeparate, (int srcRGB, int dstRGB, int srcAlpha, int dstAlpha),
+    (unsigned int, unsigned int, unsigned int, unsigned int), (srcRGB, dstRGB, srcAlpha, dstAlpha), _I32 _I32 _I32 _I32)
 GL_VOID(uniform4fv, glUniform4fv, (int location, int count, const unsigned char *values),
     (int, int, const float *), (location, count, (const float *)values), _I32 _I32 _BYTES)
 GL_VOID(framebufferTexture2D, glFramebufferTexture2D, (int target, int attachment, int textureTarget, int texture, int level),

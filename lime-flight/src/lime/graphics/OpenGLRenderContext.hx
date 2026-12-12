@@ -13,6 +13,7 @@ import lime.graphics.opengl.GLTexture;
 import lime.graphics.opengl.GLUniformLocation;
 import lime.graphics.opengl.GLVertexArrayObject;
 import lime.utils.DataPointer;
+import lime.utils.Float32Array;
 import lime.utils.Int32Array;
 import lime.graphics.opengl.ext.NativeGLExtensions;
 
@@ -126,6 +127,21 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public inline function blendFunc(sfactor:Int, dfactor:Int):Void
 	{
 		commands().blendFunc(sfactor, dfactor);
+	}
+
+	public inline function blendColor(red:Float, green:Float, blue:Float, alpha:Float):Void
+	{
+		commands().blendColor(red, green, blue, alpha);
+	}
+
+	public inline function blendEquationSeparate(modeRGB:Int, modeAlpha:Int):Void
+	{
+		commands().blendEquationSeparate(modeRGB, modeAlpha);
+	}
+
+	public inline function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void
+	{
+		commands().blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
 	}
 
 	public inline function clearDepth(depth:Float):Void
@@ -274,6 +290,8 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 				gl.rememberObject(PROGRAM, gl.getInteger(pname));
 			case GL.MAX_VIEWPORT_DIMS, GL.VIEWPORT:
 				new Int32Array((gl.getParameter(pname) : Array<Int>));
+			case GL.BLEND_COLOR:
+				new Float32Array((gl.getParameter(pname) : Array<Float>));
 			default:
 				gl.getParameter(pname);
 		};

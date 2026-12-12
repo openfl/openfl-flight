@@ -749,6 +749,21 @@ class NativeGLCommands
 		NativeGLAbi.blendFunc(source, destination);
 	}
 
+	public inline function blendColor(red:Float, green:Float, blue:Float, alpha:Float):Void
+	{
+		NativeGLAbi.blendColor(red, green, blue, alpha);
+	}
+
+	public inline function blendEquationSeparate(modeRGB:Int, modeAlpha:Int):Void
+	{
+		NativeGLAbi.blendEquationSeparate(modeRGB, modeAlpha);
+	}
+
+	public inline function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void
+	{
+		NativeGLAbi.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+	}
+
 	public inline function clearDepth(depth:Float):Void
 	{
 		NativeGLAbi.clearDepth(depth);
@@ -812,6 +827,10 @@ class NativeGLCommands
 				[out.getInt32(0), out.getInt32(4)];
 			case 0x0BA2: // VIEWPORT
 				getViewport();
+			case 0x8005: // BLEND_COLOR
+				final out = Bytes.alloc(16);
+				NativeGLAbi.getBlendColor(pointer(out));
+				[for (channel in 0...4) out.getFloat(channel * 4)];
 			default:
 				getInteger(parameter);
 		};
@@ -1181,6 +1200,9 @@ private extern class NativeGLAbi
 	#if hl @:hlNative("openfl_stage3d", "getViewport") #else @:native("openfl_stage3d_getViewport") #end
 	static function getViewport(out:NativeGLBytes):Void;
 
+	#if hl @:hlNative("openfl_stage3d", "getBlendColor") #else @:native("openfl_stage3d_getBlendColor") #end
+	static function getBlendColor(out:NativeGLBytes):Void;
+
 	#if hl @:hlNative("openfl_stage3d", "clearStencil") #else @:native("openfl_stage3d_clearStencil") #end
 	static function clearStencil(stencil:Int):Void;
 
@@ -1216,6 +1238,15 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "blendFunc") #else @:native("openfl_stage3d_blendFunc") #end
 	static function blendFunc(source:Int, destination:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "blendColor") #else @:native("openfl_stage3d_blendColor") #end
+	static function blendColor(red:Float, green:Float, blue:Float, alpha:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "blendEquationSeparate") #else @:native("openfl_stage3d_blendEquationSeparate") #end
+	static function blendEquationSeparate(modeRGB:Int, modeAlpha:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "blendFuncSeparate") #else @:native("openfl_stage3d_blendFuncSeparate") #end
+	static function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "clearDepth") #else @:native("openfl_stage3d_clearDepth") #end
 	static function clearDepth(depth:Float):Void;

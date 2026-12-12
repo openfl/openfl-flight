@@ -1667,6 +1667,23 @@ class GL
 		context.blendFunc(sfactor, dfactor);
 	}
 
+	#if !(js && html5)
+	public static inline function blendColor(red:Float, green:Float, blue:Float, alpha:Float):Void
+	{
+		context.blendColor(red, green, blue, alpha);
+	}
+
+	public static inline function blendEquationSeparate(modeRGB:Int, modeAlpha:Int):Void
+	{
+		context.blendEquationSeparate(modeRGB, modeAlpha);
+	}
+
+	public static inline function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void
+	{
+		context.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+	}
+	#end
+
 	public static inline function clearDepth(depth:Float):Void
 	{
 		context.clearDepth(depth);

@@ -11,6 +11,7 @@ bool openfl_stage3d_load(void);
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor);
 int openfl_stage3d_getInteger(int parameter);
 void openfl_stage3d_getViewport(unsigned char *out);
+void openfl_stage3d_getBlendColor(unsigned char *out);
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity);
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity);
