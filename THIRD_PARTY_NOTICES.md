@@ -51,6 +51,9 @@ are based on that release.
 The asset library, packed library, registry, preloader and URI parser are
 adapted from the same release.
 The Lime glyph value type and glyph method declarations follow that release.
+The OAuth token and client declarations, the CFFI extension build macro,
+and the HarfBuzz script tags, options and glyph records also come from Lime
+8.3.2.
 
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors

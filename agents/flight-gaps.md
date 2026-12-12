@@ -178,6 +178,22 @@ splash tween reads and writes inherited `DisplayObject.alpha` through those
 tables. The npm package exposes these properties through its native JavaScript
 property descriptors.
 
+## Lime tools and text declarations
+
+The Lime 8.3.2 OAuth client, consumer, token types and protocol identifiers
+provide the declarations used by the vendored publishing tools. The token
+constructors and nonce representation match guarded Lime on hxcpp and in
+Chromium and eval.
+
+Lime `CFFI` and `System.load` use the Haxe extension loader for application
+NDLLs. The carried CFFI macro retains the pinned typed primitive signatures.
+The `lime` module name uses the disabled fallback. Flight's native window,
+filesystem and other host operations use the shared Flight bindings.
+
+The Lime 8.3.2 HarfBuzz script tags, buffer flags, option enums and public
+glyph records preserve their values and representations across targets. The
+Haxe 4 `UTF8String` alias uses the standard `UnicodeString` code-point API.
+
 ## Carried build and package compatibility
 
 - `assets/templates/html5/output.js` carries Lime 8.3.2's classic output
