@@ -1327,11 +1327,17 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			var renderParent = __renderParent != null ? __renderParent : parent;
 			if (renderParent != null) renderParent.__setRenderDirty();
 		}
+		#if openfl_flight_web
+		else if (__graphics != null) @:privateAccess __graphics.__markTransformDirty();
+		#end
 	}
 
 	@:noCompletion private function __setWorldTransformInvalid():Void
 	{
 		__worldTransformInvalid = true;
+		#if openfl_flight_web
+		if (__graphics != null) @:privateAccess __graphics.__markTransformDirty();
+		#end
 	}
 
 	@:noCompletion private function __update(transformOnly:Bool, updateChildren:Bool):Void

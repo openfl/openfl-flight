@@ -5,14 +5,21 @@ import flight.esm.HostWeb;
 import flight.esm.Render;
 import flight.esm.Scene2DCanvas;
 import flight.esm.Scene2DDom;
+import flight.esm.Shape;
 import flight.esm.Surface;
+import flight.esm.render.Contract as RenderContract;
+import flight.esm.scene2d_canvas.Contract as CanvasContract;
+import flight.esm.scene2d_dom.Contract as DomContract;
 import flight.esm.types.geometry.Types.Matrix;
+import flight.esm.types.render_contract.Types.RenderState;
+import flight.esm.types.render_contract.Types.Scene2DRenderer;
 import flight.esm.types.scene2d_canvas.Types.CanvasRenderState;
 import flight.esm.types.scene2d_canvas.Types.CanvasScreenRenderTarget;
 import flight.esm.types.scene2d_dom.Types.DomRenderState;
 import js.html.CanvasElement;
 import js.html.Element;
 import js.Syntax;
+import openfl.display.Graphics;
 
 @:noCompletion
 class FlightWebAlternateFrame
@@ -23,24 +30,44 @@ class FlightWebAlternateFrame
 	private final surface:flight.esm.types.surface.Types.CanvasSurface;
 	private final target:CanvasScreenRenderTarget;
 
-	public function new(canvas:CanvasElement, domElement:Element)
+	public function new(canvas:CanvasElement, domElement:Element, didDrawGraphics:Graphics->Void)
 	{
 		this.canvas = canvas;
+		final textureResolvers = Scene2DCanvas.createCanvasTextureResolvers(HostWeb.webHostCanvas);
+		Scene2DCanvas.registerCanvasBitmapTextureResolver(HostWeb.webHostImage, textureResolvers);
 		if (domElement == null)
 		{
 			surface = Surface.createCanvasSurfaceFromNativeHandle(HostWeb.webHostCanvas, canvas);
 			if (surface == null) throw new haxe.Exception("Flight could not acquire a Canvas2D surface.");
-			final textureResolvers = Scene2DCanvas.createCanvasTextureResolvers(HostWeb.webHostCanvas);
-			Scene2DCanvas.registerCanvasBitmapTextureResolver(HostWeb.webHostImage, textureResolvers);
 			canvasState = Scene2DCanvas.createCanvasRenderState(Syntax.code("({...{0}, canvasHost: {1}, canvasTextureResolvers: {2}})",
 				Scene2DCanvas.canvasScene2DRenderPreset, HostWeb.webHostCanvas, textureResolvers));
 			Scene2DCanvas.enableCanvasClip(canvasState);
+			trackGraphics(canvasState, CanvasContract.canvasShapeRenderer, didDrawGraphics);
 			target = Scene2DCanvas.createCanvasScreenRenderTarget(surface);
 		}
 		else
 		{
-			domState = Scene2DDom.createDomRenderState(domElement, cast Scene2DDom.domScene2DRenderPreset);
+			domState = Scene2DDom.createDomRenderState(domElement, Syntax.code("({...{0}, canvasShapeCommands: {1}, shapeRasterizer: {2}})",
+				Scene2DDom.domScene2DRenderPreset, Scene2DCanvas.canvasShapeCommandTable(), Scene2DCanvas.createCanvasShapeRasterizer(textureResolvers)));
+			trackGraphics(domState, DomContract.domShapeRenderer, didDrawGraphics);
 		}
+	}
+
+	private static function trackGraphics(state:RenderState, fallback:Scene2DRenderer, didDrawGraphics:Graphics->Void):Void
+	{
+		final renderer:Scene2DRenderer = {
+			format: fallback.format,
+			createData: fallback.createData,
+			destroyData: fallback.destroyData,
+			isDirty: fallback.isDirty,
+			submit: (state, proxy) -> {
+				fallback.submit(state, proxy);
+				final shape:flight.esm.types.shape.Types.Shape = cast proxy.source;
+				final graphics = FlightWebGraphicsShaders.getShapeOwner(shape);
+				if (graphics != null && shape.data.commands.length > 0) didDrawGraphics(graphics);
+			}
+		};
+		RenderContract.registerNodeRenderer(state, Shape.ShapeKind, cast renderer);
 	}
 
 	public function render(root:DisplayNode, background:Int, transform:Matrix, stage3DBackdrop:Bool = false):Void

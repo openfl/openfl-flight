@@ -1642,11 +1642,16 @@ private typedef GraphicsBitmapPaint =
 		__dirty = true;
 		__softwareDirty = true;
 		__hardwareDirty = true;
+		__markTransformDirty();
+		__owner.__setRenderDirty();
+	}
+
+	@:noCompletion private function __markTransformDirty():Void
+	{
 		__transformDirty = true;
 		#if openfl_flight_web
 		__renderRevision++;
 		#end
-		__owner.__setRenderDirty();
 	}
 
 	@:noCompletion private function __acknowledgeRender(software:Bool, hardware:Bool):Void

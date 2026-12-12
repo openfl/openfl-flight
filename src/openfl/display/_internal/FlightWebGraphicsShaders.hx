@@ -408,6 +408,9 @@ class FlightWebGraphicsShaders
 	public static function setShapeOwner(shape:FlightShape, graphics:Graphics):Void
 		shapeOwners.set(shape, graphics);
 
+	public static function getShapeOwner(shape:FlightShape):Graphics
+		return shapeOwners.get(shape);
+
 	public static function enable(state:GlRenderState, didDraw:Graphics->Bool->Void):Void
 	{
 		final programs = new Map<String, DisplayShaderBinding>();
@@ -421,7 +424,7 @@ class FlightWebGraphicsShaders
 			submit: (state, proxy) -> {
 				final glState:GlRenderState = cast state;
 				final shape:FlightShape = cast proxy.source;
-				final graphics = shapeOwners.get(shape);
+				final graphics = getShapeOwner(shape);
 				final triangles = trianglePaints.get(shape);
 				if (triangles != null && Std.isOfType(glState.gl, js.html.webgl.WebGL2RenderingContext))
 				{

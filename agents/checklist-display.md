@@ -414,8 +414,7 @@ Legend:
   hardware flag. The raster capture probe and public Stage Appearance verify
   both transitions.
 - [ ] **Owner builder.** Flight's retained renderers still need OpenFL's exact
-  padded vector cache dimensions, native hardware acknowledgment and DOM
-  transform acknowledgment.
+  padded vector cache dimensions and native hardware acknowledgment.
 - [x] `readGraphicsData(true)` returns the owner's Graphics followed by its
   descendants in display-list order. The `display/advanced` fixture compares
   recursion and readback after triangle and blend override commands.
@@ -672,9 +671,10 @@ observable internal boundaries worth preserving:
   pixels. Flight owns the analogous source-version cache: adapter mutations
   increment `Bitmap.version`, and Flight's GL texture cache compares that value
   before upload.
-- [ ] **Owner builder.** DOM shape rendering temporarily substitutes Graphics render transforms and
-  acknowledges transform dirtiness after drawing. Flight computes its own world transforms, but no
-  compatibility hook exposes that before/after lifecycle.
+- [x] The browser Canvas and DOM alternate renderers acknowledge Graphics
+  software drawing. DOM also acknowledges its applied transform. The public
+  alternate renderer probes compare pixels and check a repositioned DOM
+  shape's CSS transform and dirty flags.
 
 ## Highest-value fixture gaps
 
