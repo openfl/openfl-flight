@@ -250,10 +250,11 @@ class ColorTransform
 		greenMultiplier = greenMultiplier != 0 ? 1 / greenMultiplier : 1;
 		blueMultiplier = blueMultiplier != 0 ? 1 / blueMultiplier : 1;
 		alphaMultiplier = alphaMultiplier != 0 ? 1 / alphaMultiplier : 1;
-		redOffset = -redOffset;
-		greenOffset = -greenOffset;
-		blueOffset = -blueOffset;
-		alphaOffset = -alphaOffset;
+		// Undo the bias in the original scale before applying the reciprocal multiplier.
+		redOffset *= -redMultiplier;
+		greenOffset *= -greenMultiplier;
+		blueOffset *= -blueMultiplier;
+		alphaOffset *= -alphaMultiplier;
 	}
 
 	@:noCompletion private function __equals(ct:ColorTransform, ignoreAlphaMultiplier:Bool):Bool
