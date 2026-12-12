@@ -1814,6 +1814,9 @@ adapter does not add a new method for it.
   and triangle commands throughout the timed frames. Scene preparation
   took at most 0.27 ms at the median across those runs. Winit's draw and
   end-pass timings varied substantially even at the browser-only step.
+  The Winit timings cover FlxInvaders' presentation workload. To measure
+  batching itself on Winit, benchmark `drawQuads` with many FlxSprites in
+  `renderTile` mode on a hardware GPU when one is available.
 
   Driver counters in separate endpoint runs recorded a median of six
   draws and 17 buffer data calls per SDL GLX frame on each revision.
