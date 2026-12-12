@@ -28,6 +28,7 @@ import flighthost.DecodedImagePixels;
 import flight.esm.Node as FlightNode;
 import js.Browser;
 import js.html.webgl.WebGL2RenderingContext;
+import openfl.display._internal.FlightWebAlternateFrame;
 import openfl.display._internal.FlightWebCaptureState;
 import openfl.display._internal.FlightWebFrame;
 #elseif (lime_cairo && !js && flight < "0.6.0")
@@ -90,6 +91,8 @@ class BitmapData implements IBitmapDrawable
 	#if openfl_flight_web
 	@:noCompletion private static var __captureCanvas:CanvasElement;
 	@:noCompletion private static var __captureFrame:FlightWebFrame;
+	private static var __textCaptureCanvas:CanvasElement;
+	private static var __textCaptureFrame:FlightWebAlternateFrame;
 	#end
 
 	public var height(default, null):Int;
@@ -1774,15 +1777,35 @@ class BitmapData implements IBitmapDrawable
 		#if openfl_flight_web
 		if (width == 0 || height == 0 || source.__flightNode == null || js.Syntax.code("typeof document === 'undefined'")) return null;
 		source.__syncFlightNode();
-		if (__captureFrame == null || __captureFrame.context.isContextLost())
+		final text = Std.downcast(source, openfl.text.TextField);
+		// Rasterizing simple text on Canvas avoids a synchronous WebGL readback for each draw.
+		final canvasText = text != null && !text.selectable && text.type == openfl.text.TextFieldType.DYNAMIC
+			&& source.__filters == null && source.__mask == null && source.__scrollRect == null && !source.cacheAsBitmap
+			&& !source.hasEventListener(openfl.events.RenderEvent.RENDER_OPENGL);
+		if (canvasText)
 		{
-			if (__captureFrame != null) __captureFrame.close();
-			__captureCanvas = Browser.document.createCanvasElement();
-			__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}}, null, null, true);
+			if (__textCaptureFrame == null)
+			{
+				__textCaptureCanvas = Browser.document.createCanvasElement();
+				__textCaptureCanvas.getContext2d({willReadFrequently: true});
+				__textCaptureFrame = new FlightWebAlternateFrame(__textCaptureCanvas, null, _ -> {});
+			}
+			if (__textCaptureCanvas.width != width) __textCaptureCanvas.width = width;
+			if (__textCaptureCanvas.height != height) __textCaptureCanvas.height = height;
+			__textCaptureFrame.canvasState.allowSmoothing = smoothing;
 		}
-		if (__captureCanvas.width != width) __captureCanvas.width = width;
-		if (__captureCanvas.height != height) __captureCanvas.height = height;
-		__captureFrame.setSmoothing(smoothing);
+		else
+		{
+			if (__captureFrame == null || __captureFrame.context.isContextLost())
+			{
+				if (__captureFrame != null) __captureFrame.close();
+				__captureCanvas = Browser.document.createCanvasElement();
+				__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}}, null, null, true);
+			}
+			if (__captureCanvas.width != width) __captureCanvas.width = width;
+			if (__captureCanvas.height != height) __captureCanvas.height = height;
+			__captureFrame.setSmoothing(smoothing);
+		}
 		var transform = source.__transform.clone();
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
@@ -1807,7 +1830,8 @@ class BitmapData implements IBitmapDrawable
 		try
 		{
 			capture = new FlightWebCaptureState(source, smoothing);
-			__captureFrame.render(node, 0, function():Void {
+			if (canvasText) __textCaptureFrame.render(node, null, cast transform);
+			else __captureFrame.render(node, 0, function():Void {
 				var gl = __captureFrame.context;
 				gl.clearColor(0, 0, 0, 0);
 				gl.clear(WebGL2RenderingContext.COLOR_BUFFER_BIT);
@@ -1821,7 +1845,7 @@ class BitmapData implements IBitmapDrawable
 		}
 		capture.restore();
 		restoreNode();
-		return fromCanvas(__captureCanvas);
+		return fromCanvas(canvasText ? __textCaptureCanvas : __captureCanvas);
 		#elseif (lime_cairo && !js && flight < "0.6.0")
 		if (source.__flightNode == null) return null;
 		source.__syncFlightNode();

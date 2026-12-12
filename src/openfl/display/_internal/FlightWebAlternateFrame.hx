@@ -70,16 +70,16 @@ class FlightWebAlternateFrame
 		RenderContract.registerNodeRenderer(state, Shape.ShapeKind, cast renderer);
 	}
 
-	public function render(root:DisplayNode, background:Int, transform:Matrix, stage3DBackdrop:Bool = false):Void
+	public function render(root:DisplayNode, background:Null<Int>, transform:Matrix, stage3DBackdrop:Bool = false):Void
 	{
 		if (canvasState != null)
 		{
 			target.width = canvas.width;
 			target.height = canvas.height;
 			Render.prepareScene2DRender(canvasState, root);
-			final pass = Scene2DCanvas.beginCanvasRenderPass(canvasState, target, {
-				color: [((background >> 16) & 255) / 255, ((background >> 8) & 255) / 255, (background & 255) / 255, 1]
-			});
+			final clear = background == null ? [0.0, 0.0, 0.0, 0.0]
+				: [((background >> 16) & 255) / 255, ((background >> 8) & 255) / 255, (background & 255) / 255, 1.0];
+			final pass = Scene2DCanvas.beginCanvasRenderPass(canvasState, target, {color: clear});
 			try Scene2DCanvas.renderCanvasScene2D(pass, root, transform) catch (error:Dynamic)
 			{
 				Scene2DCanvas.endCanvasRenderPass(pass);
@@ -92,7 +92,7 @@ class FlightWebAlternateFrame
 			final element = domState.element;
 			element.style.width = canvas.style.width;
 			element.style.height = canvas.style.height;
-			element.style.backgroundColor = stage3DBackdrop ? "transparent" : "#" + StringTools.hex(background & 0xFFFFFF, 6);
+			element.style.backgroundColor = stage3DBackdrop || background == null ? "transparent" : "#" + StringTools.hex(background & 0xFFFFFF, 6);
 			Render.prepareScene2DRender(domState, root);
 			Scene2DDom.renderDomScene2D(domState, root, transform);
 			element.style.position = "absolute";
