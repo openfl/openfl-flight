@@ -1752,6 +1752,19 @@ adapter does not add a new method for it.
   The raw software-renderer measurements were sent with the graphics batch
   handoff.
 
+  A follow-up ran six serial before/after pairs each on SDL GLX with Mesa
+  llvmpipe and Winit WGPU with Vulkan lavapipe. Both used HashLink, a shared
+  Xvfb display, and alternating build order. Values are medians of the six trial
+  medians in milliseconds, with the minimum and maximum trial medians in
+  brackets. Paired change is the median of the six after-minus-before medians.
+
+  | Renderer and measure | Before [min–max] | After [min–max] | Paired change | Slower pairs |
+  | --- | ---: | ---: | ---: | ---: |
+  | SDL GLX frame work | 14.42 [10.70–19.65] | 21.16 [13.09–23.32] | +5.21 | 5 / 6 |
+  | SDL GLX frame interval | 17.23 [16.98–20.08] | 21.72 [17.00–23.90] | +4.27 | 5 / 6 |
+  | Winit WGPU frame work | 11.84 [8.98–22.27] | 25.67 [9.36–31.29] | +3.75 | 6 / 6 |
+  | Winit WGPU frame interval | 17.19 [17.04–25.39] | 31.38 [17.12–36.89] | +6.13 | 6 / 6 |
+
   The Scale9 shader quad probe has a Canvas2D edge-coverage observation at
   `(40, 83)`. Forced ANGLE SwiftShader yields `2E3031` in guarded Lime 8.3.2
   Canvas and Flight Canvas and WebGL. This is about 10 percent coverage of
