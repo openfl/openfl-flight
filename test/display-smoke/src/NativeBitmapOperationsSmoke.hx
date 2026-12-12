@@ -103,9 +103,18 @@ class NativeBitmapOperationsSmoke
 		overlapping.copyPixels(overlapping, new Rectangle(0, 0, 2, 1), new Point(1, 0), null, null, true);
 		if (overlapping.getPixel32(1, 0) != 0xFFFF0000 || overlapping.getPixel32(2, 0) != 0xFF00807F)
 			throw "An overlapping bitmap copy must blend with the original source pixels.";
+
+		final dimmer = new BitmapData(2, 1, true, 0x80000000);
+		final dimmed = new BitmapData(2, 1, true, 0xFFBA8C5E);
+		dimmed.setPixel32(1, 0, 0xFFFFFFFF);
+		dimmed.copyPixels(dimmer, dimmer.rect, new Point(), null, null, true);
+		if (dimmed.getPixel32(0, 0) != 0xFF5D462F || dimmed.getPixel32(1, 0) != 0xFF7F7F7F)
+			throw "A translucent black copy must dim opaque pixels and preserve their alpha.";
 		source.dispose();
 		opaque.dispose();
 		overlapping.dispose();
+		dimmer.dispose();
+		dimmed.dispose();
 	}
 
 	private static function checkBitmapFilters():Void

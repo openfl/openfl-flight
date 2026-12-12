@@ -1,4 +1,5 @@
 use std::ffi::c_void;
+use std::sync::OnceLock;
 
 use flight_sdk::bitmap::contract::*;
 use flight_sdk::image_codec::{DecodedImage, ImageEncodeOptions};
@@ -147,6 +148,22 @@ fn composite_pixel(dest: &mut [u8], source: &[u8], opaque: bool) {
     dest[3] = alpha;
 }
 
+fn black_over_opaque() -> &'static [[u8; 256]; 256] {
+    static CHANNELS: OnceLock<[[u8; 256]; 256]> = OnceLock::new();
+    CHANNELS.get_or_init(|| {
+        let mut channels = [[0; 256]; 256];
+        for (alpha, row) in channels.iter_mut().enumerate() {
+            let source = [0, 0, 0, alpha as u8];
+            for (channel, result) in row.iter_mut().enumerate() {
+                let mut dest = [channel as u8, 0, 0, 255];
+                composite_pixel(&mut dest, &source, false);
+                *result = dest[0];
+            }
+        }
+        channels
+    })
+}
+
 fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option<bool>) -> Option<()> {
     let columns = source.width.min(dest.width).max(0) as usize;
     let rows = source.height.min(dest.height).max(0) as usize;
@@ -164,12 +181,22 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option
     }
     let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
     let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
+    let black_over_opaque = opaque.map(|_| black_over_opaque());
     for (row, source) in snapshot.chunks_exact(length).enumerate() {
         let offset = start + row * stride;
         let dest = &mut bitmap.data[offset..offset + length];
-        if let Some(opaque) = opaque {
-            for (dest, source) in dest.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
-                composite_pixel(dest, source, opaque);
+        if let (Some(opaque), Some(black)) = (opaque, black_over_opaque) {
+            for (dest, source) in dest.as_chunks_mut::<4>().0.iter_mut().zip(source.as_chunks::<4>().0) {
+                match *source {
+                    [0, 0, 0, alpha] if dest[3] == 255 && alpha > 0 && alpha < 255 => {
+                        // Dimming an opaque pixel uses the same conversion for each RGB channel.
+                        let channels = &black[usize::from(alpha)];
+                        dest[0] = channels[usize::from(dest[0])];
+                        dest[1] = channels[usize::from(dest[1])];
+                        dest[2] = channels[usize::from(dest[2])];
+                    }
+                    _ => composite_pixel(dest, source, opaque),
+                }
             }
         } else {
             dest.copy_from_slice(source);
