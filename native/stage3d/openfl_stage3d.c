@@ -191,6 +191,10 @@ static void (GL_CALL *glPauseTransformFeedback)(void);
 static void (GL_CALL *glResumeTransformFeedback)(void);
 static void (GL_CALL *glTransformFeedbackVaryings)(unsigned int, int, const char *const *, unsigned int);
 static void (GL_CALL *glGetTransformFeedbackVarying)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glGetUniformIndices)(unsigned int, int, const char *const *, unsigned int *);
+static void (GL_CALL *glGetActiveUniformsiv)(unsigned int, int, const unsigned int *, unsigned int, int *);
+static void (GL_CALL *glGetActiveUniformBlockiv)(unsigned int, unsigned int, unsigned int, int *);
+static void (GL_CALL *glGetActiveUniformBlockName)(unsigned int, unsigned int, int, int *, char *);
 static void (GL_CALL *glGetInternalformativ)(unsigned int, unsigned int, unsigned int, int, int *);
 static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
@@ -243,6 +247,10 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glTransformFeedbackVaryings)
     LOAD_GL(glGetTransformFeedbackVarying)
     glGetInternalformativ = (void *)find_gl(sdl, "glGetInternalformativ");
+    LOAD_GL(glGetUniformIndices)
+    LOAD_GL(glGetActiveUniformsiv)
+    LOAD_GL(glGetActiveUniformBlockiv)
+    LOAD_GL(glGetActiveUniformBlockName)
     LOAD_GL(glGetSynciv)
     LOAD_GL(glGetAttachedShaders)
     LOAD_GL(glGetQueryiv)
@@ -787,30 +795,112 @@ bool openfl_stage3d_resumeTransformFeedback(void)
     return true;
 }
 
-bool openfl_stage3d_transformFeedbackVaryings(int program, int count, const unsigned char *data, int length, int bufferMode)
+static const char **parse_gl_names(int count, const unsigned char *data, int length)
 {
-    if (count == 0) {
-        glTransformFeedbackVaryings((unsigned int)program, 0, NULL, (unsigned int)bufferMode);
-        return true;
-    }
-    if (!data || count < 0 || count > length || (size_t)count > SIZE_MAX / sizeof(char *))
-        return false;
+    if (!data || count <= 0 || count > length || (size_t)count > SIZE_MAX / sizeof(char *))
+        return NULL;
     const char **names = malloc((size_t)count * sizeof(*names));
     if (!names)
-        return false;
+        return NULL;
     const unsigned char *end = data + length;
     for (int i = 0; i < count; ++i) {
         const unsigned char *separator = memchr(data, 0, (size_t)(end - data));
         if (!separator) {
             free(names);
-            return false;
+            return NULL;
         }
         names[i] = (const char *)data;
         data = separator + 1;
     }
+    return names;
+}
+
+bool openfl_stage3d_transformFeedbackVaryings(int program, int count, const unsigned char *data, int length, int bufferMode)
+{
+    const char **names = count ? parse_gl_names(count, data, length) : NULL;
+    if (count && !names)
+        return false;
     glTransformFeedbackVaryings((unsigned int)program, count, names, (unsigned int)bufferMode);
     free(names);
     return true;
+}
+
+bool openfl_stage3d_getUniformIndices(int program, int count, const unsigned char *data, int length, unsigned char *out)
+{
+    const char **names = parse_gl_names(count, data, length);
+    if (!names || !out || (size_t)count > SIZE_MAX / sizeof(unsigned int)) {
+        free(names);
+        return false;
+    }
+    const size_t size = (size_t)count * sizeof(unsigned int);
+    unsigned int *values = malloc(size);
+    if (!values) {
+        free(names);
+        return false;
+    }
+    memcpy(values, out, size);
+    glGetUniformIndices((unsigned int)program, count, names, values);
+    memcpy(out, values, size);
+    free(values);
+    free(names);
+    return true;
+}
+
+bool openfl_stage3d_getActiveUniformsiv(int program, int count, const unsigned char *ids, int pname, unsigned char *out)
+{
+    if (count <= 0 || (size_t)count > SIZE_MAX / sizeof(int) || !ids || !out)
+        return false;
+    const size_t size = (size_t)count * sizeof(int);
+    unsigned int *indices = malloc(size);
+    int *values = malloc(size);
+    if (!indices || !values) {
+        free(indices);
+        free(values);
+        return false;
+    }
+    memcpy(indices, ids, size);
+    memcpy(values, out, size);
+    glGetActiveUniformsiv((unsigned int)program, count, indices, (unsigned int)pname, values);
+    memcpy(out, values, size);
+    free(indices);
+    free(values);
+    return true;
+}
+
+int openfl_stage3d_getUniformBlockCount(int program, int block, int pname)
+{
+    if (pname != 0x8A43) /* UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES */
+        return 1;
+    int count = 0;
+    glGetActiveUniformBlockiv((unsigned int)program, (unsigned int)block, 0x8A42 /* UNIFORM_BLOCK_ACTIVE_UNIFORMS */, &count);
+    return count;
+}
+
+bool openfl_stage3d_readUniformBlock(int program, int block, int pname, unsigned char *out, int capacity)
+{
+    const int count = openfl_stage3d_getUniformBlockCount(program, block, pname);
+    if (count < 0 || count > capacity || (size_t)count > SIZE_MAX / sizeof(int) || (count && !out))
+        return false;
+    if (!count)
+        return true;
+    int single;
+    const size_t size = (size_t)count * sizeof(int);
+    int *values = count == 1 ? &single : malloc(size);
+    if (!values)
+        return false;
+    memcpy(values, out, size);
+    glGetActiveUniformBlockiv((unsigned int)program, (unsigned int)block, (unsigned int)pname, values);
+    memcpy(out, values, size);
+    if (values != &single)
+        free(values);
+    return true;
+}
+
+int openfl_stage3d_getActiveUniformBlockName(int program, int block, unsigned char *out, int capacity)
+{
+    int length = 0;
+    glGetActiveUniformBlockName((unsigned int)program, (unsigned int)block, capacity, &length, (char *)out);
+    return length;
 }
 
 int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity)
@@ -927,6 +1017,11 @@ DEFINE_PRIM(_BOOL, transformFeedbackVaryings, _I32 _I32 _BYTES _I32 _I32);
 DEFINE_PRIM(_I32, getTransformFeedbackVarying, _I32 _I32 _BYTES _BYTES _I32);
 DEFINE_PRIM(_BOOL, getInternalformativ, _I32 _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_I32, getStringi, _I32 _I32 _BYTES _I32);
+DEFINE_PRIM(_BOOL, getUniformIndices, _I32 _I32 _BYTES _I32 _BYTES);
+DEFINE_PRIM(_BOOL, getActiveUniformsiv, _I32 _I32 _BYTES _I32 _BYTES);
+DEFINE_PRIM(_I32, getUniformBlockCount, _I32 _I32 _I32);
+DEFINE_PRIM(_BOOL, readUniformBlock, _I32 _I32 _I32 _BYTES _I32);
+DEFINE_PRIM(_I32, getActiveUniformBlockName, _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getSyncParameteri, _ABSTRACT(openfl_gl_sync) _I32 _I32);
 DEFINE_PRIM(_VOID, getShaderiv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getProgramiv, _I32 _I32 _BYTES);

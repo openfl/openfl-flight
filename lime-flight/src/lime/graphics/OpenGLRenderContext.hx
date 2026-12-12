@@ -791,6 +791,67 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		return commands().getVertexAttribOffset(index, pname);
 	}
 
+	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
+	{
+		return commands().getActiveUniformBlockName(this.objectName(PROGRAM, program), uniformBlockIndex);
+	}
+
+	public inline function getActiveUniformBlocki(program:GLProgram, uniformBlockIndex:Int, pname:Int):Int
+	{
+		return commands().getActiveUniformBlocki(this.objectName(PROGRAM, program), uniformBlockIndex, pname);
+	}
+
+	public inline function getActiveUniformBlockiv(program:GLProgram, uniformBlockIndex:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getActiveUniformBlockiv(this.objectName(PROGRAM, program), uniformBlockIndex, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getActiveUniformsiv(program:GLProgram, uniformIndices:Array<Int>, pname:Int, params:DataPointer):Void
+	{
+		commands().getActiveUniformsiv(this.objectName(PROGRAM, program), uniformIndices, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public function getActiveUniforms(program:GLProgram, uniformIndices:Array<Int>, pname:Int):Dynamic
+	{
+		final values = commands().getActiveUniforms(this.objectName(PROGRAM, program), uniformIndices, pname);
+		if (pname == GL.UNIFORM_IS_ROW_MAJOR) return [for (value in values) value != 0];
+		return values;
+	}
+
+	public function getActiveUniformBlockParameter(program:GLProgram, uniformBlockIndex:Int, pname:Int):Dynamic
+	{
+		final backend = commands();
+		final id = this.objectName(PROGRAM, program);
+		if (pname == GL.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES)
+		{
+			final values = new UInt32Array(backend.getActiveUniformBlocki(id, uniformBlockIndex, GL.UNIFORM_BLOCK_ACTIVE_UNIFORMS));
+			final data:DataPointer = values;
+			backend.getActiveUniformBlockiv(id, uniformBlockIndex, pname, data.bytes, data.offset);
+			return values;
+		}
+		final value = backend.getActiveUniformBlocki(id, uniformBlockIndex, pname);
+		return switch (pname)
+		{
+			case GL.UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER, GL.UNIFORM_BLOCK_REFERENCED_BY_FRAGMENT_SHADER: value != 0;
+			default: value;
+		};
+	}
+
+	public inline function getUniformBlockIndex(program:GLProgram, uniformBlockName:String):Int
+	{
+		return commands().getUniformBlockIndex(this.objectName(PROGRAM, program), uniformBlockName);
+	}
+
+	public inline function getUniformIndices(program:GLProgram, uniformNames:Array<String>):Array<Int>
+	{
+		return commands().getUniformIndices(this.objectName(PROGRAM, program), uniformNames);
+	}
+
+	public inline function uniformBlockBinding(program:GLProgram, uniformBlockIndex:Int, uniformBlockBinding:Int):Void
+	{
+		commands().uniformBlockBinding(this.objectName(PROGRAM, program), uniformBlockIndex, uniformBlockBinding);
+	}
+
 	public inline function getBoolean(pname:Int):Bool
 	{
 		return commands().getBoolean(pname);

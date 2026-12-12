@@ -199,6 +199,10 @@ GL_VOID(beginTransformFeedback, glBeginTransformFeedback, (int primitiveMode), (
 GL_VOID(endTransformFeedback, glEndTransformFeedback, (void), (void), (), _NO_ARG)
 GL_VALUE(int, getFragDataLocation, int, glGetFragDataLocation, (int program, const unsigned char *name),
     (unsigned int, const char *), ((unsigned int)program, (const char *)name), _I32, _I32 _BYTES)
+GL_VOID(uniformBlockBinding, glUniformBlockBinding, (int program, int block, int binding),
+    (unsigned int, unsigned int, unsigned int), ((unsigned int)program, (unsigned int)block, (unsigned int)binding), _I32 _I32 _I32)
+GL_VALUE(int, getUniformBlockIndex, unsigned int, glGetUniformBlockIndex, (int program, const unsigned char *name),
+    (unsigned int, const char *), ((unsigned int)program, (const char *)name), _I32, _I32 _BYTES)
 GL_VOID(polygonOffset, glPolygonOffset, (double factor, double units), (float, float), ((float)factor, (float)units), _F64 _F64)
 GL_VOID(sampleCoverage, glSampleCoverage, (double value, bool invert), (float, unsigned char), ((float)value, invert), _F64 _BOOL)
 GL_LOG(shader_source, glGetShaderSource)

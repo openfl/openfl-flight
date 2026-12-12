@@ -1571,6 +1571,41 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.vertexAttribIPointer(indx, size, type, stride, pointer);
 	}
 
+	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
+	{
+		return this.getActiveUniformBlockName(program, uniformBlockIndex);
+	}
+
+	public inline function getActiveUniformBlocki(program:GLProgram, uniformBlockIndex:Int, pname:Int):Int
+	{
+		return this.getActiveUniformBlocki(program, uniformBlockIndex, pname);
+	}
+
+	public inline function getActiveUniformBlockiv(program:GLProgram, uniformBlockIndex:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getActiveUniformBlockiv(program, uniformBlockIndex, pname, params);
+	}
+
+	public inline function getActiveUniformsiv(program:GLProgram, uniformIndices:Array<Int>, pname:Int, params:DataPointer):Void
+	{
+		this.getActiveUniformsiv(program, uniformIndices, pname, params);
+	}
+
+	public inline function getUniformBlockIndex(program:GLProgram, uniformBlockName:String):Int
+	{
+		return this.getUniformBlockIndex(program, uniformBlockName);
+	}
+
+	public inline function getUniformIndices(program:GLProgram, uniformNames:Array<String>):Array<Int>
+	{
+		return this.getUniformIndices(program, uniformNames);
+	}
+
+	public inline function uniformBlockBinding(program:GLProgram, uniformBlockIndex:Int, uniformBlockBinding:Int):Void
+	{
+		this.uniformBlockBinding(program, uniformBlockIndex, uniformBlockBinding);
+	}
+
 	public inline function getBoolean(pname:Int):Bool
 	{
 		return this.getBoolean(pname);

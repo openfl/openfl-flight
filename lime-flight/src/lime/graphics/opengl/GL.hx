@@ -1780,6 +1780,54 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
+	{
+		return context.getActiveUniformBlockName(program, uniformBlockIndex);
+	}
+
+	public static inline function getActiveUniformBlocki(program:GLProgram, uniformBlockIndex:Int, pname:Int):Int
+	{
+		return context.getActiveUniformBlocki(program, uniformBlockIndex, pname);
+	}
+
+	public static inline function getActiveUniformBlockiv(program:GLProgram, uniformBlockIndex:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getActiveUniformBlockiv(program, uniformBlockIndex, pname, params);
+	}
+
+	public static inline function getActiveUniformsiv(program:GLProgram, uniformIndices:Array<Int>, pname:Int, params:DataPointer):Void
+	{
+		context.getActiveUniformsiv(program, uniformIndices, pname, params);
+	}
+
+	public static inline function getActiveUniforms(program:GLProgram, uniformIndices:Array<Int>, pname:Int):Dynamic
+	{
+		return context.getActiveUniforms(program, uniformIndices, pname);
+	}
+
+	public static inline function getActiveUniformBlockParameter(program:GLProgram, uniformBlockIndex:Int, pname:Int):Dynamic
+	{
+		return context.getActiveUniformBlockParameter(program, uniformBlockIndex, pname);
+	}
+
+	public static inline function getUniformBlockIndex(program:GLProgram, uniformBlockName:String):Int
+	{
+		return context.getUniformBlockIndex(program, uniformBlockName);
+	}
+
+	public static inline function getUniformIndices(program:GLProgram, uniformNames:Array<String>):Array<Int>
+	{
+		return context.getUniformIndices(program, uniformNames);
+	}
+
+	public static inline function uniformBlockBinding(program:GLProgram, uniformBlockIndex:Int, uniformBlockBinding:Int):Void
+	{
+		context.uniformBlockBinding(program, uniformBlockIndex, uniformBlockBinding);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function vertexAttrib1f(index:Int, v0:Float):Void
 	{
 		context.vertexAttrib1f(index, v0);

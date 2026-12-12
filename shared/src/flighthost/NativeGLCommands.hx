@@ -404,14 +404,7 @@ class NativeGLCommands
 
 	public function transformFeedbackVaryings(program:Int, varyings:Array<String>, bufferMode:Int):Void
 	{
-		final names = new haxe.io.BytesBuffer();
-		for (name in varyings)
-		{
-			if (name == null || name.indexOf("\x00") >= 0) throw new haxe.Exception("Invalid transform feedback varying name.");
-			names.addString(name);
-			names.addByte(0);
-		}
-		final data = names.getBytes();
+		final data = packGLNames(varyings);
 		if (!NativeGLAbi.transformFeedbackVaryings(program, varyings.length, data.length == 0 ? null : pointer(data), data.length, bufferMode))
 			throw new haxe.Exception("Could not pass transform feedback varying names to the driver.");
 	}
@@ -454,6 +447,85 @@ class NativeGLCommands
 			throw haxe.io.Error.OutsideBounds;
 		if (!NativeGLAbi.getInternalformativ(target, internalformat, pname, count, count == 0 ? null : pointer(data, offset)))
 			throw new haxe.Exception("OpenGL internal format queries are unavailable.");
+	}
+
+	private static function packGLNames(values:Array<String>):Bytes
+	{
+		final names = new haxe.io.BytesBuffer();
+		for (name in values)
+		{
+			if (name == null || name.indexOf("\x00") >= 0) throw new haxe.Exception("Invalid OpenGL name.");
+			names.addString(name);
+			names.addByte(0);
+		}
+		return names.getBytes();
+	}
+
+	public function getUniformIndices(program:Int, names:Array<String>):Array<Int>
+	{
+		if (names.length == 0) return [];
+		if (names.length > 0x1fffffff) throw haxe.io.Error.OutsideBounds;
+		final data = packGLNames(names);
+		final values = Bytes.alloc(names.length * 4);
+		values.fill(0, values.length, 0xff);
+		if (!NativeGLAbi.getUniformIndices(program, names.length, pointer(data), data.length, pointer(values)))
+			throw new haxe.Exception("Could not query OpenGL uniform indices.");
+		return [for (index in 0...names.length) values.getInt32(index * 4)];
+	}
+
+	public function getActiveUniforms(program:Int, indices:Array<Int>, pname:Int):Array<Int>
+	{
+		if (indices.length > 0x1fffffff) throw haxe.io.Error.OutsideBounds;
+		final values = Bytes.alloc(indices.length * 4);
+		getActiveUniformsiv(program, indices, pname, values, 0);
+		return [for (index in 0...indices.length) values.getInt32(index * 4)];
+	}
+
+	public function getActiveUniformsiv(program:Int, indices:Array<Int>, pname:Int, out:Bytes, offset:Int):Void
+	{
+		if (indices.length == 0) return;
+		if (out == null || offset < 0 || offset > out.length || indices.length > ((out.length - offset) >> 2))
+			throw haxe.io.Error.OutsideBounds;
+		final ids = Bytes.alloc(indices.length * 4);
+		for (index in 0...indices.length)
+			ids.setInt32(index * 4, indices[index]);
+		if (!NativeGLAbi.getActiveUniformsiv(program, indices.length, pointer(ids), pname, pointer(out, offset)))
+			throw new haxe.Exception("Could not query OpenGL uniform parameters.");
+	}
+
+	public function getActiveUniformBlockName(program:Int, block:Int):String
+	{
+		final capacity = getActiveUniformBlocki(program, block, 0x8A41); // UNIFORM_BLOCK_NAME_LENGTH
+		if (capacity <= 0) return null;
+		final text = Bytes.alloc(capacity);
+		return text.getString(0, NativeGLAbi.getActiveUniformBlockName(program, block, pointer(text), capacity));
+	}
+
+	public function getActiveUniformBlocki(program:Int, block:Int, pname:Int):Int
+	{
+		final count = NativeGLAbi.getUniformBlockCount(program, block, pname);
+		if (count <= 0) return 0;
+		final values = Bytes.alloc(count * 4);
+		getActiveUniformBlockiv(program, block, pname, values, 0);
+		return values.getInt32(0);
+	}
+
+	public function getActiveUniformBlockiv(program:Int, block:Int, pname:Int, out:Bytes, offset:Int):Void
+	{
+		final length = out?.length ?? 0;
+		if (offset < 0 || offset > length || !NativeGLAbi.readUniformBlock(program, block, pname,
+			offset == length ? null : pointer(out, offset), (length - offset) >> 2))
+			throw haxe.io.Error.OutsideBounds;
+	}
+
+	public inline function getUniformBlockIndex(program:Int, name:String):Int
+	{
+		return NativeGLAbi.getUniformBlockIndex(program, pointer(Bytes.ofString(name + "\x00")));
+	}
+
+	public inline function uniformBlockBinding(program:Int, block:Int, binding:Int):Void
+	{
+		NativeGLAbi.uniformBlockBinding(program, block, binding);
 	}
 
 	public function getTransformFeedbackVarying(program:Int, index:Int):NativeGLActiveInfo
@@ -2419,6 +2491,27 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getTransformFeedbackVarying") #else @:native("openfl_stage3d_getTransformFeedbackVarying") #end
 	static function getTransformFeedbackVarying(program:Int, index:Int, typeAndSize:NativeGLBytes, name:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getUniformIndices") #else @:native("openfl_stage3d_getUniformIndices") #end
+	static function getUniformIndices(program:Int, count:Int, data:NativeGLBytes, length:Int, out:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getActiveUniformsiv") #else @:native("openfl_stage3d_getActiveUniformsiv") #end
+	static function getActiveUniformsiv(program:Int, count:Int, ids:NativeGLBytes, pname:Int, out:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getUniformBlockCount") #else @:native("openfl_stage3d_getUniformBlockCount") #end
+	static function getUniformBlockCount(program:Int, block:Int, pname:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "readUniformBlock") #else @:native("openfl_stage3d_readUniformBlock") #end
+	static function readUniformBlock(program:Int, block:Int, pname:Int, out:NativeGLBytes, capacity:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getActiveUniformBlockName") #else @:native("openfl_stage3d_getActiveUniformBlockName") #end
+	static function getActiveUniformBlockName(program:Int, block:Int, out:NativeGLBytes, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformBlockBinding") #else @:native("openfl_stage3d_uniformBlockBinding") #end
+	static function uniformBlockBinding(program:Int, block:Int, binding:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getUniformBlockIndex") #else @:native("openfl_stage3d_getUniformBlockIndex") #end
+	static function getUniformBlockIndex(program:Int, name:NativeGLBytes):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "fenceSync") #else @:native("openfl_stage3d_fenceSync") #end
 	static function fenceSync(condition:Int, flags:Int):NativeGLSyncAddress;

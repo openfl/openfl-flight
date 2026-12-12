@@ -18,6 +18,11 @@ bool openfl_stage3d_transformFeedbackVaryings(int program, int count, const unsi
 int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity);
 bool openfl_stage3d_getInternalformativ(int target, int internalformat, int pname, int count, unsigned char *out);
 int openfl_stage3d_getStringi(int parameter, int index, unsigned char *out, int capacity);
+bool openfl_stage3d_getUniformIndices(int program, int count, const unsigned char *data, int length, unsigned char *out);
+bool openfl_stage3d_getActiveUniformsiv(int program, int count, const unsigned char *ids, int pname, unsigned char *out);
+int openfl_stage3d_getUniformBlockCount(int program, int block, int pname);
+bool openfl_stage3d_readUniformBlock(int program, int block, int pname, unsigned char *out, int capacity);
+int openfl_stage3d_getActiveUniformBlockName(int program, int block, unsigned char *out, int capacity);
 int openfl_stage3d_getSyncParameteri(void *sync, int pname, int value);
 void openfl_stage3d_getShaderiv(int shader, int pname, unsigned char *out);
 void openfl_stage3d_getProgramiv(int program, int pname, unsigned char *out);

@@ -42,6 +42,7 @@ class LimeNativeGLSmoke
 		checkTypedState(gl);
 		checkBuffers(gl);
 		checkPrograms(gl);
+		checkUniformBlocks(gl);
 		checkFramebuffer(gl);
 		checkFramebufferCommands(gl);
 		checkTextureStorage(gl);
@@ -303,6 +304,61 @@ class LimeNativeGLSmoke
 		gl.useProgram(null);
 		check(!gl.isProgram(program) && !gl.isShader(fragment) && gl.getError() == GL.NO_ERROR, "Unbinding must release the deleted program and shader.");
 		Sys.println("PASS native GL shader source, precision, validation and typed status");
+	}
+
+	private static function checkUniformBlocks(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final web:WebGLRenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final version:String = gl.getParameter(GL.VERSION);
+		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
+		final vertex = GLShader.fromSource(web, header + "layout(std140) uniform Scene { vec4 tint; vec4 position; };"
+			+ "out vec4 vertexColor; void main(){gl_Position=position; vertexColor=tint;}", GL.VERTEX_SHADER);
+		final fragment = GLShader.fromSource(web, header + "in vec4 vertexColor; out vec4 color; void main(){color=vertexColor;}", GL.FRAGMENT_SHADER);
+		final program = gl.createProgram();
+		gl.attachShader(program, vertex);
+		gl.attachShader(program, fragment);
+		gl.linkProgram(program);
+		check(gl.getProgrami(program, GL.LINK_STATUS) == 1, gl.getProgramInfoLog(program));
+		final block = GL.getUniformBlockIndex(program, "Scene");
+		check(block >= 0 && es3.getActiveUniformBlockName(program, block) == "Scene", "The driver must resolve the linked uniform block.");
+		webgl2.uniformBlockBinding(program, block, 2);
+		check(GL.getActiveUniformBlocki(program, block, GL.UNIFORM_BLOCK_BINDING) == 2
+			&& es3.getActiveUniformBlocki(program, block, GL.UNIFORM_BLOCK_DATA_SIZE) == 32,
+			"The linked block must preserve its binding and standard-layout size.");
+
+		final params = Bytes.ofHex("aabbccdd0000000000000000aabbccdd");
+		final pointer:DataPointer = params;
+		es3.getActiveUniformBlockiv(program, block, GL.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES, pointer + 4);
+		final indices = [params.getInt32(4), params.getInt32(8)];
+		GL.getActiveUniformsiv(program, indices, GL.UNIFORM_OFFSET, pointer + 4);
+		final offsets = [params.getInt32(4), params.getInt32(8)];
+		check(offsets.contains(0) && offsets.contains(16) && params.sub(0, 4).toHex() == "aabbccdd"
+			&& params.sub(12, 4).toHex() == "aabbccdd", "Typed uniform queries must preserve std140 offsets and surrounding bytes.");
+		#if harness_capture
+		check(GL.getUniformIndices(program, ["tint", "position"]) == null && webgl2.getActiveUniforms(program, indices, GL.UNIFORM_OFFSET) == null
+			&& GL.getActiveUniformBlockParameter(program, block, GL.UNIFORM_BLOCK_BINDING) == null,
+			"The guarded Lime target leaves generic queries and uniform name lookup unimplemented.");
+		#else
+		final byName = GL.getUniformIndices(program, ["tint", "position", "missing"]);
+		check(indices.contains(byName[0]) && indices.contains(byName[1]) && byName[0] != byName[1] && byName[2] == -1,
+			"The driver must resolve both names and identify an inactive uniform.");
+		final layout:Array<Int> = webgl2.getActiveUniforms(program, [byName[0], byName[1]], GL.UNIFORM_OFFSET);
+		final members:UInt32Array = webgl2.getActiveUniformBlockParameter(program, block, GL.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES);
+		check(layout[0] == 0 && layout[1] == 16 && members.length == 2
+			&& webgl2.getActiveUniformBlockParameter(program, block, GL.UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER) == true,
+			"Generic queries must expose the linked layout, membership and stage references.");
+		var rejected = false;
+		try GL.getActiveUniformBlockiv(program, block, GL.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES, pointer + 12)
+		catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "A block index vector must reject insufficient destination bytes.");
+		#end
+		gl.deleteProgram(program);
+		gl.deleteShader(vertex);
+		gl.deleteShader(fragment);
+		check(gl.getError() == GL.NO_ERROR, "Valid uniform block queries must succeed.");
+		Sys.println("PASS native GL uniform block names, layouts and bindings");
 	}
 
 	private static function checkFramebuffer(gl:OpenGLRenderContext):Void

@@ -1791,6 +1791,36 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.vertexAttribPointer(indx, size, type, normalized, stride, offset);
 	}
 
+	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
+	{
+		return this.getActiveUniformBlockName(program, uniformBlockIndex);
+	}
+
+	public inline function getActiveUniforms(program:GLProgram, uniformIndices:Array<Int>, pname:Int):Dynamic
+	{
+		return this.getActiveUniforms(program, uniformIndices, pname);
+	}
+
+	public inline function getActiveUniformBlockParameter(program:GLProgram, uniformBlockIndex:Int, pname:Int):Dynamic
+	{
+		return this.getActiveUniformBlockParameter(program, uniformBlockIndex, pname);
+	}
+
+	public inline function getUniformBlockIndex(program:GLProgram, uniformBlockName:String):Int
+	{
+		return this.getUniformBlockIndex(program, uniformBlockName);
+	}
+
+	public inline function getUniformIndices(program:GLProgram, uniformNames:Array<String>):Array<Int>
+	{
+		return this.getUniformIndices(program, uniformNames);
+	}
+
+	public inline function uniformBlockBinding(program:GLProgram, uniformBlockIndex:Int, uniformBlockBinding:Int):Void
+	{
+		this.uniformBlockBinding(program, uniformBlockIndex, uniformBlockBinding);
+	}
+
 	public inline function getIndexedParameter(target:Int, index:Int):Dynamic
 	{
 		return this.getIndexedParameter(target, index);
