@@ -438,13 +438,11 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
         remaining = &remaining[record.len()..];
         let quad = if paint.atlas_vertex.is_some() && name == "drawPath" {
             args.get(3).and_then(ShapeCommandToken::as_numbers)
-                .zip(args.get(1).and_then(ShapeCommandToken::as_numbers))
         } else {
             None
         };
-        if let Some((atlas, points)) = quad
-            && let [sx, sy, width, height, ..] = atlas.as_slice()
-            && let [x0, y0, x1, y1, x2, y2, x3, y3, ..] = points.as_slice()
+        if let Some(atlas) = quad
+            && let [sx, sy, width, height, a, b, c, d, tx, ty, ..] = atlas.as_slice()
         {
             if geometry.len() > active_fill.len() {
                 append_shader_geometry(&mut fills, &geometry);
@@ -460,7 +458,14 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
             }
             if let Some(ShaderFill::Atlas(batch)) = fills.last_mut() {
                 let vertex = (batch.mesh.vertices.len() / 2) as u16;
-                batch.mesh.vertices.extend([*x0, *y0, *x1, *y1, *x3, *y3, *x2, *y2].map(|point| point as f32));
+                let (ax, ay, cx, cy) = (a * width, b * width, c * height, d * height);
+                // With no explicit translation, OpenFL uses the source origin for hardware quads.
+                batch.mesh.vertices.extend([
+                    *tx, *ty,
+                    tx + ax, ty + ay,
+                    tx + cx, ty + cy,
+                    tx + ax + cx, ty + ay + cy,
+                ].map(|point| point as f32));
                 batch.mesh.indices.extend([vertex, vertex + 1, vertex + 2, vertex + 2, vertex + 1, vertex + 3]);
                 let (left, top, right, bottom) = (*sx as f32, *sy as f32, (sx + width) as f32, (sy + height) as f32);
                 batch.source_pixels.extend([[left, top], [right, top], [left, bottom], [right, bottom]]);

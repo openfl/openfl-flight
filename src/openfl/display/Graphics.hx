@@ -568,12 +568,6 @@ private typedef GraphicsCommandRecord =
 				tx = rects[rectIndex];
 				ty = rects[rectIndex + 1];
 			}
-			#elseif openfl_flight_native_host
-			if (shaderQuads && !transformXY)
-			{
-				tx = rects[rectIndex];
-				ty = rects[rectIndex + 1];
-			}
 			#end
 
 			var points = [tx, ty, a * width + tx, b * width + ty, a * width + c * height + tx, b * width + d * height + ty,

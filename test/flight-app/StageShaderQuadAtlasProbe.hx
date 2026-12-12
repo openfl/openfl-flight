@@ -37,6 +37,17 @@ class StageShaderQuadAtlasProbe
 			Vector.ofArray([8., 8., 24., 8., 32., 8.]));
 		shape.graphics.endFill();
 		window.stage.addChild(shape);
+		final single = new QuadAtlasShader();
+		single.bitmap.input = atlas;
+		single.useCoverage.value = [true];
+		single.coverage.value = [1, 1, 1, 1];
+		final atSourceOrigin = new Shape();
+		atSourceOrigin.x = 42;
+		atSourceOrigin.y = 16;
+		atSourceOrigin.graphics.beginShaderFill(single);
+		atSourceOrigin.graphics.drawQuads(Vector.ofArray([8., 0., 8., 8.]));
+		atSourceOrigin.graphics.endFill();
+		window.stage.addChild(atSourceOrigin);
 		var frames = 0;
 		window.stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (++frames == 3) Sys.println("OPENFL_SHADER_QUAD_ATLAS_READY");

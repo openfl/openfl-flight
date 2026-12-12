@@ -440,7 +440,7 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
             if *count == 3.0 { mapped[index + 4] = ShapeCommandToken::Null; }
         }
         if name == "drawPath" && *count == 4.0 && start.is_some_and(|(_, shader)| shader) {
-            if let Some([_, _, width, height, a, b, c, d, tx, ty, x, y]) = source[index + 5].as_numbers().map(Vec::as_slice) {
+            if let Some([_, _, width, height, a, b, c, d, tx, ty, x, y, ..]) = source[index + 5].as_numbers().map(Vec::as_slice) {
                 let tx = tx + (mapper.map_x)(*x);
                 let ty = ty + (mapper.map_y)(*y);
                 let (dx, dy, ex, ey) = (a * width, b * width, c * height, d * height);
