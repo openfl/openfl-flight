@@ -279,7 +279,7 @@ import lime.utils.ArrayBuffer;
 import lime.utils.ArrayBufferView;
 import lime.utils.DataPointer;
 
-@:forward()
+@:access(lime.graphics.RenderContext)
 @:transitive
 abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to OpenGLRenderContext
 {
@@ -2572,7 +2572,8 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		return pointer + offset;
 	}
 
-	@:from private static function fromRenderContext(context:RenderContext):WebGL2RenderContext return (context : OpenGLRenderContext);
+	@:from private static function fromRenderContext(context:RenderContext):WebGL2RenderContext return context.webgl2;
+	@:from private static function fromOpenGLES3RenderContext(gl:OpenGLES3RenderContext):WebGL2RenderContext return cast gl;
 	@:from private static function fromGL(gl:Class<GL>):WebGL2RenderContext return GL.context;
 }
 #end

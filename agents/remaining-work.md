@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3590 | 3594 |
+| builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1094 | 1259 |
 | integration | 388 | 388 |
@@ -188,6 +188,8 @@ feedback, and vertex array handles through creation, use, and deletion.
 Lime and OpenFL share the same public render context on borrowed windows.
 The shared-window probe checks native Cairo surface replacement on resize,
 browser Canvas2D and DOM handles, and WebGL loss and restoration.
+The native GL probe checks that OpenGL, OpenGL ES 2 and 3, and both WebGL
+views expose the same driver limits and that the ES 2 view reports GL strings.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the

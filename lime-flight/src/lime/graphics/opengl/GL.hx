@@ -2806,7 +2806,7 @@ class GLObject
 	}
 
 	@:allow(lime.graphics.opengl.GL)
-	@:allow(lime.graphics.OpenGLRenderContext)
+	@:allow(lime._internal.backend.native.NativeOpenGLRenderContext)
 	private static function wrap(handle:NativeGLObject):GLObject
 	{
 		if (handle == null) return null;
@@ -2814,7 +2814,7 @@ class GLObject
 		return handle.limeObject;
 	}
 
-	@:allow(lime.graphics.OpenGLRenderContext)
+	@:allow(lime._internal.backend.native.NativeOpenGLRenderContext)
 	private static inline function unwrap(object:GLObject):NativeGLObject
 	{
 		return object?.handle;

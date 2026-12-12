@@ -104,6 +104,7 @@ class LimeNativeGLSmoke
 	{
 		final es2:OpenGLES2RenderContext = gl;
 		final es3:OpenGLES3RenderContext = gl;
+		final webgl:WebGLRenderContext = es2;
 		final webgl2:WebGL2RenderContext = gl;
 		final attributes = GL.getContextAttributes();
 		check(attributes != null && !attributes.premultipliedAlpha && !attributes.preserveDrawingBuffer
@@ -113,9 +114,11 @@ class LimeNativeGLSmoke
 			&& webgl2.SYNC_GPU_COMMANDS_COMPLETE == GL.SYNC_GPU_COMMANDS_COMPLETE,
 			"The context views must expose the reference GL constants.");
 		check(es2.getInteger(es2.MAX_TEXTURE_SIZE) == es3.getInteger(es3.MAX_TEXTURE_SIZE)
+			&& webgl.getParameter(webgl.MAX_TEXTURE_SIZE) == webgl2.getParameter(webgl2.MAX_TEXTURE_SIZE)
 			&& es3.getInteger(es3.MAX_TEXTURE_SIZE) == webgl2.getParameter(webgl2.MAX_TEXTURE_SIZE),
-			"All three views must address the same driver's limits.");
+			"All four views must address the same driver's limits.");
 		final version:String = gl.getParameter(GL.VERSION);
+		check(es2.getString(es2.VERSION) == version, "The ES 2 view must forward driver string queries.");
 		final expectedType:lime.graphics.RenderContextType = StringTools.startsWith(version, "OpenGL ES") ? OPENGLES : OPENGL;
 		check(es3.version > 0 && es3.type == expectedType, "The ES 3 view must report the underlying context version and type.");
 		Sys.println("PASS native GL ES and WebGL 2 context views");

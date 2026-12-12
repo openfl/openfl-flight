@@ -8,13 +8,13 @@ import lime.system.CFFIPointer.ManagedHandle;
 @:access(lime._internal.backend.native.NativeCFFI)
 abstract GLSync(CFFIPointer) from CFFIPointer to CFFIPointer
 {
-	@:allow(lime.graphics.OpenGLRenderContext)
+	@:allow(lime._internal.backend.native.NativeOpenGLRenderContext)
 	private static function wrap(sync:NativeGLSync):GLSync
 	{
 		return sync == null ? null : cast new SyncHandle(sync);
 	}
 
-	@:allow(lime.graphics.OpenGLRenderContext)
+	@:allow(lime._internal.backend.native.NativeOpenGLRenderContext)
 	private function unwrap():NativeGLSync
 	{
 		return Std.downcast((this : Dynamic), SyncHandle)?.sync;
