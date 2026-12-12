@@ -55,7 +55,7 @@ index c371cd9..8860eaf 100644
        case 'drawPath': {
          const remappedPathData: number[] = [];
          remapPathData(remappedPathData, out[i + 3] as readonly number[], out[i + 2] as readonly number[], mapper);
-@@ -113,6 +148,74 @@ export function unregisterScale9ShapeCommand(key: string): void {
+@@ -113,6 +148,75 @@ export function unregisterScale9ShapeCommand(key: string): void {
    _scale9ShapeCommands.delete(key);
  }
 
@@ -126,6 +126,7 @@ index c371cd9..8860eaf 100644
 +  const a = distance > 0 ? focusX / distance * scale : scale;
 +  const b = distance > 0 ? focusY / distance * scale : 0;
 +  return { matrix: createMatrix(a, b, -b, a, x, y), focal: radius > 0 ? distance / radius : 0 };
++}
 +
  function remapPathData(out: number[], source: readonly number[], cmds: readonly number[], mapper: Scale9Mapper): void {
    if (out !== (source as number[])) {
