@@ -90,7 +90,7 @@ function checkLime() {
       '',
       ...limeCoverage('JavaScript', reference.profiles.javascript, actual.javascript),
     ];
-    if (limeRoute === '--lime-api') summary.push('', 'Shared alias members are read from their target declarations.');
+    if (limeRoute === '--lime-api') summary.push('', 'Coverage resolves shared alias types and members to their target declarations.');
   }
   writeReport('PASS Lime 8.3.2 public Haxe declarations', summary);
 }
@@ -119,7 +119,9 @@ function addSharedLimeAliasMembers(surface, root, flags) {
 
   const files = [...new Set(aliases.map(alias => alias.file))];
   const shared = collect(sharedRoot, flags, files).declarations;
+  surface.aliasDeclarations = {};
   for (const { name, target } of aliases) {
+    if (shared[target]) surface.aliasDeclarations[name] = shared[target];
     const prefix = `${target}.`;
     for (const [member, signatures] of Object.entries(shared)) {
       if (member.startsWith(prefix)) surface.declarations[name + member.slice(target.length)] = signatures;
@@ -136,7 +138,7 @@ function limeCoverage(profile, reference, candidate) {
       : namespace === 'graphics' || namespace === 'math' ? 'builder'
       : namespace === 'media' || namespace === 'ui' && devices.test(type) ? 'builder2' : 'builder3';
     const count = owners[owner];
-    const actual = comparable(candidate.declarations[name] ?? []);
+    const actual = comparable([...(candidate.declarations[name] ?? []), ...(candidate.aliasDeclarations?.[name] ?? [])]);
     const expected = comparable(signatures);
     count[0] += expected.filter(signature => actual.includes(signature)).length;
     count[1] += expected.length;

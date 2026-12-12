@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1245 | 1259 |
+| builder3 | 1250 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,172 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,177 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -163,13 +163,19 @@ Lime implementation in the paired build, with guarded parity for capacity,
 removal and reuse on HashLink, hxcpp, Chromium and eval.
 The audit reads members of shared Lime aliases from their target declarations.
 This accounts for 45 existing matches on each profile across `Future`,
-`Promise`, `KeyCode`, `KeyModifier` and `ScanCode`. The audit also reads ten
+`Promise`, `KeyCode`, `KeyModifier` and `ScanCode`, plus their five type
+declarations. The diff records the alias declarations. The audit also reads ten
 existing members of `Event` from its generic-build template. Compile-time
 inspection confirms that the alias resolves to the shared typed event and
 exposes the same generated public fields as Lime. The paired async probe
 verifies typed dispatch, cancellation, progress and completion.
 `Future.ofEvents` accepts the completion event's listener method so a concrete
 typed event works despite Haxe's distinct generic event specializations.
+The remaining differences consist of the `Event` macro declaration,
+`Future.ofEvents`'s completion parameter, internal application, window and
+request backends, and the inherited `HTTPRequest.load` methods on the two
+response specializations. The native report also retains the `DataPointer`
+backing type and its private type alias.
 
 The native OpenGL ES and WebGL 2 context views expose the pinned Lime constants
 and forward supported methods to the window's shared OpenGL context. Separate
