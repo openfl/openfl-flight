@@ -364,7 +364,13 @@ async function testImageDecodingPolicy() {
 
 async function testFileLoading() {
   const payload = Buffer.from([0, 128, 255, 3]);
+  const serverStages = new Map();
   const server = createServer((request, response) => {
+    serverStages.set(request.url, 'request received');
+    response.once('finish', () => serverStages.set(request.url, `response finished (HTTP ${response.statusCode})`));
+    response.once('close', () => {
+      if (!response.writableFinished) serverStages.set(request.url, 'connection closed before response finished');
+    });
     if (request.url === '/library.bundle/library.json?rev=1') {
       response.writeHead(200, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify({ version: 3, rootPath: 'textures', assets: [{ id: 'image', path: 'image.png', type: 'IMAGE' }] }));
@@ -379,9 +385,12 @@ async function testFileLoading() {
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
 
-  function load(future, onProgress) {
+  function load(future, url, onProgress) {
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('Timed out completing file request')), 5000);
+      const timeout = setTimeout(() => {
+        const stages = Array.from(serverStages, ([path, stage]) => `${path}: ${stage}`).join(', ');
+        reject(new Error(`Timed out completing file request ${url}. Server stages: ${stages || 'no requests received'}`));
+      }, 5000);
       future
         .onProgress(onProgress)
         .onComplete(bytes => { clearTimeout(timeout); resolve(bytes); })
@@ -391,14 +400,17 @@ async function testFileLoading() {
 
   try {
     const progress = [];
-    const bytes = await load(openfl.ByteArray.loadFromFile(origin + '/bytes'), (loaded, total) => progress.push([loaded, total]));
+    const bytesUrl = origin + '/bytes';
+    const bytes = await load(openfl.ByteArray.loadFromFile(bytesUrl), bytesUrl, (loaded, total) => progress.push([loaded, total]));
     assert.equal(bytes.position, 0);
     assert.equal(bytes.length, payload.length);
     for (const value of payload) assert.equal(bytes.readUnsignedByte(), value);
     assert.deepEqual(progress.at(-1), [payload.length, payload.length]);
-    await assert.rejects(load(openfl.ByteArray.loadFromFile(origin + '/missing')), /Not Found/);
+    const missingUrl = origin + '/missing';
+    await assert.rejects(load(openfl.ByteArray.loadFromFile(missingUrl), missingUrl), /Not Found/);
 
-    const manifest = await load(openfl.AssetManifest.loadFromFile(origin + '/library.bundle/?rev=1'));
+    const manifestUrl = origin + '/library.bundle/?rev=1';
+    const manifest = await load(openfl.AssetManifest.loadFromFile(manifestUrl), manifestUrl);
     assert.equal(manifest.rootPath, origin + '/library.bundle/textures');
     assert.equal(manifest.assets[0].id, 'image');
   } finally {
