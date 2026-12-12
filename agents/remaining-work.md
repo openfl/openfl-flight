@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3247 | 3594 |
+| builder | 3277 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1006 | 1259 |
 | integration | 388 | 388 |
@@ -128,6 +128,9 @@ The framebuffer probe routes three draw attachments, reads normalized,
 signed, and unsigned results, and blits a selected source to a second
 framebuffer. It also exercises a depth/stencil clear and rejects a short
 color source view.
+The texture probe copies framebuffer pixels into mutable and immutable
+2D textures and separate layers of a texture array. It verifies layer and
+renderbuffer queries and reads back each selected attachment.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the

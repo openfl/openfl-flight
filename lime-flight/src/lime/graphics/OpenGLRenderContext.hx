@@ -416,6 +416,77 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().framebufferRenderbuffer(target, attachment, renderbuffertarget, this.objectName(RENDERBUFFER, renderbuffer));
 	}
 
+	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		commands().texStorage2D(target, level, internalformat, width, height);
+	}
+
+	public inline function texStorage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int):Void
+	{
+		commands().texStorage3D(target, level, internalformat, width, height, depth);
+	}
+
+	public inline function copyTexImage2D(target:Int, level:Int, internalformat:Int, x:Int, y:Int, width:Int, height:Int, border:Int):Void
+	{
+		commands().copyTexImage2D(target, level, internalformat, x, y, width, height, border);
+	}
+
+	public inline function copyTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		commands().copyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+	}
+
+	public inline function copyTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		commands().copyTexSubImage3D(target, level, xoffset, yoffset, zoffset, x, y, width, height);
+	}
+
+	public inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
+	{
+		commands().framebufferTextureLayer(target, attachment, this.objectName(TEXTURE, texture), level, layer);
+	}
+
+	public function getFramebufferAttachmentParameter(target:Int, attachment:Int, pname:Int):Dynamic
+	{
+		final gl = commands();
+		final value = gl.getFramebufferAttachmentParameteri(target, attachment, pname);
+		if (pname == GL.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME && value != 0)
+		{
+			return switch (gl.getFramebufferAttachmentParameteri(target, attachment, GL.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE))
+			{
+				case GL.TEXTURE: (gl.rememberObject(TEXTURE, value) : GLTexture);
+				case GL.RENDERBUFFER: (gl.rememberObject(RENDERBUFFER, value) : GLRenderbuffer);
+				default: value;
+			};
+		}
+		return value;
+	}
+
+	public inline function getFramebufferAttachmentParameteri(target:Int, attachment:Int, pname:Int):Int
+	{
+		return commands().getFramebufferAttachmentParameteri(target, attachment, pname);
+	}
+
+	public inline function getFramebufferAttachmentParameteriv(target:Int, attachment:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getFramebufferAttachmentParameteriv(target, attachment, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public function getRenderbufferParameter(target:Int, pname:Int):Dynamic
+	{
+		return getRenderbufferParameteri(target, pname);
+	}
+
+	public inline function getRenderbufferParameteri(target:Int, pname:Int):Int
+	{
+		return commands().getRenderbufferParameteri(target, pname);
+	}
+
+	public inline function getRenderbufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getRenderbufferParameteriv(target, pname, params?.bytes, params?.offset ?? 0);
+	}
+
 	public function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
 	{
 		commands().framebufferTexture2D(target, attachment, textarget, this.objectName(TEXTURE, texture), level);

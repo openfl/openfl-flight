@@ -129,6 +129,16 @@ GL_VOID(texParameteri, glTexParameteri, (int target, int parameter, int value), 
 GL_VOID(texImage2D, glTexImage2D, (int target, int level, int internalFormat, int width, int height, int border, int format, int type,
     const unsigned char *pixels), (unsigned int, int, int, int, int, int, unsigned int, unsigned int, const void *),
     (target, level, internalFormat, width, height, border, format, type, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)
+GL_VOID(copyTexImage2D, glCopyTexImage2D, (int target, int level, int internalFormat, int x, int y, int width, int height, int border),
+    (unsigned int, int, unsigned int, int, int, int, int, int), (target, level, internalFormat, x, y, width, height, border),
+    _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32)
+GL_VOID(copyTexSubImage2D, glCopyTexSubImage2D, (int target, int level, int xoffset, int yoffset, int x, int y, int width, int height),
+    (unsigned int, int, int, int, int, int, int, int), (target, level, xoffset, yoffset, x, y, width, height), _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32)
+GL_VOID(copyTexSubImage3D, glCopyTexSubImage3D, (int target, int level, int xoffset, int yoffset, int zoffset, int x, int y, int width, int height),
+    (unsigned int, int, int, int, int, int, int, int, int), (target, level, xoffset, yoffset, zoffset, x, y, width, height),
+    _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32)
+GL_VOID(framebufferTextureLayer, glFramebufferTextureLayer, (int target, int attachment, int texture, int level, int layer),
+    (unsigned int, unsigned int, unsigned int, int, int), (target, attachment, texture, level, layer), _I32 _I32 _I32 _I32 _I32)
 GL_VOID(generateMipmap, glGenerateMipmap, (int target), (unsigned int), (target), _I32)
 GL_VOID(readPixels, glReadPixels, (int x, int y, int width, int height, int format, int type, unsigned char *pixels),
     (int, int, int, int, unsigned int, unsigned int, void *), (x, y, width, height, format, type, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)

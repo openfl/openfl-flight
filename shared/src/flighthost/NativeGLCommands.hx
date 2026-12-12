@@ -950,6 +950,60 @@ class NativeGLCommands
 		NativeGLAbi.clearDepth(depth);
 	}
 
+	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		if (!NativeGLAbi.texStorage2D(target, level, internalformat, width, height))
+			throw new haxe.Exception("Immutable texture storage is unavailable on the current OpenGL context.");
+	}
+
+	public inline function texStorage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int):Void
+	{
+		if (!NativeGLAbi.texStorage3D(target, level, internalformat, width, height, depth))
+			throw new haxe.Exception("Immutable texture storage is unavailable on the current OpenGL context.");
+	}
+
+	public inline function copyTexImage2D(target:Int, level:Int, internalformat:Int, x:Int, y:Int, width:Int, height:Int, border:Int):Void
+	{
+		NativeGLAbi.copyTexImage2D(target, level, internalformat, x, y, width, height, border);
+	}
+
+	public inline function copyTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		NativeGLAbi.copyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+	}
+
+	public inline function copyTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		NativeGLAbi.copyTexSubImage3D(target, level, xoffset, yoffset, zoffset, x, y, width, height);
+	}
+
+	public inline function framebufferTextureLayer(target:Int, attachment:Int, texture:Int, level:Int, layer:Int):Void
+	{
+		NativeGLAbi.framebufferTextureLayer(target, attachment, texture, level, layer);
+	}
+
+	public inline function getFramebufferAttachmentParameteri(target:Int, attachment:Int, pname:Int):Int
+	{
+		return NativeGLAbi.getFramebufferAttachmentParameteri(target, attachment, pname, 0);
+	}
+
+	public function getFramebufferAttachmentParameteriv(target:Int, attachment:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		bytes.setInt32(offset, NativeGLAbi.getFramebufferAttachmentParameteri(target, attachment, pname, bytes.getInt32(offset)));
+	}
+
+	public inline function getRenderbufferParameteri(target:Int, pname:Int):Int
+	{
+		return NativeGLAbi.getRenderbufferParameteri(target, pname, 0);
+	}
+
+	public function getRenderbufferParameteriv(target:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		bytes.setInt32(offset, NativeGLAbi.getRenderbufferParameteri(target, pname, bytes.getInt32(offset)));
+	}
+
 	public inline function framebufferTexture2D(target:Int, attachment:Int, textureTarget:Int, texture:Int, level:Int):Void
 	{
 		NativeGLAbi.framebufferTexture2D(target, attachment, textureTarget, texture, level);
@@ -1614,6 +1668,30 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "clearDepth") #else @:native("openfl_stage3d_clearDepth") #end
 	static function clearDepth(depth:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "texStorage2D") #else @:native("openfl_stage3d_texStorage2D") #end
+	static function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "texStorage3D") #else @:native("openfl_stage3d_texStorage3D") #end
+	static function texStorage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "copyTexImage2D") #else @:native("openfl_stage3d_copyTexImage2D") #end
+	static function copyTexImage2D(target:Int, level:Int, internalformat:Int, x:Int, y:Int, width:Int, height:Int, border:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "copyTexSubImage2D") #else @:native("openfl_stage3d_copyTexSubImage2D") #end
+	static function copyTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, x:Int, y:Int, width:Int, height:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "copyTexSubImage3D") #else @:native("openfl_stage3d_copyTexSubImage3D") #end
+	static function copyTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, x:Int, y:Int, width:Int, height:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "framebufferTextureLayer") #else @:native("openfl_stage3d_framebufferTextureLayer") #end
+	static function framebufferTextureLayer(target:Int, attachment:Int, texture:Int, level:Int, layer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getFramebufferAttachmentParameteri") #else @:native("openfl_stage3d_getFramebufferAttachmentParameteri") #end
+	static function getFramebufferAttachmentParameteri(target:Int, attachment:Int, pname:Int, value:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getRenderbufferParameteri") #else @:native("openfl_stage3d_getRenderbufferParameteri") #end
+	static function getRenderbufferParameteri(target:Int, pname:Int, value:Int):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "framebufferTexture2D") #else @:native("openfl_stage3d_framebufferTexture2D") #end
 	static function framebufferTexture2D(target:Int, attachment:Int, textureTarget:Int, texture:Int, level:Int):Void;

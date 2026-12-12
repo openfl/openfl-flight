@@ -1650,6 +1650,46 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		this.texStorage2D(target, level, internalformat, width, height);
+	}
+
+	public inline function texStorage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int):Void
+	{
+		this.texStorage3D(target, level, internalformat, width, height, depth);
+	}
+
+	public inline function copyTexImage2D(target:Int, level:Int, internalformat:Int, x:Int, y:Int, width:Int, height:Int, border:Int):Void
+	{
+		this.copyTexImage2D(target, level, internalformat, x, y, width, height, border);
+	}
+
+	public inline function copyTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		this.copyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+	}
+
+	public inline function copyTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		this.copyTexSubImage3D(target, level, xoffset, yoffset, zoffset, x, y, width, height);
+	}
+
+	public inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
+	{
+		this.framebufferTextureLayer(target, attachment, texture, level, layer);
+	}
+
+	public inline function getFramebufferAttachmentParameter(target:Int, attachment:Int, pname:Int):Dynamic
+	{
+		return this.getFramebufferAttachmentParameter(target, attachment, pname);
+	}
+
+	public inline function getRenderbufferParameter(target:Int, pname:Int):Dynamic
+	{
+		return this.getRenderbufferParameter(target, pname);
+	}
+
 	public inline function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
 	{
 		this.framebufferTexture2D(target, attachment, textarget, texture, level);

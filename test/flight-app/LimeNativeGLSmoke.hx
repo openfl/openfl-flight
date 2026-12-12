@@ -42,6 +42,7 @@ class LimeNativeGLSmoke
 		checkPrograms(gl);
 		checkFramebuffer(gl);
 		checkFramebufferCommands(gl);
+		checkTextureStorage(gl);
 		checkRenderState(gl);
 		checkBlendState(gl);
 		checkDepthAndStencilState(gl);
@@ -193,6 +194,81 @@ class LimeNativeGLSmoke
 	private static function check(ok:Bool, message:String):Void
 	{
 		if (!ok) throw message;
+	}
+
+	private static function checkTextureStorage(gl:OpenGLRenderContext):Void
+	{
+		final es2:OpenGLES2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final source = gl.createFramebuffer();
+		final destination = gl.createFramebuffer();
+		final color = gl.createRenderbuffer();
+		gl.bindRenderbuffer(GL.RENDERBUFFER, color);
+		gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 8, 8);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, source);
+		gl.framebufferRenderbuffer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, color);
+		check(gl.checkFramebufferStatus(GL.FRAMEBUFFER) == GL.FRAMEBUFFER_COMPLETE, "The texture copy source must be complete.");
+
+		final values = Bytes.ofHex("aabbccdd00000000aabbccdd");
+		final pointer:DataPointer = values;
+		es2.getRenderbufferParameteriv(GL.RENDERBUFFER, GL.RENDERBUFFER_WIDTH, pointer + 4);
+		check(GL.getRenderbufferParameter(GL.RENDERBUFFER, GL.RENDERBUFFER_HEIGHT) == 8 && values.getInt32(4) == 8,
+			"Renderbuffer dimensions must come from the driver.");
+		check(GL.getFramebufferAttachmentParameteri(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) == GL.RENDERBUFFER,
+			"The source must report a renderbuffer attachment.");
+		#if !harness_capture
+		check(webgl2.getFramebufferAttachmentParameter(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) == color,
+			"The attachment query must return the bound renderbuffer.");
+		#end
+
+		gl.clearColor(0, 1, 0, 1);
+		gl.clear(GL.COLOR_BUFFER_BIT);
+		final mutable = gl.createTexture();
+		gl.bindTexture(GL.TEXTURE_2D, mutable);
+		es2.copyTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA, 0, 0, 8, 8, 0);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, destination);
+		gl.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, mutable, 0);
+		checkDrawPixel(gl, "00ff00ff");
+
+		gl.bindFramebuffer(GL.FRAMEBUFFER, source);
+		final immutable = gl.createTexture();
+		gl.bindTexture(GL.TEXTURE_2D, immutable);
+		es3.texStorage2D(GL.TEXTURE_2D, 1, GL.RGBA8, 8, 8);
+		GL.copyTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, 0, 0, 8, 8);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, destination);
+		gl.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, immutable, 0);
+		checkDrawPixel(gl, "00ff00ff");
+
+		final layers = gl.createTexture();
+		gl.bindTexture(GL.TEXTURE_2D_ARRAY, layers);
+		webgl2.texStorage3D(GL.TEXTURE_2D_ARRAY, 1, GL.RGBA8, 8, 8, 2);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, source);
+		GL.copyTexSubImage3D(GL.TEXTURE_2D_ARRAY, 0, 0, 0, 1, 0, 0, 8, 8);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, destination);
+		webgl2.framebufferTextureLayer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, layers, 0, 0);
+		gl.clearColor(0, 0, 1, 1);
+		gl.clear(GL.COLOR_BUFFER_BIT);
+		checkDrawPixel(gl, "0000ffff");
+		GL.framebufferTextureLayer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, layers, 0, 1);
+		checkDrawPixel(gl, "00ff00ff");
+		GL.getFramebufferAttachmentParameteriv(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER, pointer + 4);
+		check(values.getInt32(4) == 1 && values.sub(0, 4).toHex() == "aabbccdd" && values.sub(8, 4).toHex() == "aabbccdd",
+			"The typed attachment query must write only the selected integer.");
+		check(webgl2.getFramebufferAttachmentParameter(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) == layers,
+			"The attachment query must return the original texture.");
+
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		gl.bindRenderbuffer(GL.RENDERBUFFER, null);
+		gl.bindTexture(GL.TEXTURE_2D, null);
+		gl.bindTexture(GL.TEXTURE_2D_ARRAY, null);
+		gl.deleteFramebuffer(source);
+		gl.deleteFramebuffer(destination);
+		gl.deleteRenderbuffer(color);
+		gl.deleteTexture(mutable);
+		gl.deleteTexture(immutable);
+		gl.deleteTexture(layers);
+		Sys.println("PASS native GL texture storage, framebuffer layers and copies");
 	}
 
 	private static function checkRenderState(gl:OpenGLRenderContext):Void

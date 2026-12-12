@@ -1778,6 +1778,69 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
+	{
+		context.texStorage2D(target, level, internalformat, width, height);
+	}
+
+	public static inline function texStorage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int):Void
+	{
+		context.texStorage3D(target, level, internalformat, width, height, depth);
+	}
+
+	public static inline function copyTexImage2D(target:Int, level:Int, internalformat:Int, x:Int, y:Int, width:Int, height:Int, border:Int):Void
+	{
+		context.copyTexImage2D(target, level, internalformat, x, y, width, height, border);
+	}
+
+	public static inline function copyTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		context.copyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+	}
+
+	public static inline function copyTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		context.copyTexSubImage3D(target, level, xoffset, yoffset, zoffset, x, y, width, height);
+	}
+
+	public static inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
+	{
+		context.framebufferTextureLayer(target, attachment, texture, level, layer);
+	}
+
+	public static inline function getFramebufferAttachmentParameter(target:Int, attachment:Int, pname:Int):Dynamic
+	{
+		return context.getFramebufferAttachmentParameter(target, attachment, pname);
+	}
+
+	public static inline function getFramebufferAttachmentParameteri(target:Int, attachment:Int, pname:Int):Int
+	{
+		return context.getFramebufferAttachmentParameteri(target, attachment, pname);
+	}
+
+	public static inline function getFramebufferAttachmentParameteriv(target:Int, attachment:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getFramebufferAttachmentParameteriv(target, attachment, pname, params);
+	}
+
+	public static inline function getRenderbufferParameter(target:Int, pname:Int):Dynamic
+	{
+		return context.getRenderbufferParameter(target, pname);
+	}
+
+	public static inline function getRenderbufferParameteri(target:Int, pname:Int):Int
+	{
+		return context.getRenderbufferParameteri(target, pname);
+	}
+
+	public static inline function getRenderbufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getRenderbufferParameteriv(target, pname, params);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int,
 			mask:Int, filter:Int):Void
 	{

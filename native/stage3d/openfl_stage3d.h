@@ -8,6 +8,10 @@ extern "C" {
 #endif
 
 bool openfl_stage3d_load(void);
+bool openfl_stage3d_texStorage2D(int target, int levels, int format, int width, int height);
+bool openfl_stage3d_texStorage3D(int target, int levels, int format, int width, int height, int depth);
+int openfl_stage3d_getFramebufferAttachmentParameteri(int target, int attachment, int pname, int value);
+int openfl_stage3d_getRenderbufferParameteri(int target, int pname, int value);
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor);
 int openfl_stage3d_getInteger(int parameter);
 void openfl_stage3d_getViewport(unsigned char *out);

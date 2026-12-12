@@ -169,6 +169,10 @@ static void (GL_CALL *glGetActiveAttrib)(unsigned int, unsigned int, int, int *,
 static void (GL_CALL *glGetAttachedShaders)(unsigned int, int, int *, unsigned int *);
 static void (GL_CALL *glGetQueryiv)(unsigned int, unsigned int, int *);
 static void (GL_CALL *glGetQueryObjectuiv)(unsigned int, unsigned int, unsigned int *);
+static void (GL_CALL *glGetFramebufferAttachmentParameteriv)(unsigned int, unsigned int, unsigned int, int *);
+static void (GL_CALL *glGetRenderbufferParameteriv)(unsigned int, unsigned int, int *);
+static void (GL_CALL *glTexStorage2D)(unsigned int, int, unsigned int, int, int);
+static void (GL_CALL *glTexStorage3D)(unsigned int, int, unsigned int, int, int, int);
 static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glDepthRange)(double, double);
@@ -199,6 +203,14 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetAttachedShaders)
     LOAD_GL(glGetQueryiv)
     LOAD_GL(glGetQueryObjectuiv)
+    LOAD_GL(glGetFramebufferAttachmentParameteriv)
+    LOAD_GL(glGetRenderbufferParameteriv)
+    glTexStorage2D = (void *)find_gl(sdl, "glTexStorage2D");
+    if (!glTexStorage2D)
+        glTexStorage2D = (void *)find_gl(sdl, "glTexStorage2DEXT");
+    glTexStorage3D = (void *)find_gl(sdl, "glTexStorage3D");
+    if (!glTexStorage3D)
+        glTexStorage3D = (void *)find_gl(sdl, "glTexStorage3DEXT");
     LOAD_GL(glMapBufferRange)
     LOAD_GL(glUnmapBuffer)
     glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisor");
@@ -247,6 +259,32 @@ void openfl_stage3d_getDepthRange(unsigned char *out)
     float range[2] = {0};
     glGetFloatv(0x0B70, range); /* DEPTH_RANGE */
     memcpy(out, range, sizeof(range));
+}
+
+bool openfl_stage3d_texStorage2D(int target, int levels, int format, int width, int height)
+{
+    if (!glTexStorage2D) return false;
+    glTexStorage2D(target, levels, format, width, height);
+    return true;
+}
+
+bool openfl_stage3d_texStorage3D(int target, int levels, int format, int width, int height, int depth)
+{
+    if (!glTexStorage3D) return false;
+    glTexStorage3D(target, levels, format, width, height, depth);
+    return true;
+}
+
+int openfl_stage3d_getFramebufferAttachmentParameteri(int target, int attachment, int pname, int value)
+{
+    glGetFramebufferAttachmentParameteriv(target, attachment, pname, &value);
+    return value;
+}
+
+int openfl_stage3d_getRenderbufferParameteri(int target, int pname, int value)
+{
+    glGetRenderbufferParameteriv(target, pname, &value);
+    return value;
 }
 
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
@@ -483,6 +521,10 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_BOOL, texStorage2D, _I32 _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_BOOL, texStorage3D, _I32 _I32 _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_I32, getFramebufferAttachmentParameteri, _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_I32, getRenderbufferParameteri, _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
 DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
