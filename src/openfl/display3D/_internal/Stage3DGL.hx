@@ -75,6 +75,7 @@ typedef UInt8Array = lime.utils.UInt8Array;
 class Stage3DGL
 {
 	public static inline var DEPTH24_STENCIL8:Int = 0x88F0;
+	public static inline var DRAW_FRAMEBUFFER:Int = 0x8CA9;
 
 	public static function linkProgram(gl:GLContext, vertexSource:String, fragmentSource:String, bindAGALAttributes:Bool):GLProgram
 	{

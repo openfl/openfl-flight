@@ -224,13 +224,19 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 
 ### Shared `TextureBase`
 
-- [ ] **Owner builder.** Verify texture/framebuffer/renderbuffer/sampler ownership and repeated
-  destruction, including alpha texture attachments.
+- [x] Disposing a texture releases its framebuffer, depth/stencil attachment,
+  and companion alpha texture. Repeating disposal leaves the GL error state
+  unchanged. [Texture storage probe](../test/harness/probes/Stage3DTextureStorageProbe.hx)
+- [ ] **Owner builder.** Verify sampler state across repeated texture allocation and disposal.
 
 ### `Texture`, `RectangleTexture`, and `CubeTexture`
 
-- [ ] **Owner builder.** GL textures allocate on supported backends. Verify format and render-target
-  optimization for 2D, rectangle and cube textures.
+- [x] The guarded texture factories use the backend's default uncompressed
+  format. Optimized 2D and rectangle textures reserve complete framebuffers
+  with depth and stencil at creation. Regular 2D textures and all cube
+  textures allocate their framebuffer on demand. Flight preserves the calling
+  GL read, draw, and renderbuffer bindings while preparing optimized storage.
+  [Texture storage probe](../test/harness/probes/Stage3DTextureStorageProbe.hx)
 - [ ] **Owner builder.** The public Stage probe and Mipmap sample cover bitmap texture uploads.
   Verify null, size and face validation, mipmap generation, and nonzero levels.
 - [ ] **Owner builder.** Raw and compressed uploads exist on supported GL paths. Compare byte
