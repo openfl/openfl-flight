@@ -154,8 +154,6 @@ private class OpenFLDisplacementShader extends BitmapFilterShader
 			vec2 uv = openfl_TextureCoordv;
 			// The reference shader applies its vertical offset in render-target coordinates.
 			vec4 mapColor = texture2D(mapTexture, uv - vec2(mapOffset.x, -mapOffset.y));
-			// Flight's auxiliary input is straight RGBA. OpenFL samples premultiplied map bytes.
-			mapColor.rgb = floor(mapColor.rgb * mapColor.a * 255.0 + 0.5) / 255.0;
 			vec4 channels = (mapColor - vec4(0.5, 0.5, 0.0, 0.0)) * vec4(mapColor.aa, 1.0, 1.0);
 			vec2 shift = vec2(dot(channels, horizontal), -dot(channels, vertical));
 			gl_FragColor = texture2D(openfl_Texture, uv + shift);

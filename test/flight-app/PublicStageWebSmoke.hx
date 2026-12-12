@@ -583,8 +583,8 @@ class PublicStageWebSmoke
 		shader.data.gain.value = [0.5];
 		shape.filters = [new ShaderFilter(shader)];
 		root.addChild(shape);
-		final overlay = new BitmapData(2, 2, false, 0xFF120002);
-		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0xFF001800);
+		final overlay = new BitmapData(2, 2, true, 0x80240004);
+		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0x80003000);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var step = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
@@ -610,7 +610,7 @@ class PublicStageWebSmoke
 				case 2:
 					checkCachePixel(gl, 153, 66, 0x001880);
 					checkCachePixel(gl, 153, 72, 0x128002);
-					overlay.fillRect(new Rectangle(0, 0, 2, 1), 0xFF003200);
+					overlay.fillRect(new Rectangle(0, 0, 2, 1), 0x80006400);
 				case 3:
 					checkCachePixel(gl, 153, 66, 0x003280);
 					checkCachePixel(gl, 153, 72, 0x128002);

@@ -415,7 +415,7 @@ impl ShaderPass {
             let target = targets.last().unwrap();
             clear_gl_render_target(target, &clear());
             if let Some(bitmap) = bitmap {
-                let input = bind_gl_bitmap_texture(context.state, &bitmap, None, Some(false), false, TextureColorSpace::Linear)?;
+                let input = bind_gl_bitmap_texture(context.state, &bitmap, None, Some(false), true, TextureColorSpace::Linear)?;
                 let reflect = get_gl_effect_program(context.state, "openfl.shader.reflectRows", SHADER_REFLECT_ROWS)?;
                 draw_gl_fullscreen_pass(context.state, &reflect, &[input], Some(target), |_gl, _| {})?;
             }
@@ -510,7 +510,7 @@ fn shader_wgpu_input(
     let (width, height) = bitmap.as_ref().map_or((1.0, 1.0), |bitmap| (f64::from(bitmap.width), f64::from(bitmap.height)));
     let target = create_wgpu_texture_render_target(state, width, height, Some(source.format), Some(source.color_space), Some(1));
     if let Some(bitmap) = bitmap {
-        let input = bind_wgpu_bitmap_texture(state, &bitmap, Some(false), Some(false), Some(TextureColorSpace::Linear));
+        let input = bind_wgpu_bitmap_texture(state, &bitmap, Some(false), Some(true), Some(TextureColorSpace::Linear));
         // Bitmap uploads are top-down, while filter source textures store the bottom row first.
         let flip = flip.get_or_insert_with(|| create_wgpu_effect_pipeline(
             state, SHADER_REFLECT_ROWS_WGSL, Some(WgpuEffectBlendMode::Replace),

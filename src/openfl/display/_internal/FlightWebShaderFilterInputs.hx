@@ -109,7 +109,7 @@ class FlightWebShaderFilterInputs
 			textures.set(bitmap, texture);
 		}
 		Texture.setTextureSource(texture, bitmap.__flightBitmap);
-		final input = GlContract.resolveGlTexture(state, texture, false, "srgb");
+		final input = GlContract.resolveGlTexture(state, texture, true, "srgb");
 		if (input == null) return;
 		if (reflectRows == null) reflectRows = GlContract.compileGlFullscreenProgram(state.gl, REFLECT_ROWS);
 		GlContract.drawGlFullscreenPass(state, reflectRows, [input], target, (_, _) -> {});

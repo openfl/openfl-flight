@@ -262,7 +262,7 @@ class PublicDesktopStageProbe
 				commandBlend.cacheAsBitmap = true;
 				colorParent.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1);
 				displacementMap.fillRect(new Rectangle(0, 0, 4, 4), 0x80FF8000);
-				if (shaderMap != null) shaderMap.fillRect(new Rectangle(0, 0, 2, 1), 0xFF003200);
+				if (shaderMap != null) shaderMap.fillRect(new Rectangle(0, 0, 2, 1), 0x80006400);
 				bitmapShader.parent.shader = null;
 				if (colored.transform.concatenatedColorTransform != concatenated || concatenated.redOffset != 250)
 					throw "Rendering replaced the public concatenated color transform.";
@@ -495,8 +495,8 @@ class PublicDesktopStageProbe
 		shape.graphics.beginFill(0x008000);
 		shape.graphics.drawRect(0, 6, 8, 6);
 		shape.graphics.endFill();
-		final overlay = new BitmapData(2, 2, false, 0xFF120002);
-		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0xFF001800);
+		final overlay = new BitmapData(2, 2, true, 0x80240004);
+		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0x80003000);
 		final shader = new DesktopEffectShader();
 		shader.data.overlay.input = overlay;
 		shader.data.overlay.filter = openfl.display3D.Context3DTextureFilter.NEAREST;

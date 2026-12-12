@@ -184,10 +184,18 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   OpenFL 9.5.2 npm runtime `lib/_gen/openfl/filters/ShaderFilter.js` and the inherited BitmapFilter
   path.
 - [x] ShaderFilter renders GLSL on Chromium and SDL and compiles the fragment
-  for WGPU on Winit. The browser and desktop probes verify named auxiliary
-  bitmap input sampling and cache refresh after editing the input.
-- [ ] **Owner builder.** Compare ShaderFilter ordering and edge handling with
-  OpenFL 9.5.2 and cover the remaining blend modes and shader inputs.
+  for WGPU on Winit. Named auxiliary inputs sample premultiplied RGBA. The browser
+  and native Stage probes use a half-alpha input and verify refresh after editing it.
+- [x] `FilterPixelCapture` checks a ShaderFilter before and after a color matrix,
+  using signed extension padding and an explicit invalidation after a uniform edit.
+- [x] In a separate guarded comparison, all 15 blend modes agree once the cache is
+  reused. WebGL uses the normal path for darken and lighten. Native hardware applies
+  its minimum and maximum equations in the cleared filter target.
+- [ ] Guarded OpenFL 9.5.2 can apply the child renderer's last hardware blend equation
+  to the freshly rendered cache on the same frame. The guarded capture shows this for
+  add and screen on Chromium and additionally darken and lighten on SDL. An unrelated
+  redraw reuses the cache and restores the normal composite. Flight restores the
+  Stage blend state after each pass, so the freshly baked frame uses the steady result.
 
 ## Supporting constants
 
