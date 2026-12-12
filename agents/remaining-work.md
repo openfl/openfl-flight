@@ -148,9 +148,9 @@ accounts for the remaining JavaScript audit entry.
    timed attract replay. Genuine Lime 8.3.2 shows the same scene elements and
    passes the startup gate for both demos on both runtimes. Glyph coverage
    still differs in the FlxInvaders welcome line. The same crop contains
-   1,872 white pixels on genuine Lime, 2,632 white pixels on Flight SDL, and
-   1,112 white plus 1,520 gray pixels on Flight Winit. Both runtimes agree per
-   host. Local Winit runs use X11 and Mesa llvmpipe.
+   1,872 white pixels on genuine Lime. After the SDL shader atlas uses
+   premultiplied alpha, both Flight hosts show 1,112 white plus 1,520 gray
+   pixels on both runtimes. Local Winit runs use X11 and Mesa llvmpipe.
 
 The genuine Linux C++ and HashLink references both pass the X11 artwork
 check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
