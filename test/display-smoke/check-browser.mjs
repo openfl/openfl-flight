@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
-import { captureArtwork } from './haxeflixel-artwork.mjs';
+import { afterInput, captureArtwork } from './haxeflixel-artwork.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -75,7 +75,7 @@ const exited = new Promise(resolve => {
 let socket;
 try {
   const port = await until(async () => {
-    if (browser.exitCode != null) throw new Error('Chromium exited during startup.');
+    if (browser.exitCode != null || browser.signalCode != null) throw new Error('Chromium exited during startup.');
     try {
       return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
     } catch (error) {
@@ -94,12 +94,14 @@ try {
     socket.addEventListener('error', reject, { once: true });
   });
   let nextId = 0;
+  let demoException;
   const pending = new Map();
   socket.addEventListener('message', message => {
     const reply = JSON.parse(message.data);
     if (flixelArtwork && reply.method === 'Runtime.exceptionThrown') {
       const { exception, text } = reply.params.exceptionDetails;
-      console.error('Demo exception', exception?.description ?? text);
+      demoException ??= new Error(exception?.description ?? text);
+      console.error('Demo exception', demoException.message);
     }
     const callback = pending.get(reply.id);
     if (!callback) return;
@@ -129,7 +131,20 @@ try {
   }
   if (flixelArtwork) {
     await send('Runtime.enable');
-    await checkHaxeFlixelArtwork(send, evaluate, flixelArtwork, process.argv[6]);
+    try {
+      await checkHaxeFlixelArtwork(send, expression => {
+        if (demoException) throw demoException;
+        return evaluate(expression);
+      }, flixelArtwork, process.argv[6]);
+    } catch (error) {
+      try {
+        const { data } = await send('Page.captureScreenshot', { format: 'png' });
+        await writeFile(process.argv[6].replace(/\.png$/, '-failure.png'), Buffer.from(data, 'base64'));
+      } catch (captureError) {
+        console.error('Could not capture the failed demo', captureError.message);
+      }
+      throw error;
+    }
     console.log('PASS HTML5 HaxeFlixel artwork');
   } else if (haxeflixel) {
     await until(async () => {
@@ -615,6 +630,22 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     });
     return Buffer.from(screenshot.data, 'base64');
   };
+  if (profile.gamepad) {
+    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, minForeground: 0.001 });
+    await evaluate(`(() => {
+      const pad = {
+        id: 'Virtual Controller', index: 0, connected: true, mapping: 'standard',
+        timestamp: performance.now(), axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
+      };
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null] });
+      const connected = new Event('gamepadconnected', { bubbles: true });
+      Object.defineProperty(connected, 'gamepad', { value: pad });
+      document.querySelector('canvas').dispatchEvent(connected);
+    })()`);
+    await delay(200);
+    await evaluate(`Object.assign(navigator.getGamepads()[0].buttons[0], { pressed: true, touched: true, value: 1 }) && true`);
+  }
   if (profile.actions?.length) {
     await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, maxMotion: 1 });
     const controls = {
@@ -639,7 +670,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, filename, profile);
+  await captureArtwork(readFrame, filename, profile.actions?.length || profile.gamepad ? afterInput(profile) : profile);
 }
 
 async function evaluateScreenshot(send, evaluate, readPixels) {

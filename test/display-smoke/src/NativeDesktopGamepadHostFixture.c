@@ -41,6 +41,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
     // The test runner passes these addresses relative to that exact library.
     const bool raw = getenv("OPENFL_GAMEPAD_FIXTURE_RAW") != NULL;
     const bool subframe = getenv("OPENFL_GAMEPAD_FIXTURE_SUBFRAME") != NULL;
+    const bool artwork = getenv("OPENFL_GAMEPAD_FIXTURE_ARTWORK") != NULL;
     ++turn;
     if (turn == 4) {
         SDL_VirtualJoystickDesc description;
@@ -49,7 +50,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         description.naxes = raw ? 2 : SDL_GAMEPAD_AXIS_COUNT;
         description.nbuttons = raw ? 3 : 15;
         description.nhats = raw ? 1 : 0;
-        description.name = raw ? "Lime Virtual Raw Joystick" : "OpenFL Virtual Gamepad";
+        description.name = artwork ? "Virtual Controller" : raw ? "Lime Virtual Raw Joystick" : "OpenFL Virtual Gamepad";
         id = ((__typeof__(&SDL_AttachVirtualJoystick))(base + SDL_FIXTURE_ATTACH))(&description);
         assert(id);
         joystick = ((__typeof__(&SDL_OpenJoystick))(base + SDL_FIXTURE_OPEN))(id);
@@ -66,7 +67,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(joystick, 0, 0));
         assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(joystick, 2, false));
         assert(((__typeof__(&SDL_SetJoystickVirtualHat))(base + SDL_FIXTURE_HAT))(joystick, 0, SDL_HAT_CENTERED));
-    } else if (!raw && (turn == 6 || (!subframe && turn == 8))) {
+    } else if (!raw && (turn == 6 || (!artwork && !subframe && turn == 8))) {
         const bool pressed = turn == 6;
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(
             joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, pressed ? 0 : -32768));
@@ -79,7 +80,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
             assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(
                 joystick, SDL_GAMEPAD_BUTTON_SOUTH, false));
         }
-    } else if (turn == 10) {
+    } else if (turn == 10 && !artwork) {
         ((__typeof__(&SDL_CloseJoystick))(base + SDL_FIXTURE_CLOSE))(joystick);
         assert(((__typeof__(&SDL_DetachVirtualJoystick))(base + SDL_FIXTURE_DETACH))(id));
     }

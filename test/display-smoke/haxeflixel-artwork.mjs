@@ -40,37 +40,54 @@ function containsArtwork(pixels, profile) {
     colors.set(color, count);
     largest = Math.max(count, largest);
   }
-  return colors.size >= (profile.minColors ?? 3) && 1 - largest / (pixels.length / 3) >= (profile.minForeground ?? 0.01);
+  const size = pixels.length / 3;
+  if (colors.size < (profile.minColors ?? 3) || 1 - largest / size < (profile.minForeground ?? 0.01)) return false;
+  return (profile.requiredColors ?? []).every(([hex, fraction]) => (colors.get(Number.parseInt(hex, 16)) ?? 0) / size >= fraction);
 }
 
 export async function captureArtwork(readFrame, filename, profile) {
-  await delay(profile.settleMs ?? 1250);
-  const deadline = performance.now() + 15000;
+  // The pinned FlxSplash draws its fifth piece at 0.636 s, then fades for 3 s.
+  const readyAt = performance.now() + (profile.settleMs ?? 4200);
+  const deadline = readyAt + 15000;
   let previous;
+  let previousMotion;
+  let hasMotion = !profile.motionCrop;
   let stable = 0;
   let last;
-  while (performance.now() < deadline) {
-    const frame = await readFrame();
-    if (frame) {
-      last = frame;
-      const pixels = cropPixels(frame, profile);
-      if (containsArtwork(pixels, profile)) {
-        const variation = previous ? changedPixels(previous, pixels, 8) : 1;
-        stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 0;
-        if (stable >= 2) {
-          writeFileSync(filename, frame);
-          return;
+  try {
+    while (performance.now() < deadline) {
+      const frame = await readFrame();
+      if (frame) {
+        last = frame;
+        if (performance.now() >= readyAt) {
+          const pixels = cropPixels(frame, profile);
+          if (containsArtwork(pixels, profile)) {
+            const variation = previous ? changedPixels(previous, pixels, 8) : 1;
+            stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 0;
+            if (!hasMotion) {
+              const motion = cropPixels(frame, { crop: profile.motionCrop });
+              hasMotion = previousMotion != null && changedPixels(previousMotion, motion, 8) >= 0.0001;
+              previousMotion = motion;
+            }
+            if (stable >= 2 && hasMotion) return;
+            previous = pixels;
+          } else {
+            stable = 0;
+            previous = undefined;
+          }
         }
-        previous = pixels;
-      } else {
-        stable = 0;
-        previous = undefined;
       }
+      await delay(125);
     }
-    await delay(125);
+  } finally {
+    if (last) writeFileSync(filename, last);
   }
-  if (last) writeFileSync(filename, last);
-  throw new Error('Timed out waiting for stable, nonblank demo artwork');
+  throw new Error(profile.motionCrop && !hasMotion ? 'Timed out waiting for motion in the demo'
+    : 'Timed out waiting for stable, nonblank demo artwork');
+}
+
+export function afterInput(profile) {
+  return { ...profile, settleMs: profile.afterInputMs ?? 400 };
 }
 
 export function compareArtwork(referenceFile, candidateFile, profile) {

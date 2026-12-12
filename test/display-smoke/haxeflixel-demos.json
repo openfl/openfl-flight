@@ -3,17 +3,20 @@
     "demo": "Features/SplitScreen",
     "coverage": "Tilemap, split scrolling cameras, and keyboard controls",
     "actions": [{ "key": "Right", "holdMs": 250 }],
+    "requiredColors": [["CCCCFF", 0.1], ["FFCCCC", 0.1]],
     "maxDifference": 0.04
   },
   {
     "demo": "Features/Particles",
     "coverage": "Continuous FlxEmitter particles and the emitter controls",
-    "crop": [0, 0.86, 1, 0.14]
+    "crop": [0, 0.86, 1, 0.14],
+    "motionCrop": [0.18, 0.1, 0.64, 0.72]
   },
   {
     "demo": "UserInterface/FlxBitmapText",
     "coverage": "XNA, AngelCode, monospace, and diacritic bitmap fonts",
-    "crop": [0, 0.1, 1, 0.9]
+    "crop": [0, 0.1, 1, 0.9],
+    "requiredColors": [["FFFFFF", 0.4]]
   },
   {
     "demo": "UserInterface/FlxTextFormat",
@@ -23,11 +26,13 @@
   {
     "demo": "Platformers/ProjectJumper",
     "coverage": "Game sound effects and looping level music",
-    "sampleSize": [320, 240]
+    "sampleSize": [320, 240],
+    "actions": [{ "key": "Return", "afterMs": 1350 }]
   },
   {
     "demo": "Input/GamepadTest",
     "coverage": "Gamepad enumeration, connection state, and controller input",
+    "gamepad": true,
     "libraries": ["flixel-ui"]
   },
   {

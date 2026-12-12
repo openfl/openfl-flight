@@ -25,12 +25,14 @@ const pins = JSON.parse(readFileSync(path.join(repo, 'test/harness/vendored-sour
 const browser = path.join(repo, 'test/display-smoke/check-browser.mjs');
 const native = path.join(repo, 'test/display-smoke/check-haxeflixel-native.sh');
 const artworkNative = path.join(repo, 'test/display-smoke/check-haxeflixel-artwork-native.mjs');
+const gamepadFixture = path.join(repo, 'test/display-smoke/check-native-gamepad.sh');
+const referenceGamepad = path.join(repo, 'test/display-smoke/src/HaxeFlixelLimeGamepadFixture.c');
 const expandedCases = path.join(repo, 'test/display-smoke/haxeflixel-demos.json');
-const requestedDemo = process.env.HAXEFLIXEL_DEMO;
+const requestedDemos = process.env.HAXEFLIXEL_DEMO?.split(',');
 const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
   : [{ demo: 'Arcade/FlxInvaders' }, { demo: 'Platformers/Mode' }])
-  .filter(({ demo }) => !requestedDemo || demo === requestedDemo || path.basename(demo) === requestedDemo);
-assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemo}`);
+  .filter(({ demo }) => !requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo)));
+assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemos}`);
 
 verifyReference(limeReference, 'lime', '8.3.2');
 verifyReference(openflReference, 'openfl', '9.5.2');
@@ -53,11 +55,21 @@ const profiles = {
 };
 const extraLibraries = {};
 if (expanded) {
-  for (const [name, variable] of [['flixel-ui', 'HAXEFLIXEL_UI_HAXELIB'], ['flixel-addons', 'HAXEFLIXEL_ADDONS_HAXELIB']]) {
+  for (const [name, variable] of [['flixel-ui', 'FLIXEL_UI_ARCHIVE'], ['flixel-addons', 'FLIXEL_ADDONS_ARCHIVE']]) {
     if (!process.env[variable]) continue;
-    const location = path.resolve(process.env[variable]);
+    const location = extract(path.resolve(process.env[variable]), name);
     const manifest = JSON.parse(readFileSync(path.join(location, 'haxelib.json'), 'utf8'));
     assert.equal(manifest.name, name, `${variable} haxelib`);
+    assert.equal(manifest.version, pins[name].version, `${variable} version`);
+    if (name === 'flixel-ui') {
+      // Flixel 6.2.1 added this enum case. Use the existing rectangular caret
+      // outline on both paired builds in the disposable dependency copy.
+      const inputText = path.join(location, 'flixel/addons/ui/FlxInputText.hx');
+      const source = readFileSync(inputText, 'utf8');
+      const outline = 'case OUTLINE_FAST, OUTLINE:';
+      assert.equal(source.split(outline).length, 2, 'Expected the pinned Flixel UI caret outline');
+      writeFileSync(inputText, source.replace(outline, 'case OUTLINE_FAST, OUTLINE, OUTLINE_CARDINAL:'));
+    }
     extraLibraries[name] = location;
   }
 }
@@ -98,12 +110,18 @@ for (const target of targets) {
       for (const host of hosts) {
         const candidate = missing.length ? { result: 'setup failure', detail: reference.detail }
           : await check('candidate', testcase, target, runtime, host);
-        const comparison = expanded && reference.result === 'PASS' && candidate.result === 'PASS'
-          ? compareArtwork(reference.frame, candidate.frame, testcase) : undefined;
+        let comparison;
+        if (expanded && reference.result === 'PASS' && candidate.result === 'PASS') {
+          try {
+            comparison = compareArtwork(reference.frame, candidate.frame, testcase);
+          } catch (error) {
+            comparison = { result: 'artwork mismatch', detail: error.message };
+          }
+        }
         results.push({ name, target, ...(target === 'linux' ? { runtime } : {}),
           ...(expanded ? { host: target === 'html5' ? 'browser' : host, comparison } : {}), reference, candidate });
         console.log(target, runtime, host, name, 'reference', reference.result, 'candidate', candidate.result,
-          comparison ? `artwork ${comparison.result} (${(comparison.changedPixels * 100).toFixed(2)}%)` : '');
+          comparison?.detail ?? (comparison ? `artwork ${comparison.result} (${(comparison.changedPixels * 100).toFixed(2)}%)` : ''));
         writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
       }
     }
@@ -157,9 +175,9 @@ async function check(profile, testcase, target, runtime, host) {
   const command = ['haxelib', ...buildArgs];
   const storage = path.join(project, 'gate-data');
   mkdirSync(storage, { recursive: true });
-  const childEnv = { ...env, TMPDIR: temporary, XDG_DATA_HOME: storage };
+  const childEnv = { ...env, XDG_DATA_HOME: storage };
   writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');
-  const build = await run(command[0], command.slice(1), project, childEnv, 900000);
+  const build = await run(command[0], command.slice(1), project, { ...childEnv, TMPDIR: temporary }, 900000);
   writeFileSync(path.join(project, 'gate-build.log'), build.text);
   const base = { logDirectory: path.relative(output, project), command };
   if (build.code !== 0) {
@@ -174,6 +192,24 @@ async function check(profile, testcase, target, runtime, host) {
   const profileFile = path.join(project, 'gate-profile.json');
   if (expanded) writeFileSync(profileFile, JSON.stringify(testcase, null, 2) + '\n');
   const app = existsSync(executable) ? [executable] : runtime === 'hl' ? [process.env.FLIGHT_HL_RUNTIME ?? 'hl', 'hlboot.dat'] : [executable];
+  if (target === 'linux' && testcase.gamepad) {
+    const fixture = path.join(project, 'gate-gamepad.so');
+    const library = path.join(bin, profile === 'candidate' ? 'libflight_ffi.so' : runtime === 'hl' ? 'lime.hdll' : 'lime.ndll');
+    try {
+      if (profile === 'candidate') {
+        const headers = process.env.HAXEFLIXEL_SDL3_INCLUDE;
+        if (!headers) throw new Error('Set HAXEFLIXEL_SDL3_INCLUDE to the SDL3 headers used to build the desktop SDK');
+        runSetup('sh', [gamepadFixture, '--compile', fixture, library, path.resolve(headers)], project, childEnv);
+      } else {
+        runSetup('cc', ['-shared', '-fPIC', '-Wall', '-Wextra', '-Werror', referenceGamepad, '-ldl', '-o', fixture], project, childEnv);
+      }
+    } catch (error) {
+      return { ...base, result: 'setup failure', detail: error.message };
+    }
+    childEnv.OPENFL_GAMEPAD_FIXTURE_LIBRARY = library;
+    childEnv.OPENFL_GAMEPAD_FIXTURE_ARTWORK = '1';
+    childEnv.HAXEFLIXEL_APP_PRELOAD = fixture;
+  }
   const nativeArgs = expanded
     ? ['-a', '-s', '-screen 0 1280x960x24', process.execPath, artworkNative, profileFile, frame, ...app]
     : ['-a', native, executable];
@@ -181,21 +217,22 @@ async function check(profile, testcase, target, runtime, host) {
     ? await checkBrowser(bin, childEnv, name, expanded ? [profileFile, frame] : [])
     : await run('xvfb-run', nativeArgs, bin, childEnv, expanded ? 75000 : 45000);
   writeFileSync(path.join(project, 'gate-runtime.log'), launch.text);
-  return { ...base, ...(expanded && existsSync(frame) ? { frame } : {}), result: launch.code === 0 ? 'PASS' : 'runtime failure',
+  const capture = [frame, frame.replace(/\.png$/, '-failure.png')].find(existsSync);
+  return { ...base, ...(expanded && capture ? { frame: capture } : {}), result: launch.code === 0 ? 'PASS' : 'runtime failure',
     detail: launch.code === 0 ? 'Rendered demo artwork' : buildFailure(launch.text) };
 }
 
 function buildFailure(text) {
   const lines = text.replace(/\x1b\[[0-9;]*m/g, '').trim().split('\n');
   const diagnostics = lines.filter(line =>
-    /Error:|Type not found|does not define type|exceeded its .*timeout/.test(line) &&
+    /Demo exception|Uncaught exception|Error:|Type not found|Unmatched patterns|does not define type|exceeded its .*timeout/.test(line) &&
     !/^\s*(at |throw new Error)/.test(line));
   return (diagnostics.length ? diagnostics : lines).slice(0, 4).join(' ');
 }
 
 async function checkBrowser(bin, env, name, artwork) {
   const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json',
-    '.css': 'text/css', '.png': 'image/png', '.woff': 'font/woff', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
+    '.css': 'text/css', '.png': 'image/png', '.woff': 'font/woff', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
   const server = createServer((request, response) => {
     try {
       const uri = new URL(request.url, 'http://127.0.0.1');

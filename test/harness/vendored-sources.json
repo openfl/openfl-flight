@@ -96,6 +96,22 @@
     "archive": "https://codeload.github.com/HaxeFlixel/flixel-demos/tar.gz/refs/tags/3.3.1",
     "sha256": "dec23f0ba408b5f03fedf4d1ff9b5ef06388dc3c1eb797f4a9677a03731a0ee1"
   },
+  "flixel-ui": {
+    "version": "2.6.3",
+    "repository": "https://github.com/HaxeFlixel/flixel-ui",
+    "tag": "2.6.3",
+    "commit": "66d51d4559a551de46eabceeeecc609703dc26ba",
+    "archive": "https://codeload.github.com/HaxeFlixel/flixel-ui/tar.gz/refs/tags/2.6.3",
+    "sha256": "21e176ae66fd531706a8bf23aedb73acdda5d90095007a80cf0dcd0f4740d7d4"
+  },
+  "flixel-addons": {
+    "version": "4.0.1",
+    "repository": "https://github.com/HaxeFlixel/flixel-addons",
+    "tag": "4.0.1",
+    "commit": "580620b788028f4a168db555992d72620db0d509",
+    "archive": "https://codeload.github.com/HaxeFlixel/flixel-addons/tar.gz/refs/tags/4.0.1",
+    "sha256": "d2237fb6f5eed25fc28bd2ae67a014274c98d7b2a6c9d2f8ab4131e861683d3e"
+  },
   "as3-flixel": {
     "version": "2.55",
     "repository": "https://github.com/AdamAtomic/flixel",

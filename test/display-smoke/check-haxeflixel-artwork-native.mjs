@@ -2,12 +2,14 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { captureArtwork } from './haxeflixel-artwork.mjs';
+import { afterInput, captureArtwork } from './haxeflixel-artwork.mjs';
 
 const [profileFile, frameFile, command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('Supply a demo profile, a frame PNG path, and the native app command.');
 const profile = JSON.parse(readFileSync(profileFile, 'utf8'));
-const child = spawn(command, args, { stdio: 'inherit' });
+const env = { ...process.env };
+if (env.HAXEFLIXEL_APP_PRELOAD) env.LD_PRELOAD = [env.HAXEFLIXEL_APP_PRELOAD, env.LD_PRELOAD].filter(Boolean).join(' ');
+const child = spawn(command, args, { stdio: 'inherit', env });
 let failure;
 const exited = once(child, 'close').catch(error => failure = error);
 
@@ -49,7 +51,7 @@ try {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, frameFile, profile);
+  await captureArtwork(readFrame, frameFile, profile.actions?.length ? afterInput(profile) : profile);
   console.log('PASS native HaxeFlixel artwork');
 } finally {
   child.kill('SIGKILL');

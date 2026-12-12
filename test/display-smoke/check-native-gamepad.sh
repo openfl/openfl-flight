@@ -1,7 +1,12 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -lt 3 ]; then
+fixture=
+if [ "${1:-}" = --compile ]; then
+  fixture=$(realpath -m "$2")
+  shift 2
+fi
+if [ "$#" -lt 2 ] || { [ -z "$fixture" ] && [ "$#" -lt 3 ]; }; then
   printf '%s\n' 'Supply the Flight shared library, SDL3 include directory and the native probe command.' >&2
   exit 2
 fi
@@ -31,6 +36,11 @@ cc -fPIC -shared -Wall -Wextra -Werror -I "$sdl_include" -I "$root/native/deskto
   "-DSDL_FIXTURE_BUTTON=$button" "-DSDL_FIXTURE_HAT=$hat" "-DSDL_FIXTURE_UPDATE=$update" \
   "-DSDL_FIXTURE_CLOSE=$close" "-DSDL_FIXTURE_DETACH=$detach" \
   "$root/test/display-smoke/src/NativeDesktopGamepadHostFixture.c" -ldl -o "$work/fixture.so"
+
+if [ -n "$fixture" ]; then
+  cp "$work/fixture.so" "$fixture"
+  exit 0
+fi
 
 for mode in virtual fail; do
   OPENFL_FLIGHT_TEST_GAMEPAD=$mode OPENFL_GAMEPAD_FIXTURE_LIBRARY=$lib SDL_VIDEO_DRIVER=x11 \
