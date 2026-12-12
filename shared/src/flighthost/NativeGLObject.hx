@@ -30,5 +30,6 @@ enum abstract NativeGLObjectType(Int) to Int
 	var RENDERBUFFER = 6;
 	var VERTEX_ARRAY_OBJECT = 7;
 	var SAMPLER = 8;
+	var QUERY = 9;
 }
 #end

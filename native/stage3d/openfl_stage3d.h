@@ -16,6 +16,8 @@ double openfl_stage3d_getDepthClearValue(void);
 void openfl_stage3d_getDepthRange(unsigned char *out);
 void openfl_stage3d_getSamplerParameterfv(int sampler, int pname, unsigned char *out);
 void openfl_stage3d_getSamplerParameteriv(int sampler, int pname, unsigned char *out);
+int openfl_stage3d_getQueryi(int target, int pname, int value);
+int openfl_stage3d_getQueryObjectui(int query, int pname, int value, bool query_buffer_supported);
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity);
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity);

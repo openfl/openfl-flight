@@ -112,6 +112,7 @@ class NativeGLCommands
 	private var objects:Map<Int, Map<Int, NativeGLObject>>;
 	private var deferredObjects:Array<NativeGLObject>;
 	private var hasDeferredPrograms = false;
+	private var queryBufferSupported:Null<Bool>;
 	private var closed = false;
 
 	public function new(selectContext:Void->Bool)
@@ -144,6 +145,7 @@ class NativeGLCommands
 			case NativeGLObjectType.BUFFER: createBuffer();
 			case NativeGLObjectType.FRAMEBUFFER: createFramebuffer();
 			case NativeGLObjectType.PROGRAM: createProgram();
+			case NativeGLObjectType.QUERY: NativeGLAbi.createQuery();
 			case NativeGLObjectType.RENDERBUFFER: createRenderbuffer();
 			case NativeGLObjectType.SAMPLER: NativeGLAbi.createSampler();
 			case NativeGLObjectType.SHADER: createShader(parameter);
@@ -189,6 +191,9 @@ class NativeGLCommands
 			case NativeGLObjectType.BUFFER: deleteBuffer(object.id);
 			case NativeGLObjectType.FRAMEBUFFER: deleteFramebuffer(object.id);
 			case NativeGLObjectType.PROGRAM: deleteProgram(object.id);
+			case NativeGLObjectType.QUERY:
+				NativeGLAbi.deleteQuery(object.id);
+				forgetObject(type, object.id);
 			case NativeGLObjectType.RENDERBUFFER: deleteRenderbuffer(object.id);
 			case NativeGLObjectType.SAMPLER:
 				NativeGLAbi.deleteSampler(object.id);
@@ -224,6 +229,7 @@ class NativeGLCommands
 			case NativeGLObjectType.BUFFER: NativeGLAbi.isBuffer(id);
 			case NativeGLObjectType.FRAMEBUFFER: NativeGLAbi.isFramebuffer(id);
 			case NativeGLObjectType.PROGRAM: NativeGLAbi.isProgram(id);
+			case NativeGLObjectType.QUERY: NativeGLAbi.isQuery(id);
 			case NativeGLObjectType.RENDERBUFFER: NativeGLAbi.isRenderbuffer(id);
 			case NativeGLObjectType.SAMPLER: NativeGLAbi.isSampler(id);
 			case NativeGLObjectType.SHADER: NativeGLAbi.isShader(id);
@@ -834,6 +840,57 @@ class NativeGLCommands
 		NativeGLAbi.bindSampler(unit, sampler);
 	}
 
+	public inline function beginQuery(target:Int, query:NativeGLObject):Void
+	{
+		NativeGLAbi.beginQuery(target, objectName(QUERY, query));
+	}
+
+	public inline function endQuery(target:Int):Void
+	{
+		NativeGLAbi.endQuery(target);
+	}
+
+	public inline function getQueryi(target:Int, pname:Int):Int
+	{
+		return NativeGLAbi.getQueryi(target, pname, 0);
+	}
+
+	public function getQueryiv(target:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		bytes.setInt32(offset, NativeGLAbi.getQueryi(target, pname, bytes.getInt32(offset)));
+	}
+
+	public inline function getQueryObjectui(query:NativeGLObject, pname:Int):Int
+	{
+		return NativeGLAbi.getQueryObjectui(objectName(QUERY, query), pname, 0, supportsQueryBuffer());
+	}
+
+	public function getQueryObjectuiv(query:NativeGLObject, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		final id = objectName(QUERY, query);
+		bytes.setInt32(offset, NativeGLAbi.getQueryObjectui(id, pname, bytes.getInt32(offset), supportsQueryBuffer()));
+	}
+
+	private function supportsQueryBuffer():Bool
+	{
+		if (queryBufferSupported == null)
+		{
+			final version:String = getParameter(0x1F02); // VERSION
+			if (StringTools.startsWith(version, "OpenGL ES"))
+				queryBufferSupported = false;
+			else
+			{
+				final major = getInteger(0x821B); // MAJOR_VERSION
+				final minor = getInteger(0x821C); // MINOR_VERSION
+				queryBufferSupported = major > 4 || (major == 4 && minor >= 4) || hasExtension("ARB_query_buffer_object")
+					|| hasExtension("AMD_query_buffer_object");
+			}
+		}
+		return queryBufferSupported;
+	}
+
 	public inline function samplerParameterf(sampler:Int, pname:Int, param:Float):Void
 	{
 		NativeGLAbi.samplerParameterf(sampler, pname, param);
@@ -1353,6 +1410,27 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getTexParameterf") #else @:native("openfl_stage3d_getTexParameterf") #end
 	static function getTexParameterf(target:Int, pname:Int):Float;
+
+	#if hl @:hlNative("openfl_stage3d", "create_query") #else @:native("openfl_stage3d_create_query") #end
+	static function createQuery():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "delete_query") #else @:native("openfl_stage3d_delete_query") #end
+	static function deleteQuery(query:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "isQuery") #else @:native("openfl_stage3d_isQuery") #end
+	static function isQuery(query:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "beginQuery") #else @:native("openfl_stage3d_beginQuery") #end
+	static function beginQuery(target:Int, query:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "endQuery") #else @:native("openfl_stage3d_endQuery") #end
+	static function endQuery(target:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getQueryi") #else @:native("openfl_stage3d_getQueryi") #end
+	static function getQueryi(target:Int, pname:Int, value:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getQueryObjectui") #else @:native("openfl_stage3d_getQueryObjectui") #end
+	static function getQueryObjectui(query:Int, pname:Int, value:Int, queryBufferSupported:Bool):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "create_sampler") #else @:native("openfl_stage3d_create_sampler") #end
 	static function createSampler():Int;

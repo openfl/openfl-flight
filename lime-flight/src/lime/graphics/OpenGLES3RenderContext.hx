@@ -1647,6 +1647,51 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.viewport(x, y, width, height);
 	}
 
+	public inline function beginQuery(target:Int, query:GLQuery):Void
+	{
+		this.beginQuery(target, query);
+	}
+
+	public inline function createQuery():GLQuery
+	{
+		return this.createQuery();
+	}
+
+	public inline function deleteQuery(query:GLQuery):Void
+	{
+		this.deleteQuery(query);
+	}
+
+	public inline function endQuery(target:Int):Void
+	{
+		this.endQuery(target);
+	}
+
+	public inline function getQueryi(target:Int, pname:Int):Int
+	{
+		return this.getQueryi(target, pname);
+	}
+
+	public inline function getQueryiv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getQueryiv(target, pname, params);
+	}
+
+	public inline function getQueryObjectui(query:GLQuery, pname:Int):Int
+	{
+		return this.getQueryObjectui(query, pname);
+	}
+
+	public inline function getQueryObjectuiv(query:GLQuery, pname:Int, params:DataPointer):Void
+	{
+		this.getQueryObjectuiv(query, pname, params);
+	}
+
+	public inline function isQuery(query:GLQuery):Bool
+	{
+		return this.isQuery(query);
+	}
+
 	public inline function createSampler():GLSampler
 	{
 		return this.createSampler();

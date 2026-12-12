@@ -167,6 +167,8 @@ static const unsigned char *(GL_CALL *glGetStringi)(unsigned int, unsigned int);
 static void (GL_CALL *glGetActiveUniform)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
 static void (GL_CALL *glGetActiveAttrib)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
 static void (GL_CALL *glGetAttachedShaders)(unsigned int, int, int *, unsigned int *);
+static void (GL_CALL *glGetQueryiv)(unsigned int, unsigned int, int *);
+static void (GL_CALL *glGetQueryObjectuiv)(unsigned int, unsigned int, unsigned int *);
 static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glDepthRange)(double, double);
@@ -195,6 +197,8 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetActiveUniform)
     LOAD_GL(glGetActiveAttrib)
     LOAD_GL(glGetAttachedShaders)
+    LOAD_GL(glGetQueryiv)
+    LOAD_GL(glGetQueryObjectuiv)
     LOAD_GL(glMapBufferRange)
     LOAD_GL(glUnmapBuffer)
     glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisor");
@@ -280,6 +284,8 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x80CB: /* BLEND_SRC_ALPHA */
     case 0x0CF5: /* UNPACK_ALIGNMENT */
     case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
+    case 0x821B: /* MAJOR_VERSION */
+    case 0x821C: /* MINOR_VERSION */
     case 0x821E: /* CONTEXT_FLAGS */
     case 0x8256: /* RESET_NOTIFICATION_STRATEGY */
     case 0x0D33: /* MAX_TEXTURE_SIZE */
@@ -296,6 +302,7 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x0D05: /* PACK_ALIGNMENT */
     case 0x88ED: /* PIXEL_PACK_BUFFER_BINDING */
     case 0x8919: /* SAMPLER_BINDING */
+    case 0x9193: /* QUERY_BUFFER_BINDING */
     case 0x85B5: /* VERTEX_ARRAY_BINDING */
     case 0x8CA6: /* DRAW_FRAMEBUFFER_BINDING */
     case 0x8CA7: /* RENDERBUFFER_BINDING */
@@ -418,6 +425,28 @@ void openfl_stage3d_getSamplerParameteriv(int sampler, int pname, unsigned char 
     memcpy(out, values, (pname == 0x1004 /* TEXTURE_BORDER_COLOR */ ? 4 : 1) * sizeof(values[0]));
 }
 
+int openfl_stage3d_getQueryi(int target, int pname, int value)
+{
+    glGetQueryiv(target, pname, &value);
+    return value;
+}
+
+int openfl_stage3d_getQueryObjectui(int query, int pname, int value, bool query_buffer_supported)
+{
+    /* A bound GL_QUERY_BUFFER interprets the output pointer as a byte offset. */
+    const unsigned int query_buffer = 0x9192;
+    int binding = 0;
+    if (query_buffer_supported)
+        glGetIntegerv(0x9193, &binding); /* GL_QUERY_BUFFER_BINDING */
+    if (binding)
+        glBindBuffer(query_buffer, 0);
+    unsigned int result = (unsigned int)value;
+    glGetQueryObjectuiv(query, pname, &result);
+    if (binding)
+        glBindBuffer(query_buffer, (unsigned int)binding);
+    return (int)result;
+}
+
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length)
 {
     const char *text = (const char *)source;
@@ -462,6 +491,8 @@ DEFINE_PRIM(_F64, getDepthClearValue, _NO_ARG);
 DEFINE_PRIM(_VOID, getDepthRange, _BYTES);
 DEFINE_PRIM(_VOID, getSamplerParameterfv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getSamplerParameteriv, _I32 _I32 _BYTES);
+DEFINE_PRIM(_I32, getQueryi, _I32 _I32 _I32);
+DEFINE_PRIM(_I32, getQueryObjectui, _I32 _I32 _I32 _BOOL);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);

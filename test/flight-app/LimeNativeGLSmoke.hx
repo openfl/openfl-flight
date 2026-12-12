@@ -408,6 +408,7 @@ class LimeNativeGLSmoke
 		gl.viewport(0, 0, 8, 8);
 		gl.clearColor(0, 0, 1, 1);
 		gl.clear(GL.COLOR_BUFFER_BIT);
+		checkQueryState(gl);
 		GL.drawArrays(GL.TRIANGLES, 0, 3);
 		checkDrawPixel(gl, "ff0000ff");
 		GL.drawArraysInstanced(GL.TRIANGLES, 0, 3, 2);
@@ -437,6 +438,49 @@ class LimeNativeGLSmoke
 		gl.deleteShader(vertex);
 		gl.deleteShader(fragment);
 		Sys.println("PASS native GL scalar uniforms and array, indexed and instanced draw pixels");
+	}
+
+	private static function checkQueryState(gl:OpenGLRenderContext):Void
+	{
+		final webgl2:WebGL2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
+		final target = GL.ANY_SAMPLES_PASSED;
+		final query = webgl2.createQuery();
+		check(query != null && !GL.isQuery(query), "A generated query name becomes an object on first use.");
+		es3.beginQuery(target, query);
+		check(GL.isQuery(query) && webgl2.getQuery(target, GL.CURRENT_QUERY) == query, "The active query must retain its name across views.");
+		final values = Bytes.ofHex("aabbccdd00000000aabbccdd");
+		final pointer:DataPointer = values;
+		GL.getQueryiv(target, GL.CURRENT_QUERY, pointer + 4);
+		check(values.getInt32(4) == @:privateAccess query.id && es3.getQueryi(target, GL.CURRENT_QUERY) == values.getInt32(4),
+			"The scalar and pointer query target results must identify the active query.");
+		GL.drawArrays(GL.TRIANGLES, 0, 3);
+		GL.endQuery(target);
+		gl.finish();
+		check(GL.getQuery(target, GL.CURRENT_QUERY) == null && es3.getQueryObjectui(query, GL.QUERY_RESULT_AVAILABLE) == 1,
+			"A completed query must become readable and release its active binding.");
+		es3.getQueryObjectuiv(query, GL.QUERY_RESULT, pointer + 4);
+		check(values.getInt32(4) == 1 && values.sub(0, 4).toHex() == "aabbccdd" && values.sub(8, 4).toHex() == "aabbccdd"
+			&& webgl2.getQueryParameter(query, GL.QUERY_RESULT) == null, "The native query must write its result through the selected pointer range.");
+		#if !harness_capture
+		var rejected = false;
+		try GL.getQueryObjectuiv(query, GL.QUERY_RESULT, pointer + 9) catch (_:haxe.io.Error) rejected = true;
+		check(rejected, "An out-of-range query output must be rejected.");
+		final commands:flighthost.NativeGLCommands = gl;
+		final version:String = gl.getParameter(GL.VERSION);
+		if (!StringTools.startsWith(version, "OpenGL ES") && (gl.getInteger(0x821B) > 4
+			|| (gl.getInteger(0x821B) == 4 && gl.getInteger(0x821C) >= 4) || gl.getExtension("ARB_query_buffer_object") != null))
+		{
+			final queryBuffer = gl.createBuffer();
+			gl.bindBuffer(0x9192, queryBuffer);
+			check(GL.getQueryObjectui(query, GL.QUERY_RESULT) == 1 && commands.getInteger(0x9193) == @:privateAccess queryBuffer.id,
+				"CPU query results must preserve a bound query buffer.");
+			gl.deleteBuffer(queryBuffer);
+		}
+		#end
+		webgl2.deleteQuery(query);
+		check(!GL.isQuery(query) && gl.getError() == GL.NO_ERROR, "Deleting a completed query must release its name.");
+		Sys.println("PASS native GL query identity and typed results");
 	}
 
 	private static function checkDrawPixel(gl:OpenGLRenderContext, expected:String):Void

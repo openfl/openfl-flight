@@ -1924,6 +1924,41 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.getBufferSubData(target, srcByteOffset + srcOffset, length ?? dstData.length, dstData);
 	}
 
+	public inline function beginQuery(target:Int, query:GLQuery):Void
+	{
+		this.beginQuery(target, query);
+	}
+
+	public inline function createQuery():GLQuery
+	{
+		return this.createQuery();
+	}
+
+	public inline function deleteQuery(query:GLQuery):Void
+	{
+		this.deleteQuery(query);
+	}
+
+	public inline function endQuery(target:Int):Void
+	{
+		this.endQuery(target);
+	}
+
+	public inline function getQuery(target:Int, pname:Int):GLQuery
+	{
+		return this.getQuery(target, pname);
+	}
+
+	public inline function getQueryParameter(query:GLQuery, pname:Int):Dynamic
+	{
+		return this.getQueryParameter(query, pname);
+	}
+
+	public inline function isQuery(query:GLQuery):Bool
+	{
+		return this.isQuery(query);
+	}
+
 	public inline function createSampler():GLSampler
 	{
 		return this.createSampler();

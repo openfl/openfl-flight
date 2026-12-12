@@ -7,6 +7,7 @@ import lime.graphics.opengl.GLActiveInfo;
 import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLFramebuffer;
 import lime.graphics.opengl.GLProgram;
+import lime.graphics.opengl.GLQuery;
 import lime.graphics.opengl.GLRenderbuffer;
 import lime.graphics.opengl.GLSampler;
 import lime.graphics.opengl.GLShader;
@@ -657,6 +658,63 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function isVertexArray(vertexArray:GLVertexArrayObject):Bool
 	{
 		return this.isObject(VERTEX_ARRAY_OBJECT, vertexArray);
+	}
+
+	public inline function createQuery():GLQuery
+	{
+		return commands().createObject(QUERY);
+	}
+
+	public inline function deleteQuery(query:GLQuery):Void
+	{
+		commands().deleteObject(QUERY, query);
+	}
+
+	public inline function isQuery(query:GLQuery):Bool
+	{
+		return commands().isObject(QUERY, query);
+	}
+
+	public inline function beginQuery(target:Int, query:GLQuery):Void
+	{
+		commands().beginQuery(target, query);
+	}
+
+	public inline function endQuery(target:Int):Void
+	{
+		commands().endQuery(target);
+	}
+
+	public inline function getQuery(target:Int, pname:Int):GLQuery
+	{
+		final gl = commands();
+		return gl.rememberObject(QUERY, gl.getQueryi(target, pname));
+	}
+
+	public inline function getQueryParameter(query:GLQuery, pname:Int):Dynamic
+	{
+		// Lime 8.3.2 returns native query results through the typed methods.
+		return null;
+	}
+
+	public inline function getQueryi(target:Int, pname:Int):Int
+	{
+		return commands().getQueryi(target, pname);
+	}
+
+	public inline function getQueryiv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getQueryiv(target, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getQueryObjectui(query:GLQuery, pname:Int):Int
+	{
+		return commands().getQueryObjectui(query, pname);
+	}
+
+	public inline function getQueryObjectuiv(query:GLQuery, pname:Int, params:DataPointer):Void
+	{
+		commands().getQueryObjectuiv(query, pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function createSampler():GLSampler

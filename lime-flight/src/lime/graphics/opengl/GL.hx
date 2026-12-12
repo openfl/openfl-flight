@@ -1685,6 +1685,61 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function beginQuery(target:Int, query:GLQuery):Void
+	{
+		context.beginQuery(target, query);
+	}
+
+	public static inline function createQuery():GLQuery
+	{
+		return context.createQuery();
+	}
+
+	public static inline function deleteQuery(query:GLQuery):Void
+	{
+		context.deleteQuery(query);
+	}
+
+	public static inline function endQuery(target:Int):Void
+	{
+		context.endQuery(target);
+	}
+
+	public static inline function getQuery(target:Int, pname:Int):GLQuery
+	{
+		return context.getQuery(target, pname);
+	}
+
+	public static inline function getQueryi(target:Int, pname:Int):Int
+	{
+		return context.getQueryi(target, pname);
+	}
+
+	public static inline function getQueryiv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getQueryiv(target, pname, params);
+	}
+
+	public static inline function getQueryObjectui(query:GLQuery, pname:Int):Int
+	{
+		return context.getQueryObjectui(query, pname);
+	}
+
+	public static inline function getQueryObjectuiv(query:GLQuery, pname:Int, params:DataPointer):Void
+	{
+		context.getQueryObjectuiv(query, pname, params);
+	}
+
+	public static inline function getQueryParameter(query:GLQuery, pname:Int):Dynamic
+	{
+		return context.getQueryParameter(query, pname);
+	}
+
+	public static inline function isQuery(query:GLQuery):Bool
+	{
+		return context.isQuery(query);
+	}
+
 	public static inline function createSampler():GLSampler
 	{
 		return context.createSampler();
