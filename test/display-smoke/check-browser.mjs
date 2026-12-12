@@ -130,6 +130,11 @@ try {
     });
   }
   if (flixelArtwork) {
+    await send('Page.bringToFront');
+    if (flixelArtwork.size) {
+      const [width, height] = flixelArtwork.size;
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    }
     await send('Runtime.enable');
     try {
       await checkHaxeFlixelArtwork(send, expression => {
@@ -631,7 +636,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     return Buffer.from(screenshot.data, 'base64');
   };
   if (profile.gamepad) {
-    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, minForeground: 0.001 });
+    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, minColors: 2, minForeground: 0.001 });
     await evaluate(`(() => {
       const pad = {
         id: 'Virtual Controller', index: 0, connected: true, mapping: 'standard',
@@ -647,7 +652,9 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     await evaluate(`Object.assign(navigator.getGamepads()[0].buttons[0], { pressed: true, touched: true, value: 1 }) && true`);
   }
   if (profile.actions?.length) {
-    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), { ...profile, maxMotion: 1 });
+    await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), {
+      ...profile, motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
+    });
     const controls = {
       Left: ['ArrowLeft', 'ArrowLeft', 37], Right: ['ArrowRight', 'ArrowRight', 39],
       Up: ['ArrowUp', 'ArrowUp', 38], Down: ['ArrowDown', 'ArrowDown', 40],

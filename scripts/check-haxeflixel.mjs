@@ -113,7 +113,18 @@ for (const target of targets) {
         let comparison;
         if (expanded && reference.result === 'PASS' && candidate.result === 'PASS') {
           try {
-            comparison = compareArtwork(reference.frame, candidate.frame, testcase);
+            comparison = compareArtwork(
+              testcase.compareBefore ? reference.before : reference.frame,
+              testcase.compareBefore ? candidate.before : candidate.frame, testcase);
+            if (testcase.minInputChange != null) {
+              const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop };
+              const changes = [reference, candidate].map(side => compareArtwork(side.before, side.frame, inputProfile).changedPixels);
+              comparison.inputChangedPixels = changes;
+              if (changes.some(value => value < testcase.minInputChange)) {
+                comparison.result = 'input did not change artwork';
+                comparison.detail = `Reference and Flight input changed ${changes.map(value => (value * 100).toFixed(2)).join('% and ')}%`;
+              }
+            }
           } catch (error) {
             comparison = { result: 'artwork mismatch', detail: error.message };
           }
@@ -189,8 +200,12 @@ async function check(profile, testcase, target, runtime, host) {
   const bin = path.join(project, 'export', exportTarget, 'bin');
   const executable = path.join(bin, testcase.executable ?? name);
   const frame = path.join(project, 'gate-frame.png');
+  const before = frame.replace(/\.png$/, '-before.png');
   const profileFile = path.join(project, 'gate-profile.json');
-  if (expanded) writeFileSync(profileFile, JSON.stringify(testcase, null, 2) + '\n');
+  if (expanded) {
+    const actions = testcase.actionsByRuntime?.[runtime] ?? testcase.actions;
+    writeFileSync(profileFile, JSON.stringify({ ...testcase, actions }, null, 2) + '\n');
+  }
   const app = existsSync(executable) ? [executable] : runtime === 'hl' ? [process.env.FLIGHT_HL_RUNTIME ?? 'hl', 'hlboot.dat'] : [executable];
   if (target === 'linux' && testcase.gamepad) {
     const fixture = path.join(project, 'gate-gamepad.so');
@@ -208,6 +223,7 @@ async function check(profile, testcase, target, runtime, host) {
     }
     childEnv.OPENFL_GAMEPAD_FIXTURE_LIBRARY = library;
     childEnv.OPENFL_GAMEPAD_FIXTURE_ARTWORK = '1';
+    childEnv.OPENFL_GAMEPAD_ARTWORK_TRIGGER = path.join(project, 'gate-gamepad-ready');
     childEnv.HAXEFLIXEL_APP_PRELOAD = fixture;
   }
   const nativeArgs = expanded
@@ -218,7 +234,8 @@ async function check(profile, testcase, target, runtime, host) {
     : await run('xvfb-run', nativeArgs, bin, childEnv, expanded ? 75000 : 45000);
   writeFileSync(path.join(project, 'gate-runtime.log'), launch.text);
   const capture = [frame, frame.replace(/\.png$/, '-failure.png')].find(existsSync);
-  return { ...base, ...(expanded && capture ? { frame: capture } : {}), result: launch.code === 0 ? 'PASS' : 'runtime failure',
+  return { ...base, ...(expanded && capture ? { frame: capture } : {}), ...(expanded && existsSync(before) ? { before } : {}),
+    result: launch.code === 0 ? 'PASS' : 'runtime failure',
     detail: launch.code === 0 ? 'Rendered demo artwork' : buildFailure(launch.text) };
 }
 

@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterInput, captureArtwork } from './haxeflixel-artwork.mjs';
 
@@ -29,18 +29,24 @@ try {
     if (!window) await delay(50);
   }
   if (!window) throw new Error('The native demo did not open a visible window');
+  if (tool('xdotool', ['windowfocus', window]).status !== 0) throw new Error('Could not focus the native demo window');
   function readFrame() {
     if (child.exitCode != null) throw new Error(`Demo exited with status ${child.exitCode} while capturing artwork`);
     const result = tool('import', ['-window', window, 'png:-']);
     return result.status === 0 ? result.stdout : null;
   }
+  if (profile.gamepad) {
+    await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), { ...profile, minColors: 2, minForeground: 0.001 });
+    writeFileSync(env.OPENFL_GAMEPAD_ARTWORK_TRIGGER, '');
+  }
   if (profile.actions?.length) {
-    await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), { ...profile, maxMotion: 1 });
+    await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), {
+      ...profile, motionCrop: profile.beforeMotionCrop ?? profile.motionCrop, maxMotion: profile.compareBefore ? profile.maxMotion : 1,
+    });
     const geometry = tool('xdotool', ['getwindowgeometry', '--shell', window]).stdout.toString();
     const width = Number(geometry.match(/^WIDTH=(\d+)$/m)?.[1]);
     const height = Number(geometry.match(/^HEIGHT=(\d+)$/m)?.[1]);
     if (!width || !height) throw new Error('Could not measure the native demo window');
-    tool('xdotool', ['windowfocus', window]);
     for (const action of profile.actions) {
       const click = action.click?.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
       const args = action.key ? ['keydown', action.key] : ['mousemove', '--window', window, ...click, 'mousedown', '1'];
@@ -51,7 +57,7 @@ try {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, frameFile, profile.actions?.length ? afterInput(profile) : profile);
+  await captureArtwork(readFrame, frameFile, profile.actions?.length || profile.gamepad ? afterInput(profile) : profile);
   console.log('PASS native HaxeFlixel artwork');
 } finally {
   child.kill('SIGKILL');

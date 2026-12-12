@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <dlfcn.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 // The genuine Lime Linux library exposes the SDL2 entry points.
 int SDL_PollEvent(void *event) {
@@ -13,9 +14,12 @@ int SDL_PollEvent(void *event) {
     static void *joystick;
     static unsigned turn;
     if (!poll) {
-        void *lime = dlopen(getenv("OPENFL_GAMEPAD_FIXTURE_LIBRARY"), RTLD_NOW | RTLD_NOLOAD);
+        poll = dlsym(RTLD_NEXT, "SDL_PollEvent");
+        Dl_info info;
+        const char *library = poll && dladdr(poll, &info) ? info.dli_fname : getenv("OPENFL_GAMEPAD_FIXTURE_LIBRARY");
+        void *lime = dlopen(library, RTLD_NOW | RTLD_NOLOAD);
         assert(lime);
-        poll = dlsym(lime, "SDL_PollEvent");
+        if (!poll) poll = dlsym(lime, "SDL_PollEvent");
         was_init = dlsym(lime, "SDL_WasInit");
         attach = dlsym(lime, "SDL_JoystickAttachVirtual");
         open_joystick = dlsym(lime, "SDL_JoystickOpen");
@@ -23,7 +27,8 @@ int SDL_PollEvent(void *event) {
         assert(poll && was_init && attach && open_joystick && button);
     }
     // SDL_INIT_GAMECONTROLLER. Let the app subscribe before introducing the device.
-    if (was_init(0x00002000)) {
+    const char *trigger = getenv("OPENFL_GAMEPAD_ARTWORK_TRIGGER");
+    if (trigger && access(trigger, F_OK) == 0 && was_init(0x00002000)) {
         if (++turn == 4) {
             // SDL_JOYSTICK_TYPE_GAMECONTROLLER with standard axes, buttons and no hats.
             const int index = attach(1, 6, 15, 0);

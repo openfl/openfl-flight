@@ -4,6 +4,7 @@
 #include <dlfcn.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "openfl_desktop_gamepad.h"
 
@@ -42,6 +43,11 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
     const bool raw = getenv("OPENFL_GAMEPAD_FIXTURE_RAW") != NULL;
     const bool subframe = getenv("OPENFL_GAMEPAD_FIXTURE_SUBFRAME") != NULL;
     const bool artwork = getenv("OPENFL_GAMEPAD_FIXTURE_ARTWORK") != NULL;
+    const char *trigger = artwork ? getenv("OPENFL_GAMEPAD_ARTWORK_TRIGGER") : NULL;
+    if (trigger && access(trigger, F_OK) != 0) {
+        poll(input);
+        return;
+    }
     ++turn;
     if (turn == 4) {
         SDL_VirtualJoystickDesc description;

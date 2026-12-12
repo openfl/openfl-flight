@@ -525,6 +525,27 @@ Linux dependencies. The HTML5 probe needs Chromium. The Linux probe needs
 Xvfb, xdotool and ImageMagick. The gate writes `result.json` and preserves the
 build and run logs for each pairing.
 
+### Expanded demo gate
+
+Add `--expanded` to run the pinned demo profiles in
+[`haxeflixel-demos.json`](../test/display-smoke/haxeflixel-demos.json).
+The gate pairs Chromium, SDL HashLink, and SDL hxcpp with genuine Lime 8.3.2
+and checks Winit against the stock SDL capture on the same runtime. Leave
+`HAXEFLIXEL_LINUX_RUNTIME` unset to check both native runtimes. Set
+`HAXEFLIXEL_DEMO` to a comma-separated list of demo names for a focused run.
+Supply the pinned `FLIXEL_UI_ARCHIVE` and `FLIXEL_ADDONS_ARCHIVE`.
+Flixel UI 2.6.3 predates the `OUTLINE_CARDINAL` enum case in Flixel 6.2.1.
+The gate adds that case to the existing caret outline in both extracted
+dependency copies. Each demo builds from its original sources and project file.
+
+`GamepadTest` uses the browser Gamepad API and native SDL virtual controllers.
+Set `HAXEFLIXEL_SDL3_INCLUDE` to the SDL3 headers used by the Flight SDK.
+The native runner uses X11 input for keyboard and mouse cases. The gate waits
+past Flixel's splash, samples stable parts of the scene, and records the fraction
+of crop pixels outside the configured channel tolerance. The particles profile
+also checks motion outside its stable crop. Each pairing retains the original
+screenshots, build command, compiler output, and first runtime error.
+
 ## Flight CLI generated defines
 
 The Flight CLI preserves all project flags and classpaths from the vendored

@@ -1,63 +1,91 @@
 [
   {
     "demo": "Features/SplitScreen",
+    "size": [400, 300],
     "coverage": "Tilemap, split scrolling cameras, and keyboard controls",
     "actions": [{ "key": "Right", "holdMs": 250 }],
     "requiredColors": [["CCCCFF", 0.1], ["FFCCCC", 0.1]],
-    "maxDifference": 0.04
+    "compareBefore": true,
+    "inputCrop": [0.5, 0, 0.5, 0.9],
+    "minInputChange": 0.005
   },
   {
     "demo": "Features/Particles",
+    "size": [640, 480],
     "coverage": "Continuous FlxEmitter particles and the emitter controls",
     "crop": [0, 0.86, 1, 0.14],
     "motionCrop": [0.18, 0.1, 0.64, 0.72]
   },
   {
     "demo": "UserInterface/FlxBitmapText",
+    "size": [800, 600],
     "coverage": "XNA, AngelCode, monospace, and diacritic bitmap fonts",
     "crop": [0, 0.1, 1, 0.9],
     "requiredColors": [["FFFFFF", 0.4]]
   },
   {
     "demo": "UserInterface/FlxTextFormat",
+    "size": [640, 250],
     "coverage": "FlxText format ranges, borders, alignment, and fonts",
     "maxDifference": 0.03
   },
   {
     "demo": "Platformers/ProjectJumper",
+    "size": [640, 480],
     "coverage": "Game sound effects and looping level music",
     "sampleSize": [320, 240],
-    "actions": [{ "key": "Return", "afterMs": 1350 }]
+    "actions": [{ "key": "Return", "afterMs": 1350 }],
+    "compareBefore": true,
+    "minInputChange": 0.1
   },
   {
     "demo": "Input/GamepadTest",
+    "size": [720, 540],
     "coverage": "Gamepad enumeration, connection state, and controller input",
     "gamepad": true,
+    "minInputChange": 0.02,
     "libraries": ["flixel-ui"]
   },
   {
     "demo": "Effects/MosaicEffect",
+    "size": [640, 480],
     "coverage": "FlxShader on a sprite and a pausable shader tween",
     "actions": [{ "key": "space" }],
-    "sampleSize": [320, 240]
+    "crop": [0.43, 0.42, 0.14, 0.17],
+    "beforeMotionCrop": [0.18, 0.2, 0.6, 0.65],
+    "maxDifference": 0.08
   },
   {
     "demo": "Effects/Filters",
+    "size": [640, 480],
     "coverage": "FlxShader inside a camera ShaderFilter and filter toggles",
-    "libraries": ["flixel-addons", "flixel-ui"]
+    "libraries": ["flixel-addons", "flixel-ui"],
+    "crop": [0, 0, 0.2, 0.62],
+    "motionCrop": [0.25, 0.08, 0.75, 0.7],
+    "actionsByRuntime": {
+      "web": [{ "click": [0.028, 0.038] }],
+      "hl": [{ "click": [0.028, 0.246] }],
+      "cpp": [{ "click": [0.028, 0.038] }]
+    },
+    "minInputChange": 0.0001
   },
   {
     "demo": "Effects/FlxSpriteFilters",
+    "size": [640, 480],
     "coverage": "Sprite bitmap filter frames, displacement maps, and tween setup"
   },
   {
     "demo": "Features/Pathfinding",
+    "size": [600, 400],
     "coverage": "Mouse-triggered FlxPath movement across a tilemap",
     "actions": [{ "click": [0.92, 0.05], "afterMs": 3500 }],
-    "maxMotion": 0
+    "maxMotion": 0,
+    "compareBefore": true,
+    "minInputChange": 0.001
   },
   {
     "demo": "Effects/BlendModes",
+    "size": [1024, 768],
     "coverage": "Sprite blend operators over paired source and background art",
     "libraries": ["flixel-ui"]
   }
