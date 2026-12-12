@@ -1,3 +1,20 @@
+--- a/crates/flight-ffi/host_seam.rs
++++ b/crates/flight-ffi/host_seam.rs
+@@ -575,6 +575,14 @@
+         "request_sdl_host_exit",
+         "the C blocking run uses this internally when its callback returns false",
+     ),
++    (
++        "retain_screen_timeout_video",
++        "the OpenFL desktop display bridge owns this SDL video reference",
++    ),
++    (
++        "release_screen_timeout_video",
++        "the OpenFL desktop display bridge owns this SDL video reference",
++    ),
+     ("sdl_timestamp_milliseconds", SDL_INPUT_TRANSLATION),
+     ("translate_sdl_gamepad_axis", SDL_INPUT_TRANSLATION),
+     ("translate_sdl_gamepad_button", SDL_INPUT_TRANSLATION),
 --- a/crates/flight-host-sdl/src/lib.rs
 +++ b/crates/flight-host-sdl/src/lib.rs
 @@ -92,3 +92,24 @@
