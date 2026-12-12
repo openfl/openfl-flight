@@ -47,6 +47,12 @@ class LimeAudioContextNativeProbe
 		alc.deleteBuffer(buffer);
 		alc.deleteSource(source);
 		check(lime.media.openal.AL.getParameter(alc.VERSION) == null, "Lime generic parameter query");
+		final unknownProc = "openflUnavailableProc";
+		check(alc.getProcAddress(unknownProc) == 0 && lime.media.openal.AL.getProcAddress(unknownProc) == 0,
+			"unknown OpenAL procedure address");
+		#if !harness_capture
+		check(alc.getProcAddress("alGetError") == 0, "Flight audio exposes no OpenAL procedure pointers");
+		#end
 		final device = alc.getContextsDevice(first);
 		final pointer:CFFIPointer = device;
 		check(pointer.get() > 0 && alc.getContextsDevice(first) == device, "stable device handle");

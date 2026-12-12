@@ -1221,12 +1221,15 @@ class AL
 		return null;
 	}
 
-	#if js
 	public static function getProcAddress(fname:String):Dynamic
 	{
+		#if (hl || cpp)
+		// Flight's mixer does not export a native OpenAL procedure table.
+		return 0.0;
+		#else
 		return null;
+		#end
 	}
-	#end
 
 	public static function isExtensionPresent(extname:String):Bool
 	{

@@ -318,12 +318,10 @@ class OpenALAudioContext
 		return AL.getEnumValue(ename);
 	}
 
-	#if js
 	public function getProcAddress(fname:String):Dynamic
 	{
 		return AL.getProcAddress(fname);
 	}
-	#end
 
 	public function isExtensionPresent(extname:String):Bool
 	{
