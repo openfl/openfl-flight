@@ -241,11 +241,6 @@ pub unsafe extern "C" fn openfl_desktop_tiles_install_gl(state: *const GlRenderS
     let state = unsafe { &mut *state };
     enable_gl_blend_mode_support(state);
     enable_gl_clip_support(state);
-    register_gl_blend_mode(state, "subtract".to_owned(), GlBlendRealization {
-        src: GlBlendFactor::One,
-        dst: GlBlendFactor::One,
-        equation: Some(GlBlendEquation::FuncReverseSubtract),
-    });
     register_gl_color_adjustment_material_feature(state);
     flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &TILE_SPRITE_RENDERER);
     flight_sdk::register_node_renderer(state, SHAPE_KIND.to_owned(), &PAINTED_SHAPE_RENDERER);

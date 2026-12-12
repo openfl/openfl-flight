@@ -946,12 +946,8 @@ private typedef GraphicsBitmapPaint =
 		__invalidate();
 		#elseif openfl_flight_native_host
 		if (!__hasOpenContour()) __splitDesktopShape(true);
-		#if openfl_flight_desktop_filters
-		FlightNode.setBlendMode(__flightShape, FlightBlendGroups.backdropMode(blendMode) == null ? blendMode : BlendMode.NORMAL);
-		#else
-		FlightNode.setBlendMode(__flightShape, blendMode);
-		#end
 		__shapeBlendModes[__shapeBlendModes.length - 1] = blendMode;
+		__setDesktopShapeBlendMode(blendMode);
 		__invalidate();
 		#else
 		__flightShape.blendMode = switch (blendMode)
@@ -1082,10 +1078,17 @@ private typedef GraphicsBitmapPaint =
 		__addShapeSegment();
 		FlightShape.copyActiveStyles(__flightShape, previous, copyFill);
 		FlightShape.appendShapeMoveTo(__flightShape, __positionX, __positionY);
-		final mode = previous.node2dBlendMode;
-		__flightShape.setNode2dBlendMode(mode < 0 ? 4 : mode, mode >= 0);
+		__setDesktopShapeBlendMode(__shapeBlendModes[__shapeBlendModes.length - 1]);
 		if (copyFill && __desktopShader != null && FlightShape.shaderPaint != null)
 			FlightShape.shaderPaint(__shapeOwners[__shapeOwners.length - 1], __desktopShader, __desktopShaderMatrix);
+	}
+
+	private function __setDesktopShapeBlendMode(mode:BlendMode):Void
+	{
+		#if openfl_flight_desktop_filters
+		if (FlightBlendGroups.backdropMode(mode) != null) mode = BlendMode.NORMAL;
+		#end
+		FlightNode.setBlendMode(__flightShape, mode);
 	}
 	#end
 

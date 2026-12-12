@@ -1040,7 +1040,7 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
 }
 
 fn backdrop_blend(mode: Option<&str>) -> bool {
-    matches!(mode, Some("Darken" | "Difference" | "HardLight" | "Lighten" | "Overlay"))
+    matches!(mode, Some("Darken" | "Difference" | "HardLight" | "Invert" | "Lighten" | "Overlay"))
 }
 
 fn backdrop_region(transform: &Matrix, width: u32, height: u32, viewport_width: f64, viewport_height: f64) -> Option<[u32; 4]> {

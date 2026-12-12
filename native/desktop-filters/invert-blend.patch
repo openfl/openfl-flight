@@ -1,0 +1,47 @@
+diff --git a/crates/flight-effects-gl/src/gl_blend_effect.rs b/crates/flight-effects-gl/src/gl_blend_effect.rs
+--- a/crates/flight-effects-gl/src/gl_blend_effect.rs
++++ b/crates/flight-effects-gl/src/gl_blend_effect.rs
+@@ -69,6 +69,7 @@
+   if (mode == 6) return cb >= 1.0 ? 1.0 : (cs <= 0.0 ? 0.0 : 1.0 - min(1.0, (1.0 - cb) / cs)); // ColorBurn
+   if (mode == 11) return min(cb, cs);                                                          // Darken
+   if (mode == 12) return max(cb, cs);                                                          // Lighten
++  if (mode == 13) return 1.0 - cb;                                                             // Invert
+   return cs;                                                                                   // Normal
+ }
+
+@@ -103,7 +104,7 @@
+   o_color = vec4(outRgb, outA);
+ }"#;
+
+-const BLEND_MODE_INDEX: [(&str, i32); 13] = [
++const BLEND_MODE_INDEX: [(&str, i32); 14] = [
+     (ADVANCED_BLEND_MODE_OVERLAY, 0),
+     (ADVANCED_BLEND_MODE_HARD_LIGHT, 1),
+     (ADVANCED_BLEND_MODE_SOFT_LIGHT, 2),
+@@ -117,6 +118,7 @@
+     (ADVANCED_BLEND_MODE_LUMINOSITY, 10),
+     (ADVANCED_BLEND_MODE_DARKEN, 11),
+     (ADVANCED_BLEND_MODE_LIGHTEN, 12),
++    ("Invert", 13),
+ ];
+
+ pub fn apply_blend_effect_to_gl(
+diff --git a/crates/flight-effects-wgpu/src/wgpu_blend_effect.rs b/crates/flight-effects-wgpu/src/wgpu_blend_effect.rs
+--- a/crates/flight-effects-wgpu/src/wgpu_blend_effect.rs
++++ b/crates/flight-effects-wgpu/src/wgpu_blend_effect.rs
+@@ -103,6 +103,7 @@
+   }
+   if (mode == 11) { return min(cb, cs); }
+   if (mode == 12) { return max(cb, cs); }
++  if (mode == 13) { return 1.0 - cb; }
+   return cs;
+ }
+
+@@ -196,6 +197,7 @@
+         ADVANCED_BLEND_MODE_LUMINOSITY => 10,
+         ADVANCED_BLEND_MODE_DARKEN => 11,
+         ADVANCED_BLEND_MODE_LIGHTEN => 12,
++        "Invert" => 13,
+         _ => -1,
+     };
+ }
