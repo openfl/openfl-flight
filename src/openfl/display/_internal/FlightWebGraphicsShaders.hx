@@ -109,7 +109,7 @@ class FlightWebGraphicsShaders
 	private static final paints = new WeakMap<ShaderPaint>();
 	private static final spritePaints = new WeakMap<SpritePaint>();
 	private static final trianglePaints = new WeakMap<TrianglePaint>();
-	private static final shapeOwners = new WeakMap<Graphics>();
+	private static var shapeOwners:WeakMap<Graphics>;
 	private static final nearestInputs = new WeakMap<Texture2D>();
 	private static final linearInputs = new WeakMap<Texture2D>();
 
@@ -406,10 +406,14 @@ class FlightWebGraphicsShaders
 	}
 
 	public static function setShapeOwner(shape:FlightShape, graphics:Graphics):Void
+	{
+		// Static Sprite initialization can create Graphics before this module's initializers run.
+		if (shapeOwners == null) shapeOwners = new WeakMap<Graphics>();
 		shapeOwners.set(shape, graphics);
+	}
 
 	public static function getShapeOwner(shape:FlightShape):Graphics
-		return shapeOwners.get(shape);
+		return shapeOwners?.get(shape);
 
 	public static function enable(state:GlRenderState, didDraw:Graphics->Bool->Void):Void
 	{
