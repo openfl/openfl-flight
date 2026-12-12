@@ -141,7 +141,13 @@ class FlightPlatform extends PlatformTarget
 		final output = runtime == "web" ? bin : Path.combine(targetDirectory, "obj");
 		final result = Sys.command("node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml]);
 		if (result != 0) Sys.exit(result);
-		if (runtime == "web") return;
+		if (runtime == "web")
+		{
+			final index = Path.combine(bin, "index.html");
+			final layout = "<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; } canvas { display: block; }</style>";
+			File.saveContent(index, StringTools.replace(File.getContent(index), "<body>", layout + "\n<body>"));
+			return;
+		}
 
 		final library = "libflight_ffi.so";
 		File.copy(Path.combine(sdk, "native/bin/Linux64/" + library), Path.combine(bin, library));
