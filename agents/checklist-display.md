@@ -417,8 +417,13 @@ Legend:
   successful frame. The [consumption probe](../test/flight-app/NativeGraphicsConsumptionProbe.hx)
   checks the hardware and software flags for drawn, hidden, detached and
   restored shapes against OpenFL 9.5.2.
-- [ ] **Owner builder.** Retained vector rasterization still needs OpenFL's
-  exact padded cache dimensions and raster fallback acknowledgment.
+- [x] Retained vector rasters match OpenFL's padded cache dimensions, including
+  growth from a 21 × 15 backing to 35 × 18, reuse after shrinking, and release
+  at subpixel size. After presentation, the renderer acknowledges the software
+  and hardware flags for the submitted Graphics revision, including a valid
+  empty raster. The [consumption probe](../test/flight-app/NativeGraphicsConsumptionProbe.hx)
+  checks visible, subpixel, hidden, detached and restored gradients on SDL GLX,
+  SDL EGL and Winit with HashLink and hxcpp.
 - [x] `readGraphicsData(true)` returns the owner's Graphics followed by its
   descendants in display-list order. The `display/advanced` fixture compares
   recursion and readback after triangle and blend override commands.
