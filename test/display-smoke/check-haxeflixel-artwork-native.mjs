@@ -63,24 +63,12 @@ try {
     const height = Number(geometry.match(/^HEIGHT=(\d+)$/m)?.[1]);
     if (!width || !height) throw new Error('Could not measure the native demo window');
     for (const action of profile.actions) {
-      if (action.text != null) {
-        if (tool('xdotool', ['type', '--clearmodifiers', '--', action.text]).status !== 0) {
-          throw new Error('Could not type into the native demo');
-        }
-        await delay(action.afterMs ?? 100);
-        continue;
-      }
-      const position = action.click ?? action.move;
-      if (position) {
-        const point = position.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
-        if (tool('xdotool', ['mousemove', '--sync', '--window', window, ...point]).status !== 0) {
+      if (action.click) {
+        const click = action.click.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
+        if (tool('xdotool', ['mousemove', '--sync', '--window', window, ...click]).status !== 0) {
           throw new Error('Could not move the native demo pointer');
         }
         await delay(80);
-      }
-      if (action.move) {
-        await delay(action.afterMs ?? 100);
-        continue;
       }
       const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];

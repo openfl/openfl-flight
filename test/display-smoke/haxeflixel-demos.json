@@ -143,6 +143,7 @@
   },
   {
     "demo": "UserInterface/FlxInputText",
+    "targets": ["html5"],
     "size": [800, 600],
     "coverage": "Paired text-field artwork, character entry, and the typing action log",
     "crop": [0, 0.014, 1, 0.024],
@@ -154,6 +155,7 @@
   },
   {
     "demo": "Editors/TiledEditor",
+    "targets": ["html5"],
     "size": [640, 480],
     "coverage": "TMX tilemaps, object layers, and camera tracking of keyboard movement",
     "libraries": ["flixel-addons"],
@@ -166,6 +168,7 @@
   },
   {
     "demo": "Features/FlxSound",
+    "targets": ["html5"],
     "size": [640, 480],
     "coverage": "Music playback controls and enabling the pause button",
     "libraries": ["flixel-ui", "flixel-addons"],
@@ -178,6 +181,7 @@
   },
   {
     "demo": "Other/FlxCollisions",
+    "targets": ["html5"],
     "size": [640, 480],
     "coverage": "Tilemap artwork and keyboard-driven collision scene transition",
     "crop": [0.19, 0.45, 0.25, 0.2],
@@ -191,6 +195,7 @@
   },
   {
     "demo": "UserInterface/Tooltips",
+    "targets": ["html5"],
     "size": [800, 600],
     "coverage": "Mouse rollover and a formatted tooltip with title, body, border, and background",
     "libraries": ["flixel-ui", "flixel-addons"],
@@ -205,6 +210,7 @@
   },
   {
     "demo": "Effects/FlxTrailArea",
+    "targets": ["html5"],
     "size": [640, 480],
     "coverage": "Live bitmap trails, color transform controls, and keyboard-driven scene switching",
     "libraries": ["flixel-addons"],

@@ -34,6 +34,10 @@ const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
   : [{ demo: 'Arcade/FlxInvaders' }, { demo: 'Platformers/Mode' }])
   .filter(({ demo }) => !requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo)));
 assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemos}`);
+const casesByTarget = new Map(targets.map(target =>
+  [target, cases.filter(testcase => !testcase.targets || testcase.targets.includes(target))]));
+assert.ok([...casesByTarget.values()].some(targetCases => targetCases.length),
+  `No matching HaxeFlixel demos support ${targets.join(', ')}`);
 
 verifyReference(limeReference, 'lime', '8.3.2');
 verifyReference(openflReference, 'openfl', '9.5.2');
@@ -99,10 +103,10 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
 }));
 
 const results = [];
-for (const target of targets) {
+for (const [target, targetCases] of casesByTarget) {
   const runtimes = target === 'html5' ? ['web'] : expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME ? ['hl', 'cpp'] : [linuxRuntime];
   for (const runtime of runtimes) {
-    for (const testcase of cases) {
+    for (const testcase of targetCases) {
       const name = path.basename(testcase.demo);
       const missing = (testcase.libraries ?? []).filter(library => !extraLibraries[library]);
       const references = new Map();
