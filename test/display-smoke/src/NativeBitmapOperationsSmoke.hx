@@ -88,6 +88,14 @@ class NativeBitmapOperationsSmoke
 		target.draw(source, null, tint, BlendMode.ADD);
 		if (target.getPixel32(0, 0) != 0xFF00FF00)
 			throw "An explicit additive BitmapData draw must preserve the destination under black pixels.";
+
+		final translated = new BitmapData(8, 2, true, 0);
+		translated.setPixel32(7, 1, 0x07B66D24);
+		final untouched = translated.getPixel32(7, 1);
+		translated.draw(source, new Matrix(1, 0, 0, 1, 2.25, 0), tint);
+		if (translated.getPixel32(2, 0) != 0xFF000000 || translated.getPixel32(7, 1) != untouched)
+			throw "A tinted fractional BitmapData draw must preserve translucent pixels outside its footprint.";
+		translated.dispose();
 		target.dispose();
 		source.dispose();
 	}

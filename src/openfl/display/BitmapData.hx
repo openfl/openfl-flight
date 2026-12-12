@@ -544,17 +544,10 @@ class BitmapData implements IBitmapDrawable
 		var clipped = __clipRectangle(rect);
 		if (clipped == null) return;
 
-		var regionWidth = Std.int(clipped.width);
-		var regionHeight = Std.int(clipped.height);
-		var source = BitmapStorage.create(regionWidth, regionHeight, 0);
-		var destination = BitmapStorage.create(regionWidth, regionHeight, 0);
-		for (y in 0...regionHeight)
-		{
-			for (x in 0...regionWidth)
-			{
-				BitmapStorage.write(source, x, y, __argbToFlight(getPixel32(Std.int(clipped.x) + x, Std.int(clipped.y) + y), false));
-			}
-		}
+		final regionWidth = Std.int(clipped.width);
+		final regionHeight = Std.int(clipped.height);
+		final source = __toStraightBitmap(this, Std.int(clipped.x), Std.int(clipped.y), regionWidth, regionHeight);
+		final destination = BitmapStorage.create(regionWidth, regionHeight, 0);
 
 		FlightBitmap.applyBitmapColorScaleBias(FlightBitmap.createBitmapRegion(destination), FlightBitmap.createBitmapRegion(source), {
 			redScale: colorTransform.redMultiplier,
@@ -567,13 +560,7 @@ class BitmapData implements IBitmapDrawable
 			alphaBias: colorTransform.alphaOffset / 255
 		});
 
-		for (y in 0...regionHeight)
-		{
-			for (x in 0...regionWidth)
-			{
-				setPixel32(Std.int(clipped.x) + x, Std.int(clipped.y) + y, __flightToArgb(Std.int(BitmapStorage.read(destination, x, y)), false));
-			}
-		}
+		__writeStraightRegion(destination, clipped, new Point());
 		BitmapStorage.dispose(source);
 		BitmapStorage.dispose(destination);
 	}
@@ -784,18 +771,40 @@ class BitmapData implements IBitmapDrawable
 			if (ownsSourceBitmap) sourceBitmapData.dispose();
 			return;
 		}
+		var raster = new Rectangle(0, 0, width, height);
 		#if (flight >= "0.6.0" && (hl || cpp))
 		if (!ownsSourceBitmap && colorTransform == null && __drawTranslatedBitmap(sourceBitmapData, bitmapMatrix, blendMode, clipped)) return;
+		if (!ownsSourceBitmap && (blendMode == null || blendMode == OpenFLBlendMode.NORMAL)
+			&& (colorTransform == null || colorTransform.alphaOffset == 0)
+			&& (bitmapMatrix == null || (bitmapMatrix.a == 1 && bitmapMatrix.b == 0 && bitmapMatrix.c == 0 && bitmapMatrix.d == 1
+				&& Math.isFinite(bitmapMatrix.tx) && Math.isFinite(bitmapMatrix.ty))))
+		{
+			// Source-over with zero alpha outside a translated bitmap leaves those pixels intact.
+			// Include the one-pixel sampling margin used by the bilinear taps.
+			final x = bitmapMatrix?.tx ?? 0.0;
+			final y = bitmapMatrix?.ty ?? 0.0;
+			final left = Math.max(clipped.left, Math.ffloor(x) - 1);
+			final top = Math.max(clipped.top, Math.ffloor(y) - 1);
+			final right = Math.min(clipped.right, Math.fceil(x + sourceBitmapData.width) + 1);
+			final bottom = Math.min(clipped.bottom, Math.fceil(y + sourceBitmapData.height) + 1);
+			if (left >= right || top >= bottom) return;
+			clipped = new Rectangle(left, top, right - left, bottom - top);
+			raster = clipped;
+		}
 		#end
 		var inverse = bitmapMatrix == null ? new Matrix() : bitmapMatrix.clone();
 		inverse.invert();
+		inverse.tx += raster.x;
+		inverse.ty += raster.y;
 		// BitmapData.draw maps pixel rectangles. Flight's nearest sampler uses pixel indices.
 		if (!smoothing)
 		{
 			inverse.tx += (inverse.a + inverse.c - 1) * 0.5;
 			inverse.ty += (inverse.b + inverse.d - 1) * 0.5;
 		}
-		var transformed = BitmapStorage.create(width, height, 0);
+		final rasterWidth = Std.int(raster.width);
+		final rasterHeight = Std.int(raster.height);
+		var transformed = BitmapStorage.create(rasterWidth, rasterHeight, 0);
 		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
 		if (ownsSourceBitmap) sourceBitmapData.dispose();
 		FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(sourceBitmap),
@@ -803,7 +812,7 @@ class BitmapData implements IBitmapDrawable
 		BitmapStorage.dispose(sourceBitmap);
 		if (colorTransform != null)
 		{
-			var transformedBitmapData = new BitmapData(width, height, true, 0);
+			var transformedBitmapData = new BitmapData(rasterWidth, rasterHeight, true, 0);
 			transformedBitmapData.__writeStraightRegion(transformed, transformedBitmapData.rect);
 			transformedBitmapData.colorTransform(transformedBitmapData.rect, colorTransform);
 			BitmapStorage.dispose(transformed);
@@ -811,11 +820,11 @@ class BitmapData implements IBitmapDrawable
 			transformedBitmapData.dispose();
 		}
 
-		var destinationBitmap = __toStraightBitmap(this);
-		var destination = FlightBitmap.createBitmapRegion(destinationBitmap, clipped.x, clipped.y, clipped.width, clipped.height);
-		var transformedRegion = FlightBitmap.createBitmapRegion(transformed, clipped.x, clipped.y, clipped.width, clipped.height);
+		var destinationBitmap = __toStraightBitmap(this, Std.int(clipped.x), Std.int(clipped.y), Std.int(clipped.width), Std.int(clipped.height));
+		var destination = FlightBitmap.createBitmapRegion(destinationBitmap);
+		var transformedRegion = FlightBitmap.createBitmapRegion(transformed, clipped.x - raster.x, clipped.y - raster.y, clipped.width, clipped.height);
 		FlightBitmap.compositeBitmapRegion(destination, transformedRegion, __flightBlendMode(blendMode));
-		__writeStraightRegion(destinationBitmap, clipped);
+		__writeStraightRegion(destinationBitmap, clipped, new Point());
 		BitmapStorage.dispose(transformed);
 		BitmapStorage.dispose(destinationBitmap);
 	}
