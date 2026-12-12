@@ -410,6 +410,12 @@ it would take to remove the whole patch.
 
 ### Re-pin history and verification routes
 
+The adapter now implements the seven scoped class B patches through Flight's
+public APIs. The two Invert rows remain in Builder's blend scope. The guarded
+nine-slice gradient stroke probe still reports a mismatch against its fixture
+at `(35, 76)`. All 44 sampled colors on each of Chromium Canvas and WebGL
+match the delivered pre-migration tree exactly.
+
 The pins are Flight `156f4dca412277254e816eabd7a0ce93bd46c0a3` through
 Flight-hx `5211e828f101d53fba564bb78f27aa3d62178a62` (re-pinned
 2026-12-12). Rows still marked `db412ead` were written against the
@@ -471,6 +477,7 @@ patches land to determine whether those four need changes.
 | [FlightWebShaderFilterInputs](../src/openfl/display/_internal/FlightWebShaderFilterInputs.hx) | Flight `drawGlFullscreenPass` | Bind the named bitmap inputs and apply per-pass blend overrides supplied by a ShaderFilter | `156f4dca` | `PublicStageWebSmoke` on Chromium |
 | [flight-service-event-pump.patch](../native/desktop-gamepad/flight-service-event-pump.patch) | `flight-host-sdl/src/native_gamepad.rs` | Share the window event pump and expose the service's ordered raw and mapped controller observations | `156f4dca` | `LimeStandaloneDesktopSmoke`, `PublicDesktopStageProbe` on SDL |
 | [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes and Bitmap display shaders | `156f4dca` | `PublicDesktopStageProbe` on Winit |
+| [FlightDesktopFilters](../src/openfl/display/_internal/FlightDesktopFilters.hx) | Flight fullscreen WGPU custom shader pipeline | Apply the OpenFL convolution alpha rule | `156f4dca` | `ConvolutionPreserveAlphaProbe`, `PublicDesktopStageProbe` |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `db412ead` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
 | [flight-mp3-dev-profile.patch](../native/desktop-audio/flight-mp3-dev-profile.patch) | `Cargo.toml` | Optimize the pinned MP3 decoder during desktop debug asset preloading | `156f4dca` | ProjectJumper's `ScrollingSpace.mp3` decode and unmodified native startup |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `db412ead` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
@@ -486,6 +493,7 @@ patches land to determine whether those four need changes.
 | [lime-touch-metadata.patch](../native/desktop-input/lime-touch-metadata.patch) | `flight-input/src/types.rs`, `flight-host-{sdl,winit}/src/*_host.rs` | Carry native touch device and contact IDs alongside Flight's normalized pointer ID | `156f4dca` | `SharedLimeTouchSmoke`, SDL event-queue probe |
 | [multiple-native-windows.patch](../native/desktop-window/multiple-native-windows.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Share the native event pump per backend, route window events by native ID, and apply window chrome | `156f4dca` | `NativeSecondaryWindowsProbe` on SDL GLX/EGL and Winit |
 | [fullscreen-state.patch](../native/desktop-window/fullscreen-state.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Report fullscreen from the native window before changing public Stage state | `156f4dca` | `PublicStageFullscreenDesktopProbe` on SDL GLX/EGL and Winit |
+| [Desktop window adapter](../native/desktop-window/openfl_desktop_window.rs) | Flight Winit `CursorBackend` | Map SDL-style system cursor requests on Winit | `156f4dca` | `PublicStageTouchProbe`, `LimeMouseLockProbe` on Winit |
 | [winit-relative-mouse.patch](../native/desktop-window/winit-relative-mouse.patch) | `flight-host-winit/src/winit_host.rs` and Cargo manifests | Lock the Winit cursor and carry raw X11 motion through confinement | `156f4dca` | `LimeMouseLockProbe` on X11 |
 | [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `156f4dca` | `LimeX11WindowNotificationsProbe` on X11 |
 | [sdl-context-loss.patch](../native/desktop-window/sdl-context-loss.patch) | `flight-host-sdl/src/sdl_host.rs` | Request GL reset notifications and replace an unshared context behind the same native window | `156f4dca` | `NativeStage3DLossSmoke` on SDL GLX and EGL |

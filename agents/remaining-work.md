@@ -441,19 +441,19 @@ In order of priority after the Starling and HaxeFlixel gates:
    and secure or tunneled transport remain open.
    [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
 
-- `Sound` · `spec-media.md` · [63](spec-media.md?plain=1#L63)
 - `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)
-- `Accelerometer` · `spec-remaining.md` · [44](spec-remaining.md?plain=1#L44)
-- `openfl.filesystem` · `spec-remaining.md` · [138](spec-remaining.md?plain=1#L138)
-- Streaming music · `spec-utils.md` · [219](spec-utils.md?plain=1#L219)
+- Windows known folders and macOS application directories still need native runtime verification. Linux file paths and FileStream are verified. [Filesystem](spec-remaining.md#file-identity-paths-and-metadata)
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
-- `BevelFilter` · `spec-filters.md` · [46](spec-filters.md?plain=1#L46), [47](spec-filters.md?plain=1#L47)
 - `BlurFilter` · `spec-filters.md` · [54](spec-filters.md?plain=1#L54)
 - `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
 - `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
-- `DropShadowFilter` · `spec-filters.md` · [121](spec-filters.md?plain=1#L121), [127](spec-filters.md?plain=1#L127), [128](spec-filters.md?plain=1#L128), [132](spec-filters.md?plain=1#L132)
-- `GlowFilter` · `spec-filters.md` · [145](spec-filters.md?plain=1#L145), [146](spec-filters.md?plain=1#L146), [150](spec-filters.md?plain=1#L150)
-- `ShaderFilter` · `spec-filters.md` · [169](spec-filters.md?plain=1#L169), [176](spec-filters.md?plain=1#L176)
+- Guarded `ShaderFilter` first-bake compositing and two masked cache crops have recorded pixel differences. All 15 steady shader blends pass within one channel level. [ShaderFilter and cache behavior](spec-filters.md#shaderfilter)
+
+Bevel, DropShadow, and Glow have guarded pixel coverage on Chromium and SDL
+GLX, SDL EGL, and Winit with both desktop runtimes. Sound from AudioBuffer,
+seekable Vorbis streaming and repeat, and browser and desktop Accelerometer
+behavior are verified in their respective specs. Native mobile motion still
+requires a host that supplies it.
 
 
 ## Follow-up after the Flight re-pin
