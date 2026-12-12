@@ -164,6 +164,12 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#end
 	#if openfl_flight_web
 	private var __webWindow:FlightWebWindow;
+	#if lime_flight
+	@:noCompletion private var __backend(get, never):flighthost.WindowHost.WindowOperations;
+
+	private inline function get___backend():flighthost.WindowHost.WindowOperations
+		return __sharedWindow.operations;
+	#end
 	private var __webTextInput:FlightWebTextInput;
 	private var __webCursor:flight.esm.types.interaction.Types.CursorBackend;
 	private var __ownsWebCanvas:Bool;

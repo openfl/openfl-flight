@@ -8,6 +8,11 @@ class Clipboard
 {
 	public static var onUpdate = new Event<Void->Void>();
 	public static var text(get, set):String;
+	#if (js && html5)
+	@:noCompletion private static var _text(get, never):String;
+
+	private static inline function get__text():String return ClipboardText.read();
+	#end
 
 	private static function __init__():Void
 	{
