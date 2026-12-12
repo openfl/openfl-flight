@@ -1189,10 +1189,6 @@ class FlightCairoBitmapDraw
 		// A negative scale can leave the artwork hidden.
 		if (scaled == null && graphics.__scale9Source != null) return;
 		final transform = matrix.clone();
-		var left = 0;
-		var top = 0;
-		var width = context.width;
-		var height = context.height;
 		var clip:Rectangle = null;
 		if (scaled != null)
 		{
@@ -1214,19 +1210,15 @@ class FlightCairoBitmapDraw
 			flight.Geometry.freeRectangle(nativeBounds);
 		}
 		transform.concat(renderer.__worldTransform);
-		var rasterTransform = transform;
-		if (scaled != null)
-		{
-			// Match Flight's pixel-aligned origin for the mapped geometry.
-			final device = DisplayObject.__transformRectangle(bounds, transform).intersection(new Rectangle(0, 0, width, height));
-			if (device.isEmpty()) return;
-			left = Math.floor(device.x);
-			top = Math.floor(device.y);
-			width = Math.ceil(device.right) - left;
-			height = Math.ceil(device.bottom) - top;
-			rasterTransform = transform.clone();
-			rasterTransform.translate(-left, -top);
-		}
+		final viewport = new Rectangle(0, 0, context.width, context.height);
+		final device = DisplayObject.__transformRectangle(bounds, transform).intersection(viewport);
+		if (device.isEmpty()) return;
+		final left = Math.floor(device.x);
+		final top = Math.floor(device.y);
+		final width = Math.ceil(device.right) - left;
+		final height = Math.ceil(device.bottom) - top;
+		final rasterTransform = transform.clone();
+		rasterTransform.translate(-left, -top);
 		final pixels = Bytes.alloc(width * height * 4);
 		rasterizeGraphics(graphics, scaled, pixels, width, height, rasterTransform);
 		context.save();
@@ -1246,6 +1238,7 @@ class FlightCairoBitmapDraw
 		}
 		context.restore();
 		renderer.applyMatrix(matrix);
+		graphics.__dirty = false;
 	}
 
 	private function rasterizeGraphics(graphics:Graphics, scaled:DisplayNode, pixels:Bytes, width:Int, height:Int, transform:Matrix):Void

@@ -404,10 +404,14 @@ Legend:
 - [x] Precise shape hit testing is requested only for HTML5 or Lime-CFFI-like
   configurations; other targets deliberately fall back through Flight's bounds
   mode, matching the reference target split.
-- [ ] **Owner builder.** Reference renderer update derives a scaled raster size, caps it to the
-  backend maximum, pixel-snaps world placement, and separately clears software and hardware
-  dirtiness after consumption. Flight owns vector rendering, but the adapter has no equivalent
-  cache-size or dirty-acknowledgement state.
+- [x] Native Cairo bounds its Graphics raster to the transformed artwork and
+  destination viewport, aligns the raster origin to device pixels, and clears
+  Graphics dirtiness after painting. The
+  [Cairo raster probe](../test/harness/probes/CairoGraphicsRasterProbe.hx)
+  checks the transition around command changes and samples clipped artwork.
+- [ ] **Owner builder.** Flight's retained renderers still need an equivalent
+  for OpenFL's padded vector cache dimensions and separate hardware and DOM
+  draw acknowledgments.
 - [x] `readGraphicsData(true)` returns the owner's Graphics followed by its
   descendants in display-list order. The `display/advanced` fixture compares
   recursion and readback after triangle and blend override commands.
