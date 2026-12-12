@@ -299,7 +299,7 @@ class AudioVoice
 	public function poll():Void
 	{
 		#if openfl_flight_desktop_audio
-		if (playing && !Media.isAudioChannelPlaying(cast channel)) complete();
+		if (playing && channel != null && !Media.isAudioChannelPlaying(cast channel)) complete();
 		#end
 	}
 

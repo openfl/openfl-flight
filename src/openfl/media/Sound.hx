@@ -53,20 +53,23 @@ import openfl.utils.Future;
 #if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 import openfl.utils.Promise;
 #end
-#if (!lime_flight && lime)
+#if (lime_flight || lime)
 import lime.media.AudioBuffer;
 #end
+#if openfl_flight_desktop_audio_samples
+import flighthost.NativeVorbisStream;
+#end
 
-/**
-	Loads and plays audio. The public OpenFL API is available while decoding,
-	streaming, and playback await Flight audio support.
-**/
+/** Loads audio and creates playback channels. **/
 #if !openfl_debug
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
 @:access(openfl.media.SoundMixer)
 @:access(openfl.media.SoundChannel)
+#if lime_flight
+@:access(lime.media.AudioBuffer)
+#end
 class Sound extends EventDispatcher
 {
 	public var bytesLoaded(default, null):Int;
@@ -77,6 +80,12 @@ class Sound extends EventDispatcher
 	public var url(default, null):String;
 
 	@:noCompletion private var __flightResource:FlightAudioResource;
+	#if lime_flight
+	@:noCompletion private var __buffer:AudioBuffer;
+	#end
+	#if openfl_flight_desktop_audio_samples
+	private var __musicStream:NativeVorbisStream;
+	#end
 	@:noCompletion private var __loadGeneration:Int = 0;
 	#if (js && flight_esm)
 	@:noCompletion private var __abortController:AbortController;
@@ -133,15 +142,30 @@ class Sound extends EventDispatcher
 		__urlLoading = false;
 	}
 
-	#if (!lime_flight && lime)
+	#if (lime_flight || lime)
 	public static function fromAudioBuffer(buffer:AudioBuffer):Sound
 	{
 		var sound = new Sound();
+		#if lime_flight
+		sound.__buffer = buffer;
+		#else
 		if (buffer != null && buffer.data != null)
 		{
 			var bytes:Bytes = cast buffer.data.buffer;
 			sound.__flightResource = __createFlightPCMResource(bytes, buffer.bitsPerSample, buffer.channels, buffer.sampleRate);
 		}
+		#end
+		return sound;
+	}
+	#end
+
+	#if openfl_flight_desktop_audio_samples
+	@:noCompletion private static function __fromMusicFile(path:String):Sound
+	{
+		final stream = NativeVorbisStream.open(path);
+		if (stream == null) return null;
+		final sound = new Sound();
+		sound.__musicStream = stream;
 		return sound;
 	}
 	#end
@@ -440,6 +464,19 @@ class Sound extends EventDispatcher
 			// are never bound to that load's eventual resource.
 			__pendingChannels = [{ channel: channel, loops: loops, startTime: startTime }];
 		}
+		#if openfl_flight_desktop_audio_samples
+		else if (__musicStream != null)
+		{
+			final offset = __prepareBufferVoice(channel, startTime, loops);
+			channel.__audioSource.playSamples(__musicStream.source, offset, null);
+		}
+		#end
+		#if (lime_flight && (openfl_flight_desktop_audio || (js && flight_esm)))
+		else if (__buffer != null)
+		{
+			__playAudioBuffer(channel, startTime, loops);
+		}
+		#end
 		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
 		else if (__flightResource != null)
 		{
@@ -454,6 +491,43 @@ class Sound extends EventDispatcher
 		#end
 		return channel;
 	}
+
+	#if (openfl_flight_desktop_audio_samples || (lime_flight && (openfl_flight_desktop_audio || (js && flight_esm))))
+	private function __prepareBufferVoice(channel:SoundChannel, startTime:Float, loops:Int):Float
+	{
+		channel.__updateTransform();
+		channel.__audioSource.loops = loops > 1 ? loops - 1 : 0;
+		#if openfl_flight_desktop_audio
+		final offset:Float = Std.int(startTime);
+		channel.__audioSource.currentTime = offset;
+		channel.__decodedVoiceBound = true;
+		return offset;
+		#else
+		return startTime;
+		#end
+	}
+	#end
+
+	#if (lime_flight && (openfl_flight_desktop_audio || (js && flight_esm)))
+	private function __playAudioBuffer(channel:SoundChannel, startTime:Float, loops:Int):Void
+	{
+		final buffer = __buffer;
+		final voice = channel.__audioSource;
+		final offset = __prepareBufferVoice(channel, startTime, loops);
+		#if openfl_flight_desktop_audio_samples
+		final samples = buffer.sampleSource;
+		if (samples != null)
+		{
+			voice.playSamples(samples, offset, null);
+			return;
+		}
+		#end
+		buffer.getClip().onComplete(clip -> {
+			if (!channel.__isValid || __buffer != buffer) return;
+			voice.playClip(clip, offset, null);
+		}).onError(_ -> channel.stop());
+	}
+	#end
 
 	#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private function __playFlightResource(resource:FlightAudioResource, startTime:Float, loops:Int,
@@ -522,6 +596,24 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private function __disposeResource():Void
 	{
+		#if lime_flight
+		if (__buffer != null)
+		{
+			for (channel in SoundMixer.__soundChannels.copy())
+				if (channel.__sound.__buffer == __buffer) channel.stop();
+			__buffer.dispose();
+			__buffer = null;
+		}
+		#end
+		#if openfl_flight_desktop_audio_samples
+		if (__musicStream != null)
+		{
+			for (channel in SoundMixer.__soundChannels.copy())
+				if (channel.__sound == this) channel.stop();
+			__musicStream.close();
+			__musicStream = null;
+		}
+		#end
 		if (__flightResource == null) return;
 		__disposeFlightResource(__flightResource);
 		__flightResource = null;
@@ -660,6 +752,21 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private function get_length():Float
 	{
+		#if openfl_flight_desktop_audio_samples
+		if (__musicStream != null) return Std.int(__musicStream.source.duration);
+		#end
+		#if lime_flight
+		if (__buffer != null)
+		{
+			#if openfl_flight_desktop_audio_samples
+			if (__buffer.sampleSource != null) return Std.int(__buffer.sampleSource.duration);
+			#end
+			if (__buffer.clip != null) return Std.int(__buffer.clip.duration);
+			final bitsPerFrame = __buffer.channels * (__buffer.bitsPerSample : Float);
+			return __buffer.data == null || bitsPerFrame <= 0 || __buffer.sampleRate <= 0 ? 0
+				: Std.int(__buffer.data.length * 8000.0 / (bitsPerFrame * __buffer.sampleRate));
+		}
+		#end
 		if (__flightResource == null) return 0;
 		return #if (flight >= "0.6.0" && (hl || cpp)) NativeAudioPCM.getDuration(__flightResource) #else FlightAudio.getAudioResourceDuration(__flightResource) #end
 			* 1000;

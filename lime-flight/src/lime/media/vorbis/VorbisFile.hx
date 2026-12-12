@@ -5,15 +5,10 @@ import haxe.io.Bytes;
 #if openfl_flight_desktop_audio_samples
 import haxe.io.Float32Array;
 #end
-
 #if openfl_flight_desktop_audio
-#if hl
-private typedef VorbisHandle = hl.Bytes;
-private typedef BytePointer = hl.Bytes;
-#else
-private typedef VorbisHandle = cpp.Star<cpp.Void>;
-private typedef BytePointer = cpp.Star<cpp.UInt8>;
-#end
+import flighthost.NativeVorbisAbi as VorbisAbi;
+import flighthost.NativeVorbisAbi.VorbisBytePointer as BytePointer;
+import flighthost.NativeVorbisAbi.VorbisHandle;
 #end
 
 // Operation numbers match the dispatch in openfl_vorbis.c.
@@ -349,43 +344,3 @@ class VorbisFile
 	}
 	#end
 }
-
-#if openfl_flight_desktop_audio
-@:build(flighthost.NativeBindingBuild.link("native/vorbis", "openfl_vorbis", null, ["ogg", "vorbis"]))
-#if cpp
-@:include("openfl_vorbis.h")
-#end
-private extern class VorbisAbi
-{
-	#if hl @:hlNative("openfl_vorbis", "open_bytes") #else @:native("openfl_vorbis_open_bytes") #end
-	static function openBytes(bytes:BytePointer, length:Int):VorbisHandle;
-	#if hl @:hlNative("openfl_vorbis", "open_file") #else @:native("openfl_vorbis_open_file") #end
-	static function openFile(path:BytePointer):VorbisHandle;
-	#if hl @:hlNative("openfl_vorbis", "close") #else @:native("openfl_vorbis_close") #end
-	static function close(handle:VorbisHandle):Void;
-	#if hl @:hlNative("openfl_vorbis", "query") #else @:native("openfl_vorbis_query") #end
-	static function query(handle:VorbisHandle, operation:Int, stream:Int):Int;
-	#if hl @:hlNative("openfl_vorbis", "position") #else @:native("openfl_vorbis_position") #end
-	static function position(handle:VorbisHandle, operation:Int, stream:Int, result:BytePointer):Void;
-	#if hl @:hlNative("openfl_vorbis", "time") #else @:native("openfl_vorbis_time") #end
-	static function time(handle:VorbisHandle, total:Bool, stream:Int):Float;
-	#if hl @:hlNative("openfl_vorbis", "seek") #else @:native("openfl_vorbis_seek") #end
-	static function seek(handle:VorbisHandle, operation:Int, low:Int, high:Int):Int;
-	#if hl @:hlNative("openfl_vorbis", "seek_time") #else @:native("openfl_vorbis_seek_time") #end
-	static function seekTime(handle:VorbisHandle, operation:Int, seconds:Float):Int;
-	#if hl @:hlNative("openfl_vorbis", "crosslap") #else @:native("openfl_vorbis_crosslap") #end
-	static function crosslap(handle:VorbisHandle, other:VorbisHandle):Int;
-	#if hl @:hlNative("openfl_vorbis", "info") #else @:native("openfl_vorbis_info") #end
-	static function info(handle:VorbisHandle, stream:Int, result:BytePointer):Bool;
-	#if hl @:hlNative("openfl_vorbis", "comment") #else @:native("openfl_vorbis_comment") #end
-	static function comment(handle:VorbisHandle, stream:Int, index:Int, result:BytePointer, length:Int):Int;
-	#if hl @:hlNative("openfl_vorbis", "read") #else @:native("openfl_vorbis_read") #end
-	static function read(handle:VorbisHandle, output:BytePointer, offset:Int, length:Int, bigEndian:Bool, word:Int, signed:Bool):Int;
-	#if hl @:hlNative("openfl_vorbis", "read_float") #else @:native("openfl_vorbis_read_float") #end
-	static function readFloat(handle:VorbisHandle, output:BytePointer, length:Int, samples:Int):Int;
-	#if hl @:hlNative("openfl_vorbis", "bitstream") #else @:native("openfl_vorbis_bitstream") #end
-	static function bitstream(handle:VorbisHandle):Int;
-	#if hl @:hlNative("openfl_vorbis", "render_stereo") #else @:native("openfl_vorbis_render_stereo") #end
-	static function renderStereo(handle:VorbisHandle, output:BytePointer, frames:Int, start:Float, step:Float):Int;
-}
-#end

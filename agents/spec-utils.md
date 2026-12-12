@@ -216,8 +216,9 @@ Status describes `src/openfl/utils/`:
   empty Font when no font resolves. `getSound` returns cached/resolved Sound or
   null. `getMusic` attempts a streaming-friendly Vorbis path where compiled,
   otherwise aliases `getSound`.
-- `[ ]` **Owner builder3.** Flight has no progressively buffered music source, so `getMusic` uses a
-  decoded Sound. See **OpenFL asset registry and streaming music**.
+- `[x]` Desktop Flight streams local seekable Vorbis music through the
+  sample mixer, including on builds without Lime. Browser and non-Vorbis
+  assets follow the guarded `getSound` fallback.
 - `[x]` `getMovieClip("library:symbol")` resolves an AssetLibrary, requires a
   local `MOVIE_CLIP`, and returns the clip; missing library/symbol or an
   async-only symbol logs and returns null.

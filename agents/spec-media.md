@@ -60,9 +60,9 @@ are not part of the portable API.
 - `[x]` `fromFile(path)` uses the packaged desktop Flight WAV and Ogg
   Vorbis codecs synchronously. A missing or undecodable file throws
   `IOError`. Synchronous loading returns null where unavailable.
-- `[ ]` **Owner builder3.** `fromAudioBuffer(buffer)` (available with Lime) returns a sound backed
-  by that exact buffer. The current adapter additionally constructs a Flight PCM resource when
-  `buffer.data` is resident, but lazy/encoded Lime buffers do not become playable Flight resources.
+- `[x]` `fromAudioBuffer(buffer)` retains the exact Lime buffer. Playback
+  uses its PCM, lazy decoded clip, or seekable native Vorbis source. Closing
+  the sound stops active OpenFL channels that share the buffer.
 - `[x]` `loadFromFile(path)` and `loadFromFiles(paths)` return asynchronous
   Futures in the browser and on desktop. The native probe checks fallback
   after a missing file and verifies that the returned Sound is decoded.

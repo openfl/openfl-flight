@@ -353,6 +353,11 @@ initial seek and repeat, the last pending channel, and three contiguous
 `SampleDataEvent` blocks. The probe also checks completion order, seek,
 explicit stop and closing a sound during playback.
 
+Build `SoundAudioBufferProbe` with the same desktop package and pass
+`test/fixtures/media/vorbis-left-tone.ogg` as its argument. The probe
+checks a seekable `Assets.getMusic` stream with and without lime-flight.
+The Lime build also checks lazy decoding and closing a shared AudioBuffer.
+
 For a real-device check, clear `SDL_AUDIO_DRIVER` and
 `SDL_AUDIO_DISK_OUTPUT_FILE`. On a desktop with working audio, play an
 audible clip from an OpenFL app and assign `SoundTransform(0.5, -1)` and

@@ -306,7 +306,10 @@ class Assets
 
 	public static function getMusic(id:String, useCache:Bool = true):Sound
 	{
-		#if (lime_vorbis && (!lime_flight && lime > "7.9.0"))
+		#if openfl_flight_desktop_audio_samples
+		final stream = @:privateAccess Sound.__fromMusicFile(getPath(id));
+		if (stream != null) return stream;
+		#elseif (lime_vorbis && (!lime_flight && lime > "7.9.0"))
 		var path = getPath(id);
 		var vorbisFile = VorbisFile.fromFile(path);
 		if (vorbisFile != null)
@@ -314,17 +317,8 @@ class Assets
 			var buffer = AudioBuffer.fromVorbisFile(vorbisFile);
 			return Sound.fromAudioBuffer(buffer);
 		}
-		else
-		{
-			// TODO (blocked: streaming audio source): Flight decodes complete
-			// AudioResources and exposes no progressively buffered music source.
-			return getSound(id, useCache);
-		}
-		#else
-		// TODO (blocked: streaming audio source): Flight's ResourceLoader can
-		// schedule work, but it does not provide incremental audio playback.
-		return getSound(id, useCache);
 		#end
+		return getSound(id, useCache);
 	}
 
 	/**

@@ -2122,9 +2122,11 @@ adapter does not add a new method for it.
   manifest format and named registry, with target file providers for preload
   and deferred access. Pending loads are shared per asset and invalidated by
   unload. `AssetStartupProbe` covers these paths on browser and desktop.
-  Streaming music still requires an incrementally playable source. Browser
-  music assets use decoded `Sound` data, and desktop audio decoding is
-  tracked with the other Sound loading work.
+  Desktop `Assets.getMusic` opens a seekable Vorbis file and feeds bounded
+  blocks to Flight's sample mixer. It works with the OpenFL asset registry
+  alone and shares the Vorbis binding with Lime. Browser and non-Vorbis
+  assets use the guarded `getSound` fallback. `Sound.fromAudioBuffer` uses
+  the exact Lime buffer and its lazy clip or sample source when played.
 
 - **Cross-target NetStream video source**: Flight can wrap an HTML video
   element in a `VideoResource`, which lets the JavaScript/HTML5 adapter attach
