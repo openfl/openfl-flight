@@ -2038,8 +2038,15 @@ adapter does not add a new method for it.
 - **Native Graphics mesh consumption**: The SDL and Winit shape renderers
   report submitted meshes to the current OpenFL window frame. A successful
   present clears the hardware flag for the submitted Graphics revision.
-  Detached and hidden shapes retain their flags. Retained raster fallbacks
-  still need the padded OpenFL cache size and consumption result.
+  Detached and hidden shapes retain their flags.
+
+- **Native Graphics fallback sizing**: The GL and WGPU raster paths use the
+  OpenFL transform and one extra pixel to size the required region. When a
+  raster outgrows its backing, the replacement reserves 25% above each required
+  dimension. A later smaller raster can reuse that backing. Required size
+  and backing size are separate so an edit within the reserved area redraws
+  without reallocating. Reporting software consumption to the Haxe Graphics
+  dirty flags still needs a presentation result for raster surfaces.
 
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
