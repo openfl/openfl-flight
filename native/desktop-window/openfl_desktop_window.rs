@@ -450,8 +450,12 @@ pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *cons
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if geometry.context_lost.swap(false, Ordering::AcqRel) { return true; }
     let lost = if geometry.winit {
-        // Flight's signal skips Destroyed. The promise also covers loss before the first render state.
-        geometry.wgpu_device().is_some_and(|device| get_wgpu_native_device_lost(&device).now_or_never().is_some())
+        // The OS event pump does not drive wgpu callbacks. The promise covers Destroyed
+        // and loss before the first render state, so poll the device without waiting for work.
+        geometry.wgpu_device().is_some_and(|device| {
+            let _ = device.device.poll(wgpu::PollType::Poll);
+            get_wgpu_native_device_lost(&device).now_or_never().is_some()
+        })
     } else {
         with_window_host(geometry.native_window, false, |host| host.gl_context_reset(), |_| false).unwrap_or(false)
     };
