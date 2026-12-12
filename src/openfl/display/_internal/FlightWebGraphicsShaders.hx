@@ -419,6 +419,18 @@ class FlightWebGraphicsShaders
 	{
 		final programs = new Map<String, DisplayShaderBinding>();
 		GlContract.registerGlBlendMode(state, "subtract", {src: "ONE", dst: "ONE", equation: "FUNC_REVERSE_SUBTRACT"});
+		final applyBlendMode = state.applyBlendMode;
+		state.applyBlendMode = (state, blendMode) -> {
+			if (blendMode == "subtract")
+			{
+				// Subtract color while preserving the destination alpha in offscreen targets.
+				final gl = state.gl;
+				gl.blendEquationSeparate(gl.FUNC_REVERSE_SUBTRACT, gl.FUNC_ADD);
+				gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+				GlContract.getGlRenderStateRuntime(state).context.currentBlendSignature = null;
+			}
+			else applyBlendMode(state, blendMode);
+		};
 		SceneContract.registerGlColorAdjustmentMaterialFeature(state);
 		final fallback = SceneContract.glShapeRenderer;
 		final renderer:Scene2DRenderer = {

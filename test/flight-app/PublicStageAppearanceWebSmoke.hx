@@ -220,6 +220,7 @@ class PublicStageAppearanceWebSmoke
 					solid.cacheAsBitmap = true;
 					mixed.cacheAsBitmap = true;
 					commandBlend.cacheAsBitmap = true;
+					subtract.cacheAsBitmap = true;
 					return;
 				}
 				inherited = false;
