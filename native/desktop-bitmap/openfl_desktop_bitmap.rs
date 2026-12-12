@@ -116,11 +116,11 @@ fn straight_channel(value: u8, alpha: u8) -> f32 {
 // This is Flight's straight-alpha source-over calculation, with the conversions
 // used by BitmapData.getPixel32 and setPixel32 at the boundaries of that operation.
 #[inline]
-fn composite_pixel(dest: &mut [u8], source: &[u8], opaque: bool) {
+fn composite_pixel(dest: &mut [u8; 4], source: &[u8; 4], opaque: bool) {
     let source_alpha = source[3];
     let dest_alpha = dest[3];
     if source_alpha == 255 {
-        dest.copy_from_slice(source);
+        *dest = *source;
         return;
     }
     if source_alpha == 0 && dest_alpha == 255 {
@@ -164,6 +164,30 @@ fn black_over_opaque() -> &'static [[u8; 256]; 256] {
     })
 }
 
+fn solid_black_alpha(pixels: &[u8]) -> Option<u8> {
+    let [0, 0, 0, alpha] = *pixels.first_chunk::<4>()? else { return None; };
+    (alpha > 0 && alpha < 255 && pixels[4..] == pixels[..pixels.len() - 4]).then_some(alpha)
+}
+
+fn dim_pixels(dest: &mut [[u8; 4]], source: &[u8; 4], opaque: bool) {
+    // Three 16-bit lanes hold the per-channel products and biases.
+    // The high-byte correction rounds each product independently when dividing by 255.
+    const MASK: u64 = 0x00FF_00FF_00FF;
+    const BIAS: u64 = 0x0080_0080_0080;
+    let remaining = u64::from(255 - source[3]);
+    for pixel in dest {
+        let [red, green, blue, alpha] = *pixel;
+        if alpha == 255 {
+            let lanes = u64::from(red) | (u64::from(green) << 16) | (u64::from(blue) << 32);
+            let biased = lanes.wrapping_mul(remaining).wrapping_add(BIAS);
+            let dimmed = biased.wrapping_add((biased >> 8) & MASK) >> 8;
+            *pixel = [dimmed as u8, (dimmed >> 16) as u8, (dimmed >> 32) as u8, 255];
+        } else {
+            composite_pixel(pixel, source, opaque);
+        }
+    }
+}
+
 fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option<bool>) -> Option<()> {
     let columns = source.width.min(dest.width).max(0) as usize;
     let rows = source.height.min(dest.height).max(0) as usize;
@@ -182,11 +206,17 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option
     let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
     let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
     let black_over_opaque = opaque.map(|_| black_over_opaque());
+    let solid = opaque.and_then(|_| solid_black_alpha(&snapshot));
     for (row, source) in snapshot.chunks_exact(length).enumerate() {
         let offset = start + row * stride;
         let dest = &mut bitmap.data[offset..offset + length];
         if let (Some(opaque), Some(black)) = (opaque, black_over_opaque) {
-            for (dest, source) in dest.as_chunks_mut::<4>().0.iter_mut().zip(source.as_chunks::<4>().0) {
+            let dest = dest.as_chunks_mut::<4>().0;
+            if let Some(alpha) = solid {
+                dim_pixels(dest, &[0, 0, 0, alpha], opaque);
+                continue;
+            }
+            for (dest, source) in dest.iter_mut().zip(source.as_chunks::<4>().0) {
                 match *source {
                     [0, 0, 0, alpha] if dest[3] == 255 && alpha > 0 && alpha < 255 => {
                         // Dimming an opaque pixel uses the same conversion for each RGB channel.
