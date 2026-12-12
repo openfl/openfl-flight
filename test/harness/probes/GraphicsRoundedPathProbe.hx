@@ -1,6 +1,7 @@
 import openfl.display.GraphicsPath;
 import openfl.display.GraphicsPathCommand;
 import openfl.display.Shape;
+import openfl.geom.Rectangle;
 
 class GraphicsRoundedPathProbe
 {
@@ -39,6 +40,15 @@ class GraphicsRoundedPathProbe
 		graphics.drawRoundRectComplex(10, 20, 12, 0, 2, 3, 1, 4);
 		if (graphics.readGraphicsData(false).length != prefix + 1 || !shape.getBounds(shape).isEmpty())
 			throw "Nonpositive dimensions must leave the graphics empty.";
+
+		graphics.drawRect(10, 20, 30, 40);
+		graphics.moveTo(-100, 200);
+		graphics.endFill();
+		final replay = new Shape();
+		replay.graphics.drawGraphicsData(graphics.readGraphicsData(false));
+		final bounds = new Rectangle(10, 20, 30, 40);
+		if (!shape.getBounds(shape).equals(bounds) || !replay.getBounds(replay).equals(bounds))
+			throw "Isolated pen moves must preserve bounds when replaying Graphics data.";
 		#if js
 		js.Browser.document.body.dataset.roundedGraphicsPath = "pass";
 		#else

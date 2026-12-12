@@ -82,6 +82,7 @@ private typedef GraphicsCommandRecord =
 	#if !openfl_flight_native_host
 	@:noCompletion private var __bitmapPaints:ObjectMap<{}, GraphicsBitmapPaint>;
 	@:noCompletion private var __flightPath:FlightPathData;
+	private var __pendingBoundsMove:Bool = true;
 	private var __triangleBounds:Rectangle;
 	#else
 	private var __shapeOwners:Array<FlightDesktopNodeOwner>;
@@ -263,6 +264,7 @@ private typedef GraphicsCommandRecord =
 		__strokePadding = 0;
 		#if !openfl_flight_native_host
 		__flightPath = FlightPath.createPath();
+		__pendingBoundsMove = true;
 		__bitmapPaints = new ObjectMap();
 		__triangleBounds = null;
 		#end
@@ -285,6 +287,7 @@ private typedef GraphicsCommandRecord =
 		FlightPath.copyPath(sourceGraphics.__flightPath, __flightPath);
 		#end
 		#if !openfl_flight_native_host
+		__pendingBoundsMove = sourceGraphics.__pendingBoundsMove;
 		__triangleBounds = sourceGraphics.__triangleBounds == null ? null : sourceGraphics.__triangleBounds.clone();
 		#end
 		#if openfl_flight_web
@@ -346,6 +349,7 @@ private typedef GraphicsCommandRecord =
 	{
 		__record("cubicCurveTo", [controlX1, controlY1, controlX2, controlY2, anchorX, anchorY]);
 		#if !openfl_flight_native_host
+		__appendBoundsMove();
 		FlightPath.appendPathCubicCurveTo(__flightPath, controlX1, controlY1, controlX2, controlY2, anchorX, anchorY);
 		#end
 		__positionX = anchorX;
@@ -373,6 +377,7 @@ private typedef GraphicsCommandRecord =
 		__record("drawCircle", [x, y, radius]);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathCircle(__flightPath, x, y, radius);
+		__pendingBoundsMove = true;
 		#end
 		#if (openfl_flight_native_host || openfl_flight_web)
 		// A circle can acquire different horizontal and vertical radii when sliced.
@@ -388,6 +393,7 @@ private typedef GraphicsCommandRecord =
 		__record("drawEllipse", [x, y, width, height]);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathEllipse(__flightPath, x + width / 2, y + height / 2, width / 2, height / 2);
+		__pendingBoundsMove = true;
 		#end
 		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
 		FlightShape.appendShapeEllipse(__flightShape, x + width / 2, y + height / 2, width / 2, height / 2);
@@ -478,19 +484,11 @@ private typedef GraphicsCommandRecord =
 				switch (command)
 				{
 					case GraphicsPathCommand.MOVE_TO:
-						__record("moveTo", [data[dataIndex], data[dataIndex + 1]]);
-						__positionX = data[dataIndex];
-						__positionY = data[dataIndex + 1];
-						#if !openfl_flight_native_host
-						FlightPath.appendPathMoveTo(__flightPath, data[dataIndex], data[dataIndex + 1]);
-						#end
+						__movePen(data[dataIndex], data[dataIndex + 1]);
 					dataIndex += 2;
 					case GraphicsPathCommand.LINE_TO:
 						__record("lineTo", [data[dataIndex], data[dataIndex + 1]]);
 						__trackLineTo(data[dataIndex], data[dataIndex + 1]);
-					#if !openfl_flight_native_host
-					FlightPath.appendPathLineTo(__flightPath, data[dataIndex], data[dataIndex + 1]);
-					#end
 					dataIndex += 2;
 					case GraphicsPathCommand.CURVE_TO:
 						__record("curveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3]]);
@@ -500,27 +498,20 @@ private typedef GraphicsCommandRecord =
 					dataIndex += 4;
 					case GraphicsPathCommand.CUBIC_CURVE_TO:
 						__record("cubicCurveTo", [data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3], data[dataIndex + 4], data[dataIndex + 5]]);
-						__positionX = data[dataIndex + 4];
-						__positionY = data[dataIndex + 5];
 					#if !openfl_flight_native_host
+						__appendBoundsMove();
 					FlightPath.appendPathCubicCurveTo(__flightPath, data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3],
 						data[dataIndex + 4], data[dataIndex + 5]);
 					#end
+						__positionX = data[dataIndex + 4];
+						__positionY = data[dataIndex + 5];
 					dataIndex += 6;
 					case GraphicsPathCommand.WIDE_MOVE_TO:
-						__record("moveTo", [data[dataIndex + 2], data[dataIndex + 3]]);
-						__positionX = data[dataIndex + 2];
-						__positionY = data[dataIndex + 3];
-					#if !openfl_flight_native_host
-					FlightPath.appendPathMoveTo(__flightPath, data[dataIndex + 2], data[dataIndex + 3]);
-					#end
+						__movePen(data[dataIndex + 2], data[dataIndex + 3]);
 					dataIndex += 4;
 					case GraphicsPathCommand.WIDE_LINE_TO:
 						__record("lineTo", [data[dataIndex + 2], data[dataIndex + 3]]);
 						__trackLineTo(data[dataIndex + 2], data[dataIndex + 3]);
-					#if !openfl_flight_native_host
-					FlightPath.appendPathLineTo(__flightPath, data[dataIndex + 2], data[dataIndex + 3]);
-					#end
 					dataIndex += 4;
 				default:
 			}
@@ -602,6 +593,7 @@ private typedef GraphicsCommandRecord =
 				FlightPath.appendPathLineTo(__flightPath, points[point * 2], points[point * 2 + 1]);
 			FlightPath.appendPathLineTo(__flightPath, points[0], points[1]);
 			FlightPath.appendPathClose(__flightPath);
+			__pendingBoundsMove = true;
 			#end
 			if (shaderQuads)
 			{
@@ -643,6 +635,7 @@ private typedef GraphicsCommandRecord =
 		__record("drawRect", [x, y, width, height]);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathRectangle(__flightPath, x, y, width, height);
+		__pendingBoundsMove = true;
 		#end
 		FlightShape.appendShapeRectangle(__flightShape, x, y, width, height);
 		__invalidate();
@@ -654,10 +647,12 @@ private typedef GraphicsCommandRecord =
 		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
 		#if !openfl_flight_native_host
 		FlightPath.appendPathRoundedRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
+		__pendingBoundsMove = true;
 		#end
 		__appendRoundedRectangle(x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight);
 		#else
 		FlightPath.appendPathRoundRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
+		__pendingBoundsMove = true;
 		FlightShape.appendShapeRoundRectangle(__flightShape, x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight);
 		#end
 		__invalidate();
@@ -702,6 +697,9 @@ private typedef GraphicsCommandRecord =
 
 	@:noCompletion private inline function __appendPathCurveTo(controlX:Float, controlY:Float, x:Float, y:Float):Void
 	{
+		#if !openfl_flight_native_host
+		__appendBoundsMove();
+		#end
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightPath.appendPathQuadraticCurveTo(__flightPath, controlX, controlY, x, y);
 		#elseif !openfl_flight_native_host
@@ -875,22 +873,24 @@ private typedef GraphicsCommandRecord =
 	{
 		__trackLineTo(x, y);
 		__record("lineTo", [x, y]);
-		#if !openfl_flight_native_host
-		FlightPath.appendPathLineTo(__flightPath, x, y);
-		#end
 		FlightShape.appendShapeLineTo(__flightShape, x, y);
 		__invalidate();
 	}
 
 	public function moveTo(x:Float, y:Float):Void
 	{
+		__movePen(x, y);
+		FlightShape.appendShapeMoveTo(__flightShape, x, y);
+	}
+
+	private inline function __movePen(x:Float, y:Float):Void
+	{
 		__record("moveTo", [x, y]);
 		#if !openfl_flight_native_host
-		FlightPath.appendPathMoveTo(__flightPath, x, y);
+		__pendingBoundsMove = true;
 		#end
 		__positionX = x;
 		__positionY = y;
-		FlightShape.appendShapeMoveTo(__flightShape, x, y);
 	}
 
 	@SuppressWarnings("checkstyle:FieldDocComment")
@@ -1599,6 +1599,10 @@ private typedef GraphicsCommandRecord =
 
 	private function __trackLineTo(x:Float, y:Float):Void
 	{
+		#if !openfl_flight_native_host
+		__appendBoundsMove();
+		FlightPath.appendPathLineTo(__flightPath, x, y);
+		#end
 		if (__strokePadding > 0)
 		{
 			// OpenFL pads the ending x coordinate by twice the stroke padding.
@@ -1610,6 +1614,19 @@ private typedef GraphicsCommandRecord =
 		__positionX = x;
 		__positionY = y;
 	}
+
+	#if !openfl_flight_native_host
+	private inline function __appendBoundsMove():Void
+	{
+		// Flight's path bounds include isolated moves. Add the pen only when
+		// a line or curve uses it, while retaining all moves in the draw stream.
+		if (__pendingBoundsMove)
+		{
+			FlightPath.appendPathMoveTo(__flightPath, __positionX, __positionY);
+			__pendingBoundsMove = false;
+		}
+	}
+	#end
 
 	@:noCompletion private static function __colorsToFloat(values:Array<Int>):Array<Float>
 	{
