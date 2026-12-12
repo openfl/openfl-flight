@@ -44,7 +44,8 @@ import lime.graphics.opengl.GL;
 	flush, framebufferRenderbuffer, framebufferTexture2D, frontFace, generateMipmap, getActiveAttrib, getActiveUniform, getAttribLocation, getBufferParameteri,
 	getError, getInteger, getProgramInfoLog, getProgrami, getShaderi, getShaderInfoLog, getTexParameterf, getTexParameteri, getUniformLocation,
 	hint, isBuffer, isEnabled, isFramebuffer, isProgram, isRenderbuffer, isShader, isTexture, lineWidth,
-	linkProgram, pixelStorei, renderbufferStorage, scissor, shaderSource, stencilFunc, stencilMask, stencilOpSeparate, texParameterf,
+	linkProgram, pixelStorei, renderbufferStorage, scissor, shaderSource, stencilFunc, stencilFuncSeparate, stencilMask, stencilMaskSeparate, stencilOp,
+	stencilOpSeparate, clearDepthf, depthRangef, texParameterf,
 	texParameteri, uniform1f, uniform1i, uniform2f, uniform2i, uniform3f, uniform3i, uniform4f, uniform4i,
 	useProgram, vertexAttribPointer, viewport, EXTENSIONS, type, version)
 @:transitive

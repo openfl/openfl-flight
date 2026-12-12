@@ -1217,6 +1217,16 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.clearColor(red, green, blue, alpha);
 	}
 
+	public inline function clearDepthf(depth:Float):Void
+	{
+		this.clearDepthf(depth);
+	}
+
+	public inline function depthRangef(zNear:Float, zFar:Float):Void
+	{
+		this.depthRangef(zNear, zFar);
+	}
+
 	public inline function clearStencil(s:Int):Void
 	{
 		this.clearStencil(s);
@@ -1550,6 +1560,21 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 	public inline function stencilMask(mask:Int):Void
 	{
 		this.stencilMask(mask);
+	}
+
+	public inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
+	{
+		this.stencilFuncSeparate(face, func, ref, mask);
+	}
+
+	public inline function stencilMaskSeparate(face:Int, mask:Int):Void
+	{
+		this.stencilMaskSeparate(face, mask);
+	}
+
+	public inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
+	{
+		this.stencilOp(fail, zfail, zpass);
 	}
 
 	public inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void

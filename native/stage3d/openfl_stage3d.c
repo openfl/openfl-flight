@@ -169,6 +169,8 @@ static void (GL_CALL *glGetActiveAttrib)(unsigned int, unsigned int, int, int *,
 static void (GL_CALL *glGetAttachedShaders)(unsigned int, int, int *, unsigned int *);
 static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
+static void (GL_CALL *glDepthRange)(double, double);
+static void (GL_CALL *glDepthRangef)(float, float);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
 static void *(GL_CALL *glMapBufferRange)(unsigned int, ptrdiff_t, ptrdiff_t, unsigned int);
 static unsigned char (GL_CALL *glUnmapBuffer)(unsigned int);
@@ -203,10 +205,14 @@ bool openfl_stage3d_load(void)
         return false;
     glClearDepth = NULL;
     glClearDepthf = NULL;
+    glDepthRange = NULL;
+    glDepthRangef = NULL;
     if (strncmp((const char *)version, "OpenGL ES", 9) == 0) {
         LOAD_GL(glClearDepthf)
+        LOAD_GL(glDepthRangef)
     } else {
         LOAD_GL(glClearDepth)
+        LOAD_GL(glDepthRange)
     }
 #undef GL_VALUE
 #undef GL_VOID
@@ -225,6 +231,20 @@ void openfl_stage3d_getBlendColor(unsigned char *out)
     memcpy(out, color, sizeof(color));
 }
 
+double openfl_stage3d_getDepthClearValue(void)
+{
+    float value = 0;
+    glGetFloatv(0x0B73, &value); /* DEPTH_CLEAR_VALUE */
+    return value;
+}
+
+void openfl_stage3d_getDepthRange(unsigned char *out)
+{
+    float range[2] = {0};
+    glGetFloatv(0x0B70, range); /* DEPTH_RANGE */
+    memcpy(out, range, sizeof(range));
+}
+
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
 {
     if (!glVertexAttribDivisor) return false;
@@ -237,6 +257,21 @@ int openfl_stage3d_getInteger(int parameter)
     /* glGetIntegerv can also write vectors or variable-length arrays. */
     switch (parameter) {
     case 0x0B21: /* LINE_WIDTH */
+    case 0x0B92: /* STENCIL_FUNC */
+    case 0x0B93: /* STENCIL_VALUE_MASK */
+    case 0x0B94: /* STENCIL_FAIL */
+    case 0x0B95: /* STENCIL_PASS_DEPTH_FAIL */
+    case 0x0B96: /* STENCIL_PASS_DEPTH_PASS */
+    case 0x0B97: /* STENCIL_REF */
+    case 0x0B98: /* STENCIL_WRITEMASK */
+    case 0x0D57: /* STENCIL_BITS */
+    case 0x8800: /* STENCIL_BACK_FUNC */
+    case 0x8801: /* STENCIL_BACK_FAIL */
+    case 0x8802: /* STENCIL_BACK_PASS_DEPTH_FAIL */
+    case 0x8803: /* STENCIL_BACK_PASS_DEPTH_PASS */
+    case 0x8CA3: /* STENCIL_BACK_REF */
+    case 0x8CA4: /* STENCIL_BACK_VALUE_MASK */
+    case 0x8CA5: /* STENCIL_BACK_WRITEMASK */
     case 0x8009: /* BLEND_EQUATION_RGB */
     case 0x883D: /* BLEND_EQUATION_ALPHA */
     case 0x80C8: /* BLEND_DST_RGB */
@@ -360,6 +395,14 @@ void openfl_stage3d_clearDepth(double depth)
         glClearDepth(depth);
 }
 
+void openfl_stage3d_depthRange(double zNear, double zFar)
+{
+    if (glDepthRangef)
+        glDepthRangef((float)zNear, (float)zFar);
+    else
+        glDepthRange(zNear, zFar);
+}
+
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length)
 {
     const char *text = (const char *)source;
@@ -400,6 +443,8 @@ DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
 DEFINE_PRIM(_I32, getInteger, _I32);
 DEFINE_PRIM(_VOID, getViewport, _BYTES);
 DEFINE_PRIM(_VOID, getBlendColor, _BYTES);
+DEFINE_PRIM(_F64, getDepthClearValue, _NO_ARG);
+DEFINE_PRIM(_VOID, getDepthRange, _BYTES);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);
@@ -408,6 +453,7 @@ DEFINE_PRIM(_I32, getAttachedShaders, _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, hasExtension, _BYTES);
 DEFINE_PRIM(_I32, getActiveInfo, _BOOL _I32 _I32 _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, clearDepth, _F64);
+DEFINE_PRIM(_VOID, depthRange, _F64 _F64);
 DEFINE_PRIM(_VOID, shaderSource, _I32 _BYTES _I32);
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \
     DEFINE_PRIM(hlResult, name, hlArgs);

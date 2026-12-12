@@ -144,6 +144,16 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
 	}
 
+	public inline function clearDepthf(depth:Float):Void
+	{
+		commands().clearDepth(depth);
+	}
+
+	public inline function depthRangef(zNear:Float, zFar:Float):Void
+	{
+		commands().depthRange(zNear, zFar);
+	}
+
 	public inline function clearDepth(depth:Float):Void
 	{
 		commands().clearDepth(depth);
@@ -250,6 +260,21 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().stencilMask(mask);
 	}
 
+	public inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
+	{
+		commands().stencilFuncSeparate(face, func, ref, mask);
+	}
+
+	public inline function stencilMaskSeparate(face:Int, mask:Int):Void
+	{
+		commands().stencilMaskSeparate(face, mask);
+	}
+
+	public inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
+	{
+		commands().stencilOp(fail, zfail, zpass);
+	}
+
 	public inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void
 	{
 		commands().stencilOpSeparate(face, fail, zfail, zpass);
@@ -290,7 +315,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 				gl.rememberObject(PROGRAM, gl.getInteger(pname));
 			case GL.MAX_VIEWPORT_DIMS, GL.VIEWPORT:
 				new Int32Array((gl.getParameter(pname) : Array<Int>));
-			case GL.BLEND_COLOR:
+			case GL.BLEND_COLOR, GL.DEPTH_RANGE:
 				new Float32Array((gl.getParameter(pname) : Array<Float>));
 			default:
 				gl.getParameter(pname);

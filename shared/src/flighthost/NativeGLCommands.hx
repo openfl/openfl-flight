@@ -724,6 +724,21 @@ class NativeGLCommands
 		NativeGLAbi.stencilFunc(mode, reference, mask);
 	}
 
+	public inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
+	{
+		NativeGLAbi.stencilFuncSeparate(face, func, ref, mask);
+	}
+
+	public inline function stencilMaskSeparate(face:Int, mask:Int):Void
+	{
+		NativeGLAbi.stencilMaskSeparate(face, mask);
+	}
+
+	public inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
+	{
+		NativeGLAbi.stencilOp(fail, zfail, zpass);
+	}
+
 	public inline function stencilOpSeparate(face:Int, fail:Int, depthFail:Int, pass:Int):Void
 	{
 		NativeGLAbi.stencilOpSeparate(face, fail, depthFail, pass);
@@ -762,6 +777,11 @@ class NativeGLCommands
 	public inline function blendFuncSeparate(srcRGB:Int, dstRGB:Int, srcAlpha:Int, dstAlpha:Int):Void
 	{
 		NativeGLAbi.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+	}
+
+	public inline function depthRange(zNear:Float, zFar:Float):Void
+	{
+		NativeGLAbi.depthRange(zNear, zFar);
 	}
 
 	public inline function clearDepth(depth:Float):Void
@@ -827,6 +847,12 @@ class NativeGLCommands
 				[out.getInt32(0), out.getInt32(4)];
 			case 0x0BA2: // VIEWPORT
 				getViewport();
+			case 0x0B73: // DEPTH_CLEAR_VALUE
+				NativeGLAbi.getDepthClearValue();
+			case 0x0B70: // DEPTH_RANGE
+				final out = Bytes.alloc(8);
+				NativeGLAbi.getDepthRange(pointer(out));
+				[out.getFloat(0), out.getFloat(4)];
 			case 0x8005: // BLEND_COLOR
 				final out = Bytes.alloc(16);
 				NativeGLAbi.getBlendColor(pointer(out));
@@ -1223,6 +1249,24 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "stencilFunc") #else @:native("openfl_stage3d_stencilFunc") #end
 	static function stencilFunc(mode:Int, reference:Int, mask:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "stencilFuncSeparate") #else @:native("openfl_stage3d_stencilFuncSeparate") #end
+	static function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "stencilMaskSeparate") #else @:native("openfl_stage3d_stencilMaskSeparate") #end
+	static function stencilMaskSeparate(face:Int, mask:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "stencilOp") #else @:native("openfl_stage3d_stencilOp") #end
+	static function stencilOp(fail:Int, zfail:Int, zpass:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "depthRange") #else @:native("openfl_stage3d_depthRange") #end
+	static function depthRange(zNear:Float, zFar:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getDepthClearValue") #else @:native("openfl_stage3d_getDepthClearValue") #end
+	static function getDepthClearValue():Float;
+
+	#if hl @:hlNative("openfl_stage3d", "getDepthRange") #else @:native("openfl_stage3d_getDepthRange") #end
+	static function getDepthRange(out:NativeGLBytes):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "stencilOpSeparate") #else @:native("openfl_stage3d_stencilOpSeparate") #end
 	static function stencilOpSeparate(face:Int, fail:Int, depthFail:Int, pass:Int):Void;

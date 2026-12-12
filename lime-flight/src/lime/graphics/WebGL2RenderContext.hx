@@ -1482,6 +1482,11 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.clearDepth(depth);
 	}
 
+	public inline function depthRange(zNear:Float, zFar:Float):Void
+	{
+		this.depthRangef(zNear, zFar);
+	}
+
 	public inline function clearStencil(s:Int):Void
 	{
 		this.clearStencil(s);
@@ -1810,6 +1815,21 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 	public inline function stencilMask(mask:Int):Void
 	{
 		this.stencilMask(mask);
+	}
+
+	public inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
+	{
+		this.stencilFuncSeparate(face, func, ref, mask);
+	}
+
+	public inline function stencilMaskSeparate(face:Int, mask:Int):Void
+	{
+		this.stencilMaskSeparate(face, mask);
+	}
+
+	public inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
+	{
+		this.stencilOp(fail, zfail, zpass);
 	}
 
 	public inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void

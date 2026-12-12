@@ -1684,6 +1684,19 @@ class GL
 	}
 	#end
 
+	#if !(js && html5)
+	public static inline function clearDepthf(depth:Float):Void
+	{
+		context.clearDepthf(depth);
+	}
+
+	public static inline function depthRangef(zNear:Float, zFar:Float):Void
+	{
+		context.depthRangef(zNear, zFar);
+	}
+
+	#end
+
 	public static inline function clearDepth(depth:Float):Void
 	{
 		context.clearDepth(depth);
@@ -1752,6 +1765,21 @@ class GL
 	public static inline function stencilMask(mask:Int):Void
 	{
 		context.stencilMask(mask);
+	}
+
+	public static inline function stencilFuncSeparate(face:Int, func:Int, ref:Int, mask:Int):Void
+	{
+		context.stencilFuncSeparate(face, func, ref, mask);
+	}
+
+	public static inline function stencilMaskSeparate(face:Int, mask:Int):Void
+	{
+		context.stencilMaskSeparate(face, mask);
+	}
+
+	public static inline function stencilOp(fail:Int, zfail:Int, zpass:Int):Void
+	{
+		context.stencilOp(fail, zfail, zpass);
 	}
 
 	public static inline function stencilOpSeparate(face:Int, fail:Int, zfail:Int, zpass:Int):Void

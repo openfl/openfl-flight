@@ -12,6 +12,8 @@ bool openfl_stage3d_vertexAttribDivisor(int index, int divisor);
 int openfl_stage3d_getInteger(int parameter);
 void openfl_stage3d_getViewport(unsigned char *out);
 void openfl_stage3d_getBlendColor(unsigned char *out);
+double openfl_stage3d_getDepthClearValue(void);
+void openfl_stage3d_getDepthRange(unsigned char *out);
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity);
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity);
@@ -20,6 +22,7 @@ int openfl_stage3d_getAttachedShaders(int program, int capacity, unsigned char *
 bool openfl_stage3d_hasExtension(const unsigned char *name);
 int openfl_stage3d_getActiveInfo(bool uniform, int program, int index, unsigned char *typeAndSize, unsigned char *name, int capacity);
 void openfl_stage3d_clearDepth(double depth);
+void openfl_stage3d_depthRange(double zNear, double zFar);
 void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int length);
 
 #define GL_VALUE(result, name, glResult, gl, parameters, types, arguments, hlResult, hlArgs) \

@@ -41,6 +41,7 @@ class LimeNativeGLSmoke
 		checkFramebuffer(gl);
 		checkRenderState(gl);
 		checkBlendState(gl);
+		checkDepthAndStencilState(gl);
 		checkTextureAndVertexArray(gl);
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
@@ -251,6 +252,44 @@ class LimeNativeGLSmoke
 		gl.blendColor(oldColor[0], oldColor[1], oldColor[2], oldColor[3]);
 		check(gl.getError() == GL.NO_ERROR, "Valid blend state changes must reach the driver without an error.");
 		Sys.println("PASS native GL separate blend equations, factors, and constant color");
+	}
+
+	private static function checkDepthAndStencilState(gl:OpenGLRenderContext):Void
+	{
+		final webgl2:WebGL2RenderContext = gl;
+		final clear:Float = gl.getParameter(GL.DEPTH_CLEAR_VALUE);
+		final range:Float32Array = gl.getParameter(GL.DEPTH_RANGE);
+		GL.clearDepthf(0.25);
+		webgl2.depthRange(0.25, 0.75);
+		final depth:Float32Array = GL.getParameter(GL.DEPTH_RANGE);
+		check(gl.getParameter(GL.DEPTH_CLEAR_VALUE) == 0.25 && depth.length == 2 && depth[0] == 0.25 && depth[1] == 0.75,
+			"Depth clear and range queries must retain the fractional values.");
+		GL.clearDepthf(clear);
+		GL.depthRangef(range[0], range[1]);
+
+		final front = [GL.STENCIL_FUNC, GL.STENCIL_REF, GL.STENCIL_VALUE_MASK, GL.STENCIL_WRITEMASK, GL.STENCIL_FAIL, GL.STENCIL_PASS_DEPTH_FAIL,
+			GL.STENCIL_PASS_DEPTH_PASS];
+		final back = [GL.STENCIL_BACK_FUNC, GL.STENCIL_BACK_REF, GL.STENCIL_BACK_VALUE_MASK, GL.STENCIL_BACK_WRITEMASK, GL.STENCIL_BACK_FAIL,
+			GL.STENCIL_BACK_PASS_DEPTH_FAIL, GL.STENCIL_BACK_PASS_DEPTH_PASS];
+		final originalFront = front.map(gl.getInteger);
+		final originalBack = back.map(gl.getInteger);
+		GL.stencilFuncSeparate(GL.FRONT, GL.EQUAL, 0, 0x78);
+		gl.stencilFuncSeparate(GL.BACK, GL.NOTEQUAL, 0, 0x32);
+		GL.stencilMaskSeparate(GL.FRONT, 0x12);
+		gl.stencilMaskSeparate(GL.BACK, 0x56);
+		GL.stencilOp(GL.KEEP, GL.INVERT, GL.REPLACE);
+		gl.stencilOpSeparate(GL.BACK, GL.ZERO, GL.KEEP, GL.INCR);
+		check(front.map(gl.getInteger).join(",") == [GL.EQUAL, 0, 0x78, 0x12, GL.KEEP, GL.INVERT, GL.REPLACE].join(",")
+			&& back.map(gl.getInteger).join(",") == [GL.NOTEQUAL, 0, 0x32, 0x56, GL.ZERO, GL.KEEP, GL.INCR].join(","),
+			"Front and back stencil functions, masks, and operations must remain independent.");
+		gl.stencilFuncSeparate(GL.FRONT, originalFront[0], originalFront[1], originalFront[2]);
+		gl.stencilFuncSeparate(GL.BACK, originalBack[0], originalBack[1], originalBack[2]);
+		gl.stencilMaskSeparate(GL.FRONT, originalFront[3]);
+		gl.stencilMaskSeparate(GL.BACK, originalBack[3]);
+		gl.stencilOpSeparate(GL.FRONT, originalFront[4], originalFront[5], originalFront[6]);
+		gl.stencilOpSeparate(GL.BACK, originalBack[4], originalBack[5], originalBack[6]);
+		check(gl.getError() == GL.NO_ERROR, "The depth and stencil calls must reach the driver without an error.");
+		Sys.println("PASS native GL depth range and separate stencil state");
 	}
 
 	private static function checkTextureAndVertexArray(gl:OpenGLRenderContext):Void

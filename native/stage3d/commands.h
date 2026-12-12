@@ -132,6 +132,12 @@ GL_VOID(scissor, glScissor, (int x, int y, int width, int height), (int, int, in
 GL_VOID(stencilMask, glStencilMask, (int mask), (unsigned int), (mask), _I32)
 GL_VOID(stencilFunc, glStencilFunc, (int mode, int reference, int mask),
     (unsigned int, int, unsigned int), (mode, reference, mask), _I32 _I32 _I32)
+GL_VOID(stencilFuncSeparate, glStencilFuncSeparate, (int face, int mode, int reference, int mask),
+    (unsigned int, unsigned int, int, unsigned int), (face, mode, reference, mask), _I32 _I32 _I32 _I32)
+GL_VOID(stencilMaskSeparate, glStencilMaskSeparate, (int face, int mask),
+    (unsigned int, unsigned int), (face, mask), _I32 _I32)
+GL_VOID(stencilOp, glStencilOp, (int fail, int depthFail, int pass),
+    (unsigned int, unsigned int, unsigned int), (fail, depthFail, pass), _I32 _I32 _I32)
 GL_VOID(stencilOpSeparate, glStencilOpSeparate, (int face, int fail, int depthFail, int pass),
     (unsigned int, unsigned int, unsigned int, unsigned int), (face, fail, depthFail, pass), _I32 _I32 _I32 _I32)
 GL_VOID(frontFace, glFrontFace, (int mode), (unsigned int), (mode), _I32)
