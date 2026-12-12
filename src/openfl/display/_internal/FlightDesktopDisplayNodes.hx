@@ -55,9 +55,13 @@ class FlightDesktopDisplayNodes
 		if (clip != null) flight.Clip.freeClipRegionRef(clip);
 	}
 
-	public static function prepareFrame(source:DisplayObject, ?renderEvents:IntMap<DisplayObject>):Void
+	public static function prepareFrame(source:DisplayObject, ?renderEvents:IntMap<DisplayObject>
+		#if openfl_flight_desktop_graphics_frame , ?graphicsFrame:FlightDesktopGraphicsFrame #end):Void
 	{
 		if (source.__isMask) return;
+		#if openfl_flight_desktop_graphics_frame
+		if (source.visible && source.__graphics != null) graphicsFrame?.track(source.__graphics);
+		#end
 		#if openfl_flight_desktop_render_events
 		if (renderEvents != null && source.__customRenderEvent != null) FlightDesktopRenderEvents.prepare(source, renderEvents);
 		#end
@@ -74,7 +78,8 @@ class FlightDesktopDisplayNodes
 			if (!applied) throw new haxe.Exception("Flight could not apply the display object's mask.");
 		}
 		if (source.__children != null)
-			for (child in source.__children) prepareFrame(child, renderEvents);
+			for (child in source.__children)
+				prepareFrame(child, renderEvents #if openfl_flight_desktop_graphics_frame , graphicsFrame #end);
 	}
 
 	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion

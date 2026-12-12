@@ -2035,6 +2035,12 @@ adapter does not add a new method for it.
   A later line style affects the bounds of later commands. The bounds probe
   compares signed primitives and curve extrema on native and browser hosts.
 
+- **Native Graphics mesh consumption**: The SDL and Winit shape renderers
+  report submitted meshes to the current OpenFL window frame. A successful
+  present clears the hardware flag for the submitted Graphics revision.
+  Detached and hidden shapes retain their flags. Retained raster fallbacks
+  still need the padded OpenFL cache size and consumption result.
+
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
   styles forward and preserves segment order. Chromium verifies normal, add,

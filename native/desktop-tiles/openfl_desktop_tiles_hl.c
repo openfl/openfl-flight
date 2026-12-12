@@ -15,6 +15,21 @@ HL_PRIM void HL_NAME(openfl_desktop_tile_subtract)(vbyte *node) {
 }
 DEFINE_PRIM(_VOID, openfl_desktop_tile_subtract, _BYTES);
 
+HL_PRIM void HL_NAME(openfl_desktop_graphics_begin_frame)(void) {
+    openfl_desktop_graphics_begin_frame();
+}
+DEFINE_PRIM(_VOID, openfl_desktop_graphics_begin_frame, _NO_ARG);
+
+HL_PRIM bool HL_NAME(openfl_desktop_graphics_was_drawn)(const vbyte *node) {
+    return openfl_desktop_graphics_was_drawn((const FlightNode *)node);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_graphics_was_drawn, _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_graphics_end_frame)(void) {
+    openfl_desktop_graphics_end_frame();
+}
+DEFINE_PRIM(_VOID, openfl_desktop_graphics_end_frame, _NO_ARG);
+
 HL_PRIM void HL_NAME(openfl_desktop_tile_shader)(vbyte *node, vbyte *data, int length) {
     openfl_desktop_tile_shader((const FlightNode *)node, data, length);
 }

@@ -10,6 +10,9 @@ extern "C" {
 void openfl_desktop_tile_color(const FlightNode *node, bool present, float red, float green, float blue, float alpha,
     float red_offset, float green_offset, float blue_offset, float alpha_offset);
 void openfl_desktop_tile_subtract(const FlightNode *node);
+void openfl_desktop_graphics_begin_frame(void);
+bool openfl_desktop_graphics_was_drawn(const FlightNode *node);
+void openfl_desktop_graphics_end_frame(void);
 void openfl_desktop_tile_shader(const FlightNode *node, const uint8_t *data, int32_t length);
 void openfl_desktop_tile_shader_input(const FlightNode *node, int32_t index, const void *bitmap, bool linear);
 void openfl_desktop_copy_shape_shader(const FlightNode *source, const FlightNode *target);

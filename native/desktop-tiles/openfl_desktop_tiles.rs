@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::task::{Context, Poll, Waker};
@@ -16,7 +16,8 @@ use flight_sdk::render_wgpu::{
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{
-    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_shape, draw_wgpu_shape_meshes, draw_wgpu_sprite,
+    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_raster_shape,
+    draw_wgpu_shape, draw_wgpu_shape_meshes, draw_wgpu_sprite,
     get_wgpu_shape_data,
 };
 use flight_sdk::shape::{expand_shape_draw_triangles_commands, get_shape_fill_regions, get_shape_stroke_outline_regions,
@@ -33,6 +34,40 @@ use crate::openfl_desktop_scene::apply_uniform;
 use crate::openfl_desktop_graphics::ShapeTriangleBatch;
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
+
+thread_local! {
+    static GRAPHICS_FRAME_DRAWS: RefCell<Vec<HashSet<u64>>> = const { RefCell::new(Vec::new()) };
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_graphics_begin_frame() {
+    GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| frames.push(HashSet::new()));
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_was_drawn(node: *const crate::FlightNode) -> bool {
+    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return false };
+    GRAPHICS_FRAME_DRAWS.with_borrow(|frames| {
+        let Some(drawn) = frames.last() else { return false };
+        if drawn.contains(&flight_sdk::get_entity_id(&*node.node.read().unwrap())) { return true }
+        let mut segments = Vec::new();
+        flight_sdk::get_node_children(&mut segments, &node.node);
+        segments.iter().any(|segment| drawn.contains(&flight_sdk::get_entity_id(&*segment.read().unwrap())))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_graphics_end_frame() {
+    GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| { frames.pop(); });
+}
+
+fn record_graphics_draw<S: flight_sdk::RenderState>(proxy: &RenderProxy2D<S>) {
+    GRAPHICS_FRAME_DRAWS.with_borrow_mut(|frames| {
+        if let Some(drawn) = frames.last_mut() {
+            drawn.insert(flight_sdk::get_entity_id(&*proxy.source.read().unwrap()));
+        }
+    });
+}
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_tile_enable_capture(target: *const flight_sdk::WgpuRenderTarget) -> bool {
@@ -335,7 +370,11 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         Some((shape, shader, shader.paint.as_ref()?))
     }) else {
         drop(source);
-        draw_wgpu_shape(state, proxy);
+        if draw_wgpu_mesh_shape(state, proxy) {
+            record_graphics_draw(proxy);
+        } else {
+            draw_wgpu_raster_shape(state, proxy);
+        }
         return;
     };
     let meshes = shape_shader_meshes(shape, paint);
@@ -343,15 +382,17 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
     let texture = inputs.first().and_then(Option::as_ref);
     let brush = shape_shader_brush(paint, texture);
     let texture = texture.map(|texture| texture as &dyn TextureVariant);
+    let mut drawn = false;
     for fill in &meshes.fills {
         let (fill, atlas) = match fill {
             ShaderFill::Geometry(fill) => (fill.as_slice(), None),
             ShaderFill::Atlas(atlas) => (std::slice::from_ref(&atlas.mesh), Some(atlas.as_ref())),
         };
-        draw_wgpu_shader_meshes(state, proxy, fill, shader, &inputs, texture, &brush, atlas);
+        drawn |= draw_wgpu_shader_meshes(state, proxy, fill, shader, &inputs, texture, &brush, atlas);
     }
     drop(inputs);
     drop(source);
+    if drawn { record_graphics_draw(proxy); }
     if meshes.strokes.is_empty() { return; }
     let Some(data) = proxy.renderer_data.as_ref() else { return; };
     let mut data = data.write().unwrap();
@@ -360,6 +401,7 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         vertices: stroke.vertices.clone(), indices: stroke.indices.clone(), color: stroke.color, alpha: stroke.alpha,
     }).collect());
     draw_wgpu_shape_meshes(state, proxy, strokes, &mut data.mesh_buffers);
+    if !drawn { record_graphics_draw(proxy); }
 }
 
 fn draw_wgpu_shader_meshes(
@@ -523,11 +565,17 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
         draw.color_scale_bias = proxy.color_scale_bias.clone();
         draw.color_matrix = proxy.color_matrix;
         (GL_TRIANGLE_BATCH_RENDERER.submit)(state, &draw);
+        drop(source);
+        record_graphics_draw(proxy);
         return;
     }
     let Some(shader) = flight_sdk::get_entity_binding_as::<DisplayShader, _>(shape) else {
         drop(source);
-        draw_gl_shape(state, proxy);
+        if draw_gl_mesh_shape(state, proxy) {
+            record_graphics_draw(proxy);
+        } else {
+            draw_gl_raster_shape(state, proxy);
+        }
         return;
     };
     let Some(paint) = &shader.paint else { return };
@@ -536,17 +584,19 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
     let texture = inputs.first().and_then(Option::as_ref);
     let brush = shape_shader_brush(paint, texture);
     let texture = texture.map(|texture| texture as &dyn TextureVariant);
+    let mut drawn = false;
     for fill in &meshes.fills {
-        match fill {
+        drawn |= match fill {
             ShaderFill::Geometry(meshes) => draw_shader_meshes(state, proxy, meshes, shader, &inputs, texture, &brush, None),
             ShaderFill::Atlas(atlas) => draw_shader_meshes(
                 state, proxy, std::slice::from_ref(&atlas.mesh), shader, &inputs, texture, &brush, Some(atlas),
             ),
-        }
+        };
     }
     drop(inputs);
     drop(source);
     draw_gl_shape_meshes(state, proxy, &meshes.strokes);
+    if drawn || !meshes.strokes.is_empty() { record_graphics_draw(proxy); }
 }
 
 fn shape_shader_brush(paint: &ShapeShaderPaint, texture: Option<&Texture2D>) -> BrushCoordinates {
@@ -728,10 +778,10 @@ fn draw_shader_meshes(
     texture: Option<&dyn TextureVariant>,
     brush: &BrushCoordinates,
     atlas: Option<&AtlasBatch>,
-) {
-    if meshes.is_empty() { return }
+) -> bool {
+    if meshes.is_empty() { return false }
     let atlas_vertex = atlas.and_then(|_| shader.paint.as_ref()?.atlas_vertex.as_deref());
-    let Some(program) = get_program(state, atlas_vertex.unwrap_or(&shader.vertex), &shader.fragment) else { return };
+    let Some(program) = get_program(state, atlas_vertex.unwrap_or(&shader.vertex), &shader.fragment) else { return false };
     let binding = &program.binding;
     let premultiply = atlas.is_some();
     flush_gl_quad_batch_writer(state);
@@ -741,7 +791,7 @@ fn draw_shader_meshes(
         bind_shader_texture(state, input.as_ref().map(|texture| texture as &dyn TextureVariant), premultiply);
     }
     unsafe { state.gl.active_texture(glow::TEXTURE0) };
-    if !bind_shader_texture(state, texture, premultiply) && shader.paint.is_none() { return }
+    if !bind_shader_texture(state, texture, premultiply) && shader.paint.is_none() { return false }
     let attributes = atlas.and_then(|atlas| bind_atlas_attributes(state, &program, atlas, &shader.uniforms));
     draw_gl_shape_mesh_batch(state, proxy, meshes, binding, Some(&|state| {
         let gl = &state.gl;
@@ -784,6 +834,7 @@ fn draw_shader_meshes(
             state.gl.bind_buffer(glow::ARRAY_BUFFER, previous_buffer);
         }
     }
+    true
 }
 
 fn bind_atlas_attributes(

@@ -130,8 +130,12 @@ try {
       if (windowApi.includes('openfl_desktop_window_poll_context_loss('))
         args.push('-D', 'openfl_flight_desktop_context_loss');
     }
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_tiles.h')))
+    const tileHeader = path.join(flight, 'native/include/openfl_desktop_tiles.h');
+    if (existsSync(tileHeader)) {
       args.push('-D', 'openfl_flight_desktop_tiles');
+      if (readFileSync(tileHeader, 'utf8').includes('openfl_desktop_graphics_begin_frame('))
+        args.push('-D', 'openfl_flight_desktop_graphics_frame');
+    }
     const displayHeader = path.join(flight, 'native/include/openfl_desktop_display.h');
     if (existsSync(displayHeader)) {
       args.push('-D', 'openfl_flight_desktop_display_modes');

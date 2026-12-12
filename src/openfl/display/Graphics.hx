@@ -109,6 +109,8 @@ private typedef GraphicsBitmapPaint =
 	#end
 	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
+	#end
+	#if (openfl_flight_web || openfl_flight_desktop_graphics_frame)
 	private var __renderRevision:Int = 0;
 	#end
 	@:noCompletion private var __softwareDirty:Bool = true;
@@ -1652,7 +1654,7 @@ private typedef GraphicsBitmapPaint =
 	@:noCompletion private function __markTransformDirty():Void
 	{
 		__transformDirty = true;
-		#if openfl_flight_web
+		#if (openfl_flight_web || openfl_flight_desktop_graphics_frame)
 		__renderRevision++;
 		#end
 	}

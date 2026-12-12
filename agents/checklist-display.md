@@ -413,8 +413,12 @@ Legend:
   BitmapData captures consume the software flag and a Stage mesh consumes the
   hardware flag. The raster capture probe and public Stage Appearance verify
   both transitions.
-- [ ] **Owner builder.** Flight's retained renderers still need OpenFL's exact
-  padded vector cache dimensions and native hardware acknowledgment.
+- [x] Native Stage mesh submissions acknowledge Graphics commands after the
+  successful frame. The [consumption probe](../test/flight-app/NativeGraphicsConsumptionProbe.hx)
+  checks the hardware and software flags for drawn, hidden, detached and
+  restored shapes against OpenFL 9.5.2.
+- [ ] **Owner builder.** Retained vector rasterization still needs OpenFL's
+  exact padded cache dimensions and raster fallback acknowledgment.
 - [x] `readGraphicsData(true)` returns the owner's Graphics followed by its
   descendants in display-list order. The `display/advanced` fixture compares
   recursion and readback after triangle and blend override commands.

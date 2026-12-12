@@ -950,19 +950,32 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
 		var rendered:Bool;
+		#if openfl_flight_desktop_graphics_frame
+		final graphicsFrame = new openfl.display._internal.FlightDesktopGraphicsFrame();
+		#end
 		try
 		{
-			openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current, renderEvents);
+			openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current, renderEvents
+				#if openfl_flight_desktop_graphics_frame , graphicsFrame #end);
+			#if openfl_flight_desktop_graphics_frame
+			graphicsFrame.begin();
+			#end
 			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current, renderEvents);
 		}
 		catch (error:Dynamic)
 		{
 			flight.Geometry.freeMatrix(transform);
 			if (renderEvents != null) renderEvents.clear();
+			#if openfl_flight_desktop_graphics_frame
+			graphicsFrame.end(false);
+			#end
 			throw error;
 		}
 		flight.Geometry.freeMatrix(transform);
 		if (renderEvents != null) renderEvents.clear();
+		#if openfl_flight_desktop_graphics_frame
+		graphicsFrame.end(rendered);
+		#end
 		if (!rendered && !__closeAfterDesktopDraw)
 		{
 			#if openfl_flight_desktop_context_loss
