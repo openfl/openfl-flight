@@ -236,14 +236,14 @@ class PublicDesktopStageProbe
 		concatenated.redOffset = 250;
 
 		var convolution:ConvolutionFilter = null;
-		var deadline = Sys.time() + 20;
+		// The capture driver checks the presented scene before sending the first click.
+		var clickDeadline = Math.POSITIVE_INFINITY;
 		var pendingPresent:Null<String> = null;
 		stage.addEventListener(MouseEvent.MOUSE_MOVE, event -> {
-			deadline = Sys.time() + 20;
 			Sys.println('OPENFL_FLIGHT_STAGE_POINTER ${event.stageX} ${event.stageY}');
 		});
 		stage.addEventListener(MouseEvent.MOUSE_DOWN, event -> {
-			deadline = Sys.time() + 20;
+			clickDeadline = Sys.time() + 20;
 			Sys.println('OPENFL_FLIGHT_STAGE_DOWN ${event.stageX} ${event.stageY}');
 		});
 		@:privateAccess window.__sharedWindow.render.subscribe(_ -> {
@@ -386,7 +386,7 @@ class PublicDesktopStageProbe
 			resized = true;
 		});
 		root.addEventListener(Event.ENTER_FRAME, _ -> {
-			if (Sys.time() >= deadline) throw "Timed out waiting for the desktop click.";
+			if (Sys.time() >= clickDeadline) throw "Timed out waiting for the desktop click.";
 			if (framePhase != 0 && framePhase != 3 && framePhase != 4) throw "A new frame began before the previous frame advanced.";
 			framePhase = 1;
 			if (!presented) stage.invalidate();
