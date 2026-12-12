@@ -140,5 +140,80 @@
       "subtract": [260, 530, 232, 231],
       "invert": [510, 530, 232, 231]
     }
+  },
+  {
+    "demo": "UserInterface/FlxInputText",
+    "size": [800, 600],
+    "coverage": "Paired text-field artwork, character entry, and the typing action log",
+    "crop": [0, 0.014, 1, 0.024],
+    "requiredColors": [["FFFFFF", 0.5, 8], ["000000", 0.04, 8]],
+    "compareBefore": true,
+    "actions": [{"click": [0.09, 0.026]}, {"text": "x"}],
+    "inputCrop": [0, 0.29, 1, 0.18],
+    "minInputChange": 0.003
+  },
+  {
+    "demo": "Editors/TiledEditor",
+    "size": [640, 480],
+    "coverage": "TMX tilemaps, object layers, and camera tracking of keyboard movement",
+    "libraries": ["flixel-addons"],
+    "crop": [0, 0, 1, 0.92],
+    "requiredColors": [["AA1111", 0.001, 12]],
+    "compareBefore": true,
+    "actions": [{"key": "Right", "holdUntilChange": true}],
+    "inputCrop": [0.02, 0.35, 0.9, 0.65],
+    "minInputChange": 0.006
+  },
+  {
+    "demo": "Features/FlxSound",
+    "size": [640, 480],
+    "coverage": "Music playback controls and enabling the pause button",
+    "libraries": ["flixel-ui", "flixel-addons"],
+    "crop": [0.22, 0.38, 0.53, 0.26],
+    "requiredColors": [["C5C5C5", 0.15, 15]],
+    "compareBefore": true,
+    "actions": [{"click": [0.3656, 0.4396], "holdMs": 120, "afterMs": 500}],
+    "inputCrop": [0.24, 0.47, 0.25, 0.1],
+    "minInputChange": 0.004
+  },
+  {
+    "demo": "Other/FlxCollisions",
+    "size": [640, 480],
+    "coverage": "Tilemap artwork and keyboard-driven collision scene transition",
+    "crop": [0.19, 0.45, 0.25, 0.2],
+    "requiredColors": [["ACBCD7", 0.08, 12], ["233E58", 0.08, 12]],
+    "compareBefore": true,
+    "afterMaxMotion": 1,
+    "actions": [{"key": "Return", "holdMs": 220, "afterMs": 600}],
+    "inputCrop": [0.05, 0.115, 0.2, 0.3],
+    "minInputChange": 0.06,
+    "afterCrop": [0, 0.015, 1, 0.91]
+  },
+  {
+    "demo": "UserInterface/Tooltips",
+    "size": [800, 600],
+    "coverage": "Mouse rollover and a formatted tooltip with title, body, border, and background",
+    "libraries": ["flixel-ui", "flixel-addons"],
+    "crop": [0.43, 0.4, 0.27, 0.26],
+    "beforeRequiredColors": [["42444C", 0.25, 8]],
+    "requiredColors": [["FF0000", 0.018, 20]],
+    "compareBefore": true,
+    "actions": [{"move": [0.37, 0.78], "afterMs": 200}, {"move": [0.24, 0.365], "afterMs": 600}],
+    "inputCrop": [0.13, 0.32, 0.48, 0.32],
+    "minInputChange": 0.01,
+    "afterCrop": [0.3, 0.34, 0.21, 0.22]
+  },
+  {
+    "demo": "Effects/FlxTrailArea",
+    "size": [640, 480],
+    "coverage": "Live bitmap trails, color transform controls, and keyboard-driven scene switching",
+    "libraries": ["flixel-addons"],
+    "crop": [0.7, 0, 0.28, 0.94],
+    "requiredColors": [["FFFFFF", 0.5, 8], ["000000", 0.015, 8]],
+    "compareBefore": true,
+    "actions": [{"key": "space", "holdMs": 180, "afterMs": 600}],
+    "inputCrop": [0.03, 0.016, 0.62, 0.07],
+    "minInputChange": 0.006,
+    "afterMotionCrop": [0.02, 0.065, 0.646, 0.92]
   }
 ]

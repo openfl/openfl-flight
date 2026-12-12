@@ -122,8 +122,10 @@ export function beforeInput(profile) {
 export function afterInput(profile) {
   return {
     ...profile,
+    crop: profile.afterCrop ?? profile.crop,
     settleMs: profile.afterInputMs ?? 400,
     maxMotion: profile.afterMaxMotion ?? profile.maxMotion,
+    motionCrop: profile.afterMotionCrop ?? profile.motionCrop,
     stableSamples: profile.gamepad ? 1 : profile.stableSamples,
   };
 }

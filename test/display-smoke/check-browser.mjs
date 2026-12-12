@@ -660,7 +660,9 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       space: [' ', 'Space', 32], Return: ['Enter', 'Enter', 13],
     };
     for (const action of profile.actions) {
-      if (action.key) {
+      if (action.text != null) {
+        await send('Input.insertText', { text: action.text });
+      } else if (action.key) {
         const [key, code, windowsVirtualKeyCode] = controls[action.key] ??
           [action.key, `Key${action.key.toUpperCase()}`, action.key.toUpperCase().charCodeAt(0)];
         const initial = action.holdUntilChange ? await readFrame() : null;
@@ -676,6 +678,10 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
         } finally {
           await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
         }
+      } else if (action.move) {
+        await send('Input.dispatchMouseEvent', {
+          type: 'mouseMoved', x: x + action.move[0] * width, y: y + action.move[1] * height,
+        });
       } else {
         const pointer = { x: x + action.click[0] * width, y: y + action.click[1] * height, button: 'left', clickCount: 1 };
         await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pointer.x, y: pointer.y });
