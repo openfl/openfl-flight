@@ -140,16 +140,17 @@ accounts for the remaining JavaScript audit entry.
    migration, the FlxSave path helpers, the text-input rectangle, and the Lime
    hxcpp build fix. The native asset library decodes asynchronously read image
    bytes. The desktop manifest points at copied files for assets that would
-   otherwise name embedded classes. On the triangle-fixed SDK, all eight
-   unmodified Flight builds passed the X11 startup gate. The gate can accept
-   splash frames. In 18-second captures, SDL shows black in FlxInvaders and
-   only the menu background in Mode on both runtimes. Winit shows the five
-   colored alien rows and ship in FlxInvaders and three button backgrounds
-   in Mode. The welcome text, Mode title, credit and button labels are
-   missing. The graphics owner received paired Flight and genuine Lime
-   captures. Local Winit runs use X11 and Mesa llvmpipe. Genuine Lime 8.3.2
-   shows the expected artwork and passes the startup gate for both demos
-   on both runtimes.
+   otherwise name embedded classes. All eight unmodified Flight builds pass the
+   X11 startup gate. The shader atlas and native project-font registration
+   fixes restore the post-splash artwork on SDL and Winit with HashLink and
+   hxcpp. FlxInvaders shows its welcome line, aliens, shields and ship. Mode
+   shows its title, credit and three labeled buttons. Capture Mode before its
+   timed attract replay. Genuine Lime 8.3.2 shows the same scene elements and
+   passes the startup gate for both demos on both runtimes. Glyph coverage
+   still differs in the FlxInvaders welcome line. The same crop contains
+   1,872 white pixels on genuine Lime, 2,632 white pixels on Flight SDL, and
+   1,112 white plus 1,520 gray pixels on Flight Winit. Both runtimes agree per
+   host. Local Winit runs use X11 and Mesa llvmpipe.
 
 The genuine Linux C++ and HashLink references both pass the X11 artwork
 check. The [Linux rerun notes](lime-inventory.md#linux-hxcpp-reference-rerun)
