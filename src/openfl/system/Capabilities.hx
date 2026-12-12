@@ -672,6 +672,8 @@ import sys.io.Process;
 		#elseif (!lime_flight && lime)
 		var name = lime.system.System.platformName;
 		return "OpenFL" + (name != null ? " " + name : "");
+		#elseif html5
+		return "OpenFL HTML5";
 		#else
 		return "OpenFL";
 		#end
@@ -702,6 +704,8 @@ import sys.io.Process;
 		var label = lime.system.System.platformLabel;
 		return label != null ? label : "";
 		#end
+		#elseif html5
+		return "HTML5";
 		#else
 		return "";
 		#end

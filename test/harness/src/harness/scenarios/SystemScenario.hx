@@ -117,7 +117,7 @@ class SystemScenario {
 				languageNonEmpty: language != null && language != "",
 				languageMatchesFormat: ~/^(?:[a-z]{2}|zh-(?:CN|TW)|xu)$/.match(language),
 				osNonNull: os != null,
-				osMatchesFormat: os != null && (os == "" || ~/^(?:Windows|Mac OS|Linux|Android|iPhone OS)(?: |$)/.match(os)),
+				osMatchesFormat: os != null && (os == "" || os == "HTML5" || ~/^(?:Windows|Mac OS|Linux|Android|iPhone OS)(?: |$)/.match(os)),
 				manufacturerNonEmpty: manufacturer != null && manufacturer != "",
 				playerTypeIsKnown: ["Desktop", "PlugIn", "StandAlone"].indexOf(playerType) != -1,
 				versionNonEmpty: version != null && version != "",

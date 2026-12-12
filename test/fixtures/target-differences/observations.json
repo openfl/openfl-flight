@@ -176,7 +176,164 @@
         "reference": false
       }
     },
+    "text/text-field": {
+      "fixture.autoSize.center.width": {
+        "interp": 4,
+        "reference": 54.2734375
+      },
+      "fixture.autoSize.center.x": {
+        "interp": 88,
+        "reference": 62.86328125
+      },
+      "fixture.autoSize.left.width": {
+        "interp": 4,
+        "reference": 54.2734375
+      },
+      "fixture.autoSize.right.width": {
+        "interp": 4,
+        "reference": 54.2734375
+      },
+      "fixture.autoSize.right.x": {
+        "interp": 136,
+        "reference": 85.7265625
+      },
+      "fixture.autoSizeMutations.center.first.width": {
+        "interp": 4,
+        "reference": 27.44921875
+      },
+      "fixture.autoSizeMutations.center.second.width": {
+        "interp": 4,
+        "reference": 127.287109375
+      },
+      "fixture.autoSizeMutations.center.second.x": {
+        "interp": 108,
+        "reference": 96.275390625
+      },
+      "fixture.autoSizeMutations.left.first.width": {
+        "interp": 4,
+        "reference": 27.44921875
+      },
+      "fixture.autoSizeMutations.left.second.width": {
+        "interp": 4,
+        "reference": 127.287109375
+      },
+      "fixture.autoSizeMutations.right.first.width": {
+        "interp": 4,
+        "reference": 27.44921875
+      },
+      "fixture.autoSizeMutations.right.second.width": {
+        "interp": 4,
+        "reference": 127.287109375
+      },
+      "fixture.autoSizeMutations.right.second.x": {
+        "interp": 166,
+        "reference": 142.55078125
+      },
+      "fixture.autoSizeWrappingAndScale.resized.textWidth": {
+        "interp": 0,
+        "reference": 37.216796875
+      },
+      "fixture.autoSizeWrappingAndScale.unwrapped.textWidth": {
+        "interp": 0,
+        "reference": 37.216796875
+      },
+      "fixture.autoSizeWrappingAndScale.unwrapped.width": {
+        "interp": 8,
+        "reference": 82.43359375
+      },
+      "fixture.autoSizeWrappingAndScale.unwrapped.x": {
+        "interp": 191,
+        "reference": 153.783203125
+      },
+      "fixture.autoSizeWrappingAndScale.wrapped.textWidth": {
+        "interp": 0,
+        "reference": 37.216796875
+      },
+      "fixture.layout.maxScrollV": {
+        "interp": 2,
+        "reference": 4
+      },
+      "fixture.layout.numLines": {
+        "interp": 2,
+        "reference": 4
+      },
+      "fixture.measurementLifecycle.first.textWidth": {
+        "interp": 0,
+        "reference": 30.416015625
+      },
+      "fixture.measurementLifecycle.formatted.textWidth": {
+        "interp": 0,
+        "reference": 75.90234375
+      },
+      "fixture.measurementLifecycle.multiline.textWidth": {
+        "interp": 0,
+        "reference": 33.041015625
+      }
+    },
+    "text/text-field-behavior": {
+      "fixture.formatMetrics.after.width": {
+        "interp": 0,
+        "reference": 165.267578125
+      },
+      "fixture.formatMetrics.before.width": {
+        "interp": 0,
+        "reference": 67.119140625
+      },
+      "fixture.hitQueries.firstBoundary.width": {
+        "interp": 0,
+        "reference": 7.353515625
+      },
+      "fixture.hitQueries.firstCharAtPoint": {
+        "interp": -1,
+        "reference": 0
+      },
+      "fixture.hitQueries.secondLineBoundary.width": {
+        "interp": 0,
+        "reference": 6.59765625
+      },
+      "fixture.lineQueries.lastCharLine": {
+        "interp": 1,
+        "reference": 8
+      },
+      "fixture.lineQueries.lines": {
+        "interp": [
+          {"offset": 0, "text": "alpha beta gamma\n", "length": 17, "index": 0},
+          {"offset": 17, "text": "delta epsilon", "length": 13, "index": 1}
+        ],
+        "reference": [
+          {"index": 0, "offset": 0, "length": 4, "text": "alph"},
+          {"index": 1, "offset": 4, "length": 2, "text": "a "},
+          {"index": 2, "offset": 6, "length": 5, "text": "beta "},
+          {"index": 3, "offset": 11, "length": 3, "text": "gam"},
+          {"index": 4, "offset": 14, "length": 3, "text": "ma\n"},
+          {"index": 5, "offset": 17, "length": 4, "text": "delt"},
+          {"index": 6, "offset": 21, "length": 2, "text": "a "},
+          {"index": 7, "offset": 23, "length": 5, "text": "epsil"},
+          {"index": 8, "offset": 28, "length": 2, "text": "on"}
+        ]
+      },
+      "fixture.lineQueries.middleCharLine": {
+        "interp": 0,
+        "reference": 2
+      },
+      "fixture.lineQueries.numLines": {
+        "interp": 2,
+        "reference": 9
+      },
+      "fixture.lines.line.width": {
+        "interp": 0,
+        "reference": 30.416015625
+      },
+      "fixture.metrics.textWidth": {
+        "interp": 0,
+        "reference": 30.416015625
+      }
+    },
     "system/capabilities": {
+      "fixture.capabilityValidation.hasVideoEncoder": {
+        "interp": false,
+        "reference": true
+      },
       "fixture.capabilities.hasPrinting": {
         "interp": false,
         "reference": true
@@ -184,6 +341,22 @@
       "fixture.capabilities.hasVideoEncoder": {
         "interp": false,
         "reference": true
+      },
+      "fixture.capabilities.manufacturer": {
+        "interp": "OpenFL",
+        "reference": "OpenFL HTML5"
+      },
+      "fixture.capabilities.os": {
+        "interp": "",
+        "reference": "HTML5"
+      },
+      "fixture.capabilities.playerType": {
+        "interp": "Desktop",
+        "reference": "StandAlone"
+      },
+      "fixture.capabilities.supports32BitProcesses": {
+        "interp": true,
+        "reference": false
       }
     },
     "utils/byte-array": {

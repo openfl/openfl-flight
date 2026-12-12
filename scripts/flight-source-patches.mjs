@@ -3,6 +3,7 @@ export const flightHxCommit = '5211e828f101d53fba564bb78f27aa3d62178a62';
 export const flightSourceCommit = '156f4dca412277254e816eabd7a0ce93bd46c0a3';
 export const webSourcePatches = [
   ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
+  ['packages/text/src/richTextContent.ts', 'scripts/flight-rich-text-advances-web.patch'],
   ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
   ['packages/render/src/renderProxyAdapter.ts', 'scripts/flight-render-proxy-kind-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],

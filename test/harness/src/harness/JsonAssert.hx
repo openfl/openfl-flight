@@ -34,8 +34,9 @@ class JsonAssert {
 
 		if (isString(expected)) {
 			if (!isString(actual) || (expected : String) != (actual : String)) {
+				final compatibilityVersion = #if harness_browser_esm "WEB 32,0,0,0" #else "OFL 32,0,0,0" #end;
 				if (scenario == "system/capabilities" && path == "fixture.capabilities.version"
-					&& expected == "OFL 9,5,2,0" && actual == "OFL 32,0,0,0") return;
+					&& expected == "OFL 9,5,2,0" && actual == compatibilityVersion) return;
 				fail(path, expected, actual);
 			}
 

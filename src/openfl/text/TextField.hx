@@ -527,10 +527,8 @@ class TextField extends InteractiveObject
 	{
 		__selectionIndex = beginIndex;
 		__caretIndex = endIndex;
+		// The public indices retain the requested values while Flight bounds its editor selection.
 		setTextInputSelection(__flightText, __selectionIndex, __caretIndex);
-		#if (js && flight_esm)
-		__syncFlightSelection();
-		#end
 		#if (openfl_flight_desktop_text || (js && flight_esm))
 		__updateFlightLayout(layout -> __scrollProgrammaticCaret(layout));
 		#else
@@ -1673,7 +1671,11 @@ class TextField extends InteractiveObject
 		return __withFlightLayout(layout -> layout.toNative().textWidth);
 		#else
 		if (__getFlightTextMeasure() == null) return 0;
+		#if (js && flight_esm)
+		return __createTextLayout().textWidth;
+		#else
 		return FlightTextMetrics.computeRichTextTextWidth(__createTextLayout());
+		#end
 		#end
 	}
 	@:noCompletion private function get_type():TextFieldType return __type;

@@ -2371,6 +2371,9 @@ returns the family metadata from the loaded face.
 The browser TextField uses Flight RichText, Textlayout, the web text
 shaper, and Flight Textinput. Its focused edit path publishes
 `TEXT_INPUT` before mutation so cancellation also prevents `CHANGE`.
+The web RichText overlay measures glyph pairs and omits letter spacing from
+layout to match OpenFL HTML5. It preserves the stored TextFormat values for
+format queries and editing.
 The desktop TextField uses the native Flight layout measure provider. The
 bridge passes UTF-8 bytes to the native setter because its generated HashLink
 facade throws when given a Haxe string. The desktop canvas and image providers
