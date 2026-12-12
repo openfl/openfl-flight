@@ -32,6 +32,7 @@ import js.lib.Uint16Array;
 import js.lib.Uint32Array;
 import js.lib.WeakMap;
 import openfl.display.BitmapData;
+import openfl.display.Graphics;
 import openfl.display.Shader;
 import openfl.display.ShaderInput;
 import openfl.display.TriangleCulling;
@@ -108,6 +109,7 @@ class FlightWebGraphicsShaders
 	private static final paints = new WeakMap<ShaderPaint>();
 	private static final spritePaints = new WeakMap<SpritePaint>();
 	private static final trianglePaints = new WeakMap<TrianglePaint>();
+	private static final shapeOwners = new WeakMap<Graphics>();
 	private static final nearestInputs = new WeakMap<Texture2D>();
 	private static final linearInputs = new WeakMap<Texture2D>();
 
@@ -403,7 +405,10 @@ class FlightWebGraphicsShaders
 		out.push(source.version);
 	}
 
-	public static function enable(state:GlRenderState):Void
+	public static function setShapeOwner(shape:FlightShape, graphics:Graphics):Void
+		shapeOwners.set(shape, graphics);
+
+	public static function enable(state:GlRenderState, didDraw:Graphics->Bool->Void):Void
 	{
 		final programs = new Map<String, DisplayShaderBinding>();
 		GlContract.registerGlBlendMode(state, "subtract", {src: "ONE", dst: "ONE", equation: "FUNC_REVERSE_SUBTRACT"});
@@ -414,18 +419,27 @@ class FlightWebGraphicsShaders
 			createData: fallback.createData,
 			destroyData: fallback.destroyData,
 			submit: (state, proxy) -> {
+				final glState:GlRenderState = cast state;
 				final shape:FlightShape = cast proxy.source;
+				final graphics = shapeOwners.get(shape);
 				final triangles = trianglePaints.get(shape);
-				if (triangles != null && Std.isOfType((cast state : GlRenderState).gl, js.html.webgl.WebGL2RenderingContext))
+				if (triangles != null && Std.isOfType(glState.gl, js.html.webgl.WebGL2RenderingContext))
 				{
 					final batchProxy:RenderProxy2D = js.Syntax.code("({...{0}, source: {1}, alpha: {2}})", proxy, triangles.batch,
 						proxy.alpha * triangles.alpha);
 					SceneContract.glTriangleBatchRenderer.submit(state, batchProxy);
+					if (graphics != null) didDraw(graphics, false);
 					return;
 				}
 				final paint = paints.get(shape);
-				if (paint == null || (paint.fragment == BITMAP_FRAGMENT && hasTexturedTriangles(shape.data.commands))) fallback.submit(state, proxy);
-				else draw(cast state, proxy, shape, paint, programs);
+				var software = false;
+				if (paint == null || (paint.fragment == BITMAP_FRAGMENT && hasTexturedTriangles(shape.data.commands)))
+				{
+					software = !SceneContract.drawGlMeshShape(glState, proxy);
+					if (software) SceneContract.drawGlRasterShape(glState, proxy);
+				}
+				else draw(glState, proxy, shape, paint, programs);
+				if (graphics != null && shape.data.commands.length > 0) didDraw(graphics, software);
 			}
 		};
 		RenderContract.registerNodeRenderer(state, Shape.ShapeKind, cast renderer);

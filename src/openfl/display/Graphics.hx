@@ -109,7 +109,10 @@ private typedef GraphicsBitmapPaint =
 	#end
 	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
+	private var __renderRevision:Int = 0;
 	#end
+	@:noCompletion private var __softwareDirty:Bool = true;
+	@:noCompletion private var __hardwareDirty:Bool = true;
 	@:noCompletion private var __strokeBounds:Rectangle;
 	@:noCompletion private var __commands:DrawCommandBuffer;
 	@:noCompletion private var __records(get, never):Array<DrawCommandRecord>;
@@ -147,6 +150,7 @@ private typedef GraphicsBitmapPaint =
 		__shapeBlendModes = [BlendMode.NORMAL];
 		#elseif openfl_flight_web
 		__shapeSegments = [__flightShape];
+		FlightWebGraphicsShaders.setShapeOwner(__flightShape, this);
 		#end
 		FlightNode.addNodeChildAt(owner.__flightNode, __flightShape, 0);
 	}
@@ -1109,6 +1113,7 @@ private typedef GraphicsBitmapPaint =
 		#else
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeSegments.length);
 		__shapeSegments.push(__flightShape);
+		FlightWebGraphicsShaders.setShapeOwner(__flightShape, this);
 		#end
 	}
 
@@ -1246,6 +1251,7 @@ private typedef GraphicsBitmapPaint =
 			FlightShape.mapScale9ShapeCommands(shape.data.commands, source.data.commands, mapper);
 			#if openfl_flight_web
 			bitmapRepeat = __setScale9TextureBounds(shape, bounds, strokeBounds, bitmapRepeat, mapper);
+			FlightWebGraphicsShaders.setShapeOwner(shape, this);
 			#end
 			shape.blendMode = source.blendMode;
 			FlightNode.invalidateContent(shape);
@@ -1634,8 +1640,20 @@ private typedef GraphicsBitmapPaint =
 		__bitmapStrokeOriginDirty = __hasBitmapStroke;
 		#end
 		__dirty = true;
+		__softwareDirty = true;
+		__hardwareDirty = true;
 		__transformDirty = true;
+		#if openfl_flight_web
+		__renderRevision++;
+		#end
 		__owner.__setRenderDirty();
+	}
+
+	@:noCompletion private function __acknowledgeRender(software:Bool, hardware:Bool):Void
+	{
+		if (software) __softwareDirty = false;
+		if (hardware) __hardwareDirty = false;
+		__dirty = false;
 	}
 
 	private function __expandRectStrokeBounds(x:Float, y:Float, width:Float, height:Float):Void

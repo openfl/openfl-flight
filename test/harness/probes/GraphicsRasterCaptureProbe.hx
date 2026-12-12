@@ -4,7 +4,7 @@ import openfl.display.Shape;
 import openfl.geom.Matrix;
 
 @:access(openfl.display.Graphics)
-class CairoGraphicsRasterProbe
+class GraphicsRasterCaptureProbe
 {
 	static function main():Void
 	{
@@ -37,13 +37,17 @@ class CairoGraphicsRasterProbe
 		checkPixel(clipped, 7, 8, 0);
 		checkPixel(clipped, 11, 11, 0xFF667733);
 		checkPixel(clipped, 15, 15, 0);
-		Sys.println("PASS Cairo Graphics raster clipping and dirty acknowledgment");
+		#if js
+		js.Browser.document.body.dataset.graphicsRasterCapture = "pass";
+		#else
+		Sys.println("PASS Graphics raster clipping and dirty acknowledgment");
+		#end
 	}
 
 	static function checkDirty(graphics:Graphics, expected:Bool):Void
 	{
-		if (graphics.__dirty != expected || !graphics.__transformDirty)
-			throw 'Unexpected Cairo Graphics dirtiness. Expected dirty $expected and transform dirty true.';
+		if (graphics.__dirty != expected || graphics.__softwareDirty != expected || !graphics.__hardwareDirty || !graphics.__transformDirty)
+			throw 'Unexpected Graphics dirtiness. Expected dirty $expected, software dirty $expected, hardware and transform dirty true.';
 	}
 
 	static function checkPixel(pixels:BitmapData, x:Int, y:Int, expected:Int):Void

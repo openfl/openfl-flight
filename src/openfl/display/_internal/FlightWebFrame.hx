@@ -14,6 +14,7 @@ import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlRenderStateOptions;
 import flight.esm.types.render_gl.Types.GlScreenRenderTarget;
 import flight.esm.types.render_gl.Types.GlTextureRenderTarget;
+import haxe.ds.ObjectMap;
 import js.html.CanvasElement;
 import js.html.Element;
 import js.html.webgl.WebGL2RenderingContext;
@@ -21,11 +22,20 @@ import js.Syntax;
 import js.lib.Map;
 import js.lib.Proxy;
 import openfl.display.DisplayObject;
+import openfl.display.Graphics;
 import openfl.display.Tilemap;
+
+private typedef GraphicsRenderResult =
+{
+	var revision:Int;
+	var software:Bool;
+	var hardware:Bool;
+}
 
 /** Renders a Flight 2D scene on a browser canvas. The caller owns the canvas and scene. **/
 @:noCompletion
 @:access(openfl.display.DisplayObject)
+@:access(openfl.display.Graphics)
 @:access(openfl.display.Tilemap)
 class FlightWebFrame
 {
@@ -37,10 +47,13 @@ class FlightWebFrame
 	private var bitmapCaches:FlightWebBitmapCaches;
 	private var alternate:FlightWebAlternateFrame;
 	private final canvas:CanvasElement;
+	private final capture:Bool;
+	private final renderedGraphics = new ObjectMap<Graphics, GraphicsRenderResult>();
 
-	public function new(canvas:CanvasElement, ?options:GlContextOptions, ?mode:String, ?domElement:Element)
+	public function new(canvas:CanvasElement, ?options:GlContextOptions, ?mode:String, ?domElement:Element, capture:Bool = false)
 	{
 		this.canvas = canvas;
+		this.capture = capture;
 		if (mode == "canvas" || mode == "dom")
 		{
 			alternate = new FlightWebAlternateFrame(canvas, domElement);
@@ -91,10 +104,10 @@ class FlightWebFrame
 		renderOptions.shapeRasterizer = Scene2DCanvas.createCanvasShapeRasterizer(textureResolvers);
 		state = RenderGl.createGlRenderState(gl, renderOptions);
 		RenderGl.enableGlBlendModeSupport(state);
-		FlightWebGraphicsShaders.enable(state);
+		FlightWebGraphicsShaders.enable(state, recordGraphics);
 		Scene2DGl.enableGlClipSupport(state);
 		target = RenderGl.createGlScreenRenderTarget(gl);
-		bitmapCaches = new FlightWebBitmapCaches(state, renderOptions);
+		bitmapCaches = new FlightWebBitmapCaches(state, renderOptions, recordGraphics);
 	}
 
 	public function canRender():Bool
@@ -118,6 +131,7 @@ class FlightWebFrame
 			alternate.render(root, backgroundColor, transform);
 			return;
 		}
+		renderedGraphics.clear();
 		target.width = context.drawingBufferWidth;
 		target.height = context.drawingBufferHeight;
 		if (displayRoot != null && bitmapCaches != null) bitmapCaches.update(displayRoot, transform);
@@ -147,7 +161,24 @@ class FlightWebFrame
 		}
 		RenderGl.endGlRenderPass(pass);
 		if (readable) GlContract.presentGlRenderTarget(state, readableTarget, target);
+		for (graphics => result in renderedGraphics)
+			if (result.revision == graphics.__renderRevision) graphics.__acknowledgeRender(result.software, result.hardware);
+		renderedGraphics.clear();
 		if (alternate != null) alternate.render(root, backgroundColor, transform, true);
+	}
+
+	private function recordGraphics(graphics:Graphics, software:Bool):Void
+	{
+		final revision = graphics.__renderRevision;
+		software = capture || software;
+		final current = renderedGraphics.get(graphics);
+		if (current == null) renderedGraphics.set(graphics, {revision: revision, software: software, hardware: !software});
+		else
+		{
+			if (current.revision != revision) current.revision = -1;
+			current.software = current.software || software;
+			current.hardware = current.hardware || !software;
+		}
 	}
 
 	private static function syncTiles(source:DisplayObject):Void
@@ -174,6 +205,7 @@ class FlightWebFrame
 		bitmapCaches?.close();
 		if (readableTarget != null) GlContract.destroyGlTextureRenderTarget(readableTarget);
 		readableTarget = null;
+		renderedGraphics.clear();
 		RenderGl.destroyGlRenderState(state);
 		bitmapCaches = null;
 		state = null;

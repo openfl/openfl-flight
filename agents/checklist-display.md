@@ -407,11 +407,15 @@ Legend:
 - [x] Native Cairo bounds its Graphics raster to the transformed artwork and
   destination viewport, aligns the raster origin to device pixels, and clears
   Graphics dirtiness after painting. The
-  [Cairo raster probe](../test/harness/probes/CairoGraphicsRasterProbe.hx)
-  checks the transition around command changes and samples clipped artwork.
-- [ ] **Owner builder.** Flight's retained renderers still need an equivalent
-  for OpenFL's padded vector cache dimensions and separate hardware and DOM
-  draw acknowledgments.
+  [raster capture probe](../test/harness/probes/GraphicsRasterCaptureProbe.hx)
+  checks the dirty transition around command changes and samples clipped artwork.
+- [x] Chromium acknowledges Graphics commands after a successful frame.
+  BitmapData captures consume the software flag and a Stage mesh consumes the
+  hardware flag. The raster capture probe and public Stage Appearance verify
+  both transitions.
+- [ ] **Owner builder.** Flight's retained renderers still need OpenFL's exact
+  padded vector cache dimensions, native hardware acknowledgment and DOM
+  transform acknowledgment.
 - [x] `readGraphicsData(true)` returns the owner's Graphics followed by its
   descendants in display-list order. The `display/advanced` fixture compares
   recursion and readback after triangle and blend override commands.

@@ -1619,7 +1619,7 @@ class BitmapData implements IBitmapDrawable
 		{
 			if (__captureFrame != null) __captureFrame.close();
 			__captureCanvas = Browser.document.createCanvasElement();
-			__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}});
+			__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}}, null, null, true);
 		}
 		if (__captureCanvas.width != width) __captureCanvas.width = width;
 		if (__captureCanvas.height != height) __captureCanvas.height = height;

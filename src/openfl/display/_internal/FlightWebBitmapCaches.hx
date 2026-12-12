@@ -97,6 +97,7 @@ class FlightWebBitmapCaches
 
 	private final owner:GlRenderState;
 	private final options:GlRenderStateOptions;
+	private final didDrawGraphics:Graphics->Bool->Void;
 	private final entries = new ObjectMap<DisplayObject, BitmapCacheEntry>();
 	private final cachePasses:Array<BitmapCachePass> = [];
 	private final byHandle = new WeakMap<DisplayObject>();
@@ -111,10 +112,11 @@ class FlightWebBitmapCaches
 	private var effectPool:GlTextureRenderTargetPool;
 	private var maxTextureSize:Int;
 
-	public function new(owner:GlRenderState, options:GlRenderStateOptions)
+	public function new(owner:GlRenderState, options:GlRenderStateOptions, didDrawGraphics:Graphics->Bool->Void)
 	{
 		this.owner = owner;
 		this.options = options;
+		this.didDrawGraphics = didDrawGraphics;
 		var gl:WebGL2RenderingContext = cast owner.gl;
 		maxTextureSize = gl.getParameter(WebGL2RenderingContext.MAX_TEXTURE_SIZE);
 		installCacheRenderer(owner, (object, matrix) -> screenEvents(object, matrix));
@@ -649,7 +651,7 @@ class FlightWebBitmapCaches
 	{
 		final cacheState = Scene2DGl.createGlCacheState(owner, options);
 		RenderGl.enableGlBlendModeSupport(cacheState);
-		FlightWebGraphicsShaders.enable(cacheState);
+		FlightWebGraphicsShaders.enable(cacheState, didDrawGraphics);
 		Scene2DGl.enableGlClipSupport(cacheState);
 		return cacheState;
 	}

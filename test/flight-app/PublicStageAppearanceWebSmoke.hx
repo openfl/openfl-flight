@@ -11,6 +11,7 @@ import openfl.display.Sprite;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 
+@:access(openfl.display.Graphics)
 class PublicStageAppearanceWebSmoke
 {
 	static function main():Void
@@ -104,6 +105,8 @@ class PublicStageAppearanceWebSmoke
 		var cached = false;
 		var shaderPhase = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
+			if (shape.graphics.__dirty || shape.graphics.__hardwareDirty || !shape.graphics.__softwareDirty)
+				throw "The browser Stage did not acknowledge the solid Graphics mesh independently of the software raster.";
 			check(18, 20, 48, 84, 96);
 			check(70, 144, 224, 255, 96);
 			check(18, 40, 54, 73, 134);

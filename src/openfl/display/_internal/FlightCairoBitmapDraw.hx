@@ -1238,7 +1238,7 @@ class FlightCairoBitmapDraw
 		}
 		context.restore();
 		renderer.applyMatrix(matrix);
-		graphics.__dirty = false;
+		graphics.__acknowledgeRender(true, false);
 	}
 
 	private function rasterizeGraphics(graphics:Graphics, scaled:DisplayNode, pixels:Bytes, width:Int, height:Int, transform:Matrix):Void
