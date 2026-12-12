@@ -291,6 +291,13 @@ JavaScript profile. Both record 63 keys for `Gamepad`, `GamepadAxis`,
 media inventory includes 340 OpenAL, 58 Vorbis and 35 Howler keys. The
 HaxeFlixel coupling points determine implementation order within this scope.
 
+The device and media audit counts 800 of 801 hxcpp declarations and 772 of
+773 JavaScript declarations. The unmatched entry is Lime's private
+`AudioSourceBackend` typedef. The two OpenAL procedure lookup methods report
+the unavailable-address sentinel on Flight. Guarded Lime returns that sentinel
+for unknown symbols and resolves known names against its native OpenAL library.
+Flight's mixer does not provide a native OpenAL procedure table.
+
 | Lime surface | Reusable Flight behavior | Gap to cover |
 | --- | --- | --- |
 | `AudioBuffer` and `AudioSource` | [AudioClip](../shared/src/flighthost/AudioClip.hx) accepts PCM and uses Flight's web and [native](../shared/src/flighthost/NativeAudioCodecs.hx) decoders. Each [AudioVoice](../shared/src/flighthost/AudioVoice.hx) controls one playback instance. Lime sources and OpenFL channels use the same [output device](../shared/src/flighthost/AudioDevice.hx), including desktop [queued samples](../shared/src/flighthost/FlightDesktopAudioSamples.hx). | Native Lime exposes the original interleaved data and sample width for successfully decoded integer PCM WAVE files (8, 16, 24, and 32 bits). Native Ogg Vorbis loading interleaves Flight's decoded channels into signed 16-bit PCM. [LimeAudioVorbisProbe](../test/harness/probes/LimeAudioVorbisProbe.hx) matches the guarded Lime 8.3.2 samples and metadata on HashLink and hxcpp. A Lime voice anchors its playback cursor on start, seek, and pitch changes and advances it at the selected rate. Native sources use their playback context's listener. The browser maps the position's X coordinate to stereo pan. Additional platform `src` objects remain open. |
@@ -306,6 +313,12 @@ HaxeFlixel coupling points determine implementation order within this scope.
 The shared host must deliver ordered audio and input observations to both
 facades with independent subscription lifetimes. The existing host ownership
 and implementation order are in the [shared host plan](lime-flight-plan.md).
+
+On Flight `156f4dca`, a gamepad service created before an SDL window claims
+SDL's singleton event pump and prevents window creation. With the service
+overlay, the same process can operate the service and two windows. Flight
+supplies vendor and product IDs, rumble, and raw axes and buttons. The local
+device bridge supplies SDL GUIDs, joystick hat events, and live remapping.
 
 - [x] OpenAL playback device discovery and ALC capability attributes. The
   [native audio context probe](../test/harness/probes/LimeAudioContextNativeProbe.hx)
@@ -1798,8 +1811,11 @@ adapter does not add a new method for it.
   `Video` provides the public display bounds, surface properties, and stream
   attachment from the portable 9.5.2 implementation. `NativeVideoSurfaceSmoke`
   checks those behaviors. Browser `Video` also borrows the stream element
-  and leaves it playing on detach. Desktop `NetStream.play` needs a media decoder
-  and a bridge from decoded frames to Flight's `VideoResource`.
+  and leaves it playing on detach. Desktop packages opt into Flight's native
+  GL and WGPU video providers. A `NetStream` owns a bounded Y4M session for
+  each active renderer, and each attached `Video` owns its texture and sampler.
+  The providers support Y4M data URLs and HTTP(S) playback. Codec deblocking,
+  audio tracks, and other formats remain outside these providers.
 
 - **Sensor cadence and mobile location policy**: Flight Sensors cannot receive
   update-frequency options, always-versus-when-in-use permission choice, or

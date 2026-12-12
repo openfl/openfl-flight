@@ -350,3 +350,9 @@ OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-public-nat
 Build `NativeVideoSurfaceSmoke` with the desktop package for HashLink or
 hxcpp. It checks the public Video surface bounds, properties, and NetStream
 attachment before a decoded frame is available.
+
+Build `NativeVideoSamplingProbe` with the video-enabled desktop package.
+Run `check-native-video-sampling.sh` under Xvfb with
+`OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`.
+The two surfaces share a paused Y4M clip and swap nearest and linear
+sampling. The driver measures the displayed pixels before and after the swap.
