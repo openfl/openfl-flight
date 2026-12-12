@@ -13,6 +13,11 @@ import lime.utils.UInt16Array;
 @:access(lime.system.DisplayMode)
 class System
 {
+	/**
+		Determines if the screen saver is allowed to start or not.
+	**/
+	public static var allowScreenTimeout(get, set):Bool;
+
 	public static var applicationDirectory(get, never):String;
 	public static var applicationStorageDirectory(get, never):String;
 	public static var desktopDirectory(get, never):String;
@@ -196,6 +201,27 @@ class System
 		Sys.command("/usr/bin/open", [url]);
 		#elseif (sys && windows)
 		Sys.command("start", ["", url]);
+		#end
+	}
+
+	private static function get_allowScreenTimeout():Bool
+	{
+		#if (openfl_flight_desktop_screen_timeout && (hl || cpp) && !macro)
+		Application.current?.__retainScreenTimeoutVideo();
+		return flighthost.DesktopScreenTimeout.getAllowed();
+		#else
+		return true;
+		#end
+	}
+
+	private static function set_allowScreenTimeout(value:Bool):Bool
+	{
+		#if (openfl_flight_desktop_screen_timeout && (hl || cpp) && !macro)
+		Application.current?.__retainScreenTimeoutVideo();
+		flighthost.DesktopScreenTimeout.setAllowed(value);
+		return value;
+		#else
+		return true;
 		#end
 	}
 

@@ -127,6 +127,9 @@ unsafe extern "C" {
     fn SDL_SetWindowFullscreenMode(window: *mut c_void, mode: *const SdlDisplayMode) -> bool;
     fn SDL_AddEventWatch(watch: SdlEventWatch, data: *mut c_void) -> bool;
     fn SDL_RemoveEventWatch(watch: SdlEventWatch, data: *mut c_void);
+    fn SDL_ScreenSaverEnabled() -> bool;
+    fn SDL_EnableScreenSaver() -> bool;
+    fn SDL_DisableScreenSaver() -> bool;
 }
 
 unsafe extern "C" fn watch_orientation(data: *mut c_void, event: *const u32) -> bool {
@@ -185,7 +188,33 @@ struct TemporaryVideo;
 
 impl Drop for TemporaryVideo {
     fn drop(&mut self) {
-        unsafe { SDL_QuitSubSystem(SDL_INIT_VIDEO) };
+        openfl_desktop_display_release_video();
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_retain_video() -> bool {
+    unsafe { SDL_InitSubSystem(SDL_INIT_VIDEO) }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_release_video() {
+    unsafe { SDL_QuitSubSystem(SDL_INIT_VIDEO) };
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_get_screen_timeout() -> bool {
+    unsafe { SDL_ScreenSaverEnabled() }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_set_screen_timeout(allowed: bool) {
+    unsafe {
+        if allowed {
+            SDL_EnableScreenSaver();
+        } else {
+            SDL_DisableScreenSaver();
+        }
     }
 }
 
@@ -193,7 +222,7 @@ fn with_sdl_video<T>(read: impl FnOnce() -> T) -> Option<T> {
     if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } != 0 {
         return Some(read());
     }
-    if !unsafe { SDL_InitSubSystem(SDL_INIT_VIDEO) } {
+    if !openfl_desktop_display_retain_video() {
         return None;
     }
     let _video = TemporaryVideo;

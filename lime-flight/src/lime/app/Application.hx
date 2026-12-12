@@ -84,6 +84,10 @@ class Application extends Module
 	#if (openfl_flight_desktop_display_orientation && (hl || cpp))
 	private var displayOrientation:flighthost.DesktopDisplayOrientation;
 	#end
+	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+	private var retainedScreenTimeoutVideo = false;
+	private var screenTimeoutVideoClosed = false;
+	#end
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
 	private var dispatchingExit = false;
@@ -126,6 +130,14 @@ class Application extends Module
 			{
 				releaseAccelerometer();
 				releaseAccelerometer = null;
+			}
+			#end
+			#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+			screenTimeoutVideoClosed = true;
+			if (retainedScreenTimeoutVideo)
+			{
+				retainedScreenTimeoutVideo = false;
+				flighthost.DesktopScreenTimeout.releaseVideo();
 			}
 			#end
 			detachTouchCallbacks();
@@ -325,9 +337,21 @@ class Application extends Module
 		dispatchingExit = false;
 	}
 
+	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+	@:allow(lime.system.System)
+	private function __retainScreenTimeoutVideo():Void
+	{
+		if (!screenTimeoutVideoClosed && !retainedScreenTimeoutVideo)
+			retainedScreenTimeoutVideo = flighthost.DesktopScreenTimeout.retainVideo();
+	}
+	#end
+
 	private function bind(host:WindowHost):Window
 	{
 		for (window in __windows) if (window.host == host) return window;
+		#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+		screenTimeoutVideoClosed = false;
+		#end
 		attachTouchCallbacks();
 		attachControllerCallbacks();
 		final window = new Window(this, host);

@@ -130,8 +130,11 @@ try {
     const displayHeader = path.join(flight, 'native/include/openfl_desktop_display.h');
     if (existsSync(displayHeader)) {
       args.push('-D', 'openfl_flight_desktop_display_modes');
-      if (readFileSync(displayHeader, 'utf8').includes('openfl_desktop_display_watch_orientation('))
+      const displayApi = readFileSync(displayHeader, 'utf8');
+      if (displayApi.includes('openfl_desktop_display_watch_orientation('))
         args.push('-D', 'openfl_flight_desktop_display_orientation');
+      if (displayApi.includes('openfl_desktop_display_get_screen_timeout('))
+        args.push('-D', 'openfl_flight_desktop_screen_timeout');
     }
     const graphicsHeader = path.join(flight, 'native/include/openfl_desktop_graphics.h');
     if (existsSync(graphicsHeader)) {
