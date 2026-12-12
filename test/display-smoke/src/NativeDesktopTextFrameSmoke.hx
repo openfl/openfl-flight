@@ -1,3 +1,4 @@
+import flighthost.ClipboardText;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.text.Font;
@@ -18,7 +19,7 @@ class NativeDesktopTextFrameSmoke
 		try
 		{
 			final clipboard = "OpenFL résumé";
-			if (!FlightDesktopText.writeClipboard(clipboard) || FlightDesktopText.readClipboard() != clipboard)
+			if (!ClipboardText.write(clipboard) || ClipboardText.read() != clipboard)
 				throw "The desktop clipboard did not round-trip UTF-8 text.";
 			text.node2dX = 20;
 			text.node2dY = 15;
@@ -29,11 +30,11 @@ class NativeDesktopTextFrameSmoke
 			FlightDesktopText.write(text, "OpenFL!");
 			FlightDesktopText.setFormats(text, {font: font.fontName, size: 24, color: 4278190335.0}, []);
 			flight.Node.addNodeChild(root, text);
-			if (!host.pump() || !host.renderScene(root)) throw "Flight could not present the RichText frame.";
+			if (!host.pump(true) || !host.renderScene(root)) throw "Flight could not present the RichText frame.";
 			Sys.println("OPENFL_NATIVE_TEXT_READY");
 			final deadline = Sys.time() + 10;
 			final checked = args[1] + "/checked";
-			while (!sys.FileSystem.exists(checked) && Sys.time() < deadline && host.pump())
+			while (!sys.FileSystem.exists(checked) && Sys.time() < deadline && host.pump(true))
 			{
 				if (!host.renderScene(root)) throw "Flight could not redraw the RichText frame.";
 				Sys.sleep(0.03);
