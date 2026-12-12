@@ -165,6 +165,16 @@ GL_VOID(endQuery, glEndQuery, (int target), (unsigned int), (target), _I32)
 GL_PARAMETER(shader, glGetShaderiv)
 GL_PARAMETER(program, glGetProgramiv)
 GL_VOID(validateProgram, glValidateProgram, (int program), (unsigned int), ((unsigned int)program), _I32)
+GL_VALUE(void *, fenceSync, void *, glFenceSync, (int condition, int flags), (unsigned int, unsigned int),
+    ((unsigned int)condition, (unsigned int)flags), _ABSTRACT(openfl_gl_sync), _I32 _I32)
+GL_VALUE(int, clientWaitSync, unsigned int, glClientWaitSync, (void *sync, int flags, int timeoutHigh, int timeoutLow),
+    (void *, unsigned int, uint64_t), (sync, (unsigned int)flags, ((uint64_t)(uint32_t)timeoutHigh << 32) | (uint32_t)timeoutLow),
+    _I32, _ABSTRACT(openfl_gl_sync) _I32 _I32 _I32)
+GL_VOID(waitSync, glWaitSync, (void *sync, int flags, int timeoutHigh, int timeoutLow),
+    (void *, unsigned int, uint64_t), (sync, (unsigned int)flags, ((uint64_t)(uint32_t)timeoutHigh << 32) | (uint32_t)timeoutLow),
+    _ABSTRACT(openfl_gl_sync) _I32 _I32 _I32)
+GL_VOID(deleteSync, glDeleteSync, (void *sync), (void *), (sync), _ABSTRACT(openfl_gl_sync))
+GL_VALUE(bool, isSync, unsigned char, glIsSync, (void *sync), (void *), (sync), _BOOL, _ABSTRACT(openfl_gl_sync))
 GL_VOID(polygonOffset, glPolygonOffset, (double factor, double units), (float, float), ((float)factor, (float)units), _F64 _F64)
 GL_VOID(sampleCoverage, glSampleCoverage, (double value, bool invert), (float, unsigned char), ((float)value, invert), _F64 _BOOL)
 GL_LOG(shader_source, glGetShaderSource)

@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 bool openfl_stage3d_load(void);
+int openfl_stage3d_getSyncParameteri(void *sync, int pname, int value);
 void openfl_stage3d_getShaderiv(int shader, int pname, unsigned char *out);
 void openfl_stage3d_getProgramiv(int program, int pname, unsigned char *out);
 bool openfl_stage3d_getShaderPrecisionFormat(int shadertype, int precisiontype, unsigned char *out);

@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3318 | 3594 |
+| builder | 3339 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1052 | 1259 |
 | integration | 388 | 388 |
@@ -148,6 +148,9 @@ destination view bounds, and writes to bound pixel pack buffers.
 The shader probe round-trips source, validates a linked program, and
 checks typed status output. Shader precision uses the OpenGL ES driver
 query and returns null for the guarded Lime desktop profile.
+The native fence probe verifies 64-bit waits, context ownership, and
+deletion. Flight reads typed fence status from the driver. Pinned Lime 8.3.2
+leaves native fence parameter queries unimplemented.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.
 The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.

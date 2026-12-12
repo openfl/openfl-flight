@@ -1,6 +1,7 @@
 package lime.graphics;
 
 #if (openfl_flight_native_host && (hl || cpp))
+import haxe.Int64;
 import flighthost.NativeGLCommands;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLActiveInfo;
@@ -11,6 +12,7 @@ import lime.graphics.opengl.GLQuery;
 import lime.graphics.opengl.GLRenderbuffer;
 import lime.graphics.opengl.GLSampler;
 import lime.graphics.opengl.GLShaderPrecisionFormat;
+import lime.graphics.opengl.GLSync;
 import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.GLTexture;
 import lime.graphics.opengl.GLUniformLocation;
@@ -583,6 +585,46 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function compileShader(shader:GLShader):Void
 	{
 		commands().compileShader(this.objectName(SHADER, shader));
+	}
+
+	public inline function fenceSync(condition:Int, flags:Int):GLSync
+	{
+		return GLSync.wrap(commands().fenceSync(condition, flags));
+	}
+
+	public inline function deleteSync(sync:GLSync):Void
+	{
+		commands().deleteSync(sync.unwrap());
+	}
+
+	public inline function isSync(sync:GLSync):Bool
+	{
+		return commands().isSync(sync.unwrap());
+	}
+
+	public inline function clientWaitSync(sync:GLSync, flags:Int, timeout:Int64):Int
+	{
+		return commands().clientWaitSync(sync.unwrap(), flags, timeout);
+	}
+
+	public inline function waitSync(sync:GLSync, flags:Int, timeout:Int64):Void
+	{
+		commands().waitSync(sync.unwrap(), flags, timeout);
+	}
+
+	public inline function getSyncParameter(sync:GLSync, pname:Int):Dynamic
+	{
+		return commands().getSyncParameteri(sync.unwrap(), pname);
+	}
+
+	public inline function getSyncParameteri(sync:GLSync, pname:Int):Int
+	{
+		return commands().getSyncParameteri(sync.unwrap(), pname);
+	}
+
+	public inline function getSyncParameteriv(sync:GLSync, pname:Int, params:DataPointer):Void
+	{
+		commands().getSyncParameteriv(sync.unwrap(), pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function getShaderSource(shader:GLShader):String

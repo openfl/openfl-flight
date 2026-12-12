@@ -270,6 +270,7 @@ abstract WebGL2RenderContext(HTML5WebGL2RenderContext) from HTML5WebGL2RenderCon
 	}
 }
 #elseif (openfl_flight_native_host && (hl || cpp))
+import haxe.Int64;
 import lime.graphics.opengl.*;
 import lime.utils.Float32Array;
 import lime.utils.Int32Array;
@@ -1648,6 +1649,36 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 	public inline function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
 	{
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+	}
+
+	public inline function fenceSync(condition:Int, flags:Int):GLSync
+	{
+		return this.fenceSync(condition, flags);
+	}
+
+	public inline function deleteSync(sync:GLSync):Void
+	{
+		this.deleteSync(sync);
+	}
+
+	public inline function isSync(sync:GLSync):Bool
+	{
+		return this.isSync(sync);
+	}
+
+	public inline function clientWaitSync(sync:GLSync, flags:Int, timeout:Int64):Int
+	{
+		return this.clientWaitSync(sync, flags, timeout);
+	}
+
+	public inline function waitSync(sync:GLSync, flags:Int, timeout:Int64):Void
+	{
+		this.waitSync(sync, flags, timeout);
+	}
+
+	public inline function getSyncParameter(sync:GLSync, pname:Int):Dynamic
+	{
+		return this.getSyncParameter(sync, pname);
 	}
 
 	public inline function getAttachedShaders(program:GLProgram):Array<GLShader>

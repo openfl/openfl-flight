@@ -50,6 +50,7 @@ class LimeNativeGLSmoke
 		checkDepthAndStencilState(gl);
 		checkSamplerState(gl);
 		checkTextureAndVertexArray(gl);
+		checkSync(gl);
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
 		#if !harness_capture
@@ -67,6 +68,12 @@ class LimeNativeGLSmoke
 		check(foreignRejected && gl.isBuffer(firstBuffer) && second.isBuffer(secondBuffer), "Deleting a foreign name must preserve both buffers.");
 		check(gl.getParameter(GL.ARRAY_BUFFER_BINDING) == firstBuffer && second.getParameter(GL.ARRAY_BUFFER_BINDING) == secondBuffer,
 			"Stored views must select their own bindings.");
+		final firstFence = gl.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+		check(!second.isSync(firstFence) && gl.isSync(firstFence), "A fence must belong to its original context.");
+		var foreignFenceRejected = false;
+		try second.deleteSync(firstFence) catch (_:haxe.Exception) foreignFenceRejected = true;
+		check(foreignFenceRejected && gl.isSync(firstFence), "A foreign context must preserve a live fence.");
+		gl.deleteSync(firstFence);
 		gl.enable(GL.SCISSOR_TEST);
 		second.disable(GL.SCISSOR_TEST);
 		check(gl.isEnabled(GL.SCISSOR_TEST) && !second.isEnabled(GL.SCISSOR_TEST), "Stored views must select their own render state.");
@@ -799,6 +806,37 @@ class LimeNativeGLSmoke
 		webgl2.deleteQuery(query);
 		check(!GL.isQuery(query) && gl.getError() == GL.NO_ERROR, "Deleting a completed query must release its name.");
 		Sys.println("PASS native GL query identity and typed results");
+	}
+
+	private static function checkSync(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+		check(fence != null && webgl2.isSync(fence), "Creating a fence must return a live handle.");
+		final checks = Bytes.ofHex("aabbccdd00000000aabbccdd");
+		final target:DataPointer = checks;
+		es3.getSyncParameteriv(fence, GL.SYNC_CONDITION, target + 4);
+		#if harness_capture
+		check(checks.toHex() == "aabbccdd00000000aabbccdd" && webgl2.getSyncParameter(fence, GL.SYNC_CONDITION) == null,
+			"The guarded Lime target leaves native sync parameters unimplemented.");
+		#else
+		check(checks.getInt32(4) == GL.SYNC_GPU_COMMANDS_COMPLETE && checks.sub(0, 4).toHex() == "aabbccdd"
+			&& checks.sub(8, 4).toHex() == "aabbccdd", "A typed fence query must preserve surrounding bytes.");
+		check(webgl2.getSyncParameter(fence, GL.SYNC_CONDITION) == GL.SYNC_GPU_COMMANDS_COMPLETE, "The WebGL view must query the same fence.");
+		#end
+		GL.waitSync(fence, 0, haxe.Int64.make(-1, -1));
+		GL.finish();
+		final result = webgl2.clientWaitSync(fence, 0, haxe.Int64.ofInt(0));
+		check(result == GL.ALREADY_SIGNALED || result == GL.CONDITION_SATISFIED, "A finished fence must signal the client.");
+		#if harness_capture
+		check(GL.getSyncParameteri(fence, GL.SYNC_STATUS) == 0, "The guarded Lime target returns zero from the native sync status query.");
+		#else
+		check(GL.getSyncParameteri(fence, GL.SYNC_STATUS) == GL.SIGNALED, "The driver must report the signaled fence.");
+		#end
+		es3.deleteSync(fence);
+		check(!GL.isSync(fence) && gl.getError() == GL.NO_ERROR, "Deleting a fence must expire its handle.");
+		Sys.println("PASS native GL sync fences, typed parameters and waits");
 	}
 
 	private static function checkDrawPixel(gl:OpenGLRenderContext, expected:String):Void

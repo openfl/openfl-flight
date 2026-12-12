@@ -177,6 +177,7 @@ static void (GL_CALL *glClearDepth)(double);
 static void (GL_CALL *glClearDepthf)(float);
 static void (GL_CALL *glDepthRange)(double, double);
 static void (GL_CALL *glDepthRangef)(float, float);
+static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
 static void (GL_CALL *glReleaseShaderCompiler)(void);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
@@ -204,6 +205,7 @@ bool openfl_stage3d_load(void)
     LOAD_GL(glGetStringi)
     LOAD_GL(glGetActiveUniform)
     LOAD_GL(glGetActiveAttrib)
+    LOAD_GL(glGetSynciv)
     LOAD_GL(glGetAttachedShaders)
     LOAD_GL(glGetQueryiv)
     LOAD_GL(glGetQueryObjectuiv)
@@ -509,6 +511,12 @@ int openfl_stage3d_getQueryObjectui(int query, int pname, int value, bool query_
     return (int)result;
 }
 
+int openfl_stage3d_getSyncParameteri(void *sync, int pname, int value)
+{
+    glGetSynciv(sync, (unsigned int)pname, 1, NULL, &value);
+    return value;
+}
+
 void openfl_stage3d_getShaderiv(int shader, int pname, unsigned char *out)
 {
     int value;
@@ -578,6 +586,7 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_I32, getSyncParameteri, _ABSTRACT(openfl_gl_sync) _I32 _I32);
 DEFINE_PRIM(_VOID, getShaderiv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getProgramiv, _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, getShaderPrecisionFormat, _I32 _I32 _BYTES);

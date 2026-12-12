@@ -1,10 +1,10 @@
 package lime.graphics.opengl;
 
 #if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
+import haxe.Int64;
 import lime.graphics.RenderContext;
 import lime.graphics.RenderContextType;
 #if (js && html5)
-import haxe.Int64;
 import lime.utils.DataPointer;
 import lime.graphics.WebGL2RenderContext;
 #else
@@ -1775,6 +1775,49 @@ class GL
 	public static inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
 		context.uniformMatrix4x3fv(location, count, transpose, v);
+	}
+
+	#end
+
+	#if !(js && html5)
+	public static inline function fenceSync(condition:Int, flags:Int):GLSync
+	{
+		return context.fenceSync(condition, flags);
+	}
+
+	public static inline function deleteSync(sync:GLSync):Void
+	{
+		context.deleteSync(sync);
+	}
+
+	public static inline function isSync(sync:GLSync):Bool
+	{
+		return context.isSync(sync);
+	}
+
+	public static inline function clientWaitSync(sync:GLSync, flags:Int, timeout:Int64):Int
+	{
+		return context.clientWaitSync(sync, flags, timeout);
+	}
+
+	public static inline function waitSync(sync:GLSync, flags:Int, timeout:Int64):Void
+	{
+		context.waitSync(sync, flags, timeout);
+	}
+
+	public static inline function getSyncParameter(sync:GLSync, pname:Int):Dynamic
+	{
+		return context.getSyncParameter(sync, pname);
+	}
+
+	public static inline function getSyncParameteri(sync:GLSync, pname:Int):Int
+	{
+		return context.getSyncParameteri(sync, pname);
+	}
+
+	public static inline function getSyncParameteriv(sync:GLSync, pname:Int, params:DataPointer):Void
+	{
+		context.getSyncParameteriv(sync, pname, params);
 	}
 
 	#end

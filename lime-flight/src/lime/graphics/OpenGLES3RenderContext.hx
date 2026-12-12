@@ -1,6 +1,7 @@
 package lime.graphics;
 
 #if (openfl_flight_native_host && (hl || cpp))
+import haxe.Int64;
 import lime.graphics.opengl.*;
 import lime.utils.DataPointer;
 
@@ -1385,6 +1386,36 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 	public inline function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
 	{
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+	}
+
+	public inline function fenceSync(condition:Int, flags:Int):GLSync
+	{
+		return this.fenceSync(condition, flags);
+	}
+
+	public inline function deleteSync(sync:GLSync):Void
+	{
+		this.deleteSync(sync);
+	}
+
+	public inline function clientWaitSync(sync:GLSync, flags:Int, timeout:Int64):Int
+	{
+		return this.clientWaitSync(sync, flags, timeout);
+	}
+
+	public inline function waitSync(sync:GLSync, flags:Int, timeout:Int64):Void
+	{
+		this.waitSync(sync, flags, timeout);
+	}
+
+	public inline function getSyncParameteri(sync:GLSync, pname:Int):Int
+	{
+		return this.getSyncParameteri(sync, pname);
+	}
+
+	public inline function getSyncParameteriv(sync:GLSync, pname:Int, params:DataPointer):Void
+	{
+		this.getSyncParameteriv(sync, pname, params);
 	}
 
 	public inline function getAttachedShaders(program:GLProgram):Array<GLShader>

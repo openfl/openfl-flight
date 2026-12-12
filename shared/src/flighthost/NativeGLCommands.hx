@@ -1,6 +1,8 @@
 package flighthost;
 
 #if (openfl_flight_native_host && (hl || cpp))
+import flighthost.NativeGLSync.NativeGLSyncAddress;
+import haxe.Int64;
 import haxe.io.Bytes;
 import flighthost.NativeGLObject.NativeGLObjectType;
 
@@ -341,6 +343,62 @@ class NativeGLCommands
 	public inline function releaseShaderCompiler():Void
 	{
 		NativeGLAbi.releaseShaderCompiler();
+	}
+
+	public function fenceSync(condition:Int, flags:Int):NativeGLSync
+	{
+		final address = NativeGLAbi.fenceSync(condition, flags);
+		if (address == null) return null;
+		final sync = new NativeGLSync(this);
+		sync.address = address;
+		return sync;
+	}
+
+	public function deleteSync(sync:NativeGLSync):Void
+	{
+		if (sync == null) return;
+		checkSyncOwner(sync);
+		if (sync.address == null) return;
+		NativeGLAbi.deleteSync(sync.address);
+		sync.address = null;
+	}
+
+	public inline function isSync(sync:NativeGLSync):Bool
+	{
+		return sync != null && sync.owner == this && sync.address != null && NativeGLAbi.isSync(sync.address);
+	}
+
+	public inline function clientWaitSync(sync:NativeGLSync, flags:Int, timeout:Int64):Int
+	{
+		return NativeGLAbi.clientWaitSync(syncAddress(sync), flags, timeout.high, timeout.low);
+	}
+
+	public inline function waitSync(sync:NativeGLSync, flags:Int, timeout:Int64):Void
+	{
+		NativeGLAbi.waitSync(syncAddress(sync), flags, timeout.high, timeout.low);
+	}
+
+	public inline function getSyncParameteri(sync:NativeGLSync, pname:Int):Int
+	{
+		return NativeGLAbi.getSyncParameteri(syncAddress(sync), pname, 0);
+	}
+
+	public function getSyncParameteriv(sync:NativeGLSync, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		bytes.setInt32(offset, NativeGLAbi.getSyncParameteri(syncAddress(sync), pname, bytes.getInt32(offset)));
+	}
+
+	private function checkSyncOwner(sync:NativeGLSync):Void
+	{
+		if (this != sync.owner) throw new haxe.Exception("The OpenGL fence belongs to a different context.");
+	}
+
+	private function syncAddress(sync:NativeGLSync):NativeGLSyncAddress
+	{
+		if (sync == null) return null;
+		checkSyncOwner(sync);
+		return sync.address;
 	}
 
 	public inline function getShaderInfoLog(shader:Int):String
@@ -1969,6 +2027,24 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getShaderPrecisionFormat") #else @:native("openfl_stage3d_getShaderPrecisionFormat") #end
 	static function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int, out:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "fenceSync") #else @:native("openfl_stage3d_fenceSync") #end
+	static function fenceSync(condition:Int, flags:Int):NativeGLSyncAddress;
+
+	#if hl @:hlNative("openfl_stage3d", "deleteSync") #else @:native("openfl_stage3d_deleteSync") #end
+	static function deleteSync(sync:NativeGLSyncAddress):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "isSync") #else @:native("openfl_stage3d_isSync") #end
+	static function isSync(sync:NativeGLSyncAddress):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "clientWaitSync") #else @:native("openfl_stage3d_clientWaitSync") #end
+	static function clientWaitSync(sync:NativeGLSyncAddress, flags:Int, timeoutHigh:Int, timeoutLow:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "waitSync") #else @:native("openfl_stage3d_waitSync") #end
+	static function waitSync(sync:NativeGLSyncAddress, flags:Int, timeoutHigh:Int, timeoutLow:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getSyncParameteri") #else @:native("openfl_stage3d_getSyncParameteri") #end
+	static function getSyncParameteri(sync:NativeGLSyncAddress, pname:Int, value:Int):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "getShaderiv") #else @:native("openfl_stage3d_getShaderiv") #end
 	static function getShaderiv(shader:Int, pname:Int, out:NativeGLBytes):Void;
