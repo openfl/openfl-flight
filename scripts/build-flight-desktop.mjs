@@ -13,7 +13,7 @@ const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
 const root = path.resolve(import.meta.dirname, '..');
-const overlays = ['desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window'].map(directory => ({
+const overlays = ['desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-video', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window'].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
   hasBindings: !['desktop-shape-rasterizer', 'desktop-wgpu-display', 'desktop-wgpu-filter'].includes(directory),
@@ -31,6 +31,16 @@ try {
     mkdirSync(path.join(checkout, '.dependencies'));
     symlinkSync(originalProducer, path.join(checkout, '.dependencies/flight'), 'junction');
   }
+
+  const profilePath = path.join(checkout, 'tools/native/host-profile.mjs');
+  const profile = readFileSync(profilePath, 'utf8');
+  const videoFeatures = "'host-text', 'host-winit'";
+  const videoDefines = "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_WINIT'";
+  if (!profile.includes(videoFeatures) || !profile.includes(videoDefines))
+    throw new Error('The pinned Flight-hx desktop host profile changed');
+  writeFileSync(profilePath, profile
+    .replace(videoFeatures, "'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit'")
+    .replace(videoDefines, "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
 
   const patchName = 'patches/flight/openfl-desktop.patch';
   const library = 'crates/flight-ffi/src/lib.rs';
