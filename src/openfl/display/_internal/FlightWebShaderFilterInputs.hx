@@ -2,6 +2,7 @@ package openfl.display._internal;
 
 #if openfl_flight_web
 import flight.esm.Texture;
+import flight.esm.effects_gl.Contract as Effects;
 import flight.esm.render_gl.Contract as GlContract;
 import flight.esm.types.effects_contract.Types.CustomShaderEffect;
 import flight.esm.types.render_gl.Types.GlEffectContext;
@@ -47,29 +48,33 @@ class FlightWebShaderFilterInputs
 	}
 
 	public function draw(context:GlEffectContext, runner:GlEffectRunner, effect:CustomShaderEffect, inputs:Array<ShaderInput<BitmapData>>,
-			originalName:String, original:GlTextureRenderTarget):Void
+			originalName:String, original:GlTextureRenderTarget, blend:String):Void
 	{
-		if (inputs.length < 2)
+		final fragment = Effects.getGlCustomShaderSource(context.state, effect.shaderKey);
+		if (fragment == null || (inputs.length < 2 && blend == "normal"))
 		{
 			runner(context, effect);
 			return;
 		}
 
 		final targets = new Array<GlTextureRenderTarget>();
-		final named:Array<{name:String, texture:WebGLTexture}> = [{name: inputs[0].name, texture: context.source.texture}];
+		final names:Array<String> = [];
+		final textures:Array<WebGLTexture> = [context.source.texture];
+		if (inputs.length >= 2) names.push(inputs[0].name);
 		try
 		{
 			for (index in 1...inputs.length)
 			{
 				final input = inputs[index];
+				names.push(input.name);
 				if (input.name == originalName && original != null)
 				{
-					named.push({name: input.name, texture: original.texture});
+					textures.push(original.texture);
 					continue;
 				}
 				if (usesSource(input))
 				{
-					named.push({name: input.name, texture: context.source.texture});
+					textures.push(context.source.texture);
 					continue;
 				}
 				final bitmap = input.input;
@@ -82,10 +87,9 @@ class FlightWebShaderFilterInputs
 				targets.push(target);
 				if (valid) copyInput(context.state, bitmap, target);
 				configure(context.state, target, input);
-				named.push({name: input.name, texture: target.texture});
+				textures.push(target.texture);
 			}
-			Reflect.setField(effect, "openflInputs", named);
-			runner(context, effect);
+			drawPass(context, effect, fragment, blend, names, textures);
 		}
 		catch (error:Dynamic)
 		{
@@ -93,6 +97,46 @@ class FlightWebShaderFilterInputs
 			throw error;
 		}
 		release(context, targets);
+	}
+
+	private static function drawPass(context:GlEffectContext, effect:CustomShaderEffect, fragment:String, blend:String,
+			names:Array<String>, textures:Array<WebGLTexture>):Void
+	{
+		final state = context.state;
+		final program = Effects.getGlEffectProgram(state, "custom." + effect.shaderKey, fragment);
+		GlContract.drawGlFullscreenPass(state, program, cast textures, context.dest, (glContext, binding) -> {
+			final gl:Dynamic = glContext;
+			switch (blend)
+			{
+				case "add": gl.blendFunc(gl.ONE, gl.ONE);
+				case "multiply": gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
+				case "screen": gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+				case "subtract":
+					gl.blendFunc(gl.ONE, gl.ONE);
+					gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);
+			}
+			for (unit in 0...names.length)
+			{
+				final location = Effects.getGlEffectUniformLocation(state, binding, names[unit]);
+				if (location != null) gl.uniform1i(location, unit);
+			}
+			for (name in Reflect.fields(effect.uniforms))
+			{
+				final location = Effects.getGlEffectUniformLocation(state, binding, name);
+				if (location == null) continue;
+				final value:Dynamic = Reflect.field(effect.uniforms, name);
+				if (Std.isOfType(value, Float)) gl.uniform1f(location, value);
+				else
+					switch (value.length : Int)
+					{
+						case 1: gl.uniform1f(location, value[0]);
+						case 2: gl.uniform2fv(location, value);
+						case 3: gl.uniform3fv(location, value);
+						case 4: gl.uniform4fv(location, value);
+						default: gl.uniform1fv(location, value);
+					}
+			}
+		});
 	}
 
 	private static function usesSource(input:ShaderInput<BitmapData>):Bool

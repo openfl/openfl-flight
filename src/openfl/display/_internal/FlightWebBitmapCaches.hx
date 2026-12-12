@@ -855,10 +855,9 @@ void main() {
 						final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
 						Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
 						final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
-						Reflect.setField(configured, "openflBlendMode", (shaderFilter.blendMode : String));
 						if (layer.shaderInputs == null) layer.shaderInputs = new FlightWebShaderFilterInputs(cacheState);
 						layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs,
-							shaderFilter.__flightOriginalInput, original);
+							shaderFilter.__flightOriginalInput, original, shaderFilter.blendMode);
 					}
 					else effect.runner(context, descriptor);
 					input = output;

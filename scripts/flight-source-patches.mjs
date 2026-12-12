@@ -14,7 +14,6 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'scripts/flight-atlas-quad-raster-web.patch'],
   ['packages/shape/src/registerDefaultShapeBoundsCommands.ts', 'scripts/flight-shape-triangle-bounds-web.patch'],
   ['packages/scene2d-canvas/src/canvasShapeCommands.ts', 'scripts/flight-canvas-triangles-web.patch'],
-  ['packages/effects-gl/src/glCustomShaderEffect.ts', 'scripts/flight-shader-filter-inputs-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];
 
