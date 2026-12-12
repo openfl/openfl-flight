@@ -198,6 +198,16 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __desktopCaretActive:Bool = false;
 	@:noCompletion private var __desktopCaretVisible:Bool = false;
 	@:noCompletion private var __desktopCaretDeadline:Float = 0;
+	#if openfl_flight_desktop_text_raster
+	private var __desktopBitmapTextRaster:{
+		final revision:Int;
+		final appearance:Int;
+		final fonts:Int;
+		final ratio:Float;
+		final monochrome:Bool;
+		final image:flighthost.CairoImageContext;
+	};
+	#end
 	#end
 
 	public function new()

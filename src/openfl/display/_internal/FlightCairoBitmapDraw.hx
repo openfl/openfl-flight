@@ -43,6 +43,8 @@ import openfl.media.Video;
 import openfl.text.StaticText;
 import openfl.text.TextField;
 #if openfl_flight_desktop_text_raster
+import openfl.text.Font;
+import openfl.text.TextFieldType;
 import openfl.text._internal.FlightDesktopText;
 #end
 
@@ -749,14 +751,43 @@ class FlightCairoBitmapDraw
 			4096 / Math.max(width, height));
 		final rasterWidth = Std.int(Math.max(1, Math.min(4096, Math.ceil(width * ratio))));
 		final rasterHeight = Std.int(Math.max(1, Math.min(4096, Math.ceil(height * ratio))));
-		final pixels = Bytes.alloc(rasterWidth * rasterHeight * 4);
 		final monochrome = text.antiAliasType == ADVANCED && text.sharpness == 400;
-		if (!FlightDesktopText.rasterize(text.__flightText, pixels, rasterWidth, rasterHeight, ratio, monochrome))
-			throw new haxe.Exception("Flight could not rasterize the TextField into a Cairo image.");
+		// Outline passes draw unchanged text repeatedly with different placement matrices.
+		final cacheable = bitmapTarget != null && rasterWidth * rasterHeight <= 65536 && text.type == TextFieldType.DYNAMIC && !text.selectable;
+		final revision = text.__desktopCacheRevision;
+		final appearance = cacheable ? flight.Node.getNodeAppearanceRevision(text.__flightText) : 0;
+		final fonts = @:privateAccess Font.__registryRevision;
+		var raster = text.__desktopBitmapTextRaster;
+		if (!cacheable || raster == null || raster.revision != revision || raster.appearance != appearance || raster.fonts != fonts
+			|| raster.ratio != ratio || raster.monochrome != monochrome || raster.image.width != rasterWidth || raster.image.height != rasterHeight)
+		{
+			raster?.image.close();
+			text.__desktopBitmapTextRaster = null;
+			final pixels = Bytes.alloc(rasterWidth * rasterHeight * 4);
+			if (!FlightDesktopText.rasterize(text.__flightText, pixels, rasterWidth, rasterHeight, ratio, monochrome))
+				throw new haxe.Exception("Flight could not rasterize the TextField into a Cairo image.");
+			final image = new CairoImageContext(rasterWidth, rasterHeight);
+			try image.replacePixels(pixels) catch (error:Dynamic)
+			{
+				image.close();
+				throw error;
+			}
+			raster = {revision: revision, appearance: appearance, fonts: fonts, ratio: ratio, monochrome: monochrome, image: image};
+			if (cacheable) text.__desktopBitmapTextRaster = raster;
+		}
 		final placement = new Matrix(1 / ratio, 0, 0, 1 / ratio, text.__offsetX, text.__offsetY);
 		placement.concat(matrix);
-		renderer.applyMatrix(placement);
-		paintPixels(pixels, rasterWidth, rasterHeight, alpha, renderer.__allowSmoothing);
+		try
+		{
+			renderer.applyMatrix(placement);
+			context.paintImage(raster.image, alpha, renderer.__allowSmoothing);
+		}
+		catch (error:Dynamic)
+		{
+			if (!cacheable) raster.image.close();
+			throw error;
+		}
+		if (!cacheable) raster.image.close();
 	}
 	#end
 
