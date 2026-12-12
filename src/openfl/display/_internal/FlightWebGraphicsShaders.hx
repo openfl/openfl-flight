@@ -6,6 +6,9 @@ import flight.esm.Path;
 import flight.esm.Shape;
 import flight.esm.Scene2D;
 import flight.esm.Texture;
+import flight.esm.Textureatlas;
+import flight.esm.Trianglebatch;
+import flight.esm.quadbatch.Contract as QuadBatches;
 import flight.esm.render.Contract as RenderContract;
 import flight.esm.render_gl.Contract as GlContract;
 import flight.esm.scene2d_gl.Contract as SceneContract;
@@ -13,6 +16,7 @@ import flight.esm.types.adjustments_contract.Types.ColorScaleBias;
 import flight.esm.types.bitmap.Types.Bitmap as FlightBitmap;
 import flight.esm.types.effects_contract.Types.CustomShaderEffect;
 import flight.esm.types.path.Types.PathMesh;
+import flight.esm.types.quadbatch.Types.QuadBatch;
 import flight.esm.types.render_contract.Types.RenderProxy2D;
 import flight.esm.types.render_contract.Types.Scene2DRenderer;
 import flight.esm.types.render_gl.Types.GlRenderState;
@@ -21,13 +25,16 @@ import flight.esm.types.render_gl.Types.GlShapeMeshBinding;
 import flight.esm.types.shape.Types.Shape as FlightShape;
 import flight.esm.types.scene2d_contract.Types.Sprite as FlightSprite;
 import flight.esm.types.texture_contract.Types.Texture2D;
+import flight.esm.types.trianglebatch.Types.TriangleBatch;
 import js.html.webgl.RenderingContext as GL;
 import js.lib.Float32Array;
 import js.lib.Uint16Array;
+import js.lib.Uint32Array;
 import js.lib.WeakMap;
 import openfl.display.BitmapData;
 import openfl.display.Shader;
 import openfl.display.ShaderInput;
+import openfl.display.TriangleCulling;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
@@ -50,9 +57,9 @@ private typedef ShaderPaint =
 private typedef ShaderQuadBatch =
 {
 	final firstQuad:Int;
-	final positions:Array<Float>;
+	final batch:QuadBatch;
 	final sources:Array<Float>;
-	final indices:Array<Int>;
+	final vertexSlots:Array<Int>;
 	var mesh:GlShapeMesh;
 }
 
@@ -69,6 +76,12 @@ private typedef SpritePaint =
 	final bitmap:BitmapData;
 	final rect:Rectangle;
 	final mesh:GlShapeMesh;
+}
+
+private typedef TrianglePaint =
+{
+	final batch:TriangleBatch;
+	final alpha:Float;
 }
 
 private typedef ShaderAttribute =
@@ -94,6 +107,7 @@ class FlightWebGraphicsShaders
 {
 	private static final paints = new WeakMap<ShaderPaint>();
 	private static final spritePaints = new WeakMap<SpritePaint>();
+	private static final trianglePaints = new WeakMap<TrianglePaint>();
 	private static final nearestInputs = new WeakMap<Texture2D>();
 	private static final linearInputs = new WeakMap<Texture2D>();
 
@@ -140,7 +154,97 @@ class FlightWebGraphicsShaders
 		return paint != null && paint.fragment != BITMAP_FRAGMENT;
 	}
 
-	public static function appendQuad(shape:FlightShape, index:Int, points:Array<Float>, x:Float, y:Float, width:Float, height:Float):Void
+	public static function createTriangles(shape:FlightShape, positions:Array<Float>, indices:Array<Float>, uvt:Array<Float>,
+			culling:TriangleCulling):TrianglePaint
+	{
+		if (isCustomShaderShape(shape)) return null;
+		final commands:Array<Dynamic> = shape.data.commands;
+		var fill = -1;
+		var stroke = false;
+		var index = 0;
+		while (index < commands.length)
+		{
+			switch (commands[index])
+			{
+				case "beginFill", "beginTextureFill", "beginGradientFill": fill = index;
+				case "endFill": fill = -1;
+				case "lineStyle": stroke = commands[index + 2] != null && !Math.isNaN(commands[index + 2]);
+				default:
+			}
+			index += 2 + Std.int(commands[index + 1]);
+		}
+		if (fill < 0 || stroke) return null;
+
+		final vertexCount = positions.length >> 1;
+		var colors:Uint32Array = null;
+		var texture:Texture2D = null;
+		var coords:Float32Array = null;
+		var alpha = 1.0;
+		switch (commands[fill])
+		{
+			case "beginFill" if (uvt == null):
+				alpha = commands[fill + 3];
+				if (!Math.isFinite(alpha) || alpha <= 0 || alpha > 1) return null;
+				colors = new Uint32Array(vertexCount);
+				colors.fill(commands[fill + 2]);
+			case "beginTextureFill" if (uvt != null && uvt.length >= vertexCount * 2):
+				texture = cast commands[fill + 2];
+				final stride = uvt.length >= vertexCount * 3 ? 3 : 2;
+				coords = new Float32Array(vertexCount * 3);
+				for (vertex in 0...vertexCount)
+				{
+					final u = uvt[vertex * stride];
+					final v = uvt[vertex * stride + 1];
+					if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+					coords[vertex * 3] = u;
+					coords[vertex * 3 + 1] = v;
+					coords[vertex * 3 + 2] = 1;
+				}
+			default: return null;
+		}
+
+		final faceCount = Std.int((indices == null ? vertexCount : indices.length) / 3);
+		final faces = new Array<Int>();
+		for (face in 0...faceCount)
+		{
+			final start = face * 3;
+			final a = indices == null ? start : Std.int(indices[start]);
+			final b = indices == null ? start + 1 : Std.int(indices[start + 1]);
+			final c = indices == null ? start + 2 : Std.int(indices[start + 2]);
+			if (a < 0 || a >= vertexCount || b < 0 || b >= vertexCount || c < 0 || c >= vertexCount) continue;
+			final area = (positions[b * 2] - positions[a * 2]) * (positions[c * 2 + 1] - positions[a * 2 + 1])
+				- (positions[c * 2] - positions[a * 2]) * (positions[b * 2 + 1] - positions[a * 2 + 1]);
+			if (!Math.isFinite(area) || area == 0) continue;
+			if (coords != null)
+			{
+				final uvArea = (coords[b * 3] - coords[a * 3]) * (coords[c * 3 + 1] - coords[a * 3 + 1])
+					- (coords[c * 3] - coords[a * 3]) * (coords[b * 3 + 1] - coords[a * 3 + 1]);
+				if (uvArea == 0) continue;
+			}
+			faces.push(a);
+			faces.push(b);
+			faces.push(c);
+		}
+		if (faces.length == 0) return null;
+
+		final batch = Trianglebatch.createTriangleBatch();
+		Trianglebatch.resizeTriangleBatch(batch, vertexCount, faces.length);
+		Trianglebatch.setTriangleBatchPositionRange(batch, 0, new Float32Array(positions));
+		Trianglebatch.setTriangleBatchIndexRange(batch, 0, new Uint32Array(faces));
+		if (coords != null) Trianglebatch.setTriangleBatchUvRange(batch, 0, coords);
+		if (colors != null) Trianglebatch.setTriangleBatchColorRange(batch, 0, colors);
+		batch.data.culling = cast (culling : String);
+		batch.data.texture = texture;
+		return {batch: batch, alpha: alpha};
+	}
+
+	public static function attachTriangles(shape:FlightShape, paint:TrianglePaint):Void
+	{
+		trianglePaints.set(shape, paint);
+	}
+
+	public static function appendQuad(shape:FlightShape, index:Int, x:Float, y:Float, width:Float, height:Float,
+			a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Void
 	{
 		final batches = paints.get(shape).quads;
 		// Four vertices per quad keep each batch within the Flight mesh's 16-bit index range.
@@ -148,37 +252,56 @@ class FlightWebGraphicsShaders
 		var batch = batches[batches.length - 1];
 		if (batch == null || batch.firstQuad != first)
 		{
-			batch = {firstQuad: first, positions: [], sources: [], indices: [], mesh: null};
+			final node = QuadBatches.createQuadBatch();
+			node.data.atlas = Textureatlas.createTextureAtlas();
+			QuadBatches.setQuadBatchTransformType(node, "matrix3x2");
+			batch = {firstQuad: first, batch: node, sources: [], vertexSlots: [], mesh: null};
 			batches.push(batch);
 		}
-		final vertex = (index - first) * 4;
-		final offset = vertex * 2;
-		// Keep the reference quad vertex order and the original slot of a skipped quad.
-		final positions = batch.positions;
-		positions[offset] = points[0];
-		positions[offset + 1] = points[1];
-		positions[offset + 2] = points[2];
-		positions[offset + 3] = points[3];
-		positions[offset + 4] = points[6];
-		positions[offset + 5] = points[7];
-		positions[offset + 6] = points[4];
-		positions[offset + 7] = points[5];
-		final sources = batch.sources;
-		sources[offset] = x;
-		sources[offset + 1] = y;
-		sources[offset + 2] = x + width;
-		sources[offset + 3] = y;
-		sources[offset + 4] = x;
-		sources[offset + 5] = y + height;
-		sources[offset + 6] = x + width;
-		sources[offset + 7] = y + height;
-		batch.indices.push(vertex);
-		batch.indices.push(vertex + 1);
-		batch.indices.push(vertex + 2);
-		batch.indices.push(vertex + 2);
-		batch.indices.push(vertex + 1);
-		batch.indices.push(vertex + 3);
+		final node = batch.batch;
+		final slot = Std.int(node.data.instanceCount);
+		node.data.atlas.regions.push(Textureatlas.createTextureAtlasRegion({id: slot, x: x, y: y, width: width, height: height}));
+		QuadBatches.resizeQuadBatch(node, slot + 1);
+		QuadBatches.setQuadBatchInstanceMatrix(node, slot, slot, a, b, c, d, tx, ty);
+		// OpenFL's bottom-left vertex precedes its bottom-right vertex in shader attributes.
+		final vertex = index * 4;
+		batch.vertexSlots.push(vertex);
+		batch.vertexSlots.push(vertex + 1);
+		batch.vertexSlots.push(vertex + 3);
+		batch.vertexSlots.push(vertex + 2);
 		batch.mesh = null;
+	}
+
+	private static function quadMesh(batch:ShaderQuadBatch):GlShapeMesh
+	{
+		final triangles = QuadBatches.createQuadBatchTriangles();
+		QuadBatches.expandQuadBatchTriangles(triangles, batch.batch);
+		batch.sources.resize(0);
+		for (index in 0...Std.int(triangles.vertexCount))
+		{
+			// The atlas has no texture bound here, so Flight leaves the UVs in source pixels.
+			batch.sources.push(triangles.uvs[index * 3]);
+			batch.sources.push(triangles.uvs[index * 3 + 1]);
+		}
+		final indices = new Uint16Array(Std.int(triangles.indexCount));
+		for (quad in 0...(Std.int(triangles.vertexCount) >> 2))
+		{
+			// Keep the reference diagonal for shaders with different values at each corner.
+			final vertex = quad * 4;
+			final offset = quad * 6;
+			indices[offset] = vertex;
+			indices[offset + 1] = vertex + 1;
+			indices[offset + 2] = vertex + 3;
+			indices[offset + 3] = vertex + 3;
+			indices[offset + 4] = vertex + 1;
+			indices[offset + 5] = vertex + 2;
+		}
+		return {
+			vertices: triangles.positions.subarray(0, Std.int(triangles.vertexCount) * 2),
+			indices: indices,
+			color: 0xFFFFFFFF,
+			alpha: 1
+		};
 	}
 
 	public static function attachSprite(sprite:FlightSprite, shader:Shader, bitmap:BitmapData, rect:Rectangle):Void
@@ -201,6 +324,11 @@ class FlightWebGraphicsShaders
 
 	public static function copy(source:FlightShape, dest:FlightShape, copyQuads:Bool = true):Void
 	{
+		if (copyQuads)
+		{
+			final triangles = trianglePaints.get(source);
+			if (triangles != null) trianglePaints.set(dest, triangles);
+		}
 		final paint = paints.get(source);
 		if (paint != null) paints.set(dest, {
 			vertex: paint.vertex, fragment: paint.fragment, inputs: paint.inputs, uniforms: paint.uniforms, bitmap: paint.bitmap, texture: paint.texture,
@@ -283,6 +411,14 @@ class FlightWebGraphicsShaders
 			destroyData: fallback.destroyData,
 			submit: (state, proxy) -> {
 				final shape:FlightShape = cast proxy.source;
+				final triangles = trianglePaints.get(shape);
+				if (triangles != null && Std.isOfType((cast state : GlRenderState).gl, js.html.webgl.WebGL2RenderingContext))
+				{
+					final batchProxy:RenderProxy2D = js.Syntax.code("({...{0}, source: {1}, alpha: {2}})", proxy, triangles.batch,
+						proxy.alpha * triangles.alpha);
+					SceneContract.glTriangleBatchRenderer.submit(state, batchProxy);
+					return;
+				}
 				final paint = paints.get(shape);
 				if (paint == null || (paint.fragment == BITMAP_FRAGMENT && hasTexturedTriangles(shape.data.commands))) fallback.submit(state, proxy);
 				else draw(cast state, proxy, shape, paint, programs);
@@ -373,10 +509,8 @@ class FlightWebGraphicsShaders
 			{
 				for (batch in paint.quads)
 				{
-					if (batch.mesh == null) batch.mesh = {
-						vertices: new Float32Array(batch.positions), indices: new Uint16Array(batch.indices), color: 0xFFFFFFFF, alpha: 1
-					};
-					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, batch.sources, batch.firstQuad * 4);
+					if (batch.mesh == null) batch.mesh = quadMesh(batch);
+					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, batch.sources, batch.vertexSlots);
 				}
 			}
 			else
@@ -518,7 +652,7 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function drawMeshBatch(state:GlRenderState, proxy:RenderProxy2D, meshes:Array<GlShapeMesh>, binding:DisplayShaderBinding,
-			values:Dynamic, onProgramBound:GlRenderState->Void, ?quadSources:Array<Float>, vertexOffset:Int = 0):Void
+			values:Dynamic, onProgramBound:GlRenderState->Void, ?quadSources:Array<Float>, ?vertexSlots:Array<Int>):Void
 	{
 		if (binding.attributes.length == 0)
 		{
@@ -527,6 +661,7 @@ class FlightWebGraphicsShaders
 		}
 
 		final gl:Dynamic = state.gl;
+		var vertexOffset = 0;
 		for (mesh in meshes)
 		{
 			final vertexCount = Std.int(mesh.vertices.length / 2);
@@ -537,7 +672,7 @@ class FlightWebGraphicsShaders
 					if (attribute.name == "a_openflQuadSource")
 						bindAttribute(gl, attribute, quadSources, 0, vertexCount);
 					else
-						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount);
+						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount, vertexSlots);
 				}
 			});
 			for (attribute in binding.attributes) gl.disableVertexAttribArray(attribute.location);
@@ -545,16 +680,24 @@ class FlightWebGraphicsShaders
 		}
 	}
 
-	private static function bindAttribute(gl:Dynamic, attribute:ShaderAttribute, value:Dynamic, vertexOffset:Int, vertexCount:Int):Void
+	private static function bindAttribute(gl:Dynamic, attribute:ShaderAttribute, value:Dynamic, vertexOffset:Int, vertexCount:Int,
+			?vertexSlots:Array<Int>):Void
 	{
 		final values:Array<Float> = value == null ? [] : Std.isOfType(value, Array) ? cast value : [value];
-		final start = vertexOffset * attribute.components;
-		final end = start + vertexCount * attribute.components;
+		final components = attribute.components;
+		final end = vertexSlots == null ? (vertexOffset + vertexCount) * components : (vertexSlots[vertexCount - 2] + 1) * components;
 		if (values.length > attribute.components && values.length >= end)
 		{
+			final data = if (vertexSlots == null) new Float32Array(values.slice(vertexOffset * components, end)) else {
+				final gathered = new Float32Array(vertexCount * components);
+				for (vertex in 0...vertexCount)
+					for (component in 0...components)
+						gathered[vertex * components + component] = values[vertexSlots[vertex] * components + component];
+				gathered;
+			};
 			if (attribute.buffer == null) attribute.buffer = gl.createBuffer();
 			gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
-			gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values.slice(start, end)), gl.STREAM_DRAW);
+			gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
 			gl.enableVertexAttribArray(attribute.location);
 			gl.vertexAttribPointer(attribute.location, attribute.components, gl.FLOAT, false, 0, 0);
 		}

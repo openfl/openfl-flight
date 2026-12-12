@@ -574,7 +574,7 @@ private typedef GraphicsCommandRecord =
 				c * height + tx, d * height + ty];
 			#if openfl_flight_web
 			if (texturedQuads)
-				FlightWebGraphicsShaders.appendQuad(__flightShape, i, points, rects[rectIndex], rects[rectIndex + 1], width, height);
+				FlightWebGraphicsShaders.appendQuad(__flightShape, i, rects[rectIndex], rects[rectIndex + 1], width, height, a, b, c, d, tx, ty);
 			#end
 			#if !openfl_flight_native_host
 			FlightPath.appendPathMoveTo(__flightPath, points[0], points[1]);
@@ -735,8 +735,22 @@ private typedef GraphicsCommandRecord =
 			__triangleBounds = __triangleBounds == null ? bounds : __triangleBounds.union(bounds);
 		}
 		#end
-		FlightShape.appendShapeDrawTriangles(__flightShape, __vectorToArray(vertices), __intVectorToArray(indices), __vectorToArray(uvtData),
+		final positions = __vectorToArray(vertices);
+		final faces = __intVectorToArray(indices);
+		final textureCoordinates = __vectorToArray(uvtData);
+		#if openfl_flight_web
+		final triangles = FlightWebGraphicsShaders.createTriangles(__flightShape, positions, faces, textureCoordinates, culling);
+		if (triangles != null) __splitShape(true);
+		#end
+		FlightShape.appendShapeDrawTriangles(__flightShape, positions, faces, textureCoordinates,
 			#if (js && flight_esm && flight >= "0.6.0") cast (culling : String) #else cast culling #end);
+		#if openfl_flight_web
+		if (triangles != null)
+		{
+			FlightWebGraphicsShaders.attachTriangles(__flightShape, triangles);
+			__splitShape(true);
+		}
+		#end
 		__invalidate();
 	}
 

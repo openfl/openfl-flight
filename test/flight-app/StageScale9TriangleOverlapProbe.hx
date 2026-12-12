@@ -34,6 +34,9 @@ class StageScale9TriangleOverlapProbe
 		window.stage.addChild(makeShape(36, true));
 		window.stage.addChild(makeOutsideUVShape(56, true));
 		window.stage.addChild(makeOutsideUVShape(78, false));
+		#if js
+		window.stage.addChild(makeOrderedTriangles());
+		#end
 		#if !js
 		final texture = new BitmapData(4, 4, false);
 		for (row in 0...4)
@@ -106,6 +109,25 @@ class StageScale9TriangleOverlapProbe
 		shape.graphics.endFill();
 		return shape;
 	}
+
+	#if js
+	private static function makeOrderedTriangles():Shape
+	{
+		final shape = new Shape();
+		shape.x = 66;
+		shape.y = 10;
+		final graphics = shape.graphics;
+		graphics.beginFill(0x00FF00);
+		graphics.drawRect(0, 0, 18, 14);
+		graphics.beginFill(0xFF0000, 64 / 255);
+		graphics.drawTriangles(Vector.ofArray([1.0, 1, 14, 1, 1, 12, 16, 12]),
+			Vector.ofArray([0, 1, 2, 99, 1, 3, 1, 2, 3, 0, 1, 2]), null, POSITIVE);
+		graphics.beginFill(0x0000FF);
+		graphics.drawRect(2, 8, 4, 4);
+		graphics.endFill();
+		return shape;
+	}
+	#end
 
 	#if !js
 	private static function makeTexturedSquare(x:Float, texture:BitmapData, repeat:Bool, left:Float, right:Float, top:Float = 0,
