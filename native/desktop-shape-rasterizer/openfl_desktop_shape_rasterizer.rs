@@ -9,7 +9,7 @@ use flight_sdk::texture::{
     AlphaType, PixelFormat, TextureFilter, TextureUvTransform, TextureWrap, get_texture_source,
 };
 use flight_sdk::{
-    Bitmap, CanvasRenderingContext2D, GlRenderState, Matrix, PathWinding, StrokeCap, StrokeJoin,
+    Bitmap, CanvasRenderingContext2D, GlRenderState, Matrix, PathCommand, PathWinding, StrokeCap, StrokeJoin,
     WgpuRenderState, create_path, flatten_path, get_bitmap_pixel, transform_path,
 };
 use tiny_skia::{
@@ -201,7 +201,13 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
                         begin_fill(&mut geometry, index);
                     }
                 } else if numbers(args, 2).is_none() {
-                    geometry.extend_from_slice(record);
+                    for_each_shape_triangle(args, 0, |vertices, [a, b, c]| {
+                        append_triangle(&mut geometry, [
+                            vertices[a], vertices[a + 1],
+                            vertices[b], vertices[b + 1],
+                            vertices[c], vertices[c + 1],
+                        ]);
+                    });
                 }
             }
             "drawPath" if args.len() == 4 => {
@@ -224,14 +230,15 @@ fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {
 }
 
 fn append_triangle(commands: &mut Vec<ShapeCommandToken>, points: [f64; 6]) {
-    use ShapeCommandToken::{Null, Number, String as Name};
+    use ShapeCommandToken::{Number, Numbers, String as Name};
+    // Flight sends condensed triangles to the rasterizer and skips them when resolving solid fills.
+    let verbs = [PathCommand::MOVE_TO, PathCommand::LINE_TO, PathCommand::LINE_TO, PathCommand::CLOSE];
     commands.extend([
-        Name("drawTriangles".into()),
-        Number(4.0),
-        ShapeCommandToken::Numbers(ShapeCommandNumbers { values: points.into() }),
-        Null,
-        Null,
-        Name("none".into()),
+        Name("drawPath".into()),
+        Number(3.0),
+        Numbers(ShapeCommandNumbers { values: verbs.map(|verb| verb as u8 as f64).into() }),
+        Numbers(ShapeCommandNumbers { values: points.into() }),
+        Name("nonZero".into()),
     ]);
 }
 
