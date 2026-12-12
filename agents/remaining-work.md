@@ -153,6 +153,15 @@ record why the earlier C++ check missed the window.
 
 ## builder (68 items)
 
+The Flight 156f4dca re-pin makes TriangleBatch and QuadBatch available as
+delegation targets for `Graphics.drawTriangles` and `Graphics.drawQuads`.
+TriangleBatch covers GL, WGPU, Canvas, hit testing, and custom shader
+streams. QuadBatch expands quads to that triangle stream. Flight’s opt-in
+triangle read path and scale9 remap registration overlap the carried
+shape-triangle patches. After the re-pin, register the upstream command
+path before dropping the carried reads and check atlas pixels, skipped
+indices, and nine-slice copies against the existing probes.
+
 ### 1. Starling and AS3 acceptance follow-up
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.

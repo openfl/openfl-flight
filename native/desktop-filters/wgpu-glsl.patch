@@ -1,6 +1,8 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 5567f1a..8baa1e5 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3774,6 +3774,7 @@
+@@ -3860,6 +3860,7 @@ dependencies = [
   "naga-types",
   "num-traits",
   "once_cell",
@@ -8,10 +10,11 @@
   "rustc-hash",
   "spirv",
   "thiserror 2.0.21",
-@@ -4384,6 +4385,15 @@
+@@ -4469,6 +4470,15 @@ dependencies = [
+  "zerovec",
  ]
 
- [[package]]
++[[package]]
 +name = "pp-rs"
 +version = "0.2.1"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -20,26 +23,27 @@
 + "unicode-xid",
 +]
 +
-+[[package]]
+ [[package]]
  name = "presser"
  version = "0.3.1"
+@@ -5265,6 +5275,12 @@ version = "0.2.3"
  source = "registry+https://github.com/rust-lang/crates.io-index"
-@@ -5180,6 +5190,12 @@
  checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
- [[package]]
++[[package]]
 +name = "unicode-xid"
 +version = "0.2.6"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
 +checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 +
-+[[package]]
+ [[package]]
  name = "untrusted"
  version = "0.9.0"
- source = "registry+https://github.com/rust-lang/crates.io-index"
+diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
+index 51ba349..88d69ef 100644
 --- a/crates/flight-ffi/Cargo.toml
 +++ b/crates/flight-ffi/Cargo.toml
-@@ -104,7 +104,7 @@
+@@ -128,7 +128,7 @@ flight-sdk = { workspace = true }
  futures = "0.3"
  glow = { version = "0.18.0", optional = true }
  serde_json = { version = "1", default-features = false, features = ["std"] }
@@ -47,4 +51,4 @@
 +wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop", "glsl", "naga-ir"] }
 
  [target.'cfg(unix)'.dependencies]
- flight-host-ipc-unix = { path = "../flight-host-ipc-unix", version = "0.6.0", optional = true }
+ flight-host-ipc-unix = { path = "../flight-host-ipc-unix", version = "0.7.0", optional = true }
