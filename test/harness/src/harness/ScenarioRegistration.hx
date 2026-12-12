@@ -117,7 +117,7 @@ class ScenarioRegistration {
 				"Requires the native desktop filter descriptors";
 			case "geom/transform" if (!Context.defined("openfl_flight_desktop_bitmap_version")):
 				"Requires native BitmapData cache inputs for the color composition probe";
-			case "media/surface":
+			case "media/surface" if (!Context.defined("openfl_flight_desktop_video")):
 				"Requires a native Video sampler";
 			case "text/surface" if (!Context.defined("openfl_flight_desktop_text")):
 				"Requires the pinned native text input adapter";

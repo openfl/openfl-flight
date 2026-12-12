@@ -30,17 +30,16 @@ class BitmapSpriteTexture
 		{
 			texture = flight.Texture.createTexture(null);
 			#if openfl_flight_native_host
-			BitmapTextureAbi.setSmoothing(texture, smoothing);
+			setSmoothing(texture, smoothing);
 			#end
 			var source = BitmapTextureAbi.fromBitmap(bitmap);
 			BitmapTextureAbi.setSource(texture, source);
 			flight.Texture.freeTextureSourceRef(cast source);
 			if (region != null) flight.Texture.setTextureUvFromPixelRectTexture(texture, region.x, region.y, region.width, region.height);
 		}
-		var assigned = BitmapTextureAbi.setSpriteTexture(sprite, texture);
+		var assigned = bindNativeTexture(sprite, texture);
 		if (texture != null) flight.Image.freeTextureRef(texture);
 		if (!assigned) throw new haxe.Exception("Flight could not assign a bitmap texture to the sprite.");
-		flight.Node.invalidateNodeAppearance(sprite);
 		#else
 		var texture:SpriteTextureHandle = null;
 		if (bitmap != null)
@@ -54,6 +53,20 @@ class BitmapSpriteTexture
 		return texture;
 		#end
 	}
+
+	#if (flight >= "0.6.0" && (hl || cpp))
+	public static function bindNativeTexture(sprite:flight.FlightNode, texture:flight.Texture):Bool
+	{
+		final assigned = BitmapTextureAbi.setSpriteTexture(sprite, texture);
+		if (assigned) flight.Node.invalidateNodeAppearance(sprite);
+		return assigned;
+	}
+
+	#if openfl_flight_native_host
+	public static inline function setSmoothing(texture:flight.Texture, smoothing:Bool):Void
+		BitmapTextureAbi.setSmoothing(texture, smoothing);
+	#end
+	#end
 }
 
 #if (flight >= "0.6.0" && (hl || cpp))

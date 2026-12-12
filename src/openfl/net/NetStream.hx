@@ -2,6 +2,9 @@ package openfl.net;
 
 #if !flash
 import haxe.Timer;
+#if openfl_flight_desktop_video
+import flighthost.DesktopVideoSurface.DesktopVideoPlayback;
+#end
 import openfl.events.EventDispatcher;
 import openfl.events.NetStatusEvent;
 import openfl.media.SoundMixer;
@@ -1128,6 +1131,12 @@ class NetStream extends EventDispatcher
 	#if (js && html5)
 	@:noCompletion private var __video(default, null):VideoElement;
 	#end
+	#if openfl_flight_desktop_video
+	private var __desktopVideoUrl:String;
+	private var __desktopVideoPaused = false;
+	private var __desktopVideoPosition = 0.0;
+	private final __desktopVideoSources:Array<DesktopVideoPlayback> = [null, null];
+	#end
 
 	#if openfljs
 	@:noCompletion private static function __init__()
@@ -1427,6 +1436,14 @@ class NetStream extends EventDispatcher
 		__video.pause();
 		__video.src = "";
 		time = 0;
+		#elseif openfl_flight_desktop_video
+		__desktopVideoUrl = null;
+		for (index in 0...__desktopVideoSources.length)
+		{
+			__desktopVideoSources[index]?.close();
+			__desktopVideoSources[index] = null;
+		}
+		time = 0;
 		#end
 	}
 
@@ -1444,6 +1461,8 @@ class NetStream extends EventDispatcher
 		#if (js && html5)
 		close();
 		__video = null;
+		#elseif openfl_flight_desktop_video
+		close();
 		#end
 	}
 
@@ -1512,6 +1531,8 @@ class NetStream extends EventDispatcher
 	{
 		#if (js && html5)
 		if (__video != null) __video.pause();
+		#elseif openfl_flight_desktop_video
+		__desktopPause(true);
 		#end
 	}
 
@@ -1605,8 +1626,45 @@ class NetStream extends EventDispatcher
 			__video.srcObject = cast url;
 		}
 		__video.play();
+		#elseif openfl_flight_desktop_video
+		if (url == null) return;
+		final address:String = Std.string(url);
+		final lower = address.toLowerCase();
+		final path = lower.split("?")[0].split("#")[0];
+		final isNetworkVideo = (StringTools.startsWith(lower, "https://") || StringTools.startsWith(lower, "http://"))
+			&& StringTools.endsWith(path, ".y4m");
+		if (!StringTools.startsWith(lower, "data:video/x-yuv4mpeg;") && !isNetworkVideo) return;
+		close();
+		__desktopVideoUrl = address;
+		__desktopVideoPaused = false;
+		final start = p1 == null ? 0.0 : Std.parseFloat(Std.string(p1));
+		__desktopVideoPosition = Math.isFinite(start) ? Math.max(0, start) : 0;
+		time = __desktopVideoPosition;
 		#end
 	}
+
+	#if openfl_flight_desktop_video
+	private function __desktopPlayback(wgpu:Bool):DesktopVideoPlayback
+	{
+		if (__desktopVideoUrl == null) return null;
+		final index = wgpu ? 1 : 0;
+		var source = __desktopVideoSources[index];
+		if (source == null)
+		{
+			source = new DesktopVideoPlayback(wgpu, __desktopVideoUrl, __desktopVideoPaused, __desktopVideoPosition);
+			__desktopVideoSources[index] = source;
+		}
+		return source;
+	}
+
+	private function __desktopPause(value:Bool):Void
+	{
+		__desktopVideoPaused = value;
+		for (source in __desktopVideoSources) source?.pause(value);
+	}
+
+	private inline function __desktopUpdateTime(position:Float):Void time = position;
+	#end
 
 	#if false
 	/**
@@ -1880,6 +1938,8 @@ class NetStream extends EventDispatcher
 	{
 		#if (js && html5)
 		if (__video != null) __video.play();
+		#elseif openfl_flight_desktop_video
+		__desktopPause(false);
 		#end
 	}
 
@@ -1974,6 +2034,10 @@ class NetStream extends EventDispatcher
 
 		__dispatchStatus("NetStream.SeekStart.Notify");
 		__video.currentTime = time;
+		#elseif openfl_flight_desktop_video
+		if (!Math.isFinite(time)) return;
+		__desktopVideoPosition = Math.max(0, time);
+		for (source in __desktopVideoSources) source?.seek(__desktopVideoPosition);
 		#end
 	}
 

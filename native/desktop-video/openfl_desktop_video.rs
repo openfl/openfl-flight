@@ -7,7 +7,7 @@ use std::sync::{
 use flight_host_video_gl::{GlVideoHost, create_gl_video_host, get_gl_video_host_capability};
 use flight_host_video_wgpu::{WgpuVideoHost, create_wgpu_video_host, get_wgpu_video_host_capability};
 use flight_sdk::texture::{
-    Texture, TextureFilter, create_pixel_art_sampler, create_texture_2d,
+    Texture, TextureFilter, TextureUvTransform, create_pixel_art_sampler, create_texture_2d,
 };
 use flight_sdk::video::{
     HostVideoCapability, VideoResource, advance_video_texture, destroy_video_texture,
