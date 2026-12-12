@@ -1,6 +1,6 @@
 package openfl.utils;
 
-#if !(!lime_flight && lime)
+#if !lime
 import haxe.ds.ObjectMap;
 
 @SuppressWarnings("checkstyle:FieldDocComment")
