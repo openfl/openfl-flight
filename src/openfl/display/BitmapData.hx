@@ -781,6 +781,9 @@ class BitmapData implements IBitmapDrawable
 			if (ownsSourceBitmap) sourceBitmapData.dispose();
 			return;
 		}
+		#if (flight >= "0.6.0" && (hl || cpp))
+		if (!ownsSourceBitmap && colorTransform == null && __drawTranslatedBitmap(sourceBitmapData, bitmapMatrix, blendMode, clipped)) return;
+		#end
 		var inverse = bitmapMatrix == null ? new Matrix() : bitmapMatrix.clone();
 		inverse.invert();
 		var transformed = BitmapStorage.create(width, height, 0);
@@ -807,6 +810,41 @@ class BitmapData implements IBitmapDrawable
 		BitmapStorage.dispose(transformed);
 		BitmapStorage.dispose(destinationBitmap);
 	}
+
+	#if (flight >= "0.6.0" && (hl || cpp))
+	private function __drawTranslatedBitmap(source:BitmapData, matrix:Matrix, blendMode:BlendMode, clip:Rectangle):Bool
+	{
+		final x = matrix == null ? 0.0 : matrix.tx;
+		final y = matrix == null ? 0.0 : matrix.ty;
+		if (matrix != null && (matrix.a != 1 || matrix.d != 1 || matrix.b != 0 || matrix.c != 0
+			|| !Math.isFinite(x) || !Math.isFinite(y) || x != Math.floor(x) || y != Math.floor(y)))
+			return false;
+
+		// An integer translation samples the original pixels directly, even when smoothing is enabled.
+		final region = clip.intersection(new Rectangle(x, y, source.width, source.height));
+		if (region.isEmpty()) return true;
+
+		final columns = Std.int(region.width);
+		final rows = Std.int(region.height);
+		final input = __toStraightBitmap(source, Std.int(region.x - x), Std.int(region.y - y), columns, rows);
+		var output:FlightBitmapHandle = null;
+		try
+		{
+			output = __toStraightBitmap(this, Std.int(region.x), Std.int(region.y), columns, rows);
+			FlightBitmap.compositeBitmapRegion(FlightBitmap.createBitmapRegion(output), FlightBitmap.createBitmapRegion(input), __flightBlendMode(blendMode));
+			__writeStraightRegion(output, region, new Point());
+		}
+		catch (error:Dynamic)
+		{
+			BitmapStorage.dispose(input);
+			if (output != null) BitmapStorage.dispose(output);
+			throw error;
+		}
+		BitmapStorage.dispose(input);
+		BitmapStorage.dispose(output);
+		return true;
+	}
+	#end
 
 	public function drawWithQuality(source:IBitmapDrawable, matrix:Matrix = null, colorTransform:ColorTransform = null, blendMode:BlendMode = null,
 			clipRect:Rectangle = null, smoothing:Bool = false, quality:StageQuality = null):Void

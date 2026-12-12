@@ -10,6 +10,7 @@ import openfl.filters.BlurFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.geom.ColorTransform;
+import openfl.geom.Matrix;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 
@@ -67,6 +68,7 @@ class NativeBitmapOperationsSmoke
 		BitmapStorage.dispose(dest);
 		BitmapStorage.dispose(map);
 		checkBitmapDrawBlend();
+		checkTranslatedBitmapDraw();
 		checkBitmapCopyRegions();
 		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
@@ -85,6 +87,24 @@ class NativeBitmapOperationsSmoke
 		target.draw(source, null, tint, BlendMode.ADD);
 		if (target.getPixel32(0, 0) != 0xFF00FF00)
 			throw "An explicit additive BitmapData draw must preserve the destination under black pixels.";
+		target.dispose();
+		source.dispose();
+	}
+
+	private static function checkTranslatedBitmapDraw():Void
+	{
+		final source = new BitmapData(3, 1, true, 0xFF204080);
+		source.setPixel32(1, 0, 0xFF80A040);
+		final target = new BitmapData(4, 2, true, 0xC9040103);
+		final background = target.getPixel32(3, 1);
+		target.draw(source, new Matrix(1, 0, 0, 1, -1, 1), null, BlendMode.NORMAL, new Rectangle(0, 0, 1, 2), true);
+		if (target.getPixel32(0, 1) != 0xFF80A040 || target.getPixel32(0, 0) != background || target.getPixel32(1, 1) != background)
+			throw "A clipped translated BitmapData draw must sample the matching source pixel.";
+
+		source.setPixel32(2, 0, 0xFF202020);
+		source.draw(source, new Matrix(1, 0, 0, 1, 1, 0));
+		if (source.getPixel32(1, 0) != 0xFF204080 || source.getPixel32(2, 0) != 0xFF80A040)
+			throw "An overlapping translated BitmapData draw must use the original source pixels.";
 		target.dispose();
 		source.dispose();
 	}
