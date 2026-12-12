@@ -223,6 +223,25 @@ the child's 400 by 228 client size, independent window colors and real local
 clicks. It also checks the owner and child close order and verifies that the
 unrelated window keeps accepting input until the final application exit.
 
+## Expanded HaxeFlixel demo pairing
+
+`scripts/check-haxeflixel.mjs --expanded` checks the pinned Flixel 6.2.1
+framework and eleven demo projects from flixel-demos 3.3.1. Supply the
+original archives and guarded reference trees as described in the
+[Lime inventory](../../agents/lime-inventory.md#expanded-demo-gate). Use
+`HAXEFLIXEL_DEMO` for a comma-separated case list, and optionally restrict
+Linux to a runtime with `HAXEFLIXEL_LINUX_RUNTIME=hl` or `cpp` and a window
+host with `HAXEFLIXEL_LINUX_HOST=sdl` or `winit`.
+
+Winit reports a custom context, so Flixel selects its software bitmap
+renderer. The Winit rows for MosaicEffect, BlendModes, ProjectJumper, and
+Filters use the same guarded Lime and OpenFL versions with a Cairo window.
+Only the stock project's extracted copy sets `hardware="false"`. Its demo
+source is unchanged. MosaicEffect pairs static blitted artwork on these
+routes, and the Chromium and SDL routes still check the moving and paused
+sprite shader. The result JSON records the native reference host as
+`sdl` or `cairo`.
+
 ## Stage telemetry smoke
 
 Build `NativeStageTelemetryProbe` with `scripts/build-flight-app.mjs` and

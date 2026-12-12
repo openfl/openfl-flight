@@ -2409,6 +2409,11 @@ the mapping work belongs in openfl-flight:
   different textures to the same helper. The original Flixel mosaic
   shader produces the same 96 × 64 RGB capture through OpenFL
   `beginShaderFill` and `drawQuads` on SDL and Winit with both runtimes.
+  Winit reports a custom context. Unmodified Flixel 6.2.1 selects bitmap
+  blitting for that context and its blit path omits sprite shaders. The Winit
+  MosaicEffect gate compares the resulting static artwork with guarded
+  OpenFL and Lime in a software Cairo window. An independent OpenFL
+  shader-fill probe covers Winit's programmable rendering support.
 
 - **Per-node render effects**: The browser adapter uses Flight's explicit
   capture-and-compose lane for Blur, Bevel, Convolution, DropShadow, and inner

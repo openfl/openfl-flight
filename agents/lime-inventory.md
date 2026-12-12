@@ -529,14 +529,18 @@ build and run logs for each pairing.
 
 Add `--expanded` to run the pinned demo profiles in
 [`haxeflixel-demos.json`](../test/display-smoke/haxeflixel-demos.json).
-The gate pairs Chromium, SDL HashLink, and SDL hxcpp with genuine Lime 8.3.2
-and checks Winit against the stock SDL capture on the same runtime. Leave
-`HAXEFLIXEL_LINUX_RUNTIME` unset to check both native runtimes. Set
+The gate pairs Chromium, SDL HashLink, and SDL hxcpp with genuine OpenFL 9.5.2
+and Lime 8.3.2. Winit uses the guarded SDL capture on the same runtime.
+MosaicEffect, BlendModes, ProjectJumper, and Filters use a separate guarded
+Cairo window for their Winit pairings. See the
+[display gate README](../test/display-smoke/README.md#expanded-haxeflixel-demo-pairing).
+Leave `HAXEFLIXEL_LINUX_RUNTIME` unset to check both native runtimes. Set
 `HAXEFLIXEL_DEMO` to a comma-separated list of demo names for a focused run.
 Supply the pinned `FLIXEL_UI_ARCHIVE` and `FLIXEL_ADDONS_ARCHIVE`.
 Flixel UI 2.6.3 predates the `OUTLINE_CARDINAL` enum case in Flixel 6.2.1.
 The gate adds that case to the existing caret outline in both extracted
-dependency copies. Each demo builds from its original sources and project file.
+dependency copies. Each demo builds from its original sources. The Cairo
+reference changes the window's hardware flag in the extracted project file.
 
 `GamepadTest` exercises the browser Gamepad API on both builds. On Linux the
 paired capture shows the disconnected screen because the Lime 8.3.2 SDL build

@@ -55,14 +55,17 @@ function containsArtwork(pixels, profile) {
 
 export async function captureArtwork(readFrame, filename, profile) {
   // The pinned FlxSplash draws its fifth piece at 0.636 s, then fades for 3 s.
-  const readyAt = performance.now() + (profile.settleMs ?? 4200);
-  const deadline = readyAt + 15000;
+  const started = performance.now();
+  const readyAt = started + (profile.settleMs ?? 4200);
+  const deadline = readyAt + (profile.timeoutMs ?? 15000);
   let previous;
   let previousMotion;
   let hasMotion = !profile.motionCrop;
   let stable = 0;
   let sampled = 0;
   let matched = 0;
+  let firstMatch;
+  let firstMotion;
   let last;
   try {
     while (performance.now() < deadline) {
@@ -74,11 +77,13 @@ export async function captureArtwork(readFrame, filename, profile) {
           const pixels = cropPixels(frame, profile);
           if (containsArtwork(pixels, profile)) {
             matched++;
+            firstMatch ??= Math.round(performance.now() - started);
             const variation = previous ? changedPixels(previous, pixels, 8) : Infinity;
             stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 1;
             if (!hasMotion) {
               const motion = cropPixels(frame, { crop: profile.motionCrop });
               hasMotion = previousMotion != null && changedPixels(previousMotion, motion, 8) >= 0.0001;
+              if (hasMotion) firstMotion = Math.round(performance.now() - started);
               previousMotion = motion;
             }
             if (stable >= (profile.stableSamples ?? 3) && hasMotion) return;
@@ -93,6 +98,10 @@ export async function captureArtwork(readFrame, filename, profile) {
     }
   } finally {
     if (last) writeFileSync(filename, last);
+    if (profile.captureTiming) {
+      const elapsed = Math.round(performance.now() - started);
+      console.log(`Demo capture ${filename} took ${elapsed} ms, ${matched}/${sampled} scene samples, first match ${firstMatch ?? 'unseen'} ms, first motion ${firstMotion ?? 'unseen'} ms`);
+    }
   }
   const expected = profile.motionCrop && !hasMotion ? 'motion in the demo' : 'stable, nonblank demo artwork';
   throw new Error(`Timed out waiting for ${expected} (${matched}/${sampled} frames matched scene colors)`);
@@ -102,6 +111,7 @@ export function beforeInput(profile) {
   return {
     ...profile,
     crop: profile.beforeCrop ?? profile.crop,
+    timeoutMs: profile.beforeTimeoutMs ?? profile.timeoutMs,
     requiredColors: profile.beforeRequiredColors ?? profile.requiredColors,
     motionCrop: profile.beforeMotionCrop ?? profile.motionCrop,
     maxMotion: profile.compareBefore ? profile.maxMotion : 1,

@@ -21,6 +21,8 @@ const [flixelArchive, demosArchive, limeReference, openflReference, flight, outp
 const targets = targetOption ? [targetOption] : ['html5', 'linux'];
 const linuxRuntime = process.env.HAXEFLIXEL_LINUX_RUNTIME ?? 'cpp';
 assert.ok(['cpp', 'hl'].includes(linuxRuntime), 'Linux runtime must be cpp or hl');
+const linuxHost = process.env.HAXEFLIXEL_LINUX_HOST;
+assert.ok(!linuxHost || ['sdl', 'winit'].includes(linuxHost), 'Linux host must be sdl or winit');
 const pins = JSON.parse(readFileSync(path.join(repo, 'test/harness/vendored-sources.json'), 'utf8'));
 const browser = path.join(repo, 'test/display-smoke/check-browser.mjs');
 const native = path.join(repo, 'test/display-smoke/check-haxeflixel-native.sh');
@@ -103,24 +105,31 @@ for (const target of targets) {
     for (const testcase of cases) {
       const name = path.basename(testcase.demo);
       const missing = (testcase.libraries ?? []).filter(library => !extraLibraries[library]);
-      const reference = missing.length ? { result: 'setup failure', detail: `Missing ${missing.join(', ')}` }
-        : await check('reference', testcase, target, runtime, 'sdl');
-      const hosts = expanded && target === 'linux' ? ['sdl', 'winit'] : ['sdl'];
+      const references = new Map();
+      const hosts = expanded && target === 'linux' ? (linuxHost ? [linuxHost] : ['sdl', 'winit']) : ['sdl'];
       for (const host of hosts) {
+        const software = host === 'winit' && testcase.winitSoftware;
+        const referenceHost = software ? 'cairo' : 'sdl';
+        const paired = software ? { ...testcase, ...software } : testcase;
+        if (!references.has(referenceHost)) {
+          references.set(referenceHost, missing.length ? { result: 'setup failure', detail: `Missing ${missing.join(', ')}` }
+            : await check('reference', paired, target, runtime, referenceHost));
+        }
+        const reference = references.get(referenceHost);
         const candidate = missing.length ? { result: 'setup failure', detail: reference.detail }
-          : await check('candidate', testcase, target, runtime, host);
+          : await check('candidate', paired, target, runtime, host);
         let comparison;
         if (expanded && reference.result === 'PASS' && candidate.result === 'PASS') {
           try {
             const nativeGamepad = target === 'linux' && testcase.gamepad;
             const referenceFrame = testcase.compareBefore ? reference.before : reference.frame;
             const candidateFrame = testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame;
-            comparison = compareArtwork(referenceFrame, candidateFrame, testcase);
+            comparison = compareArtwork(referenceFrame, candidateFrame, paired);
             if (testcase.regions) {
               const dimensions = [...testcase.size, ...testcase.size];
               comparison.regions = Object.fromEntries(Object.entries(testcase.regions).map(([name, region]) => {
                 const crop = region.map((pixels, index) => pixels / dimensions[index]);
-                return [name, compareArtwork(referenceFrame, candidateFrame, { ...testcase, crop })];
+                return [name, compareArtwork(referenceFrame, candidateFrame, { ...paired, crop })];
               }));
             }
             if (testcase.minInputChange != null) {
@@ -140,7 +149,8 @@ for (const target of targets) {
           }
         }
         results.push({ name, target, ...(target === 'linux' ? { runtime } : {}),
-          ...(expanded ? { host: target === 'html5' ? 'browser' : host, comparison } : {}), reference, candidate });
+          ...(expanded ? { host: target === 'html5' ? 'browser' : host, referenceHost: target === 'html5' ? 'browser' : referenceHost, comparison } : {}),
+          reference, candidate });
         console.log(target, runtime, host, name, 'reference', reference.result, 'candidate', candidate.result,
           comparison?.detail ?? (comparison ? `artwork ${comparison.result} (${(comparison.changedPixels * 100).toFixed(2)}%)` : ''));
         writeFileSync(path.join(output, 'result.json'), JSON.stringify(results, null, 2) + '\n');
@@ -186,6 +196,13 @@ async function check(profile, testcase, target, runtime, host) {
   const project = path.join(root, route, name);
   mkdirSync(path.dirname(project), { recursive: true });
   cpSync(path.join(demos, demo), project, { recursive: true });
+  if (host === 'cairo') {
+    const projectFile = path.join(project, 'Project.xml');
+    const xml = readFileSync(projectFile, 'utf8');
+    const window = /(<window\b[^>]*\bhardware=")true(")/g;
+    assert.equal([...xml.matchAll(window)].length, 1, `Expected one explicit hardware window in ${demo}`);
+    writeFileSync(projectFile, xml.replace(window, '$1false$2'));
+  }
   if (profile === 'candidate') {
     const sdk = target === 'linux' && process.env.FLIGHT_DESKTOP_HAXELIB ? path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB) : flight;
     runSetup('haxelib', ['dev', 'flight', sdk], root, env);

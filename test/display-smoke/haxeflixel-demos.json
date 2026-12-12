@@ -39,7 +39,9 @@
     "actions": [{ "key": "Return", "afterMs": 1350 }],
     "beforeRequiredColors": [["101414", 0.75], ["FFFF00", 0.002]],
     "compareBefore": true,
-    "minInputChange": 0.1
+    "minInputChange": 0.1,
+    "captureTiming": true,
+    "winitSoftware": { "beforeTimeoutMs": 32000 }
   },
   {
     "demo": "Input/GamepadTest",
@@ -62,7 +64,14 @@
     "beforeCrop": [0.18, 0.2, 0.6, 0.65],
     "beforeRequiredColors": [["41D1AB", 0.2, 8], ["BFEFE2", 0.2, 8]],
     "beforeMotionCrop": [0.18, 0.2, 0.6, 0.65],
-    "maxDifference": 0.08
+    "maxDifference": 0.08,
+    "winitSoftware": {
+      "actions": [],
+      "crop": [0.18, 0.2, 0.6, 0.65],
+      "requiredColors": [["41D1AB", 0.2, 8], ["BFEFE2", 0.2, 8]],
+      "maxDifference": 0.02,
+      "captureTiming": true
+    }
   },
   {
     "demo": "Effects/Filters",
@@ -76,7 +85,8 @@
       "hl": [{ "click": [0.028, 0.246] }],
       "cpp": [{ "click": [0.028, 0.038] }]
     },
-    "minInputChange": 0.0001
+    "minInputChange": 0.0001,
+    "winitSoftware": { "beforeTimeoutMs": 30000, "captureTiming": true }
   },
   {
     "demo": "Effects/FlxSpriteFilters",
@@ -99,6 +109,9 @@
     "size": [1024, 768],
     "coverage": "Sprite blend operators over paired source and background art",
     "libraries": ["flixel-ui"],
+    "requiredColors": [["808080", 0.1, 2]],
+    "minForeground": 0.15,
+    "winitSoftware": { "captureTiming": true },
     "regions": {
       "normal": [10, 30, 232, 231],
       "darken": [260, 30, 232, 231],
