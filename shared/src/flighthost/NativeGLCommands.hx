@@ -1188,6 +1188,138 @@ class NativeGLCommands
 		forgetObject(NativeGLObjectType.RENDERBUFFER, renderbuffer);
 	}
 
+	public inline function vertexAttrib1f(index:Int, v0:Float):Void
+	{
+		NativeGLAbi.vertexAttrib1f(index, v0);
+	}
+
+	public function vertexAttrib1fv(index:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		vertexAttrib1f(index, bytes.getFloat(offset));
+	}
+
+	public inline function vertexAttrib2f(index:Int, v0:Float, v1:Float):Void
+	{
+		NativeGLAbi.vertexAttrib2f(index, v0, v1);
+	}
+
+	public function vertexAttrib2fv(index:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 8) throw haxe.io.Error.OutsideBounds;
+		vertexAttrib2f(index, bytes.getFloat(offset), bytes.getFloat(offset + 4));
+	}
+
+	public inline function vertexAttrib3f(index:Int, v0:Float, v1:Float, v2:Float):Void
+	{
+		NativeGLAbi.vertexAttrib3f(index, v0, v1, v2);
+	}
+
+	public function vertexAttrib3fv(index:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 12) throw haxe.io.Error.OutsideBounds;
+		vertexAttrib3f(index, bytes.getFloat(offset), bytes.getFloat(offset + 4), bytes.getFloat(offset + 8));
+	}
+
+	public inline function vertexAttrib4f(index:Int, v0:Float, v1:Float, v2:Float, v3:Float):Void
+	{
+		NativeGLAbi.vertexAttrib4f(index, v0, v1, v2, v3);
+	}
+
+	public function vertexAttrib4fv(index:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 16) throw haxe.io.Error.OutsideBounds;
+		vertexAttrib4f(index, bytes.getFloat(offset), bytes.getFloat(offset + 4), bytes.getFloat(offset + 8), bytes.getFloat(offset + 12));
+	}
+
+	public inline function vertexAttribI4i(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		NativeGLAbi.vertexAttribI4i(index, v0, v1, v2, v3);
+	}
+
+	public function vertexAttribI4iv(index:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 16) throw haxe.io.Error.OutsideBounds;
+		vertexAttribI4i(index, bytes.getInt32(offset), bytes.getInt32(offset + 4), bytes.getInt32(offset + 8), bytes.getInt32(offset + 12));
+	}
+
+	public inline function vertexAttribI4ui(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		NativeGLAbi.vertexAttribI4ui(index, v0, v1, v2, v3);
+	}
+
+	public function vertexAttribI4uiv(index:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 16) throw haxe.io.Error.OutsideBounds;
+		vertexAttribI4ui(index, bytes.getInt32(offset), bytes.getInt32(offset + 4), bytes.getInt32(offset + 8), bytes.getInt32(offset + 12));
+	}
+
+	public function getVertexAttribf(index:Int, pname:Int):Float
+	{
+		final values = Bytes.alloc(vertexAttribSize(pname));
+		NativeGLAbi.getVertexAttribValues(index, pname, 0, pointer(values));
+		return values.getFloat(0);
+	}
+
+	public inline function getVertexAttribfv(index:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readVertexAttrib(index, pname, 0, bytes, offset);
+	}
+
+	public function getVertexAttribi(index:Int, pname:Int):Int
+	{
+		final values = Bytes.alloc(vertexAttribSize(pname));
+		NativeGLAbi.getVertexAttribValues(index, pname, 1, pointer(values));
+		return values.getInt32(0);
+	}
+
+	public inline function getVertexAttribiv(index:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readVertexAttrib(index, pname, 1, bytes, offset);
+	}
+
+	public function getVertexAttribIi(index:Int, pname:Int):Int
+	{
+		final values = Bytes.alloc(vertexAttribSize(pname));
+		NativeGLAbi.getVertexAttribValues(index, pname, 2, pointer(values));
+		return values.getInt32(0);
+	}
+
+	public inline function getVertexAttribIiv(index:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readVertexAttrib(index, pname, 2, bytes, offset);
+	}
+
+	public function getVertexAttribIui(index:Int, pname:Int):Int
+	{
+		final values = Bytes.alloc(vertexAttribSize(pname));
+		NativeGLAbi.getVertexAttribValues(index, pname, 3, pointer(values));
+		return values.getInt32(0);
+	}
+
+	public inline function getVertexAttribIuiv(index:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		readVertexAttrib(index, pname, 3, bytes, offset);
+	}
+
+	private static inline function vertexAttribSize(pname:Int):Int
+	{
+		return pname == 0x8626 ? 16 : 4; // CURRENT_VERTEX_ATTRIB
+	}
+
+	private function readVertexAttrib(index:Int, pname:Int, kind:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - vertexAttribSize(pname)) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.getVertexAttribValues(index, pname, kind, pointer(bytes, offset));
+	}
+
+	public function getVertexAttribOffset(index:Int, pname:Int):Int
+	{
+		final offset = NativeGLAbi.getVertexAttribOffset(index, pname);
+		if (offset < 0) throw haxe.io.Error.OutsideBounds;
+		return offset;
+	}
+
 	public function getBoolean(pname:Int):Bool
 	{
 		return stateScalar(pname, 0, StateKind.BOOLEAN, 1).get(0) != 0;
@@ -2029,6 +2161,30 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "delete_renderbuffer") #else @:native("openfl_stage3d_delete_renderbuffer") #end
 	static function delete_renderbuffer(renderbuffer:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttrib1f") #else @:native("openfl_stage3d_vertexAttrib1f") #end
+	static function vertexAttrib1f(index:Int, v0:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttrib2f") #else @:native("openfl_stage3d_vertexAttrib2f") #end
+	static function vertexAttrib2f(index:Int, v0:Float, v1:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttrib3f") #else @:native("openfl_stage3d_vertexAttrib3f") #end
+	static function vertexAttrib3f(index:Int, v0:Float, v1:Float, v2:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttrib4f") #else @:native("openfl_stage3d_vertexAttrib4f") #end
+	static function vertexAttrib4f(index:Int, v0:Float, v1:Float, v2:Float, v3:Float):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribI4i") #else @:native("openfl_stage3d_vertexAttribI4i") #end
+	static function vertexAttribI4i(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribI4ui") #else @:native("openfl_stage3d_vertexAttribI4ui") #end
+	static function vertexAttribI4ui(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getVertexAttribValues") #else @:native("openfl_stage3d_getVertexAttribValues") #end
+	static function getVertexAttribValues(index:Int, pname:Int, kind:Int, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getVertexAttribOffset") #else @:native("openfl_stage3d_getVertexAttribOffset") #end
+	static function getVertexAttribOffset(index:Int, pname:Int):Int;
 
 	#if hl @:hlNative("openfl_stage3d", "getStateCount") #else @:native("openfl_stage3d_getStateCount") #end
 	static function getStateCount(pname:Int, indexed:Bool):Int;

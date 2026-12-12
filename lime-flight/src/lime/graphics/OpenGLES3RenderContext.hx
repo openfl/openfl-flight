@@ -1456,6 +1456,121 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		return transformFeedbacks;
 	}
 
+	public inline function vertexAttrib1f(indx:Int, x:Float):Void
+	{
+		this.vertexAttrib1f(indx, x);
+	}
+
+	public inline function vertexAttrib1fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib1fv(indx, values);
+	}
+
+	public inline function vertexAttrib2f(indx:Int, x:Float, y:Float):Void
+	{
+		this.vertexAttrib2f(indx, x, y);
+	}
+
+	public inline function vertexAttrib2fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib2fv(indx, values);
+	}
+
+	public inline function vertexAttrib3f(indx:Int, x:Float, y:Float, z:Float):Void
+	{
+		this.vertexAttrib3f(indx, x, y, z);
+	}
+
+	public inline function vertexAttrib3fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib3fv(indx, values);
+	}
+
+	public inline function vertexAttrib4f(indx:Int, x:Float, y:Float, z:Float, w:Float):Void
+	{
+		this.vertexAttrib4f(indx, x, y, z, w);
+	}
+
+	public inline function vertexAttrib4fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib4fv(indx, values);
+	}
+
+	public inline function vertexAttribI4i(indx:Int, x:Int, y:Int, z:Int, w:Int):Void
+	{
+		this.vertexAttribI4i(indx, x, y, z, w);
+	}
+
+	public inline function vertexAttribI4iv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttribI4iv(indx, values);
+	}
+
+	public inline function vertexAttribI4ui(indx:Int, x:Int, y:Int, z:Int, w:Int):Void
+	{
+		this.vertexAttribI4ui(indx, x, y, z, w);
+	}
+
+	public inline function vertexAttribI4uiv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttribI4uiv(indx, values);
+	}
+
+	public inline function getVertexAttribf(index:Int, pname:Int):Float
+	{
+		return this.getVertexAttribf(index, pname);
+	}
+
+	public inline function getVertexAttribfv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getVertexAttribfv(index, pname, params);
+	}
+
+	public inline function getVertexAttribi(index:Int, pname:Int):Int
+	{
+		return this.getVertexAttribi(index, pname);
+	}
+
+	public inline function getVertexAttribiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getVertexAttribiv(index, pname, params);
+	}
+
+	public inline function getVertexAttribIi(index:Int, pname:Int):Int
+	{
+		return this.getVertexAttribIi(index, pname);
+	}
+
+	public inline function getVertexAttribIiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getVertexAttribIiv(index, pname, params);
+	}
+
+	public inline function getVertexAttribIui(index:Int, pname:Int):Int
+	{
+		return this.getVertexAttribIui(index, pname);
+	}
+
+	public inline function getVertexAttribIuiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getVertexAttribIuiv(index, pname, params);
+	}
+
+	public inline function getVertexAttribPointerv(index:Int, pname:Int):DataPointer
+	{
+		return this.getVertexAttribPointerv(index, pname);
+	}
+
+	public inline function vertexAttribPointer(indx:Int, size:Int, type:Int, normalized:Bool, stride:Int, pointer:DataPointer):Void
+	{
+		this.vertexAttribPointer(indx, size, type, normalized, stride, pointer);
+	}
+
+	public inline function vertexAttribIPointer(indx:Int, size:Int, type:Int, stride:Int, pointer:DataPointer):Void
+	{
+		this.vertexAttribIPointer(indx, size, type, stride, pointer);
+	}
+
 	public inline function getBoolean(pname:Int):Bool
 	{
 		return this.getBoolean(pname);

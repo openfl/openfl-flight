@@ -52,6 +52,7 @@ class LimeNativeGLSmoke
 		checkDepthAndStencilState(gl);
 		checkSamplerState(gl);
 		checkTextureAndVertexArray(gl);
+		checkVertexState(gl);
 		checkSync(gl);
 		checkTransformFeedback(gl);
 		checkDrawCommands(gl);
@@ -908,6 +909,66 @@ class LimeNativeGLSmoke
 		webgl2.deleteQuery(query);
 		check(!GL.isQuery(query) && gl.getError() == GL.NO_ERROR, "Deleting a completed query must release its name.");
 		Sys.println("PASS native GL query identity and typed results");
+	}
+
+	private static function checkVertexState(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final index = 2;
+		final data = Bytes.alloc(24);
+		final pointer:DataPointer = data;
+		data.setFloat(4, 0.5);
+		data.setFloat(8, -0.25);
+		webgl2.vertexAttrib2fv(index, pointer + 4);
+		GL.getVertexAttribfv(index, GL.CURRENT_VERTEX_ATTRIB, pointer + 4);
+		check(data.getFloat(4) == 0.5 && data.getFloat(8) == -0.25 && data.getFloat(12) == 0 && data.getFloat(16) == 1,
+			"The current floating attribute must retain its supplied values and default components.");
+
+		es3.vertexAttribI4i(index, -7, 9, -11, 13);
+		data.fill(0, data.length, 0xa5);
+		es3.getVertexAttribIiv(index, GL.CURRENT_VERTEX_ATTRIB, pointer + 4);
+		check(data.getInt32(4) == -7 && data.getInt32(12) == -11 && data.getInt32(16) == 13
+			&& data.sub(0, 4).toHex() == "a5a5a5a5" && data.sub(20, 4).toHex() == "a5a5a5a5",
+			"The current signed attribute must preserve its values and surrounding bytes.");
+		data.setInt32(4, -1);
+		data.setInt32(8, 3);
+		data.setInt32(12, 5);
+		data.setInt32(16, 7);
+		GL.vertexAttribI4uiv(index, pointer + 4);
+		GL.getVertexAttribIuiv(index, GL.CURRENT_VERTEX_ATTRIB, pointer + 4);
+		check(data.getInt32(4) == -1 && data.getInt32(8) == 3 && data.getInt32(16) == 7,
+			"The unsigned attribute must preserve values across all 32 bits.");
+		#if !harness_capture
+		var rejected = false;
+		try gl.vertexAttrib4fv(index, pointer + 12) catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "The attribute upload must reject insufficient source bytes.");
+		#end
+		GL.vertexAttrib4f(index, 0, 0, 0, 1);
+
+		final array = GL.createVertexArray();
+		final buffer = gl.createBuffer();
+		GL.bindVertexArray(array);
+		gl.bindBuffer(GL.ARRAY_BUFFER, buffer);
+		GL.bufferData(GL.ARRAY_BUFFER, 32, Bytes.alloc(32), GL.STATIC_DRAW);
+		final offset:DataPointer = 8;
+		es3.vertexAttribIPointer(index, 2, GL.INT, 8, offset);
+		check(es3.getVertexAttribi(index, GL.VERTEX_ATTRIB_ARRAY_INTEGER) == 1
+			&& GL.getVertexAttribf(index, GL.VERTEX_ATTRIB_ARRAY_STRIDE) == 8, "The integer vertex input must preserve its format and stride.");
+		#if (!harness_capture || !hl)
+		check(webgl2.getVertexAttribOffset(index, GL.VERTEX_ATTRIB_ARRAY_POINTER) == offset, "The integer input must retain its byte offset.");
+		#end
+		webgl2.vertexAttribPointer(index, 2, GL.FLOAT, false, 8, offset);
+		check(webgl2.getVertexAttrib(index, GL.VERTEX_ATTRIB_ARRAY_INTEGER) == 0, "The floating vertex input must replace the integer format.");
+		#if (!harness_capture || !hl)
+		check(GL.getVertexAttribPointerv(index, GL.VERTEX_ATTRIB_ARRAY_POINTER) == offset, "The floating input must retain its byte offset.");
+		#end
+		GL.bindVertexArray(null);
+		gl.bindBuffer(GL.ARRAY_BUFFER, null);
+		GL.deleteVertexArray(array);
+		gl.deleteBuffer(buffer);
+		check(gl.getError() == GL.NO_ERROR, "Valid vertex state queries must succeed.");
+		Sys.println("PASS native GL vertex attribute values and buffer inputs");
 	}
 
 	private static function checkSync(gl:OpenGLRenderContext):Void

@@ -681,6 +681,116 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().transformFeedbackVaryings(this.objectName(PROGRAM, program), varyings, bufferMode);
 	}
 
+	public inline function vertexAttrib1f(index:Int, v0:Float):Void
+	{
+		commands().vertexAttrib1f(index, v0);
+	}
+
+	public inline function vertexAttrib1fv(index:Int, v:DataPointer):Void
+	{
+		commands().vertexAttrib1fv(index, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function vertexAttrib2f(index:Int, v0:Float, v1:Float):Void
+	{
+		commands().vertexAttrib2f(index, v0, v1);
+	}
+
+	public inline function vertexAttrib2fv(index:Int, v:DataPointer):Void
+	{
+		commands().vertexAttrib2fv(index, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function vertexAttrib3f(index:Int, v0:Float, v1:Float, v2:Float):Void
+	{
+		commands().vertexAttrib3f(index, v0, v1, v2);
+	}
+
+	public inline function vertexAttrib3fv(index:Int, v:DataPointer):Void
+	{
+		commands().vertexAttrib3fv(index, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function vertexAttrib4f(index:Int, v0:Float, v1:Float, v2:Float, v3:Float):Void
+	{
+		commands().vertexAttrib4f(index, v0, v1, v2, v3);
+	}
+
+	public inline function vertexAttrib4fv(index:Int, v:DataPointer):Void
+	{
+		commands().vertexAttrib4fv(index, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function vertexAttribI4i(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		commands().vertexAttribI4i(index, v0, v1, v2, v3);
+	}
+
+	public inline function vertexAttribI4iv(index:Int, v:DataPointer):Void
+	{
+		commands().vertexAttribI4iv(index, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function vertexAttribI4ui(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		commands().vertexAttribI4ui(index, v0, v1, v2, v3);
+	}
+
+	public inline function vertexAttribI4uiv(index:Int, v:DataPointer):Void
+	{
+		commands().vertexAttribI4uiv(index, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function getVertexAttribf(index:Int, pname:Int):Float
+	{
+		return commands().getVertexAttribf(index, pname);
+	}
+
+	public inline function getVertexAttribfv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getVertexAttribfv(index, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getVertexAttribi(index:Int, pname:Int):Int
+	{
+		return commands().getVertexAttribi(index, pname);
+	}
+
+	public inline function getVertexAttribiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getVertexAttribiv(index, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getVertexAttribIi(index:Int, pname:Int):Int
+	{
+		return commands().getVertexAttribIi(index, pname);
+	}
+
+	public inline function getVertexAttribIiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getVertexAttribIiv(index, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getVertexAttribIui(index:Int, pname:Int):Int
+	{
+		return commands().getVertexAttribIui(index, pname);
+	}
+
+	public inline function getVertexAttribIuiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getVertexAttribIuiv(index, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getVertexAttrib(index:Int, pname:Int):Dynamic
+	{
+		return commands().getVertexAttribi(index, pname);
+	}
+
+	public inline function getVertexAttribPointerv(index:Int, pname:Int):DataPointer
+	{
+		return commands().getVertexAttribOffset(index, pname);
+	}
+
 	public inline function getBoolean(pname:Int):Bool
 	{
 		return commands().getBoolean(pname);

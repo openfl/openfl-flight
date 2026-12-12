@@ -1,5 +1,6 @@
 #include "openfl_stage3d.h"
 
+#include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -197,6 +198,11 @@ static void (GL_CALL *glReleaseShaderCompiler)(void);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
 static void *(GL_CALL *glMapBufferRange)(unsigned int, ptrdiff_t, ptrdiff_t, unsigned int);
 static unsigned char (GL_CALL *glUnmapBuffer)(unsigned int);
+static void (GL_CALL *glGetVertexAttribfv)(unsigned int, unsigned int, float *);
+static void (GL_CALL *glGetVertexAttribiv)(unsigned int, unsigned int, int *);
+static void (GL_CALL *glGetVertexAttribIiv)(unsigned int, unsigned int, int *);
+static void (GL_CALL *glGetVertexAttribIuiv)(unsigned int, unsigned int, unsigned int *);
+static void (GL_CALL *glGetVertexAttribPointerv)(unsigned int, unsigned int, void **);
 static void (GL_CALL *glVertexAttribDivisor)(unsigned int, unsigned int);
 
 bool openfl_stage3d_load(void)
@@ -214,6 +220,11 @@ bool openfl_stage3d_load(void)
     glReleaseShaderCompiler = (void *)find_gl(sdl, "glReleaseShaderCompiler");
     LOAD_GL(glShaderSource)
     LOAD_GL(glGetIntegerv)
+    LOAD_GL(glGetVertexAttribfv)
+    LOAD_GL(glGetVertexAttribiv)
+    LOAD_GL(glGetVertexAttribIiv)
+    LOAD_GL(glGetVertexAttribIuiv)
+    LOAD_GL(glGetVertexAttribPointerv)
     LOAD_GL(glGetBooleanv)
     LOAD_GL(glGetInteger64v)
     LOAD_GL(glGetIntegeri_v)
@@ -336,6 +347,28 @@ bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
     if (!glVertexAttribDivisor) return false;
     glVertexAttribDivisor(index, divisor);
     return true;
+}
+
+void openfl_stage3d_getVertexAttribValues(int index, int pname, int kind, unsigned char *out)
+{
+    union { float f32[4]; int i32[4]; unsigned int u32[4]; } values;
+    const size_t width = pname == 0x8626 /* CURRENT_VERTEX_ATTRIB */ ? 16 : 4;
+    memcpy(&values, out, width);
+    switch (kind) {
+    case 0: glGetVertexAttribfv((unsigned int)index, (unsigned int)pname, values.f32); break;
+    case 1: glGetVertexAttribiv((unsigned int)index, (unsigned int)pname, values.i32); break;
+    case 2: glGetVertexAttribIiv((unsigned int)index, (unsigned int)pname, values.i32); break;
+    case 3: glGetVertexAttribIuiv((unsigned int)index, (unsigned int)pname, values.u32); break;
+    }
+    memcpy(out, &values, width);
+}
+
+int openfl_stage3d_getVertexAttribOffset(int index, int pname)
+{
+    void *value = NULL;
+    glGetVertexAttribPointerv((unsigned int)index, (unsigned int)pname, &value);
+    const uintptr_t offset = (uintptr_t)value;
+    return offset <= INT_MAX ? (int)offset : -1;
 }
 
 int openfl_stage3d_getStateCount(int parameter, bool indexed)
@@ -906,6 +939,8 @@ DEFINE_PRIM(_BOOL, texStorage3D, _I32 _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getFramebufferAttachmentParameteri, _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getRenderbufferParameteri, _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
+DEFINE_PRIM(_VOID, getVertexAttribValues, _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_I32, getVertexAttribOffset, _I32 _I32);
 DEFINE_PRIM(_I32, getStateCount, _I32 _BOOL);
 DEFINE_PRIM(_BOOL, readState, _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getInteger, _I32);

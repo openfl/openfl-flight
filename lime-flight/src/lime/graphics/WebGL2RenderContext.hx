@@ -1716,6 +1716,81 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		return this.getFragDataLocation(program, name);
 	}
 
+	public inline function vertexAttrib1f(indx:Int, x:Float):Void
+	{
+		this.vertexAttrib1f(indx, x);
+	}
+
+	public inline function vertexAttrib1fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib1fv(indx, values);
+	}
+
+	public inline function vertexAttrib2f(indx:Int, x:Float, y:Float):Void
+	{
+		this.vertexAttrib2f(indx, x, y);
+	}
+
+	public inline function vertexAttrib2fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib2fv(indx, values);
+	}
+
+	public inline function vertexAttrib3f(indx:Int, x:Float, y:Float, z:Float):Void
+	{
+		this.vertexAttrib3f(indx, x, y, z);
+	}
+
+	public inline function vertexAttrib3fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib3fv(indx, values);
+	}
+
+	public inline function vertexAttrib4f(indx:Int, x:Float, y:Float, z:Float, w:Float):Void
+	{
+		this.vertexAttrib4f(indx, x, y, z, w);
+	}
+
+	public inline function vertexAttrib4fv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttrib4fv(indx, values);
+	}
+
+	public inline function vertexAttribI4i(indx:Int, x:Int, y:Int, z:Int, w:Int):Void
+	{
+		this.vertexAttribI4i(indx, x, y, z, w);
+	}
+
+	public inline function vertexAttribI4iv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttribI4iv(indx, values);
+	}
+
+	public inline function vertexAttribI4ui(indx:Int, x:Int, y:Int, z:Int, w:Int):Void
+	{
+		this.vertexAttribI4ui(indx, x, y, z, w);
+	}
+
+	public inline function vertexAttribI4uiv(indx:Int, values:DataPointer):Void
+	{
+		this.vertexAttribI4uiv(indx, values);
+	}
+
+	public inline function getVertexAttrib(index:Int, pname:Int):Dynamic
+	{
+		return this.getVertexAttrib(index, pname);
+	}
+
+	public inline function getVertexAttribOffset(index:Int, pname:Int):DataPointer
+	{
+		return this.getVertexAttribPointerv(index, pname);
+	}
+
+	public inline function vertexAttribPointer(indx:Int, size:Int, type:Int, normalized:Bool, stride:Int, offset:DataPointer):Void
+	{
+		this.vertexAttribPointer(indx, size, type, normalized, stride, offset);
+	}
+
 	public inline function getIndexedParameter(target:Int, index:Int):Dynamic
 	{
 		return this.getIndexedParameter(target, index);

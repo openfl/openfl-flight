@@ -31,6 +31,8 @@ bool openfl_stage3d_texStorage3D(int target, int levels, int format, int width, 
 int openfl_stage3d_getFramebufferAttachmentParameteri(int target, int attachment, int pname, int value);
 int openfl_stage3d_getRenderbufferParameteri(int target, int pname, int value);
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor);
+void openfl_stage3d_getVertexAttribValues(int index, int pname, int kind, unsigned char *out);
+int openfl_stage3d_getVertexAttribOffset(int index, int pname);
 int openfl_stage3d_getStateCount(int parameter, bool indexed);
 bool openfl_stage3d_readState(int parameter, int index, int kind, unsigned char *out, int capacity);
 int openfl_stage3d_getInteger(int parameter);

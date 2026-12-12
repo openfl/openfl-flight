@@ -1780,6 +1780,119 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function vertexAttrib1f(index:Int, v0:Float):Void
+	{
+		context.vertexAttrib1f(index, v0);
+	}
+
+	public static inline function vertexAttrib1fv(index:Int, v:DataPointer):Void
+	{
+		context.vertexAttrib1fv(index, v);
+	}
+
+	public static inline function vertexAttrib2f(index:Int, v0:Float, v1:Float):Void
+	{
+		context.vertexAttrib2f(index, v0, v1);
+	}
+
+	public static inline function vertexAttrib2fv(index:Int, v:DataPointer):Void
+	{
+		context.vertexAttrib2fv(index, v);
+	}
+
+	public static inline function vertexAttrib3f(index:Int, v0:Float, v1:Float, v2:Float):Void
+	{
+		context.vertexAttrib3f(index, v0, v1, v2);
+	}
+
+	public static inline function vertexAttrib3fv(index:Int, v:DataPointer):Void
+	{
+		context.vertexAttrib3fv(index, v);
+	}
+
+	public static inline function vertexAttrib4f(index:Int, v0:Float, v1:Float, v2:Float, v3:Float):Void
+	{
+		context.vertexAttrib4f(index, v0, v1, v2, v3);
+	}
+
+	public static inline function vertexAttrib4fv(index:Int, v:DataPointer):Void
+	{
+		context.vertexAttrib4fv(index, v);
+	}
+
+	public static inline function vertexAttribI4i(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		context.vertexAttribI4i(index, v0, v1, v2, v3);
+	}
+
+	public static inline function vertexAttribI4iv(index:Int, v:DataPointer):Void
+	{
+		context.vertexAttribI4iv(index, v);
+	}
+
+	public static inline function vertexAttribI4ui(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
+	{
+		context.vertexAttribI4ui(index, v0, v1, v2, v3);
+	}
+
+	public static inline function vertexAttribI4uiv(index:Int, v:DataPointer):Void
+	{
+		context.vertexAttribI4uiv(index, v);
+	}
+
+	public static inline function getVertexAttribf(index:Int, pname:Int):Float
+	{
+		return context.getVertexAttribf(index, pname);
+	}
+
+	public static inline function getVertexAttribfv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getVertexAttribfv(index, pname, params);
+	}
+
+	public static inline function getVertexAttribi(index:Int, pname:Int):Int
+	{
+		return context.getVertexAttribi(index, pname);
+	}
+
+	public static inline function getVertexAttribiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getVertexAttribiv(index, pname, params);
+	}
+
+	public static inline function getVertexAttribIi(index:Int, pname:Int):Int
+	{
+		return context.getVertexAttribIi(index, pname);
+	}
+
+	public static inline function getVertexAttribIiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getVertexAttribIiv(index, pname, params);
+	}
+
+	public static inline function getVertexAttribIui(index:Int, pname:Int):Int
+	{
+		return context.getVertexAttribIui(index, pname);
+	}
+
+	public static inline function getVertexAttribIuiv(index:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getVertexAttribIuiv(index, pname, params);
+	}
+
+	public static inline function getVertexAttrib(index:Int, pname:Int):Dynamic
+	{
+		return context.getVertexAttrib(index, pname);
+	}
+
+	public static inline function getVertexAttribPointerv(index:Int, pname:Int):DataPointer
+	{
+		return context.getVertexAttribPointerv(index, pname);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function getBoolean(pname:Int):Bool
 	{
 		return context.getBoolean(pname);

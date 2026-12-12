@@ -85,6 +85,18 @@ GL_VOID(bufferSubData, glBufferSubData, (int target, int offset, int size, const
 GL_VOID(bindVertexArray, glBindVertexArray, (int array), (unsigned int), (array), _I32)
 GL_VOID(enableVertexAttribArray, glEnableVertexAttribArray, (int index), (unsigned int), (index), _I32)
 GL_VOID(disableVertexAttribArray, glDisableVertexAttribArray, (int index), (unsigned int), (index), _I32)
+GL_VOID(vertexAttrib1f, glVertexAttrib1f, (int index, double v0),
+    (unsigned int, float), ((unsigned int)index, (float)v0), _I32 _F64)
+GL_VOID(vertexAttrib2f, glVertexAttrib2f, (int index, double v0, double v1),
+    (unsigned int, float, float), ((unsigned int)index, (float)v0, (float)v1), _I32 _F64 _F64)
+GL_VOID(vertexAttrib3f, glVertexAttrib3f, (int index, double v0, double v1, double v2),
+    (unsigned int, float, float, float), ((unsigned int)index, (float)v0, (float)v1, (float)v2), _I32 _F64 _F64 _F64)
+GL_VOID(vertexAttrib4f, glVertexAttrib4f, (int index, double v0, double v1, double v2, double v3),
+    (unsigned int, float, float, float, float), ((unsigned int)index, (float)v0, (float)v1, (float)v2, (float)v3), _I32 _F64 _F64 _F64 _F64)
+GL_VOID(vertexAttribI4i, glVertexAttribI4i, (int index, int v0, int v1, int v2, int v3),
+    (unsigned int, int, int, int, int), ((unsigned int)index, (int)v0, (int)v1, (int)v2, (int)v3), _I32 _I32 _I32 _I32 _I32)
+GL_VOID(vertexAttribI4ui, glVertexAttribI4ui, (int index, int v0, int v1, int v2, int v3),
+    (unsigned int, unsigned int, unsigned int, unsigned int, unsigned int), ((unsigned int)index, (unsigned int)v0, (unsigned int)v1, (unsigned int)v2, (unsigned int)v3), _I32 _I32 _I32 _I32 _I32)
 GL_VOID(vertexAttribPointer, glVertexAttribPointer, (int index, int size, int type, bool normalized, int stride, int offset),
     (unsigned int, int, unsigned int, unsigned char, int, const void *),
     (index, size, type, normalized, stride, (const void *)(intptr_t)offset), _I32 _I32 _I32 _BOOL _I32 _I32)

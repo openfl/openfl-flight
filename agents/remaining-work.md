@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3415 | 3594 |
+| builder | 3475 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1059 | 1259 |
 | integration | 388 | 388 |
@@ -161,6 +161,9 @@ linked fragment output locations, and renderbuffer sample-count queries.
 The typed state probe checks Boolean, float, integer, and 64-bit values
 at byte offsets, indexed buffer identity and ranges, and variable-length
 compressed texture format lists.
+Vertex attribute checks cover floating, signed, and unsigned current values
+and both vertex buffer pointer formats. Flight verifies offset queries.
+The pinned Lime HashLink pointer query raises SIGSEGV.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.
 The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.
