@@ -1901,6 +1901,12 @@ adapter does not add a new method for it.
   adapters. The shader command retains the paint and matrix while Flight
   owns compiled shader resources.
 
+- **Graphics stroke bounds**: Graphics accumulates compatibility padding
+  with each command, including the larger miter allowance and the reference
+  line endpoint expansion. The geometry continues to render through Flight.
+  A later line style affects the bounds of later commands. The bounds probe
+  compares signed primitives and curve extrema on native and browser hosts.
+
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
   styles forward and preserves segment order. Chromium verifies normal, add,

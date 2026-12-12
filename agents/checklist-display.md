@@ -396,10 +396,11 @@ Legend:
   fixture checks the recorded defaults and rejection.
 - [x] A null bitmap fill is recorded and marks Graphics visible. The
   `display/advanced` fixture compares the resulting `GraphicsBitmapFill`.
-- [ ] **Owner builder.** Reference bounds are accumulated as commands arrive, including quadratic
-  and cubic extrema, signed dimensions, stroke thickness, joins, caps, miter, and transformed
-  coordinates. The adapter asks Flight for path bounds and adds coarse stroke/line expansion; exact
-  extrema and stroke cases remain unverified and some manual line padding is asymmetric.
+- [x] Graphics combines Flight geometry bounds with OpenFL stroke padding
+  applied at each draw command. The [bounds probe](../test/harness/probes/GraphicsBoundsProbe.hx)
+  checks late stroke styles, miter padding, signed rectangle dimensions,
+  invalid primitives and endpoints, and quadratic and cubic extrema in
+  original and copied Graphics.
 - [x] Precise shape hit testing is requested only for HTML5 or Lime-CFFI-like
   configurations; other targets deliberately fall back through Flight's bounds
   mode, matching the reference target split.
@@ -674,7 +675,6 @@ observable internal boundaries worth preserving:
 - [x] The `display/advanced` fixture compares seeded `noise` and
   `perlinNoise` pixels and mutation of a retained bitmap-fill matrix after
   `Graphics.copyFrom`.
-- [ ] **Owner builder.** Verify precise curve and stroke bounds across the renderers.
 - [x] The public Stage probes cover roll order, synthesized clicks, focus
   cancellation, bounded dragging, and drop targeting. On Chromium, SDL, and
   Winit, physical input verifies SimpleButton state inside hover, press,

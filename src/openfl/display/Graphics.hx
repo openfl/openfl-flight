@@ -108,7 +108,7 @@ private typedef GraphicsBitmapPaint =
 	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
 	#end
-	@:noCompletion private var __lineBounds:Rectangle;
+	@:noCompletion private var __strokeBounds:Rectangle;
 	@:noCompletion private var __commands:DrawCommandBuffer;
 	@:noCompletion private var __records(get, never):Array<DrawCommandRecord>;
 	@:noCompletion private var __strokePadding:Float;
@@ -264,7 +264,7 @@ private typedef GraphicsBitmapPaint =
 		__commands.moveTo(0, 0);
 		#end
 		__visible = false;
-		__lineBounds = null;
+		__strokeBounds = null;
 		__strokePadding = 0;
 		#if !openfl_flight_native_host
 		__flightPath = FlightPath.createPath();
@@ -344,7 +344,7 @@ private typedef GraphicsBitmapPaint =
 		__visible = sourceGraphics.__visible;
 		__dirty = true;
 		__transformDirty = true;
-		__lineBounds = sourceGraphics.__lineBounds == null ? null : sourceGraphics.__lineBounds.clone();
+		__strokeBounds = sourceGraphics.__strokeBounds == null ? null : sourceGraphics.__strokeBounds.clone();
 		__strokePadding = sourceGraphics.__strokePadding;
 		__invalidate();
 	}
@@ -352,6 +352,7 @@ private typedef GraphicsBitmapPaint =
 	public function cubicCurveTo(controlX1:Float, controlY1:Float, controlX2:Float, controlY2:Float, anchorX:Float, anchorY:Float):Void
 	{
 		__commands.cubicCurveTo(controlX1, controlY1, controlX2, controlY2, anchorX, anchorY);
+		__expandCubicStrokeBounds(controlX1, controlY1, controlX2, controlY2, anchorX, anchorY);
 		#if !openfl_flight_native_host
 		__appendBoundsMove();
 		FlightPath.appendPathCubicCurveTo(__flightPath, controlX1, controlY1, controlX2, controlY2, anchorX, anchorY);
@@ -378,7 +379,9 @@ private typedef GraphicsBitmapPaint =
 
 	public function drawCircle(x:Float, y:Float, radius:Float):Void
 	{
+		if (radius <= 0) return;
 		__commands.drawCircle(x, y, radius);
+		__expandRectStrokeBounds(x - radius, y - radius, radius * 2, radius * 2);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathCircle(__flightPath, x, y, radius);
 		__pendingBoundsMove = true;
@@ -394,7 +397,9 @@ private typedef GraphicsBitmapPaint =
 
 	public function drawEllipse(x:Float, y:Float, width:Float, height:Float):Void
 	{
+		if (width <= 0 || height <= 0) return;
 		__commands.drawEllipse(x, y, width, height);
+		__expandRectStrokeBounds(x, y, width, height);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathEllipse(__flightPath, x + width / 2, y + height / 2, width / 2, height / 2);
 		__pendingBoundsMove = true;
@@ -503,6 +508,8 @@ private typedef GraphicsBitmapPaint =
 					dataIndex += 4;
 					case GraphicsPathCommand.CUBIC_CURVE_TO:
 						__commands.cubicCurveTo(data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3], data[dataIndex + 4], data[dataIndex + 5]);
+						__expandCubicStrokeBounds(data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3], data[dataIndex + 4],
+							data[dataIndex + 5]);
 					#if !openfl_flight_native_host
 						__appendBoundsMove();
 					FlightPath.appendPathCubicCurveTo(__flightPath, data[dataIndex], data[dataIndex + 1], data[dataIndex + 2], data[dataIndex + 3],
@@ -638,6 +645,7 @@ private typedef GraphicsBitmapPaint =
 	{
 		if (width == 0 && height == 0) return;
 		__commands.drawRect(x, y, width, height);
+		__expandRectStrokeBounds(x, y, width, height);
 		#if !openfl_flight_native_host
 		FlightPath.appendPathRectangle(__flightPath, x, y, width, height);
 		__pendingBoundsMove = true;
@@ -648,7 +656,9 @@ private typedef GraphicsBitmapPaint =
 
 	public function drawRoundRect(x:Float, y:Float, width:Float, height:Float, ellipseWidth:Float, ellipseHeight:Null<Float> = null):Void
 	{
+		if (width == 0 && height == 0) return;
 		__commands.drawRoundRect(x, y, width, height, ellipseWidth, ellipseHeight == null ? ellipseWidth : ellipseHeight);
+		__expandRectStrokeBounds(x, y, width, height);
 		#if (openfl_flight_native_host || (js && flight_esm && flight >= "0.6.0"))
 		#if !openfl_flight_native_host
 		FlightPath.appendPathRoundedRectangle(__flightPath, x, y, width, height, ellipseWidth / 2);
@@ -676,6 +686,8 @@ private typedef GraphicsBitmapPaint =
 		bottomRightRadius = bottomRightRadius < maximumRadius ? bottomRightRadius : maximumRadius;
 		// OpenFL describes each corner with two quadratic segments. Recording
 		// those segments also leaves the pen at the end of the returned path.
+		final previousStrokeBounds = __strokeBounds;
+		__strokeBounds = null;
 		final anchor = 1 - Math.sin(Math.PI / 4);
 		final control = 1 - Math.tan(Math.PI / 8);
 		moveTo(right, bottom - bottomRightRadius);
@@ -691,6 +703,8 @@ private typedef GraphicsBitmapPaint =
 		curveTo(right - control * topRightRadius, y, right - anchor * topRightRadius, y + anchor * topRightRadius);
 		curveTo(right, y + control * topRightRadius, right, y + topRightRadius);
 		lineTo(right, bottom - bottomRightRadius);
+		__strokeBounds = previousStrokeBounds;
+		__expandRectStrokeBounds(x, y, width, height);
 	}
 
 	private inline function __closeFlightPath():Void
@@ -702,6 +716,17 @@ private typedef GraphicsBitmapPaint =
 
 	@:noCompletion private inline function __appendPathCurveTo(controlX:Float, controlY:Float, x:Float, y:Float):Void
 	{
+		if (__strokePadding > 0)
+		{
+			final curveX = __quadraticExtremum(__positionX, controlX, x);
+			final curveY = __quadraticExtremum(__positionY, controlY, y);
+			final left = Math.min(Math.min(__positionX, x), curveX);
+			final top = Math.min(Math.min(__positionY, y), curveY);
+			final right = Math.max(Math.max(__positionX, x), curveX);
+			final bottom = Math.max(Math.max(__positionY, y), curveY);
+			__expandStrokeBounds(left - __strokePadding, top - __strokePadding);
+			__expandStrokeBounds(right + __strokePadding, bottom + __strokePadding);
+		}
 		#if !openfl_flight_native_host
 		__appendBoundsMove();
 		#end
@@ -876,6 +901,7 @@ private typedef GraphicsBitmapPaint =
 
 	public function lineTo(x:Float, y:Float):Void
 	{
+		if (!Math.isFinite(x) || !Math.isFinite(y)) return;
 		__trackLineTo(x, y);
 		__commands.lineTo(x, y);
 		FlightShape.appendShapeLineTo(__flightShape, x, y);
@@ -1535,27 +1561,19 @@ private typedef GraphicsBitmapPaint =
 	@:noCompletion private function __getBounds(rect:Rectangle, matrix:Matrix, includeStroke:Bool = true):Void
 	{
 		#if openfl_flight_native_host
-		__getNativeShapeBounds(rect, matrix, includeStroke);
+		__getNativeShapeBounds(rect, matrix, includeStroke && __strokeBounds == null);
 		#else
 		var bounds = FlightGeometry.createRectangle();
 		final hasPath = FlightPath.getPathBounds(__flightPath, bounds);
 		if (!hasPath && __triangleBounds == null) return;
-		if (hasPath && includeStroke && __strokePadding > 0)
-		{
-			bounds.x -= __strokePadding;
-			bounds.y -= __strokePadding;
-			bounds.width += __strokePadding * 2;
-			bounds.height += __strokePadding * 2;
-		}
 		var local = hasPath ? new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) : __triangleBounds.clone();
 		if (hasPath && __triangleBounds != null) local = local.union(__triangleBounds);
 		var transformed = DisplayObject.__transformRectangle(local, matrix);
 		rect.copyFrom(transformed);
 		#end
-		if (includeStroke && __lineBounds != null)
+		if (includeStroke && __strokeBounds != null)
 		{
-			var transformedLine = DisplayObject.__transformRectangle(__lineBounds, matrix);
-			rect.copyFrom(rect.union(transformedLine));
+			rect.copyFrom(rect.union(DisplayObject.__transformRectangle(__strokeBounds, matrix)));
 		}
 	}
 
@@ -1608,19 +1626,67 @@ private typedef GraphicsBitmapPaint =
 		__owner.__setRenderDirty();
 	}
 
-	@:noCompletion private function __inflateLineBounds(x:Float, y:Float):Void
+	private function __expandRectStrokeBounds(x:Float, y:Float, width:Float, height:Float):Void
 	{
-		if (__lineBounds == null)
+		if (__strokePadding <= 0) return;
+		final right = x + width;
+		final bottom = y + height;
+		__expandStrokeBounds(Math.min(x, right) - __strokePadding, Math.min(y, bottom) - __strokePadding);
+		__expandStrokeBounds(Math.max(x, right) + __strokePadding, Math.max(y, bottom) + __strokePadding);
+	}
+
+	private function __expandCubicStrokeBounds(controlX1:Float, controlY1:Float, controlX2:Float, controlY2:Float, x:Float, y:Float):Void
+	{
+		if (__strokePadding <= 0) return;
+		final horizontal = __cubicExtrema(__positionX, controlX1, controlX2, x);
+		final vertical = __cubicExtrema(__positionY, controlY1, controlY2, y);
+		__expandStrokeBounds(horizontal.min - __strokePadding, vertical.min - __strokePadding);
+		__expandStrokeBounds(horizontal.max + __strokePadding, vertical.max + __strokePadding);
+	}
+
+	private static function __quadraticExtremum(start:Float, control:Float, end:Float):Float
+	{
+		final t = (start - control) / (start - 2 * control + end);
+		if (!(t > 0 && t < 1)) return end;
+		final remaining = 1 - t;
+		return remaining * remaining * start + 2 * remaining * t * control + t * t * end;
+	}
+
+	private static function __cubicExtrema(start:Float, control1:Float, control2:Float, end:Float):{min:Float, max:Float}
+	{
+		var min = Math.min(start, end);
+		var max = Math.max(start, end);
+		final a = -start + 3 * control1 + end - 3 * control2;
+		final b = 2 * start - 4 * control1 + 2 * control2;
+		final c = control1 - start;
+		final discriminant = b * b - 4 * a * c;
+		final roots = a == 0 ? [-c / b]
+			: discriminant < 0 ? [] : [(-b + Math.sqrt(discriminant)) / (2 * a), (-b - Math.sqrt(discriminant)) / (2 * a)];
+		for (t in roots)
 		{
-			__lineBounds = new Rectangle(x, y, 0, 0);
+			if (!(t > 0 && t < 1)) continue;
+			final remaining = 1 - t;
+			final value = start * remaining * remaining * remaining + 3 * control1 * t * remaining * remaining
+				+ 3 * control2 * t * t * remaining + end * t * t * t;
+			min = Math.min(min, value);
+			max = Math.max(max, value);
+		}
+		return {min: min, max: max};
+	}
+
+	private function __expandStrokeBounds(x:Float, y:Float):Void
+	{
+		if (__strokeBounds == null)
+		{
+			__strokeBounds = new Rectangle(x, y, 0, 0);
 		}
 		else
 		{
-			var minX = Math.min(__lineBounds.x, x);
-			var minY = Math.min(__lineBounds.y, y);
-			var maxX = Math.max(__lineBounds.right, x);
-			var maxY = Math.max(__lineBounds.bottom, y);
-			__lineBounds.setTo(minX, minY, maxX - minX, maxY - minY);
+			var minX = Math.min(__strokeBounds.x, x);
+			var minY = Math.min(__strokeBounds.y, y);
+			var maxX = Math.max(__strokeBounds.right, x);
+			var maxY = Math.max(__strokeBounds.bottom, y);
+			__strokeBounds.setTo(minX, minY, maxX - minX, maxY - minY);
 		}
 	}
 
@@ -1633,10 +1699,10 @@ private typedef GraphicsBitmapPaint =
 		if (__strokePadding > 0)
 		{
 			// OpenFL pads the ending x coordinate by twice the stroke padding.
-			__inflateLineBounds(__positionX - __strokePadding, __positionY - __strokePadding);
-			__inflateLineBounds(__positionX + __strokePadding, __positionY + __strokePadding);
-			__inflateLineBounds(x - __strokePadding, y - __strokePadding);
-			__inflateLineBounds(x + __strokePadding * 2, y + __strokePadding);
+			__expandStrokeBounds(__positionX - __strokePadding, __positionY - __strokePadding);
+			__expandStrokeBounds(__positionX + __strokePadding, __positionY + __strokePadding);
+			__expandStrokeBounds(x - __strokePadding, y - __strokePadding);
+			__expandStrokeBounds(x + __strokePadding * 2, y + __strokePadding);
 		}
 		__positionX = x;
 		__positionY = y;
