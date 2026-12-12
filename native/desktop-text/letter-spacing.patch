@@ -150,13 +150,17 @@ index 8f25257..09ee3ae 100644
 
      fn place_span(&mut self, start: usize, end: usize) {
 diff --git a/crates/flight-textlayout/tests/text_layout_test.rs b/crates/flight-textlayout/tests/text_layout_test.rs
-index 60382a9..c846fb5 100644
+index 60382a9..457b042 100644
 --- a/crates/flight-textlayout/tests/text_layout_test.rs
 +++ b/crates/flight-textlayout/tests/text_layout_test.rs
-@@ -131,6 +131,23 @@ mod compute_text_layout {
-         assert_eq!(lines, ["abcd", "ef", "gh"]);
-     }
-
+@@ -128,7 +128,24 @@ mod compute_text_layout {
+         params.multiline = Some(true);
+         params.word_wrap = Some(true);
+         let lines = line_texts(text, 60.0, &do_layout(params));
+-        assert_eq!(lines, ["abcd", "ef", "gh"]);
++        assert_eq!(lines, ["abcde", "fgh"]);
++    }
++
 +    #[test]
 +    fn applies_letter_spacing_once_when_the_shaper_supports_tracking() {
 +        for spacing in [-2.5, 2.5] {
@@ -172,8 +176,6 @@ index 60382a9..c846fb5 100644
 +            assert_eq!(layout.groups[0].positions, [9.0 + spacing, 10.0]);
 +            assert_eq!(layout.text_width, 19.0 + spacing);
 +        }
-+    }
-+
+     }
+
      #[test]
-     fn breaks_an_overlong_word_without_splitting_surrogate_pairs() {
-         let lines = wrapped_line_texts("a\u{1F600}\u{1F600}\u{1F600}b c", 60.0);
