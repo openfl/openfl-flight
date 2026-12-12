@@ -238,6 +238,13 @@ class Stage3DGL
 		#end
 	}
 
+	public static function checkBufferUploadRange(data:ByteArray, offset:Float, count:Float, elementSize:Int):Void
+	{
+		if (data == null) throw new openfl.errors.TypeError("The ByteArray must be non-null.");
+		if (offset < 0 || offset % elementSize != 0 || count < 0 || offset + count * elementSize > data.length)
+			throw new openfl.errors.RangeError("Bad Input Size");
+	}
+
 	public static function floatsFromBytes(data:ByteArray, offset:Int, count:Int):Float32Array
 	{
 		#if (js && html5)

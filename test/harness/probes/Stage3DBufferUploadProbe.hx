@@ -79,6 +79,16 @@ class Stage3DBufferUploadProbe
 		indices.uploadFromTypedArray(null);
 		vertices.uploadFromVector(null, 0, 1);
 		vertices.uploadFromTypedArray(null);
+		checkRejected(() -> indices.uploadFromByteArray(null, 0, 0, 1), openfl.errors.TypeError);
+		checkRejected(() -> vertices.uploadFromByteArray(null, 0, 0, 1), openfl.errors.TypeError);
+		for (offset in [-2, 1, 10])
+			checkRejected(() -> indices.uploadFromByteArray(elements, offset, 0, 1), openfl.errors.RangeError);
+		for (offset in [-4, 1, 20])
+			checkRejected(() -> vertices.uploadFromByteArray(numbers, offset, 0, 1), openfl.errors.RangeError);
+		#if !harness_capture
+		checkRejected(() -> indices.uploadFromByteArray(elements, 0, 0x40000000, 1), openfl.errors.RangeError);
+		checkRejected(() -> vertices.uploadFromByteArray(numbers, 0, 0, 0x40000000), openfl.errors.RangeError);
+		#end
 		check(snapshot(gl, indexName, GL.ELEMENT_ARRAY_BUFFER) == "22113412", "Null index data preserves the current upload");
 		check(snapshot(gl, vertexName, GL.ARRAY_BUFFER) == "0000e0400000c0400000803f00000042", "Null vertex data preserves the current upload");
 		check(gl.getError() == GL.NO_ERROR, "Stage3D buffer updates must succeed");
@@ -112,5 +122,17 @@ class Stage3DBufferUploadProbe
 	static function check(value:Bool, description:String):Void
 	{
 		if (!value) throw description;
+	}
+
+	static function checkRejected(upload:Void->Void, expectedError:Class<Dynamic>):Void
+	{
+		try upload() catch (error:Dynamic)
+		{
+			#if !harness_capture
+			check(Std.isOfType(error, expectedError), 'Expected ${Type.getClassName(expectedError)}, got $error');
+			#end
+			return;
+		}
+		throw 'The invalid upload did not throw ${Type.getClassName(expectedError)}.';
 	}
 }

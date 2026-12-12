@@ -53,9 +53,10 @@ import openfl.utils.ByteArray;
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startOffset:Int, count:Int):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__id == null || data == null) return;
-		var offset = byteArrayOffset + startOffset * 2;
-		uploadFromTypedArray(Stage3DGL.indicesFromBytes(data, offset, count));
+		if (__id == null) return;
+		final offset = byteArrayOffset + startOffset * 2.0;
+		Stage3DGL.checkBufferUploadRange(data, offset, count, 2);
+		uploadFromTypedArray(Stage3DGL.indicesFromBytes(data, Std.int(offset), count));
 		#end
 	}
 

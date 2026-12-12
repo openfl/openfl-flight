@@ -55,9 +55,11 @@ class VertexBuffer3D
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startVertex:Int, numVertices:Int):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__id == null || data == null) return;
-		var offset = byteArrayOffset + startVertex * __vertexSize * 4;
-		uploadFromTypedArray(Stage3DGL.floatsFromBytes(data, offset, numVertices * __vertexSize));
+		if (__id == null) return;
+		final offset = byteArrayOffset + startVertex * 4.0 * __vertexSize;
+		final count = numVertices * (__vertexSize : Float);
+		Stage3DGL.checkBufferUploadRange(data, offset, count, 4);
+		uploadFromTypedArray(Stage3DGL.floatsFromBytes(data, Std.int(offset), Std.int(count)));
 		#end
 	}
 

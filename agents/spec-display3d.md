@@ -197,8 +197,12 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   earlier tail with it. The guarded HashLink and Chromium captures and the
   Flight SDL GLX/EGL and Chromium probes verify the bytes read from the GPU.
   [Buffer upload probe](../test/harness/probes/Stage3DBufferUploadProbe.hx)
-- [ ] **Owner builder.** Verify out-of-bounds ranges and null ByteArrays on
-  both buffer types.
+- [x] Null ByteArrays and negative, unaligned, or out-of-bounds source ranges
+  fail before changing the buffer. Flight reports the documented `TypeError`
+  and `RangeError` types across both GL paths and rejects offset and count
+  overflow. Guarded HashLink and Chromium reject the same inputs with their
+  typed-array constructor errors.
+  [Buffer upload probe](../test/harness/probes/Stage3DBufferUploadProbe.hx)
 
 ## Textures
 
