@@ -4,8 +4,9 @@ const diagnostics = require('node:diagnostics_channel');
 const { readFileSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { createServer } = require('node:http');
-const { endianness } = require('node:os');
+const { endianness, loadavg } = require('node:os');
 const path = require('node:path');
+const { monitorEventLoopDelay } = require('node:perf_hooks');
 const vm = require('node:vm');
 
 // The smoke test serves its HTTP fixtures on loopback. Node configures its
@@ -366,6 +367,9 @@ async function testImageDecodingPolicy() {
 function traceFileClient(origin) {
   const address = new URL(origin);
   const start = performance.now();
+  const cpuStart = process.cpuUsage();
+  const delay = monitorEventLoopDelay({ resolution: 20 });
+  delay.enable();
   const stages = [];
   const sockets = new WeakSet();
   const mark = stage => stages.push(`${Math.round(performance.now() - start)} ms ${stage}`);
@@ -408,10 +412,16 @@ function traceFileClient(origin) {
       const envProxy = process.env.NODE_USE_ENV_PROXY === '1' || process.execArgv.includes('--use-env-proxy')
         || /(?:^|\s)--use-env-proxy(?:\s|$)/.test(process.env.NODE_OPTIONS ?? '');
       const proxyVars = Object.keys(process.env).filter(name => /^(https?|all|no)_proxy$/i.test(name)).sort();
+      const cpu = process.cpuUsage(cpuStart);
+      const lag = delay.count === 0 ? 'no samples'
+        : `max ${(delay.max / 1e6).toFixed(1)} ms, p99 ${(delay.percentile(99) / 1e6).toFixed(1)} ms`;
       return `${stages.join(', ')}. Node ${process.version}, Undici ${process.versions.undici ?? 'unknown'}, `
-        + `environment proxy ${envProxy ? 'enabled' : 'disabled'}, variables present ${proxyVars.join(', ') || 'none'}`;
+        + `environment proxy ${envProxy ? 'enabled' : 'disabled'}, variables present ${proxyVars.join(', ') || 'none'}. `
+        + `Event-loop lag ${lag}, process CPU ${Math.round((cpu.user + cpu.system) / 1000)} ms, `
+        + `system load ${loadavg().map(load => load.toFixed(2)).join(', ')}`;
     },
     close() {
+      delay.disable();
       for (const [channel, listener] of observers) diagnostics.unsubscribe(channel, listener);
     },
   };
