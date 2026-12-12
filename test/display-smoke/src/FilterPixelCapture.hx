@@ -203,6 +203,11 @@ class FilterPixelCapture
 				checkPixel("Convolution interior", pixel(cell * CELL_WIDTH + 31, 2 * CELL_HEIGHT + 23), 0x406890);
 				checkPixel("Convolution trailing edge", pixel(cell * CELL_WIDTH + 32, 2 * CELL_HEIGHT + 23), BACKGROUND);
 			}
+			for (cell in 2...6)
+			{
+				checkPixel("Displacement leading edge", pixel(cell * CELL_WIDTH + 22, 2 * CELL_HEIGHT + 15), 0x786048);
+				checkPixel("Displacement offset", pixel(cell * CELL_WIDTH + 26, 2 * CELL_HEIGHT + 15), cell == 5 ? 0x956037 : 0x406890);
+			}
 			trace('FILTER FLAGS $phase ${nested.cacheAsBitmap} ${masked.cacheAsBitmap} ${ordered.cacheAsBitmap}');
 			switch (phase++)
 			{

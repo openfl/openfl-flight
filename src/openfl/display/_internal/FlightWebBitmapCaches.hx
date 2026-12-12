@@ -34,7 +34,6 @@ import openfl.display.Graphics;
 import openfl.display.Stage;
 import openfl.events.RenderEvent;
 import openfl.filters.BitmapFilter;
-import openfl.filters.DisplacementMapFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
@@ -64,7 +63,6 @@ private typedef BitmapCachePass =
 	final state:GlRenderState;
 	var effectSource:GlTextureRenderTarget;
 	var effectScratch:GlTextureRenderTarget;
-	var displacement:FlightWebDisplacement;
 	var shaderInputs:FlightWebShaderFilterInputs;
 }
 
@@ -318,35 +316,16 @@ class FlightWebBitmapCaches
 			for (filter in bitmapFilter.__getFlightPasses())
 			{
 				final effect = filter.__flightEffect;
-				final runner = effect == null ? null : EffectsContract.getGlEffectRunner(cacheState, effect.kind);
-				if (runner != null && Std.isOfType(filter, ShaderFilter))
+				if (effect == null) continue;
+				final runner = EffectsContract.getGlEffectRunner(cacheState, effect.kind);
+				if (runner == null) continue;
+				if (filter is ShaderFilter)
 				{
 					final shaderFilter:ShaderFilter = cast filter;
 					FlightWebShaderFilterInputs.record(shaderFilter.__flightInputs, content);
 				}
-				final displacementFilter = Std.downcast(filter, DisplacementMapFilter);
-				final map = displacementFilter == null ? null : displacementFilter.mapBitmap;
-				final hasMap = map != null && map.__flightBitmap != null;
-				if (hasMap)
-				{
-					content.push(map.__flightBitmap);
-					content.push(map.__flightBitmap.version);
-					final point = displacementFilter.mapPoint;
-					content.push(point == null ? 0 : point.x);
-					content.push(point == null ? 0 : point.y);
-					content.push(displacementFilter.componentX);
-					content.push(displacementFilter.componentY);
-					content.push(displacementFilter.scaleX);
-					content.push(displacementFilter.scaleY);
-					content.push(displacementFilter.mode);
-					content.push(displacementFilter.color);
-					content.push(displacementFilter.alpha);
-				}
-				if (hasMap || runner != null)
-				{
-					passes.push({filter: filter, runner: runner, owner: bitmapFilter});
-					content.push(effect);
-				}
+				passes.push({filter: filter, runner: runner, owner: bitmapFilter});
+				content.push(effect);
 			}
 		}
 		if (!source.__cacheAsBitmap && passes.length == 0 && background == null) return false;
@@ -673,7 +652,7 @@ class FlightWebBitmapCaches
 		EffectsGl.registerGlInnerGlowEffect(cacheState);
 		EffectsGl.registerGlInnerShadowEffect(cacheState);
 		EffectsGl.registerGlOuterGlowEffect(cacheState);
-		final pass:BitmapCachePass = {state: cacheState, effectSource: null, effectScratch: null, displacement: null, shaderInputs: null};
+		final pass:BitmapCachePass = {state: cacheState, effectSource: null, effectScratch: null, shaderInputs: null};
 		cachePasses.push(pass);
 		return pass;
 	}
@@ -822,29 +801,21 @@ class FlightWebBitmapCaches
 						sceneDepthTexture: null,
 						sceneVelocityTexture: null
 					};
-					if (Std.isOfType(effect.filter, DisplacementMapFilter))
+					final descriptor = effect.filter.__flightEffect;
+					if (effect.filter is ShaderFilter)
 					{
-						if (layer.displacement == null) layer.displacement = new FlightWebDisplacement(cacheState);
-						layer.displacement.draw(context, cast effect.filter, matrix, x, y);
+						final shaderFilter:ShaderFilter = cast effect.filter;
+						final shaderEffect:CustomShaderEffect = cast descriptor;
+						if (EffectsContract.getGlCustomShaderSource(cacheState, shaderEffect.shaderKey) == null)
+							EffectsGl.registerGlCustomShaderSource(cacheState, shaderEffect.shaderKey, FlightWebShaderSource.filterFragment(shaderFilter.__flightFragmentSource));
+						final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
+						Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
+						final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
+						Reflect.setField(configured, "openflBlendMode", (shaderFilter.blendMode : String));
+						if (layer.shaderInputs == null) layer.shaderInputs = new FlightWebShaderFilterInputs(cacheState);
+						layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
 					}
-					else if (effect.runner != null)
-					{
-						final descriptor = effect.filter.__flightEffect;
-						if (Std.isOfType(effect.filter, ShaderFilter))
-						{
-							final shaderFilter:ShaderFilter = cast effect.filter;
-							final shaderEffect:CustomShaderEffect = cast descriptor;
-							if (EffectsContract.getGlCustomShaderSource(cacheState, shaderEffect.shaderKey) == null)
-								EffectsGl.registerGlCustomShaderSource(cacheState, shaderEffect.shaderKey, FlightWebShaderSource.filterFragment(shaderFilter.__flightFragmentSource));
-							final uniforms = shaderEffect.uniforms == null ? {} : Reflect.copy(shaderEffect.uniforms);
-							Reflect.setField(uniforms, "openfl_TextureSize", [input.width, input.height]);
-							final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
-							Reflect.setField(configured, "openflBlendMode", (shaderFilter.blendMode : String));
-							if (layer.shaderInputs == null) layer.shaderInputs = new FlightWebShaderFilterInputs(cacheState);
-							layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
-						}
-						else effect.runner(context, descriptor);
-					}
+					else effect.runner(context, descriptor);
 					input = output;
 				}
 				return true;

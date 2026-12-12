@@ -15,7 +15,6 @@ import openfl.display._internal.BitmapStorage.BitmapHandle;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ConvolutionFilter;
-import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
 import openfl.filters.ShaderFilter;
@@ -240,18 +239,6 @@ class FlightDesktopFilters
 		}
 		if (filter is ConvolutionFilter)
 			return (cast filter : ConvolutionFilter).__flightOptions();
-		if (filter is DisplacementMapFilter)
-		{
-			final displacement:DisplacementMapFilter = cast filter;
-			final bitmap = displacement.mapBitmap;
-			if (bitmap == null || bitmap.__flightBitmap == null || bitmap.width <= 0 || bitmap.height <= 0) return null;
-			final point = displacement.mapPoint;
-			return {
-				kind: "displacement", bitmap: addBitmap(bitmap.__flightBitmap), x: point == null ? 0 : point.x, y: point == null ? 0 : point.y,
-				componentX: displacement.componentX, componentY: displacement.componentY, scaleX: displacement.scaleX, scaleY: displacement.scaleY,
-				mode: (displacement.mode : String), color: displacement.color, alpha: displacement.alpha
-			};
-		}
 		return null;
 	}
 

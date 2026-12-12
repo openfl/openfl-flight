@@ -2,6 +2,10 @@ package openfl.filters;
 
 #if !flash
 import openfl.display.BitmapData;
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+import openfl.display.BitmapDataChannel;
+import openfl.display3D.Context3DTextureFilter;
+#end
 import openfl.geom.Point;
 
 /** Uses bitmap channels to displace pixels in display or bitmap content. **/
@@ -31,6 +35,11 @@ import openfl.geom.Point;
 	@:noCompletion private var __mode:DisplacementMapFilterMode;
 	@:noCompletion private var __scaleX:Float;
 	@:noCompletion private var __scaleY:Float;
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	private var __flightMap:BitmapData;
+	private var __flightValues:Array<Float>;
+	private var __flightPasses:Array<BitmapFilter>;
+	#end
 
 	public function new(mapBitmap:BitmapData = null, mapPoint:Point = null, componentX:Int = 0, componentY:Int = 0, scaleX:Float = 0.0, scaleY:Float = 0.0,
 			mode:DisplacementMapFilterMode = WRAP, color:Int = 0, alpha:Float = 0.0)
@@ -56,6 +65,50 @@ import openfl.geom.Point;
 		return new DisplacementMapFilter(__mapBitmap, __mapPoint.clone(), __componentX, __componentY, __scaleX, __scaleY, __mode, __color, __alpha);
 	}
 
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
+	{
+		final bitmap = __mapBitmap;
+		if (bitmap == null || bitmap.__flightBitmap == null || bitmap.width == 0 || bitmap.height == 0) return [];
+
+		final offsetX = (__mapPoint == null ? 0 : __mapPoint.x) / bitmap.width;
+		final offsetY = (__mapPoint == null ? 0 : __mapPoint.y) / bitmap.height;
+		final scaleX = __scaleX / bitmap.width;
+		final scaleY = __scaleY / bitmap.height;
+		final channelX = __mapChannel(__componentX);
+		final channelY = __mapChannel(__componentY);
+		if (__flightMap == bitmap && __flightValues[0] == offsetX && __flightValues[1] == offsetY
+			&& __flightValues[2] == scaleX && __flightValues[3] == scaleY && __flightValues[4] == channelX && __flightValues[5] == channelY)
+			return __flightPasses;
+
+		final horizontal = [0.0, 0, 0, 0];
+		final vertical = [0.0, 0, 0, 0];
+		horizontal[channelX] = scaleX;
+		vertical[channelY] = scaleY;
+		final shader = new OpenFLDisplacementShader();
+		final data = shader.data;
+		data.openfl_Texture.filter = Context3DTextureFilter.LINEAR;
+		data.mapTexture.input = bitmap;
+		data.mapOffset.value = [offsetX, offsetY];
+		data.horizontal.value = horizontal;
+		data.vertical.value = vertical;
+		__flightMap = bitmap;
+		__flightValues = [offsetX, offsetY, scaleX, scaleY, channelX, channelY];
+		return __flightPasses = [new ShaderFilter(shader)];
+	}
+
+	@:noCompletion private static function __mapChannel(channel:Int):Int
+	{
+		return switch (channel)
+		{
+			case BitmapDataChannel.RED: 0;
+			case BitmapDataChannel.GREEN: 1;
+			case BitmapDataChannel.BLUE: 2;
+			default: 3;
+		};
+	}
+	#end
+
 	@:noCompletion private inline function get_alpha():Float return __alpha;
 	@:noCompletion private function set_alpha(value:Float):Float { __alpha = value; return value; }
 	@:noCompletion private inline function get_color():Int return __color;
@@ -65,7 +118,18 @@ import openfl.geom.Point;
 	@:noCompletion private inline function get_componentY():Int return __componentY;
 	@:noCompletion private function set_componentY(value:Int):Int { __componentY = value; return value; }
 	@:noCompletion private inline function get_mapBitmap():BitmapData return __mapBitmap;
-	@:noCompletion private function set_mapBitmap(value:BitmapData):BitmapData return __mapBitmap = value;
+	@:noCompletion private function set_mapBitmap(value:BitmapData):BitmapData
+	{
+		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		if (value != __mapBitmap)
+		{
+			__flightMap = null;
+			__flightValues = null;
+			__flightPasses = null;
+		}
+		#end
+		return __mapBitmap = value;
+	}
 	@:noCompletion private inline function get_mapPoint():Point return __mapPoint;
 	@:noCompletion private function set_mapPoint(value:Point):Point return __mapPoint = value;
 	@:noCompletion private inline function get_mode():DisplacementMapFilterMode return __mode;
@@ -75,6 +139,33 @@ import openfl.geom.Point;
 	@:noCompletion private inline function get_scaleY():Float return __scaleY;
 	@:noCompletion private function set_scaleY(value:Float):Float { __scaleY = value; return value; }
 }
+
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+private class OpenFLDisplacementShader extends BitmapFilterShader
+{
+	@:glFragmentSource("
+		varying vec2 openfl_TextureCoordv;
+		uniform sampler2D openfl_Texture;
+		uniform sampler2D mapTexture;
+		uniform vec2 mapOffset;
+		uniform vec4 horizontal;
+		uniform vec4 vertical;
+		void main() {
+			vec2 uv = openfl_TextureCoordv;
+			// The reference shader applies its vertical offset in render-target coordinates.
+			vec4 mapColor = texture2D(mapTexture, uv - vec2(mapOffset.x, -mapOffset.y));
+			// Flight's auxiliary input is straight RGBA. OpenFL samples premultiplied map bytes.
+			mapColor.rgb = floor(mapColor.rgb * mapColor.a * 255.0 + 0.5) / 255.0;
+			vec4 channels = (mapColor - vec4(0.5, 0.5, 0.0, 0.0)) * vec4(mapColor.aa, 1.0, 1.0);
+			vec2 shift = vec2(dot(channels, horizontal), -dot(channels, vertical));
+			gl_FragColor = texture2D(openfl_Texture, uv + shift);
+		}")
+	public function new()
+	{
+		super();
+	}
+}
+#end
 #else
 typedef DisplacementMapFilter = flash.filters.DisplacementMapFilter;
 #end

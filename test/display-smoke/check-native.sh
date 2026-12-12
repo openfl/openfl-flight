@@ -90,7 +90,7 @@ for _ in $(seq 1 30); do
     convolution=$(convert "$work/frame.png" -format '%[hex:p{185,107}]:%[hex:p{193,107}]' info:)
     if ! desktop_pixels_match "$convolution" 2020FF 2F2F2F; then sleep 0.05; continue; fi
     displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
-    if ! desktop_pixels_match "$displacement" 880000 A04480 008800 888800 8044A0 A04480 008800 880000 880000 008800; then
+    if ! desktop_pixels_match "$displacement" 880000 880000 880000 880000 000088 000088 008305 880000 008800 008800; then
       sleep 0.05
       continue
     fi
@@ -207,7 +207,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       smoothed=$(convert "$work/frame.png" -format '%[hex:p{9,46}]:%[hex:p{27,46}]:%[fx:p{9,46}.r>0.25 && p{9,46}.b>0.25 && p{27,46}.r>0.25 && p{27,46}.b>0.25]' info:)
       updated_appearance=$(convert "$work/frame.png" -format '%[hex:p{42,105}]:%[hex:p{54,105}]:%[hex:p{67,105}]:%[hex:p{5,105}]:%[hex:p{86,105}]' info:)
       updated_displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{60,6}]:%[hex:p{47,10}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
-      if ! desktop_pixels_match "$updated_displacement" 888800 888800 A04480 008800 888800 008800; then
+      if ! desktop_pixels_match "$updated_displacement" 008503 008503 000088 008305 008800 008800; then
         sleep 0.05
         continue
       fi

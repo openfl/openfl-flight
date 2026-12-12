@@ -739,21 +739,18 @@ class PublicStageWebSmoke
 		shape.filters = [filter];
 		root.addChild(shape);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
-		final edgeColors = [colors[0], 0x884488, colors[1], colors[3], colors[3]];
 		final nextModes = [DisplacementMapFilterMode.COLOR, DisplacementMapFilterMode.IGNORE, DisplacementMapFilterMode.WRAP];
 		var step = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
-			if (step == edgeColors.length) return;
-			checkCachePixel(gl, 147, 83, colors[0]);
-			checkCachePixel(gl, 148, 83, edgeColors[step]);
-			checkCachePixel(gl, 149, 83, colors[0]);
-			checkCachePixel(gl, 150, 83, colors[3]);
+			if (step > nextModes.length + 1) return;
+			final expected = step <= nextModes.length ? colors[0] : 0x111111;
+			for (x in 147...151) checkCachePixel(gl, x, 83, expected);
 			if (step < nextModes.length)
 			{
 				filter.mode = nextModes[step];
 				shape.filters = [filter];
 			}
-			else if (step == 3) map.fillRect(map.rect, 0xFFFF8000);
+			else if (step == nextModes.length) map.fillRect(map.rect, 0xFFFF8000);
 			else
 			{
 				root.removeChild(shape);

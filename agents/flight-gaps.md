@@ -1005,8 +1005,9 @@ and overrides and records the hook sequence with a test backend.
   values. The guarded `filters/properties` fixture captures those sequences.
 - The guarded displacement display capture returns the same leading edge for all
   four modes. The Flash displacement contract defines four different modes. The
-  existing WebGL, SDL and Winit Stage probes check the mode-specific output and
-  changes to the map bitmap. [Flash DisplacementMapFilter mode](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DisplacementMapFilter.html#mode)
+  WebGL, SDL and Winit hardware passes follow the guarded shader and match its
+  mode-independent sampling. The Cairo compatibility path still implements the
+  documented edge modes. [Flash DisplacementMapFilter mode](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DisplacementMapFilter.html#mode)
 
 ## Carried native window geometry binding
 
