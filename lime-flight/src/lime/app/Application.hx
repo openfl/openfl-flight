@@ -3,6 +3,8 @@ package lime.app;
 import flighthost.WindowHost;
 import lime.graphics.RenderContext;
 import lime.media.AudioManager;
+import lime.system.Orientation;
+import lime.system.System;
 import lime.ui.Gamepad;
 import lime.ui.GamepadAxis;
 import lime.ui.GamepadButton;
@@ -32,6 +34,8 @@ class Application extends Module
 {
 	public static var current(default, null):Application;
 
+	/** The device's orientation. **/
+	public var deviceOrientation(get, never):Orientation;
 	public var meta:Map<String, String>;
 	public var modules(default, null):Array<IModule>;
 	public var onUpdate = new Event<Int->Void>();
@@ -212,18 +216,36 @@ class Application extends Module
 	public function onPreloadProgress(loaded:Int, total:Int):Void {}
 	public function onRenderContextLost():Void {}
 	public function onRenderContextRestored(context:RenderContext):Void {}
+	/** Called when the primary window receives a text composition update. **/
+	public function onTextEdit(text:String, start:Int, length:Int):Void {}
 	public function onTextInput(text:String):Void {}
 	public function onTouchCancel(touch:Touch):Void {}
 	public function onTouchEnd(touch:Touch):Void {}
 	public function onTouchMove(touch:Touch):Void {}
 	public function onTouchStart(touch:Touch):Void {}
+	/** Called when the primary window is activated. **/
+	public function onWindowActivate():Void {}
 	public function onWindowClose():Void {}
 	public function onWindowCreate():Void {}
+	/** Called when the primary window is deactivated. **/
+	public function onWindowDeactivate():Void {}
+	/** Called when a file is dropped on the primary window. **/
+	public function onWindowDropFile(file:String):Void {}
+	/** Called when the mouse enters the primary window. **/
+	public function onWindowEnter():Void {}
+	/** Called when the primary window is exposed. **/
+	public function onWindowExpose():Void {}
 	public function onWindowFocusIn():Void {}
 	public function onWindowFocusOut():Void {}
 	public function onWindowFullscreen():Void {}
+	/** Called when the mouse leaves the primary window. **/
+	public function onWindowLeave():Void {}
+	/** Called when the primary window is minimized. **/
+	public function onWindowMinimize():Void {}
 	public function onWindowMove(x:Float, y:Float):Void {}
 	public function onWindowResize(width:Int, height:Int):Void {}
+	/** Called when the primary window is restored. **/
+	public function onWindowRestore():Void {}
 	public function render(context:RenderContext):Void {}
 	public function update(deltaTime:Int):Void {}
 
@@ -390,11 +412,18 @@ class Application extends Module
 		final previous = __window;
 		if (previous != null)
 		{
+			previous.onActivate.remove(onWindowActivate);
+			previous.onDeactivate.remove(onWindowDeactivate);
+			previous.onDropFile.remove(onWindowDropFile);
+			previous.onEnter.remove(onWindowEnter);
+			previous.onExpose.remove(onWindowExpose);
 			previous.onFocusIn.remove(onWindowFocusIn);
 			previous.onFocusOut.remove(onWindowFocusOut);
 			previous.onFullscreen.remove(onWindowFullscreen);
 			previous.onKeyDown.remove(onKeyDown);
 			previous.onKeyUp.remove(onKeyUp);
+			previous.onLeave.remove(onWindowLeave);
+			previous.onMinimize.remove(onWindowMinimize);
 			previous.onMouseDown.remove(onMouseDown);
 			previous.onMouseMove.remove(onMouseMove);
 			previous.onMouseMoveRelative.remove(onMouseMoveRelative);
@@ -405,15 +434,24 @@ class Application extends Module
 			previous.onRenderContextLost.remove(onRenderContextLost);
 			previous.onRenderContextRestored.remove(onRenderContextRestored);
 			previous.onResize.remove(onWindowResize);
+			previous.onRestore.remove(onWindowRestore);
+			previous.onTextEdit.remove(onTextEdit);
 			previous.onTextInput.remove(onTextInput);
 		}
 		__window = window;
 		if (window == null) return;
+		window.onActivate.add(onWindowActivate);
+		window.onDeactivate.add(onWindowDeactivate);
+		window.onDropFile.add(onWindowDropFile);
+		window.onEnter.add(onWindowEnter);
+		window.onExpose.add(onWindowExpose);
 		window.onFocusIn.add(onWindowFocusIn);
 		window.onFocusOut.add(onWindowFocusOut);
 		window.onFullscreen.add(onWindowFullscreen);
 		window.onKeyDown.add(onKeyDown);
 		window.onKeyUp.add(onKeyUp);
+		window.onLeave.add(onWindowLeave);
+		window.onMinimize.add(onWindowMinimize);
 		window.onMouseDown.add(onMouseDown);
 		window.onMouseMove.add(onMouseMove);
 		window.onMouseMoveRelative.add(onMouseMoveRelative);
@@ -424,9 +462,20 @@ class Application extends Module
 		window.onRenderContextLost.add(onRenderContextLost);
 		window.onRenderContextRestored.add(onRenderContextRestored);
 		window.onResize.add(onWindowResize);
+		window.onRestore.add(onWindowRestore);
+		window.onTextEdit.add(onTextEdit);
 		window.onTextInput.add(onTextInput);
 	}
 
 	@:noCompletion private inline function get_window():Window return __window;
 	@:noCompletion private inline function get_windows():Array<Window> return __windows;
+
+	@:noCompletion private function get_deviceOrientation():Orientation
+	{
+		#if (js && html5 && !macro)
+		return System.getDisplay(0).orientation;
+		#else
+		return UNKNOWN;
+		#end
+	}
 }
