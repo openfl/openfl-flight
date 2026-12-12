@@ -64,4 +64,5 @@ export const nativeOverlayPatches = [
   'native/desktop-window/winit-relative-mouse.patch',
   'native/desktop-window/winit-x11-notices.patch',
   'native/desktop-window/winit-presented-readback.patch',
+  'native/desktop-window/sdl-context-loss.patch',
 ];

@@ -136,15 +136,16 @@ class FlightSdlGlFrame
 		return ended && rendered;
 	}
 
-	public function close():Void
+	public function close(contextLost:Bool = false):Void
 	{
 		if (state == null) return;
-		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context for cleanup.");
+		final current = makeSdlHostGlContextCurrent(host);
+		if (!current && !contextLost) throw new haxe.Exception("Flight could not select the SDL GL context for cleanup.");
 		#if openfl_flight_desktop_filters
-		filters.closeGl(state);
+		filters.closeGl(current ? state : null);
 		#end
 		freeGlScreenRenderTarget(target);
-		SdlGlFrameAbi.destroyState(state, proxies);
+		if (current) SdlGlFrameAbi.destroyState(state, proxies);
 		freeGlScene2dRenderProxies(proxies);
 		SdlGlFrameAbi.freeState(state);
 		proxies = null;

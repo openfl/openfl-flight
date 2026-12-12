@@ -40,6 +40,9 @@ class FlightDesktopFrame
 			state = null;
 			throw new haxe.Exception("Flight could not create the desktop scene render proxies.");
 		}
+		#if openfl_flight_desktop_context_loss
+		host.watchWgpuLoss(state);
+		#end
 		flight.Scene2dWgpu.registerWgpuScene2dRenderPreset(state);
 		flight.Scene2dWgpu.registerWgpuColorAdjustmentMaterialFeature(state);
 		flight.Scene2dWgpu.enableWgpuClipSupport(state);

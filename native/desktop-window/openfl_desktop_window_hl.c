@@ -11,6 +11,26 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_window_geometry)(vbyte *window, bool winit
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_window_geometry, _BYTES _BOOL);
 
+HL_PRIM void HL_NAME(openfl_desktop_window_watch_wgpu_loss)(const vbyte *geometry, const vbyte *state) {
+    openfl_desktop_window_watch_wgpu_loss((const DesktopWindowGeometry *)geometry, state);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_window_watch_wgpu_loss, _BYTES _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_poll_context_loss)(const vbyte *geometry) {
+    return openfl_desktop_window_poll_context_loss((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_poll_context_loss, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_restore_gl)(const vbyte *geometry) {
+    return openfl_desktop_window_restore_gl((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_restore_gl, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_force_context_loss)(const vbyte *geometry) {
+    return openfl_desktop_window_force_context_loss((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_force_context_loss, _BYTES);
+
 HL_PRIM int HL_NAME(openfl_desktop_window_take_notification)(const vbyte *geometry) {
     return openfl_desktop_window_take_notification((const DesktopWindowGeometry *)geometry);
 }

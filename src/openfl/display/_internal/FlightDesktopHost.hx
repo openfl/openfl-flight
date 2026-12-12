@@ -46,7 +46,7 @@ class FlightDesktopHost
 
 	public var backend(default, null):FlightDesktopBackend;
 	public var input(default, null):DesktopInput;
-	public final renderContext:RenderContext;
+	public var renderContext(default, null):RenderContext;
 	private var cairoFrame:FlightCairoStageFrame;
 	private final width:Int;
 	private final height:Int;
@@ -99,10 +99,7 @@ class FlightDesktopHost
 				try context = new flighthost.CairoImageContext(width, height) catch (_:haxe.Exception) {}
 				if (context != null) cairoFrame = new FlightCairoStageFrame(context, contextAttributes);
 			}
-			renderContext = cairoFrame == null
-				? new RenderContext(this.backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM, contextAttributes,
-					this.backend == SDL ? () -> makeGlContextCurrent() : null)
-				: cairoFrame.renderContext;
+			renderContext = createRenderContext(contextAttributes);
 			hosts.push(this);
 			if (current == null) current = this;
 			#if openfl_flight_desktop_gamepad
@@ -127,6 +124,44 @@ class FlightDesktopHost
 			throw error;
 		}
 	}
+
+	private function createRenderContext(attributes:RenderContextAttributes):RenderContext
+		return cairoFrame == null ? new RenderContext(backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM,
+			attributes, backend == SDL ? makeGlContextCurrent : null) : cairoFrame.renderContext;
+
+	#if openfl_flight_desktop_context_loss
+	public inline function watchWgpuLoss(state:flight.WgpuRenderState):Void window?.watchWgpuLoss(state);
+	public inline function pollContextLoss():Bool return renderContext != null && window?.pollContextLoss() == true;
+
+	public function retireRenderContext():Void
+	{
+		final previous = renderContext;
+		renderContext = null;
+		previous?.closeNativeGL();
+		if (glFrame != null)
+		{
+			glFrame.close(true);
+			glFrame = null;
+		}
+		if (wgpuFrame != null)
+		{
+			wgpuFrame.close();
+			wgpuFrame = null;
+		}
+	}
+
+	public function restoreGl(attributes:RenderContextAttributes):Bool
+	{
+		if (backend != SDL || window?.restoreGl() != true) return false;
+		cairoFrame?.invalidate();
+		renderContext = createRenderContext(attributes);
+		return true;
+	}
+
+	#if openfl_flight_test_context_loss
+	public inline function forceContextLoss():Bool return window?.forceContextLoss() == true;
+	#end
+	#end
 
 	/** Pumps one OS turn and pending services. Returns false when the window requests exit or has closed. **/
 	public function pump(visible:Bool):Bool

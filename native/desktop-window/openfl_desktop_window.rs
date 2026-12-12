@@ -2,9 +2,12 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ffi::{CString, c_char, c_void};
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use flight_sdk::{AppUnsubscribe, AppWindow, HostWindowCapabilities, Ref, ScreenInfo, WindowBounds};
+use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_signal, emit_signal,
+    enable_wgpu_device_signals, get_wgpu_native_device_lost};
+use futures::FutureExt;
 
 use super::openfl_desktop_input::with_window_host;
 use super::openfl_desktop_display::x11;
@@ -57,6 +60,8 @@ pub struct DesktopWindowGeometry {
     close_requests: RefCell<Option<DesktopCloseRequests>>,
     file_drops: DesktopFileDrops,
     notifications: DesktopWindowNotifications,
+    context_lost: Arc<AtomicBool>,
+    wgpu_loss_subscription: RefCell<Option<AppUnsubscribe>>,
 }
 
 struct DesktopCloseRequests {
@@ -75,6 +80,18 @@ struct DesktopWindowNotifications {
 }
 
 impl DesktopWindowGeometry {
+    fn report_context_loss(&self) {
+        let signal = self.window.read().unwrap().on_render_context_lost.clone();
+        emit_signal(&signal, &());
+    }
+
+    fn wgpu_device(&self) -> Option<WgpuNativeDevice> {
+        with_window_host(self.native_window, self.winit, |_| None, |host| {
+            flight_host_winit::get_winit_host_wgpu_device(host)
+                .handle.downcast_ref::<WgpuNativeDevice>().cloned()
+        }).flatten()
+    }
+
     fn winit_x11_window(&self) -> Option<u64> {
         with_window_host(self.native_window, true, |_| None, |host| host.x11_window_id()).flatten()
     }
@@ -308,6 +325,9 @@ pub unsafe extern "C" fn openfl_desktop_window_screens(
 
 impl Drop for DesktopWindowGeometry {
     fn drop(&mut self) {
+        if let Some(unsubscribe) = self.wgpu_loss_subscription.get_mut().take() {
+            unsubscribe();
+        }
         (self.file_drops.unsubscribe)();
         (self.notifications.unsubscribe)();
         if let Some(requests) = self.close_requests.get_mut().take() {
@@ -386,17 +406,80 @@ pub extern "C" fn openfl_desktop_window_geometry(
             unsubscribe_notifications();
             return std::ptr::null_mut();
         }
+        let app_window = flight_sdk::create_app_window();
+        let context_lost = Arc::new(AtomicBool::new(false));
+        let pending = Arc::clone(&context_lost);
+        connect_signal(&app_window.read().unwrap().on_render_context_lost, Arc::new(move |_| {
+            pending.store(true, Ordering::Release);
+        }), None);
         let geometry = DesktopWindowGeometry {
-            host, window: flight_sdk::create_app_window(), native_window: window, winit,
+            host, window: app_window, native_window: window, winit,
             display_mode: std::cell::Cell::new(None),
             sdl_cursors: RefCell::new([std::ptr::null_mut(); 12]),
             close_requests: RefCell::new(None),
             file_drops: DesktopFileDrops { pending, unsubscribe },
             notifications: DesktopWindowNotifications { pending: notifications, unsubscribe: unsubscribe_notifications },
+            context_lost,
+            wgpu_loss_subscription: RefCell::new(None),
         };
         return Box::into_raw(Box::new(geometry));
     })
     .unwrap_or(std::ptr::null_mut())
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_watch_wgpu_loss(
+    geometry: *const DesktopWindowGeometry, state: *const WgpuRenderState,
+) {
+    let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| geometry.winit) else { return };
+    let Some(state) = (unsafe { state.as_ref() }) else { return };
+    let signal = enable_wgpu_device_signals(state).on_device_lost;
+    let window = Arc::downgrade(&geometry.window);
+    let id = connect_signal(&signal, Arc::new(move |_| {
+        if let Some(window) = window.upgrade() {
+            let lost = window.read().unwrap().on_render_context_lost.clone();
+            emit_signal(&lost, &());
+        }
+    }), None);
+    let previous = geometry.wgpu_loss_subscription.replace(Some(Arc::new(move || disconnect_signal(&signal, id))));
+    if let Some(unsubscribe) = previous { unsubscribe(); }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *const DesktopWindowGeometry) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    if geometry.context_lost.swap(false, Ordering::AcqRel) { return true; }
+    let lost = if geometry.winit {
+        // Flight's signal skips Destroyed. The promise also covers loss before the first render state.
+        geometry.wgpu_device().is_some_and(|device| get_wgpu_native_device_lost(&device).now_or_never().is_some())
+    } else {
+        with_window_host(geometry.native_window, false, flight_host_sdl::openfl_sdl_host_gl_reset, |_| false)
+            .unwrap_or(false)
+    };
+    if lost { geometry.report_context_loss(); }
+    return geometry.context_lost.swap(false, Ordering::AcqRel);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_restore_gl(geometry: *const DesktopWindowGeometry) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| !geometry.winit) else { return false };
+    let Some(token) = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast()) else { return false };
+    crate::ffi_with_sdl_gl_registry(|registry| {
+        registry.hosts.get_mut(&token).is_some_and(|entry| flight_host_sdl::openfl_replace_sdl_host_gl_context(&mut entry.host))
+    }).unwrap_or(false)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_force_context_loss(geometry: *const DesktopWindowGeometry) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    if geometry.winit {
+        let Some(device) = geometry.wgpu_device() else { return false };
+        device.device.destroy();
+    } else {
+        // GL provides no portable way to request a physical reset. Exercise the same notification seam.
+        geometry.report_context_loss();
+    }
+    true
 }
 
 #[unsafe(no_mangle)]

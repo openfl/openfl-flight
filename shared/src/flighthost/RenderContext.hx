@@ -13,6 +13,7 @@ class RenderContext
 	private final selectNativeGL:Void->Bool;
 	private var commands:NativeGLCommands;
 	private var nativeGLVersion:String;
+	private var nativeGLClosed = false;
 	#end
 	#if js
 	public var webgl(default, null):js.html.webgl.WebGL2RenderingContext;
@@ -39,13 +40,14 @@ class RenderContext
 	#if openfl_flight_native_host
 	private function get_gl():NativeGLCommands
 	{
-		if (selectNativeGL == null || !selectNativeGL()) return null;
+		if (nativeGLClosed || selectNativeGL == null || !selectNativeGL()) return null;
 		if (commands == null) commands = new NativeGLCommands(selectNativeGL);
 		return commands;
 	}
 
 	@:noCompletion public function closeNativeGL():Void
 	{
+		nativeGLClosed = true;
 		if (commands != null) commands.close();
 	}
 	#end

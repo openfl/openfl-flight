@@ -129,6 +129,15 @@ class DesktopWindow
 	public inline function isActive():Bool return windowGeometry != null && windowGeometry.isActive();
 	public inline function isFullscreen():Bool return windowGeometry != null && windowGeometry.isFullscreen();
 
+	#if openfl_flight_desktop_context_loss
+	public inline function watchWgpuLoss(state:flight.WgpuRenderState):Void windowGeometry?.watchWgpuLoss(state);
+	public inline function pollContextLoss():Bool return windowGeometry != null && windowGeometry.pollContextLoss();
+	public inline function restoreGl():Bool return windowGeometry != null && windowGeometry.restoreGl();
+	#if openfl_flight_test_context_loss
+	public inline function forceContextLoss():Bool return windowGeometry != null && windowGeometry.forceContextLoss();
+	#end
+	#end
+
 	#if openfl_flight_desktop_display_modes
 	public inline function displayOperations():DisplayInfo.DisplayOperations return windowGeometry?.displayOperations();
 	#end

@@ -12,6 +12,10 @@ typedef struct DesktopWindowGeometry DesktopWindowGeometry;
 
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 DesktopWindowGeometry *openfl_desktop_window_geometry(const void *window, bool winit);
+void openfl_desktop_window_watch_wgpu_loss(const DesktopWindowGeometry *geometry, const void *state);
+bool openfl_desktop_window_poll_context_loss(const DesktopWindowGeometry *geometry);
+bool openfl_desktop_window_restore_gl(const DesktopWindowGeometry *geometry);
+bool openfl_desktop_window_force_context_loss(const DesktopWindowGeometry *geometry);
 /* Removes the next window notification and returns zero when the queue is empty. */
 int32_t openfl_desktop_window_take_notification(const DesktopWindowGeometry *geometry);
 /* Reads and removes one UTF-8 path if capacity is sufficient. Returns its byte count. */

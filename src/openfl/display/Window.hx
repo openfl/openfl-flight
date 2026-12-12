@@ -167,6 +167,12 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	private var __webPrimaryContact:Null<Int>;
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
+	#if openfl_flight_desktop_context_loss
+	private var __desktopContextLost:flighthost.Event<Void->Void>;
+	private var __desktopContextRestored:flighthost.Event<flighthost.RenderContext->Void>;
+	private var __desktopRestorePending = false;
+	private var __desktopContextAttributes:flighthost.RenderContextAttributes;
+	#end
 	#if openfl_flight_desktop_render_events
 	private final __desktopRenderEvents = new haxe.ds.IntMap<DisplayObject>();
 	#end
@@ -641,7 +647,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		#if openfl_flight_web
 		if (!__webWindow.frame.canRender() || (__webWindow.frame.context != null && context == null)) return;
 		#else
-		if (__width <= 0 || __height <= 0) return;
+		if (__width <= 0 || __height <= 0 || context == null) return;
 		#end
 		__drawingStage = true;
 		try
@@ -685,7 +691,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#if openfl_flight_native_host
 	@:noCompletion public function __openDesktopGl():NativeStage3DGL
 	{
-		return __desktopHost?.renderContext.gl;
+		return __desktopHost?.renderContext?.gl;
 	}
 
 	private function __openDesktopWindow(attributes:Dynamic):Void
@@ -705,6 +711,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final backend:FlightDesktopBackend = cast (Reflect.field(attributes, "flightBackend") ?? application.window?.__desktopHost?.backend);
 		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend, Reflect.field(attributes, "context"));
 		context = __desktopHost.renderContext;
+		#if openfl_flight_desktop_context_loss
+		__desktopContextAttributes = context.attributes;
+		onRenderContextLost = __desktopContextLost = new flighthost.Event<Void->Void>();
+		onRenderContextRestored = __desktopContextRestored = new flighthost.Event<flighthost.RenderContext->Void>();
+		#end
 		if (Reflect.hasField(attributes, "resizable"))
 			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);
 		if (Reflect.field(attributes, "borderless") == true) __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, 0);
@@ -712,8 +723,46 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __pumpDesktop():Void
 	{
-		if (__desktopHost != null && !__desktopHost.pump(__visible)) __closeDesktopWindow();
+		if (__desktopHost == null) return;
+		if (!__desktopHost.pump(__visible)) __closeDesktopWindow();
+		#if openfl_flight_desktop_context_loss
+		else __pollDesktopRenderContext();
+		#end
 	}
+
+	#if openfl_flight_desktop_context_loss
+	private function __pollDesktopRenderContext():Void
+	{
+		final current = stage;
+		final host = __desktopHost;
+		if (current == null || host == null || __closing) return;
+		if (context != null)
+		{
+			if (!host.pollContextLoss()) return;
+			for (layer in current.stage3Ds) layer.__lostContext();
+			context = null;
+			__desktopStage3DRender = null;
+			host.retireRenderContext();
+			__desktopRestorePending = host.backend == FlightDesktopBackend.SDL;
+			__desktopContextLost.dispatch();
+			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(null);
+		}
+		else if (__desktopRestorePending)
+		{
+			__desktopRestorePending = false;
+			if (!host.restoreGl(__desktopContextAttributes)) return;
+			context = host.renderContext;
+			for (layer in current.stage3Ds)
+			{
+				layer.__restoreContext();
+				if (stage != current || __closeAfterDesktopDraw) return;
+			}
+			current.__setRenderDirty();
+			__desktopContextRestored.dispatch(context);
+			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(context);
+		}
+	}
+	#end
 
 	private function __advanceDesktopFrame():Float
 	{
@@ -841,7 +890,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final software = __desktopHost.renderCairoStage(current, Std.int(__width * scale), Std.int(__height * scale), dirty);
 		if (software != null)
 		{
-			if (!software && !__closeAfterDesktopDraw) throw new haxe.Exception("Flight could not present the Cairo frame.");
+			if (!software && !__closeAfterDesktopDraw)
+			{
+				#if openfl_flight_desktop_context_loss
+				__pollDesktopRenderContext();
+				#end
+				if (context != null) throw new haxe.Exception("Flight could not present the Cairo frame.");
+			}
 			return;
 		}
 		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
@@ -862,7 +917,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		}
 		flight.Geometry.freeMatrix(transform);
 		if (renderEvents != null) renderEvents.clear();
-		if (!rendered && !__closeAfterDesktopDraw) throw new haxe.Exception("Flight could not present the desktop frame.");
+		if (!rendered && !__closeAfterDesktopDraw)
+		{
+			#if openfl_flight_desktop_context_loss
+			__pollDesktopRenderContext();
+			#end
+			if (context != null) throw new haxe.Exception("Flight could not present the desktop frame.");
+		}
 	}
 
 	#if openfl_flight_desktop_keyboard

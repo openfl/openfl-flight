@@ -117,6 +117,8 @@ class ExtraParamsMacro
 				if (abi.indexOf("openfl_desktop_text_canvas_rasterize(") != -1) Compiler.define("openfl_flight_desktop_text_raster");
 				if (abi.indexOf("openfl_desktop_text_canvas_rasterize_monochrome(") != -1) Compiler.define("openfl_flight_desktop_text_raster_monochrome");
 			}
+			if (feature == "window" && sys.io.File.getContent(header).indexOf("openfl_desktop_window_poll_context_loss(") != -1)
+				Compiler.define("openfl_flight_desktop_context_loss");
 			if (feature == "window" && sys.io.File.getContent(header).indexOf("openfl_desktop_window_text_input_rect(") != -1)
 				Compiler.define("openfl_flight_desktop_text_input_rect");
 			if (feature == "scene")

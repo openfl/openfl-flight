@@ -127,6 +127,15 @@ class FlightDesktopWindowGeometry
 	private inline function isActive():Bool return DesktopWindowAbi.active(geometry);
 	private inline function isFullscreen():Bool return DesktopWindowAbi.fullscreen(geometry);
 
+	#if openfl_flight_desktop_context_loss
+	private inline function watchWgpuLoss(state:flight.WgpuRenderState):Void DesktopWindowAbi.watchWgpuLoss(geometry, state);
+	private inline function pollContextLoss():Bool return DesktopWindowAbi.pollContextLoss(geometry);
+	private inline function restoreGl():Bool return DesktopWindowAbi.restoreGl(geometry);
+	#if openfl_flight_test_context_loss
+	private inline function forceContextLoss():Bool return DesktopWindowAbi.forceContextLoss(geometry);
+	#end
+	#end
+
 	#if openfl_flight_desktop_display_modes
 	public static inline function systemDisplayCount():Int return DisplayAbi.count(null);
 
@@ -273,6 +282,22 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry") #else @:native("openfl_desktop_window_geometry") #end
 	static function attach(window:WindowHandle, winit:Bool):GeometryHandle;
+
+	#if openfl_flight_desktop_context_loss
+	#if hl @:hlNative("flight", "openfl_desktop_window_watch_wgpu_loss") #else @:native("openfl_desktop_window_watch_wgpu_loss") #end
+	static function watchWgpuLoss(geometry:GeometryHandle, state:flight.WgpuRenderState):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_poll_context_loss") #else @:native("openfl_desktop_window_poll_context_loss") #end
+	static function pollContextLoss(geometry:GeometryHandle):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_restore_gl") #else @:native("openfl_desktop_window_restore_gl") #end
+	static function restoreGl(geometry:GeometryHandle):Bool;
+
+	#if openfl_flight_test_context_loss
+	#if hl @:hlNative("flight", "openfl_desktop_window_force_context_loss") #else @:native("openfl_desktop_window_force_context_loss") #end
+	static function forceContextLoss(geometry:GeometryHandle):Bool;
+	#end
+	#end
 
 	#if openfl_flight_desktop_window_notifications
 	#if hl @:hlNative("flight", "openfl_desktop_window_take_notification") #else @:native("openfl_desktop_window_take_notification") #end

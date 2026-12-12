@@ -122,6 +122,8 @@ try {
         args.push('-D', 'openfl_flight_desktop_window_notifications');
       if (windowApi.includes('openfl_desktop_window_read_presentation_pixels('))
         args.push('-D', 'openfl_flight_desktop_window_capture');
+      if (windowApi.includes('openfl_desktop_window_poll_context_loss('))
+        args.push('-D', 'openfl_flight_desktop_context_loss');
     }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_tiles.h')))
       args.push('-D', 'openfl_flight_desktop_tiles');
