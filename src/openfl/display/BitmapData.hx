@@ -270,7 +270,7 @@ class BitmapData implements IBitmapDrawable
 		// Lime's full-image native copy preserves the raw premultiplied bytes during blur.
 		final rawCopy = #if (js && html5) false #else x == 0 && y == 0 && dx == 0 && dy == 0 && copyWidth == source.width
 			&& copyHeight == source.height && copyWidth == destination.width && copyHeight == destination.height #end;
-		#if (openfl_flight_native_host || (lime_cffi && !js))
+		#if openfl_flight_native_host
 		final convertToStraight = !rawCopy && BitmapStorage.isPremultiplied(source.__bitmap);
 		#end
 		final pixels = [for (_ in 0...destination.width * destination.height) 0];
@@ -278,7 +278,7 @@ class BitmapData implements IBitmapDrawable
 		{
 			for (column in 0...copyWidth)
 			{
-				#if (openfl_flight_native_host || (lime_cffi && !js))
+				#if openfl_flight_native_host
 				final pixel = BitmapStorage.read(source.__bitmap, x + column, y + row);
 				pixels[(dy + row) * destination.width + dx + column] = convertToStraight ? __unpremultiplyFilterCopy(pixel) : pixel;
 				#else
@@ -302,7 +302,7 @@ class BitmapData implements IBitmapDrawable
 		}
 	}
 
-	#if (openfl_flight_native_host || (lime_cffi && !js))
+	#if openfl_flight_native_host
 	private static function __unpremultiplyFilterCopy(pixel:Int):Int
 	{
 		final alpha = pixel & 0xFF;
