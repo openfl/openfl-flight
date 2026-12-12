@@ -1650,6 +1650,34 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
+			type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadTexImage2D(target, level, internalformat, width, height, border, format, type, viewRange(srcData, srcOffset, 0), available);
+	}
+
+	public inline function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
+			format:Int, type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadTexImage3D(target, level, internalformat, width, height, depth, border, format, type, viewRange(srcData, srcOffset, 0), available);
+	}
+
+	public inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
+			type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, viewRange(srcData, srcOffset, 0), available);
+	}
+
+	public inline function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int,
+			depth:Int, format:Int, type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
+	{
+		final available = (srcData?.byteLength ?? 0) - srcOffset;
+		this.uploadTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, viewRange(srcData, srcOffset, 0), available);
+	}
+
 	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
 	{
 		this.texStorage2D(target, level, internalformat, width, height);

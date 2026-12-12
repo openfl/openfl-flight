@@ -345,6 +345,94 @@ class NativeGLCommands
 		NativeGLAbi.texImage2D(target, level, internalFormat, width, height, border, format, type, pixels == null ? null : pointer(pixels));
 	}
 
+	public function texImage2DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
+			type:Int, pixels:Bytes, offset:Int, ?available:Int):Void
+	{
+		final source = unpackPointer(width, height, null, format, type, pixels, offset, available, true);
+		NativeGLAbi.texImage2DRange(target, level, internalformat, width, height, border, format, type, source, offset);
+	}
+
+	public function texImage3DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
+			format:Int, type:Int, pixels:Bytes, offset:Int, ?available:Int):Void
+	{
+		final source = unpackPointer(width, height, depth, format, type, pixels, offset, available, true);
+		NativeGLAbi.texImage3D(target, level, internalformat, width, height, depth, border, format, type, source, offset);
+	}
+
+	public function texSubImage2DRange(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
+			type:Int, pixels:Bytes, offset:Int, ?available:Int):Void
+	{
+		final source = unpackPointer(width, height, null, format, type, pixels, offset, available, false);
+		NativeGLAbi.texSubImage2D(target, level, xoffset, yoffset, width, height, format, type, source, offset);
+	}
+
+	public function texSubImage3DRange(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int,
+			depth:Int, format:Int, type:Int, pixels:Bytes, offset:Int, ?available:Int):Void
+	{
+		final source = unpackPointer(width, height, depth, format, type, pixels, offset, available, false);
+		NativeGLAbi.texSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, source, offset);
+	}
+
+
+	private function unpackPointer(width:Int, height:Int, depth:Null<Int>, format:Int, type:Int, pixels:Bytes, offset:Int,
+			available:Null<Int>, allocate:Bool):NativeGLBytes
+	{
+		final bufferBound = getInteger(0x88EF) != 0; // PIXEL_UNPACK_BUFFER_BINDING
+		if (pixels == null)
+		{
+			final needsPixels = !allocate && width > 0 && height > 0 && (depth ?? 1) > 0;
+			if (offset < 0 || !bufferBound && (offset != 0 || needsPixels)) throw haxe.io.Error.OutsideBounds;
+			return null;
+		}
+		if (bufferBound) throw new haxe.Exception("A bound pixel unpack buffer requires a byte offset.");
+		if (offset < 0 || offset > pixels.length) throw haxe.io.Error.OutsideBounds;
+		if (width > 0 && height > 0 && (depth ?? 1) > 0)
+		{
+			final pixelBytes = unpackPixelSize(format, type);
+			final rowLength = getInteger(0x0CF2); // UNPACK_ROW_LENGTH
+			final alignment = getInteger(0x0CF5); // UNPACK_ALIGNMENT
+			final rowBytes:Float = (rowLength == 0 ? width : rowLength) * (pixelBytes : Float);
+			final rowStride = Math.fceil(rowBytes / alignment) * alignment;
+			final skipRows = getInteger(0x0CF3); // UNPACK_SKIP_ROWS
+			final skipPixels = getInteger(0x0CF4); // UNPACK_SKIP_PIXELS
+			var required = (skipRows + (height : Float) - 1) * rowStride + (skipPixels + (width : Float)) * pixelBytes;
+			if (depth != null)
+			{
+				final imageHeight = getInteger(0x806E); // UNPACK_IMAGE_HEIGHT
+				final skipImages = getInteger(0x806D); // UNPACK_SKIP_IMAGES
+				final imageStride = rowStride * (imageHeight == 0 ? height : imageHeight);
+				required += (skipImages + (depth : Float) - 1) * imageStride;
+			}
+			if (required > pixels.length - offset || available != null && required > available) throw haxe.io.Error.OutsideBounds;
+		}
+		return pointer(pixels, offset);
+	}
+
+	private static function unpackPixelSize(format:Int, type:Int):Int
+	{
+		// Packed types describe one entire pixel. Scalar types contribute one value per component.
+		final scalar = switch (type)
+		{
+			case 0x8032, 0x8362: return 1; // Packed unsigned byte
+			case 0x8033, 0x8034, 0x8363, 0x8364, 0x8365, 0x8366, 0x85BA, 0x85BB: return 2; // Packed unsigned short
+			case 0x8035, 0x8036, 0x8367, 0x8368, 0x84FA, 0x8C3B, 0x8C3E: return 4; // Packed unsigned int
+			case 0x8DAD: return 8; // FLOAT_32_UNSIGNED_INT_24_8_REV
+			case 0x1400, 0x1401: 1; // BYTE, UNSIGNED_BYTE
+			case 0x1402, 0x1403, 0x140B, 0x8D61: 2; // SHORT, UNSIGNED_SHORT, HALF_FLOAT, HALF_FLOAT_OES
+			case 0x1404, 0x1405, 0x1406, 0x140C: 4; // INT, UNSIGNED_INT, FLOAT, FIXED
+			default: throw new haxe.Exception("Unsupported OpenGL client pixel type.");
+		};
+		final components = switch (format)
+		{
+			case 0x1900, 0x1901, 0x1902, 0x1903, 0x1904, 0x1905, 0x1906, 0x1909, 0x8D94, 0x8D95, 0x8D96, 0x8D97: 1;
+			case 0x190A, 0x8227, 0x8228: 2; // LUMINANCE_ALPHA, RG, RG_INTEGER
+			case 0x1907, 0x80E0, 0x8D98, 0x8D9A: 3; // RGB, BGR, RGB_INTEGER, BGR_INTEGER
+			case 0x1908, 0x8000, 0x80E1, 0x8D99, 0x8D9B: 4; // RGBA, ABGR_EXT, BGRA, RGBA_INTEGER, BGRA_INTEGER
+			default: throw new haxe.Exception("Unsupported OpenGL client pixel format.");
+		};
+		return components * scalar;
+	}
+
 	public inline function uniformMatrix4fv(location:Int, transpose:Bool, matrices:Bytes):Void
 	{
 		NativeGLAbi.uniformMatrix4fv(location, Std.int(matrices.length / 64), transpose, pointer(matrices));
@@ -1317,6 +1405,19 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "bufferSubData") #else @:native("openfl_stage3d_bufferSubData") #end
 	static function bufferSubData(target:Int, offset:Int, size:Int, data:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "texImage2DRange") #else @:native("openfl_stage3d_texImage2DRange") #end
+	static function texImage2DRange(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
+			type:Int, pixels:NativeGLBytes, offset:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "texImage3D") #else @:native("openfl_stage3d_texImage3D") #end
+	static function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int, format:Int, type:Int, pixels:NativeGLBytes, offset:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "texSubImage2D") #else @:native("openfl_stage3d_texSubImage2D") #end
+	static function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int, type:Int, pixels:NativeGLBytes, offset:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "texSubImage3D") #else @:native("openfl_stage3d_texSubImage3D") #end
+	static function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int, depth:Int, format:Int, type:Int, pixels:NativeGLBytes, offset:Int):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "texImage2D") #else @:native("openfl_stage3d_texImage2D") #end
 	static function texImage2D(target:Int, level:Int, internalFormat:Int, width:Int, height:Int, border:Int, format:Int, type:Int, pixels:NativeGLBytes):Void;

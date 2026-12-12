@@ -8,6 +8,7 @@ import haxe.Int64;
 import lime.utils.DataPointer;
 import lime.graphics.WebGL2RenderContext;
 #else
+import lime.utils.ArrayBufferView;
 import lime.graphics.OpenGLRenderContext;
 import flighthost.NativeGLCommands;
 import flighthost.NativeGLObject.NativeGLObjectType;
@@ -1773,6 +1774,33 @@ class GL
 	public static inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
 		context.uniformMatrix4x3fv(location, count, transpose, v);
+	}
+
+	#end
+
+	#if !(js && html5)
+	public static inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			format:Int, type:Int, data:DataPointer):Void
+	{
+		context.texImage2D(target, level, internalformat, width, height, border, format, type, data);
+	}
+
+	public static inline function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
+			border:Int, format:Int, type:Int, data:DataPointer):Void
+	{
+		context.texImage3D(target, level, internalformat, width, height, depth, border, format, type, data);
+	}
+
+	public static inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, type:Int, pixels:ArrayBufferView):Void
+	{
+		context.uploadTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels, pixels?.byteLength);
+	}
+
+	public static inline function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, type:Int, data:DataPointer):Void
+	{
+		context.texSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data);
 	}
 
 	#end

@@ -261,6 +261,12 @@ void openfl_stage3d_getDepthRange(unsigned char *out)
     memcpy(out, range, sizeof(range));
 }
 
+void openfl_stage3d_texImage2DRange(int target, int level, int internalformat, int width, int height, int border,
+    int format, int type, const unsigned char *pixels, int offset)
+{
+    glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels ? pixels : (const void *)(intptr_t)offset);
+}
+
 bool openfl_stage3d_texStorage2D(int target, int levels, int format, int width, int height)
 {
     if (!glTexStorage2D) return false;
@@ -320,6 +326,12 @@ int openfl_stage3d_getInteger(int parameter)
     case 0x80C9: /* BLEND_SRC_RGB */
     case 0x80CA: /* BLEND_DST_ALPHA */
     case 0x80CB: /* BLEND_SRC_ALPHA */
+    case 0x0CF2: /* UNPACK_ROW_LENGTH */
+    case 0x0CF3: /* UNPACK_SKIP_ROWS */
+    case 0x0CF4: /* UNPACK_SKIP_PIXELS */
+    case 0x806D: /* UNPACK_SKIP_IMAGES */
+    case 0x806E: /* UNPACK_IMAGE_HEIGHT */
+    case 0x88EF: /* PIXEL_UNPACK_BUFFER_BINDING */
     case 0x0CF5: /* UNPACK_ALIGNMENT */
     case 0x8B8B: /* FRAGMENT_SHADER_DERIVATIVE_HINT */
     case 0x821B: /* MAJOR_VERSION */
@@ -521,6 +533,7 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
+DEFINE_PRIM(_VOID, texImage2DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_BOOL, texStorage2D, _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, texStorage3D, _I32 _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getFramebufferAttachmentParameteri, _I32 _I32 _I32 _I32);

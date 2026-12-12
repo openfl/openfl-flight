@@ -129,6 +129,18 @@ GL_VOID(texParameteri, glTexParameteri, (int target, int parameter, int value), 
 GL_VOID(texImage2D, glTexImage2D, (int target, int level, int internalFormat, int width, int height, int border, int format, int type,
     const unsigned char *pixels), (unsigned int, int, int, int, int, int, unsigned int, unsigned int, const void *),
     (target, level, internalFormat, width, height, border, format, type, pixels), _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES)
+GL_VOID(texImage3D, glTexImage3D, (int target, int level, int internalformat, int width, int height, int depth, int border, int format, int type,
+    const unsigned char *pixels, int offset), (unsigned int, int, int, int, int, int, int, unsigned int, unsigned int, const void *),
+    (target, level, internalformat, width, height, depth, border, format, type, pixels ? pixels : (const void *)(intptr_t)offset),
+    _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32)
+GL_VOID(texSubImage2D, glTexSubImage2D, (int target, int level, int xoffset, int yoffset, int width, int height, int format, int type,
+    const unsigned char *pixels, int offset), (unsigned int, int, int, int, int, int, unsigned int, unsigned int, const void *),
+    (target, level, xoffset, yoffset, width, height, format, type, pixels ? pixels : (const void *)(intptr_t)offset),
+    _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32)
+GL_VOID(texSubImage3D, glTexSubImage3D, (int target, int level, int xoffset, int yoffset, int zoffset, int width, int height, int depth, int format, int type,
+    const unsigned char *pixels, int offset), (unsigned int, int, int, int, int, int, int, int, unsigned int, unsigned int, const void *),
+    (target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, pixels ? pixels : (const void *)(intptr_t)offset),
+    _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32)
 GL_VOID(copyTexImage2D, glCopyTexImage2D, (int target, int level, int internalFormat, int x, int y, int width, int height, int border),
     (unsigned int, int, unsigned int, int, int, int, int, int), (target, level, internalFormat, x, y, width, height, border),
     _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32)

@@ -10,7 +10,6 @@ import lime.graphics.opengl.ext.ANGLE_instanced_arrays;
 import lime.graphics.opengl.ext.NativeGLExtensions;
 import lime.graphics.opengl.ext.OES_vertex_array_object;
 import lime.utils.ArrayBufferView;
-import lime.utils.UInt8Array;
 #end
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLBuffer;
@@ -19,6 +18,7 @@ import lime.graphics.opengl.ext.KHR_debug;
 import lime.utils.DataPointer;
 import lime.utils.Float32Array;
 import lime.utils.Int32Array;
+import lime.utils.UInt8Array;
 import lime.utils.UInt32Array;
 
 class LimeNativeGLSmoke
@@ -43,6 +43,7 @@ class LimeNativeGLSmoke
 		checkFramebuffer(gl);
 		checkFramebufferCommands(gl);
 		checkTextureStorage(gl);
+		checkTextureUploads(gl);
 		checkRenderState(gl);
 		checkBlendState(gl);
 		checkDepthAndStencilState(gl);
@@ -269,6 +270,73 @@ class LimeNativeGLSmoke
 		gl.deleteTexture(immutable);
 		gl.deleteTexture(layers);
 		Sys.println("PASS native GL texture storage, framebuffer layers and copies");
+	}
+
+	private static function checkTextureUploads(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl:WebGLRenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final texture = gl.createTexture();
+		final framebuffer = gl.createFramebuffer();
+		final noData:DataPointer = 0;
+		gl.bindTexture(GL.TEXTURE_2D, texture);
+		es3.texImage2D(GL.TEXTURE_2D, 0, GL.RGB8, 8, 8, 0, GL.RGB, GL.UNSIGNED_BYTE, noData);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, framebuffer);
+		gl.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, texture, 0);
+
+		final rgb:DataPointer = Bytes.ofHex("ff00000000ff00");
+		es3.texSubImage2D(GL.TEXTURE_2D, 0, 4, 3, 1, 2, GL.RGB, GL.UNSIGNED_BYTE, rgb);
+		checkDrawPixel(gl, "00ff00ff");
+
+		webgl.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA8, 8, 8, 0, GL.RGBA, GL.UNSIGNED_BYTE, null);
+		final data = Bytes.alloc(48);
+		data.blit(20, Bytes.ofHex("ff0000ff"), 0, 4);
+		final view = new UInt8Array(data, 4, 20);
+		gl.pixelStorei(GL.UNPACK_ROW_LENGTH, 2);
+		gl.pixelStorei(GL.UNPACK_SKIP_ROWS, 1);
+		gl.pixelStorei(GL.UNPACK_SKIP_PIXELS, 1);
+		webgl2.texSubImage2D(GL.TEXTURE_2D, 0, 4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, view, 4);
+		checkDrawPixel(gl, "ff0000ff");
+		#if !harness_capture
+		var rejected = false;
+		final shortView = new UInt8Array(data, 4, 19);
+		try webgl.texSubImage2D(GL.TEXTURE_2D, 0, 4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, shortView, 4)
+		catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "The upload must stop at the end of its typed view.");
+		#end
+
+		final layers = gl.createTexture();
+		gl.bindTexture(GL.TEXTURE_2D_ARRAY, layers);
+		GL.texImage3D(GL.TEXTURE_2D_ARRAY, 0, GL.RGBA8, 8, 8, 2, 0, GL.RGBA, GL.UNSIGNED_BYTE, noData);
+		data.blit(36, Bytes.ofHex("0000ffff"), 0, 4);
+		gl.pixelStorei(GL.UNPACK_IMAGE_HEIGHT, 2);
+		gl.pixelStorei(GL.UNPACK_SKIP_IMAGES, 1);
+		webgl2.texSubImage3D(GL.TEXTURE_2D_ARRAY, 0, 4, 4, 1, 1, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, new UInt8Array(data, 4, 36), 4);
+		GL.framebufferTextureLayer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, layers, 0, 1);
+		checkDrawPixel(gl, "0000ffff");
+
+		gl.pixelStorei(GL.UNPACK_ROW_LENGTH, 0);
+		gl.pixelStorei(GL.UNPACK_SKIP_ROWS, 0);
+		gl.pixelStorei(GL.UNPACK_SKIP_PIXELS, 0);
+		gl.pixelStorei(GL.UNPACK_IMAGE_HEIGHT, 0);
+		gl.pixelStorei(GL.UNPACK_SKIP_IMAGES, 0);
+		gl.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, texture, 0);
+		final unpack = gl.createBuffer();
+		gl.bindBuffer(GL.PIXEL_UNPACK_BUFFER, unpack);
+		GL.bufferData(GL.PIXEL_UNPACK_BUFFER, 8, Bytes.ofHex("00000000ffff00ff"), GL.STATIC_DRAW);
+		final offset:DataPointer = 4;
+		es3.texSubImage2D(GL.TEXTURE_2D, 0, 4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, offset);
+		gl.bindBuffer(GL.PIXEL_UNPACK_BUFFER, null);
+		checkDrawPixel(gl, "ffff00ff");
+		gl.deleteBuffer(unpack);
+		gl.bindTexture(GL.TEXTURE_2D, null);
+		gl.bindTexture(GL.TEXTURE_2D_ARRAY, null);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		gl.deleteTexture(texture);
+		gl.deleteTexture(layers);
+		gl.deleteFramebuffer(framebuffer);
+		Sys.println("PASS native GL texture upload byte ranges and unpack state");
 	}
 
 	private static function checkRenderState(gl:OpenGLRenderContext):Void

@@ -200,6 +200,18 @@ abstract WebGLRenderContext(WebGL2RenderContext) from WebGL2RenderContext to Web
 		this.uniformMatrix4fv(location, transpose, v);
 	}
 
+	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
+			type:Int, srcData:ArrayBufferView):Void
+	{
+		this.texImage2D(target, level, internalformat, width, height, border, format, type, srcData);
+	}
+
+	public inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
+			type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
+	{
+		this.texSubImage2D(target, level, xoffset, yoffset, width, height, format, type, srcData, srcOffset);
+	}
+
 	@:from private static function fromOpenGLContext(gl:OpenGLRenderContext):WebGLRenderContext return (gl : WebGL2RenderContext);
 	@:from private static function fromRenderContext(context:RenderContext):WebGLRenderContext return (context : WebGL2RenderContext);
 	@:from private static function fromGL(gl:Class<GL>):WebGLRenderContext return (GL.context : WebGL2RenderContext);

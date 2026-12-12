@@ -1387,6 +1387,30 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
+			type:Int, data:DataPointer):Void
+	{
+		this.texImage2D(target, level, internalformat, width, height, border, format, type, data);
+	}
+
+	public inline function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
+			format:Int, type:Int, data:DataPointer):Void
+	{
+		this.texImage3D(target, level, internalformat, width, height, depth, border, format, type, data);
+	}
+
+	public inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
+			type:Int, data:DataPointer):Void
+	{
+		this.texSubImage2D(target, level, xoffset, yoffset, width, height, format, type, data);
+	}
+
+	public inline function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int,
+			depth:Int, format:Int, type:Int, data:DataPointer):Void
+	{
+		this.texSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data);
+	}
+
 	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
 	{
 		this.texStorage2D(target, level, internalformat, width, height);

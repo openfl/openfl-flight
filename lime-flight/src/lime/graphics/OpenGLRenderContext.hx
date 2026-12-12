@@ -416,6 +416,62 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().framebufferRenderbuffer(target, attachment, renderbuffertarget, this.objectName(RENDERBUFFER, renderbuffer));
 	}
 
+	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
+			type:Int, data:DataPointer):Void
+	{
+		uploadTexImage2D(target, level, internalformat, width, height, border, format, type, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	@:allow(lime.graphics.opengl.GL)
+	private inline function uploadTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
+			format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().texImage2DRange(target, level, internalformat, width, height, border, format, type, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
+			format:Int, type:Int, data:DataPointer):Void
+	{
+		uploadTexImage3D(target, level, internalformat, width, height, depth, border, format, type, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	@:allow(lime.graphics.opengl.GL)
+	private inline function uploadTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
+			border:Int, format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().texImage3DRange(target, level, internalformat, width, height, depth, border, format, type, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
+			type:Int, data:DataPointer):Void
+	{
+		uploadTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	@:allow(lime.graphics.opengl.GL)
+	private inline function uploadTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
+			format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().texSubImage2DRange(target, level, xoffset, yoffset, width, height, format, type, data?.bytes, data?.offset ?? 0, available);
+	}
+
+	public inline function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int,
+			depth:Int, format:Int, type:Int, data:DataPointer):Void
+	{
+		uploadTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	@:allow(lime.graphics.opengl.GL)
+	private inline function uploadTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
+			height:Int, depth:Int, format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().texSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data?.bytes, data?.offset ?? 0, available);
+	}
+
 	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
 	{
 		commands().texStorage2D(target, level, internalformat, width, height);
