@@ -4,6 +4,10 @@ Use Node 22 and Haxe 4.3.7. Prepare the pinned Flight-hx checkout with
 `npm ci` and `npm run rehydrate`. Extract the published OpenFL 9.5.2 npm
 archive into a separate directory, with its `package.json` at the root.
 
+Finish the native builds and catalogs before starting the npm gates below.
+If an overlapping run times out, record it as a procedure error and rerun
+the gates in order.
+
 ```sh
 export FLIGHT_HX_ROOT=/path/to/flight-hx
 node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" /path/to/extracted/openfl-9.5.2
