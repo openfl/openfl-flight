@@ -408,9 +408,9 @@ pub extern "C" fn openfl_desktop_window_geometry(
         }
         let app_window = flight_sdk::create_app_window();
         let context_lost = Arc::new(AtomicBool::new(false));
-        let pending = Arc::clone(&context_lost);
+        let context_loss_pending = Arc::clone(&context_lost);
         connect_signal(&app_window.read().unwrap().on_render_context_lost, Arc::new(move |_| {
-            pending.store(true, Ordering::Release);
+            context_loss_pending.store(true, Ordering::Release);
         }), None);
         let geometry = DesktopWindowGeometry {
             host, window: app_window, native_window: window, winit,
