@@ -1916,17 +1916,18 @@ until bindings are regenerated. Recorded as landed pending exposure.
 - **Raw TCP sockets on native hosts**: `SocketBackend` byte-stream TCP types
   in `@flighthq/socket`. Socket adapter retains Haxe system transport.
 
-- **Native child processes**. Flight-hx 29aeb098 exports `spawnShellProcess`
-  and the `cwd` option. The desktop SDK still needs a host process capability
-  and bindings for child input, output, exit status, and termination. The shared
-  [process binding](../shared/native/process/flighthost_process.c) uses the
-  child's directory on POSIX and passes a current directory to CreateProcessW
-  on Windows. NativeProcess retains its OpenFL stream events, typed pipe data,
-  and exit ordering. The HashLink bridge releases the collector while native
-  pipe calls block. NativeProcessSmoke also launches two processes concurrently
-  while reading a relative file in the parent. The standalone launch and pipe
-  implementation can move to Flight when the desktop provider and bindings
-  pass `NativeProcessSmoke`.
+- **Native child processes**. Flight `156f4dca` supplies a native shell host
+  with piped input and output, child working directories, termination, and
+  blocking exit wait. Flight-hx `5211e828` still leaves `host-shell` out of
+  its desktop profile. The C spawn entry point yields an inert handle after
+  an OS launch failure. OpenFL `NativeProcess.start` reports that failure
+  synchronously as error 3219, so migration needs a synchronous launch result
+  and verification with `NativeProcessSmoke`. The shared
+  [process binding](../shared/native/process/flighthost_process.c) supplies
+  independent child working directories and retains stream events, binary
+  pipe data, and exit ordering. The wait worker polls so termination can
+  still proceed. A blocking Flight wait can use that worker once the launch
+  result is available and the desktop profile includes the capability.
 
 - **Per-channel audio pan**: `AudioChannel.pan` and `setSourcePan` on
   `AudioDeviceBackend`. SoundChannel pan remains a no-op.
