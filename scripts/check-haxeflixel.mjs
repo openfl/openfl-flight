@@ -57,8 +57,9 @@ const profiles = {
 };
 const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
 const nativeSdk = targets.includes('linux') ? stageNativeSdk(desktopPackage) : null;
+const sharedCppCache = process.env.HXCPP_COMPILE_CACHE;
 const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
-  ? path.resolve(process.env.HXCPP_COMPILE_CACHE || path.join(work, 'hxcpp-cache')) : null;
+  ? path.resolve(sharedCppCache || path.join(work, 'hxcpp-cache')) : null;
 if (cppCache) mkdirSync(cppCache, { recursive: true });
 const extraLibraries = {};
 if (expanded) {
@@ -177,6 +178,7 @@ for (const target of targets) {
 }
 if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS'
   || (expanded && row.comparison?.result !== 'PASS'))) process.exitCode = 1;
+if (cppCache && !sharedCppCache && !process.exitCode) rmSync(cppCache, { recursive: true, force: true });
 
 function artworkSummary(comparison) {
   const raw = `${(comparison.changedPixels * 100).toFixed(2)}%`;
