@@ -46,4 +46,37 @@ abstract CairoFontOptions(CFFIPointer) from CFFIPointer to CFFIPointer
 		return value;
 	}
 }
+#elseif (js && html5)
+import lime.system.CFFIPointer;
+
+@:access(lime._internal.backend.native.NativeCFFI)
+abstract CairoFontOptions(CFFIPointer) from CFFIPointer to CFFIPointer
+{
+	public var antialias(get, set):CairoAntialias;
+	public var hintMetrics(get, set):CairoHintMetrics;
+	public var hintStyle(get, set):CairoHintStyle;
+	public var subpixelOrder(get, set):CairoSubpixelOrder;
+
+	public function new()
+	{
+		this = null;
+	}
+
+	// Get & Set Methods
+	@:noCompletion private function get_antialias():CairoAntialias return cast 0;
+
+	@:noCompletion private function set_antialias(value:CairoAntialias):CairoAntialias return value;
+
+	@:noCompletion private function get_hintMetrics():CairoHintMetrics return cast 0;
+
+	@:noCompletion private function set_hintMetrics(value:CairoHintMetrics):CairoHintMetrics return value;
+
+	@:noCompletion private function get_hintStyle():CairoHintStyle return cast 0;
+
+	@:noCompletion private function set_hintStyle(value:CairoHintStyle):CairoHintStyle return value;
+
+	@:noCompletion private function get_subpixelOrder():CairoSubpixelOrder return cast 0;
+
+	@:noCompletion private function set_subpixelOrder(value:CairoSubpixelOrder):CairoSubpixelOrder return value;
+}
 #end

@@ -4,10 +4,46 @@ import lime.graphics.cairo.CairoFontOptions;
 import lime.graphics.cairo.CairoImageSurface;
 import lime.graphics.cairo.CairoPattern;
 import lime.math.Matrix3;
+#if (js && html5)
+import js.Browser;
+import lime.graphics.cairo.CairoFTFontFace;
+import lime.graphics.cairo.CairoFontFace;
+#else
 import lime.system.CFFIPointer;
+#end
 
 class LimeCairoSmoke
 {
+	#if (js && html5)
+	static function main():Void
+	{
+		#if harness_capture
+		trace(harness.CaptureProvenance.requireReference());
+		#end
+		final image = new Image(null, 0, 0, 2, 2);
+		image.setPixel32(0, 0, 0x112233ff);
+		final imageSurface = CairoImageSurface.fromImage(image);
+		final surface = new CairoImageSurface(ARGB32, 2, 2);
+		final context = new Cairo(surface);
+		final pattern = CairoPattern.createRGBA(1, 0, 0, 1);
+		final options = new CairoFontOptions();
+		final face:CairoFontFace = CairoFTFontFace.create(null, CairoFTFontFace.FT_LOAD_FORCE_AUTOHINT);
+		surface.flush();
+		context.setSourceRGBA(1, 0, 0, 1);
+		context.paint();
+		context.moveTo(1, 1);
+		context.lineWidth = 2;
+		context.matrix = new Matrix3();
+		pattern.addColorStopRGBA(0, 1, 0, 0, 1);
+		options.antialias = GRAY;
+		if (imageSurface != null || Cairo.version != 0 || Cairo.versionString != "" || surface.width != 0 || surface.height != 0 || surface.stride != 0
+			|| (surface.data : Int) != 0 || (cast context.target : Dynamic) != 0 || context.hasCurrentPoint || context.currentPoint != null
+			|| context.lineWidth != 0 || context.matrix != null || context.status() != SUCCESS || pattern.colorStopCount != 0 || pattern.matrix != null
+			|| options.antialias != DEFAULT || face.status() != SUCCESS || image.getPixel32(0, 0) != 0x112233ff)
+			throw "Unexpected Cairo behavior without native bindings.";
+		Browser.document.body.textContent = "PASS browser Lime Cairo disabled behavior";
+	}
+	#else
 	static function main():Void
 	{
 		#if harness_capture
@@ -241,5 +277,6 @@ class LimeCairoSmoke
 		red.paint();
 		context.setSourceSurface(surface, 0, 0);
 	}
+	#end
 	#end
 }

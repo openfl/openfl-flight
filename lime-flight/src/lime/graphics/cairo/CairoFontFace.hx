@@ -13,4 +13,17 @@ abstract CairoFontFace(CFFIPointer) from CFFIPointer to CFFIPointer
 
 	public function status():CairoStatus return (cast this:NativeCairoFontFace).status();
 }
+#elseif (js && html5)
+import lime.system.CFFIPointer;
+
+@:access(lime._internal.backend.native.NativeCFFI)
+abstract CairoFontFace(CFFIPointer) from CFFIPointer to CFFIPointer
+{
+	@:noCompletion private function new()
+	{
+		this = null;
+	}
+
+	public function status():CairoStatus return 0;
+}
 #end

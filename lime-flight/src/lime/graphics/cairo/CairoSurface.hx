@@ -22,4 +22,12 @@ typedef ImageSurfaceStorage =
 	final format:CairoFormat;
 	final stride:Int;
 }
+#elseif (js && html5)
+import lime.system.CFFIPointer;
+
+@:access(lime._internal.backend.native.NativeCFFI)
+abstract CairoSurface(CFFIPointer) from CFFIPointer to CFFIPointer
+{
+	public function flush():Void {}
+}
 #end

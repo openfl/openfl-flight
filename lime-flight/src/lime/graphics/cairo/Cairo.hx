@@ -183,4 +183,216 @@ class Cairo
 		return value;
 	}
 }
+#elseif (js && html5)
+// Lime 8.3.2 exposes these results when the native Cairo backend is disabled.
+import lime.math.Matrix3;
+import lime.math.Vector2;
+
+#if !lime_debug
+@:fileXml('tags="haxe,release"')
+@:noDebug
+#end
+@:access(lime._internal.backend.native.NativeCFFI)
+class Cairo
+{
+	public static var version(get, null):Int;
+	public static var versionString(get, null):String;
+
+	public var antialias(get, set):CairoAntialias;
+	public var currentPoint(get, never):Vector2;
+	public var dash(get, set):Array<Float>;
+	public var dashCount(get, never):Int;
+	public var fillRule(get, set):CairoFillRule;
+	public var fontFace(get, set):CairoFontFace;
+	public var fontOptions(get, set):CairoFontOptions;
+	public var groupTarget(get, never):CairoSurface;
+	public var hasCurrentPoint(get, never):Bool;
+	public var lineCap(get, set):CairoLineCap;
+	public var lineJoin(get, set):CairoLineJoin;
+	public var lineWidth(get, set):Float;
+	public var matrix(get, set):Matrix3;
+	public var miterLimit(get, set):Float;
+	#if (haxe_ver < "4.0.0")
+	public var operator(get, set):CairoOperator;
+	#end
+	public var source(get, set):CairoPattern;
+	public var target(get, null):CairoSurface;
+	public var tolerance(get, set):Float;
+	public var userData:Dynamic;
+
+	public function new(surface:CairoSurface = null):Void {}
+
+	public function arc(xc:Float, yc:Float, radius:Float, angle1:Float, angle2:Float):Void {}
+
+	public function arcNegative(xc:Float, yc:Float, radius:Float, angle1:Float, angle2:Float):Void {}
+
+	public function clip():Void {}
+
+	public function clipExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void {}
+
+	public function clipPreserve():Void {}
+
+	public function closePath():Void {}
+
+	public function copyPage():Void {}
+
+	public function curveTo(x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float):Void {}
+
+	public function fill():Void {}
+
+	public function fillExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void {}
+
+	public function fillPreserve():Void {}
+
+	public function getOperator():CairoOperator return cast 0;
+
+	public function identityMatrix():Void {}
+
+	public function inClip(x:Float, y:Float):Bool return false;
+
+	public function inFill(x:Float, y:Float):Bool return false;
+
+	public function inStroke(x:Float, y:Float):Bool return false;
+
+	public function lineTo(x:Float, y:Float):Void {}
+
+	public function mask(pattern:CairoPattern):Void {}
+
+	public function maskSurface(surface:CairoSurface, x:Float, y:Float):Void {}
+
+	public function moveTo(x:Float, y:Float):Void {}
+
+	public function newPath():Void {}
+
+	public function paint():Void {}
+
+	public function paintWithAlpha(alpha:Float):Void {}
+
+	public function popGroup():CairoPattern return null;
+
+	public function popGroupToSource():Void {}
+
+	public function pushGroup():Void {}
+
+	public function pushGroupWithContent(content:CairoContent):Void {}
+
+	@:noCompletion private function recreate(surface:CairoSurface):Void {}
+
+	public function rectangle(x:Float, y:Float, width:Float, height:Float):Void {}
+
+	public function relCurveTo(dx1:Float, dy1:Float, dx2:Float, dy2:Float, dx3:Float, dy3:Float):Void {}
+
+	public function relLineTo(dx:Float, dy:Float):Void {}
+
+	public function relMoveTo(dx:Float, dy:Float):Void {}
+
+	public function resetClip():Void {}
+
+	public function restore():Void {}
+
+	public function rotate(amount:Float):Void {}
+
+	public function save():Void {}
+
+	public function scale(x:Float, y:Float):Void {}
+
+	public function setFontSize(size:Float):Void {}
+
+	public function setOperator(value:CairoOperator):CairoOperator return value;
+
+	public function setSourceRGB(r:Float, g:Float, b:Float):Void {}
+
+	public function setSourceRGBA(r:Float, g:Float, b:Float, a:Float):Void {}
+
+	public function setSourceSurface(surface:CairoSurface, x:Float, y:Float):Void {}
+
+	public function showGlyphs(glyphs:Array<CairoGlyph>):Void {}
+
+	public function showPage():Void {}
+
+	public function showText(utf8:String):Void {}
+
+	public function status():CairoStatus return cast 0;
+
+	public function stroke():Void {}
+
+	public function strokeExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void {}
+
+	public function strokePreserve():Void {}
+
+	public function textPath(utf8:String):Void {}
+
+	public function transform(matrix:Matrix3):Void {}
+
+	public function translate(x:Float, y:Float):Void {}
+
+	// Get & Set Methods
+	@:noCompletion private function get_antialias():CairoAntialias return cast 0;
+
+	@:noCompletion private function set_antialias(value:CairoAntialias):CairoAntialias return value;
+
+	@:noCompletion private function get_currentPoint():Vector2 return null;
+
+	@:noCompletion private function get_dash():Array<Float> return [];
+
+	@:noCompletion private function set_dash(value:Array<Float>):Array<Float> return value;
+
+	@:noCompletion private function get_dashCount():Int return 0;
+
+	@:noCompletion private function get_fillRule():CairoFillRule return cast 0;
+
+	@:noCompletion private function set_fillRule(value:CairoFillRule):CairoFillRule return value;
+
+	@:noCompletion private function get_fontFace():CairoFontFace return cast 0;
+
+	@:noCompletion private function set_fontFace(value:CairoFontFace):CairoFontFace return value;
+
+	@:noCompletion private function get_fontOptions():CairoFontOptions return null;
+
+	@:noCompletion private function set_fontOptions(value:CairoFontOptions):CairoFontOptions return value;
+
+	@:noCompletion private function get_groupTarget():CairoSurface return cast 0;
+
+	@:noCompletion private function get_hasCurrentPoint():Bool return false;
+
+	@:noCompletion private function get_lineCap():CairoLineCap return 0;
+
+	@:noCompletion private function set_lineCap(value:CairoLineCap):CairoLineCap return value;
+
+	@:noCompletion private function get_lineJoin():CairoLineJoin return 0;
+
+	@:noCompletion private function set_lineJoin(value:CairoLineJoin):CairoLineJoin return value;
+
+	@:noCompletion private function get_lineWidth():Float return 0;
+
+	@:noCompletion private function set_lineWidth(value:Float):Float return value;
+
+	@:noCompletion private function get_matrix():Matrix3 return null;
+
+	@:noCompletion private function set_matrix(value:Matrix3):Matrix3 return value;
+
+	@:noCompletion private function get_miterLimit():Float return 0;
+
+	@:noCompletion private function set_miterLimit(value:Float):Float return value;
+
+	#if (haxe_ver < "4.0.0")
+	@:noCompletion private function get_operator():CairoOperator return cast 0;
+
+	@:noCompletion private function set_operator(value:CairoOperator):CairoOperator return value;
+	#end
+
+	@:noCompletion private function get_source():CairoPattern return cast 0;
+
+	@:noCompletion private function set_source(value:CairoPattern):CairoPattern return value;
+
+	@:noCompletion private function get_target():CairoSurface return cast 0;
+
+	@:noCompletion private function get_tolerance():Float return 0;
+
+	@:noCompletion private function set_tolerance(value:Float):Float return value;
+
+	private static function get_version():Int return 0;
+
+	private static function get_versionString():String return "";
+}
 #end

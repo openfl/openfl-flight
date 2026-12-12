@@ -37,8 +37,9 @@ DAMAGE.
 The asset manifest support, CLI sources, typed events, byte buffers, typed
 arrays, window and render-context attribute declarations, image pixel operations
 and BMP encoding, WebGL declarations and forwarding methods, OpenGL extension
-value types and browser interfaces, Cairo value types, and the packed color
-and math types listed in [Flight Gaps](agents/flight-gaps.md) come from Lime
+value types and browser interfaces, Cairo value types and disabled-backend
+behavior on HTML5, and the packed color and math types listed in
+[Flight Gaps](agents/flight-gaps.md) come from Lime
 8.3.2 (commit `d78d5be`). The HTTP request type selector, header class, method
 enum, controller axis and button values, joystick hat position, browser
 haptic timing, standard browser controller mapping, Howler and Web Audio

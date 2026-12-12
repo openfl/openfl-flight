@@ -44,4 +44,37 @@ abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface from 
 	private inline function get_stride():Int return (cast this:CairoSurface.ImageSurfaceStorage).stride;
 	private inline function get_width():Int return (cast this:CairoSurface.ImageSurfaceStorage).context.width;
 }
+#elseif (js && html5)
+import lime.system.CFFIPointer;
+import lime.utils.DataPointer;
+
+@:access(lime._internal.backend.native.NativeCFFI)
+@:forward abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface from CFFIPointer to CFFIPointer
+{
+	public var data(get, never):DataPointer;
+	public var format(get, never):CairoFormat;
+	public var height(get, never):Int;
+	public var stride(get, never):Int;
+	public var width(get, never):Int;
+
+	public function new(format:CairoFormat, width:Int, height:Int):CairoSurface
+	{
+		this = cast 0;
+	}
+
+	public static function create(data:DataPointer, format:CairoFormat, width:Int, height:Int, stride:Int):CairoSurface return cast 0;
+
+	public static function fromImage(image:Image):CairoSurface return null;
+
+	// Get & Set Methods
+	@:noCompletion private function get_data():DataPointer return 0;
+
+	@:noCompletion private function get_format():CairoFormat return 0;
+
+	@:noCompletion private function get_height():Int return 0;
+
+	@:noCompletion private function get_stride():Int return 0;
+
+	@:noCompletion private function get_width():Int return 0;
+}
 #end
