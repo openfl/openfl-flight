@@ -3,51 +3,69 @@ package lime.graphics;
 import flighthost.RenderContext as HostRenderContext;
 import lime.ui.Window;
 
-@:allow(lime.ui.Window)
-@:forward(type, attributes, version)
-abstract RenderContext(HostRenderContext) from HostRenderContext to HostRenderContext
+/** Provides access to the rendering APIs available for a Lime window. **/
+class RenderContext
 {
-	public var window(get, never):Window;
+	public var attributes(default, null):RenderContextAttributes;
+	public var cairo(default, null):CairoRenderContext;
+	public var canvas2D(default, null):Canvas2DRenderContext;
+	public var dom(default, null):DOMRenderContext;
+	public var flash(default, null):FlashRenderContext;
+	public var gl(default, null):OpenGLRenderContext;
+	public var gles2(default, null):OpenGLES2RenderContext;
+	public var gles3(default, null):OpenGLES3RenderContext;
+	public var type(default, null):RenderContextType;
+	public var version(default, null):String;
+	public var webgl(default, null):WebGLRenderContext;
+	public var webgl2(default, null):WebGL2RenderContext;
+	public var window(default, null):Window;
 
-	#if (openfl_flight_native_host && (hl || cpp))
-	public var cairo(get, never):flighthost.CairoImageContext;
-	public var gl(get, never):OpenGLRenderContext;
-	public var gles2(get, never):OpenGLES2RenderContext;
-	public var gles3(get, never):OpenGLES3RenderContext;
-	public var webgl(get, never):WebGLRenderContext;
-	public var webgl2(get, never):WebGL2RenderContext;
-	#elseif (js && html5)
-	public var canvas2D(get, never):Canvas2DRenderContext;
-	public var webgl(get, never):WebGLRenderContext;
-	public var webgl2(get, never):WebGL2RenderContext;
-	#elseif js
-	public var canvas2D(get, never):js.html.CanvasRenderingContext2D;
-	public var webgl(get, never):js.html.webgl.WebGL2RenderingContext;
-	public var webgl2(get, never):js.html.webgl.WebGL2RenderingContext;
-	#end
-
-	private inline function bindWindow(window:Window):RenderContext
+	@:allow(lime.ui.Window)
+	private static function fromHost(host:HostRenderContext, window:Window):RenderContext
 	{
-		this.limeWindow = window;
-		return this;
+		if (host == null) return null;
+		var view:RenderContext = host.limeView;
+		if (view == null || view.window != window)
+		{
+			view = new RenderContext(host, window);
+			host.limeView = view;
+		}
+		view.refresh(host);
+		return view;
 	}
 
-	private inline function get_window():Window return this.limeWindow;
+	private function new(host:HostRenderContext, window:Window)
+	{
+		this.window = window;
+		attributes = cast host.attributes;
+		type = cast host.type;
+		version = host.version;
+		#if (openfl_flight_native_host && (hl || cpp))
+		gl = host.gl;
+		if (gl != null)
+		{
+			gles2 = gl;
+			webgl = gl;
+			type = gles2.type;
+			if (type == OPENGLES && Std.parseFloat(version) >= 3)
+			{
+				gles3 = gl;
+				webgl2 = gl;
+			}
+		}
+		#end
+		attributes.type = type;
+	}
 
-	#if (openfl_flight_native_host && (hl || cpp))
-	private inline function get_cairo():flighthost.CairoImageContext return this.cairo;
-	private inline function get_gl():OpenGLRenderContext return this.gl;
-	private inline function get_gles2():OpenGLES2RenderContext return get_gl();
-	private inline function get_gles3():OpenGLES3RenderContext return this.type == OPENGLES && Std.parseFloat(this.version) >= 3 ? get_gl() : null;
-	private inline function get_webgl():WebGLRenderContext return get_gl();
-	private inline function get_webgl2():WebGL2RenderContext return this.type == OPENGLES && Std.parseFloat(this.version) >= 3 ? get_gl() : null;
-	#elseif (js && html5)
-	private inline function get_canvas2D():Canvas2DRenderContext return this.canvas2D;
-	private inline function get_webgl():WebGLRenderContext return this.webgl;
-	private inline function get_webgl2():WebGL2RenderContext return this.webgl2;
-	#elseif js
-	private inline function get_canvas2D():js.html.CanvasRenderingContext2D return this.canvas2D;
-	private inline function get_webgl():js.html.webgl.WebGL2RenderingContext return this.webgl;
-	private inline function get_webgl2():js.html.webgl.WebGL2RenderingContext return this.webgl2;
-	#end
+	private function refresh(host:HostRenderContext):Void
+	{
+		#if (openfl_flight_native_host && (hl || cpp))
+		cairo = lime.graphics.cairo.Cairo.bindWindowSurface(cairo, host.cairo);
+		#elseif (js && html5)
+		canvas2D = host.canvas2D;
+		dom = host.dom;
+		webgl = host.webgl;
+		webgl2 = host.webgl2;
+		#end
+	}
 }

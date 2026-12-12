@@ -9,6 +9,8 @@ import lime.graphics.opengl.ext.OES_vertex_array_object;
 import lime.graphics.opengl.ext.WEBGL_lose_context;
 import lime.utils.UInt8Array;
 #elseif openfl_flight_native_host
+import lime.graphics.CairoRenderContext;
+import lime.graphics.cairo.CairoImageSurface;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.ext.EXT_texture_filter_anisotropic;
 #end
@@ -26,14 +28,20 @@ class SharedLimeRenderSmoke
 
 		final app = new openfl.display.Application();
 		final parameters = {fixture: "shared render"};
+		#if openfl_flight_native_host
+		final cairoRequested = Sys.getEnv("OPENFL_FLIGHT_TEST_CAIRO") == "1";
+		#end
 		final window = app.createWindow({width: 160, height: 100, parameters: parameters
 			#if !html5
 			, storageRoot: Sys.args()[0], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 			#end
+			#if openfl_flight_native_host
+			, context: cairoRequested ? {type: "cairo"} : null
+			#end
 		});
 		final shared = lime.window;
 		final context = shared.context;
-		if (context == null || context != window.context || context.window != shared)
+		if (!Std.isOfType(context, RenderContext) || context != window.context || context.window != shared || context.attributes.type != context.type)
 			throw "The facades did not share the Lime window's render context.";
 		if (shared.stage == null || shared.stage != window.stage) throw "Lime did not expose the borrowed Stage.";
 		if (shared.id < 0 || shared.parameters != parameters || shared.toString() != "[object Window]")
@@ -55,12 +63,14 @@ class SharedLimeRenderSmoke
 		if (window.frameRate != 0 || shared.frameRate != 60) throw "Expected the browser's native animation cadence.";
 		#end
 		var renders = 0;
+		var closingRender = 1;
 		var lost = false;
 		var restored = false;
 
 		#if html5
 		checkWebGL(context);
 		checkWebGL1Extensions();
+		checkAlternateContexts(app);
 		final loss:WEBGL_lose_context = GL.getExtension("WEBGL_lose_context");
 		if (loss == null) throw "WEBGL_lose_context is required by this probe.";
 		shared.onRenderContextLost.add(() -> {
@@ -76,6 +86,14 @@ class SharedLimeRenderSmoke
 			restored = true;
 		});
 		#elseif openfl_flight_native_host
+		final cairo:CairoRenderContext = context;
+		if (cairoRequested)
+		{
+			if (context.type != CAIRO || cairo == null || context.gl != null || cairo.status() != SUCCESS)
+				throw "The software window did not expose its current Cairo context.";
+			final target:CairoImageSurface = cairo.target;
+			if (target.width != 160 || target.height != 100) throw "Cairo did not expose the original window surface.";
+		}
 		if (context.type == OPENGL)
 		{
 			if (GL.context == null || GL.type != context.type || GL.version < 2 || GL.getParameter(GL.MAX_TEXTURE_SIZE) < 2048)
@@ -99,7 +117,8 @@ class SharedLimeRenderSmoke
 			if (!lost || !restored || renders < 2) throw "The browser did not render before and after context loss.";
 			js.Browser.document.body.dataset.flightApp = "pass";
 			#else
-			if (renders != 1) throw "The desktop rendered again after closing from onRender.";
+			if (renders != closingRender)
+				throw "The desktop rendered again after closing from onRender.";
 			Sys.println("PASS shared Lime render and module lifecycle");
 			#end
 		});
@@ -112,6 +131,22 @@ class SharedLimeRenderSmoke
 			if (lost && !restored) throw "Lime rendered during context loss.";
 			if (restored) window.close();
 			#else
+			#if openfl_flight_native_host
+			if (cairoRequested)
+			{
+				if (renders == 1)
+				{
+					shared.resize(120, 80);
+					return;
+				}
+				if ((shared.width != 120 || shared.height != 80) && renders < 10) return;
+				final target:CairoImageSurface = cairo.target;
+				if (cairo != value.cairo) throw "Cairo did not keep its context identity after the resize.";
+				if (target.width != 120 || target.height != 80)
+					throw 'Cairo retained ${target.width}x${target.height} after the window resized to ${shared.width}x${shared.height}.';
+				closingRender = renders;
+			}
+			#end
 			window.close();
 			#end
 		});
@@ -122,6 +157,25 @@ class SharedLimeRenderSmoke
 	}
 
 	#if html5
+	private static function checkAlternateContexts(app:openfl.display.Application):Void
+	{
+		final canvasWindow = app.createWindow({width: 32, height: 24, renderer: "canvas"});
+		final canvasContext:RenderContext = cast canvasWindow.context;
+		final canvasView:lime.graphics.Canvas2DRenderContext = #if lime_canvas canvasContext #else canvasContext.canvas2D #end;
+		if (canvasContext.type != CANVAS || canvasView != canvasContext.canvas2D || canvasView.canvas.width != 32 || canvasContext.webgl != null)
+			throw "The shared Canvas2D context did not expose the Flight canvas.";
+		canvasWindow.close();
+
+		final domWindow = app.createWindow({width: 32, height: 24, renderer: "dom"});
+		final domContext:RenderContext = cast domWindow.context;
+		final domView:lime.graphics.DOMRenderContext = #if lime_dom domContext #else domContext.dom #end;
+		final element:js.html.Element = domView;
+		if (domContext.type != DOM || domView != domContext.dom || element == null || !js.Browser.document.body.contains(element))
+			throw "The shared DOM context did not expose the mounted Flight render element.";
+		domWindow.close();
+		if (element.parentNode != null) throw "Closing the DOM window left its render element mounted.";
+	}
+
 	private static function checkWebGL(context:RenderContext):Void
 	{
 		final gl:WebGL2RenderContext = context;

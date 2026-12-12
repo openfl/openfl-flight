@@ -51,7 +51,7 @@ class LimeDesktopWindow
 			if (attributes.maximized == true) setPlacement(Maximized);
 			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
-			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, attributes.context,
+			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, cast attributes.context,
 				gl ? () -> desktop.makeGlContextCurrent() : null);
 			host = new WindowHost(desktop.input.events, {
 				measure: () -> {

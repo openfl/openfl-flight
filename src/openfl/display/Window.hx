@@ -84,7 +84,16 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#if (!(!lime_flight && lime) || openfl_flight_native_host)
 	public var application(default, null):Application;
 	#if (openfl_flight_web || openfl_flight_native_host)
+	#if lime_flight
+	// The shared host supplies the Lime facade when a Lime application borrows this window.
+	public var context(get, never):Dynamic;
+	private var __renderContext:flighthost.RenderContext;
+	private inline function get_context():Dynamic return __renderContext?.publicView();
+	#else
 	public var context:flighthost.RenderContext;
+	#end
+	private inline function __getHostContext():flighthost.RenderContext return #if lime_flight __renderContext #else context #end;
+	private inline function __setHostContext(value:flighthost.RenderContext):Void #if lime_flight __renderContext = value #else context = value #end;
 	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var context:Dynamic;
 	#end
@@ -422,7 +431,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			throw error;
 		}
 		__flightWindow = __webWindow.window;
-		context = __webWindow.renderContext;
+		__setHostContext(__webWindow.renderContext);
 		__webCursor = FlightHostWeb.allocateWebCursorBackend(canvas);
 		__frameRate = Reflect.hasField(attributes, "frameRate") ? Reflect.field(attributes, "frameRate") : 60.0;
 		canvas.tabIndex = 0;
@@ -516,7 +525,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		event.preventDefault();
 		for (layer in stage.stage3Ds) layer.__lostContext();
 		__webWindow.frame.loseContext();
-		context = null;
+		__setHostContext(null);
 		FlightSignals.emitSignal(cast onRenderContextLost, null);
 		__sharedWindow.renderContextChanged.dispatch(null);
 	}
@@ -526,7 +535,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final current = stage;
 		if (current == null || __closing) return;
 		__webWindow.frame.restoreContext();
-		context = __webWindow.renderContext;
+		__setHostContext(__webWindow.renderContext);
 		FlightWebRenderEvents.install(__webWindow.frame, current);
 		for (layer in current.stage3Ds)
 		{
@@ -534,7 +543,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			if (stage != current || __closing) return;
 		}
 		FlightSignals.emitSignal(cast onRenderContextRestored, context);
-		__sharedWindow.renderContextChanged.dispatch(context);
+		__sharedWindow.renderContextChanged.dispatch(__getHostContext());
 	}
 
 	private function __onWebClose():Void
@@ -558,7 +567,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
 		if (application.window == this) application.window = null;
 		stage = null;
-		context = null;
+		__setHostContext(null);
 		if (closeError != null) throw closeError;
 	}
 
@@ -635,7 +644,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		var transform = currentStage.__displayMatrix;
 		__webWindow.frame.render(currentStage.__flightNode, currentStage.color, __renderStage3D, cast transform, currentStage);
 		FlightSignals.emitSignal(cast onRender, context);
-		if (stage == currentStage && context != null) __sharedWindow.render.dispatch(context);
+		if (stage == currentStage && __getHostContext() != null) __sharedWindow.render.dispatch(__getHostContext());
 	}
 	#end
 
@@ -645,9 +654,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	{
 		if (current == null || stage != current || __drawingStage || __closing) return;
 		#if openfl_flight_web
-		if (!__webWindow.frame.canRender() || (__webWindow.frame.context != null && context == null)) return;
+		if (!__webWindow.frame.canRender() || (__webWindow.frame.context != null && __getHostContext() == null)) return;
 		#else
-		if (__width <= 0 || __height <= 0 || context == null) return;
+		if (__width <= 0 || __height <= 0 || __getHostContext() == null) return;
 		#end
 		__drawingStage = true;
 		try
@@ -710,9 +719,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		}
 		final backend:FlightDesktopBackend = cast (Reflect.field(attributes, "flightBackend") ?? application.window?.__desktopHost?.backend);
 		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend, Reflect.field(attributes, "context"));
-		context = __desktopHost.renderContext;
+		__setHostContext(__desktopHost.renderContext);
 		#if openfl_flight_desktop_context_loss
-		__desktopContextAttributes = context.attributes;
+		__desktopContextAttributes = __getHostContext().attributes;
 		onRenderContextLost = __desktopContextLost = new flighthost.Event<Void->Void>();
 		onRenderContextRestored = __desktopContextRestored = new flighthost.Event<flighthost.RenderContext->Void>();
 		#end
@@ -736,11 +745,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final current = stage;
 		final host = __desktopHost;
 		if (current == null || host == null || __closing) return;
-		if (context != null)
+		if (__getHostContext() != null)
 		{
 			if (!host.pollContextLoss()) return;
 			for (layer in current.stage3Ds) layer.__lostContext();
-			context = null;
+			__setHostContext(null);
 			__desktopStage3DRender = null;
 			host.retireRenderContext();
 			if (host.backend == FlightDesktopBackend.SDL) __desktopRestoreAfter = haxe.Timer.stamp();
@@ -757,15 +766,15 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 				return;
 			}
 			__desktopRestoreAfter = null;
-			context = host.renderContext;
+			__setHostContext(host.renderContext);
 			for (layer in current.stage3Ds)
 			{
 				layer.__restoreContext();
 				if (stage != current || __closeAfterDesktopDraw) return;
 			}
 			current.__setRenderDirty();
-			__desktopContextRestored.dispatch(context);
-			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(context);
+			__desktopContextRestored.dispatch(__getHostContext());
+			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(__getHostContext());
 		}
 	}
 	#end
@@ -995,7 +1004,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__desktopStage3DRender = null;
 		application.__forgetDesktopWindow(this);
 		stage = null;
-		context = null;
+		__setHostContext(null);
 		if (current != null && current.nativeWindow != null) current.nativeWindow.window_onClose();
 		if (closeError != null) throw closeError;
 		application.__checkForAllWindowsClosed();
@@ -1048,7 +1057,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		onKeyUp = keyUp;
 		final host = new flighthost.WindowHost(events, {
 			measure: __windowMetrics,
-			context: () -> context,
+			context: __getHostContext,
 			getFrameRate: () -> frameRate,
 			setFrameRate: set_frameRate,
 			getTitle: () -> title,

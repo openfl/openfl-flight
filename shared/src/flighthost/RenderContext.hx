@@ -3,7 +3,7 @@ package flighthost;
 class RenderContext
 {
 	@:allow(lime.graphics.RenderContext)
-	private var limeWindow:Dynamic;
+	private var limeView:Dynamic;
 	public var type(default, null):RenderContextType;
 	public var attributes(default, null):RenderContextAttributes;
 	public var version(get, null):String;
@@ -18,11 +18,12 @@ class RenderContext
 	#if js
 	public var webgl(default, null):js.html.webgl.WebGL2RenderingContext;
 	public var canvas2D(default, null):js.html.CanvasRenderingContext2D;
+	public var dom(default, null):js.html.Element;
 	public var webgl2(default, null):js.html.webgl.WebGL2RenderingContext;
 	#end
 
 	public function new(type:RenderContextType, ?attributes:RenderContextAttributes #if js, ?webgl:js.html.webgl.WebGL2RenderingContext,
-			?canvas2D:js.html.CanvasRenderingContext2D #end
+			?canvas2D:js.html.CanvasRenderingContext2D, ?dom:js.html.Element #end
 			#if openfl_flight_native_host, ?selectNativeGL:Void->Bool #end)
 	{
 		this.type = type;
@@ -30,11 +31,19 @@ class RenderContext
 		#if js
 		this.webgl = webgl;
 		this.canvas2D = canvas2D;
+		this.dom = dom;
 		if (webgl != null && Reflect.isFunction(Reflect.field(webgl, "texStorage2D"))) this.webgl2 = webgl;
 		#end
 		#if openfl_flight_native_host
 		this.selectNativeGL = selectNativeGL;
 		#end
+	}
+
+	@:allow(openfl.display.Window)
+	private inline function publicView():Dynamic
+	{
+		if (limeView != null) return limeView;
+		return this;
 	}
 
 	#if openfl_flight_native_host

@@ -32,7 +32,7 @@ class LimeWebWindow
 		final ratio = allowHighDPI ? doc.defaultView.devicePixelRatio : 1;
 		var renderContext:RenderContext = null;
 		final web = new WebWindowHost(canvas, width, height, ratio > 0 ? ratio : 1, attributes.title, () -> {
-			renderContext = createContext(canvas, attributes.context);
+			renderContext = createContext(canvas, cast attributes.context);
 			return null;
 		}, element);
 		canvas.tabIndex = 0;

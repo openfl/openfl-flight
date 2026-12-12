@@ -1719,4 +1719,11 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		return lime.graphics.opengl.GL.context;
 	}
 }
+#else
+@:forward()
+@:transitive
+abstract OpenGLRenderContext(Dynamic) from Dynamic to Dynamic
+{
+	@:from private static function fromRenderContext(context:RenderContext):OpenGLRenderContext return null;
+}
 #end

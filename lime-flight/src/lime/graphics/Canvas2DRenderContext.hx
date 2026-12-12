@@ -1,6 +1,6 @@
 package lime.graphics;
 
-#if (js && html5)
+#if (lime_canvas && (lime_doc_gen || !doc_gen))
 import js.html.CanvasRenderingContext2D;
 
 @:access(lime.graphics.RenderContext)
@@ -14,6 +14,6 @@ abstract Canvas2DRenderContext(CanvasRenderingContext2D) from CanvasRenderingCon
 @:transitive
 abstract Canvas2DRenderContext(Dynamic) from Dynamic to Dynamic
 {
-	@:from private static function fromRenderContext(context:RenderContext):Canvas2DRenderContext return null;
+	@:from private static function fromRenderContext(context:RenderContext):Canvas2DRenderContext return context.canvas2D;
 }
 #end

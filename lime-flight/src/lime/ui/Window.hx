@@ -211,7 +211,7 @@ class Window
 
 	private function wrapContext(value:flighthost.RenderContext):RenderContext
 	{
-		return value == null ? null : (value : RenderContext).bindWindow(this);
+		return RenderContext.fromHost(value, this);
 	}
 
 	#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
@@ -397,7 +397,7 @@ class Window
 		copy.getContext2d().drawImage(canvas, -rect.x, -rect.y);
 		return Image.fromCanvas(copy);
 		#elseif (openfl_flight_native_host && (hl || cpp))
-		final cairo = context.cairo;
+		final cairo = host.operations.context()?.cairo;
 		final gl = cairo == null ? context.gl : null;
 		if (cairo == null && gl == null) return readCapturedPixels(rect);
 		final fullWidth = cairo?.width ?? Std.int(width * scale);

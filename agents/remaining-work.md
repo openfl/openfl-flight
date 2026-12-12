@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3568 | 3594 |
+| builder | 3590 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1094 | 1259 |
 | integration | 388 | 388 |
@@ -81,7 +81,7 @@ tracks matches against the entire snapshot by owner.
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
-The JavaScript audit matches 1,965 of 1,986 declarations for builder,
+The JavaScript audit matches all 1,986 declarations for builder,
 772 of 773 for builder2, 1,029 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
@@ -185,6 +185,9 @@ The guarded Chromium probe covers context and font defaults, surface and
 pattern results, and image pixels after drawing calls.
 The guarded WebGL 2 probe verifies typed query, sampler, fence, transform
 feedback, and vertex array handles through creation, use, and deletion.
+Lime and OpenFL share the same public render context on borrowed windows.
+The shared-window probe checks native Cairo surface replacement on resize,
+browser Canvas2D and DOM handles, and WebGL loss and restoration.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the

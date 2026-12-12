@@ -29,7 +29,7 @@ class FlightWebWindow extends WebWindowHost
 			case "dom": DOM;
 			default: WEBGL;
 		};
-		renderContext = new RenderContext(type, contextAttributes, frame.context);
+		renderContext = new RenderContext(type, contextAttributes, frame.context, type == CANVAS ? canvas.getContext2d() : null, domElement);
 	}
 }
 #end

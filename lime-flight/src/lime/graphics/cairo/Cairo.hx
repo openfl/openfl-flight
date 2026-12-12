@@ -28,13 +28,26 @@ class Cairo
 	public var target(get, null):CairoSurface;
 	public var tolerance(get, set):Float;
 	public var userData:Dynamic;
-	private final context:CairoImageContext;
-	private final surface:CairoSurface;
+	private var context:CairoImageContext;
+	private var surface:CairoSurface;
 
 	public function new(surface:CairoSurface = null):Void
 	{
 		this.surface = surface;
 		context = surface == null ? null : (cast surface:CairoSurface.ImageSurfaceStorage).context.forDrawing();
+	}
+
+	@:allow(lime.graphics.RenderContext)
+	private static function bindWindowSurface(cairo:Cairo, context:CairoImageContext):Cairo
+	{
+		if (context == null) return null;
+		if (cairo == null) cairo = new Cairo();
+		if (cairo.context != context)
+		{
+			cairo.context = context;
+			cairo.surface = new CairoSurface({context: context, data: null, format: cast context.surfaceFormat(), stride: context.surfaceStride()});
+		}
+		return cairo;
 	}
 
 	public function arc(xc:Float, yc:Float, radius:Float, angle1:Float, angle2:Float):Void context.arc(xc, yc, radius, angle1, angle2);
