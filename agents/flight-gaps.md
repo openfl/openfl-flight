@@ -394,6 +394,34 @@ overlay, the same process can operate the service and two windows. Flight
 supplies vendor and product IDs, rumble, and raw axes and buttons. The local
 device bridge supplies SDL GUIDs, joystick hat events, and live remapping.
 
+### Upstream SDL event pump ownership
+
+The unmodified `flight-host-sdl` service and window both acquire SDL's single
+`EventPump`. This test reproduces the collision on X11 with SDL's dummy audio
+driver. The service requires neither a controller nor an audio device.
+
+```rust
+use flight_host_sdl::*;
+
+#[test]
+fn service_then_window_conflicts() {
+    let root = std::env::temp_dir().join("flight-pump-repro");
+    let service = create_sdl_service_host(&create_sdl_service_host_options(root, "probe")).unwrap();
+    let options = create_sdl_host_options("probe", 100.0, 80.0, false, SdlHostRenderBackend::Gl);
+    let Err(error) = create_sdl_host(&options) else { panic!("the window opened") };
+    assert!(error.message.to_lowercase().contains("eventpump"));
+    destroy_sdl_service_host(service).unwrap();
+}
+```
+
+Flight needs a shared pump with a single owner, service-only polling, and
+ordered delivery to the window and gamepad queues. The acceptance control
+starts the service before two windows and checks that pumping delivers each
+window's close requests and preserves the service events. Upstream support can
+replace the [pump overlay](../native/desktop-gamepad/flight-service-event-pump.patch)
+after that control passes. Retiring the raw input bridge also requires SDL
+GUIDs, joystick hats, and live mapping changes through Flight.
+
 - [x] OpenAL playback device discovery and ALC capability attributes. The
   [native audio context probe](../test/harness/probes/LimeAudioContextNativeProbe.hx)
   reopens the listed device and checks the ALC version, the EFX version and
