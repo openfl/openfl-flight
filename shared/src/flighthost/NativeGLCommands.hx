@@ -137,6 +137,7 @@ class NativeGLCommands
 	private var hasDeferredPrograms = false;
 	private var queryBufferSupported:Null<Bool>;
 	private var closed = false;
+	private var bufferMappings:Map<Int, Bytes>;
 	private final contextAttributes:NativeGLContextAttributes;
 
 	public function new(selectContext:Void->Bool)
@@ -167,6 +168,11 @@ class NativeGLCommands
 
 	public function close():Void
 	{
+		if (bufferMappings != null)
+		{
+			for (bytes in bufferMappings) detachBufferMapping(bytes);
+			bufferMappings = null;
+		}
 		closed = true;
 		objects = null;
 		deferredObjects = null;
@@ -753,12 +759,14 @@ class NativeGLCommands
 	public inline function bufferData(target:Int, data:Bytes, usage:Int):Void
 	{
 		NativeGLAbi.bufferData(target, data.length, pointer(data), usage);
+		checkBufferStorage(target);
 	}
 
 	public inline function bufferDataRange(target:Int, data:Bytes, usage:Int, offset:Int, length:Int):Void
 	{
 		if (offset < 0 || length < 0 || (data == null ? offset != 0 : offset > data.length - length)) throw haxe.io.Error.OutsideBounds;
 		NativeGLAbi.bufferData(target, length, data == null || length == 0 ? null : pointer(data, offset), usage);
+		checkBufferStorage(target);
 	}
 
 	public inline function bufferSubData(target:Int, offset:Int, data:Bytes):Void
@@ -920,6 +928,7 @@ class NativeGLCommands
 	public inline function createBuffer():Int return NativeGLAbi.create_buffer();
 	public inline function deleteBuffer(buffer:Int):Void
 	{
+		invalidateBufferMapping(buffer);
 		NativeGLAbi.delete_buffer(buffer);
 		forgetObject(NativeGLObjectType.BUFFER, buffer);
 	}
@@ -935,6 +944,98 @@ class NativeGLCommands
 		NativeGLAbi.delete_texture(texture);
 		forgetObject(NativeGLObjectType.TEXTURE, texture);
 	}
+	public function mapBufferRange(target:Int, offset:Int, length:Int, access:Int):Bytes
+	{
+		final id = NativeGLAbi.bufferBinding(target);
+		final address = NativeGLAbi.mapBufferRange(target, offset, length, access);
+		if (address == null) return null;
+		if (id == 0)
+		{
+			NativeGLAbi.unmapBuffer(target);
+			throw new haxe.Exception("Could not resolve the mapped OpenGL buffer.");
+		}
+		return rememberBufferMapping(id, address, length);
+	}
+
+	public function unmapBuffer(target:Int):Bool
+	{
+		final id = NativeGLAbi.bufferBinding(target);
+		final valid = NativeGLAbi.unmapBuffer(target);
+		invalidateBufferMapping(id);
+		return valid;
+	}
+
+	public function getBufferPointerv(target:Int, pname:Int):Bytes
+	{
+		final address = NativeGLAbi.getBufferPointerv(target, pname);
+		if (pname != 0x88BD) return null; // BUFFER_MAP_POINTER
+		final id = NativeGLAbi.bufferBinding(target);
+		if (address == null)
+		{
+			invalidateBufferMapping(id);
+			return null;
+		}
+		final old = bufferMappings?.get(id);
+		if (old != null && pointer(old) == address) return old;
+		if (id == 0) return null;
+		final size = Bytes.alloc(8);
+		NativeGLAbi.getBufferParameteri64v(target, 0x9120, pointer(size)); // BUFFER_MAP_LENGTH
+		final length = size.getInt64(0);
+		if (length.high != 0 || length.low <= 0) throw haxe.io.Error.OutsideBounds;
+		return rememberBufferMapping(id, address, length.low);
+	}
+
+	public function getBufferParameteriv(target:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 4) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.getBufferParameteriv(target, pname, pointer(bytes, offset));
+	}
+
+	public function getBufferParameteri64v(target:Int, pname:Int, bytes:Bytes, offset:Int):Void
+	{
+		if (bytes == null || offset < 0 || offset > bytes.length - 8) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.getBufferParameteri64v(target, pname, pointer(bytes, offset));
+	}
+
+	private function rememberBufferMapping(id:Int, address:NativeGLBytes, length:Int):Bytes
+	{
+		invalidateBufferMapping(id);
+		#if hl
+		final bytes = @:privateAccess new Bytes(address, length);
+		#else
+		final bytes = Bytes.ofData(cpp.Pointer.fromRaw(address).toUnmanagedArray(length));
+		#end
+		if (bufferMappings == null) bufferMappings = [];
+		bufferMappings.set(id, bytes);
+		return bytes;
+	}
+
+	private function invalidateBufferMapping(id:Int):Void
+	{
+		final bytes = bufferMappings?.get(id);
+		if (bytes == null) return;
+		bufferMappings.remove(id);
+		detachBufferMapping(bytes);
+	}
+
+	private static function detachBufferMapping(bytes:Bytes):Void
+	{
+		#if hl
+		@:privateAccess bytes.b = new hl.Bytes(0);
+		#else
+		cpp.NativeArray.setUnmanagedData(bytes.getData(), null, 0);
+		#end
+		@:privateAccess bytes.length = 0;
+	}
+
+	private function checkBufferStorage(target:Int):Void
+	{
+		if (bufferMappings == null) return;
+		final id = NativeGLAbi.bufferBinding(target);
+		if (bufferMappings.exists(id) && NativeGLAbi.getBufferPointerv(target, 0x88BD) == null)
+			invalidateBufferMapping(id);
+	}
+
 	public inline function getBufferParameter(target:Int, parameter:Int):Int return NativeGLAbi.get_buffer_parameter(target, parameter);
 	public inline function getShaderParameter(shader:Int, parameter:Int):Int return NativeGLAbi.get_shader_parameter(shader, parameter);
 	public inline function getProgramParameter(program:Int, parameter:Int):Int return NativeGLAbi.get_program_parameter(program, parameter);
@@ -2122,6 +2223,24 @@ private typedef NativeGLBytes = #if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> 
 @:unreflective
 private extern class NativeGLAbi
 {
+	#if hl @:hlNative("openfl_stage3d", "bufferBinding") #else @:native("openfl_stage3d_bufferBinding") #end
+	static function bufferBinding(target:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "mapBufferRange") #else @:native("openfl_stage3d_mapBufferRange") #end
+	static function mapBufferRange(target:Int, offset:Int, length:Int, access:Int):NativeGLBytes;
+
+	#if hl @:hlNative("openfl_stage3d", "unmapBuffer") #else @:native("openfl_stage3d_unmapBuffer") #end
+	static function unmapBuffer(target:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getBufferPointerv") #else @:native("openfl_stage3d_getBufferPointerv") #end
+	static function getBufferPointerv(target:Int, pname:Int):NativeGLBytes;
+
+	#if hl @:hlNative("openfl_stage3d", "getBufferParameteriv") #else @:native("openfl_stage3d_getBufferParameteriv") #end
+	static function getBufferParameteriv(target:Int, pname:Int, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "getBufferParameteri64v") #else @:native("openfl_stage3d_getBufferParameteri64v") #end
+	static function getBufferParameteri64v(target:Int, pname:Int, out:NativeGLBytes):Void;
+
 	#if hl @:hlNative("openfl_stage3d", "getBufferSubData") #else @:native("openfl_stage3d_getBufferSubData") #end
 	static function getBufferSubData(target:Int, offset:Int, size:Int, data:NativeGLBytes):Void;
 

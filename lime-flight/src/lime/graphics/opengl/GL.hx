@@ -1841,6 +1841,34 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function mapBufferRange(target:Int, offset:DataPointer, length:Int, access:Int):DataPointer
+	{
+		return context.mapBufferRange(target, offset, length, access);
+	}
+
+	public static inline function unmapBuffer(target:Int):Bool
+	{
+		return context.unmapBuffer(target);
+	}
+
+	public static inline function getBufferPointerv(target:Int, pname:Int):DataPointer
+	{
+		return context.getBufferPointerv(target, pname);
+	}
+
+	public static inline function getBufferParameteriv(target:Int, pname:Int, data:DataPointer):Void
+	{
+		context.getBufferParameteriv(target, pname, data);
+	}
+
+	public static inline function getBufferParameteri64v(target:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getBufferParameteri64v(target, pname, params);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
 	{
 		return context.getProgramBinary(program, binaryFormat);

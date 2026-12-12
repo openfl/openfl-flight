@@ -865,6 +865,33 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().compressedTexSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data?.bytes, data?.offset ?? 0, available);
 	}
 
+	public inline function mapBufferRange(target:Int, offset:DataPointer, length:Int, access:Int):DataPointer
+	{
+		final bytes = commands().mapBufferRange(target, vertexBufferOffset(offset), length, access);
+		return bytes == null ? null : (bytes : DataPointer);
+	}
+
+	public inline function unmapBuffer(target:Int):Bool
+	{
+		return commands().unmapBuffer(target);
+	}
+
+	public inline function getBufferPointerv(target:Int, pname:Int):DataPointer
+	{
+		final bytes = commands().getBufferPointerv(target, pname);
+		return bytes == null ? null : (bytes : DataPointer);
+	}
+
+	public inline function getBufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getBufferParameteriv(target, pname, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getBufferParameteri64v(target:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getBufferParameteri64v(target, pname, params?.bytes, params?.offset ?? 0);
+	}
+
 	public inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
 	{
 		return commands().getProgramBinary(this.objectName(PROGRAM, program), binaryFormat);

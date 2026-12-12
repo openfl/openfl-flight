@@ -213,6 +213,8 @@ static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
 static void (GL_CALL *glReleaseShaderCompiler)(void);
 static void (GL_CALL *glShaderSource)(unsigned int, int, const char *const *, const int *);
+static void (GL_CALL *glGetBufferParameteri64v)(unsigned int, unsigned int, int64_t *);
+static void (GL_CALL *glGetBufferPointerv)(unsigned int, unsigned int, void **);
 static void *(GL_CALL *glMapBufferRange)(unsigned int, ptrdiff_t, ptrdiff_t, unsigned int);
 static unsigned char (GL_CALL *glUnmapBuffer)(unsigned int);
 static void (GL_CALL *glGetVertexAttribfv)(unsigned int, unsigned int, float *);
@@ -288,6 +290,8 @@ bool openfl_stage3d_load(void)
     glTexStorage3D = (void *)find_gl(sdl, "glTexStorage3D");
     if (!glTexStorage3D)
         glTexStorage3D = (void *)find_gl(sdl, "glTexStorage3DEXT");
+    LOAD_GL(glGetBufferParameteri64v)
+    LOAD_GL(glGetBufferPointerv)
     LOAD_GL(glMapBufferRange)
     LOAD_GL(glUnmapBuffer)
     glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisor");
@@ -680,6 +684,65 @@ int openfl_stage3d_getStringi(int parameter, int index, unsigned char *out, int 
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity)
 {
     return copy_gl_string(glGetStringi(0x1F03, (unsigned int)index), out, capacity);
+}
+
+int openfl_stage3d_bufferBinding(int target)
+{
+    unsigned int pname;
+    switch (target) {
+    case 0x8892: pname = 0x8894; break; /* ARRAY_BUFFER */
+    case 0x8893: pname = 0x8895; break; /* ELEMENT_ARRAY_BUFFER */
+    case 0x88EB: pname = 0x88ED; break; /* PIXEL_PACK_BUFFER */
+    case 0x88EC: pname = 0x88EF; break; /* PIXEL_UNPACK_BUFFER */
+    case 0x8A11: pname = 0x8A28; break; /* UNIFORM_BUFFER */
+    case 0x8C8E: pname = 0x8C8F; break; /* TRANSFORM_FEEDBACK_BUFFER */
+    case 0x8C2A: pname = 0x8C2A; break; /* TEXTURE_BUFFER */
+    case 0x8F36: pname = 0x8F36; break; /* COPY_READ_BUFFER */
+    case 0x8F37: pname = 0x8F37; break; /* COPY_WRITE_BUFFER */
+    case 0x8F3F: pname = 0x8F43; break; /* DRAW_INDIRECT_BUFFER */
+    case 0x90EE: pname = 0x90EF; break; /* DISPATCH_INDIRECT_BUFFER */
+    case 0x90D2: pname = 0x90D3; break; /* SHADER_STORAGE_BUFFER */
+    case 0x9192: pname = 0x9193; break; /* QUERY_BUFFER */
+    case 0x92C0: pname = 0x92C1; break; /* ATOMIC_COUNTER_BUFFER */
+    case 0x80EE: pname = 0x80EF; break; /* PARAMETER_BUFFER */
+    default: return 0;
+    }
+    int binding = 0;
+    glGetIntegerv(pname, &binding);
+    return binding;
+}
+
+unsigned char *openfl_stage3d_mapBufferRange(int target, int offset, int length, int access)
+{
+    return glMapBufferRange((unsigned int)target, offset, length, (unsigned int)access);
+}
+
+bool openfl_stage3d_unmapBuffer(int target)
+{
+    return glUnmapBuffer((unsigned int)target);
+}
+
+unsigned char *openfl_stage3d_getBufferPointerv(int target, int pname)
+{
+    void *address = NULL;
+    glGetBufferPointerv((unsigned int)target, (unsigned int)pname, &address);
+    return address;
+}
+
+void openfl_stage3d_getBufferParameteriv(int target, int pname, unsigned char *out)
+{
+    int value;
+    memcpy(&value, out, sizeof(value));
+    glGetBufferParameteriv((unsigned int)target, (unsigned int)pname, &value);
+    memcpy(out, &value, sizeof(value));
+}
+
+void openfl_stage3d_getBufferParameteri64v(int target, int pname, unsigned char *out)
+{
+    int64_t value;
+    memcpy(&value, out, sizeof(value));
+    glGetBufferParameteri64v((unsigned int)target, (unsigned int)pname, &value);
+    memcpy(out, &value, sizeof(value));
 }
 
 void openfl_stage3d_getBufferSubData(int target, int offset, int length, unsigned char *out)
@@ -1309,6 +1372,12 @@ DEFINE_PRIM(_I32, getQueryObjectui, _I32 _I32 _I32 _BOOL);
 DEFINE_PRIM(_VOID, getMaxViewportDimensions, _BYTES);
 DEFINE_PRIM(_I32, getString, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getExtensionName, _I32 _BYTES _I32);
+DEFINE_PRIM(_I32, bufferBinding, _I32);
+DEFINE_PRIM(_BYTES, mapBufferRange, _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_BOOL, unmapBuffer, _I32);
+DEFINE_PRIM(_BYTES, getBufferPointerv, _I32 _I32);
+DEFINE_PRIM(_VOID, getBufferParameteriv, _I32 _I32 _BYTES);
+DEFINE_PRIM(_VOID, getBufferParameteri64v, _I32 _I32 _BYTES);
 DEFINE_PRIM(_VOID, getBufferSubData, _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_I32, getAttachedShaders, _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, hasExtension, _BYTES);

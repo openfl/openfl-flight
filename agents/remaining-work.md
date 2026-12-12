@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3558 | 3594 |
+| builder | 3568 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1059 | 1259 |
 | integration | 388 | 388 |
@@ -172,6 +172,9 @@ Uniform value checks read rectangular matrices, array elements, and scalar
 and vector values while preserving destination sentinels.
 The program binary probe serializes a linked program, loads its bytes from
 an offset, and checks the restored link status and fragment output.
+The buffer mapping probe checks mapped ranges, typed size and map queries, and
+the bytes written through a mapping. Flight also checks that unmapping, replacing
+storage, deleting a buffer, and closing its context invalidate borrowed views.
 Context, texture, and framebuffer checks cover creation attributes, generated
 object names, typed texture values, and attachment invalidation.
 On HTML5, the Cairo facade matches the disabled native backend in Lime 8.3.2.

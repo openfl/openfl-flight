@@ -41,6 +41,7 @@ class LimeNativeGLSmoke
 		checkContextQueries(gl);
 		checkTypedState(gl);
 		checkBuffers(gl);
+		checkBufferMapping(gl);
 		checkPrograms(gl);
 		checkUniformBlocks(gl);
 		checkProgramBinaries(gl);
@@ -69,6 +70,8 @@ class LimeNativeGLSmoke
 		gl.bindBuffer(GL.ARRAY_BUFFER, firstBuffer);
 		final secondBuffer = second.createBuffer();
 		second.bindBuffer(GL.ARRAY_BUFFER, secondBuffer);
+		second.bufferData(GL.ARRAY_BUFFER, 8, Bytes.alloc(8), GL.STATIC_DRAW);
+		final secondMapping = second.mapBufferRange(GL.ARRAY_BUFFER, 0, 8, 1);
 		check(!second.isBuffer(firstBuffer) && !gl.isBuffer(secondBuffer), "GL names must remain scoped to their own window.");
 		var foreignRejected = false;
 		try second.deleteBuffer(firstBuffer) catch (_:haxe.Exception) foreignRejected = true;
@@ -88,6 +91,7 @@ class LimeNativeGLSmoke
 		other.close();
 		check(!second.isBuffer(secondBuffer) && gl.isBuffer(firstBuffer), "Closing a window must invalidate only its own GL objects.");
 		check(second.isContextLost() && !gl.isContextLost(), "Closing a window must report loss only for its retained context.");
+		check(secondMapping.bytes.length == 0, "Closing a context must invalidate the bytes borrowed from its mapped buffers.");
 		gl.deleteBuffer(firstBuffer);
 		#end
 		Sys.println("PASS native Lime GL object lifetime, typed bindings and buffer ranges");
@@ -269,6 +273,50 @@ class LimeNativeGLSmoke
 		check(!gl.isBuffer(buffer) && gl.isBuffer(next), "A stale handle must never delete a later buffer.");
 		#end
 		gl.deleteBuffer(next);
+	}
+
+	private static function checkBufferMapping(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final buffer = gl.createBuffer();
+		gl.bindBuffer(GL.ARRAY_BUFFER, buffer);
+		GL.bufferData(GL.ARRAY_BUFFER, 8, Bytes.ofHex("0011223344556677"), GL.STATIC_DRAW);
+		final params = Bytes.ofHex("aabbccdd000000000000000000000000aabbccdd");
+		final pointer:DataPointer = params;
+		es3.getBufferParameteri64v(GL.ARRAY_BUFFER, GL.BUFFER_SIZE, pointer + 4);
+		GL.getBufferParameteriv(GL.ARRAY_BUFFER, GL.BUFFER_USAGE, pointer + 12);
+		check(params.getInt64(4) == haxe.Int64.ofInt(8) && params.getInt32(12) == GL.STATIC_DRAW
+			&& params.sub(0, 4).toHex() == "aabbccdd" && params.sub(16, 4).toHex() == "aabbccdd",
+			"Buffer parameters must preserve their integer widths and destination offsets.");
+
+		final noData:DataPointer = 0;
+		final offset:DataPointer = 2;
+		final mapped = GL.mapBufferRange(GL.ARRAY_BUFFER, offset, 4, 3); // MAP_READ_BIT | MAP_WRITE_BIT
+		check(mapped != noData, "Mapping a valid buffer range must return a pointer.");
+		#if !harness_capture
+		final alias = es3.getBufferPointerv(GL.ARRAY_BUFFER, 0x88BD); // BUFFER_MAP_POINTER
+		check(alias == mapped && mapped.bytes.toHex() == "22334455", "The driver and facade must expose the same mapped bytes.");
+		mapped.bytes.set(1, 0xaa);
+		alias.bytes.set(2, 0xbb);
+		#end
+		check(es3.unmapBuffer(GL.ARRAY_BUFFER), "The driver must release the mapped range.");
+		final bytes = Bytes.alloc(8);
+		GL.getBufferSubData(GL.ARRAY_BUFFER, noData, 8, bytes);
+		#if harness_capture
+		check(bytes.toHex() == "0011223344556677", "Unmapping a read and write range must preserve untouched bytes.");
+		#else
+		check(mapped.bytes.length == 0 && alias.bytes.length == 0 && GL.getBufferPointerv(GL.ARRAY_BUFFER, 0x88BD) == noData
+			&& bytes.toHex() == "001122aabb556677", "Unmapping must publish writes and invalidate every facade view.");
+		final replaced = es3.mapBufferRange(GL.ARRAY_BUFFER, noData, 8, 1);
+		es3.bufferData(GL.ARRAY_BUFFER, 4, Bytes.ofHex("01020304"), GL.STATIC_DRAW);
+		check(replaced.bytes.length == 0, "Replacing the data store must invalidate its previous mapping.");
+		final deleted = es3.mapBufferRange(GL.ARRAY_BUFFER, noData, 4, 1);
+		gl.deleteBuffer(buffer);
+		check(deleted.bytes.length == 0, "Deleting a buffer must invalidate its mapping.");
+		#end
+		gl.deleteBuffer(buffer);
+		check(gl.getError() == GL.NO_ERROR, "Buffer mapping and queries must reach the driver without error.");
+		Sys.println("PASS native GL mapped buffer ranges and parameter queries");
 	}
 
 	private static function checkPrograms(gl:OpenGLRenderContext):Void

@@ -66,6 +66,12 @@ int openfl_stage3d_getQueryObjectui(int query, int pname, int value, bool query_
 void openfl_stage3d_getMaxViewportDimensions(unsigned char *out);
 int openfl_stage3d_getString(int parameter, unsigned char *out, int capacity);
 int openfl_stage3d_getExtensionName(int index, unsigned char *out, int capacity);
+int openfl_stage3d_bufferBinding(int target);
+unsigned char * openfl_stage3d_mapBufferRange(int target, int offset, int length, int access);
+bool openfl_stage3d_unmapBuffer(int target);
+unsigned char * openfl_stage3d_getBufferPointerv(int target, int pname);
+void openfl_stage3d_getBufferParameteriv(int target, int pname, unsigned char *out);
+void openfl_stage3d_getBufferParameteri64v(int target, int pname, unsigned char *out);
 void openfl_stage3d_getBufferSubData(int target, int offset, int length, unsigned char *out);
 int openfl_stage3d_getAttachedShaders(int program, int capacity, unsigned char *out);
 bool openfl_stage3d_hasExtension(const unsigned char *name);

@@ -1679,6 +1679,31 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.compressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data);
 	}
 
+	public inline function mapBufferRange(target:Int, offset:DataPointer, length:Int, access:Int):DataPointer
+	{
+		return this.mapBufferRange(target, offset, length, access);
+	}
+
+	public inline function unmapBuffer(target:Int):Bool
+	{
+		return this.unmapBuffer(target);
+	}
+
+	public inline function getBufferPointerv(target:Int, pname:Int):DataPointer
+	{
+		return this.getBufferPointerv(target, pname);
+	}
+
+	public inline function getBufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getBufferParameteriv(target, pname, params);
+	}
+
+	public inline function getBufferParameteri64v(target:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getBufferParameteri64v(target, pname, params);
+	}
+
 	public inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
 	{
 		return this.getProgramBinary(program, binaryFormat);
