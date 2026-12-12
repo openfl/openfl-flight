@@ -305,6 +305,14 @@ SDL_PREFERRED_LOCALES=pt_BR,en_US build/locale/cpp/NativeLocaleSmoke pt BR pt
 
 ## Desktop RichText smoke
 
+The `flixel-text` Lime project checks that a native project font is registered
+before the entry point runs and that an embedded TextField draws glyph pixels
+into a transparent BitmapData, as FlxText does. From the fixture directory run
+`haxelib run lime build linux -hl` for HashLink or omit `-hl` for hxcpp. Add
+`-Dopenfl_flight_winit` for the Winit candidate. Run `NativeFlixelTextSmoke`
+from its output `bin` directory under Xvfb. For genuine Lime and OpenFL add
+`-Dharness_capture` to the build to verify both reference source trees.
+
 Build `NativeDesktopTextLayoutSmoke` and `NativeDesktopTextFrameSmoke` for
 HashLink and hxcpp with the desktop package. The first checks native layout,
 selection, format runs, and keyboard editing. The frame probe reads the

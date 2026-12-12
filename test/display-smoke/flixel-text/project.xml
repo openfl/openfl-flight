@@ -1,0 +1,9 @@
+<project>
+	<meta title="Native Flixel text smoke" package="test.openfl.flixeltext" />
+	<app main="NativeFlixelTextSmoke" file="NativeFlixelTextSmoke" path="../../../build/flixel-text-smoke" />
+	<source path="." />
+	<source path="../../harness/src" if="harness_capture" />
+	<haxelib name="openfl" />
+	<window width="160" height="80" />
+	<assets path="../../../assets/fonts/NotoSerif-Regular.ttf" rename="fonts/label.ttf" type="font" embed="true" />
+</project>
