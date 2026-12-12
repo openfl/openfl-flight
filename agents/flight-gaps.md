@@ -1796,8 +1796,11 @@ adapter does not add a new method for it.
 
   Lime's generic `HTTPRequest` uses that native worker and cookie store on
   HashLink and hxcpp and sends requests through Flight Net in web builds.
-  The Lime layer maps response bytes to the requested type and publishes
-  its own status, headers and Future. Legacy targets use Haxe HTTP.
+  Both typed request variants implement Lime's common request interface.
+  The Lime layer supplies the fallback upload content type and native
+  User-Agent, and publishes status, headers and the Future. Browser text
+  responses honor the response charset and Unicode byte-order mark. Binary
+  responses use the original bytes. Legacy targets use Haxe HTTP.
 
 - **SharedObject quota prompts and remote synchronization**: Flight Preferences
   backs persistent local shared objects on the web and through the shared

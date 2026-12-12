@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1211 | 1259 |
+| builder3 | 1228 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,140 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,157 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -102,6 +102,10 @@ the same browser motion stream, verified with HaxeFlixel 6.2.1 acceleration
 updates and the pinned desktop sensor registry.
 The vendored publishing tools have the Lime OAuth client, consumer, protocol
 identifiers and token types. Guarded Lime and Flight agree in eval and Chromium.
+Lime `HTTPRequest` restores the common request interface and adds 17 matches
+per profile. Paired loopback checks cover upload content types, explicit header
+precedence, native User-Agent, browser response charset and byte-order marks,
+and unchanged binary response bytes.
 Lime `CFFI` and `System.load` expose application extension primitives through
 the Haxe runtime. The hxcpp probe loads a fixture extension eagerly, lazily,
 and through its Prime entry point. The failure probe covers missing libraries
