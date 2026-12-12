@@ -109,7 +109,8 @@ and Web Locks for cross-context name ownership. A duplicate name throws
 synchronously in the same context and reports `AsyncErrorEvent` between
 browser contexts when the asynchronous lock request is denied. The transport
 acknowledges method delivery and reports failures through the sender's
-`StatusEvent`. Mac and Windows providers and AIR's cross-domain rules are
+`StatusEvent`. Chromium verifies ordered iframe calls and failure after the
+receiver closes. Mac and Windows providers and AIR's cross-domain rules are
 open. [Flash LocalConnection](https://airsdk.dev/reference/actionscript/3.0/flash/net/LocalConnection.html)
 
 OpenFL 9.5.2 implements `NetConnection.connect(null)` for local HTTP media
@@ -119,8 +120,8 @@ contains no working `NetConnection.call` or `NetStream.send`. The HTML5
 playback. `SharedObject.send` is a no-op and `getRemote` returns null.
 The Flight port sends `NetConnection.call` as an AMF0 or AMF3 HTTP POST
 and dispatches the corresponding result or fault to `Responder`. The
-loopback checks the encoding and callbacks on HashLink, hxcpp and the
-bundled JavaScript path under Node. RTMP publishing
+loopback checks the encoding and callbacks on HashLink, hxcpp and Chromium.
+RTMP publishing
 and subscriber messaging require a native RTMP client or a server gateway
 because browser media, HTTP and WebSocket APIs cannot open an RTMP connection
 to a server. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)

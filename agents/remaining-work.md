@@ -414,12 +414,12 @@ In order of priority after the Starling and HaxeFlixel gates:
 1. `NetConnection.call` over HTTP sends an `application/x-amf` POST using the
    existing AMF0 and AMF3 `ByteArray` codecs. The local server checks both
    encodings and the `Responder` result and status callbacks on HashLink,
-   hxcpp and bundled JavaScript under Node. Real Chromium verification remains.
+   hxcpp and Chromium.
 2. `LocalConnection.connect` and `send` use `BroadcastChannel` and Web Locks
    in the browser and per-user Unix sockets on Linux. Native peers verify
    exclusive name ownership, ordered AMF arguments, sender status, and reuse
-   after close. The Chromium iframe check and macOS and Windows transports
-   remain open.
+   after close. Chromium verifies iframe delivery, ownership contention, AMF
+   arguments and sender status. The macOS and Windows transports remain open.
 3. `NetStream.send` and RTMP streaming. Record the browser transport limits
    before adding support on runtimes that can reach an RTMP server.
    [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
