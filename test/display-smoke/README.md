@@ -251,8 +251,11 @@ paired SDL HashLink run, and at 9.059 and 11.033 seconds in the paired browser
 run. Its initial scene has a 22-second allowance after the splash settle
 period and still requires three stable samples. ProjectJumper uses its
 32-second allowance on SDL. After aligning native asset preload with Lime,
-the paired SDL HashLink first match was 4.577 seconds on stock and 5.379
-seconds on Flight.
+first matches were 4.577 seconds on stock and 5.379 seconds on Flight with
+HashLink, and 4.421 and 4.394 seconds with hxcpp. The browser Filters pair
+first matched at 11.857 seconds on stock and 38.232 seconds on Flight with
+the extended allowance. The browser profile uses the default allowance
+while that startup cost is being profiled.
 
 BlendModes checks each operator against the Flash formula on the pinned
 sprite textures. Where the guarded renderer falls back to Normal, the
