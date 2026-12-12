@@ -1080,6 +1080,8 @@
     },
     "text/font-and-style": {
       "fixture.font.factories.fromBytesIsFont": {
+        "interp": true,
+        "reference": false
       }
     },
     "desktop/native-window": {

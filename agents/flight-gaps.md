@@ -87,6 +87,11 @@ after the final DEFLATE block, checks it, and ignores any later bytes. This
 allows the packed font XML to be decoded and preserves rejection of malformed
 or missing checksums.
 
+Flight `156f4dca` computes the trailer offset after the last DEFLATE block
+and requires the input to end there. The native and web zlib overlays use
+that offset and require the full trailer, allowing the trailing padding that
+OpenFL's ByteArray accepts.
+
 The packaged Linux64 HashLink probe accepts a valid zlib stream with trailing
 bytes and rejects a corrupt checksum even when the suffix contains the correct
 one. The same SDK decodes the pinned Starling Mini bitmap and XML streams to
