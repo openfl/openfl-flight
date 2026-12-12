@@ -2420,9 +2420,30 @@ returns the family metadata from the loaded face.
 The browser TextField uses Flight RichText, Textlayout, the web text
 shaper, and Flight Textinput. Its focused edit path publishes
 `TEXT_INPUT` before mutation so cancellation also prevents `CHANGE`.
-The web RichText overlay measures glyph pairs and omits letter spacing from
-layout to match OpenFL HTML5. It preserves the stored TextFormat values for
-format queries and editing.
+RichText applies tracking between characters, including across format spans,
+and leaves the last glyph on each line without a trailing gap. The web
+renderer uses the format's tracking and kerning, and the native canvas
+forwards tracking to its glyph shaper. This follows the spacing and kerning
+defaults in the [Flash TextFormat reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/TextFormat.html#letterSpacing).
+
+Guarded OpenFL 9.5.2 with Lime 8.3.2 in Chromium measured `IIII` at
+37.75 px with either 0 or 8 px of spacing. Its last ink pixel stayed at
+x=36 in both draws. Flight measured 61.75 px with 8 px spacing and moved
+the rightmost ink to x=60. Stock HTML5 also kerns `AVAV` with explicit
+`kerning=false`, giving 81.421875 px at 32 px Arial. Flight gives
+87.5625 px with kerning disabled and 81.421875 px when enabled.
+[Flash TextFormat.kerning](https://airsdk.dev/reference/actionscript/3.0/flash/text/TextFormat.html#kerning)
+
+The Chromium `text-field-behavior` fixture measured 67.119140625 px before
+formatting and 165.267578125 px after on stock. Flight expects 67.330078125 px
+with default kerning disabled and 190.267578125 px after applying ten
+2.5 px gaps. Guarded HashLink and hxcpp stock report 192.5 px after formatting;
+Flight expects 190 px after removing the trailing 2.5 px advance. The exact
+expectations live in `test/fixtures/target-differences/flash-divergences.json`.
+`TextFieldQueryProbe` checks the spacing delta across separate spans and
+lines, with positive and negative tracking, before and after wrapping, and
+in the rendered pixels.
+
 The desktop TextField uses the native Flight layout measure provider. The
 bridge passes UTF-8 bytes to the native setter because its generated HashLink
 facade throws when given a Haxe string. The desktop canvas and image providers

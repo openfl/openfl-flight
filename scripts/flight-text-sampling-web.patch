@@ -1,12 +1,28 @@
 diff --git a/packages/scene2d-gl/src/glRichText.ts b/packages/scene2d-gl/src/glRichText.ts
+index b3f6297..f88c49d 100644
 --- a/packages/scene2d-gl/src/glRichText.ts
 +++ b/packages/scene2d-gl/src/glRichText.ts
-@@ -124,6 +124,7 @@
+@@ -1,3 +1,4 @@
++import { drawCanvasTextLayoutGroup } from '@flighthq/textlayout/textLayoutGroup';
+ import { computeRgbaCssString } from '@flighthq/color/contract';
+ import { allocateEntity } from '@flighthq/entity/contract';
+ import type { EntityConstruction } from '@flighthq/entity/contract';
+@@ -124,7 +125,8 @@ export function drawGlRichTextWithOverlay(
    const shader = resolveGlShader(state, renderProxy);
    useGlProgram(state, shader);
    if (richTextData.image === null) return;
 -  bindGlImageResourceTexture(state, richTextData.image, null, null, true);
 +  // OpenFL samples rasterized TextField content smoothly at every Stage quality.
 +  bindGlImageResourceTexture(state, richTextData.image, null, true, true);
- 
+
    shader.bind(state.gl, state, renderProxy);
+
+@@ -183,7 +185,7 @@ function drawRichTextToCanvas(
+     const slice = text.substring(group.startIndex, group.endIndex);
+     const x = group.offsetX - scrollXOffset;
+     const y = group.offsetY + group.ascent - scrollYOffset;
+-    context.fillText(slice, x, y);
++    drawCanvasTextLayoutGroup(context, group, slice, x, y);
+
+     if (group.format.underline || group.format.strikethrough) {
+       context.strokeStyle = computeRgbaCssString(group.format.color ?? data.textColor);

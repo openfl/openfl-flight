@@ -1,3 +1,4 @@
+import openfl.display.BitmapData;
 import openfl.geom.Rectangle;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
@@ -99,6 +100,72 @@ class TextFieldQueryProbe
 			throw "Replacing a supplementary character damaged the following glyph.";
 		checkHit(field, replaced, 2, 0);
 		checkLongWords(field);
+		checkLetterSpacing(fontName, embedded);
+	}
+
+	private static function checkLetterSpacing(fontName:String, embedded:Bool):Void
+	{
+		final field = new TextField();
+		field.embedFonts = embedded;
+		field.multiline = true;
+		field.width = 230;
+		field.height = 100;
+		final format = new TextFormat(fontName, 32, 0xFFFFFF);
+		format.kerning = false;
+		field.defaultTextFormat = format;
+		field.text = "I\nII II";
+		final singleWidth = field.getLineMetrics(0).width;
+		final fiveWidth = field.getLineMetrics(1).width;
+		final tracking = new TextFormat();
+		for (spacing in [2.5, -2.5])
+		{
+			tracking.letterSpacing = spacing;
+			field.setTextFormat(tracking);
+			// A color-only range must keep the spacing on both sides of its boundary.
+			field.setTextFormat(new TextFormat(null, null, 0xFF0000), 3, 4);
+			assertSpacingWidth(singleWidth, field.getLineMetrics(0).width);
+			assertSpacingWidth(fiveWidth + 4 * spacing, field.getLineMetrics(1).width);
+			assertSpacingWidth(fiveWidth + 4 * spacing, field.textWidth);
+		}
+
+		field.text = "III";
+		tracking.letterSpacing = 8;
+		field.setTextFormat(tracking);
+		final wrappedWidth = field.textWidth;
+		field.width = wrappedWidth + 4.25;
+		field.wordWrap = true;
+		field.text = "IIIIII";
+		field.setTextFormat(tracking);
+		if (field.numLines != 2 || field.getLineText(0) != "III" || field.getLineText(1) != "III")
+			throw "A trailing letter-spacing advance changed the wrap boundary.";
+		assertSpacingWidth(wrappedWidth, field.getLineMetrics(0).width);
+		assertSpacingWidth(wrappedWidth, field.getLineMetrics(1).width);
+
+		field.wordWrap = false;
+		field.width = 230;
+		field.text = "IIII";
+		final unspaced = rightmostInk(field);
+		field.setTextFormat(tracking);
+		final spaced = rightmostInk(field);
+		if (spaced - unspaced != 24) throw 'Four rendered glyphs should add 24 pixels of spacing, got ${spaced - unspaced}.';
+	}
+
+	private static function assertSpacingWidth(expected:Float, actual:Float):Void
+	{
+		if (Math.abs(expected - actual) > 0.01) throw 'Expected a tracked line width of $expected, got $actual.';
+	}
+
+	private static function rightmostInk(field:TextField):Int
+	{
+		final bitmap = new BitmapData(230, 100, true, 0);
+		bitmap.draw(field);
+		var right = -1;
+		for (y in 0...bitmap.height)
+			for (x in 0...bitmap.width)
+				if (x > right && bitmap.getPixel32(x, y) >>> 24 >= 128) right = x;
+		bitmap.dispose();
+		if (right < 0) throw "The letter-spacing probe drew no ink.";
+		return right;
 	}
 
 	private static function checkLongWords(field:TextField):Void

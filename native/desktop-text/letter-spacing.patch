@@ -1,5 +1,5 @@
 diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
-index 8f25257..de314fe 100644
+index 8f25257..09ee3ae 100644
 --- a/crates/flight-textlayout/src/text_layout.rs
 +++ b/crates/flight-textlayout/src/text_layout.rs
 @@ -167,6 +167,18 @@ fn char_advances(
@@ -21,6 +21,15 @@ index 8f25257..de314fe 100644
      let tab_stops = format.tab_stops.as_deref();
      let kerning_enabled = format.kerning != Some(false);
      let mut current_x = start_x;
+@@ -175,7 +187,7 @@ fn char_advances(
+         let char_length = utf16_code_point_len(text, index).min(end - index);
+         let character = utf16_slice(text, index, index + char_length);
+         if character == "\t" {
+-            let advance = get_tab_advance(current_x, tab_stops, measure, format);
++            let advance = get_tab_advance(current_x, tab_stops, measure, glyph_format);
+             out.push(advance);
+             current_x += advance;
+             index += char_length;
 @@ -186,11 +198,11 @@ fn char_advances(
          let advance = if kerning_enabled && next_start < end && text[next_start] != 0x0009 {
              let next_length = utf16_code_point_len(text, next_start).min(end - next_start);
@@ -36,8 +45,112 @@ index 8f25257..de314fe 100644
          };
          out.push(advance + letter_spacing);
          current_x += advance + letter_spacing;
+@@ -538,22 +550,20 @@ impl<'a> LayoutBuilder<'a> {
+             if self.truncated {
+                 return;
+             }
+-            let (advances, total_width) = self.measure_span(remaining, word_end);
++            let (prefix_widths, total_width) = self.measure_span(remaining, word_end);
+             if self.offset_x + total_width <= self.wrap_width() {
+                 break;
+             }
+
+             let mut count = 0;
+             let mut character_count = 0;
+-            let mut width = 0.0;
+             let mut index = remaining;
+-            while index < word_end && count < advances.len() {
++            while index < word_end && count < prefix_widths.len() {
+                 let code_point_length =
+                     utf16_code_point_len(self.text, index).min(word_end - index);
+-                if self.offset_x + width + advances[count] > self.wrap_width() {
++                if self.offset_x + prefix_widths[count] > self.wrap_width() {
+                     break;
+                 }
+-                width += advances[count];
+                 count += 1;
+                 character_count += code_point_length;
+                 index += code_point_length;
+@@ -631,6 +641,7 @@ impl<'a> LayoutBuilder<'a> {
+             }
+         }
+
++        self.remove_line_end_spacing();
+         for group in self.groups.iter_mut().rev() {
+             if group.line_index < self.line_index {
+                 break;
+@@ -702,7 +713,26 @@ impl<'a> LayoutBuilder<'a> {
+         return true;
+     }
+
++    fn remove_line_end_spacing(&mut self) {
++        for group in self.groups.iter_mut().rev() {
++            if group.line_index < self.line_index {
++                return;
++            }
++            if group.end_index <= group.start_index || group.positions.is_empty() {
++                continue;
++            }
++            // Tracking belongs between spans, up to the last glyph on the actual line.
++            if self.text[group.end_index - 1] != 0x0009 {
++                let spacing = group.format.read().unwrap().letter_spacing.unwrap_or(0.0);
++                *group.positions.last_mut().unwrap() -= spacing;
++                group.width -= spacing;
++            }
++            return;
++        }
++    }
++
+     fn commit_line(&mut self) {
++        self.remove_line_end_spacing();
+         for group in self.groups.iter_mut().rev() {
+             if group.line_index < self.line_index {
+                 break;
+@@ -758,7 +788,8 @@ impl<'a> LayoutBuilder<'a> {
+         let saved_range_index = self.range_index;
+         let saved_format = self.current_format.clone();
+         let mut index = start;
+-        let mut positions = Vec::new();
++        let mut prefix_widths = Vec::new();
++        let mut advance = 0.0;
+         while index < end {
+             let range_end = end.min(self.format_ranges[self.range_index].end);
+             if index < range_end {
+@@ -770,10 +801,18 @@ impl<'a> LayoutBuilder<'a> {
+                     index,
+                     range_end,
+                     self.measure,
+-                    self.offset_x + self.base_x() + sum_advances(&positions),
++                    self.offset_x + self.base_x() + advance,
+                 );
+-                positions.extend(range_positions);
+-                index = range_end;
++                for position in range_positions {
++                    let spacing = if self.text[index] == 0x0009 {
++                        0.0
++                    } else {
++                        self.current_format.letter_spacing.unwrap_or(0.0)
++                    };
++                    advance += position;
++                    prefix_widths.push(advance - spacing);
++                    index += utf16_code_point_len(self.text, index).min(range_end - index);
++                }
+             }
+             if index >= end || !self.advance_format_range() {
+                 break;
+@@ -781,8 +820,8 @@ impl<'a> LayoutBuilder<'a> {
+         }
+         self.range_index = saved_range_index;
+         self.current_format = saved_format;
+-        let width = sum_advances(&positions);
+-        return (positions, width);
++        let width = prefix_widths.last().copied().unwrap_or(0.0);
++        return (prefix_widths, width);
+     }
+
+     fn place_span(&mut self, start: usize, end: usize) {
 diff --git a/crates/flight-textlayout/tests/text_layout_test.rs b/crates/flight-textlayout/tests/text_layout_test.rs
-index 60382a9..0bda997 100644
+index 60382a9..c846fb5 100644
 --- a/crates/flight-textlayout/tests/text_layout_test.rs
 +++ b/crates/flight-textlayout/tests/text_layout_test.rs
 @@ -131,6 +131,23 @@ mod compute_text_layout {
@@ -56,8 +169,8 @@ index 60382a9..0bda997 100644
 +                if text == "AV" { width - 1.0 } else { width }
 +            });
 +            let layout = do_layout(params);
-+            assert_eq!(layout.groups[0].positions, [9.0 + spacing, 10.0 + spacing]);
-+            assert_eq!(layout.text_width, 19.0 + 2.0 * spacing);
++            assert_eq!(layout.groups[0].positions, [9.0 + spacing, 10.0]);
++            assert_eq!(layout.text_width, 19.0 + spacing);
 +        }
 +    }
 +

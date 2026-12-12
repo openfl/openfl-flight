@@ -1,0 +1,57 @@
+diff --git a/crates/flight-scene2d-canvas/src/canvas_rich_text.rs b/crates/flight-scene2d-canvas/src/canvas_rich_text.rs
+index 04ed198..bd5c4a8 100644
+--- a/crates/flight-scene2d-canvas/src/canvas_rich_text.rs
++++ b/crates/flight-scene2d-canvas/src/canvas_rich_text.rs
+@@ -175,7 +175,13 @@ fn paint_canvas_rich_text_runs(
+             let bullet_width = f64::from(context.measure_text(bullet).width);
+             context.fill_text(bullet, x - bullet_width - 4.0, y);
+         }
+-        context.fill_text(&slice, x, y);
++        if let Some(spacing) = format.letter_spacing.filter(|&spacing| spacing != 0.0) {
++            context.set_letter_spacing(&format!("{spacing}px"));
++            context.fill_text(&slice, x, y);
++            context.set_letter_spacing("0px");
++        } else {
++            context.fill_text(&slice, x, y);
++        }
+
+         let underline = format.underline.unwrap_or(false);
+         let strike = format.strikethrough.unwrap_or(false);
+diff --git a/crates/flight-scene2d-gl/src/gl_rich_text.rs b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+index 7881942..86df80f 100644
+--- a/crates/flight-scene2d-gl/src/gl_rich_text.rs
++++ b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+@@ -301,7 +301,13 @@ fn draw_rich_text_to_canvas(
+         // result goes straight to the f64 canvas.
+         let x = f64::from(group.offset_x) - scroll_x_offset;
+         let y = f64::from(group.offset_y) + f64::from(group.ascent) - scroll_y_offset;
+-        context.fill_text(&slice, x, y);
++        if let Some(spacing) = format.letter_spacing.filter(|&spacing| spacing != 0.0) {
++            context.set_letter_spacing(&format!("{spacing}px"));
++            context.fill_text(&slice, x, y);
++            context.set_letter_spacing("0px");
++        } else {
++            context.fill_text(&slice, x, y);
++        }
+
+         let underline = format.underline.unwrap_or(false);
+         let strikethrough = format.strikethrough.unwrap_or(false);
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs b/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
+index 8fff197..e13ea43 100644
+--- a/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
+@@ -126,7 +126,13 @@ fn draw_rich_text_to_canvas(
+         // result goes straight to the f64 canvas.
+         let x = f64::from(group.offset_x) - scroll_x_offset;
+         let y = f64::from(group.offset_y) + f64::from(group.ascent) - scroll_y_offset;
+-        context.fill_text(&slice, x, y);
++        if let Some(spacing) = format.letter_spacing.filter(|&spacing| spacing != 0.0) {
++            context.set_letter_spacing(&format!("{spacing}px"));
++            context.fill_text(&slice, x, y);
++            context.set_letter_spacing("0px");
++        } else {
++            context.fill_text(&slice, x, y);
++        }
+
+         let underline = format.underline.unwrap_or(false);
+         let strikethrough = format.strikethrough.unwrap_or(false);

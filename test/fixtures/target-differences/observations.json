@@ -271,14 +271,6 @@
       }
     },
     "text/text-field-behavior": {
-      "fixture.formatMetrics.after.width": {
-        "interp": 0,
-        "reference": 165.267578125
-      },
-      "fixture.formatMetrics.before.width": {
-        "interp": 0,
-        "reference": 67.119140625
-      },
       "fixture.hitQueries.firstBoundary.width": {
         "interp": 0,
         "reference": 7.353515625
@@ -548,10 +540,6 @@
       }
     },
     "text/text-field-behavior": {
-      "fixture.formatMetrics.after.width": {
-        "interp": 0,
-        "reference": 192.5
-      },
       "fixture.formatMetrics.before.width": {
         "interp": 0,
         "reference": 67
@@ -1020,10 +1008,6 @@
       }
     },
     "text/text-field-behavior": {
-      "fixture.formatMetrics.after.width": {
-        "interp": 0,
-        "reference": 192.5
-      },
       "fixture.formatMetrics.before.width": {
         "interp": 0,
         "reference": 67

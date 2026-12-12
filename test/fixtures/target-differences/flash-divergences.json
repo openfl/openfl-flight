@@ -1,0 +1,30 @@
+{
+  "browser": {
+    "text/text-field-behavior": {
+      "fixture.formatMetrics.after.width": {
+        "interp": 0,
+        "expected": 190.267578125
+      },
+      "fixture.formatMetrics.before.width": {
+        "interp": 0,
+        "expected": 67.330078125
+      }
+    }
+  },
+  "hl": {
+    "text/text-field-behavior": {
+      "fixture.formatMetrics.after.width": {
+        "interp": 0,
+        "expected": 190
+      }
+    }
+  },
+  "cpp": {
+    "text/text-field-behavior": {
+      "fixture.formatMetrics.after.width": {
+        "interp": 0,
+        "expected": 190
+      }
+    }
+  }
+}

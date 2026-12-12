@@ -265,7 +265,11 @@ impl Canvas2DContext for TextCanvas {
     fn set_global_composite_operation(&self, _operation: &str) {}
     fn set_image_smoothing_enabled(&self, _enabled: bool) {}
     fn set_image_smoothing_quality(&self, _quality: &str) {}
-    fn set_letter_spacing(&self, _spacing: &str) {}
+    fn set_letter_spacing(&self, spacing: &str) {
+        if let Some(pixels) = spacing.strip_suffix("px").and_then(|value| value.parse::<f32>().ok()).filter(|value| value.is_finite()) {
+            self.state.lock().unwrap().style.font.letter_spacing = Some(pixels);
+        }
+    }
 
     fn set_line_cap(&self, cap: &str) {
         let value = match cap {

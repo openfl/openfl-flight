@@ -3,7 +3,10 @@ export const flightHxCommit = '5211e828f101d53fba564bb78f27aa3d62178a62';
 export const flightSourceCommit = '156f4dca412277254e816eabd7a0ce93bd46c0a3';
 export const webSourcePatches = [
   ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
-  ['packages/text/src/richTextContent.ts', 'scripts/flight-rich-text-advances-web.patch'],
+  ['packages/textlayout/src/textLayoutGroup.ts', 'scripts/flight-text-group-spacing-web.patch'],
+  ['packages/scene2d-canvas/src/canvasRichText.ts', 'scripts/flight-text-canvas-spacing-web.patch'],
+  ['packages/scene2d-wgpu/src/wgpuRichText.ts', 'scripts/flight-text-wgpu-spacing-web.patch'],
+  ['packages/scene2d-dom/src/domRichText.ts', 'scripts/flight-text-dom-spacing-web.patch'],
   ['packages/render/src/renderAppearance.ts', 'scripts/flight-blend-web.patch'],
   ['packages/render/src/renderProxyAdapter.ts', 'scripts/flight-render-proxy-kind-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
@@ -28,6 +31,7 @@ export const nativeManifestPatches = [
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text/letter-spacing.patch', 'patches/flight/openfl-text-letter-spacing.patch'],
+  ['native/desktop-text/render-letter-spacing.patch', 'patches/flight/openfl-text-render-letter-spacing.patch'],
   ['native/desktop-text/system-font-style.patch', 'patches/flight/openfl-system-font-style.patch'],
   ['native/desktop-text/font-vertical-metrics.patch', 'patches/flight/openfl-text-font-vertical-metrics.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],

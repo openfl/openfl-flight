@@ -1,17 +1,15 @@
 package harness;
 
-/** Exact field differences observed with OpenFL 9.5.2 on the comparison target. */
+/** Exact target differences and documented Flash compatibility expectations. */
 class TargetDifferences {
 	#if (harness_browser_esm || hl || cpp)
 	private static var observations:Dynamic;
+	private static var flashDivergences:Dynamic;
 
-	private static function forTarget():Dynamic {
-		if (observations == null) {
-			final data = haxe.Json.parse(Host.readText("test/fixtures/target-differences/observations.json"));
-			final target = #if harness_browser_esm "browser" #elseif hl "hl" #else "cpp" #end;
-			observations = Reflect.field(data, target);
-		}
-		return observations;
+	private static function forTarget(filename:String):Dynamic {
+		final data = haxe.Json.parse(Host.readText('test/fixtures/target-differences/$filename.json'));
+		final target = #if harness_browser_esm "browser" #elseif hl "hl" #else "cpp" #end;
+		return Reflect.field(data, target);
 	}
 
 	private static function same(left:Dynamic, right:Dynamic):Bool {
@@ -40,9 +38,11 @@ class TargetDifferences {
 	public static function permits(scenario:String, path:String, expected:Dynamic, actual:Dynamic):Bool {
 		#if (harness_browser_esm || hl || cpp)
 		if (scenario == null) return false;
-		final paths = Reflect.field(forTarget(), scenario);
-		if (paths == null) return false;
-		final observation = Reflect.field(paths, path);
+		if (flashDivergences == null) flashDivergences = forTarget("flash-divergences");
+		final flash = Reflect.field(Reflect.field(flashDivergences, scenario), path);
+		if (flash != null) return same(flash.interp, expected) && same(flash.expected, actual);
+		if (observations == null) observations = forTarget("observations");
+		final observation = Reflect.field(Reflect.field(observations, scenario), path);
 		return observation != null && same(observation.interp, expected) && same(observation.reference, actual);
 		#else
 		return false;
