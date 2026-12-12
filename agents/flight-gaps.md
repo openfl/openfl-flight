@@ -348,6 +348,7 @@ patches land to determine whether those four need changes.
 | [fullscreen-state.patch](../native/desktop-window/fullscreen-state.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Report fullscreen from the native window before changing public Stage state | `156f4dca` | `PublicStageFullscreenDesktopProbe` on SDL GLX/EGL and Winit |
 | [winit-relative-mouse.patch](../native/desktop-window/winit-relative-mouse.patch) | `flight-host-winit/src/winit_host.rs` and Cargo manifests | Lock the Winit cursor and carry raw X11 motion through confinement | `156f4dca` | `LimeMouseLockProbe` on X11 |
 | [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `156f4dca` | `LimeX11WindowNotificationsProbe` on X11 |
+| [sdl-context-loss.patch](../native/desktop-window/sdl-context-loss.patch) | `flight-host-sdl/src/sdl_host.rs` | Request GL reset notifications and replace an unshared context behind the same native window | `156f4dca` | `NativeStage3DLossSmoke` on SDL GLX and EGL |
 | [winit-presented-readback.patch](../native/desktop-window/winit-presented-readback.patch) | `flight-host-winit/src/winit_host.rs` | Retain a GPU copy of a presented frame for Lime window readback | `156f4dca` | `LimeWgpuReadbackProbe` |
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/{Cargo.toml,text_host_section.rs}`, `flight-host-text/src/{opentype_backend.rs,text_host.rs}`, `flight-host/src/platform_handles.rs`, `flight-scene2d-gl/src/gl_rich_text.rs` | Keep glyph outlines, rich-text measurement and drawing, and the writable surface shared with the OpenFL shape rasterizer. Live GL images use Flight's upstream external image capability. | `156f4dca` | `PublicDesktopTextProbe` on SDL and Winit |
 
@@ -393,34 +394,6 @@ SDL's singleton event pump and prevents window creation. With the service
 overlay, the same process can operate the service and two windows. Flight
 supplies vendor and product IDs, rumble, and raw axes and buttons. The local
 device bridge supplies SDL GUIDs, joystick hat events, and live remapping.
-
-### Upstream SDL event pump ownership
-
-The unmodified `flight-host-sdl` service and window both acquire SDL's single
-`EventPump`. This test reproduces the collision on X11 with SDL's dummy audio
-driver. The service requires neither a controller nor an audio device.
-
-```rust
-use flight_host_sdl::*;
-
-#[test]
-fn service_then_window_conflicts() {
-    let root = std::env::temp_dir().join("flight-pump-repro");
-    let service = create_sdl_service_host(&create_sdl_service_host_options(root, "probe")).unwrap();
-    let options = create_sdl_host_options("probe", 100.0, 80.0, false, SdlHostRenderBackend::Gl);
-    let Err(error) = create_sdl_host(&options) else { panic!("the window opened") };
-    assert!(error.message.to_lowercase().contains("eventpump"));
-    destroy_sdl_service_host(service).unwrap();
-}
-```
-
-Flight needs a shared pump with a single owner, service-only polling, and
-ordered delivery to the window and gamepad queues. The acceptance control
-starts the service before two windows and checks that pumping delivers each
-window's close requests and preserves the service events. Upstream support can
-replace the [pump overlay](../native/desktop-gamepad/flight-service-event-pump.patch)
-after that control passes. Retiring the raw input bridge also requires SDL
-GUIDs, joystick hats, and live mapping changes through Flight.
 
 - [x] OpenAL playback device discovery and ALC capability attributes. The
   [native audio context probe](../test/harness/probes/LimeAudioContextNativeProbe.hx)
@@ -562,6 +535,34 @@ GUIDs, joystick hats, and live mapping changes through Flight.
   air absorption. Manual slots also apply distance attenuation. Mono and
   stereo reference captures check the gain and frequency response in the
   [OpenAL modulation probe](../test/harness/probes/LimeOpenALModulationProbe.hx).
+
+### Upstream SDL event pump ownership
+
+The unmodified `flight-host-sdl` service and window both acquire SDL's single
+`EventPump`. This test reproduces the collision on X11 with SDL's dummy audio
+driver. The service requires neither a controller nor an audio device.
+
+```rust
+use flight_host_sdl::*;
+
+#[test]
+fn service_then_window_conflicts() {
+    let root = std::env::temp_dir().join("flight-pump-repro");
+    let service = create_sdl_service_host(&create_sdl_service_host_options(root, "probe")).unwrap();
+    let options = create_sdl_host_options("probe", 100.0, 80.0, false, SdlHostRenderBackend::Gl);
+    let Err(error) = create_sdl_host(&options) else { panic!("the window opened") };
+    assert!(error.message.to_lowercase().contains("eventpump"));
+    destroy_sdl_service_host(service).unwrap();
+}
+```
+
+Flight needs a shared pump with a single owner, service-only polling, and
+ordered delivery to the window and gamepad queues. The acceptance control
+starts the service before two windows and checks that pumping delivers each
+window's close requests and preserves the service events. Upstream support can
+replace the [pump overlay](../native/desktop-gamepad/flight-service-event-pump.patch)
+after that control passes. Retiring the raw input bridge also requires SDL
+GUIDs, joystick hats, and live mapping changes through Flight.
 
 ## Lime 8.3.2 graphics and math gaps
 
