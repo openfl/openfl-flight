@@ -45,6 +45,14 @@ class ManifestResources
 	{
 		final source = Resource.getString("flight-manifest-" + name);
 		final manifest = AssetManifest.parse(source);
+		::if coupled::
+		#if sys
+		// Lime's native manifest preloads only explicitly marked assets.
+		if (manifest != null && manifest.assets != null)
+			for (asset in manifest.assets)
+				if (asset.preload == null) asset.preload = false;
+		#end
+		::end::
 		final library = AssetLibrary.fromManifest(manifest);
 		if (library == null) throw 'Invalid asset manifest for ${name}';
 		Assets.registerLibrary(name, library);
