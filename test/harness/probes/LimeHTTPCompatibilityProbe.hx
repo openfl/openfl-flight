@@ -49,9 +49,14 @@ class LimeHTTPCompatibilityProbe
 		final checks = expect(binary, "application/octet-stream|00e980ff" + defaultAgent)
 			.then(_ -> expect(form, "application/x-www-form-urlencoded|613d74776f253230776f726473" + defaultAgent))
 			.then(_ -> expect(overrideType, "application/x-probe|6f6b" + overrideAgent))
-			.then(_ -> expect(query, "application/octet-stream|" + defaultAgent));
+			.then(_ -> expect(query, "application/octet-stream|" + defaultAgent))
+			.then(_ -> new HTTPRequest<HTTPProbeResponse>(origin + "/legacy").load());
+		final converted = checks.then(result -> {
+			if (result.hex != "e980") throw "The generated response converter did not receive the original bytes.";
+			return Future.withValue(result);
+		});
 		#if js
-		final text = checks.then(_ -> expect(new HTTPRequest<String>(origin + "/legacy"), "é€"))
+		final text = converted.then(_ -> expect(new HTTPRequest<String>(origin + "/legacy"), "é€"))
 			.then(_ -> expect(new HTTPRequest<String>(origin + "/utf16-bom"), "λ"))
 			.then(_ -> expect(new HTTPRequest<String>(origin + "/utf8-bom"), "✓"))
 			.then(_ -> expect(new HTTPRequest<String>(origin + "/invalid-charset"), "✓"));
@@ -61,7 +66,7 @@ class LimeHTTPCompatibilityProbe
 			js.Browser.document.body.dataset.flightApp = "pass";
 		});
 		#else
-		checks.onError(error -> throw error).onComplete(_ -> {
+		converted.onError(error -> throw error).onComplete(_ -> {
 			Sys.println("PASS Lime HTTP request bodies, content types and User-Agent");
 			#if lime_http_reference
 			window.close();
@@ -81,4 +86,13 @@ class LimeHTTPCompatibilityProbe
 			return Future.withValue(value);
 		});
 	}
+}
+
+class HTTPProbeResponse
+{
+	public final hex:String;
+
+	public function new(hex:String) this.hex = hex;
+
+	public static function fromBytes(bytes:Bytes):HTTPProbeResponse return new HTTPProbeResponse(bytes.toHex());
 }

@@ -152,13 +152,15 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		return promise.future;
 	}
 
-	private function fromBytes(bytes:Bytes, contentType:String):T return cast bytes;
+	private function fromBytes(bytes:Bytes):T return cast bytes;
+
+	private function decodeResponse(bytes:Bytes, contentType:String):T return fromBytes(bytes);
 
 	private function settle(promise:Promise<T>, bytes:Bytes, success:Bool, error:Dynamic, ?contentType:String):Void
 	{
 		try
 		{
-			responseData = bytes == null ? null : fromBytes(bytes, contentType);
+			responseData = bytes == null ? null : decodeResponse(bytes, contentType);
 		}
 		catch (conversionError:Dynamic)
 		{
@@ -248,9 +250,11 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 {
 	public function new(uri:String = null) super(uri);
 
-	override private function fromBytes(bytes:Bytes, contentType:String):T
+	override private function fromBytes(bytes:Bytes):T return cast bytes.toString();
+
+	#if (js && flight_esm)
+	override private function decodeResponse(bytes:Bytes, contentType:String):T
 	{
-		#if (js && flight_esm)
 		var encoding = "utf-8";
 		if (bytes.length >= 2 && bytes.getUInt16(0) == 0xFEFF)
 			encoding = "utf-16le";
@@ -263,8 +267,6 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		}
 		final decoder = try new TextDecoder(encoding) catch (_:Dynamic) new TextDecoder();
 		return cast decoder.decode(bytes.getData());
-		#else
-		return cast bytes.toString();
-		#end
 	}
+	#end
 }
