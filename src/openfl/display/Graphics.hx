@@ -938,7 +938,7 @@ private typedef GraphicsBitmapPaint =
 		if (blendMode == null) blendMode = BlendMode.NORMAL;
 		__commands.overrideBlendMode(blendMode);
 		#if openfl_flight_web
-		final mode = BitmapData.__flightBlendMode(blendMode);
+		final mode = blendMode == BlendMode.SUBTRACT ? "subtract" : BitmapData.__flightBlendMode(blendMode);
 		if (__flightShape.blendMode == mode) return;
 		if (!__hasOpenContour()) __splitShape(true);
 		__flightShape.blendMode = mode;

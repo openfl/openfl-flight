@@ -92,6 +92,15 @@ class PublicStageAppearanceWebSmoke
 		StageBlendFixture.add(Lib.current, 104, 202, NORMAL, 0.5, 1, null, true);
 		StageBlendFixture.add(Lib.current, 0, 240, LAYER, 1, 1, ALPHA);
 		final commandBlend = StageBlendFixture.addCommands(Lib.current, 55, 240);
+		final subtract = new Shape();
+		subtract.graphics.beginFill(0x806040);
+		subtract.graphics.drawRect(104, 240, 16, 12);
+		subtract.graphics.endFill();
+		subtract.graphics.overrideBlendMode(SUBTRACT);
+		subtract.graphics.beginFill(0x204010);
+		subtract.graphics.drawRect(104, 240, 8, 12);
+		subtract.graphics.endFill();
+		Lib.current.addChild(subtract);
 
 		final gl = (@:privateAccess window.__webWindow).frame.context;
 		final pixel = new Uint8Array(4);
@@ -123,6 +132,8 @@ class PublicStageAppearanceWebSmoke
 			check(8, 128, 64, 32, 248);
 			check(18, 104, 80, 72, 248);
 			check(32, 80, 96, 112, 248);
+			check(108, 96, 32, 48, 244);
+			check(116, 128, 96, 64, 244);
 			if (shaderPhase < 3)
 			{
 				check(60, 119, 170, 34, 243);
