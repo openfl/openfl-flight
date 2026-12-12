@@ -14,7 +14,9 @@
     "size": [640, 480],
     "coverage": "Continuous FlxEmitter particles and the emitter controls",
     "crop": [0, 0.86, 1, 0.14],
-    "motionCrop": [0.18, 0.1, 0.64, 0.72]
+    "motionCrop": [0.18, 0.1, 0.64, 0.72],
+    "channelTolerance": 16,
+    "maxDifference": 0.03
   },
   {
     "demo": "UserInterface/FlxBitmapText",
@@ -46,6 +48,7 @@
     "crop": [0.065, 0.075, 0.735, 0.74],
     "gamepad": true,
     "beforeRequiredColors": [["262626", 0.4, 3]],
+    "connectedRequiredColors": [["FFFFFF", 0.4], ["A3E279", 0.00025, 8]],
     "requiredColors": [["55D400", 0.00025, 8]],
     "minInputChange": 0.02,
     "libraries": ["flixel-ui"]
@@ -82,7 +85,7 @@
     "demo": "Features/Pathfinding",
     "size": [600, 400],
     "coverage": "Mouse-triggered FlxPath movement across a tilemap",
-    "actions": [{ "click": [0.92, 0.05], "afterMs": 900 }],
+    "actions": [{ "click": [0.92, 0.05], "holdMs": 200, "afterMs": 900 }],
     "maxMotion": 0,
     "afterMaxMotion": 0.02,
     "compareBefore": true,

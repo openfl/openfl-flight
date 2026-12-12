@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
-import { afterInput, beforeInput, captureArtwork } from './haxeflixel-artwork.mjs';
+import { afterInput, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -651,7 +651,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       Object.defineProperty(connected, 'gamepad', { value: pad });
       document.querySelector('canvas').dispatchEvent(connected);
     })()`);
-    await delay(200);
+    await captureArtwork(readFrame, filename.replace(/\.png$/, '-connected.png'), connectedGamepad(profile));
     await evaluate(`Object.assign(navigator.getGamepads()[0].buttons[0], { pressed: true, touched: true, value: 1 }) && true`);
   } else if (profile.actions?.length) {
     const controls = {

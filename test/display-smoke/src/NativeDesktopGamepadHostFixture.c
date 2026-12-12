@@ -30,6 +30,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
     static SDL_JoystickID id;
     static SDL_Joystick *joystick;
     static int turn;
+    static bool artwork_pressed;
     if (!poll) {
         poll = dlsym(get_flight_library(), "openfl_poll_desktop_gamepad");
         assert(poll);
@@ -44,6 +45,7 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
     const bool subframe = getenv("OPENFL_GAMEPAD_FIXTURE_SUBFRAME") != NULL;
     const bool artwork = getenv("OPENFL_GAMEPAD_FIXTURE_ARTWORK") != NULL;
     const char *trigger = artwork ? getenv("OPENFL_GAMEPAD_ARTWORK_TRIGGER") : NULL;
+    const char *press = artwork ? getenv("OPENFL_GAMEPAD_ARTWORK_PRESS") : NULL;
     if (trigger && access(trigger, F_OK) != 0) {
         poll(input);
         return;
@@ -73,8 +75,10 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(joystick, 0, 0));
         assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(joystick, 2, false));
         assert(((__typeof__(&SDL_SetJoystickVirtualHat))(base + SDL_FIXTURE_HAT))(joystick, 0, SDL_HAT_CENTERED));
-    } else if (!raw && (turn == 6 || (!artwork && !subframe && turn == 8))) {
-        const bool pressed = turn == 6;
+    } else if (!raw && (artwork ? !artwork_pressed && press && access(press, F_OK) == 0
+                                : turn == 6 || (!subframe && turn == 8))) {
+        const bool pressed = artwork || turn == 6;
+        artwork_pressed = artwork;
         assert(((__typeof__(&SDL_SetJoystickVirtualAxis))(base + SDL_FIXTURE_AXIS))(
             joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, pressed ? 0 : -32768));
         assert(((__typeof__(&SDL_SetJoystickVirtualButton))(base + SDL_FIXTURE_BUTTON))(

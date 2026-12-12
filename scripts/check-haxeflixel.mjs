@@ -223,6 +223,7 @@ async function check(profile, testcase, target, runtime, host) {
     childEnv.OPENFL_GAMEPAD_FIXTURE_LIBRARY = library;
     childEnv.OPENFL_GAMEPAD_FIXTURE_ARTWORK = '1';
     childEnv.OPENFL_GAMEPAD_ARTWORK_TRIGGER = path.join(project, 'gate-gamepad-ready');
+    childEnv.OPENFL_GAMEPAD_ARTWORK_PRESS = path.join(project, 'gate-gamepad-press');
     childEnv.HAXEFLIXEL_APP_PRELOAD = fixture;
   }
   const nativeArgs = expanded

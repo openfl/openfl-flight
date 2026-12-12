@@ -117,6 +117,10 @@ export function afterInput(profile) {
   };
 }
 
+export function connectedGamepad(profile) {
+  return { ...afterInput(profile), requiredColors: profile.connectedRequiredColors };
+}
+
 export function compareArtwork(referenceFile, candidateFile, profile) {
   const reference = cropPixels(readFileSync(referenceFile), profile);
   const candidate = cropPixels(readFileSync(candidateFile), profile);

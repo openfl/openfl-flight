@@ -541,12 +541,14 @@ dependency copies. Each demo builds from its original sources and project file.
 `GamepadTest` exercises the browser Gamepad API on both builds. On Linux the
 paired capture shows the disconnected screen because the Lime 8.3.2 SDL build
 has virtual joysticks disabled. The native Flight routes also attach a virtual
-controller and check the highlighted A button. Set `HAXEFLIXEL_SDL3_INCLUDE`
+controller, wait for its neutral screen, then check the highlighted A button.
+Set `HAXEFLIXEL_SDL3_INCLUDE`
 to the SDL3 headers used by the Flight SDK.
 The native runner uses X11 input for keyboard and mouse cases. The gate waits
 past Flixel's splash, samples stable parts of the scene, and records the fraction
 of crop pixels outside the configured channel tolerance. The particles profile
-also checks motion outside its stable crop. Each pairing retains the original
+also checks motion outside its stable crop and allows slight antialiasing
+differences around the stable control labels. Each pairing retains the original
 screenshots, build command, compiler output, and first runtime error.
 
 ## Flight CLI generated defines
