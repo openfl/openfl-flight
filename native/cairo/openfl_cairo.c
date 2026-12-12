@@ -203,6 +203,38 @@ static void *load_symbol(void *library, const char *name)
 #endif
 }
 
+static OpenflCairo cairo_api;
+
+static void load_cairo(void)
+{
+#ifdef _WIN32
+    void *library = open_library("libcairo-2.dll");
+#elif defined(__APPLE__)
+    void *library = open_library("libcairo.2.dylib");
+#else
+    void *library = open_library("libcairo.so.2");
+#endif
+    if (!library) return;
+
+#define LOAD_FUNCTION(result, name, arguments) \
+    cairo_api.name = (result (*) arguments)load_symbol(library, "cairo_" #name); \
+    if (!cairo_api.name) { close_library(library); return; }
+    CAIRO_FUNCTIONS(LOAD_FUNCTION)
+#undef LOAD_FUNCTION
+    cairo_api.library = library;
+}
+
+#ifdef _WIN32
+static BOOL CALLBACK initialize_cairo(PINIT_ONCE once, PVOID parameter, PVOID *context)
+{
+    (void)once;
+    (void)parameter;
+    (void)context;
+    load_cairo();
+    return TRUE;
+}
+#endif
+
 void openfl_cairo_close(void *handle)
 {
     OpenflCairo *image = handle;
@@ -218,7 +250,6 @@ void openfl_cairo_close(void *handle)
         image->font_face_destroy(image->font_face);
     if (image->font_options)
         image->font_options_destroy(image->font_options);
-    close_library(image->library);
 #ifdef OPENFL_HASHLINK
     image->context = NULL;
     image->surface = NULL;
@@ -233,36 +264,26 @@ void openfl_cairo_close(void *handle)
 
 static OpenflCairo *allocate_image(void)
 {
+#ifdef _WIN32
+    static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
+    InitOnceExecuteOnce(&once, initialize_cairo, NULL, NULL);
+#else
+    static pthread_once_t once = PTHREAD_ONCE_INIT;
+    pthread_once(&once, load_cairo);
+#endif
+    if (!cairo_api.library) return NULL;
+
 #ifdef OPENFL_HASHLINK
     OpenflCairo *image = (OpenflCairo *)hl_gc_alloc_finalizer(sizeof(OpenflCairo));
+#else
+    OpenflCairo *image = malloc(sizeof(OpenflCairo));
+#endif
     if (!image) return NULL;
-    memset(image, 0, sizeof(*image));
+    *image = cairo_api;
+#ifdef OPENFL_HASHLINK
     image->finalize = openfl_cairo_close;
-#else
-    OpenflCairo *image = calloc(1, sizeof(*image));
-    if (!image) return NULL;
 #endif
-#ifdef _WIN32
-    image->library = open_library("libcairo-2.dll");
-#elif defined(__APPLE__)
-    image->library = open_library("libcairo.2.dylib");
-#else
-    image->library = open_library("libcairo.so.2");
-#endif
-    if (!image->library)
-        goto failed;
-
-#define LOAD_FUNCTION(result, name, arguments) \
-    image->name = (result (*) arguments)load_symbol(image->library, "cairo_" #name); \
-    if (!image->name) goto failed;
-    CAIRO_FUNCTIONS(LOAD_FUNCTION)
-#undef LOAD_FUNCTION
-
     return image;
-
-failed:
-    openfl_cairo_close(image);
-    return NULL;
 }
 
 typedef struct {
