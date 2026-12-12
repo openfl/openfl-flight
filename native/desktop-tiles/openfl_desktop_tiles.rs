@@ -524,14 +524,15 @@ fn draw_shader_meshes(
     let atlas_vertex = atlas.and_then(|_| shader.paint.as_ref()?.atlas_vertex.as_deref());
     let Some(program) = get_program(state, atlas_vertex.unwrap_or(&shader.vertex), &shader.fragment) else { return };
     let binding = &program.binding;
+    let premultiply = atlas.is_some();
     flush_gl_quad_batch_writer(state);
     for (unit, input) in inputs.iter().enumerate().skip(1) {
         if unsafe { state.gl.get_uniform_location(binding.program, &shader.samplers[unit]) }.is_none() { continue }
         unsafe { state.gl.active_texture(glow::TEXTURE0 + unit as u32) };
-        bind_shader_texture(state, input.as_ref().map(|texture| texture as &dyn TextureVariant));
+        bind_shader_texture(state, input.as_ref().map(|texture| texture as &dyn TextureVariant), premultiply);
     }
     unsafe { state.gl.active_texture(glow::TEXTURE0) };
-    if !bind_shader_texture(state, texture) && shader.paint.is_none() { return }
+    if !bind_shader_texture(state, texture, premultiply) && shader.paint.is_none() { return }
     let attributes = atlas.and_then(|atlas| bind_atlas_attributes(state, &program, atlas, &shader.uniforms));
     draw_gl_shape_mesh_batch(state, proxy, meshes, binding, Some(&|state| {
         let gl = &state.gl;
@@ -623,9 +624,9 @@ fn shader_attribute_value(uniforms: &Value, name: &str, components: usize, verte
     number.map_or(if component == 3 { 1.0 } else { 0.0 }, |number| number as f32)
 }
 
-fn bind_shader_texture(state: &mut GlRenderState, texture: Option<&dyn TextureVariant>) -> bool {
+fn bind_shader_texture(state: &mut GlRenderState, texture: Option<&dyn TextureVariant>, premultiply: bool) -> bool {
     if let Some(texture) = texture
-        && resolve_gl_texture(state, texture, Some(false), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE)).is_some() {
+        && resolve_gl_texture(state, texture, Some(premultiply), Some(flight_sdk::SCENE2D_WORKING_COLOR_SPACE)).is_some() {
         return true;
     }
     bind_gl_texture_realization(state, None);

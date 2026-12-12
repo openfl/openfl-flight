@@ -27,6 +27,7 @@ class StageShaderQuadAtlasProbe
 		atlas.fillRect(new Rectangle(8, 0, 8, 8), 0xFF00CC00);
 		atlas.fillRect(new Rectangle(16, 0, 8, 8), 0xFF0000CC);
 		atlas.fillRect(new Rectangle(16, 0, 2, 8), 0);
+		atlas.fillRect(new Rectangle(20, 0, 2, 8), 0x800000CC);
 		final shader = new QuadAtlasShader();
 		shader.bitmap.input = atlas;
 		shader.useCoverage.value = [true];

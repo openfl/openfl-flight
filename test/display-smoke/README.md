@@ -155,8 +155,9 @@ include colors at the edge of the skewed quad to check native GL precision.
 
 Build `StageShaderQuadAtlasProbe` with `scripts/build-flight-app.mjs`.
 Run `check-native-scale9-triangles.sh --shader-quad-atlas` under Xvfb on SDL
-GLX and EGL. The fixture checks transparent atlas texels, a skipped quad
-index, and opacity controlled by a boolean uniform and per-vertex data.
+GLX and EGL. The fixture checks transparent and partially transparent atlas
+texels, a skipped quad index, and opacity controlled by a boolean uniform
+and per-vertex data.
 
 ## Embedded text into BitmapData
 
