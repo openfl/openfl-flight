@@ -174,6 +174,7 @@ class FilterPixelCapture
 		stage.addEventListener(openfl.events.Event.ENTER_FRAME, _ -> stage.invalidate());
 		function sample():Void
 		{
+			if (phase >= 3) return;
 			if (++frame < (#if harness_capture (phase == 0 ? 1 : 3) #else 4 #end)) return;
 			frame = 0;
 			#if js
@@ -205,6 +206,7 @@ class FilterPixelCapture
 			}
 			checkBlur(pixel, phase);
 			checkComposition(pixel, phase);
+			checkBevelGlowAndShadow(pixel, phase);
 			for (cell in 0...2)
 			{
 				checkPixel("Convolution interior", pixel(cell * CELL_WIDTH + 31, 2 * CELL_HEIGHT + 23), 0x406890);
@@ -277,6 +279,16 @@ class FilterPixelCapture
 		checkPixel("Color matrix before shader", pixel(2 * CELL_WIDTH + 31, 3 * CELL_HEIGHT + 15), 0x804058);
 		checkPixel("Ordered filters in the parent cache", pixel(5 * CELL_WIDTH + 22, 3 * CELL_HEIGHT + 20),
 			phase == 2 ? 0x786048 : 0x6E3142);
+	}
+
+	static function checkBevelGlowAndShadow(pixel:(Int, Int)->Int, phase:Int):Void
+	{
+		checkPixel("Full bevel changes to inner", pixel(4 * CELL_WIDTH + 17, 15), phase == 0 ? 0xB1A27E : BACKGROUND);
+		checkPixel("Outer bevel before color matrix", pixel(5 * CELL_WIDTH + 17, 15), 0xBB597E);
+		checkPixel("Low quality outer shadow", pixel(33, CELL_HEIGHT + 20), 0x523A37);
+		checkPixel("Shadow retains pass counts after quality edit", pixel(CELL_WIDTH + 33, CELL_HEIGHT + 20), 0x39353C);
+		checkPixel("Low quality outer glow", pixel(3 * CELL_WIDTH + 18, CELL_HEIGHT + 15), 0x325440);
+		checkPixel("Glow recalculates with the previous quality", pixel(4 * CELL_WIDTH + 18, CELL_HEIGHT + 15), 0x294340);
 	}
 
 	static function checkPixel(label:String, actual:Int, expected:Int):Void

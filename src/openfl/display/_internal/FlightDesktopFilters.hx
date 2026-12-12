@@ -12,11 +12,8 @@ import openfl.display.DisplayObject;
 import openfl.display.Graphics;
 import openfl.display.Stage;
 import openfl.display._internal.BitmapStorage.BitmapHandle;
-import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ConvolutionFilter;
-import openfl.filters.DropShadowFilter;
-import openfl.filters.GlowFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.Rectangle;
 import openfl.geom.ColorTransform;
@@ -100,20 +97,15 @@ class FlightDesktopFilters
 				var addedPass = false;
 				for (stageFilter in filter.__getFlightPasses())
 				{
-					final pass = (stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter, wgpu);
+					final pass = (stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter);
 					if (pass == null) continue;
 					if (passes == null) passes = [];
+					if (!addedPass) Reflect.setField(pass, "preserveInput", filter.__preserveObject);
 					passes.push(pass);
 					addedPass = true;
 				}
 				if (!addedPass) continue;
-				final bevel = Std.downcast(filter, BevelFilter);
-				if (bevel == null) filter.__expandFlightBounds(extension);
-				else
-				{
-					final padding = bevel.__getRasterPadding();
-					extension.inflate(padding.x, padding.y);
-				}
+				filter.__expandFlightBounds(extension);
 			}
 		}
 		final group = !containsEvents && !source.cacheAsBitmap && stage?.window != null && FlightBlendGroups.required(source);
@@ -199,44 +191,8 @@ class FlightDesktopFilters
 		FilterAbi.add(handle, node, data, packet.length);
 	}
 
-	private function describe(filter:BitmapFilter, wgpu:Bool):Dynamic
+	private function describe(filter:BitmapFilter):Dynamic
 	{
-		if (Std.isOfType(filter, GlowFilter))
-		{
-			final glow:GlowFilter = cast filter;
-			return {
-				kind: glow.inner ? "InnerGlowEffect" : "OuterGlowEffect",
-				color: BitmapFilter.__flightColor(glow.color), alpha: glow.alpha,
-				blurX: glow.blurX, blurY: glow.blurY, strength: glow.strength, quality: glow.quality,
-				sourceMode: glow.knockout ? (glow.inner ? "hide" : "knockout") : "draw"
-			};
-		}
-		if (Std.isOfType(filter, DropShadowFilter))
-		{
-			final shadow:DropShadowFilter = cast filter;
-			return {
-				kind: shadow.inner ? "InnerShadowEffect" : "DropShadowEffect",
-				color: BitmapFilter.__flightColor(shadow.color), alpha: shadow.alpha,
-				blurX: shadow.blurX, blurY: shadow.blurY, angle: shadow.angle, distance: shadow.distance,
-				strength: shadow.strength, quality: shadow.quality,
-				sourceMode: shadow.hideObject || (shadow.inner && shadow.knockout) ? "hide" : (shadow.knockout ? "knockout" : "draw")
-			};
-		}
-		if (Std.isOfType(filter, BevelFilter))
-		{
-			final bevel:BevelFilter = cast filter;
-			// The pinned WGPU bevel uses the opposite vertical texture axis.
-			// Reflect the snapped offset so half-pixel distances keep SDL's rounding.
-			final light = bevel.__getLightOffset();
-			final angle = Math.atan2(wgpu ? -light.y : light.y, light.x) * (180 / Math.PI);
-			return {
-				kind: "BevelEffect", bevelType: (bevel.type : String), angle: angle, distance: light.length,
-				blurX: bevel.blurX, blurY: bevel.blurY, strength: bevel.strength, quality: bevel.quality,
-				highlightColor: BitmapFilter.__flightColor(bevel.highlightColor), highlightAlpha: bevel.highlightAlpha,
-				shadowColor: BitmapFilter.__flightColor(bevel.shadowColor), shadowAlpha: bevel.shadowAlpha,
-				sourceMode: bevel.knockout ? "knockout" : "draw"
-			};
-		}
 		if (filter is ConvolutionFilter)
 			return (cast filter : ConvolutionFilter).__flightOptions();
 		return null;
@@ -259,13 +215,14 @@ class FlightDesktopFilters
 		{
 			final input = filter.__flightInputs[index];
 			final source = index == 0 || input.name == "openfl_Texture" || input.name == "bitmap";
+			final original = input.name == filter.__flightOriginalInput;
 			final bitmap = input.input;
 			var handle:Null<Int> = null;
-			if (!source && bitmap != null && bitmap.__flightBitmap != null && bitmap.width > 0 && bitmap.height > 0)
+			if (!source && !original && bitmap != null && bitmap.__flightBitmap != null && bitmap.width > 0 && bitmap.height > 0)
 			{
 				handle = addBitmap(bitmap.__flightBitmap);
 			}
-			samplers.push({name: input.name, source: source, bitmap: handle, nearest: input.filter == NEAREST,
+			samplers.push({name: input.name, source: source, original: original, bitmap: handle, nearest: input.filter == NEAREST,
 				repeatX: input.wrap == REPEAT || input.wrap == REPEAT_U_CLAMP_V, repeatY: input.wrap == REPEAT || input.wrap == CLAMP_U_REPEAT_V});
 		}
 		return {kind: "shader", key: "openfl.shader:" + fragment, fragment: fragment, samplers: samplers,

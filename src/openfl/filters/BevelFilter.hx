@@ -49,6 +49,9 @@ import flight.Effects as FlightEffects;
 	@:noCompletion private var __strength:Float = 0;
 	@:noCompletion private var __type:String;
 	@:noCompletion private var __verticalPasses:Int = 0;
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	private var __flightPasses:Array<BitmapFilter>;
+	#end
 
 	public function new(distance:Float = 4.0, angle:Float = 45, highlightColor:UInt = 0xFFFFFF, highlightAlpha:Float = 1.0, shadowColor:UInt = 0x000000,
 			shadowAlpha:Float = 1.0, blurX:Float = 4.0, blurY:Float = 4.0, strength:Float = 1, quality:Int = 1, type:String = "inner", knockout:Bool = false)
@@ -79,9 +82,12 @@ import flight.Effects as FlightEffects;
 			__type, __knockout);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
+		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		__flightPasses = null;
+		#end
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		__flightEffect = cast FlightEffects.createBevelEffect({
 			distance: __distance,
 			angle: __angle,
@@ -96,6 +102,42 @@ import flight.Effects as FlightEffects;
 			bevelType: __type,
 			sourceMode: __knockout ? "knockout" : "draw"
 		});
+		#end
+	}
+
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion @:access(openfl.filters.ShaderFilter)
+	private override function __getFlightPasses():Array<BitmapFilter>
+	{
+		if (__flightPasses != null) return __flightPasses;
+		__flightPasses = [];
+		for (pass in 0...(__horizontalPasses + __verticalPasses))
+		{
+			final horizontal = pass < __horizontalPasses;
+			final axisPass = horizontal ? pass : pass - __horizontalPasses;
+			final radius = (horizontal ? __blurX : __blurY) * Math.pow(0.5, axisPass >> 1);
+			__flightPasses.push(BlurFilter.__blurPass(horizontal ? radius : 0.0, horizontal ? 0.0 : radius));
+		}
+
+		final angle = __angle * Math.PI / 180;
+		final shader = new CombineBevelShader();
+		final data = shader.data;
+		data.openfl_Texture.filter = openfl.display3D.Context3DTextureFilter.LINEAR;
+		data.offset.value = [__distance * Math.cos(angle), __distance * Math.sin(angle)];
+		data.highlight.value = __premultipliedColor(__highlightColor, __highlightAlpha);
+		data.shadow.value = __premultipliedColor(__shadowColor, __shadowAlpha);
+		data.effectType.value = [__type == "inner" ? 0.0 : __type == "outer" ? 1.0 : 2.0];
+		data.knockout.value = [__knockout];
+		data.strength.value = [__strength];
+		final filter = new ShaderFilter(shader);
+		filter.__flightOriginalInput = "sourceBitmap";
+		__flightPasses.push(filter);
+		return __flightPasses;
+	}
+
+	private static function __premultipliedColor(color:UInt, alpha:Float):Array<Float>
+	{
+		return [(color >>> 16 & 255) * alpha / 255, (color >>> 8 & 255) * alpha / 255, (color & 255) * alpha / 255, alpha];
 	}
 	#end
 
@@ -210,6 +252,44 @@ import flight.Effects as FlightEffects;
 		__rightExtension = Math.ceil((offsetX > 0 ? offsetX : 0) + __blurX);
 	}
 }
+
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+private class CombineBevelShader extends BitmapFilterShader
+{
+	@:glFragmentSource("
+		varying vec2 openfl_TextureCoordv;
+		uniform sampler2D openfl_Texture;
+		uniform sampler2D sourceBitmap;
+		uniform vec2 offset;
+		uniform vec4 highlight;
+		uniform vec4 shadow;
+		uniform float effectType;
+		uniform bool knockout;
+		uniform float strength;
+		float blurAlpha(vec2 uv) {
+			if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
+			return texture2D(openfl_Texture, uv).a;
+		}
+		void main() {
+			vec2 uv = openfl_TextureCoordv;
+			vec2 shift = offset / vec2(textureSize(openfl_Texture, 0));
+			vec4 source = texture2D(sourceBitmap, uv);
+			float light = (blurAlpha(uv + shift) - blurAlpha(uv - shift)) * strength;
+			vec4 bevel = highlight * clamp(light, 0.0, 1.0) + shadow * clamp(-light, 0.0, 1.0);
+			if (effectType == 0.0) {
+				gl_FragColor = bevel * source.a + (knockout ? vec4(0.0) : source * (1.0 - bevel.a));
+			} else if (effectType == 1.0) {
+				gl_FragColor = bevel * (1.0 - source.a) + (knockout ? vec4(0.0) : source);
+			} else {
+				gl_FragColor = bevel + (knockout ? vec4(0.0) : source * (1.0 - bevel.a));
+			}
+		}")
+	public function new()
+	{
+		super();
+	}
+}
+#end
 #else
 typedef BevelFilter = flash.filters.BevelFilter;
 #end

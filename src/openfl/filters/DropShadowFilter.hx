@@ -1,6 +1,9 @@
 package openfl.filters;
 
 #if !flash
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+import openfl.filters._internal.GlowPasses;
+#end
 #if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
@@ -43,6 +46,9 @@ import flight.Effects as FlightEffects;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __strength:Float;
 	@:noCompletion private var __verticalPasses:Int;
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	private var __flightPasses:Array<BitmapFilter>;
+	#end
 
 	public function new(distance:Float = 4, angle:Float = 45, color:Int = 0, alpha:Float = 1, blurX:Float = 4, blurY:Float = 4, strength:Float = 1,
 			quality:Int = 1, inner:Bool = false, knockout:Bool = false, hideObject:Bool = false)
@@ -71,9 +77,12 @@ import flight.Effects as FlightEffects;
 		return new DropShadowFilter(__distance, __angle, __color, __alpha, __blurX, __blurY, __strength, __quality, __inner, __knockout, __hideObject);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
+		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		__flightPasses = null;
+		#end
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		var sourceMode = __hideObject ? "hide" : (__knockout ? "knockout" : "draw");
 		var options = {
 			distance: __distance,
@@ -90,6 +99,21 @@ import flight.Effects as FlightEffects;
 			__flightEffect = cast FlightEffects.createInnerShadowEffect(options);
 		else
 			__flightEffect = cast FlightEffects.createDropShadowEffect(options);
+		#end
+	}
+
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
+	{
+		if (__flightPasses == null)
+		{
+			__flightPasses = GlowPasses.create({
+				blurX: __blurX, blurY: __blurY, horizontalPasses: __horizontalPasses, verticalPasses: __verticalPasses,
+				passes: __numShaderPasses, offsetX: __offsetX, offsetY: __offsetY, color: __color, alpha: __alpha,
+				strength: __strength, inner: __inner, knockout: __knockout, hideObject: __hideObject
+			});
+		}
+		return __flightPasses;
 	}
 	#end
 

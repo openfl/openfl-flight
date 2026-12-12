@@ -46,7 +46,8 @@ class FlightWebShaderFilterInputs
 		}
 	}
 
-	public function draw(context:GlEffectContext, runner:GlEffectRunner, effect:CustomShaderEffect, inputs:Array<ShaderInput<BitmapData>>):Void
+	public function draw(context:GlEffectContext, runner:GlEffectRunner, effect:CustomShaderEffect, inputs:Array<ShaderInput<BitmapData>>,
+			originalName:String, original:GlTextureRenderTarget):Void
 	{
 		if (inputs.length < 2)
 		{
@@ -61,6 +62,11 @@ class FlightWebShaderFilterInputs
 			for (index in 1...inputs.length)
 			{
 				final input = inputs[index];
+				if (input.name == originalName && original != null)
+				{
+					named.push({name: input.name, texture: original.texture});
+					continue;
+				}
 				if (usesSource(input))
 				{
 					named.push({name: input.name, texture: context.source.texture});

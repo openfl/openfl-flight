@@ -63,6 +63,7 @@ private typedef BitmapCachePass =
 	final state:GlRenderState;
 	var effectSource:GlTextureRenderTarget;
 	var effectScratch:GlTextureRenderTarget;
+	var effectSpare:GlTextureRenderTarget;
 	var shaderInputs:FlightWebShaderFilterInputs;
 }
 
@@ -155,6 +156,7 @@ class FlightWebBitmapCaches
 		{
 			if (pass.effectSource != null) GlContract.destroyGlTextureRenderTarget(pass.effectSource);
 			if (pass.effectScratch != null) GlContract.destroyGlTextureRenderTarget(pass.effectScratch);
+			if (pass.effectSpare != null) GlContract.destroyGlTextureRenderTarget(pass.effectSpare);
 		}
 		if (effectPool != null) GlContract.destroyGlTextureRenderTargetPool(effectPool);
 	}
@@ -652,7 +654,7 @@ class FlightWebBitmapCaches
 		EffectsGl.registerGlInnerGlowEffect(cacheState);
 		EffectsGl.registerGlInnerShadowEffect(cacheState);
 		EffectsGl.registerGlOuterGlowEffect(cacheState);
-		final pass:BitmapCachePass = {state: cacheState, effectSource: null, effectScratch: null, shaderInputs: null};
+		final pass:BitmapCachePass = {state: cacheState, effectSource: null, effectScratch: null, effectSpare: null, shaderInputs: null};
 		cachePasses.push(pass);
 		return pass;
 	}
@@ -732,6 +734,8 @@ class FlightWebBitmapCaches
 		{
 			layer.effectSource = ensureScratch(cacheState, layer.effectSource, width, height, true);
 			if (effects.length > 1) layer.effectScratch = ensureScratch(cacheState, layer.effectScratch, width, height);
+			if (effects.length > 2 && Lambda.exists(effects, step -> step.owner.__preserveObject))
+				layer.effectSpare = ensureScratch(cacheState, layer.effectSpare, width, height);
 			if (effectPool == null) effectPool = GlContract.createGlTextureRenderTargetPool();
 		}
 		final color = pending.background;
@@ -788,10 +792,24 @@ class FlightWebBitmapCaches
 		{
 			GlContract.withGlRenderState(cacheState, () -> {
 				var input = layer.effectSource;
+				var original:GlTextureRenderTarget = null;
+				var filter:BitmapFilter = null;
 				for (index in 0...effects.length)
 				{
 					final effect = effects[index];
-					final output = (effects.length - index) % 2 == 1 ? target : layer.effectScratch;
+					if (effect.owner != filter)
+					{
+						filter = effect.owner;
+						original = filter.__preserveObject ? input : null;
+					}
+					// The current and preserved textures are both live until this filter ends.
+					var output = target;
+					if (index < effects.length - 1)
+					{
+						if (layer.effectSource != input && layer.effectSource != original) output = layer.effectSource;
+						else if (layer.effectScratch != input && layer.effectScratch != original) output = layer.effectScratch;
+						else output = layer.effectSpare;
+					}
 					GlContract.clearGlRenderTarget(output, {color: [0, 0, 0, 0]});
 					final context:flight.esm.types.render_gl.Types.GlEffectContext = {
 						state: cacheState,
@@ -813,7 +831,8 @@ class FlightWebBitmapCaches
 						final configured:CustomShaderEffect = {kind: shaderEffect.kind, shaderKey: shaderEffect.shaderKey, uniforms: uniforms};
 						Reflect.setField(configured, "openflBlendMode", (shaderFilter.blendMode : String));
 						if (layer.shaderInputs == null) layer.shaderInputs = new FlightWebShaderFilterInputs(cacheState);
-						layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs);
+						layer.shaderInputs.draw(context, effect.runner, configured, shaderFilter.__flightInputs,
+							shaderFilter.__flightOriginalInput, original);
 					}
 					else effect.runner(context, descriptor);
 					input = output;

@@ -131,6 +131,7 @@ class ShaderFilter extends BitmapFilter
 	#if (openfl_flight_web || openfl_flight_desktop_filters)
 	private var __flightFragmentSource:String;
 	private var __flightInputs:Array<ShaderInput<BitmapData>>;
+	private var __flightOriginalInput:String;
 	#end
 	#if openfl_flight_desktop_filters
 	private var __desktopUniforms:Dynamic;

@@ -1,6 +1,9 @@
 package openfl.filters;
 
 #if !flash
+#if (openfl_flight_web || openfl_flight_desktop_filters)
+import openfl.filters._internal.GlowPasses;
+#end
 #if !(flight >= "0.6.0" && (hl || cpp))
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
@@ -35,6 +38,9 @@ import flight.Effects as FlightEffects;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __strength:Float;
 	@:noCompletion private var __verticalPasses:Int;
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	private var __flightPasses:Array<BitmapFilter>;
+	#end
 
 	public function new(color:Int = 0xFF0000, alpha:Float = 1, blurX:Float = 6, blurY:Float = 6, strength:Float = 2, quality:Int = 1, inner:Bool = false,
 			knockout:Bool = false)
@@ -60,9 +66,12 @@ import flight.Effects as FlightEffects;
 		return new GlowFilter(__color, __alpha, __blurX, __blurY, __strength, __quality, __inner, __knockout);
 	}
 
-	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
+		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		__flightPasses = null;
+		#end
+		#if !(flight >= "0.6.0" && (hl || cpp))
 		var options = {
 			color: BitmapFilter.__flightColor(__color),
 			alpha: __alpha,
@@ -76,6 +85,21 @@ import flight.Effects as FlightEffects;
 			__flightEffect = cast FlightEffects.createInnerGlowEffect(options);
 		else
 			__flightEffect = cast FlightEffects.createOuterGlowEffect(options);
+		#end
+	}
+
+	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
+	{
+		if (__flightPasses == null)
+		{
+			__flightPasses = GlowPasses.create({
+				blurX: __blurX, blurY: __blurY, horizontalPasses: __horizontalPasses, verticalPasses: __verticalPasses,
+				passes: __numShaderPasses, offsetX: 0, offsetY: 0, color: __color, alpha: __alpha,
+				strength: __strength, inner: __inner, knockout: __knockout, hideObject: false
+			});
+		}
+		return __flightPasses;
 	}
 	#end
 

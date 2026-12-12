@@ -66,12 +66,18 @@ import flight.Effects as FlightEffects;
 			final horizontal = pass < __horizontalPasses;
 			final axisPass = horizontal ? pass : pass - __horizontalPasses;
 			final radius = (horizontal ? __blurX : __blurY) * Math.pow(0.5, axisPass >> 1);
-			final shader = new OpenFLBlurShader();
-			shader.data.openfl_Texture.filter = openfl.display3D.Context3DTextureFilter.LINEAR;
-			shader.data.radius.value = horizontal ? [radius, 0.0] : [0.0, radius];
-			__flightPasses.push(new ShaderFilter(shader));
+			__flightPasses.push(__blurPass(horizontal ? radius : 0.0, horizontal ? 0.0 : radius));
 		}
 		return __flightPasses;
+	}
+
+	@:allow(openfl.filters.BevelFilter)
+	private static function __blurPass(x:Float, y:Float):ShaderFilter
+	{
+		final shader = new OpenFLBlurShader();
+		shader.data.openfl_Texture.filter = openfl.display3D.Context3DTextureFilter.LINEAR;
+		shader.data.radius.value = [x, y];
+		return new ShaderFilter(shader);
 	}
 	#end
 

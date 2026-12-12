@@ -39,11 +39,14 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] `blurX` and `blurY` clamp to `[0,255]`; both alpha properties clamp to `[0,1]`; `quality` is integer-clamped to `[1,15]`; and `strength` clamps to `[1,255]`. Highlight and shadow colors are unsigned and capped at `0xFFFFFF`. Distance and degree-valued angle are unrestricted.
 - [x] `type` retains only exact `"inner"` or `"outer"`; every other value, including null on permissive targets, becomes `"full"`. `knockout` is stored directly.
 - [x] The public desktop Stage probe verifies a highlight on a beveled edge on SDL and Winit.
-- [ ] **Owner builder.** Verify exact bevel ordering, edge handling and invalidation against 9.5.2.
-- [ ] **Owner builder.** Internal render extensions are `ceil(blur + directional contribution)` on
+- [x] The hardware cache retains the original source while applying the ordered blur and bevel
+  passes. The `FilterPixelCapture` inner, full, and outer-before-color-matrix scenes match
+  guarded 9.5.2 within one RGB level on Chromium, SDL GLX/EGL, and Winit. A live change from
+  full to inner removes the exterior highlight.
+- [x] Internal render extensions are `ceil(blur + directional contribution)` on
   each side, with the directional contribution suppressed for `inner`. Construction and
-  blur/distance/angle changes recompute them, but changing `type` does not—an upstream stale-bounds
-  quirk. The adapter does not expose these extensions to its cache bounds.
+  blur/distance/angle changes recompute them. The existing cache extensions persist when
+  the `type` changes, as in 9.5.2.
 - [x] `BitmapData.applyFilter` uses the reference stack blur for a bevel. Browser and native
   renderers draw the original over the result. The interpreter fixture captures the blur
   alone, and the Chromium and native pixel checks cover the preserved original.
@@ -127,20 +130,19 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 ## `DropShadowFilter`
 
 - [x] Construction defaults to `(distance=4, angle=45, color=0, alpha=1, blurX=4, blurY=4, strength=1, quality=1, inner=false, knockout=false, hideObject=false)`. Every property is stored verbatim: source comments advertise ranges, but setters do not clamp or normalize. `clone()` copies all effective primitive values.
-- [ ] **Owner builder.** Direction uses degrees and truncates each component:
+- [x] Direction uses degrees and truncates each component:
   `offsetX=Std.int(distance*cos(angle*π/180))` and similarly for y. Blur pass counts use zero when
   an axis is nonpositive, otherwise `round(blur*quality/4)+1`; total passes add two for inner or one
-  for outer. The Flight descriptor retains angle/distance/quality rather than these derived,
-  truncation-sensitive values.
+  for outer. The hardware passes consume these stored offsets and pass counts.
 - [x] The public desktop Stage probe verifies a directional drop shadow on SDL and Winit.
-- [ ] **Owner builder.** Verify exact shadow ordering, edge handling and invalidation against 9.5.2.
-- [ ] **Owner builder.** Angle, distance, blurX, and blurY changes recalculate offsets, extensions,
-  and pass counts. Quality and inner setters only store/dirty: they do **not** recalculate pass
-  counts, an executable stale-state quirk. Knockout/hideObject/color/alpha/strength likewise only
-  dirty. Adapter setters instead rebuild a descriptor from all current values.
-- [ ] **Owner builder.** Internal extensions are `ceil(blur + max(±truncatedOffset,0))` per side.
-  They can be negative when blur is sufficiently negative. The adapter does not use these for
-  internal cache bounds.
+- [x] The hardware cache combines the offset alpha blur with the original. The three
+  `FilterPixelCapture` shadow scenes match guarded 9.5.2 within one RGB level on Chromium,
+  SDL GLX/EGL, and Winit.
+- [x] Angle, distance, blurX, and blurY changes recalculate offsets, extensions, and pass counts.
+  Quality and inner setters retain the previous pass counts. The gallery checks a quality
+  change on the stored filter. Knockout, hideObject, color, alpha, and strength dirty rendering.
+- [x] Internal extensions are `ceil(blur + max(±truncatedOffset,0))` per side. The hardware
+  cache consumes those extensions, including negative values.
 - [x] Bitmap application blurs at the destination point plus the directional offset and tints
   the entire result. The bitmap path gives the same treatment to inner and knockout settings.
   Chromium and the native smoke verify the original drawn over the tint. The interpreter records
@@ -151,15 +153,15 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Construction defaults to `(color=0xFF0000, alpha=1, blurX=6, blurY=6, strength=2, quality=1, inner=false, knockout=false)`. Every property remains completely unrestricted despite documented ranges. `clone()` copies the primitive values to a new filter.
 - [x] The public desktop Stage probe verifies an outer glow beyond the geometric edge on SDL
   and Winit.
-- [ ] **Owner builder.** Verify exact glow ordering, edge handling and invalidation against 9.5.2.
-- [ ] **Owner builder.** Positive-axis internal extension is `ceil(blur*1.5)` symmetrically;
+- [x] The hardware cache retains the source while building and combining the glow.
+  The three `FilterPixelCapture` glow scenes match guarded 9.5.2 within one RGB level on
+  Chromium, SDL GLX/EGL, and Winit.
+- [x] Positive-axis internal extension is `ceil(blur*1.5)` symmetrically;
   nonpositive blur yields zero. Pass counts use zero for nonpositive blur, otherwise
-  `round(blur*quality/4)+1`, plus two combination passes for inner or one otherwise. These derived
-  values are absent from the adapter.
-- [ ] **Owner builder.** Blur setters recompute size and passes. Inner, knockout, and quality
-  changes recalculate passes; color, alpha, and strength only dirty rendering. Adapter setters
-  instead rebuild a descriptor from all current values, so these source update-order effects are not
-  retained.
+  `round(blur*quality/4)+1`, plus two combination passes for inner or one otherwise.
+- [x] Blur setters recompute size and passes. Inner, knockout, and quality recalculate passes
+  before assigning the requested value. Color, alpha, and strength dirty rendering.
+  The gallery checks that the first live quality change retains the previous output.
 - [x] Glow bitmap application blurs and tints the result, with the same treatment for inner and
   knockout settings. Chromium and the native smoke verify the original drawn over the tint.
   The interpreter records the tinted result alone.

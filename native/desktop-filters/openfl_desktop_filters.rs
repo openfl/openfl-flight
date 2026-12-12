@@ -54,10 +54,15 @@ enum FilterPass {
     Effect(EffectRef),
 }
 
+struct FilterStep {
+    pass: FilterPass,
+    preserve_input: Option<bool>,
+}
+
 struct Request {
     node: NodeRef,
     appearance: Node2DRef,
-    passes: Vec<FilterPass>,
+    passes: Vec<FilterStep>,
     padding: [f64; 4],
     matrix: Option<Matrix>,
     group: Option<BlendGroup>,
@@ -89,9 +94,9 @@ struct Filters {
     pending: Vec<Request>,
     bitmaps: Vec<Option<Ref<Bitmap>>>,
     entries: HashMap<u64, Entry>,
-    gl_scratch: [Option<GlTextureRenderTarget>; 3],
+    gl_scratch: [Option<GlTextureRenderTarget>; 4],
     gl_deferred: HashMap<u64, GlDeferredBake>,
-    wgpu_scratch: [Option<Ref<WgpuTextureRenderTarget>>; 3],
+    wgpu_scratch: [Option<Ref<WgpuTextureRenderTarget>>; 4],
     gl_pool: Option<GlTextureRenderTargetPool>,
     wgpu_pool: Option<WgpuRenderTargetPool>,
     wgpu_displacement: Option<WgpuDualSourceEffectPipeline>,
@@ -342,6 +347,7 @@ struct ShaderPass {
 struct ShaderSampler {
     name: String,
     source: bool,
+    original: bool,
     bitmap: Option<Ref<Bitmap>>,
     nearest: bool,
     repeat_x: bool,
@@ -357,6 +363,7 @@ impl ShaderPass {
             Some(ShaderSampler {
                 name: sampler["name"].as_str()?.to_owned(),
                 source: sampler["source"].as_bool().unwrap_or(false),
+                original: sampler["original"].as_bool().unwrap_or(false),
                 bitmap,
                 nearest: sampler["nearest"].as_bool().unwrap_or(false),
                 repeat_x: sampler["repeatX"].as_bool().unwrap_or(false),
@@ -371,9 +378,9 @@ impl ShaderPass {
         })
     }
 
-    fn draw(&self, context: &mut GlEffectContext<'_>) -> Result<(), String> {
+    fn draw(&self, context: &mut GlEffectContext<'_>, original: Option<&GlTextureRenderTarget>) -> Result<(), String> {
         let mut targets = Vec::new();
-        let result = self.draw_with_inputs(context, &mut targets);
+        let result = self.draw_with_inputs(context, original, &mut targets);
         for target in targets {
             configure_shader_sampler(context.state, target.texture, false, false, false);
             release_gl_texture_render_target(context.pool, target);
@@ -381,7 +388,9 @@ impl ShaderPass {
         result
     }
 
-    fn draw_with_inputs(&self, context: &mut GlEffectContext<'_>, targets: &mut Vec<GlTextureRenderTarget>) -> Result<(), String> {
+    fn draw_with_inputs(&self, context: &mut GlEffectContext<'_>, original: Option<&GlTextureRenderTarget>,
+        targets: &mut Vec<GlTextureRenderTarget>,
+    ) -> Result<(), String> {
         let program = get_gl_effect_program(context.state, &self.key, &self.fragment)?;
         let mut textures = vec![context.source.texture];
         let mut bindings = Vec::new();
@@ -389,6 +398,11 @@ impl ShaderPass {
             let Some(location) = get_gl_effect_uniform_location(context.state, &program, &sampler.name) else { continue };
             if sampler.source {
                 bindings.push((location, 0));
+                continue;
+            }
+            if let Some(original) = original.filter(|_| sampler.original) {
+                bindings.push((location, textures.len() as i32));
+                textures.push(original.texture);
                 continue;
             }
             let bitmap = sampler.bitmap.as_ref().map(|bitmap| bitmap.read().unwrap());
@@ -448,6 +462,7 @@ impl ShaderPass {
         state: &mut WgpuRenderState,
         source: &WgpuTextureRenderTarget,
         destination: &WgpuTextureRenderTarget,
+        original: Option<&WgpuTextureRenderTarget>,
         pipelines: &mut HashMap<(String, String, wgpu::TextureFormat), ShaderPipeline>,
         flip: &mut Option<WgpuEffectPipeline>,
     ) -> Result<(), String> {
@@ -465,6 +480,8 @@ impl ShaderPass {
             let sampler = self.samplers.iter().find(|sampler| sampler.name == *name);
             let view = if sampler.is_some_and(|sampler| sampler.source) {
                 source.view.clone()
+            } else if let Some(original) = original.filter(|_| sampler.is_some_and(|sampler| sampler.original)) {
+                original.view.clone()
             } else {
                 let bitmap = sampler.and_then(|sampler| sampler.bitmap.as_ref());
                 shader_wgpu_input(state, source, bitmap, flip)
@@ -696,7 +713,9 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
     let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return };
     let passes = value["passes"].as_array().into_iter().flatten()
-        .filter_map(|value| parse_pass(value, &bitmaps)).collect();
+        .filter_map(|value| parse_pass(value, &bitmaps).map(|pass| FilterStep {
+            pass, preserve_input: value["preserveInput"].as_bool(),
+        })).collect();
     let padding = std::array::from_fn(|i| number(&value["padding"][i]));
     let matrix = value["matrix"].as_array().filter(|values| values.len() == 6).map(|values| {
         let [a, b, c, d, x, y] = std::array::from_fn(|i| number(&values[i]));
@@ -868,25 +887,31 @@ fn reset_cache_proxy<S: RenderState>(state: &mut S, proxies: &mut RenderProxies2
 
 fn bake_gl_request(
     state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>, request: &Request,
-    size: &CacheGeometry, target: &GlTextureRenderTarget, slots: &mut [Option<GlTextureRenderTarget>; 3],
+    size: &CacheGeometry, target: &GlTextureRenderTarget, slots: &mut [Option<GlTextureRenderTarget>; 4],
     pool: &mut GlTextureRenderTargetPool,
 ) -> Result<(), String> {
     if request.passes.is_empty() {
         return gl_bake(state, proxies, request, size, target);
     }
-    let [source_slot, scratch_slot, temp_slot] = slots;
+    let [source_slot, scratch_slot, spare_slot, temp_slot] = slots;
     let source = gl_scratch(state, source_slot, size, Some(RenderTargetDepth::DepthStencil))?;
     gl_bake(state, proxies, request, size, source)?;
     let scratch = if request.passes.len() > 1 { Some(gl_scratch(state, scratch_slot, size, None)?) } else { None };
-    let temp = if request.passes.iter().any(|pass| matches!(pass, FilterPass::Blur { .. })) {
+    let spare = if needs_spare_filter_target(&request.passes) { Some(gl_scratch(state, spare_slot, size, None)?) } else { None };
+    let temp = if request.passes.iter().any(|step| matches!(step.pass, FilterPass::Blur { .. })) {
         Some(gl_scratch(state, temp_slot, size, None)?)
     } else { None };
     with_gl_render_state(state, |state| -> Result<(), String> {
-        let mut input = source;
-        for (index, pass) in request.passes.iter().enumerate() {
-            let output = if (request.passes.len() - index) % 2 == 1 { target } else { scratch.unwrap() };
+        let targets = [Some(source), scratch, spare, Some(target)];
+        let mut current = 0;
+        let mut preserved = None;
+        for (index, step) in request.passes.iter().enumerate() {
+            if let Some(preserve) = step.preserve_input { preserved = preserve.then_some(current) }
+            let next = next_filter_target(index, request.passes.len(), current, preserved);
+            let input = targets[current].unwrap();
+            let output = targets[next].unwrap();
             clear_gl_render_target(output, &clear());
-            match pass {
+            match &step.pass {
                 FilterPass::Blur { x, y } => {
                     let temp = temp.unwrap();
                     clear_gl_render_target(temp, &clear());
@@ -898,7 +923,7 @@ fn bake_gl_request(
                 FilterPass::Displacement(filter) => filter.draw_gl(state, input, output, size)?,
                 FilterPass::Shader(shader) => shader.draw(&mut GlEffectContext {
                     state, source: input, dest: output, pool, scene_depth_texture: None, scene_velocity_texture: None,
-                })?,
+                }, preserved.and_then(|slot| targets[slot]))?,
                 FilterPass::Effect(effect) => {
                     let effect = effect.read().unwrap();
                     let run = get_gl_effect_runner(state, &effect.effect_fields().kind)
@@ -909,10 +934,19 @@ fn bake_gl_request(
                     }, &*effect)?;
                 }
             }
-            input = output;
+            current = next;
         }
         Ok(())
     })
+}
+
+fn needs_spare_filter_target(steps: &[FilterStep]) -> bool {
+    steps.len() > 2 && steps.iter().any(|step| step.preserve_input == Some(true))
+}
+
+fn next_filter_target(index: usize, length: usize, current: usize, preserved: Option<usize>) -> usize {
+    if index + 1 == length { return 3 }
+    (0..3).find(|slot| *slot != current && Some(*slot) != preserved).unwrap()
 }
 
 pub(crate) unsafe fn with_deferred_gl_bakes(filters: *mut c_void, draw: impl FnOnce()) -> bool {
@@ -1064,7 +1098,7 @@ fn render_deferred_gl_cache(state: &mut GlRenderState, deferred: GlDeferredBake)
     flush_gl_quad_batch_writer(state);
     let pass = get_gl_current_render_pass(state);
     let mut proxies = RenderProxies2D::default();
-    let mut slots = [None, None, None];
+    let mut slots = [None, None, None, None];
     let mut pool = create_gl_texture_render_target_pool();
     let result = with_gl_render_state(state, |state| {
         // The enclosing clip is applied when compositing the cache, in the enclosing viewport.
@@ -1240,7 +1274,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     expire(state, proxies, &mut filters.entries, &pending, release_wgpu_render_cache);
     let device = get_wgpu_render_state_native_device(state);
     let limit = f64::from(device.device.limits().max_texture_dimension_2d);
-    let [source_slot, scratch_slot, temp_slot] = &mut filters.wgpu_scratch;
+    let [source_slot, scratch_slot, spare_slot, temp_slot] = &mut filters.wgpu_scratch;
     for request in pending {
         let Some(size) = geometry(&request, &filters.entries, limit) else {
             if let Some(entry) = filters.entries.remove(&node_id(&request.node)) {
@@ -1274,15 +1308,21 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
         } else {
             let source = wgpu_scratch(state, source_slot, &size);
             let scratch = if request.passes.len() > 1 { Some(wgpu_scratch(state, scratch_slot, &size)) } else { None };
-            let temp = if request.passes.iter().any(|pass| matches!(pass, FilterPass::Blur { .. })) {
+            let spare = if needs_spare_filter_target(&request.passes) { Some(wgpu_scratch(state, spare_slot, &size)) } else { None };
+            let temp = if request.passes.iter().any(|step| matches!(step.pass, FilterPass::Blur { .. })) {
                 Some(wgpu_scratch(state, temp_slot, &size))
             } else { None };
             begin_wgpu_frame(state);
             wgpu_bake(state, proxies, &request, &size, source.clone());
-            let mut input = &source;
-            for (index, pass) in request.passes.iter().enumerate() {
-                let output = if (request.passes.len() - index) % 2 == 1 { &target } else { scratch.as_ref().unwrap() };
-                match pass {
+            let targets = [Some(&source), scratch.as_ref(), spare.as_ref(), Some(&target)];
+            let mut current = 0;
+            let mut preserved = None;
+            for (index, step) in request.passes.iter().enumerate() {
+                if let Some(preserve) = step.preserve_input { preserved = preserve.then_some(current) }
+                let next = next_filter_target(index, request.passes.len(), current, preserved);
+                let input = targets[current].unwrap();
+                let output = targets[next].unwrap();
+                match &step.pass {
                     FilterPass::Blur { x, y } => {
                         apply_gaussian_blur_to_wgpu(
                             state, &input.read().unwrap(), &output.read().unwrap(), &temp.as_ref().unwrap().read().unwrap(),
@@ -1296,8 +1336,9 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                         filter.draw_wgpu(state, &input.read().unwrap(), &output.read().unwrap(), &size, &mut filters.wgpu_displacement);
                     }
                     FilterPass::Shader(shader) => {
+                        let original = preserved.and_then(|slot| targets[slot]).map(|target| target.read().unwrap());
                         let output = output.read().unwrap();
-                        if let Err(error) = shader.draw_wgpu(state, &input.read().unwrap(), &output,
+                        if let Err(error) = shader.draw_wgpu(state, &input.read().unwrap(), &output, original.as_deref(),
                             &mut filters.wgpu_shaders, &mut filters.wgpu_shader_flip)
                         {
                             eprintln!("Flight Winit ShaderFilter: {error}");
@@ -1315,7 +1356,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                         }
                     }
                 }
-                input = output;
+                current = next;
             }
             submit_wgpu_frame(state);
         }
