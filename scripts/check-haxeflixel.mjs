@@ -34,10 +34,6 @@ const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
   : [{ demo: 'Arcade/FlxInvaders' }, { demo: 'Platformers/Mode' }])
   .filter(({ demo }) => !requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo)));
 assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemos}`);
-const casesByTarget = new Map(targets.map(target =>
-  [target, cases.filter(testcase => !testcase.targets || testcase.targets.includes(target))]));
-assert.ok([...casesByTarget.values()].some(targetCases => targetCases.length),
-  `No matching HaxeFlixel demos support ${targets.join(', ')}`);
 
 verifyReference(limeReference, 'lime', '8.3.2');
 verifyReference(openflReference, 'openfl', '9.5.2');
@@ -103,10 +99,11 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
 }));
 
 const results = [];
-for (const [target, targetCases] of casesByTarget) {
+for (const target of targets) {
   const runtimes = target === 'html5' ? ['web'] : expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME ? ['hl', 'cpp'] : [linuxRuntime];
   for (const runtime of runtimes) {
-    for (const testcase of targetCases) {
+    for (const entry of cases) {
+      const testcase = target === 'linux' && entry.native ? { ...entry, ...entry.native } : entry;
       const name = path.basename(testcase.demo);
       const missing = (testcase.libraries ?? []).filter(library => !extraLibraries[library]);
       const references = new Map();
@@ -149,7 +146,8 @@ for (const [target, targetCases] of casesByTarget) {
             if (testcase.minInputChange != null) {
               const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop };
               const inputSides = nativeGamepad ? [candidate] : [reference, candidate];
-              const changes = inputSides.map(side => compareArtwork(side.before, side.frame, inputProfile).changedPixels);
+              const changes = inputSides.map(side => compareArtwork(side.before,
+                testcase.captureHeldInput ? side.input : side.frame, inputProfile).changedPixels);
               if (nativeGamepad) comparison.inputCoverage = 'Flight virtual controller and shared disconnected baseline';
               comparison.inputChangedPixels = changes;
               if (changes.some(value => value < testcase.minInputChange)) {
@@ -248,6 +246,7 @@ async function check(profile, testcase, target, runtime, host) {
   const executable = path.join(bin, testcase.executable ?? name);
   const frame = path.join(project, 'gate-frame.png');
   const before = frame.replace(/\.png$/, '-before.png');
+  const input = frame.replace(/\.png$/, '-input.png');
   const profileFile = path.join(project, 'gate-profile.json');
   if (expanded) {
     const actions = testcase.actionsByRuntime?.[runtime] ?? testcase.actions;
@@ -279,6 +278,7 @@ async function check(profile, testcase, target, runtime, host) {
   writeFileSync(path.join(project, 'gate-runtime.log'), launch.text);
   const capture = [frame, frame.replace(/\.png$/, '-failure.png')].find(existsSync);
   return { ...base, ...(expanded && capture ? { frame: capture } : {}), ...(expanded && existsSync(before) ? { before } : {}),
+    ...(expanded && existsSync(input) ? { input } : {}),
     result: launch.code === 0 ? 'PASS' : 'runtime failure',
     detail: launch.code === 0 ? 'Rendered demo artwork' : buildFailure(launch.text) };
 }

@@ -42,7 +42,7 @@ try {
     let pressed;
     do {
       pressed = readFrame();
-      if (pressed && artworkChange(initial, pressed, { crop }) >= minimum) return;
+      if (pressed && artworkChange(initial, pressed, { crop }) >= minimum) return pressed;
       await delay(70);
     } while (performance.now() < deadline);
     if (pressed) writeFileSync(frameFile.replace(/\.png$/, '-pressed.png'), pressed);
@@ -63,12 +63,29 @@ try {
     const height = Number(geometry.match(/^HEIGHT=(\d+)$/m)?.[1]);
     if (!width || !height) throw new Error('Could not measure the native demo window');
     for (const action of profile.actions) {
-      if (action.click) {
-        const click = action.click.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
-        if (tool('xdotool', ['mousemove', '--sync', '--window', window, ...click]).status !== 0) {
+      if (action.text != null) {
+        const initial = readFrame();
+        if (!initial) throw new Error('Could not capture the native demo before typing');
+        if (tool('xdotool', ['type', '--clearmodifiers', '--', action.text]).status !== 0) {
+          throw new Error('Could not type into the native demo');
+        }
+        if (profile.minInputChange != null) {
+          await waitForInputChange(initial, profile.inputCrop, profile.minInputChange, 'The demo artwork did not respond to typing');
+        }
+        await delay(action.afterMs ?? 100);
+        continue;
+      }
+      const position = action.click ?? action.move;
+      if (position) {
+        const point = position.map((fraction, axis) => String(Math.round(fraction * (axis ? height : width))));
+        if (tool('xdotool', ['mousemove', '--sync', '--window', window, ...point]).status !== 0) {
           throw new Error('Could not move the native demo pointer');
         }
         await delay(80);
+      }
+      if (action.move) {
+        await delay(action.afterMs ?? 100);
+        continue;
       }
       const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];
@@ -80,7 +97,9 @@ try {
         if (action.pressedCrop) {
           await waitForInputChange(initial, action.pressedCrop, 0.03, 'The demo button did not show a pressed state');
         } else if (action.holdUntilChange) {
-          await waitForInputChange(initial, profile.inputCrop, profile.minInputChange, 'The demo artwork did not respond to the held key');
+          const responding = await waitForInputChange(initial, profile.inputCrop, profile.minInputChange,
+            'The demo artwork did not respond to the held key');
+          if (profile.captureHeldInput) writeFileSync(frameFile.replace(/\.png$/, '-input.png'), responding);
         } else {
           await delay(action.holdMs ?? 80);
         }
