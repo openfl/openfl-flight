@@ -1814,7 +1814,7 @@ adapter does not add a new method for it.
   and leaves it playing on detach. Desktop packages opt into Flight's native
   GL and WGPU video providers. A `NetStream` owns a bounded Y4M session for
   each active renderer, and each attached `Video` owns its texture and sampler.
-  The providers support Y4M data URLs and HTTP(S) playback. Codec deblocking,
+  The providers support Y4M data URLs and HTTP(S) `.y4m` URLs. Codec deblocking,
   audio tracks, and other formats remain outside these providers.
 
 - **Sensor cadence and mobile location policy**: Flight Sensors cannot receive

@@ -172,16 +172,20 @@ are not part of the portable API.
   `smoothing` is a mutable boolean. Portable 9.5.2 stores both; its HTML texture
   renderer uses the display smoothing state but does not implement codec
   deblocking.
-- `[ ]` **Owner builder3.** Compare smoothing and deblocking on decoded video frames. The public
-  desktop surface retains both properties but currently does not propagate either to texture
-  sampling/decoding, so scaled video smoothing is not established.
+- `[x]` Desktop Flight GL and WGPU providers apply `smoothing` to each attached
+  Video texture. The [decoded frame probe](../test/display-smoke/src/NativeVideoSamplingProbe.hx)
+  checks nearest and linear pixels before and after swapping the filters on two
+  views of the same paused Y4M stream on HashLink and hxcpp.
+- `[ ]` The desktop providers keep `deblocking` as public state. Their Y4M
+  decoder has no codec deblocking stage.
 - `[x]` `attachNetStream(stream)` replaces the association; passing null
   detaches it. HTML5 starts an attached open stream. Flight borrows the
   video element, so detaching leaves the stream and its playback intact.
 - `[x]` Browser intrinsic dimensions are readable inside the
   `onMetaData` callback before a frame is ready. The paired attachment
   probe checks metadata, fixed display size, clear, detach and reattach.
-  Native surface creation is covered by `NativeVideoSurfaceSmoke`.
+  `NativeVideoSurfaceSmoke` covers native surface creation. The decoded frame
+  probe also checks intrinsic dimensions, clear, and detach on both native renderers.
 - `[x]` Video.clear matches 9.5.2 by preserving the attached stream and dimensions. Evidence —
   OpenFL 9.5.2 npm runtime `lib/_gen/openfl/media/Video.js`.
 - `[x]` Bounds and hit tests use the logical rectangular surface, transformations,
