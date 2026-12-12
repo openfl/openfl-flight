@@ -144,6 +144,8 @@ faces of the copied drawing.
 Build `StageScale9ShaderQuadProbe` with `scripts/build-flight-app.mjs`.
 Run `check-browser.mjs` with the served URL and `--scale9-shader-quads`.
 Use `?canvas` and `?webgl` to select the browser render context.
+Use `--scale9-shader-quads-swiftshader` to force ANGLE SwiftShader and check the
+additional guarded Canvas2D edge color at `(40, 83)`.
 Run the native probe with `check-native-scale9-triangles.sh --shader-quads`
 under Xvfb on SDL and Winit. The fixture covers atlas crops, skipped indices,
 translation and affine transforms, a moved drawing position, and clipping

@@ -39,12 +39,14 @@ const cachedRenderEvent = process.argv[3] === '--cached-render-event';
 const publicText = process.argv[3] === '--public-text';
 const displayListContainment = process.argv[3] === '--display-list-containment';
 const wholeTransformAssignment = process.argv[3] === '--whole-transform-assignment';
+const scale9SwiftShader = process.argv[3] === '--scale9-shader-quads-swiftshader';
 const scale9Paint = new Map([
   ['--scale9-triangle-paint', { label: 'scale9 triangle paint', ready: 'triangleOverlap', fixture: 'scale9-triangle-paint.json' }],
   ['--scale9-gradient-strokes', { label: 'scale9 gradient strokes', ready: 'gradientStroke', fixture: 'scale9-gradient-strokes.json' }],
   ['--scale9-bitmap-strokes', { label: 'scale9 bitmap strokes', ready: 'bitmapStroke', fixture: 'scale9-bitmap-strokes.json' }],
   ['--scale9-shader-fills', { label: 'scale9 shader fills', ready: 'shaderFill', fixture: 'scale9-shader-fills.json' }],
-  ['--scale9-shader-quads', { label: 'scale9 shader quads', ready: 'shaderQuads', fixture: 'scale9-shader-quads.json' }],
+  [scale9SwiftShader ? '--scale9-shader-quads-swiftshader' : '--scale9-shader-quads',
+    { label: 'scale9 shader quads', ready: 'shaderQuads', fixture: 'scale9-shader-quads.json' }],
 ]).get(process.argv[3]);
 const textFieldCommit = process.argv[3] === '--text-field-commit';
 const embeddedFont = process.argv[3] === '--embedded-font';
@@ -58,7 +60,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   `--user-data-dir=${profile}`, haxeflixel ? '--window-size=800,650'
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
-  ...(as3Startup || haxeflixel || royaleFont ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -332,11 +334,14 @@ try {
       Array.from(context.getImageData(x + ${bounds.x}, y + ${bounds.y}, 1, 1).data).slice(0, 3)
         .map(value => value.toString(16).padStart(2, '0')).join('').toUpperCase())`);
     const tolerance = browser.maxChannelDelta ?? 0;
+    const observations = scale9SwiftShader ? browser.swiftShaderEdgeSamples : [];
     for (const [index, [x, y, expected]] of browser.samples.entries()) {
-      assert(pixels[index].length === 6 && [0, 2, 4].every(channel =>
+      const matches = color => pixels[index].length === 6 && [0, 2, 4].every(channel =>
         Math.abs(Number.parseInt(pixels[index].slice(channel, channel + 2), 16) -
-          Number.parseInt(expected.slice(channel, channel + 2), 16)) <= tolerance),
-      `${label} pixel (${x}, ${y}) was ${pixels[index]}, expected ${expected}`);
+          Number.parseInt(color.slice(channel, channel + 2), 16)) <= tolerance);
+      const edge = observations.find(([px, py]) => px === x && py === y)?.[2];
+      assert(matches(expected) || (edge && matches(edge)),
+        `${label} pixel (${x}, ${y}) was ${pixels[index]}, expected ${expected}${edge ? ` or ${edge}` : ''}`);
     }
     console.log(JSON.stringify(pixels));
     console.log(`PASS ${label}`);

@@ -1749,8 +1749,17 @@ adapter does not add a new method for it.
 
   The SDL trials varied and moved in opposite directions. Chromium frame work
   was shorter in the paired run, while its median paced interval rose slightly.
-  These software-renderer runs do not establish a speedup. The raw measurements
-  were sent with the graphics batch handoff.
+  The raw software-renderer measurements were sent with the graphics batch
+  handoff.
+
+  The Scale9 shader quad probe has a Canvas2D edge-coverage observation at
+  `(40, 83)`. Forced ANGLE SwiftShader yields `2E3031` in guarded Lime 8.3.2
+  Canvas and Flight Canvas and WebGL. This is about 10 percent coverage of
+  the yellow `F0C038` edge over `182030`. The normal profile and forced
+  SwiftShader with accelerated Canvas2D disabled both yield `182030`.
+  Disabling acceleration leaves the WebGL renderer and context antialias
+  setting unchanged. `--scale9-shader-quads-swiftshader` checks the guarded
+  edge observation while keeping the original tolerance on every sample.
 
 - **Portable display-object rasterization**: Browser `BitmapData.draw` uses
   Flight's scene renderer and image readback. `FlightWebBitmapCaches` uses
