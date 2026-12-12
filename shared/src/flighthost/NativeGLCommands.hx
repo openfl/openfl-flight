@@ -520,6 +520,120 @@ class NativeGLCommands
 		NativeGLAbi.uniform4ui(location, v0, v1, v2, v3);
 	}
 
+	public inline function uniform1fv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform1fv(location, count, uniformPointer(bytes, offset, count, 4));
+	}
+
+	public inline function uniform1iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform1iv(location, count, uniformPointer(bytes, offset, count, 4));
+	}
+
+	public inline function uniform1uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform1uiv(location, count, uniformPointer(bytes, offset, count, 4));
+	}
+
+	public inline function uniform2fv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform2fv(location, count, uniformPointer(bytes, offset, count, 8));
+	}
+
+	public inline function uniform2iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform2iv(location, count, uniformPointer(bytes, offset, count, 8));
+	}
+
+	public inline function uniform2uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform2uiv(location, count, uniformPointer(bytes, offset, count, 8));
+	}
+
+	public inline function uniform3fv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform3fv(location, count, uniformPointer(bytes, offset, count, 12));
+	}
+
+	public inline function uniform3iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform3iv(location, count, uniformPointer(bytes, offset, count, 12));
+	}
+
+	public inline function uniform3uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform3uiv(location, count, uniformPointer(bytes, offset, count, 12));
+	}
+
+	public inline function uniform4fvRange(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform4fv(location, count, uniformPointer(bytes, offset, count, 16));
+	}
+
+	public inline function uniform4iv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform4iv(location, count, uniformPointer(bytes, offset, count, 16));
+	}
+
+	public inline function uniform4uiv(location:Int, count:Int, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniform4uiv(location, count, uniformPointer(bytes, offset, count, 16));
+	}
+
+	public inline function uniformMatrix2fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix2fv(location, count, transpose, uniformPointer(bytes, offset, count, 16));
+	}
+
+	public inline function uniformMatrix2x3fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix2x3fv(location, count, transpose, uniformPointer(bytes, offset, count, 24));
+	}
+
+	public inline function uniformMatrix2x4fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix2x4fv(location, count, transpose, uniformPointer(bytes, offset, count, 32));
+	}
+
+	public inline function uniformMatrix3fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix3fv(location, count, transpose, uniformPointer(bytes, offset, count, 36));
+	}
+
+	public inline function uniformMatrix3x2fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix3x2fv(location, count, transpose, uniformPointer(bytes, offset, count, 24));
+	}
+
+	public inline function uniformMatrix3x4fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix3x4fv(location, count, transpose, uniformPointer(bytes, offset, count, 48));
+	}
+
+	public inline function uniformMatrix4fvRange(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix4fv(location, count, transpose, uniformPointer(bytes, offset, count, 64));
+	}
+
+	public inline function uniformMatrix4x2fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix4x2fv(location, count, transpose, uniformPointer(bytes, offset, count, 32));
+	}
+
+	public inline function uniformMatrix4x3fv(location:Int, count:Int, transpose:Bool, bytes:Bytes, offset:Int):Void
+	{
+		NativeGLAbi.uniformMatrix4x3fv(location, count, transpose, uniformPointer(bytes, offset, count, 48));
+	}
+
+	private static function uniformPointer(bytes:Bytes, offset:Int, count:Int, stride:Int):NativeGLBytes
+	{
+		if (count <= 0) return null;
+		if (bytes == null || offset < 0 || offset > bytes.length || count > Std.int((bytes.length - offset) / stride))
+			throw haxe.io.Error.OutsideBounds;
+		if ((offset & 3) != 0) return pointer(bytes.sub(offset, count * stride));
+		return pointer(bytes, offset);
+	}
+
 	public inline function bindBuffer(target:Int, buffer:Null<Int>):Void
 	{
 		NativeGLAbi.bindBuffer(target, buffer ?? 0);
@@ -1179,6 +1293,63 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "deleteProgram") #else @:native("openfl_stage3d_deleteProgram") #end
 	static function deleteProgram(program:Int):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform1fv") #else @:native("openfl_stage3d_uniform1fv") #end
+	static function uniform1fv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform1iv") #else @:native("openfl_stage3d_uniform1iv") #end
+	static function uniform1iv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform1uiv") #else @:native("openfl_stage3d_uniform1uiv") #end
+	static function uniform1uiv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform2fv") #else @:native("openfl_stage3d_uniform2fv") #end
+	static function uniform2fv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform2iv") #else @:native("openfl_stage3d_uniform2iv") #end
+	static function uniform2iv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform2uiv") #else @:native("openfl_stage3d_uniform2uiv") #end
+	static function uniform2uiv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform3fv") #else @:native("openfl_stage3d_uniform3fv") #end
+	static function uniform3fv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform3iv") #else @:native("openfl_stage3d_uniform3iv") #end
+	static function uniform3iv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform3uiv") #else @:native("openfl_stage3d_uniform3uiv") #end
+	static function uniform3uiv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform4iv") #else @:native("openfl_stage3d_uniform4iv") #end
+	static function uniform4iv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniform4uiv") #else @:native("openfl_stage3d_uniform4uiv") #end
+	static function uniform4uiv(location:Int, count:Int, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix2fv") #else @:native("openfl_stage3d_uniformMatrix2fv") #end
+	static function uniformMatrix2fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix2x3fv") #else @:native("openfl_stage3d_uniformMatrix2x3fv") #end
+	static function uniformMatrix2x3fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix2x4fv") #else @:native("openfl_stage3d_uniformMatrix2x4fv") #end
+	static function uniformMatrix2x4fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix3fv") #else @:native("openfl_stage3d_uniformMatrix3fv") #end
+	static function uniformMatrix3fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix3x2fv") #else @:native("openfl_stage3d_uniformMatrix3x2fv") #end
+	static function uniformMatrix3x2fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix3x4fv") #else @:native("openfl_stage3d_uniformMatrix3x4fv") #end
+	static function uniformMatrix3x4fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix4x2fv") #else @:native("openfl_stage3d_uniformMatrix4x2fv") #end
+	static function uniformMatrix4x2fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "uniformMatrix4x3fv") #else @:native("openfl_stage3d_uniformMatrix4x3fv") #end
+	static function uniformMatrix4x3fv(location:Int, count:Int, transpose:Bool, values:NativeGLBytes):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "uniform1i") #else @:native("openfl_stage3d_uniform1i") #end
 	static function uniform1i(location:Int, value:Int):Void;

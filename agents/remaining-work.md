@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3152 | 3594 |
+| builder | 3226 | 3594 |
 | builder2 | 798 | 801 |
 | builder3 | 703 | 1259 |
 | integration | 388 | 388 |
@@ -97,6 +97,10 @@ front and back stencil state, and sampler ownership and typed parameter queries.
 It also draws inside a native occlusion query and verifies query identity across
 the context views, typed result retrieval, and bounded pointer output. The
 desktop GL check verifies that CPU readback preserves a bound query buffer.
+The native graphics views accept scalar, vector, and matrix uniform uploads.
+The probe renders with floating-point, signed, and unsigned data, including
+vector arrays and rectangular matrices. Native pointer counts and typed matrix
+views are checked before the driver reads their source bytes.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the

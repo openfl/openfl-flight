@@ -18,6 +18,8 @@ import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.ext.KHR_debug;
 import lime.utils.DataPointer;
 import lime.utils.Float32Array;
+import lime.utils.Int32Array;
+import lime.utils.UInt32Array;
 
 class LimeNativeGLSmoke
 {
@@ -350,6 +352,8 @@ class LimeNativeGLSmoke
 	private static function checkDrawCommands(gl:OpenGLRenderContext):Void
 	{
 		final web:WebGLRenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final es3:OpenGLES3RenderContext = gl;
 		final version:String = gl.getParameter(GL.VERSION);
 		final header = StringTools.startsWith(version, "OpenGL ES") ? "#version 300 es\nprecision mediump float;\n" : "#version 150\n";
 		final vertex = GLShader.fromSource(web, header
@@ -360,10 +364,13 @@ class LimeNativeGLSmoke
 			+ "uniform float f1; uniform vec2 f2; uniform vec3 f3;"
 			+ "uniform ivec2 i2; uniform ivec3 i3; uniform ivec4 i4;"
 			+ "uniform uint u1; uniform uvec2 u2; uniform uvec3 u3; uniform uvec4 u4;"
+			+ "uniform vec2 vectors[2]; uniform mat2 square; uniform mat2x3 columns;"
 			+ "void main(){"
 			+ "bool correct = f1==0.5 && f2==vec2(0.25,0.75) && f3==vec3(0.125,0.5,0.875)"
 			+ " && i2==ivec2(-2,3) && i3==ivec3(4,-5,6) && i4==ivec4(7,8,-9,10)"
 			+ " && u1==0xffffffffu && u2==uvec2(11,12) && u3==uvec3(13,14,15) && u4==uvec4(16,17,18,19);"
+			+ "correct = correct && vectors[0]==vec2(1.5,2.5) && vectors[1]==vec2(3.5,4.5)"
+			+ " && square[1]==vec2(3,4) && columns[1]==vec3(4,5,6);"
 			+ "color=correct?(selected==0?vec4(1,0,0,1):vec4(0,1,0,1)):vec4(1,1,0,1);}",
 			GL.FRAGMENT_SHADER);
 		final program = gl.createProgram();
@@ -377,13 +384,27 @@ class LimeNativeGLSmoke
 		GL.uniform1f(gl.getUniformLocation(program, "f1"), 0.5);
 		gl.uniform2f(gl.getUniformLocation(program, "f2"), 0.25, 0.75);
 		GL.uniform3f(gl.getUniformLocation(program, "f3"), 0.125, 0.5, 0.875);
-		gl.uniform2i(gl.getUniformLocation(program, "i2"), -2, 3);
+		webgl2.uniform2iv(gl.getUniformLocation(program, "i2"), new Int32Array([-2, 3]), 4, 1);
 		GL.uniform3i(gl.getUniformLocation(program, "i3"), 4, -5, 6);
 		gl.uniform4i(gl.getUniformLocation(program, "i4"), 7, 8, -9, 10);
 		GL.uniform1ui(gl.getUniformLocation(program, "u1"), -1);
 		gl.uniform2ui(gl.getUniformLocation(program, "u2"), 11, 12);
-		GL.uniform3ui(gl.getUniformLocation(program, "u3"), 13, 14, 15);
+		es3.uniform3uiv(gl.getUniformLocation(program, "u3"), 1, new UInt32Array([13, 14, 15]));
 		gl.uniform4ui(gl.getUniformLocation(program, "u4"), 16, 17, 18, 19);
+		final vectors = gl.getUniformLocation(program, "vectors[0]");
+		final values:DataPointer = new Float32Array([100.0, 1.5, 2.5, 3.5, 4.5]);
+		GL.uniform2fv(vectors, 2, values + 4);
+		web.uniformMatrix2fv(gl.getUniformLocation(program, "square"), false, new Float32Array([1.0, 2.0, 3.0, 4.0]));
+		final columns = gl.getUniformLocation(program, "columns");
+		final matrix = new Float32Array([100.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+		webgl2.uniformMatrix2x3fv(columns, false, matrix, 4, 1);
+		#if !harness_capture
+		var vectorRejected = false;
+		try GL.uniform2fv(vectors, 0x7fffffff, values + 4) catch (_:haxe.io.Error) vectorRejected = true;
+		var matrixRejected = false;
+		try webgl2.uniformMatrix2x3fv(columns, false, matrix, 4, 2) catch (_:haxe.io.Error) matrixRejected = true;
+		check(vectorRejected && matrixRejected, "Uniform uploads must reject a count beyond the source range.");
+		#end
 
 		final array = gl.createVertexArray();
 		gl.bindVertexArray(array);
@@ -437,7 +458,7 @@ class LimeNativeGLSmoke
 		gl.deleteProgram(program);
 		gl.deleteShader(vertex);
 		gl.deleteShader(fragment);
-		Sys.println("PASS native GL scalar uniforms and array, indexed and instanced draw pixels");
+		Sys.println("PASS native GL scalar, vector and matrix uniforms and array, indexed and instanced draw pixels");
 	}
 
 	private static function checkQueryState(gl:OpenGLRenderContext):Void

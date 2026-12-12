@@ -39,6 +39,44 @@ GL_VOID(uniform4ui, glUniform4ui, (int location, int v0, int v1, int v2, int v3)
     (int, unsigned int, unsigned int, unsigned int, unsigned int), (location, (unsigned int)v0, (unsigned int)v1, (unsigned int)v2, (unsigned int)v3), _I32 _I32 _I32 _I32 _I32)
 GL_VOID(uniformMatrix4fv, glUniformMatrix4fv, (int location, int count, bool transpose, const unsigned char *values),
     (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniform1fv, glUniform1fv, (int location, int count, const unsigned char *values),
+    (int, int, const float *), (location, count, (const float *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform1iv, glUniform1iv, (int location, int count, const unsigned char *values),
+    (int, int, const int *), (location, count, (const int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform1uiv, glUniform1uiv, (int location, int count, const unsigned char *values),
+    (int, int, const unsigned int *), (location, count, (const unsigned int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform2fv, glUniform2fv, (int location, int count, const unsigned char *values),
+    (int, int, const float *), (location, count, (const float *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform2iv, glUniform2iv, (int location, int count, const unsigned char *values),
+    (int, int, const int *), (location, count, (const int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform2uiv, glUniform2uiv, (int location, int count, const unsigned char *values),
+    (int, int, const unsigned int *), (location, count, (const unsigned int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform3fv, glUniform3fv, (int location, int count, const unsigned char *values),
+    (int, int, const float *), (location, count, (const float *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform3iv, glUniform3iv, (int location, int count, const unsigned char *values),
+    (int, int, const int *), (location, count, (const int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform3uiv, glUniform3uiv, (int location, int count, const unsigned char *values),
+    (int, int, const unsigned int *), (location, count, (const unsigned int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform4iv, glUniform4iv, (int location, int count, const unsigned char *values),
+    (int, int, const int *), (location, count, (const int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniform4uiv, glUniform4uiv, (int location, int count, const unsigned char *values),
+    (int, int, const unsigned int *), (location, count, (const unsigned int *)values), _I32 _I32 _BYTES)
+GL_VOID(uniformMatrix2fv, glUniformMatrix2fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix2x3fv, glUniformMatrix2x3fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix2x4fv, glUniformMatrix2x4fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix3fv, glUniformMatrix3fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix3x2fv, glUniformMatrix3x2fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix3x4fv, glUniformMatrix3x4fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix4x2fv, glUniformMatrix4x2fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
+GL_VOID(uniformMatrix4x3fv, glUniformMatrix4x3fv, (int location, int count, bool transpose, const unsigned char *values),
+    (int, int, unsigned char, const float *), (location, count, transpose, (const float *)values), _I32 _I32 _BOOL _BYTES)
 GL_VOID(bindBuffer, glBindBuffer, (int target, int buffer), (unsigned int, unsigned int), (target, buffer), _I32 _I32)
 GL_VOID(bufferData, glBufferData, (int target, int size, const unsigned char *data, int usage),
     (unsigned int, ptrdiff_t, const void *, unsigned int), (target, size, data, usage), _I32 _I32 _BYTES _I32)

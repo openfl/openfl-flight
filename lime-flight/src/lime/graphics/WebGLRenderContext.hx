@@ -167,7 +167,9 @@ abstract WebGLRenderContext(WebGL2RenderContext)
 }
 #elseif (openfl_flight_native_host && (hl || cpp))
 import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GLUniformLocation;
 import lime.utils.ArrayBufferView;
+import lime.utils.Float32Array;
 
 @:forward()
 @:transitive
@@ -181,6 +183,21 @@ abstract WebGLRenderContext(WebGL2RenderContext) from WebGL2RenderContext to Web
 	public inline function bufferSubData(target:Int, offset:Int, srcData:ArrayBufferView):Void
 	{
 		this.bufferSubData(target, offset, srcData);
+	}
+
+	public function uniformMatrix2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array):Void
+	{
+		this.uniformMatrix2fv(location, transpose, v);
+	}
+
+	public function uniformMatrix3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array):Void
+	{
+		this.uniformMatrix3fv(location, transpose, v);
+	}
+
+	public function uniformMatrix4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array):Void
+	{
+		this.uniformMatrix4fv(location, transpose, v);
 	}
 
 	@:from private static function fromOpenGLContext(gl:OpenGLRenderContext):WebGLRenderContext return (gl : WebGL2RenderContext);

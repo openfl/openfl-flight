@@ -1647,6 +1647,131 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.viewport(x, y, width, height);
 	}
 
+	public inline function uniform1i(location:GLUniformLocation, v0:Int):Void
+	{
+		this.uniform1i(location, v0);
+	}
+
+	public inline function uniform2i(location:GLUniformLocation, v0:Int, v1:Int):Void
+	{
+		this.uniform2i(location, v0, v1);
+	}
+
+	public inline function uniform2ui(location:GLUniformLocation, v0:Int, v1:Int):Void
+	{
+		this.uniform2ui(location, v0, v1);
+	}
+
+	public inline function uniform4f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float, v3:Float):Void
+	{
+		this.uniform4f(location, v0, v1, v2, v3);
+	}
+
+	public inline function uniform1fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform1fv(location, count, v);
+	}
+
+	public inline function uniform1iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform1iv(location, count, v);
+	}
+
+	public inline function uniform1uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform1uiv(location, count, v);
+	}
+
+	public inline function uniform2fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform2fv(location, count, v);
+	}
+
+	public inline function uniform2iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform2iv(location, count, v);
+	}
+
+	public inline function uniform2uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform2uiv(location, count, v);
+	}
+
+	public inline function uniform3fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform3fv(location, count, v);
+	}
+
+	public inline function uniform3iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform3iv(location, count, v);
+	}
+
+	public inline function uniform3uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform3uiv(location, count, v);
+	}
+
+	public inline function uniform4fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform4fv(location, count, v);
+	}
+
+	public inline function uniform4iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform4iv(location, count, v);
+	}
+
+	public inline function uniform4uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		this.uniform4uiv(location, count, v);
+	}
+
+	public inline function uniformMatrix2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix2fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix2x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix2x3fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix2x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix2x4fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix3fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix3x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix3x2fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix3x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix3x4fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix4fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix4x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix4x2fv(location, count, transpose, v);
+	}
+
+	public inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		this.uniformMatrix4x3fv(location, count, transpose, v);
+	}
+
 	public inline function beginQuery(target:Int, query:GLQuery):Void
 	{
 		this.beginQuery(target, query);

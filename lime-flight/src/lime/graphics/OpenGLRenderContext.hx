@@ -550,6 +550,111 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().uniform4ui(location, v0, v1, v2, v3);
 	}
 
+	public inline function uniform1fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform1fv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform1iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform1iv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform1uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform1uiv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform2fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform2fv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform2iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform2iv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform2uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform2uiv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform3fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform3fv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform3iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform3iv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform3uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform3uiv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform4fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform4fvRange(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform4iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform4iv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniform4uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		commands().uniform4uiv(location, count, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix2fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix2x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix2x3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix2x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix2x4fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix3x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix3x2fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix3x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix3x4fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix4fvRange(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix4x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix4x2fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		commands().uniformMatrix4x3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
 	public function getSupportedExtensions():Array<String>
 	{
 		return commands().getSupportedExtensions();

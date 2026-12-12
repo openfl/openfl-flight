@@ -271,6 +271,9 @@ abstract WebGL2RenderContext(HTML5WebGL2RenderContext) from HTML5WebGL2RenderCon
 }
 #elseif (openfl_flight_native_host && (hl || cpp))
 import lime.graphics.opengl.*;
+import lime.utils.Float32Array;
+import lime.utils.Int32Array;
+import lime.utils.UInt32Array;
 import lime.utils.ArrayBuffer;
 import lime.utils.ArrayBufferView;
 import lime.utils.DataPointer;
@@ -1922,6 +1925,151 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 	public inline function getBufferSubData(target:Int, srcByteOffset:DataPointer, dstData:ArrayBuffer, srcOffset:Int = 0, ?length:Int):Void
 	{
 		this.getBufferSubData(target, srcByteOffset + srcOffset, length ?? dstData.length, dstData);
+	}
+
+	public inline function uniform1i(location:GLUniformLocation, v0:Int):Void
+	{
+		this.uniform1i(location, v0);
+	}
+
+	public inline function uniform2i(location:GLUniformLocation, v0:Int, v1:Int):Void
+	{
+		this.uniform2i(location, v0, v1);
+	}
+
+	public inline function uniform2ui(location:GLUniformLocation, v0:Int, v1:Int):Void
+	{
+		this.uniform2ui(location, v0, v1);
+	}
+
+	public inline function uniform4f(location:GLUniformLocation, v0:Float, v1:Float, v2:Float, v3:Float):Void
+	{
+		this.uniform4f(location, v0, v1, v2, v3);
+	}
+
+	// The native Lime vector overloads use the entire typed view.
+	public inline function uniform1fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform1fv(location, (v == null ? 0 : v.length), v);
+	}
+
+	public inline function uniform1iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform1iv(location, (v == null ? 0 : v.length), v);
+	}
+
+	public inline function uniform1uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform1uiv(location, (v == null ? 0 : v.length), v);
+	}
+
+	public inline function uniform2fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform2fv(location, Std.int((v == null ? 0 : v.length) / 2), v);
+	}
+
+	public inline function uniform2iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform2iv(location, Std.int((v == null ? 0 : v.length) / 2), v);
+	}
+
+	public inline function uniform2uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform2uiv(location, Std.int((v == null ? 0 : v.length) / 2), v);
+	}
+
+	public inline function uniform3fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform3fv(location, Std.int((v == null ? 0 : v.length) / 3), v);
+	}
+
+	public inline function uniform3iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform3iv(location, Std.int((v == null ? 0 : v.length) / 3), v);
+	}
+
+	public inline function uniform3uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform3uiv(location, Std.int((v == null ? 0 : v.length) / 3), v);
+	}
+
+	public inline function uniform4fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform4fv(location, Std.int((v == null ? 0 : v.length) / 4), v);
+	}
+
+	public inline function uniform4iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform4iv(location, Std.int((v == null ? 0 : v.length) / 4), v);
+	}
+
+	public inline function uniform4uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
+	{
+		this.uniform4uiv(location, Std.int((v == null ? 0 : v.length) / 4), v);
+	}
+
+	public function uniformMatrix2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 16);
+		this.uniformMatrix2fv(location, count, transpose, viewRange(v, srcOffset, count * 16));
+	}
+
+	public function uniformMatrix2x3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 24);
+		this.uniformMatrix2x3fv(location, count, transpose, viewRange(v, srcOffset, count * 24));
+	}
+
+	public function uniformMatrix2x4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 32);
+		this.uniformMatrix2x4fv(location, count, transpose, viewRange(v, srcOffset, count * 32));
+	}
+
+	public function uniformMatrix3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 36);
+		this.uniformMatrix3fv(location, count, transpose, viewRange(v, srcOffset, count * 36));
+	}
+
+	public function uniformMatrix3x2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 24);
+		this.uniformMatrix3x2fv(location, count, transpose, viewRange(v, srcOffset, count * 24));
+	}
+
+	public function uniformMatrix3x4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 48);
+		this.uniformMatrix3x4fv(location, count, transpose, viewRange(v, srcOffset, count * 48));
+	}
+
+	public function uniformMatrix4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 64);
+		this.uniformMatrix4fv(location, count, transpose, viewRange(v, srcOffset, count * 64));
+	}
+
+	public function uniformMatrix4x2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 32);
+		this.uniformMatrix4x2fv(location, count, transpose, viewRange(v, srcOffset, count * 32));
+	}
+
+	public function uniformMatrix4x3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
+	{
+		final count = matrixCount(v, srcOffset, srcLength, 48);
+		this.uniformMatrix4x3fv(location, count, transpose, viewRange(v, srcOffset, count * 48));
+	}
+
+	private static function matrixCount(values:Float32Array, offset:Int, requested:Null<Int>, stride:Int):Int
+	{
+		final length = values == null ? 0 : values.byteLength;
+		if (offset < 0 || offset > length) throw haxe.io.Error.OutsideBounds;
+		final available = Std.int((length - offset) / stride);
+		if (requested == null) return available;
+		if (requested < 0 || requested > available) throw haxe.io.Error.OutsideBounds;
+		return requested;
 	}
 
 	public inline function beginQuery(target:Int, query:GLQuery):Void

@@ -1685,6 +1685,114 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function uniform1fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform1fv(location, count, v);
+	}
+
+	public static inline function uniform1iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform1iv(location, count, v);
+	}
+
+	public static inline function uniform1uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform1uiv(location, count, v);
+	}
+
+	public static inline function uniform2fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform2fv(location, count, v);
+	}
+
+	public static inline function uniform2iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform2iv(location, count, v);
+	}
+
+	public static inline function uniform2uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform2uiv(location, count, v);
+	}
+
+	public static inline function uniform3fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform3fv(location, count, v);
+	}
+
+	public static inline function uniform3iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform3iv(location, count, v);
+	}
+
+	public static inline function uniform3uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform3uiv(location, count, v);
+	}
+
+	public static inline function uniform4fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform4fv(location, count, v);
+	}
+
+	public static inline function uniform4iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform4iv(location, count, v);
+	}
+
+	public static inline function uniform4uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
+	{
+		context.uniform4uiv(location, count, v);
+	}
+
+	public static inline function uniformMatrix2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix2fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix2x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix2x3fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix2x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix2x4fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix3fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix3x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix3x2fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix3x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix3x4fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix4fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix4x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix4x2fv(location, count, transpose, v);
+	}
+
+	public static inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
+	{
+		context.uniformMatrix4x3fv(location, count, transpose, v);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function beginQuery(target:Int, query:GLQuery):Void
 	{
 		context.beginQuery(target, query);
