@@ -116,8 +116,15 @@ Legend:
   destination placement in the GL probes. Evidence —
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx) and
   [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx).
-- [ ] **Owner builder.** The GL path releases owned state. Verify explicit disposal, recreate
-  behavior, and reuse of textures, buffers, and programs after a context loss.
+- [x] Explicit disposal releases that context's buffers, textures, linked
+  programs and render attachments on a shared GL device. An active
+  `CONTEXT3D_CREATE` listener receives a new context asynchronously with the
+  default `recreate` setting. Passing `false` leaves the layer empty. Flight
+  follows the documented Stage3D behavior. OpenFL 9.5.2 leaves related buffers
+  to individual disposal and ignores `recreate` here.
+  [Context lifetime probe](../test/harness/probes/Stage3DContextLifetimeProbe.hx)
+- [x] The WebGL composition probe verifies that resources retained from a lost
+  context cannot affect the recreated context's rendering.
 
 ### Pipeline state and binding commands
 

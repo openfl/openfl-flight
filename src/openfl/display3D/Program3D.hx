@@ -44,6 +44,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
+		__context.__forgetResource(this);
 		__bindings = null;
 		__samplerUniforms = [];
 		__samplerStates = [];
@@ -154,6 +155,7 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 		var program = Stage3DGL.linkProgram(__context.__activeGL(), vertexSource, fragmentSource, __format == AGAL);
 		dispose();
 		__glProgram = program;
+		__context.__ownResource(this, dispose);
 		if (__format == AGAL)
 		{
 			__bindings = new AGALProgramBindings(__context.gl, program);

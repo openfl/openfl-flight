@@ -38,6 +38,7 @@ class VertexBuffer3D
 		{
 			__id = gl.createBuffer();
 			__usage = bufferUsage == Context3DBufferUsage.DYNAMIC_DRAW ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
+			if (__id != null) __context.__ownResource(this, dispose);
 		}
 		#end
 	}
@@ -48,6 +49,7 @@ class VertexBuffer3D
 		final buffer = __id;
 		__id = null;
 		__vectorValues = null;
+		__context.__forgetResource(this);
 		if (buffer != null && __context.gl != null) __context.__activeGL().deleteBuffer(buffer);
 		#end
 	}

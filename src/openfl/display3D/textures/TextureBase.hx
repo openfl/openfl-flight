@@ -70,6 +70,7 @@ class TextureBase extends EventDispatcher
 	public function dispose():Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		__context?.__forgetResource(this);
 		if (__alphaTexture != null)
 		{
 			__alphaTexture.dispose();
@@ -120,7 +121,16 @@ class TextureBase extends EventDispatcher
 			if (__context.__limitedGLProfile) __glInternalFormat = __glFormat;
 		}
 		#end
-		if (!cube) __uploadGLPixels(null, __width, __height, 0);
+		try
+		{
+			if (!cube) __uploadGLPixels(null, __width, __height, 0);
+		}
+		catch (error:Dynamic)
+		{
+			dispose();
+			throw error;
+		}
+		__context.__ownResource(this, dispose);
 		return true;
 	}
 

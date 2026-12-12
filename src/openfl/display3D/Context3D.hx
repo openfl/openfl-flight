@@ -10,6 +10,7 @@ import openfl.display3D.textures.RectangleTexture;
 import openfl.display3D.textures.Texture;
 import openfl.display3D.textures.TextureBase;
 import openfl.display3D.textures.VideoTexture;
+import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.errors.Error;
 #if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
@@ -82,6 +83,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 	#end
 	private var __stageGL2:GLContext2;
 	private var __stageBuffers:Stage3DBuffers;
+	private var __ownedResources:haxe.ds.ObjectMap<Dynamic, Void->Void>;
 	private var __stageBufferCleared:Bool;
 	private var __stagePresentationScale:Float = 1;
 	#if !openfl_dpi_aware
@@ -114,6 +116,17 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private function __registers(programType:Context3DProgramType):Array<Null<Float>>
 	{
 		return programType == VERTEX ? __vertexRegisters : __fragmentRegisters;
+	}
+
+	private function __ownResource(resource:Dynamic, dispose:Void->Void):Void
+	{
+		if (__ownedResources == null) __ownedResources = new haxe.ds.ObjectMap();
+		__ownedResources.set(resource, dispose);
+	}
+
+	private function __forgetResource(resource:Dynamic):Void
+	{
+		__ownedResources?.remove(resource);
 	}
 
 	@:noCompletion private function __attachGL(context:GLContext, ?stageGL2:GLContext2):Void
@@ -318,16 +331,38 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function dispose(recreate:Bool = true):Void
 	{
+		final layer = __stage3D;
 		__dispose(false);
+		if (recreate && layer != null && layer.hasEventListener(Event.CONTEXT3D_CREATE)) layer.requestContext3D();
 	}
 
 	@:noCompletion private function __dispose(contextLost:Bool):Void
 	{
+		var disposalError:Dynamic = null;
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (!contextLost && __stageBuffers != null)
+		final resources = __ownedResources;
+		__ownedResources = null;
+		if (!contextLost && gl != null)
 		{
-			__activeGL();
-			__stageBuffers.dispose();
+			if (__stageBuffers != null)
+			{
+				try
+				{
+					__activeGL();
+					__stageBuffers.dispose();
+				}
+				catch (error:Dynamic) disposalError = error;
+			}
+			if (resources != null)
+			{
+				for (dispose in resources)
+				{
+					try dispose() catch (error:Dynamic)
+					{
+						if (disposalError == null) disposalError = error;
+					}
+				}
+			}
 		}
 		__stageBuffers = null;
 		#if !openfl_flight_native_host
@@ -349,6 +384,7 @@ import openfl.display3D._internal.Stage3DBuffers;
 			__stage3D = null;
 		}
 		__stage = null;
+		if (disposalError != null) throw disposalError;
 	}
 
 	public function drawToBitmapData(destination:BitmapData, srcRect:Rectangle = null, destPoint:Point = null):Void
