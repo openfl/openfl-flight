@@ -636,6 +636,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     return Buffer.from(screenshot.data, 'base64');
   };
   const hasInput = profile.gamepad || profile.actions?.length;
+  let heldInputFrame;
   if (hasInput) {
     await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), beforeInput(profile));
   }
@@ -670,8 +671,11 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
         try {
           if (initial) {
             const inputProfile = { ...profile, crop: profile.inputCrop ?? profile.crop };
-            await until(async () => artworkChange(initial, await readFrame(), inputProfile) >= profile.minInputChange,
-              'HaxeFlixel artwork to respond to the held key', 5000);
+            const responding = await until(async () => {
+              const frame = await readFrame();
+              return artworkChange(initial, frame, inputProfile) >= profile.minInputChange && frame;
+            }, 'HaxeFlixel artwork to respond to the held key', 5000);
+            if (profile.captureHeldInput) heldInputFrame = responding;
           } else {
             await delay(action.holdMs ?? 80);
           }
@@ -692,7 +696,8 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       await delay(action.afterMs ?? 100);
     }
   }
-  await captureArtwork(readFrame, filename, hasInput ? afterInput(profile) : profile);
+  if (heldInputFrame) await writeFile(filename, heldInputFrame);
+  else await captureArtwork(readFrame, filename, hasInput ? afterInput(profile) : profile);
 }
 
 async function evaluateScreenshot(send, evaluate, readPixels) {

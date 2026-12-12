@@ -245,5 +245,54 @@
       "inputCrop": [0.50, 0.20, 0.18, 0.26],
       "afterMotionCrop": [0.50, 0.20, 0.18, 0.26]
     }
+  },
+  {
+    "demo": "Effects/FlxSkewedSprite",
+    "size": [600, 200],
+    "coverage": "Three animated grass layers that skew above a fixed ground strip",
+    "crop": [0.01, 0.94, 0.98, 0.055],
+    "requiredColors": [["161B3A", 0.34, 8]],
+    "motionCrop": [0, 0.68, 1, 0.29],
+    "maxMotion": 0.015,
+    "maxDifference": 0.035,
+    "captureTiming": true
+  },
+  {
+    "demo": "Effects/FlxFloodFill",
+    "size": [640, 480],
+    "coverage": "Two animated bitmap fills and the restart key",
+    "crop": [0.155, 0.34, 0.216, 0.32],
+    "beforeRequiredColors": [["00CC33", 0.115, 14], ["3333FF", 0.05, 14], ["00CCFF", 0.05, 14]],
+    "timeoutMs": 33000,
+    "compareBefore": true,
+    "actions": [{"key": "r", "holdUntilChange": true}],
+    "inputCrop": [0.155, 0.34, 0.216, 0.32],
+    "minInputChange": 0.18,
+    "captureHeldInput": true,
+    "captureTiming": true
+  },
+  {
+    "demo": "Effects/FloodFill",
+    "size": [640, 480],
+    "coverage": "Two animated bitmap fills and the restart key",
+    "crop": [0.155, 0.34, 0.216, 0.32],
+    "beforeRequiredColors": [["00CC33", 0.115, 14], ["3333FF", 0.05, 14], ["00CCFF", 0.05, 14]],
+    "timeoutMs": 33000,
+    "compareBefore": true,
+    "actions": [{"key": "r", "holdUntilChange": true}],
+    "inputCrop": [0.155, 0.34, 0.216, 0.32],
+    "minInputChange": 0.18,
+    "captureHeldInput": true,
+    "captureTiming": true
+  },
+  {
+    "demo": "Features/FlxShape",
+    "size": [800, 500],
+    "coverage": "Shaped outlines, fills, grids, arrows and line caps",
+    "libraries": ["flixel-addons"],
+    "crop": [0, 0.01, 0.39, 0.94],
+    "requiredColors": [["FFFFFF", 0.025, 10], ["0000FF", 0.015, 15]],
+    "maxDifference": 0.055,
+    "captureTiming": true
   }
 ]
