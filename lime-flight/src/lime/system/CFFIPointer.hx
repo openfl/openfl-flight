@@ -11,8 +11,14 @@ abstract CFFIPointer(Dynamic) from Dynamic to Dynamic
 
 	public function get():Float
 	{
+		if (this == null) return 0;
 		final handle = Std.downcast(this, ManagedHandle);
-		return handle == null ? 0 : handle.id;
+		if (handle != null) return handle.id;
+		#if (cpp && !cppia && lime_cffi && !macro)
+		return untyped __cpp__("static_cast<double>(reinterpret_cast<uintptr_t>({0}.mPtr->__GetHandle()))", this);
+		#else
+		return 0;
+		#end
 	}
 
 	@:noCompletion @:op(A == B) private static inline function equals(a:CFFIPointer, b:Int):Bool
