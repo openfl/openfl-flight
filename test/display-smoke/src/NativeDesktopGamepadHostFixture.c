@@ -51,7 +51,8 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         return;
     }
     ++turn;
-    if (turn == 4) {
+    // The artwork driver already signaled that the disconnected scene is visible.
+    if (turn == (artwork ? 1 : 4)) {
         SDL_VirtualJoystickDesc description;
         SDL_INIT_INTERFACE(&description);
         description.type = raw ? SDL_JOYSTICK_TYPE_UNKNOWN : SDL_JOYSTICK_TYPE_GAMEPAD;
