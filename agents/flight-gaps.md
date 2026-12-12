@@ -386,7 +386,7 @@ it would take to remove the whole patch.
 | `native/desktop-audio-samples/flight-filtered-sends.patch` | A | Records the per-stream auxiliary gain and filtered-send setters as Rust-owned in the FFI seam. |
 | `native/compression/flight-zlib-stream.patch` | C | Allows data following a verified RFC 1950 member on native. Expose the same member result and consumed-byte count as the web decoder. |
 | `native/desktop-graphics/shape-command-numbers.patch` | A | Exports the existing `ShapeCommandNumbers` token payload used to construct numeric command arrays across crate boundaries. |
-| `native/desktop-graphics/scale9-shape-raster.patch` | C | Routes tagged nine-slice geometry through pixel-aligned GL and WGPU rasterization. Expose a raster strategy and origin override through shape raster options, shared with the web case. |
+| `native/desktop-graphics/scale9-shape-raster.patch` | C | Lets native GL and WGPU callers choose the raster's backing extent, local quad, origin and redraw key. A pixel-alignment option supports tagged nine-slice geometry. |
 | `native/desktop-input/sdl-touch-pointer.patch` | A | Distinguishes SDL touch-generated mouse events and suppresses mouse-generated duplicate contacts. |
 | `native/desktop-input/lime-touch-metadata.patch` | C | Allows the adapter to report native device and contact IDs after pointer normalization. Carry optional raw touch IDs in the neutral pointer event. |
 | `native/desktop-window/sdl-close-requests.patch` | A | Sends a last-window close through its veto callback once by disabling SDL's duplicate implicit quit event. |
@@ -2040,8 +2040,9 @@ adapter does not add a new method for it.
   present clears the hardware flag for the submitted Graphics revision.
   Detached and hidden shapes retain their flags.
 
-- **Native Graphics fallback sizing**: The GL and WGPU raster paths use the
-  OpenFL transform and one extra pixel to size the required region. When a
+- **Native Graphics fallback sizing**: The OpenFL overlay measures the
+  transformed shape and adds one extra pixel to size the required region. It
+  supplies the resulting layout through the GL and WGPU raster callback. When a
   raster outgrows its backing, the replacement reserves 25% above each required
   dimension. A later smaller raster can reuse that backing. Required size
   and backing size are separate so an edit within the reserved area redraws

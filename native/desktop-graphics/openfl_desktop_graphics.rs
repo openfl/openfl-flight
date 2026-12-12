@@ -5,20 +5,107 @@ use std::sync::{Arc, RwLock};
 use flight_sdk::{
     Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Rectangle, Ref, Texture, append_path_polygon,
     append_path_rectangle, as_node2d_ref, create_clip_region_from_contours, create_matrix,
-    create_path, equals_clip_region, flatten_path, get_node_children,
+    create_path, create_rectangle, equals_clip_region, flatten_path, get_node_children,
     get_node_local_bounds_rectangle, get_node_world_matrix, get_path_bounds, intersect_paths, inverse_matrix,
     martinez_path_boolean_kernel, multiply_matrix, set_node2d_clip, transform_path,
 };
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
     register_default_shape_bounds_commands};
-use flight_sdk::shape::contract::{ShapeBoundsCommand, append_shape_geometry_command, get_path_command_operand_count,
+use flight_sdk::shape::contract::{ShapeBoundsCommand, ShapeRasterCache, ShapeRasterLayout, append_shape_geometry_command, get_path_command_operand_count,
     map_scale9_shape_draw_triangles, register_scale9_shape_command, register_shape_bounds_command};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
 use flight_sdk::trianglebatch::{create_triangle_batch, resize_triangle_batch};
 use serde_json::Value;
 
 use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, for_each_shape_triangle, paint_shape_pixels};
+
+pub(crate) fn graphics_raster_layout<'a>(
+    source: &NodeRef, target: &'a Matrix, texture_limit: u32,
+) -> impl Fn(&Rectangle, Option<[f64; 2]>) -> Option<ShapeRasterLayout> + 'a {
+    let world = get_node_world_matrix(source);
+    move |bounds, previous| retained_raster_layout(bounds, &world, target, texture_limit, previous)
+}
+
+fn retained_raster_layout(
+    bounds: &Rectangle, world: &Matrix, target: &Matrix, texture_limit: u32,
+    previous: Option<[f64; 2]>,
+) -> Option<ShapeRasterLayout> {
+    let mut inverse = world.clone();
+    if !inverse_matrix(&mut inverse, world) { return None; }
+    let mut display = target.clone();
+    multiply_matrix(&mut display, target, &inverse);
+
+    // OpenFL measures the world and display axes independently.
+    let axis_scale = |a: f64, b: f64| if b == 0.0 { a.abs() } else { (a * a + b * b).sqrt() };
+    let width = (bounds.width * axis_scale(world.a, world.b) * axis_scale(display.a, display.b)).abs();
+    let height = (bounds.height * axis_scale(world.d, world.c) * axis_scale(display.d, display.c)).abs();
+    if !width.is_finite() || !height.is_finite() || width < 1.0 || height < 1.0 || texture_limit == 0 { return None; }
+    let limit = f64::from(texture_limit);
+    let sx = width.min(limit) / bounds.width;
+    let sy = height.min(limit) / bounds.height;
+
+    // Replay the fractional offset inside the surface and submit it at the snapped device origin.
+    let screen_x = target.a * bounds.x + target.c * bounds.y + target.tx;
+    let screen_y = target.b * bounds.x + target.d * bounds.y + target.ty;
+    let dx = (screen_x + 0.5).floor() - screen_x;
+    let dy = (screen_y + 0.5).floor() - screen_y;
+    let mut inverse_target = target.clone();
+    if !inverse_matrix(&mut inverse_target, target) { return None; }
+    let x = bounds.x + inverse_target.a * dx + inverse_target.c * dy;
+    let y = bounds.y + inverse_target.b * dx + inverse_target.d * dy;
+
+    let required = [(width + 1.0).ceil().min(limit), (height + 1.0).ceil().min(limit)];
+    let backing_size = match previous {
+        Some(size) if size[0] >= required[0] && size[1] >= required[1] => size,
+        Some(_) => required.map(|size| (size * 1.25).floor().min(limit)),
+        None => required,
+    };
+    Some(ShapeRasterLayout {
+        bounds: create_rectangle(x, y, backing_size[0] / sx, backing_size[1] / sy),
+        scale: [sx, sy],
+        cache: ShapeRasterCache {
+            backing_size,
+            redraw_key: [required[0], required[1], 0.0],
+        },
+    })
+}
+
+#[cfg(test)]
+mod graphics_raster_layout_tests {
+    use super::{create_matrix, create_rectangle, multiply_matrix, retained_raster_layout};
+
+    #[test]
+    fn fractional_raster_snaps_grows_and_reuses_backing() {
+        let bounds = create_rectangle(2.25, 3.375, 13.25, 10.5);
+        let initial = create_matrix(1.5, 0.0, 0.0, 1.25, 8.25, 5.5);
+        let layout = retained_raster_layout(&bounds, &initial, &initial, 16384, None).unwrap();
+        assert_eq!(layout.cache.redraw_key, [21.0, 15.0, 0.0]);
+        assert_eq!(layout.cache.backing_size, [21.0, 15.0]);
+        assert!(((bounds.x - layout.bounds.x) * layout.scale[0] + 0.375).abs() < 1e-12);
+        assert!(((bounds.y - layout.bounds.y) * layout.scale[1] + 0.28125).abs() < 1e-12);
+
+        let grown = create_matrix(2.01, 0.0, 0.0, 1.25, 8.65, 5.5);
+        let layout = retained_raster_layout(&bounds, &grown, &grown, 16384, Some(layout.cache.backing_size)).unwrap();
+        assert_eq!(layout.cache.redraw_key, [28.0, 15.0, 0.0]);
+        assert_eq!(layout.cache.backing_size, [35.0, 18.0]);
+
+        let previous = Some(layout.cache.backing_size);
+        let smaller = retained_raster_layout(&bounds, &initial, &initial, 16384, previous).unwrap();
+        assert_eq!(smaller.cache.redraw_key, [21.0, 15.0, 0.0]);
+        assert_eq!(smaller.cache.backing_size, [35.0, 18.0]);
+        let tiny = create_matrix(0.05, 0.0, 0.0, 1.25, 8.25, 5.5);
+        assert!(retained_raster_layout(&bounds, &tiny, &tiny, 16384, previous).is_none());
+
+        let (sin, cos) = 27_f64.to_radians().sin_cos();
+        let parent = create_matrix(1.4 * cos, 1.4 * sin, -0.85 * sin, 0.85 * cos, 15.25, 36.5);
+        let child = create_matrix(1.9, 0.0, 0.0, 1.3, 0.0, 0.0);
+        let mut nested = parent.clone();
+        multiply_matrix(&mut nested, &parent, &child);
+        let nested_layout = retained_raster_layout(&bounds, &nested, &nested, 16384, None).unwrap();
+        assert_eq!(nested_layout.cache.backing_size, [37.0, 13.0]);
+    }
+}
 
 #[derive(Clone)]
 pub(crate) struct ShapeTriangleBatch {
@@ -584,7 +671,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
                 Some(&source.data.bounds_state),
             );
             map_scale9_paints(&mut target.data.commands, &source.data.commands, &mapper, bounds, (stroke_x, stroke_y));
-            target.data.scale9_pixel_raster = true;
+            target.data.pixel_aligned_raster = true;
         }
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()
