@@ -3281,6 +3281,10 @@ two children over background `506070`.
 The standalone reference draws half-opacity layer ALPHA in the top row and
 full-opacity layer ALPHA in the bottom-right cell. The overlap samples are
 at Stage coordinates `(114, 8)` and `(162, 116)`.
+The interim 192 × 144 capture uses Ruffle 0.8.0 in Chromium 156 with SwiftShader.
+`ruffle-0.8.0-stage.png` records the Stage and `ruffle-0.8.0-pixels.json`
+records Stage and `BitmapData.draw` samples from the same SWF. Adobe Flash
+Player capture remains open.
 
 | Case | Ruffle Stage | OpenFL 9.5.2 Stage |
 | --- | --- | --- |
@@ -3290,7 +3294,7 @@ at Stage coordinates `(114, 8)` and `(162, 116)`.
 | MULTIPLY at half container alpha | `283649` | `262D37` |
 | ADD at half container alpha | `90B0D8` | `B0C0E0` |
 | NORMAL with an ALPHA or ERASE child | `804020` for each | `606070` for each |
-| LAYER with an ALPHA child | `506070` | `606070` |
+| LAYER with a half-opacity ALPHA child | `506070` | `606070` |
 | LAYER with an ERASE child | `685048` | `606070` |
 | NORMAL and LAYER at half container alpha | `546884` for each | `546884` for each |
 | Cached NORMAL at half container alpha | `487098` | `487098` |
@@ -3305,9 +3309,11 @@ override had produced `C85028` on the original mixed-color Stage smoke.
 
 The Ruffle overlap samples show group compositing for MULTIPLY and ADD with
 bitmap caching disabled. The normal and LAYER half-alpha samples both retain
-per-child opacity. Bitmap caching changes the half-alpha overlap. The Stage
-and `BitmapData.draw` observations can differ for cached alpha and ALPHA or
-ERASE children. The table uses the visible Stage pixels.
+per-child opacity in Ruffle. Bitmap caching changes the half-alpha overlap.
+Adobe Flash behavior for applying container opacity per child or to the
+composed group remains open. The Stage and `BitmapData.draw` observations
+can differ for cached alpha and ALPHA or ERASE children. The table uses the
+visible Stage pixels.
 [ActionScript DisplayObject.blendMode](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#blendMode) ·
 [ActionScript BlendMode](https://airsdk.dev/reference/actionscript/3.0/flash/display/BlendMode.html)
 
@@ -3323,10 +3329,12 @@ SDL custom OpenGL render events still use their existing draw order. A container
 with those callbacks needs an offscreen pass that can dispatch them during the
 display-list draw.
 
-Ruffle 0.8.0 clears the visible LAYER ALPHA reference sample at both half and full
-mask opacity. Its shader source multiplies the destination by source alpha where
-the mask contributes. The Flight implementation applies the mask alpha to the
-active layer. A Flash Player capture is still needed to resolve the pixel
-discrepancy inside the ALPHA overlap.
+The ActionScript blend modes require a LAYER parent for ALPHA and ERASE. The
+Ruffle and Flight SDL GL and Winit WGPU Stage captures agree on both modes
+under NORMAL (`804020` in the overlap), half-opacity ERASE in a LAYER
+(`685048`), and opaque ALPHA in a LAYER (`804020`). With half-opacity ALPHA
+in a LAYER, Ruffle shows `506070` at both the first child's exposed pixel and
+the overlap. Flight preserves `804020` at the exposed pixel and shows `685048`
+in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
 [Pinned Ruffle ALPHA shader](https://github.com/ruffle-rs/ruffle/blob/v0.8.0/render/wgpu/shaders/blend/alpha.wgsl) ·
 [ActionScript ALPHA](https://airsdk.dev/reference/actionscript/3.0/flash/display/BlendMode.html#ALPHA)
