@@ -1,12 +1,12 @@
 import lime.app.Application;
 import lime.system.Sensor;
 import lime.system.SensorType;
+import openfl.events.AccelerometerEvent;
+import openfl.sensors.Accelerometer;
 
 #if (js && html5)
 import js.Browser;
 import js.html.DeviceMotionEvent;
-import openfl.events.AccelerometerEvent;
-import openfl.sensors.Accelerometer;
 #end
 
 class LimeSensorProbe
@@ -65,7 +65,12 @@ class LimeSensorProbe
 		#else
 		if (Sensor.getSensors().length != 0 || Sensor.getSensors(SensorType.ACCELEROMETER).length != 0)
 			throw "The desktop target reported an accelerometer.";
-		Sys.println("PASS Lime desktop sensor registry");
+		if (Accelerometer.isSupported) throw "OpenFL reported an accelerometer on desktop.";
+		var reading:AccelerometerEvent = null;
+		new Accelerometer().addEventListener(AccelerometerEvent.UPDATE, (event:AccelerometerEvent) -> reading = event);
+		if (reading == null || reading.accelerationX != 0 || reading.accelerationY != 1 || reading.accelerationZ != 0)
+			throw "OpenFL did not deliver the default reading on an unsupported device.";
+		Sys.println("PASS Lime desktop sensor registry and OpenFL default reading");
 		#end
 	}
 }

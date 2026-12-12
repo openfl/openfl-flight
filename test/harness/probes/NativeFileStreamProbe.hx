@@ -32,7 +32,7 @@ class NativeFileStreamProbe
 			verifyRead(directory, owner, () -> verifyWrites(directory, owner, () -> verifyObjects(directory, () ->
 				verifyFileOperations(directory, owner, () -> done = true))));
 			final deadline = Sys.time() + 8;
-			while (!done && Sys.time() < deadline && host.pump()) Sys.sleep(0.005);
+			while (!done && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.005);
 			if (!done) throw new haxe.Exception("The native FileStream test timed out.");
 		}
 		catch (error:Dynamic)

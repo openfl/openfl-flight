@@ -10,6 +10,13 @@ class SystemPaths
 	public static function specialDirectory(?kind:String):String
 	{
 		final platform = Sys.systemName();
+		#if openfl_flight_desktop_user_folders
+		if (platform == "Windows" || platform == "Mac")
+		{
+			final folder = NativeDesktopLocale.getUserFolder(kind);
+			if (folder != null) return folder;
+		}
+		#end
 		final home = Sys.getEnv(platform == "Windows" ? "USERPROFILE" : "HOME") ?? Sys.getCwd();
 		if (kind == null) return home;
 		if (kind == "appData")

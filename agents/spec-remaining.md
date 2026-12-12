@@ -41,9 +41,9 @@ OpenFL 9.5.2 sources.
   the first Lime accelerometer and installs one static update callback; the
   adapter asks Flight once, creates and attaches one Flight sensor set, and
   connects its accelerometer signal. Subsequent reads reuse the cached result.
-- [ ] **Owner builder3.** Lime builds use the release's sensor discovery.
-  HTML5 delegates to the Flight motion host. Native builds without Lime
-  report unsupported until a native motion host is available.
+- [x] Browser builds share one motion subscription between OpenFL and
+  lime-flight. Desktop Flight reports unsupported as Lime 8.3.2 does on
+  desktop. Native mobile motion discovery requires a mobile host.
 - [x] Shared readings begin at `x = 0`, `y = 1`, `z = 0`. Each native/Flight
   reading replaces all three. A new instance initializes support, starts with
   `muted = false`, and requests the default 34 ms interval.
@@ -135,9 +135,10 @@ OpenFL 9.5.2 sources.
 - [x] `lineEnding` is CRLF on Windows and LF elsewhere; `separator` is
   backslash on Windows and slash elsewhere. `workingDirectory` is `Sys.getCwd()`
   with trailing separators removed.
-- [ ] **Owner builder3.** Verify native well-known directories on Windows and macOS,
-  including redirected desktop and documents folders.
-- [x] On Linux, File resolves application, desktop, documents and user paths.
+- [ ] The Windows known-folder and macOS Foundation lookups are wired
+  through SDL's user-folder APIs. Native checks on those platforms are pending.
+- [x] On Linux, File and lime-flight preserve the guarded home-relative
+  desktop and documents paths. File also resolves application and user paths.
   Application storage uses the platform data root and OpenFL's company and
   file metadata, with the reference defaults when metadata is absent.
 - [x] `exists` and `isDirectory` query Haxe `FileSystem`. `isHidden` uses the

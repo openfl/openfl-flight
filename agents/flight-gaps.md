@@ -2167,6 +2167,11 @@ adapter does not add a new method for it.
   promise settles immediately; truly asynchronous hosts must use the OpenFL
   asynchronous methods. Flight promises also expose no operation cancellation,
   leaving `File.cancel()` able to suppress stale events but not stop host IO.
+  On macOS and Windows, OpenFL File and lime-flight System share SDL's
+  native home, desktop, and documents folder lookup. On Linux, the
+  exported binding resolves XDG paths for the probe and both APIs keep
+  the home-relative paths from Lime 8.3.2. Application storage stays
+  metadata-based.
 
 - **Native file-dialog option and result contract skew**: Flight's generated
   open/save option records omit OpenFL's dialog title and starting path, while

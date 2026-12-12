@@ -8,6 +8,7 @@ struct SdlLocale {
 
 unsafe extern "C" {
     fn SDL_GetPreferredLocales(count: *mut i32) -> *mut *mut SdlLocale;
+    fn SDL_GetUserFolder(folder: i32) -> *const c_char;
     fn SDL_free(memory: *mut c_void);
 }
 
@@ -37,4 +38,20 @@ pub unsafe extern "C" fn openfl_read_desktop_locale(output: *mut u8, capacity: i
     }
     unsafe { SDL_free(locales.cast()) };
     length as i32
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_read_desktop_user_folder(
+    folder: i32, output: *mut u8, capacity: i32,
+) -> i32 {
+    // SDL_FOLDER_HOME, SDL_FOLDER_DESKTOP and SDL_FOLDER_DOCUMENTS.
+    if !(0..=2).contains(&folder) { return 0 }
+    let path = unsafe { SDL_GetUserFolder(folder) };
+    if path.is_null() { return 0 }
+    let bytes = unsafe { CStr::from_ptr(path) }.to_bytes();
+    let Ok(length) = i32::try_from(bytes.len()) else { return 0 };
+    if !output.is_null() && capacity >= length {
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), output, bytes.len()) };
+    }
+    length
 }

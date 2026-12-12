@@ -330,6 +330,13 @@ read page is discarded, and verifies asynchronous file copy, move, deletion,
 directory listing and cancellation. The `filesystem/file-stream` fixture
 records the synchronous wire bytes and cursor for each object encoding.
 
+The Linux `NativeUserFoldersProbe` takes a temporary root directory. Point
+`XDG_CONFIG_HOME` at a `user-dirs.dirs` file’s parent directory and set
+`XDG_DATA_HOME` to `data` inside the temporary root. Set `XDG_DESKTOP_DIR`
+and `XDG_DOCUMENTS_DIR` in that file to the absolute paths of
+`desktop redirect` and `documents rédirigés` inside the temporary root.
+The probe checks the SDL binding and the guarded Linux public paths.
+
 ### Native sockets
 
 The desktop gate builds and runs `NativeSocketLoopback` on HashLink and hxcpp
