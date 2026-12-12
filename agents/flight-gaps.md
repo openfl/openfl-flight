@@ -955,6 +955,9 @@ and overrides and records the hook sequence with a test backend.
   filtered content receives its effective color transform and blend mode at composition.
 - The public desktop Stage probe compares both runtimes and checks ordered blur and color matrix,
   bevel, convolution, glow, directional shadow, and removal inside an explicit parent cache.
+- The Winit convolution shader restores the center pixel's alpha independently of the convolved
+  color channels. The readback probe compares preserved and convolved alpha with an unfiltered
+  control over an opaque background on SDL, Winit, and guarded and Flight Chromium.
 - `native/desktop-shape-rasterizer/` registers Flight's fallback for paths
   with bitmap or gradient paints. It uses Flight's fill and stroke paths and
   the shared desktop canvas surface. Flight still owns scene traversal,
