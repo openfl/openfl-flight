@@ -312,7 +312,10 @@ function starlingCompileFailure(compiler, args, start) {
   const heap = (jvm.stdout ?? '').split('\n')
     .filter(line => /\b(?:InitialHeapSize|MaxHeapSize|InitialRAMPercentage|MaxRAMPercentage|MinRAMPercentage)\s*[:=]/.test(line))
     .map(line => line.trim());
-  const kernel = spawnSync('dmesg', ['--since', start.time], { encoding: 'utf8', timeout: 2000 });
+  const since = start.time.slice(0, 19).replace('T', ' ');
+  const kernel = spawnSync('dmesg', ['--since', since], {
+    encoding: 'utf8', timeout: 2000, env: { ...process.env, TZ: 'UTC' },
+  });
   const oom = (kernel.stdout ?? '').split('\n').filter(line => /oom.kill|out of memory|killed process/i.test(line));
   return '\nStarling compiler failure diagnostics\n' + JSON.stringify({
     code: compiler.code, signal: compiler.signal, timedOut: compiler.timedOut,
