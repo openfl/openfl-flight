@@ -1821,6 +1821,11 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.drawElements(mode, count, type, offset);
 	}
 
+	public inline function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
+	{
+		return this.getUniform(program, location);
+	}
+
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return this.getActiveUniformBlockName(program, uniformBlockIndex);

@@ -1813,6 +1813,44 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
+	{
+		return context.getUniformf(program, location);
+	}
+
+	public static inline function getUniformfv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		context.getUniformfv(program, location, params);
+	}
+
+	public static inline function getUniformi(program:GLProgram, location:GLUniformLocation):Int
+	{
+		return context.getUniformi(program, location);
+	}
+
+	public static inline function getUniformiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		context.getUniformiv(program, location, params);
+	}
+
+	public static inline function getUniformui(program:GLProgram, location:GLUniformLocation):Int
+	{
+		return context.getUniformui(program, location);
+	}
+
+	public static inline function getUniformuiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		context.getUniformuiv(program, location, params);
+	}
+
+	public static inline function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
+	{
+		return context.getUniform(program, location);
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return context.getActiveUniformBlockName(program, uniformBlockIndex);

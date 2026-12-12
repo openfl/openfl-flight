@@ -18,6 +18,15 @@ private enum abstract StateKind(Int) to Int
 	public inline function indexed():Bool return this == INDEXED_INTEGER || this == INDEXED_INTEGER64;
 }
 
+@:noCompletion
+enum abstract NativeGLUniformKind(Int) to Int
+{
+	var FLOAT = 0;
+	var INTEGER = 1;
+	var UNSIGNED = 2;
+	var BOOLEAN = 3;
+}
+
 /** Raw GL commands on Flight's current SDL context. Resource names belong to that context. **/
 @:noCompletion
 @:keep
@@ -505,6 +514,86 @@ class NativeGLCommands
 			ids.setInt32(index * 4, indices[index]);
 		if (!NativeGLAbi.getActiveUniformsiv(program, indices.length, pointer(ids), pname, pointer(out, offset)))
 			throw new haxe.Exception("Could not query OpenGL uniform parameters.");
+	}
+
+	public function getUniformf(program:Int, location:Int):Float
+	{
+		final value = Bytes.alloc(4);
+		NativeGLAbi.readUniform(program, location, NativeGLUniformKind.FLOAT, 1, pointer(value));
+		return value.getFloat(0);
+	}
+
+	public inline function getUniformfv(program:Int, location:Int, bytes:Bytes, offset:Int):Void
+	{
+		readUniform(program, location, NativeGLUniformKind.FLOAT, bytes, offset);
+	}
+
+	public function getUniformi(program:Int, location:Int):Int
+	{
+		final value = Bytes.alloc(4);
+		NativeGLAbi.readUniform(program, location, NativeGLUniformKind.INTEGER, 1, pointer(value));
+		return value.getInt32(0);
+	}
+
+	public inline function getUniformiv(program:Int, location:Int, bytes:Bytes, offset:Int):Void
+	{
+		readUniform(program, location, NativeGLUniformKind.INTEGER, bytes, offset);
+	}
+
+	public function getUniformui(program:Int, location:Int):Int
+	{
+		final value = Bytes.alloc(4);
+		NativeGLAbi.readUniform(program, location, NativeGLUniformKind.UNSIGNED, 1, pointer(value));
+		return value.getInt32(0);
+	}
+
+	public inline function getUniformuiv(program:Int, location:Int, bytes:Bytes, offset:Int):Void
+	{
+		readUniform(program, location, NativeGLUniformKind.UNSIGNED, bytes, offset);
+	}
+
+	public function getUniformValues(program:Int, location:Int):{kind:NativeGLUniformKind, values:Bytes}
+	{
+		final type = NativeGLAbi.getUniformType(program, location);
+		if (type == 0) return null;
+		final kind = uniformKind(type);
+		final count = uniformCount(type);
+		final values = Bytes.alloc(count * 4);
+		NativeGLAbi.readUniform(program, location, kind, count, pointer(values));
+		return {kind: kind, values: values};
+	}
+
+	private function readUniform(program:Int, location:Int, kind:NativeGLUniformKind, bytes:Bytes, offset:Int):Void
+	{
+		final count = uniformCount(NativeGLAbi.getUniformType(program, location));
+		if (bytes == null || offset < 0 || offset > bytes.length - count * 4) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.readUniform(program, location, kind, count, pointer(bytes, offset));
+	}
+
+	private static function uniformCount(type:Int):Int
+	{
+		return switch (type)
+		{
+			case 0x8B50, 0x8B53, 0x8B57, 0x8DC6, 0x8FFC: 2; // Two-component vectors
+			case 0x8B51, 0x8B54, 0x8B58, 0x8DC7, 0x8FFD: 3; // Three-component vectors
+			case 0x8B52, 0x8B55, 0x8B59, 0x8DC8, 0x8FFE, 0x8B5A, 0x8F46: 4; // Four-component vectors and 2x2 matrices
+			case 0x8B65, 0x8B67, 0x8F49, 0x8F4B: 6; // 2x3 or 3x2
+			case 0x8B66, 0x8B69, 0x8F4A, 0x8F4D: 8; // 2x4 or 4x2
+			case 0x8B5B, 0x8F47: 9; // 3x3
+			case 0x8B68, 0x8B6A, 0x8F4C, 0x8F4E: 12; // 3x4 or 4x3
+			case 0x8B5C, 0x8F48: 16; // 4x4
+			default: 1;
+		};
+	}
+
+	private static function uniformKind(type:Int):NativeGLUniformKind
+	{
+		if (type >= 0x8B56 && type <= 0x8B59) return NativeGLUniformKind.BOOLEAN;
+		if (type == 0x1405 || type >= 0x8DC6 && type <= 0x8DC8) return NativeGLUniformKind.UNSIGNED;
+		if (type == 0x1406 || type == 0x140A || type >= 0x8B50 && type <= 0x8B52 || type >= 0x8B5A && type <= 0x8B5C
+			|| type >= 0x8B65 && type <= 0x8B6A || type >= 0x8F46 && type <= 0x8F4E || type >= 0x8FFC && type <= 0x8FFE)
+			return NativeGLUniformKind.FLOAT;
+		return NativeGLUniformKind.INTEGER;
 	}
 
 	public function getActiveUniformBlockName(program:Int, block:Int):String
@@ -2547,6 +2636,12 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getActiveUniformsiv") #else @:native("openfl_stage3d_getActiveUniformsiv") #end
 	static function getActiveUniformsiv(program:Int, count:Int, ids:NativeGLBytes, pname:Int, out:NativeGLBytes):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "getUniformType") #else @:native("openfl_stage3d_getUniformType") #end
+	static function getUniformType(program:Int, location:Int):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "readUniform") #else @:native("openfl_stage3d_readUniform") #end
+	static function readUniform(program:Int, location:Int, kind:Int, count:Int, out:NativeGLBytes):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "getUniformBlockCount") #else @:native("openfl_stage3d_getUniformBlockCount") #end
 	static function getUniformBlockCount(program:Int, block:Int, pname:Int):Int;

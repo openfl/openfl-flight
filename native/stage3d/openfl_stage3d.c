@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -191,6 +192,9 @@ static void (GL_CALL *glPauseTransformFeedback)(void);
 static void (GL_CALL *glResumeTransformFeedback)(void);
 static void (GL_CALL *glTransformFeedbackVaryings)(unsigned int, int, const char *const *, unsigned int);
 static void (GL_CALL *glGetTransformFeedbackVarying)(unsigned int, unsigned int, int, int *, int *, unsigned int *, char *);
+static void (GL_CALL *glGetUniformfv)(unsigned int, int, float *);
+static void (GL_CALL *glGetUniformiv)(unsigned int, int, int *);
+static void (GL_CALL *glGetUniformuiv)(unsigned int, int, unsigned int *);
 static void (GL_CALL *glGetUniformIndices)(unsigned int, int, const char *const *, unsigned int *);
 static void (GL_CALL *glGetActiveUniformsiv)(unsigned int, int, const unsigned int *, unsigned int, int *);
 static void (GL_CALL *glGetActiveUniformBlockiv)(unsigned int, unsigned int, unsigned int, int *);
@@ -251,6 +255,9 @@ bool openfl_stage3d_load(void)
     glInvalidateFramebuffer = (void *)find_gl(sdl, "glInvalidateFramebuffer");
     glInvalidateSubFramebuffer = (void *)find_gl(sdl, "glInvalidateSubFramebuffer");
     glGetInternalformativ = (void *)find_gl(sdl, "glGetInternalformativ");
+    LOAD_GL(glGetUniformfv)
+    LOAD_GL(glGetUniformiv)
+    LOAD_GL(glGetUniformuiv)
     LOAD_GL(glGetUniformIndices)
     LOAD_GL(glGetActiveUniformsiv)
     LOAD_GL(glGetActiveUniformBlockiv)
@@ -871,6 +878,77 @@ bool openfl_stage3d_getActiveUniformsiv(int program, int count, const unsigned c
     return true;
 }
 
+static bool uniform_matches_location(unsigned int program, int location, const char *name, int size, char *element, size_t capacity)
+{
+    const int first = glGetUniformLocation(program, name);
+    if (first == location)
+        return true;
+    if (first < 0 || size < 2)
+        return false;
+
+    /* Active names can contain array subscripts in nested structs. */
+    const char *subscript = strstr(name, "[0]");
+    do {
+        const int prefix = subscript ? (int)(subscript - name) : (int)strlen(name);
+        const char *suffix = subscript ? subscript + 3 : "";
+        for (int index = 1; index < size; ++index) {
+            const int written = snprintf(element, capacity, "%.*s[%d]%s", prefix, name, index, suffix);
+            if (written > 0 && (size_t)written < capacity && glGetUniformLocation(program, element) == location)
+                return true;
+        }
+        if (subscript)
+            subscript = strstr(subscript + 3, "[0]");
+    } while (subscript);
+    return false;
+}
+
+int openfl_stage3d_getUniformType(int program, int location)
+{
+    if (location < 0)
+        return 0;
+    const unsigned int id = (unsigned int)program;
+    int count = 0, capacity = 0;
+    glGetProgramiv(id, 0x8B86 /* ACTIVE_UNIFORMS */, &count);
+    glGetProgramiv(id, 0x8B87 /* ACTIVE_UNIFORM_MAX_LENGTH */, &capacity);
+    if (count <= 0 || capacity <= 0)
+        return 0;
+
+    const size_t elementCapacity = (size_t)capacity + 16;
+    char *name = malloc((size_t)capacity);
+    char *element = malloc(elementCapacity);
+    unsigned int result = 0;
+    if (name && element) {
+        for (int index = 0; index < count; ++index) {
+            int length = 0, size = 0;
+            unsigned int type = 0;
+            glGetActiveUniform(id, (unsigned int)index, capacity, &length, &size, &type, name);
+            if (length > 0 && uniform_matches_location(id, location, name, size, element, elementCapacity)) {
+                result = type;
+                break;
+            }
+        }
+    }
+    free(name);
+    free(element);
+    return (int)result;
+}
+
+void openfl_stage3d_readUniform(int program, int location, int kind, int count, unsigned char *out)
+{
+    if (count <= 0 || count > 16 || !out)
+        return;
+    union { float f32[16]; int i32[16]; unsigned int u32[16]; } values;
+    const size_t length = (size_t)count * 4;
+    memcpy(&values, out, length);
+    if (kind == 0)
+        glGetUniformfv((unsigned int)program, location, values.f32);
+    else if (kind == 2)
+        glGetUniformuiv((unsigned int)program, location, values.u32);
+    else
+        glGetUniformiv((unsigned int)program, location, values.i32);
+    memcpy(out, &values, length);
+}
+
 int openfl_stage3d_getUniformBlockCount(int program, int block, int pname)
 {
     if (pname != 0x8A43) /* UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES */
@@ -1082,6 +1160,8 @@ DEFINE_PRIM(_BOOL, getInternalformativ, _I32 _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_I32, getStringi, _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_BOOL, getUniformIndices, _I32 _I32 _BYTES _I32 _BYTES);
 DEFINE_PRIM(_BOOL, getActiveUniformsiv, _I32 _I32 _BYTES _I32 _BYTES);
+DEFINE_PRIM(_I32, getUniformType, _I32 _I32);
+DEFINE_PRIM(_VOID, readUniform, _I32 _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_I32, getUniformBlockCount, _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, readUniformBlock, _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, getActiveUniformBlockName, _I32 _I32 _BYTES _I32);

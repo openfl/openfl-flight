@@ -1654,6 +1654,36 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		return textures;
 	}
 
+	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
+	{
+		return this.getUniformf(program, location);
+	}
+
+	public inline function getUniformfv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		this.getUniformfv(program, location, params);
+	}
+
+	public inline function getUniformi(program:GLProgram, location:GLUniformLocation):Int
+	{
+		return this.getUniformi(program, location);
+	}
+
+	public inline function getUniformiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		this.getUniformiv(program, location, params);
+	}
+
+	public inline function getUniformui(program:GLProgram, location:GLUniformLocation):Int
+	{
+		return this.getUniformui(program, location);
+	}
+
+	public inline function getUniformuiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		this.getUniformuiv(program, location, params);
+	}
+
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return this.getActiveUniformBlockName(program, uniformBlockIndex);

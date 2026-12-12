@@ -812,6 +812,59 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().invalidateSubFramebuffer(target, attachments, x, y, width, height);
 	}
 
+	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
+	{
+		return commands().getUniformf(this.objectName(PROGRAM, program), location);
+	}
+
+	public inline function getUniformfv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		commands().getUniformfv(this.objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getUniformi(program:GLProgram, location:GLUniformLocation):Int
+	{
+		return commands().getUniformi(this.objectName(PROGRAM, program), location);
+	}
+
+	public inline function getUniformiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		commands().getUniformiv(this.objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getUniformui(program:GLProgram, location:GLUniformLocation):Int
+	{
+		return commands().getUniformui(this.objectName(PROGRAM, program), location);
+	}
+
+	public inline function getUniformuiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
+	{
+		commands().getUniformuiv(this.objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+	}
+
+	public function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
+	{
+		final data = commands().getUniformValues(this.objectName(PROGRAM, program), location);
+		if (data == null) return null;
+		final values = data.values;
+		final count = values.length >> 2;
+		switch (data.kind)
+		{
+			case FLOAT:
+				if (count == 1) return values.getFloat(0);
+				return new Float32Array(values);
+			case UNSIGNED:
+				if (count == 1) return (values.getInt32(0) : UInt);
+				return new UInt32Array(values);
+			case BOOLEAN:
+				if (count == 1) return values.getInt32(0) != 0;
+				return [for (index in 0...count) values.getInt32(index * 4) != 0];
+			case INTEGER:
+				if (count == 1) return values.getInt32(0);
+				return new Int32Array(values);
+		}
+	}
+
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return commands().getActiveUniformBlockName(this.objectName(PROGRAM, program), uniformBlockIndex);

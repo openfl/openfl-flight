@@ -881,13 +881,38 @@ class LimeNativeGLSmoke
 		final columns = gl.getUniformLocation(program, "columns");
 		final matrix = new Float32Array([100.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
 		webgl2.uniformMatrix2x3fv(columns, false, matrix, 4, 1);
+		final uniformReadback = Bytes.alloc(32);
+		uniformReadback.fill(0, uniformReadback.length, 0xa5);
+		final uniformOut:DataPointer = uniformReadback;
+		GL.getUniformfv(program, columns, uniformOut + 4);
+		final lastVector = gl.getUniformLocation(program, "vectors[1]");
+		es3.getUniformfv(program, lastVector, uniformOut + 12);
+		check(uniformReadback.getFloat(4) == 1 && uniformReadback.getFloat(8) == 2 && uniformReadback.getFloat(12) == 3.5
+			&& uniformReadback.getFloat(16) == 4.5 && uniformReadback.getFloat(24) == 6
+			&& uniformReadback.sub(0, 4).toHex() == "a5a5a5a5" && uniformReadback.sub(28, 4).toHex() == "a5a5a5a5",
+			"Typed uniform queries must preserve matrix layout, array element values, and surrounding bytes.");
+		final signedLocation = gl.getUniformLocation(program, "i2");
+		final unsignedLocation = gl.getUniformLocation(program, "u1");
+		GL.getUniformiv(program, signedLocation, uniformOut + 4);
+		GL.getUniformuiv(program, unsignedLocation, uniformOut + 12);
+		check(uniformReadback.getInt32(4) == -2 && uniformReadback.getInt32(8) == 3 && uniformReadback.getInt32(12) == -1
+			&& GL.getUniformf(program, gl.getUniformLocation(program, "f1")) == 0.5,
+			"Uniform queries must preserve unsigned bits, signed values and scalar floats.");
 		#if !harness_capture
+		final matrixResult:Float32Array = webgl2.getUniform(program, columns);
+		final vectorResult:Float32Array = GL.getUniform(program, lastVector);
+		check(matrixResult.length == 6 && matrixResult[5] == 6 && vectorResult.length == 2 && vectorResult[1] == 4.5,
+			"Generic uniforms must use the shape of the linked location.");
+		var readRejected = false;
+		try GL.getUniformfv(program, columns, uniformOut + 12) catch (_:haxe.io.Error) readRejected = true;
+		check(readRejected, "A uniform query must reject insufficient space for the linked type.");
 		var vectorRejected = false;
 		try GL.uniform2fv(vectors, 0x7fffffff, values + 4) catch (_:haxe.io.Error) vectorRejected = true;
 		var matrixRejected = false;
 		try webgl2.uniformMatrix2x3fv(columns, false, matrix, 4, 2) catch (_:haxe.io.Error) matrixRejected = true;
 		check(vectorRejected && matrixRejected, "Uniform uploads must reject a count beyond the source range.");
 		#end
+		Sys.println("PASS native GL uniform value readback");
 
 		final array = gl.createVertexArray();
 		gl.bindVertexArray(array);
