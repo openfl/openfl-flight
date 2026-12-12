@@ -4,7 +4,9 @@ package lime.text.harfbuzz;
 import lime.system.CFFIPointer;
 #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 import flighthost.FontFamily;
+import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
+import lime.utils.BytePointer.BytePointerData;
 #end
 
 abstract HBFace(CFFIPointer) from CFFIPointer to CFFIPointer
@@ -31,6 +33,17 @@ abstract HBFace(CFFIPointer) from CFFIPointer to CFFIPointer
 	{
 		return cast this;
 	}
+
+	@:allow(lime.text.harfbuzz.HBFont)
+	private function forFont():{bytes:Bytes, index:Int, upem:Int, glyphs:Int}
+	{
+		final face = state();
+		lockForFont();
+		return {bytes: face.copyBytes(), index: face.tableIndex, upem: face.readUnitsPerEm(), glyphs: face.readGlyphCount()};
+	}
+
+	@:allow(lime.text.harfbuzz.HBFTFont)
+	private inline function lockForFont():Void state().immutable = true;
 	#end
 
 	private static inline function get_empty():HBFace
@@ -107,11 +120,12 @@ abstract HBFace(CFFIPointer) from CFFIPointer to CFFIPointer
 }
 
 #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+@:allow(lime.text.harfbuzz.HBFace)
 private class FaceState extends ManagedHandle
 {
 	public static final EMPTY = new FaceState(HBBlob.empty, 0, true);
 
-	public final immutable:Bool;
+	public var immutable:Bool;
 	public var glyphCount:Int = -1;
 	public var index:Int;
 	public var upem:Int = 0;
@@ -142,6 +156,13 @@ private class FaceState extends ManagedHandle
 			upem = metric == 0 ? 1000 : metric;
 		}
 		return upem;
+	}
+
+	private function copyBytes():Bytes
+	{
+		if (blob.length == 0) return null;
+		final data:BytePointerData = cast blob.data;
+		return data.bytes.sub(data.offset, blob.length);
 	}
 
 	private function readMetric(tag:String, field:Int, fallback:Int):Int

@@ -129,6 +129,23 @@ void openfl_cairo_stroke_preserve(void *context);
 void openfl_cairo_paint(void *context);
 void openfl_cairo_paint_with_alpha(void *context, double alpha);
 
+void *openfl_cairo_hb_font(const unsigned char *bytes, int length, int index, int upem, int glyph_count, bool freetype, int ft_size);
+void *openfl_cairo_hb_sub_font(void *font);
+void openfl_cairo_hb_font_close(void *font);
+bool openfl_cairo_hb_font_immutable(void *font);
+void openfl_cairo_hb_font_freeze(void *font);
+void openfl_cairo_hb_font_get_scale(void *font, unsigned char *result);
+void openfl_cairo_hb_font_set_scale(void *font, int x, int y, bool ppem);
+int openfl_cairo_hb_font_get_load_flags(void *font);
+void openfl_cairo_hb_font_set_load_flags(void *font, int flags);
+int openfl_cairo_hb_font_glyph_from_string(void *font, const unsigned char *text, int length);
+int openfl_cairo_hb_font_glyph_to_string(void *font, int glyph, unsigned char *result, int capacity);
+void openfl_cairo_hb_font_glyph_vector(void *font, int operation, int glyph, int second, int direction, unsigned char *result);
+void *openfl_cairo_hb_shape(void *font, const unsigned char *items, int length, int direction, int script, const unsigned char *language,
+    int cluster_level, int flags, int replacement, unsigned char *size);
+void openfl_cairo_hb_shape_copy(void *result, unsigned char *destination, int length);
+void openfl_cairo_hb_shape_free(void *result);
+
 #ifdef __cplusplus
 }
 #endif

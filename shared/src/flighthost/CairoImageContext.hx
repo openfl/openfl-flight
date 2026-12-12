@@ -6,9 +6,13 @@ import haxe.io.Bytes;
 #if hl
 private typedef CairoHandle = hl.Bytes;
 private typedef PixelPointer = hl.Bytes;
+private typedef HbFontPointer = hl.Abstract<"openfl_harfbuzz_font">;
+private typedef HbBytePointer = hl.Bytes;
 #else
 private typedef CairoHandle = cpp.Star<cpp.Void>;
 private typedef PixelPointer = cpp.Star<cpp.UInt8>;
+private typedef HbFontPointer = cpp.Star<cpp.Void>;
+private typedef HbBytePointer = cpp.RawPointer<cpp.UInt8>;
 #end
 
 /** Owns a Cairo image surface and its drawing context. **/
@@ -638,12 +642,145 @@ class NativeCairoFontOptions
 	public function set(property:CairoFontOption, value:Int):Void CairoAbi.fontOptionsSet(handle, property, value);
 }
 
+@:noCompletion
+@:unreflective
+class NativeHarfBuzzFont
+{
+	private var handle:HbFontPointer;
+
+	public function new(bytes:Bytes, index:Int = 0, upem:Int = 0, glyphs:Int = -1, freetype:Bool = false, ftSize:Int = -1,
+		?parent:NativeHarfBuzzFont)
+	{
+		handle = parent == null ? CairoAbi.hbFont(raw(bytes), bytes?.length ?? 0, index, upem, glyphs, freetype, ftSize) : CairoAbi.hbSubFont(parent.handle);
+		#if cpp
+		cpp.vm.Gc.setFinalizer(this, cpp.Callable.fromStaticFunction(finalize));
+		#end
+	}
+
+	#if cpp
+	private static function finalize(font:NativeHarfBuzzFont):Void
+	{
+		CairoAbi.hbFontClose(font.handle);
+		font.handle = null;
+	}
+	#end
+
+	public function isAvailable():Bool return handle != null;
+	public function subFont():NativeHarfBuzzFont return new NativeHarfBuzzFont(null, 0, 0, -1, false, -1, this);
+	public function isImmutable():Bool return CairoAbi.hbFontImmutable(handle);
+	public function freeze():Void CairoAbi.hbFontFreeze(handle);
+	public function setScale(x:Int, y:Int, ppem:Bool):Void CairoAbi.hbFontSetScale(handle, x, y, ppem);
+	public function getLoadFlags():Int return CairoAbi.hbFontGetLoadFlags(handle);
+	public function setLoadFlags(flags:Int):Void CairoAbi.hbFontSetLoadFlags(handle, flags);
+
+	public function scale():{x:Int, y:Int}
+	{
+		final result = Bytes.alloc(8);
+		CairoAbi.hbFontGetScale(handle, raw(result));
+		return {x: result.getInt32(0), y: result.getInt32(4)};
+	}
+
+	public function glyphFromString(value:String):Int
+	{
+		if (value == null || value.length == 0) return 0;
+		final bytes = Bytes.ofString(value);
+		return CairoAbi.hbFontGlyphFromString(handle, raw(bytes), bytes.length);
+	}
+
+	public function glyphToString(glyph:Int):String
+	{
+		final bytes = Bytes.alloc(1024);
+		final length = CairoAbi.hbFontGlyphToString(handle, glyph, raw(bytes), bytes.length);
+		return length < 0 ? null : bytes.getString(0, length);
+	}
+
+	public function glyphVector(operation:Int, glyph:Int, second:Int, direction:Int):{x:Int, y:Int}
+	{
+		final bytes = Bytes.alloc(8);
+		CairoAbi.hbFontGlyphVector(handle, operation, glyph, second, direction, raw(bytes));
+		return {x: bytes.getInt32(0), y: bytes.getInt32(4)};
+	}
+
+	public function shape(items:Bytes, direction:Int, script:Int, language:String, clusterLevel:Int, flags:Int, replacement:Int):Bytes
+	{
+		final size = Bytes.alloc(4);
+		final languageBytes = language == null ? null : Bytes.ofString(language + "\x00");
+		#if hl hl.Gc.blocking(true); #end
+		final result = CairoAbi.hbShape(handle, raw(items), items.length, direction, script, raw(languageBytes), clusterLevel, flags, replacement, raw(size));
+		#if hl hl.Gc.blocking(false); #end
+		if (result == null) return null;
+		try
+		{
+			final bytes = Bytes.alloc(size.getInt32(0));
+			CairoAbi.hbShapeCopy(result, raw(bytes), bytes.length);
+			CairoAbi.hbShapeFree(result);
+			return bytes;
+		}
+		catch (error:Dynamic)
+		{
+			CairoAbi.hbShapeFree(result);
+			throw error;
+		}
+	}
+
+	private static inline function raw(bytes:Bytes):HbBytePointer
+	{
+		if (bytes == null || bytes.length == 0) return null;
+		return #if hl bytes.getData().bytes #else cpp.Pointer.ofArray(bytes.getData()).raw #end;
+	}
+}
+
 @:build(flighthost.NativeBindingBuild.link("native/cairo", "openfl_cairo"))
 #if cpp
 @:include("openfl_cairo.h")
 #end
 private extern class CairoAbi
 {
+	#if hl @:hlNative("openfl_cairo", "hb_font") #else @:native("openfl_cairo_hb_font") #end
+	static function hbFont(bytes:HbBytePointer, length:Int, index:Int, upem:Int, glyphs:Int, freetype:Bool, ftSize:Int):HbFontPointer;
+
+	#if hl @:hlNative("openfl_cairo", "hb_sub_font") #else @:native("openfl_cairo_hb_sub_font") #end
+	static function hbSubFont(font:HbFontPointer):HbFontPointer;
+
+	#if cpp @:native("openfl_cairo_hb_font_close") static function hbFontClose(font:HbFontPointer):Void; #end
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_immutable") #else @:native("openfl_cairo_hb_font_immutable") #end
+	static function hbFontImmutable(font:HbFontPointer):Bool;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_freeze") #else @:native("openfl_cairo_hb_font_freeze") #end
+	static function hbFontFreeze(font:HbFontPointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_get_scale") #else @:native("openfl_cairo_hb_font_get_scale") #end
+	static function hbFontGetScale(font:HbFontPointer, result:HbBytePointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_set_scale") #else @:native("openfl_cairo_hb_font_set_scale") #end
+	static function hbFontSetScale(font:HbFontPointer, x:Int, y:Int, ppem:Bool):Void;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_get_load_flags") #else @:native("openfl_cairo_hb_font_get_load_flags") #end
+	static function hbFontGetLoadFlags(font:HbFontPointer):Int;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_set_load_flags") #else @:native("openfl_cairo_hb_font_set_load_flags") #end
+	static function hbFontSetLoadFlags(font:HbFontPointer, flags:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_glyph_from_string") #else @:native("openfl_cairo_hb_font_glyph_from_string") #end
+	static function hbFontGlyphFromString(font:HbFontPointer, text:HbBytePointer, length:Int):Int;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_glyph_to_string") #else @:native("openfl_cairo_hb_font_glyph_to_string") #end
+	static function hbFontGlyphToString(font:HbFontPointer, glyph:Int, result:HbBytePointer, capacity:Int):Int;
+
+	#if hl @:hlNative("openfl_cairo", "hb_font_glyph_vector") #else @:native("openfl_cairo_hb_font_glyph_vector") #end
+	static function hbFontGlyphVector(font:HbFontPointer, operation:Int, glyph:Int, second:Int, direction:Int, result:HbBytePointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "hb_shape") #else @:native("openfl_cairo_hb_shape") #end
+	static function hbShape(font:HbFontPointer, items:HbBytePointer, length:Int, direction:Int, script:Int, language:HbBytePointer,
+		clusterLevel:Int, flags:Int, replacement:Int, size:HbBytePointer):CairoHandle;
+
+	#if hl @:hlNative("openfl_cairo", "hb_shape_copy") #else @:native("openfl_cairo_hb_shape_copy") #end
+	static function hbShapeCopy(result:CairoHandle, destination:HbBytePointer, length:Int):Void;
+
+	#if hl @:hlNative("openfl_cairo", "hb_shape_free") #else @:native("openfl_cairo_hb_shape_free") #end
+	static function hbShapeFree(result:CairoHandle):Void;
+
 	#if hl @:hlNative("openfl_cairo", "read_sized_ft_glyph_metrics") #else @:native("openfl_cairo_read_sized_ft_glyph_metrics") #end
 	static function readSizedFTGlyphMetrics(bytes:PixelPointer, length:Int, glyph:Int, fontSize:Int, destination:PixelPointer):Bool;
 

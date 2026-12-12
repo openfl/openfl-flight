@@ -14,6 +14,7 @@
 #include <windows.h>
 #else
 #include <dlfcn.h>
+#include <pthread.h>
 #endif
 
 typedef struct _cairo cairo_t;
@@ -415,6 +416,8 @@ static bool set_free_type_size(FreeTypeFace *font, int point_size, unsigned int 
         (int (*)(void *, long, long, unsigned int, unsigned int))load_symbol(font->module, "FT_Set_Char_Size");
     return set_char_size && set_char_size(font->face, 0, (long)point_size * 64, dpi, dpi) == 0;
 }
+
+#include "openfl_harfbuzz_impl.h"
 
 static void *load_free_type_glyph(FreeTypeFace *font, int glyph, int font_size, int32_t flags)
 {

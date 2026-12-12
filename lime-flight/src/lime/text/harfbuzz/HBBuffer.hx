@@ -4,6 +4,7 @@ package lime.text.harfbuzz;
 import lime.system.CFFIPointer;
 import lime.utils.DataPointer;
 #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+import flighthost.CairoImageContext.NativeHarfBuzzFont;
 import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.system.Endian;
@@ -129,6 +130,42 @@ abstract HBBuffer(CFFIPointer) from CFFIPointer to CFFIPointer
 		state().reset();
 		#end
 	}
+
+	#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+	@:allow(lime.text.harfbuzz.HB)
+	private function shape(font:NativeHarfBuzzFont):Void
+	{
+		final buffer = state();
+		if (buffer.glyphs.length == 0 || buffer.contentType == GLYPHS) return;
+		final items = Bytes.alloc(buffer.glyphs.length * 8);
+		for (i in 0...buffer.glyphs.length)
+		{
+			final glyph = buffer.glyphs[i];
+			items.setInt32(i * 8, glyph.codepoint);
+			items.setInt32(i * 8 + 4, glyph.cluster);
+		}
+		final result = font.shape(items, buffer.direction, buffer.script, buffer.language?.toString(), buffer.clusterLevel, buffer.flags,
+			buffer.replacementCodepoint);
+		if (result == null)
+		{
+			buffer.allocated = false;
+			return;
+		}
+		buffer.glyphs.resize(0);
+		for (i in 0...Std.int(result.length / 28))
+		{
+			final offset = i * 28;
+			final glyph = new BufferGlyph(result.getInt32(offset), result.getInt32(offset + 8));
+			glyph.mask = result.getInt32(offset + 4);
+			glyph.xAdvance = result.getInt32(offset + 12);
+			glyph.yAdvance = result.getInt32(offset + 16);
+			glyph.xOffset = result.getInt32(offset + 20);
+			glyph.yOffset = result.getInt32(offset + 24);
+			buffer.glyphs.push(glyph);
+		}
+		buffer.contentType = GLYPHS;
+	}
+	#end
 
 	public function reverse():Void
 	{
