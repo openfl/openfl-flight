@@ -418,18 +418,33 @@ private typedef GraphicsCommandRecord =
 				var fill:GraphicsBitmapFill = cast item;
 				beginBitmapFill(fill.bitmapData, fill.matrix, fill.repeat, fill.smooth);
 			}
+			else if ((item is GraphicsShaderFill))
+			{
+				final fill:GraphicsShaderFill = cast item;
+				beginShaderFill(fill.shader, fill.matrix);
+			}
 			else if ((item is GraphicsStroke))
 			{
 				var stroke:GraphicsStroke = cast item;
 				var thickness:Null<Float> = Math.isNaN(stroke.thickness) ? null : stroke.thickness;
-				if ((stroke.fill is GraphicsSolidFill))
+				if (stroke.fill == null) lineStyle();
+				else if ((stroke.fill is GraphicsSolidFill))
 				{
 					var fill:GraphicsSolidFill = cast stroke.fill;
 					lineStyle(thickness, fill.color, fill.alpha, stroke.pixelHinting, stroke.scaleMode, stroke.caps, stroke.joints, stroke.miterLimit);
 				}
-				else
+				else if ((stroke.fill is GraphicsBitmapFill))
 				{
+					final fill:GraphicsBitmapFill = cast stroke.fill;
 					lineStyle(thickness, 0, 1, stroke.pixelHinting, stroke.scaleMode, stroke.caps, stroke.joints, stroke.miterLimit);
+					lineBitmapStyle(fill.bitmapData, fill.matrix, fill.repeat, fill.smooth);
+				}
+				else if ((stroke.fill is GraphicsGradientFill))
+				{
+					final fill:GraphicsGradientFill = cast stroke.fill;
+					lineStyle(thickness, 0, 1, stroke.pixelHinting, stroke.scaleMode, stroke.caps, stroke.joints, stroke.miterLimit);
+					lineGradientStyle(fill.type, fill.colors, fill.alphas, fill.ratios, fill.matrix, fill.spreadMethod, fill.interpolationMethod,
+						fill.focalPointRatio);
 				}
 			}
 			else if ((item is GraphicsPath))

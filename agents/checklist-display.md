@@ -387,20 +387,15 @@ Legend:
   `drawRoundRectComplex()` emits quadratic corner segments, closes at its
   starting pen position, and skips nonpositive dimensions.
   [Rounded path probe](../test/harness/probes/GraphicsRoundedPathProbe.hx)
-- [ ] **Owner builder.** OpenFL `moveTo` and non-geometry style/state commands append without
-  setting Graphics `__dirty`; later geometry is what dirties the owner. The adapter invalidates its
-  owner for these calls, which can also cause an extra `RENDER` event through
-  `DisplayObject.__setRenderDirty`.
-- [ ] **Owner builder.** Reference Graphics tracks `__visible`: `clear()` resets it, bitmap fills
-  and drawn primitives set it, and solid/gradient fills set it only if alpha is nonzero. The adapter
-  has no equivalent Graphics visibility state and `copyFrom()` therefore cannot copy it.
-- [ ] **Owner builder.** Reference gradient styles synthesize all-one alphas and evenly spaced
-  ratios when those arrays are null, and reject arrays shorter than `colors`. The adapter passes
-  null or mismatched arrays directly to Flight; defaulting, rejection, and mutation ownership
-  therefore need parity work.
-- [ ] **Owner builder.** A null bitmap fill/style is still recorded in the reference command stream
-  (and a bitmap fill marks Graphics visible). The adapter returns before recording when it cannot
-  create a Flight texture.
+- [x] `moveTo()` and `beginFill()` leave Graphics dirtiness unchanged.
+  The `display/advanced` fixture checks the transition when geometry arrives.
+- [x] Graphics tracks visibility across ordinary fills, drawing commands,
+  clearing and copying. The fixture checks zero and nonzero solid-fill alpha.
+- [x] Gradient fills supply all-one alphas and evenly spaced ratios when the
+  arrays are null. Short fill arrays are rejected. The `display/advanced`
+  fixture checks the recorded defaults and rejection.
+- [x] A null bitmap fill is recorded and marks Graphics visible. The
+  `display/advanced` fixture compares the resulting `GraphicsBitmapFill`.
 - [ ] **Owner builder.** Reference bounds are accumulated as commands arrive, including quadratic
   and cubic extrema, signed dimensions, stroke thickness, joins, caps, miter, and transformed
   coordinates. The adapter asks Flight for path bounds and adds coarse stroke/line expansion; exact
@@ -412,13 +407,15 @@ Legend:
   backend maximum, pixel-snaps world placement, and separately clears software and hardware
   dirtiness after consumption. Flight owns vector rendering, but the adapter has no equivalent
   cache-size or dirty-acknowledgement state.
-- [ ] **Owner builder.** `readGraphicsData(true)` recursively flattens the owner's child display
-  tree after its own data. Adapter readback ignores `recurse`, and it omits or cannot reconstruct
-  line bitmap/gradient styles, triangles, quads, shader fills, matrix overrides, and blend
-  overrides.
-- [ ] **Owner builder.** Reference command storage retains object/array arguments shallowly (with
-  selected caller-side matrix clones), so later input mutation can affect readback. Flight
-  conversion copies some color/ratio arrays and matrices, changing aliasing and identity behavior.
+- [x] `readGraphicsData(true)` returns the owner's Graphics followed by its
+  descendants in display-list order. The `display/advanced` fixture compares
+  recursion and readback after triangle and blend override commands.
+- [x] Bitmap fills clone the call's matrix. `copyFrom()` shares the recorded
+  matrix, so changes through readback remain visible to both copies. The
+  `display/advanced` fixture checks both identities.
+- [x] `drawGraphicsData()` routes shader fills, bitmap strokes, and gradient
+  strokes to their drawing methods. A stroke with no paint disables the
+  current stroke. [Graphics data paint probe](../test/harness/probes/GraphicsDataPaintProbe.hx)
 - [x] Browser `beginShaderFill` paints Flight shape geometry through OpenFL
   GLSL. The public Stage smoke covers subclass metadata, a custom vertex
   stage, two bitmap inputs, matrix sampling, clipping, a succeeding solid
