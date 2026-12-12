@@ -220,6 +220,12 @@ language, `c`.
 reader. It keeps the collection face selected at construction when the
 public index changes, and supports numeric metadata overrides and the
 immutable shared empty face.
+`HBBuffer` records UTF-8 byte offsets, UTF-16 code-unit offsets, or code-point
+indices as cluster values, depending on the input method. It uses the native
+runtime's Unicode script properties for script detection and keeps Lime's
+cluster reversal, reset, and normalization conventions. Positions are zero
+before shaping. Guarded Lime returned nonzero position data after reading an
+empty buffer's positions, so the probe checks its position count on that path.
 
 Lime `DataView` uses the browser's native view in JavaScript and the existing
 `ArrayBufferIO` methods on native targets. The pinned native implementation
