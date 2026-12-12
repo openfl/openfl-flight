@@ -270,13 +270,21 @@ class BitmapData implements IBitmapDrawable
 		// Lime's full-image native copy preserves the raw premultiplied bytes during blur.
 		final rawCopy = #if (js && html5) false #else x == 0 && y == 0 && dx == 0 && dy == 0 && copyWidth == source.width
 			&& copyHeight == source.height && copyWidth == destination.width && copyHeight == destination.height #end;
+		#if (openfl_flight_native_host || (lime_cffi && !js))
+		final convertToStraight = !rawCopy && BitmapStorage.isPremultiplied(source.__bitmap);
+		#end
 		final pixels = [for (_ in 0...destination.width * destination.height) 0];
 		for (row in 0...copyHeight)
 		{
 			for (column in 0...copyWidth)
 			{
+				#if (openfl_flight_native_host || (lime_cffi && !js))
+				final pixel = BitmapStorage.read(source.__bitmap, x + column, y + row);
+				pixels[(dy + row) * destination.width + dx + column] = convertToStraight ? __unpremultiplyFilterCopy(pixel) : pixel;
+				#else
 				pixels[(dy + row) * destination.width + dx + column] = rawCopy ? BitmapStorage.read(source.__bitmap, x + column, y + row)
 					: __argbToFlight(source.getPixel32(x + column, y + row), false);
+				#end
 			}
 		}
 
@@ -293,6 +301,21 @@ class BitmapData implements IBitmapDrawable
 			}
 		}
 	}
+
+	#if (openfl_flight_native_host || (lime_cffi && !js))
+	private static function __unpremultiplyFilterCopy(pixel:Int):Int
+	{
+		final alpha = pixel & 0xFF;
+		if (alpha == 0) return 0;
+		if (alpha == 0xFF) return pixel;
+
+		// Native Lime copies into the blur's straight-alpha buffer with integer truncation.
+		final red = Std.int(Math.min(255, (pixel >>> 24) * 255 / alpha));
+		final green = Std.int(Math.min(255, (pixel >>> 16 & 0xFF) * 255 / alpha));
+		final blue = Std.int(Math.min(255, (pixel >>> 8 & 0xFF) * 255 / alpha));
+		return (red << 24) | (green << 16) | (blue << 8) | alpha;
+	}
+	#end
 
 	#if openfl_flight_web
 	private static function __drawFilterOriginal(destination:BitmapData, original:BitmapData):Void
