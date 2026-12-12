@@ -1610,15 +1610,16 @@ class BitmapData implements IBitmapDrawable
 		width = width ?? value.width;
 		height = height ?? value.height;
 		var result = BitmapStorage.create(width, height, 0);
-		#if (flight >= "0.6.0" && (hl || cpp))
+		#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 		if (!value.readable || value.__bitmap == null || width <= 0 || height <= 0) return result;
 		final pixels = BitmapStorage.readRegion(value.__bitmap, left, top, width, height);
-		for (index in 0...width * height)
+		if (BitmapStorage.isPremultiplied(value.__bitmap))
 		{
-			final offset = index * 4;
-			final alpha = pixels.get(offset + 3);
-			if (alpha > 0 && alpha < 0xFF)
+			for (index in 0...width * height)
 			{
+				final offset = index * 4;
+				final alpha = pixels.get(offset + 3);
+				if (alpha == 0 || alpha == 0xFF) continue;
 				pixels.set(offset, __unpremultiplyComponent(pixels.get(offset), alpha));
 				pixels.set(offset + 1, __unpremultiplyComponent(pixels.get(offset + 1), alpha));
 				pixels.set(offset + 2, __unpremultiplyComponent(pixels.get(offset + 2), alpha));
@@ -1649,20 +1650,24 @@ class BitmapData implements IBitmapDrawable
 		if (columns <= 0 || rows <= 0) return;
 		final sourceLeft = source == null ? left : Std.int(source.x) + left - x;
 		final sourceTop = source == null ? top : Std.int(source.y) + top - y;
-		#if (flight >= "0.6.0" && (hl || cpp))
+		#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 		final pixels = BitmapStorage.readRegion(bitmap, sourceLeft, sourceTop, columns, rows);
-		for (index in 0...columns * rows)
+		final premultiply = BitmapStorage.isPremultiplied(__bitmap);
+		if (!transparent || premultiply)
 		{
-			final offset = index * 4;
-			if (!transparent) pixels.set(offset + 3, 0xFF);
-			else
+			for (index in 0...columns * rows)
 			{
-				final alpha = pixels.get(offset + 3);
-				if (alpha == 0xFF) continue;
-				final scale = PixelAlpha.multiplier16(alpha);
-				pixels.set(offset, (pixels.get(offset) * scale) >> 16);
-				pixels.set(offset + 1, (pixels.get(offset + 1) * scale) >> 16);
-				pixels.set(offset + 2, (pixels.get(offset + 2) * scale) >> 16);
+				final offset = index * 4;
+				if (!transparent) pixels.set(offset + 3, 0xFF);
+				else
+				{
+					final alpha = pixels.get(offset + 3);
+					if (alpha == 0xFF) continue;
+					final scale = PixelAlpha.multiplier16(alpha);
+					pixels.set(offset, (pixels.get(offset) * scale) >> 16);
+					pixels.set(offset + 1, (pixels.get(offset + 1) * scale) >> 16);
+					pixels.set(offset + 2, (pixels.get(offset + 2) * scale) >> 16);
+				}
 			}
 		}
 		BitmapStorage.writeRegion(__bitmap, new Rectangle(left, top, columns, rows), pixels);

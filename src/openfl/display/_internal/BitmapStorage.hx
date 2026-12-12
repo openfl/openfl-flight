@@ -106,11 +106,15 @@ class BitmapStorage
 		#end
 	}
 
-	#if (flight >= "0.6.0" && (hl || cpp))
+	#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 	public static function readRegion(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int):haxe.io.Bytes
 	{
 		final pixels = haxe.io.Bytes.alloc(width * height * 4);
 		if (pixels.length == 0) return pixels;
+		#if js
+		final bounds = BitmapApi.createBitmapRegion(bitmap, x, y, width, height);
+		BitmapApi.extractBitmapPixels(new js.lib.Uint8Array(pixels.getData()), bounds);
+		#else
 		final bounds = flight.Bitmap.createBitmapRegion(bitmap, x, y, width, height);
 		final data = pixels.getData();
 		#if hl
@@ -120,13 +124,22 @@ class BitmapStorage
 		flight._cpp._fn.Bitmap.extractBitmapPixels(pointer, pixels.length, bounds);
 		#end
 		flight.Bitmap.freeBitmapRegion(bounds);
+		#end
 		return pixels;
 	}
 
 	public static function writeRegion(bitmap:BitmapHandle, region:Rectangle, pixels:haxe.io.Bytes):Void
 	{
 		if (pixels.length == 0) return;
-		final bounds = flight.Bitmap.createBitmapRegion(bitmap, Std.int(region.x), Std.int(region.y), Std.int(region.width), Std.int(region.height));
+		final x = Std.int(region.x);
+		final y = Std.int(region.y);
+		final width = Std.int(region.width);
+		final height = Std.int(region.height);
+		#if js
+		final bounds = BitmapApi.createBitmapRegion(bitmap, x, y, width, height);
+		BitmapApi.writeBitmapPixels(bounds, new js.lib.Uint8Array(pixels.getData()));
+		#else
+		final bounds = flight.Bitmap.createBitmapRegion(bitmap, x, y, width, height);
 		final data = pixels.getData();
 		#if hl
 		flight.Bitmap.writeBitmapPixels(bounds, data.bytes, pixels.length);
@@ -135,6 +148,7 @@ class BitmapStorage
 		flight._cpp._fn.Bitmap.writeBitmapPixels(bounds, pointer, pixels.length);
 		#end
 		flight.Bitmap.freeBitmapRegion(bounds);
+		#end
 	}
 	#end
 
