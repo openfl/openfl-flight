@@ -615,7 +615,12 @@ class FlightWebBitmapCaches
 				gl.blitFramebuffer(Std.int(x), Std.int(y), Std.int(x + size.width), Std.int(y + size.height), 0, 0, Std.int(size.width),
 					Std.int(size.height), WebGL2RenderingContext.COLOR_BUFFER_BIT, WebGL2RenderingContext.NEAREST);
 				EffectsContract.registerGlBlendEffectBackdrop(state, key, backdrop.texture);
-				if (composite == null)
+				if (mode == "openfl.Invert")
+				{
+					final program = EffectsContract.getGlEffectProgram(state, mode, INVERT_FRAGMENT);
+					GlContract.drawGlFullscreenPass(state, program, [source.texture, backdrop.texture], output, (_, _) -> {});
+				}
+				else if (composite == null)
 					EffectsContract.applyBlendEffectToGl(state, source, output, EffectDescriptors.createBlendEffect(mode, {backdropKey: key}));
 				else
 					EffectsContract.applyCompositeEffectToGl(state, source, output, EffectDescriptors.createCompositeEffect(composite, {backdropKey: key}));
@@ -635,6 +640,19 @@ class FlightWebBitmapCaches
 		GlContract.releaseGlTextureRenderTarget(effectPool, backdrop);
 		GlContract.releaseGlTextureRenderTarget(effectPool, output);
 	}
+
+	private static inline var INVERT_FRAGMENT = "#version 300 es
+precision highp float;
+uniform sampler2D u_texture0;
+uniform sampler2D u_texture1;
+in vec2 v_texCoord;
+out vec4 o_color;
+void main() {
+  vec4 layer = texture(u_texture0, v_texCoord);
+  vec4 back = texture(u_texture1, v_texCoord);
+  vec3 rgb = layer.rgb * (1.0 - back.a) + layer.a * (vec3(back.a) - back.rgb) + back.rgb * (1.0 - layer.a);
+  o_color = vec4(rgb, layer.a + back.a * (1.0 - layer.a));
+}";
 
 	private function createCacheState():GlRenderState
 	{

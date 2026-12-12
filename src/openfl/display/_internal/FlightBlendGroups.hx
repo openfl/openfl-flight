@@ -49,7 +49,7 @@ class FlightBlendGroups
 			case DARKEN: "Darken";
 			case DIFFERENCE: "Difference";
 			case HARDLIGHT: "HardLight";
-			case INVERT: "Invert";
+			case INVERT: "openfl.Invert";
 			case LIGHTEN: "Lighten";
 			case OVERLAY: "Overlay";
 			default: null;

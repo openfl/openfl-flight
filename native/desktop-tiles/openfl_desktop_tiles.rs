@@ -138,7 +138,7 @@ pub unsafe extern "C" fn openfl_desktop_tile_color(
 pub unsafe extern "C" fn openfl_desktop_tile_subtract(node: *const crate::FlightNode) {
     let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
     let Some(view) = &node.node2d else { return };
-    view.write().unwrap().node2d_fields_mut().blend_mode = Some("subtract".to_owned());
+    view.write().unwrap().node2d_fields_mut().blend_mode = Some("Subtract".to_owned());
 }
 
 #[unsafe(no_mangle)]
@@ -240,12 +240,26 @@ pub unsafe extern "C" fn openfl_desktop_tiles_install_gl(state: *const GlRenderS
     let Some(state) = crate::ffi_resolve_sdl_gl_render_state(state) else { return };
     let state = unsafe { &mut *state };
     enable_gl_blend_mode_support(state);
+    state.apply_blend_mode = Some(apply_openfl_gl_blend_mode);
     enable_gl_clip_support(state);
     register_gl_color_adjustment_material_feature(state);
     flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &TILE_SPRITE_RENDERER);
     flight_sdk::register_node_renderer(state, SHAPE_KIND.to_owned(), &PAINTED_SHAPE_RENDERER);
     flight_sdk::register_node_renderer(state, TRIANGLE_BATCH_KIND.to_owned(), &GL_TRIANGLE_BATCH_RENDERER);
     register_gl_render_state_teardown(state, remove_programs);
+}
+
+fn apply_openfl_gl_blend_mode(state: &mut GlRenderState, mode: Option<&String>) {
+    if mode.is_some_and(|mode| mode == "Subtract") {
+        // Flight's GL blend registry has one equation and factor pair for both channels.
+        unsafe {
+            state.gl.blend_equation_separate(glow::FUNC_REVERSE_SUBTRACT, glow::FUNC_ADD);
+            state.gl.blend_func_separate(glow::ONE, glow::ONE, glow::ZERO, glow::ONE);
+        }
+        state.context_state.runtime_state.borrow_mut().current_blend_signature = None;
+    } else {
+        flight_sdk::render_gl::contract::apply_gl_blend_mode(state, mode);
+    }
 }
 
 #[unsafe(no_mangle)]

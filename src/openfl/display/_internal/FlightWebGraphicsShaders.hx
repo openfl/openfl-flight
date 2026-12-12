@@ -418,10 +418,9 @@ class FlightWebGraphicsShaders
 	public static function enable(state:GlRenderState, didDraw:Graphics->Bool->Void):Void
 	{
 		final programs = new Map<String, DisplayShaderBinding>();
-		GlContract.registerGlBlendMode(state, "subtract", {src: "ONE", dst: "ONE", equation: "FUNC_REVERSE_SUBTRACT"});
 		final applyBlendMode = state.applyBlendMode;
 		state.applyBlendMode = (state, blendMode) -> {
-			if (blendMode == "subtract")
+			if (blendMode == "Subtract")
 			{
 				// Subtract color while preserving the destination alpha in offscreen targets.
 				final gl = state.gl;

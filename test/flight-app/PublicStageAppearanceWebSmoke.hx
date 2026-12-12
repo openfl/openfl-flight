@@ -128,6 +128,7 @@ class PublicStageAppearanceWebSmoke
 			check(18, 128, 64, 32, 172);
 			check(70, 128, 64, 32, 172);
 			check(122, 104, 80, 72, 172);
+			check(129, 128, 64, 32, 172);
 			check(18, 84, 104, 132, 210);
 			check(70, 84, 104, 132, 210);
 			check(122, 72, 112, 152, 210);
@@ -138,6 +139,8 @@ class PublicStageAppearanceWebSmoke
 			check(116, 128, 96, 64, 244);
 			if (shaderPhase < 3)
 			{
+				check(56, 51, 221, 153, 243);
+				check(58, 172, 17, 34, 243);
 				check(60, 119, 170, 34, 243);
 				check(68, 85, 204, 68, 243);
 			}

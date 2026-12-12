@@ -1416,7 +1416,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			case MULTIPLY: "Multiply";
 			case OVERLAY: "Overlay";
 			case SCREEN: "Screen";
-			case SUBTRACT: "subtract";
+			case SUBTRACT: "Subtract";
 			default: "Normal";
 		};
 		#else

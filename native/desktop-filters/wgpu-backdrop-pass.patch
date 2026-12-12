@@ -1,21 +1,17 @@
 diff --git a/crates/flight-render-wgpu/src/wgpu_shader.rs b/crates/flight-render-wgpu/src/wgpu_shader.rs
 --- a/crates/flight-render-wgpu/src/wgpu_shader.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_shader.rs
-@@ -336,6 +336,7 @@
-         ),
-         // BlendMode is open even though Subtract is not in the blessed vocabulary. Preserve the raw
-         // intent's GL semantics: reverse subtraction computes destination minus source.
+@@ -328,2 +328,3 @@
+         BLEND_MODE_NORMAL => normal,
 +        "openflBackdrop" => wgpu::BlendState::REPLACE,
-         "Subtract" => create_wgpu_blend_state(
-             wgpu::BlendFactor::One,
-             wgpu::BlendFactor::One,
+         BLEND_MODE_SCREEN => create_wgpu_blend_state(
 diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-render-wgpu/src/wgpu_render_pass.rs
 --- a/crates/flight-render-wgpu/src/wgpu_render_pass.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_render_pass.rs
 @@ -149,7 +149,7 @@
      runtime.current_scissor_rect = None;
      runtime.scissor_stack = Vec::new();
- 
+
 -    let encoder = record_wgpu_render_pass_encoder(state, target, &color_view, clear);
 +    let encoder = record_wgpu_render_pass_encoder(state, target, &color_view, clear, false);
      let index = state.runtime.pass_stack.len() - 1;
@@ -55,7 +51,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-r
 -    state.runtime.pass_stack[index].physical_scissor = [0, 0, width, height];
      state.runtime.render_pass = Some(encoder);
  }
- 
+
 diff --git a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs b/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
 --- a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs

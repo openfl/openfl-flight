@@ -21,7 +21,8 @@ use flight_sdk::effects_gl::contract::{GlEffectContext, GlGaussianBlurOptions,
 use flight_sdk::effects_wgpu::contract::{WgpuGaussianBlurOptions, apply_color_matrix_pass_to_wgpu, apply_gaussian_blur_to_wgpu};
 use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffectPipeline, WgpuEffectPipeline,
     apply_blend_effect_to_wgpu, apply_composite_effect_to_wgpu, register_wgpu_blend_effect_backdrop, unregister_wgpu_blend_effect_backdrop,
-    clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, get_wgpu_effect_pass_state,
+    clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, draw_wgpu_dual_source_effect_pass,
+    get_wgpu_effect_pass_state,
     get_wgpu_effect_runner, register_wgpu_bevel_effect,
     register_wgpu_convolution_effect, register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
@@ -85,6 +86,11 @@ enum GroupDraw<T> {
     Discard,
     Cached(String),
     Raster { target: T, operation: Option<String> },
+}
+
+struct WgpuBackdropResources {
+    pool: WgpuRenderTargetPool,
+    invert: Option<WgpuDualSourceEffectPipeline>,
 }
 
 struct Entry {
@@ -151,7 +157,7 @@ thread_local! {
     static GL_GROUP_TARGETS: RefCell<HashMap<u64, GroupDraw<GlTextureRenderTarget>>> = RefCell::new(HashMap::new());
     static WGPU_GROUP_TARGETS: RefCell<HashMap<u64, GroupDraw<Ref<WgpuTextureRenderTarget>>>> = RefCell::new(HashMap::new());
     static GL_BACKDROP_POOLS: RefCell<HashMap<u64, GlTextureRenderTargetPool>> = RefCell::new(HashMap::new());
-    static WGPU_BACKDROP_POOLS: RefCell<HashMap<u64, WgpuRenderTargetPool>> = RefCell::new(HashMap::new());
+    static WGPU_BACKDROPS: RefCell<HashMap<u64, WgpuBackdropResources>> = RefCell::new(HashMap::new());
 }
 
 struct Displacement {
@@ -1049,8 +1055,36 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
 }
 
 fn backdrop_blend(mode: Option<&str>) -> bool {
-    matches!(mode, Some("Darken" | "Difference" | "HardLight" | "Invert" | "Lighten" | "Overlay"))
+    matches!(mode, Some("Darken" | "Difference" | "HardLight" | "openfl.Invert" | "Lighten" | "Overlay"))
 }
+
+const INVERT_GL: &str = r#"#version 300 es
+precision highp float;
+uniform sampler2D u_texture0;
+uniform sampler2D u_texture1;
+in vec2 v_texCoord;
+out vec4 o_color;
+void main() {
+    vec4 layer = texture(u_texture0, v_texCoord);
+    vec4 back = texture(u_texture1, v_texCoord);
+    vec3 rgb = layer.rgb * (1.0 - back.a) + layer.a * (vec3(back.a) - back.rgb) + back.rgb * (1.0 - layer.a);
+    o_color = vec4(rgb, layer.a + back.a * (1.0 - layer.a));
+}
+"#;
+
+const INVERT_WGPU: &str = r#"
+@group(1) @binding(0) var layerTexture : texture_2d<f32>;
+@group(1) @binding(1) var layerSampler : sampler;
+@group(2) @binding(0) var backdropTexture : texture_2d<f32>;
+@group(2) @binding(1) var backdropSampler : sampler;
+
+@fragment fn fs_main(@location(0) uv : vec2f) -> @location(0) vec4f {
+    let layer = textureSampleLevel(layerTexture, layerSampler, uv, 0.0);
+    let back = textureSampleLevel(backdropTexture, backdropSampler, uv, 0.0);
+    let rgb = layer.rgb * (1.0 - back.a) + layer.a * (vec3f(back.a) - back.rgb) + back.rgb * (1.0 - layer.a);
+    return vec4f(rgb, layer.a + back.a * (1.0 - layer.a));
+}
+"#;
 
 fn layer_composite(mode: Option<&str>) -> bool {
     matches!(mode, Some(COMPOSITE_OPERATOR_DESTINATION_IN | COMPOSITE_OPERATOR_DESTINATION_OUT))
@@ -1112,6 +1146,10 @@ fn draw_gl_group_composite(
                 state.gl.disable(glow::SCISSOR_TEST);
                 state.gl.blit_framebuffer(viewport_x, viewport_y, viewport_x + width as i32, viewport_y + height as i32,
                     0, 0, width as i32, height as i32, glow::COLOR_BUFFER_BIT, glow::NEAREST);
+            }
+            if mode == "openfl.Invert" {
+                let program = get_gl_effect_program(state, &mode, INVERT_GL)?;
+                return draw_gl_fullscreen_pass(state, &program, &[source.texture, backdrop.texture], Some(output), |_, _| {});
             }
             register_gl_blend_effect_backdrop(state, key, backdrop.texture);
             let result = if porter_duff {
@@ -1498,8 +1536,10 @@ fn draw_wgpu_group_composite(
     let key = "openflGroupBackdrop";
     let mode = mode.unwrap();
     let state_id = get_entity_id(state);
-    WGPU_BACKDROP_POOLS.with_borrow_mut(|pools| {
-        let pool = pools.entry(state_id).or_insert_with(create_wgpu_render_target_pool);
+    WGPU_BACKDROPS.with_borrow_mut(|backdrops| {
+        let WgpuBackdropResources { pool, invert } = backdrops.entry(state_id).or_insert_with(|| WgpuBackdropResources {
+            pool: create_wgpu_render_target_pool(), invert: None,
+        });
         let copied = acquire_wgpu_texture_render_target(state, pool, &descriptor);
         let backdrop = acquire_wgpu_texture_render_target(state, pool, &descriptor);
         let source = acquire_wgpu_texture_render_target(state, pool, &descriptor);
@@ -1544,21 +1584,27 @@ fn draw_wgpu_group_composite(
         apply_wgpu_blend_mode(pass.state, None);
         draw_wgpu_texture_render_target_result(pass.state, alpha, None, &raster, &mut target.write().unwrap(), &identity());
         end_wgpu_render_pass(pass);
-        register_wgpu_blend_effect_backdrop(state, key, backdrop.clone());
-        if porter_duff {
+        if mode == "openfl.Invert" {
+            let pipeline = invert.get_or_insert_with(|| create_wgpu_dual_source_effect_pipeline(state, INVERT_WGPU, Some(WgpuEffectBlendMode::Replace)));
+            draw_wgpu_dual_source_effect_pass(state, &source.read().unwrap(), &backdrop.read().unwrap(),
+                Some(&output.read().unwrap()), pipeline, &mut |_, _| {});
+        } else if porter_duff {
+            register_wgpu_blend_effect_backdrop(state, key, backdrop.clone());
             let effect = create_composite_effect();
             let mut effect = effect.write().unwrap();
             effect.operator = mode.clone();
             effect.backdrop_key = Some(key.into());
             apply_composite_effect_to_wgpu(state, &source.read().unwrap(), &output.read().unwrap(), &effect);
+            unregister_wgpu_blend_effect_backdrop(state, key);
         } else {
+            register_wgpu_blend_effect_backdrop(state, key, backdrop.clone());
             let effect = create_blend_effect();
             let mut effect = effect.write().unwrap();
             effect.mode = mode.clone();
             effect.backdrop_key = Some(key.into());
             apply_blend_effect_to_wgpu(state, &source.read().unwrap(), &output.read().unwrap(), &effect);
+            unregister_wgpu_blend_effect_backdrop(state, key);
         }
-        unregister_wgpu_blend_effect_backdrop(state, key);
         if let Some(mut active) = get_wgpu_active_render_pass_handle(state) {
             resume_wgpu_render_pass(&mut active);
         }
@@ -1622,8 +1668,8 @@ pub unsafe extern "C" fn openfl_desktop_filters_close_wgpu(filters: *mut c_void,
     if filters.is_null() { return }
     let mut filters = unsafe { Box::from_raw(filters.cast::<Filters>()) };
     let Some(state) = (unsafe { state.as_mut() }) else { return };
-    if let Some(mut pool) = WGPU_BACKDROP_POOLS.with_borrow_mut(|pools| pools.remove(&get_entity_id(state))) {
-        destroy_wgpu_render_target_pool(&mut pool);
+    if let Some(mut resources) = WGPU_BACKDROPS.with_borrow_mut(|backdrops| backdrops.remove(&get_entity_id(state))) {
+        destroy_wgpu_render_target_pool(&mut resources.pool);
     }
     if let Some(pool) = filters.wgpu_pool.as_mut() { reclaim_wgpu_groups(filters.entries.keys(), pool); }
     for (_, entry) in filters.entries.drain() {

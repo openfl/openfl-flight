@@ -87,7 +87,7 @@ class TileNodes
 		node.setNode2dBlendMode(mode, mode >= 0);
 		#else
 		node.alpha = renderAlpha;
-		node.blendMode = renderBlend;
+		node.blendMode = #if openfl_flight_web renderBlend == SUBTRACT ? cast "Subtract" : renderBlend #else renderBlend #end;
 		node.visible = renderVisible;
 		#end
 	}

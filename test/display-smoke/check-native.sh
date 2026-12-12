@@ -62,7 +62,7 @@ click_stage() {
 }
 
 command_blend_pixels() {
-  convert "$work/frame.png" -format '%[hex:p{55,30}]:%[hex:p{63,30}]' info:
+  convert "$work/frame.png" -format '%[hex:p{51,30}]:%[hex:p{53,30}]:%[hex:p{55,30}]:%[hex:p{63,30}]' info:
 }
 
 # The probe sends input through X11 even when an SDL Wayland compositor is available.
@@ -160,13 +160,13 @@ for _ in $(seq 1 30); do
       sleep 0.05
       continue
     fi
-    blend_backdrops=$(convert "$work/frame.png" -format '%[hex:p{18,118}]:%[hex:p{68,118}]:%[hex:p{118,118}]:%[hex:p{168,118}]' info:)
-    if ! desktop_pixels_match "$blend_backdrops" 2860A9 2861B8 102050 685048; then
+    blend_backdrops=$(convert "$work/frame.png" -format '%[hex:p{18,118}]:%[hex:p{68,118}]:%[hex:p{118,118}]:%[hex:p{168,118}]:%[hex:p{175,118}]' info:)
+    if ! desktop_pixels_match "$blend_backdrops" 2860A9 2861B8 102050 685048 804020; then
       sleep 0.05
       continue
     fi
     command_blend=$(command_blend_pixels)
-    if ! desktop_pixels_match "$command_blend" 77AA22 55CC44; then
+    if ! desktop_pixels_match "$command_blend" 33DD99 AC1122 77AA22 55CC44; then
       sleep 0.05
       continue
     fi
@@ -259,7 +259,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       exit 1
     fi
     command_blend=$(command_blend_pixels)
-    if ! desktop_pixels_match "$command_blend" 77AA22 55CC44; then
+    if ! desktop_pixels_match "$command_blend" 33DD99 AC1122 77AA22 55CC44; then
       printf 'Cached Graphics command backdrop pixels %s\n' "$command_blend" >&2
       exit 1
     fi
@@ -302,7 +302,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       *) printf 'Restoring the inherited Bitmap shader produced pixels %s\n' "$bitmap_shader" >&2; exit 1 ;;
     esac
     command_blend=$(command_blend_pixels)
-    if ! desktop_pixels_match "$command_blend" 331177 111111; then
+    if ! desktop_pixels_match "$command_blend" 331177 331177 331177 111111; then
       printf 'Cleared Graphics command backdrop pixels %s\n' "$command_blend" >&2
       exit 1
     fi

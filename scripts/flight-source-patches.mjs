@@ -17,7 +17,6 @@ export const webSourcePatches = [
   ['packages/shape/src/registerDefaultShapeBoundsCommands.ts', 'scripts/flight-shape-triangle-bounds-web.patch'],
   ['packages/scene2d-canvas/src/canvasShapeCommands.ts', 'scripts/flight-canvas-triangles-web.patch'],
   ['packages/effects-gl/src/glCustomShaderEffect.ts', 'scripts/flight-shader-filter-inputs-web.patch'],
-  ['packages/effects-gl/src/glBlendEffect.ts', 'scripts/flight-invert-blend-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];
 
@@ -28,7 +27,7 @@ export const nativeManifestPatches = [
   ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
   ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
   ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
-  ['native/desktop-filters/invert-blend.patch', 'patches/flight/openfl-desktop-invert-blend.patch'],
+  ['native/desktop-tiles/wgpu-subtract-coverage.patch', 'patches/flight/openfl-desktop-wgpu-subtract-coverage.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text/letter-spacing.patch', 'patches/flight/openfl-text-letter-spacing.patch'],
@@ -50,7 +49,6 @@ export const nativeOverlayPatches = [
   'native/desktop-audio-samples/flight-aux-echo.patch',
   'native/desktop-audio-samples/flight-filtered-sends.patch',
   'native/compression/flight-zlib-stream.patch',
-  'native/desktop-tiles/subtract.patch',
   'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-input/sdl-touch-pointer.patch',

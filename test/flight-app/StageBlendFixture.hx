@@ -17,6 +17,14 @@ class StageBlendFixture
 		shape.graphics.beginFill(0x55CC44);
 		shape.graphics.drawRect(4, 0, 10, 6);
 		shape.graphics.endFill();
+		shape.graphics.overrideBlendMode(INVERT);
+		shape.graphics.beginFill(0x225588);
+		shape.graphics.drawRect(0, 0, 2, 6);
+		shape.graphics.endFill();
+		shape.graphics.overrideBlendMode(SUBTRACT);
+		shape.graphics.beginFill(0x201144);
+		shape.graphics.drawRect(2, 0, 2, 6);
+		shape.graphics.endFill();
 		parent.addChild(shape);
 		return shape;
 	}
@@ -47,6 +55,16 @@ class StageBlendFixture
 			{
 				fill.blendMode = mask;
 				fill.alpha = 0.5;
+				if (mode == LAYER && mask == ERASE)
+				{
+					final clip = new Shape();
+					clip.graphics.beginFill(0xFFFFFF);
+					clip.graphics.drawCircle(17.5, 15.5, 9);
+					clip.graphics.endFill();
+					group.addChild(clip);
+					fill.mask = clip;
+					fill.cacheAsBitmap = true;
+				}
 			}
 			if (index == 1 && mask == null)
 			{
