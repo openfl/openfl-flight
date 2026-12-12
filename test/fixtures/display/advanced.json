@@ -74,14 +74,25 @@
       "renderBroadcastRequested": false,
       "childDirty": true
     },
+    "graphicsMutation": {
+      "stageDirty": true,
+      "renderBroadcastRequested": false,
+      "childDirty": true
+    },
     "invalidatedAfter": false,
     "renders": 2,
-    "propertyInvalidated": false
+    "propertyInvalidated": false,
+    "sharedRenderEvents": true
   },
   "simpleButton": {
+    "explicitTargetIsButton": true,
     "invisibleRejected": true,
     "nullHitStateFallsBack": false,
-    "interactiveNullFallsBack": true
+    "interactiveNullFallsBack": true,
+    "buttonMaskAcceptsInside": true,
+    "buttonAsMaskRejected": true,
+    "disabledRejected": true,
+    "buttonMaskRejectsOutside": true
   },
   "bitmapData": {
     "perlinPixels": [

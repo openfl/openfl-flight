@@ -11,6 +11,7 @@ import openfl.events.RenderEvent;
 import openfl.filters.ColorMatrixFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
+import openfl.geom.Rectangle;
 import openfl.text.TextField;
 
 private typedef TintObjects =
@@ -93,7 +94,16 @@ class NativeCairoColorTransformProbe
 			if (frame <= expected.length && draws != expected[frame - 1]) throw 'Unexpected Cairo cache callback count $draws at frame $frame.';
 			#end
 			update(frame, objects);
-			if (frame == 7) Sys.println("OPENFL_CAIRO_COLOR_TRANSFORM_READY");
+			if (frame == 7)
+			{
+				final transform = objects.group.getChildAt(0).transform;
+				final color = transform.concatenatedColorTransform;
+				if (color.redMultiplier != 1 || color.greenMultiplier != 1 || color.blueMultiplier != 1 || color.alphaMultiplier != 1
+					|| color.redOffset != 0 || color.greenOffset != 0 || color.blueOffset != 0 || color.alphaOffset != 0
+					|| !transform.pixelBounds.equals(new Rectangle()))
+					throw "Unexpected public color transform or pixel bounds after rendering the nested bitmap.";
+				Sys.println("OPENFL_CAIRO_COLOR_TRANSFORM_READY");
+			}
 		});
 		app.exec();
 	}

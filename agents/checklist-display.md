@@ -497,7 +497,7 @@ Legend:
   `BitmapData.draw` check also covers the clip and alpha flag.
 - [x] The Canvas smoke checks that a tile with alpha disabled draws at full
   opacity and is clipped to the Tilemap width.
-- [x] `NativeTileRenderingSmoke` checks the shared tile node operations
+- [x] [NativeTileRenderingSmoke](../test/display-smoke/src/NativeTileRenderingSmoke.hx) checks the shared tile node operations
   with HashLink and hxcpp on Winit and SDL. It checks ignored positive tile
   alpha, zero-alpha culling, tint and its alpha offset, subtract blending,
   and a resized clip. SDL GLX/EGL and Winit also check custom vertex shading
@@ -532,7 +532,7 @@ Legend:
 
 ### Region operations and drawing
 
-- [x] `NativeBitmapOperationsSmoke` checks shared-handle pixel and channel
+- [x] [NativeBitmapOperationsSmoke](../test/display-smoke/src/NativeBitmapOperationsSmoke.hx) checks shared-handle pixel and channel
   copies, affine transforms, color adjustments, thresholds, displacement,
   blending, color bounds, histograms, and PNG/JPEG encoding through Flight
   on HashLink and hxcpp.
@@ -593,15 +593,21 @@ Legend:
 - [x] Lime's `CairoImageSurface` can copy premultiplied Flight bitmap pixels
   into native-endian ARGB32. `CairoStorageProbe` checks the format, byte order,
   and surface lifetime.
-- [ ] **Owner builder.** A Cairo surface has independent pixel storage. The reference shares its
-  backing image so writes made through Cairo become visible to BitmapData.
+- [ ] **Owner builder.** Optional Lime CFFI Cairo surfaces need a shared
+  writable view with a compatible stride and pixel format. The guarded
+  reference reuses the same surface and sees writes in both directions after
+  flush. Flight stores packed RGBA and currently exports a Cairo ARGB32
+  snapshot. [BitmapData stage geometry notes](flight-gaps.md#original-context3d-public-surface-audit)
 - [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
   The `display/bitmap-data` reference fixture checks a carry from blue into red.
 - [x] OpenFL 9.5.2 validates the supplied `BitmapData.applyFilter` source and
   samples the destination bitmap. The `filters/properties` fixture checks
   this with a distinct bitmap and a color matrix.
-- [ ] **Owner builder.** Full OpenFL filter composition and JPEG XR encoding still need the adapters
-  described under **Remaining BitmapData semantic adapters**.
+- [x] PNG and JPEG are the portable encoders in OpenFL 9.5.2 and Flight. The
+  Flash `JPEGXREncoderOptions` type is mentioned in the reference API docs.
+- [ ] **Owner builder.** Extend the checked CPU filter composition cases to
+  the remaining Flash filter operations and edge modes. The guarded
+  OpenFL 9.5.2 crop with a displaced, clipped destination already matches.
 
 ## `SimpleButton`
 
@@ -636,9 +642,15 @@ Legend:
 - [x] SimpleButton evaluates transformed hit states in the button's space.
   `PublicStageWebSmoke` checks an active visual, a detached state, and a
   state retained in a different display list.
-- [ ] **Owner builder.** Reference button hit testing also gates visibility, mask status, the
-  button's mask, and `mouseEnabled`, then rewrites a hit-state stack entry back to the button.
-  Adapter hit testing inherits the generic missing mask/stack behavior.
+- [x] `display/advanced` checks the Stage target for a disabled button, a
+  button used as a mask with a null hit state, and both sides of the button's
+  own mask. It also checks that a detached explicit hit state targets the button.
+- [ ] **Owner builder.** Explicit and null-state edge cases still differ on
+  guarded Linux OpenFL 9.5.2. A button used as a mask can receive presses
+  with an explicit Sprite hit state in stock. A null hit state with Shape
+  artwork can fall through to the next interactive target in stock. The
+  adapter rejects the masked button and uses the current Shape for a null
+  hit state. Adobe Flash behavior for both cases is unverified.
 - [x] `enabled` and `useHandCursor` are plain fields that the Stage reads
   during cursor updates. The browser smoke verifies reflective writes while
   the pointer is stationary, along with `Mouse.hide()` and `Mouse.show()`.
@@ -648,9 +660,9 @@ Legend:
 - [x] `soundTransform` is defensively copied on set/get, matching the portable
   OpenFL 9.5.2 class. State transition audio belongs to SWF button sounds on
   Flash. The portable compatibility fixture checks both copies.
-- [ ] **Owner builder.** SimpleButton installs Flight pointer signals while `Stage` separately
-  translates Lime pointer input into OpenFL events. Until a single authoritative route is
-  established, transition timing and duplicate delivery need an end-to-end host fixture.
+- [x] The [public Stage touch probe](../test/flight-app/PublicStageTouchProbe.hx)
+  checks a single physical hover, down, up, click and out sequence on Chromium,
+  SDL and Winit. Each listener sees the button target and the new visual state.
 
 ## `LoaderInfo` and SWF sandbox behavior
 
@@ -669,10 +681,11 @@ observable internal boundaries worth preserving:
 - [x] The adapter deliberately has no live Canvas/Cairo/DOM/Context3D display
   walk; display properties, shapes, textures, labels, and child order are sent
   directly to Flight nodes.
-- [ ] **Owner builder.** OpenFL renderers clear child/container `__renderDirty` after traversal and
-  clear Graphics software/hardware dirtiness only after the corresponding cache consumes commands.
-  Adapter invalidation has no equivalent acknowledged state, which contributes to its Stage
-  invalidation conflation.
+- [x] Stage separates render dirtiness from `Event.RENDER` requests. It clears
+  the display-list dirty flags before updating the tree. Graphics acknowledges
+  the corresponding software or hardware flag after consuming the revision.
+- [ ] **Owner builder.** Check the timing of child `__renderDirty` inside
+  rendered callbacks. OpenFL 9.5.2 clears it during renderer traversal.
 - [ ] **Owner builder.** OpenFL cache-bitmap renderers short-circuit normal subtree drawing, keep
   cached bitmap stage state synchronized, and combine mask clipping with cache clipping. The adapter
   retains the properties without those side effects.
@@ -687,8 +700,9 @@ observable internal boundaries worth preserving:
 
 ## Highest-value fixture gaps
 
-- [ ] **Owner builder.** Capture `Stage.invalidate()` versus ordinary property/Graphics mutation,
-  including reinvalidation from a `RENDER` listener and shared broadcast-event identity.
+- [x] `display/advanced` checks ordinary property and Graphics mutations,
+  reinvalidation from a `RENDER` listener, and a single event instance for
+  every listener within each broadcast.
 - [x] The [lifecycle mutation fixture](../test/fixtures/integration/display-lifecycle-mutation.json)
   records focused-child removal, descendant removal cancellation and
   identity, and `setChildIndex(child, numChildren)`.

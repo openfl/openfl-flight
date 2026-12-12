@@ -233,10 +233,11 @@ differ.
   expects.
 - [ ] **Owner builder.** Extend existing browser and SDL RGB transform checks to exact ancestor
   composition and remaining backend combinations.
-- [ ] **Owner builder.** `concatenatedColorTransform` and `pixelBounds` are constructed once and
-  never refreshed. The existing fixtures capture OpenFL's pre-render identity/ empty quirk, but
-  after an update/render pass OpenFL 9.5.2 populates these from world color state and stage pixel
-  bounds; the adapter cannot do so today.
+- [x] On guarded OpenFL 9.5.2 and Flight, `concatenatedColorTransform` remains
+  an identity and `pixelBounds` stays empty after the Stage renders a nested,
+  translated and recolored bitmap. The
+  [Cairo color transform probe](../test/display-smoke/src/NativeCairoColorTransformProbe.hx)
+  checks the fields on a live SDL GLX, SDL EGL and Winit Stage.
 - [x] Whole `Transform` assignment follows OpenFL 9.5.2. Assigning a 3D-only source clears
   the destination's 2D flag and retains its affine values and 3D flag. Assigning a 2D source
   copies the affine values while preserving the destination's flags. The guarded

@@ -258,9 +258,23 @@ class DisplayAdvancedScenario
 			stageDirty: stage.__renderDirty,
 			renderBroadcastRequested: stage.__invalidated
 		};
+		stage.__renderDirty = false;
+		child.__renderDirty = false;
+		child.graphics.beginFill(0xFF4400);
+		child.graphics.drawRect(0, 0, 3, 3);
+		child.graphics.endFill();
+		final graphicsMutation = {
+			childDirty: child.__renderDirty,
+			stageDirty: stage.__renderDirty,
+			renderBroadcastRequested: stage.__invalidated
+		};
+		final stageEvents:Array<Event> = [];
+		final childEvents:Array<Event> = [];
+		stage.addEventListener(Event.RENDER, event -> stageEvents.push(event));
 		var renders = 0;
-		child.addEventListener(Event.RENDER, function(_:Event):Void
+		child.addEventListener(Event.RENDER, function(event:Event):Void
 		{
+			childEvents.push(event);
 			renders++;
 			if (renders == 1)
 			{
@@ -292,6 +306,9 @@ class DisplayAdvancedScenario
 			propertyInvalidated: propertyInvalidated,
 			propertyDirty: propertyDirty,
 			childInvalidate: childInvalidate,
+			graphicsMutation: graphicsMutation,
+			sharedRenderEvents: stageEvents.length == 2 && childEvents.length == 2 && stageEvents[0] == childEvents[0]
+				&& stageEvents[1] == childEvents[1] && stageEvents[0] != stageEvents[1],
 			invalidateDirty: invalidateDirty,
 			firstRenderAlpha: firstRenderAlpha,
 			renders: renders,
@@ -444,7 +461,46 @@ class DisplayAdvancedScenario
 		stage.__onMouse(MouseEvent.MOUSE_DOWN, 5, 5, 0);
 		button.visible = false;
 		var invisible = button.hitTestPoint(5, 5, true);
-		return {nullHitStateFallsBack: fallback, interactiveNullFallsBack: interactiveHits == 1, invisibleRejected: !invisible};
+		final interactiveNullFallsBack = interactiveHits == 1;
+		button.visible = true;
+		final checkPress = (x:Float) -> {
+			final before = interactiveHits;
+			stage.__onMouse(MouseEvent.MOUSE_DOWN, x, 5, 0);
+			stage.__onMouse(MouseEvent.MOUSE_UP, x, 5, 0);
+			return interactiveHits == before + 1;
+		};
+
+		button.mouseEnabled = false;
+		final disabledRejected = !checkPress(5);
+		button.mouseEnabled = true;
+
+		final maskedObject = filledSprite(5, 5);
+		maskedObject.x = 30;
+		stage.addChild(maskedObject);
+		maskedObject.mask = button;
+		final buttonAsMaskRejected = !checkPress(5);
+		maskedObject.mask = null;
+
+		final mask = filledSprite(10, 10);
+		mask.x = 10;
+		stage.addChild(mask);
+		button.mask = mask;
+		final buttonMaskRejectsOutside = !checkPress(5);
+		final buttonMaskAcceptsInside = checkPress(15);
+		button.mask = null;
+
+		button.hitTestState = filledSprite(20, 10);
+		final explicitTargetIsButton = checkPress(5);
+		return {
+			nullHitStateFallsBack: fallback,
+			interactiveNullFallsBack: interactiveNullFallsBack,
+			invisibleRejected: !invisible,
+			disabledRejected: disabledRejected,
+			buttonAsMaskRejected: buttonAsMaskRejected,
+			buttonMaskRejectsOutside: buttonMaskRejectsOutside,
+			buttonMaskAcceptsInside: buttonMaskAcceptsInside,
+			explicitTargetIsButton: explicitTargetIsButton
+		};
 	}
 
 	private static function privateBounds(object:DisplayObject, kind:String):Rectangle
