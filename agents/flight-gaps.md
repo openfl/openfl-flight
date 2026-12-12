@@ -1895,6 +1895,12 @@ adapter does not add a new method for it.
   source shape. The atlas probe checks skipped quad indices, a bool uniform,
   interpolated coverage, and premultiplied sampling on SDL and Winit.
 
+- **Typed Graphics commands**: Graphics retains the OpenFL 9.5.2 type and
+  argument streams, copy-on-write storage, and reader views. Its cached
+  record projection serves the Flight mask, scale-nine and bitmap capture
+  adapters. The shader command retains the paint and matrix while Flight
+  owns compiled shader resources.
+
 - **Graphics command-level blend modes**: The browser adapter starts a Flight
   Shape segment when the blend mode changes, carries active fill and line
   styles forward and preserves segment order. Chromium verifies normal, add,

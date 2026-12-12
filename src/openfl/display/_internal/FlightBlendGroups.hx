@@ -95,9 +95,12 @@ class FlightBlendGroups
 	{
 		if (graphics.__segmentRoot != null || graphics.__scale9Root != null) return false;
 		final commands = graphics.__records;
-		if (commands.length != 2 && (commands.length != 3 || commands[2].name != "endFill")) return false;
-		if (commands[0].name != "beginFill" && commands[0].name != "beginBitmapFill" && commands[0].name != "beginGradientFill") return false;
-		return switch (commands[1].name)
+		final first = #if (js && html5) 1 #else 0 #end;
+		final count = commands.length - first;
+		if (count != 2 && (count != 3 || commands[first + 2].name != "endFill")) return false;
+		final fill = commands[first].name;
+		if (fill != "beginFill" && fill != "beginBitmapFill" && fill != "beginGradientFill") return false;
+		return switch (commands[first + 1].name)
 		{
 			case "drawRect", "drawRoundRect", "drawCircle", "drawEllipse": true;
 			default: false;

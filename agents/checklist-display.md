@@ -446,26 +446,20 @@ Legend:
   `DrawCommandBuffer`/reader responsibility. The adapter likewise derives
   bounds from its Flight Path rather than mutating bounds while reading the
   Shape command stream.
-- [ ] **Owner builder.** Reference storage consists of a canonical type stream plus parallel
-  bool/int/float/object/nested-array streams. A reader advances those streams according to the
-  previously consumed or skipped command and exposes lightweight views. The adapter has no
-  compatible buffer/reader types; its `[name, argumentCount, arguments...]` Flight stream is only
-  consumed by `Graphics.readGraphicsData`.
-- [ ] **Owner builder.** Appending into an empty reference buffer aliases all backing arrays and
-  marks both buffers copy-on-write; the first later write detaches every array. `copy()` uses this
-  path. Nonempty append replays typed commands, but its switch omits `OVERRIDE_BLEND_MODE`, so that
-  one record is silently dropped. Flight command copying does not expose or test this ownership/drop
-  contract.
-- [ ] **Owner builder.** Reference copies are shallow for bitmaps, matrices, vectors, and nested
-  gradient arrays stored as command arguments. The adapter clones retained bitmap-fill matrices and
-  relies on Flight's command copy semantics for the rest, so mutation-after-copy parity is unclear.
-- [ ] **Owner builder.** Reader views are tied to mutable cursor positions rather than copied value
-  objects; callers must read or `skip()` exactly once per type. `reset()` zeros positions but leaves
-  `prev` unchanged, so a reset after reading has a previous-command advance edge case. No adapter
-  equivalent exercises these ordering semantics.
-- [ ] **Owner builder.** The Flight stream does not preserve all reference-only records:
-  `BEGIN_SHADER_FILL`, command-level `OVERRIDE_BLEND_MODE`, `OVERRIDE_MATRIX`, and the full typed
-  representations of quads/triangles and line paints cannot round-trip through the adapter reader.
+- [x] Graphics records command types and parallel typed argument streams.
+  Each reader advances from the previously consumed or skipped command.
+  Flight's readback, mask and cache adapters consume a cached projection of
+  the typed records.
+- [x] An empty append and `copy()` share the command storage until either
+  buffer writes. The detached arrays retain the same bitmap, matrix,
+  vector and gradient argument objects. Nonempty append omits the blend
+  override as in OpenFL 9.5.2.
+- [x] Reader views follow the active cursor. `reset()` retains the
+  previous-command advance. The [command buffer probe](../test/harness/probes/GraphicsCommandBufferProbe.hx)
+  verifies cursor behavior, skipping, and copy-on-write against guarded stock.
+- [x] Shader fills, blend and matrix overrides, quads, triangles and line
+  paints have typed representations. The [paint probe](../test/harness/probes/GraphicsDataPaintProbe.hx)
+  exercises public Graphics paint dispatch.
 
 ## `Tile`, `TileContainer`, `Tileset`, and `Tilemap`
 

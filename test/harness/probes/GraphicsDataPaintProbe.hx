@@ -7,9 +7,7 @@ import openfl.display.GraphicsShaderFill;
 import openfl.display.GraphicsStroke;
 import openfl.display.IGraphicsData;
 import openfl.display.Shape;
-#if harness_capture
 import openfl.display._internal.DrawCommandReader;
-#end
 
 class GraphicsDataPaintProbe
 {
@@ -30,7 +28,6 @@ class GraphicsDataPaintProbe
 		commands.push(new GraphicsShaderFill(new GraphicsShader()));
 		graphics.drawGraphicsData(commands);
 
-		#if harness_capture
 		final recorded = @:privateAccess graphics.__commands;
 		final reader = new DrawCommandReader(recorded);
 		final types = [for (type in recorded.types) switch (type)
@@ -52,10 +49,7 @@ class GraphicsDataPaintProbe
 				Std.string(type);
 		}];
 		#if (js && html5)
-		types.shift();
-		#end
-		#else
-		final types = [for (command in (@:privateAccess graphics.__records)) command.name];
+		if (types.shift() != "MOVE_TO") throw "The HTML5 Graphics command stream must start at the origin.";
 		#end
 		final expected = "lineStyle,lineGradientStyle,lineStyle,lineBitmapStyle,lineStyle,beginShaderFill";
 		if (types.join(",") != expected) throw 'drawGraphicsData recorded ${types.join(",")} instead of $expected.';
