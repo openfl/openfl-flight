@@ -1,6 +1,7 @@
 package flighthost;
 
 #if openfl_flight_desktop_gamepad
+import flight.SdlServiceHost;
 import haxe.io.Bytes;
 
 #if hl
@@ -25,9 +26,9 @@ class DesktopGamepadInput
 	private var record = Bytes.alloc(128);
 	private final guid = Bytes.alloc(33);
 
-	public static function attach():DesktopGamepadInput
+	public static function attach(host:SdlServiceHost):DesktopGamepadInput
 	{
-		final handle = GamepadAbi.attach();
+		final handle = GamepadAbi.attach(#if openfl_flight_desktop_gamepad_service host #end);
 		if (handle == null) return null;
 		final gamepad = new DesktopGamepadInput();
 		gamepad.handle = handle;
@@ -132,7 +133,7 @@ class DesktopGamepadInput
 private extern class GamepadAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_gamepad_attach") #else @:native("openfl_attach_desktop_gamepad") #end
-	static function attach():GamepadHandle;
+	static function attach(#if openfl_flight_desktop_gamepad_service host:SdlServiceHost #end):GamepadHandle;
 
 	#if hl @:hlNative("flight", "openfl_desktop_gamepad_poll") #else @:native("openfl_poll_desktop_gamepad") #end
 	static function poll(handle:GamepadHandle):Void;

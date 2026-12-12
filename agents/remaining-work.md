@@ -467,7 +467,7 @@ its existing provider can retire.
 
 | Owner | Candidate | Verify before removing local code |
 | --- | --- | --- |
-| builder2 | Gamepad ingress and connect, axis, and button signals | Flight `156f4dca` exposes vendor and product IDs, raw axes and buttons, and controller rumble. Keep `native/desktop-gamepad` for SDL GUIDs, joystick hats, and live mapping changes. The service-host event watch shares the SDL window pump. |
+| builder2 | Gamepad ingress and connect, axis, and button signals | The SDL service on Flight `156f4dca` owns the device handles and event watch. The service overlay exposes ordered raw and mapped observations to `native/desktop-gamepad`, which retains Lime's SDL GUIDs, hat values, held controls, and live mapping changes. |
 | builder3 | Shell process spawning with a working directory | Flight `156f4dca` exposes child pipes, termination and a blocking wait. Flight-hx `5211e828` desktop still needs the shell feature, and the C spawn entry point needs to distinguish an OS launch failure from a started child so `NativeProcess.start` can throw error 3219. Verify the replacement with `NativeProcessSmoke`. |
 | builder3 and builder2 | Channel, stream, and bus pan | Per-channel and mixer pan changes reached the repinned SDL audio device on both window hosts. The HashLink and hxcpp PCM captures matched. Keep the local OpenAL filters and auxiliary sends until the upstream mixer provides equivalent behavior. |
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | The clipboard watch now subscribes to Flight's SDL service. Keep the native clipboard text bridge for synchronous reads. The configured dialog bridge still supplies titles and starting paths. Locale keeps its host-independent lookup and Lime's raw Linux locale string. |
@@ -481,8 +481,9 @@ fixture also checks GUIDs, remapping, and both rumble motors. A direct
 `flight_attach_gamepad_input` probe on both window hosts receives mapped
 connect, stick, button, and disconnect callbacks, with extra stick events
 during a same-turn press and release. The same probe receives no callbacks for
-an unmapped SDL virtual joystick. The updated producer still lacks controller GUIDs, joystick hats, and live SDL
-remapping.
+an unmapped SDL virtual joystick. The compatibility adapter consumes the
+service's raw observations for unmapped joysticks and uses the same SDL handles
+for device metadata and remapping.
 
 The SDL and Winit two-process clipboard probe receives an external replacement
 through the service notification before reading it. The current native locale

@@ -16,28 +16,31 @@ static void *get_flight_library(void) {
     return library;
 }
 
-OpenflDesktopGamepadInput *openfl_attach_desktop_gamepad(void) {
+OpenflDesktopGamepadInput *openfl_attach_desktop_gamepad(FlightSdlServiceHost *host) {
     const char *mode = getenv("OPENFL_FLIGHT_TEST_GAMEPAD");
     if (mode && strcmp(mode, "fail") == 0) return NULL;
-    OpenflDesktopGamepadInput *(*attach)(void) = dlsym(get_flight_library(), "openfl_attach_desktop_gamepad");
+    OpenflDesktopGamepadInput *(*attach)(FlightSdlServiceHost *) = dlsym(get_flight_library(), "openfl_attach_desktop_gamepad");
     assert(attach);
-    return attach();
+    return attach(host);
 }
 
-void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
-    static void (*poll)(OpenflDesktopGamepadInput *);
+bool flight_pump_sdl_service_host(FlightSdlServiceHost *host) {
+    static bool (*pump)(FlightSdlServiceHost *);
     static uintptr_t base;
     static SDL_JoystickID id;
     static SDL_Joystick *joystick;
     static int turn;
     static bool artwork_pressed;
-    if (!poll) {
-        poll = dlsym(get_flight_library(), "openfl_poll_desktop_gamepad");
-        assert(poll);
+    if (!pump) {
+        pump = dlsym(get_flight_library(), "flight_pump_sdl_service_host");
+        assert(pump);
         Dl_info info;
-        assert(dladdr(poll, &info));
+        assert(dladdr(pump, &info));
         base = (uintptr_t)info.dli_fbase;
     }
+
+    const char *mode = getenv("OPENFL_FLIGHT_TEST_GAMEPAD");
+    if (mode && strcmp(mode, "fail") == 0) return pump(host);
 
     // The packaged Flight library embeds SDL and keeps its symbols local.
     // The test runner passes these addresses relative to that exact library.
@@ -47,11 +50,11 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
     const char *trigger = artwork ? getenv("OPENFL_GAMEPAD_ARTWORK_TRIGGER") : NULL;
     const char *press = artwork ? getenv("OPENFL_GAMEPAD_ARTWORK_PRESS") : NULL;
     if (trigger && access(trigger, F_OK) != 0) {
-        poll(input);
-        return;
+        return pump(host);
     }
     ++turn;
-    // The artwork driver already signaled that the disconnected scene is visible.
+    // Queue the input before Flight polls its service. The artwork driver has
+    // already signaled that the disconnected scene is visible.
     if (turn == (artwork ? 1 : 4)) {
         SDL_VirtualJoystickDesc description;
         SDL_INIT_INTERFACE(&description);
@@ -95,5 +98,5 @@ void openfl_poll_desktop_gamepad(OpenflDesktopGamepadInput *input) {
         ((__typeof__(&SDL_CloseJoystick))(base + SDL_FIXTURE_CLOSE))(joystick);
         assert(((__typeof__(&SDL_DetachVirtualJoystick))(base + SDL_FIXTURE_DETACH))(id));
     }
-    poll(input);
+    return pump(host);
 }

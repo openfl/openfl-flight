@@ -1,10 +1,24 @@
+#define _GNU_SOURCE
 #include <SDL3/SDL.h>
 
 #include <assert.h>
+#include <dlfcn.h>
+#include <stdio.h>
 #include <math.h>
 #include <string.h>
 
+#include "flight_ffi.h"
 #include "openfl_desktop_gamepad.h"
+#include "flight-sdl-bridge-symbols.h"
+
+static uintptr_t sdl_base;
+static FlightSdlServiceHost *service;
+
+static void poll(FlightSdlServiceHost *host, OpenflDesktopGamepadInput *input) {
+    assert(flight_pump_sdl_service_host(host));
+    openfl_poll_desktop_gamepad(input);
+}
+
 
 static uint32_t read_int(const uint8_t *bytes) {
     return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) |
@@ -34,7 +48,8 @@ static void check_raw_joystick(OpenflDesktopGamepadInput *input) {
     }
 
     SDL_VirtualJoystickDesc description;
-    SDL_INIT_INTERFACE(&description);
+    memset(&description, 0, sizeof(description));
+    description.version = sizeof(description);
     description.type = SDL_JOYSTICK_TYPE_UNKNOWN;
     description.name = name;
     description.naxes = 2;
@@ -45,7 +60,7 @@ static void check_raw_joystick(OpenflDesktopGamepadInput *input) {
     SDL_Joystick *joystick = SDL_OpenJoystick(id);
     assert(joystick);
 
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_joystick(input, record, 16) == 60 + sizeof(name) - 1);
     assert(openfl_read_desktop_joystick(input, record, sizeof(record)) == 60 + sizeof(name) - 1);
     assert(read_int(record) == 1 && read_int(record + 4) == id);
@@ -63,7 +78,7 @@ static void check_raw_joystick(OpenflDesktopGamepadInput *input) {
     assert(SDL_SetJoystickVirtualAxis(joystick, 0, 0));
     assert(SDL_SetJoystickVirtualButton(joystick, 2, false));
     assert(SDL_SetJoystickVirtualHat(joystick, 0, SDL_HAT_CENTERED));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
 
     /* SDL publishes the initial neutral axis immediately before its first displacement. */
     const uint32_t kinds[] = {3, 3, 4, 5, 3, 4, 5};
@@ -77,16 +92,32 @@ static void check_raw_joystick(OpenflDesktopGamepadInput *input) {
     assert(openfl_read_desktop_joystick(input, record, sizeof(record)) == 0);
     SDL_CloseJoystick(joystick);
     assert(SDL_DetachVirtualJoystick(id));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_joystick(input, record, sizeof(record)) == 16);
     assert(read_int(record) == 2 && read_int(record + 4) == id);
     assert(openfl_read_desktop_joystick(input, record, sizeof(record)) == 0);
 }
 
-static void check_initial_and_remapped_gamepad(void) {
-    assert(SDL_InitSubSystem(SDL_INIT_GAMEPAD));
+static void check_transient_joystick(OpenflDesktopGamepadInput *input) {
     SDL_VirtualJoystickDesc description;
     SDL_INIT_INTERFACE(&description);
+    description.type = SDL_JOYSTICK_TYPE_UNKNOWN;
+    description.name = "OpenFL Virtual Transient Joystick";
+    description.naxes = 1;
+    SDL_JoystickID id = SDL_AttachVirtualJoystick(&description);
+    assert(id);
+    assert(SDL_DetachVirtualJoystick(id));
+
+    poll(service, input);
+    uint8_t record[128];
+    assert(openfl_read_desktop_joystick(input, record, sizeof(record)) == 0);
+    assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 0);
+}
+
+static void check_initial_and_remapped_gamepad(void) {
+    SDL_VirtualJoystickDesc description;
+    memset(&description, 0, sizeof(description));
+    description.version = sizeof(description);
     description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
     description.naxes = SDL_GAMEPAD_AXIS_COUNT;
     description.nbuttons = 15;
@@ -101,7 +132,8 @@ static void check_initial_and_remapped_gamepad(void) {
     assert(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, true));
     SDL_UpdateJoysticks();
 
-    OpenflDesktopGamepadInput *input = openfl_attach_desktop_gamepad();
+    assert(flight_pump_sdl_service_host(service));
+    OpenflDesktopGamepadInput *input = openfl_attach_desktop_gamepad(service);
     assert(input);
     uint8_t record[128];
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) > 16);
@@ -114,10 +146,10 @@ static void check_initial_and_remapped_gamepad(void) {
 
     char guid[33], mapping[120];
     SDL_GUIDToString(SDL_GetGamepadGUIDForID(id), guid, sizeof(guid));
-    const int length = SDL_snprintf(mapping, sizeof(mapping), "%s,Remapped,a:b0,lefty:a0,platform:Linux,\n", guid);
+    const int length = snprintf(mapping, sizeof(mapping), "%s,Remapped,a:b0,lefty:a0,platform:Linux,\n", guid);
     assert(length > 0 && (size_t)length < sizeof(mapping));
     assert(openfl_add_desktop_gamepad_mappings((const uint8_t *)mapping, length) >= 0);
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
     assert(read_int(record) == 3 && read_int(record + 8) == SDL_GAMEPAD_AXIS_LEFTX && read_value(record) == 0);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
@@ -127,18 +159,24 @@ static void check_initial_and_remapped_gamepad(void) {
     openfl_detach_desktop_gamepad(input);
     SDL_CloseJoystick(joystick);
     assert(SDL_DetachVirtualJoystick(id));
-    SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
 }
 
-int main(void) {
+int main(int argc, const char **argv) {
+    assert(argc == 2);
+    Dl_info flight;
+    assert(dladdr(dlsym(RTLD_DEFAULT, "flight_pump_sdl_service_host"), &flight));
+    sdl_base = (uintptr_t)flight.dli_fbase;
+    service = flight_create_sdl_service_host(argv[1], "openfl-gamepad-bridge-smoke");
+    assert(service);
     const char name[] = "OpenFL Virtual Gamepad";
     uint8_t record[128];
     Uint16 rumble_motors[2] = {0};
-    OpenflDesktopGamepadInput *input = openfl_attach_desktop_gamepad();
+    OpenflDesktopGamepadInput *input = openfl_attach_desktop_gamepad(service);
     assert(input);
 
     SDL_VirtualJoystickDesc description;
-    SDL_INIT_INTERFACE(&description);
+    memset(&description, 0, sizeof(description));
+    description.version = sizeof(description);
     description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
     description.name = name;
     description.naxes = SDL_GAMEPAD_AXIS_COUNT;
@@ -151,7 +189,7 @@ int main(void) {
     assert(joystick);
 
     assert(SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_gamepad(input, record, 0) == 16 + sizeof(name) - 1);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16 + sizeof(name) - 1);
     assert(read_int(record) == 1 && read_int(record + 4) == id);
@@ -174,7 +212,7 @@ int main(void) {
     assert(SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, -32768));
     assert(SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0));
     assert(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, true));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
     assert(read_int(record) == 3 && read_int(record + 4) == id && read_int(record + 8) == 0 && read_value(record) == -1);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
@@ -183,7 +221,7 @@ int main(void) {
     assert(read_int(record) == 4 && read_int(record + 8) == 0 && read_value(record) == 1);
 
     assert(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, false));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
     assert(read_int(record) == 4 && read_int(record + 8) == 0 && read_value(record) == 0);
 
@@ -192,7 +230,7 @@ int main(void) {
     SDL_UpdateJoysticks();
     assert(SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0));
     assert(SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, false));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     const uint32_t kinds[] = {3, 4, 3, 4};
     const uint32_t controls[] = {4, 0, 4, 0};
     const float values[] = {1.0f, 1.0f, 0.5f, 0.0f};
@@ -205,19 +243,21 @@ int main(void) {
 
     assert(SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, 0));
     assert(SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
     SDL_CloseJoystick(joystick);
     assert(SDL_DetachVirtualJoystick(id));
-    openfl_poll_desktop_gamepad(input);
+    poll(service, input);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 16);
     assert(read_int(record) == 2 && read_int(record + 4) == id);
     assert(openfl_read_desktop_gamepad(input, record, sizeof(record)) == 0);
     assert(!openfl_desktop_gamepad_guid(input, id, record, sizeof(record)));
     assert(!openfl_rumble_desktop_gamepad(input, id, 0, 0, 0));
     check_raw_joystick(input);
+    check_transient_joystick(input);
     openfl_detach_desktop_gamepad(input);
     check_initial_and_remapped_gamepad();
+    assert(flight_destroy_sdl_service_host(service));
     return 0;
 }

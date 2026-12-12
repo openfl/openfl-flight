@@ -61,7 +61,7 @@ class DesktopServices
 		if (started) return;
 		started = true;
 		#if openfl_flight_desktop_gamepad
-		gamepads = DesktopGamepadInput.attach();
+		gamepads = DesktopGamepadInput.attach(handle);
 		#end
 		#if openfl_flight_desktop_audio
 		audio = AudioDevice.attach(handle);

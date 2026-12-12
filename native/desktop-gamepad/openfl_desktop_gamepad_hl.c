@@ -1,9 +1,9 @@
 #include "openfl_desktop_gamepad.h"
 
-HL_PRIM vbyte *HL_NAME(openfl_desktop_gamepad_attach)(void) {
-    return (vbyte *)openfl_attach_desktop_gamepad();
+HL_PRIM vbyte *HL_NAME(openfl_desktop_gamepad_attach)(vbyte *host) {
+    return (vbyte *)openfl_attach_desktop_gamepad((FlightSdlServiceHost *)host);
 }
-DEFINE_PRIM(_BYTES, openfl_desktop_gamepad_attach, _NO_ARG);
+DEFINE_PRIM(_BYTES, openfl_desktop_gamepad_attach, _BYTES);
 
 HL_PRIM void HL_NAME(openfl_desktop_gamepad_poll)(vbyte *input) {
     openfl_poll_desktop_gamepad((OpenflDesktopGamepadInput *)input);
