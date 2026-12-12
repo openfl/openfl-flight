@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3594 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1128 | 1259 |
+| builder3 | 1174 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches all 1,986 declarations for builder,
-772 of 773 for builder2, 1,063 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 1,109 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -131,6 +131,10 @@ clusters, subfont scaling and FreeType load flags.
 `ObjectPool` adds 12 matches per profile. Lime and OpenFL callers use the
 Lime implementation in the paired build, with guarded parity for capacity,
 removal and reuse on HashLink, hxcpp, Chromium and eval.
+The audit reads members of shared Lime aliases from their target declarations.
+This accounts for 46 existing members on each profile across `Future`,
+`Promise`, `KeyCode`, `KeyModifier` and `ScanCode`. The paired async probe
+verifies typed event dispatch, cancellation, progress, completion and errors.
 
 The native OpenGL ES and WebGL 2 context views expose the pinned Lime constants
 and forward supported methods to the window's shared OpenGL context. Separate

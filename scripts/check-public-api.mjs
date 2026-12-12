@@ -74,7 +74,10 @@ function checkLime() {
   const actual = Object.fromEntries(Object.entries(profiles).map(([profile, flags]) => {
     const flightHost = limeRoute === '--lime-api' && (profile === 'hashlink' || profile === 'hxcpp')
       ? ['-D', 'openfl_flight_native_host'] : [];
-    return [profile, collect(source, ['-D', 'lime=8.3.2', ...flags, ...flightHost])];
+    const compilerFlags = ['-D', 'lime=8.3.2', ...flags, ...flightHost];
+    const surface = collect(source, compilerFlags);
+    if (limeRoute === '--lime-api') addSharedLimeAliasMembers(surface, root, compilerFlags);
+    return [profile, surface];
   }));
   if (mode === '--write-snapshot') {
     writeFileSync(fixture, JSON.stringify({ version: '8.3.2', sourceSha256: pinned, profiles: actual }, null, 2) + '\n');
@@ -87,8 +90,31 @@ function checkLime() {
       '',
       ...limeCoverage('JavaScript', reference.profiles.javascript, actual.javascript),
     ];
+    if (limeRoute === '--lime-api') summary.push('', 'Shared alias members are read from their target declarations.');
   }
   writeReport('PASS Lime 8.3.2 public Haxe declarations', summary);
+}
+
+function addSharedLimeAliasMembers(surface, root, flags) {
+  const sharedRoot = path.join(path.dirname(root), 'shared', 'src', 'flighthost');
+  const aliases = [];
+  for (const [name, signatures] of Object.entries(surface.declarations)) {
+    if (signatures.length !== 1) continue;
+    const alias = /^typedef (\w+)( < [\w ,]+ >)? = flighthost \. \1( < [\w ,]+ >)?$/.exec(signatures[0]);
+    if (!alias || alias[2] !== alias[3] || name.split('.').at(-1) !== alias[1]) continue;
+    const file = path.join(sharedRoot, alias[1] + '.hx');
+    if (existsSync(file)) aliases.push({ name, file, target: `flighthost.${alias[1]}` });
+  }
+  if (aliases.length === 0) return;
+
+  const files = [...new Set(aliases.map(alias => alias.file))];
+  const shared = collect(sharedRoot, flags, files).declarations;
+  for (const { name, target } of aliases) {
+    const prefix = `${target}.`;
+    for (const [member, signatures] of Object.entries(shared)) {
+      if (member.startsWith(prefix)) surface.declarations[name + member.slice(target.length)] = signatures;
+    }
+  }
 }
 
 function limeCoverage(profile, reference, candidate) {
@@ -215,11 +241,11 @@ function collectProfiles(profiles, root, side) {
   return Object.fromEntries(Object.entries(profiles).map(([profile, flags]) => [profile, collect(root, flags[side])]));
 }
 
-function collect(root, flags) {
+function collect(root, flags, files = publicFiles(root, '.hx')) {
   const surface = {};
   const secondaryTypes = new Set();
   const defines = compilerDefines(flags);
-  for (const file of publicFiles(root, '.hx')) {
+  for (const file of files) {
     const source = readFileSync(file, 'utf8');
     const output = spawnSync(process.env.HAXE_COMMAND || 'haxe', [...flags, '--display', file + '@0@module-symbols'], {
       cwd: repo, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
