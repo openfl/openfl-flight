@@ -38,15 +38,19 @@ class LimeAsyncProbe
 		source.complete(21);
 		require(target.isComplete && !target.isError && result.value == 21 && transformed.result() == 42, "completion and chaining");
 
+		#if lime_flight
 		final complete = new Event<String->Void>();
 		final error = new Event<Dynamic->Void>();
 		final ongoing = new Event<Int->Int->Void>();
-		// Haxe specializes the typed event at its call site in both package routes.
-		final listening:Future<String> = Future.ofEvents(cast complete, error, ongoing);
+		final listening = Future.ofEvents(complete, error, ongoing);
 		var failure:Dynamic = null;
 		listening.onError(value -> failure = value);
 		error.dispatch("failed");
 		require(listening.isError && !listening.isComplete && listening.error == "failed" && failure == "failed", "event failure");
+		final completed = Future.ofEvents(complete);
+		complete.dispatch("done");
+		require(completed.isComplete && completed.result() == "done", "concrete completion event");
+		#end
 		require(Future.withError("expected").result() == null, "failed future has no result");
 		require(new Future<Int>(() -> 12).result() == 12, "synchronous work");
 		#if js

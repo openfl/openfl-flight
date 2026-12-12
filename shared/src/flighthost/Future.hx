@@ -104,7 +104,8 @@ import sys.thread.Thread;
 	/**
 		Create a new `Future` instance based on complete and (optionally) error and/or progress `Event` instances
 	**/
-	public static function ofEvents<T>(onComplete:Event<T->Void>, onError:Event<Dynamic->Void> = null, onProgress:Event<Int->Int->Void> = null):Future<T>
+	public static function ofEvents<T>(onComplete:{function add(listener:T->Void, ?once:Bool, ?priority:Int):Void;}, onError:Event<Dynamic->Void> = null,
+			onProgress:Event<Int->Int->Void> = null):Future<T>
 	{
 		var promise = new Promise<T>();
 
