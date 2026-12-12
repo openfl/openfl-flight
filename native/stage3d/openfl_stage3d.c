@@ -267,6 +267,11 @@ void openfl_stage3d_texImage2DRange(int target, int level, int internalformat, i
     glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels ? pixels : (const void *)(intptr_t)offset);
 }
 
+void openfl_stage3d_readPixelsRange(int x, int y, int width, int height, int format, int type, unsigned char *pixels, int offset)
+{
+    glReadPixels(x, y, width, height, format, type, pixels ? pixels : (void *)(intptr_t)offset);
+}
+
 bool openfl_stage3d_texStorage2D(int target, int levels, int format, int width, int height)
 {
     if (!glTexStorage2D) return false;
@@ -534,6 +539,7 @@ void openfl_stage3d_shaderSource(int shader, const unsigned char *source, int le
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BOOL, load, _NO_ARG);
 DEFINE_PRIM(_VOID, texImage2DRange, _I32 _I32 _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32);
+DEFINE_PRIM(_VOID, readPixelsRange, _I32 _I32 _I32 _I32 _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_BOOL, texStorage2D, _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, texStorage3D, _I32 _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getFramebufferAttachmentParameteri, _I32 _I32 _I32 _I32);

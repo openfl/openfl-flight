@@ -9,6 +9,7 @@ import lime.utils.DataPointer;
 import lime.graphics.WebGL2RenderContext;
 #else
 import lime.utils.ArrayBufferView;
+import lime.utils.BytePointer;
 import lime.graphics.OpenGLRenderContext;
 import flighthost.NativeGLCommands;
 import flighthost.NativeGLObject.NativeGLObjectType;
@@ -1779,6 +1780,11 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:BytePointer):Void
+	{
+		context.readPixels(x, y, width, height, format, type, pixels);
+	}
+
 	public static inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
 			format:Int, type:Int, data:DataPointer):Void
 	{

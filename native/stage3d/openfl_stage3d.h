@@ -10,6 +10,7 @@ extern "C" {
 bool openfl_stage3d_load(void);
 void openfl_stage3d_texImage2DRange(int target, int level, int internalformat, int width, int height, int border,
     int format, int type, const unsigned char *pixels, int offset);
+void openfl_stage3d_readPixelsRange(int x, int y, int width, int height, int format, int type, unsigned char *pixels, int offset);
 bool openfl_stage3d_texStorage2D(int target, int levels, int format, int width, int height);
 bool openfl_stage3d_texStorage3D(int target, int levels, int format, int width, int height, int depth);
 int openfl_stage3d_getFramebufferAttachmentParameteri(int target, int attachment, int pname, int value);

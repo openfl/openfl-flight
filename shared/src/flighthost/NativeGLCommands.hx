@@ -388,14 +388,13 @@ class NativeGLCommands
 		if (offset < 0 || offset > pixels.length) throw haxe.io.Error.OutsideBounds;
 		if (width > 0 && height > 0 && (depth ?? 1) > 0)
 		{
-			final pixelBytes = unpackPixelSize(format, type);
+			final pixelBytes = pixelSize(format, type);
 			final rowLength = getInteger(0x0CF2); // UNPACK_ROW_LENGTH
 			final alignment = getInteger(0x0CF5); // UNPACK_ALIGNMENT
-			final rowBytes:Float = (rowLength == 0 ? width : rowLength) * (pixelBytes : Float);
-			final rowStride = Math.fceil(rowBytes / alignment) * alignment;
+			final rowStride = pixelRowStride(width, pixelBytes, rowLength, alignment);
 			final skipRows = getInteger(0x0CF3); // UNPACK_SKIP_ROWS
 			final skipPixels = getInteger(0x0CF4); // UNPACK_SKIP_PIXELS
-			var required = (skipRows + (height : Float) - 1) * rowStride + (skipPixels + (width : Float)) * pixelBytes;
+			var required = pixelRowEnd(width, height, pixelBytes, rowStride, skipRows, skipPixels);
 			if (depth != null)
 			{
 				final imageHeight = getInteger(0x806E); // UNPACK_IMAGE_HEIGHT
@@ -408,7 +407,18 @@ class NativeGLCommands
 		return pointer(pixels, offset);
 	}
 
-	private static function unpackPixelSize(format:Int, type:Int):Int
+	private static function pixelRowStride(width:Int, pixelBytes:Int, rowLength:Int, alignment:Int):Float
+	{
+		final rowBytes = (rowLength == 0 ? width : rowLength) * (pixelBytes : Float);
+		return Math.fceil(rowBytes / alignment) * alignment;
+	}
+
+	private static function pixelRowEnd(width:Int, height:Int, pixelBytes:Int, rowStride:Float, skipRows:Int, skipPixels:Int):Float
+	{
+		return (skipRows + (height : Float) - 1) * rowStride + (skipPixels + (width : Float)) * pixelBytes;
+	}
+
+	private static function pixelSize(format:Int, type:Int):Int
 	{
 		// Packed types describe one entire pixel. Scalar types contribute one value per component.
 		final scalar = switch (type)
@@ -441,6 +451,31 @@ class NativeGLCommands
 	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:Bytes, offset:Int = 0):Void
 	{
 		NativeGLAbi.readPixels(x, y, width, height, format, type, pointer(pixels, offset));
+	}
+
+	public function readPixelsRange(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:Bytes, offset:Int, available:Null<Int>):Void
+	{
+		final bufferBound = getInteger(0x88ED) != 0; // PIXEL_PACK_BUFFER_BINDING
+		if (pixels == null)
+		{
+			if (offset < 0 || !bufferBound && (offset != 0 || width > 0 && height > 0)) throw haxe.io.Error.OutsideBounds;
+			NativeGLAbi.readPixelsRange(x, y, width, height, format, type, null, offset);
+			return;
+		}
+		if (bufferBound) throw new haxe.Exception("A bound pixel pack buffer requires a byte offset.");
+		if (offset < 0 || offset > pixels.length) throw haxe.io.Error.OutsideBounds;
+		if (width > 0 && height > 0)
+		{
+			final pixelBytes = pixelSize(format, type);
+			final rowLength = getInteger(0x0D02); // PACK_ROW_LENGTH
+			final alignment = getInteger(0x0D05); // PACK_ALIGNMENT
+			final rowStride = pixelRowStride(width, pixelBytes, rowLength, alignment);
+			final skipRows = getInteger(0x0D03); // PACK_SKIP_ROWS
+			final skipPixels = getInteger(0x0D04); // PACK_SKIP_PIXELS
+			final end = pixelRowEnd(width, height, pixelBytes, rowStride, skipRows, skipPixels);
+			if (end > pixels.length - offset || available != null && end > available) throw haxe.io.Error.OutsideBounds;
+		}
+		NativeGLAbi.readPixelsRange(x, y, width, height, format, type, pointer(pixels, offset), offset);
 	}
 
 	public inline function createBuffer():Int return NativeGLAbi.create_buffer();
@@ -1427,6 +1462,9 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "readPixels") #else @:native("openfl_stage3d_readPixels") #end
 	static function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "readPixelsRange") #else @:native("openfl_stage3d_readPixelsRange") #end
+	static function readPixelsRange(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:NativeGLBytes, offset:Int):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "create_buffer") #else @:native("openfl_stage3d_create_buffer") #end
 	static function create_buffer():Int;

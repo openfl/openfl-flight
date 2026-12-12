@@ -416,6 +416,17 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().framebufferRenderbuffer(target, attachment, renderbuffertarget, this.objectName(RENDERBUFFER, renderbuffer));
 	}
 
+	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, data:DataPointer):Void
+	{
+		readPixelsView(x, y, width, height, format, type, data, null);
+	}
+
+	@:allow(lime.graphics.WebGL2RenderContext)
+	private inline function readPixelsView(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
+	{
+		commands().readPixelsRange(x, y, width, height, format, type, data?.bytes, data?.offset ?? 0, available);
+	}
+
 	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
 			type:Int, data:DataPointer):Void
 	{

@@ -1387,6 +1387,11 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, data:DataPointer):Void
+	{
+		this.readPixels(x, y, width, height, format, type, data);
+	}
+
 	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
 			type:Int, data:DataPointer):Void
 	{

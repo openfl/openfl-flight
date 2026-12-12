@@ -1650,6 +1650,12 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.framebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
 	}
 
+	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:ArrayBufferView, dstOffset:Int = 0):Void
+	{
+		final available = (pixels?.byteLength ?? 0) - dstOffset;
+		this.readPixelsView(x, y, width, height, format, type, viewRange(pixels, dstOffset, 0), available);
+	}
+
 	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
 			type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
 	{

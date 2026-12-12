@@ -73,7 +73,7 @@ tracks matches against the entire snapshot by owner.
 
 | Owner | lime-flight present | Lime 8.3.2 expected |
 | --- | ---: | ---: |
-| builder | 3291 | 3594 |
+| builder | 3295 | 3594 |
 | builder2 | 800 | 801 |
 | builder3 | 1006 | 1259 |
 | integration | 388 | 388 |
@@ -133,6 +133,8 @@ The texture probe copies framebuffer pixels into mutable and immutable
 renderbuffer queries and reads back each selected attachment.
 The texture upload checks exercise 2D row alignment, 3D image strides,
 typed-view byte ranges, and offsets into bound pixel unpack buffers.
+The public framebuffer readback checks verify packed row offsets,
+destination view bounds, and writes to bound pixel pack buffers.
 
 The builder2 Lime audit matches 772 of 773 JavaScript declarations. The
 separately assigned Window and FileDialog declarations are counted in the

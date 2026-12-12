@@ -44,6 +44,7 @@ class LimeNativeGLSmoke
 		checkFramebufferCommands(gl);
 		checkTextureStorage(gl);
 		checkTextureUploads(gl);
+		checkPixelReadback(gl);
 		checkRenderState(gl);
 		checkBlendState(gl);
 		checkDepthAndStencilState(gl);
@@ -337,6 +338,65 @@ class LimeNativeGLSmoke
 		gl.deleteTexture(layers);
 		gl.deleteFramebuffer(framebuffer);
 		Sys.println("PASS native GL texture upload byte ranges and unpack state");
+	}
+
+	private static function checkPixelReadback(gl:OpenGLRenderContext):Void
+	{
+		final es3:OpenGLES3RenderContext = gl;
+		final webgl:WebGLRenderContext = gl;
+		final webgl2:WebGL2RenderContext = gl;
+		final framebuffer = gl.createFramebuffer();
+		final color = gl.createRenderbuffer();
+		gl.bindRenderbuffer(GL.RENDERBUFFER, color);
+		gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 8, 8);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, framebuffer);
+		gl.framebufferRenderbuffer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, color);
+		gl.clearColor(1, 0, 1, 1);
+		gl.clear(GL.COLOR_BUFFER_BIT);
+
+		final data = Bytes.alloc(40);
+		final expected = Bytes.alloc(data.length);
+		data.fill(0, data.length, 0xa5);
+		expected.fill(0, expected.length, 0xa5);
+		final magenta = Bytes.ofHex("ff00ffff");
+		expected.blit(20, magenta, 0, 4);
+		expected.blit(28, magenta, 0, 4);
+		gl.pixelStorei(GL.PACK_ROW_LENGTH, 2);
+		gl.pixelStorei(GL.PACK_SKIP_ROWS, 1);
+		gl.pixelStorei(GL.PACK_SKIP_PIXELS, 1);
+		webgl2.readPixels(4, 3, 1, 2, GL.RGBA, GL.UNSIGNED_BYTE, new UInt8Array(data, 4, 28), 4);
+		check(gl.getError() == GL.NO_ERROR && data.compare(expected) == 0, "Pack state must preserve the row padding and view boundaries.");
+		#if !harness_capture
+		var rejected = false;
+		try webgl2.readPixels(4, 3, 1, 2, GL.RGBA, GL.UNSIGNED_BYTE, new UInt8Array(data, 4, 27), 4)
+		catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
+		check(rejected, "Readback must reject a short view even when the backing bytes are long enough.");
+		#end
+
+		gl.pixelStorei(GL.PACK_ROW_LENGTH, 0);
+		gl.pixelStorei(GL.PACK_SKIP_ROWS, 0);
+		gl.pixelStorei(GL.PACK_SKIP_PIXELS, 0);
+		final pixel = Bytes.alloc(4);
+		webgl.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, new UInt8Array(pixel));
+		check(gl.getError() == GL.NO_ERROR && pixel.compare(magenta) == 0, "The native WebGL 1 view must read framebuffer pixels.");
+
+		final pack = gl.createBuffer();
+		gl.bindBuffer(GL.PIXEL_PACK_BUFFER, pack);
+		GL.bufferData(GL.PIXEL_PACK_BUFFER, 12, Bytes.alloc(12), GL.STATIC_DRAW);
+		final offset:DataPointer = 4;
+		es3.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, offset);
+		final readback = Bytes.alloc(12);
+		final start:DataPointer = 0;
+		webgl2.getBufferSubData(GL.PIXEL_PACK_BUFFER, start, readback);
+		check(gl.getError() == GL.NO_ERROR && readback.toHex() == "00000000ff00ffff00000000",
+			"The driver must write only the selected pixel pack buffer bytes.");
+		gl.bindBuffer(GL.PIXEL_PACK_BUFFER, null);
+		gl.deleteBuffer(pack);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		gl.bindRenderbuffer(GL.RENDERBUFFER, null);
+		gl.deleteFramebuffer(framebuffer);
+		gl.deleteRenderbuffer(color);
+		Sys.println("PASS native GL pixel readback ranges and pack state");
 	}
 
 	private static function checkRenderState(gl:OpenGLRenderContext):Void
@@ -719,12 +779,7 @@ class LimeNativeGLSmoke
 	private static function checkDrawPixel(gl:OpenGLRenderContext, expected:String):Void
 	{
 		final pixels = Bytes.alloc(4);
-		#if harness_capture
 		GL.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
-		#else
-		final commands:flighthost.NativeGLCommands = gl;
-		commands.readPixels(4, 4, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
-		#end
 		check(gl.getError() == GL.NO_ERROR && pixels.toHex() == expected, 'Expected draw pixel $expected, got ${pixels.toHex()}.');
 	}
 }
