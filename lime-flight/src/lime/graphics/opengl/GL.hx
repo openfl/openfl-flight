@@ -13,6 +13,7 @@ import haxe.io.Bytes;
 import lime.utils.BytePointer;
 import lime.graphics.OpenGLRenderContext;
 import flighthost.NativeGLCommands;
+import flighthost.NativeGLObject;
 import flighthost.NativeGLObject.NativeGLObjectType;
 import lime.utils.DataPointer;
 #end
@@ -1248,10 +1249,25 @@ class GL
 	}
 	#else
 	@:allow(lime.graphics.opengl)
-	private static function __object(type:NativeGLObjectType, id:Int):GLObject
+	private static function __object(type:GLObjectType, id:Int):GLObject
 	{
 		final commands:NativeGLCommands = context;
-		return commands?.rememberObject(type, id);
+		if (commands == null || id == 0) return null;
+		final nativeType:NativeGLObjectType = switch (type)
+		{
+			case GLObjectType.PROGRAM: NativeGLObjectType.PROGRAM;
+			case GLObjectType.SHADER: NativeGLObjectType.SHADER;
+			case GLObjectType.BUFFER: NativeGLObjectType.BUFFER;
+			case GLObjectType.TEXTURE: NativeGLObjectType.TEXTURE;
+			case GLObjectType.FRAMEBUFFER: NativeGLObjectType.FRAMEBUFFER;
+			case GLObjectType.RENDERBUFFER: NativeGLObjectType.RENDERBUFFER;
+			case GLObjectType.VERTEX_ARRAY_OBJECT: NativeGLObjectType.VERTEX_ARRAY_OBJECT;
+			case GLObjectType.QUERY: NativeGLObjectType.QUERY;
+			case GLObjectType.SAMPLER: NativeGLObjectType.SAMPLER;
+			case GLObjectType.TRANSFORM_FEEDBACK: NativeGLObjectType.TRANSFORM_FEEDBACK;
+			default: return null;
+		};
+		return GLObject.wrap(commands.rememberObject(nativeType, id));
 	}
 
 	public static inline function bufferData(target:Int, size:Int, srcData:DataPointer, usage:Int):Void
@@ -2768,7 +2784,58 @@ class GL
 	}
 }
 #if (openfl_flight_native_host && (hl || cpp))
+@:access(lime._internal.backend.native.NativeCFFI)
+#if hl
+@:keep
+#end
 @:dox(hide) @:noCompletion
-typedef GLObject = flighthost.NativeGLObject;
+class GLObject
+{
+	private final id:Int;
+	private final handle:NativeGLObject;
+
+	private function new(handle:NativeGLObject)
+	{
+		this.handle = handle;
+		id = @:privateAccess handle.id;
+	}
+
+	public static function fromInt(type:GLObjectType, id:Int):GLObject
+	{
+		return GL.__object(type, id);
+	}
+
+	@:allow(lime.graphics.opengl.GL)
+	@:allow(lime.graphics.OpenGLRenderContext)
+	private static function wrap(handle:NativeGLObject):GLObject
+	{
+		if (handle == null) return null;
+		if (handle.limeObject == null) handle.limeObject = new GLObject(handle);
+		return handle.limeObject;
+	}
+
+	@:allow(lime.graphics.OpenGLRenderContext)
+	private static inline function unwrap(object:GLObject):NativeGLObject
+	{
+		return object?.handle;
+	}
+}
+
+@:dox(hide) @:noCompletion
+enum abstract GLObjectType(Int) to Int
+{
+	var UNKNOWN = 0;
+	var PROGRAM = 1;
+	var SHADER = 2;
+	var BUFFER = 3;
+	var TEXTURE = 4;
+	var FRAMEBUFFER = 5;
+	var RENDERBUFFER = 6;
+	var VERTEX_ARRAY_OBJECT = 7;
+	var QUERY = 8;
+	var SAMPLER = 9;
+	var SYNC = 10;
+	var TRANSFORM_FEEDBACK = 11;
+}
 #end
 #end

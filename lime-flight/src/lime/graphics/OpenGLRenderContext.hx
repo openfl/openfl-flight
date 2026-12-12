@@ -3,7 +3,9 @@ package lime.graphics;
 #if (openfl_flight_native_host && (hl || cpp))
 import haxe.Int64;
 import flighthost.NativeGLCommands;
+import flighthost.NativeGLObject.NativeGLObjectType;
 import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GL.GLObject;
 import lime.graphics.opengl.GLActiveInfo;
 import lime.graphics.opengl.GLContextAttributes;
 import lime.graphics.opengl.GLBuffer;
@@ -36,6 +38,11 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	{
 		this.makeCurrent();
 		return this;
+	}
+
+	private inline function objectName(type:NativeGLObjectType, object:GLObject):Int
+	{
+		return this.objectName(type, GLObject.unwrap(object));
 	}
 
 	public inline function getInteger(pname:Int):Int
@@ -313,17 +320,17 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		return switch (pname)
 		{
 			case GL.ARRAY_BUFFER_BINDING, GL.ELEMENT_ARRAY_BUFFER_BINDING, GL.TRANSFORM_FEEDBACK_BUFFER_BINDING:
-				gl.rememberObject(BUFFER, gl.getInteger(pname));
+				GLObject.wrap(gl.rememberObject(BUFFER, gl.getInteger(pname)));
 			case GL.FRAMEBUFFER_BINDING:
-				gl.rememberObject(FRAMEBUFFER, gl.getInteger(pname));
+				GLObject.wrap(gl.rememberObject(FRAMEBUFFER, gl.getInteger(pname)));
 			case GL.RENDERBUFFER_BINDING:
-				gl.rememberObject(RENDERBUFFER, gl.getInteger(pname));
+				GLObject.wrap(gl.rememberObject(RENDERBUFFER, gl.getInteger(pname)));
 			case GL.TEXTURE_BINDING_2D, GL.TEXTURE_BINDING_CUBE_MAP:
-				gl.rememberObject(TEXTURE, gl.getInteger(pname));
+				GLObject.wrap(gl.rememberObject(TEXTURE, gl.getInteger(pname)));
 			case GL.TRANSFORM_FEEDBACK_BINDING:
-				gl.rememberObject(TRANSFORM_FEEDBACK, gl.getInteger(pname));
+				GLObject.wrap(gl.rememberObject(TRANSFORM_FEEDBACK, gl.getInteger(pname)));
 			case GL.CURRENT_PROGRAM:
-				gl.rememberObject(PROGRAM, gl.getInteger(pname));
+				GLObject.wrap(gl.rememberObject(PROGRAM, gl.getInteger(pname)));
 			case GL.BLEND, GL.CULL_FACE, GL.DEPTH_TEST, GL.DEPTH_WRITEMASK, GL.DITHER, GL.POLYGON_OFFSET_FILL, GL.SAMPLE_COVERAGE_INVERT,
 					GL.SCISSOR_TEST, GL.STENCIL_TEST, GL.UNPACK_FLIP_Y_WEBGL, GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL:
 				gl.getBoolean(pname);
@@ -359,7 +366,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function bindBuffer(target:Int, buffer:GLBuffer):Void
 	{
-		commands().bindBuffer(target, this.objectName(BUFFER, buffer));
+		commands().bindBuffer(target, objectName(BUFFER, buffer));
 	}
 
 	public function bufferData(target:Int, size:Int, srcData:DataPointer, usage:Int):Void
@@ -426,27 +433,27 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
 	{
-		commands().bindFramebuffer(target, this.objectName(FRAMEBUFFER, framebuffer));
+		commands().bindFramebuffer(target, objectName(FRAMEBUFFER, framebuffer));
 	}
 
 	public function bindRenderbuffer(target:Int, renderbuffer:GLRenderbuffer):Void
 	{
-		commands().bindRenderbuffer(target, this.objectName(RENDERBUFFER, renderbuffer));
+		commands().bindRenderbuffer(target, objectName(RENDERBUFFER, renderbuffer));
 	}
 
 	public function bindTexture(target:Int, texture:GLTexture):Void
 	{
-		commands().bindTexture(target, this.objectName(TEXTURE, texture));
+		commands().bindTexture(target, objectName(TEXTURE, texture));
 	}
 
 	public function bindVertexArray(vertexArray:GLVertexArrayObject):Void
 	{
-		commands().bindVertexArray(this.objectName(VERTEX_ARRAY_OBJECT, vertexArray));
+		commands().bindVertexArray(objectName(VERTEX_ARRAY_OBJECT, vertexArray));
 	}
 
 	public function framebufferRenderbuffer(target:Int, attachment:Int, renderbuffertarget:Int, renderbuffer:GLRenderbuffer):Void
 	{
-		commands().framebufferRenderbuffer(target, attachment, renderbuffertarget, this.objectName(RENDERBUFFER, renderbuffer));
+		commands().framebufferRenderbuffer(target, attachment, renderbuffertarget, objectName(RENDERBUFFER, renderbuffer));
 	}
 
 	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, data:DataPointer):Void
@@ -543,7 +550,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function framebufferTextureLayer(target:Int, attachment:Int, texture:GLTexture, level:Int, layer:Int):Void
 	{
-		commands().framebufferTextureLayer(target, attachment, this.objectName(TEXTURE, texture), level, layer);
+		commands().framebufferTextureLayer(target, attachment, objectName(TEXTURE, texture), level, layer);
 	}
 
 	public function getFramebufferAttachmentParameter(target:Int, attachment:Int, pname:Int):Dynamic
@@ -554,8 +561,8 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		{
 			return switch (gl.getFramebufferAttachmentParameteri(target, attachment, GL.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE))
 			{
-				case GL.TEXTURE: (gl.rememberObject(TEXTURE, value) : GLTexture);
-				case GL.RENDERBUFFER: (gl.rememberObject(RENDERBUFFER, value) : GLRenderbuffer);
+				case GL.TEXTURE: (GLObject.wrap(gl.rememberObject(TEXTURE, value)) : GLTexture);
+				case GL.RENDERBUFFER: (GLObject.wrap(gl.rememberObject(RENDERBUFFER, value)) : GLRenderbuffer);
 				default: value;
 			};
 		}
@@ -589,7 +596,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
 	{
-		commands().framebufferTexture2D(target, attachment, textarget, this.objectName(TEXTURE, texture), level);
+		commands().framebufferTexture2D(target, attachment, textarget, objectName(TEXTURE, texture), level);
 	}
 
 	public function checkFramebufferStatus(target:Int):Int
@@ -609,12 +616,12 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function shaderSource(shader:GLShader, source:String):Void
 	{
-		commands().shaderSource(this.objectName(SHADER, shader), source);
+		commands().shaderSource(objectName(SHADER, shader), source);
 	}
 
 	public function compileShader(shader:GLShader):Void
 	{
-		commands().compileShader(this.objectName(SHADER, shader));
+		commands().compileShader(objectName(SHADER, shader));
 	}
 
 	private static function bufferOffset(value:DataPointer):Int
@@ -645,32 +652,32 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function createTransformFeedback():GLTransformFeedback
 	{
-		return this.createObject(TRANSFORM_FEEDBACK);
+		return GLObject.wrap(this.createObject(TRANSFORM_FEEDBACK));
 	}
 
 	public inline function deleteTransformFeedback(transformFeedback:GLTransformFeedback):Void
 	{
-		this.deleteObject(TRANSFORM_FEEDBACK, transformFeedback);
+		this.deleteObject(TRANSFORM_FEEDBACK, GLObject.unwrap(transformFeedback));
 	}
 
 	public inline function isTransformFeedback(transformFeedback:GLTransformFeedback):Bool
 	{
-		return this.isObject(TRANSFORM_FEEDBACK, transformFeedback);
+		return this.isObject(TRANSFORM_FEEDBACK, GLObject.unwrap(transformFeedback));
 	}
 
 	public inline function bindTransformFeedback(target:Int, transformFeedback:GLTransformFeedback):Void
 	{
-		commands().bindTransformFeedback(target, this.objectName(TRANSFORM_FEEDBACK, transformFeedback));
+		commands().bindTransformFeedback(target, objectName(TRANSFORM_FEEDBACK, transformFeedback));
 	}
 
 	public inline function bindBufferBase(target:Int, index:Int, buffer:GLBuffer):Void
 	{
-		commands().bindBufferBase(target, index, this.objectName(BUFFER, buffer));
+		commands().bindBufferBase(target, index, objectName(BUFFER, buffer));
 	}
 
 	public inline function bindBufferRange(target:Int, index:Int, buffer:GLBuffer, offset:DataPointer, size:Int):Void
 	{
-		commands().bindBufferRange(target, index, this.objectName(BUFFER, buffer), bufferOffset(offset), size);
+		commands().bindBufferRange(target, index, objectName(BUFFER, buffer), bufferOffset(offset), size);
 	}
 
 	public inline function copyBufferSubData(readTarget:Int, writeTarget:Int, readOffset:DataPointer, writeOffset:DataPointer, size:Int):Void
@@ -680,7 +687,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function transformFeedbackVaryings(program:GLProgram, varyings:Array<String>, bufferMode:Int):Void
 	{
-		commands().transformFeedbackVaryings(this.objectName(PROGRAM, program), varyings, bufferMode);
+		commands().transformFeedbackVaryings(objectName(PROGRAM, program), varyings, bufferMode);
 	}
 
 	public inline function vertexAttrib1f(index:Int, v0:Float):Void
@@ -894,57 +901,57 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
 	{
-		return commands().getProgramBinary(this.objectName(PROGRAM, program), binaryFormat);
+		return commands().getProgramBinary(objectName(PROGRAM, program), binaryFormat);
 	}
 
 	public inline function programBinary(program:GLProgram, binaryFormat:Int, binary:DataPointer, length:Int):Void
 	{
-		commands().programBinary(this.objectName(PROGRAM, program), binaryFormat, binary?.bytes, binary?.offset ?? 0, length);
+		commands().programBinary(objectName(PROGRAM, program), binaryFormat, binary?.bytes, binary?.offset ?? 0, length);
 	}
 
 	public inline function programParameteri(program:GLProgram, pname:Int, value:Int):Void
 	{
-		commands().programParameteri(this.objectName(PROGRAM, program), pname, value);
+		commands().programParameteri(objectName(PROGRAM, program), pname, value);
 	}
 
 	public inline function shaderBinary(shaders:Array<GLShader>, binaryformat:Int, binary:DataPointer, length:Int):Void
 	{
-		commands().shaderBinary([for (shader in shaders) this.objectName(SHADER, shader)], binaryformat, binary?.bytes, binary?.offset ?? 0, length);
+		commands().shaderBinary([for (shader in shaders) objectName(SHADER, shader)], binaryformat, binary?.bytes, binary?.offset ?? 0, length);
 	}
 
 	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
 	{
-		return commands().getUniformf(this.objectName(PROGRAM, program), location);
+		return commands().getUniformf(objectName(PROGRAM, program), location);
 	}
 
 	public inline function getUniformfv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
 	{
-		commands().getUniformfv(this.objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+		commands().getUniformfv(objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function getUniformi(program:GLProgram, location:GLUniformLocation):Int
 	{
-		return commands().getUniformi(this.objectName(PROGRAM, program), location);
+		return commands().getUniformi(objectName(PROGRAM, program), location);
 	}
 
 	public inline function getUniformiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
 	{
-		commands().getUniformiv(this.objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+		commands().getUniformiv(objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function getUniformui(program:GLProgram, location:GLUniformLocation):Int
 	{
-		return commands().getUniformui(this.objectName(PROGRAM, program), location);
+		return commands().getUniformui(objectName(PROGRAM, program), location);
 	}
 
 	public inline function getUniformuiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
 	{
-		commands().getUniformuiv(this.objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+		commands().getUniformuiv(objectName(PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
 	}
 
 	public function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
 	{
-		final data = commands().getUniformValues(this.objectName(PROGRAM, program), location);
+		final data = commands().getUniformValues(objectName(PROGRAM, program), location);
 		if (data == null) return null;
 		final values = data.values;
 		final count = values.length >> 2;
@@ -967,27 +974,27 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
-		return commands().getActiveUniformBlockName(this.objectName(PROGRAM, program), uniformBlockIndex);
+		return commands().getActiveUniformBlockName(objectName(PROGRAM, program), uniformBlockIndex);
 	}
 
 	public inline function getActiveUniformBlocki(program:GLProgram, uniformBlockIndex:Int, pname:Int):Int
 	{
-		return commands().getActiveUniformBlocki(this.objectName(PROGRAM, program), uniformBlockIndex, pname);
+		return commands().getActiveUniformBlocki(objectName(PROGRAM, program), uniformBlockIndex, pname);
 	}
 
 	public inline function getActiveUniformBlockiv(program:GLProgram, uniformBlockIndex:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getActiveUniformBlockiv(this.objectName(PROGRAM, program), uniformBlockIndex, pname, params?.bytes, params?.offset ?? 0);
+		commands().getActiveUniformBlockiv(objectName(PROGRAM, program), uniformBlockIndex, pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function getActiveUniformsiv(program:GLProgram, uniformIndices:Array<Int>, pname:Int, params:DataPointer):Void
 	{
-		commands().getActiveUniformsiv(this.objectName(PROGRAM, program), uniformIndices, pname, params?.bytes, params?.offset ?? 0);
+		commands().getActiveUniformsiv(objectName(PROGRAM, program), uniformIndices, pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public function getActiveUniforms(program:GLProgram, uniformIndices:Array<Int>, pname:Int):Dynamic
 	{
-		final values = commands().getActiveUniforms(this.objectName(PROGRAM, program), uniformIndices, pname);
+		final values = commands().getActiveUniforms(objectName(PROGRAM, program), uniformIndices, pname);
 		if (pname == GL.UNIFORM_IS_ROW_MAJOR) return [for (value in values) value != 0];
 		return values;
 	}
@@ -995,7 +1002,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public function getActiveUniformBlockParameter(program:GLProgram, uniformBlockIndex:Int, pname:Int):Dynamic
 	{
 		final backend = commands();
-		final id = this.objectName(PROGRAM, program);
+		final id = objectName(PROGRAM, program);
 		if (pname == GL.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES)
 		{
 			final values = new UInt32Array(backend.getActiveUniformBlocki(id, uniformBlockIndex, GL.UNIFORM_BLOCK_ACTIVE_UNIFORMS));
@@ -1013,17 +1020,17 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getUniformBlockIndex(program:GLProgram, uniformBlockName:String):Int
 	{
-		return commands().getUniformBlockIndex(this.objectName(PROGRAM, program), uniformBlockName);
+		return commands().getUniformBlockIndex(objectName(PROGRAM, program), uniformBlockName);
 	}
 
 	public inline function getUniformIndices(program:GLProgram, uniformNames:Array<String>):Array<Int>
 	{
-		return commands().getUniformIndices(this.objectName(PROGRAM, program), uniformNames);
+		return commands().getUniformIndices(objectName(PROGRAM, program), uniformNames);
 	}
 
 	public inline function uniformBlockBinding(program:GLProgram, uniformBlockIndex:Int, uniformBlockBinding:Int):Void
 	{
-		commands().uniformBlockBinding(this.objectName(PROGRAM, program), uniformBlockIndex, uniformBlockBinding);
+		commands().uniformBlockBinding(objectName(PROGRAM, program), uniformBlockIndex, uniformBlockBinding);
 	}
 
 	public inline function getBoolean(pname:Int):Bool
@@ -1082,7 +1089,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		return switch (target)
 		{
 			case GL.UNIFORM_BUFFER_BINDING, GL.TRANSFORM_FEEDBACK_BUFFER_BINDING:
-				backend.rememberObject(BUFFER, backend.getIndexedInteger(target, index));
+				GLObject.wrap(backend.rememberObject(BUFFER, backend.getIndexedInteger(target, index)));
 			case GL.UNIFORM_BUFFER_START, GL.UNIFORM_BUFFER_SIZE, GL.TRANSFORM_FEEDBACK_BUFFER_START, GL.TRANSFORM_FEEDBACK_BUFFER_SIZE:
 				backend.getIndexedInteger64(target, index);
 			default:
@@ -1102,7 +1109,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getFragDataLocation(program:GLProgram, name:String):Int
 	{
-		return commands().getFragDataLocation(this.objectName(PROGRAM, program), name);
+		return commands().getFragDataLocation(objectName(PROGRAM, program), name);
 	}
 
 	public inline function getInternalformati(target:Int, internalformat:Int, pname:Int):Int
@@ -1128,7 +1135,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getTransformFeedbackVarying(program:GLProgram, index:Int):GLActiveInfo
 	{
-		return commands().getTransformFeedbackVarying(this.objectName(PROGRAM, program), index);
+		return commands().getTransformFeedbackVarying(objectName(PROGRAM, program), index);
 	}
 
 	public inline function fenceSync(condition:Int, flags:Int):GLSync
@@ -1173,7 +1180,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getShaderSource(shader:GLShader):String
 	{
-		return commands().getShaderSource(this.objectName(SHADER, shader));
+		return commands().getShaderSource(objectName(SHADER, shader));
 	}
 
 	public inline function getShaderPrecisionFormat(shadertype:Int, precisiontype:Int):GLShaderPrecisionFormat
@@ -1183,17 +1190,17 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getShaderiv(shader:GLShader, pname:Int, params:DataPointer):Void
 	{
-		commands().getShaderiv(this.objectName(SHADER, shader), pname, params?.bytes, params?.offset ?? 0);
+		commands().getShaderiv(objectName(SHADER, shader), pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function getProgramiv(program:GLProgram, pname:Int, params:DataPointer):Void
 	{
-		commands().getProgramiv(this.objectName(PROGRAM, program), pname, params?.bytes, params?.offset ?? 0);
+		commands().getProgramiv(objectName(PROGRAM, program), pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function validateProgram(program:GLProgram):Void
 	{
-		commands().validateProgram(this.objectName(PROGRAM, program));
+		commands().validateProgram(objectName(PROGRAM, program));
 	}
 
 	public inline function polygonOffset(factor:Float, units:Float):Void
@@ -1218,42 +1225,42 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function getShaderi(shader:GLShader, pname:Int):Int
 	{
-		return commands().getShaderParameter(this.objectName(SHADER, shader), pname);
+		return commands().getShaderParameter(objectName(SHADER, shader), pname);
 	}
 
 	public function getShaderInfoLog(shader:GLShader):String
 	{
-		return commands().getShaderInfoLog(this.objectName(SHADER, shader));
+		return commands().getShaderInfoLog(objectName(SHADER, shader));
 	}
 
 	public function attachShader(program:GLProgram, shader:GLShader):Void
 	{
-		commands().attachShader(this.objectName(PROGRAM, program), this.objectName(SHADER, shader));
+		commands().attachShader(objectName(PROGRAM, program), objectName(SHADER, shader));
 	}
 
 	public function detachShader(program:GLProgram, shader:GLShader):Void
 	{
-		commands().detachShader(this.objectName(PROGRAM, program), this.objectName(SHADER, shader));
+		commands().detachShader(objectName(PROGRAM, program), objectName(SHADER, shader));
 	}
 
 	public function getAttachedShaders(program:GLProgram):Array<GLShader>
 	{
-		return [for (id in commands().getAttachedShaders(this.objectName(PROGRAM, program))) this.rememberObject(SHADER, id)];
+		return [for (id in commands().getAttachedShaders(objectName(PROGRAM, program))) GLObject.wrap(this.rememberObject(SHADER, id))];
 	}
 
 	public function bindAttribLocation(program:GLProgram, index:Int, name:String):Void
 	{
-		commands().bindAttribLocation(this.objectName(PROGRAM, program), index, name);
+		commands().bindAttribLocation(objectName(PROGRAM, program), index, name);
 	}
 
 	public function linkProgram(program:GLProgram):Void
 	{
-		commands().linkProgram(this.objectName(PROGRAM, program));
+		commands().linkProgram(objectName(PROGRAM, program));
 	}
 
 	public function useProgram(program:GLProgram):Void
 	{
-		commands().useProgram(this.objectName(PROGRAM, program));
+		commands().useProgram(objectName(PROGRAM, program));
 	}
 
 	public function getProgramParameter(program:GLProgram, pname:Int):Dynamic
@@ -1263,32 +1270,32 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function getProgrami(program:GLProgram, pname:Int):Int
 	{
-		return commands().getProgramParameter(this.objectName(PROGRAM, program), pname);
+		return commands().getProgramParameter(objectName(PROGRAM, program), pname);
 	}
 
 	public function getProgramInfoLog(program:GLProgram):String
 	{
-		return commands().getProgramInfoLog(this.objectName(PROGRAM, program));
+		return commands().getProgramInfoLog(objectName(PROGRAM, program));
 	}
 
 	public function getAttribLocation(program:GLProgram, name:String):Int
 	{
-		return commands().getAttribLocation(this.objectName(PROGRAM, program), name);
+		return commands().getAttribLocation(objectName(PROGRAM, program), name);
 	}
 
 	public function getUniformLocation(program:GLProgram, name:String):GLUniformLocation
 	{
-		return commands().getUniformLocation(this.objectName(PROGRAM, program), name);
+		return commands().getUniformLocation(objectName(PROGRAM, program), name);
 	}
 
 	public function getActiveAttrib(program:GLProgram, index:Int):GLActiveInfo
 	{
-		return commands().getActiveAttrib(this.objectName(PROGRAM, program), index);
+		return commands().getActiveAttrib(objectName(PROGRAM, program), index);
 	}
 
 	public function getActiveUniform(program:GLProgram, index:Int):GLActiveInfo
 	{
-		return commands().getActiveUniform(this.objectName(PROGRAM, program), index);
+		return commands().getActiveUniform(objectName(PROGRAM, program), index);
 	}
 
 	public function uniform1i(location:GLUniformLocation, x:Int):Void
@@ -1473,127 +1480,127 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public function createBuffer():GLBuffer
 	{
-		return this.createObject(BUFFER);
+		return GLObject.wrap(this.createObject(BUFFER));
 	}
 
 	public function createFramebuffer():GLFramebuffer
 	{
-		return this.createObject(FRAMEBUFFER);
+		return GLObject.wrap(this.createObject(FRAMEBUFFER));
 	}
 
 	public function createProgram():GLProgram
 	{
-		return this.createObject(PROGRAM);
+		return GLObject.wrap(this.createObject(PROGRAM));
 	}
 
 	public function createRenderbuffer():GLRenderbuffer
 	{
-		return this.createObject(RENDERBUFFER);
+		return GLObject.wrap(this.createObject(RENDERBUFFER));
 	}
 
 	public function createShader(type:Int):GLShader
 	{
-		return this.createObject(SHADER, type);
+		return GLObject.wrap(this.createObject(SHADER, type));
 	}
 
 	public function createTexture():GLTexture
 	{
-		return this.createObject(TEXTURE);
+		return GLObject.wrap(this.createObject(TEXTURE));
 	}
 
 	public function createVertexArray():GLVertexArrayObject
 	{
-		return this.createObject(VERTEX_ARRAY_OBJECT);
+		return GLObject.wrap(this.createObject(VERTEX_ARRAY_OBJECT));
 	}
 
 	public function deleteBuffer(buffer:GLBuffer):Void
 	{
-		this.deleteObject(BUFFER, buffer);
+		this.deleteObject(BUFFER, GLObject.unwrap(buffer));
 	}
 
 	public function deleteFramebuffer(framebuffer:GLFramebuffer):Void
 	{
-		this.deleteObject(FRAMEBUFFER, framebuffer);
+		this.deleteObject(FRAMEBUFFER, GLObject.unwrap(framebuffer));
 	}
 
 	public function deleteProgram(program:GLProgram):Void
 	{
-		this.deleteObject(PROGRAM, program);
+		this.deleteObject(PROGRAM, GLObject.unwrap(program));
 	}
 
 	public function deleteRenderbuffer(renderbuffer:GLRenderbuffer):Void
 	{
-		this.deleteObject(RENDERBUFFER, renderbuffer);
+		this.deleteObject(RENDERBUFFER, GLObject.unwrap(renderbuffer));
 	}
 
 	public function deleteShader(shader:GLShader):Void
 	{
-		this.deleteObject(SHADER, shader);
+		this.deleteObject(SHADER, GLObject.unwrap(shader));
 	}
 
 	public function deleteTexture(texture:GLTexture):Void
 	{
-		this.deleteObject(TEXTURE, texture);
+		this.deleteObject(TEXTURE, GLObject.unwrap(texture));
 	}
 
 	public function deleteVertexArray(vertexArray:GLVertexArrayObject):Void
 	{
-		this.deleteObject(VERTEX_ARRAY_OBJECT, vertexArray);
+		this.deleteObject(VERTEX_ARRAY_OBJECT, GLObject.unwrap(vertexArray));
 	}
 
 	public function isBuffer(buffer:GLBuffer):Bool
 	{
-		return this.isObject(BUFFER, buffer);
+		return this.isObject(BUFFER, GLObject.unwrap(buffer));
 	}
 
 	public function isFramebuffer(framebuffer:GLFramebuffer):Bool
 	{
-		return this.isObject(FRAMEBUFFER, framebuffer);
+		return this.isObject(FRAMEBUFFER, GLObject.unwrap(framebuffer));
 	}
 
 	public function isProgram(program:GLProgram):Bool
 	{
-		return this.isObject(PROGRAM, program);
+		return this.isObject(PROGRAM, GLObject.unwrap(program));
 	}
 
 	public function isRenderbuffer(renderbuffer:GLRenderbuffer):Bool
 	{
-		return this.isObject(RENDERBUFFER, renderbuffer);
+		return this.isObject(RENDERBUFFER, GLObject.unwrap(renderbuffer));
 	}
 
 	public function isShader(shader:GLShader):Bool
 	{
-		return this.isObject(SHADER, shader);
+		return this.isObject(SHADER, GLObject.unwrap(shader));
 	}
 
 	public function isTexture(texture:GLTexture):Bool
 	{
-		return this.isObject(TEXTURE, texture);
+		return this.isObject(TEXTURE, GLObject.unwrap(texture));
 	}
 
 	public function isVertexArray(vertexArray:GLVertexArrayObject):Bool
 	{
-		return this.isObject(VERTEX_ARRAY_OBJECT, vertexArray);
+		return this.isObject(VERTEX_ARRAY_OBJECT, GLObject.unwrap(vertexArray));
 	}
 
 	public inline function createQuery():GLQuery
 	{
-		return commands().createObject(QUERY);
+		return GLObject.wrap(commands().createObject(QUERY));
 	}
 
 	public inline function deleteQuery(query:GLQuery):Void
 	{
-		commands().deleteObject(QUERY, query);
+		commands().deleteObject(QUERY, GLObject.unwrap(query));
 	}
 
 	public inline function isQuery(query:GLQuery):Bool
 	{
-		return commands().isObject(QUERY, query);
+		return commands().isObject(QUERY, GLObject.unwrap(query));
 	}
 
 	public inline function beginQuery(target:Int, query:GLQuery):Void
 	{
-		commands().beginQuery(target, query);
+		commands().beginQuery(target, GLObject.unwrap(query));
 	}
 
 	public inline function endQuery(target:Int):Void
@@ -1604,7 +1611,7 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public inline function getQuery(target:Int, pname:Int):GLQuery
 	{
 		final gl = commands();
-		return gl.rememberObject(QUERY, gl.getQueryi(target, pname));
+		return GLObject.wrap(gl.rememberObject(QUERY, gl.getQueryi(target, pname)));
 	}
 
 	public inline function getQueryParameter(query:GLQuery, pname:Int):Dynamic
@@ -1625,45 +1632,45 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 
 	public inline function getQueryObjectui(query:GLQuery, pname:Int):Int
 	{
-		return commands().getQueryObjectui(query, pname);
+		return commands().getQueryObjectui(GLObject.unwrap(query), pname);
 	}
 
 	public inline function getQueryObjectuiv(query:GLQuery, pname:Int, params:DataPointer):Void
 	{
-		commands().getQueryObjectuiv(query, pname, params?.bytes, params?.offset ?? 0);
+		commands().getQueryObjectuiv(GLObject.unwrap(query), pname, params?.bytes, params?.offset ?? 0);
 	}
 
 	public inline function createSampler():GLSampler
 	{
-		return commands().createObject(SAMPLER);
+		return GLObject.wrap(commands().createObject(SAMPLER));
 	}
 
 	public inline function deleteSampler(sampler:GLSampler):Void
 	{
-		commands().deleteObject(SAMPLER, sampler);
+		commands().deleteObject(SAMPLER, GLObject.unwrap(sampler));
 	}
 
 	public inline function isSampler(sampler:GLSampler):Bool
 	{
-		return commands().isObject(SAMPLER, sampler);
+		return commands().isObject(SAMPLER, GLObject.unwrap(sampler));
 	}
 
 	public inline function bindSampler(unit:Int, sampler:GLSampler):Void
 	{
 		final gl = commands();
-		gl.bindSampler(unit, gl.objectName(SAMPLER, sampler));
+		gl.bindSampler(unit, gl.objectName(SAMPLER, GLObject.unwrap(sampler)));
 	}
 
 	public inline function samplerParameterf(sampler:GLSampler, pname:Int, param:Float):Void
 	{
 		final gl = commands();
-		gl.samplerParameterf(gl.objectName(SAMPLER, sampler), pname, param);
+		gl.samplerParameterf(gl.objectName(SAMPLER, GLObject.unwrap(sampler)), pname, param);
 	}
 
 	public inline function samplerParameteri(sampler:GLSampler, pname:Int, param:Int):Void
 	{
 		final gl = commands();
-		gl.samplerParameteri(gl.objectName(SAMPLER, sampler), pname, param);
+		gl.samplerParameteri(gl.objectName(SAMPLER, GLObject.unwrap(sampler)), pname, param);
 	}
 
 	public inline function getSamplerParameter(sampler:GLSampler, pname:Int):Dynamic
@@ -1675,25 +1682,25 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public inline function getSamplerParameterf(sampler:GLSampler, pname:Int):Float
 	{
 		final gl = commands();
-		return gl.getSamplerParameterf(gl.objectName(SAMPLER, sampler), pname);
+		return gl.getSamplerParameterf(gl.objectName(SAMPLER, GLObject.unwrap(sampler)), pname);
 	}
 
 	public inline function getSamplerParameteri(sampler:GLSampler, pname:Int):Int
 	{
 		final gl = commands();
-		return gl.getSamplerParameteri(gl.objectName(SAMPLER, sampler), pname);
+		return gl.getSamplerParameteri(gl.objectName(SAMPLER, GLObject.unwrap(sampler)), pname);
 	}
 
 	public inline function getSamplerParameterfv(sampler:GLSampler, pname:Int, params:DataPointer):Void
 	{
 		final gl = commands();
-		gl.getSamplerParameterVector(gl.objectName(SAMPLER, sampler), pname, params?.bytes, params?.offset ?? 0, true);
+		gl.getSamplerParameterVector(gl.objectName(SAMPLER, GLObject.unwrap(sampler)), pname, params?.bytes, params?.offset ?? 0, true);
 	}
 
 	public inline function getSamplerParameteriv(sampler:GLSampler, pname:Int, params:DataPointer):Void
 	{
 		final gl = commands();
-		gl.getSamplerParameterVector(gl.objectName(SAMPLER, sampler), pname, params?.bytes, params?.offset ?? 0, false);
+		gl.getSamplerParameterVector(gl.objectName(SAMPLER, GLObject.unwrap(sampler)), pname, params?.bytes, params?.offset ?? 0, false);
 	}
 
 	public function getExtension(name:String):Dynamic

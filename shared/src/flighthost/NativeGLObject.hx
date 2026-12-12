@@ -11,6 +11,8 @@ class NativeGLObject
 	private var refs:Array<NativeGLObject>;
 	private final owner:NativeGLCommands;
 	private var deletionRequested = false;
+	@:allow(lime.graphics.opengl.GLObject)
+	private var limeObject:Dynamic;
 
 	private function new(owner:NativeGLCommands, type:NativeGLObjectType, id:Int)
 	{

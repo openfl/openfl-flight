@@ -12,6 +12,8 @@ import lime.graphics.opengl.ext.OES_vertex_array_object;
 import lime.utils.ArrayBufferView;
 #end
 import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GL.GLObject;
+import lime.graphics.opengl.GL.GLObjectType;
 import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLShader;
 import lime.graphics.opengl.ext.KHR_debug;
@@ -245,6 +247,8 @@ class LimeNativeGLSmoke
 		final alias:GLBuffer = @:privateAccess buffer.id;
 		check(gl.isBuffer(buffer) && alias == buffer && GL.getParameter(GL.ARRAY_BUFFER_BINDING) == buffer,
 			"Bindings and numeric aliases must refer to the original buffer.");
+		check(GLObject.fromInt(GLObjectType.BUFFER, @:privateAccess buffer.id) == (buffer : GLObject)
+			&& GLObject.fromInt(GLObjectType.BUFFER, 0) == null, "The native object factory must share typed names and preserve name zero.");
 
 		final source:DataPointer = Bytes.ofHex("aa00112233ff");
 		es3.bufferData(GL.ARRAY_BUFFER, 4, source + 1, GL.STATIC_DRAW);
