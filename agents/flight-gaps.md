@@ -381,6 +381,7 @@ patches land to determine whether those four need changes.
 | [flight-service-event-pump.patch](../native/desktop-gamepad/flight-service-event-pump.patch) | `flight-host-sdl/src/native_gamepad.rs` | Let the SDL service host coexist with a window event pump and preserve queued window events | `156f4dca` | `LimeStandaloneDesktopSmoke`, `PublicDesktopStageProbe` on SDL |
 | [wgpu-glsl.patch](../native/desktop-filters/wgpu-glsl.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml` | Enable the pinned WGPU GLSL frontend for ShaderFilter passes and Bitmap display shaders | `156f4dca` | `PublicDesktopStageProbe` on Winit |
 | [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Queue generated stereo PCM into the same device mix as decoded sounds | `db412ead` | `NativeSoundPlaybackProbe` and SDL disk PCM capture on SDL and Winit |
+| [flight-mp3-dev-profile.patch](../native/desktop-audio/flight-mp3-dev-profile.patch) | `Cargo.toml` | Optimize the pinned MP3 decoder during desktop debug asset preloading | `156f4dca` | ProjectJumper's `ScrollingSpace.mp3` decode and unmodified native startup |
 | [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `db412ead` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
 | [gl-cache-color.patch](../native/desktop-filters/gl-cache-color.patch) | `flight-scene2d-gl/src/gl_cache.rs` | Composite SDL bitmap filter caches with opacity and color transforms | `db412ead` | `PublicDesktopStageProbe` |
 | [cache-clip.patch](../native/desktop-filters/cache-clip.patch) | `flight-scene2d-gl/src/{gl_cache.rs,gl_clip.rs}`, `flight-scene2d-wgpu/src/wgpu_clip.rs` | Clip bitmap caches in display-object coordinates and allocate stencil storage for SDL caches | `db412ead` | `PublicDesktopStageProbe` |
@@ -980,6 +981,14 @@ and overrides and records the hook sequence with a test backend.
   collection operation on supported native runtimes. The browser accepts the
   hint, as exercised by the npm smoke.
   [Flash System pauseForGCIfCollectionImminent](https://airsdk.dev/reference/actionscript/3.0/flash/system/System.html#pauseForGCIfCollectionImminent())
+
+## Flixel 6.2.1 bitmap text layout
+
+Flixel selects bitmap blitting for Winit's custom context. While sizing
+`FlxBitmapText`, its width getter can revisit pending pixel changes before
+the text bitmap has been allocated. The desktop compiler hook defers the
+queued pixels through that sizing call for Flixel 6.2.1. The unmodified
+FlxBitmapText demo exercises the AngelCode shadow and combining marks.
 
 ## Filter defects observed in OpenFL 9.5.2
 

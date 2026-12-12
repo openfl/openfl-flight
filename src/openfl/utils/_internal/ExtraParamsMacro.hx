@@ -75,6 +75,7 @@ class ExtraParamsMacro
 
 		Compiler.define("openfl", "9.5.2");
 		Compiler.define("openfl_flight_native_host");
+		FlixelBitmapTextMacro.configure();
 		if (patchNames.contains("patches/flight/openfl-text-font-vertical-metrics.patch"))
 			Compiler.define("openfl_flight_desktop_font_vertical_metrics");
 		final audioHeader = Path.join([root, "native/include/openfl_desktop_audio.h"]);

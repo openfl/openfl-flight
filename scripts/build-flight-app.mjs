@@ -37,7 +37,8 @@ try {
     run(process.execPath, [path.join(root, 'scripts/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
-    args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
+    args.push('-D', 'desktop', '-D', 'openfl_flight_native_host',
+      '--macro', 'openfl.utils._internal.FlixelBitmapTextMacro.configure()');
     if (provenance.source.patches.some(patch => patch.path === 'patches/flight/openfl-text-font-vertical-metrics.patch'))
       args.push('-D', 'openfl_flight_desktop_font_vertical_metrics');
     const audioHeader = path.join(flight, 'native/include/openfl_desktop_audio.h');
