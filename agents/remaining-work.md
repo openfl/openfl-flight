@@ -75,14 +75,14 @@ tracks matches against the entire snapshot by owner.
 | --- | ---: | ---: |
 | builder | 3380 | 3594 |
 | builder2 | 800 | 801 |
-| builder3 | 1052 | 1259 |
+| builder3 | 1059 | 1259 |
 | integration | 388 | 388 |
 
 The 388 integration matches are vendored tool signatures. Runtime tooling checks
 separately cover whether the CLI can compile and run a project.
 
 The JavaScript audit matches 1,965 of 1,986 declarations for builder,
-772 of 773 for builder2, 987 of 1,184 for builder3, and all 388 for integration.
+772 of 773 for builder2, 994 of 1,184 for builder3, and all 388 for integration.
 All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
@@ -91,6 +91,9 @@ Lime `Application` forwards primary-window activation, deactivation, mouse
 entry and exit, exposure, minimization, restore, file drops, and text
 composition from the shared window. The device orientation reads the browser
 screen and reports `UNKNOWN` on the pinned Linux desktop target, matching Lime.
+`Sensor` and `SensorType` add seven matches per profile. Lime and OpenFL use
+the same browser motion stream, verified with HaxeFlixel 6.2.1 acceleration
+updates and the pinned desktop sensor registry.
 The vendored publishing tools have the Lime OAuth client, consumer, protocol
 identifiers and token types. Guarded Lime and Flight agree in eval and Chromium.
 Lime `CFFI` and `System.load` expose application extension primitives through

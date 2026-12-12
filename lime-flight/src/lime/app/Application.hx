@@ -5,6 +5,13 @@ import lime.graphics.RenderContext;
 import lime.media.AudioManager;
 import lime.system.Orientation;
 import lime.system.System;
+#if (js && html5)
+import lime.system.Sensor;
+import lime.system.SensorType;
+#if (flight || flight_esm)
+import flighthost.BrowserAccelerometer;
+#end
+#end
 import lime.ui.Gamepad;
 import lime.ui.GamepadAxis;
 import lime.ui.GamepadButton;
@@ -45,6 +52,12 @@ class Application extends Module
 	public var windows(get, null):Array<Window>;
 
 	private final __preloader:Preloader;
+	#if (js && html5)
+	private final accelerometer:Sensor;
+	#if (flight || flight_esm)
+	private var releaseAccelerometer:Void->Void;
+	#end
+	#end
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
 	#if (js && html5 && flight_esm)
@@ -81,6 +94,9 @@ class Application extends Module
 		meta = new Map();
 		modules = [];
 		AudioManager.init();
+		#if (js && html5)
+		accelerometer = Sensor.registerSensor(SensorType.ACCELEROMETER, 0);
+		#end
 		__registerLimeModule(this);
 		__preloader = new Preloader();
 		__preloader.onProgress.add(onPreloadProgress);
@@ -88,6 +104,13 @@ class Application extends Module
 		attachTouchCallbacks();
 		attachControllerCallbacks();
 		onExit.add(_ -> {
+			#if (js && html5 && (flight || flight_esm))
+			if (releaseAccelerometer != null)
+			{
+				releaseAccelerometer();
+				releaseAccelerometer = null;
+			}
+			#end
 			detachTouchCallbacks();
 			detachControllerCallbacks();
 			AudioManager.shutdown();
@@ -135,6 +158,10 @@ class Application extends Module
 	public function exec():Int
 	{
 		current = this;
+		#if (js && html5 && (flight || flight_esm))
+		if (releaseAccelerometer == null && Reflect.hasField(js.Browser.window, "Accelerometer"))
+			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> accelerometer.onUpdate.dispatch(x, y, z));
+		#end
 		#if (js && html5 && flight_esm)
 		webRunning = true;
 		for (window in __windows.copy()) if (!window.host.events.closed) window.host.operations.exec();

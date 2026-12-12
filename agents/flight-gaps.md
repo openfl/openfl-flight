@@ -180,6 +180,11 @@ property descriptors.
 
 ## Lime tools and text declarations
 
+Lime registers the HTML5 accelerometer at application startup. Its dispatcher
+and OpenFL's accelerometer observe the same Flight browser motion source.
+The Lime subscription follows the pinned browser's Accelerometer feature
+check. The desktop registry is empty, matching guarded Lime.
+
 The Lime 8.3.2 OAuth client, consumer, token types and protocol identifiers
 provide the declarations used by the vendored publishing tools. The token
 constructors and nonce representation match guarded Lime on hxcpp and in
