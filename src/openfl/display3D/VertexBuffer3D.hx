@@ -22,6 +22,7 @@ class VertexBuffer3D
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __usage:Int;
+	private var __vectorValues:Float32Array;
 	#end
 	@:noCompletion private var __numVertices:Int;
 	@:noCompletion private var __vertexSize:Int;
@@ -46,6 +47,7 @@ class VertexBuffer3D
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		final buffer = __id;
 		__id = null;
+		__vectorValues = null;
 		if (buffer != null && __context.gl != null) __context.__activeGL().deleteBuffer(buffer);
 		#end
 	}
@@ -74,9 +76,10 @@ class VertexBuffer3D
 		if (__id == null || data == null) return;
 		var first = startVertex * __vertexSize;
 		var length = numVertices * __vertexSize;
-		var values = new Float32Array(length);
-		for (i in 0...length) values[i] = data[first + i];
-		uploadFromTypedArray(values);
+		if (__vectorValues == null || __vectorValues.length < length) __vectorValues = new Float32Array(length);
+		for (i in 0...length) __vectorValues[i] = data[first + i];
+		// OpenFL uploads the whole reusable array, including its tail after a shorter upload.
+		uploadFromTypedArray(__vectorValues);
 		#end
 	}
 }

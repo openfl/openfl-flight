@@ -22,6 +22,7 @@ import openfl.utils.ByteArray;
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __usage:Int;
+	private var __vectorValues:UInt16Array;
 	#end
 	@:noCompletion private var __numIndices:Int;
 
@@ -44,6 +45,7 @@ import openfl.utils.ByteArray;
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		final buffer = __id;
 		__id = null;
+		__vectorValues = null;
 		if (buffer != null && __context.gl != null) __context.__activeGL().deleteBuffer(buffer);
 		#end
 	}
@@ -70,11 +72,10 @@ import openfl.utils.ByteArray;
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__id == null || data == null) return;
-		var first = startOffset;
-		var length = count;
-		var values = new UInt16Array(length);
-		for (i in 0...length) values[i] = data[first + i];
-		uploadFromTypedArray(values);
+		if (__vectorValues == null || __vectorValues.length < count) __vectorValues = new UInt16Array(count);
+		for (i in 0...count) __vectorValues[i] = data[startOffset + i];
+		// OpenFL uploads the whole reusable array, including its tail after a shorter upload.
+		uploadFromTypedArray(__vectorValues);
 		#end
 	}
 }

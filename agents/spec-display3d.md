@@ -190,10 +190,15 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
 - [x] Buffer disposal is safe to repeat. The SDL probe draws with a disposed vertex buffer still
   bound and observes no GL error. Chromium verifies recovery with buffer handles from the lost context.
-- [ ] **Owner builder.** Vector uploads are covered by the required Stage3D samples. Compare nonzero
-  ByteArray offsets, partial uploads, stride and range edge cases on both GL paths.
-- [ ] **Owner builder.** Verify null input, typed subviews, ignored byteLength, and GPU upload usage
-  for both buffer types.
+- [x] Stage3D buffer uploads match OpenFL 9.5.2 for nonzero ByteArray offsets,
+  vertex stride, typed subviews, ignored `byteLength`, and dynamic GPU usage.
+  Null vectors and typed arrays preserve the previous GPU data. A shorter
+  vector upload overwrites the start of its reusable array and uploads the
+  earlier tail with it. The guarded HashLink and Chromium captures and the
+  Flight SDL GLX/EGL and Chromium probes verify the bytes read from the GPU.
+  [Buffer upload probe](../test/harness/probes/Stage3DBufferUploadProbe.hx)
+- [ ] **Owner builder.** Verify out-of-bounds ranges and null ByteArrays on
+  both buffer types.
 
 ## Textures
 
