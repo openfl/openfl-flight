@@ -127,7 +127,7 @@ class FlightDesktopHost
 
 	private function createRenderContext(attributes:RenderContextAttributes):RenderContext
 		return cairoFrame == null ? new RenderContext(backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM,
-			attributes, backend == SDL ? makeGlContextCurrent : null) : cairoFrame.renderContext;
+			attributes, backend == SDL ? () -> makeGlContextCurrent() : null) : cairoFrame.renderContext;
 
 	#if openfl_flight_desktop_context_loss
 	public inline function watchWgpuLoss(state:flight.WgpuRenderState):Void window?.watchWgpuLoss(state);
