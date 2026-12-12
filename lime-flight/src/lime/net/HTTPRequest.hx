@@ -10,6 +10,7 @@ import flight.esm.Net;
 import flight.esm.signals.Contract as Signals;
 import flight.esm.types.net.Types.NetProgress;
 import js.html.AbortController;
+import js.html.TextDecoder;
 #elseif (hl || cpp)
 import flighthost.NativeURLRequest;
 #end
@@ -19,7 +20,7 @@ import flighthost.NativeURLRequest;
 #end
 class HTTPRequest<T> extends AbstractHTTPRequest<T> {}
 
-private class AbstractHTTPRequest<T>
+private class AbstractHTTPRequest<T> implements _IHTTPRequest
 {
 	public var contentType:String;
 	public var data:Bytes;
@@ -106,7 +107,7 @@ private class AbstractHTTPRequest<T>
 				if (enableResponseHeaders)
 					responseHeaders = [for (name in Reflect.fields(response.headers)) new HTTPRequestHeader(name, Reflect.field(response.headers, name))];
 				final bytes = response.body == null ? null : Bytes.ofData(cast response.body);
-				settle(promise, bytes, status >= 200 && status < 400, status);
+				settle(promise, bytes, status >= 200 && status < 400, status, Reflect.field(response.headers, "content-type"));
 			}
 			return null;
 		}, _ -> {
@@ -151,13 +152,13 @@ private class AbstractHTTPRequest<T>
 		return promise.future;
 	}
 
-	private function fromBytes(bytes:Bytes):T return cast bytes;
+	private function fromBytes(bytes:Bytes, contentType:String):T return cast bytes;
 
-	private function settle(promise:Promise<T>, bytes:Bytes, success:Bool, error:Dynamic):Void
+	private function settle(promise:Promise<T>, bytes:Bytes, success:Bool, error:Dynamic, ?contentType:String):Void
 	{
 		try
 		{
-			responseData = bytes == null ? null : fromBytes(bytes);
+			responseData = bytes == null ? null : fromBytes(bytes, contentType);
 		}
 		catch (conversionError:Dynamic)
 		{
@@ -188,20 +189,54 @@ private class AbstractHTTPRequest<T>
 		}
 		final fields:Dynamic = #if js js.lib.Object.create(null) #else {} #end;
 		var mimeType = contentType;
+		#if sys
+		var hasUserAgent = false;
+		#end
 		for (header in headers)
 		{
-			if (header.name.toLowerCase() == "content-type")
+			final name = header.name.toLowerCase();
+			if (name == "content-type")
 			{
 				if (contentType == null) mimeType = header.value;
 			}
-			else Reflect.setField(fields, header.name, header.value);
+			else
+			{
+				#if sys
+				if (name == "user-agent") hasUserAgent = true;
+				#end
+				Reflect.setField(fields, header.name, header.value);
+			}
 		}
+		if (mimeType == null && body != null)
+			mimeType = data == null ? "application/x-www-form-urlencoded" : "application/octet-stream";
 		if (mimeType != null) Reflect.setField(fields, "Content-Type", mimeType);
-		#if sys
-		if (userAgent != null) Reflect.setField(fields, "User-Agent", userAgent);
+		#if (hl || cpp)
+		if (!hasUserAgent) Reflect.setField(fields, "User-Agent", userAgent == null ? "libcurl-agent/1.0" : userAgent);
+		#elseif sys
+		if (!hasUserAgent && userAgent != null) Reflect.setField(fields, "User-Agent", userAgent);
 		#end
+		if (method == GET || method == HEAD) body = null;
 		return {url: url, body: body, headers: fields};
 	}
+}
+
+@:noCompletion interface _IHTTPRequest
+{
+	public var contentType:String;
+	public var data:haxe.io.Bytes;
+	public var enableResponseHeaders:Bool;
+	public var followRedirects:Bool;
+	public var formData:Map<String, Dynamic>;
+	public var headers:Array<HTTPRequestHeader>;
+	public var method:HTTPRequestMethod;
+	public var responseHeaders:Array<HTTPRequestHeader>;
+	public var responseStatus:Int;
+	public var timeout:Int;
+	public var uri:String;
+	public var userAgent:String;
+	public var withCredentials:Bool;
+	public var manageCookies:Bool;
+	public function cancel():Void;
 }
 
 @:noCompletion class _HTTPRequest_Bytes<T> extends AbstractHTTPRequest<T>
@@ -213,5 +248,23 @@ private class AbstractHTTPRequest<T>
 {
 	public function new(uri:String = null) super(uri);
 
-	override private function fromBytes(bytes:Bytes):T return cast bytes.toString();
+	override private function fromBytes(bytes:Bytes, contentType:String):T
+	{
+		#if (js && flight_esm)
+		var encoding = "utf-8";
+		if (bytes.length >= 2 && bytes.getUInt16(0) == 0xFEFF)
+			encoding = "utf-16le";
+		else if (bytes.length >= 2 && bytes.getUInt16(0) == 0xFFFE)
+			encoding = "utf-16be";
+		else if (!(bytes.length >= 3 && bytes.getUInt16(0) == 0xBBEF && bytes.get(2) == 0xBF) && contentType != null)
+		{
+			final charset = ~/;\s*charset\s*=\s*(?:"([^"]+)"|([^;\s]+))/i;
+			if (charset.match(contentType)) encoding = charset.matched(1) ?? charset.matched(2);
+		}
+		final decoder = try new TextDecoder(encoding) catch (_:Dynamic) new TextDecoder();
+		return cast decoder.decode(bytes.getData());
+		#else
+		return cast bytes.toString();
+		#end
+	}
 }
