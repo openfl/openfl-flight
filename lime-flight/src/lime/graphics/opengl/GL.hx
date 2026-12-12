@@ -1780,6 +1780,39 @@ class GL
 	#end
 
 	#if !(js && html5)
+	public static inline function getTexParameterfv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getTexParameterfv(target, pname, params);
+	}
+
+	public static inline function getTexParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		context.getTexParameteriv(target, pname, params);
+	}
+
+	public static inline function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
+	{
+		context.invalidateFramebuffer(target, attachments);
+	}
+
+	public static inline function invalidateSubFramebuffer(target:Int, attachments:Array<Int>, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		context.invalidateSubFramebuffer(target, attachments, x, y, width, height);
+	}
+
+	public static inline function getContextAttributes():GLContextAttributes
+	{
+		return context.getContextAttributes();
+	}
+
+	public static inline function isContextLost():Bool
+	{
+		return context == null || context.isContextLost();
+	}
+
+	#end
+
+	#if !(js && html5)
 	public static inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return context.getActiveUniformBlockName(program, uniformBlockIndex);

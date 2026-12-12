@@ -85,6 +85,7 @@ class LimeNativeGLSmoke
 		gl.disable(GL.SCISSOR_TEST);
 		other.close();
 		check(!second.isBuffer(secondBuffer) && gl.isBuffer(firstBuffer), "Closing a window must invalidate only its own GL objects.");
+		check(second.isContextLost() && !gl.isContextLost(), "Closing a window must report loss only for its retained context.");
 		gl.deleteBuffer(firstBuffer);
 		#end
 		Sys.println("PASS native Lime GL object lifetime, typed bindings and buffer ranges");
@@ -96,6 +97,10 @@ class LimeNativeGLSmoke
 		final es2:OpenGLES2RenderContext = gl;
 		final es3:OpenGLES3RenderContext = gl;
 		final webgl2:WebGL2RenderContext = gl;
+		final attributes = GL.getContextAttributes();
+		check(attributes != null && !attributes.premultipliedAlpha && !attributes.preserveDrawingBuffer
+			&& attributes.depth == webgl2.getContextAttributes().depth && !webgl2.isContextLost() && webgl2.getSupportedExtensions().length > 0,
+			"The active window must expose stable context attributes and extensions through both facades.");
 		check(es2.FRAMEBUFFER_COMPLETE == GL.FRAMEBUFFER_COMPLETE && es3.TRANSFORM_FEEDBACK == GL.TRANSFORM_FEEDBACK
 			&& webgl2.SYNC_GPU_COMMANDS_COMPLETE == GL.SYNC_GPU_COMMANDS_COMPLETE,
 			"The context views must expose the reference GL constants.");
@@ -223,17 +228,21 @@ class LimeNativeGLSmoke
 
 	private static function checkBuffers(gl:OpenGLRenderContext):Void
 	{
+		final es3:OpenGLES3RenderContext = gl;
 		gl.bindBuffer(GL.ARRAY_BUFFER, null);
 		check(GL.getParameter(GL.ARRAY_BUFFER_BINDING) == null, "An unbound array buffer must query as null.");
-		final buffer = GL.createBuffer();
+		final names:Array<GLBuffer> = [null, null];
+		check(es3.genBuffers(2, names) == names && names[0] != null && names[1] != null && names[0] != names[1],
+			"Generating multiple buffers must fill the caller's array with distinct names.");
+		final buffer = names[0];
 		GL.bindBuffer(GL.ARRAY_BUFFER, buffer);
 		final alias:GLBuffer = @:privateAccess buffer.id;
 		check(gl.isBuffer(buffer) && alias == buffer && GL.getParameter(GL.ARRAY_BUFFER_BINDING) == buffer,
 			"Bindings and numeric aliases must refer to the original buffer.");
 
 		final source:DataPointer = Bytes.ofHex("aa00112233ff");
-		GL.bufferData(GL.ARRAY_BUFFER, 4, source + 1, GL.STATIC_DRAW);
-		GL.bufferSubData(GL.ARRAY_BUFFER, 1, 2, Bytes.ofHex("cdef"));
+		es3.bufferData(GL.ARRAY_BUFFER, 4, source + 1, GL.STATIC_DRAW);
+		es3.bufferSubData(GL.ARRAY_BUFFER, 1, 2, Bytes.ofHex("cdef"));
 		final bytes = Bytes.ofHex("cccccccccccc");
 		final target:DataPointer = bytes;
 		GL.getBufferSubData(GL.ARRAY_BUFFER, 0, 4, target + 1);
@@ -250,6 +259,7 @@ class LimeNativeGLSmoke
 		#end
 		GL.deleteBuffer(buffer);
 		check(!gl.isBuffer(buffer) && GL.getParameter(GL.ARRAY_BUFFER_BINDING) == null, "Deleting a bound buffer must remove its binding.");
+		GL.deleteBuffer(names[1]);
 		final next = gl.createBuffer();
 		gl.bindBuffer(GL.ARRAY_BUFFER, next);
 		#if !harness_capture
@@ -620,6 +630,14 @@ class LimeNativeGLSmoke
 		check(GL.getTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S) == GL.CLAMP_TO_EDGE
 			&& gl.getTexParameter(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S) == GL.CLAMP_TO_EDGE,
 			"The typed and generic wrap queries must preserve the enum value.");
+		final es3:OpenGLES3RenderContext = gl;
+		final textureParams = Bytes.ofHex("aabbccdd0000000000000000aabbccdd");
+		final paramView:DataPointer = textureParams;
+		GL.getTexParameterfv(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, paramView + 4);
+		es3.getTexParameteriv(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, paramView + 8);
+		check(textureParams.getFloat(4) == -2.25 && textureParams.getInt32(8) == GL.CLAMP_TO_EDGE
+			&& textureParams.sub(0, 4).toHex() == "aabbccdd" && textureParams.sub(12, 4).toHex() == "aabbccdd",
+			"Texture queries must write the selected typed values.");
 		gl.deleteTexture(texture);
 		GL.finish();
 		check(gl.getError() == GL.NO_ERROR, "Waiting for queued GL commands must preserve successful driver state.");
@@ -634,7 +652,7 @@ class LimeNativeGLSmoke
 		final destination = gl.createFramebuffer();
 		final formats = [GL.RGBA8, GL.RGBA8I, GL.RGBA8UI, GL.DEPTH24_STENCIL8];
 		final attachments = [GL.COLOR_ATTACHMENT0, GL.COLOR_ATTACHMENT1, GL.COLOR_ATTACHMENT2, GL.DEPTH_STENCIL_ATTACHMENT];
-		final buffers = [for (format in formats) gl.createRenderbuffer()];
+		final buffers = es3.genRenderbuffers(formats.length);
 		gl.bindFramebuffer(GL.FRAMEBUFFER, source);
 		for (index in 0...formats.length)
 		{
@@ -669,6 +687,8 @@ class LimeNativeGLSmoke
 		try webgl2.clearBufferfv(GL.COLOR, 0, new Float32Array([1.0]), 0) catch (_:haxe.io.Error) rejected = true;
 		check(rejected, "An undersized color clear view must be rejected.");
 		#end
+		webgl2.invalidateSubFramebuffer(GL.DRAW_FRAMEBUFFER, [GL.COLOR_ATTACHMENT0], 2, 2, 4, 4);
+		GL.invalidateFramebuffer(GL.DRAW_FRAMEBUFFER, [GL.COLOR_ATTACHMENT0]);
 		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
 		gl.bindRenderbuffer(GL.RENDERBUFFER, null);
 		gl.deleteFramebuffer(source);
@@ -897,7 +917,8 @@ class LimeNativeGLSmoke
 		checkDrawPixel(gl, "ff0000ff");
 		GL.drawArraysInstanced(GL.TRIANGLES, 0, 3, 2);
 		checkDrawPixel(gl, "00ff00ff");
-		gl.drawElements(GL.TRIANGLES, 3, GL.UNSIGNED_SHORT, 2);
+		final indexOffset:DataPointer = 2;
+		webgl2.drawElements(GL.TRIANGLES, 3, GL.UNSIGNED_SHORT, indexOffset);
 		checkDrawPixel(gl, "ff0000ff");
 		GL.drawElementsInstanced(GL.TRIANGLES, 3, GL.UNSIGNED_SHORT, 2, 2);
 		checkDrawPixel(gl, "00ff00ff");

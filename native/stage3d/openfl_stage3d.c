@@ -195,6 +195,8 @@ static void (GL_CALL *glGetUniformIndices)(unsigned int, int, const char *const 
 static void (GL_CALL *glGetActiveUniformsiv)(unsigned int, int, const unsigned int *, unsigned int, int *);
 static void (GL_CALL *glGetActiveUniformBlockiv)(unsigned int, unsigned int, unsigned int, int *);
 static void (GL_CALL *glGetActiveUniformBlockName)(unsigned int, unsigned int, int, int *, char *);
+static void (GL_CALL *glInvalidateFramebuffer)(unsigned int, int, const unsigned int *);
+static void (GL_CALL *glInvalidateSubFramebuffer)(unsigned int, int, const unsigned int *, int, int, int, int);
 static void (GL_CALL *glGetInternalformativ)(unsigned int, unsigned int, unsigned int, int, int *);
 static void (GL_CALL *glGetSynciv)(void *, unsigned int, int, int *, int *);
 static void (GL_CALL *glGetShaderPrecisionFormat)(unsigned int, unsigned int, int *, int *);
@@ -246,6 +248,8 @@ bool openfl_stage3d_load(void)
     glResumeTransformFeedback = (void *)find_gl(sdl, "glResumeTransformFeedback");
     LOAD_GL(glTransformFeedbackVaryings)
     LOAD_GL(glGetTransformFeedbackVarying)
+    glInvalidateFramebuffer = (void *)find_gl(sdl, "glInvalidateFramebuffer");
+    glInvalidateSubFramebuffer = (void *)find_gl(sdl, "glInvalidateSubFramebuffer");
     glGetInternalformativ = (void *)find_gl(sdl, "glGetInternalformativ");
     LOAD_GL(glGetUniformIndices)
     LOAD_GL(glGetActiveUniformsiv)
@@ -913,6 +917,61 @@ int openfl_stage3d_getTransformFeedbackVarying(int program, int index, unsigned 
     return length;
 }
 
+void openfl_stage3d_getTexParameterVector(int target, int pname, bool asFloat, unsigned char *out)
+{
+    const bool vector = pname == 0x1004 || pname == 0x8E46 || pname == 0x8B9D; /* border, swizzle, crop rectangle */
+    const size_t width = vector ? 16 : 4;
+    union { float f32[4]; int i32[4]; } values;
+    memcpy(&values, out, width);
+    if (asFloat)
+        glGetTexParameterfv((unsigned int)target, (unsigned int)pname, values.f32);
+    else
+        glGetTexParameteriv((unsigned int)target, (unsigned int)pname, values.i32);
+    memcpy(out, &values, width);
+}
+
+void openfl_stage3d_invalidateFramebuffer(int target, int count, const unsigned char *attachments)
+{
+    if (glInvalidateFramebuffer)
+        glInvalidateFramebuffer((unsigned int)target, count, (const unsigned int *)attachments);
+}
+
+void openfl_stage3d_invalidateSubFramebuffer(int target, int count, const unsigned char *attachments, int x, int y, int width, int height)
+{
+    if (glInvalidateSubFramebuffer)
+        glInvalidateSubFramebuffer((unsigned int)target, count, (const unsigned int *)attachments, x, y, width, height);
+}
+
+static bool framebuffer_has_component(unsigned int attachment, unsigned int pname)
+{
+    const unsigned int target = 0x8CA9; /* DRAW_FRAMEBUFFER */
+    int type = 0, size = 0;
+    glGetFramebufferAttachmentParameteriv(target, attachment, 0x8CD0 /* OBJECT_TYPE */, &type);
+    if (type)
+        glGetFramebufferAttachmentParameteriv(target, attachment, pname, &size);
+    return size > 0;
+}
+
+int openfl_stage3d_getContextCapabilities(void)
+{
+    const unsigned char *version = glGetString(0x1F02); /* VERSION */
+    const bool embedded = version && strncmp((const char *)version, "OpenGL ES", 9) == 0;
+    int framebuffer = 0;
+    int sampleBuffers = 0;
+    unsigned char doubleBuffered = 1;
+    glGetIntegerv(0x8CA6 /* DRAW_FRAMEBUFFER_BINDING */, &framebuffer);
+    glGetIntegerv(0x80A8 /* SAMPLE_BUFFERS */, &sampleBuffers);
+    if (!embedded && !framebuffer)
+        glGetBooleanv(0x0C32 /* DOUBLEBUFFER */, &doubleBuffered);
+
+    const unsigned int color = framebuffer ? 0x8CE0 /* COLOR_ATTACHMENT0 */
+        : embedded ? 0x0405 /* BACK */ : doubleBuffered ? 0x0402 /* BACK_LEFT */ : 0x0400 /* FRONT_LEFT */;
+    return (framebuffer_has_component(color, 0x8215 /* ALPHA_SIZE */) ? 1 : 0)
+        | (framebuffer_has_component(framebuffer ? 0x8D00 /* DEPTH_ATTACHMENT */ : 0x1801 /* DEPTH */, 0x8216 /* DEPTH_SIZE */) ? 2 : 0)
+        | (framebuffer_has_component(framebuffer ? 0x8D20 /* STENCIL_ATTACHMENT */ : 0x1802 /* STENCIL */, 0x8217 /* STENCIL_SIZE */) ? 4 : 0)
+        | (sampleBuffers > 0 ? 8 : 0);
+}
+
 bool openfl_stage3d_getInternalformativ(int target, int internalformat, int pname, int count, unsigned char *out)
 {
     if (!glGetInternalformativ || count < 0 || (size_t)count > SIZE_MAX / sizeof(int) || (count && !out))
@@ -1015,6 +1074,10 @@ DEFINE_PRIM(_BOOL, pauseTransformFeedback, _NO_ARG);
 DEFINE_PRIM(_BOOL, resumeTransformFeedback, _NO_ARG);
 DEFINE_PRIM(_BOOL, transformFeedbackVaryings, _I32 _I32 _BYTES _I32 _I32);
 DEFINE_PRIM(_I32, getTransformFeedbackVarying, _I32 _I32 _BYTES _BYTES _I32);
+DEFINE_PRIM(_VOID, getTexParameterVector, _I32 _I32 _BOOL _BYTES);
+DEFINE_PRIM(_I32, getContextCapabilities, _NO_ARG);
+DEFINE_PRIM(_VOID, invalidateFramebuffer, _I32 _I32 _BYTES);
+DEFINE_PRIM(_VOID, invalidateSubFramebuffer, _I32 _I32 _BYTES _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, getInternalformativ, _I32 _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_I32, getStringi, _I32 _I32 _BYTES _I32);
 DEFINE_PRIM(_BOOL, getUniformIndices, _I32 _I32 _BYTES _I32 _BYTES);

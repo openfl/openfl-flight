@@ -1571,6 +1571,89 @@ abstract OpenGLES3RenderContext(OpenGLRenderContext) from OpenGLRenderContext
 		this.vertexAttribIPointer(indx, size, type, stride, pointer);
 	}
 
+	public inline function getTexParameterfv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getTexParameterfv(target, pname, params);
+	}
+
+	public inline function getTexParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		this.getTexParameteriv(target, pname, params);
+	}
+
+	public inline function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
+	{
+		this.invalidateFramebuffer(target, attachments);
+	}
+
+	public inline function invalidateSubFramebuffer(target:Int, attachments:Array<Int>, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		this.invalidateSubFramebuffer(target, attachments, x, y, width, height);
+	}
+
+	public inline function drawElements(mode:Int, count:Int, type:Int, offset:DataPointer):Void
+	{
+		this.drawElements(mode, count, type, offset);
+	}
+
+	public inline function bufferData(target:Int, size:Int, data:DataPointer, usage:Int):Void
+	{
+		this.bufferData(target, size, data, usage);
+	}
+
+	public inline function bufferSubData(target:Int, offset:Int, size:Int, data:DataPointer):Void
+	{
+		this.bufferSubData(target, offset, size, data);
+	}
+
+	public function genBuffers(n:Int, buffers:Array<GLBuffer> = null):Array<GLBuffer>
+	{
+		buffers ??= [];
+		for (index in 0...n)
+			buffers[index] = this.createBuffer();
+		return buffers;
+	}
+
+	public function genFramebuffers(n:Int, framebuffers:Array<GLFramebuffer> = null):Array<GLFramebuffer>
+	{
+		framebuffers ??= [];
+		for (index in 0...n)
+			framebuffers[index] = this.createFramebuffer();
+		return framebuffers;
+	}
+
+	public function genQueries(n:Int, queries:Array<GLQuery> = null):Array<GLQuery>
+	{
+		queries ??= [];
+		for (index in 0...n)
+			queries[index] = this.createQuery();
+		return queries;
+	}
+
+	public function genRenderbuffers(n:Int, renderbuffers:Array<GLRenderbuffer> = null):Array<GLRenderbuffer>
+	{
+		renderbuffers ??= [];
+		for (index in 0...n)
+			renderbuffers[index] = this.createRenderbuffer();
+		return renderbuffers;
+	}
+
+	public function genSamplers(n:Int, samplers:Array<GLSampler> = null):Array<GLSampler>
+	{
+		samplers ??= [];
+		for (index in 0...n)
+			samplers[index] = this.createSampler();
+		return samplers;
+	}
+
+	public function genTextures(n:Int, textures:Array<GLTexture> = null):Array<GLTexture>
+	{
+		textures ??= [];
+		for (index in 0...n)
+			textures[index] = this.createTexture();
+		return textures;
+	}
+
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return this.getActiveUniformBlockName(program, uniformBlockIndex);

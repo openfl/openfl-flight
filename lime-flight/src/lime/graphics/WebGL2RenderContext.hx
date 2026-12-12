@@ -1791,6 +1791,36 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.vertexAttribPointer(indx, size, type, normalized, stride, offset);
 	}
 
+	public inline function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
+	{
+		this.invalidateFramebuffer(target, attachments);
+	}
+
+	public inline function invalidateSubFramebuffer(target:Int, attachments:Array<Int>, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		this.invalidateSubFramebuffer(target, attachments, x, y, width, height);
+	}
+
+	public inline function getContextAttributes():GLContextAttributes
+	{
+		return this.getContextAttributes();
+	}
+
+	public inline function isContextLost():Bool
+	{
+		return this.isContextLost();
+	}
+
+	public inline function getSupportedExtensions():Array<String>
+	{
+		return this.getSupportedExtensions();
+	}
+
+	public inline function drawElements(mode:Int, count:Int, type:Int, offset:DataPointer):Void
+	{
+		this.drawElements(mode, count, type, offset);
+	}
+
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return this.getActiveUniformBlockName(program, uniformBlockIndex);

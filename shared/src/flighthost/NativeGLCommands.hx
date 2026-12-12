@@ -128,19 +128,33 @@ class NativeGLCommands
 	private var hasDeferredPrograms = false;
 	private var queryBufferSupported:Null<Bool>;
 	private var closed = false;
+	private final contextAttributes:NativeGLContextAttributes;
 
 	public function new(selectContext:Void->Bool)
 	{
 		this.selectContext = selectContext;
 		makeCurrent();
 		if (!NativeGLAbi.load()) throw new haxe.Exception("Could not load the Flight OpenGL commands.");
+		final capabilities = NativeGLAbi.getContextCapabilities();
+		contextAttributes = {
+			alpha: (capabilities & 1) != 0,
+			depth: (capabilities & 2) != 0,
+			stencil: (capabilities & 4) != 0,
+			antialias: (capabilities & 8) != 0,
+			premultipliedAlpha: false,
+			preserveDrawingBuffer: false
+		};
 	}
+
+	public inline function getContextAttributes():NativeGLContextAttributes return Reflect.copy(contextAttributes);
 
 	public function makeCurrent():Void
 	{
 		if (closed || !selectContext())
 			throw new haxe.Exception("Could not activate the Flight SDL OpenGL context.");
 	}
+
+	public inline function isClosed():Bool return closed;
 
 	public function close():Void
 	{
@@ -1172,12 +1186,31 @@ class NativeGLCommands
 		NativeGLAbi.clearBufferfi(buffer, drawbuffer, depth, stencil);
 	}
 
+	public function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
+	{
+		final data = packInts(attachments);
+		NativeGLAbi.invalidateFramebuffer(target, attachments.length, data == null ? null : pointer(data));
+	}
+
+	public function invalidateSubFramebuffer(target:Int, attachments:Array<Int>, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		final data = packInts(attachments);
+		NativeGLAbi.invalidateSubFramebuffer(target, attachments.length, data == null ? null : pointer(data), x, y, width, height);
+	}
+
+	private static function packInts(values:Array<Int>):Bytes
+	{
+		if (values.length == 0) return null;
+		final bytes = Bytes.alloc(values.length * 4);
+		for (index in 0...values.length)
+			bytes.setInt32(index * 4, values[index]);
+		return bytes;
+	}
+
 	public inline function drawBuffers(buffers:Array<Int>):Void
 	{
-		final count = buffers.length;
-		final values = Bytes.alloc(count * 4);
-		for (index in 0...count) values.setInt32(index * 4, buffers[index]);
-		NativeGLAbi.drawBuffers(count, count == 0 ? null : pointer(values));
+		final values = packInts(buffers);
+		NativeGLAbi.drawBuffers(buffers.length, values == null ? null : pointer(values));
 	}
 
 	public inline function clearBufferfv(buffer:Int, drawbuffer:Int, bytes:Bytes, offset:Int):Void
@@ -1748,6 +1781,13 @@ class NativeGLCommands
 		else NativeGLAbi.getSamplerParameteriv(sampler, pname, pointer(bytes, offset));
 	}
 
+	public function getTexParameterVector(target:Int, pname:Int, asFloat:Bool, bytes:Bytes, offset:Int):Void
+	{
+		final length = pname == 0x1004 || pname == 0x8E46 || pname == 0x8B9D ? 16 : 4;
+		if (bytes == null || offset < 0 || offset > bytes.length - length) throw haxe.io.Error.OutsideBounds;
+		NativeGLAbi.getTexParameterVector(target, pname, asFloat, pointer(bytes, offset));
+	}
+
 	public inline function getTexParameteri(target:Int, pname:Int):Int
 	{
 		return NativeGLAbi.getTexParameteri(target, pname);
@@ -1874,6 +1914,16 @@ class NativeGLCommands
 		final length = NativeGLAbi.getActiveInfo(uniform, program, index, pointer(typeAndSize), pointer(name), capacity);
 		return length == 0 ? null : {name: name.getString(0, length), type: typeAndSize.getInt32(0), size: typeAndSize.getInt32(4)};
 	}
+}
+
+private typedef NativeGLContextAttributes =
+{
+	var alpha:Bool;
+	var depth:Bool;
+	var stencil:Bool;
+	var antialias:Bool;
+	var premultipliedAlpha:Bool;
+	var preserveDrawingBuffer:Bool;
 }
 
 private typedef NativeGLActiveInfo =
@@ -2533,6 +2583,18 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "getFragDataLocation") #else @:native("openfl_stage3d_getFragDataLocation") #end
 	static function getFragDataLocation(program:Int, name:NativeGLBytes):Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getContextCapabilities") #else @:native("openfl_stage3d_getContextCapabilities") #end
+	static function getContextCapabilities():Int;
+
+	#if hl @:hlNative("openfl_stage3d", "getTexParameterVector") #else @:native("openfl_stage3d_getTexParameterVector") #end
+	static function getTexParameterVector(target:Int, pname:Int, asFloat:Bool, out:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "invalidateFramebuffer") #else @:native("openfl_stage3d_invalidateFramebuffer") #end
+	static function invalidateFramebuffer(target:Int, count:Int, attachments:NativeGLBytes):Void;
+
+	#if hl @:hlNative("openfl_stage3d", "invalidateSubFramebuffer") #else @:native("openfl_stage3d_invalidateSubFramebuffer") #end
+	static function invalidateSubFramebuffer(target:Int, count:Int, attachments:NativeGLBytes, x:Int, y:Int, width:Int, height:Int):Void;
 
 	#if hl @:hlNative("openfl_stage3d", "getInternalformativ") #else @:native("openfl_stage3d_getInternalformativ") #end
 	static function getInternalformativ(target:Int, internalformat:Int, pname:Int, count:Int, out:NativeGLBytes):Bool;

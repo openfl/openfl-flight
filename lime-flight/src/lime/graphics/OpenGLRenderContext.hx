@@ -5,6 +5,7 @@ import haxe.Int64;
 import flighthost.NativeGLCommands;
 import lime.graphics.opengl.GL;
 import lime.graphics.opengl.GLActiveInfo;
+import lime.graphics.opengl.GLContextAttributes;
 import lime.graphics.opengl.GLBuffer;
 import lime.graphics.opengl.GLFramebuffer;
 import lime.graphics.opengl.GLProgram;
@@ -221,9 +222,9 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		commands().drawArraysInstanced(mode, first, count, instanceCount);
 	}
 
-	public function drawElements(mode:Int, count:Int, type:Int, offset:Int):Void
+	public function drawElements(mode:Int, count:Int, type:Int, offset:DataPointer):Void
 	{
-		commands().drawElements(mode, count, type, offset);
+		commands().drawElements(mode, count, type, vertexBufferOffset(offset));
 	}
 
 	public function drawElementsInstanced(mode:Int, count:Int, type:Int, offset:DataPointer, instanceCount:Int):Void
@@ -791,6 +792,26 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 		return commands().getVertexAttribOffset(index, pname);
 	}
 
+	public inline function getTexParameterfv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getTexParameterVector(target, pname, true, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function getTexParameteriv(target:Int, pname:Int, params:DataPointer):Void
+	{
+		commands().getTexParameterVector(target, pname, false, params?.bytes, params?.offset ?? 0);
+	}
+
+	public inline function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
+	{
+		commands().invalidateFramebuffer(target, attachments);
+	}
+
+	public inline function invalidateSubFramebuffer(target:Int, attachments:Array<Int>, x:Int, y:Int, width:Int, height:Int):Void
+	{
+		commands().invalidateSubFramebuffer(target, attachments, x, y, width, height);
+	}
+
 	public inline function getActiveUniformBlockName(program:GLProgram, uniformBlockIndex:Int):String
 	{
 		return commands().getActiveUniformBlockName(this.objectName(PROGRAM, program), uniformBlockIndex);
@@ -1280,6 +1301,16 @@ abstract OpenGLRenderContext(NativeGLCommands) from NativeGLCommands to NativeGL
 	public inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
 		commands().uniformMatrix4x3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+	}
+
+	public function getContextAttributes():GLContextAttributes
+	{
+		return this.isClosed() ? null : this.getContextAttributes();
+	}
+
+	public inline function isContextLost():Bool
+	{
+		return this.isClosed();
 	}
 
 	public function getSupportedExtensions():Array<String>
