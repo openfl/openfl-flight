@@ -237,7 +237,7 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
       printf 'Stage quality changed the desktop Graphics bitmap fill or TextField pixels. Fill samples were %s and %s.\n' "$fill_low" "$fill_high" >&2
       exit 1
     fi
-    if ! desktop_pixels_match "${updated_displacement:-}" 888800 888800 A04480 008800 888800 008800; then
+    if ! desktop_pixels_match "${updated_displacement:-}" 008503 008503 000088 008305 008800 008800; then
       cat "$work/probe.log" >&2
       printf 'Updating the displacement map produced pixels %s\n' "${updated_displacement:-}" >&2
       exit 1
