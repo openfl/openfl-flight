@@ -96,6 +96,9 @@ comparing their timing.
 
 Native builds share the immutable SDK runtime files with hardlinks on the
 same filesystem and copy them when hardlinks would cross filesystems.
+Lime uses the same staging helper during project update and final
+deployment so a rebuild replaces the application's runtime entry without
+writing through the link to the SDK.
 
 The integration gate runs `check-native.sh` on both outputs under Xvfb with
 `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`. It

@@ -14,6 +14,7 @@ import sys.io.File;
 
 class FlightPlatform extends PlatformTarget
 {
+	static inline final nativeLibrary = "libflight_ffi.so";
 	static final replacedDefines = [
 		"lime-canvas", "lime-dom", "lime-webgl", "lime-howlerjs", "howlerjs", "lime-cffi", "lime-opengl",
 		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz"
@@ -50,7 +51,15 @@ class FlightPlatform extends PlatformTarget
 			if (asset.type == AssetType.TEMPLATE) continue;
 			final target = outputPath(bin, asset.targetPath);
 			System.mkdir(Path.directory(target));
-			AssetHelper.copyAssetIfNewer(asset, target);
+			if (runtime != "web" && target == Path.combine(bin, nativeLibrary))
+			{
+				// The SDK runtime may already share an inode with this output.
+				if (asset.sourcePath != "") stageRuntimeFile(asset.sourcePath, target);
+			}
+			else
+			{
+				AssetHelper.copyAssetIfNewer(asset, target);
+			}
 			if (runtime != "web" || asset.type == AssetType.FONT)
 			{
 				final library = asset.library ?? "default";
@@ -149,8 +158,7 @@ class FlightPlatform extends PlatformTarget
 			return;
 		}
 
-		final library = "libflight_ffi.so";
-		stageRuntimeFile(Path.combine(output, library), Path.combine(bin, library));
+		stageRuntimeFile(Path.combine(output, nativeLibrary), Path.combine(bin, nativeLibrary));
 		if (runtime == "hl")
 		{
 			for (name in FileSystem.readDirectory(output))
