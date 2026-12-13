@@ -47,6 +47,7 @@ private typedef BitmapCacheEntry =
 	var content:Array<Dynamic>;
 	var bounds:Rectangle;
 	var pending:BitmapCacheBake;
+	var firstBlend:String;
 }
 
 private typedef BitmapCacheBake =
@@ -283,7 +284,7 @@ class FlightWebBitmapCaches
 		if (entry == null || entry.group != group)
 		{
 			if (entry != null) release(source, entry);
-			entry = {cache: Render.createRenderCache(), group: group, matrix: null, content: [], bounds: new Rectangle(), pending: null};
+			entry = {cache: Render.createRenderCache(), group: group, matrix: null, content: [], bounds: new Rectangle(), pending: null, firstBlend: null};
 			entries.set(source, entry);
 			byHandle.set(entry.cache, source);
 			Render.useRenderCache(owner, source.__flightNode, entry.cache);
@@ -428,7 +429,7 @@ class FlightWebBitmapCaches
 				SceneContract.flushGlQuadBatchWriter(state);
 				final pass = GlContract.getGlCurrentRenderPass(state);
 				final mode = FlightBlendGroups.backdropMode(source.blendMode);
-				if (mode == null && !masked) GlContract.drawGlTextureRenderTargetResult(pass, proxy, target, identity);
+				if (mode == null && !masked) drawCachedBitmap(state, pass, proxy, target, identity, entry);
 				else drawGroup(state, proxy, source, entry, target);
 				if (source.hasEventListener(RenderEvent.RENDER_OPENGL))
 				{
@@ -442,6 +443,32 @@ class FlightWebBitmapCaches
 				}
 			}
 		});
+	}
+
+	private static function drawCachedBitmap(state:GlRenderState, pass:GlRenderPass, proxy:RenderProxy2D, target:GlTextureRenderTarget,
+			identity:flight.esm.types.geometry.Types.Matrix, entry:BitmapCacheEntry):Void
+	{
+		final authored = proxy.blendMode;
+		final firstBlend = entry.firstBlend;
+		entry.firstBlend = null;
+		final context = GlContract.getGlRenderStateRuntime(state).context;
+		final previous = context.currentBlendSignature;
+		final gl = context.gl;
+		if (firstBlend == null || (authored != null && authored != "Normal")
+			|| (previous != null && (previous.src != gl.ONE || previous.dst != gl.ONE_MINUS_SRC_ALPHA || previous.equation != gl.FUNC_ADD)))
+		{
+			GlContract.drawGlTextureRenderTargetResult(pass, proxy, target, identity);
+			return;
+		}
+		proxy.blendMode = firstBlend;
+		try GlContract.drawGlTextureRenderTargetResult(pass, proxy, target, identity) catch (error:Dynamic)
+		{
+			proxy.blendMode = authored;
+			GlContract.applyGlBlendMode(state, authored);
+			throw error;
+		}
+		proxy.blendMode = authored;
+		GlContract.applyGlBlendMode(state, authored);
 	}
 
 	private function drawGraphicsLayer(state:GlRenderState, proxy:RenderProxy2D, mode:String):Void
@@ -727,7 +754,19 @@ void main() {
 				target = SceneContract.ensureGlRenderCacheTarget(owner, entry.cache, pending.width, pending.height);
 			}
 			bakeContent(source, layer, target, matrix, pending, alpha);
-			if (!entry.group) entry.pending = null;
+			if (!entry.group)
+			{
+				entry.pending = null;
+				final effects = pending.effects;
+				final last = effects.length == 0 ? null : Std.downcast(effects[effects.length - 1].filter, ShaderFilter);
+				// The reference presents a freshly filtered normal cache with the last pass's equation.
+				entry.firstBlend = switch (last?.blendMode)
+				{
+					case ADD: "Add";
+					case SCREEN: "Screen";
+					default: null;
+				};
+			}
 		}
 		catch (error:Dynamic)
 		{
