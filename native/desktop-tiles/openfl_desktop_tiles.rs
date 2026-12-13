@@ -33,6 +33,7 @@ use serde_json::Value;
 
 use crate::openfl_desktop_scene::apply_uniform;
 use crate::openfl_desktop_graphics::{ShapeTriangleBatch, graphics_raster_layout};
+use crate::openfl_desktop_shape_rasterizer::for_each_shape_triangle;
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
 
@@ -117,7 +118,9 @@ struct DisplayShader {
 struct ShapeShaderPaint {
     inverse: [f32; 6],
     atlas_vertex: Option<String>,
+    triangle_vertex: Option<String>,
     wgpu_atlas: Option<Arc<DisplaySource>>,
+    wgpu_triangles: Option<Arc<DisplaySource>>,
     meshes: RwLock<Option<Arc<ShapeShaderMeshes>>>,
 }
 
@@ -131,12 +134,49 @@ struct ShapeShaderMeshes {
 enum ShaderFill {
     Geometry(Vec<GlShapeMesh>),
     Atlas(Arc<AtlasBatch>),
+    Triangles(TriangleBatch),
 }
 
 struct AtlasBatch {
     mesh: GlShapeMesh,
     source_pixels: Vec<[f32; 2]>,
     quad_slots: Vec<usize>,
+}
+
+struct TriangleBatch {
+    mesh: GlShapeMesh,
+    uvt: Vec<[f32; 3]>,
+    vertices: Vec<usize>,
+    sampler: Option<Sampler>,
+}
+
+#[derive(Clone, Copy)]
+enum ShaderMeshAttributes<'a> {
+    Atlas(&'a AtlasBatch),
+    Triangles(&'a TriangleBatch),
+}
+
+impl ShaderMeshAttributes<'_> {
+    fn value(self, uniforms: &Value, name: &str, components: usize, vertex: usize, component: usize) -> f32 {
+        let slot = match self {
+            Self::Atlas(atlas) => {
+                if name == "a_openflQuadSource" { return atlas.source_pixels[vertex][component]; }
+                atlas.quad_slots[vertex / 4] * 4 + [0, 1, 3, 2][vertex % 4]
+            }
+            Self::Triangles(triangles) => {
+                if name == "a_openflTriangleUVT" { return triangles.uvt[vertex][component]; }
+                triangles.vertices[vertex]
+            }
+        };
+        shader_attribute_value(uniforms, name, components, slot, component)
+    }
+
+    fn texture(self, input: Option<&Texture2D>) -> Option<Texture2D> {
+        let Self::Triangles(triangles) = self else { return None; };
+        let mut texture = input?.clone();
+        texture.texture_fields_mut().sampler = triangles.sampler.clone()?;
+        Some(texture)
+    }
 }
 
 struct ShaderAttribute {
@@ -205,7 +245,9 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNo
     let paint = value["inverse"].as_array().filter(|values| values.len() == 6).map(|values| ShapeShaderPaint {
         inverse: std::array::from_fn(|i| values[i].as_f64().unwrap_or(0.0) as f32),
         atlas_vertex: value["atlasVertex"].as_str().map(str::to_owned),
+        triangle_vertex: value["triangleVertex"].as_str().map(str::to_owned),
         wgpu_atlas: DisplaySource::from_json(&value["wgpuAtlas"]).map(Arc::new),
+        wgpu_triangles: DisplaySource::from_json(&value["wgpuTriangles"]).map(Arc::new),
         meshes: RwLock::new(None),
     });
     update_shader_binding(node, Some(DisplayShader {
@@ -250,7 +292,8 @@ pub unsafe extern "C" fn openfl_desktop_copy_shape_shader(
                 inputs: RwLock::new(shader.inputs.read().unwrap().clone()),
                 paint: Some(ShapeShaderPaint {
                     inverse: paint.inverse, atlas_vertex: paint.atlas_vertex.clone(),
-                    wgpu_atlas: paint.wgpu_atlas.clone(), meshes: RwLock::new(None),
+                    triangle_vertex: paint.triangle_vertex.clone(), wgpu_atlas: paint.wgpu_atlas.clone(),
+                    wgpu_triangles: paint.wgpu_triangles.clone(), meshes: RwLock::new(None),
                 }),
             })
         })
@@ -405,11 +448,14 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
     let texture = texture.map(|texture| texture as &dyn TextureVariant);
     let mut drawn = false;
     for fill in &meshes.fills {
-        let (fill, atlas) = match fill {
+        let (fill, attributes) = match fill {
             ShaderFill::Geometry(fill) => (fill.as_slice(), None),
-            ShaderFill::Atlas(atlas) => (std::slice::from_ref(&atlas.mesh), Some(atlas.as_ref())),
+            ShaderFill::Atlas(atlas) => (std::slice::from_ref(&atlas.mesh), Some(ShaderMeshAttributes::Atlas(atlas))),
+            ShaderFill::Triangles(triangles) => (std::slice::from_ref(&triangles.mesh), Some(ShaderMeshAttributes::Triangles(triangles))),
         };
-        drawn |= draw_wgpu_shader_meshes(state, proxy, fill, shader, &inputs, texture, &brush, atlas);
+        let sampled = attributes.and_then(|attributes| attributes.texture(inputs.first()?.as_ref()));
+        let texture = sampled.as_ref().map(|sampled| sampled as &dyn TextureVariant).or(texture);
+        drawn |= draw_wgpu_shader_meshes(state, proxy, fill, shader, &inputs, texture, &brush, attributes);
     }
     drop(inputs);
     drop(source);
@@ -433,16 +479,16 @@ fn draw_wgpu_shader_meshes(
     inputs: &[Option<Texture2D>],
     texture: Option<&dyn TextureVariant>,
     brush: &BrushCoordinates,
-    atlas: Option<&AtlasBatch>,
+    attributes: Option<ShaderMeshAttributes<'_>>,
 ) -> bool {
-    let display = if atlas.is_some() {
-        shader.paint.as_ref().and_then(|paint| paint.wgpu_atlas.as_ref())
-    } else {
-        shader.wgpu.as_ref()
+    let display = match attributes {
+        Some(ShaderMeshAttributes::Atlas(_)) => shader.paint.as_ref().and_then(|paint| paint.wgpu_atlas.as_ref()),
+        Some(ShaderMeshAttributes::Triangles(_)) => shader.paint.as_ref().and_then(|paint| paint.wgpu_triangles.as_ref()),
+        None => shader.wgpu.as_ref(),
     };
     let Some(display) = display else { return false; };
     let Some(pipeline) = get_pipeline(state, display, proxy.blend_mode.as_ref()) else { return false; };
-    let premultiply = shader.paint.is_none() || atlas.is_some();
+    let premultiply = shader.paint.is_none() || attributes.is_some();
     let Some(textures) = display.textures.iter().map(|name| {
         let input = shader.samplers.iter().position(|sampler| sampler == name);
         let sampled = if input == Some(0) {
@@ -474,15 +520,11 @@ fn draw_wgpu_shader_meshes(
         _ => uniform_number(&shader.uniforms, name, index),
     };
     let attribute = |name: &str, components: usize, vertex: usize, component: usize| {
-        let slot = if let Some(atlas) = atlas {
-            if name == "a_openflQuadSource" {
-                return atlas.source_pixels[vertex][component];
-            }
-            atlas.quad_slots[vertex / 4] * 4 + [0, 1, 3, 2][vertex % 4]
+        if let Some(attributes) = attributes {
+            attributes.value(&shader.uniforms, name, components, vertex, component)
         } else {
-            vertex
-        };
-        shader_attribute_value(&shader.uniforms, name, components, slot, component)
+            shader_attribute_value(&shader.uniforms, name, components, vertex, component)
+        }
     };
     for mesh in meshes {
         pipeline.draw(state, &mesh.vertices, &mesh.indices, &textures, uniform, attribute);
@@ -615,12 +657,14 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
     let texture = texture.map(|texture| texture as &dyn TextureVariant);
     let mut drawn = false;
     for fill in &meshes.fills {
-        drawn |= match fill {
-            ShaderFill::Geometry(meshes) => draw_shader_meshes(state, proxy, meshes, shader, &inputs, texture, &brush, None),
-            ShaderFill::Atlas(atlas) => draw_shader_meshes(
-                state, proxy, std::slice::from_ref(&atlas.mesh), shader, &inputs, texture, &brush, Some(atlas),
-            ),
+        let (fill, attributes) = match fill {
+            ShaderFill::Geometry(fill) => (fill.as_slice(), None),
+            ShaderFill::Atlas(atlas) => (std::slice::from_ref(&atlas.mesh), Some(ShaderMeshAttributes::Atlas(atlas))),
+            ShaderFill::Triangles(triangles) => (std::slice::from_ref(&triangles.mesh), Some(ShaderMeshAttributes::Triangles(triangles))),
         };
+        let sampled = attributes.and_then(|attributes| attributes.texture(inputs.first()?.as_ref()));
+        let texture = sampled.as_ref().map(|sampled| sampled as &dyn TextureVariant).or(texture);
+        drawn |= draw_shader_meshes(state, proxy, fill, shader, &inputs, texture, &brush, attributes);
     }
     drop(inputs);
     drop(source);
@@ -670,6 +714,22 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
             atlas_quads.push(atlas.as_slice());
         } else {
             append_shader_atlas(&mut fills, &mut atlas_quads);
+            if paint.triangle_vertex.is_some() && name == "drawTriangles"
+                && !active_fill.is_empty()
+                && let Some(uvt) = args.get(2).and_then(ShapeCommandToken::as_numbers)
+            {
+                if geometry.len() > active_fill.len() {
+                    append_shader_geometry(&mut fills, &geometry);
+                    geometry.clear();
+                    geometry.extend_from_slice(active_fill);
+                }
+                let sampler = match active_fill.get(4) {
+                    Some(ShapeCommandToken::Texture(texture)) => Some(texture.read().unwrap().texture_fields().sampler.clone()),
+                    _ => None,
+                };
+                append_shader_triangles(&mut fills, args, uvt, sampler);
+                continue;
+            }
             match name.as_str() {
                 "beginFill" => active_fill = record,
                 "endFill" => active_fill = &[],
@@ -697,6 +757,45 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
     });
     *cached = Some(meshes.clone());
     meshes
+}
+
+fn append_shader_triangles(
+    fills: &mut Vec<ShaderFill>, args: &[ShapeCommandToken], uvt: &[f64], sampler: Option<Sampler>,
+) {
+    let Some(positions) = args.first().and_then(ShapeCommandToken::as_numbers) else { return; };
+    let count = positions.len() / 2;
+    let stride = if uvt.len() >= count * 3 { 3 } else { 2 };
+    let mut triangles = TriangleBatch::new(sampler);
+    for_each_shape_triangle(args, |positions, offsets| {
+        let [Some(a), Some(b), Some(c)] = offsets.map(|offset| {
+            let start = offset / 2 * stride;
+            let uv = uvt.get(start..start + stride)?;
+            let [u, v, t] = [uv[0] as f32, uv[1] as f32, uv.get(2).copied().unwrap_or(1.0) as f32];
+            (u.is_finite() && v.is_finite() && t.is_finite() && t != 0.0).then_some([u, v, t])
+        }) else { return; };
+        if triangles.vertices.len() + 3 > usize::from(u16::MAX) + 1 {
+            let next = TriangleBatch::new(triangles.sampler.clone());
+            fills.push(ShaderFill::Triangles(std::mem::replace(&mut triangles, next)));
+        }
+        for (offset, coordinates) in offsets.into_iter().zip([a, b, c]) {
+            triangles.mesh.indices.push(triangles.vertices.len() as u16);
+            triangles.mesh.vertices.extend([positions[offset] as f32, positions[offset + 1] as f32]);
+            triangles.uvt.push(coordinates);
+            triangles.vertices.push(offset / 2);
+        }
+    });
+    if !triangles.vertices.is_empty() {
+        fills.push(ShaderFill::Triangles(triangles));
+    }
+}
+
+impl TriangleBatch {
+    fn new(sampler: Option<Sampler>) -> Self {
+        Self {
+            mesh: GlShapeMesh { vertices: Vec::new(), indices: Vec::new(), color: 0xffffffff, alpha: 1.0 },
+            uvt: Vec::new(), vertices: Vec::new(), sampler,
+        }
+    }
 }
 
 fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
@@ -806,13 +905,17 @@ fn draw_shader_meshes(
     inputs: &[Option<Texture2D>],
     texture: Option<&dyn TextureVariant>,
     brush: &BrushCoordinates,
-    atlas: Option<&AtlasBatch>,
+    vertex_attributes: Option<ShaderMeshAttributes<'_>>,
 ) -> bool {
     if meshes.is_empty() { return false }
-    let atlas_vertex = atlas.and_then(|_| shader.paint.as_ref()?.atlas_vertex.as_deref());
-    let Some(program) = get_program(state, atlas_vertex.unwrap_or(&shader.vertex), &shader.fragment) else { return false };
+    let vertex = match vertex_attributes {
+        Some(ShaderMeshAttributes::Atlas(_)) => shader.paint.as_ref().and_then(|paint| paint.atlas_vertex.as_deref()),
+        Some(ShaderMeshAttributes::Triangles(_)) => shader.paint.as_ref().and_then(|paint| paint.triangle_vertex.as_deref()),
+        None => Some(shader.vertex.as_str()),
+    };
+    let Some(program) = vertex.and_then(|vertex| get_program(state, vertex, &shader.fragment)) else { return false };
     let binding = &program.binding;
-    let premultiply = atlas.is_some();
+    let premultiply = vertex_attributes.is_some();
     flush_gl_quad_batch_writer(state);
     for (unit, input) in inputs.iter().enumerate().skip(1) {
         if unsafe { state.gl.get_uniform_location(binding.program, &shader.samplers[unit]) }.is_none() { continue }
@@ -821,7 +924,9 @@ fn draw_shader_meshes(
     }
     unsafe { state.gl.active_texture(glow::TEXTURE0) };
     if !bind_shader_texture(state, texture, premultiply) && shader.paint.is_none() { return false }
-    let attributes = atlas.and_then(|atlas| bind_atlas_attributes(state, &program, atlas, &shader.uniforms));
+    let attributes = vertex_attributes.and_then(|attributes| bind_shader_attributes(
+        state, &program, attributes, meshes[0].vertices.len() / 2, &shader.uniforms,
+    ));
     draw_gl_shape_mesh_batch(state, proxy, meshes, binding, Some(&|state| {
         let gl = &state.gl;
         let location = |name| unsafe { gl.get_uniform_location(binding.program, name) };
@@ -835,7 +940,7 @@ fn draw_shader_meshes(
             gl.uniform_2_f32(location("u_openflQuadTextureSize").as_ref(), brush.width, brush.height);
             gl.uniform_3_f32_slice(location("u_brushX").as_ref(), &brush.x);
             gl.uniform_3_f32_slice(location("u_brushY").as_ref(), &brush.y);
-            let color = if shader.paint.is_none() || atlas.is_some() { proxy.color_scale_bias.as_ref() } else { None };
+            let color = if shader.paint.is_none() || vertex_attributes.is_some() { proxy.color_scale_bias.as_ref() } else { None };
             gl.uniform_1_i32(location("openfl_HasColorTransform").as_ref(), i32::from(color.is_some()));
             let (scale, bias) = color.map_or(([1.0; 4], [0.0; 4]), |color| (
                 [color.red_scale, color.green_scale, color.blue_scale, color.alpha_scale],
@@ -866,21 +971,17 @@ fn draw_shader_meshes(
     true
 }
 
-fn bind_atlas_attributes(
-    state: &GlRenderState, program: &GlDisplayProgram, atlas: &AtlasBatch, uniforms: &Value,
+fn bind_shader_attributes(
+    state: &GlRenderState, program: &GlDisplayProgram, attributes: ShaderMeshAttributes<'_>,
+    vertices: usize, uniforms: &Value,
 ) -> Option<(Option<glow::NativeVertexArray>, Option<glow::NativeBuffer>)> {
     let buffer = program.attribute_buffer?;
     let stride = program.attributes.iter().map(|attribute| attribute.components).sum::<usize>() * 4;
-    let mut data = Vec::with_capacity(atlas.source_pixels.len() * stride);
-    for vertex in 0..atlas.source_pixels.len() {
-        let slot = atlas.quad_slots[vertex / 4] * 4 + [0, 1, 3, 2][vertex % 4];
+    let mut data = Vec::with_capacity(vertices * stride);
+    for vertex in 0..vertices {
         for attribute in &program.attributes {
             for component in 0..attribute.components {
-                let value = if attribute.name == "a_openflQuadSource" {
-                    atlas.source_pixels[vertex][component]
-                } else {
-                    shader_attribute_value(uniforms, &attribute.name, attribute.components, slot, component)
-                };
+                let value = attributes.value(uniforms, &attribute.name, attribute.components, vertex, component);
                 data.extend(value.to_ne_bytes());
             }
         }
@@ -944,7 +1045,7 @@ fn get_program(state: &GlRenderState, vertex: &str, fragment: &str) -> Option<Ar
                     Some((uniform.name, uniform.utype))
                 }).collect();
                 let mut attributes = Vec::new();
-                if vertex.contains("a_openflQuadSource") {
+                if vertex.contains("a_openflQuadSource") || vertex.contains("a_openflTriangleUVT") {
                     for index in 0..gl.get_active_attributes(program) {
                         let Some(attribute) = gl.get_active_attribute(program, index) else { continue };
                         if attribute.name == "a_position" { continue; }

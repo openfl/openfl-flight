@@ -25,12 +25,15 @@ class FlightDesktopTiles
 		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
 			: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source);
 		final atlasVertex = tile ? null : FlightWebShaderSource.quadVertex(desktopVertex);
+		final triangleVertex = tile ? null : FlightWebShaderSource.triangleVertex(desktopVertex);
 		final payload = Bytes.ofString(haxe.Json.stringify({
 			vertex: desktopVertex,
 			fragment: desktopFragment,
 			atlasVertex: atlasVertex,
+			triangleVertex: triangleVertex,
 			wgpu: FlightWgpuShaderSource.display(desktopVertex, desktopFragment),
 			wgpuAtlas: atlasVertex == null ? null : FlightWgpuShaderSource.display(atlasVertex, desktopFragment),
+			wgpuTriangles: triangleVertex == null ? null : FlightWgpuShaderSource.display(triangleVertex, desktopFragment),
 			uniforms: uniforms,
 			samplers: samplers,
 			inverse: tile ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]

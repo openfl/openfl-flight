@@ -106,6 +106,16 @@ class FlightWebShaderSource
 		return StringTools.replace(source, "vec2(dot(u_brushX, local), dot(u_brushY, local))", "a_openflQuadSource / u_openflQuadTextureSize");
 	}
 
+	#if openfl_flight_desktop_tiles
+	public static function triangleVertex(source:String):String
+	{
+		source = StringTools.replace(source, "uniform mat3 u_matrix;", "uniform mat3 u_matrix;\nin vec3 a_openflTriangleUVT;");
+		source = StringTools.replace(source, "vec2(dot(u_brushX, local), dot(u_brushY, local))", "a_openflTriangleUVT.xy");
+		// Keep the screen position and interpolate UVs with the authored perspective weight.
+		return ~/\}\s*$/.replace(source, "  gl_Position /= a_openflTriangleUVT.z;\n}");
+	}
+	#end
+
 	public static final paintVertex = "#version 300 es
 		in vec2 a_position;
 		uniform mat3 u_matrix;
