@@ -121,6 +121,7 @@ class FlightDesktopFilters
 		if (stage?.window != null && source.__graphics != null && !source.__isMask)
 			collectGraphics(source.__graphics, stage);
 		var passes:Array<Dynamic> = null;
+		var filterTargetSwapped = false;
 		final extension = new Rectangle();
 		if (source.__filters != null)
 		{
@@ -137,6 +138,7 @@ class FlightDesktopFilters
 					addedPass = true;
 				}
 				if (!addedPass) continue;
+				if (filter.__numShaderPasses % 2 != 0) filterTargetSwapped = !filterTargetSwapped;
 				filter.__expandFlightBounds(extension);
 			}
 		}
@@ -169,15 +171,18 @@ class FlightDesktopFilters
 		{
 			final inputs:CacheInputs = {revisions: [source.__desktopCacheRevision], hasFilters: false, hasLiveFilterInputs: false};
 			recordCacheInputs(source, inputs);
-			if (inputs.hasFilters && !inputs.hasLiveFilterInputs) cacheRevision = inputs.revisions;
+			if ((inputs.hasFilters || source.__mask != null) && !inputs.hasLiveFilterInputs) cacheRevision = inputs.revisions;
 		}
 		final lastPass = passes == null ? null : passes[passes.length - 1];
+		final maskedBlend = passes == null && source.__cacheAsBitmap ? lastMaskedCacheBlend(source) : null;
 		addRequest(source.__flightNode, {
 			passes: passes,
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
 			cacheRevision: cacheRevision,
-			shaderRevision: lastPass?.kind == "shader" ? source.__desktopCacheRevision : null,
+			presentationRevision: lastPass?.kind == "shader" || maskedBlend != null ? source.__desktopCacheRevision : null,
+			maskedBlend: maskedBlend,
+			filterTargetSwapped: filterTargetSwapped,
 			cacheOperation: !group && source.cacheAsBitmap ? operation : null,
 			group: group ? {
 				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,
@@ -190,6 +195,25 @@ class FlightDesktopFilters
 		});
 		bitmapCount = 0;
 		return containsEvents;
+	}
+
+	private static function lastMaskedCacheBlend(source:DisplayObject):String
+	{
+		if (source.__children == null) return null;
+		var index = source.__children.length;
+		while (index > 0)
+		{
+			final child = source.__children[--index];
+			if (!child.visible || child.__isMask) continue;
+			if (child.__mask == null || !child.cacheAsBitmap) return null;
+			return switch (child.blendMode)
+			{
+				case ADD: "add";
+				case SCREEN: "screen";
+				default: null;
+			};
+		}
+		return null;
 	}
 
 	private static function recordCacheInputs(source:DisplayObject, inputs:CacheInputs):Void

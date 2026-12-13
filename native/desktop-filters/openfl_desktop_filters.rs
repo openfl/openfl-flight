@@ -72,6 +72,7 @@ struct Request {
     render_signature: Option<Vec<u8>>,
     cache_signature: Option<Vec<u8>>,
     first_composite: Option<(&'static str, Vec<u8>)>,
+    filter_target_swapped: bool,
 }
 
 struct BlendGroup {
@@ -102,6 +103,7 @@ struct Entry {
     rendered: Rc<RefCell<Option<GlBakeSignature>>>,
     retained: Option<RetainedCacheSignature>,
     composite_signature: Option<GlBakeSignature>,
+    swapped_filter_size: Option<(f64, f64)>,
 }
 
 #[derive(Default)]
@@ -737,16 +739,19 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
         .filter_map(|value| parse_pass(value, &bitmaps).map(|pass| FilterStep {
             pass, preserve_input: value["preserveInput"].as_bool(),
         })).collect();
-    let first_composite = match passes.last().map(|step| &step.pass) {
-        Some(FilterPass::Shader(shader)) => match shader.blend.as_str() {
-            "add" => Some("Add"),
-            "screen" => Some("Screen"),
-            "darken" => Some("Darken"),
-            "lighten" => Some("Lighten"),
-            _ => None,
-        },
+    let first_blend = match passes.last().map(|step| &step.pass) {
+        Some(FilterPass::Shader(shader)) => Some(shader.blend.as_str()),
+        None => value["maskedBlend"].as_str(),
+        _ => None,
+    };
+    let first_composite = match first_blend {
+        Some("add") => Some("Add"),
+        Some("screen") => Some("Screen"),
+        Some("darken") => Some("Darken"),
+        Some("lighten") => Some("Lighten"),
         _ => None,
     }.map(|mode| (mode, data.to_vec()));
+    let filter_target_swapped = value["filterTargetSwapped"].as_bool().unwrap_or(false);
     let padding = std::array::from_fn(|i| number(&value["padding"][i]));
     let matrix = value["matrix"].as_array().filter(|values| values.len() == 6).map(|values| {
         let [a, b, c, d, x, y] = std::array::from_fn(|i| number(&values[i]));
@@ -774,7 +779,7 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
     });
     let cache_operation = value["cacheOperation"].as_str().map(str::to_owned);
     filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group,
-        cache_operation, render_signature, cache_signature, first_composite });
+        cache_operation, render_signature, cache_signature, first_composite, filter_target_swapped });
 }
 
 fn node_id(node: &NodeRef) -> u64 {
@@ -874,6 +879,7 @@ fn register_cache(entries: &mut HashMap<u64, Entry>, request: &Request, shape: &
         rendered: Rc::new(RefCell::new(None)),
         retained: None,
         composite_signature: None,
+        swapped_filter_size: None,
     });
     entry.bounds = shape.bounds.clone();
     entry.cache.write().unwrap().transform = shape.placement.clone();
@@ -893,6 +899,16 @@ fn reuse_retained_cache<S: RenderState>(
     if entry.retained.as_ref() != Some(signature) { return false }
     use_render_cache(state, &entry.node, entry.cache.clone());
     true
+}
+
+fn reuse_swapped_filter_target(entry: Option<&Entry>, size: &CacheGeometry) -> bool {
+    let Some(entry) = entry else { return false; };
+    let Some((width, height)) = entry.swapped_filter_size else { return false; };
+    let cache = entry.cache.read().unwrap();
+    let old = &cache.transform;
+    let new = &size.placement;
+    // The existing texture was the second filter target. Keep it at the new cache origin if the allocation still fits.
+    width >= size.width && height >= size.height && [old.a, old.b, old.c, old.d] == [new.a, new.b, new.c, new.d]
 }
 
 fn gl_scratch<'a>(
@@ -1063,6 +1079,7 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
             composite.transform_2d = proxy.transform_2d.clone();
             composite.blend_mode = Some(first.to_owned());
             (GL_RENDER_CACHE_RENDERER.submit)(state, &composite);
+            flush_gl_quad_batch_writer(state);
             apply_gl_blend_mode(state, proxy.blend_mode.as_ref());
         } else {
             (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
@@ -1283,9 +1300,18 @@ fn prepare_gl(
             }
             continue;
         };
+        let reuse_swapped = retained.is_some() && request.passes.is_empty() && reuse_swapped_filter_target(filters.entries.get(&id), &size);
         let cache = register_cache(&mut filters.entries, &request, &size);
         register_cached_operation(&GL_GROUP_TARGETS, id, &request);
-        filters.entries.get_mut(&id).unwrap().retained = None;
+        let entry = filters.entries.get_mut(&id).unwrap();
+        entry.swapped_filter_size = None;
+        if reuse_swapped {
+            entry.retained = retained;
+            entry.composite_signature = None;
+            use_render_cache(state, &request.node, cache);
+            continue;
+        }
+        entry.retained = None;
         if let Some(group) = &request.group {
             release_gl_render_cache(state, &cache.read().unwrap());
             if group.operation.as_deref() == Some("discard") {
@@ -1331,6 +1357,7 @@ fn prepare_gl(
             bake_gl_request(state, proxies, &request, &size, &target.borrow(), &mut filters.gl_scratch, pool)?;
             let entry = filters.entries.get_mut(&id).unwrap();
             entry.retained = retained;
+            entry.swapped_filter_size = request.filter_target_swapped.then_some((size.width, size.height));
             register_first_composite(&GL_GROUP_TARGETS, id, entry, &mut request, &size);
             use_render_cache(state, &request.node, cache);
         }
@@ -1450,8 +1477,17 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
             }
             continue;
         };
+        let reuse_swapped = retained.is_some() && request.passes.is_empty() && reuse_swapped_filter_target(filters.entries.get(&id), &size);
         let cache = register_cache(&mut filters.entries, &request, &size);
         register_cached_operation(&WGPU_GROUP_TARGETS, id, &request);
+        let entry = filters.entries.get_mut(&id).unwrap();
+        entry.swapped_filter_size = None;
+        if reuse_swapped {
+            entry.retained = retained;
+            entry.composite_signature = None;
+            use_render_cache(state, &request.node, cache);
+            continue;
+        }
         if let Some(group) = &request.group {
             release_wgpu_render_cache(state, &cache.read().unwrap());
             filters.entries.get_mut(&id).unwrap().retained = None;
@@ -1530,6 +1566,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
         }
         let entry = filters.entries.get_mut(&id).unwrap();
         entry.retained = retained;
+        entry.swapped_filter_size = request.filter_target_swapped.then_some((size.width, size.height));
         register_first_composite(&WGPU_GROUP_TARGETS, id, entry, &mut request, &size);
         use_render_cache(state, &request.node, cache);
     }
