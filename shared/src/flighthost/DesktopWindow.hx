@@ -237,6 +237,9 @@ class DesktopWindow
 	private function openSdl(title:String, width:Int, height:Int, visible:Bool):Void
 	{
 		var options = flight.HostSdl.createSdlHostOptions(title, width, height, visible);
+		#if openfl_flight_desktop_window
+		FlightDesktopWindowGeometry.requestSdlStencil(options);
+		#end
 		sdlWindow = flight.HostSdl.createSdlHost(options);
 		flight.HostSdl.freeSdlHostOptions(options);
 		if (sdlWindow != null) return;

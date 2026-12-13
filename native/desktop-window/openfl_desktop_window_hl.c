@@ -6,6 +6,11 @@ HL_PRIM bool HL_NAME(openfl_desktop_open_url)(vbyte *url, int length) {
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_open_url, _BYTES _I32);
 
+HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_stencil)(vbyte *options) {
+    openfl_desktop_window_request_sdl_stencil(options);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_stencil, _BYTES);
+
 HL_PRIM vbyte *HL_NAME(openfl_desktop_window_geometry)(vbyte *window, bool winit) {
     return (vbyte *)openfl_desktop_window_geometry(window, winit);
 }

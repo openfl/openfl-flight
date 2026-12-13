@@ -1475,6 +1475,14 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     let pending = std::mem::take(&mut filters.pending);
     if filters.wgpu_pool.is_none() {
         register_render_cache_node_renderer(state, &WGPU_GROUP_CACHE_RENDERER);
+        register_wgpu_blend_mode(
+            state,
+            WGPU_BACKDROP_REPLACEMENT.to_owned(),
+            create_wgpu_blend_realization(
+                WgpuBlendFactor::One, WgpuBlendFactor::Zero, WgpuBlendOperation::Add,
+                WgpuBlendFactor::One, WgpuBlendFactor::Zero, WgpuBlendOperation::Add,
+            ),
+        );
         register_wgpu_bevel_effect(state);
         register_wgpu_drop_shadow_effect(state);
         register_wgpu_inner_glow_effect(state);
@@ -1604,6 +1612,8 @@ static WGPU_GROUP_CACHE_RENDERER: NodeRenderer<WgpuRenderState> = NodeRenderer {
     is_dirty: None,
     submit: submit_wgpu_group_cache,
 };
+
+const WGPU_BACKDROP_REPLACEMENT: &str = "openfl.BackdropReplacement";
 
 fn submit_wgpu_group_cache(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) {
     let id = node_id(&proxy.source);
@@ -1755,7 +1765,7 @@ fn draw_wgpu_group_composite(
         if let Some(mut active) = get_wgpu_active_render_pass_handle(state) {
             resume_wgpu_render_pass(&mut active);
         }
-        apply_wgpu_blend_mode(state, Some(&"openflBackdrop".to_owned()));
+        apply_wgpu_blend_mode(state, Some(&WGPU_BACKDROP_REPLACEMENT.to_owned()));
         let placement = create_matrix(1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y));
         draw_wgpu_texture_render_target_result(state, 1.0, None, &placement, &mut output.write().unwrap(), &identity());
         apply_wgpu_blend_mode(state, previous.as_ref());

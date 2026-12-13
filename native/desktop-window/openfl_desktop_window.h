@@ -11,6 +11,7 @@ extern "C" {
 typedef struct DesktopWindowGeometry DesktopWindowGeometry;
 
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
+void openfl_desktop_window_request_sdl_stencil(void *options);
 DesktopWindowGeometry *openfl_desktop_window_geometry(const void *window, bool winit);
 void openfl_desktop_window_watch_wgpu_loss(const DesktopWindowGeometry *geometry, const void *state);
 bool openfl_desktop_window_poll_context_loss(const DesktopWindowGeometry *geometry);

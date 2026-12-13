@@ -13,7 +13,10 @@ use flight_sdk::render_wgpu::{
     WgpuRenderState, WgpuShapeMesh, get_wgpu_render_pass_viewport, get_wgpu_render_state_runtime, get_wgpu_sampler,
     register_wgpu_render_state_teardown, resolve_wgpu_texture, set_wgpu_matrix_from_transform,
 };
-use flight_sdk::render_wgpu::contract::get_wgpu_render_state_native_device;
+use flight_sdk::render_wgpu::contract::{
+    WgpuBlendFactor, WgpuBlendOperation, create_wgpu_blend_realization,
+    get_wgpu_render_state_native_device, register_wgpu_blend_mode,
+};
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{
@@ -357,6 +360,14 @@ fn apply_openfl_gl_blend_mode(state: &mut GlRenderState, mode: Option<&String>) 
 pub unsafe extern "C" fn openfl_desktop_tiles_install_wgpu(state: *mut WgpuRenderState) -> bool {
     let Some(_claim) = crate::ffi_claim_wgpu_render_state(state, true) else { return false };
     let state = unsafe { &mut *state };
+    register_wgpu_blend_mode(
+        state,
+        "Subtract".to_owned(),
+        create_wgpu_blend_realization(
+            WgpuBlendFactor::One, WgpuBlendFactor::One, WgpuBlendOperation::ReverseSubtract,
+            WgpuBlendFactor::Zero, WgpuBlendFactor::One, WgpuBlendOperation::Add,
+        ),
+    );
     flight_sdk::register_node_renderer(state, flight_sdk::scene2d::SPRITE_KIND.to_owned(), &WGPU_TILE_SPRITE_RENDERER);
     flight_sdk::register_node_renderer(state, SHAPE_KIND.to_owned(), &WGPU_PAINTED_SHAPE_RENDERER);
     register_wgpu_render_state_teardown(state, Arc::new(clear_wgpu_programs));

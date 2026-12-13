@@ -9,6 +9,17 @@ upstream; **resolved** — available in flight-hx.
 
 ---
 
+## 2026-12-13 Flight 27d25647 render patch removals
+
+Flight `d342ca76e`, `f3f20685d` and `dfd3ec0ea` provide the WGPU blend
+registry and independent RGB and alpha realizations used by the OpenFL tile
+and filter overlays. The `wgpu-subtract-coverage.patch` and the hard-coded
+backdrop realization in `wgpu-backdrop-pass.patch` are retired. The scoped
+Stage3D pass-borrow and indexed-draw helpers now live in the desktop adapter.
+Flight's existing custom draw and native render-pass APIs still provide
+the encoder and handle operations. The [render re-pin matrix](flight-repin-27d2.md#render-and-wgpu)
+records each replacement and its fixture gate.
+
 ## 2026-11-16: Flight 0.6.0 non-render migration audit
 
 Compared full-history Flight baseline

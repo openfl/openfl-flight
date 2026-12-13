@@ -13,6 +13,16 @@ use futures::FutureExt;
 use super::openfl_desktop_input::with_window_host;
 use super::openfl_desktop_display::x11;
 
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_request_sdl_stencil(
+    options: *mut flight_host_sdl::SdlHostOptions,
+) {
+    let Some(options) = (unsafe { options.as_mut() }) else { return };
+    let context = options.gl_context_options.get_or_insert_default();
+    let attributes = context.context_attributes.get_or_insert_default();
+    attributes.stencil.get_or_insert(true);
+}
+
 unsafe extern "C" {
     fn SDL_OpenURL(url: *const c_char) -> bool;
     fn SDL_CreateSystemCursor(id: i32) -> *mut c_void;

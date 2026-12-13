@@ -24,7 +24,6 @@ export const nativeManifestPatches = [
   ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
   ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
   ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
-  ['native/desktop-tiles/wgpu-subtract-coverage.patch', 'patches/flight/openfl-desktop-wgpu-subtract-coverage.patch'],
   ['native/desktop-graphics/gl-vector-clip.patch', 'patches/flight/openfl-desktop-gl-vector-clip.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text/letter-spacing.patch', 'patches/flight/openfl-text-letter-spacing.patch'],
