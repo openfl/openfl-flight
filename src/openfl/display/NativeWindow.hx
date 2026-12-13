@@ -190,6 +190,10 @@ class NativeWindow extends EventDispatcher
 	public function new(initOptions:NativeWindowInitOptions)
 	{
 		super();
+		if (initOptions == null)
+		{
+			throw new Error("NativeWindow requires initialization options.");
+		}
 		__initOptions = initOptions;
 
 		var nativeApplication = NativeApplication.nativeApplication;
