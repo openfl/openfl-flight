@@ -8,12 +8,42 @@ use flight_sdk::{
 use serde_json::Value;
 use wgpu::{naga, util::DeviceExt};
 
+use crate::{
+    FfiWgpuRenderPassHandle, FfiWgpuRenderPassKind, FfiWgpuRenderPassPhase,
+    FfiWgpuRenderPassRelation, ffi_classify_wgpu_render_pass, ffi_start_wgpu_render_pass_call,
+};
 use crate::openfl_desktop_wgpu_filter::{UniformBlock, parse_glsl, uniform_layout, uniform_number};
-use crate::wgpu_indexed_commands::{WgpuIndexedDraw, record_wgpu_indexed_draw};
+use flight_sdk::render_wgpu::contract::WgpuRenderPass;
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const DEPTH_STENCIL: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
+
+// Keep the FFI state claim alive through the adapter's draw and contain callback panics.
+unsafe fn with_wgpu_render_pass<T>(
+    handle: *mut FfiWgpuRenderPassHandle,
+    draw: impl FnOnce(&mut WgpuRenderPass<'_>) -> T,
+) -> Option<T> {
+    let mut call = ffi_start_wgpu_render_pass_call(handle)?;
+    match unsafe { ffi_classify_wgpu_render_pass(&call.entry) } {
+        FfiWgpuRenderPassRelation::ExactTop => {}
+        FfiWgpuRenderPassRelation::ExactBelowTop => return None,
+        FfiWgpuRenderPassRelation::Stale => {
+            call.settle = FfiWgpuRenderPassPhase::Stale;
+            return None;
+        }
+    }
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if call.entry.kind == FfiWgpuRenderPassKind::Scoped {
+            let pass = std::ptr::with_exposed_provenance_mut::<WgpuRenderPass<'_>>(call.entry.context);
+            draw(unsafe { &mut *pass })
+        } else {
+            let state = std::ptr::with_exposed_provenance_mut::<WgpuRenderState>(call.entry.state);
+            let mut pass = WgpuRenderPass { state: unsafe { &mut *state }, index: call.entry.index };
+            draw(&mut pass)
+        }
+    })).ok()
+}
 
 fn extent(width: u32, height: u32) -> wgpu::Extent3d {
     wgpu::Extent3d { width, height, depth_or_array_layers: 1 }
@@ -200,7 +230,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_prepend(
 ) -> bool {
     let Some(batch) = (unsafe { batch.cast::<StageBatch>().as_mut() }) else { return false };
     if batch.pending.is_empty() { return true; }
-    unsafe { crate::wgpu_pass_borrow::with_wgpu_render_pass(handle, |pass| {
+    unsafe { with_wgpu_render_pass(handle, |pass| {
         let mut commands = vec![batch.encode()];
         if flight_sdk::render_wgpu::contract::queue_wgpu_frame_prefix(pass.state, &mut commands) {
             batch.frame_batches += 1;
@@ -666,10 +696,11 @@ fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Resul
             ..Default::default()
         });
         for group in &groups {
-            record_wgpu_indexed_draw(&mut pass, WgpuIndexedDraw {
-                pipeline: &pipeline, vertex_buffers: &[vertex_buffer.slice(..)], index_buffer: index_buffer.slice(..),
-                index_format: wgpu::IndexFormat::Uint16, indices: 0..index_count, base_vertex: 0, instances: 0..1, groups: &[group],
-            });
+            pass.set_pipeline(&pipeline);
+            pass.set_bind_group(0, group, &[]);
+            pass.set_vertex_buffer(0, vertex_buffer.slice(..));
+            pass.set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+            pass.draw_indexed(0..index_count, 0, 0..1);
         }
     }
     read_texture(device, queue, encoder, target.as_image_copy(), size, output, None)
@@ -1580,7 +1611,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_composite(
     if width <= 0 || height <= 0 {
         return true;
     }
-    unsafe { crate::wgpu_pass_borrow::with_wgpu_render_pass(handle, |pass| {
+    unsafe { with_wgpu_render_pass(handle, |pass| {
         let viewport = get_wgpu_render_pass_viewport(pass.state);
         if viewport.width <= 0.0 || viewport.height <= 0.0 {
             return false;

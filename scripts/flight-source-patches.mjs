@@ -33,8 +33,6 @@ export const nativeManifestPatches = [
   ['native/desktop-text/font-vertical-metrics.patch', 'patches/flight/openfl-text-font-vertical-metrics.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
   ['native/desktop-filters/wgpu-glsl.patch', 'patches/flight/openfl-desktop-wgpu-glsl.patch'],
-  ['native/desktop-stage3d-wgpu/indexed-draw.patch', 'patches/flight/wgpu-indexed-draw.patch'],
-  ['native/desktop-stage3d-wgpu/pass-borrow.patch', 'patches/flight/wgpu-pass-borrow.patch'],
   ['native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch', 'patches/flight/wgpu-mipmap-layers.patch'],
   ['native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch', 'patches/flight/wgpu-compressed-copy-extent.patch'],
 ];
