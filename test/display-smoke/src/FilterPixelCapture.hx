@@ -175,7 +175,7 @@ class FilterPixelCapture
 		function sample():Void
 		{
 			if (phase >= 3) return;
-			if (++frame < (#if harness_capture (phase == 0 ? 1 : 3) #else 4 #end)) return;
+			if (++frame < (phase == 0 ? 1 : 3)) return;
 			frame = 0;
 			#if js
 			final gl:Dynamic = window.context.webgl;
@@ -281,6 +281,10 @@ class FilterPixelCapture
 		checkPixel("Color matrix before shader", pixel(2 * CELL_WIDTH + 31, 3 * CELL_HEIGHT + 15), 0x804058);
 		checkPixel("Ordered filters in the parent cache", pixel(5 * CELL_WIDTH + 22, 3 * CELL_HEIGHT + 20),
 			phase == 2 ? 0x786048 : 0x6E3142);
+		checkPixel("Additive masked cache presentation", pixel(4 * CELL_WIDTH + 20, 3 * CELL_HEIGHT + 15),
+			phase == 0 ? 0x989088 : phase == 1 ? 0x786048 : BACKGROUND);
+		if (phase == 2)
+			checkPixel("Retained filtered bitmap at the new mask origin", pixel(4 * CELL_WIDTH + 25, 3 * CELL_HEIGHT + 17), 0xF0C080);
 	}
 
 	static function checkBevelGlowAndShadow(pixel:(Int, Int)->Int, phase:Int):Void

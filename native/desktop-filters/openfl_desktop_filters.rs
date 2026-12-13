@@ -1072,14 +1072,24 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
         flush_gl_quad_batch_writer(state);
         let previous = state.context_state.runtime_state.borrow().current_blend_signature;
         if previous.is_none_or(|blend| blend.src == glow::ONE && blend.dst == glow::ONE_MINUS_SRC_ALPHA && blend.equation == glow::FUNC_ADD) {
-            let mut composite = create_render_proxy_2d(state, &proxy.source);
-            composite.alpha = proxy.alpha;
-            composite.color_scale_bias = proxy.color_scale_bias.clone();
-            composite.color_matrix = proxy.color_matrix;
-            composite.transform_2d = proxy.transform_2d.clone();
-            composite.blend_mode = Some(first.to_owned());
-            (GL_RENDER_CACHE_RENDERER.submit)(state, &composite);
-            flush_gl_quad_batch_writer(state);
+            let mut composite = cache_composite_proxy(state, proxy, first);
+            if first == "Darken" {
+                if let Some(cache) = get_render_proxy_cache(state, &proxy.source) &&
+                    let Some(target) = get_gl_render_cache_target(state, &cache.read().unwrap())
+                {
+                    let target = target.borrow();
+                    let mesh = GlShapeMesh {
+                        vertices: cache_quad_vertices(target.axes.width, target.axes.height),
+                        indices: vec![0, 1, 2, 0, 2, 3], color: 0, alpha: 1.0,
+                    };
+                    draw_gl_shape_meshes(state, &composite, &[mesh]);
+                }
+            } else {
+                composite.color_scale_bias = proxy.color_scale_bias.clone();
+                composite.color_matrix = proxy.color_matrix;
+                (GL_RENDER_CACHE_RENDERER.submit)(state, &composite);
+                flush_gl_quad_batch_writer(state);
+            }
             apply_gl_blend_mode(state, proxy.blend_mode.as_ref());
         } else {
             (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
@@ -1104,6 +1114,20 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
 
 fn normal_blend(mode: Option<&str>) -> bool {
     matches!(mode, None | Some("Normal"))
+}
+
+fn cache_composite_proxy<S: RenderState>(state: &mut S, proxy: &RenderProxy2D<S>, mode: &str) -> RenderProxy2D<S> {
+    let mut composite = create_render_proxy_2d(state, &proxy.source);
+    composite.alpha = proxy.alpha;
+    composite.transform_2d = proxy.transform_2d.clone();
+    composite.blend_mode = Some(mode.to_owned());
+    composite
+}
+
+fn cache_quad_vertices(width: u32, height: u32) -> Vec<f32> {
+    let width = width as f32;
+    let height = height as f32;
+    vec![0.0, 0.0, width, 0.0, width, height, 0.0, height]
 }
 
 fn backdrop_blend(mode: Option<&str>) -> bool {
@@ -1603,10 +1627,26 @@ fn submit_wgpu_group_cache(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         flush_wgpu_quad_batch_writer(state);
         let previous = get_wgpu_render_state_runtime(state).current_blend_mode.clone();
         let first = take_first_composite(&WGPU_GROUP_TARGETS, id)
-            .filter(|_| normal_blend(mode.as_deref()) && normal_blend(previous.as_deref()))
-            .map(str::to_owned);
-        apply_wgpu_blend_mode(state, first.as_ref().or(proxy.blend_mode.as_ref()));
-        (WGPU_RENDER_CACHE_RENDERER.submit)(state, proxy);
+            .filter(|_| normal_blend(mode.as_deref()) && normal_blend(previous.as_deref()));
+        if first == Some("Darken") {
+            if let Some(cache) = get_render_proxy_cache(state, &proxy.source) &&
+                let Some(target) = get_wgpu_render_cache_target(state, &cache.read().unwrap())
+            {
+                // MIN over the clear filter target leaves transparent black. The flat mesh covers
+                // the cache under the active clip without the standard bitmap shader's alpha discard.
+                let target = target.read().unwrap();
+                let mesh = WgpuShapeMesh {
+                    vertices: cache_quad_vertices(target.width, target.height),
+                    indices: vec![0, 1, 2, 0, 2, 3], color: 0, alpha: 1.0,
+                };
+                let composite = cache_composite_proxy(state, proxy, "Darken");
+                draw_wgpu_shape_meshes(state, &composite, &[mesh], &mut WgpuShapeMeshBuffers::default());
+            }
+        } else {
+            let first = first.map(str::to_owned);
+            apply_wgpu_blend_mode(state, first.as_ref().or(proxy.blend_mode.as_ref()));
+            (WGPU_RENDER_CACHE_RENDERER.submit)(state, proxy);
+        }
         apply_wgpu_blend_mode(state, previous.as_ref());
     }
 }
