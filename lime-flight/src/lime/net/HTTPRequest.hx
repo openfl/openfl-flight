@@ -264,11 +264,15 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 @:noCompletion class _HTTPRequest_Bytes<T> extends AbstractHTTPRequest<T>
 {
 	public function new(uri:String = null) super(uri);
+
+	public override function load(uri:String = null):Future<T> return super.load(uri);
 }
 
 @:noCompletion class _HTTPRequest_String<T> extends AbstractHTTPRequest<T>
 {
 	public function new(uri:String = null) super(uri);
+
+	public override function load(uri:String = null):Future<T> return super.load(uri);
 
 	override private function fromBytes(bytes:Bytes):T return cast bytes.toString();
 
