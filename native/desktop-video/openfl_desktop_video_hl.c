@@ -71,3 +71,8 @@ HL_PRIM double HL_NAME(openfl_desktop_video_playback_time)(vbyte *source) {
     return openfl_desktop_video_playback_time(openfl_video_borrow(source));
 }
 DEFINE_PRIM(_F64, openfl_desktop_video_playback_time, _BYTES);
+
+HL_PRIM int HL_NAME(openfl_desktop_video_playback_info)(vbyte *source, vbyte *output) {
+    return openfl_desktop_video_playback_info(openfl_video_borrow(source), output);
+}
+DEFINE_PRIM(_I32, openfl_desktop_video_playback_info, _BYTES _BYTES);

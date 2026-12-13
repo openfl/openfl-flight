@@ -6,11 +6,13 @@ use std::sync::{
 
 use flight_host_video_gl::{GlVideoHost, create_gl_video_host, get_gl_video_host_capability};
 use flight_host_video_wgpu::{WgpuVideoHost, create_wgpu_video_host, get_wgpu_video_host_capability};
+use flight_sdk::stream::{AbortController, abort_controller, create_abort_controller};
 use flight_sdk::texture::{
     Texture, TextureFilter, TextureUvTransform, create_pixel_art_sampler, create_texture_2d,
 };
 use flight_sdk::video::{
     HostVideoCapability, VideoResource, advance_video_texture, destroy_video_texture,
+    get_video_resource_duration, get_video_resource_height, get_video_resource_width,
     load_video_resource_from_url, set_video_texture_source,
 };
 use flight_sdk::{HostImageSource, Ref};
@@ -32,10 +34,17 @@ impl VideoHost {
 
 struct VideoPlayback {
     host: VideoHost,
+    abort: AbortController,
     pending: Option<Receiver<Option<VideoResource>>>,
     resource: Option<VideoResource>,
     paused: bool,
     seek: Option<f64>,
+}
+
+impl Drop for VideoPlayback {
+    fn drop(&mut self) {
+        abort_controller(&self.abort, None);
+    }
 }
 
 impl VideoPlayback {
@@ -181,11 +190,13 @@ pub unsafe extern "C" fn openfl_desktop_video_playback_create(
         VideoHost::Gl(create_gl_video_host())
     };
     let capability = host.capability().clone();
+    let abort = create_abort_controller();
+    let signal = abort.signal.clone();
     let (sender, receiver) = mpsc::channel();
     if std::thread::Builder::new()
         .name("openfl-video".into())
         .spawn(move || {
-            let resource = block_on(load_video_resource_from_url(&capability, &address, None, None)).ok();
+            let resource = block_on(load_video_resource_from_url(&capability, &address, None, Some(&signal))).ok();
             let _ = sender.send(resource);
         })
         .is_err()
@@ -194,6 +205,7 @@ pub unsafe extern "C" fn openfl_desktop_video_playback_create(
     }
     Box::into_raw(Box::new(VideoPlayback {
         host,
+        abort,
         pending: Some(receiver),
         resource: None,
         paused,
@@ -228,4 +240,28 @@ pub unsafe extern "C" fn openfl_desktop_video_playback_seek(source: *mut c_void,
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_video_playback_time(source: *const c_void) -> f64 {
     unsafe { source.cast::<VideoPlayback>().as_ref() }.map_or(0.0, VideoPlayback::time)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_video_playback_info(source: *mut c_void, output: *mut u8) -> i32 {
+    let Some(playback) = (unsafe { source.cast::<VideoPlayback>().as_mut() }) else { return -1 };
+    playback.poll();
+    if playback.pending.is_some() {
+        return 0;
+    }
+    let Some(resource) = &playback.resource else { return -1 };
+    if resource.element.is_none() {
+        return -1;
+    }
+    if !output.is_null() {
+        let capability = playback.host.capability();
+        let width = get_video_resource_width(capability, resource) as i32;
+        let height = get_video_resource_height(capability, resource) as i32;
+        let duration = get_video_resource_duration(capability, resource);
+        let output = unsafe { std::slice::from_raw_parts_mut(output, 16) };
+        output[0..4].copy_from_slice(&width.to_le_bytes());
+        output[4..8].copy_from_slice(&height.to_le_bytes());
+        output[8..16].copy_from_slice(&duration.to_le_bytes());
+    }
+    1
 }

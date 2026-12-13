@@ -19,6 +19,8 @@ void openfl_desktop_video_playback_destroy(void *source);
 void openfl_desktop_video_playback_pause(void *source, bool paused);
 void openfl_desktop_video_playback_seek(void *source, double time);
 double openfl_desktop_video_playback_time(const void *source);
+/* Returns -1 for failure, 0 while loading, or 1 with little-endian i32 width, i32 height and f64 duration in 16 bytes. */
+int32_t openfl_desktop_video_playback_info(void *source, uint8_t *output);
 
 #ifdef __cplusplus
 }
