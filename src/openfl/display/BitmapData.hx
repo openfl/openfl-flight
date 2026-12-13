@@ -388,13 +388,7 @@ class BitmapData implements IBitmapDrawable
 	private static function __writeFilterPixel(destination:BitmapData, x:Int, y:Int, pixel:Int):Void
 	{
 		#if (openfl_flight_native_host || (lime_cffi && !js))
-		// Lime's native image utility uses a fixed-point alpha multiplier with a one-byte bias.
-		final alpha = pixel & 0xFF;
-		final multiplier = (alpha + 1) * 257;
-		final red = ((pixel >>> 24) * multiplier) >>> 16;
-		final green = ((pixel >>> 16 & 0xFF) * multiplier) >>> 16;
-		final blue = ((pixel >>> 8 & 0xFF) * multiplier) >>> 16;
-		BitmapStorage.write(destination.__bitmap, x, y, (red << 24) | (green << 16) | (blue << 8) | alpha);
+		BitmapStorage.write(destination.__bitmap, x, y, __premultiplyNativePixel(pixel));
 		#else
 		destination.setPixel32(x, y, __flightToArgb(pixel, false));
 		#end
@@ -963,7 +957,12 @@ class BitmapData implements IBitmapDrawable
 		var clipped = __clipRectangle(rect);
 		if (clipped == null) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
-		final rgba = __argbToFlight(color, BitmapStorage.isPremultiplied(__bitmap));
+		final premultiplied = BitmapStorage.isPremultiplied(__bitmap);
+		final rgba = #if openfl_flight_native_host
+			premultiplied ? __premultiplyNativePixel(__argbToFlight(color, false)) : __argbToFlight(color, false);
+		#else
+			__argbToFlight(color, premultiplied);
+		#end
 		#if openfl_flight_desktop_bitmap_version
 		final coversBitmap = clipped.width == width && clipped.height == height;
 		// A repeated clear leaves the same pixels in the renderer's existing texture.
@@ -2050,6 +2049,19 @@ class BitmapData implements IBitmapDrawable
 		var alpha16 = PixelAlpha.multiplier16(alpha);
 		return (component * alpha16) >> 16;
 	}
+
+	#if (openfl_flight_native_host || (lime_cffi && !js))
+	private static function __premultiplyNativePixel(pixel:Int):Int
+	{
+		// Lime's native fill and image filtering use a fixed-point multiplier with a one-byte bias.
+		final alpha = pixel & 0xFF;
+		final multiplier = (alpha + 1) * 257;
+		final red = ((pixel >>> 24) * multiplier) >>> 16;
+		final green = ((pixel >>> 16 & 0xFF) * multiplier) >>> 16;
+		final blue = ((pixel >>> 8 & 0xFF) * multiplier) >>> 16;
+		return (red << 24) | (green << 16) | (blue << 8) | alpha;
+	}
+	#end
 
 	@:noCompletion private static inline function __mergeComponent(source:Int, destination:Int, multiplier:UInt):Int
 	{

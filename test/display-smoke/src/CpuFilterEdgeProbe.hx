@@ -19,6 +19,7 @@ class CpuFilterEdgeProbe
 		final seed = new BitmapData(9, 8, true, 0);
 		seed.fillRect(new Rectangle(0, 1, 3, 3), 0xFF786048);
 		seed.fillRect(new Rectangle(2, 2, 3, 3), 0x8060A0E0);
+		if (seed.getPixel32(2, 2) != 0x80609FE1) throw "Native fillRect did not preserve the reference alpha rounding.";
 		seed.setPixel32(0, 4, 0x40FF4010);
 		seed.setPixel32(6, 5, 0xFFBBCCDD);
 		final crop = new Rectangle(0, 1, 5, 4);
