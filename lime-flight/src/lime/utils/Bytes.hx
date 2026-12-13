@@ -64,12 +64,21 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 
 	public function decompress(algorithm:CompressionAlgorithm):Bytes
 	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		if (algorithm == ZLIB) return decodeWebZlib(this);
+		#end
 		try
 		{
 			return switch (algorithm)
 			{
 				case DEFLATE: decodeDeflate(this, true);
-				case ZLIB: decodeDeflate(this, false);
+				case ZLIB:
+					#if openfl_flight_desktop_lime_zlib
+					final bytes = CompressionBuffers.decompressLimeZlib(this);
+					bytes != null && bytes.length == 0 ? #if cpp null #else Bytes.alloc(0) #end : bytes;
+					#else
+					decodeDeflate(this, false);
+					#end
 				case GZIP: Gzip.decode(this);
 				case LZMA:
 					#if (flight >= "0.6.0" && (js || hl || cpp))
@@ -86,6 +95,40 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 			return null;
 		}
 	}
+
+	#if (js && flight_esm && flight >= "0.6.0")
+	private static function decodeWebZlib(bytes:HaxeBytes):HaxeBytes
+	{
+		final member = CompressionBuffers.inspectZlibMember(bytes);
+		final message = switch (member.status)
+		{
+			case "complete": return CompressionBuffers.consume(member.bytes);
+			case "incomplete":
+				if (bytes.length != 0) return CompressionBuffers.consume(member.bytes);
+				"";
+			case "headerCheck": "incorrect header check";
+			case "method": "unknown compression method";
+			case "windowSize": "invalid window size";
+			case "dictionary": "need dictionary";
+			case "checksum": "incorrect data check";
+			case "blockType": "invalid block type";
+			case "storedLength": "invalid stored block lengths";
+			case "lengthCode": "invalid literal/length code";
+			case "distanceCode": "invalid distance code";
+			case "distance": "invalid distance too far back";
+			case "symbolCount": "too many length or distance symbols";
+			case "codeLengths": "invalid code lengths set";
+			case "literalLengths": "invalid literal/lengths set";
+			case "distanceLengths": "invalid distances set";
+			case "lengthRepeat": "invalid bit length repeat";
+			case "missingEnd": "invalid code -- missing end-of-block";
+			case _: "data error";
+		};
+		// Lime's JavaScript backend throws the inflater's message as a string.
+		js.Syntax.code("throw {0}", message);
+		return null;
+	}
+	#end
 
 	private static function encodeDeflate(bytes:HaxeBytes, raw:Bool):HaxeBytes
 	{

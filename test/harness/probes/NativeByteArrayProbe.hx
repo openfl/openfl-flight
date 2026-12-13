@@ -1,4 +1,5 @@
 import haxe.io.Bytes;
+import openfl.errors.IOError;
 import openfl.utils.ByteArray;
 import openfl.utils.CompressionAlgorithm;
 
@@ -30,10 +31,22 @@ class NativeByteArrayProbe {
 			throw "Expected zlib to ignore bytes after the stream checksum";
 
 		// A valid checksum in the suffix cannot replace a corrupt checksum at the stream end.
-		var invalid = ByteArray.fromBytes(Bytes.ofHex("789c63602e484c01000287013a00000002870139"));
-		invalid.uncompress();
-		if (invalid.length != 20 || invalid.readUnsignedByte() != 0x78)
-			throw "Expected a corrupt zlib stream to leave the original data intact";
+		var corrupt = Bytes.ofHex("789c63602e484c01000287013a00000002870139");
+		var invalid = ByteArray.fromBytes(corrupt);
+		invalid.position = 2;
+		try {
+			invalid.uncompress();
+			throw "Expected a corrupt zlib stream to throw IOError";
+		} catch (error:IOError) {
+			if (error.errorID != 2058 || error.message != "There was an error decompressing the data.")
+				throw error;
+		}
+		if (invalid.length != corrupt.length || invalid.position != 2)
+			throw "Expected the original length and position after a failed decompress";
+		invalid.position = 0;
+		for (i in 0...corrupt.length)
+			if (invalid.readUnsignedByte() != corrupt.get(i))
+				throw "Expected the original bytes after a failed decompress";
 
 		Sys.println("Native ByteArray in-memory loading, empty compression and zlib trailer checks passed");
 	}

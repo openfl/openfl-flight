@@ -200,6 +200,16 @@ metafile and provenance/results JSON. The old `compare-js.hxml` remains a
 compile-only target. See [runtime notes](../../agents/flight-runtime.md#executing-the-adapter-harness-on-js-esm-2026-11-16)
 for exact setup, the harness-only Node I/O shim and HTML5 build scope.
 
+## Zlib failure probe
+
+Build `ZlibFailureProbe` from `test/harness/probes` with
+`scripts/build-flight-app.mjs` and pass `test/harness/zlib-failure.hxml` as the
+final build argument. Run the resulting HTML5 app in Chromium or the desktop
+app under HashLink or hxcpp. The probe checks Flash's ByteArray exception and
+preserved buffer alongside Lime's captured return or exception on that target.
+Compiled with `-D harness_capture` against the pinned stock libraries, the same
+probe prints the observations after verifying both source fingerprints.
+
 ## Flight desktop host probe
 
 The [desktop-profile build](../../agents/flight-runtime.md#desktop-host-profile)

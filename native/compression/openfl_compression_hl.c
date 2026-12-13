@@ -5,6 +5,11 @@ HL_PRIM vbyte *HL_NAME(openfl_compression_decode_zlib_member)(const vbyte *input
 }
 DEFINE_PRIM(_BYTES, openfl_compression_decode_zlib_member, _BYTES _I32);
 
+HL_PRIM vbyte *HL_NAME(openfl_compression_decode_lime_zlib)(const vbyte *input, int length) {
+    return (vbyte *)openfl_compression_decode_lime_zlib(input, length);
+}
+DEFINE_PRIM(_BYTES, openfl_compression_decode_lime_zlib, _BYTES _I32);
+
 HL_PRIM int HL_NAME(openfl_compression_member_length)(const vbyte *member) {
     return openfl_compression_member_length(member);
 }

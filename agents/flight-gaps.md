@@ -99,6 +99,27 @@ one. The same SDK decodes the pinned Starling Mini bitmap and XML streams to
 
 [ActionScript ByteArray reference](https://airsdk.dev/reference/actionscript/3.0/flash/utils/ByteArray.html#endian)
 
+Flash restores the original bytes, length, and position when decompression
+fails, then throws `IOError` #2058 with the message “There was an error
+decompressing the data.” An empty input returns immediately. The OpenFL
+adapter follows that behavior. [Adobe AVMPlus ByteArray implementation](https://github.com/adobe-flash/avmplus/blob/master/core/ByteArrayGlue.cpp#L1342-L1454)
+[AIR runtime error 2058](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html).
+
+The [guarded observations](../test/fixtures/target-differences/zlib-failure-observations.json)
+record OpenFL 9.5.2 and Lime 8.3.2 on Chromium and Linux64 HashLink and
+hxcpp. Each nonempty ByteArray starts at position 2.
+
+| Input | OpenFL 9.5.2 Chromium | OpenFL 9.5.2 HashLink | OpenFL 9.5.2 hxcpp |
+| --- | --- | --- | --- |
+| Bad Adler-32, 11 bytes | String `incorrect data check`, 11 bytes at position 2 | Empty, position 0 | Original 11 bytes, position 0 |
+| Truncated Adler-32, 9 bytes | `foo`, 3 bytes at position 0 | `foo`, 3 bytes at position 0 | `foo`, 3 bytes at position 0 |
+| Garbage, 4 bytes | String `incorrect header check`, 4 bytes at position 2 | Empty, position 0 | Original 4 bytes, position 0 |
+
+Lime follows the guarded result for each target. Chromium throws the original
+strings on bad Adler-32 and garbage. HashLink returns zero-length bytes and
+hxcpp returns null. All three return `foo` on the truncated trailer. Flight
+supplies a bounded decoded prefix and validation status for that adapter.
+
 ## Flash remoting and streaming transports
 
 Flight's pinned IPC contracts have no desktop provider and the web host's
@@ -362,7 +383,7 @@ it would take to remove the whole patch.
 | `scripts/flight-shape-triangle-bounds-web.patch` | B | Includes authored vertices outside the indexed triangle list in bounds. Use `registerShapeBoundsCommand` and `expandPoint`. Flight's optional triangle handler already exists and bounds the surviving triangles. |
 | `scripts/flight-canvas-triangles-web.patch` | B | Draws Flash triangle texture windows, the adapter's atlas-quad command, and transformed bitmap strokes. Install adapter commands with `registerCanvasShapeCommands` using Flight's Canvas shape state and texture resolvers. |
 | `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
-| `scripts/flight-zlib-stream-web.patch` | C | Exposes one verified RFC 1950 member and its consumed-byte count. Whole-buffer RFC 1950 decode stays strict. ByteArray and lime-flight Bytes select member decoding in their shared adapter. Patch length 40 → 46 lines. |
+| `scripts/flight-zlib-stream-web.patch` | C | Exposes a checked RFC 1950 member and a bounded prefix inspection with validation status. ByteArray uses the checked member and Lime Bytes translates inspection results into its browser contract. Patch length 40 → 46 → 281 lines. |
 | `native/desktop-bitmap/packed-region-rows.patch` | A | Reads, writes, and fills clipped bitmap regions by contiguous rows. Upstream the fast path in Flight's existing bitmap operations so callers retain the same clipping, pixels, and invalidation. |
 | `native/desktop-bitmap/wgpu-bitmap-upload.patch` | A | Reuses a WGPU bitmap upload when the dimensions, alpha encoding and bytes match a recent mutable upload. The bounded snapshots keep the texture replacement path for actual pixel changes. |
 | `native/desktop-gamepad/flight-service-event-pump.patch` | A | Shares the window event pump and exposes ordered raw and mapped observations from Flight's SDL controller service. Upstream the observations alongside controller ownership so host consumers can receive hats, mapping changes, and other SDL controls in event order. |
@@ -390,7 +411,7 @@ it would take to remove the whole patch.
 | `native/desktop-audio-samples/flight-direct-filter.patch` | A | Records the direct-filter setter as Rust-owned in the FFI seam for the native sample stream. |
 | `native/desktop-audio-samples/flight-aux-echo.patch` | A | Records auxiliary slot lifecycle, echo configuration, and send selection as Rust-owned in the FFI seam. |
 | `native/desktop-audio-samples/flight-filtered-sends.patch` | A | Records the per-stream auxiliary gain and filtered-send setters as Rust-owned in the FFI seam. |
-| `native/compression/flight-zlib-stream.patch` | C | Exposes the same checked member and consumed-byte count on native. The OpenFL bridge chooses the single-member operation. Patch length 11 → 59 lines. |
+| `native/compression/flight-zlib-stream.patch` | C | Exposes the checked member and bounded prefix inspection on native. The Haxe and C adapters apply the OpenFL and Lime error contracts. Patch length 11 → 59 → 379 lines. |
 | `native/desktop-graphics/shape-command-numbers.patch` | A | Exports the existing `ShapeCommandNumbers` token payload used to construct numeric command arrays across crate boundaries. |
 | `native/desktop-graphics/scale9-shape-raster.patch` | C | Lets native GL and WGPU callers choose the raster's backing extent, local quad, origin and redraw key. A pixel-alignment option supports tagged nine-slice geometry. |
 | `native/desktop-input/sdl-touch-pointer.patch` | A | Distinguishes SDL touch-generated mouse events and suppresses mouse-generated duplicate contacts. |

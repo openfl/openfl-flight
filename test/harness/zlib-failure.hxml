@@ -1,0 +1,4 @@
+-cp lime-flight/src
+-cp test/harness/src
+-D lime_flight
+--resource test/fixtures/target-differences/zlib-failure-observations.json@zlib-failure-observations

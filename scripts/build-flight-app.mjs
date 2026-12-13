@@ -70,8 +70,12 @@ try {
       args.push('-D', 'openfl_flight_desktop_dialog');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))
       args.push('-D', 'openfl_flight_desktop_filters');
-    if (existsSync(path.join(flight, 'native/include/openfl_compression.h')))
+    const compressionHeader = path.join(flight, 'native/include/openfl_compression.h');
+    if (existsSync(compressionHeader)) {
       args.push('-D', 'openfl_flight_desktop_compression');
+      if (readFileSync(compressionHeader, 'utf8').includes('openfl_compression_decode_lime_zlib('))
+        args.push('-D', 'openfl_flight_desktop_lime_zlib');
+    }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_video.h')))

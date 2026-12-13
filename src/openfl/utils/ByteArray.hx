@@ -26,6 +26,7 @@ import haxe.Json;
 import haxe.Serializer;
 import haxe.Unserializer;
 import openfl.errors.EOFError;
+import openfl.errors.IOError;
 import openfl.errors.RangeError;
 import openfl.net.ObjectEncoding;
 #if ((!(!lime_flight && lime) && js && (html5 || flight_esm)) || (flight >= "0.6.0" && (hl || cpp)))
@@ -1657,34 +1658,44 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	public function uncompress(algorithm:CompressionAlgorithm = ZLIB):Void
 	{
-		var source = __copyBytes();
-		var bytes = switch (algorithm)
+		if (__length == 0) return;
+		final source = __copyBytes();
+		var bytes:Bytes = null;
+		try
 		{
-			case CompressionAlgorithm.LZMA:
+			bytes = switch (algorithm)
+			{
+				case CompressionAlgorithm.LZMA:
+					#if (flight >= "0.6.0")
+					__inflateLzmaWithFlight(source);
+					#elseif ((!lime_flight && lime) && lime_cffi)
+					(source : LimeBytes).decompress(lime.utils.CompressionAlgorithm.LZMA);
+					#elseif ((!lime_flight && lime) && js && html5)
+					var inflated = LimeLzmaWorker.decompress(new js.lib.Uint8Array(source.getData()));
+					Std.isOfType(inflated, String) ? Bytes.ofString(inflated) : Bytes.ofData(new js.lib.Uint8Array(cast inflated).buffer);
+					#else
+					null;
+					#end
 				#if (flight >= "0.6.0")
-				__inflateLzmaWithFlight(source);
-				#elseif ((!lime_flight && lime) && lime_cffi)
-				(source : LimeBytes).decompress(lime.utils.CompressionAlgorithm.LZMA);
-				#elseif ((!lime_flight && lime) && js && html5)
-				var inflated = LimeLzmaWorker.decompress(new js.lib.Uint8Array(source.getData()));
-				Std.isOfType(inflated, String) ? Bytes.ofString(inflated) : Bytes.ofData(new js.lib.Uint8Array(cast inflated).buffer);
+				case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, true);
+				default: __inflateWithFlight(source, false);
 				#else
-				null;
+				case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Raw);
+				default: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Rfc1950);
 				#end
-			#if (flight >= "0.6.0")
-			case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, true);
-			default: __inflateWithFlight(source, false);
-			#else
-			case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Raw);
-			default: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Rfc1950);
-			#end
+			};
 		}
-
-		if (bytes != null)
+		catch (_:Dynamic)
 		{
-			__fromBytes(bytes);
+			// Backends can report invalid streams by throwing or returning null.
 		}
-
+		if (bytes == null)
+		{
+			final error = new IOError("There was an error decompressing the data.");
+			@:privateAccess error.errorID = 2058;
+			throw error;
+		}
+		__fromBytes(bytes);
 		position = 0;
 	}
 

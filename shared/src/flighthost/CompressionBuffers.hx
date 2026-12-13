@@ -35,7 +35,19 @@ class CompressionBuffers
 	private static function decompressZlibMember(bytes:Bytes):Bytes
 	{
 		if (bytes.length == 0) return null;
-		final member = ZlibMemberAbi.decode(cast input(bytes), bytes.length);
+		return consumeZlibMember(ZlibMemberAbi.decode(cast input(bytes), bytes.length));
+	}
+
+	#if openfl_flight_desktop_lime_zlib
+	public static function decompressLimeZlib(bytes:Bytes):Bytes
+	{
+		if (bytes.length == 0) return Bytes.alloc(0);
+		return consumeZlibMember(ZlibMemberAbi.decodeLime(cast input(bytes), bytes.length));
+	}
+	#end
+
+	private static function consumeZlibMember(member:ZlibMember):Bytes
+	{
 		if (member == null) return null;
 		final length = ZlibMemberAbi.length(member);
 		var result:Bytes;
@@ -55,6 +67,13 @@ class CompressionBuffers
 	#end
 
 	#if js
+	#if flight_esm
+	public static function inspectZlibMember(bytes:Bytes):{bytes:js.lib.Uint8Array, status:String}
+	{
+		return ZlibMemberDecoder.inspectZlibMember(input(bytes), 0);
+	}
+	#end
+
 	public static extern inline function input(bytes:Bytes):js.lib.Uint8Array
 	{
 		return new js.lib.Uint8Array(bytes.getData(), 0, bytes.length);
@@ -108,6 +127,7 @@ class CompressionBuffers
 private extern class ZlibMemberDecoder
 {
 	static function decompressZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):Null<{bytes:js.lib.Uint8Array, bytesConsumed:Float}>;
+	static function inspectZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):{bytes:js.lib.Uint8Array, status:String};
 }
 #elseif openfl_flight_desktop_compression
 #if cpp
@@ -117,6 +137,10 @@ private extern class ZlibMemberAbi
 {
 	#if hl @:hlNative("flight", "openfl_compression_decode_zlib_member") #else @:native("openfl_compression_decode_zlib_member") #end
 	static function decode(bytes:ZlibBytes, length:Int):ZlibMember;
+	#if openfl_flight_desktop_lime_zlib
+	#if hl @:hlNative("flight", "openfl_compression_decode_lime_zlib") #else @:native("openfl_compression_decode_lime_zlib") #end
+	static function decodeLime(bytes:ZlibBytes, length:Int):ZlibMember;
+	#end
 	#if hl @:hlNative("flight", "openfl_compression_member_length") #else @:native("openfl_compression_member_length") #end
 	static function length(member:ZlibMember):Int;
 	#if hl @:hlNative("flight", "openfl_compression_copy_member") #else @:native("openfl_compression_copy_member") #end

@@ -88,9 +88,9 @@
     "positionAtCompressedEnd": true
   },
   "malformedCompression": {
-    "position": 0,
+    "position": 4,
     "length": 4,
-    "error": null
+    "error": "openfl.errors.IOError"
   },
   "signedByte": {
     "zero": 0,

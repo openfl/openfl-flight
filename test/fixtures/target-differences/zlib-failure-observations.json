@@ -1,0 +1,75 @@
+{
+  "reference": {"openfl": "9.5.2", "lime": "8.3.2"},
+  "cases": {
+    "checksum": {
+      "input": "789c4bcbcf070002820146",
+      "stockByteArray": {
+        "browser": {"hex": "789c4bcbcf070002820146", "length": 11, "position": 2, "thrown": {"errorID": null, "message": "incorrect data check", "type": "String"}},
+        "hl": {"hex": "", "length": 0, "position": 0, "thrown": null},
+        "cpp": {"hex": "789c4bcbcf070002820146", "length": 11, "position": 0, "thrown": null}
+      },
+      "stockLime": {
+        "browser": {"result": null, "thrown": {"errorID": null, "message": "incorrect data check", "type": "String"}},
+        "hl": {"result": "", "thrown": null},
+        "cpp": {"result": null, "thrown": null}
+      },
+      "flashByteArray": {"hex": "789c4bcbcf070002820146", "length": 11, "position": 2, "thrown": {"errorID": 2058, "message": "There was an error decompressing the data.", "type": "openfl.errors.IOError"}}
+    },
+    "truncated": {
+      "input": "789c4bcbcf07000282",
+      "stockByteArray": {
+        "browser": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null},
+        "hl": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null},
+        "cpp": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null}
+      },
+      "stockLime": {
+        "browser": {"result": "666f6f", "thrown": null},
+        "hl": {"result": "666f6f", "thrown": null},
+        "cpp": {"result": "666f6f", "thrown": null}
+      },
+      "flashByteArray": {"hex": "789c4bcbcf07000282", "length": 9, "position": 2, "thrown": {"errorID": 2058, "message": "There was an error decompressing the data.", "type": "openfl.errors.IOError"}}
+    },
+    "garbage": {
+      "input": "6e6f7065",
+      "stockByteArray": {
+        "browser": {"hex": "6e6f7065", "length": 4, "position": 2, "thrown": {"errorID": null, "message": "incorrect header check", "type": "String"}},
+        "hl": {"hex": "", "length": 0, "position": 0, "thrown": null},
+        "cpp": {"hex": "6e6f7065", "length": 4, "position": 0, "thrown": null}
+      },
+      "stockLime": {
+        "browser": {"result": null, "thrown": {"errorID": null, "message": "incorrect header check", "type": "String"}},
+        "hl": {"result": "", "thrown": null},
+        "cpp": {"result": null, "thrown": null}
+      },
+      "flashByteArray": {"hex": "6e6f7065", "length": 4, "position": 2, "thrown": {"errorID": 2058, "message": "There was an error decompressing the data.", "type": "openfl.errors.IOError"}}
+    },
+    "empty": {
+      "input": "",
+      "stockByteArray": {
+        "browser": {"hex": "", "length": 0, "position": 0, "thrown": {"errorID": null, "message": "", "type": "String"}},
+        "hl": {"hex": "", "length": 0, "position": 0, "thrown": null},
+        "cpp": {"hex": "", "length": 0, "position": 0, "thrown": null}
+      },
+      "stockLime": {
+        "browser": {"result": null, "thrown": {"errorID": null, "message": "", "type": "String"}},
+        "hl": {"result": "", "thrown": null},
+        "cpp": {"result": null, "thrown": null}
+      },
+      "flashByteArray": {"hex": "", "length": 0, "position": 0, "thrown": null}
+    },
+    "padded": {
+      "input": "789c4bcbcf070002820145000000",
+      "stockByteArray": {
+        "browser": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null},
+        "hl": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null},
+        "cpp": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null}
+      },
+      "stockLime": {
+        "browser": {"result": "666f6f", "thrown": null},
+        "hl": {"result": "666f6f", "thrown": null},
+        "cpp": {"result": "666f6f", "thrown": null}
+      },
+      "flashByteArray": {"hex": "666f6f", "length": 3, "position": 0, "thrown": null}
+    }
+  }
+}
