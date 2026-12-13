@@ -180,8 +180,10 @@ unsafe fn read_desktop_pointer(input: *mut DesktopPointerInput, destination: *mu
         bytes[40..44].copy_from_slice(&event.pressure.to_le_bytes());
         bytes[44..48].fill(0);
         if length == 72 {
-            bytes[48..52].copy_from_slice(&event.touch_finger_id.to_le_bytes());
-            bytes[52..56].copy_from_slice(&event.touch_device_id.to_le_bytes());
+            let finger = event.touch_finger_id.unwrap_or(0) as i32;
+            let device = event.touch_device_id.unwrap_or(0) as i32;
+            bytes[48..52].copy_from_slice(&finger.to_le_bytes());
+            bytes[52..56].copy_from_slice(&device.to_le_bytes());
             bytes[56..64].copy_from_slice(&event.delta_x.to_le_bytes());
             bytes[64..72].copy_from_slice(&event.delta_y.to_le_bytes());
         }

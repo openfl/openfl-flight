@@ -5,9 +5,9 @@
      pub x: f64,
      pub y: f64,
 +    /// Native touch device, before normalization to a pointer ID.
-+    pub touch_device_id: i32,
++    pub touch_device_id: Option<u64>,
 +    /// Native contact ID, before normalization to a pointer ID.
-+    pub touch_finger_id: i32,
++    pub touch_finger_id: Option<u64>,
  }
 
  /// One normalized text event (TS `InputTextData`).
@@ -102,8 +102,8 @@
              *self.state.modifiers.lock().unwrap(),
              timestamp,
          );
-+        data.touch_device_id = device as i32;
-+        data.touch_finger_id = finger as i32;
++        data.touch_device_id = Some(device);
++        data.touch_finger_id = Some(finger);
          for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
              match phase {
                  TouchPhase::Down => (sink.pointer_down)(&data),
@@ -125,7 +125,7 @@
      pointer_position: Mutex<(f64, f64)>,
      pointer_buttons: AtomicU32,
      fullscreen: AtomicBool,
-+    touch_devices: Mutex<BTreeMap<DeviceId, i32>>,
++    touch_devices: Mutex<BTreeMap<DeviceId, u64>>,
      close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
      fullscreen_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
      lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
@@ -141,12 +141,12 @@
          let logical = touch.location.to_logical::<f64>(self.scale_factor());
          data.x = logical.x;
          data.y = logical.y;
-+        data.touch_device_id = {
++        data.touch_device_id = Some({
 +            let mut devices = self.state.touch_devices.lock().unwrap();
-+            let next_id = devices.len() as i32 + 1;
++            let next_id = devices.len() as u64 + 1;
 +            *devices.entry(touch.device_id).or_insert(next_id)
-+        };
-+        data.touch_finger_id = touch.id as i32;
++        });
++        data.touch_finger_id = Some(touch.id);
          for sink in self.state.input_sinks(InputAttachmentKind::Pointer) {
              match touch.phase {
                  TouchPhase::Started => (sink.pointer_down)(&data),

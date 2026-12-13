@@ -377,7 +377,7 @@ it would take to remove the whole patch.
 | `scripts/flight-cache-clip-web.patch` | A | Uses the source node transform for rectangle and contour clips when the cache proxy includes bitmap placement. |
 | `scripts/flight-render-pass-cleanup-web.patch` | A | Restores proxy transforms, releases temporary matrices, and unwinds the internal clip stack when a renderer throws. An outer caller cannot unwind those resources. |
 | `scripts/flight-text-sampling-web.patch` | C | Applies the text group's positions and exposes an optional raster sampling override. OpenFL TextField selects smooth sampling at each Stage quality. Patch length 28 → 36 lines. |
-| `scripts/flight-atlas-quad-raster-web.patch` | C | Snaps the intermediate nine-slice atlas raster origin to device pixels. Expose an opt-in pixel-aligned origin on the shape rasterizer and retain fractional geometry within the raster. |
+| `scripts/flight-atlas-quad-raster-web.patch` | C | Exposes an opt-in pixel-aligned raster origin on Flight shape data and retains fractional geometry within the raster. OpenFL enables the option for remapped atlas quads. Patch length 50 → 63 lines. |
 | `scripts/flight-scale9-path-web.patch` | B | Remaps linear and radial gradient paints and bitmap stroke matrices on nine-slice copies. Use `registerScale9ShapeCommand` with Flight's existing geometry remapper. |
 | `scripts/flight-gradient-spread-web.patch` | B | Preserves Flash phase and fill translation for mapped repeat and reflect gradients. Generate the mapped paint from expanded stops and a matrix in the registered nine-slice paint remapper. Flight already tiles ordinary spread gradients. |
 | `scripts/flight-shape-triangle-bounds-web.patch` | B | Includes authored vertices outside the indexed triangle list in bounds. Use `registerShapeBoundsCommand` and `expandPoint`. Flight's optional triangle handler already exists and bounds the surviving triangles. |
@@ -413,9 +413,9 @@ it would take to remove the whole patch.
 | `native/desktop-audio-samples/flight-filtered-sends.patch` | A | Records the per-stream auxiliary gain and filtered-send setters as Rust-owned in the FFI seam. |
 | `native/compression/flight-zlib-stream.patch` | C | Exposes the checked member and bounded prefix inspection on native. The Haxe and C adapters apply the OpenFL and Lime error contracts. Patch length 11 → 59 → 379 lines. |
 | `native/desktop-graphics/shape-command-numbers.patch` | A | Exports the existing `ShapeCommandNumbers` token payload used to construct numeric command arrays across crate boundaries. |
-| `native/desktop-graphics/scale9-shape-raster.patch` | C | Lets native GL and WGPU callers choose the raster's backing extent, local quad, origin and redraw key. A pixel-alignment option supports tagged nine-slice geometry. |
+| `native/desktop-graphics/scale9-shape-raster.patch` | C | Lets native GL and WGPU callers choose the raster's backing extent, local quad, origin and redraw key. OpenFL selects pixel alignment for remapped atlas quads in its native bridge. Patch length 619 → 619 lines. |
 | `native/desktop-input/sdl-touch-pointer.patch` | A | Distinguishes SDL touch-generated mouse events and suppresses mouse-generated duplicate contacts. |
-| `native/desktop-input/lime-touch-metadata.patch` | C | Allows the adapter to report native device and contact IDs after pointer normalization. Carry optional raw touch IDs in the neutral pointer event. |
+| `native/desktop-input/lime-touch-metadata.patch` | C | Carries optional 64-bit touch device and contact IDs alongside normalized pointer IDs. The desktop adapter narrows them for the Lime event. Patch length 152 → 152 lines. |
 | `native/desktop-window/sdl-close-requests.patch` | A | Sends a last-window close through its veto callback once by disabling SDL's duplicate implicit quit event. |
 | `native/desktop-window/winit-reuse-event-loop.patch` | A | Reuses the creator-thread Winit event loop across sequential window lifetimes. |
 | `native/desktop-window/multiple-native-windows.patch` | A | Multiplexes SDL and Winit window events by native ID and isolates per-window lifetime, rendering, and decorations. |

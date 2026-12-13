@@ -9,7 +9,7 @@ index 7c1646e4..b1734af9 100644
 +    capture_presentation: AtomicBool,
 +    presentation_copy: Mutex<Option<wgpu::Texture>>,
      fullscreen: AtomicBool,
-     touch_devices: Mutex<BTreeMap<DeviceId, i32>>,
+     touch_devices: Mutex<BTreeMap<DeviceId, u64>>,
      close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
 @@ -964,6 +966,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
              modifiers: Mutex::new(ModifiersState::empty()),
