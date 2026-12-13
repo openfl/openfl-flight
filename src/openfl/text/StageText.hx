@@ -656,11 +656,13 @@ class StageText extends EventDispatcher
 	**/
 	public function assignFocus():Void
 	{
-		if (__textField.parent == null)
+		final field = __textField;
+		final stage = field.stage;
+		if (stage == null || field.type != INPUT)
 		{
 			return;
 		}
-		__textField.stage.focus = __textField;
+		stage.focus = field;
 	}
 
 	/**

@@ -1077,15 +1077,15 @@ entries:
   - id: text.ST.focus-selection-bitmap-and-dispose-boundaries
     section: "Uncovered StageText surface"
     behavior: >
-      `assignFocus()` is a no-op only while the internal field has no parent; contrary to its
-      documentation it does not check `editable` before assigning Stage focus.
+      `assignFocus()` assigns Stage focus to an attached, editable field. A detached or
+      non-editable field leaves focus unchanged, as documented by AIR.
       `selectRange(anchor,active)` delegates to TextField selection;
       `selectionAnchorIndex`/`selectionActiveIndex` return its normalized begin/end indexes
       rather than returning -1 solely because focus is absent.
       `drawViewPortToBitmapData(null)` throws Error; a bitmap whose dimensions
       do not exactly equal the viewport throws ArgumentError; otherwise it draws the internal
-      field. `dispose()` detaches and nulls the internal field/format, so subsequent dependent
-      property or method access is not guarded and may fault.
+      field. `dispose()` detaches and releases the internal field and format. Access to either
+      released object throws `Error`.
     source:
       - text/StageText.hx:editable
       - text/StageText.hx:selectionActiveIndex
@@ -1097,7 +1097,7 @@ entries:
       - text/StageText.hx:dispose
       - text/StageText.hx:drawViewPortToBitmapData
       - text/StageText.hx:selectRange
-    notes: "The scenario covers public selection, focus, bitmap argument errors, and disposal; successful bitmap raster output is render-dependent. Platform-native AIR rules can differ."
+    notes: "The scenario covers public selection, focus, bitmap argument errors, and disposal. Successful bitmap raster output is render-dependent. AIR reference: https://airsdk.dev/reference/actionscript/3.0/flash/text/StageText.html#assignFocus()"
     scenarios:
       - text/stage-text:boundaries
 

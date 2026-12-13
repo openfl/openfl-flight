@@ -2433,8 +2433,11 @@ adapter does not add a new method for it.
 
 - **StageText on desktop**: StageText uses the same focus, input, selection,
   and layout route as its backing OpenFL TextField. The desktop host routes
-  its ordered keyboard and text stream to that focused field. Mobile-native
+  its ordered keyboard and text stream to that focused field. OpenFL 9.5.2
+  assigns focus even when the fallback is non-editable. Flight follows the
+  AIR rule that `assignFocus()` leaves focus unchanged in that case. Mobile
   controls and their soft-keyboard hints require platform input providers.
+  [AIR StageText.assignFocus](https://airsdk.dev/reference/actionscript/3.0/flash/text/StageText.html#assignFocus())
 
 - **Embedded-versus-device text font selection**: Flight resolves registered
   font families for text formats but exposes no per-RichText policy equivalent

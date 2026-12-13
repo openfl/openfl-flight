@@ -199,6 +199,9 @@ class StageTextScenario
 		stage.focus = null;
 		stageText.assignFocus();
 		var focusesWhenNotEditable = stage.focus != null;
+		stageText.editable = true;
+		stageText.assignFocus();
+		var focusesWhenEditable = stage.focus != null;
 		var nullBitmapThrows = throws(function():Void stageText.drawViewPortToBitmapData(null));
 		var wrongBitmapThrows = throws(function():Void stageText.drawViewPortToBitmapData(new BitmapData(1, 1)));
 		stage.focus = null;
@@ -206,6 +209,7 @@ class StageTextScenario
 		return {
 			selection: selection,
 			focusesWhenNotEditable: focusesWhenNotEditable,
+			focusesWhenEditable: focusesWhenEditable,
 			nullBitmapThrows: nullBitmapThrows,
 			wrongBitmapThrows: wrongBitmapThrows,
 			textAfterDisposeThrows: throws(function():Void { var ignored = stageText.text; })

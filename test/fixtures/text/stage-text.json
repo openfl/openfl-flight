@@ -86,7 +86,8 @@
   "boundaries": {
     "nullBitmapThrows": true,
     "wrongBitmapThrows": true,
-    "focusesWhenNotEditable": true,
+    "focusesWhenNotEditable": false,
+    "focusesWhenEditable": true,
     "selection": [
       2,
       5
