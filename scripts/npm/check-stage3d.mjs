@@ -130,7 +130,14 @@ async function check() {
   requireResult(!Object.hasOwn(first, 'requestContext3D') && first.requestContext3D.length === arity,
     'Stage3D tracing must preserve method binding and arity');
 
-  const request = first.requestContext3D.bind(first, 'auto', 'enhanced');
+  let unsupported = false;
+  try {
+    await requestContext(first, first.requestContext3D.bind(first, 'auto', 'enhanced'));
+  } catch (error) {
+    unsupported = error.message === 'Context3D not available';
+  }
+  requireResult(unsupported && first.context3D === null, 'Expected an unavailable profile to leave the slot empty');
+  const request = first.requestContext3D.bind(first, 'auto', 'baseline');
   const context = await requestContext(first, request);
   context.configureBackBuffer(32, 32, 0, false);
   context.clear(1, 0, 0, 1);
@@ -141,11 +148,12 @@ async function check() {
   pixels.dispose();
   requireResult(await requestContext(first, request) === context, 'Expected the existing Stage3D context');
 
-  const profiles = new openfl.Vector(2);
+  const profiles = new openfl.Vector(3);
   profiles[0] = 'baseline';
   profiles[1] = 'standard';
+  profiles[2] = 'baselineExtended';
   const matching = await requestContext(second, second.requestContext3DMatchingProfiles.bind(second, profiles));
-  requireResult(matching.profile === 'standard', 'Expected the OpenFL 9.5.2 standard profile');
+  requireResult(matching.profile === 'baselineExtended', 'Expected the highest supported matching profile');
   document.body.dataset.stage3d = 'pass';
 }
 
