@@ -176,6 +176,10 @@ are not part of the portable API.
   Video texture. The [decoded frame probe](../test/display-smoke/src/NativeVideoSamplingProbe.hx)
   checks nearest and linear pixels before and after swapping the filters on two
   views of the same paused Y4M stream on HashLink and hxcpp.
+- `[x]` A two-color Y4M playback control advanced both views, paused, sought
+  while paused, and resumed on SDL GLX, SDL EGL, and Winit with HashLink and
+  hxcpp. Detaching the first view preserved the second view's texture and
+  playback controls. Detaching the remaining view restored the Stage background.
 - `[ ]` The desktop providers keep `deblocking` as public state. Their Y4M
   decoder has no codec deblocking stage.
 - `[x]` `attachNetStream(stream)` replaces the association; passing null

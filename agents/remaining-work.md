@@ -473,7 +473,7 @@ its existing provider can retire.
 | builder3 and builder2 | Channel, stream, and bus pan | Per-channel and mixer pan changes reached the repinned SDL audio device on both window hosts. The HashLink and hxcpp PCM captures matched. The [mixer coverage audit](flight-gaps.md#openal-mixer-re-pin-coverage) records the retained direct filters, echo slots, and filtered sends with matching PCM fingerprints. |
 | builder2 and builder3 | Clipboard watch, file dialog handles, and locale | The clipboard watch now subscribes to Flight's SDL service. Keep the native clipboard text bridge for synchronous reads. The configured dialog bridge still supplies titles and starting paths. Locale keeps its host-independent lookup and Lime's raw Linux locale string. |
 | builder2 | Native WGPU device loss and app-window render-context loss | Winit device and surface replacement remains open. Keep the native Stage3D GL state binding for the scoped render pass. |
-| builder3 and builder | Native video hosts | Compare playback and texture ownership on GL and WGPU. |
+| builder3 and builder | Native video hosts | SDL GLX/EGL and Winit match Y4M playback and per-view texture ownership on HashLink and hxcpp. [Video evidence](spec-media.md#video) |
 | builder2 | Winit compressed texture upload | BC1 ATF 2D passes with the compressed-image resolver and uploader registered. The direct WGPU uploader samples all six cube faces. The compressed-image resolver accepts only single-face images. |
 
 The previous Linux64 SDK with SDL 3.4.22 passed the local mapped gamepad and
