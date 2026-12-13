@@ -256,8 +256,9 @@ State B at 15.155 seconds. The Linux profile allows 25 seconds after the click
 and records the first scene match in the runtime log.
 
 Winit reports a custom context, so Flixel selects its software bitmap
-renderer. The Winit rows for MosaicEffect, BlendModes, ProjectJumper, and
-Filters use the same guarded Lime and OpenFL versions with a Cairo window.
+renderer. The Winit rows for FlxEffectSprite, MosaicEffect, BlendModes,
+ProjectJumper, and Filters use the same guarded Lime and OpenFL versions
+with a Cairo window.
 Only the stock project's extracted copy sets `hardware="false"`. Its demo
 source is unchanged. MosaicEffect pairs static blitted artwork on these
 routes, and the Chromium and SDL routes still check the moving and paused
@@ -265,6 +266,12 @@ sprite shader. Their paused frames are checked against the pinned backdrop
 at each capture's fitted tween phase, with the raw paired difference
 retained in the report. The result JSON records the native reference host
 as `sdl` or `cairo`.
+
+FlxEffectSprite's bitmap renderer rounds sprite placement. At the marked
+post-click update 35, Winit and guarded Cairo both blit the flag at
+`(280, 207)`. The guarded SDL tile renderer uses `(280.172, 206.235)`.
+Comparing Winit with guarded SDL changed 3.713% of the wide post-click
+crop. The matched Cairo pair changed 0.00%.
 
 Keep a longer startup allowance only when Flight's first scene match is
 within 1.5 times the stock match time in the same paired profile. SplitScreen
