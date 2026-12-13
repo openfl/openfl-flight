@@ -50,6 +50,10 @@ class Shader
 	@:noCompletion private var __colorOffset:ShaderParameter<Float>;
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __data:ShaderData;
+	#if openfl_flight_desktop_tiles
+	private var __desktopPaintSources:String;
+	private var __desktopTileSources:String;
+	#end
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightEffect:RenderEffect;
 	@:noCompletion private var __flightShaderKey:String;
@@ -106,7 +110,17 @@ class Shader
 		__init();
 		final tile = paintInverse == null;
 		final inputs = tile ? __getFlightTileInputs() : __inputBitmapData;
-		FlightDesktopTiles.setShader(node, __glFragmentSource, __getFlightUniforms(), __glVertexSource, [for (input in inputs) input.name], paintInverse);
+		final sources = if (tile)
+		{
+			if (__desktopTileSources == null) __desktopTileSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, true);
+			__desktopTileSources;
+		}
+		else
+		{
+			if (__desktopPaintSources == null) __desktopPaintSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, false);
+			__desktopPaintSources;
+		}
+		FlightDesktopTiles.setShader(node, sources, __getFlightUniforms(), [for (input in inputs) input.name], paintInverse);
 		for (index in (tile ? 1 : 0)...inputs.length)
 		{
 			final input = inputs[index];
@@ -153,6 +167,10 @@ class Shader
 			__glSourceDirty = false;
 			program = null;
 			glProgram = null;
+			#if openfl_flight_desktop_tiles
+			__desktopPaintSources = null;
+			__desktopTileSources = null;
+			#end
 
 			__inputBitmapData = [];
 			__texture = null;

@@ -13,31 +13,38 @@ import openfl.geom.Matrix;
 @:noCompletion
 class FlightDesktopTiles
 {
-	public static function setShader(node:FlightNode, source:String, uniforms:Dynamic, ?vertex:String, ?samplers:Array<String>, ?paintInverse:Matrix):Void
+	public static function encodeShaderSources(source:String, vertex:String, tile:Bool):String
 	{
-		if (source == null)
-		{
-			TileAbi.shader(node, null, 0);
-			return;
-		}
-		final tile = paintInverse == null;
 		final desktopVertex = vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile);
 		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
 			: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source);
 		final atlasVertex = tile ? null : FlightWebShaderSource.quadVertex(desktopVertex);
 		final triangleVertex = tile ? null : FlightWebShaderSource.triangleVertex(desktopVertex);
-		final payload = Bytes.ofString(haxe.Json.stringify({
+		return haxe.Json.stringify({
 			vertex: desktopVertex,
 			fragment: desktopFragment,
 			atlasVertex: atlasVertex,
 			triangleVertex: triangleVertex,
 			wgpu: FlightWgpuShaderSource.display(desktopVertex, desktopFragment),
 			wgpuAtlas: atlasVertex == null ? null : FlightWgpuShaderSource.display(atlasVertex, desktopFragment),
-			wgpuTriangles: triangleVertex == null ? null : FlightWgpuShaderSource.display(triangleVertex, desktopFragment),
+			wgpuTriangles: triangleVertex == null ? null : FlightWgpuShaderSource.display(triangleVertex, desktopFragment)
+		});
+	}
+
+	public static function setShader(node:FlightNode, sources:String, uniforms:Dynamic, ?samplers:Array<String>, ?paintInverse:Matrix):Void
+	{
+		if (sources == null)
+		{
+			TileAbi.shader(node, null, 0);
+			return;
+		}
+		final values = haxe.Json.stringify({
 			uniforms: uniforms,
 			samplers: samplers,
-			inverse: tile ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]
-		}));
+			inverse: paintInverse == null ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]
+		});
+		// Send the cached source fields and the current draw's values in the same native payload.
+		final payload = Bytes.ofString(sources.substring(0, sources.length - 1) + "," + values.substring(1));
 		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
 		TileAbi.shader(node, data, payload.length);
 	}
