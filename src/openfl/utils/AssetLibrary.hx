@@ -33,6 +33,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#if (js && flight_esm)
 	private var __swfDataPath:String;
 	private var __swf:FlightSWFLiteLibrary;
+	private var __decodedImages:Map<String, BitmapData> = [];
 	#end
 	private var __assets:Map<String, Dynamic> = [];
 	private var __loaded:Map<String, Dynamic> = [];
@@ -555,15 +556,21 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	private function __getLoaded(id:String):Dynamic
 	{
 		final value = __loaded.get(id);
-		#if (hl || cpp)
 		final bitmap = Std.downcast(value, BitmapData);
 		if (bitmap != null && !(@:privateAccess bitmap.__isValid))
 		{
-			// Native consumers can dispose the shared bitmap before requesting the asset again.
+			#if (js && flight_esm)
+			final decoded = __decodedImages.get(id);
+			if (decoded != null)
+			{
+				final replacement = decoded.clone();
+				__loaded.set(id, replacement);
+				return replacement;
+			}
+			#end
 			__loaded.remove(id);
 			return null;
 		}
-		#end
 		return value;
 	}
 
@@ -680,6 +687,9 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 			__pending.remove(id);
 			#if (js && flight_esm)
 			if (asset.type == AssetType.FONT && value != null) (cast value : Font).__registerAssetFont();
+			// Browser fetch and decode are asynchronous, but getBitmapData must be
+			// able to restore a disposed preloaded asset synchronously.
+			if (asset.type == AssetType.IMAGE && value != null) __decodedImages.set(id, (cast value : BitmapData).clone());
 			#end
 			__loaded.set(id, value);
 			promise.complete(value);
@@ -762,6 +772,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		__loaded.clear();
 		#if (js && flight_esm)
 		__swf = null;
+		__decodedImages.clear();
 		#end
 		for (pending in loads) pending.error("Asset library was unloaded");
 		#end

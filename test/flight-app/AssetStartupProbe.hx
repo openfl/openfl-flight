@@ -91,9 +91,35 @@ class AssetStartupProbe
 			first.setPixel32(0, 0, 0xFFAABBCC);
 			first.dispose();
 			if (warm.getPixel32(0, 0) != 0xFFAABBCC) throw "The cached bitmap did not retain its shared pixels.";
-			js.Browser.document.body.setAttribute("data-asset-startup", "pass");
+			checkWebBitmapReload();
 		});
 		if (first.width != 0 || first.height != 0) throw "The cold browser embed initialized before decoding.";
+	}
+
+	static function checkWebBitmapReload():Void
+	{
+		final id = "bitmap-reload:icon";
+		final manifest = new AssetManifest();
+		manifest.addBitmapData("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQazzwHwAEXwJXkFzUjAAAAABJRU5ErkJggg==", "icon");
+		Assets.registerLibrary("bitmap-reload", AssetLibrary.fromManifest(manifest));
+		Assets.loadBitmapData(id).onError(error -> throw error).onComplete(first -> {
+			if (first == null || first.getPixel32(0, 0) != 0xFF1681C0 || Assets.getBitmapData(id) != first)
+				throw "The browser bitmap asset did not retain its loaded instance.";
+			first.setPixel32(0, 0, 0xFFAABBCC);
+			first.dispose();
+			Assets.cache.setBitmapData(id, first);
+			final second = Assets.getBitmapData(id);
+			if (second == null || second == first || second.getPixel32(0, 0) != 0xFF1681C0)
+				throw "A browser bitmap request did not restore the original decoded data.";
+			Assets.cache.removeBitmapData(id);
+			second.dispose();
+			Assets.loadBitmapData(id).onError(error -> throw error).onComplete(third -> {
+				if (third == null || third == second || third.getPixel32(0, 0) != 0xFF1681C0)
+					throw "An asynchronous browser bitmap request returned disposed data.";
+				Assets.unloadLibrary("bitmap-reload");
+				js.Browser.document.body.setAttribute("data-asset-startup", "pass");
+			});
+		});
 	}
 	#elseif (hl || cpp)
 	static function checkNativeEmbed():Void
