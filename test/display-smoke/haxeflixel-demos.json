@@ -318,7 +318,6 @@
   },
   {
     "demo": "Effects/FlxClothSprite",
-    "targets": ["linux"],
     "size": [640, 480],
     "coverage": "Textured cloth and ropes with real pointer movement and wind",
     "libraries": ["flixel-addons"],

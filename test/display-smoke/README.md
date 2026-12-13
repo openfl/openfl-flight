@@ -147,6 +147,10 @@ inputs, copying Graphics with textured triangles, and a shader without inputs.
 The native fixture checks exact repeated texel boundaries across both
 faces of the copied drawing.
 
+Build `StageShaderTriangleProbe` and run `check-browser.mjs` with
+`--shader-fill-triangles` to check perspective UVT, repeated sampling, and
+indexed shader vertex coverage.
+
 ## Scale9 shader quad smoke
 
 Build `StageScale9ShaderQuadProbe` with `scripts/build-flight-app.mjs`.
@@ -241,10 +245,8 @@ original archives and guarded reference trees as described in the
 Linux to a runtime with `HAXEFLIXEL_LINUX_RUNTIME=hl` or `cpp` and a window
 host with `HAXEFLIXEL_LINUX_HOST=sdl` or `winit`.
 
-FlxClothSprite checks the textured cloth before and after a wind click on
-Linux. The Chromium Flight capture loses the cloth colors after that click.
-Guarded Chromium keeps the colors, so the stronger artwork profile runs only
-on Linux while the browser discrepancy remains open.
+FlxClothSprite checks textured cloth and rope colors and motion before and
+after a wind click on Chromium, SDL, and Winit.
 
 Transitions requires State A's red scene before the click and State B's blue
 scene after both fades. On software-rendered SDL, HashLink can advance the

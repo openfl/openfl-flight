@@ -36,6 +36,7 @@ import openfl.display.Graphics;
 import openfl.display.Shader;
 import openfl.display.ShaderInput;
 import openfl.display.TriangleCulling;
+import openfl.display3D.Context3DWrapMode;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
@@ -79,10 +80,18 @@ private typedef SpritePaint =
 	final mesh:GlShapeMesh;
 }
 
-private typedef TrianglePaint =
+private enum TrianglePaint
 {
-	final batch:TriangleBatch;
-	final alpha:Float;
+	StockTriangles(batch:TriangleBatch, alpha:Float);
+	ShaderTriangles(meshes:Array<ShaderTriangleMesh>);
+}
+
+private typedef ShaderTriangleMesh =
+{
+	final mesh:GlShapeMesh;
+	final uvt:Float32Array;
+	final slots:Array<Int>;
+	final slotLimit:Int;
 }
 
 private typedef ShaderAttribute =
@@ -110,8 +119,8 @@ class FlightWebGraphicsShaders
 	private static final spritePaints = new WeakMap<SpritePaint>();
 	private static final trianglePaints = new WeakMap<TrianglePaint>();
 	private static var shapeOwners:WeakMap<Graphics>;
-	private static final nearestInputs = new WeakMap<Texture2D>();
-	private static final linearInputs = new WeakMap<Texture2D>();
+	private static final nearestInputs = new WeakMap<Map<Int, Texture2D>>();
+	private static final linearInputs = new WeakMap<Map<Int, Texture2D>>();
 
 	public static function attach(shape:FlightShape, shader:Shader, matrix:Matrix):Void
 	{
@@ -159,7 +168,8 @@ class FlightWebGraphicsShaders
 	public static function createTriangles(shape:FlightShape, positions:Array<Float>, indices:Array<Float>, uvt:Array<Float>,
 			culling:TriangleCulling):TrianglePaint
 	{
-		if (isCustomShaderShape(shape)) return null;
+		final custom = isCustomShaderShape(shape);
+		if (custom && uvt == null) return null;
 		final commands:Array<Dynamic> = shape.data.commands;
 		var fill = -1;
 		var stroke = false;
@@ -175,7 +185,7 @@ class FlightWebGraphicsShaders
 			}
 			index += 2 + Std.int(commands[index + 1]);
 		}
-		if (fill < 0 || stroke) return null;
+		if (fill < 0 || (stroke && !custom)) return null;
 
 		final vertexCount = positions.length >> 1;
 		var colors:Uint32Array = null;
@@ -189,18 +199,26 @@ class FlightWebGraphicsShaders
 				if (!Math.isFinite(alpha) || alpha <= 0 || alpha > 1) return null;
 				colors = new Uint32Array(vertexCount);
 				colors.fill(commands[fill + 2]);
-			case "beginTextureFill" if (uvt != null && uvt.length >= vertexCount * 2):
-				texture = cast commands[fill + 2];
+			case "beginTextureFill", "beginFill" if (uvt != null && uvt.length >= vertexCount * 2):
+				if (custom)
+				{
+					if (commands[fill] != "beginFill" || commands[fill + 1] != 3) return null;
+				}
+				else
+				{
+					if (commands[fill] != "beginTextureFill") return null;
+					texture = cast commands[fill + 2];
+				}
 				final stride = uvt.length >= vertexCount * 3 ? 3 : 2;
 				coords = new Float32Array(vertexCount * 3);
 				for (vertex in 0...vertexCount)
 				{
 					final u = uvt[vertex * stride];
 					final v = uvt[vertex * stride + 1];
-					if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+					if (!custom && !(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
 					coords[vertex * 3] = u;
 					coords[vertex * 3 + 1] = v;
-					coords[vertex * 3 + 2] = 1;
+					coords[vertex * 3 + 2] = custom && stride == 3 ? uvt[vertex * stride + 2] : 1;
 				}
 			default: return null;
 		}
@@ -217,7 +235,12 @@ class FlightWebGraphicsShaders
 			final area = (positions[b * 2] - positions[a * 2]) * (positions[c * 2 + 1] - positions[a * 2 + 1])
 				- (positions[c * 2] - positions[a * 2]) * (positions[b * 2 + 1] - positions[a * 2 + 1]);
 			if (!Math.isFinite(area) || area == 0) continue;
-			if (coords != null)
+			if (custom)
+			{
+				if ((culling == TriangleCulling.POSITIVE && area > 0) || (culling == TriangleCulling.NEGATIVE && area < 0)) continue;
+				if (!validTriangleUVT(coords, a) || !validTriangleUVT(coords, b) || !validTriangleUVT(coords, c)) continue;
+			}
+			else if (coords != null)
 			{
 				final uvArea = (coords[b * 3] - coords[a * 3]) * (coords[c * 3 + 1] - coords[a * 3 + 1])
 					- (coords[c * 3] - coords[a * 3]) * (coords[b * 3 + 1] - coords[a * 3 + 1]);
@@ -228,6 +251,7 @@ class FlightWebGraphicsShaders
 			faces.push(c);
 		}
 		if (faces.length == 0) return null;
+		if (custom) return ShaderTriangles(shaderTriangleMeshes(positions, coords, faces));
 
 		final batch = Trianglebatch.createTriangleBatch();
 		Trianglebatch.resizeTriangleBatch(batch, vertexCount, faces.length);
@@ -237,7 +261,44 @@ class FlightWebGraphicsShaders
 		if (colors != null) Trianglebatch.setTriangleBatchColorRange(batch, 0, colors);
 		batch.data.culling = cast (culling : String);
 		batch.data.texture = texture;
-		return {batch: batch, alpha: alpha};
+		return StockTriangles(batch, alpha);
+	}
+
+	private static function validTriangleUVT(uvt:Float32Array, vertex:Int):Bool
+	{
+		final offset = vertex * 3;
+		return Math.isFinite(uvt[offset]) && Math.isFinite(uvt[offset + 1]) && Math.isFinite(uvt[offset + 2]) && uvt[offset + 2] != 0;
+	}
+
+	private static function shaderTriangleMeshes(positions:Array<Float>, uvt:Float32Array, faces:Array<Int>):Array<ShaderTriangleMesh>
+	{
+		final meshes = new Array<ShaderTriangleMesh>();
+		var start = 0;
+		while (start < faces.length)
+		{
+			// Each chunk contains complete triangles with 16-bit mesh indices.
+			final count = Std.int(Math.min(65535, faces.length - start));
+			final vertices = new Float32Array(count * 2);
+			final indices = new Uint16Array(count);
+			final coordinates = new Float32Array(count * 3);
+			final slots = faces.slice(start, start + count);
+			var slotLimit = 0;
+			for (index in 0...count)
+			{
+				final slot = slots[index];
+				indices[index] = index;
+				vertices[index * 2] = positions[slot * 2];
+				vertices[index * 2 + 1] = positions[slot * 2 + 1];
+				for (lane in 0...3) coordinates[index * 3 + lane] = uvt[slot * 3 + lane];
+				if (slot >= slotLimit) slotLimit = slot + 1;
+			}
+			meshes.push({
+				mesh: {vertices: vertices, indices: indices, color: 0xFFFFFFFF, alpha: 1},
+				uvt: coordinates, slots: slots, slotLimit: slotLimit
+			});
+			start += count;
+		}
+		return meshes;
 	}
 
 	public static function attachTriangles(shape:FlightShape, paint:TrianglePaint):Void
@@ -440,14 +501,17 @@ class FlightWebGraphicsShaders
 				final glState:GlRenderState = cast state;
 				final shape:FlightShape = cast proxy.source;
 				final graphics = getShapeOwner(shape);
+				var shaderTriangles = null;
 				final triangles = trianglePaints.get(shape);
-				if (triangles != null && Std.isOfType(glState.gl, js.html.webgl.WebGL2RenderingContext))
+				if (triangles != null) switch (triangles)
 				{
-					final batchProxy:RenderProxy2D = js.Syntax.code("({...{0}, source: {1}, alpha: {2}})", proxy, triangles.batch,
-						proxy.alpha * triangles.alpha);
-					SceneContract.glTriangleBatchRenderer.submit(state, batchProxy);
-					if (graphics != null) didDraw(graphics, false);
-					return;
+					case StockTriangles(batch, alpha) if (Std.isOfType(glState.gl, js.html.webgl.WebGL2RenderingContext)):
+						final batchProxy:RenderProxy2D = js.Syntax.code("({...{0}, source: {1}, alpha: {2}})", proxy, batch, proxy.alpha * alpha);
+						SceneContract.glTriangleBatchRenderer.submit(state, batchProxy);
+						if (graphics != null) didDraw(graphics, false);
+						return;
+					case ShaderTriangles(meshes): shaderTriangles = meshes;
+					default:
 				}
 				final paint = paints.get(shape);
 				var software = false;
@@ -456,7 +520,7 @@ class FlightWebGraphicsShaders
 					software = !SceneContract.drawGlMeshShape(glState, proxy);
 					if (software) SceneContract.drawGlRasterShape(glState, proxy);
 				}
-				else draw(glState, proxy, shape, paint, programs);
+				else draw(glState, proxy, shape, paint, programs, shaderTriangles);
 				if (graphics != null && shape.data.commands.length > 0) didDraw(graphics, software);
 			}
 		};
@@ -487,9 +551,10 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function draw(state:GlRenderState, proxy:RenderProxy2D, shape:FlightShape, paint:ShaderPaint,
-			programs:Map<String, DisplayShaderBinding>):Void
+			programs:Map<String, DisplayShaderBinding>, triangles:Array<ShaderTriangleMesh>):Void
 	{
 		final hasQuads = paint.quads.length > 0;
+		final hasTriangles = triangles != null;
 		final revision = Node.getNodeLocalContentRevision(shape);
 		if (paint.revision != revision)
 		{
@@ -503,7 +568,7 @@ class FlightWebGraphicsShaders
 				Shape.expandShapeDrawTrianglesCommands(expanded, commands);
 				commands = expanded;
 			}
-			if (!hasQuads)
+			if (!hasQuads && !hasTriangles)
 			{
 				final fills = Shape.getShapeFillRegions(commands);
 				if (fills != null)
@@ -514,10 +579,11 @@ class FlightWebGraphicsShaders
 				for (stroke in strokes) appendMesh(paint.strokes, Path.tessellateStrokePath(stroke.path, stroke.style), stroke.color, stroke.alpha);
 		}
 
-		if (hasQuads || paint.fills.length > 0)
+		if (hasQuads || hasTriangles || paint.fills.length > 0)
 		{
 			final gl:Dynamic = state.gl;
-			final vertex = hasQuads ? FlightWebShaderSource.quadVertex(paint.vertex) : paint.vertex;
+			final vertex = hasQuads ? FlightWebShaderSource.quadVertex(paint.vertex)
+				: hasTriangles ? FlightWebShaderSource.triangleVertex(paint.vertex) : paint.vertex;
 			final binding = getBinding(state, programs, vertex, paint.fragment);
 			final program = binding.program;
 			final bindPaint = (_:GlRenderState) -> {
@@ -529,7 +595,7 @@ class FlightWebGraphicsShaders
 				if (paint.texture != null && bitmap != null)
 				{
 					Texture.setTextureSource(paint.texture, bitmap);
-					GlContract.resolveGlTexture(state, paint.texture, false, "srgb");
+					GlContract.resolveGlTexture(state, paint.texture, hasTriangles, "srgb");
 				}
 				else GlContract.bindGlTextureRealization(state, null);
 				gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), width, height);
@@ -538,13 +604,13 @@ class FlightWebGraphicsShaders
 				{
 					gl.uniform2f(gl.getUniformLocation(program, "u_openflQuadTextureSize"), width, height);
 				}
-				else
+				else if (!hasTriangles)
 				{
 					final inverse = paint.inverse;
 					gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), inverse.a / width, inverse.c / width, inverse.tx / width);
 					gl.uniform3f(gl.getUniformLocation(program, "u_brushY"), inverse.b / height, inverse.d / height, inverse.ty / height);
 				}
-				setColorTransform(gl, program, hasQuads ? proxy.colorScaleBias : null);
+				setColorTransform(gl, program, hasQuads || hasTriangles ? proxy.colorScaleBias : null);
 				setUniforms(gl, binding, paint.uniforms);
 			};
 			if (hasQuads)
@@ -554,6 +620,11 @@ class FlightWebGraphicsShaders
 					if (batch.mesh == null) batch.mesh = quadMesh(batch);
 					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, batch);
 				}
+			}
+			else if (hasTriangles)
+			{
+				for (batch in triangles)
+					drawMeshBatch(state, proxy, [batch.mesh], binding, paint.uniforms, bindPaint, null, batch);
 			}
 			else
 			{
@@ -620,11 +691,22 @@ class FlightWebGraphicsShaders
 	{
 		final linear = input.filter == LINEAR;
 		final cache = linear ? linearInputs : nearestInputs;
-		var texture = cache.get(input);
+		var variants = cache.get(input);
+		if (variants == null)
+		{
+			variants = new Map<Int, Texture2D>();
+			cache.set(input, variants);
+		}
+		final wrap = input.wrap ?? Context3DWrapMode.CLAMP;
+		final key:Int = cast wrap;
+		var texture = variants.get(key);
 		if (texture == null)
 		{
-			texture = Texture.createTexture2D({sampler: linear ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler()});
-			cache.set(input, texture);
+			final sampler = linear ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler();
+			sampler.wrapU = wrap == REPEAT || wrap == REPEAT_U_CLAMP_V ? cast "repeat" : cast "clamp-to-edge";
+			sampler.wrapV = wrap == REPEAT || wrap == CLAMP_U_REPEAT_V ? cast "repeat" : cast "clamp-to-edge";
+			texture = Texture.createTexture2D({sampler: sampler});
+			variants.set(key, texture);
 		}
 		return texture;
 	}
@@ -694,7 +776,7 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function drawMeshBatch(state:GlRenderState, proxy:RenderProxy2D, meshes:Array<GlShapeMesh>, binding:DisplayShaderBinding,
-			values:Dynamic, onProgramBound:GlRenderState->Void, ?atlas:ShaderQuadBatch):Void
+			values:Dynamic, onProgramBound:GlRenderState->Void, ?atlas:ShaderQuadBatch, ?triangle:ShaderTriangleMesh):Void
 	{
 		if (binding.attributes.length == 0)
 		{
@@ -713,8 +795,10 @@ class FlightWebGraphicsShaders
 				{
 					if (attribute.name == "a_openflQuadSource")
 						uploadAttribute(gl, attribute, atlas.sources);
+					else if (attribute.name == "a_openflTriangleUVT")
+						uploadAttribute(gl, attribute, triangle.uvt);
 					else
-						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount, atlas?.slots);
+						bindAttribute(gl, attribute, Reflect.field(values, attribute.name), vertexOffset, vertexCount, atlas?.slots, triangle);
 				}
 			});
 			for (attribute in binding.attributes) gl.disableVertexAttribArray(attribute.location);
@@ -723,15 +807,25 @@ class FlightWebGraphicsShaders
 	}
 
 	private static function bindAttribute(gl:Dynamic, attribute:ShaderAttribute, value:Dynamic, vertexOffset:Int, vertexCount:Int,
-			?quadSlots:Array<Int>):Void
+			?quadSlots:Array<Int>, ?triangle:ShaderTriangleMesh):Void
 	{
 		final values:Array<Float> = value == null ? [] : Std.isOfType(value, Array) ? cast value : [value];
 		final components = attribute.components;
-		final lastVertex = quadSlots == null ? vertexOffset + vertexCount : (quadSlots[quadSlots.length - 1] + 1) * 4;
+		final lastVertex = if (triangle != null) triangle.slotLimit
+			else if (quadSlots != null) (quadSlots[quadSlots.length - 1] + 1) * 4
+			else vertexOffset + vertexCount;
 		final end = lastVertex * components;
 		if (values.length > attribute.components && values.length >= end)
 		{
-			final data = if (lastVertex - vertexOffset == vertexCount) new Float32Array(values.slice(vertexOffset * components, end)) else {
+			final data = if (triangle != null)
+			{
+				final gathered = new Float32Array(vertexCount * components);
+				for (index in 0...vertexCount)
+					for (component in 0...components)
+						gathered[index * components + component] = values[triangle.slots[index] * components + component];
+				gathered;
+			}
+			else if (lastVertex - vertexOffset == vertexCount) new Float32Array(values.slice(vertexOffset * components, end)) else {
 				final gathered = new Float32Array(vertexCount * components);
 				final stride = 4 * components;
 				for (quad in 0...quadSlots.length)

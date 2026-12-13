@@ -33,8 +33,7 @@ const expandedCases = path.join(repo, 'test/display-smoke/haxeflixel-demos.json'
 const requestedDemos = process.env.HAXEFLIXEL_DEMO?.split(',');
 const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
   : [{ demo: 'Arcade/FlxInvaders' }, { demo: 'Platformers/Mode' }])
-  .filter(({ demo, targets }) => (!targetOption || !targets || targets.includes(targetOption))
-    && (!requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo))));
+  .filter(({ demo }) => !requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo)));
 assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemos}`);
 
 verifyReference(limeReference, 'lime', '8.3.2');
@@ -111,7 +110,6 @@ for (const target of targets) {
   const runtimes = target === 'html5' ? ['web'] : expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME ? ['hl', 'cpp'] : [linuxRuntime];
   for (const runtime of runtimes) {
     for (const entry of cases) {
-      if (entry.targets && !entry.targets.includes(target)) continue;
       const testcase = target === 'linux' && entry.native ? { ...entry, ...entry.native } : entry;
       const name = path.basename(testcase.demo);
       const missing = (testcase.libraries ?? []).filter(library => !extraLibraries[library]);

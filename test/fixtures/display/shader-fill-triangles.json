@@ -1,0 +1,15 @@
+{
+  "reference": "Authored UVT, repeat sampling, and interpolated vertex coverage",
+  "browser": {
+    "maxChannelDelta": 1,
+    "samples": [
+      [14, 23, "CC0000"],
+      [37, 23, "00CC00"],
+      [41, 23, "CC0000"],
+      [48, 23, "CC0000"],
+      [39, 42, "03B806"],
+      [67, 16, "182030"],
+      [80, 26, "CC0000"]
+    ]
+  }
+}
