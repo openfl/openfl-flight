@@ -1,0 +1,89 @@
+package openfl.display3D._internal;
+
+#if (openfl_flight_desktop_filters || openfl_flight_desktop_tiles)
+import openfl.display._internal.FlightWgpuShaderSource;
+import openfl.display._internal.FlightWgpuShaderSource.FlightWgpuDisplaySource;
+import openfl.utils.ByteArray;
+#if openfl_flight_desktop_stage3d_wgpu
+import flight.WgpuRenderState;
+import haxe.io.Bytes;
+
+typedef Stage3DWgpuIndexedBatch =
+{
+	final width:Int;
+	final height:Int;
+	final attributes:Array<Int>;
+	final vertices:Array<Float>;
+	final indices:Array<Int>;
+	final images:Array<{width:Int, height:Int, pixels:Array<Int>}>;
+	final draws:Array<{vertex:Dynamic, fragment:Dynamic}>;
+}
+#end
+
+/** Lowers the AGAL converter's shader interface for a WGPU pipeline. **/
+@:noCompletion
+class Stage3DWgpuProgram
+{
+	public static function fromAGAL(vertex:ByteArray, fragment:ByteArray):FlightWgpuDisplaySource
+	{
+		final vertexSource = modernize(AGALConverter.convertToGLSL(vertex, null, false), true);
+		final fragmentSource = modernize(AGALConverter.convertToGLSL(fragment, null, false), false);
+		return FlightWgpuShaderSource.display(vertexSource, fragmentSource, name -> {
+			final register = ~/^va([0-9]+)$/;
+			if (!register.match(name)) throw new openfl.errors.IllegalOperationError('Invalid AGAL attribute $name');
+			return Std.parseInt(register.matched(1));
+		});
+	}
+
+	#if openfl_flight_desktop_stage3d_wgpu
+	public static function drawIndexed(state:WgpuRenderState, program:FlightWgpuDisplaySource, batch:Stage3DWgpuIndexedBatch):Bytes
+	{
+		if (program.textures.length != batch.images.length) throw new openfl.errors.IllegalOperationError("Missing texture bindings");
+		final commands = Bytes.ofString(haxe.Json.stringify({
+			vertex: program.vertex, fragment: program.fragment,
+			width: batch.width, height: batch.height, attributes: batch.attributes, vertices: batch.vertices,
+			indices: batch.indices, images: batch.images, draws: batch.draws
+		}));
+		final output = Bytes.alloc(batch.width * batch.height * 4);
+		final inputs = commands.getData();
+		final result = output.getData();
+		#if hl
+		final rendered = Stage3DWgpuAbi.drawIndexed(state, inputs.bytes, commands.length, result.bytes, output.length);
+		#else
+		final inputPointer = cpp.Pointer.arrayElem(inputs, 0).constRaw;
+		final outputPointer = cpp.Pointer.arrayElem(result, 0).raw;
+		final rendered = Stage3DWgpuAbi.drawIndexed(state, inputPointer, commands.length, outputPointer, output.length);
+		#end
+		if (!rendered) throw new openfl.errors.IllegalOperationError("Unable to submit the WGPU indexed draws.");
+		return output;
+	}
+	#end
+
+	private static function modernize(source:String, vertex:Bool):String
+	{
+		source = ~/\battribute\b/g.replace(source, "in");
+		source = ~/\bvarying\b/g.replace(source, vertex ? "out" : "in");
+		source = ~/\b(texture2D|textureCube)\s*\(/g.replace(source, "texture(");
+		if (vertex) return source;
+		source = ~/\bgl_FragColor\b/g.replace(source, "stage3DColor");
+		return ~/\bvoid main\s*\(/.replace(source, "out vec4 stage3DColor;\nvoid main(");
+	}
+}
+
+#if openfl_flight_desktop_stage3d_wgpu
+#if cpp
+@:include("openfl_desktop_stage3d_wgpu.h")
+#end
+private extern class Stage3DWgpuAbi
+{
+	#if hl
+	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw")
+	static function drawIndexed(state:WgpuRenderState, commands:hl.Bytes, length:Int, output:hl.Bytes, outputLength:Int):Bool;
+	#else
+	@:native("openfl_desktop_stage3d_wgpu_draw")
+	static function drawIndexed(state:WgpuRenderState, commands:cpp.RawConstPointer<cpp.UInt8>, length:Int,
+		output:cpp.RawPointer<cpp.UInt8>, outputLength:Int):Bool;
+	#end
+}
+#end
+#end

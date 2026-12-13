@@ -42,7 +42,7 @@ class FlightWgpuShaderSource
 		return {fragment: fragment, textures: textures};
 	}
 
-	public static function display(vertex:String, fragment:String):FlightWgpuDisplaySource
+	public static function display(vertex:String, fragment:String, ?attributeLocation:String->Int):FlightWgpuDisplaySource
 	{
 		final textures = new Array<String>();
 		final locations = new Map<String, Int>();
@@ -56,7 +56,8 @@ class FlightWgpuShaderSource
 		// OpenFL shaders use OpenGL clip depth, while the WGPU pass clips at zero.
 		vertex = ~/\}\s*$/.replace(vertex, "  gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;\n}");
 		return {
-			vertex: translate(vertex, 0, 2, textures, (direction, name) -> direction == "out" ? varyingLocation(name) : attribute++),
+			vertex: translate(vertex, 0, 2, textures,
+				(direction, name) -> direction == "out" ? varyingLocation(name) : (attributeLocation != null ? attributeLocation(name) : attribute++)),
 			fragment: translate(fragment, 1, 2, textures, (direction, name) -> direction == "in" ? varyingLocation(name) : color++),
 			textures: textures
 		};

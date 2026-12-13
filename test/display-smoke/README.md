@@ -448,3 +448,13 @@ injects the window loss notification, replaces the actual GL context, and
 checks resource invalidation and `create,lost,create,restored`. The Winit
 case destroys the actual WGPU device and verifies loss delivery and renderer
 retirement.
+
+## Native Stage3D Winit indexed draw proof
+
+Build `NativeStage3DWgpuIndexedProbe` with the desktop package for HashLink
+and hxcpp. Run under Xvfb with `OPENFL_FLIGHT_TEST_BACKEND=sdl` and
+`OPENFL_FLIGHT_TEST_BACKEND=winit`. Pass a different writable storage
+directory for each run. Compare the resulting `solid.rgba` and
+`textured.rgba` captures with the SDL GLX and EGL controls. The Winit
+probe uses the window's WGPU device and checks two draws per submission
+with distinct vertex and fragment registers.

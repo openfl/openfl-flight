@@ -84,6 +84,8 @@ try {
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_video.h')))
       args.push('-D', 'openfl_flight_desktop_video');
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_stage3d_wgpu.h')))
+      args.push('-D', 'openfl_flight_desktop_stage3d_wgpu');
     const gamepadHeader = path.join(flight, 'native/include/openfl_desktop_gamepad.h');
     if (existsSync(gamepadHeader)) {
       args.push('-D', 'openfl_flight_desktop_gamepad');
