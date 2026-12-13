@@ -347,7 +347,7 @@ it would take to remove the whole patch.
 
 | Manifest patch | Class | Behavior and disposition |
 | --- | --- | --- |
-| `scripts/flight-wrap-web.patch` | C | Corrects tracking at line ends and preserves a justified trailing space at an explicit wrap. Upstream the tracking fix and expose an opt-in line-end whitespace policy in text layout. |
+| `scripts/flight-wrap-web.patch` | C | Corrects tracking at line ends and exposes a format option to retain a trailing space at an automatic wrap. OpenFL opts in for justified text. Patch length 145 → 164 lines. |
 | `scripts/flight-text-group-spacing-web.patch` | A | Shares Canvas text group painting with positioned fallback for tracking, kerning, and tabs. Layout already supplies group positions and formats. |
 | `scripts/flight-text-canvas-spacing-web.patch` | A | Makes the Canvas rich-text renderer honor the text group's tracking and kerning. |
 | `scripts/flight-text-wgpu-spacing-web.patch` | A | Makes the WebGPU rich-text raster honor the text group's tracking and kerning. |
@@ -373,7 +373,7 @@ it would take to remove the whole patch.
 | `native/desktop-filters/wgpu-backdrop-pass.patch` | C | Fixes the loss of stencil and scissor when a Flight pass resumes after a nested effect. Supplies copy-source presentation storage where supported and a clipped replacement draw for the effect result. |
 | `native/desktop-tiles/wgpu-subtract-coverage.patch` | A | Fixes Flight's canonical `Subtract` realization to preserve destination coverage while subtracting the premultiplied color channels. |
 | `native/desktop-graphics/gl-vector-clip.patch` | A | Preserves the GL array-buffer binding across contour draws and requests the SDL stencil attachment used for vector clips. |
-| `native/desktop-text/flight-wrap.patch` | C | Retains the justified trailing space at a wrap. Expose the same opt-in line-end whitespace policy as the web layout. |
+| `native/desktop-text/flight-wrap.patch` | C | Exposes the same format option on native. The default still trims the wrapped space. Patch length 10 → 85 lines. |
 | `native/desktop-text/letter-spacing.patch` | A | Prevents shaper tracking from being counted twice and removes only the true line's final tracking advance, including across formatted spans. |
 | `native/desktop-text/render-letter-spacing.patch` | A | Draws native Canvas, GL, and WGPU text at the tracked layout positions, including hosts without native Canvas tracking. |
 | `native/desktop-text/system-font-style.patch` | A | Matches system fonts by style with a fallback face and preserves family aliases used in font discovery. |

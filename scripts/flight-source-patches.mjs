@@ -2,7 +2,7 @@ export const flightPackageVersion = '0.7.0';
 export const flightHxCommit = '5211e828f101d53fba564bb78f27aa3d62178a62';
 export const flightSourceCommit = '156f4dca412277254e816eabd7a0ce93bd46c0a3';
 export const webSourcePatches = [
-  ['packages/textlayout/src/textLayout.ts', 'scripts/flight-wrap-web.patch'],
+  [['packages/textlayout/src/textLayout.ts', 'packages/textformat/src/textFormat.ts'], 'scripts/flight-wrap-web.patch'],
   ['packages/textlayout/src/textLayoutGroup.ts', 'scripts/flight-text-group-spacing-web.patch'],
   ['packages/scene2d-canvas/src/canvasRichText.ts', 'scripts/flight-text-canvas-spacing-web.patch'],
   ['packages/scene2d-wgpu/src/wgpuRichText.ts', 'scripts/flight-text-wgpu-spacing-web.patch'],

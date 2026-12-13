@@ -1300,6 +1300,7 @@ class TextField extends InteractiveObject
 				case TextFormatAlign.START: "start";
 				default: "left";
 			};
+			Reflect.setField(result, "retainWrappedTrailingSpace", format.align == TextFormatAlign.JUSTIFY);
 		}
 		if (format.blockIndent != null) result.blockIndent = format.blockIndent;
 		if (format.bold != null) result.bold = format.bold;

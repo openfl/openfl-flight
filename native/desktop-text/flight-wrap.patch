@@ -1,10 +1,85 @@
+--- a/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
++++ b/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
+@@ -40,2 +40,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-host-text/tests/text_host_test.rs
++++ b/crates/flight-host-text/tests/text_host_test.rs
+@@ -38,2 +38,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
++++ b/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
+@@ -18,2 +18,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-text-markup/tests/support.rs
++++ b/crates/flight-text-markup/tests/support.rs
+@@ -41,2 +41,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-text/tests/common.rs
++++ b/crates/flight-text/tests/common.rs
+@@ -23,2 +23,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-text/tests/support.rs
++++ b/crates/flight-text/tests/support.rs
+@@ -25,2 +25,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-textformat/src/text_format.rs
++++ b/crates/flight-textformat/src/text_format.rs
+@@ -44,2 +44,4 @@
+     pub list_marker: Option<TextFormatListMarker>,
++    /// Whether to keep the trailing space after automatic line wrapping.
++    pub retain_wrapped_trailing_space: Option<bool>,
+     pub right_margin: Option<f32>,
+@@ -138,2 +140,5 @@
+     }
++    if r#override.retain_wrapped_trailing_space.is_some() {
++        result.retain_wrapped_trailing_space = r#override.retain_wrapped_trailing_space;
++    }
+     if r#override.right_margin.is_some() {
+--- a/crates/flight-textformat/src/text_format_range_raw.rs
++++ b/crates/flight-textformat/src/text_format_range_raw.rs
+@@ -26,2 +26,3 @@
+             list_marker: None,
++            retain_wrapped_trailing_space: None,
+             right_margin: None,
+--- a/crates/flight-textformat/tests/common.rs
++++ b/crates/flight-textformat/tests/common.rs
+@@ -17,2 +17,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-textinput/tests/common.rs
++++ b/crates/flight-textinput/tests/common.rs
+@@ -127,2 +127,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
+--- a/crates/flight-textlayout/src/sugar_tests.rs
++++ b/crates/flight-textlayout/src/sugar_tests.rs
+@@ -27,2 +27,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,
 --- a/crates/flight-textlayout/src/text_layout.rs
 +++ b/crates/flight-textlayout/src/text_layout.rs
-@@ -886,6 +886,7 @@
-             let group = &mut self.groups[group_index];
-             if !group.positions.is_empty()
-                 && group.line_index == self.line_index
-+                && group.format.read().unwrap().align != Some(TextFormatAlign::Justify)
-                 && group.end_index > group.start_index
+@@ -890,2 +890,3 @@
                  && self.text[group.end_index - 1] == 0x0020
++                && group.format.read().unwrap().retain_wrapped_trailing_space != Some(true)
              {
+--- a/crates/flight-textlayout/tests/common.rs
++++ b/crates/flight-textlayout/tests/common.rs
+@@ -23,2 +23,3 @@
+         list_marker: None,
++        retain_wrapped_trailing_space: None,
+         right_margin: None,

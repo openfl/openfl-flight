@@ -17,15 +17,20 @@ function readPatchedSources(source) {
     // Keep git apply rooted here even when TMPDIR is inside the OpenFL checkout.
     git(['init', '--quiet'], directory);
     const patchedSources = new Map();
-    for (const [file, patch] of webSourcePatches) {
-      const original = path.join(source, file);
-      const target = path.join(directory, file);
-      mkdirSync(path.dirname(target), { recursive: true });
-      copyFileSync(original, target);
+    for (const [paths, patch] of webSourcePatches) {
+      const files = Array.isArray(paths) ? paths : [paths];
+      for (const file of files) {
+        const target = path.join(directory, file);
+        mkdirSync(path.dirname(target), { recursive: true });
+        copyFileSync(path.join(source, file), target);
+      }
       git(['apply', fileURLToPath(new URL('../' + patch, import.meta.url))], directory);
-      const patched = readFileSync(target, 'utf8');
-      if (patched === readFileSync(original, 'utf8')) throw new Error(`Flight web patch did not modify ${file}`);
-      patchedSources.set(original, patched);
+      for (const file of files) {
+        const original = path.join(source, file);
+        const patched = readFileSync(path.join(directory, file), 'utf8');
+        if (patched === readFileSync(original, 'utf8')) throw new Error(`Flight web patch did not modify ${file}`);
+        patchedSources.set(original, patched);
+      }
     }
     return patchedSources;
   } finally {

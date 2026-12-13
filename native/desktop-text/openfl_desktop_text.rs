@@ -43,6 +43,7 @@ fn decode_format(json: &Value) -> TextFormat {
         leading: number("leading"),
         left_margin: number("leftMargin"),
         letter_spacing: number("letterSpacing"),
+        retain_wrapped_trailing_space: json["retainWrappedTrailingSpace"].as_bool(),
         right_margin: number("rightMargin"),
         size: number("size"),
         strikethrough: json["strikethrough"].as_bool(),
