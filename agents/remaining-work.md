@@ -353,9 +353,9 @@ Prioritize Stage3D render targets, resource lifetime, render-state changes, text
 - [SimpleButton](checklist-display.md#simplebutton) covers hit-state targeting and mask gates.
 - [Renderer state](checklist-display.md#renderer-owned-side-effects-noted-not-adopted) covers dirtiness, cache clipping and DOM transform acknowledgement.
 - [Display fixtures](checklist-display.md#highest-value-fixture-gaps) cover invalidation, compositing, seeded pixels, bounds and command ownership.
-- Display and geometry interactions · `checklist-text-and-xpkg.md` · [227](checklist-text-and-xpkg.md?plain=1#L227), [234](checklist-text-and-xpkg.md?plain=1#L234), [236](checklist-text-and-xpkg.md?plain=1#L236), [240](checklist-text-and-xpkg.md?plain=1#L240)
-- BitmapData.draw and Bitmap display interaction · `checklist-text-and-xpkg.md` · [276](checklist-text-and-xpkg.md?plain=1#L276), [284](checklist-text-and-xpkg.md?plain=1#L284), [287](checklist-text-and-xpkg.md?plain=1#L287), [291](checklist-text-and-xpkg.md?plain=1#L291), [293](checklist-text-and-xpkg.md?plain=1#L293), [296](checklist-text-and-xpkg.md?plain=1#L296)
-- Highest-value follow-up coverage · `checklist-text-and-xpkg.md` · [319](checklist-text-and-xpkg.md?plain=1#L319), [322](checklist-text-and-xpkg.md?plain=1#L322)
+- [Display and geometry](checklist-text-and-xpkg.md#display-and-geometry-interactions) covers bounds, transform ownership, and inherited color.
+- [BitmapData.draw and Bitmap](checklist-text-and-xpkg.md#bitmapdatadraw-and-bitmap-display-interaction) covers shared texture lifetime, smoothing, and mixed capture.
+- [Cross-package fixtures](checklist-text-and-xpkg.md#highest-value-follow-up-coverage) cover rendered transforms, filter order, masks, and disposed BitmapData.
 
 ## builder2
 

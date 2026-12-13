@@ -266,8 +266,12 @@ differ.
   probes verify halos outside nested cache bounds and unchanged public `getBounds()`.
 - [x] The desktop probe verifies that removing filters releases the implicit child cache and
   restores its original pixels inside an explicit parent cache.
-- [ ] **Owner builder.** Complete native ShaderFilter and displacement, and verify exact cache
-  invalidation, masking, blend behavior, and filter composition against 9.5.2.
+- [x] Native ShaderFilter and displacement match the guarded display crops
+  within one RGB level on SDL GLX, SDL EGL, and Winit. The captures cover
+  cache invalidation after live edits, mask clipping, first and retained
+  blend passes, and filter ordering.
+  [Filter pixel capture](../test/display-smoke/src/FilterPixelCapture.hx)
+  · [Filter behavior audit](spec-filters.md)
 
 ## BitmapData.draw and Bitmap display interaction
 
