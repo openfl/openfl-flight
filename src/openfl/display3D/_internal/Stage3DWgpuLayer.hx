@@ -25,14 +25,17 @@ class Stage3DWgpuLayer
 	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var layer:LayerHandle;
 
 	public function new(frame:FlightDesktopFrame, width:Int, height:Int, samples:Int = 0, depthStencil:Bool = false
-			#if openfl_flight_desktop_stage3d_wgpu_state , ?texture:LayerHandle, side:Int = 0 #end)
+			#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview) , ?texture:Stage3DWgpuTexture, side:Int = 0 #end)
 	{
 		this.frame = frame;
 		this.width = width;
 		this.height = height;
 		#if openfl_flight_desktop_stage3d_wgpu_state
-		if (texture == null) layer = Stage3DWgpuLayerAbi.createConfigured(frame.state, width, height, samples, depthStencil);
-		else layer = Stage3DWgpuLayerAbi.createTexture(frame.state, texture, side, depthStencil);
+		#if openfl_flight_stage3d_wgpu_preview
+		if (texture != null) layer = Stage3DWgpuLayerAbi.createTexture(frame.state, @:privateAccess texture.handle, side, depthStencil);
+		else
+		#end
+		layer = Stage3DWgpuLayerAbi.createConfigured(frame.state, width, height, samples, depthStencil);
 		#else
 		layer = Stage3DWgpuLayerAbi.create(frame.state, width, height);
 		#end

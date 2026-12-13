@@ -181,7 +181,7 @@ class Stage3DWgpuTexture
 		if (!renderable()) throw new Error("The render texture has no renderable storage.");
 		final index = side * 2 + (depthStencil ? 1 : 0);
 		var layer = renderLayers[index];
-		if (layer == null) renderLayers[index] = layer = new Stage3DWgpuLayer(frame, width, height, 0, depthStencil, handle, side);
+		if (layer == null) renderLayers[index] = layer = new Stage3DWgpuLayer(frame, width, height, 0, depthStencil, this, side);
 		return layer;
 	}
 
