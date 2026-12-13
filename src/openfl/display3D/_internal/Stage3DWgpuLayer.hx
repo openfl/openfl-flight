@@ -3,6 +3,7 @@ package openfl.display3D._internal;
 #if openfl_flight_desktop_stage3d_wgpu_composition
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
+import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 
 #if hl
@@ -13,26 +14,26 @@ private typedef LayerHandle = cpp.Star<cpp.Void>;
 
 /** Owns a color target and lends its texture to the desktop composition pass. **/
 @:noCompletion
-@:unreflective
+@:access(openfl.display._internal.FlightDesktopFrame)
 class Stage3DWgpuLayer
 {
 	public final width:Int;
 	public final height:Int;
-	private final state:WgpuRenderState;
+	private final frame:FlightDesktopFrame;
 	private var layer:LayerHandle;
 
-	public function new(state:WgpuRenderState, width:Int, height:Int)
+	public function new(frame:FlightDesktopFrame, width:Int, height:Int)
 	{
-		this.state = state;
+		this.frame = frame;
 		this.width = width;
 		this.height = height;
-		layer = Stage3DWgpuLayerAbi.create(state, width, height);
+		layer = Stage3DWgpuLayerAbi.create(frame.state, width, height);
 		if (layer == null) throw new openfl.errors.Error("Unable to allocate a Stage3D color target.");
 	}
 
 	public function clear(red:Float, green:Float, blue:Float, alpha:Float):Void
 	{
-		if (layer != null && !Stage3DWgpuLayerAbi.clear(state, layer, red, green, blue, alpha))
+		if (layer != null && !Stage3DWgpuLayerAbi.clear(frame.state, layer, red, green, blue, alpha))
 			throw new openfl.errors.Error("Unable to clear the Stage3D color target.");
 	}
 
@@ -46,7 +47,7 @@ class Stage3DWgpuLayer
 		#else
 		final output = cpp.Pointer.arrayElem(data, 0).raw;
 		#end
-		if (!Stage3DWgpuLayerAbi.read(state, layer, output, pixels.length))
+		if (!Stage3DWgpuLayerAbi.read(frame.state, layer, output, pixels.length))
 			throw new openfl.errors.Error("Unable to read the Stage3D color target.");
 		return pixels;
 	}

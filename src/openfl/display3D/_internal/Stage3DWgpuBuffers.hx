@@ -1,8 +1,8 @@
 package openfl.display3D._internal;
 
 #if openfl_flight_desktop_stage3d_wgpu_composition
-import flight.WgpuRenderState;
 import haxe.io.Bytes;
+import openfl.display._internal.FlightDesktopFrame;
 
 /** Keeps the current drawing target separate from the last presented texture. **/
 @:noCompletion
@@ -13,12 +13,12 @@ class Stage3DWgpuBuffers
 	private var spare:Stage3DWgpuLayer;
 	private var colorCleared = false;
 
-	public function new(state:WgpuRenderState, width:Int, height:Int)
+	public function new(frame:FlightDesktopFrame, width:Int, height:Int)
 	{
-		back = new Stage3DWgpuLayer(state, width, height);
+		back = new Stage3DWgpuLayer(frame, width, height);
 		try
 		{
-			spare = new Stage3DWgpuLayer(state, width, height);
+			spare = new Stage3DWgpuLayer(frame, width, height);
 		}
 		catch (error:haxe.Exception)
 		{
