@@ -591,10 +591,10 @@ class DisplayObjectContainer extends InteractiveObject
 		}
 	}
 
-	@:noCompletion private override function __clearRenderDirty():Void
+	@:noCompletion private override function __clearRenderDirty(preserveForCairo:Bool = false):Void
 	{
-		super.__clearRenderDirty();
-		for (child in __children) child.__clearRenderDirty();
+		super.__clearRenderDirty(preserveForCairo);
+		for (child in __children) child.__clearRenderDirty(preserveForCairo);
 	}
 
 	@:noCompletion private override function __tabTest(stack:Array<InteractiveObject>):Void

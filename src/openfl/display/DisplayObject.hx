@@ -748,10 +748,14 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __name:String;
 	@:noCompletion private var __objectTransform:Transform;
 	@:noCompletion private var __renderable:Bool;
-	@:noCompletion private var __renderDirty:Bool;
 	#if openfl_flight_native_host
+	@:noCompletion private var __renderDirty(get, set):Bool;
+	private var __renderPending:Bool = false;
+	private var __cairoFrameDirty:Bool = false;
 	private var __desktopCacheRevision = 0;
 	private var __cairoCache:openfl.display._internal.FlightCairoBitmapDraw.FlightCairoCache;
+	#else
+	@:noCompletion private var __renderDirty:Bool;
 	#end
 	@:noCompletion private var __renderParent:DisplayObject;
 	@:noCompletion private var __rotation:Float;
@@ -1095,7 +1099,20 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __dispatchChildren(event:Event):Void {}
 	@:noCompletion private function __enterFrame(deltaTime:Int):Void {}
-	@:noCompletion private function __clearRenderDirty():Void __renderDirty = false;
+	@:noCompletion private function __clearRenderDirty(preserveForCairo:Bool = false):Void
+	{
+		#if openfl_flight_native_host
+		__cairoFrameDirty = preserveForCairo && __renderPending;
+		#end
+		__renderDirty = false;
+	}
+
+	#if openfl_flight_native_host
+	private inline function get___renderDirty():Bool
+		return __renderPending || (__cairoFrameDirty && stage != null && stage.__showCairoFrameDirtiness);
+
+	private inline function set___renderDirty(value:Bool):Bool return __renderPending = value;
+	#end
 
 	@:noCompletion private override function __dispatchEvent(event:Event):Bool
 	{
@@ -1277,10 +1294,11 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __setRenderDirty():Void
 	{
+		final pending = #if openfl_flight_native_host __renderPending #else __renderDirty #end;
 		#if openfl_flight_native_host
 		__desktopCacheRevision++;
 		__cairoCache = null;
-		if (__renderDirty)
+		if (pending)
 		{
 			// A cache may already have drawn in this frame while the dirty flag still applies.
 			var ancestor = __renderParent != null ? __renderParent : parent;
@@ -1291,7 +1309,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 			}
 		}
 		#end
-		if (!__renderDirty)
+		if (!pending)
 		{
 			__renderDirty = true;
 			var renderParent = __renderParent != null ? __renderParent : parent;
@@ -1306,6 +1324,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		#elseif openfl_flight_native_host
 		if (stage != value)
 		{
+			__cairoFrameDirty = false;
 			__cairoCache = null;
 			#if openfl_flight_desktop_render_events
 			FlightDesktopRenderEvents.remove(this);

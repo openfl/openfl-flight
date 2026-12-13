@@ -689,12 +689,13 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__drawingStage = true;
 		try
 		{
+			final preserveForCairo = #if openfl_flight_native_host __renderContext.type == flighthost.RenderContextType.CAIRO #else false #end;
 			#if ((cpp || neko) && hxtelemetry && !macro && openfl_flight_native_host)
 			current.__renderWithTelemetry(dirty -> {
 				if (!__closeAfterDesktopDraw) __presentStage(current, dirty);
-			});
+			}, preserveForCairo);
 			#else
-			final dirty = current.__renderBeforeDraw();
+			final dirty = current.__renderBeforeDraw(preserveForCairo);
 			#if openfl_flight_web
 			if (stage == current) __presentStage(current);
 			#else

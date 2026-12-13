@@ -276,6 +276,7 @@ typedef FlightCairoCache =
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.Graphics)
 @:access(openfl.display.SimpleButton)
+@:access(openfl.display.Stage)
 @:access(openfl.display.Tile)
 @:access(openfl.display.TileContainer)
 @:access(openfl.display.Tilemap)
@@ -301,6 +302,7 @@ class FlightCairoBitmapDraw
 	private final rootMatrix:Matrix;
 	private var inputs:FlightCairoInputs;
 	private var colorCompensation:ColorTransform;
+	private var consumeStageDirtiness:Bool = false;
 
 	private function new(context:CairoImageContext, bitmapTarget:BitmapData, rootSource:DisplayObject, rootMatrix:Matrix,
 			worldTransform:Matrix, blend:BlendMode, smoothing:Bool, ?renderer:CairoRenderer)
@@ -368,7 +370,7 @@ class FlightCairoBitmapDraw
 		return inspect(stage, true, false, combineColor(stage, null), null) != DRAW_UNSUPPORTED;
 	}
 
-	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage, inputs:FlightCairoInputs):Void
+	public static function drawStage(context:CairoImageContext, renderer:CairoRenderer, stage:Stage, inputs:FlightCairoInputs, dirty:Bool):Void
 	{
 		context.identityMatrix();
 		context.resetClip();
@@ -383,18 +385,23 @@ class FlightCairoBitmapDraw
 		final draw = new FlightCairoBitmapDraw(context, null, stage, matrix, @:privateAccess stage.__displayMatrix, null,
 			stage.quality != StageQuality.LOW, renderer);
 		draw.inputs = inputs;
+		draw.consumeStageDirtiness = dirty;
 		renderer.__stage = stage;
 		renderer.__pixelRatio = stage.window.scale;
 		context.save();
+		// Pending changes made by callbacks belong to the next frame.
+		stage.__showCairoFrameDirtiness = dirty;
 		try
 		{
 			draw.drawNode(stage, matrix, 1, NORMAL, false, combineColor(stage, null));
 		}
 		catch (error:Dynamic)
 		{
+			stage.__showCairoFrameDirtiness = false;
 			context.restore();
 			throw error;
 		}
+		stage.__showCairoFrameDirtiness = false;
 		context.restore();
 	}
 
@@ -695,7 +702,10 @@ class FlightCairoBitmapDraw
 		{
 			final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
 			for (child in source.__children)
+			{
 				drawChild(child, source, matrix, alpha, blend, worldColor);
+				if (consumeStageDirtiness) child.__cairoFrameDirty = false;
+			}
 			popClips(scrollRect, mask, previousBlend);
 		}
 	}

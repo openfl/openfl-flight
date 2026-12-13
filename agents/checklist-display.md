@@ -686,13 +686,13 @@ to callbacks and when a raster or texture needs to be refreshed.
   textures, labels, and child order. Native Cairo walks the OpenFL display
   list to rasterize a software frame and presents it through Flight.
   [Cairo stage frame](../src/openfl/display/_internal/FlightCairoStageFrame.hx)
-- [x] Stage separates render dirtiness from `Event.RENDER` requests. It clears
-  the display-list dirty flags before updating the tree. Graphics acknowledges
-  the corresponding software or hardware flag after consuming the revision.
-- [ ] **Owner builder.** In a guarded Cairo window, moving a Shape leaves its
-  parent dirty during the Shape's `RENDER_CAIRO` callback. Flight clears
-  the parent's flag before the callback. Both flags are clear by the next
-  frame. Callback-time parity remains open.
+- [x] Stage separates pending display updates from `Event.RENDER` requests.
+  Graphics acknowledges the corresponding software or hardware flag after
+  consuming the revision.
+- [x] In native Cairo, the moved Shape's parent stays dirty during the
+  Shape's `RENDER_CAIRO` callback and clears before the next sibling draws,
+  matching guarded OpenFL 9.5.2. A callback edit can schedule another frame.
+  [Cairo dirtiness probe](../test/display-smoke/src/NativeCairoRenderDirtyProbe.hx)
 - [x] Retained caches reuse the rendered subtree and apply current mask and
   scroll clips. The [browser cache probe](../test/flight-app/NestedBitmapCacheWebSmoke.hx)
   and [bitmap mask capture](../test/harness/probes/BitmapMaskCaptureProbe.hx)

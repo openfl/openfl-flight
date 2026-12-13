@@ -1031,17 +1031,21 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		__deltaTime = 0;
 	}
 
-	@:noCompletion private function __renderBeforeDraw():Bool
+	#if openfl_flight_native_host
+	private var __showCairoFrameDirtiness:Bool = false;
+	#end
+
+	@:noCompletion private function __renderBeforeDraw(preserveForCairo:Bool = false):Bool
 	{
-		final dirty = __prepareRender();
+		final dirty = __prepareRender(preserveForCairo);
 		if (dirty) __update(false, true);
 		return dirty;
 	}
 
-	private function __prepareRender():Bool
+	private function __prepareRender(preserveForCairo:Bool):Bool
 	{
 		if (!__renderDirty) return false;
-		__clearRenderDirty();
+		__clearRenderDirty(preserveForCairo);
 		if (__invalidated)
 		{
 			__invalidated = false;
@@ -1051,9 +1055,9 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	}
 
 	#if ((cpp || neko) && hxtelemetry && !macro)
-	private function __renderWithTelemetry(draw:Bool->Void):Void
+	private function __renderWithTelemetry(draw:Bool->Void, preserveForCairo:Bool = false):Void
 	{
-		final needsUpdate = __prepareRender();
+		final needsUpdate = __prepareRender(preserveForCairo);
 		final stack = Telemetry.__unwindStack();
 		Telemetry.__startTiming(TelemetryCommandName.RENDER);
 		var renderError:haxe.Exception = null;

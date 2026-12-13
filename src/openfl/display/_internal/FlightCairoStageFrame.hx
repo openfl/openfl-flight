@@ -58,7 +58,7 @@ class FlightCairoStageFrame
 		#end
 		inputs = null;
 		final drawnInputs = new FlightCairoInputs();
-		FlightCairoBitmapDraw.drawStage(renderContext.cairo, renderer, stage, drawnInputs);
+		FlightCairoBitmapDraw.drawStage(renderContext.cairo, renderer, stage, drawnInputs, dirty);
 		renderContext.cairo.copyPixels(pixels);
 		final data = pixels.getData();
 		#if hl
