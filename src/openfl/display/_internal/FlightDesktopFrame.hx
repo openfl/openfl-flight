@@ -8,15 +8,27 @@ import flight.WinitHostWgpuDevice;
 
 #if hl
 private typedef OpaqueHandle = hl.Bytes;
-typedef FlightDesktopRenderPass = hl.Bytes;
+typedef FlightDesktopRenderPassHandle = hl.Bytes;
 #else
 private typedef OpaqueHandle = cpp.Star<cpp.Void>;
 
 @:include("flight_ffi.h")
 @:native("FlightWgpuRenderPassHandle")
 private extern class RenderPassHandle {}
-typedef FlightDesktopRenderPass = cpp.Star<RenderPassHandle>;
+typedef FlightDesktopRenderPassHandle = cpp.Star<RenderPassHandle>;
 #end
+
+/** Lends a pass to the layer compositor only for the duration of the frame callback. **/
+@:noCompletion
+@:unreflective
+@:allow(openfl.display._internal.FlightDesktopFrame)
+@:allow(openfl.display3D._internal.Stage3DWgpuLayer)
+class FlightDesktopRenderPass
+{
+	private var handle:FlightDesktopRenderPassHandle;
+
+	private function new() {}
+}
 
 /** Owns the renderer and per-scene proxies for a live Winit host. */
 @:noCompletion
@@ -73,13 +85,22 @@ class FlightDesktopFrame
 		FlightDesktopScene.freeClear(clear);
 		#end
 		if (pass == null) return false;
+		final borrowed = beforeScene == null ? null : new FlightDesktopRenderPass();
 		var drawn:Bool;
 		try
 		{
-			drawn = (beforeScene == null || beforeScene(pass)) && DesktopFrameAbi.drawScene(pass, proxies, root, transform);
+			var underlayDrawn = true;
+			if (borrowed != null)
+			{
+				borrowed.handle = pass;
+				underlayDrawn = beforeScene(borrowed);
+				borrowed.handle = null;
+			}
+			drawn = underlayDrawn && DesktopFrameAbi.drawScene(pass, proxies, root, transform);
 		}
 		catch (error:Dynamic)
 		{
+			if (borrowed != null) borrowed.handle = null;
 			DesktopFrameAbi.freePass(pass);
 			throw error;
 		}
@@ -122,16 +143,16 @@ private extern class DesktopFrameAbi
 	static function prepareScene(state:WgpuRenderState, proxies:OpaqueHandle, root:FlightNode):Bool;
 
 	#if hl @:hlNative("flight", "flight_begin_wgpu_render_pass") #else @:native("flight_begin_wgpu_render_pass") #end
-	static function beginPass(state:WgpuRenderState, target:WinitHostRenderTarget, clear:OpaqueHandle):FlightDesktopRenderPass;
+	static function beginPass(state:WgpuRenderState, target:WinitHostRenderTarget, clear:OpaqueHandle):FlightDesktopRenderPassHandle;
 
 	#if hl @:hlNative("flight", "flight_render_wgpu_scene2d") #else @:native("flight_render_wgpu_scene2d") #end
-	static function drawScene(pass:FlightDesktopRenderPass, proxies:OpaqueHandle, root:FlightNode, transform:flight.Matrix):Bool;
+	static function drawScene(pass:FlightDesktopRenderPassHandle, proxies:OpaqueHandle, root:FlightNode, transform:flight.Matrix):Bool;
 
 	#if hl @:hlNative("flight", "flight_end_wgpu_render_pass") #else @:native("flight_end_wgpu_render_pass") #end
-	static function endPass(pass:FlightDesktopRenderPass):Bool;
+	static function endPass(pass:FlightDesktopRenderPassHandle):Bool;
 
 	#if hl @:hlNative("flight", "flight_free_wgpu_render_pass_handle") #else @:native("flight_free_wgpu_render_pass_handle") #end
-	static function freePass(pass:FlightDesktopRenderPass):Void;
+	static function freePass(pass:FlightDesktopRenderPassHandle):Void;
 
 	#if hl @:hlNative("flight", "flight_destroy_wgpu_render_state") #else @:native("flight_destroy_wgpu_render_state") #end
 	static function destroyState(state:WgpuRenderState, proxies:OpaqueHandle):Void;

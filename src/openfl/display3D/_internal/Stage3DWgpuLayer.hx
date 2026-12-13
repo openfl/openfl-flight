@@ -5,6 +5,7 @@ import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
+import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPassHandle;
 
 #if hl
 private typedef LayerHandle = hl.Bytes;
@@ -54,7 +55,7 @@ class Stage3DWgpuLayer
 
 	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int, width:Int, height:Int):Bool
 	{
-		return layer == null || Stage3DWgpuLayerAbi.composite(pass, layer, x, y, width, height);
+		return layer == null || (pass.handle != null && Stage3DWgpuLayerAbi.composite(pass.handle, layer, x, y, width, height));
 	}
 
 	public function close():Void
@@ -83,6 +84,6 @@ private extern class Stage3DWgpuLayerAbi
 	static function read(state:WgpuRenderState, layer:LayerHandle, output:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_composite") #else @:native("openfl_desktop_stage3d_wgpu_layer_composite") #end
-	static function composite(pass:FlightDesktopRenderPass, layer:LayerHandle, x:Int, y:Int, width:Int, height:Int):Bool;
+	static function composite(pass:FlightDesktopRenderPassHandle, layer:LayerHandle, x:Int, y:Int, width:Int, height:Int):Bool;
 }
 #end
