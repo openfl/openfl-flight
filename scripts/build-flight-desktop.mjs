@@ -92,8 +92,11 @@ if (hlInclude) {
 
   const host = ['--host-profile', 'desktop'];
   const networkArgs = network ? [network] : [];
-  run(process.execPath, ['tools/externs/generate.mjs', ...host, ...networkArgs], checkout);
-  run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', 'dev', '--hl-include', headers, ...networkArgs], checkout);
+  const cargoEnvironment = { ...process.env, CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL ?? '0' };
+  // Cargo runs in a temporary checkout and Flight strips staged Unix libraries.
+  if (process.platform !== 'win32') cargoEnvironment.CARGO_PROFILE_DEV_DEBUG ??= '0';
+  run(process.execPath, ['tools/externs/generate.mjs', ...host, ...networkArgs], checkout, cargoEnvironment);
+  run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', 'dev', '--hl-include', headers, ...networkArgs], checkout, cargoEnvironment);
   const archive = path.join(temporary, 'flight-desktop.zip');
   run(process.execPath, ['tools/package-haxelib.mjs', ...host, '--out', archive], checkout);
   // The staged archive is self-contained. Release the Cargo build tree first.
@@ -107,8 +110,8 @@ if (hlInclude) {
   rmSync(temporary, { recursive: true, force: true });
 }
 
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
+function run(command, args, cwd, env = process.env) {
+  const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
 }

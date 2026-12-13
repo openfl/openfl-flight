@@ -75,6 +75,11 @@ node scripts/build-flight-app.mjs hl build/flight-desktop test/display-smoke/src
 node scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/cpp
 ```
 
+The desktop SDK producer defaults to `CARGO_INCREMENTAL=0` and, on Unix,
+`CARGO_PROFILE_DEV_DEBUG=0` to keep the temporary Cargo tree smaller. The
+dev profile remains unoptimized. Explicit Cargo environment overrides take
+precedence.
+
 The integration gate runs `check-native.sh` on both outputs under Xvfb with
 `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`. It
 verifies the pixels rendered from the owned Scene2D root after a native
