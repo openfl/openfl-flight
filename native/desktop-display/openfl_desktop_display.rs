@@ -3,6 +3,7 @@ use std::ffi::{CStr, c_char, c_void};
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
+use flight_sdk::ScreenMode;
 
 use super::openfl_desktop_input::with_window_host;
 use super::openfl_desktop_window::DesktopWindowGeometry;
@@ -319,13 +320,28 @@ fn winit_display(geometry: &DesktopWindowGeometry, index: i32) -> Option<Value> 
             orientation: 0,
         });
         let current = DisplayMode::from_winit(size.width, size.height, monitor.refresh_rate_millihertz().unwrap_or(0));
-        let mut modes: Vec<_> = monitor.video_modes().map(|mode| {
-            let size = mode.size();
-            DisplayMode::from_winit(size.width, size.height, mode.refresh_rate_millihertz())
-        }).collect();
+        let mut modes: Vec<_> = winit_screen_modes(host, index as f64 + 1.0)
+            .into_iter().map(|mode| DisplayMode::from_winit(mode.width as u32, mode.height as u32,
+                (mode.refresh_rate * 1000.0).round() as u32)).collect();
         if modes.is_empty() { modes.push(current); }
         Some(details.json(index as i32, current, modes))
     }).flatten()
+}
+
+pub(super) fn winit_current_screen(geometry: &DesktopWindowGeometry) -> Option<f64> {
+    with_window_host(geometry.native_window, true, |_| None, |host| {
+        let window = host.platform_window()?;
+        let current = window.current_monitor()?;
+        window.available_monitors().position(|monitor| monitor == current).map(|index| index as f64 + 1.0)
+    }).flatten()
+}
+
+fn winit_screen_modes(host: &flight_host_winit::WinitHost, screen: f64) -> Vec<ScreenMode> {
+    let mut modes = Vec::new();
+    if let Some(capability) = flight_host_winit::get_winit_host_screen_display_mode_capability(host) {
+        (capability.get_display_modes)(screen, &mut modes);
+    }
+    modes
 }
 
 #[unsafe(no_mangle)]
@@ -390,11 +406,35 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if width <= 0 || height <= 0 { return false; }
     let mut mode = if geometry.winit {
+        let Some(screen) = winit_current_screen(geometry) else { return false };
         let selected = with_window_host(geometry.native_window, true, |_| None, |host| {
-            host.select_display_mode(width as u32, height as u32, (refresh_rate.max(0) as u32).saturating_mul(1000))
+            #[cfg(target_os = "linux")]
+            if host.x11_window_id().is_none() { return None; }
+            let window = host.platform_window()?;
+            let monitor = window.current_monitor()?;
+            let refresh = if refresh_rate > 0 {
+                (refresh_rate as u32).saturating_mul(1000)
+            } else {
+                monitor.refresh_rate_millihertz().unwrap_or(0)
+            };
+            let mode = winit_screen_modes(host, screen).into_iter().min_by_key(|mode| {
+                let size_error = u64::from((mode.width as u32).abs_diff(width as u32))
+                    + u64::from((mode.height as u32).abs_diff(height as u32));
+                let millihertz = (mode.refresh_rate * 1000.0).round() as u32;
+                (size_error, millihertz.abs_diff(refresh))
+            })?;
+            if window.fullscreen().is_some() {
+                let capability = flight_host_winit::get_winit_host_window_fullscreen_capability(host)?;
+                let apply = capability.set_exclusive_fullscreen.as_ref()?;
+                let _ = apply(&geometry.window, screen, &mode);
+            }
+            Some(mode)
         }).flatten();
-        let Some((width, height, millihertz)) = selected else { return false };
-        DisplayMode::from_winit(width, height, millihertz)
+        let Some(mode) = selected else { return false };
+        let display = DisplayMode::from_winit(mode.width as u32, mode.height as u32,
+            (mode.refresh_rate * 1000.0).round() as u32);
+        geometry.winit_display_mode.replace(Some((screen, mode)));
+        display
     } else {
         let Some(window) = geometry.sdl_window() else { return false };
         let id = unsafe { SDL_GetDisplayForWindow(window) };

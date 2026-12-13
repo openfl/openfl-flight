@@ -4,7 +4,8 @@ use std::ffi::{CString, c_char, c_void};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use flight_sdk::{AppUnsubscribe, AppWindow, HostWindowCapabilities, Ref, ScreenInfo, WindowBounds};
+use flight_sdk::{AppUnsubscribe, AppWindow, HostInputDropFileCapability, HostInputFocusCapability,
+    HostWindowCapabilities, InputTargetHandle, InputTextCandidateRectangle, Ref, ScreenInfo, ScreenMode, WindowBounds};
 use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_signal, emit_signal,
     enable_wgpu_device_signals, get_wgpu_native_device_lost};
 use futures::FutureExt;
@@ -52,16 +53,17 @@ pub unsafe extern "C" fn openfl_desktop_open_url(url: *const u8, length: u32) ->
 
 pub struct DesktopWindowGeometry {
     host: HostWindowCapabilities,
-    window: Ref<AppWindow>,
+    pub(super) window: Ref<AppWindow>,
     pub(super) native_window: *const c_void,
     pub(super) winit: bool,
     pub(super) display_mode: std::cell::Cell<Option<super::openfl_desktop_display::DisplayMode>>,
+    pub(super) winit_display_mode: RefCell<Option<(f64, ScreenMode)>>,
     sdl_cursors: RefCell<[*mut c_void; 12]>,
     close_requests: RefCell<Option<DesktopCloseRequests>>,
     file_drops: DesktopFileDrops,
     notifications: DesktopWindowNotifications,
     context_lost: Arc<AtomicBool>,
-    wgpu_loss_subscription: RefCell<Option<AppUnsubscribe>>,
+    render_loss_subscription: RefCell<Option<AppUnsubscribe>>,
 }
 
 struct DesktopCloseRequests {
@@ -117,9 +119,10 @@ impl DesktopWindowGeometry {
 
     fn set_icon(&self, pixels: &[u8], width: i32, height: i32, pitch: i32) -> bool {
         if self.winit {
-            let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
-            let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-            return host.set_window_icon(pixels, width as u32, height as u32);
+            let Some(icon) = self.host.appearance.as_ref().and_then(|appearance| appearance.set_icon_pixels.as_ref())
+                else { return false };
+            icon(&self.window, width as u32, height as u32, pixels);
+            return true;
         }
         let Some(window) = self.sdl_window() else { return false };
         // SDL_PIXELFORMAT_RGBA32 is the format with R, G, B, A bytes in memory.
@@ -199,7 +202,10 @@ impl DesktopWindowGeometry {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_enable_presentation_capture(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| geometry.winit) else { return false };
-    with_window_host(geometry.native_window, true, |_| false, |host| host.enable_presentation_capture()).unwrap_or(false)
+    with_window_host(geometry.native_window, true, |_| false, |host| {
+        flight_host_winit::enable_winit_host_presented_frame_capture(host);
+        true
+    }).unwrap_or(false)
 }
 
 #[unsafe(no_mangle)]
@@ -208,7 +214,8 @@ pub unsafe extern "C" fn openfl_desktop_window_presentation_size(
 ) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| geometry.winit) else { return false };
     if output.is_null() { return false; }
-    let size = with_window_host(geometry.native_window, true, |_| None, |host| host.presentation_image_size()).flatten();
+    let size = with_window_host(geometry.native_window, true, |_| None,
+        flight_host_winit::get_winit_host_presented_frame_size).flatten();
     let Some((width, height)) = size else { return false; };
     let output = unsafe { std::slice::from_raw_parts_mut(output, 8) };
     output[..4].copy_from_slice(&width.to_le_bytes());
@@ -226,7 +233,20 @@ pub unsafe extern "C" fn openfl_desktop_window_read_presentation_pixels(
     let output = unsafe { std::slice::from_raw_parts_mut(output, length as usize) };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         with_window_host(geometry.native_window, true, |_| false, |host| {
-            host.read_presentation_pixels(x as u32, y as u32, width as u32, height as u32, output)
+            let (x, y, width, height) = (x as usize, y as usize, width as usize, height as usize);
+            let Some((frame_width, frame_height)) = flight_host_winit::get_winit_host_presented_frame_size(host)
+                else { return false };
+            if x + width > frame_width as usize || y + height > frame_height as usize {
+                return false;
+            }
+            let Some(bitmap) = flight_host_winit::read_winit_host_presented_frame(host, 1000)
+                else { return false };
+            let source_stride = frame_width as usize * 4;
+            for (row, out) in output.chunks_exact_mut(width * 4).enumerate() {
+                let offset = (y + row) * source_stride + x * 4;
+                out.copy_from_slice(&bitmap.data[offset..offset + width * 4]);
+            }
+            true
         }).unwrap_or(false)
     })).unwrap_or(false)
 }
@@ -287,9 +307,13 @@ pub unsafe extern "C" fn openfl_desktop_window_text_input_area(
 ) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if geometry.winit {
-        let Some(entry) = crate::ffi_find_winit_host(geometry.native_window.addr()) else { return false };
-        let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-        return host.set_text_input_bounds(x, y, width, height);
+        let bounds = InputTextCandidateRectangle {
+            x: x as f32, y: y as f32, width: width.max(0) as f32, height: height.max(0) as f32,
+        };
+        return with_window_host(geometry.native_window, true, |_| false, |host| {
+            let input = flight_host_winit::get_winit_host_input_text_input_capability(host);
+            (input.set_candidate_rectangle)(flight_host_winit::get_winit_host_input_source(host), &bounds)
+        }).unwrap_or(false);
     }
     let Some(window) = geometry.sdl_window() else { return false };
     let bounds = TextInputBounds { x, y, width, height };
@@ -341,7 +365,7 @@ pub unsafe extern "C" fn openfl_desktop_window_screens(
 
 impl Drop for DesktopWindowGeometry {
     fn drop(&mut self) {
-        if let Some(unsubscribe) = self.wgpu_loss_subscription.get_mut().take() {
+        if let Some(unsubscribe) = self.render_loss_subscription.get_mut().take() {
             unsubscribe();
         }
         (self.file_drops.unsubscribe)();
@@ -360,6 +384,37 @@ impl Drop for DesktopWindowGeometry {
     }
 }
 
+fn subscribe_window(
+    host: &HostWindowCapabilities,
+    drop_file: &HostInputDropFileCapability,
+    focus: &HostInputFocusCapability,
+    target: &Ref<InputTargetHandle>,
+    file_dropped: Arc<dyn Fn(&str) + Send + Sync>,
+    notification: Arc<dyn Fn(&'static str) + Send + Sync>,
+    native_notices: AppUnsubscribe,
+    native_placement: bool,
+) -> [AppUnsubscribe; 2] {
+    let target = target.read().unwrap();
+    let drop_file = (drop_file.subscribe)(&target, file_dropped);
+    let focused = Arc::clone(&notification);
+    let blurred = Arc::clone(&notification);
+    let mut releases = vec![native_notices, (focus.subscribe)(&target,
+        Arc::new(move || focused("focusIn")), Arc::new(move || blurred("focusOut")),
+    )];
+    if !native_placement {
+        if let Some(subscribe) = host.visibility.as_ref().and_then(|visibility| visibility.subscribe_visibility.as_ref()) {
+            let notify = Arc::clone(&notification);
+            releases.push(subscribe(Arc::new(move |visible| notify(if visible { "show" } else { "hide" }))));
+        }
+        if let Some(subscribe) = host.state.as_ref().and_then(|state| state.subscribe_state.as_ref()) {
+            releases.push(subscribe(Arc::new(move |minimized, maximized| {
+                notification(if minimized { "minimize" } else if maximized { "maximize" } else { "restore" });
+            })));
+        }
+    }
+    [drop_file, Arc::new(move || { for release in &releases { release(); } })]
+}
+
 fn find_window(
     window: *const c_void,
     winit: bool,
@@ -367,16 +422,25 @@ fn find_window(
     notification: Arc<dyn Fn(&'static str) + Send + Sync>,
 ) -> Option<(HostWindowCapabilities, [AppUnsubscribe; 2])> {
     with_window_host(window, winit,
-        |host| (
-            flight_host_sdl::get_sdl_host_window_capabilities(host).clone(),
-            [host.on_file_drop(Arc::clone(&file_dropped)),
-                host.on_window_notification(Arc::clone(&notification))],
-        ),
-        |host| (
-            flight_host_winit::get_winit_host_window_capabilities(host).clone(),
-            [host.on_file_drop(Arc::clone(&file_dropped)),
-                host.on_window_notification(Arc::clone(&notification))],
-        ),
+        |host| {
+            let capabilities = flight_host_sdl::get_sdl_host_window_capabilities(host);
+            let releases = subscribe_window(capabilities,
+                flight_host_sdl::get_sdl_host_input_drop_file_capability(host),
+                flight_host_sdl::get_sdl_host_input_focus_capability(host),
+                flight_host_sdl::get_sdl_host_pointer_lock_target(host), Arc::clone(&file_dropped),
+                Arc::clone(&notification), host.on_window_notification(Arc::clone(&notification)), false);
+            (capabilities.clone(), releases)
+        },
+        |host| {
+            let capabilities = flight_host_winit::get_winit_host_window_capabilities(host);
+            let releases = subscribe_window(capabilities,
+                flight_host_winit::get_winit_host_input_drop_file_capability(host),
+                flight_host_winit::get_winit_host_input_focus_capability(host),
+                flight_host_winit::get_winit_host_input_target(host), Arc::clone(&file_dropped),
+                Arc::clone(&notification), host.on_window_notification(Arc::clone(&notification)),
+                host.x11_window_id().is_some());
+            (capabilities.clone(), releases)
+        },
     )
 }
 
@@ -428,15 +492,27 @@ pub extern "C" fn openfl_desktop_window_geometry(
         connect_signal(&app_window.read().unwrap().on_render_context_lost, Arc::new(move |_| {
             context_loss_pending.store(true, Ordering::Release);
         }), None);
+        let render_loss_subscription = with_window_host(window, winit, |host| {
+            let gl = flight_host_sdl::get_sdl_host_gl_capability(host)?;
+            let surface = flight_host_sdl::create_sdl_host_surface(host);
+            let window = Arc::downgrade(&app_window);
+            Some((gl.subscribe)(&surface, Arc::new(move || {
+                if let Some(window) = window.upgrade() {
+                    let lost = window.read().unwrap().on_render_context_lost.clone();
+                    emit_signal(&lost, &());
+                }
+            }), Arc::new(|| {})))
+        }, |_| None).flatten();
         let geometry = DesktopWindowGeometry {
             host, window: app_window, native_window: window, winit,
             display_mode: std::cell::Cell::new(None),
+            winit_display_mode: RefCell::new(None),
             sdl_cursors: RefCell::new([std::ptr::null_mut(); 12]),
             close_requests: RefCell::new(None),
             file_drops: DesktopFileDrops { pending, unsubscribe },
             notifications: DesktopWindowNotifications { pending: notifications, unsubscribe: unsubscribe_notifications },
             context_lost,
-            wgpu_loss_subscription: RefCell::new(None),
+            render_loss_subscription: RefCell::new(render_loss_subscription),
         };
         return Box::into_raw(Box::new(geometry));
     })
@@ -457,7 +533,7 @@ pub unsafe extern "C" fn openfl_desktop_window_watch_wgpu_loss(
             emit_signal(&lost, &());
         }
     }), None);
-    let previous = geometry.wgpu_loss_subscription.replace(Some(Arc::new(move || disconnect_signal(&signal, id))));
+    let previous = geometry.render_loss_subscription.replace(Some(Arc::new(move || disconnect_signal(&signal, id))));
     if let Some(unsubscribe) = previous { unsubscribe(); }
 }
 
@@ -473,7 +549,10 @@ pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *cons
             get_wgpu_native_device_lost(&device).now_or_never().is_some()
         })
     } else {
-        with_window_host(geometry.native_window, false, |host| host.gl_context_reset(), |_| false).unwrap_or(false)
+        with_window_host(geometry.native_window, false, |host| {
+            let _ = flight_host_sdl::make_sdl_host_gl_context_current(host);
+        }, |_| ());
+        false
     };
     if lost { geometry.report_context_loss(); }
     return geometry.context_lost.swap(false, Ordering::AcqRel);
@@ -567,7 +646,7 @@ pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWi
         if geometry.winit {
             let Some(entry) = crate::ffi_find_winit_host(geometry.native_window.addr()) else { return false };
             let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-            return host.window_has_focus();
+            return host.platform_window().is_some_and(|window| window.has_focus());
         }
         const SDL_WINDOW_INPUT_FOCUS: u64 = 0x200;
         geometry.sdl_window().is_some_and(|window| unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_INPUT_FOCUS != 0)
@@ -579,16 +658,13 @@ pub unsafe extern "C" fn openfl_desktop_window_fullscreen(geometry: *const Deskt
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if geometry.winit {
-            let entry = crate::ffi_find_winit_host(geometry.native_window.addr())?;
-            let host = entry.host.as_ref()?.try_borrow().ok()?;
-            return Some(host.is_fullscreen());
+            return with_window_host(geometry.native_window, true, |_| false, |host| {
+                host.platform_window().is_some_and(|window| window.fullscreen().is_some())
+            }).unwrap_or(false);
         }
-        let token = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast())?;
-        crate::ffi_with_sdl_gl_registry(|registry| {
-            let entry = registry.hosts.get(&token)?;
-            Some(entry.host.is_fullscreen())
-        }).flatten()
-    })).ok().flatten().unwrap_or(false);
+        const SDL_WINDOW_FULLSCREEN: u64 = 1;
+        geometry.sdl_window().is_some_and(|window| unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_FULLSCREEN != 0)
+    })).unwrap_or(false);
 }
 
 #[unsafe(no_mangle)]
@@ -615,22 +691,12 @@ pub unsafe extern "C" fn openfl_desktop_window_text_input_rect(
     width: i32,
     height: i32,
 ) {
-    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return };
-    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if geometry.winit {
-            let entry = crate::ffi_find_winit_host(geometry.native_window.addr())?;
-            let host = entry.host.as_ref()?.try_borrow().ok()?;
-            host.set_text_input_rect(x, y, width, height);
-        } else {
-            let token = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast())?;
-            crate::ffi_with_sdl_gl_registry(|registry| {
-                let entry = registry.hosts.get(&token)?;
-                entry.host.set_text_input_rect(x, y, width, height);
-                Some(())
-            }).flatten()?;
-        }
-        Some(())
-    }));
+    let Some(window) = (unsafe { geometry.as_ref() }) else { return };
+    if window.winit || (width >= 0 && height >= 0) {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+            openfl_desktop_window_text_input_area(geometry, x, y, width, height)
+        }));
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -647,7 +713,16 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
         match command {
             0 => (host.geometry.as_ref()?.set_position)(window, first as f32, second as f32),
             1 => (host.focus.as_ref()?.focus)(window),
-            2 => (host.fullscreen.as_ref()?.set_fullscreen)(window, first != 0),
+            2 => {
+                let fullscreen = host.fullscreen.as_ref()?;
+                let exclusive = first != 0 && geometry.winit && geometry.winit_display_mode.borrow().as_ref()
+                    .is_some_and(|(screen, mode)| {
+                        super::openfl_desktop_display::winit_current_screen(geometry) == Some(*screen)
+                            && fullscreen.set_exclusive_fullscreen.as_ref()
+                                .is_some_and(|apply| apply(window, *screen, mode))
+                    });
+                if !exclusive { (fullscreen.set_fullscreen)(window, first != 0); }
+            }
             3 => {
                 let visible = host.visibility.as_ref()?;
                 if first != 0 { (visible.show)(window); } else { (visible.hide)(window); }

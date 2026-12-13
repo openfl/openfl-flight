@@ -18,7 +18,7 @@ enum KeyboardEvent {
 type PendingEvents = Arc<Mutex<VecDeque<KeyboardEvent>>>;
 pub struct DesktopKeyboardInput {
     events: PendingEvents,
-    releases: [InputIngressRelease; 3],
+    releases: [InputIngressRelease; 2],
 }
 
 fn ignore<T>() -> Arc<dyn Fn(&T) + Send + Sync> {
@@ -43,11 +43,37 @@ fn text_listener(events: &PendingEvents) -> Arc<dyn Fn(&InputTextData) + Send + 
     })
 }
 
+fn edit_listener(events: &PendingEvents) -> Arc<dyn Fn(&InputTextData) + Send + Sync> {
+    let events = Arc::clone(events);
+    Arc::new(move |event| {
+        let (start, length) = edit_character_range(event);
+        if let Ok(mut queue) = events.lock() {
+            queue.push_back(KeyboardEvent::Edit(event.text.clone(), start, length));
+        }
+    })
+}
+
+fn edit_character_range(event: &InputTextData) -> (i32, i32) {
+    fn character_index(text: &str, utf16_index: i32) -> Option<i32> {
+        if utf16_index < 0 { return None; }
+        let mut utf16 = 0;
+        let mut characters = 0;
+        for character in text.chars() {
+            if utf16 >= utf16_index { break; }
+            utf16 += character.len_utf16() as i32;
+            characters += 1;
+        }
+        (utf16 == utf16_index).then_some(characters)
+    }
+    let Some(begin) = character_index(&event.text, event.selection_begin_index) else { return (-1, -1); };
+    let Some(end) = character_index(&event.text, event.selection_end_index) else { return (-1, -1); };
+    (begin.min(end), end.abs_diff(begin) as i32)
+}
+
 impl DesktopKeyboardInput {
     fn new(
         ingress: &HostInputIngressCapability,
         source: &InputIngressSource,
-        subscribe_edit: impl FnOnce(Arc<dyn Fn(&str, i32, i32) + Send + Sync>) -> InputIngressRelease,
     ) -> Self {
         let events = PendingEvents::default();
         let sink = InputIngressSink {
@@ -61,23 +87,17 @@ impl DesktopKeyboardInput {
             key_up: key_listener(&events, false),
             pointer_cancel: ignore(),
             pointer_down: ignore(),
+            pointer_leave: ignore(),
             pointer_move: ignore(),
             pointer_move_relative: ignore(),
             pointer_up: ignore(),
-            text_edit: ignore(),
+            text_edit: edit_listener(&events),
             text_input: text_listener(&events),
             wheel: ignore(),
         };
-        let edit_queue = Arc::downgrade(&events);
-        let edit = subscribe_edit(Arc::new(move |text, start, length| {
-            if let Some(events) = edit_queue.upgrade() && let Ok(mut queue) = events.lock() {
-                queue.push_back(KeyboardEvent::Edit(text.to_owned(), start, length));
-            }
-        }));
         let releases = [
             (ingress.attach_keyboard)(source, sink.clone(), None),
             (ingress.attach_text)(source, sink, None),
-            edit,
         ];
         Self { events, releases }
     }
@@ -98,12 +118,10 @@ pub extern "C" fn openfl_attach_desktop_keyboard(window: *const c_void, winit: b
             |host| DesktopKeyboardInput::new(
                 flight_host_sdl::get_sdl_host_input_ingress_capability(host),
                 flight_host_sdl::get_sdl_host_input_source(host),
-                |listener| host.on_text_edit(listener),
             ),
             |host| DesktopKeyboardInput::new(
                 flight_host_winit::get_winit_host_input_ingress_capability(host),
                 flight_host_winit::get_winit_host_input_source(host),
-                |listener| host.on_text_edit(listener),
             ),
         ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     }).unwrap_or(std::ptr::null_mut())

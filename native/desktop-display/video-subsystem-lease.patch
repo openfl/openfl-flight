@@ -1,23 +1,27 @@
+diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
+index c9d615d..223c52c 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -575,6 +575,14 @@
+@@ -643,6 +643,14 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
          "request_sdl_host_exit",
          "the C blocking run uses this internally when its callback returns false",
      ),
 +    (
 +        "retain_screen_timeout_video",
-+        "the OpenFL desktop display bridge owns this SDL video reference",
++        "the SDL video subsystem reference is owned by a native Rust caller",
 +    ),
 +    (
 +        "release_screen_timeout_video",
-+        "the OpenFL desktop display bridge owns this SDL video reference",
++        "the SDL video subsystem reference is owned by a native Rust caller",
 +    ),
      ("sdl_timestamp_milliseconds", SDL_INPUT_TRANSLATION),
      ("translate_sdl_gamepad_axis", SDL_INPUT_TRANSLATION),
      ("translate_sdl_gamepad_button", SDL_INPUT_TRANSLATION),
+diff --git a/crates/flight-host-sdl/src/lib.rs b/crates/flight-host-sdl/src/lib.rs
+index c4569ce..06880f2 100644
 --- a/crates/flight-host-sdl/src/lib.rs
 +++ b/crates/flight-host-sdl/src/lib.rs
-@@ -92,3 +92,24 @@
+@@ -100,3 +100,24 @@ pub use contract::present_sdl_host_gl;
  pub use contract::pump_sdl_host;
  pub use contract::request_sdl_host_exit;
  pub use contract::run_sdl_host;

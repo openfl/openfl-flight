@@ -1,56 +1,19 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index 600670c..531232d 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -198,6 +198,8 @@
-     relative_mouse_active: AtomicBool,
+@@ -216,6 +216,8 @@ struct ProviderState {
+     cursor_hidden: AtomicBool,
+     pointer_lock_requested: AtomicBool,
      #[cfg(target_os = "linux")]
-     x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
-+    #[cfg(target_os = "linux")]
 +    x11_window_notices: Mutex<Option<X11WindowNotices>>,
-     cursor_visible: AtomicBool,
-     lifecycle: AtomicU32,
-     exit_code: AtomicI32,
-@@ -750,7 +752,7 @@
-             let win = win.read().unwrap();
-             window.set_title(&win.title);
-             window.set_resizable(win.resizable);
--            window.set_visible(win.visible);
-+            open_state.set_window_visible(&window, win.visible);
-             window.set_minimized(win.minimized);
-             window.set_maximized(win.maximized);
-             window.set_fullscreen(
-@@ -823,12 +825,16 @@
-         }),
-     };
++    #[cfg(target_os = "linux")]
+     x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
+     pointer_locked: AtomicBool,
+     // Reported visibility is shown-and-not-occluded; `visible_reported` deduplicates notifications.
+@@ -378,6 +380,13 @@ impl WinitHost {
 
--    let hide_window = with_window(state);
--    let show_window = with_window(state);
-+    let hide_state = state.clone();
-+    let show_state = state.clone();
-     let visibility = HostWindowVisibilityCapability {
-         provider: provider.clone(),
--        hide: Arc::new(move |_win| hide_window(&|window| window.set_visible(false))),
--        show: Arc::new(move |_win| show_window(&|window| window.set_visible(true))),
-+        hide: Arc::new(move |_win| {
-+            if let Some(window) = hide_state.window() { hide_state.set_window_visible(&window, false); }
-+        }),
-+        show: Arc::new(move |_win| {
-+            if let Some(window) = show_state.window() { show_state.set_window_visible(&window, true); }
-+        }),
-         subscribe_visibility: None,
-     };
-
-@@ -941,6 +947,8 @@
-             relative_mouse_active: AtomicBool::new(false),
-             #[cfg(target_os = "linux")]
-             x11_relative_motion: Mutex::new(None),
-+            #[cfg(target_os = "linux")]
-+            x11_window_notices: Mutex::new(None),
-             cursor_visible: AtomicBool::new(true),
-             lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
-             exit_code: AtomicI32::new(0),
-@@ -1149,6 +1157,13 @@
- impl WinitHost {
-     /// Observes platform window notifications on this host.
+     /// Observes exposure and app-lifecycle events without conflating window focus.
      pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
 +        #[cfg(target_os = "linux")]
 +        if let Some(window) = self.x11_window_id() {
@@ -61,8 +24,17 @@
 +        }
          let (listener, release) = active_listener(callback);
          let mut listeners = self.application.state.window_notification_listeners.lock().unwrap();
-         listeners.retain(|entry| entry.active.load(Ordering::Acquire));
-@@ -1525,6 +1540,16 @@
+         listeners.retain(|listener| listener.active.load(Ordering::Acquire));
+@@ -1208,6 +1217,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+             cursor_hidden: AtomicBool::new(false),
+             pointer_lock_requested: AtomicBool::new(false),
+             #[cfg(target_os = "linux")]
++            x11_window_notices: Mutex::new(None),
++            #[cfg(target_os = "linux")]
+             x11_relative_motion: Mutex::new(None),
+             pointer_locked: AtomicBool::new(false),
+             shown: AtomicBool::new(options.visible),
+@@ -1719,6 +1730,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
      // Release the event-loop borrow before invoking any application callbacks.
      host.application.frame_fired = false;
      #[cfg(target_os = "linux")]
@@ -79,10 +51,11 @@
      let x11_locked = {
          let state = &host.application.state;
          let deltas = state.x11_relative_motion.lock().unwrap().as_mut().map(X11RelativeMotion::poll);
-@@ -1745,6 +1770,167 @@
- }
+@@ -1888,6 +1909,167 @@ fn unavailable_input() -> InputIngressAttach {
 
- #[cfg(target_os = "linux")]
+ // Display modes are physical pixels, as the display is switched; refresh rates are reported in
+ // millihertz.
++#[cfg(target_os = "linux")]
 +struct X11WindowNotices {
 +    xlib: x11_dl::xlib::Xlib,
 +    display: *mut x11_dl::xlib::Display,
@@ -243,26 +216,10 @@
 +    }
 +}
 +
-+#[cfg(target_os = "linux")]
+ #[cfg(target_os = "linux")]
  struct X11RelativeMotion {
      xlib: x11_dl::xlib::Xlib,
-     display: *mut x11_dl::xlib::Display,
-@@ -1838,6 +2024,14 @@
- }
-
- impl ProviderState {
-+    fn set_window_visible(&self, window: &Window, visible: bool) {
-+        #[cfg(target_os = "linux")]
-+        if let Some(notices) = self.x11_window_notices.lock().unwrap().as_mut() {
-+            notices.request_visible(visible);
-+        }
-+        window.set_visible(visible);
-+    }
-+
-     fn set_relative_mouse_active(&self, enabled: bool) -> bool {
-         use winit::window::CursorGrabMode;
-
-@@ -2051,6 +2245,8 @@
+@@ -2417,6 +2599,8 @@ impl ProviderState {
      fn release_native(&self) {
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
@@ -271,3 +228,14 @@
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
+@@ -2491,6 +2675,10 @@ impl ProviderState {
+         let Some(window) = self.window() else {
+             return;
+         };
++        #[cfg(target_os = "linux")]
++        if let Some(notices) = self.x11_window_notices.lock().unwrap().as_mut() {
++            notices.request_visible(shown);
++        }
+         window.set_visible(shown);
+         self.shown.store(shown, Ordering::Release);
+         self.refresh_visibility();

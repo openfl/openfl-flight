@@ -49,7 +49,7 @@ impl DesktopPointerInput {
     fn new(
         ingress: &HostInputIngressCapability,
         source: &InputIngressSource,
-        subscribe_crossing: impl FnOnce(Arc<dyn Fn(bool) + Send + Sync>) -> InputIngressRelease,
+        subscribe_enter: impl FnOnce(Arc<dyn Fn() + Send + Sync>) -> InputIngressRelease,
     ) -> Self {
         let pending = PointerQueue::default();
         let sink = InputIngressSink {
@@ -63,6 +63,14 @@ impl DesktopPointerInput {
             key_up: ignore(),
             pointer_cancel: pointer_slot(&pending, PointerAction::Cancel),
             pointer_down: pointer_slot(&pending, PointerAction::Down),
+            pointer_leave: Arc::new({
+                let pending = Arc::clone(&pending);
+                move |_| {
+                    if let Ok(mut queue) = pending.lock() {
+                        queue.push_back((PointerAction::Leave, InputPointerData::default()));
+                    }
+                }
+            }),
             pointer_move: pointer_slot(&pending, PointerAction::Move),
             pointer_move_relative: pointer_slot(&pending, PointerAction::RelativeMove),
             pointer_up: pointer_slot(&pending, PointerAction::Up),
@@ -71,19 +79,18 @@ impl DesktopPointerInput {
             wheel: pointer_slot(&pending, PointerAction::Wheel),
         };
         let crossing_queue = Arc::downgrade(&pending);
-        let crossing = subscribe_crossing(Arc::new(move |entered| {
+        let enter = subscribe_enter(Arc::new(move || {
             if let Some(pending) = crossing_queue.upgrade()
                 && let Ok(mut queue) = pending.lock()
             {
-                let action = if entered { PointerAction::Enter } else { PointerAction::Leave };
-                queue.push_back((action, InputPointerData::default()));
+                queue.push_back((PointerAction::Enter, InputPointerData::default()));
             }
         }));
         let releases = [
             (ingress.attach_pointer)(source, sink.clone(), None),
             (ingress.attach_relative_pointer)(source, sink.clone(), None),
             (ingress.attach_wheel)(source, sink, None),
-            crossing,
+            enter,
         ];
         return Self { pending, releases };
     }
@@ -126,12 +133,12 @@ pub extern "C" fn openfl_attach_desktop_pointer(
             |host| DesktopPointerInput::new(
                 flight_host_sdl::get_sdl_host_input_ingress_capability(host),
                 flight_host_sdl::get_sdl_host_input_source(host),
-                |listener| host.on_cursor_crossing(listener),
+                |listener| host.on_cursor_enter(listener),
             ),
             |host| DesktopPointerInput::new(
                 flight_host_winit::get_winit_host_input_ingress_capability(host),
                 flight_host_winit::get_winit_host_input_source(host),
-                |listener| host.on_cursor_crossing(listener),
+                |listener| host.on_cursor_enter(listener),
             ),
         ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     })

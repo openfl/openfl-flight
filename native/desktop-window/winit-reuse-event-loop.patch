@@ -1,3 +1,5 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index 0e5e068..069eeba 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
 @@ -5,6 +5,7 @@
@@ -8,7 +10,7 @@
  use std::collections::BTreeMap;
  use std::fmt;
  use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
-@@ -187,9 +188,29 @@
+@@ -238,9 +239,29 @@ struct WinitApplication {
      frame_fired: bool,
  }
 
@@ -40,7 +42,7 @@
      application: WinitApplication,
      window_capabilities: HostWindowCapabilities,
      app_locale_capability: HostAppLocaleCapability,
-@@ -835,11 +856,11 @@
+@@ -1060,11 +1081,11 @@ fn create_window_capabilities(state: &Arc<ProviderState>) -> HostWindowCapabilit
      };
  }
 
@@ -56,7 +58,7 @@
      let attributes: WindowAttributes = Window::default_attributes()
          .with_title(options.title.clone())
          .with_inner_size(LogicalSize::new(
-@@ -849,7 +870,7 @@
+@@ -1074,7 +1095,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
          .with_visible(options.visible);
      #[allow(deprecated)]
      let window = Arc::new(
@@ -65,7 +67,7 @@
              .create_window(attributes)
              .map_err(|error| failure(WinitHostFailureKind::Window, error))?,
      );
-@@ -924,7 +945,7 @@
+@@ -1164,7 +1185,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
      }));
 
      return Ok(WinitHost {
@@ -74,20 +76,7 @@
          application: WinitApplication {
              state,
              run_frame: None,
-@@ -1028,9 +1049,9 @@
-     };
- }
-
--/// Ends the host's lifetime on its creator thread and pumps pending native window destruction.
--/// Capability clones fail closed immediately. An acquired frame keeps its surface and native
--/// window alive until the frame is retired.
-+/// Ends the host's lifetime on its creator thread: the wgpu surface and native window are released
-+/// and the event loop is pumped to finish destruction before it can create another window.
-+/// Capability clones held afterwards fail closed.
- pub fn destroy_winit_host(host: WinitHost) -> Result<(), WinitHostFailure> {
-     require_creator_thread(&host)?;
-     drop(host);
-@@ -1313,7 +1334,7 @@
+@@ -1604,7 +1625,7 @@ fn open_external_url(url: &str) -> bool {
  /// Pumps pending OS events without taking ownership of the consumer's loop.
  pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHostFailure> {
      require_creator_thread(host)?;
@@ -96,7 +85,7 @@
          return Ok(WinitPumpStatus::Unavailable);
      };
      host.application.frame_fired = false;
-@@ -1349,7 +1370,7 @@
+@@ -1703,7 +1724,7 @@ pub fn run_winit_host(
      frame: impl FnMut(f64) -> bool + 'static,
  ) -> Result<(), WinitHostFailure> {
      require_creator_thread(host)?;
@@ -105,7 +94,7 @@
          return Err(failure(
              WinitHostFailureKind::RunLoop,
              "the event loop was already consumed",
-@@ -1728,7 +1749,10 @@
+@@ -2265,7 +2286,10 @@ impl WinitApplication {
                  (listener.close)();
              }
          }
@@ -117,7 +106,7 @@
      }
 
      fn dispatch_keyboard(&self, event: winit::event::KeyEvent) {
-@@ -1878,6 +1902,9 @@
+@@ -2425,6 +2449,9 @@ impl ApplicationHandler for WinitApplication {
          _device_id: DeviceId,
          event: DeviceEvent,
      ) {
@@ -127,7 +116,7 @@
          if let DeviceEvent::MouseMotion { delta } = event {
              let mut data = build_winit_pointer_data(
                  delta.0,
-@@ -1916,7 +1943,7 @@
+@@ -2463,7 +2490,7 @@ impl ApplicationHandler for WinitApplication {
          window_id: WindowId,
          event: WindowEvent,
      ) {
@@ -136,16 +125,14 @@
              return;
          }
          match event {
-@@ -1997,13 +2024,23 @@
-     // queued when the host releases its references.
-     fn drop(&mut self) {
+@@ -2557,13 +2584,21 @@ impl Drop for WinitHost {
+             destroy();
+         }
          self.application.state.release_native();
 +    }
 +}
 +
 +impl Drop for WinitEventLoop {
-+    // The window is already released. Flush its native destruction before the next host uses the
-+    // loop. Keep the loop only if it can still be pumped.
 +    fn drop(&mut self) {
          let Some(mut event_loop) = self.event_loop.take() else {
              return;

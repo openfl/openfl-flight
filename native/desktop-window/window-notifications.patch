@@ -1,45 +1,28 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 82aefe2d..32b32bd5 100644
+index ba8847b..cb748e3 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -301,6 +301,7 @@ struct ProviderState {
-     cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
-     text_edit_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str, i32, i32) + Send + Sync>>>>,
-     file_drop_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str) + Send + Sync>>>>,
+@@ -319,6 +319,7 @@ struct ProviderState {
+     modifiers: Mutex<Mod>,
+     pointer_position: Mutex<(f32, f32)>,
+     cursor_enter_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
 +    window_notification_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&'static str) + Send + Sync>>>>,
-     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
-     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
-     // The one app window attached to the host's own native window, and who owns that window.
-@@ -990,6 +991,7 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
-         cursor_crossing_listeners: Mutex::new(Vec::new()),
-         text_edit_listeners: Mutex::new(Vec::new()),
-         file_drop_listeners: Mutex::new(Vec::new()),
+     pointer_buttons: AtomicU32,
+     fullscreen: AtomicBool,
+     touch_ids: Mutex<BTreeMap<(u64, u64), i32>>,
+@@ -1267,6 +1268,7 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
+         modifiers: Mutex::new(Mod::NOMOD),
+         pointer_position: Mutex::new((0.0, 0.0)),
+         cursor_enter_listeners: Mutex::new(Vec::new()),
 +        window_notification_listeners: Mutex::new(Vec::new()),
-         move_listeners: Mutex::new(Vec::new()),
-         resize_listeners: Mutex::new(Vec::new()),
-         attachment: Mutex::new(None),
-@@ -1471,6 +1473,17 @@ impl SdlHost {
+         pointer_buttons: AtomicU32::new(0),
+         fullscreen: AtomicBool::new(false),
+         touch_ids: Mutex::new(BTreeMap::new()),
+@@ -2782,6 +2784,17 @@ impl SdlWgpuCanvasContext {
      }
  }
 
-+impl SdlHost {
-+    /// Observes platform window notifications on this host.
-+    pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
-+        let (listener, release) = active_listener(callback);
-+        let mut listeners = self.state.window_notification_listeners.lock().unwrap();
-+        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
-+        listeners.push(listener);
-+        return release;
-+    }
-+}
-+
- fn active_listener<T: ?Sized + Send + Sync + 'static>(
-     callback: Arc<T>,
- ) -> (Arc<Listener<T>>, AppUnsubscribe) {
-@@ -2184,6 +2197,15 @@ impl SdlWgpuCanvasContext {
- }
-
- impl ProviderState {
++impl ProviderState {
 +    fn notify_window(&self, event: &'static str) {
 +        let listeners = self.window_notification_listeners.lock().unwrap().clone();
 +        for listener in listeners {
@@ -48,11 +31,28 @@ index 82aefe2d..32b32bd5 100644
 +            }
 +        }
 +    }
++}
 +
-     fn configure_wgpu_alpha_mode(&self, alpha_mode: GpuCanvasAlphaMode) -> bool {
+ impl ProviderState {
+     fn configure_wgpu_alpha_mode(&self, _alpha_mode: GpuCanvasAlphaMode) -> bool {
          if !self.is_alive_on_creator_thread() {
-             return false;
-@@ -2620,6 +2642,11 @@ impl SdlHost {
+@@ -3022,6 +3035,15 @@ impl SdlHost {
+         self.native.window.as_ref()
+     }
+
++    /// Observes exposure and app-lifecycle events without conflating window focus.
++    pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.state.window_notification_listeners.lock().unwrap();
++        listeners.retain(|listener| listener.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        release
++    }
++
+     /// Changes native window decorations on the SDL event-pump thread.
+     pub fn set_decorated(&mut self, decorated: bool) -> bool {
+         require_creator_thread(self).is_ok()
+@@ -3289,6 +3311,11 @@ impl SdlHost {
      }
 
      fn dispatch_event(&mut self, event: Event) -> Result<(), SdlHostFailure> {
@@ -64,108 +64,89 @@ index 82aefe2d..32b32bd5 100644
          match event {
              // SDL reports the platform request to close its last window as Quit rather than a
              // window-scoped CloseRequested on some backends. It is still a request and must honor
-@@ -3148,6 +3175,20 @@ impl SdlHost {
-     }
-
-     fn dispatch_window_event(&mut self, event: WindowEvent) {
-+        let notification = match &event {
-+            WindowEvent::Shown => Some("show"),
-+            WindowEvent::Hidden => Some("hide"),
-+            WindowEvent::Exposed => Some("expose"),
-+            WindowEvent::Minimized => Some("minimize"),
-+            WindowEvent::Maximized => Some("maximize"),
-+            WindowEvent::Restored => Some("restore"),
-+            WindowEvent::FocusGained => Some("focusIn"),
-+            WindowEvent::FocusLost => Some("focusOut"),
-+            _ => None,
-+        };
-+        if let Some(notification) = notification {
-+            self.state.notify_window(notification);
-+        }
-         match event {
-             WindowEvent::CloseRequested => self.dispatch_close_request(),
-             WindowEvent::MouseEnter | WindowEvent::MouseLeave => {
+@@ -3887,6 +3914,7 @@ impl SdlHost {
+                 self.native.reconfigure_wgpu(width, height);
+             }
+             WindowEvent::DisplayChanged(_) => self.refresh_screens(),
++            WindowEvent::Exposed => self.state.notify_window("expose"),
+             WindowEvent::Shown => {
+                 dispatch_visibility_listeners(&self.state, true);
+                 self.refresh_window_snapshot();
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 374b5663..27fafae4 100644
+index 36519b8..9693e28 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -193,6 +193,7 @@ struct ProviderState {
+@@ -196,6 +196,7 @@ struct ProviderState {
+     gpu: GpuResources,
      start: Instant,
      alive: AtomicBool,
-     ime_allowed: AtomicBool,
 +    app_foreground: AtomicBool,
+     ime_allowed: AtomicBool,
      lifecycle: AtomicU32,
      exit_code: AtomicI32,
-     physical_width: AtomicU32,
-@@ -211,6 +212,7 @@ struct ProviderState {
-     cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
-     text_edit_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str, i32, i32) + Send + Sync>>>>,
-     file_drop_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&str) + Send + Sync>>>>,
+@@ -207,6 +208,7 @@ struct ProviderState {
+     modifiers: Mutex<ModifiersState>,
+     pointer_position: Mutex<(f64, f64)>,
+     cursor_enter_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
 +    window_notification_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&'static str) + Send + Sync>>>>,
-     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
-     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
- }
-@@ -931,6 +933,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
-             start: Instant::now(),
-             alive: AtomicBool::new(true),
-             ime_allowed: AtomicBool::new(false),
-+            app_foreground: AtomicBool::new(true),
-             lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
-             exit_code: AtomicI32::new(0),
-             physical_width: AtomicU32::new(size.width),
-@@ -949,6 +952,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
-             cursor_crossing_listeners: Mutex::new(Vec::new()),
-             text_edit_listeners: Mutex::new(Vec::new()),
-             file_drop_listeners: Mutex::new(Vec::new()),
-+            window_notification_listeners: Mutex::new(Vec::new()),
-             move_listeners: Mutex::new(Vec::new()),
-             resize_listeners: Mutex::new(Vec::new()),
-         };
-@@ -1087,6 +1091,23 @@ impl WinitHost {
+     pointer_buttons: AtomicU32,
+     fullscreen: AtomicBool,
+     // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
+@@ -371,6 +373,15 @@ impl WinitHost {
+         })
      }
- }
 
-+impl WinitHost {
-+    /// Observes platform window notifications on this host.
++    /// Observes exposure and app-lifecycle events without conflating window focus.
 +    pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
 +        let (listener, release) = active_listener(callback);
 +        let mut listeners = self.application.state.window_notification_listeners.lock().unwrap();
-+        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
++        listeners.retain(|listener| listener.active.load(Ordering::Acquire));
 +        listeners.push(listener);
-+        return release;
++        release
 +    }
 +
-+    /// Reads the focused state of the native window itself.
-+    pub fn window_has_focus(&self) -> bool {
-+        require_creator_thread(self).is_ok()
-+            && self.application.state.window().is_some_and(|window| window.has_focus())
-+    }
-+}
-+
- fn active_listener<T: ?Sized + Send + Sync + 'static>(
-     callback: Arc<T>,
- ) -> (Arc<Listener<T>>, AppUnsubscribe) {
-@@ -1450,7 +1471,15 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+     /// Changes native window decorations on the event-loop thread.
+     pub fn set_decorated(&self, decorated: bool) -> bool {
+         if require_creator_thread(self).is_err() { return false; }
+@@ -1155,7 +1166,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+             gpu,
+             start: Instant::now(),
+             alive: AtomicBool::new(true),
+-            ime_allowed: AtomicBool::new(false),
++            app_foreground: AtomicBool::new(true),
++        ime_allowed: AtomicBool::new(false),
+             lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
+             exit_code: AtomicI32::new(0),
+             physical_width: AtomicU32::new(size.width),
+@@ -1166,6 +1178,7 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+             modifiers: Mutex::new(ModifiersState::empty()),
+             pointer_position: Mutex::new((0.0, 0.0)),
+             cursor_enter_listeners: Mutex::new(Vec::new()),
++        window_notification_listeners: Mutex::new(Vec::new()),
+         pointer_buttons: AtomicU32::new(0),
+             fullscreen: AtomicBool::new(false),
+             cursor_hidden: AtomicBool::new(false),
+@@ -1683,7 +1696,14 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
          match event {
              QueuedEvent::Window(event) => host.application.dispatch_window_event(event),
              QueuedEvent::RelativeMotion(delta) => host.application.dispatch_relative_motion(delta),
 -            QueuedEvent::Lifecycle(state) => host.application.state.set_lifecycle(state),
 +            QueuedEvent::Lifecycle(state) => {
 +                let provider = &host.application.state;
-+                match state {
-+                    AppLifecycleState::Active => provider.notify_app_foreground(true),
-+                    AppLifecycleState::Background => provider.notify_app_foreground(false),
-+                    _ => {}
++                let active = state == AppLifecycleState::Active;
++                if provider.app_foreground.swap(active, Ordering::AcqRel) != active {
++                    provider.notify_window(if active { "activate" } else { "deactivate" });
 +                }
 +                provider.set_lifecycle(state);
 +            }
          }
      }
      if !host.application.frame_fired && host.application.state.alive.load(Ordering::Acquire) {
-@@ -1641,6 +1670,21 @@ impl WinitCanvasContext {
+@@ -1941,6 +1961,17 @@ impl WinitCanvasContext {
+     }
  }
 
- impl ProviderState {
++impl ProviderState {
 +    fn notify_window(&self, event: &'static str) {
 +        let listeners = self.window_notification_listeners.lock().unwrap().clone();
 +        for listener in listeners {
@@ -174,33 +155,8 @@ index 374b5663..27fafae4 100644
 +            }
 +        }
 +    }
++}
 +
-+    fn notify_app_foreground(&self, active: bool) {
-+        if self.app_foreground.swap(active, Ordering::AcqRel) != active {
-+            self.notify_window(if active { "activate" } else { "deactivate" });
-+        }
-+    }
-+
-     fn configure_surface(&self, canvas: &WgpuCanvasConfiguration) -> bool {
-         let Some(surface) = self.surface() else {
-             return false;
-@@ -2008,11 +2052,14 @@ impl WinitApplication {
-     fn dispatch_window_event(&mut self, event: WindowEvent) {
-         match event {
-             WindowEvent::CloseRequested => self.dispatch_close_request(),
--            WindowEvent::Focused(focused) => self.state.set_lifecycle(if focused {
--                AppLifecycleState::Active
--            } else {
--                AppLifecycleState::Inactive
--            }),
-+            WindowEvent::Focused(focused) => {
-+                self.state.notify_window(if focused { "focusIn" } else { "focusOut" });
-+                self.state.set_lifecycle(if focused {
-+                    AppLifecycleState::Active
-+                } else {
-+                    AppLifecycleState::Inactive
-+                });
-+            }
-             WindowEvent::KeyboardInput {
-                 event,
-                 is_synthetic,
+ impl ProviderState {
+     fn apply_cursor_visibility(&self, window: &Window) {
+         let hidden = self.cursor_hidden.load(Ordering::Acquire)

@@ -1,102 +1,106 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index ee69ed6..a5aa203 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -283,6 +283,7 @@
-     close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
-     fullscreen_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
-     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
-+    cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
-     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
-     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
-     // The one app window attached to the host's own native window, and who owns that window.
-@@ -933,6 +934,7 @@
-         close_listeners: Mutex::new(Vec::new()),
-         fullscreen_listeners: Mutex::new(Vec::new()),
-         lifecycle_listeners: Mutex::new(Vec::new()),
-+        cursor_crossing_listeners: Mutex::new(Vec::new()),
-         move_listeners: Mutex::new(Vec::new()),
-         resize_listeners: Mutex::new(Vec::new()),
-         attachment: Mutex::new(None),
-@@ -1363,6 +1365,17 @@
+@@ -318,6 +318,7 @@ struct ProviderState {
+     input: Mutex<InputAttachments>,
+     modifiers: Mutex<Mod>,
+     pointer_position: Mutex<(f32, f32)>,
++    cursor_enter_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     pointer_buttons: AtomicU32,
+     fullscreen: AtomicBool,
+     touch_ids: Mutex<BTreeMap<(u64, u64), i32>>,
+@@ -1265,6 +1266,7 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
+         input: Mutex::new(InputAttachments::default()),
+         modifiers: Mutex::new(Mod::NOMOD),
+         pointer_position: Mutex::new((0.0, 0.0)),
++        cursor_enter_listeners: Mutex::new(Vec::new()),
+         pointer_buttons: AtomicU32::new(0),
+         fullscreen: AtomicBool::new(false),
+         touch_ids: Mutex::new(BTreeMap::new()),
+@@ -3002,6 +3004,17 @@ impl Drop for SdlNativeState {
+ }
+
+
++impl SdlHost {
++    /// Observes a native pointer entering this window.
++    pub fn on_cursor_enter(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.state.cursor_enter_listeners.lock().unwrap();
++        listeners.retain(|listener| listener.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        release
++    }
++}
++
+ impl SdlHost {
+     /// Changes native window decorations on the SDL event-pump thread.
+     pub fn set_decorated(&mut self, decorated: bool) -> bool {
+@@ -3882,6 +3895,13 @@ impl SdlHost {
+                 self.refresh_window_snapshot();
+                 dispatch_state_listeners(&self.state, false, false);
+             }
++            WindowEvent::MouseEnter => {
++                for listener in self.state.cursor_enter_listeners.lock().unwrap().clone() {
++                    if listener.active.load(Ordering::Acquire) {
++                        (listener.callback)();
++                    }
++                }
++            }
+             WindowEvent::MouseLeave => {
+                 let (x, y) = *self.state.pointer_position.lock().unwrap();
+                 let data = build_sdl_pointer_data(
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index 85412fd..1e66450 100644
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -206,6 +206,7 @@ struct ProviderState {
+     input: Mutex<InputAttachments>,
+     modifiers: Mutex<ModifiersState>,
+     pointer_position: Mutex<(f64, f64)>,
++    cursor_enter_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
+     pointer_buttons: AtomicU32,
+     fullscreen: AtomicBool,
+     // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
+@@ -345,6 +346,17 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
      };
  }
 
-+impl SdlHost {
-+    /// Observes the native mouse cursor entering or leaving this window.
-+    pub fn on_cursor_crossing(&self, callback: Arc<dyn Fn(bool) + Send + Sync>) -> AppUnsubscribe {
-+        let (listener, release) = active_listener(callback);
-+        let mut listeners = self.state.cursor_crossing_listeners.lock().unwrap();
-+        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
-+        listeners.push(listener);
-+        return release;
-+    }
-+}
-+
- fn active_listener<T: ?Sized + Send + Sync + 'static>(
-     callback: Arc<T>,
- ) -> (Arc<Listener<T>>, AppUnsubscribe) {
-@@ -2899,6 +2912,14 @@
-     fn dispatch_window_event(&mut self, event: WindowEvent) {
-         match event {
-             WindowEvent::CloseRequested => self.dispatch_close_request(),
-+            WindowEvent::MouseEnter | WindowEvent::MouseLeave => {
-+                let listeners = self.state.cursor_crossing_listeners.lock().unwrap().clone();
-+                for listener in listeners {
-+                    if listener.active.load(Ordering::Acquire) {
-+                        (listener.callback)(matches!(event, WindowEvent::MouseEnter));
-+                    }
-+                }
-+            }
-             WindowEvent::FocusGained => self.state.set_lifecycle(AppLifecycleState::Active),
-             WindowEvent::FocusLost => {
-                 self.state.set_lifecycle(AppLifecycleState::Inactive);
---- a/crates/flight-host-winit/src/winit_host.rs
-+++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -175,6 +175,7 @@
-     close_listeners: Mutex<Vec<Arc<CloseSubscription>>>,
-     fullscreen_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
-     lifecycle_listeners: Mutex<Vec<Arc<Listener<dyn Fn() + Send + Sync>>>>,
-+    cursor_crossing_listeners: Mutex<Vec<Arc<Listener<dyn Fn(bool) + Send + Sync>>>>,
-     move_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32) + Send + Sync>>>>,
-     resize_listeners: Mutex<Vec<Arc<Listener<dyn Fn(f32, f32, f64) + Send + Sync>>>>,
- }
-@@ -886,6 +887,7 @@
-             close_listeners: Mutex::new(Vec::new()),
-             fullscreen_listeners: Mutex::new(Vec::new()),
-             lifecycle_listeners: Mutex::new(Vec::new()),
-+            cursor_crossing_listeners: Mutex::new(Vec::new()),
-             move_listeners: Mutex::new(Vec::new()),
-             resize_listeners: Mutex::new(Vec::new()),
-         };
-@@ -964,6 +966,17 @@
-     return host.surface.clone();
- }
-
 +impl WinitHost {
-+    /// Observes the native mouse cursor entering or leaving this window.
-+    pub fn on_cursor_crossing(&self, callback: Arc<dyn Fn(bool) + Send + Sync>) -> AppUnsubscribe {
++    /// Observes a native pointer entering this window.
++    pub fn on_cursor_enter(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AppUnsubscribe {
 +        let (listener, release) = active_listener(callback);
-+        let mut listeners = self.application.state.cursor_crossing_listeners.lock().unwrap();
-+        listeners.retain(|entry| entry.active.load(Ordering::Acquire));
++        let mut listeners = self.application.state.cursor_enter_listeners.lock().unwrap();
++        listeners.retain(|listener| listener.active.load(Ordering::Acquire));
 +        listeners.push(listener);
-+        return release;
++        release
 +    }
 +}
 +
- fn active_listener<T: ?Sized + Send + Sync + 'static>(
-     callback: Arc<T>,
- ) -> (Arc<Listener<T>>, AppUnsubscribe) {
-@@ -1915,6 +1928,14 @@
-             WindowEvent::ModifiersChanged(modifiers) => {
+ impl WinitHost {
+     /// Changes native window decorations on the event-loop thread.
+     pub fn set_decorated(&self, decorated: bool) -> bool {
+@@ -1140,7 +1152,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+             input: Mutex::new(InputAttachments::default()),
+             modifiers: Mutex::new(ModifiersState::empty()),
+             pointer_position: Mutex::new((0.0, 0.0)),
+-            pointer_buttons: AtomicU32::new(0),
++            cursor_enter_listeners: Mutex::new(Vec::new()),
++        pointer_buttons: AtomicU32::new(0),
+             fullscreen: AtomicBool::new(false),
+             cursor_hidden: AtomicBool::new(false),
+             pointer_locked: AtomicBool::new(false),
+@@ -2500,6 +2513,13 @@ impl WinitApplication {
                  *self.state.modifiers.lock().unwrap() = modifiers.state();
              }
-+            WindowEvent::CursorEntered { .. } | WindowEvent::CursorLeft { .. } => {
-+                let listeners = self.state.cursor_crossing_listeners.lock().unwrap().clone();
-+                for listener in listeners {
+             WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
++            WindowEvent::CursorEntered { .. } => {
++                for listener in self.state.cursor_enter_listeners.lock().unwrap().clone() {
 +                    if listener.active.load(Ordering::Acquire) {
-+                        (listener.callback)(matches!(event, WindowEvent::CursorEntered { .. }));
++                        (listener.callback)();
 +                    }
 +                }
 +            }
-             WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
+             WindowEvent::CursorLeft { .. } => self.dispatch_pointer_leave(),
              WindowEvent::MouseInput { state, button, .. } => {
                  self.dispatch_pointer_button(button, is_winit_press(state));
