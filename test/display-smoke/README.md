@@ -80,6 +80,9 @@ The desktop SDK producer defaults to `CARGO_INCREMENTAL=0` and, on Unix,
 dev profile remains unoptimized. Explicit Cargo environment overrides take
 precedence.
 
+Native builds share the immutable SDK runtime files with hardlinks on the
+same filesystem and copy them when hardlinks would cross filesystems.
+
 The integration gate runs `check-native.sh` on both outputs under Xvfb with
 `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`. It
 verifies the pixels rendered from the owned Scene2D root after a native

@@ -8,7 +8,7 @@ import {
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { compareArtwork, compareBlendModes, compareMosaicPhases } from '../test/display-smoke/haxeflixel-artwork.mjs';
-import { stageFlightRuntimeFile } from './stage-flight-runtime-file.mjs';
+import { prepareFlightRuntimeMacro, stageFlightRuntimeFile } from './stage-flight-runtime-file.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2, 8);
@@ -217,21 +217,12 @@ function stageNativeSdkRuntime(sdk) {
   const manifestPath = 'native/artifacts/Linux64.json';
   if (!existsSync(path.join(sdk, manifestPath))) return null;
   const destination = path.join(work, 'native-runtime');
-  const macro = path.join(destination, 'haxe/flight_hx');
-  mkdirSync(macro, { recursive: true });
+  prepareFlightRuntimeMacro(sdk, path.join(destination, 'haxe'));
   const manifest = JSON.parse(readFileSync(path.join(sdk, manifestPath), 'utf8'));
   for (const { path: filename } of manifest.files) {
     if (!filename.startsWith('native/bin/') && !filename.endsWith('.hdll')) continue;
     stageFlightRuntimeFile(path.join(sdk, filename), path.join(destination, path.basename(filename)));
   }
-  // The SDK root and compiler include paths stay stable across cache users.
-  // Only the test build's runtime deployment macro is redirected.
-  const source = readFileSync(path.join(sdk, 'lib/flight_hx/Native.hx'), 'utf8');
-  const copy = 'if (Path.normalize(source) != Path.normalize(destination)) File.copy(source, destination);';
-  assert.equal(source.split(copy).length, 2, 'Expected the pinned Flight native deployment macro');
-  writeFileSync(path.join(macro, 'Native.hx'), source.replace(copy,
-    'if (Sys.command("node", [Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME"), source, destination]) != 0) '
-    + 'Context.fatalError("Could not stage Flight native runtime file: " + source, Context.currentPos());'));
   return destination;
 }
 

@@ -150,7 +150,7 @@ class FlightPlatform extends PlatformTarget
 		}
 
 		final library = "libflight_ffi.so";
-		stageRuntimeFile(Path.combine(sdk, "native/bin/Linux64/" + library), Path.combine(bin, library));
+		stageRuntimeFile(Path.combine(output, library), Path.combine(bin, library));
 		if (runtime == "hl")
 		{
 			for (name in FileSystem.readDirectory(output))
@@ -174,18 +174,11 @@ class FlightPlatform extends PlatformTarget
 		if (chmod != 0) Sys.exit(chmod);
 	}
 
-	static function stageRuntimeFile(source:String, destination:String):Void
+	function stageRuntimeFile(source:String, destination:String):Void
 	{
-		final staging = Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME");
-		if (staging == null)
-		{
-			File.copy(source, destination);
-		}
-		else
-		{
-			final result = Sys.command("node", [staging, source, destination]);
-			if (result != 0) Sys.exit(result);
-		}
+		final staging = Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME") ?? Path.combine(Path.directory(root), "scripts/stage-flight-runtime-file.mjs");
+		final result = Sys.command("node", [staging, source, destination]);
+		if (result != 0) Sys.exit(result);
 	}
 
 	override function run():Void

@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import os from 'node:os';
 import path from 'node:path';
 import { flightPackageVersion } from './flight-source-patches.mjs';
+import { prepareFlightRuntimeMacro } from './stage-flight-runtime-file.mjs';
 
 const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml] = process.argv.slice(2);
 if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
@@ -40,7 +41,9 @@ try {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host',
       '--macro', 'openfl.utils._internal.FlixelBitmapTextMacro.configure()');
     const nativeRuntime = process.env.HAXEFLIXEL_NATIVE_RUNTIME_ROOT;
-    if (nativeRuntime) args.push('-cp', path.join(nativeRuntime, 'haxe'));
+    const runtimeMacro = nativeRuntime ? path.join(nativeRuntime, 'haxe') : compilerDirectory;
+    if (!nativeRuntime) prepareFlightRuntimeMacro(flight, runtimeMacro);
+    args.push('-cp', runtimeMacro);
     if (provenance.source.patches.some(patch => patch.path === 'patches/flight/openfl-text-font-vertical-metrics.patch'))
       args.push('-D', 'openfl_flight_desktop_font_vertical_metrics');
     const audioHeader = path.join(flight, 'native/include/openfl_desktop_audio.h');
@@ -160,15 +163,19 @@ try {
         args.push('-D', 'openfl_flight_desktop_graphics_raster');
     }
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
-    run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);
+    const env = {
+      ...process.env,
+      HAXEFLIXEL_LINK_NATIVE_RUNTIME: process.env.HAXEFLIXEL_LINK_NATIVE_RUNTIME ?? path.join(root, 'scripts/stage-flight-runtime-file.mjs'),
+    };
+    run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory, env);
   }
   if (assetsPath) cpSync(path.resolve(assetsPath), path.join(output, 'assets'), { recursive: true });
 } finally {
   rmSync(compilerDirectory, { recursive: true, force: true });
 }
 
-function run(command, arguments_, cwd) {
-  const result = spawnSync(command, arguments_, { cwd, stdio: 'inherit' });
+function run(command, arguments_, cwd, env = process.env) {
+  const result = spawnSync(command, arguments_, { cwd, env, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
 }

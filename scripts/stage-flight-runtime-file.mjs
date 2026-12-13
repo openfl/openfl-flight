@@ -1,6 +1,19 @@
-import { copyFileSync, linkSync, mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+export function prepareFlightRuntimeMacro(sdk, classpath) {
+  const directory = path.join(classpath, 'flight_hx');
+  mkdirSync(directory, { recursive: true });
+  // Keep compiler include paths anchored to the SDK and redirect deployment only.
+  const source = readFileSync(path.join(sdk, 'lib/flight_hx/Native.hx'), 'utf8');
+  const copy = 'if (Path.normalize(source) != Path.normalize(destination)) File.copy(source, destination);';
+  assert.equal(source.split(copy).length, 2, 'Expected the pinned Flight native deployment macro');
+  writeFileSync(path.join(directory, 'Native.hx'), source.replace(copy,
+    'if (Sys.command("node", [Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME"), source, destination]) != 0) '
+    + 'Context.fatalError("Could not stage Flight native runtime file: " + source, Context.currentPos());'));
+}
 
 export function stageFlightRuntimeFile(source, destination) {
   const directory = mkdtempSync(path.join(path.dirname(destination), '.flight-runtime-'));
