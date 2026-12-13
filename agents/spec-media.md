@@ -201,7 +201,10 @@ are not part of the portable API.
   reports `NetStream.Play.Failed` and clears the metadata and playhead.
   Closing or replacing the stream cancels its pending load and polling.
   Closing resets the playhead while retaining the displayed Y4M texture.
-  Disposal or detachment releases that texture. [AIR NetStream.dispose](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html#dispose())
+  Disposal or detachment releases that texture. The lifecycle probe passed
+  with a data URL and with loopback HTTP, and pixel captures verified the
+  displayed frame after close and after disposal on SDL GLX, SDL EGL and Winit
+  with HashLink and hxcpp. [AIR NetStream.dispose](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html#dispose())
   [Native lifecycle probe](../test/display-smoke/src/NativeVideoLifecycleProbe.hx)
 - `[x]` Native seeks preserve the portable `SeekStart.Notify` and
   `Seek.Complete` event sequence. An out-of-range seek with known duration

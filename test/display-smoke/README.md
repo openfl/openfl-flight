@@ -436,7 +436,8 @@ Build `NativeVideoSamplingProbe` with the video-enabled desktop package.
 Run `check-native-video-sampling.sh` under Xvfb with
 `OPENFL_FLIGHT_TEST_BACKEND=sdl` and `OPENFL_FLIGHT_TEST_BACKEND=winit`.
 The two surfaces share a paused Y4M clip and swap nearest and linear
-sampling. The driver measures the displayed pixels before and after the swap.
+sampling. The driver measures the displayed pixels before and after the swap,
+after detaching one view and closing the stream, and after disposing it.
 
 Build `NativeVideoLifecycleProbe` with the current video-enabled desktop
 package for both runtimes. Pass a writable storage directory and, optionally,
