@@ -3783,6 +3783,8 @@ baseline constrained where the runtime supplies a software renderer. Creation
 and failure are reported through the corresponding Stage3D events. The
 matching API chooses the highest hardware-supported member of the supplied
 list and reports an error when no requested hardware profile is available.
+Its documented argument errors cover an invalid profile list entry and a
+request made while a previous request is pending.
 [Flash request API](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html#requestContext3D())
 [Flash matching API](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html#requestContext3DMatchingProfiles())
 

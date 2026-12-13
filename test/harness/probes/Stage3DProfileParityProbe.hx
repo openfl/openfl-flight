@@ -19,12 +19,12 @@ class Stage3DProfileParityProbe
 			#if (!harness_capture && sys), storageRoot: Sys.args()[1], flightBackend: "sdl" #end});
 		final layer = window.stage.stage3Ds[0];
 		var requested = false;
-		var finished = false;
+		var observed:String = null;
 		var first:Context3D = null;
 		function finish(result:String):Void
 		{
 			if (!requested) throw "Stage3D completed synchronously.";
-			finished = true;
+			observed = result;
 			#if js
 			js.Browser.document.body.dataset.stage3dProfile = result;
 			#else
@@ -64,7 +64,8 @@ class Stage3DProfileParityProbe
 		}
 		requested = true;
 		#if sys
-		if (app.exec() != 0 || !finished) throw "Stage3D profile capture did not finish.";
+		if (app.exec() != 0 || observed == null) throw "Stage3D profile capture did not finish.";
+		if (observed != "create:standard") throw 'Expected create:standard for $mode, observed $observed.';
 		#end
 	}
 }
