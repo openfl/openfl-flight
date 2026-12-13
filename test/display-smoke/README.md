@@ -321,17 +321,22 @@ the CPU set and driver with the timing results.
 
 Use the plain paired runs for frame-time comparisons. Report the first
 connected interval alongside the warm connected p95, which starts at the
-second connected interval. In five alternating runs with identical
-application binaries, the packaged text optimization reduced the
-first-attachment median from 90.43 to 66.45 ms on HashLink and from 66.46 to
-41.49 ms on hxcpp. Guarded Cairo measured 17.14 and 12.59 ms, respectively.
-Warm Winit/Cairo p95 ratios were 1.09× and 1.06×. The first-attachment
-budget is 1.5× the guarded Cairo median from the same run series. The
-optimized HashLink and hxcpp first-attachment medians were 3.88× and
-3.30× guarded Cairo, respectively, so both exceeded the budget. The
-optimized HashLink trace recorded 56 native glyph rasters in about 6 ms. Most of the remaining text rebuild
-time was spent applying formats and drawing the outlined labels into
-bitmaps.
+second connected interval. The first-attachment budget is 1.5× the guarded
+Cairo median from the same run series. Each series used five alternating
+launches per SDK and runtime, with the same Winit application binary for both
+SDKs in each pair.
+
+| Series | Runtime | Guarded Cairo | Previous SDK | Optimized SDK | Optimized / Cairo | Warm p95 / Cairo |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Builder | HashLink | 17.14 ms | 90.43 ms | 66.45 ms | 3.88× | 1.09× |
+| Builder | hxcpp | 12.59 ms | 66.46 ms | 41.49 ms | 3.30× | 1.06× |
+| Integration | HashLink | 15.84 ms | 99.74 ms | 84.01 ms | 5.30× | 1.16× |
+| Integration | hxcpp | 14.45 ms | 74.49 ms | 55.02 ms | 3.81× | 1.29× |
+
+Both runtimes exceeded the first-attachment budget in both series. The
+optimized HashLink trace recorded 56 native glyph rasters in about 6 ms.
+Most of the remaining text rebuild time was spent applying formats and
+drawing the outlined labels into bitmaps.
 
 ## Stage telemetry smoke
 
