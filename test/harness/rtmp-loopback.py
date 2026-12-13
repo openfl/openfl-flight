@@ -3,6 +3,7 @@ import ctypes as c
 import os
 from pathlib import Path
 import socket
+import ssl
 import struct
 import subprocess
 import tempfile
@@ -118,7 +119,7 @@ def receive(peer, width):
     return kind, stream, timestamp, bytes(payload)
 
 
-def serve(peer, media=False, child=None):
+def serve(peer, media, child, uri):
     client = exact(peer, 1537)
     assert client[0] == 3 and client[5:9] == b"\x00" * 4
     server = bytes(8) + bytes(index % 256 for index in range(1528))
@@ -135,7 +136,7 @@ def serve(peer, media=False, child=None):
     assert (kind, stream) == (20, 0)
     method, transaction, properties, token = unpack_amf(payload)
     assert (method, transaction, properties["app"], properties["objectEncoding"], token) == ("connect", 1, "live", 0, "fixture")
-    assert properties["tcUrl"].endswith("/live")
+    assert properties["tcUrl"] == uri
 
     receive_width = 64
     peer.sendall(b"".join(packet(2, 1, 0, struct.pack(">I", receive_width), 128)))
@@ -297,27 +298,37 @@ def wait_for_pixels(child, expected):
     raise AssertionError(f"Expected {expected}, saw {actual}")
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--media", action="store_true")
-    parser.add_argument("command", nargs="+")
-    args = parser.parse_args()
+def run_session(args, context=None, anchor=None, hostname="127.0.0.1", reject=False):
     with socket.socket() as listener, tempfile.TemporaryDirectory(prefix="openfl-rtmp-") as directory:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
         listener.settimeout(10)
-        uri = f"rtmp://127.0.0.1:{listener.getsockname()[1]}/live"
+        scheme = "rtmps" if context else "rtmp"
+        uri = f"{scheme}://{hostname}:{listener.getsockname()[1]}/live"
         environment = os.environ.copy()
         capture = Path(environment.get("SDL_AUDIO_DISK_OUTPUT_FILE", str(Path(directory) / "mixed.f32le")))
         if args.media:
             environment.update(SDL_AUDIO_DRIVER="disk", SDL_AUDIO_DISK_OUTPUT_FILE=str(capture),
                                SDL_AUDIO_FORMAT="F32LE", SDL_AUDIO_CHANNELS="2", SDL_AUDIO_FREQUENCY="44100")
-        child = subprocess.Popen([*args.command, uri], env=environment)
+        options = [str(anchor) if anchor else "-", "reject" if reject else "accept"] if context else []
+        child = subprocess.Popen([*args.command, uri, *options], env=environment)
         try:
             peer, _ = listener.accept()
             with peer:
                 peer.settimeout(10)
-                serve(peer, args.media, child)
+                if context:
+                    try:
+                        secure_peer = context.wrap_socket(peer, server_side=True)
+                    except ssl.SSLError as error:
+                        assert reject, error
+                        print(f"PASS TLS rejection for {hostname}: {error.reason}", flush=True)
+                    else:
+                        with secure_peer:
+                            assert not reject, "An invalid certificate completed the TLS handshake"
+                            print(f"PASS authenticated {secure_peer.version()}", flush=True)
+                            serve(secure_peer, args.media, child, uri)
+                else:
+                    serve(peer, args.media, child, uri)
             assert child.wait(timeout=6) == 0
             if args.media:
                 frames = list(struct.iter_unpack("<ff", capture.read_bytes()))
@@ -329,6 +340,29 @@ def main():
             if child.poll() is None:
                 child.terminate()
                 child.wait(timeout=6)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--media", action="store_true")
+    mode.add_argument("--tls", action="store_true")
+    parser.add_argument("command", nargs="+")
+    args = parser.parse_args()
+    if args.tls:
+        with tempfile.TemporaryDirectory(prefix="openfl-rtmps-") as directory:
+            certificate = Path(directory) / "localhost.pem"
+            key = Path(directory) / "localhost.key"
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                            "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
+                            "-keyout", str(key), "-out", str(certificate)], check=True, capture_output=True)
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(certificate, key)
+            run_session(args, context, certificate, "localhost")
+            run_session(args, context, hostname="localhost", reject=True)
+            run_session(args, context, certificate, reject=True)
+    else:
+        run_session(args)
     print("PASS independent RTMP wire checks")
 
 

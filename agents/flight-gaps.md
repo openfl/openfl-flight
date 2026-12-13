@@ -169,12 +169,12 @@ playback. `SharedObject.send` is a no-op and `getRemote` returns null.
 The Flight port sends `NetConnection.call` as an AMF0 or AMF3 HTTP POST
 and dispatches the corresponding result or fault to `Responder`. The
 loopback checks the encoding and callbacks on HashLink, hxcpp and Chromium.
-Ordinary browser pages cannot open the TCP socket used by RTMP or the
-raw TLS socket used by RTMPS. An HTML media element, fetch request, or
-WebSocket cannot replace that transport. A browser can use a gateway that
-speaks HTTP media or WebSocket to the page and RTMP to the media server.
-RTMPT over HTTP would require a tunnel implementation and a server that
-allows the page's origin. [ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
+Ordinary browser pages have no raw TCP or TLS socket. `NetConnection.connect`
+reports `NetConnection.Connect.Failed` for a valid RTMPS endpoint on those
+targets. A browser gateway would need to supply HTTP media or
+WebSocket to the page and speak RTMP to the media server. An RTMPT provider
+would need to implement the HTTP tunnel and observe the server's origin policy.
+[ActionScript NetConnection reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html) · [ActionScript NetStream reference](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html)
 
 Native Flight uses the existing OpenFL Socket and AMF codecs for the
 version 3 RTMP handshake, named streams, status, and publisher data.
@@ -183,6 +183,23 @@ receive them through `client`. Native playback uses Flight bitmaps for
 ScreenVideo and the shared audio sample mixer for linear PCM. The Linux
 loopback verifies both runtimes and hosts, including aggregate media tags,
 rendered keyframe and delta pixels, and contiguous stereo samples.
+
+On HashLink and hxcpp, RTMPS shares the RTMP handshake, AMF commands, and
+stream lifecycle over the existing `SecureSocket` event loop. The socket
+verifies the certificate chain and endpoint hostname. Flight's pinned C TLS
+surface requires a native callback and serializes blocking connection I/O.
+The existing socket path supplies the asynchronous Haxe read and write loop.
+The TLS default port is 443. A connected stream reports `protocol=rtmps`
+and `usingTLS=true`. Both `proxyType=best` and the default `none` use the
+direct route in this adapter. HTTP CONNECT, HTTPS fallback, and RTMPT need
+a tunnel provider. Certificate rejection goes through the documented
+`NetConnection.Connect.Failed` status with `level=error` and TLS details in
+`description`. AIR separately documents runtime error 2128 for a certificate
+error. The native loopback records the actual runtime message for each
+certificate failure.
+[AIR NetConnection proxyType](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetConnection.html#proxyType)
+[AIR NetStatusEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/NetStatusEvent.html#info)
+[AIR runtime errors](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html)
 
 ## Lime Application and Window startup
 

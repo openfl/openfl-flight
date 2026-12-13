@@ -468,14 +468,21 @@ class Socket extends EventDispatcher implements IDataInput implements IDataOutpu
 		catch (e) {}
 
 		#if (hl || cpp)
-		__pollLoop = NativeWorkerLoop.current();
-		__pollTimer = __pollLoop.repeat(function() this_onEnterFrame(null), 10);
+		__startSocketPoll();
 		#else
 		__pollTimer = new Timer(10);
 		__pollTimer.run = function():Void this_onEnterFrame(null);
 		#end
 		#end
 	}
+
+	#if (hl || cpp)
+	@:noCompletion private function __startSocketPoll():Void
+	{
+		__pollLoop = NativeWorkerLoop.current();
+		__pollTimer = __pollLoop.repeat(function() this_onEnterFrame(null), 10);
+	}
+	#end
 
 	#if (js && html5)
 	@:noCompletion private function __connectFlight(host:String, port:Int):Void

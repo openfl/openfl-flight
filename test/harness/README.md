@@ -327,7 +327,11 @@ node test/harness/net-connection-amf-loopback.mjs browser chromium build/amf/web
 Build `NativeRtmpProbe` with `scripts/build-flight-app.mjs` and pass the
 probe command to `python3 test/harness/rtmp-loopback.py`. It verifies
 fragmented handshakes, publish and play, metadata, AMF callbacks, and a
-large data message. For media on Linux, use `NativeRtmpMediaProbe` and
+large data message. Add `--tls` for the same exchange over TLS and checks
+for untrusted and hostname-mismatched certificates. The runner generates
+a temporary self-signed certificate and trusts it only in the corresponding
+probe process. `RtmpsBrowserProbe` checks Chromium's unsupported-transport
+status. For media on Linux, use `NativeRtmpMediaProbe` and
 pass `--media`. The runner samples X11 window pixels and captures SDL PCM.
 
 ### File selections and transfers

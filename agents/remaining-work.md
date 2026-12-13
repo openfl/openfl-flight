@@ -437,9 +437,9 @@ In order of priority after the Starling and HaxeFlixel gates:
    exclusive name ownership, ordered AMF arguments, sender status, and reuse
    after close. Chromium verifies iframe delivery, ownership contention, AMF
    arguments and sender status. The macOS and Windows transports remain open.
-3. Native plain RTMP supports named streams, `NetStream.send`, ScreenVideo,
-   and linear PCM. H.264, AAC, native camera and microphone publication,
-   and secure or tunneled transport remain open.
+3. Native RTMP and direct RTMPS support named streams, `NetStream.send`,
+   ScreenVideo, and linear PCM. H.264, AAC, native camera and microphone
+   publication, and HTTP or HTTPS tunnels remain open.
    [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
 
 - `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)

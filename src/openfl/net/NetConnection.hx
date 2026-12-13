@@ -10,6 +10,7 @@ import openfl.events.IOErrorEvent;
 import openfl.events.NetStatusEvent;
 import openfl.events.SecurityErrorEvent;
 import openfl.net._internal.AMFMessage;
+import openfl.net._internal.RtmpAddress;
 #if (hl || cpp)
 import openfl.net._internal.RtmpClient;
 #end
@@ -73,6 +74,15 @@ class NetConnection extends EventDispatcher
 
 	/** URL of the current remoting endpoint. **/
 	public var uri(default, null):String;
+
+	/** Protocol of the active connection. **/
+	public var protocol(get, never):String;
+
+	/** Whether the active connection runs directly over TLS. **/
+	public var usingTLS(get, never):Bool;
+
+	/** Preferred proxy negotiation mode for a media server connection. **/
+	public var proxyType:String = "none";
 
 	private var open = false;
 	private var requestID = 0;
@@ -539,23 +549,32 @@ class NetConnection extends EventDispatcher
 	**/
 	public function connect(command:String, p1 = null, p2 = null, p3 = null, p4 = null, p5 = null):Void
 	{
-		#if (hl || cpp)
-		if (command != null && ~/^rtmp:\/\//i.match(command))
+		final mediaScheme = #if (hl || cpp) ~/^rtmps?:\/\//i #else ~/^rtmps:\/\//i #end;
+		if (command != null && mediaScheme.match(command))
 		{
-			final address = RtmpClient.parse(command);
+			final address = RtmpAddress.parse(command);
 			if (address == null) throw new ArgumentError("Invalid RTMP server or application path");
 			cancelRequests();
-			__rtmp?.close();
 			open = false;
+			#if (hl || cpp)
+			__rtmp?.close();
+			__rtmp = null;
+			if (address.secure && proxyType != "best" && proxyType != "none")
+			{
+				failMediaConnection("RTMPS proxy tunneling is unavailable.");
+				return;
+			}
 			uri = command;
 			final arguments = [p1, p2, p3, p4, p5];
 			while (arguments.length > 0 && arguments[arguments.length - 1] == null) arguments.pop();
 			final transport = new RtmpClient(address, arguments, dispatchRtmpStatus, onRtmpClose, dispatchAsyncError);
 			__rtmp = transport;
 			transport.start();
+			#else
+			failMediaConnection("This target does not supply a native RTMP socket.");
+			#end
 			return;
 		}
-		#end
 		if (command != null && !~/^https?:\/\/[^\s\/?#]+(?:[\/?#]|$)/i.match(command))
 			throw new ArgumentError("NetConnection requires an HTTP or HTTPS URL");
 
@@ -568,6 +587,27 @@ class NetConnection extends EventDispatcher
 		uri = command;
 		requestID = 0;
 		this.dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, {code: NetConnection.CONNECT_SUCCESS}));
+	}
+
+	private function get_protocol():String
+	{
+		if (!open) throw new ArgumentError("The NetConnection is not connected.");
+		return uri == null ? null : uri.substr(0, uri.indexOf(":")).toLowerCase();
+	}
+
+	private function get_usingTLS():Bool
+	{
+		return protocol == "rtmps";
+	}
+
+	private function failMediaConnection(description:String):Void
+	{
+		uri = null;
+		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, {
+			code: "NetConnection.Connect.Failed",
+			level: "error",
+			description: description
+		}));
 	}
 
 	/** Calls a method on the connected HTTP remoting endpoint. **/

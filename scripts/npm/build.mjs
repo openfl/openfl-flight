@@ -37,7 +37,7 @@ const as3Overrides = new Map([
     'connect(command:String, ...arguments)',
   ], [
     'public static const CONNECT_SUCCESS:String',
-    'public static var defaultObjectEncoding:uint;\n\tpublic var objectEncoding:uint;\n\tpublic function get uri():String { return null; }\n\tpublic function close():void {}\n\tpublic function call(command:String, responder:Responder, ...arguments):void {}\n\tpublic static const CONNECT_SUCCESS:String',
+    'public static var defaultObjectEncoding:uint;\n\tpublic var objectEncoding:uint;\n\tpublic function get uri():String { return null; }\n\tpublic function get protocol():String { return null; }\n\tpublic function get usingTLS():Boolean { return false; }\n\tpublic var proxyType:String;\n\tpublic function close():void {}\n\tpublic function call(command:String, responder:Responder, ...arguments):void {}\n\tpublic static const CONNECT_SUCCESS:String',
   ]]],
   ['net/NetStream', [[
     'play(url:String, p1:* = undefined, p2:* = undefined, p3:* = undefined, p4:* = undefined, p5:* = undefined)',
@@ -87,7 +87,7 @@ const as3Overrides = new Map([
 ].map(([name, overrides]) => [`lib/openfl/${name}.as`, overrides]));
 const declarationOverrides = new Map([
   ['net/NetConnection', ['export class NetConnection extends EventDispatcher {',
-    'export class NetConnection extends EventDispatcher {\n\t\tstatic defaultObjectEncoding: number;\n\t\tobjectEncoding: number;\n\t\treadonly uri: string | null;\n\t\tclose(): void;\n\t\tcall(command: string, responder: import("./Responder.js").default, ...args: any[]): void;']],
+    'export class NetConnection extends EventDispatcher {\n\t\tstatic defaultObjectEncoding: number;\n\t\tobjectEncoding: number;\n\t\treadonly uri: string | null;\n\t\treadonly protocol: string | null;\n\t\treadonly usingTLS: boolean;\n\t\tproxyType: string;\n\t\tclose(): void;\n\t\tcall(command: string, responder: import("./Responder.js").default, ...args: any[]): void;']],
   ['net/NetStream', ['export class NetStream extends EventDispatcher {',
     'export class NetStream extends EventDispatcher {\n\t\tpublish(name?: string | null, type?: string): void;\n\t\tsend(handlerName: string, ...args: any[]): void;']],
   ['display/Stage', ['get contentsScaleFactor()', 'get browserZoomFactor(): number;\n\t\tget contentsScaleFactor()']],

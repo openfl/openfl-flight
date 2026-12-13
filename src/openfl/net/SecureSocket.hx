@@ -307,7 +307,10 @@ class SecureSocket extends Socket
 		#if sys
 		try
 		{
-			__socket = new SysSecureSocket();
+			final secureSocket = new SysSecureSocket();
+			secureSocket.verifyCert = true;
+			secureSocket.setHostname(host);
+			__socket = secureSocket;
 		}
 		catch (e)
 		{
@@ -323,7 +326,11 @@ class SecureSocket extends Socket
 		catch (e) {}
 		#end
 
+		#if (hl || cpp)
+		__startSocketPoll();
+		#else
 		Lib.current.addEventListener(Event.ENTER_FRAME, this_onEnterFrame);
+		#end
 	}
 
 	@:noCompletion override private function this_onEnterFrame(event:Event):Void
@@ -336,19 +343,15 @@ class SecureSocket extends Socket
 		{
 			try
 			{
-				var r = SysSocket.select(null, [__socket], null, 0);
-				if (r.write[0] == __socket)
-				{
-					doConnect = true;
-				}
-				else if (Sys.time() - __timestamp > timeout / 1000)
+				if (Sys.time() - __timestamp > timeout / 1000)
 				{
 					doClose = true;
 				}
 				else
 				{
-					// try again later
-					return;
+					var r = SysSocket.select(null, [__socket], null, 0);
+					if (r.write[0] != __socket || __socket.peer() == null) return;
+					doConnect = true;
 				}
 			}
 			catch (e)

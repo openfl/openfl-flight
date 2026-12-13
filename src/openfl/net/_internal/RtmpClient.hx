@@ -9,19 +9,13 @@ import openfl.events.IOErrorEvent;
 import openfl.events.ProgressEvent;
 import openfl.events.SecurityErrorEvent;
 import openfl.net.ObjectEncoding;
+import openfl.net.SecureSocket;
 import openfl.net.Socket;
 import openfl.net._internal.RtmpChunks.RtmpMessage;
+import openfl.security.CertificateStatus;
 import openfl.utils.ByteArray;
 import sys.thread.EventLoop;
 import sys.thread.EventLoop.EventHandler;
-
-private typedef RtmpAddress =
-{
-	final host:String;
-	final port:Int;
-	final app:String;
-	final url:String;
-}
 
 private typedef PendingCommand = (success:Bool, values:Array<Dynamic>)->Void;
 
@@ -47,7 +41,7 @@ class RtmpClient
 	public var connected(get, never):Bool;
 
 	private final endpoint:RtmpAddress;
-	private final socket = new Socket();
+	private final socket:Socket;
 	private final chunks = new RtmpChunks();
 	private final commands = new IntMap<PendingCommand>();
 	private final streams = new IntMap<RtmpStream>();
@@ -68,20 +62,10 @@ class RtmpClient
 	private var unacknowledged:Float = 0;
 	private var acknowledgementWindow:Float = 0;
 
-	public static function parse(url:String):RtmpAddress
-	{
-		final pattern = ~/^rtmp:\/\/(\[[0-9a-f:.]+\]|[^\s\/@:?#\[\]]+)(?::([0-9]+))?\/([^\s#]+)$/i;
-		if (!pattern.match(url)) return null;
-		var host = pattern.matched(1);
-		if (host.charAt(0) == "[") host = host.substr(1, host.length - 2);
-		final port = pattern.matched(2) == null ? 1935 : Std.parseInt(pattern.matched(2));
-		if (port == null || port < 1 || port > 65535) return null;
-		return {host: host, port: port, app: pattern.matched(3), url: url};
-	}
-
 	public function new(endpoint:RtmpAddress, arguments:Array<Dynamic>, onStatus:Dynamic->Void, onClose:Void->Void, onAsyncError:Dynamic->Void)
 	{
 		this.endpoint = endpoint;
+		socket = endpoint.secure ? new SecureSocket() : new Socket();
 		this.connectArguments = arguments;
 		this.onStatus = onStatus;
 		this.onClose = onClose;
@@ -94,7 +78,12 @@ class RtmpClient
 	{
 		socket.addEventListener(Event.CONNECT, _ -> beginHandshake());
 		socket.addEventListener(ProgressEvent.SOCKET_DATA, _ -> receive());
-		socket.addEventListener(IOErrorEvent.IO_ERROR, event -> fail(event.text));
+		socket.addEventListener(IOErrorEvent.IO_ERROR, event -> {
+			if (phase == Opening && endpoint.secure && (cast socket : SecureSocket).serverCertificateStatus == CertificateStatus.INVALID)
+				fail("RTMPS TLS handshake failed: " + event.text);
+			else
+				fail(event.text);
+		});
 		socket.addEventListener(SecurityErrorEvent.SECURITY_ERROR, event -> fail(event.text));
 		socket.addEventListener(Event.CLOSE, _ -> fail("The RTMP server closed its socket."));
 		timeout = loop.repeat(() -> {

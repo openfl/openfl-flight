@@ -1,3 +1,4 @@
+import openfl.errors.ArgumentError;
 import openfl.errors.IllegalOperationError;
 import openfl.events.AsyncErrorEvent;
 import openfl.events.NetStatusEvent;
@@ -9,13 +10,20 @@ class NativeRtmpProbe
 {
 	static function main():Void
 	{
+		final args = Sys.args();
+		final uri = args[0];
+		final tls = StringTools.startsWith(uri, "rtmps:");
+		final reject = args[2] == "reject";
+		if (args[1] != null && args[1] != "-") sys.ssl.Socket.DEFAULT_CA = sys.ssl.Certificate.loadFile(args[1]);
 		final connection = new NetConnection();
+		if (tls) connection.proxyType = "best";
 		final publisher = new NetStream(connection);
 		final subscriber = new NetStream(connection);
 		var called = false;
 		var dataReceived = false;
 		var failureReported = false;
 		var closed = false;
+		var rejected = false;
 		final done = () -> {
 			if (!called || !dataReceived || !failureReported) return;
 			publisher.close();
@@ -56,6 +64,8 @@ class NativeRtmpProbe
 			switch (event.info.code)
 			{
 				case "NetConnection.Connect.Success":
+					if (reject || connection.usingTLS != tls || connection.protocol != (tls ? "rtmps" : "rtmp") || connection.uri != uri)
+						throw "Unexpected NetConnection transport state";
 					publisher.publish("stream", "live");
 					connection.call("sum", new Responder(value -> {
 						if (value != 42) throw "Invalid RTMP result";
@@ -64,6 +74,11 @@ class NativeRtmpProbe
 					}), 40, 2);
 				case "NetConnection.Connect.Closed":
 					closed = true;
+				case "NetConnection.Connect.Failed" if (reject):
+					if (rejected || event.info.level != "error" || !StringTools.startsWith(event.info.description, "RTMPS TLS handshake failed:"))
+						throw "Unexpected TLS rejection: " + event.info.description;
+					rejected = true;
+					Sys.println(event.info.code + " " + event.info.level + ": " + event.info.description);
 				default:
 					throw event.info.code + ": " + event.info.description;
 			}
@@ -74,12 +89,23 @@ class NativeRtmpProbe
 			throw "An unpublished stream accepted data";
 		}
 		catch (_:IllegalOperationError) {}
-		connection.connect(Sys.args()[0], "fixture");
+		connection.connect(uri, "fixture");
 		final deadline = Sys.time() + 12;
-		while (!closed && Sys.time() < deadline)
+		while (!closed && !rejected && Sys.time() < deadline)
 		{
 			sys.thread.Thread.current().events.progress();
 			Sys.sleep(0.002);
+		}
+		try
+		{
+			final state = connection.usingTLS;
+			throw "Unexpected disconnected TLS state: " + state;
+		}
+		catch (_:ArgumentError) {}
+		if (reject)
+		{
+			if (!rejected || closed || connection.uri != null) throw "Expected a failed TLS connection";
+			return;
 		}
 		if (!closed || !called || !dataReceived || !failureReported) throw "RTMP exchange timed out.";
 		Sys.println("PASS RTMP publish, play, metadata, callback and RPC");
