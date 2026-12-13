@@ -124,6 +124,10 @@ The standalone [behavior fixtures](../test/fixtures/lime-behavior) now cover
 the framework-facing async, asset, byte-view, image, audio, system and
 clipboard paths. Both desktop runtimes and Chromium also capture Window and
 loopback HTTP behavior. The four target-specific captures match lime-flight.
+The math follow-up captures rectangle boundaries, shared Matrix3 storage,
+vector outputs, and the ColorMatrix alpha lookup table on the same targets.
+URI parsing captures relative paths, flags and repeated percent-encoded query
+values on all four targets.
 Eval uses the disabled-renderer declarations that the shared APIs reference.
 On a native HTTP error, the callback receives Lime's empty error string and
 the response retains the actual body. Chromium keeps the numerical status.

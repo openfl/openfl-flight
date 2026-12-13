@@ -8,8 +8,10 @@ from functools import partial
 from html import escape, unescape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -84,11 +86,20 @@ def run_probe(target, command):
     raise SystemExit(f"No behavior result from {target}\n{output}")
 
 
-def run(command):
-    result = subprocess.run(command, capture_output=True, text=True, timeout=40)
-    if result.returncode:
-        raise SystemExit(result.stdout + result.stderr)
-    return result.stdout
+def run(command, timeout=40):
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True) as probe:
+        try:
+            stdout, stderr = probe.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(probe.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            stdout, stderr = probe.communicate()
+            raise SystemExit(f"Probe timed out after {timeout} seconds.\n{stdout}{stderr}") from None
+        if probe.returncode:
+            raise SystemExit(stdout + stderr)
+        return stdout
 
 
 def formatted(value):

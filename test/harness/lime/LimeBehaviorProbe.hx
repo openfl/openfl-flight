@@ -5,11 +5,15 @@ import lime.app.Promise;
 import lime.graphics.Image;
 import lime.graphics.ImageType;
 import lime.graphics.PixelFormat;
+import lime.math.ColorMatrix;
+import lime.math.Matrix3;
 import lime.math.Rectangle;
 import lime.math.Vector2;
+import lime.math.Vector4;
 import lime.media.AudioBuffer;
 import lime.media.AudioSource;
 import lime.net.HTTPRequest;
+import lime.net.URIParser;
 import lime.system.Clipboard;
 import lime.system.System;
 import lime.ui.Window;
@@ -22,6 +26,7 @@ import lime.utils.BytePointer;
 import lime.utils.Bytes;
 import lime.utils.DataPointer;
 import lime.utils.DataView;
+import lime.utils.Float32Array;
 import lime.utils.UInt8Array;
 
 class LimeBehaviorProbe
@@ -36,6 +41,8 @@ class LimeBehaviorProbe
 			assets: observeAssets(),
 			bytes: observeBytes(),
 			image: observeImage(),
+			math: observeMath(),
+			uri: observeURI(),
 			audio: observeAudio()
 		};
 
@@ -152,6 +159,59 @@ class LimeBehaviorProbe
 			size: [image.width, image.height],
 			colors: [image.getPixel32(0, 0, RGBA32), image.getPixel32(1, 1, RGBA32), copy.getPixel32(1, 1, RGBA32)],
 			copy: [destination.getPixel32(0, 0, RGBA32), destination.getPixel32(1, 1, RGBA32)]
+		};
+	}
+
+	static function observeMath():Dynamic
+	{
+		final frame = new Rectangle(3, 5, 11, 7);
+		final overlap = new Rectangle();
+		final sameRectangle = frame.intersection(new Rectangle(10, 0, 7, 10), overlap) == overlap;
+		final edge = frame.intersection(new Rectangle(14, 5, 3, 4));
+
+		final matrix = new Matrix3(1, 0, 0, 1, 3, 5);
+		final storage:Float32Array = matrix;
+		matrix.concat(new Matrix3(2, 0, 0, 4, 11, 13));
+		final coefficients = [storage[0], storage[4], storage[6], storage[7]];
+		storage[6] = -14;
+		final vector = new Vector2();
+		final sameVector = matrix.transformVector(new Vector2(2, 3), vector) == vector;
+		final cross = new Vector4();
+		new Vector4(1, 0, 0, 7).crossProduct(new Vector4(0, 1, 0, 8), cross);
+
+		final color = new ColorMatrix();
+		color.alphaOffset = 127.5;
+		final copiedColor = color.clone();
+		final alpha = color.getAlphaTable();
+		final samples = [alpha[0], alpha[1], alpha[255]];
+		color.alphaOffset = 0;
+		final reusedAlpha = alpha == color.getAlphaTable();
+		return {
+			bounds: [overlap.x, overlap.y, overlap.width, overlap.height],
+			touchingEdge: [edge.width, edge.height],
+			rectangleOutput: sameRectangle,
+			contains: [frame.contains(3, 5), frame.contains(14, 5)],
+			coefficients: coefficients,
+			transformed: [vector.x, vector.y],
+			vectorOutput: sameVector,
+			cross: [cross.x, cross.y, cross.z, cross.w],
+			alpha: samples,
+			clonedAlphaOffset: copiedColor.alphaOffset,
+			reuseAlphaTable: reusedAlpha,
+			updatedAlpha: alpha[1]
+		};
+	}
+
+	static function observeURI():Dynamic
+	{
+		final uri = new URIParser("https://name@example.test:8443/path/file.txt?flag&a=one&a=%20#part/1");
+		final relative = new URIParser("../assets/readme.txt");
+		return {
+			origin: [uri.protocol, uri.user, uri.password, uri.host, uri.port],
+			path: [uri.directory, uri.file, uri.anchor],
+			query: [for (pair in uri.queryArray) [pair.k, pair.v]],
+			relative: [relative.protocol, relative.host, relative.directory, relative.file],
+			relativeQueryMissing: relative.queryArray == null
 		};
 	}
 

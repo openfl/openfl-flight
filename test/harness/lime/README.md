@@ -8,11 +8,12 @@ capture output only from a guarded probe build.
 
 The same probe records Future and Promise callbacks, asset library lookup
 and unload, manifest decoding, byte views and pointer offsets, image fills
-and copies, audio buffer state, window properties and events, clipboard
-state and updates, and HTTP results. Window, AudioSource, and HTTP cases run
-on desktop and Chromium. Eval runs the cases that need no window or HTTP
-event loop. The HTTP server listens on loopback and Chromium reads from the
-same origin. Native clipboard checks run inside Xvfb.
+and copies, rectangle and matrix behavior, URI parsing, audio buffer state,
+window properties and events, clipboard state and updates, and HTTP results.
+Window, AudioSource, and HTTP cases run on desktop and Chromium. Eval runs
+the cases that need no window or HTTP event loop. The HTTP server listens on
+loopback and Chromium reads from the same origin. Native clipboard checks
+run inside Xvfb.
 
 ## Reference capture
 
@@ -72,10 +73,11 @@ for target in hl cpp web; do
     LimeBehaviorProbe "build/lime-behavior/$target" "" test/harness/lime/candidate.hxml
 done
 
-export OPENFL_FLIGHT_TEST_BACKEND=sdl
-python3 test/harness/lime/check-behavior.py compare hl -- \
+LD_LIBRARY_PATH="$PWD/build/lime-behavior/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  python3 test/harness/lime/check-behavior.py compare hl -- \
   xvfb-run -a hl build/lime-behavior/hl/app.hl
-python3 test/harness/lime/check-behavior.py compare cpp -- \
+LD_LIBRARY_PATH="$PWD/build/lime-behavior/cpp${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  python3 test/harness/lime/check-behavior.py compare cpp -- \
   xvfb-run -a build/lime-behavior/cpp/LimeBehaviorProbe
 python3 test/harness/lime/check-behavior.py compare chromium -- \
   chromium build/lime-behavior/web/app.mjs

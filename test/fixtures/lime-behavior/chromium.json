@@ -95,6 +95,48 @@
       3
     ]
   },
+  "math": {
+    "alpha": [
+      0,
+      128,
+      255
+    ],
+    "bounds": [
+      10,
+      5,
+      4,
+      5
+    ],
+    "clonedAlphaOffset": 127.5,
+    "coefficients": [
+      2,
+      4,
+      17,
+      33
+    ],
+    "contains": [
+      true,
+      false
+    ],
+    "cross": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "rectangleOutput": true,
+    "reuseAlphaTable": true,
+    "touchingEdge": [
+      0,
+      0
+    ],
+    "transformed": [
+      -10,
+      45
+    ],
+    "updatedAlpha": 1,
+    "vectorOutput": true
+  },
   "system": {
     "clipboard": "fixture β",
     "clipboardEvents": [
@@ -103,6 +145,41 @@
     ],
     "endianness": "LITTLE_ENDIAN",
     "timerForward": true
+  },
+  "uri": {
+    "origin": [
+      "https",
+      "name",
+      null,
+      "example.test",
+      "8443"
+    ],
+    "path": [
+      "/path/",
+      "file.txt",
+      "part/1"
+    ],
+    "query": [
+      [
+        "flag",
+        ""
+      ],
+      [
+        "a",
+        "one"
+      ],
+      [
+        "a",
+        "%20"
+      ]
+    ],
+    "relative": [
+      null,
+      null,
+      "../assets/",
+      "readme.txt"
+    ],
+    "relativeQueryMissing": true
   },
   "window": {
     "events": [
