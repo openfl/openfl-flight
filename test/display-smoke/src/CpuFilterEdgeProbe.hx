@@ -44,14 +44,60 @@ class CpuFilterEdgeProbe
 		{
 			final target = seed.clone();
 			target.applyFilter(source, crop, offset, entry.filter);
-			final pixels = [for (y in 0...target.height) for (x in 0...target.width) StringTools.hex(target.getPixel32(x, y), 8)].join("");
-			final actual = haxe.crypto.Sha256.encode(pixels);
+			final actual = haxe.crypto.Sha256.encode(argb(target));
 			if (actual != entry.sha256) throw "CPU filter " + entry.name + " produced " + actual + ".";
 			Sys.println(entry.name + " " + actual);
 			target.dispose();
 		}
 		seed.dispose();
 		source.dispose();
+		checkBlurBoundaries();
 		Sys.println("PASS CPU filter edges");
+	}
+
+	static function checkBlurBoundaries():Void
+	{
+		final seed = new BitmapData(8, 6, true, 0);
+		seed.fillRect(new Rectangle(0, 0, 6, 2), 0xFF482878);
+		seed.fillRect(new Rectangle(0, 2, 4, 4), 0x8060A0E0);
+		seed.fillRect(new Rectangle(4, 1, 2, 4), 0x40C040A8);
+		seed.fillRect(new Rectangle(6, 4, 2, 2), 0xFF1CC5EB);
+		final source = new BitmapData(8, 6, true, 0xFF002248);
+		final cases = [
+			{name: "full", crop: seed.rect, offset: new Point(), blurX: 4, sha256: "bae499eaf42e39753bff4a9ee78ea68adda346cc39ab3482a5c9651659232a15"},
+			{name: "source-left", crop: new Rectangle(-1, 0, 8, 6), offset: new Point(1, 1), blurX: 4,
+				sha256: "756cb25f98e2db1cd93e26183a1a5acb7dda8c7d2045c36fe5d0349bdce6d3ea"},
+			{name: "source-top", crop: new Rectangle(0, -1, 8, 6), offset: new Point(1, 1), blurX: 4,
+				sha256: "756cb25f98e2db1cd93e26183a1a5acb7dda8c7d2045c36fe5d0349bdce6d3ea"},
+			{name: "destination-right-bottom", crop: seed.rect, offset: new Point(3, 2), blurX: 4,
+				sha256: "e1999b306ed7a0cfe257b79186a25736d3df582d150e7c4221b4bdb212b672c3"},
+			{name: "destination-left-top", crop: seed.rect, offset: new Point(-2, -1), blurX: 4,
+				sha256: "1629672caf39ef04f325a4ee99f265751d1ca9598c0208d0226b6e4ea1a262e1"},
+			{name: "inside", crop: new Rectangle(1, 2, 5, 3), offset: new Point(1, 1), blurX: 4,
+				sha256: "c40e1e5dd341926bb1de4c15605897bb4e15f3375b1f49c8408eb6cb8ae3a7a7"},
+			{name: "one-column", crop: new Rectangle(2, 1, 1, 4), offset: new Point(1, 3), blurX: 2,
+				sha256: "5deb6a5dae0587cb4f8d30cbe01751255aa81fa89cea08bf09e53d6b74220e6d"}
+		];
+		for (entry in cases)
+		{
+			final pixels = new StringBuf();
+			for (quality in 1...4)
+			{
+				final target = seed.clone();
+				target.applyFilter(source, entry.crop, entry.offset, new BlurFilter(entry.blurX, 2, quality));
+				pixels.add(argb(target));
+				target.dispose();
+			}
+			final actual = haxe.crypto.Sha256.encode(pixels.toString());
+			if (actual != entry.sha256) throw "Blur boundary " + entry.name + " produced " + actual + ".";
+			Sys.println("blur-" + entry.name + " " + actual);
+		}
+		seed.dispose();
+		source.dispose();
+	}
+
+	static function argb(bitmap:BitmapData):String
+	{
+		return [for (y in 0...bitmap.height) for (x in 0...bitmap.width) StringTools.hex(bitmap.getPixel32(x, y), 8)].join("");
 	}
 }
