@@ -8,7 +8,103 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
+#ifndef _WIN32
+#include <pthread.h>
+#include <signal.h>
+
+static int child_write(FlighthostChild *child, const unsigned char *bytes, int length);
+
+// Rust's native shell can be loaded by a process with the default SIGPIPE handler.
+int flighthost_child_write(FlighthostChild *child, const unsigned char *bytes, int offset, int length)
+{
+    sigset_t signal_set, previous, pending;
+    sigemptyset(&signal_set);
+    sigaddset(&signal_set, SIGPIPE);
+    if (pthread_sigmask(SIG_BLOCK, &signal_set, &previous) != 0)
+        return -1;
+    int had_signal = sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE);
+    int count = child_write(child, bytes + offset, length);
+    if (count < 0 && !had_signal && !sigismember(&previous, SIGPIPE)
+        && sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE)) {
+        int caught;
+        sigwait(&signal_set, &caught);
+    }
+    pthread_sigmask(SIG_SETMASK, &previous, NULL);
+    return count;
+}
+#endif
+
+#ifdef OPENFL_FLIGHT_PROCESS
+#ifndef FLIGHT_HOST_SHELL
+#define FLIGHT_HOST_SHELL
+#endif
+#include "flight_ffi.h"
+
+FlighthostChild *flighthost_child_spawn(const unsigned char *executable, const unsigned char *directory,
+    const unsigned char *arguments, int count)
+{
+    if (count < 0)
+        return NULL;
+    const char **argv = count == 0 ? NULL : (const char **)calloc((size_t)count, sizeof(*argv));
+    if (count > 0 && !argv)
+        return NULL;
+    for (int i = 0; i < count; ++i) {
+        argv[i] = (const char *)arguments;
+        arguments += strlen(argv[i]) + 1;
+    }
+    FlightNativeShellHost *host = flight_create_native_shell_host();
+    const FlightNativeShellProcessCapability *capability = host ? flight_get_native_shell_host_process_capability(host) : NULL;
+    FlightNativeShellProcess *child = capability ? flight_try_spawn_native_shell_process(capability,
+        (const char *)executable, argv, (size_t)count, (const char *)directory, NULL, NULL, 0) : NULL;
+    flight_destroy_native_shell_host(host);
+    free(argv);
+    return (FlighthostChild *)child;
+}
+
+int flighthost_child_read(FlighthostChild *child, int output, unsigned char *bytes, int length)
+{
+    const FlightNativeShellProcess *process = (const FlightNativeShellProcess *)child;
+    return (int)(output ? flight_read_native_shell_process_stdout(process, bytes, (size_t)length)
+        : flight_read_native_shell_process_stderr(process, bytes, (size_t)length));
+}
+
+static int child_write(FlighthostChild *child, const unsigned char *bytes, int length)
+{
+    size_t count = flight_write_native_shell_process_stdin((const FlightNativeShellProcess *)child, (void *)bytes, (size_t)length);
+    return count == 0 && length != 0 ? -1 : (int)count;
+}
+
+void flighthost_child_close_input(FlighthostChild *child)
+{
+    flight_close_native_shell_process_stdin((const FlightNativeShellProcess *)child);
+}
+
+int flighthost_child_wait(FlighthostChild *child, unsigned char *code)
+{
+    int32_t status;
+    bool has_code;
+    char *signal = NULL;
+    if (!flight_wait_native_shell_process_exit((const FlightNativeShellProcess *)child, &status, &has_code, &signal))
+        return -1;
+    if (signal)
+        flight_free_string(signal);
+    if (!has_code)
+        status = -1;
+    memcpy(code, &status, sizeof(status));
+    return 1;
+}
+
+int flighthost_child_kill(FlighthostChild *child)
+{
+    return flight_terminate_native_shell_process((const FlightNativeShellProcess *)child);
+}
+
+void flighthost_child_free(FlighthostChild *child)
+{
+    flight_free_native_shell_process((FlightNativeShellProcess *)child);
+}
+
+#elif defined(_WIN32)
 
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
@@ -212,8 +308,6 @@ void flighthost_child_free(FlighthostChild *child)
 
 #include <errno.h>
 #include <fcntl.h>
-#include <pthread.h>
-#include <signal.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -354,24 +448,12 @@ int flighthost_child_read(FlighthostChild *child, int output, unsigned char *byt
     return read_pipe(output ? child->output : child->error, bytes, length);
 }
 
-int flighthost_child_write(FlighthostChild *child, const unsigned char *bytes, int offset, int length)
+static int child_write(FlighthostChild *child, const unsigned char *bytes, int length)
 {
-    sigset_t signal_set, previous, pending;
-    sigemptyset(&signal_set);
-    sigaddset(&signal_set, SIGPIPE);
-    if (pthread_sigmask(SIG_BLOCK, &signal_set, &previous) != 0)
-        return -1;
-    int had_signal = sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE);
     ssize_t count;
     do {
-        count = write(child->input, bytes + offset, (size_t)length);
+        count = write(child->input, bytes, (size_t)length);
     } while (count < 0 && errno == EINTR);
-    if (count < 0 && errno == EPIPE && !had_signal && !sigismember(&previous, SIGPIPE)
-        && sigpending(&pending) == 0 && sigismember(&pending, SIGPIPE)) {
-        int caught;
-        sigwait(&signal_set, &caught);
-    }
-    pthread_sigmask(SIG_SETMASK, &previous, NULL);
     return (int)count;
 }
 
@@ -433,11 +515,13 @@ DEFINE_PRIM(_I32, write, CHILD _BYTES _I32 _I32);
 HL_PRIM void HL_NAME(close_input)(FlighthostChild *child) { flighthost_child_close_input(child); }
 DEFINE_PRIM(_VOID, close_input, CHILD);
 
-HL_PRIM int HL_NAME(wait)(FlighthostChild *child, int block, vbyte *code)
-{
-    return flighthost_child_wait(child, block, code);
-}
+#ifdef OPENFL_FLIGHT_PROCESS
+HL_PRIM int HL_NAME(wait)(FlighthostChild *child, vbyte *code) { return flighthost_child_wait(child, code); }
+DEFINE_PRIM(_I32, wait, CHILD _BYTES);
+#else
+HL_PRIM int HL_NAME(wait)(FlighthostChild *child, int block, vbyte *code) { return flighthost_child_wait(child, block, code); }
 DEFINE_PRIM(_I32, wait, CHILD _I32 _BYTES);
+#endif
 
 HL_PRIM int HL_NAME(kill)(FlighthostChild *child) { return flighthost_child_kill(child); }
 DEFINE_PRIM(_I32, kill, CHILD);

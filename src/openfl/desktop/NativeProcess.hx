@@ -345,7 +345,7 @@ private class NativeProcessSession
 		Thread.create(() -> readPipe(false, workers, onData, onError));
 		Thread.create(() -> writePipe(workers, onWritten, onError));
 		Thread.create(() -> {
-			#if (hl || cpp)
+			#if ((hl || cpp) && !openfl_flight_desktop_process)
 			var code:Null<Int> = null;
 			while (code == null)
 			{
@@ -363,7 +363,7 @@ private class NativeProcessSession
 				if (code == null) Sys.sleep(0.01);
 			}
 			#else
-			// Some Haxe sys targets only offer the blocking process wait.
+			// The blocking wait leaves the process available to the termination caller.
 			final code = try child.exitCode() catch (_:Dynamic) -1;
 			state.acquire();
 			finished = true;

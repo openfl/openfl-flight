@@ -118,6 +118,10 @@ class ExtraParamsMacro
 			if (sys.io.File.getContent(compressionHeader).indexOf("openfl_compression_decode_lime_zlib(") != -1)
 				Compiler.define("openfl_flight_desktop_lime_zlib");
 		}
+		final flightHeader = Path.join([root, "native/include/flight_ffi.h"]);
+		if (Sys.systemName() != "Windows" && sys.FileSystem.exists(flightHeader)
+			&& sys.io.File.getContent(flightHeader).indexOf("flight_try_spawn_native_shell_process(") != -1)
+			Compiler.define("openfl_flight_desktop_process");
 		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{
 			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);

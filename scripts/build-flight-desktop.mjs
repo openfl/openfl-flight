@@ -34,13 +34,13 @@ try {
 
   const profilePath = path.join(checkout, 'tools/native/host-profile.mjs');
   const profile = readFileSync(profilePath, 'utf8');
-  const videoFeatures = "'host-text', 'host-winit'";
-  const videoDefines = "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_WINIT'";
-  if (!profile.includes(videoFeatures) || !profile.includes(videoDefines))
+  const extraFeatures = "'host-text', 'host-winit'";
+  const extraDefines = "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_WINIT'";
+  if (!profile.includes(extraFeatures) || !profile.includes(extraDefines))
     throw new Error('The pinned Flight-hx desktop host profile changed');
   writeFileSync(profilePath, profile
-    .replace(videoFeatures, "'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit'")
-    .replace(videoDefines, "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
+    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit'")
+    .replace(extraDefines, "'FLIGHT_HOST_SHELL', 'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
 
   const patchName = 'patches/flight/openfl-desktop.patch';
   const library = 'crates/flight-ffi/src/lib.rs';

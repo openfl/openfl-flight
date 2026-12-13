@@ -23,7 +23,8 @@ class NativeBindingBuild
 			final headers = [for (file in FileSystem.readDirectory(directory)) if (Path.extension(file) == "h") file];
 			headers.sort(Reflect.compare);
 			final dependencies = headers.map(file -> '<depend name="$escaped/${StringTools.htmlEscape(file, true)}" />').join("");
-			var xml = '<files id="haxe"><compilerflag value="-I$escaped" /><file name="$escaped/$module.c">$dependencies</file></files>'
+			final feature = flightDefine == null ? "" : '<compilerflag value="-D$flightDefine" />';
+			var xml = '<files id="haxe"><compilerflag value="-I$escaped" />$feature<file name="$escaped/$module.c">$dependencies</file></files>'
 				+ '<target id="haxe"><lib name="-ldl" if="linux" /></target>';
 			if (sources.length > 0)
 			{

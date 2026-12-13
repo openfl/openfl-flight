@@ -76,6 +76,10 @@ try {
       if (readFileSync(compressionHeader, 'utf8').includes('openfl_compression_decode_lime_zlib('))
         args.push('-D', 'openfl_flight_desktop_lime_zlib');
     }
+    const flightHeader = path.join(flight, 'native/include/flight_ffi.h');
+    if (process.platform !== 'win32' && existsSync(flightHeader) &&
+        readFileSync(flightHeader, 'utf8').includes('flight_try_spawn_native_shell_process('))
+      args.push('-D', 'openfl_flight_desktop_process');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_video.h')))

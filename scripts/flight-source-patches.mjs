@@ -45,6 +45,7 @@ export const nativeOverlayPatches = [
   'native/desktop-audio-samples/flight-aux-echo.patch',
   'native/desktop-audio-samples/flight-filtered-sends.patch',
   'native/compression/flight-zlib-stream.patch',
+  'shared/native/process/flight-shell-process.patch',
   'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-input/sdl-touch-pointer.patch',

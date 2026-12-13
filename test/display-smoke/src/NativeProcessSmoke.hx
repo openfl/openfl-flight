@@ -34,6 +34,20 @@ class NativeProcessSmoke
 		final err = process.standardError;
 		if (!NativeProcess.isSupported || process.running) throw "Incorrect initial NativeProcess state.";
 
+		final nonExecutable = haxe.io.Path.join([directory, "native-process-nonexecutable"]);
+		sys.io.File.saveContent(nonExecutable, "This file cannot be executed.");
+		info.executable = new File(nonExecutable);
+		try
+		{
+			process.start(info);
+			throw "The OS launch failure must throw before start returns.";
+		}
+		catch (error:openfl.errors.Error)
+		{
+			if (error.errorID != 3219 || process.running) throw error;
+		}
+		sys.FileSystem.deleteFile(nonExecutable);
+
 		process.addEventListener(ProgressEvent.STANDARD_OUTPUT_DATA, event -> {
 			if (Thread.current() != mainThread || !process.running) throw "stdout callback left the initiating thread.";
 			if (exitCount == 2) out.readBytes(binary, binary.length);
@@ -55,7 +69,7 @@ class NativeProcessSmoke
 			exitCount++;
 			if (exitCount == 1)
 			{
-				if (event.exitCode != 7 || output.toString() != data || error.toString() != "stderr marker"
+				if (event.exitCode != 127 || output.toString() != data || error.toString() != "stderr marker"
 					|| sent != haxe.io.Bytes.ofString(data).length) throw "Process did not forward stdin, stdout, stderr and exit code.";
 				if (out != process.standardOutput || input != process.standardInput || err != process.standardError)
 					throw "Process stream wrappers changed identity.";
@@ -97,7 +111,7 @@ class NativeProcessSmoke
 
 		info.executable = new File("/bin/sh");
 		info.workingDirectory = new File(directory);
-		info.arguments = Vector.ofValues("-c", "printf 'stderr marker' >&2; cat; exit 7");
+		info.arguments = Vector.ofValues("-c", "printf 'stderr marker' >&2; cat; exit 127");
 		process.start(info);
 		if (!process.running || Sys.getCwd() != cwd) throw "Process start did not leave the caller's cwd intact.";
 		input.writeUTFBytes(data);

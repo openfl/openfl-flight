@@ -1,0 +1,206 @@
+diff --git a/crates/flight-bindgen/src/haxe_host.rs b/crates/flight-bindgen/src/haxe_host.rs
+index 66ad734..d4926d1 100644
+--- a/crates/flight-bindgen/src/haxe_host.rs
++++ b/crates/flight-bindgen/src/haxe_host.rs
+@@ -550,6 +550,7 @@ fn build_profile(guard: &str, section: &HostSectionSurface) -> HostProfile {
+     );
+
+     let mut returned_types = BTreeMap::new();
++    let mut cpp_native_pointers = BTreeMap::new();
+     for (symbol, c) in &section.c {
+         let metadata = section
+             .functions
+@@ -558,6 +559,15 @@ fn build_profile(guard: &str, section: &HostSectionSurface) -> HostProfile {
+         let hl = &section.hl[symbol];
+         validate_metadata_signature(symbol, metadata, c, hl);
+         let ty = return_host_type(guard, symbol, &c.ret, metadata);
++        if let (HostType::Opaque(name) | HostType::NativeAbstract(name, _), Some(pointer)) =
++            (&ty, cpp_native_pointer(&c.ret))
++        {
++            let old = cpp_native_pointers.insert(name.clone(), pointer.clone());
++            assert!(
++                old.as_ref().is_none_or(|old| old == &pointer),
++                "{guard} maps {name} to conflicting C++ return carriers"
++            );
++        }
+         if let Some(pointee) = returned_type_key(metadata)
+             && !matches!(ty, HostType::String | HostType::Existing(_))
+         {
+@@ -567,7 +577,6 @@ fn build_profile(guard: &str, section: &HostSectionSurface) -> HostProfile {
+
+     let mut opaque_types: BTreeMap<String, bool> = BTreeMap::new();
+     let mut callback_types = BTreeMap::new();
+-    let mut cpp_native_pointers = BTreeMap::new();
+     let mut native_abstracts = BTreeMap::new();
+     let mut functions = Vec::new();
+     for (symbol, c) in &section.c {
+@@ -600,15 +609,6 @@ fn build_profile(guard: &str, section: &HostSectionSurface) -> HostProfile {
+                 })
+                 .or_insert(metadata.ownership.as_deref() == Some("borrowed"));
+         }
+-        if let (HostType::Opaque(name) | HostType::NativeAbstract(name, _), Some(pointer)) =
+-            (&ret_type, cpp_native_pointer(&c.ret))
+-        {
+-            let old = cpp_native_pointers.insert(name.clone(), pointer.clone());
+-            assert!(
+-                old.as_ref().is_none_or(|old| old == &pointer),
+-                "{guard} maps {name} to conflicting C++ pointer carriers"
+-            );
+-        }
+         if let HostType::NativeAbstract(name, native_name) = &ret_type {
+             let old = native_abstracts.insert(name.clone(), native_name.clone());
+             assert!(
+@@ -638,9 +638,10 @@ fn build_profile(guard: &str, section: &HostSectionSurface) -> HostProfile {
+                 if let (HostType::Opaque(name) | HostType::NativeAbstract(name, _), Some(pointer)) =
+                     (&ty, cpp_native_pointer(c_type))
+                 {
+-                    let old = cpp_native_pointers.insert(name.clone(), pointer.clone());
++                    // An owned mutable handle can be passed to a const query.
++                    let carrier = cpp_native_pointers.entry(name.clone()).or_insert_with(|| pointer.clone());
+                     assert!(
+-                        old.as_ref().is_none_or(|old| old == &pointer),
++                        carrier.pointee == pointer.pointee && (!carrier.is_const || pointer.is_const),
+                         "{guard} maps {name} to conflicting C++ pointer carriers"
+                     );
+                 }
+diff --git a/crates/flight-ffi/shell_host_glue.rs b/crates/flight-ffi/shell_host_glue.rs
+index 6575db0..1a246d6 100644
+--- a/crates/flight-ffi/shell_host_glue.rs
++++ b/crates/flight-ffi/shell_host_glue.rs
+@@ -162,6 +162,38 @@ pub unsafe extern "C" fn flight_spawn_native_shell_process(
+     environment_keys: *const *const std::ffi::c_char,
+     environment_values: *const *const std::ffi::c_char,
+     environment_count: usize,
++) -> *mut FfiNativeShellProcessHandle {
++    unsafe { ffi_spawn_native_shell_process(capability, command, args, args_count, cwd, environment_keys, environment_values, environment_count, false) }
++}
++
++#[doc = "flight-ffi section|FLIGHT_HOST_SHELL"]
++#[doc = "flight-ffi contract|Spawns an argument-vector child with owned pipes. Returns NULL for malformed input, a retired capability, token exhaustion, or OS launch failure."]
++#[doc = "flight-ffi nullable|cwd"]
++#[doc = "flight-ffi ownership|owned-return|flight_free_native_shell_process|FfiNativeShellProcessHandle"]
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn flight_try_spawn_native_shell_process(
++    capability: *const FfiNativeShellProcessCapabilityHandle,
++    command: *const std::ffi::c_char,
++    args: *const *const std::ffi::c_char,
++    args_count: usize,
++    cwd: *const std::ffi::c_char,
++    environment_keys: *const *const std::ffi::c_char,
++    environment_values: *const *const std::ffi::c_char,
++    environment_count: usize,
++) -> *mut FfiNativeShellProcessHandle {
++    unsafe { ffi_spawn_native_shell_process(capability, command, args, args_count, cwd, environment_keys, environment_values, environment_count, true) }
++}
++
++unsafe fn ffi_spawn_native_shell_process(
++    capability: *const FfiNativeShellProcessCapabilityHandle,
++    command: *const std::ffi::c_char,
++    args: *const *const std::ffi::c_char,
++    args_count: usize,
++    cwd: *const std::ffi::c_char,
++    environment_keys: *const *const std::ffi::c_char,
++    environment_values: *const *const std::ffi::c_char,
++    environment_count: usize,
++    checked: bool,
+ ) -> *mut FfiNativeShellProcessHandle {
+     let capability_token = capability.addr();
+     if !ffi_is_registry_token(capability_token, FFI_NATIVE_SHELL_CAPABILITY_TOKEN_TAG) {
+@@ -205,7 +237,14 @@ pub unsafe extern "C" fn flight_spawn_native_shell_process(
+     let Some(token) = ffi_mint_registry_token(FFI_NATIVE_SHELL_PROCESS_TOKEN_TAG) else {
+         return std::ptr::null_mut();
+     };
+-    let mut process = flight_sdk::spawn_shell_process(&capability, &command, &args, Some(&options));
++    let mut process = if checked {
++        let Ok(process) = flight_host_shell::try_spawn_native_shell_process(&command, &args, Some(&options)) else {
++            return std::ptr::null_mut();
++        };
++        process
++    } else {
++        flight_sdk::spawn_shell_process(&capability, &command, &args, Some(&options))
++    };
+     let entry = FfiNativeShellProcessEntry {
+         exit: process.exit.clone(),
+         stderr: std::sync::Mutex::new(std::mem::replace(
+diff --git a/crates/flight-ffi/shell_host_section.rs b/crates/flight-ffi/shell_host_section.rs
+index aaa0d0d..af87181 100644
+--- a/crates/flight-ffi/shell_host_section.rs
++++ b/crates/flight-ffi/shell_host_section.rs
+@@ -41,6 +41,7 @@ const ACCESSORS: &[&str] = &[
+     "flight_read_native_shell_process_stdout",
+     "flight_spawn_native_shell_process",
+     "flight_terminate_native_shell_process",
++    "flight_try_spawn_native_shell_process",
+     "flight_wait_native_shell_process_exit",
+     "flight_write_native_shell_process_stdin",
+ ];
+@@ -51,10 +52,16 @@ const OFF_SURFACE: &[&str] = &[
+ ];
+
+ fn export_policies() -> impl Iterator<Item = (&'static str, &'static str)> {
+-    return [(
+-        "get_native_shell_host_capabilities",
+-        "C takes the process capability token directly; no C consumer takes the shell capability group",
+-    )]
++    return [
++        (
++            "get_native_shell_host_capabilities",
++            "C takes the process capability token directly; no C consumer takes the shell capability group",
++        ),
++        (
++            "try_spawn_native_shell_process",
++            "the C checked spawn wraps launch status and pipes in its owned process token",
++        ),
++    ]
+     .into_iter();
+ }
+
+diff --git a/crates/flight-host-shell/src/native_shell_host.rs b/crates/flight-host-shell/src/native_shell_host.rs
+index 33b25b3..5f4f7f1 100644
+--- a/crates/flight-host-shell/src/native_shell_host.rs
++++ b/crates/flight-host-shell/src/native_shell_host.rs
+@@ -47,6 +47,15 @@ fn spawn_native_shell_process(
+     args: &[String],
+     options: Option<&ShellProcessOptions>,
+ ) -> ShellProcess {
++    try_spawn_native_shell_process(command, args, options).unwrap_or_else(|_| create_inert_shell_process())
++}
++
++/// Launches an argument-vector child and reports any OS launch failure before returning its pipes.
++pub fn try_spawn_native_shell_process(
++    command: &str,
++    args: &[String],
++    options: Option<&ShellProcessOptions>,
++) -> std::io::Result<ShellProcess> {
+     let mut child = Command::new(command);
+     child
+         .args(args)
+@@ -61,9 +70,7 @@ fn spawn_native_shell_process(
+             child.envs(environment);
+         }
+     }
+-    let Ok(mut child) = child.spawn() else {
+-        return create_inert_shell_process();
+-    };
++    let mut child = child.spawn()?;
+     let stdin = child.stdin.take().unwrap();
+     let stdout = child.stdout.take().unwrap();
+     let stderr = child.stderr.take().unwrap();
+@@ -97,7 +104,7 @@ fn spawn_native_shell_process(
+         let status = exit_receiver.await.unwrap_or_default();
+         return Arc::new(RwLock::new(status));
+     }));
+-    return create_shell_process(
++    return Ok(create_shell_process(
+         exit,
+         create_readable_stream(Box::new(AllowStdIo::new(stderr))),
+         create_writable_stream(Box::new(ChildStdinWriter::new(stdin))),
+@@ -105,7 +112,7 @@ fn spawn_native_shell_process(
+         Arc::new(move || {
+             let _ = terminate_sender.send(());
+         }),
+-    );
++    ));
+ }
+
+ fn create_inert_shell_process() -> ShellProcess {

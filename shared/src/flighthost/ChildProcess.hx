@@ -16,7 +16,7 @@ private typedef ChildHandle = cpp.Star<NativeChildHandle>;
 private typedef BytePointer = cpp.Star<cpp.UInt8>;
 #end
 
-/** Native process and pipe ownership. The caller serializes wait and kill and joins the pipe workers before close. **/
+/** Native process and pipe ownership. Join all pipe workers before closing the handle. **/
 @:noCompletion
 @:unreflective
 class ChildProcess
@@ -74,11 +74,11 @@ class ChildProcess
 		return count;
 	}
 
-	public function exitCode(block:Bool):Null<Int>
+	public function exitCode(#if !openfl_flight_desktop_process block:Bool #end):Null<Int>
 	{
 		final data = pointer(status);
 		#if hl hl.Gc.blocking(true); #end
-		final result = ProcessAbi.wait(handle, block ? 1 : 0, data);
+		final result = ProcessAbi.wait(handle, #if !openfl_flight_desktop_process block ? 1 : 0, #end data);
 		#if hl hl.Gc.blocking(false); #end
 		return switch (result)
 		{
@@ -108,7 +108,8 @@ class ChildProcess
 	}
 }
 
-@:build(flighthost.NativeBindingBuild.link("shared/native/process", "flighthost_process"))
+@:build(flighthost.NativeBindingBuild.link("shared/native/process", "flighthost_process",
+	#if openfl_flight_desktop_process "OPENFL_FLIGHT_PROCESS" #else null #end))
 #if cpp
 @:include("flighthost_process.h")
 #end
@@ -124,7 +125,7 @@ private extern class ProcessAbi
 	static function write(child:ChildHandle, bytes:BytePointer, offset:Int, length:Int):Int;
 
 	#if hl @:hlNative("flighthost_process", "wait") #else @:native("flighthost_child_wait") #end
-	static function wait(child:ChildHandle, block:Int, code:BytePointer):Int;
+	static function wait(child:ChildHandle, #if !openfl_flight_desktop_process block:Int, #end code:BytePointer):Int;
 
 	#if hl @:hlNative("flighthost_process", "close_input") #else @:native("flighthost_child_close_input") #end
 	static function closeInput(child:ChildHandle):Void;

@@ -424,6 +424,7 @@ it would take to remove the whole patch.
 | `native/desktop-audio-samples/flight-aux-echo.patch` | A | Records auxiliary slot lifecycle, echo configuration, and send selection as Rust-owned in the FFI seam. |
 | `native/desktop-audio-samples/flight-filtered-sends.patch` | A | Records the per-stream auxiliary gain and filtered-send setters as Rust-owned in the FFI seam. |
 | `native/compression/flight-zlib-stream.patch` | C | Exposes the checked member and bounded prefix inspection on native. The Haxe and C adapters apply the OpenFL and Lime error contracts. Patch length 11 → 59 → 379 lines. |
+| `shared/native/process/flight-shell-process.patch` | C | Exposes synchronous OS launch failure through the native shell C API. OpenFL maps the refusal to error 3219. |
 | `native/desktop-graphics/shape-command-numbers.patch` | A | Exports the existing `ShapeCommandNumbers` token payload used to construct numeric command arrays across crate boundaries. |
 | `native/desktop-graphics/scale9-shape-raster.patch` | C | Lets native GL and WGPU callers choose the raster's backing extent, local quad, origin and redraw key. OpenFL selects pixel alignment for remapped atlas quads in its native bridge. Patch length 619 → 619 lines. |
 | `native/desktop-input/sdl-touch-pointer.patch` | A | Distinguishes SDL touch-generated mouse events and suppresses mouse-generated duplicate contacts. |
@@ -2421,18 +2422,16 @@ until bindings are regenerated. Recorded as landed pending exposure.
 - **Raw TCP sockets on native hosts**: `SocketBackend` byte-stream TCP types
   in `@flighthq/socket`. Socket adapter retains Haxe system transport.
 
-- **Native child processes**. Flight `156f4dca` supplies a native shell host
-  with piped input and output, child working directories, termination, and
-  blocking exit wait. Flight-hx `5211e828` still leaves `host-shell` out of
-  its desktop profile. The C spawn entry point yields an inert handle after
-  an OS launch failure. OpenFL `NativeProcess.start` reports that failure
-  synchronously as error 3219, so migration needs a synchronous launch result
-  and verification with `NativeProcessSmoke`. The shared
-  [process binding](../shared/native/process/flighthost_process.c) supplies
-  independent child working directories and retains stream events, binary
-  pipe data, and exit ordering. The wait worker polls so termination can
-  still proceed. A blocking Flight wait can use that worker once the launch
-  result is available and the desktop profile includes the capability.
+- **Native child processes**. The desktop SDK enables Flight `156f4dca`'s
+  `host-shell` feature. The checked C launch reports an OS failure
+  synchronously, which the adapter maps to error 3219. The original Flight
+  spawn entry point retains its inert-handle behavior for existing consumers.
+  The shared [process binding](../shared/native/process/flighthost_process.c)
+  uses Flight's pipes, per-child working directories, termination, and
+  blocking wait when the checked launch is available on Unix. Windows uses
+  the existing console-free launch with an explicit inherited-handle list.
+  `NativeProcessSmoke` distinguishes a refused launch from a child that
+  starts and exits with code 127.
 
 - **Per-channel audio pan**: `AudioChannel.pan` and `setSourcePan` on
   `AudioDeviceBackend`. SoundChannel pan remains a no-op.
