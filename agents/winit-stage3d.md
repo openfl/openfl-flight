@@ -47,10 +47,20 @@ would require a pinned Haxe Starling port or another supported native build of
 the framework. The native Haxe Stage3D replay takes its calls and shaders from
 the [pinned AS3 source](../test/harness/starling-2.8-source.json).
 
-The slice 2 backend is available to native Winit builds that define
+The public preview is available to native Winit builds that define
 `openfl_flight_stage3d_wgpu_preview` and use the packaged Stage3D WGPU SDK.
-This keeps the preview opt-in while texture formats, render state and device
-replacement are in development.
+Its render textures use a single-sample attachment for the selected face.
+Back buffers requested with `antiAlias` greater than 1 use the four-sample
+mode guaranteed by WebGPU. Readback and composition use the resolved view.
+Depth and stencil storage follows the target, and each clear mask preserves
+the attachments outside that mask. The pipeline cache includes immutable
+raster and attachment state. Scissor bounds and stencil reference are applied
+to the draw command.
+
+The [pipeline state probe](../test/harness/probes/Stage3DPipelineStateProbe.hx)
+compares Winit, SDL GLX, SDL EGL, and Chromium. It exercises independent color,
+depth, and stencil clears, blend factors, winding, scissor, MSAA, and switching
+between the back buffer, a rectangle texture, and six cube faces.
 
 Run `sh test/display-smoke/check-native-starling-stage3d.sh <desktop SDK> <output directory>`
 to build both runtimes, save each frame and compare all six profiles.

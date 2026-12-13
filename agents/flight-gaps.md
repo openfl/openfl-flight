@@ -3913,8 +3913,8 @@ nonblocking device poll to deliver WGPU's native callbacks. OpenFL retires the f
 renderer and keeps the window and event loop available after notification.
 Recovery needs Flight to acquire a replacement device and queue, configure
 the existing window surface with that device, and notify clients when the
-new capabilities are ready. Stage3D on Winit also needs a WGPU command and
-composition backend.
+new capabilities are ready. Stage3D resource recreation depends on that
+notification.
 
 The [forced-loss smoke](../test/display-smoke/src/NativeStage3DLossSmoke.hx)
 injects the SDL loss notification and exercises real context replacement. It

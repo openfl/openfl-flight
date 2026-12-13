@@ -103,6 +103,20 @@ Each run writes its sampled pixel bytes to `resources.rgba`. For SDL GLX, set
 `OPENFL_FLIGHT_TEST_BACKEND=sdl` and provide a separate output directory. For
 SDL EGL, also set `SDL_VIDEO_FORCE_EGL=1`.
 
+## Render targets and pipeline state
+
+Build `Stage3DPipelineStateProbe` from `test/harness/probes` using the same
+desktop commands and preview flag. It writes the exact RGBA samples to
+`pipeline.rgba` and reports the partial edge coverage from its multisample
+test. Compare the output across Winit, SDL GLX, and SDL EGL. Run the same
+fixture against Chromium with the Flight web package.
+
+```sh
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+  test/harness/probes Stage3DPipelineStateProbe build/test/stage3d-pipeline
+node test/flight-app/check-web.mjs build/test/stage3d-pipeline --stage3d-pipeline
+```
+
 ## Optional Lime desktop GL
 
 Start in the repository root with hxcpp installed.
