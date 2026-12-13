@@ -169,7 +169,7 @@ fn solid_black_alpha(pixels: &[u8]) -> Option<u8> {
     (alpha > 0 && alpha < 255 && pixels[4..] == pixels[..pixels.len() - 4]).then_some(alpha)
 }
 
-fn dim_pixels(dest: &mut [[u8; 4]], source: &[u8; 4], opaque: bool) {
+fn dim_pixel_tail(dest: &mut [[u8; 4]], source: &[u8; 4], opaque: bool) {
     // Three 16-bit lanes hold the per-channel products and biases.
     // The high-byte correction rounds each product independently when dividing by 255.
     const MASK: u64 = 0x00FF_00FF_00FF;
@@ -188,6 +188,29 @@ fn dim_pixels(dest: &mut [[u8; 4]], source: &[u8; 4], opaque: bool) {
     }
 }
 
+const RGBA_ALPHA_BITS: u128 = 0xff00_0000_ff00_0000_ff00_0000_ff00_0000;
+
+fn dim_pixels(dest: &mut [u8], source: &[u8; 4], opaque: bool) {
+    const CHANNELS: u128 = 0x00ff_00ff_00ff_00ff_00ff_00ff_00ff_00ff;
+    const BIAS: u128 = 0x0080_0080_0080_0080_0080_0080_0080_0080;
+    let remaining = u128::from(255 - source[3]);
+    let (groups, tail) = dest.as_chunks_mut::<16>();
+    for dest in groups {
+        let pixels = u128::from_le_bytes(*dest);
+        if pixels & RGBA_ALPHA_BITS != RGBA_ALPHA_BITS {
+            dim_pixel_tail(dest.as_chunks_mut::<4>().0, source, opaque);
+            continue;
+        }
+        // Even and odd bytes occupy independent 16-bit lanes during rounding.
+        let even = (pixels & CHANNELS).wrapping_mul(remaining).wrapping_add(BIAS);
+        let odd = ((pixels >> 8) & CHANNELS).wrapping_mul(remaining).wrapping_add(BIAS);
+        let even = (even.wrapping_add((even >> 8) & CHANNELS) >> 8) & CHANNELS;
+        let odd = odd.wrapping_add((odd >> 8) & CHANNELS) & (CHANNELS << 8);
+        *dest = (even | odd | RGBA_ALPHA_BITS).to_le_bytes();
+    }
+    dim_pixel_tail(tail.as_chunks_mut::<4>().0, source, opaque);
+}
+
 fn composite_pixels(dest: &mut [u8], source: &[u8], opaque: bool, black: &[[u8; 256]; 256]) {
     for (dest, source) in dest.as_chunks_mut::<4>().0.iter_mut().zip(source.as_chunks::<4>().0) {
         match *source {
@@ -204,18 +227,17 @@ fn composite_pixels(dest: &mut [u8], source: &[u8], opaque: bool, black: &[[u8; 
 
 fn composite_row(dest: &mut [u8], source: &[u8], opaque: bool, black: &[[u8; 256]; 256]) {
     // Inspect four RGBA alpha bytes together before compositing mixed pixels.
-    const ALPHA: u128 = 0xff00_0000_ff00_0000_ff00_0000_ff00_0000;
     let (dest_groups, dest_tail) = dest.as_chunks_mut::<16>();
     let (source_groups, source_tail) = source.as_chunks::<16>();
     for (dest, source) in dest_groups.iter_mut().zip(source_groups) {
-        let alpha = u128::from_le_bytes(*source) & ALPHA;
-        if alpha == ALPHA {
+        let alpha = u128::from_le_bytes(*source) & RGBA_ALPHA_BITS;
+        if alpha == RGBA_ALPHA_BITS {
             *dest = *source;
             continue;
         }
         if alpha == 0 {
             let pixels = u128::from_le_bytes(*dest);
-            if pixels & ALPHA == ALPHA || (!opaque && pixels == 0) {
+            if pixels & RGBA_ALPHA_BITS == RGBA_ALPHA_BITS || (!opaque && pixels == 0) {
                 continue;
             }
         }
@@ -248,7 +270,7 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option
         let dest = &mut bitmap.data[offset..offset + length];
         if let (Some(opaque), Some(black)) = (opaque, black_over_opaque) {
             if let Some(alpha) = solid {
-                dim_pixels(dest.as_chunks_mut::<4>().0, &[0, 0, 0, alpha], opaque);
+                dim_pixels(dest, &[0, 0, 0, alpha], opaque);
             } else {
                 composite_row(dest, source, opaque, black);
             }
