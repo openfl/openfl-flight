@@ -34,6 +34,9 @@ class FlightDefines
 		}
 
 		Compiler.define("native");
+		if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp"))
+			&& Lambda.exists(Context.getClassPath(), directory -> FileSystem.exists(Path.join([directory, "../native/include/openfl_compression.h"]))))
+			Compiler.define("openfl_flight_desktop_compression");
 		final cffi = !Context.defined("nocffi") && !Context.defined("eval");
 		if (Context.defined("ios") || Context.defined("android") || Context.defined("tizen"))
 		{
