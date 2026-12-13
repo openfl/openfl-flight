@@ -26,3 +26,17 @@ Flight-hx `04588d99` packages Flight `27d25647` as `0.8.0-alpha.1`. Flight-hx co
 | `scripts/flight-text-dom-spacing-web.patch` | Rebased on `90789b69f`. Flight now writes CSS letter spacing. | Retain CSS `font-kerning` for authored overrides. Check DOM rich text with kerning enabled and disabled. |
 | `scripts/flight-text-sampling-web.patch` | Rebased on `90789b69f`. GL now sets text tracking. | Use the common group painter and retain the per-raster smoothing override. Run `PublicTextWebSmoke` and `StaticTextDisplayProbe`. |
 | `scripts/flight-zlib-stream-web.patch` | Rebased. `5d98db9c8` specifies exact-member framing for Flight's generic decoder. | Keep checked raw and first-member decoding plus bounded prefix inspection. Web differential passed 100 member prefixes plus checksum, suffix and limit controls. Run `ZlibFailureProbe` and the npm ByteArray consumer budget. |
+
+### Dev profile checks
+
+On the new pin, shaping 1,600 distinct controller labels with an embedded
+Noto Serif face took a median of 2,305 ms with dev optimization disabled for
+the text dependencies and 41 ms with the retained settings. The summed
+advances matched across five runs per configuration.
+
+The ProjectJumper `ScrollingSpace.mp3` file decoded to 10,891,008 samples
+with the same first-sample-per-frame checksum in both dev profiles. Median
+decode time across five runs was 14,839 ms with default optimization and
+9,590 ms with the retained nanomp3 settings. These measurements cover shaping
+and decoding, respectively. App startup and presentation also use code
+outside these measurements.
