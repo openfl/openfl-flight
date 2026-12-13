@@ -1,19 +1,151 @@
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 9693e28..e7ffb0a 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -1721,6 +1721,14 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+@@ -1786,6 +1786,16 @@
      });
  }
 
-+/// Returns the captured frame's physical extent without mapping its readback buffer.
-+pub fn get_winit_host_presented_frame_size(host: &WinitHost) -> Option<(u32, u32)> {
-+    require_creator_thread(host).ok()?;
-+    let capture = host.application.state.presented_capture.lock().ok()?;
-+    capture.buffer.as_ref()?;
-+    Some((capture.width, capture.height))
++impl WinitHost {
++    /// Returns the captured frame's physical extent without mapping its readback buffer.
++    pub fn presentation_image_size(&self) -> Option<(u32, u32)> {
++        require_creator_thread(self).ok()?;
++        let capture = self.application.state.presented_capture.lock().ok()?;
++        capture.buffer.as_ref()?;
++        Some((capture.width, capture.height))
++    }
 +}
 +
  /// Reads back the last frame presented since [`enable_winit_host_presented_frame_capture`] as an
  /// RGBA Bitmap, swizzled from a BGRA swap chain; pixels are as stored. Returns `None` when capture
  /// is off, the surface does not accept COPY_SRC, nothing has been presented since, the map fails,
+@@ -2238,6 +2248,12 @@
+         return WgpuCanvasFrame::acquire_from_owned_surface(surface);
+     }
+
++    fn encode_presentation_capture(
++        &self, device: &WgpuNativeDevice, frame: &WgpuCanvasFrame, encoder: &mut wgpu::CommandEncoder,
++    ) -> bool {
++        self.creator_thread_state().is_some_and(|state| state.encode_presented_frame(device, &frame.texture, encoder))
++    }
++
+     fn present(&self, device: &WgpuNativeDevice, frame: WgpuCanvasFrame) {
+         let Some(state) = self.creator_thread_state() else {
+             return;
+@@ -2245,7 +2261,12 @@
+         let Some(window) = state.window() else {
+             return;
+         };
+-        state.copy_presented_frame(device, &frame.texture);
++        if !frame.presentation_captured() && state.presented_capture.lock().unwrap().enabled {
++            let mut encoder = device.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
++            if state.encode_presented_frame(device, &frame.texture, &mut encoder) {
++                device.queue.submit([encoder.finish()]);
++            }
++        }
+         window.pre_present_notify();
+         present_wgpu_native_surface_frame(device, frame);
+     }
+@@ -2336,13 +2357,15 @@
+         return true;
+     }
+
+-    fn copy_presented_frame(&self, device: &WgpuNativeDevice, texture: &wgpu::Texture) {
++    fn encode_presented_frame(
++        &self, device: &WgpuNativeDevice, texture: &wgpu::Texture, encoder: &mut wgpu::CommandEncoder,
++    ) -> bool {
+         let mut capture = self.presented_capture.lock().unwrap();
+         if !capture.enabled
+             || capture.map_pending
+             || !texture.usage().contains(wgpu::TextureUsages::COPY_SRC)
+         {
+-            return;
++            return false;
+         }
+         let width = texture.width();
+         let height = texture.height();
+@@ -2361,9 +2384,6 @@
+             capture.height = height;
+             capture.bytes_per_row = bytes_per_row;
+         }
+-        let mut encoder = device
+-            .device
+-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+         encoder.copy_texture_to_buffer(
+             wgpu::TexelCopyTextureInfo {
+                 texture,
+@@ -2381,8 +2401,8 @@
+             },
+             texture.size(),
+         );
+-        device.queue.submit([encoder.finish()]);
+         capture.format = Some(texture.format());
++        true
+     }
+
+     fn fire_scheduled_frames(&self) {
+diff --git a/crates/flight-render-wgpu/src/wgpu_canvas_context.rs b/crates/flight-render-wgpu/src/wgpu_canvas_context.rs
+--- a/crates/flight-render-wgpu/src/wgpu_canvas_context.rs
++++ b/crates/flight-render-wgpu/src/wgpu_canvas_context.rs
+@@ -33,6 +33,7 @@
+     // These follow the texture so its present or discard completes before the host can close.
+     surface_owner: Option<Arc<wgpu::Surface<'static>>>,
+     host_lease: Option<WgpuHostFrameLease>,
++    pub(crate) presentation_captured: bool,
+ }
+
+ struct WgpuHostFrameLease(Arc<AtomicUsize>);
+@@ -44,6 +45,10 @@
+ }
+
+ impl WgpuCanvasFrame {
++    pub fn presentation_captured(&self) -> bool {
++        self.presentation_captured
++    }
++
+     /// Acquires a frame that keeps its host-owned surface alive until the frame is retired.
+     pub fn acquire_from_owned_surface(
+         surface: Arc<wgpu::Surface<'static>>,
+@@ -80,6 +85,12 @@
+ pub trait WgpuCanvasContext: Send + Sync {
+     fn configure(&self, configuration: &WgpuCanvasConfiguration);
+     fn get_current_texture(&self) -> Result<WgpuCanvasFrame, WgpuCanvasFrameError>;
++    /// Records an optional capture in the same submission as the content being presented.
++    fn encode_presentation_capture(
++        &self, _device: &WgpuNativeDevice, _frame: &WgpuCanvasFrame, _encoder: &mut wgpu::CommandEncoder,
++    ) -> bool {
++        false
++    }
+     fn present(&self, device: &WgpuNativeDevice, frame: WgpuCanvasFrame);
+     fn unconfigure(&self);
+ }
+@@ -93,6 +104,7 @@
+         surface_texture: None,
+         surface_owner: None,
+         host_lease: None,
++        presentation_captured: false,
+     };
+ }
+
+@@ -121,6 +133,7 @@
+             surface_texture: Some(surface_texture),
+             surface_owner: None,
+             host_lease: None,
++            presentation_captured: false,
+         }),
+         wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+             Err(WgpuCanvasFrameError::Timeout)
+diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-wgpu/src/wgpu_frame.rs
+--- a/crates/flight-render-wgpu/src/wgpu_frame.rs
++++ b/crates/flight-render-wgpu/src/wgpu_frame.rs
+@@ -148,6 +148,11 @@
+             if let Some(encode_capture) = target.encode_capture {
+                 encode_capture(&mut target, &mut encoder);
+             }
++            let context = target.context.clone();
++            if let Some(frame) = &mut target.frame {
++                frame.presentation_captured = crate::wgpu_canvas_context::narrow_wgpu_canvas_context(&context)
++                    .encode_presentation_capture(&native, frame, &mut encoder);
++            }
+         }
+         record_wgpu_command(&native, || WgpuCommandRecord::Submit(1));
+         native.queue.submit([encoder.finish()]);

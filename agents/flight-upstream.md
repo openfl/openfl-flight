@@ -503,6 +503,19 @@ checks raw cube mip generation on Winit. Its bytes match SDL GLX and EGL on
 HashLink and hxcpp.
 [Native Stage3D resource probe](../test/display-smoke/src/NativeStage3DWgpuResourcesProbe.hx)
 
+## Desktop patches replaced in Flight 27d25647
+
+| Removed patch | Flight commits | Integration |
+| --- | --- | --- |
+| `fullscreen-state` | `2447289ee`, `f260aa3fe`, `0bb7813b7` | Native window state and transitions with synchronous OpenFL window reads. |
+| `text-input-rect` | `55b950b64`, `f260aa3fe`, `0bb7813b7` | Native IME candidate areas; the SDL adapter retains Lime's rectangle-clear operation. |
+| `ime-ranges` | `83f4065dc`, `55b950b64`, `d816a668b` | Composition ingress with selection converted from UTF-16 offsets to Lime's character indices. |
+| `drop-files` | `0e6fb3ec3`, `c0822f938`, `d816a668b` | Target-bound native file-drop subscriptions with the existing OpenFL event queue. |
+| `window-modes` | `2447289ee`, `0bb7813b7` | Native Winit mode listing and exclusive fullscreen with the adapter's nearest-mode selection. |
+
+The [re-pin audit](flight-repin-27d2.md) covers the remaining host patches and
+the probes for each replacement.
+
 ## Template for new entries
 
 ```markdown

@@ -215,7 +215,7 @@ pub unsafe extern "C" fn openfl_desktop_window_presentation_size(
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| geometry.winit) else { return false };
     if output.is_null() { return false; }
     let size = with_window_host(geometry.native_window, true, |_| None,
-        flight_host_winit::get_winit_host_presented_frame_size).flatten();
+        flight_host_winit::WinitHost::presentation_image_size).flatten();
     let Some((width, height)) = size else { return false; };
     let output = unsafe { std::slice::from_raw_parts_mut(output, 8) };
     output[..4].copy_from_slice(&width.to_le_bytes());
@@ -234,7 +234,7 @@ pub unsafe extern "C" fn openfl_desktop_window_read_presentation_pixels(
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         with_window_host(geometry.native_window, true, |_| false, |host| {
             let (x, y, width, height) = (x as usize, y as usize, width as usize, height as usize);
-            let Some((frame_width, frame_height)) = flight_host_winit::get_winit_host_presented_frame_size(host)
+            let Some((frame_width, frame_height)) = flight_host_winit::WinitHost::presentation_image_size(host)
                 else { return false };
             if x + width > frame_width as usize || y + height > frame_height as usize {
                 return false;
