@@ -57,7 +57,16 @@ class NativeBitmapOperations
 	}
 
 	public static function copyBitmapPixels(dest:BitmapRegion, source:BitmapRegion, composite:Bool):Void
+	{
+		#if openfl_flight_desktop_bitmap_copy_region
+		final width = source.bounds[2];
+		final height = source.bounds[3];
+		if (!composite && width != null && height != null && width == dest.bounds[2] && height == dest.bounds[3]
+			&& BitmapAbi.copyRegion(source.bitmap, dest.bitmap, source.bounds[0], source.bounds[1], dest.bounds[0], dest.bounds[1], width, height))
+			return;
+		#end
 		run("copy", source, dest, [composite]);
+	}
 
 	public static function tryCompositePremultipliedBitmapPixels(dest:BitmapRegion, source:BitmapRegion, opaqueDestination:Bool):Bool
 		return run("compositePremultiplied", source, dest, [opaqueDestination], null, null, true) >= 0;
@@ -147,6 +156,11 @@ private extern class BitmapAbi
 	#if openfl_flight_desktop_bitmap_version
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_version") #else @:native("openfl_desktop_bitmap_version") #end
 	static function getVersion(bitmap:BitmapHandle):Int;
+	#end
+
+	#if openfl_flight_desktop_bitmap_copy_region
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_copy_region") #else @:native("openfl_desktop_bitmap_copy_region") #end
+	static function copyRegion(source:BitmapHandle, dest:BitmapHandle, sourceX:Int, sourceY:Int, destX:Int, destY:Int, width:Int, height:Int):Bool;
 	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_operation") #else @:native("openfl_desktop_bitmap_operation") #end

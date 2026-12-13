@@ -192,6 +192,15 @@ class NativeBitmapOperationsSmoke
 		if (overlapping.getPixel32(1, 0) != 0xFFFF0000 || overlapping.getPixel32(2, 0) != 0xFF00807F)
 			throw "An overlapping bitmap copy must blend with the original source pixels.";
 
+		final raw = new BitmapData(4, 2, true, 0);
+		raw.setPixel32(0, 0, 0x80FF0000);
+		raw.setPixel32(1, 0, 0x8000FF00);
+		raw.setPixel32(2, 0, 0x800000FF);
+		raw.copyPixels(raw, new Rectangle(0, 0, 3, 1), new Point(1, 0));
+		if (raw.getPixel32(1, 0) != 0x80FF0000 || raw.getPixel32(2, 0) != 0x8000FF00 || raw.getPixel32(3, 0) != 0x800000FF
+			|| raw.getPixel32(1, 1) != 0)
+			throw "A raw overlapping bitmap copy must preserve the original source bytes.";
+
 		final dimmer = new BitmapData(2, 1, true, 0x80000000);
 		final dimmed = new BitmapData(2, 1, true, 0xFFBA8C5E);
 		dimmed.setPixel32(1, 0, 0xFFFFFFFF);
@@ -201,6 +210,7 @@ class NativeBitmapOperationsSmoke
 		source.dispose();
 		opaque.dispose();
 		overlapping.dispose();
+		raw.dispose();
 		dimmer.dispose();
 		dimmed.dispose();
 	}

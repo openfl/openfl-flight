@@ -64,8 +64,13 @@ try {
         args.push('-D', 'openfl_flight_desktop_audio_filtered_sends');
     }
     const bitmapHeader = path.join(flight, 'native/include/openfl_desktop_bitmap.h');
-    if (existsSync(bitmapHeader) && readFileSync(bitmapHeader, 'utf8').includes('openfl_desktop_bitmap_version('))
-      args.push('-D', 'openfl_flight_desktop_bitmap_version');
+    if (existsSync(bitmapHeader)) {
+      const bitmapApi = readFileSync(bitmapHeader, 'utf8');
+      if (bitmapApi.includes('openfl_desktop_bitmap_version('))
+        args.push('-D', 'openfl_flight_desktop_bitmap_version');
+      if (bitmapApi.includes('openfl_desktop_bitmap_copy_region('))
+        args.push('-D', 'openfl_flight_desktop_bitmap_copy_region');
+    }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_dialog.h')))
       args.push('-D', 'openfl_flight_desktop_dialog');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))

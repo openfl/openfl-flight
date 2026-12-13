@@ -343,6 +343,18 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, transfer: Bitm
     Some(())
 }
 
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_copy_region(
+    source: *const Ref<Bitmap>, dest: *const Ref<Bitmap>,
+    source_x: i32, source_y: i32, dest_x: i32, dest_y: i32, width: i32, height: i32,
+) -> bool {
+    let Some(source) = (unsafe { source.as_ref() }) else { return false; };
+    let Some(dest) = (unsafe { dest.as_ref() }) else { return false; };
+    let source = create_bitmap_region(source, source_x, source_y, width, height);
+    let dest = create_bitmap_region(dest, dest_x, dest_y, width, height);
+    copy_packed_region(&dest, &source, BitmapTransfer::Raw).is_some()
+}
+
 fn sample_alpha_scaled_bitmap(dest: &BitmapRegion, source: &BitmapRegion, x: f64, y: f64, scale: f32) -> Option<()> {
     let columns = usize::try_from(dest.width).ok()?;
     let rows = usize::try_from(dest.height).ok()?;
