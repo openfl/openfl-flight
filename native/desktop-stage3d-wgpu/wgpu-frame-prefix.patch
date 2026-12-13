@@ -62,7 +62,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
 +    state.runtime.frame_prefix.append(commands);
 +    true
  }
- 
+
  /// Finishes the frame (TS `submitWgpuFrame`): closes any pass left open, uploads the used part of
 @@ -154,8 +167,9 @@
                      .encode_presentation_copy(&target.device, frame, &mut encoder);
@@ -73,7 +73,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
 +        let count = state.runtime.frame_prefix.len() + 1;
 +        record_wgpu_command(&native, || WgpuCommandRecord::Submit(count));
 +        native.queue.submit(state.runtime.frame_prefix.drain(..).chain([encoder.finish()]));
- 
+
          // Now that the frame is submitted, free the resources retired mid-frame; they were kept alive
          // because the submitted command buffer referenced them.
 @@ -233,6 +247,7 @@
