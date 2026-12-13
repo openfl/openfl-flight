@@ -485,6 +485,24 @@ can control.
 
 ---
 
+## WGPU texture helpers
+
+**Class A, workaround.** The pinned WGPU mipmap helper creates a 2D view over
+the texture without selecting an array layer. Select each layer in the source
+and destination views so generation reaches every face of a cube texture.
+[Layered mipmap patch](../native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch)
+
+**Class A, workaround.** The WGPU compressed container uploader needs physical
+block extents for copies of mip levels smaller than a compression block. Round
+copy extents to the format's block size and retain the logical dimensions in
+the texture descriptor.
+[Compressed copy extent patch](../native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch)
+
+The public resource probe samples all six BC1 faces at three mip levels and
+checks raw cube mip generation on Winit. Its bytes match SDL GLX and EGL on
+HashLink and hxcpp.
+[Native Stage3D resource probe](../test/display-smoke/src/NativeStage3DWgpuResourcesProbe.hx)
+
 ## Template for new entries
 
 ```markdown
