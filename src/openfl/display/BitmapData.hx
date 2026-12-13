@@ -958,10 +958,11 @@ class BitmapData implements IBitmapDrawable
 		if (clipped == null) return;
 		if (!transparent) color = 0xFF000000 | (color & 0xFFFFFF);
 		final premultiplied = BitmapStorage.isPremultiplied(__bitmap);
-		final rgba = #if openfl_flight_native_host
-			premultiplied ? __premultiplyNativePixel(__argbToFlight(color, false)) : __argbToFlight(color, false);
+		#if openfl_flight_native_host
+		final straight = __argbToFlight(color, false);
+		final rgba = premultiplied ? __premultiplyNativePixel(straight) : straight;
 		#else
-			__argbToFlight(color, premultiplied);
+		final rgba = __argbToFlight(color, premultiplied);
 		#end
 		#if openfl_flight_desktop_bitmap_version
 		final coversBitmap = clipped.width == width && clipped.height == height;
@@ -2055,6 +2056,8 @@ class BitmapData implements IBitmapDrawable
 	{
 		// Lime's native fill and image filtering use a fixed-point multiplier with a one-byte bias.
 		final alpha = pixel & 0xFF;
+		if (alpha == 0) return 0;
+		if (alpha == 0xFF) return pixel;
 		final multiplier = (alpha + 1) * 257;
 		final red = ((pixel >>> 24) * multiplier) >>> 16;
 		final green = ((pixel >>> 16 & 0xFF) * multiplier) >>> 16;
