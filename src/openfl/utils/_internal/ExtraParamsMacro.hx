@@ -182,6 +182,7 @@ class ExtraParamsMacro
 			{name: "composition", symbol: "layer_composite"},
 			{name: "target", symbol: "layer_read_region"},
 			{name: "program", symbol: "program_create"},
+			{name: "glsl", symbol: "program_create_glsl"},
 			{name: "buffers", symbol: "buffer_create"},
 			{name: "draw", symbol: "draw_submit"},
 			{name: "texture_levels", symbol: "texture_upload_level"},

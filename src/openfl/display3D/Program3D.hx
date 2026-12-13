@@ -72,6 +72,9 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		{
 			return Std.parseInt(name.substring(2));
 		}
+		#if (openfl_flight_desktop_stage3d_wgpu_glsl && openfl_flight_stage3d_wgpu_preview)
+		if (__format == GLSL && __wgpuProgram != null) return __wgpuProgram.attributeIndex(name);
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format == GLSL && __glslAttributes.exists(name)) return __glslAttributes[name];
 		#end
@@ -84,6 +87,9 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		{
 			return Std.parseInt(name.substring(2));
 		}
+		#if (openfl_flight_desktop_stage3d_wgpu_glsl && openfl_flight_stage3d_wgpu_preview)
+		if (__format == GLSL && __wgpuProgram != null) return __wgpuProgram.constantIndex(name);
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format == GLSL && __glslConstants.exists(name)) return cast __glslConstants[name];
 		#end
@@ -115,6 +121,20 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 
 	public function uploadSources(vertexSource:String, fragmentSource:String):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_glsl && openfl_flight_stage3d_wgpu_preview)
+		if (__format == GLSL && __context.__wgpu != null)
+		{
+			if (__wgpuProgram != null && __glslVertexSource == vertexSource && __glslFragmentSource == fragmentSource) return;
+			final source = Stage3DWgpuProgram.fromSources(vertexSource, fragmentSource);
+			final next = new Stage3DWgpuLinkedProgram(__context.__wgpu.frame, source, true);
+			__wgpuProgram?.close();
+			__wgpuProgram = next;
+			__glslVertexSource = vertexSource;
+			__glslFragmentSource = fragmentSource;
+			__context.__ownResource(this, dispose);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format != GLSL || __context.gl == null) return;
 		if (__glProgram != null && __glslVertexSource == vertexSource && __glslFragmentSource == fragmentSource) return;

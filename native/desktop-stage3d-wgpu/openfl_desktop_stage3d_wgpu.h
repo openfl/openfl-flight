@@ -26,6 +26,9 @@ bool openfl_desktop_stage3d_wgpu_batch_read(const void *state, void *batch, cons
     uint8_t *output, int32_t length);
 void *openfl_desktop_stage3d_wgpu_program_create(const void *state, const uint8_t *vertex, int32_t vertex_length,
     const uint8_t *fragment, int32_t fragment_length);
+void *openfl_desktop_stage3d_wgpu_program_create_glsl(const void *state, const uint8_t *vertex, int32_t vertex_length,
+    const uint8_t *fragment, int32_t fragment_length);
+int32_t openfl_desktop_stage3d_wgpu_program_reflect(const void *program, uint8_t *output, int32_t length);
 void openfl_desktop_stage3d_wgpu_program_destroy(void *program);
 void *openfl_desktop_stage3d_wgpu_buffer_create(const void *state, int32_t capacity, bool index);
 bool openfl_desktop_stage3d_wgpu_buffer_upload(void *buffer, const uint8_t *data, int32_t length);

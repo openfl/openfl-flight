@@ -799,8 +799,31 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function setProgramConstantsFromMatrix(programType:Context3DProgramType, firstRegister:Int, matrix:Matrix3D, transposedMatrix:Bool = false):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__program != null && __program.__format == GLSL) return;
 		var source = matrix.rawData;
+		if (__program != null && __program.__format == GLSL)
+		{
+			#if (openfl_flight_desktop_stage3d_wgpu_glsl && openfl_flight_stage3d_wgpu_preview)
+			if (__wgpu != null)
+			{
+				__program.__wgpuProgram?.setMatrix(firstRegister, source, transposedMatrix);
+				return;
+			}
+			#end
+			if (gl != null && __program.__glProgram != null)
+			{
+				__activeGL();
+				__bindProgram();
+				#if openfl_flight_native_host
+				final values = haxe.io.Bytes.alloc(64);
+				for (index in 0...16) values.setFloat(index * 4, source[transposedMatrix ? (index % 4) * 4 + (index >> 2) : index]);
+				#else
+				final values = new Float32Array(16);
+				for (index in 0...16) values[index] = source[transposedMatrix ? (index % 4) * 4 + (index >> 2) : index];
+				#end
+				gl.uniformMatrix4fv(cast firstRegister, false, values);
+			}
+			return;
+		}
 		var target = __registers(programType);
 		for (i in 0...16)
 			target[firstRegister * 4 + i] = source[transposedMatrix ? (i % 4) * 4 + (i >> 2) : i];

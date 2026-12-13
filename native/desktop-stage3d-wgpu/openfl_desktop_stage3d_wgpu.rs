@@ -32,6 +32,12 @@ struct StageProgram {
     vertex_uniforms: UniformBlock,
     fragment_uniforms: UniformBlock,
     pipelines: Vec<(StagePipelineKey, StagePipeline)>,
+    reflection: Option<StageReflection>,
+}
+
+struct StageReflection {
+    bytes: Vec<u8>,
+    constants: Vec<String>,
 }
 
 #[derive(Clone, Eq, PartialEq)]
@@ -414,9 +420,10 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_buffer_destroy(buffer: *mut
 }
 
 impl StageProgram {
-    fn compile(device: &wgpu::Device, vertex: &str, fragment: &str) -> Result<Self, String> {
-        let vertex = parse_glsl(vertex, naga::ShaderStage::Vertex)?;
-        let fragment = parse_glsl(fragment, naga::ShaderStage::Fragment)?;
+    fn compile(device: &wgpu::Device, vertex: &str, fragment: &str, authored: bool) -> Result<Self, String> {
+        let mut vertex = parse_glsl(vertex, naga::ShaderStage::Vertex)?;
+        let mut fragment = parse_glsl(fragment, naga::ShaderStage::Fragment)?;
+        let reflection = if authored { Some(link_authored_glsl(&mut vertex, &mut fragment)?) } else { None };
         let vertex_uniforms = uniform_layout(&vertex, 0)?;
         let fragment_uniforms = uniform_layout(&fragment, 1)?;
         let vertex = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -425,8 +432,111 @@ impl StageProgram {
         let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(fragment)),
         });
-        Ok(Self { vertex, fragment, vertex_uniforms, fragment_uniforms, pipelines: Vec::new() })
+        Ok(Self { vertex, fragment, vertex_uniforms, fragment_uniforms, pipelines: Vec::new(), reflection })
     }
+}
+
+fn active_stage_inputs(module: &mut naga::Module) -> Result<(), String> {
+    let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+        .validate(module).map_err(|error| error.to_string())?;
+    let (main, _) = module.functions.iter().find(|(_, function)| function.name.as_deref() == Some("main"))
+        .ok_or("Missing GLSL main function")?;
+    let inputs = &mut module.entry_points[0].function;
+    let mut index = 0;
+    let mapping: Vec<_> = inputs.arguments.iter().map(|arg| {
+        let active = !matches!(arg.binding, Some(naga::Binding::Location { .. })) ||
+            module.global_variables.iter().any(|(handle, global)| global.name == arg.name && !info[main][handle].is_empty());
+        if active {
+            index += 1;
+            (Some(index - 1), arg.ty)
+        } else { (None, arg.ty) }
+    }).collect();
+    let mut decisions = mapping.iter();
+    inputs.arguments.retain(|_| decisions.next().unwrap().0.is_some());
+    for (_, expression) in inputs.expressions.iter_mut() {
+        if let naga::Expression::FunctionArgument(index) = *expression {
+            let (index, ty) = mapping[index as usize];
+            *expression = index.map_or(naga::Expression::ZeroValue(ty), naga::Expression::FunctionArgument);
+        }
+    }
+    Ok(())
+}
+
+fn authored_uniforms(module: &naga::Module, binding: u32) -> Vec<(&str, naga::Handle<naga::Type>, bool)> {
+    let Some((block, global)) = module.global_variables.iter().find(|(_, global)| {
+        global.binding.as_ref().is_some_and(|slot| slot.group == 0 && slot.binding == binding)
+    }) else { return Vec::new() };
+    let naga::TypeInner::Struct { members, .. } = &module.types[global.ty].inner else { return Vec::new() };
+    let mut used = vec![false; members.len()];
+    for function in module.functions.iter().map(|(_, function)| function).chain([&module.entry_points[0].function]) {
+        for (_, expression) in function.expressions.iter() {
+            if let naga::Expression::AccessIndex { base, index } = *expression {
+                if matches!(function.expressions[base], naga::Expression::GlobalVariable(handle) if handle == block) {
+                    used[index as usize] = true;
+                }
+            }
+        }
+    }
+    members.iter().zip(used).filter_map(|(member, used)| {
+        let name = member.name.as_deref()?;
+        Some((name.strip_prefix("openflBool_").unwrap_or(name), member.ty, used))
+    }).collect()
+}
+
+fn same_authored_type(a: &naga::Module, a_ty: naga::Handle<naga::Type>, b: &naga::Module, b_ty: naga::Handle<naga::Type>) -> bool {
+    match (&a.types[a_ty].inner, &b.types[b_ty].inner) {
+        (naga::TypeInner::Array { base: lhs, size: lhs_size, .. }, naga::TypeInner::Array { base: rhs, size: rhs_size, .. }) => {
+            lhs_size == rhs_size && same_authored_type(a, *lhs, b, *rhs)
+        }
+        (lhs, rhs) => lhs == rhs,
+    }
+}
+
+fn link_authored_glsl(vertex: &mut naga::Module, fragment: &mut naga::Module) -> Result<StageReflection, String> {
+    for module in [&mut *vertex, &mut *fragment] {
+        naga::compact::compact(module, naga::compact::KeepUnused::No);
+        active_stage_inputs(module)?;
+    }
+    let vertex_entry = &vertex.entry_points[0].function;
+    let vertex_outputs = vertex_entry.result.as_ref().and_then(|result| match &vertex.types[result.ty].inner {
+        naga::TypeInner::Struct { members, .. } => Some(members.as_slice()),
+        _ => None,
+    }).unwrap_or_default();
+    for input in &fragment.entry_points[0].function.arguments {
+        let Some(naga::Binding::Location { location, .. }) = input.binding else { continue };
+        if !vertex_outputs.iter().any(|output| {
+            output.binding == input.binding && same_authored_type(vertex, output.ty, fragment, input.ty)
+        }) {
+            return Err(format!("Incompatible GLSL varying at location {location}"));
+        }
+    }
+    let attributes: Vec<_> = vertex_entry.arguments.iter().filter_map(|input| {
+        let Some(naga::Binding::Location { location, .. }) = input.binding else { return None };
+        Some(serde_json::json!({"name": input.name, "location": location}))
+    }).collect();
+    let vertex_uniforms = authored_uniforms(vertex, 0);
+    let fragment_uniforms = authored_uniforms(fragment, 1);
+    for (name, ty, _) in &vertex_uniforms {
+        if let Some((_, rhs, _)) = fragment_uniforms.iter().find(|(rhs, _, _)| rhs == name) {
+            if !same_authored_type(vertex, *ty, fragment, *rhs) { return Err(format!("Incompatible GLSL uniform {name}")); }
+        }
+    }
+    let mut constants = Vec::new();
+    let mut matrices = Vec::new();
+    for (module, uniforms) in [(&*vertex, vertex_uniforms), (&*fragment, fragment_uniforms)] {
+        for (name, ty, used) in uniforms {
+            if used && !constants.iter().any(|existing| existing == name) {
+                let element = match module.types[ty].inner { naga::TypeInner::Array { base, .. } => base, _ => ty };
+                if matches!(module.types[element].inner, naga::TypeInner::Matrix { columns: naga::VectorSize::Quad, rows: naga::VectorSize::Quad, .. }) {
+                    matrices.push(constants.len());
+                }
+                constants.push(name.to_owned());
+            }
+        }
+    }
+    let bytes = serde_json::to_vec(&serde_json::json!({"attributes": attributes, "constants": constants, "matrices": matrices}))
+        .map_err(|error| error.to_string())?;
+    Ok(StageReflection { bytes, constants })
 }
 
 fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Result<(), String> {
@@ -435,7 +545,7 @@ fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Resul
     let queue = &native.queue;
     let shader = |name: &str| commands[name].as_str().ok_or("Missing shader source");
     let StageProgram { vertex, fragment, vertex_uniforms, fragment_uniforms, .. } =
-        StageProgram::compile(device, shader("vertex")?, shader("fragment")?)?;
+        StageProgram::compile(device, shader("vertex")?, shader("fragment")?, false)?;
 
     let arrays = |name: &str| commands[name].as_array().ok_or_else(|| format!("Missing {name} array"));
     let attributes = arrays("attributes")?.iter().enumerate().map(|(index, location)| {
@@ -620,6 +730,19 @@ fn read_texture(
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_create(
     state: *const c_void, vertex: *const u8, vertex_length: i32, fragment: *const u8, fragment_length: i32,
 ) -> *mut c_void {
+    unsafe { create_stage_program(state, vertex, vertex_length, fragment, fragment_length, false) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_create_glsl(
+    state: *const c_void, vertex: *const u8, vertex_length: i32, fragment: *const u8, fragment_length: i32,
+) -> *mut c_void {
+    unsafe { create_stage_program(state, vertex, vertex_length, fragment, fragment_length, true) }
+}
+
+unsafe fn create_stage_program(
+    state: *const c_void, vertex: *const u8, vertex_length: i32, fragment: *const u8, fragment_length: i32, authored: bool,
+) -> *mut c_void {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
     if vertex.is_null() || vertex_length <= 0 || fragment.is_null() || fragment_length <= 0 {
         return std::ptr::null_mut();
@@ -632,7 +755,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_create(
     }) else { return std::ptr::null_mut() };
     let native = get_wgpu_render_state_native_device(state);
     let validation = native.device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let program = StageProgram::compile(&native.device, vertex, fragment);
+    let program = StageProgram::compile(&native.device, vertex, fragment, authored);
     if let Some(error) = futures::executor::block_on(validation.pop()) {
         eprintln!("WGPU Stage3D program failed validation: {error}");
         return std::ptr::null_mut();
@@ -644,6 +767,19 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_create(
             std::ptr::null_mut()
         }
     }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_reflect(
+    program: *const c_void, output: *mut u8, length: i32,
+) -> i32 {
+    let Some(program) = (unsafe { program.cast::<StageProgram>().as_ref() }) else { return 0 };
+    let Some(reflection) = &program.reflection else { return 0 };
+    let size = reflection.bytes.len() as i32;
+    if !output.is_null() && length >= size {
+        unsafe { std::ptr::copy_nonoverlapping(reflection.bytes.as_ptr(), output, size as usize); }
+    }
+    size
 }
 
 #[unsafe(no_mangle)]
@@ -951,14 +1087,15 @@ impl StagePipeline {
             }
         }
         for (index, &view_dimension) in (0u32..).zip(&key.images) {
+            let stages = if program.reflection.is_some() { wgpu::ShaderStages::VERTEX_FRAGMENT } else { wgpu::ShaderStages::FRAGMENT };
             entries.push(wgpu::BindGroupLayoutEntry {
-                binding: 2 + index * 2, visibility: wgpu::ShaderStages::FRAGMENT, count: None,
+                binding: 2 + index * 2, visibility: stages, count: None,
                 ty: wgpu::BindingType::Texture {
                     sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension, multisampled: false,
                 },
             });
             entries.push(wgpu::BindGroupLayoutEntry {
-                binding: 3 + index * 2, visibility: wgpu::ShaderStages::FRAGMENT, count: None,
+                binding: 3 + index * 2, visibility: stages, count: None,
                 ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
             });
         }
@@ -1060,7 +1197,8 @@ fn submit_stage_draw(
             Some(index) => &mut program.pipelines[index].1,
             None => fresh.as_mut().unwrap(),
         };
-        let group = stage_bind_group(device, &pipeline.layout, draw, &program.vertex_uniforms, &program.fragment_uniforms, vertex_values, fragment_values);
+        let group = stage_bind_group(device, &pipeline.layout, draw, &program.vertex_uniforms, &program.fragment_uniforms,
+            vertex_values, fragment_values, program.reflection.as_ref());
         let mut encoder = device.create_render_bundle_encoder(&wgpu::RenderBundleEncoderDescriptor {
             color_formats: &[Some(FORMAT)], sample_count: key.samples,
             depth_stencil: key.depth_stencil.as_ref().map(|_| wgpu::RenderBundleDepthStencil {
@@ -1112,11 +1250,18 @@ fn submit_stage_draw(
 
 fn stage_bind_group(
     device: &wgpu::Device, layout: &wgpu::BindGroupLayout, draw: &StageDraw, vertex: &UniformBlock, fragment: &UniformBlock,
-    vertex_values: &[u8], fragment_values: &[u8],
+    vertex_values: &[u8], fragment_values: &[u8], reflection: Option<&StageReflection>,
 ) -> wgpu::BindGroup {
     let uniform = |layout: &UniformBlock, values| {
         (layout.size != 0).then(|| device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: None, contents: &layout.encode(|name, component| register_value(values, name, component)), usage: wgpu::BufferUsages::UNIFORM,
+            label: None, contents: &layout.encode(|name, component| {
+                let Some(reflection) = reflection else { return register_value(values, name, component) };
+                let Some(location) = reflection.constants.iter().position(|constant| constant == name) else { return 0.0 };
+                if component >= 16 { return 0.0; }
+                let start = (location * 16 + component) * 4;
+                values.get(start..start + 4).map_or(0.0, |bytes| f32::from_le_bytes(bytes.try_into().unwrap()) as f64)
+            }),
+            usage: wgpu::BufferUsages::UNIFORM,
         }))
     };
     let vertex = uniform(vertex, vertex_values);

@@ -29,6 +29,30 @@ private typedef ShaderEdit =
 	final text:String;
 }
 
+private class Stage3DShaderLocations
+{
+	private final names:Map<String, Int> = [];
+	private final used:Map<Int, Bool> = [];
+	private var next = 0;
+
+	public function new() {}
+
+	public function reserve(name:String, location:Int):Void
+	{
+		names[name] = location;
+		used[location] = true;
+	}
+
+	public function location(name:String):Int
+	{
+		final existing = names[name];
+		if (existing != null) return existing;
+		while (used.exists(next)) next++;
+		reserve(name, next);
+		return next++;
+	}
+}
+
 /** Supplies explicit stage IO and resource bindings for the native GLSL compiler. **/
 @:noCompletion
 class FlightWgpuShaderSource
@@ -68,18 +92,79 @@ class FlightWgpuShaderSource
 		};
 	}
 
+	public static function authoredStage3D(vertex:String, fragment:String):FlightWgpuDisplaySource
+	{
+		final attrs = new Stage3DShaderLocations();
+		final varyings = new Stage3DShaderLocations();
+		final colors = new Stage3DShaderLocations();
+		final reservedPosition = ~/\battribute\s+\w+\s+(openfl_\w*Position\w*)\b/;
+		vertex = stripComments(vertex);
+		if (reservedPosition.match(vertex)) attrs.reserve(reservedPosition.matched(1), 0);
+		vertex = modernStage3D(vertex, true);
+		fragment = modernStage3D(stripComments(fragment), false);
+		final declaration = ~/\b(?:(layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*))?((?:(?:flat|smooth|noperspective|centroid|sample)\s+)*(in|out)\s+\w+\s+(\w+)\s*;)/g;
+		function locations(isVertex:Bool, direction:String):Stage3DShaderLocations
+			return isVertex ? (direction == "in" ? attrs : varyings) : (direction == "in" ? varyings : colors);
+		function assign(source:String, isVertex:Bool, reserve:Bool):String
+		{
+			return declaration.map(source, m -> {
+				final bank = locations(isVertex, m.matched(4));
+				final name = m.matched(5);
+				final explicit = m.matched(2);
+				if (reserve && explicit != null) bank.reserve(name, Std.parseInt(explicit));
+				if (reserve || explicit != null) return m.matched(0);
+				return 'layout(location = ${bank.location(name)}) ' + m.matched(3);
+			});
+		}
+		assign(vertex, true, true);
+		assign(fragment, false, true);
+		final textures = new Array<String>();
+		final cubes = new Array<String>();
+		return {
+			vertex: translate(assign(vertex, true, false), 0, 2, textures, null, cubes),
+			fragment: translate(assign(fragment, false, false), 1, 2, textures, null, cubes),
+			textures: textures,
+			cubeTextures: cubes
+		};
+	}
+
+	private static function modernStage3D(source:String, vertex:Bool):String
+	{
+		source = ~/^\s*#version[^\r\n]*\r?\n/.replace(source, "");
+		source = ~/\bprecision\s+(?:lowp|mediump|highp)\s+\w+\s*;/g.replace(source, "");
+		source = ~/\b(?:lowp|mediump|highp)\s+/g.replace(source, "");
+		source = ~/\battribute\b/g.replace(source, "in");
+		source = ~/\bvarying\b/g.replace(source, vertex ? "out" : "in");
+		source = ~/\b(texture2D|textureCube)\s*\(/g.replace(source, "texture(");
+		if (vertex)
+		{
+			source = ~/\bvoid\s+main\s*\(/.replace(source, "void openflStageMain(");
+			source += "\nvoid main() { openflStageMain(); gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5; }\n";
+		}
+		else
+		{
+			final color = ~/\bgl_FragColor\b/g;
+			if (color.match(source)) source = "out vec4 stage3DColor;\n" + color.replace(source, "stage3DColor");
+		}
+		return "#version 450\n" + source;
+	}
+
+	private static function stripComments(source:String):String
+	{
+		final comments = ~/\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g;
+		return comments.map(source, m -> ~/[^\r\n]/g.replace(m.matched(0), " "));
+	}
+
 	private static function translate(source:String, uniformBinding:Int, textureBase:Int, textures:Array<String>,
 			locationFor:(String, String)->Int, ?cubeTextures:Array<String>):String
 	{
-		final comments = ~/\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g;
 		final version = ~/^\s*#version[^\r\n]*/;
 		final uniform = ~/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+(\w+)(\s*\[[^\]]+\])?\s*;/g;
 		final interfaceLocation = ~/\b(in|out)(\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+(\w+)\s*;)/g;
 		final twoRowMatrix = ~/^mat([234])x2$/;
-		source = version.replace(comments.map(source,
-			match -> ~/[^\r\n]/g.replace(match.matched(0), " ")), "#version 450");
+		source = version.replace(stripComments(source), "#version 450");
 		final members = new Array<String>();
-		source = interfaceLocation.map(source, match -> {
+		if (locationFor != null) source = interfaceLocation.map(source, match -> {
 			final location = locationFor(match.matched(1), match.matched(3));
 			return "layout(location = " + location + ") " + match.matched(0);
 		});

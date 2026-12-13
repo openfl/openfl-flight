@@ -107,8 +107,11 @@ class Stage3DWgpuDraw
 		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, source:Context3DBlendFactor, destination:Context3DBlendFactor
 		#if openfl_flight_desktop_stage3d_wgpu_batch , batch:Stage3DWgpuBatch #end):Void
 	{
+		#if openfl_flight_desktop_stage3d_wgpu_glsl
+		if (program.shaderValues != null) vertex = fragment = program.shaderValues;
+		#end
 		final vertexRegisters = registerBytes(vertex);
-		final fragmentRegisters = registerBytes(fragment);
+		final fragmentRegisters = vertex == fragment ? vertexRegisters : registerBytes(fragment);
 		final vertexData = vertexRegisters.getData();
 		final fragmentData = fragmentRegisters.getData();
 		#if hl

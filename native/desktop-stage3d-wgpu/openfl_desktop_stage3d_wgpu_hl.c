@@ -61,6 +61,17 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_program_create)(const vbyte *
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_program_create, _BYTES _BYTES _I32 _BYTES _I32);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_program_create_glsl)(const vbyte *state, const vbyte *vertex, int vertex_length,
+    const vbyte *fragment, int fragment_length) {
+    return openfl_desktop_stage3d_wgpu_program_create_glsl(state, vertex, vertex_length, fragment, fragment_length);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_program_create_glsl, _BYTES _BYTES _I32 _BYTES _I32);
+
+HL_PRIM int HL_NAME(openfl_desktop_stage3d_wgpu_program_reflect)(const vbyte *program, vbyte *output, int length) {
+    return openfl_desktop_stage3d_wgpu_program_reflect(program, output, length);
+}
+DEFINE_PRIM(_I32, openfl_desktop_stage3d_wgpu_program_reflect, _BYTES _BYTES _I32);
+
 HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_program_destroy)(vbyte *program) {
     openfl_desktop_stage3d_wgpu_program_destroy(program);
 }
