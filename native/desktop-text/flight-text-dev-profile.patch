@@ -1,0 +1,23 @@
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -383,3 +383,19 @@
+ 
+ [profile.dev.package.nanomp3-core]
+ opt-level = 3
++
++# Native text measures and rasterizes synchronously during display updates.
++[profile.dev.package.flight-host-text]
++opt-level = 3
++
++[profile.dev.package.flight-textlayout]
++opt-level = 3
++
++[profile.dev.package.rustybuzz]
++opt-level = 3
++
++[profile.dev.package.ttf-parser]
++opt-level = 3
++
++[profile.dev.package.tiny-skia]
++opt-level = 3

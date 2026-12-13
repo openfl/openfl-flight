@@ -456,6 +456,7 @@ it would take to remove the whole patch.
 | `native/desktop-text/render-letter-spacing.patch` | A | Draws native Canvas, GL, and WGPU text at the tracked layout positions, including hosts without native Canvas tracking. |
 | `native/desktop-text/system-font-style.patch` | A | Matches system fonts by style with a fallback face and preserves family aliases used in font discovery. |
 | `native/desktop-text/short-text-runs.patch` | A | Caches short default shaping results per loaded OpenType face. Upstream the bounded cache in the font backend so repeated text can reuse shaping while callers receive independent glyph runs. |
+| `native/desktop-text/flight-text-dev-profile.patch` | A | Enables optimization for native font parsing, shaping, layout, and rasterization in the desktop dev SDK. GamepadTest exercises those synchronous paths when its controller text first appears. |
 | `native/desktop-text/font-vertical-metrics.patch` | A | Supplies actual host ascents and descents to line layout and native raster sizing. |
 | `native/desktop-text-canvas/flight-canvas.patch` | A | Exposes native glyph outlines and Canvas-backed text painting to the C/Rust producer, with writable surfaces and upstream external GL images. |
 | `native/desktop-window/fullscreen-state.patch` | A | Reads actual SDL and Winit fullscreen state. The pinned fullscreen capability already sets it and lacks a corresponding getter. |

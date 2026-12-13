@@ -77,11 +77,12 @@ node scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/sr
 
 The desktop SDK build generates the bindings and stages the package with
 Cargo's `dev` profile. The pinned desktop patches set `flight-ffi` to
-optimization level 2 and `flight-bitmap`, `serde_json`, `nanomp3`, and
-`nanomp3-core` to level 3. The profile enables debug assertions. The build
-defaults to `CARGO_INCREMENTAL=0` and, on Unix, `CARGO_PROFILE_DEV_DEBUG=0`
-to keep the temporary Cargo tree smaller. Explicit Cargo environment
-overrides take precedence.
+optimization level 2. They set `flight-bitmap`, `serde_json`, `nanomp3`,
+`nanomp3-core`, `flight-host-text`, `flight-textlayout`, `rustybuzz`,
+`ttf-parser`, and `tiny-skia` to level 3. The profile enables debug
+assertions. The build defaults to `CARGO_INCREMENTAL=0` and, on Unix,
+`CARGO_PROFILE_DEV_DEBUG=0` to keep the temporary Cargo tree smaller.
+Explicit Cargo environment overrides take precedence.
 
 Measure the shared library from the extracted SDK. On Linux, verify that
 the app loads the staged `libflight_ffi.so` beside its executable and that
@@ -317,10 +318,15 @@ the CPU set and driver with the timing results.
 
 Use the plain paired runs for frame-time comparisons. Report the first
 connected interval alongside the warm connected p95, which starts at the
-second connected interval. Four alternating pairs gave warm Winit/Cairo
-ratios of 1.14× on HashLink and 1.13× on hxcpp. The first-attachment medians
-on Flight were 102 ms and 79 ms. That synchronous controller UI rebuild
-remains a lower-priority follow-up.
+second connected interval. In five alternating runs with identical
+application binaries, the packaged text optimization reduced the
+first-attachment median from 90.43 to 66.45 ms on HashLink and from 66.46 to
+41.49 ms on hxcpp. Guarded Cairo measured 17.14 and 12.59 ms, respectively.
+Warm Winit/Cairo p95 ratios were 1.09× and 1.06×. HashLink first attachment
+still exceeded the 43 ms target. The optimized HashLink trace recorded
+56 native glyph rasters in about 6 ms. Most of the remaining text rebuild
+time was spent applying formats and drawing the outlined labels into
+bitmaps.
 
 ## Stage telemetry smoke
 
