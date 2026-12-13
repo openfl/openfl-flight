@@ -325,9 +325,11 @@ second connected interval. In five alternating runs with identical
 application binaries, the packaged text optimization reduced the
 first-attachment median from 90.43 to 66.45 ms on HashLink and from 66.46 to
 41.49 ms on hxcpp. Guarded Cairo measured 17.14 and 12.59 ms, respectively.
-Warm Winit/Cairo p95 ratios were 1.09× and 1.06×. HashLink first attachment
-still exceeded the 43 ms target. The optimized HashLink trace recorded
-56 native glyph rasters in about 6 ms. Most of the remaining text rebuild
+Warm Winit/Cairo p95 ratios were 1.09× and 1.06×. The first-attachment
+budget is 1.5× the guarded Cairo median from the same run series. The
+optimized HashLink and hxcpp first-attachment medians were 3.88× and
+3.30× guarded Cairo, respectively, so both exceeded the budget. The
+optimized HashLink trace recorded 56 native glyph rasters in about 6 ms. Most of the remaining text rebuild
 time was spent applying formats and drawing the outlined labels into
 bitmaps.
 
