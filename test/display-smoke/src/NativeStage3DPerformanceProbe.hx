@@ -3,7 +3,6 @@ import openfl.Vector;
 import openfl.display.Application;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
-import openfl.events.Event;
 import openfl.geom.Matrix3D;
 import openfl.utils.AGALMiniAssembler;
 
@@ -29,23 +28,11 @@ class NativeStage3DPerformanceProbe
 			title: "Stage3D timing", storageRoot: Sys.args()[0], flightBackend: backend});
 		final bitmap = new BitmapData(width, height, true, 0);
 		final layer = window.stage.stage3Ds[0];
-		var context:Context3D = null;
-		var paint:Void->Void = null;
-		var frame = 0;
-		var inFrame = false;
 		var finished = false;
-		var frameStart = 0.0;
-		var setupMs = 0.0;
-		var firstMs = 0.0;
 		final drawMs = new Array<Float>();
 		final frameMs = new Array<Float>();
 		final readMs = new Array<Float>();
-		var coldStats:TimingStats = null;
-		var warmStart:TimingStats = null;
-		var warmEnd:TimingStats = null;
-		var finalStats:TimingStats = null;
-		NativeStarlingStage3DStartupProbe.requestContext(layer, ready -> {
-			context = ready;
+		NativeStarlingStage3DStartupProbe.requestContext(layer, context -> {
 			final start = Timer.stamp();
 			context.configureBackBuffer(width, height, 0, true);
 			context.setRenderToBackBuffer();
@@ -53,34 +40,37 @@ class NativeStage3DPerformanceProbe
 			context.setBlendFactors(ONE, ONE_MINUS_SOURCE_ALPHA);
 			context.setDepthTest(false, ALWAYS);
 			context.setCulling(NONE);
-			paint = starling ? prepareStarling(context, width, height) : prepareQuads(context, width, height);
-			setupMs = elapsed(start);
-		});
-		window.stage.addEventListener(Event.ENTER_FRAME, _ -> {
-			if (paint == null || inFrame) return;
-			if (frame == WARMUP) warmStart = stats(context);
-			inFrame = true;
-			frameStart = Timer.stamp();
-			context.clear(16 / 255, 32 / 255, 48 / 255, 1, 1, 127);
-			paint();
-			if (frame >= PHASE)
+			final paint = starling ? prepareStarling(context, width, height) : prepareQuads(context, width, height);
+			final setupMs = elapsed(start);
+			var firstMs = 0.0;
+			var coldStats:TimingStats = null;
+			var warmStart:TimingStats = null;
+			var warmEnd:TimingStats = null;
+			for (frame in 0...PHASE * 2)
 			{
-				final beforeRead = Timer.stamp();
-				context.drawToBitmapData(bitmap);
-				if (frame >= PHASE + WARMUP) readMs.push(elapsed(beforeRead));
+				@:privateAccess window.__pumpDesktop();
+				if (frame == WARMUP) warmStart = stats(context);
+				final frameStart = Timer.stamp();
+				context.clear(16 / 255, 32 / 255, 48 / 255, 1, 1, 127);
+				paint();
+				if (frame >= PHASE)
+				{
+					final beforeRead = Timer.stamp();
+					context.drawToBitmapData(bitmap);
+					if (frame >= PHASE + WARMUP) readMs.push(elapsed(beforeRead));
+				}
+				context.present();
+				if (frame == 0) firstMs = elapsed(frameStart);
+				if (frame >= WARMUP && frame < PHASE) drawMs.push(elapsed(frameStart));
+				// Both native presentation calls must return before taking the whole-frame time.
+				@:privateAccess window.__drawStage(window.stage);
+				if (frame >= WARMUP && frame < PHASE) frameMs.push(elapsed(frameStart));
+				if (frame == 0) coldStats = stats(context);
+				if (frame == PHASE - 1) warmEnd = stats(context);
+				final wait = 1 / 60 - (Timer.stamp() - frameStart);
+				if (wait > 0) Sys.sleep(wait);
 			}
-			context.present();
-			if (frame == 0) firstMs = elapsed(frameStart);
-			if (frame >= WARMUP && frame < PHASE) drawMs.push(elapsed(frameStart));
-		});
-		@:privateAccess window.__sharedWindow.render.subscribe(_ -> {
-			if (!inFrame) return;
-			inFrame = false;
-			if (frame >= WARMUP && frame < PHASE) frameMs.push(elapsed(frameStart));
-			if (frame == 0) coldStats = stats(context);
-			if (frame == PHASE - 1) warmEnd = stats(context);
-			if (++frame != PHASE * 2) return;
-			finalStats = stats(context);
+			final finalStats = stats(context);
 			final pixels = new haxe.io.BytesBuffer();
 			for (y in 0...height)
 				for (x in 0...width)
