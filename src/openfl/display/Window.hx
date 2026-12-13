@@ -973,7 +973,11 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			#if openfl_flight_desktop_graphics_frame
 			graphicsFrame.begin();
 			#end
-			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current, renderEvents);
+			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current, renderEvents
+				#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+				, gl ? null : pass -> __renderWgpuStage3D(current, pass)
+				#end
+			);
 		}
 		catch (error:Dynamic)
 		{
@@ -997,6 +1001,21 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			if (context != null) throw new haxe.Exception("Flight could not present the desktop frame.");
 		}
 	}
+
+	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	private function __renderWgpuStage3D(current:Stage, pass:openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass):Bool
+	{
+		for (layer in current.stage3Ds)
+		{
+			final context = layer.context3D;
+			if (!layer.visible || context?.__wgpu == null) continue;
+			final x = Math.ceil(layer.x * scale - 0.5);
+			final y = Math.floor(layer.y * scale + 0.5);
+			if (!context.__wgpu.composite(pass, x, y)) return false;
+		}
+		return true;
+	}
+	#end
 
 	#if openfl_flight_desktop_keyboard
 	private function __onDesktopKeyboard(event:FlightDesktopKeyboardEvent):Void

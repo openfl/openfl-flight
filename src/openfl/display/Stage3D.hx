@@ -107,6 +107,16 @@ class Stage3D extends EventDispatcher
 			__dispatchCreate();
 			return;
 		}
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		final frame = window?.__desktopHost?.stage3DFrame();
+		if (frame != null)
+		{
+			context3D = new Context3D(__stage, null, this);
+			context3D.__attachWgpu(frame);
+			__dispatchCreate();
+			return;
+		}
+		#end
 		#elseif (!lime_flight && lime)
 		if (__stage.window != null)
 		{

@@ -40,6 +40,10 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.Stage3DBuffers;
 #end
+#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+import openfl.display._internal.FlightDesktopFrame;
+import openfl.display3D._internal.Stage3DWgpuContext;
+#end
 
 /** Provides the Stage3D drawing context and its GPU resources. **/
 #if !openfl_debug
@@ -72,6 +76,17 @@ import openfl.display3D._internal.Stage3DBuffers;
 	@:noCompletion private var __stage:Stage;
 	@:noCompletion private var __stage3D:Stage3D;
 	@SuppressWarnings("checkstyle:Dynamic") @:noCompletion private var gl:#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host) GLContext #else Dynamic #end;
+
+	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	private var __wgpu:Stage3DWgpuContext;
+
+	private function __attachWgpu(frame:FlightDesktopFrame):Void
+	{
+		__wgpu = new Stage3DWgpuContext(frame);
+		maxBackBufferWidth = maxBackBufferHeight = __wgpu.maxSize;
+		driverInfo = "WebGPU (Winit)";
+	}
+	#end
 
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	private static var __driverInfo:String;
@@ -206,6 +221,13 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function clear(red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1, depth:Float = 1, stencil:UInt = 0,
 			mask:UInt = Context3DClearMask.ALL):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			if ((mask & Context3DClearMask.COLOR) != 0) __wgpu.clear(red, green, blue, alpha);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (gl == null) return;
 		__activeGL();
@@ -255,6 +277,31 @@ import openfl.display3D._internal.Stage3DBuffers;
 	private function __configureBackBuffer(width:Int, height:Int, antiAlias:Int, enableDepthAndStencil:Bool, wantsBestResolution:Bool,
 			wantsBestResolutionOnBrowserZoom:Bool, fromBrowserZoom:Bool):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			if (antiAlias != 0) throw new IllegalOperationError("The Winit Stage3D back buffer requires antiAlias to be zero.");
+			#if !openfl_dpi_aware
+			final scale = __stage.window.scale;
+			if (wantsBestResolution)
+			{
+				width = Std.int(width * scale);
+				height = Std.int(height * scale);
+			}
+			#end
+			if (width > maxBackBufferWidth || height > maxBackBufferHeight) throw new Error("Bad Input Size");
+			final presentationScale = #if openfl_dpi_aware 1.0 #else wantsBestResolution ? 1.0 : scale #end;
+			if (width != backBufferWidth || height != backBufferHeight) __wgpu.configure(width, height, presentationScale);
+			else __wgpu.setScale(presentationScale);
+			#if !openfl_dpi_aware
+			__backBufferWantsBestResolution = wantsBestResolution;
+			#end
+			__depthStencil = enableDepthAndStencil;
+			backBufferWidth = width;
+			backBufferHeight = height;
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		__activeGL();
 		if (__usesStageBuffers())
@@ -397,6 +444,10 @@ import openfl.display3D._internal.Stage3DBuffers;
 	@:noCompletion private function __dispose(contextLost:Bool):Void
 	{
 		var disposalError:Dynamic = null;
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		__wgpu?.close();
+		__wgpu = null;
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		final resources = __ownedResources;
 		__ownedResources = null;
@@ -448,7 +499,8 @@ import openfl.display3D._internal.Stage3DBuffers;
 	public function drawToBitmapData(destination:BitmapData, srcRect:Rectangle = null, destPoint:Point = null):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (gl == null || destination == null) return;
+		if (destination == null || (gl == null #if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview) && __wgpu == null #end))
+			return;
 		var bitmap = @:privateAccess destination.__flightBitmap;
 		if (bitmap == null) return;
 
@@ -464,6 +516,16 @@ import openfl.display3D._internal.Stage3DBuffers;
 		var height = Std.int(Math.min(sourceHeight, Math.min(backBufferHeight - sourceY, destination.height - destY))) - clipY;
 		if (width <= 0 || height <= 0) return;
 
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			final rgba = __wgpu.readRegion(sourceX + clipX, sourceY + clipY, width, height);
+			if (rgba != null)
+				Stage3DGL.writeBitmapPixels(bitmap, UInt8Array.fromBytes(rgba), new Rectangle(destX + clipX, destY + clipY, width, height),
+					false, !destination.transparent);
+			return;
+		}
+		#end
 		__activeGL();
 		var pixels = new UInt8Array(width * height * 4);
 		var rowsReversed = __stageBuffers == null;
@@ -503,6 +565,13 @@ import openfl.display3D._internal.Stage3DBuffers;
 
 	public function present():Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			__wgpu.present();
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		__activeGL();
 		setRenderToBackBuffer();

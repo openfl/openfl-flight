@@ -242,9 +242,22 @@ class FlightDesktopHost
 
 	public inline function makeGlContextCurrent():Bool return window != null && window.makeGlContextCurrent();
 
-	/** Draws and presents an existing Flight scene. SDL can compose a Stage3D layer before 2D. **/
+	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	public function stage3DFrame():FlightDesktopFrame
+	{
+		if (backend != WINIT || renderContext?.type != CUSTOM || wgpuDevice == null || renderTarget == null) return null;
+		if (wgpuFrame == null) wgpuFrame = new FlightDesktopFrame(this);
+		return wgpuFrame;
+	}
+	#end
+
+	/** Draws and presents an existing Flight scene. **/
 	public function renderScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
-		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>):Bool
+		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		, ?beforeWgpuScene:FlightDesktopFrame.FlightDesktopRenderPass->Bool
+		#end
+	):Bool
 	{
 		if (window?.isOpen() != true || root == null) return false;
 		switch (backend)
@@ -256,7 +269,11 @@ class FlightDesktopHost
 			case WINIT:
 				if (beforeDisplayList != null) throw new haxe.Exception("Flight Winit does not expose a Stage3D composition context.");
 				if (wgpuFrame == null) wgpuFrame = new FlightDesktopFrame(this);
-				if (!wgpuFrame.render(renderTarget, root, transform, background, displayRoot)) return false;
+				if (!wgpuFrame.render(renderTarget, root, transform, background, displayRoot
+					#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+					, beforeWgpuScene
+					#end
+				)) return false;
 				notifyRender();
 				return true;
 		}
