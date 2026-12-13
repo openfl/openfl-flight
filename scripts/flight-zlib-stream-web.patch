@@ -1,13 +1,13 @@
 diff --git a/packages/compression/src/deflate.ts b/packages/compression/src/deflate.ts
-index a7bb95e..88f4489 100644
+index a7bb95e..b944254 100644
 --- a/packages/compression/src/deflate.ts
 +++ b/packages/compression/src/deflate.ts
-@@ -15,29 +15,65 @@ import { CompressionFraming } from './types.ts';
+@@ -15,29 +15,90 @@ import { CompressionFraming } from './types.ts';
  // without one pass 0 and retain the package-wide safety cap.
  export const decompressDeflate: Decompressor = (compressed, uncompressedLength, framing) => {
    const input = compressed as Uint8Array;
 -  let start = 0;
-   if (framing === CompressionFraming.Rfc1950) {
+-  if (framing === CompressionFraming.Rfc1950) {
 -    if (input.length < ZLIB_HEADER_BYTES + ZLIB_TRAILER_BYTES) return null;
 -    const cmf = input[0];
 -    const flg = input[1];
@@ -26,12 +26,13 @@ index a7bb95e..88f4489 100644
 -    return output;
 -  } catch {
 -    return null;
-+    const member = decompressZlibMember(input, uncompressedLength);
-+    return member?.bytesConsumed === input.length ? member.bytes : null;
++  if (framing === CompressionFraming.Raw) {
++    const member = rawInflate(input, 0, uncompressedLength);
++    return member.status === MemberStatus.Complete ? member.bytes : null;
    }
-+  if (framing !== CompressionFraming.Raw) return null;
-+  const member = rawInflate(input, 0, uncompressedLength);
-+  return member.status === 'complete' ? member.bytes : null;
++  if (framing !== CompressionFraming.Rfc1950) return null;
++  const member = decompressZlibMember(input, uncompressedLength);
++  return member?.bytesConsumed === input.length ? member.bytes : null;
  };
 
 +/** Decodes one RFC 1950 member and reports its length, including the header and checksum. */
@@ -39,55 +40,80 @@ index a7bb95e..88f4489 100644
 +  bytes: Uint8Array;
 +  bytesConsumed: number;
 +} | null {
-+  const { bytes, bytesConsumed, status } = inspectZlibMember(input, uncompressedLength);
-+  return status === 'complete' ? { bytes, bytesConsumed } : null;
++  const { bytes, bytesConsumed, status } = scanZlibMember(input, uncompressedLength);
++  return status === MemberStatus.Complete ? { bytes, bytesConsumed } : null;
 +}
 +
-+type ZlibMemberStatus =
-+  | 'complete' | 'incomplete' | 'headerCheck' | 'method' | 'windowSize' | 'dictionary' | 'checksum'
-+  | 'blockType' | 'storedLength' | 'lengthCode' | 'distanceCode' | 'distance'
-+  | 'symbolCount' | 'codeLengths' | 'literalLengths' | 'distanceLengths' | 'lengthRepeat' | 'missingEnd'
-+  | 'outputLimit';
++const enum MemberStatus {
++  Complete, Incomplete, HeaderCheck, Method, WindowSize, Dictionary, Checksum,
++  BlockType, StoredLength, LengthCode, DistanceCode, Distance, SymbolCount,
++  CodeLengths, LiteralLengths, DistanceLengths, LengthRepeat, MissingEnd, OutputLimit,
++}
 +
-+interface ZlibMemberInspection {
++interface ZlibMember {
 +  bytes: Uint8Array;
 +  bytesConsumed: number;
-+  status: ZlibMemberStatus;
++  status: MemberStatus;
 +}
 +
++// Only callers inspecting failures need the public names for the diagnostic codes.
++const memberStatusNames = {
++  [MemberStatus.Complete]: 'complete',
++  [MemberStatus.Incomplete]: 'incomplete',
++  [MemberStatus.HeaderCheck]: 'headerCheck',
++  [MemberStatus.Method]: 'method',
++  [MemberStatus.WindowSize]: 'windowSize',
++  [MemberStatus.Dictionary]: 'dictionary',
++  [MemberStatus.Checksum]: 'checksum',
++  [MemberStatus.BlockType]: 'blockType',
++  [MemberStatus.StoredLength]: 'storedLength',
++  [MemberStatus.LengthCode]: 'lengthCode',
++  [MemberStatus.DistanceCode]: 'distanceCode',
++  [MemberStatus.Distance]: 'distance',
++  [MemberStatus.SymbolCount]: 'symbolCount',
++  [MemberStatus.CodeLengths]: 'codeLengths',
++  [MemberStatus.LiteralLengths]: 'literalLengths',
++  [MemberStatus.DistanceLengths]: 'distanceLengths',
++  [MemberStatus.LengthRepeat]: 'lengthRepeat',
++  [MemberStatus.MissingEnd]: 'missingEnd',
++  [MemberStatus.OutputLimit]: 'outputLimit',
++} as const satisfies Record<MemberStatus, string>;
++
 +/** Reports the produced prefix and validation status of the first RFC 1950 member. */
-+export function inspectZlibMember(input: Uint8Array, uncompressedLength: number): ZlibMemberInspection {
++export function inspectZlibMember(input: Uint8Array, uncompressedLength: number) {
++  const { bytes, bytesConsumed, status } = scanZlibMember(input, uncompressedLength);
++  return { bytes, bytesConsumed, status: memberStatusNames[status] };
++}
++
++function scanZlibMember(input: Uint8Array, uncompressedLength: number): ZlibMember {
 +  const header = inspectZlibHeader(input);
-+  if (header !== 'complete') return { bytes: new Uint8Array(0), bytesConsumed: 0, status: header };
++  if (header !== MemberStatus.Complete) return { bytes: new Uint8Array(0), bytesConsumed: 0, status: header };
 +  const member = rawInflate(input, ZLIB_HEADER_BYTES, uncompressedLength);
-+  if (member.status !== 'complete') return member;
++  if (member.status !== MemberStatus.Complete) return member;
 +  const trailer = member.bytesConsumed;
-+  if (trailer + ZLIB_TRAILER_BYTES > input.length) member.status = 'incomplete';
++  if (trailer + ZLIB_TRAILER_BYTES > input.length) member.status = MemberStatus.Incomplete;
 +  else {
 +    member.bytesConsumed += ZLIB_TRAILER_BYTES;
-+    if (readZlibAdler32(input, trailer) !== computeAdler32(member.bytes)) member.status = 'checksum';
++    if (readZlibAdler32(input, trailer) !== computeAdler32(member.bytes)) member.status = MemberStatus.Checksum;
 +  }
 +  return member;
 +}
 +
-+function inspectZlibHeader(input: Uint8Array): ZlibMemberStatus {
-+  if (input.length < ZLIB_HEADER_BYTES) return 'incomplete';
-+  const [cmf, flg] = input;
-+  if (((cmf << 8) | flg) % 31 !== 0) return 'headerCheck';
-+  if ((cmf & 0x0f) !== 8) return 'method';
-+  if (cmf >> 4 > 7) return 'windowSize';
-+  if ((flg & 0x20) !== 0) return input.length < 6 ? 'incomplete' : 'dictionary';
-+  return 'complete';
-+}
-+
-+class InflateFailure {
-+  constructor(readonly status: ZlibMemberStatus) {}
++function inspectZlibHeader(input: Uint8Array): MemberStatus {
++  if (input.length < ZLIB_HEADER_BYTES) return MemberStatus.Incomplete;
++  const cmf = input[0];
++  const flg = input[1];
++  if (((cmf << 8) | flg) % 31 !== 0) return MemberStatus.HeaderCheck;
++  if ((cmf & 0x0f) !== 8) return MemberStatus.Method;
++  if (cmf >> 4 > 7) return MemberStatus.WindowSize;
++  if ((flg & 0x20) !== 0) return input.length < 6 ? MemberStatus.Incomplete : MemberStatus.Dictionary;
++  return MemberStatus.Complete;
 +}
 +
  // The deflate slot Flight itself can fill, ready to drop into a Host's `decompress` group. A caller
  // that wants the portable decoder passes this; a host with a native or wasm codec supplies its own
  // slot instead and never bundles this module. Named for the Host slot it fills rather than for the
-@@ -55,7 +91,7 @@ interface HuffmanTree {
+@@ -55,7 +116,7 @@ interface HuffmanTree {
  }
 
  // An LSB-first bit reader over the DEFLATE stream, plus the growable output buffer. Throwing on overrun
@@ -96,30 +122,30 @@ index a7bb95e..88f4489 100644
  class InflateState {
    bitBuffer = 0;
    bitCount = 0;
-@@ -72,7 +108,7 @@ class InflateState {
+@@ -72,7 +133,7 @@ class InflateState {
 
    readBit(): number {
      if (this.bitCount === 0) {
 -      if (this.position >= this.input.length) throw new Error('deflate: read past end of stream');
-+      if (this.position >= this.input.length) throw new InflateFailure('incomplete');
++      if (this.position >= this.input.length) throw MemberStatus.Incomplete;
        this.bitBuffer = this.input[this.position++];
        this.bitCount = 8;
      }
-@@ -89,7 +125,7 @@ class InflateState {
+@@ -89,7 +150,7 @@ class InflateState {
    }
 
    writeByte(byte: number): void {
 -    if (this.outputLength >= this.outputLimit) throw new Error('deflate: output exceeds the inflate limit');
-+    if (this.outputLength >= this.outputLimit) throw new InflateFailure('outputLimit');
++    if (this.outputLength >= this.outputLimit) throw MemberStatus.OutputLimit;
      if (this.outputLength >= this.output.length) {
        // Every other bound in this package is a field checked against the buffer. This one cannot be:
        // the quantity that sizes the allocation is the COMPRESSION RATIO, which is not in the file, is
-@@ -110,20 +146,26 @@ function rawInflate(
+@@ -110,20 +171,26 @@ function rawInflate(
    input: Uint8Array,
    start: number,
    uncompressedLength: number,
 -): { output: Uint8Array; deflateEnd: number } {
-+): ZlibMemberInspection {
++): ZlibMember {
    const declaredLimit = uncompressedLength > 0 ? uncompressedLength : MAX_INFLATE_BYTES;
    const state = new InflateState(input, start, Math.min(declaredLimit, MAX_INFLATE_BYTES));
 -  let final = 0;
@@ -133,7 +159,7 @@ index a7bb95e..88f4489 100644
 -  } while (final === 0);
 -  const output = state.outputLength === state.output.length ? state.output : state.output.slice(0, state.outputLength);
 -  return { output, deflateEnd: state.position };
-+  let status: ZlibMemberStatus = 'complete';
++  let status: MemberStatus = MemberStatus.Complete;
 +  try {
 +    let final = 0;
 +    do {
@@ -142,33 +168,33 @@ index a7bb95e..88f4489 100644
 +      if (type === 0) inflateStoredBlock(state);
 +      else if (type === 1) inflateHuffmanBlock(state, FIXED_LITERAL_TREE, FIXED_DISTANCE_TREE);
 +      else if (type === 2) inflateDynamicBlock(state);
-+      else throw new InflateFailure('blockType');
++      else throw MemberStatus.BlockType;
 +    } while (final === 0);
 +  } catch (error) {
-+    if (!(error instanceof InflateFailure)) throw error;
-+    status = error.status;
++    if (typeof error !== 'number') throw error;
++    status = error;
 +  }
 +  const bytes = state.outputLength === state.output.length ? state.output : state.output.slice(0, state.outputLength);
 +  return { bytes, bytesConsumed: state.position, status };
  }
 
  // A stored (uncompressed) block: align to the next byte, read the 16-bit LEN and its one's-complement
-@@ -131,33 +173,34 @@ function rawInflate(
+@@ -131,33 +198,34 @@ function rawInflate(
  function inflateStoredBlock(state: InflateState): void {
    state.bitBuffer = 0;
    state.bitCount = 0;
 -  if (state.position + 4 > state.input.length) throw new Error('deflate: truncated stored block header');
-+  if (state.position + 4 > state.input.length) throw new InflateFailure('incomplete');
++  if (state.position + 4 > state.input.length) throw MemberStatus.Incomplete;
    const len = state.input[state.position] | (state.input[state.position + 1] << 8);
    const nlen = state.input[state.position + 2] | (state.input[state.position + 3] << 8);
    state.position += 4;
 -  if ((len ^ 0xffff) !== nlen) throw new Error('deflate: stored block length mismatch');
 -  if (state.position + len > state.input.length) throw new Error('deflate: truncated stored block data');
 -  for (let i = 0; i < len; i++) state.writeByte(state.input[state.position++]);
-+  if ((len ^ 0xffff) !== nlen) throw new InflateFailure('storedLength');
++  if ((len ^ 0xffff) !== nlen) throw MemberStatus.StoredLength;
 +  const copyLength = Math.min(len, state.input.length - state.position);
 +  for (let i = 0; i < copyLength; i++) state.writeByte(state.input[state.position++]);
-+  if (copyLength < len) throw new InflateFailure('incomplete');
++  if (copyLength < len) throw MemberStatus.Incomplete;
  }
 
  // Decodes one Huffman-coded block against the given literal/length and distance trees, emitting literals
@@ -176,7 +202,7 @@ index a7bb95e..88f4489 100644
  function inflateHuffmanBlock(state: InflateState, literalTree: HuffmanTree, distanceTree: HuffmanTree): void {
    for (;;) {
 -    const symbol = decodeSymbol(state, literalTree);
-+    const symbol = decodeSymbol(state, literalTree, 'lengthCode');
++    const symbol = decodeSymbol(state, literalTree, MemberStatus.LengthCode);
      if (symbol === 256) return; // end of block
      if (symbol < 256) {
        state.writeByte(symbol);
@@ -184,30 +210,30 @@ index a7bb95e..88f4489 100644
      }
      const lengthIndex = symbol - 257;
 -    if (lengthIndex >= LENGTH_BASE.length) throw new Error('deflate: invalid length symbol');
-+    if (lengthIndex >= LENGTH_BASE.length) throw new InflateFailure('lengthCode');
++    if (lengthIndex >= LENGTH_BASE.length) throw MemberStatus.LengthCode;
      const length = state.readBits(LENGTH_EXTRA[lengthIndex], LENGTH_BASE[lengthIndex]);
 -    const distanceSymbol = decodeSymbol(state, distanceTree);
 -    if (distanceSymbol >= DISTANCE_BASE.length) throw new Error('deflate: invalid distance symbol');
-+    const distanceSymbol = decodeSymbol(state, distanceTree, 'distanceCode');
-+    if (distanceSymbol >= DISTANCE_BASE.length) throw new InflateFailure('distanceCode');
++    const distanceSymbol = decodeSymbol(state, distanceTree, MemberStatus.DistanceCode);
++    if (distanceSymbol >= DISTANCE_BASE.length) throw MemberStatus.DistanceCode;
      const distance = state.readBits(DISTANCE_EXTRA[distanceSymbol], DISTANCE_BASE[distanceSymbol]);
      let source = state.outputLength - distance;
 -    if (source < 0) throw new Error('deflate: back-reference before start of output');
-+    if (source < 0) throw new InflateFailure('distance');
++    if (source < 0) throw MemberStatus.Distance;
      for (let i = 0; i < length; i++) state.writeByte(state.output[source++]);
    }
  }
-@@ -168,40 +211,44 @@ function inflateDynamicBlock(state: InflateState): void {
+@@ -168,55 +236,57 @@ function inflateDynamicBlock(state: InflateState): void {
    const literalCount = state.readBits(5, 257);
    const distanceCount = state.readBits(5, 1);
    const codeLengthCount = state.readBits(4, 4);
 -  if (literalCount > 286) throw new Error('deflate: too many literal/length symbols');
-+  if (literalCount > 286 || distanceCount > 30) throw new InflateFailure('symbolCount');
++  if (literalCount > 286 || distanceCount > 30) throw MemberStatus.SymbolCount;
 
    const codeLengthLengths = new Array<number>(19).fill(0);
    for (let i = 0; i < codeLengthCount; i++) codeLengthLengths[CODE_LENGTH_ORDER[i]] = state.readBits(3, 0);
-   const codeLengthTree = buildHuffmanTree(codeLengthLengths, 19);
-+  checkHuffmanTree(codeLengthTree, 'codeLengths');
+-  const codeLengthTree = buildHuffmanTree(codeLengthLengths, 19);
++  const codeLengthTree = buildHuffmanTree(codeLengthLengths, MemberStatus.CodeLengths);
 
    // Decode the literal+distance code lengths as one run, honoring the repeat codes 16 (copy previous
    // 3-6×), 17 (zero 3-10×), and 18 (zero 11-138×).
@@ -215,67 +241,105 @@ index a7bb95e..88f4489 100644
    let i = 0;
    while (i < lengths.length) {
 -    const symbol = decodeSymbol(state, codeLengthTree);
-+    const symbol = decodeSymbol(state, codeLengthTree, 'codeLengths');
++    const symbol = decodeSymbol(state, codeLengthTree, MemberStatus.CodeLengths);
      if (symbol < 16) {
        lengths[i++] = symbol;
-     } else if (symbol === 16) {
+-    } else if (symbol === 16) {
 -      if (i === 0) throw new Error('deflate: repeat with no previous length');
-+      if (i === 0) throw new InflateFailure('lengthRepeat');
-       const repeat = state.readBits(2, 3);
+-      const repeat = state.readBits(2, 3);
 -      if (i + repeat > lengths.length) throw new Error('deflate: code-length repeat exceeds the declared table');
-+      if (i + repeat > lengths.length) throw new InflateFailure('lengthRepeat');
-       const previous = lengths[i - 1];
-       for (let r = 0; r < repeat; r++) lengths[i++] = previous;
-     } else if (symbol === 17) {
-       const repeat = state.readBits(3, 3);
+-      const previous = lengths[i - 1];
+-      for (let r = 0; r < repeat; r++) lengths[i++] = previous;
+-    } else if (symbol === 17) {
+-      const repeat = state.readBits(3, 3);
 -      if (i + repeat > lengths.length) throw new Error('deflate: code-length repeat exceeds the declared table');
-+      if (i + repeat > lengths.length) throw new InflateFailure('lengthRepeat');
-       for (let r = 0; r < repeat; r++) lengths[i++] = 0;
-     } else {
-       // The code-length alphabet has exactly symbols 0-18, so after the cases above this is 18.
-       const repeat = state.readBits(7, 11);
+-      for (let r = 0; r < repeat; r++) lengths[i++] = 0;
+-    } else {
+-      // The code-length alphabet has exactly symbols 0-18, so after the cases above this is 18.
+-      const repeat = state.readBits(7, 11);
 -      if (i + repeat > lengths.length) throw new Error('deflate: code-length repeat exceeds the declared table');
-+      if (i + repeat > lengths.length) throw new InflateFailure('lengthRepeat');
-       for (let r = 0; r < repeat; r++) lengths[i++] = 0;
+-      for (let r = 0; r < repeat; r++) lengths[i++] = 0;
++      continue;
      }
++    const copyPrevious = symbol === 16;
++    if (copyPrevious && i === 0) throw MemberStatus.LengthRepeat;
++    const repeat = copyPrevious ? state.readBits(2, 3) : symbol === 17 ? state.readBits(3, 3) : state.readBits(7, 11);
++    const end = i + repeat;
++    if (end > lengths.length) throw MemberStatus.LengthRepeat;
++    lengths.fill(copyPrevious ? lengths[i - 1] : 0, i, end);
++    i = end;
    }
 
-+  if (lengths[256] === 0) throw new InflateFailure('missingEnd');
-   const literalTree = buildHuffmanTree(lengths.slice(0, literalCount), literalCount);
-   const distanceTree = buildHuffmanTree(lengths.slice(literalCount), distanceCount);
-+  checkHuffmanTree(literalTree, 'literalLengths');
-+  checkHuffmanTree(distanceTree, 'distanceLengths');
+-  const literalTree = buildHuffmanTree(lengths.slice(0, literalCount), literalCount);
+-  const distanceTree = buildHuffmanTree(lengths.slice(literalCount), distanceCount);
++  if (lengths[256] === 0) throw MemberStatus.MissingEnd;
++  const literalTree = buildHuffmanTree(lengths.slice(0, literalCount), MemberStatus.LiteralLengths);
++  const distanceTree = buildHuffmanTree(lengths.slice(literalCount), MemberStatus.DistanceLengths);
    inflateHuffmanBlock(state, literalTree, distanceTree);
  }
 
-@@ -222,9 +269,20 @@ function buildHuffmanTree(lengths: readonly number[], count: number): HuffmanTre
-   return { counts, symbols };
- }
+ // Builds a canonical Huffman decode tree from per-symbol code lengths (0 = unused). Symbols are bucketed
+ // by length so decodeSymbol can walk the code space one bit at a time.
+-function buildHuffmanTree(lengths: readonly number[], count: number): HuffmanTree {
++function buildHuffmanTree(lengths: readonly number[], status = MemberStatus.Complete): HuffmanTree {
+   const counts = new Array<number>(16).fill(0);
+-  for (let i = 0; i < count; i++) counts[lengths[i]]++;
++  for (const length of lengths) counts[length]++;
+   counts[0] = 0;
 
-+function checkHuffmanTree(tree: HuffmanTree, status: ZlibMemberStatus): void {
+   const offsets = new Array<number>(16).fill(0);
+-  for (let len = 1; len < 16; len++) offsets[len] = offsets[len - 1] + counts[len - 1];
 +  let remaining = 1;
-+  let longest = 0;
-+  for (let len = 1; len <= 15; len++) {
-+    remaining = remaining * 2 - tree.counts[len];
-+    if (remaining < 0) throw new InflateFailure(status);
-+    if (tree.counts[len] > 0) longest = len;
++  for (let len = 1; len < 16; len++) {
++    offsets[len] = offsets[len - 1] + counts[len - 1];
++    remaining = remaining * 2 - counts[len];
++    if (remaining < 0) throw status || MemberStatus.CodeLengths;
 +  }
-+  if (remaining > 0 && (status === 'codeLengths' ? longest > 0 : longest > 1)) throw new InflateFailure(status);
-+}
-+
++  const symbolCount = offsets[15] + counts[15];
++  const allowedIncomplete = status === MemberStatus.CodeLengths ? 0 : counts[1];
++  if (status !== MemberStatus.Complete && remaining > 0 && symbolCount > allowedIncomplete) throw status;
+
+-  const symbols = new Array<number>(count).fill(0);
+-  for (let i = 0; i < count; i++) {
++  const symbols = new Array<number>(symbolCount);
++  for (let i = 0; i < lengths.length; i++) {
+     if (lengths[i] !== 0) symbols[offsets[lengths[i]]++] = i;
+   }
+   return { counts, symbols };
+@@ -224,7 +294,7 @@ function buildHuffmanTree(lengths: readonly number[], count: number): HuffmanTre
+
  // Reads bits until they identify one canonical Huffman symbol (the tinf decode: extend the code one bit
  // at a time, subtracting each length's code count until the code falls within a bucket).
 -function decodeSymbol(state: InflateState, tree: HuffmanTree): number {
-+function decodeSymbol(state: InflateState, tree: HuffmanTree, status: ZlibMemberStatus): number {
++function decodeSymbol(state: InflateState, tree: HuffmanTree, status: MemberStatus): number {
    let code = 0;
    let first = 0;
    let index = 0;
-@@ -237,7 +295,7 @@ function decodeSymbol(state: InflateState, tree: HuffmanTree): number {
+@@ -237,7 +307,7 @@ function decodeSymbol(state: InflateState, tree: HuffmanTree): number {
      first <<= 1;
      code <<= 1;
    }
 -  throw new Error('deflate: invalid Huffman code');
-+  throw new InflateFailure(status);
++  throw status;
  }
 
  function readZlibAdler32(input: Uint8Array, offset: number): number {
+@@ -246,15 +316,11 @@ function readZlibAdler32(input: Uint8Array, offset: number): number {
+
+ // The RFC 1951 fixed Huffman trees: literals/lengths 0-287 (lengths 8/9/7/8 by range) and 5-bit distances.
+ const FIXED_LITERAL_TREE = buildFixedLiteralTree();
+-const FIXED_DISTANCE_TREE = buildHuffmanTree(new Array<number>(30).fill(5), 30);
++const FIXED_DISTANCE_TREE = buildHuffmanTree(new Array<number>(30).fill(5));
+
+ function buildFixedLiteralTree(): HuffmanTree {
+-  const lengths = new Array<number>(288);
+-  for (let i = 0; i < 144; i++) lengths[i] = 8;
+-  for (let i = 144; i < 256; i++) lengths[i] = 9;
+-  for (let i = 256; i < 280; i++) lengths[i] = 7;
+-  for (let i = 280; i < 288; i++) lengths[i] = 8;
+-  return buildHuffmanTree(lengths, 288);
++  const lengths = new Array<number>(288).fill(8).fill(9, 144, 256).fill(7, 256, 280);
++  return buildHuffmanTree(lengths);
+ }
+
+ // The ceiling on a single inflate. Generous for any real AWD body — a 256 MB scene is far past what

@@ -20,13 +20,14 @@ class CompressionBuffers
 	public static function decompressDeflate(bytes:Bytes, raw:Bool):Bytes
 	{
 		#if (js && flight_esm)
-		if (!raw) return consume(ZlibMemberDecoder.decompressZlibMember(input(bytes), 0)?.bytes);
-		#elseif openfl_flight_desktop_compression
-		if (!raw) return decompressZlibMember(bytes);
-		#end
-		#if js
+		final data = input(bytes);
+		return consume(raw ? flightDecompressDeflate(data, 0, "Raw") : ZlibMemberDecoder.decompressZlibMember(data, 0)?.bytes);
+		#elseif js
 		return consume(flightDecompressDeflate(input(bytes), 0, raw ? "Raw" : "Rfc1950"));
 		#else
+		#if openfl_flight_desktop_compression
+		if (!raw) return decompressZlibMember(bytes);
+		#end
 		return consume(flightDecompressDeflate(input(bytes), bytes.length, 0, raw ? CompressionFraming.Raw : CompressionFraming.Rfc1950));
 		#end
 	}
@@ -79,7 +80,7 @@ class CompressionBuffers
 		return new js.lib.Uint8Array(bytes.getData(), 0, bytes.length);
 	}
 
-	public static extern inline function consume(buffer:js.lib.Uint8Array):Bytes
+	public static function consume(buffer:js.lib.Uint8Array):Bytes
 	{
 		return if (buffer == null) null else
 		{

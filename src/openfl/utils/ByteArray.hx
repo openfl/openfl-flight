@@ -7,7 +7,6 @@ import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
 import flight.Compression.compressLzma as flightCompressLzma;
 import flight.Compression.decompressLzma as flightDecompressLzma;
 #if !js
-import flight.ByteResult;
 import flight.CompressionFraming as FlightCompressionFraming;
 #end
 #else
@@ -1677,8 +1676,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 					null;
 					#end
 				#if (flight >= "0.6.0")
-				case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, true);
-				default: __inflateWithFlight(source, false);
+				default: CompressionBuffers.decompressDeflate(source, algorithm == CompressionAlgorithm.DEFLATE);
 				#else
 				case CompressionAlgorithm.DEFLATE: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Raw);
 				default: __inflateWithFlight(source, cast FlightTypes.CompressionFraming.Rfc1950);
@@ -1877,12 +1875,16 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	@:noCompletion private function __copyBytes():Bytes
 	{
+		#if js
+		return Bytes.ofData(getData().slice(0, __length));
+		#else
 		var bytes = Bytes.alloc(__length);
 		for (index in 0...__length)
 		{
 			bytes.set(index, get(index));
 		}
 		return bytes;
+		#end
 	}
 
 	#if (flight >= "0.6.0")
@@ -1890,24 +1892,19 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	{
 		var input = CompressionBuffers.input(source);
 		#if js
-		return __copyCompressionResult(raw ? flightCompressDeflate(input) : flightCompressDeflateZlib(input));
+		return CompressionBuffers.consume(raw ? flightCompressDeflate(input) : flightCompressDeflateZlib(input));
 		#else
-		return __copyCompressionResult(raw ? flightCompressDeflate(input, source.length) : flightCompressDeflateZlib(input, source.length));
+		return CompressionBuffers.consume(raw ? flightCompressDeflate(input, source.length) : flightCompressDeflateZlib(input, source.length));
 		#end
-	}
-
-	@:noCompletion private static function __inflateWithFlight(source:Bytes, raw:Bool):Bytes
-	{
-		return CompressionBuffers.decompressDeflate(source, raw);
 	}
 
 	@:noCompletion private static function __compressLzmaWithFlight(source:Bytes):Bytes
 	{
 		var input = CompressionBuffers.input(source);
 		#if js
-		return __copyCompressionResult(flightCompressLzma(input));
+		return CompressionBuffers.consume(flightCompressLzma(input));
 		#else
-		return __copyCompressionResult(flightCompressLzma(input, source.length));
+		return CompressionBuffers.consume(flightCompressLzma(input, source.length));
 		#end
 	}
 
@@ -1915,15 +1912,10 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 	{
 		var input = CompressionBuffers.input(source);
 		#if js
-		return __copyCompressionResult(flightDecompressLzma(input, 0, "Raw"));
+		return CompressionBuffers.consume(flightDecompressLzma(input, 0, "Raw"));
 		#else
-		return __copyCompressionResult(flightDecompressLzma(input, source.length, 0, FlightCompressionFraming.Raw));
+		return CompressionBuffers.consume(flightDecompressLzma(input, source.length, 0, FlightCompressionFraming.Raw));
 		#end
-	}
-
-	@:noCompletion private static function __copyCompressionResult(buffer:#if js js.lib.Uint8Array #else ByteResult #end):Bytes
-	{
-		return CompressionBuffers.consume(buffer);
 	}
 
 	#else

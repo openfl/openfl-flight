@@ -233,8 +233,12 @@ function testByteArray(api, check) {
   check.equal(trailing.readUTF(), 'pad');
   const invalid = packedZlib(0x3a000000);
   invalid.writeUnsignedInt(0x02870139);
-  invalid.uncompress();
+  const position = invalid.position;
+  const input = Array.from({ length: invalid.length }, (_, index) => invalid[index]);
+  check.throws(() => invalid.uncompress(), { name: 'IOError', errorID: 2058 });
   check.equal(invalid.length, 20);
+  check.equal(invalid.position, position);
+  check.deepEqual(Array.from({ length: invalid.length }, (_, index) => invalid[index]), input);
 
   const bytes = ByteArray.fromArrayBuffer(Uint8Array.of(128, 0, 255).buffer);
   check.equal(bytes.length, 3);
