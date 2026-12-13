@@ -57,6 +57,46 @@ struct StageAttribute {
 struct StagePipeline {
     layout: wgpu::BindGroupLayout,
     pipeline: wgpu::RenderPipeline,
+    bindings: Option<StageBindings>,
+}
+
+struct StageBindings {
+    vertex: Vec<u8>,
+    fragment: Vec<u8>,
+    textures: Vec<StageTextureBinding>,
+    group: wgpu::BindGroup,
+}
+
+struct StageBatch {
+    queue: wgpu::Queue,
+    pending: Vec<wgpu::CommandBuffer>,
+    staging: Option<wgpu::Buffer>,
+    hits: u32,
+    misses: u32,
+    submissions: u32,
+}
+
+impl StageBatch {
+    fn record(&mut self, command: wgpu::CommandBuffer) {
+        self.pending.push(command);
+        if self.pending.len() == 64 { self.flush(); }
+    }
+
+    fn submit(&mut self) -> wgpu::SubmissionIndex {
+        self.submissions += 1;
+        self.queue.submit(self.pending.drain(..))
+    }
+
+    fn flush(&mut self) {
+        if !self.pending.is_empty() { self.submit(); }
+    }
+
+    fn staging(&mut self, device: &wgpu::Device, size: u64) -> wgpu::Buffer {
+        if self.staging.as_ref().is_none_or(|buffer| buffer.size() < size) {
+            self.staging = Some(create_read_buffer(device, size));
+        }
+        self.staging.as_ref().unwrap().clone()
+    }
 }
 
 struct StageDraw {
@@ -88,10 +128,40 @@ impl Default for StageDrawState {
     }
 }
 
+#[derive(Clone, PartialEq)]
 struct StageTextureBinding {
     view: wgpu::TextureView,
     dimension: wgpu::TextureViewDimension,
     sampler: wgpu::SamplerDescriptor<'static>,
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_create(state: *const c_void) -> *mut c_void {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
+    let native = get_wgpu_render_state_native_device(state);
+    Box::into_raw(Box::new(StageBatch {
+        queue: native.queue, pending: Vec::new(), staging: None, hits: 0, misses: 0, submissions: 0,
+    })).cast()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_flush(batch: *mut c_void) {
+    if let Some(batch) = unsafe { batch.cast::<StageBatch>().as_mut() } { batch.flush(); }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_destroy(batch: *mut c_void) {
+    if !batch.is_null() { drop(unsafe { Box::from_raw(batch.cast::<StageBatch>()) }); }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_stats(batch: *const c_void, output: *mut u8) {
+    let Some(batch) = (unsafe { batch.cast::<StageBatch>().as_ref() }) else { return };
+    if output.is_null() { return; }
+    let bytes = unsafe { std::slice::from_raw_parts_mut(output, 12) };
+    for (output, value) in bytes.chunks_exact_mut(4).zip([batch.hits, batch.misses, batch.submissions]) {
+        output.copy_from_slice(&value.to_le_bytes());
+    }
 }
 
 struct StageBuffer {
@@ -451,36 +521,56 @@ fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Resul
             });
         }
     }
-    read_texture(device, queue, encoder, target.as_image_copy(), size, output)
+    read_texture(device, queue, encoder, target.as_image_copy(), size, output, None)
+}
+
+fn create_read_buffer(device: &wgpu::Device, size: u64) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: None, size, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false,
+    })
 }
 
 fn read_texture(
     device: &wgpu::Device, queue: &wgpu::Queue, mut encoder: wgpu::CommandEncoder,
-    source: wgpu::TexelCopyTextureInfo<'_>, size: wgpu::Extent3d, output: &mut [u8],
+    source: wgpu::TexelCopyTextureInfo<'_>, size: wgpu::Extent3d, output: &mut [u8], mut batch: Option<&mut StageBatch>,
 ) -> Result<(), String> {
     let row = size.width * 4;
     if output.len() != row as usize * size.height as usize {
         return Err("Output does not cover the target".into());
     }
     let pitch = row.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-    let staging = device.create_buffer(&wgpu::BufferDescriptor {
-        label: None, size: u64::from(pitch) * u64::from(size.height),
-        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false,
-    });
+    let length = u64::from(pitch) * u64::from(size.height);
+    let staging = match batch.as_deref_mut() {
+        Some(batch) => batch.staging(device, length),
+        None => create_read_buffer(device, length),
+    };
     encoder.copy_texture_to_buffer(source, wgpu::TexelCopyBufferInfo {
         buffer: &staging, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(pitch), rows_per_image: None },
     }, size);
-    let submission = queue.submit([encoder.finish()]);
-    let (sender, receiver) = mpsc::channel();
-    staging.slice(..).map_async(wgpu::MapMode::Read, move |result| { let _ = sender.send(result); });
-    device.poll(wgpu::PollType::Wait { submission_index: Some(submission), timeout: Some(READ_TIMEOUT) })
-        .map_err(|error| error.to_string())?;
-    receiver.try_recv().map_err(|error| error.to_string())?.map_err(|error| error.to_string())?;
-    let bytes = staging.slice(..).get_mapped_range().map_err(|error| error.to_string())?;
-    for (source, destination) in bytes.chunks_exact(pitch as usize).zip(output.chunks_exact_mut(row as usize)) {
-        destination.copy_from_slice(&source[..row as usize]);
+    let command = encoder.finish();
+    let submission = if let Some(batch) = batch.as_deref_mut() {
+        batch.pending.push(command);
+        batch.submit()
+    } else { queue.submit([command]) };
+    let result = (|| {
+        let (sender, receiver) = mpsc::channel();
+        let range = staging.slice(..length);
+        range.map_async(wgpu::MapMode::Read, move |result| { let _ = sender.send(result); });
+        device.poll(wgpu::PollType::Wait { submission_index: Some(submission), timeout: Some(READ_TIMEOUT) })
+            .map_err(|error| error.to_string())?;
+        receiver.try_recv().map_err(|error| error.to_string())?.map_err(|error| error.to_string())?;
+        let bytes = range.get_mapped_range().map_err(|error| error.to_string())?;
+        for (source, destination) in bytes.chunks_exact(pitch as usize).zip(output.chunks_exact_mut(row as usize)) {
+            destination.copy_from_slice(&source[..row as usize]);
+        }
+        Ok(())
+    })();
+    if result.is_ok() {
+        staging.unmap();
+    } else if let Some(batch) = batch {
+        batch.staging = None;
     }
-    Ok(())
+    result
 }
 
 #[unsafe(no_mangle)]
@@ -776,7 +866,7 @@ impl StagePipeline {
             primitive: wgpu::PrimitiveState { front_face: wgpu::FrontFace::Cw, cull_mode: key.cull, ..Default::default() },
             depth_stencil, multisample: wgpu::MultisampleState { count: key.samples, ..Default::default() }, multiview_mask: None, cache: None,
         });
-        Self { layout, pipeline }
+        Self { layout, pipeline, bindings: None }
     }
 }
 
@@ -797,7 +887,7 @@ fn register_value(bytes: &[u8], name: &str, component: usize) -> f64 {
 
 fn submit_stage_draw(
     native: &flight_sdk::render_wgpu::contract::WgpuNativeDevice, target: &StageLayer, program: &mut StageProgram, draw: &StageDraw,
-    vertex_values: &[u8], fragment_values: &[u8], source: wgpu::BlendFactor, destination: wgpu::BlendFactor,
+    vertex_values: &[u8], fragment_values: &[u8], source: wgpu::BlendFactor, destination: wgpu::BlendFactor, batch: Option<&mut StageBatch>,
 ) -> bool {
     let device = &native.device;
     let state = &draw.state;
@@ -822,27 +912,19 @@ fn submit_stage_draw(
     };
     let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let existing = program.pipelines.iter().position(|(cached, _)| cached == &key);
-    let fresh = existing.is_none().then(|| StagePipeline::new(device, program, &key));
-    let pipeline = existing.map(|index| &program.pipelines[index].1).or(fresh.as_ref()).unwrap();
-    let uniform = |layout: &UniformBlock, values| {
-        (layout.size != 0).then(|| device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: None, contents: &layout.encode(|name, component| register_value(values, name, component)), usage: wgpu::BufferUsages::UNIFORM,
-        }))
+    let mut fresh = existing.is_none().then(|| StagePipeline::new(device, program, &key));
+    let pipeline = match existing {
+        Some(index) => &mut program.pipelines[index].1,
+        None => fresh.as_mut().unwrap(),
     };
-    let vertex_uniforms = uniform(&program.vertex_uniforms, vertex_values);
-    let fragment_uniforms = uniform(&program.fragment_uniforms, fragment_values);
-    let samplers: Vec<_> = draw.textures.iter().map(|texture| device.create_sampler(&texture.sampler)).collect();
-    let mut entries = Vec::new();
-    for (binding, uniform) in [(0, vertex_uniforms.as_ref()), (1, fragment_uniforms.as_ref())] {
-        if let Some(buffer) = uniform {
-            entries.push(wgpu::BindGroupEntry { binding, resource: buffer.as_entire_binding() });
-        }
-    }
-    for (index, (texture, sampler)) in draw.textures.iter().zip(&samplers).enumerate() {
-        entries.push(wgpu::BindGroupEntry { binding: 2 + index as u32 * 2, resource: wgpu::BindingResource::TextureView(&texture.view) });
-        entries.push(wgpu::BindGroupEntry { binding: 3 + index as u32 * 2, resource: wgpu::BindingResource::Sampler(sampler) });
-    }
-    let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &pipeline.layout, entries: &entries });
+    let reuse = pipeline.bindings.as_ref().is_some_and(|bindings| {
+        bindings.vertex == vertex_values && bindings.fragment == fragment_values && bindings.textures == draw.textures
+    });
+    let bindings = (!reuse).then(|| StageBindings {
+        vertex: vertex_values.to_vec(), fragment: fragment_values.to_vec(), textures: draw.textures.clone(),
+        group: stage_bind_group(device, &pipeline.layout, draw, &program.vertex_uniforms, &program.fragment_uniforms, vertex_values, fragment_values),
+    });
+    let group = &bindings.as_ref().or(pipeline.bindings.as_ref()).unwrap().group;
     let vertex_buffers: Vec<_> = draw.vertices.iter().map(|(_, buffer)| buffer.slice(..)).collect();
     let mut encoder = device.create_command_encoder(&Default::default());
     {
@@ -859,23 +941,64 @@ fn submit_stage_draw(
         }
         record_wgpu_indexed_draw(&mut pass, WgpuIndexedDraw {
             pipeline: &pipeline.pipeline, vertex_buffers: &vertex_buffers, index_buffer: draw.indices.slice(..),
-            index_format: wgpu::IndexFormat::Uint16, indices: draw.range.clone(), base_vertex: 0, instances: 0..1, groups: &[&group],
+            index_format: wgpu::IndexFormat::Uint16, indices: draw.range.clone(), base_vertex: 0, instances: 0..1, groups: &[group],
         });
     }
-    native.queue.submit([encoder.finish()]);
+    let commands = encoder.finish();
     if let Some(error) = futures::executor::block_on(validation.pop()) {
         eprintln!("WGPU Stage3D draw failed validation: {error}");
         return false;
     }
+    if let Some(batch) = batch {
+        if existing.is_some() { batch.hits += 1; } else { batch.misses += 1; }
+        batch.record(commands);
+    } else {
+        native.queue.submit([commands]);
+    }
+    if let Some(bindings) = bindings { pipeline.bindings = Some(bindings); }
     if let Some(pipeline) = fresh {
         program.pipelines.push((key, pipeline));
     }
     true
 }
 
+fn stage_bind_group(
+    device: &wgpu::Device, layout: &wgpu::BindGroupLayout, draw: &StageDraw, vertex: &UniformBlock, fragment: &UniformBlock,
+    vertex_values: &[u8], fragment_values: &[u8],
+) -> wgpu::BindGroup {
+    let uniform = |layout: &UniformBlock, values| {
+        (layout.size != 0).then(|| device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None, contents: &layout.encode(|name, component| register_value(values, name, component)), usage: wgpu::BufferUsages::UNIFORM,
+        }))
+    };
+    let vertex = uniform(vertex, vertex_values);
+    let fragment = uniform(fragment, fragment_values);
+    let samplers: Vec<_> = draw.textures.iter().map(|texture| device.create_sampler(&texture.sampler)).collect();
+    let mut entries = Vec::new();
+    for (binding, uniform) in [(0, vertex.as_ref()), (1, fragment.as_ref())] {
+        if let Some(buffer) = uniform {
+            entries.push(wgpu::BindGroupEntry { binding, resource: buffer.as_entire_binding() });
+        }
+    }
+    for (index, (texture, sampler)) in draw.textures.iter().zip(&samplers).enumerate() {
+        entries.push(wgpu::BindGroupEntry { binding: 2 + index as u32 * 2, resource: wgpu::BindingResource::TextureView(&texture.view) });
+        entries.push(wgpu::BindGroupEntry { binding: 3 + index as u32 * 2, resource: wgpu::BindingResource::Sampler(sampler) });
+    }
+    device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout, entries: &entries })
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_submit(
     state: *const c_void, target: *const c_void, program: *mut c_void, draw: *const c_void,
+    vertex: *const u8, vertex_length: i32, fragment: *const u8, fragment_length: i32, source: i32, destination: i32,
+) -> bool {
+    unsafe { openfl_desktop_stage3d_wgpu_batch_draw(state, std::ptr::null_mut(), target, program, draw,
+        vertex, vertex_length, fragment, fragment_length, source, destination) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_draw(
+    state: *const c_void, batch: *mut c_void, target: *const c_void, program: *mut c_void, draw: *const c_void,
     vertex: *const u8, vertex_length: i32, fragment: *const u8, fragment_length: i32, source: i32, destination: i32,
 ) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
@@ -889,7 +1012,8 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_submit(
     let vertex_values = unsafe { std::slice::from_raw_parts(vertex, vertex_length as usize) };
     let fragment_values = unsafe { std::slice::from_raw_parts(fragment, fragment_length as usize) };
     let native = get_wgpu_render_state_native_device(state);
-    submit_stage_draw(&native, target, program, draw, vertex_values, fragment_values, source, destination)
+    let batch = unsafe { batch.cast::<StageBatch>().as_mut() };
+    submit_stage_draw(&native, target, program, draw, vertex_values, fragment_values, source, destination, batch)
 }
 
 #[unsafe(no_mangle)]
@@ -1061,6 +1185,14 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_clear_masked(
     state: *const c_void, layer: *const c_void, red: f64, green: f64, blue: f64, alpha: f64,
     depth: f64, stencil: i32, mask: i32,
 ) -> bool {
+    unsafe { openfl_desktop_stage3d_wgpu_batch_clear(state, std::ptr::null_mut(), layer, red, green, blue, alpha, depth, stencil, mask) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_clear(
+    state: *const c_void, batch: *mut c_void, layer: *const c_void, red: f64, green: f64, blue: f64, alpha: f64,
+    depth: f64, stencil: i32, mask: i32,
+) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
     let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
     let native = get_wgpu_render_state_native_device(state);
@@ -1075,7 +1207,12 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_clear_masked(
             ..Default::default()
         });
     }
-    native.queue.submit([encoder.finish()]);
+    let command = encoder.finish();
+    if let Some(batch) = unsafe { batch.cast::<StageBatch>().as_mut() } {
+        batch.record(command);
+    } else {
+        native.queue.submit([command]);
+    }
     true
 }
 
@@ -1092,12 +1229,20 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read(
     let source = wgpu::TexelCopyTextureInfo {
         origin: wgpu::Origin3d { z: layer.side, ..wgpu::Origin3d::ZERO }, ..layer.texture.as_image_copy()
     };
-    read_layer(state, source, extent(layer.texture.width(), layer.texture.height()), output, length)
+    read_layer(state, source, extent(layer.texture.width(), layer.texture.height()), output, length, None)
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read_region(
     state: *const c_void, layer: *const c_void, x: i32, y: i32, width: i32, height: i32,
+    output: *mut u8, length: i32,
+) -> bool {
+    unsafe { openfl_desktop_stage3d_wgpu_batch_read(state, std::ptr::null_mut(), layer, x, y, width, height, output, length) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_read(
+    state: *const c_void, batch: *mut c_void, layer: *const c_void, x: i32, y: i32, width: i32, height: i32,
     output: *mut u8, length: i32,
 ) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
@@ -1112,11 +1257,13 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read_region(
     let source = wgpu::TexelCopyTextureInfo {
         origin: wgpu::Origin3d { x, y, z: layer.side }, ..layer.texture.as_image_copy()
     };
-    read_layer(state, source, extent(width, height), output, length)
+    let batch = unsafe { batch.cast::<StageBatch>().as_mut() };
+    read_layer(state, source, extent(width, height), output, length, batch)
 }
 
 fn read_layer(
     state: &WgpuRenderState, source: wgpu::TexelCopyTextureInfo<'_>, size: wgpu::Extent3d, output: *mut u8, length: i32,
+    batch: Option<&mut StageBatch>,
 ) -> bool {
     if output.is_null() || length <= 0 {
         return false;
@@ -1124,7 +1271,7 @@ fn read_layer(
     let native = get_wgpu_render_state_native_device(state);
     let encoder = native.device.create_command_encoder(&Default::default());
     let output = unsafe { std::slice::from_raw_parts_mut(output, length as usize) };
-    read_texture(&native.device, &native.queue, encoder, source, size, output).is_ok()
+    read_texture(&native.device, &native.queue, encoder, source, size, output, batch).is_ok()
 }
 
 #[unsafe(no_mangle)]

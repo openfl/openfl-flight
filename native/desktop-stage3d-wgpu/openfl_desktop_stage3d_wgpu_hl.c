@@ -6,6 +6,45 @@ HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw)(const vbyte *state, const
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw, _BYTES _BYTES _I32 _BYTES _I32);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_batch_create)(const vbyte *state) {
+    return openfl_desktop_stage3d_wgpu_batch_create(state);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_batch_create, _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_batch_flush)(vbyte *batch) {
+    openfl_desktop_stage3d_wgpu_batch_flush(batch);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_stage3d_wgpu_batch_flush, _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_batch_destroy)(vbyte *batch) {
+    openfl_desktop_stage3d_wgpu_batch_destroy(batch);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_stage3d_wgpu_batch_destroy, _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_batch_stats)(const vbyte *batch, vbyte *output) {
+    openfl_desktop_stage3d_wgpu_batch_stats(batch, output);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_stage3d_wgpu_batch_stats, _BYTES _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_batch_draw)(const vbyte *state, vbyte *batch, const vbyte *target, vbyte *program,
+    const vbyte *draw, const vbyte *vertex, int vertex_length, const vbyte *fragment, int fragment_length, int source, int destination) {
+    return openfl_desktop_stage3d_wgpu_batch_draw(state, batch, target, program, draw, vertex, vertex_length, fragment, fragment_length,
+        source, destination);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_batch_draw, _BYTES _BYTES _BYTES _BYTES _BYTES _BYTES _I32 _BYTES _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_batch_clear)(const vbyte *state, vbyte *batch, const vbyte *layer,
+    double red, double green, double blue, double alpha, double depth, int stencil, int mask) {
+    return openfl_desktop_stage3d_wgpu_batch_clear(state, batch, layer, red, green, blue, alpha, depth, stencil, mask);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_batch_clear, _BYTES _BYTES _BYTES _F64 _F64 _F64 _F64 _F64 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_batch_read)(const vbyte *state, vbyte *batch, const vbyte *layer,
+    int x, int y, int width, int height, vbyte *output, int length) {
+    return openfl_desktop_stage3d_wgpu_batch_read(state, batch, layer, x, y, width, height, output, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_batch_read, _BYTES _BYTES _BYTES _I32 _I32 _I32 _I32 _BYTES _I32);
+
 HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_program_create)(const vbyte *state, const vbyte *vertex, int vertex_length,
     const vbyte *fragment, int fragment_length) {
     return openfl_desktop_stage3d_wgpu_program_create(state, vertex, vertex_length, fragment, fragment_length);

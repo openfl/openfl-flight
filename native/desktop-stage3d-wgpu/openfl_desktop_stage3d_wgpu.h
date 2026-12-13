@@ -12,6 +12,16 @@ extern "C" {
 
 bool openfl_desktop_stage3d_wgpu_draw(const void *state, const uint8_t *commands, int32_t length,
     uint8_t *output, int32_t output_length);
+void *openfl_desktop_stage3d_wgpu_batch_create(const void *state);
+void openfl_desktop_stage3d_wgpu_batch_flush(void *batch);
+void openfl_desktop_stage3d_wgpu_batch_destroy(void *batch);
+void openfl_desktop_stage3d_wgpu_batch_stats(const void *batch, uint8_t *output);
+bool openfl_desktop_stage3d_wgpu_batch_draw(const void *state, void *batch, const void *target, void *program, const void *draw,
+    const uint8_t *vertex, int32_t vertex_length, const uint8_t *fragment, int32_t fragment_length, int32_t source, int32_t destination);
+bool openfl_desktop_stage3d_wgpu_batch_clear(const void *state, void *batch, const void *layer,
+    double red, double green, double blue, double alpha, double depth, int32_t stencil, int32_t mask);
+bool openfl_desktop_stage3d_wgpu_batch_read(const void *state, void *batch, const void *layer, int32_t x, int32_t y, int32_t width, int32_t height,
+    uint8_t *output, int32_t length);
 void *openfl_desktop_stage3d_wgpu_program_create(const void *state, const uint8_t *vertex, int32_t vertex_length,
     const uint8_t *fragment, int32_t fragment_length);
 void openfl_desktop_stage3d_wgpu_program_destroy(void *program);
