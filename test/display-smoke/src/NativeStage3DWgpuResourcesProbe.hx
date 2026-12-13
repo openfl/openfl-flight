@@ -46,6 +46,7 @@ class NativeStage3DWgpuResourcesProbe
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
 			final probe = new NativeStage3DWgpuResourcesProbe(layer.context3D, backend == "winit");
 			probe.checkBufferViews();
+			probe.checkUploadOrdering();
 			probe.checkMipmaps();
 			probe.checkTextureViewsAndSamplers();
 			probe.checkCompressedCube(() -> {
@@ -148,6 +149,41 @@ class NativeStage3DWgpuResourcesProbe
 		texture.dispose();
 		generated.dispose();
 		program.dispose();
+	}
+
+	private function checkUploadOrdering():Void
+	{
+		final sampler = makeProgram(CONSTANT_UV, SAMPLE_2D);
+		final texture = context.createRectangleTexture(1, 1, BGRA, false);
+		final pixel = new BitmapData(1, 1, false, 0xFF0000);
+		texture.uploadFromBitmapData(pixel);
+		context.setProgram(sampler);
+		context.setVertexBufferAt(0, vertices, 0, FLOAT_4);
+		context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray([0.5, 0.5, 0., 1.]));
+		context.setTextureAt(0, texture);
+		context.clear();
+		context.setScissorRectangle(new Rectangle(0, 0, 10, SIZE));
+		context.drawTriangles(indices, 0, 1);
+
+		pixel.setPixel(0, 0, 0x00FF00);
+		texture.uploadFromBitmapData(pixel);
+		context.setScissorRectangle(new Rectangle(10, 0, 12, SIZE));
+		context.drawTriangles(indices, 0, 1);
+
+		final right = geometry(32);
+		right[0] = right[12] = 0.375;
+		vertices.uploadFromVector(Vector.ofArray(right), 0, 3);
+		context.setScissorRectangle(null);
+		context.drawTriangles(indices, 0, 1);
+		final frame = new BitmapData(SIZE, SIZE, false, 0);
+		context.drawToBitmapData(frame);
+		if (frame.getPixel(4, 8) != 0xFF0000 || frame.getPixel(16, 8) != 0x00FF00 || frame.getPixel(26, 8) != 0x00FF00)
+			throw "An upload changed the results of an earlier Stage3D draw.";
+		vertices.uploadFromVector(Vector.ofArray(geometry(32)), 0, 3);
+		frame.dispose();
+		pixel.dispose();
+		texture.dispose();
+		sampler.dispose();
 	}
 
 	private function checkTextureViewsAndSamplers():Void
