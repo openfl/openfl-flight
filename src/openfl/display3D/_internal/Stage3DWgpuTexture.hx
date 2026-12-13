@@ -87,7 +87,7 @@ class Stage3DWgpuTexture
 		final completeBase = cube ? baseFaces == 0x3F : baseFaces != 0;
 		if (completeBase && !explicitMips && !generatedMips && (width > 1 || height > 1))
 		{
-			beforeWrite?.();
+			if (beforeWrite != null) beforeWrite();
 			if (!Stage3DWgpuTextureAbi.generateMipmaps(frame.state, handle)) throw new Error("Unable to generate Winit Stage3D mipmaps.");
 			generatedMips = true;
 		}
@@ -124,7 +124,7 @@ class Stage3DWgpuTexture
 				payload.add(block);
 			}
 		final bytes = payload.getBytes();
-		beforeWrite?.();
+		if (beforeWrite != null) beforeWrite();
 		if (!Stage3DWgpuTextureAbi.uploadBc(frame.state, handle, pointer(bytes, 0), bytes.length, levels, alpha))
 			throw new IllegalOperationError("Unable to upload the Winit Stage3D compressed texture.");
 		#if openfl_flight_desktop_stage3d_wgpu_state
@@ -157,7 +157,7 @@ class Stage3DWgpuTexture
 		final source = view.byteLength == 0 ? null : pointer(storage, view.byteOffset);
 		var target = handle;
 		if (compressed) target = createStorage();
-		beforeWrite?.();
+		if (beforeWrite != null) beforeWrite();
 		if (!Stage3DWgpuTextureAbi.uploadLevel(target, source, view.byteLength, side, level, bgra))
 		{
 			if (compressed) Stage3DWgpuTextureAbi.destroy(target);
