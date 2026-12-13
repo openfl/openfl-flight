@@ -3693,6 +3693,9 @@ OpenFL input dispatch still need their own integration.
 
 ## Carried OpenFL Stage3D implementation
 
+The [Winit Stage3D design](winit-stage3d.md) scopes the neutral WGPU host and
+render interfaces needed to run Stage3D alongside the Flight 2D scene.
+
 OpenFL 9.5.2's `display3D/_internal/AGALConverter.hx` and
 `display/_internal/SamplerState.hx` provide the shader translation and sampler
 metadata until Flight can execute AGAL programs. The adapter supplies the GLSL

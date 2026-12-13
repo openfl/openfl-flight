@@ -1,0 +1,45 @@
+# Public Stage3D on Winit
+
+Use the existing AGAL decoder and WGPU GLSL frontend for the public Stage3D API. The current GLSL output uses GLSL 100/120 attributes and varyings, plain register uniforms, and combined 2D, cube, and companion-alpha samplers. WGPU requires explicit IO locations and resource bindings. The native display shader path already lowers GLSL 450, validates both stages with Naga, and creates a WGPU pipeline. These pieces make the approach practical. Prove an AGAL indexed, textured triangle before committing to full coverage.
+
+Keep Stage3D event order, Context3D validation, public resource classes, AGAL decoding, upload rules, and Flash state in OpenFL. Add an internal backend for device resources, indexed draws, targets, readback, and presentation. Today resource factories and uploads are guarded by individual GL handles, so the first refactor must give resources explicit backend and device ownership. Keep SDL and browser GL using their existing backend during the Winit rollout.
+
+## Programs and buffers
+
+Adapt the lowering in `FlightWgpuShaderSource` for AGAL. Use metadata from the converter for vertex attributes, shared varyings, register ranges and shapes, sampler slot, texture dimension, and sampler flags. Assign stable locations derived from the register indices and separate vertex and fragment uniform blocks. Preserve zero-filled unset registers, array indexing, matrix ordering, and indirect addressing. The current split texture/sampler lowering supports 2D. Extend it to cube and companion-alpha inputs. Apply GL-to-WGPU clip-depth adjustment once and verify winding and RTT orientation. Bring authored GLSL through the same frontend where its interface is supported, with reflection and upload errors preserved. Validate both modules before replacing a linked program. Cache pipelines by program revision, vertex layout, target format, sample count, and immutable raster state.
+
+Use device-owned vertex and UInt16 index buffers. Reuse the Haxe upload and validation rules for ByteArray, vector, and typed views, including preserved tails, offsets, interleaved attributes, `bytes4` normalization, and first-index/count behavior. Reject foreign or stale handles. Snapshot register data per draw and order uploads with their consumers. Repeated queue writes to shared storage can otherwise make earlier encoded draws observe the last values.
+
+## Textures, targets, and state
+
+Use device textures with explicit usage flags and typed views. Cubes own six layers, a cube sampling view, and independent face/mip attachment views. Preserve pixel conversion, upload bounds, sampler independence, mip generation, and alpha companions. Check packed and half-float formats against device capabilities before selecting physical formats.
+
+Keep ATF parsing, format and fallback policy, logical ranges and async `TEXTURE_READY` in OpenFL. Pass faces, mips, format, and bytes to Flight's direct WGPU container uploader. The existing resolver accepts a single BC1 face. Direct upload already samples all six, matching SDL Stage3D values. Use its owned result directly for Stage3D with a cube view instead of routing through the single-image resolver. Verify color space, block alignment, alpha textures, and unsupported-device behavior independently. Compressed resources remain sample-only.
+
+Allocate back and spare targets transactionally and keep the current presented image until resolve completes. Associate depth/stencil and multisampling with the target. End and resume passes with preserved attachments when switching targets. Keep cube faces single-sampled. Use a pipeline key for cull mode, depth compare/write, front/back stencil operations and masks, both blend components, and color write mask. Set viewport, copied and clipped scissor, and shared stencil reference at draw time. Implement each clear mask through the selected attachment load operations across the full target. Preserve deferred validation and clear-to-transparent behavior on presentation when no color clear occurred. For `drawToBitmapData`, read the resolved back buffer with padded staging rows and the existing source/destination clipping. Convert row orientation and color once and poll only the synchronous readback call.
+
+## Presentation and loss
+
+Compose visible front textures in slot order after the outer Winit pass clears the background and before it draws the Flight 2D scene. Reuse replacement blend and half-pixel coverage rules, mapped to top-left WGPU coordinates. Keep display placement, scale, and resolve dimensions independent. Use a GPU texture view in the existing pass bracket, with one outer submission and no pixel readback. Check overlap, transparency, clipping and resize while 2D input continues.
+
+Invalidate the whole device generation of resources on loss. The existing Winit notification supports retirement. Recovery depends on replacing the device and configuring the window surface, and must deliver Context3D creation before the restored event.
+
+## Neutral Flight interfaces
+
+- Borrow the active device and queue with capabilities, generation, and scoped handle validity. Keep recovery and surface configuration in the host.
+- Provide typed modules, buffer subrange uploads, texture/view ownership, indexed draw descriptors, pass attachments, and ordered submissions. Keep AGAL, register conventions, validation and Flash behavior in OpenFL.
+- Expose an owned texture and subresource views from the existing compressed container uploader, with layer and mip dimensions.
+- Expose resolved GPU texture composition within the WGPU pass and cropped aligned target readback. Reuse the existing render targets, pass bracket and readback where their contracts match.
+- Export available neutral capabilities through the same HL/hxcpp SDK boundary. Keep temporary overlays scoped to the adapter.
+
+## Implementation slices
+
+| Slice | Exit evidence | Estimate |
+| --- | --- | --- |
+| Shader and command proof | AGAL indexed solid and textured triangles match SDL. Two draws in one submission keep distinct constants. | 2–3 days |
+| Context and composition | Create, clear, swap, readback, scale and alignment. Render and accept input on the 2D layer. Starling startup frame on HashLink and hxcpp. | 3–4 days |
+| Resources and upload | Exact offset and subview uploads, independent samplers, mipmaps, rectangles, six-face BC1, async ATF and resource disposal. | 3–5 days |
+| State and render targets | RTT switches, depth/stencil, culling, color masks, blending and MSAA. Existing Winit probes plus SDL and Chromium controls. | 3–5 days |
+| Recovery and acceptance | Invalidate and recreate resources when the host provides a replacement. Starling and relevant AS3 samples. Measure pipeline reuse, submission count and readback cost. | 2–4 days |
+
+The rough estimate is 13–21 developer days with the existing test setup. Host device replacement is a separate dependency. The main uncertainties are AGAL shader coverage, compressed formats and exact multisampling behavior.

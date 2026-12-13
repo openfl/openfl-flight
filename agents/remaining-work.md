@@ -337,6 +337,7 @@ indices, and nine-slice copies against the existing probes.
 
 Prioritize Stage3D render targets, resource lifetime, render-state changes, texture and upload edges, and BitmapData capture.
 
+- [Winit Stage3D design](winit-stage3d.md) defines the shader and indexed-draw proof, public context and composition, texture uploads, and render-state rollout.
 - [Stage3D](spec-display3d.md#stage3d) covers DOM projection, browser zoom, alignment, and native context loss.
 - Context3D covers [back-buffer limits](spec-display3d.md#construction-and-properties), [disposal and recreation](spec-display3d.md#back-buffer-draw-and-presentation-commands), and [blend, color mask, culling, depth, sampler, scissor and stencil state](spec-display3d.md#pipeline-state-and-binding-commands).
 - [Programs](spec-display3d.md#program3d) and [buffers](spec-display3d.md#indexbuffer3d-and-vertexbuffer3d) cover reflection, disposal, uploads, usage and validation.
