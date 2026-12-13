@@ -120,6 +120,15 @@ strings on bad Adler-32 and garbage. HashLink returns zero-length bytes and
 hxcpp returns null. All three return `foo` on the truncated trailer. Flight
 supplies a bounded decoded prefix and validation status for that adapter.
 
+## Flash BitmapData filter arguments
+
+`BitmapData.applyFilter` throws `TypeError` #2007 for a null source bitmap,
+source rectangle, destination point, or filter. Guarded OpenFL 9.5.2 in
+Chromium returns on a null source bitmap and raises JavaScript errors while
+dereferencing the other null arguments. The `filters/properties` fixture
+checks each argument and its exact error on Flight. [AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter())
+[AIR runtime error 2007](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html).
+
 ## Flash remoting and streaming transports
 
 Flight's pinned IPC contracts have no desktop provider and the web host's

@@ -46,6 +46,7 @@ import openfl.display3D.textures.RectangleTexture;
 import openfl.display3D.textures.TextureBase;
 import openfl.display._internal.PerlinNoise;
 import openfl.errors.Error;
+import openfl.errors.TypeError;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BevelFilter;
 import openfl.filters.BlurFilter;
@@ -160,7 +161,15 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private function __applyFilter(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter,
 			?prepareOriginal:BitmapData->Void):Void
 	{
-		if (!readable || __bitmap == null || sourceBitmapData == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null) return;
+		final missingArgument = if (sourceBitmapData == null) "sourceBitmapData" else if (sourceRect == null) "sourceRect"
+			else if (destPoint == null) "destPoint" else if (filter == null) "filter" else null;
+		if (missingArgument != null)
+		{
+			final error = new TypeError('Error #2007: Parameter $missingArgument must be non-null.');
+			@:privateAccess error.errorID = 2007;
+			throw error;
+		}
+		if (!readable || __bitmap == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null) return;
 
 		final filtered = filter.__needSecondBitmapData ? new BitmapData(width, height, true, 0) : this;
 		var original:BitmapData = null;

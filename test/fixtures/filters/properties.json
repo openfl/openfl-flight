@@ -499,6 +499,7 @@
   "nullArguments": {
     "destPoint": true,
     "filter": true,
+    "sourceBitmapData": true,
     "sourceRect": true
   },
   "bitmapApplications": {

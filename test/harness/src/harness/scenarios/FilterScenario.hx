@@ -3,6 +3,7 @@ package harness.scenarios;
 import openfl.display.BitmapData;
 import openfl.display.BitmapDataChannel;
 import openfl.display.Sprite;
+import openfl.errors.TypeError;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BitmapFilterShader;
@@ -284,10 +285,23 @@ class FilterScenario {
 
 	private static function testNullArguments():Dynamic {
 		var bitmap = patternBitmap();
+		function rejectsNull(parameter:String, operation:Void->Void):Bool {
+			#if harness_compare
+			try {
+				operation();
+			} catch (error:TypeError) {
+				return error.errorID == 2007 && error.message == 'Error #2007: Parameter $parameter must be non-null.';
+			} catch (_:Dynamic) {}
+			return false;
+			#else
+			return doesThrow(operation);
+			#end
+		}
 		return {
-			filter: doesThrow(function() bitmap.applyFilter(bitmap, bitmap.rect, new Point(), null)),
-			sourceRect: doesThrow(function() bitmap.applyFilter(bitmap, null, new Point(), new BlurFilter())),
-			destPoint: doesThrow(function() bitmap.applyFilter(bitmap, bitmap.rect, null, new BlurFilter()))
+			sourceBitmapData: rejectsNull("sourceBitmapData", function() bitmap.applyFilter(null, bitmap.rect, new Point(), new BlurFilter())),
+			filter: rejectsNull("filter", function() bitmap.applyFilter(bitmap, bitmap.rect, new Point(), null)),
+			sourceRect: rejectsNull("sourceRect", function() bitmap.applyFilter(bitmap, null, new Point(), new BlurFilter())),
+			destPoint: rejectsNull("destPoint", function() bitmap.applyFilter(bitmap, bitmap.rect, null, new BlurFilter()))
 		};
 	}
 

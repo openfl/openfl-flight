@@ -556,8 +556,11 @@ Both runtimes passed 31 display and Stage3D scenarios. The Screen scenario
 remains blocked on the desktop Screen adapter. The filter and Transform
 probes were added after that run.
 The latest packaged run passes Screen and Transform and records 116 passed,
-6 failed, and 4 blocked on both runtimes. The native filter descriptor
-inspection still needs a probe for the active renderer.
+6 failed, and 4 blocked on both runtimes. The focused `filters/properties`
+rerun passes on Chromium, HashLink, and hxcpp. It checks the native convolution
+and color matrix descriptors, ShaderFilter invalidation, and Flash's null
+argument errors. The separate live filter captures cover SDL GLX, SDL EGL,
+and Winit with both native runtimes.
 
 Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
 compiles, as does importing only `flight.types.Vector2Like`. Importing
