@@ -26,6 +26,16 @@ HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_batch_stats)(const vbyte *batch
 }
 DEFINE_PRIM(_VOID, openfl_desktop_stage3d_wgpu_batch_stats, _BYTES _BYTES);
 
+HL_PRIM int HL_NAME(openfl_desktop_stage3d_wgpu_batch_frame_count)(const vbyte *batch) {
+    return openfl_desktop_stage3d_wgpu_batch_frame_count(batch);
+}
+DEFINE_PRIM(_I32, openfl_desktop_stage3d_wgpu_batch_frame_count, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_batch_prepend)(vbyte *pass, vbyte *batch) {
+    return openfl_desktop_stage3d_wgpu_batch_prepend((FlightWgpuRenderPassHandle *)pass, batch);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_batch_prepend, _BYTES _BYTES);
+
 HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_batch_draw)(const vbyte *state, vbyte *batch, const vbyte *target, vbyte *program,
     const vbyte *draw, const vbyte *vertex, int vertex_length, const vbyte *fragment, int fragment_length, int source, int destination) {
     return openfl_desktop_stage3d_wgpu_batch_draw(state, batch, target, program, draw, vertex, vertex_length, fragment, fragment_length,
