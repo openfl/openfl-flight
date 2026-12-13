@@ -614,6 +614,9 @@ Legend:
   three glow variants and for both shadow variants in this fixture. Native
   `fillRect` uses Lime's rounding for partially transparent colors so the
   filter input and output both match.
+- [x] The native CPU blur probe compares full-image and region offsets at
+  quality 1, 2, and 3. All 21 guarded OpenFL 9.5.2 captures match, including
+  each clipped edge and a one-column source region.
 - [x] PNG and JPEG are the portable encoders in OpenFL 9.5.2 and Flight. The
   Flash `JPEGXREncoderOptions` type is mentioned in the reference API docs.
 - [ ] **Owner builder.** Extend the checked CPU filter composition cases to

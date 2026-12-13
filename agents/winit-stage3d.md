@@ -75,8 +75,8 @@ to negotiate the SDL and browser backends through their existing routes.
 | Area | Current evidence and remaining gate |
 | --- | --- |
 | Device loss | The forced-loss probe retires the public Winit context and its resources before the next application frame. SDL can also create another GL context on the same window. Flight must supply a replacement WGPU device and surface before testing restoration order, recreation, and the first restored frame on Winit. |
-| Public commands and programs | The six-profile native probes cover AGAL, offsets and subviews, clearing, indexed draws, render targets, blend, depth and stencil, sampler state, scissor, readback, and 2D composition. `Program3D.uploadSources`, GLSL reflection, and authored GLSL drawing still need WGPU coverage. The desktop HashLink policy probe reports active attribute and uniform locations on SDL and `-1` on Winit. |
-| Profiles and limits | `baseline`, `baselineConstrained`, `baselineExtended`, `standard`, `standardConstrained`, `standardExtended`, raw profile value `6`, and `requestContext3DMatchingProfiles` all returned `standard` on Winit and SDL. Both reported maximum back-buffer dimensions of 16,384×16,384 in the software probe. `Stage3D` currently ignores the requested render mode and profile and does not select from the matching list. The renderer exposes one color attachment. Multiple render targets, float textures, and extended shader limits still need coverage. Verify reported limits on the device used by the default backend and define the shared negotiation policy before advertising distinct profiles. |
+| Public commands and programs | The native probes cover AGAL, offsets and subviews, clearing, indexed draws, render targets, blend, depth and stencil, sampler state, scissor, readback, and 2D composition. Authored GLSL uses the WGPU compiler and links matching stage inputs. It reflects active attributes and uniforms, preserves explicit vertex locations, and supports matrix uploads and default texture unit zero through the public API. GLSL features beyond the supported Stage3D input and attachment formats still need coverage. |
+| Profiles and limits | The shared policy selects supported baseline-family profiles and enforces their texture limits. Native Winit and SDL report the renderer's back-buffer limits. `STANDARD` family requests produce an error while float textures, multiple render targets and extended shader limits remain open. Forced software requests produce an error. `AUTO` uses the window's available renderer. |
 | Texture formats and media | BGRA uploads and BC1 ATF sampling have matched pixels. BC3 is implemented and still needs a matched alpha fixture. Packed 565 and 4444 two-byte uploads threw on both desktop paths. Half-float uploads returned on both paths and need a test that verifies the actual stored values. Unsupported compressed formats and devices need deterministic fallback coverage. Both desktop paths report `supportsVideoTexture` false and reject `createVideoTexture`. |
 | Multisampling and frame output | Exact four-sample coverage, render-to-texture switching, cropped readback, and the pinned Starling startup replay match. The Winit path chooses four samples for requests above one. Validate the advertised sample counts and placement at high DPI before broadening the claim. |
 | Performance and acceptance | Compare warm median and p95 for the pinned replay and the 500-quad batch against SDL. Record pipeline cache hits, Stage3D and outer submissions, and synchronous readback cost separately. Run both runtimes and a hardware-backed WGPU route. The native Starling application still needs a source pin and a guarded startup and interaction run. |
@@ -132,3 +132,28 @@ and 0.254 / 0.444 ms on SDL with the draws already complete. The full-frame
 and small synchronous readback ratios keep the performance gate open on
 software Vulkan. Repeat on a hardware-backed Vulkan device before changing
 the preview default.
+
+### Work outside Stage3D
+
+A separate HashLink control alternated SDL GLX and Winit with an empty Stage
+and a Stage containing 25 fixed rectangles. Both used the same software
+Mesa, Xvfb and CPU settings as the Stage3D timing. It sampled scene prep,
+pass acquisition, 2D draw encoding and the call that ends the pass, submits
+the queue and presents. The SDL draw call includes its scene preparation.
+
+| Frame | Winit prepare and 2D draw medians | Winit begin-pass median | Winit end/submit/present median | SDL scene and swap medians |
+| --- | --- | --- | --- | --- |
+| Empty, 64×48 | 0.145 / 0.051 ms | 0.458 ms | 5.236 ms | 0.570 / 0.522 ms |
+| Empty, 256×160 | 0.156 / 0.055 ms | 0.506 ms | 7.182 ms | 0.965 / 1.112 ms |
+| 25 rectangles, 64×48 | 0.435 / 9.813 ms | 0.469 ms | 7.985 ms | 4.231 / 3.687 ms |
+| 25 rectangles, 256×160 | 0.451 / 9.063 ms | 0.497 ms | 10.040 ms | 2.179 / 3.778 ms |
+
+The empty Stage spends about 0.2 ms preparing and encoding the display list.
+Without those calls, the clear-only Winit control still spent 6.4–6.7 ms
+at median in end/submit/present. The frame now skips steady empty display
+lists while keeping the Stage3D underlay and the first cleanup pass after
+the last child is removed. Four alternating Winit pairs measured empty
+whole-frame medians of 6.25 to 4.77 ms and 5.88 to 5.65 ms at the two sizes.
+The manual phase control also varied across pairs. The direct 2D cost is
+measurable, and these samples do not attribute the full median changes to
+the skip. The presentation gap remains open.

@@ -467,9 +467,21 @@ and continued application frames. Replacement remains pending at the host.
 ## CPU bitmap filter edges
 
 Build `CpuFilterEdgeProbe` for HashLink or hxcpp. It checks seven complete
-ARGB images against guarded native OpenFL 9.5.2 and Lime 8.3.2 captures. Each
-case uses a partially transparent destination and a left-clipped offset. The
-separate `FilterPixelCapture` fixture covers the four CPU displacement modes.
+ARGB images with a partially transparent destination and clipped offset. It
+also checks 21 blur captures covering quality 1–3, full-image and region
+offsets, and single-column input. The reference is guarded native OpenFL
+9.5.2 with Lime 8.3.2. `FilterPixelCapture` covers the four CPU displacement
+modes.
+
+## Authored Stage3D GLSL and profiles
+
+Build `NativeStage3DGLSLProbe` and `NativeStage3DProfilesProbe` for HashLink
+or hxcpp. Pass a writable storage directory and run on SDL GLX, SDL EGL and
+Winit. Enable `openfl_flight_stage3d_wgpu_preview` for the Winit runs. The
+GLSL probe checks legacy and explicit-layout sources, active reflection,
+matrix uploads, texture binding, pixels and replacement after a failed
+compile or link. The profile probe checks ordered selection, limits,
+asynchronous errors and recreation of the selected profile.
 
 ## Paired native Stage3D timing
 

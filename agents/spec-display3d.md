@@ -23,13 +23,15 @@ Legend:
 - [x] `requestContext3D` creates and publishes a public GL context asynchronously on WebGL and SDL
   GL. Evidence — [PublicDesktopStageProbe](../test/flight-app/PublicDesktopStageProbe.hx) and
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
-- [x] A second request while one is pending is ignored. If a context already
-  exists, the reference asynchronously re-dispatches `CONTEXT3D_CREATE` rather
-  than creating another one. Request completion clears the pending flag before
-  dispatch.
-- [x] `requestContext3DMatchingProfiles` matches 9.5.2 by delegating directly to `requestContext3D`
-  without choosing a profile from the vector. Evidence — OpenFL 9.5.2 npm runtime
-  `lib/_gen/openfl/display/Stage3D.js` and `src/openfl/display/Stage3D.hx`.
+- [x] OpenFL keeps one pending request per slot. A compatible live context
+  receives another asynchronous `CONTEXT3D_CREATE` and keeps its resources.
+  An incompatible request dispatches `ERROR`. Request completion clears the
+  pending flag before dispatch.
+- [x] A new Stage3D context selects its requested profile if its renderer
+  supports it. `requestContext3DMatchingProfiles` snapshots the vector and
+  picks the highest supported entry. This follows the Flash contract recorded
+  in the pinned 9.5.2 API comments. The 9.5.2 implementation always reported
+  `STANDARD`.
 - [x] DOM mode acquires WebGL when Stage3D requests a context. It presents
   Stage3D behind the DOM display list and keeps that display list active
   during Stage3D context loss. Chromium checks a bottom-right-aligned Stage
@@ -84,7 +86,19 @@ Legend:
   capture. The 9.5.2 documentation describes a 32-pixel minimum. The guarded
   HashLink reference accepted a 31-by-32 buffer. The Adobe projector is
   unavailable in the local test environment.
-- [x] `profile` is externally read-only and defaults to `STANDARD` in both.
+- [x] `profile` is externally read-only. An unattached context defaults to
+  `STANDARD`. Live Stage3D requests default to `BASELINE` and choose from
+  `BASELINE_EXTENDED`, `BASELINE`, and `BASELINE_CONSTRAINED` according to
+  the available texture size. The selected profile survives recreation.
+- [x] Baseline and baseline constrained cap 2D texture axes at 2,048.
+  Baseline extended permits 4,096 on either axis. Cubes cap at 1,024.
+  Constrained contexts reject rectangle textures. GL reports the lower of
+  its viewport and texture limits for the back buffer. Winit reports the
+  device texture limit. [Native profile probe](../test/display-smoke/src/NativeStage3DProfilesProbe.hx)
+- [ ] **Owner builder.** Complete the shader and format capabilities needed to
+  advertise the `STANDARD` family. The shared policy currently reports
+  `ERROR` for those requests and for forced software mode. The host selects
+  the renderer for `AUTO`.
 - [x] `enableErrorChecking` is adapter-local mutable Boolean state defaulting to
   false in both public implementations.
 - [x] `totalGPUMemory` uses dedicated minus available NVX memory in bytes and returns zero
@@ -226,6 +240,12 @@ The WebGL and SDL GL paths bind Context3D render state. The remaining checks com
 - [x] AGAL bytecode and authored GLSL compile into linked programs on the GL paths. Evidence —
   [NativeStage3DCommandsSmoke](../test/display-smoke/src/NativeStage3DCommandsSmoke.hx) and
   [Stage3DCompositionProbe](../test/harness/probes/Stage3DCompositionProbe.hx).
+- [x] Winit compiles authored GLSL through Naga and checks compatible stage
+  interfaces before replacing a program. Active named uniforms receive
+  program-local integer locations. These locations support mat4 uploads.
+  Authored samplers use texture unit zero. Explicit vertex locations and
+  legacy position binding carry through to indexed drawing.
+  [Native GLSL probe](../test/display-smoke/src/NativeStage3DGLSLProbe.hx)
 - [x] Flight releases temporary shaders after link and deletes the GL program
   on disposal. Repeated disposal clears reflection and leaves the driver
   error state unchanged. [Program probe](../test/harness/probes/Stage3DProgramProbe.hx)

@@ -3776,6 +3776,19 @@ carries OpenFL's `utils/_internal/Log.hx` dependency.
 The nullable Stage3D value types also carry OpenFL's `NullUtils` macro for
 their C# equality and inequality operators.
 
+The shared Stage3D profile policy follows the Flash request and texture-limit
+contract documented in the pinned Stage3D and Context3D API comments. The
+9.5.2 implementation ignores the requested profile and reports `STANDARD`.
+Flight's adapter chooses an available baseline-family profile and keeps its
+limits through recreation. The [native profile probe](../test/display-smoke/src/NativeStage3DProfilesProbe.hx)
+checks this difference on both hosts.
+
+Winit authored GLSL uses the shared GLSL-to-WGPU lowering and the Naga
+compiler. The adapter links stage inputs, retains active program reflection,
+and maps public matrix uploads to the native uniform blocks. The
+[native GLSL probe](../test/display-smoke/src/NativeStage3DGLSLProbe.hx)
+compares the public path with SDL.
+
 The first GL path adapts the reference Program3D shader compilation and link
 flow, VertexBuffer3D and IndexBuffer3D uploads, and Context3D clear, program
 selection, vertex attributes and indexed draw commands. These commands share
