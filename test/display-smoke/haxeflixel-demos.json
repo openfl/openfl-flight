@@ -547,5 +547,70 @@
     "maxMotion": 0.1,
     "stableSamples": 2,
     "captureTiming": true
+  },
+  {
+    "demo": "Features/Colors",
+    "size": [800, 500],
+    "coverage": "Navigate from color creation to the authored preset swatches",
+    "actions": [
+      {"click": [0.9, 0.962], "holdMs": 110, "afterMs": 950},
+      {"click": [0.925, 0.962], "holdMs": 110, "afterMs": 1200}
+    ],
+    "beforeCrop": [0.58, 0.18, 0.09, 0.64],
+    "beforeRequiredColors": [["123456", 0.015, 10]],
+    "crop": [0.145, 0.375, 0.62, 0.35],
+    "requiredColors": [["FF0000", 0.004, 8], ["00FF00", 0.004, 8], ["0000FF", 0.004, 8]],
+    "comparisonCrop": [0.42375, 0.408, 0.0225, 0.284],
+    "inputCrop": [0.15, 0.38, 0.55, 0.3],
+    "minInputChange": 0.04,
+    "captureTiming": true
+  },
+  {
+    "demo": "Features/FlxSubState",
+    "size": [640, 480],
+    "coverage": "Open the persistent substate and verify its translucent overlay and Close control",
+    "actions": [{"click": [0.09375, 0.0625], "holdMs": 170}],
+    "crop": [0.2, 0.18, 0.6, 0.6],
+    "beforeRequiredColors": [["FFFFFF", 0.45, 10]],
+    "requiredColors": [["B3B3B3", 0.4, 34]],
+    "comparisonCrop": [0.451, 0.504, 0.1, 0.028],
+    "inputCrop": [0.44, 0.495, 0.12, 0.048],
+    "minInputChange": 0.15,
+    "maxMotion": 0.1,
+    "captureTiming": true
+  },
+  {
+    "demo": "Features/Tilemap",
+    "size": [400, 300],
+    "coverage": "Activate ALT autotiling and verify the re-tiled level",
+    "actions": [{"click": [0.11, 0.95], "holdMs": 140}],
+    "crop": [0.01, 0.025, 0.98, 0.875],
+    "comparisonCrop": [0.01, 0.025, 0.98, 0.85],
+    "inputCrop": [0.2, 0.32, 0.04, 0.053333],
+    "minInputChange": 0.35,
+    "captureTiming": true
+  },
+  {
+    "demo": "Input/GridMovement",
+    "size": [672, 480],
+    "coverage": "Move the authored player right through the Tiled level",
+    "libraries": ["flixel-addons"],
+    "actions": [{"key": "Right", "holdUntilChange": true, "afterMs": 500}],
+    "crop": [0.34, 0.46, 0.28, 0.29],
+    "requiredColors": [["C04040", 0.018, 10]],
+    "comparisonCrop": [0.015, 0.03, 0.97, 0.42],
+    "inputCrop": [0.34, 0.47, 0.27, 0.17],
+    "minInputChange": 0.02,
+    "captureTiming": true
+  },
+  {
+    "demo": "Features/FlxPieDial",
+    "size": [800, 500],
+    "coverage": "Authored circular, square, and ring sectors with the tweened progress dial",
+    "libraries": ["flixel-addons"],
+    "crop": [0.005, 0.01, 0.96, 0.70],
+    "motionCrop": [0.02, 0.80, 0.09, 0.13],
+    "requiredColors": [["FF0000", 0.003, 8], ["0000FF", 0.008, 8], ["00FF00", 0.012, 8], ["FFFFFF", 0.012, 8]],
+    "captureTiming": true
   }
 ]
