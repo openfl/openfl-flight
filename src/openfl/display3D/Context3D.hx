@@ -225,11 +225,9 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		maxBackBufferWidth = 0;
 	}
 
-	private function __chooseProfile(candidates:Array<Context3DProfile>, textureLimit:Int = 0):Bool
+	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	private function __chooseProfile(candidates:Array<Context3DProfile>, textureLimit:Int):Bool
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (gl != null) textureLimit = __activeGL().getParameter(gl.MAX_TEXTURE_SIZE);
-		#end
 		final supported:Array<Context3DProfile> = [BASELINE_EXTENDED, BASELINE, BASELINE_CONSTRAINED];
 		for (candidate in supported)
 		{
@@ -237,15 +235,11 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 			if (textureLimit < limit || !candidates.contains(candidate)) continue;
 			profile = candidate;
 			__profileTextureLimit = limit;
-			if (gl != null)
-			{
-				maxBackBufferWidth = Std.int(Math.min(maxBackBufferWidth, textureLimit));
-				maxBackBufferHeight = Std.int(Math.min(maxBackBufferHeight, textureLimit));
-			}
 			return true;
 		}
 		return false;
 	}
+	#end
 
 	public function clear(red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1, depth:Float = 1, stencil:UInt = 0,
 			mask:UInt = Context3DClearMask.ALL):Void
@@ -491,7 +485,11 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	{
 		final layer = __stage3D;
 		__dispose(false);
-		if (recreate && layer != null && layer.hasEventListener(Event.CONTEXT3D_CREATE)) layer.requestContext3D(AUTO, profile);
+		if (recreate && layer != null && layer.hasEventListener(Event.CONTEXT3D_CREATE))
+		{
+			if (__profileTextureLimit != 0) layer.requestContext3D(AUTO, profile);
+			else layer.requestContext3D();
+		}
 	}
 
 	@:noCompletion private function __dispose(contextLost:Bool):Void

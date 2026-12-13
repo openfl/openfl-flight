@@ -441,6 +441,7 @@ it would take to remove the whole patch.
 | `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
 | `scripts/flight-zlib-stream-web.patch` | C | Exposes a checked RFC 1950 member and a bounded prefix inspection with validation status. ByteArray uses the checked member and Lime Bytes translates inspection results into its browser contract. Patch length 40 → 46 → 281 lines. |
 | `native/desktop-bitmap/packed-region-rows.patch` | A | Reads, writes, and fills clipped bitmap regions by contiguous rows. Upstream the fast path in Flight's existing bitmap operations so callers retain the same clipping, pixels, and invalidation. |
+| `native/desktop-bitmap/flight-bitmap-dev-profile.patch` | A | Sets `opt-level = 3` for Flight's shared bitmap crate in dev builds. This speeds up affine sampling and compositing independently of the OpenFL adapter. Its addition brought the strict source patch count to 61. |
 | `native/desktop-bitmap/wgpu-bitmap-upload.patch` | A | Neutral Flight renderer optimization. Reuses a WGPU bitmap upload when the dimensions, alpha encoding and bytes match a recent mutable upload. Actual pixel changes take the existing replacement path. GamepadTest reduced full camera uploads from 50 to four per runtime with pixel-identical controller artwork. |
 | `native/desktop-gamepad/flight-service-event-pump.patch` | A | Shares the window event pump and exposes ordered raw and mapped observations from Flight's SDL controller service. Upstream the observations alongside controller ownership so host consumers can receive hats, mapping changes, and other SDL controls in event order. |
 | `native/desktop-audio-samples/flight-sample-streams.patch` | A | Adds queued float PCM, per-device suspension, and direct and send processing to the shared SDL output mixer, with native-only ownership of mixer handles. |
@@ -3776,12 +3777,37 @@ carries OpenFL's `utils/_internal/Log.hx` dependency.
 The nullable Stage3D value types also carry OpenFL's `NullUtils` macro for
 their C# equality and inequality operators.
 
-The shared Stage3D profile policy follows the Flash request and texture-limit
-contract documented in the pinned Stage3D and Context3D API comments. The
-9.5.2 implementation ignores the requested profile and reports `STANDARD`.
-Flight's adapter chooses an available baseline-family profile and keeps its
-limits through recreation. The [native profile probe](../test/display-smoke/src/NativeStage3DProfilesProbe.hx)
-checks this difference on both hosts.
+Flash requests `baseline` by default. `AUTO` attempts hardware before an
+eligible software fallback. Forced software is available for baseline and
+baseline constrained where the runtime supplies a software renderer. Creation
+and failure are reported through the corresponding Stage3D events. The
+matching API chooses the highest hardware-supported member of the supplied
+list and reports an error when no requested hardware profile is available.
+[Flash request API](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html#requestContext3D())
+[Flash matching API](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html#requestContext3DMatchingProfiles())
+
+The opt-in Winit WGPU preview selects a supported baseline-family profile,
+applies its texture limits, and retains the selected profile through recreation.
+It has no separately requestable software renderer. The standard family needs
+AGAL2 and float textures, with multiple render targets in standard and AGAL3
+and instancing in standard extended. These capabilities remain open on the
+Winit adapter. [Flash profiles](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3DProfile.html)
+[Winit profile probe](../test/display-smoke/src/NativeStage3DProfilesProbe.hx)
+
+Default SDL GL and Chromium follow guarded OpenFL 9.5.2 with Lime 8.3.2.
+The default, explicit baseline and standard-family requests, software-mode
+request, and matching vectors all create a context reporting `standard`.
+The matching observation includes a vector containing only baseline and
+baseline extended. A subsequent request re-announces the existing context.
+The guarded comparison covers the request result and the reported OpenFL
+profile label.
+[Stage3D profile parity probe](../test/harness/probes/Stage3DProfileParityProbe.hx)
+
+Pinned Starling 2.8's `RenderUtil.requestContext3D` tries individual profiles
+from `enhanced` down through `baselineConstrained` in automatic mode. The SDL
+startup replay exercises that sequence and the profile parity probe exercises
+OpenFL's matching method separately.
+[Pinned Starling source](https://github.com/Gamua/Starling-Framework/blob/da49e0d9a31d6820c3e60479efd8a0b46029ac61/starling/src/starling/utils/RenderUtil.as#L213)
 
 Winit authored GLSL uses the shared GLSL-to-WGPU lowering and the Naga
 compiler. The adapter links stage inputs, retains active program reflection,

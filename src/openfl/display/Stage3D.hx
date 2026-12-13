@@ -7,7 +7,10 @@ import openfl.display3D.Context3DProfile;
 import openfl.display3D.Context3DRenderMode;
 import openfl.display3D.IndexBuffer3D;
 import openfl.display3D.VertexBuffer3D;
+#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.errors.ArgumentError;
+#end
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.EventDispatcher;
@@ -36,8 +39,10 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private var __contextLost:Bool;
 	@:noCompletion private var __contextRequested:Bool;
+	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
 	private var __requestedMode:Context3DRenderMode = AUTO;
 	private var __requestedProfiles:Array<Context3DProfile>;
+	#end
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __indexBuffer:IndexBuffer3D;
 	@:noCompletion private var __projectionTransform:Matrix3D;
@@ -62,21 +67,50 @@ class Stage3D extends EventDispatcher
 
 	public function requestContext3D(context3DRenderMode:Context3DRenderMode = AUTO, profile:Context3DProfile = BASELINE):Void
 	{
-		__request(context3DRenderMode, [profile]);
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (__stage.window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
+		{
+			__requestWgpu(context3DRenderMode, [profile]);
+			return;
+		}
+		#end
+		if (__contextLost)
+		{
+			__contextRequested = true;
+			return;
+		}
+		if (context3D != null)
+		{
+			__contextRequested = true;
+			Timer.delay(__dispatchCreate, 1);
+		}
+		else if (!__contextRequested)
+		{
+			__contextRequested = true;
+			Timer.delay(__createContext, 1);
+		}
 	}
 
 	public function requestContext3DMatchingProfiles(profiles:Vector<Context3DProfile>):Void
 	{
-		if (profiles == null || profiles.length == 0) throw new ArgumentError("Context3D requires at least one profile.");
-		final candidates = [for (profile in profiles) switch (profile)
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (__stage.window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
 		{
-			case BASELINE, BASELINE_CONSTRAINED, BASELINE_EXTENDED, STANDARD, STANDARD_CONSTRAINED, STANDARD_EXTENDED: profile;
-			default: throw new ArgumentError("Invalid Context3D profile.");
-		}];
-		__request(AUTO, candidates);
+			if (profiles == null || profiles.length == 0) throw new ArgumentError("Context3D requires at least one profile.");
+			final candidates = [for (profile in profiles) switch (profile)
+			{
+				case BASELINE, BASELINE_CONSTRAINED, BASELINE_EXTENDED, STANDARD, STANDARD_CONSTRAINED, STANDARD_EXTENDED: profile;
+				default: throw new ArgumentError("Invalid Context3D profile.");
+			}];
+			__requestWgpu(AUTO, candidates);
+			return;
+		}
+		#end
+		requestContext3D();
 	}
 
-	private function __request(mode:Context3DRenderMode, profiles:Array<Context3DProfile>):Void
+	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	private function __requestWgpu(mode:Context3DRenderMode, profiles:Array<Context3DProfile>):Void
 	{
 		if (__contextRequested && !__contextLost)
 		{
@@ -89,9 +123,8 @@ class Stage3D extends EventDispatcher
 		if (!__contextLost) Timer.delay(__createContext, 1);
 	}
 
-	@:noCompletion private function __createContext():Void
+	private function __createWgpuContext(window:Window):Void
 	{
-		if (__contextLost || !__contextRequested) return;
 		if (__requestedMode != AUTO)
 		{
 			__dispatchError();
@@ -103,35 +136,7 @@ class Stage3D extends EventDispatcher
 			else __dispatchError();
 			return;
 		}
-		#if openfl_flight_web
-		var window = __stage.window;
-		var frame = window == null ? null : window.__openWebStage3DFrame();
-		if (frame != null && frame.context != null && !frame.context.isContextLost())
-		{
-			final next = new Context3D(__stage, null, this);
-			next.__attachGL(frame.context, frame.context);
-			next.__stageRenderState = frame.state;
-			__acceptContext(next);
-			return;
-		}
-		#elseif openfl_flight_native_host
-		final window = __stage.window;
-		final gl = window == null ? null : window.__openDesktopGl();
-		if (gl != null)
-		{
-			final next = new Context3D(__stage, null, this);
-			next.__attachGL(gl, gl);
-			if (next.__chooseProfile(__requestedProfiles))
-			{
-				window.__desktopStage3DRender = window.__renderStage3D;
-				context3D = next;
-				__dispatchCreate();
-			}
-			else __dispatchError();
-			return;
-		}
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
-		final frame = window?.__desktopHost?.stage3DFrame();
+		final frame = window.__desktopHost.stage3DFrame();
 		if (frame != null)
 		{
 			final next = new Context3D(__stage, null, this);
@@ -140,11 +145,47 @@ class Stage3D extends EventDispatcher
 				next.__attachWgpu(frame);
 				context3D = next;
 				__dispatchCreate();
+				return;
 			}
-			else __dispatchError();
+		}
+		__dispatchError();
+	}
+	#end
+
+	@:noCompletion private function __createContext():Void
+	{
+		if (__contextLost || !__contextRequested) return;
+		#if openfl_flight_web
+		var window = __stage.window;
+		var frame = window == null ? null : window.__openWebStage3DFrame();
+		if (frame != null && frame.context != null && !frame.context.isContextLost())
+		{
+			final next = new Context3D(__stage, null, this);
+			next.__attachGL(frame.context, frame.context);
+			next.__stageRenderState = frame.state;
+			context3D = next;
+			__dispatchCreate();
+			return;
+		}
+		#elseif openfl_flight_native_host
+		final window = __stage.window;
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		if (window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
+		{
+			__createWgpuContext(window);
 			return;
 		}
 		#end
+		final gl = window == null ? null : window.__openDesktopGl();
+		if (gl != null)
+		{
+			final next = new Context3D(__stage, null, this);
+			next.__attachGL(gl, gl);
+			window.__desktopStage3DRender = window.__renderStage3D;
+			context3D = next;
+			__dispatchCreate();
+			return;
+		}
 		#elseif (!lime_flight && lime)
 		if (__stage.window != null)
 		{
@@ -166,23 +207,14 @@ class Stage3D extends EventDispatcher
 						window.__createFlightRenderState();
 						next.__stageRenderState = window.__flightRenderState;
 					}
-					__acceptContext(next);
+					context3D = next;
+					__dispatchCreate();
 					return;
 				}
 			}
 		}
 		#end
 		__dispatchError();
-	}
-
-	private function __acceptContext(next:Context3D):Void
-	{
-		if (next.__chooseProfile(__requestedProfiles))
-		{
-			context3D = next;
-			__dispatchCreate();
-		}
-		else __dispatchError();
 	}
 
 	@:noCompletion private function __dispatchError():Void
@@ -203,8 +235,13 @@ class Stage3D extends EventDispatcher
 		__contextLost = true;
 		if (context3D != null)
 		{
-			__requestedMode = AUTO;
-			__requestedProfiles = [context3D.profile];
+			#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+			if (__stage.window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
+			{
+				__requestedMode = AUTO;
+				__requestedProfiles = [context3D.profile];
+			}
+			#end
 			__contextRequested = true;
 			context3D.__dispose(true);
 		}

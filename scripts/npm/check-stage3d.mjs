@@ -130,15 +130,8 @@ async function check() {
   requireResult(!Object.hasOwn(first, 'requestContext3D') && first.requestContext3D.length === arity,
     'Stage3D tracing must preserve method binding and arity');
 
-  let unsupported = false;
-  try {
-    await requestContext(first, first.requestContext3D.bind(first, 'auto', 'enhanced'));
-  } catch (error) {
-    unsupported = error.message === 'Context3D not available';
-  }
-  requireResult(unsupported && first.context3D == null, 'Expected an unavailable profile to leave the slot empty');
-  const request = first.requestContext3D.bind(first, 'auto', 'baseline');
-  const context = await requestContext(first, request);
+  const context = await requestContext(first, first.requestContext3D.bind(first, 'auto', 'standard'));
+  requireResult(context.profile === 'standard', 'Expected the default browser to accept an explicit standard request');
   context.configureBackBuffer(32, 32, 0, false);
   context.clear(1, 0, 0, 1);
   const pixels = new openfl.display.BitmapData(32, 32, false, 0);
@@ -146,14 +139,14 @@ async function check() {
   requireResult(pixels.getPixel(16, 16) === 0xff0000, 'Stage3D clear did not reach the back buffer');
   await drawTexturedQuad(stage, first, context);
   pixels.dispose();
-  requireResult(await requestContext(first, request) === context, 'Expected the existing Stage3D context');
+  const enhanced = first.requestContext3D.bind(first, 'auto', 'enhanced');
+  requireResult(await requestContext(first, enhanced) === context, 'Expected the existing Stage3D context');
 
-  const profiles = new openfl.Vector(3);
+  const profiles = new openfl.Vector(2);
   profiles[0] = 'baseline';
-  profiles[1] = 'standard';
-  profiles[2] = 'baselineExtended';
+  profiles[1] = 'baselineExtended';
   const matching = await requestContext(second, second.requestContext3DMatchingProfiles.bind(second, profiles));
-  requireResult(matching.profile === 'baselineExtended', 'Expected the highest supported matching profile');
+  requireResult(matching.profile === 'standard', 'Expected the default browser matching request to report standard');
   document.body.dataset.stage3d = 'pass';
 }
 

@@ -107,7 +107,11 @@ class NativeStarlingStage3DStartupProbe
 			captured = true;
 			window.close();
 		});
-		requestContext(window.stage.stage3Ds[0], context -> backBuffer = render(context));
+		requestContext(window.stage.stage3Ds[0], context -> {
+			final profile:String = context.profile;
+			Sys.println('profile $profile');
+			backBuffer = render(context);
+		});
 		if (app.exec() != 0 || !captured) throw "The Starling startup probe did not render a frame.";
 		Sys.println('PASS Starling 2.8 Stage3D startup on $backend');
 	}

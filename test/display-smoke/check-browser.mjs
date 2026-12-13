@@ -39,6 +39,8 @@ const stage3D = new Map([
   ['--stage3d-zoom-hidpi', { ...stage3DZoom, dpr: 2 }],
   ['--stage3d-triangle', { marker: 'result', label: 'Stage3D triangle', swiftShader: true, message: 'WebGL AGAL Context3D triangle and texture sampling' }],
   ['--stage3d-npm', { marker: 'stage3d', label: 'npm Stage3D composition', swiftShader: true, message: 'minified npm Stage3D creation, textured quad, 2D composition, and profile request' }],
+  ['--stage3d-profile', { marker: 'stage3dProfile', label: 'Stage3D profile', swiftShader: true,
+    expected: 'create:standard', message: 'WebGL Stage3D profile create:standard' }],
 ]).get(process.argv[3]);
 const deviceScaleFactor = stage3D?.dpr ?? 1;
 const startupUrl = stage3D ? 'about:blank' : url;
@@ -341,8 +343,9 @@ try {
           error: document.body?.dataset.error })`);
         if (demoException) throw demoException;
         if (error) throw new Error(error);
+        if (marker && stage3D.expected) assert.equal(marker, stage3D.expected, stage3D.label);
         assert.notEqual(marker, 'fail', stage3D.label);
-        return marker === 'pass';
+        return marker === (stage3D.expected ?? 'pass');
       }, stage3D.label, renderReadinessTimeout);
     } finally {
       clearTimeout(hardDeadline);

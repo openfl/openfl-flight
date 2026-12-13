@@ -11,7 +11,7 @@ class NativeStage3DProfilesProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
+		final backend = "winit";
 		final window = app.createWindow({width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: backend});
 		final layer = window.stage.stage3Ds[0];
 		var phase = 0;

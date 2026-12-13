@@ -475,13 +475,21 @@ modes.
 
 ## Authored Stage3D GLSL and profiles
 
-Build `NativeStage3DGLSLProbe` and `NativeStage3DProfilesProbe` for HashLink
-or hxcpp. Pass a writable storage directory and run on SDL GLX, SDL EGL and
-Winit. Enable `openfl_flight_stage3d_wgpu_preview` for the Winit runs. The
-GLSL probe checks legacy and explicit-layout sources, active reflection,
-matrix uploads, texture binding, pixels and replacement after a failed
-compile or link. The profile probe checks ordered selection, limits,
-asynchronous errors and recreation of the selected profile.
+Build `NativeStage3DGLSLProbe` for HashLink or hxcpp. Pass a writable storage
+directory and run on SDL GLX, SDL EGL and Winit. Enable
+`openfl_flight_stage3d_wgpu_preview` for the Winit runs. The GLSL probe checks
+legacy and explicit-layout sources, active reflection, matrix uploads,
+texture binding, pixels and replacement after a failed compile or link.
+
+Build `NativeStage3DProfilesProbe` with that flag to check Winit selection,
+texture limits, asynchronous errors and profile retention through recreation.
+Build `Stage3DProfileParityProbe` with `-cp test/harness/probes` for Flight's
+default desktop and web routes. For stock, use OpenFL 9.5.2 and Lime 8.3.2
+with `-cp test/harness/src -D harness_capture` so the probe checks the source
+digests before compiling. Pass the request as the first native argument or
+the browser `mode` query parameter. Run `check-browser.mjs <url> --stage3d-profile`
+to check the browser result. Compare default, named, software, matching and
+live-context requests on SDL GLX, SDL EGL and Chromium.
 
 ## Paired native Stage3D timing
 
