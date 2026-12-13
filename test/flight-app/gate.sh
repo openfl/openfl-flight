@@ -57,6 +57,8 @@ node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Publ
 node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DPipelineStateProbe "$out/stage3d-pipeline"
+node test/flight-app/check-web.mjs "$out/stage3d-pipeline" --stage3d-pipeline
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d-hidpi
