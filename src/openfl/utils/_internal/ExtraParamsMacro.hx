@@ -186,7 +186,8 @@ class ExtraParamsMacro
 			{name: "draw", symbol: "draw_submit"},
 			{name: "texture_levels", symbol: "texture_upload_level"},
 			{name: "state", symbol: "layer_create_configured"},
-			{name: "batch", symbol: "batch_create"}
+			{name: "batch", symbol: "batch_create"},
+			{name: "frame_batch", symbol: "batch_prepend"}
 		])
 		{
 			if (api.indexOf('openfl_desktop_stage3d_wgpu_${feature.symbol}(') != -1)

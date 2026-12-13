@@ -4,6 +4,9 @@ package openfl.display3D._internal;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
+#if openfl_flight_desktop_stage3d_wgpu_batch
+import openfl.display3D._internal.Stage3DWgpuBatch.Stage3DWgpuCommandStats;
+#end
 #if openfl_flight_desktop_stage3d_wgpu_texture_levels
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
 #end
@@ -67,7 +70,7 @@ class Stage3DWgpuContext
 	}
 
 	#if openfl_flight_desktop_stage3d_wgpu_batch
-	public function commandStats():{hits:Int, misses:Int, submissions:Int} return batch.stats();
+	public function commandStats():Stage3DWgpuCommandStats return batch.stats();
 	#end
 
 	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, stencil:UInt, mask:UInt,
@@ -80,7 +83,9 @@ class Stage3DWgpuContext
 	public function present():Void
 	{
 		drawing?.present(#if openfl_flight_desktop_stage3d_wgpu_batch batch #end);
+		#if !openfl_flight_desktop_stage3d_wgpu_frame_batch
 		flushCommands();
+		#end
 		retained?.close();
 		retained = null;
 	}
@@ -126,8 +131,12 @@ class Stage3DWgpuContext
 	}
 	#end
 
-	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int):Bool
+	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int, visible:Bool = true):Bool
 	{
+		#if openfl_flight_desktop_stage3d_wgpu_frame_batch
+		if (!batch.prepend(pass)) return false;
+		#end
+		if (!visible) return true;
 		final current = drawing?.front;
 		final front = current ?? retained?.front;
 		final scale = current == null ? retainedScale : drawingScale;

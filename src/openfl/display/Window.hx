@@ -1008,10 +1008,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		for (layer in current.stage3Ds)
 		{
 			final context = layer.context3D;
-			if (!layer.visible || context?.__wgpu == null) continue;
+			if (context?.__wgpu == null) continue;
 			final x = Math.ceil(layer.x * scale - 0.5);
 			final y = Math.floor(layer.y * scale + 0.5);
-			if (!context.__wgpu.composite(pass, x, y)) return false;
+			if (!context.__wgpu.composite(pass, x, y, layer.visible)) return false;
 		}
 		return true;
 	}

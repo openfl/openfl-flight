@@ -6,7 +6,7 @@ import openfl.display3D.Context3D;
 import openfl.geom.Matrix3D;
 import openfl.utils.AGALMiniAssembler;
 
-private typedef TimingStats = {hits:Int, misses:Int, submissions:Int};
+private typedef TimingStats = {hits:Int, misses:Int, submissions:Int, frameBatches:Int};
 
 @:access(NativeStarlingStage3DStartupProbe)
 class NativeStage3DPerformanceProbe
@@ -152,6 +152,7 @@ class NativeStage3DPerformanceProbe
 
 	private static function difference(start:TimingStats, end:TimingStats):TimingStats
 	{
-		return end == null ? null : {hits: end.hits - start.hits, misses: end.misses - start.misses, submissions: end.submissions - start.submissions};
+		return end == null ? null : {hits: end.hits - start.hits, misses: end.misses - start.misses,
+			submissions: end.submissions - start.submissions, frameBatches: end.frameBatches - start.frameBatches};
 	}
 }
