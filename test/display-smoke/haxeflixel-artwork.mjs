@@ -35,6 +35,17 @@ function matchesColor(color, expected, tolerance) {
   return [16, 8, 0].every(shift => Math.abs((color >> shift & 255) - (expected >> shift & 255)) <= tolerance);
 }
 
+function maskArtworkColor(pixels, color) {
+  if (!color) return pixels;
+  const [hex, tolerance = 0] = color;
+  const expected = Number.parseInt(hex, 16);
+  for (let i = 0; i < pixels.length; i += 3) {
+    const value = matchesColor(pixels.readUIntBE(i, 3), expected, tolerance) ? 255 : 0;
+    pixels.fill(value, i, i + 3);
+  }
+  return pixels;
+}
+
 function containsArtwork(pixels, profile) {
   const colors = new Map();
   let largest = 0;
@@ -82,7 +93,8 @@ export async function captureArtwork(readFrame, filename, profile) {
           if (containsArtwork(pixels, profile)) {
             matched++;
             firstMatch ??= Math.round(performance.now() - started);
-            const variation = previous ? changedPixels(previous, pixels, 8) : Infinity;
+            const stabilityPixels = maskArtworkColor(pixels, profile.stabilityColor);
+            const variation = previous ? changedPixels(previous, stabilityPixels, 8) : Infinity;
             stable = variation <= (profile.maxMotion ?? 0.005) ? stable + 1 : 1;
             if (!hasMotion) {
               const motion = cropPixels(frame, { crop: profile.motionCrop });
@@ -91,7 +103,7 @@ export async function captureArtwork(readFrame, filename, profile) {
               previousMotion = motion;
             }
             if (stable >= (profile.stableSamples ?? 3) && hasMotion) return;
-            previous = pixels;
+            previous = stabilityPixels;
           } else {
             stable = 0;
             previous = undefined;
@@ -143,17 +155,8 @@ export function artworkChange(reference, candidate, profile) {
 }
 
 export function compareArtwork(referenceFile, candidateFile, profile) {
-  const frames = [referenceFile, candidateFile].map(file => cropPixels(readFileSync(file), profile));
-  if (profile.comparisonColor) {
-    const [hex, tolerance = 0] = profile.comparisonColor;
-    const expected = Number.parseInt(hex, 16);
-    for (const pixels of frames) {
-      for (let i = 0; i < pixels.length; i += 3) {
-        const value = matchesColor(pixels.readUIntBE(i, 3), expected, tolerance) ? 255 : 0;
-        pixels.fill(value, i, i + 3);
-      }
-    }
-  }
+  const frames = [referenceFile, candidateFile].map(file =>
+    maskArtworkColor(cropPixels(readFileSync(file), profile), profile.comparisonColor));
   const changed = changedPixels(...frames, profile.channelTolerance ?? 12);
   const limit = profile.maxDifference ?? 0.02;
   return {
