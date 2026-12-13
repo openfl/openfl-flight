@@ -76,7 +76,7 @@ to negotiate the SDL and browser backends through their existing routes.
 | --- | --- |
 | Device loss | The forced-loss probe retires the public Winit context and its resources before the next application frame. SDL can also create another GL context on the same window. Flight must supply a replacement WGPU device and surface before testing restoration order, recreation, and the first restored frame on Winit. |
 | Public commands and programs | The six-profile native probes cover AGAL, offsets and subviews, clearing, indexed draws, render targets, blend, depth and stencil, sampler state, scissor, readback, and 2D composition. `Program3D.uploadSources`, GLSL reflection, and authored GLSL drawing still need WGPU coverage. The desktop HashLink policy probe reports active attribute and uniform locations on SDL and `-1` on Winit. |
-| Profiles and limits | Six public named profiles, the reserved enhanced request, and matching profiles all returned `standard` on Winit and SDL in the policy probe. There was no per-request rejection or negotiation. Keep the shared profile behavior until profiles have distinct, verified capabilities. Check the advertised buffer and texture limits on the device used by the default backend. |
+| Profiles and limits | `baseline`, `baselineConstrained`, `baselineExtended`, `standard`, `standardConstrained`, `standardExtended`, raw profile value `6`, and `requestContext3DMatchingProfiles` all returned `standard` on Winit and SDL. Both reported maximum back-buffer dimensions of 16,384×16,384 in the software probe. `Stage3D` currently ignores the requested render mode and profile and does not select from the matching list. The renderer exposes one color attachment. Multiple render targets, float textures, and extended shader limits still need coverage. Verify reported limits on the device used by the default backend and define the shared negotiation policy before advertising distinct profiles. |
 | Texture formats and media | BGRA uploads and BC1 ATF sampling have matched pixels. BC3 is implemented and still needs a matched alpha fixture. Packed 565 and 4444 two-byte uploads threw on both desktop paths. Half-float uploads returned on both paths and need a test that verifies the actual stored values. Unsupported compressed formats and devices need deterministic fallback coverage. Both desktop paths report `supportsVideoTexture` false and reject `createVideoTexture`. |
 | Multisampling and frame output | Exact four-sample coverage, render-to-texture switching, cropped readback, and the pinned Starling startup replay match. The Winit path chooses four samples for requests above one. Validate the advertised sample counts and placement at high DPI before broadening the claim. |
 | Performance and acceptance | Compare warm median and p95 for the pinned replay and the 500-quad batch against SDL. Record pipeline cache hits, Stage3D and outer submissions, and synchronous readback cost separately. Run both runtimes and a hardware-backed WGPU route. The native Starling application still needs a source pin and a guarded startup and interaction run. |
@@ -86,3 +86,49 @@ keep an explicit opt-out available until the first release has equivalent
 application coverage. The preview flag stays in place for this proposal.
 
 The rough estimate is 13–21 developer days with the existing test setup. Host device replacement is a separate dependency. The main uncertainties are AGAL shader coverage, compressed formats and exact multisampling behavior.
+
+## Paired preview timing
+
+The [timing probe](../test/display-smoke/src/NativeStage3DPerformanceProbe.hx)
+compares SDL GLX with Winit WGPU on the same Xvfb and Mesa software setup.
+It runs the 64×48 pinned startup replay and draws 500 textured quads in one
+indexed draw at 256×160. Each runtime and scene uses four alternating pairs
+and 384 samples per backend and metric after warmup. Both backends finish
+native presentation for the full-frame sample. The readback sample starts
+after recording the scene and ends when `drawToBitmapData` returns.
+
+The Stage3D pass reuses validated draw bundles when bindings and draw
+arguments are unchanged. Stencil-reference and scissor draws record their
+state in the pass. Compatible commands share one pass, compositor bindings
+are reused until placement changes, and the Winit frame submits the Stage3D
+work and outer frame together. Each warm 96-frame run records 192 pipeline
+hits for the replay or 96 for the quads, with zero misses and zero standalone
+Stage3D submissions. A synchronous readback records the pending draws and
+copy in one standalone submission. SDL's GL driver owns submission and
+pipeline caching behind the public API.
+
+All values below are median / p95 in milliseconds. Each cell lists SDL GLX
+and Winit WGPU in that order.
+
+| Runtime and scene | Stage3D commands | Full frame | Synchronous readback |
+| --- | --- | --- | --- |
+| HashLink, pinned replay | 0.378 / 0.584 · 0.139 / 0.235 | 0.960 / 1.392 · 2.113 / 3.449 | 0.391 / 0.539 · 1.382 / 2.327 |
+| HashLink, 500 quads | 0.426 / 0.618 · 0.113 / 0.170 | 1.352 / 1.811 · 2.682 / 4.697 | 3.922 / 4.599 · 4.702 / 6.736 |
+| hxcpp, pinned replay | 0.204 / 0.362 · 0.070 / 0.148 | 0.612 / 0.936 · 1.615 / 2.754 | 0.268 / 0.412 · 0.953 / 1.564 |
+| hxcpp, 500 quads | 0.292 / 0.455 · 0.050 / 0.109 | 1.136 / 1.413 · 2.168 / 3.245 | 2.915 / 4.182 · 3.748 / 5.235 |
+
+Warm Winit Stage3D command medians are 0.17–0.37× SDL's. The batching moves
+render encoding past the Stage3D command interval. Whole Winit frame medians
+fell 18–46% from the eager baseline and still run 1.91–2.64× SDL. A one-pair
+HashLink diagnostic with an empty Stage measured 2.06× and 1.99× SDL's
+presentation median at the two sizes.
+
+The 500-quad readback meets 1.5× for median and p95 on both runtimes. The
+pinned replay remains at 3.53–3.56× median and 3.80–4.32× p95. Its readback
+call now includes rendering commands that the eager baseline submitted
+earlier. A separate two-pair HashLink run timed a second read after the
+first had completed. The replay still measured 0.498 / 0.734 ms on Winit
+and 0.254 / 0.444 ms on SDL with the draws already complete. The full-frame
+and small synchronous readback ratios keep the performance gate open on
+software Vulkan. Repeat on a hardware-backed Vulkan device before changing
+the preview default.
