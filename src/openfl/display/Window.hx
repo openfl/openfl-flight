@@ -935,6 +935,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__syncDesktopBounds();
 		if (stage == null) return false;
 		__sharedWindow.update.dispatch(delta);
+		#if (openfl_flight_desktop_context_loss && openfl_flight_stage3d_wgpu_preview)
+		// An update listener can run before Winit has delivered a GPU-loss callback.
+		if (__desktopHost?.backend == FlightDesktopBackend.WINIT) __pollDesktopRenderContext();
+		#end
 		if (stage == null) return false;
 		final current = __advanceDisplayFrame(delta);
 		#if openfl_flight_desktop_context_loss
