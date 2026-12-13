@@ -98,6 +98,10 @@ try {
         args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_target');
       if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_program_create('))
         args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_program');
+      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_buffer_create('))
+        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_buffers');
+      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_draw_submit('))
+        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_draw');
     }
     const gamepadHeader = path.join(flight, 'native/include/openfl_desktop_gamepad.h');
     if (existsSync(gamepadHeader)) {

@@ -10,7 +10,11 @@ import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 class Stage3DWgpuContext
 {
 	public final maxSize:Int;
-	@:allow(openfl.display3D.Program3D) private final frame:FlightDesktopFrame;
+	@:allow(openfl.display3D.Program3D)
+	@:allow(openfl.display3D.VertexBuffer3D)
+	@:allow(openfl.display3D.IndexBuffer3D)
+	@:allow(openfl.display3D.textures.TextureBase)
+	private final frame:FlightDesktopFrame;
 	private var drawing:Stage3DWgpuBuffers;
 	private var retained:Stage3DWgpuBuffers;
 	private var drawingScale:Float = 1;
@@ -58,6 +62,16 @@ class Stage3DWgpuContext
 	{
 		return drawing?.readRegion(x, y, width, height);
 	}
+
+	#if openfl_flight_desktop_stage3d_wgpu_draw
+	@:allow(openfl.display3D.Context3D)
+	private function submit(draw:Stage3DWgpuDraw, program:Stage3DWgpuProgram.Stage3DWgpuLinkedProgram,
+		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, blend:{source:openfl.display3D.Context3DBlendFactor, destination:openfl.display3D.Context3DBlendFactor}):Void
+	{
+		final target = drawing?.back;
+		if (target != null) draw.submit(frame, target, program, vertex, fragment, blend?.source ?? ONE, blend?.destination ?? ZERO);
+	}
+	#end
 
 	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int):Bool
 	{

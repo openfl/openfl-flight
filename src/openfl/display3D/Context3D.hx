@@ -44,6 +44,9 @@ import openfl.display3D._internal.Stage3DBuffers;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display3D._internal.Stage3DWgpuContext;
 #end
+#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+import openfl.display3D._internal.Stage3DWgpuDraw;
+#end
 
 /** Provides the Stage3D drawing context and its GPU resources. **/
 #if !openfl_debug
@@ -540,6 +543,13 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 
 	public function drawTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int = 0, numTriangles:Int = -1):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			__drawWgpuTriangles(indexBuffer, firstIndex, numTriangles);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (gl == null || indexBuffer == null || indexBuffer.__id == null || indexBuffer.__context.gl == null) return;
 		if (__program != null && (__program.__glProgram == null || __program.__context.gl == null)) return;
@@ -550,6 +560,42 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 		});
 		#end
 	}
+
+	#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+	private function __drawWgpuTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int, numTriangles:Int):Void
+	{
+		final program = __program?.__wgpuProgram;
+		if (program == null || indexBuffer?.__wgpuBuffer == null || numTriangles == 0) return;
+		if (indexBuffer.__context != this) throw new IllegalOperationError("The Winit Stage3D index buffer belongs to another context.");
+		final count = numTriangles == -1 ? indexBuffer.__numIndices : numTriangles * 3;
+		final draw = new Stage3DWgpuDraw(indexBuffer.__wgpuBuffer, firstIndex, count);
+		try
+		{
+			for (index in program.attributes)
+			{
+				final binding = __vertices[index];
+				final buffer = binding?.buffer;
+				if (buffer?.__context != this || buffer.__wgpuBuffer == null)
+					throw new IllegalOperationError('Invalid Winit Stage3D vertex buffer at $index.');
+				draw.setVertex(buffer.__wgpuBuffer, index, binding.offset, buffer.__vertexSize, binding.format);
+			}
+			for (index in program.textures)
+			{
+				final texture = __textures[index];
+				if (texture?.__context != this || texture.__wgpuTexture == null)
+					throw new IllegalOperationError('Invalid Winit Stage3D texture at $index.');
+				draw.setTexture(texture.__wgpuTexture, __samplerStates[index] ?? __defaultSamplerState);
+			}
+			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors);
+		}
+		catch (error:Dynamic)
+		{
+			draw.close();
+			throw error;
+		}
+		draw.close();
+	}
+	#end
 
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	private function __drawTrianglesGL(indexBuffer:IndexBuffer3D, firstIndex:Int, numTriangles:Int):Void
@@ -588,9 +634,9 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 	public function setBlendFactors(sourceFactor:Context3DBlendFactor, destinationFactor:Context3DBlendFactor):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (gl == null) return;
+		if (gl == null #if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview) && __wgpu == null #end) return;
 		__blendFactors = {source: sourceFactor, destination: destinationFactor};
-		if (!__usesStageBuffers()) __applyBlendFactors();
+		if (gl != null && !__usesStageBuffers()) __applyBlendFactors();
 		#end
 	}
 
@@ -657,20 +703,32 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 	public function setProgram(program:Program3D):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			if (program != null && program.__context != this) throw new IllegalOperationError("The Winit Stage3D program belongs to another context.");
+		}
+		else
+		#end
 		if (gl == null || (program != null && program.__context.gl == null)) return;
 		__program = program;
 		if (program != null && program.__format == AGAL)
 		{
-			for (slot in 0...program.__samplerStates.length)
+			final samplers = #if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+				__wgpu == null ? program.__samplerStates : program.__wgpuProgram?.samplerStates ?? [];
+			#else
+				program.__samplerStates;
+			#end
+			for (slot in 0...samplers.length)
 			{
-				var defaults = program.__samplerStates[slot];
+				var defaults = samplers[slot];
 				if (defaults == null || defaults.ignoreSampler) continue;
 				var state = __samplerStates[slot];
 				if (state == null) __samplerStates[slot] = defaults.clone();
 				else state.copyFrom(defaults);
 			}
 		}
-		if (!__usesStageBuffers()) __bindProgram();
+		if (gl != null && !__usesStageBuffers()) __bindProgram();
 		#end
 	}
 
@@ -833,6 +891,13 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 	public function setVertexBufferAt(index:Int, buffer:VertexBuffer3D, bufferOffset:Int = 0, format:Context3DVertexBufferFormat = FLOAT_4):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			if (index >= 0) __vertices[index] = {buffer: buffer, offset: bufferOffset, format: format};
+			return;
+		}
+		#end
 		if (gl == null || index < 0) return;
 		if (__usesStageBuffers())
 			__vertices[index] = {buffer: buffer, offset: bufferOffset, format: format};

@@ -3,6 +3,7 @@ package openfl.display3D._internal;
 #if (openfl_flight_desktop_filters || openfl_flight_desktop_tiles)
 import openfl.display._internal.FlightWgpuShaderSource;
 import openfl.display._internal.FlightWgpuShaderSource.FlightWgpuDisplaySource;
+import openfl.display._internal.SamplerState;
 import openfl.utils.ByteArray;
 #if openfl_flight_desktop_stage3d_wgpu
 import flight.WgpuRenderState;
@@ -23,19 +24,31 @@ typedef Stage3DWgpuIndexedBatch =
 }
 #end
 
+private typedef Stage3DWgpuSource =
+{
+	> FlightWgpuDisplaySource,
+	final attributes:Array<Int>;
+	final samplerStates:Array<SamplerState>;
+}
+
 /** Lowers the AGAL converter's shader interface for a WGPU pipeline. **/
 @:noCompletion
 class Stage3DWgpuProgram
 {
-	public static function fromAGAL(vertex:ByteArray, fragment:ByteArray):FlightWgpuDisplaySource
+	public static function fromAGAL(vertex:ByteArray, fragment:ByteArray):Stage3DWgpuSource
 	{
 		final vertexSource = modernize(AGALConverter.convertToGLSL(vertex, null, false), true);
-		final fragmentSource = modernize(AGALConverter.convertToGLSL(fragment, null, false), false);
-		return FlightWgpuShaderSource.display(vertexSource, fragmentSource, name -> {
+		final samplerStates = new Array<SamplerState>();
+		final fragmentSource = modernize(AGALConverter.convertToGLSL(fragment, samplerStates, false), false);
+		final attributes = new Array<Int>();
+		final translated = FlightWgpuShaderSource.display(vertexSource, fragmentSource, name -> {
 			final register = ~/^va([0-9]+)$/;
 			if (!register.match(name)) throw new openfl.errors.IllegalOperationError('Invalid AGAL attribute $name');
-			return Std.parseInt(register.matched(1));
+			final index = Std.parseInt(register.matched(1));
+			attributes.push(index);
+			return index;
 		});
+		return {vertex: translated.vertex, fragment: translated.fragment, textures: translated.textures, attributes: attributes, samplerStates: samplerStates};
 	}
 
 	#if openfl_flight_desktop_stage3d_wgpu
@@ -85,10 +98,20 @@ private typedef StageProgramHandle = cpp.Star<cpp.Void>;
 @:access(openfl.display._internal.FlightDesktopFrame)
 class Stage3DWgpuLinkedProgram
 {
-	private var handle:StageProgramHandle;
+	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var handle:StageProgramHandle;
+	public final attributes:Array<Int>;
+	public final textures:Array<Int>;
+	public final samplerStates:Array<SamplerState>;
 
-	public function new(frame:FlightDesktopFrame, source:FlightWgpuDisplaySource)
+	public function new(frame:FlightDesktopFrame, source:Stage3DWgpuSource)
 	{
+		attributes = source.attributes;
+		samplerStates = source.samplerStates;
+		final sampler = ~/^sampler([0-9]+)$/;
+		textures = [for (name in source.textures) {
+			if (!sampler.match(name)) throw new openfl.errors.IllegalOperationError('Unsupported Winit Stage3D sampler $name');
+			Std.parseInt(sampler.matched(1));
+		}];
 		final vertex = Bytes.ofString(source.vertex);
 		final fragment = Bytes.ofString(source.fragment);
 		final vertexData = vertex.getData();

@@ -9,7 +9,7 @@ import openfl.display._internal.FlightDesktopFrame;
 class Stage3DWgpuBuffers
 {
 	public var front(default, null):Stage3DWgpuLayer;
-	private var back:Stage3DWgpuLayer;
+	@:allow(openfl.display3D._internal.Stage3DWgpuContext) private var back:Stage3DWgpuLayer;
 	private var spare:Stage3DWgpuLayer;
 	private var colorCleared = false;
 

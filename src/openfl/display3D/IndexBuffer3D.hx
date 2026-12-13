@@ -9,6 +9,9 @@ import openfl.display3D._internal.Stage3DGL.UInt16Array;
 #end
 import openfl.Vector;
 import openfl.utils.ByteArray;
+#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+import openfl.display3D._internal.Stage3DWgpuBuffer;
+#end
 
 /** Stores triangle indices for a Context3D draw call. **/
 #if !openfl_debug
@@ -19,6 +22,9 @@ import openfl.utils.ByteArray;
 @:final class IndexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
+	#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+	private var __wgpuBuffer:Stage3DWgpuBuffer;
+	#end
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __usage:Int;
@@ -30,6 +36,14 @@ import openfl.utils.ByteArray;
 	{
 		__context = context3D;
 		__numIndices = numIndices;
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		if (__context.__wgpu != null)
+		{
+			__wgpuBuffer = new Stage3DWgpuBuffer(__context.__wgpu.frame, numIndices * 2.0, true);
+			__context.__ownResource(this, dispose);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		var gl = __context.__activeGL();
 		if (gl != null)
@@ -43,6 +57,10 @@ import openfl.utils.ByteArray;
 
 	public function dispose():Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		__wgpuBuffer?.close();
+		__wgpuBuffer = null;
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		final buffer = __id;
 		__id = null;
@@ -55,7 +73,7 @@ import openfl.utils.ByteArray;
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startOffset:Int, count:Int):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__id == null) return;
+		if (__id == null #if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end) return;
 		final offset = byteArrayOffset + startOffset * 2.0;
 		Stage3DGL.checkBufferUploadRange(data, offset, count, 2);
 		uploadFromTypedArray(Stage3DGL.indicesFromBytes(data, Std.int(offset), count));
@@ -64,6 +82,13 @@ import openfl.utils.ByteArray;
 
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpuBuffer != null)
+		{
+			__wgpuBuffer.upload(data);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
@@ -74,7 +99,8 @@ import openfl.utils.ByteArray;
 	public function uploadFromVector(data:Vector<UInt>, startOffset:Int, count:Int):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__id == null || data == null) return;
+		if (data == null || (__id == null #if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end))
+			return;
 		if (__vectorValues == null || __vectorValues.length < count) __vectorValues = new UInt16Array(count);
 		for (i in 0...count) __vectorValues[i] = data[startOffset + i];
 		// OpenFL uploads the whole reusable array, including its tail after a shorter upload.

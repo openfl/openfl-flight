@@ -1,0 +1,111 @@
+package openfl.display3D._internal;
+
+#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+import flight.WgpuRenderState;
+import haxe.io.Bytes;
+import openfl.display._internal.FlightDesktopFrame;
+import openfl.display._internal.SamplerState;
+import openfl.display3D.Context3DBlendFactor;
+import openfl.display3D.Context3DVertexBufferFormat;
+import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
+import openfl.errors.IllegalOperationError;
+
+#if hl
+private typedef DrawHandle = hl.Bytes;
+private typedef RegisterBytes = hl.Bytes;
+#else
+private typedef DrawHandle = cpp.Star<cpp.Void>;
+private typedef RegisterBytes = cpp.RawConstPointer<cpp.UInt8>;
+#end
+
+@:noCompletion
+@:access(openfl.display._internal.FlightDesktopFrame)
+class Stage3DWgpuDraw
+{
+	private var handle:DrawHandle;
+
+	public function new(index:Stage3DWgpuBuffer, first:Int, count:Int)
+	{
+		handle = Stage3DWgpuDrawAbi.create(index.handle, first, count);
+		if (handle == null) throw new IllegalOperationError("Invalid Winit Stage3D index range.");
+	}
+
+	public function setVertex(buffer:Stage3DWgpuBuffer, location:Int, offset:Int, stride:Int, format:Context3DVertexBufferFormat):Void
+	{
+		final encoding = switch (format)
+		{
+			case FLOAT_1: 1;
+			case FLOAT_2: 2;
+			case FLOAT_3: 3;
+			case FLOAT_4: 4;
+			case BYTES_4: 5;
+			default: throw new IllegalOperationError("Invalid Winit Stage3D vertex format.");
+		};
+		if (!Stage3DWgpuDrawAbi.vertex(handle, buffer.handle, location, offset * 4, stride * 4, encoding))
+			throw new IllegalOperationError("Invalid Winit Stage3D vertex binding.");
+	}
+
+	public function setTexture(texture:Stage3DWgpuTexture, state:SamplerState):Void
+	{
+		final wrap = state.wrap;
+		if (!Stage3DWgpuDrawAbi.texture(handle, texture.handle, wrap == REPEAT || wrap == REPEAT_U_CLAMP_V,
+			wrap == REPEAT || wrap == CLAMP_U_REPEAT_V, state.filter != NEAREST))
+			throw new IllegalOperationError("Invalid Winit Stage3D texture binding.");
+	}
+
+	public function submit(frame:FlightDesktopFrame, target:Stage3DWgpuLayer, program:Stage3DWgpuLinkedProgram,
+		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, source:Context3DBlendFactor, destination:Context3DBlendFactor):Void
+	{
+		final vertexRegisters = registerBytes(vertex);
+		final fragmentRegisters = registerBytes(fragment);
+		final vertexData = vertexRegisters.getData();
+		final fragmentData = fragmentRegisters.getData();
+		#if hl
+		final vertexPointer = vertexData.bytes;
+		final fragmentPointer = fragmentData.bytes;
+		#else
+		final vertexPointer = cpp.Pointer.arrayElem(vertexData, 0).constRaw;
+		final fragmentPointer = cpp.Pointer.arrayElem(fragmentData, 0).constRaw;
+		#end
+		if (!Stage3DWgpuDrawAbi.submit(frame.state, target.layer, program.handle, handle, vertexPointer, vertexRegisters.length,
+			fragmentPointer, fragmentRegisters.length, cast source, cast destination))
+			throw new IllegalOperationError("Unable to submit the Winit Stage3D draw.");
+	}
+
+	public function close():Void
+	{
+		if (handle == null) return;
+		Stage3DWgpuDrawAbi.destroy(handle);
+		handle = null;
+	}
+
+	private static function registerBytes(registers:Array<Null<Float>>):Bytes
+	{
+		final data = Bytes.alloc(Std.int(Math.max(1, registers.length)) * 4);
+		for (index in 0...registers.length) data.setFloat(index * 4, registers[index] ?? 0);
+		return data;
+	}
+}
+
+#if cpp
+@:include("openfl_desktop_stage3d_wgpu.h")
+#end
+private extern class Stage3DWgpuDrawAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_create") #else @:native("openfl_desktop_stage3d_wgpu_draw_create") #end
+	static function create(index:DrawHandle, first:Int, count:Int):DrawHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_vertex") #else @:native("openfl_desktop_stage3d_wgpu_draw_vertex") #end
+	static function vertex(draw:DrawHandle, buffer:DrawHandle, location:Int, offset:Int, stride:Int, format:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_texture") #else @:native("openfl_desktop_stage3d_wgpu_draw_texture") #end
+	static function texture(draw:DrawHandle, texture:DrawHandle, repeatU:Bool, repeatV:Bool, linear:Bool):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_submit") #else @:native("openfl_desktop_stage3d_wgpu_draw_submit") #end
+	static function submit(state:WgpuRenderState, target:DrawHandle, program:DrawHandle, draw:DrawHandle,
+		vertex:RegisterBytes, vertexLength:Int, fragment:RegisterBytes, fragmentLength:Int, source:Int, destination:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_destroy") #else @:native("openfl_desktop_stage3d_wgpu_draw_destroy") #end
+	static function destroy(draw:DrawHandle):Void;
+}
+#end

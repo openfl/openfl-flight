@@ -21,7 +21,7 @@ class Stage3DWgpuLayer
 	public final width:Int;
 	public final height:Int;
 	private final frame:FlightDesktopFrame;
-	private var layer:LayerHandle;
+	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var layer:LayerHandle;
 
 	public function new(frame:FlightDesktopFrame, width:Int, height:Int)
 	{

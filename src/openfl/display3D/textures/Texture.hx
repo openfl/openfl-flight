@@ -32,6 +32,9 @@ import openfl.display3D._internal.Stage3DGL;
 		__height = height;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		if (__initWgpuTexture()) return;
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__initGLTexture(false)) return;
 		#end
@@ -63,6 +66,13 @@ import openfl.display3D._internal.Stage3DGL;
 			resized.draw(source);
 			source = resized;
 		}
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpuTexture != null)
+		{
+			if (miplevel == 0) __uploadWgpuBitmap(source);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__glTexture != null)
 		{

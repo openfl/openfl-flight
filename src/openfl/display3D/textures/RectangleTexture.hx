@@ -30,6 +30,9 @@ import openfl.display3D._internal.Stage3DGL;
 		__width = width;
 		__height = height;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		if (__initWgpuTexture()) return;
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__initGLTexture(false, false)) return;
 		#end
@@ -41,6 +44,13 @@ import openfl.display3D._internal.Stage3DGL;
 	public function uploadFromBitmapData(source:BitmapData):Void
 	{
 		if (source == null) return;
+		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpuTexture != null)
+		{
+			__uploadWgpuBitmap(source);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__glTexture != null)
 		{
