@@ -178,17 +178,32 @@ export function compareMosaicPhases(referenceFile, candidateFile, profile, backd
   // The unmodified demo pauses a 1..15 pixel ping-pong tween at whatever phase
   // was presented when Space arrived. Fit that phase independently per host.
   const phases = capture.map(pixels => {
-    let blockSize = 1;
+    let coarseStep = 100;
     let best = Infinity;
     for (let step = 100; step <= 1500; step++) {
-      const candidate = step / 100;
-      const rate = changedAtPhase(pixels, candidate, 3);
+      const rate = changedAtPhase(pixels, step / 100, 3);
       if (rate < best) {
-        blockSize = candidate;
+        coarseStep = step;
         best = rate;
       }
     }
-    return { blockSize, changedPixels: changedAtPhase(pixels, blockSize, 1) };
+
+    // A 0.01 step can shift the sampled texel at several block boundaries.
+    // Refine the best coarse interval on every pixel, within the same tween.
+    const subdivisions = 50;
+    const start = Math.max(100, coarseStep - 1) * subdivisions;
+    const end = Math.min(1500, coarseStep + 1) * subdivisions;
+    let blockSize = coarseStep / 100;
+    let difference = changedAtPhase(pixels, blockSize, 1);
+    for (let step = start; step <= end; step++) {
+      const candidate = step / (100 * subdivisions);
+      const rate = changedAtPhase(pixels, candidate, 1);
+      if (rate < difference) {
+        blockSize = candidate;
+        difference = rate;
+      }
+    }
+    return { blockSize, changedPixels: difference };
   });
   const checkedChangedPixels = Math.max(...phases.map(phase => phase.changedPixels));
   return {
