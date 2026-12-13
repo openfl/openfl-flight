@@ -1131,7 +1131,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		{
 			if (__textures.length == 0) return;
 			var unit:Int = gl.getParameter(gl.ACTIVE_TEXTURE);
-			for (slot in 0...__textures.length)
+			for (slot in 0...Std.int(Math.min(__textures.length, 8)))
 			{
 				final texture = __textures[slot];
 				gl.activeTexture(gl.TEXTURE0 + slot);
