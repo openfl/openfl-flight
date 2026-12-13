@@ -23,7 +23,6 @@ typedef Stage3DWgpuCommandStats = {hits:Int, misses:Int, submissions:Int, frameB
 /** Orders native commands and owns the reusable readback buffer for one context. **/
 @:noCompletion
 @:access(openfl.display._internal.FlightDesktopFrame)
-@:access(openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass)
 @:allow(openfl.display3D._internal.Stage3DWgpuDraw)
 @:allow(openfl.display3D._internal.Stage3DWgpuLayer)
 class Stage3DWgpuBatch

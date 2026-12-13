@@ -23,6 +23,7 @@ typedef FlightDesktopRenderPassHandle = cpp.Star<RenderPassHandle>;
 @:unreflective
 @:allow(openfl.display._internal.FlightDesktopFrame)
 @:allow(openfl.display3D._internal.Stage3DWgpuLayer)
+@:allow(openfl.display3D._internal.Stage3DWgpuBatch)
 class FlightDesktopRenderPass
 {
 	private final owner:FlightDesktopFrame;
