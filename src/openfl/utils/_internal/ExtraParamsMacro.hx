@@ -111,6 +111,8 @@ class ExtraParamsMacro
 		}
 		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_video.h"])))
 			Compiler.define("openfl_flight_desktop_video");
+		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_compression.h"])))
+			Compiler.define("openfl_flight_desktop_compression");
 		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{
 			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);

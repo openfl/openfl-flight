@@ -70,6 +70,8 @@ try {
       args.push('-D', 'openfl_flight_desktop_dialog');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))
       args.push('-D', 'openfl_flight_desktop_filters');
+    if (existsSync(path.join(flight, 'native/include/openfl_compression.h')))
+      args.push('-D', 'openfl_flight_desktop_compression');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_video.h')))

@@ -8,7 +8,6 @@ import flighthost.CompressionBuffers;
 import flight.Compression.compressDeflate;
 import flight.Compression.compressDeflateZlib;
 import flight.Compression.compressLzma;
-import flight.Compression.decompressDeflate;
 import flight.Compression.decompressLzma;
 #if !js
 import flight.CompressionFraming;
@@ -108,13 +107,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 	private static function decodeDeflate(bytes:HaxeBytes, raw:Bool):HaxeBytes
 	{
 		#if (flight >= "0.6.0" && (js || hl || cpp))
-		final input = CompressionBuffers.input(bytes);
-		#if js
-		return CompressionBuffers.consume(decompressDeflate(input, 0, raw ? "Raw" : "Rfc1950"));
-		#else
-		final framing = raw ? CompressionFraming.Raw : CompressionFraming.Rfc1950;
-		return CompressionBuffers.consume(decompressDeflate(input, bytes.length, 0, framing));
-		#end
+		return CompressionBuffers.decompressDeflate(bytes, raw);
 		#else
 		if (!raw) return haxe.zip.Uncompress.run(bytes);
 		final inflater = new haxe.zip.InflateImpl(new haxe.io.BytesInput(bytes), false, false);

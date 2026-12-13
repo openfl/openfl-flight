@@ -5,7 +5,6 @@ import flighthost.CompressionBuffers;
 import flight.Compression.compressDeflate as flightCompressDeflate;
 import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
 import flight.Compression.compressLzma as flightCompressLzma;
-import flight.Compression.decompressDeflate as flightDecompressDeflate;
 import flight.Compression.decompressLzma as flightDecompressLzma;
 #if !js
 import flight.ByteResult;
@@ -1888,14 +1887,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	@:noCompletion private static function __inflateWithFlight(source:Bytes, raw:Bool):Bytes
 	{
-		var input = CompressionBuffers.input(source);
-		// A zero decoded length lets Flight read the actual length from the stream.
-		#if js
-		return __copyCompressionResult(flightDecompressDeflate(input, 0, raw ? "Raw" : "Rfc1950"));
-		#else
-		var framing = raw ? FlightCompressionFraming.Raw : FlightCompressionFraming.Rfc1950;
-		return __copyCompressionResult(flightDecompressDeflate(input, source.length, 0, framing));
-		#end
+		return CompressionBuffers.decompressDeflate(source, raw);
 	}
 
 	@:noCompletion private static function __compressLzmaWithFlight(source:Bytes):Bytes

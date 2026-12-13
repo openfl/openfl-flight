@@ -1,11 +1,59 @@
 --- a/crates/flight-compression/src/deflate.rs
 +++ b/crates/flight-compression/src/deflate.rs
-@@ -137,7 +137,7 @@
-     match raw_inflate(input, start, uncompressed_length) {
-         Ok((output, deflate_end)) => {
-             if framing == CompressionFraming::Rfc1950
+@@ -112,7 +112,26 @@
+     uncompressed_length: usize,
+     framing: CompressionFraming,
+ ) -> Option<Box<Uint8Array>> {
+-    let input = compressed;
++    let (bytes, bytes_consumed) = decode_deflate_member(compressed, uncompressed_length, framing)?;
++    if framing == CompressionFraming::Rfc1950 && bytes_consumed != compressed.len() {
++        return None;
++    }
++    Some(bytes)
++}
++
++/// Decodes one RFC 1950 member and reports its length, including the header and checksum.
++pub fn decompress_zlib_member(
++    input: &Uint8Array,
++    uncompressed_length: usize,
++) -> Option<(Box<Uint8Array>, usize)> {
++    decode_deflate_member(input, uncompressed_length, CompressionFraming::Rfc1950)
++}
++
++fn decode_deflate_member(
++    input: &Uint8Array,
++    uncompressed_length: usize,
++    framing: CompressionFraming,
++) -> Option<(Box<Uint8Array>, usize)> {
+     let mut start: usize = 0;
+
+     match framing {
+@@ -134,20 +153,17 @@
+         CompressionFraming::Raw => {}
+     }
+
+-    match raw_inflate(input, start, uncompressed_length) {
+-        Ok((output, deflate_end)) => {
+-            if framing == CompressionFraming::Rfc1950
 -                && (deflate_end + ZLIB_TRAILER_BYTES != input.len()
-+                && (deflate_end + ZLIB_TRAILER_BYTES > input.len()
-                     || read_zlib_adler32(input, deflate_end) != compute_adler32(&output))
-             {
-                 return None;
+-                    || read_zlib_adler32(input, deflate_end) != compute_adler32(&output))
+-            {
+-                return None;
+-            }
+-            return Some(output.into_boxed_slice());
+-        }
+-        Err(_) => {
++    let (output, deflate_end) = raw_inflate(input, start, uncompressed_length).ok()?;
++    let mut bytes_consumed = deflate_end;
++    if framing == CompressionFraming::Rfc1950 {
++        bytes_consumed += ZLIB_TRAILER_BYTES;
++        if bytes_consumed > input.len()
++            || read_zlib_adler32(input, deflate_end) != compute_adler32(&output)
++        {
+             return None;
+         }
+     }
++    Some((output.into_boxed_slice(), bytes_consumed))
+ }
+
+ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {

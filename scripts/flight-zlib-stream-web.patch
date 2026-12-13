@@ -1,40 +1,46 @@
 --- a/packages/compression/src/deflate.ts
 +++ b/packages/compression/src/deflate.ts
-@@ -27,12 +27,13 @@
+@@ -14,7 +14,20 @@
+ // zlib header. A nonzero `uncompressedLength` is a ceiling enforced while bytes are written; callers
+ // without one pass 0 and retain the package-wide safety cap.
+ export const decompressDeflate: Decompressor = (compressed, uncompressedLength, framing) => {
+-  const input = compressed as Uint8Array;
++  const member = decodeDeflateMember(compressed as Uint8Array, uncompressedLength, framing);
++  if (member === null || framing === CompressionFraming.Rfc1950 && member.bytesConsumed !== compressed.length) return null;
++  return member.bytes;
++};
++
++/** Decodes one RFC 1950 member and reports its length, including the header and checksum. */
++export function decompressZlibMember(input: Uint8Array, uncompressedLength: number): {
++  bytes: Uint8Array;
++  bytesConsumed: number;
++} | null {
++  return decodeDeflateMember(input, uncompressedLength, CompressionFraming.Rfc1950);
++}
++
++function decodeDeflateMember(input: Uint8Array, uncompressedLength: number, framing: CompressionFraming) {
+   let start = 0;
+   if (framing === CompressionFraming.Rfc1950) {
+     if (input.length < ZLIB_HEADER_BYTES + ZLIB_TRAILER_BYTES) return null;
+@@ -26,17 +39,18 @@
+
    try {
--    const { output, deflateEnd } = rawInflate(input, start, uncompressedLength);
-+    const { output, outputLength, position } = rawInflate(input, start, uncompressedLength);
-+    const bytes = outputLength === output.length ? output : output.slice(0, outputLength);
+     const { output, deflateEnd } = rawInflate(input, start, uncompressedLength);
++    const bytesConsumed = deflateEnd + (framing === CompressionFraming.Rfc1950 ? ZLIB_TRAILER_BYTES : 0);
      if (
        framing === CompressionFraming.Rfc1950 &&
 -      (deflateEnd + ZLIB_TRAILER_BYTES !== input.length ||
--        readZlibAdler32(input, deflateEnd) !== computeAdler32(output))
-+      (position + ZLIB_TRAILER_BYTES > input.length ||
-+        readZlibAdler32(input, position) !== computeAdler32(bytes))
++      (bytesConsumed > input.length ||
+         readZlibAdler32(input, deflateEnd) !== computeAdler32(output))
      )
        return null;
 -    return output;
-+    return bytes;
++    return { bytes: output, bytesConsumed };
    } catch {
      return null;
    }
-@@ -108,9 +109,5 @@
--// Inflates the raw DEFLATE block stream at `start`, returning exactly the decompressed bytes.
--function rawInflate(
--  input: Uint8Array,
--  start: number,
--  uncompressedLength: number,
--): { output: Uint8Array; deflateEnd: number } {
-+// Leaves the reader at the first byte after the final DEFLATE block.
-+function rawInflate(input: Uint8Array, start: number, uncompressedLength: number): InflateState {
-   const declaredLimit = uncompressedLength > 0 ? uncompressedLength : MAX_INFLATE_BYTES;
-   const state = new InflateState(input, start, Math.min(declaredLimit, MAX_INFLATE_BYTES));
-   let final = 0;
-@@ -122,6 +119,5 @@
-     else if (type === 2) inflateDynamicBlock(state);
-     else throw new Error('deflate: invalid block type');
-   } while (final === 0);
--  const output = state.outputLength === state.output.length ? state.output : state.output.slice(0, state.outputLength);
--  return { output, deflateEnd: state.position };
-+  return state;
- }
+-};
++}
+
+ // The deflate slot Flight itself can fill, ready to drop into a Host's `decompress` group. A caller
+ // that wants the portable decoder passes this; a host with a native or wasm codec supplies its own

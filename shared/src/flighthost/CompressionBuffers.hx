@@ -2,14 +2,58 @@ package flighthost;
 
 #if (flight >= "0.6.0" && (js || hl || cpp))
 import haxe.io.Bytes;
+import flight.Compression.decompressDeflate as flightDecompressDeflate;
 #if !js
 import flight.ByteResult;
+import flight.CompressionFraming;
+#end
+
+#if openfl_flight_desktop_compression
+private typedef ZlibBytes = #if hl hl.Bytes #else cpp.Star<cpp.UInt8> #end;
+private typedef ZlibMember = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
 #end
 
 /** Converts Haxe byte ranges to Flight inputs and consumes owned results. **/
 @:noCompletion
 class CompressionBuffers
 {
+	public static function decompressDeflate(bytes:Bytes, raw:Bool):Bytes
+	{
+		#if (js && flight_esm)
+		if (!raw) return consume(ZlibMemberDecoder.decompressZlibMember(input(bytes), 0)?.bytes);
+		#elseif openfl_flight_desktop_compression
+		if (!raw) return decompressZlibMember(bytes);
+		#end
+		#if js
+		return consume(flightDecompressDeflate(input(bytes), 0, raw ? "Raw" : "Rfc1950"));
+		#else
+		return consume(flightDecompressDeflate(input(bytes), bytes.length, 0, raw ? CompressionFraming.Raw : CompressionFraming.Rfc1950));
+		#end
+	}
+
+	#if openfl_flight_desktop_compression
+	private static function decompressZlibMember(bytes:Bytes):Bytes
+	{
+		if (bytes.length == 0) return null;
+		final member = ZlibMemberAbi.decode(cast input(bytes), bytes.length);
+		if (member == null) return null;
+		final length = ZlibMemberAbi.length(member);
+		var result:Bytes;
+		try
+		{
+			result = Bytes.alloc(length);
+			if (length > 0 && !ZlibMemberAbi.copy(member, cast input(result), length)) result = null;
+		}
+		catch (error:Dynamic)
+		{
+			ZlibMemberAbi.free(member);
+			throw error;
+		}
+		ZlibMemberAbi.free(member);
+		return result;
+	}
+	#end
+
 	#if js
 	public static extern inline function input(bytes:Bytes):js.lib.Uint8Array
 	{
@@ -58,4 +102,27 @@ class CompressionBuffers
 	}
 	#end
 }
+
+#if (js && flight_esm)
+@:jsRequire("@flighthq/compression")
+private extern class ZlibMemberDecoder
+{
+	static function decompressZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):Null<{bytes:js.lib.Uint8Array, bytesConsumed:Float}>;
+}
+#elseif openfl_flight_desktop_compression
+#if cpp
+@:include("openfl_compression.h")
+#end
+private extern class ZlibMemberAbi
+{
+	#if hl @:hlNative("flight", "openfl_compression_decode_zlib_member") #else @:native("openfl_compression_decode_zlib_member") #end
+	static function decode(bytes:ZlibBytes, length:Int):ZlibMember;
+	#if hl @:hlNative("flight", "openfl_compression_member_length") #else @:native("openfl_compression_member_length") #end
+	static function length(member:ZlibMember):Int;
+	#if hl @:hlNative("flight", "openfl_compression_copy_member") #else @:native("openfl_compression_copy_member") #end
+	static function copy(member:ZlibMember, bytes:ZlibBytes, length:Int):Bool;
+	#if hl @:hlNative("flight", "openfl_compression_free_member") #else @:native("openfl_compression_free_member") #end
+	static function free(member:ZlibMember):Void;
+}
+#end
 #end
