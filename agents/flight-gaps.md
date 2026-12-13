@@ -711,6 +711,29 @@ bridge reads SDL metadata from those handles and applies Lime's mappings.
   checks name validation, send-count negotiation, and the low-pass,
   high-pass and band-pass response at send index 15. The native capture
   also checks filter reattachment and send removal during playback.
+
+### OpenAL mixer re-pin coverage
+
+The software mixer at Flight `156f4dca` supports source and bus pan and gain.
+Decoded channel and bus pan use those controls. The queued-stream overlay
+applies stream pan at the same SDL device. The pinned mixer has no filter
+or auxiliary processor. These are Class A candidates for Flight's mixer.
+
+| Lime behavior | Flight `156f4dca` | Mixer capability needed |
+| --- | --- | --- |
+| Null direct filter or unfiltered input | Neutral PCM already passes through | Lime keeps the public filter default and handle state. |
+| Low-pass direct filter | Absent | Source gain and a high-frequency shelf on queued PCM. |
+| High-pass direct filter | Absent | Source gain and a low-frequency shelf on queued PCM. |
+| Band-pass direct filter | Absent | Both shelves and independent gains on the same voice. |
+| Unfiltered auxiliary sends and echo | Absent | Indexed voice sends, shared slots, echo delay, feedback, and tail processing after the voice ends. |
+| Low-pass, high-pass, and band-pass auxiliary sends | Absent | Independent shelves and gains on each wet route, dynamic detachment, and capacity for sixteen sends. |
+| Automatic cone gain and air absorption | Source gain is available | The dry and wet paths still need independent high-frequency gains. Lime supplies the listener, distance and cone policy. |
+
+SDL and Winit produced matching SHA-256 PCM fingerprints for the four stable
+direct-filter sections, the four filtered-send sections, and the first
+8,192 stereo echo frames. The filter probes also verified 32,768 continuous
+frames through live reattachment and removal, and the echo probe matched the
+guarded mono and stereo tap timing and feedback tail.
 - [x] Native OpenAL EFX air absorption and automatic cone gains for mono
   sources. Air absorption uses the listener's metre scale, source rolloff
   and the distance model's clamped range. Dry and wet high-frequency cone
