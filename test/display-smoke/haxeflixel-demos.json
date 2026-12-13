@@ -614,5 +614,15 @@
     "motionCrop": [0.02, 0.80, 0.09, 0.13],
     "requiredColors": [["FF0000", 0.003, 8], ["0000FF", 0.008, 8], ["00FF00", 0.012, 8], ["FFFFFF", 0.012, 8]],
     "captureTiming": true
+  },
+  {
+    "demo": "Other/FlxAtlas",
+    "size": [640, 480],
+    "coverage": "Draw the generated tile and sprite atlas after disposing its source bitmaps",
+    "crop": [0.027, 0.655, 0.515, 0.291],
+    "requiredColors": [["735C4E", 0.03, 5], ["008000", 0.004, 18]],
+    "comparisonCrop": [0.027, 0.655, 0.515, 0.291],
+    "captureTiming": true,
+    "winitSoftware": {}
   }
 ]
