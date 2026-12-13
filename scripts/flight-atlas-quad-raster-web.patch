@@ -1,24 +1,24 @@
 diff --git a/packages/scene2d-gl/src/glRasterShapeRenderer.ts b/packages/scene2d-gl/src/glRasterShapeRenderer.ts
+index 04ba621..4220745 100644
 --- a/packages/scene2d-gl/src/glRasterShapeRenderer.ts
 +++ b/packages/scene2d-gl/src/glRasterShapeRenderer.ts
-@@ -46,8 +46,14 @@
+@@ -46,8 +46,13 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
    const version = getNodeLocalContentRevision(source);
    const shapeData = getGlShapeData(renderProxy.rendererData);
    const bounds = getNodeLocalBoundsRectangle(source);
 -  const w = Math.ceil(bounds.width);
 -  const h = Math.ceil(bounds.height);
 +  const pixelRatio = state.pixelRatio;
-+  // The units of an OpenFL scale9 atlas quad stay independent of the remapped path geometry.
-+  // Rasterize from a pixel boundary so compositing the canvas does not resample the atlas again.
-+  const atlasQuads = 'openflScale9AtlasQuads' in source.data;
-+  const x = atlasQuads ? Math.floor(bounds.x * pixelRatio) / pixelRatio : bounds.x;
-+  const y = atlasQuads ? Math.floor(bounds.y * pixelRatio) / pixelRatio : bounds.y;
++  // Keep the raster origin on a device pixel when compositing must preserve texel alignment.
++  const pixelAlignedRaster = source.data.pixelAlignedRaster === true;
++  const x = pixelAlignedRaster ? Math.floor(bounds.x * pixelRatio) / pixelRatio : bounds.x;
++  const y = pixelAlignedRaster ? Math.floor(bounds.y * pixelRatio) / pixelRatio : bounds.y;
 +  const w = Math.ceil(bounds.width + (bounds.x - x));
 +  const h = Math.ceil(bounds.height + (bounds.y - y));
    if (w <= 0 || h <= 0) return;
 
    // The raster is the shape's own pixels, so it is sized in device pixels and the replay is pre-scaled
-@@ -55,7 +61,6 @@
+@@ -55,7 +60,6 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
    // below stays in local units and samples the whole texture, so a denser raster is only sharper: none
    // of the geometry, bounds, or batching moves with it. pixelRatio joins the invalidation check because
    // a state that changes it must re-rasterize at the new density.
@@ -26,7 +26,7 @@ diff --git a/packages/scene2d-gl/src/glRasterShapeRenderer.ts b/packages/scene2d
    if (state.canvasHost === null || state.imageHost === null) return;
    let surface = acquireGlShapeRasterSurface(state.canvasHost, state.imageHost, shapeData);
    if (surface === null) return;
-@@ -89,8 +94,8 @@
+@@ -89,8 +93,8 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
        surface = newSurface;
      }
      const { context } = surface;
@@ -37,7 +37,7 @@ diff --git a/packages/scene2d-gl/src/glRasterShapeRenderer.ts b/packages/scene2d
      rasterizer(context, commands, state);
      context.setTransform(1, 0, 0, 1, 0, 0);
      // Re-reads the surface dimensions and bumps the resource version so the batch's version-aware cache
-@@ -105,8 +110,8 @@
+@@ -105,8 +109,8 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
    ensureGlQuadBatchShader(state);
 
    const t = renderProxy.transform2D;
@@ -48,3 +48,16 @@ diff --git a/packages/scene2d-gl/src/glRasterShapeRenderer.ts b/packages/scene2d
 
    if (shapeData.image === null) return;
    const texture = bindGlImageResourceTexture(state, shapeData.image, null, null, true);
+diff --git a/packages/shape/src/types/Shape.ts b/packages/shape/src/types/Shape.ts
+index 96aa44b..dc5ae0a 100644
+--- a/packages/shape/src/types/Shape.ts
++++ b/packages/shape/src/types/Shape.ts
+@@ -4,6 +4,8 @@ import type { ShapeCommandToken } from './ShapeCommand.ts';
+
+ export interface ShapeData extends Node2DData {
+   commands: ShapeCommandToken[];
++  /** Align the raster origin to device pixels before compositing the shape. */
++  pixelAlignedRaster?: boolean;
+ }
+
+ export interface ShapeRuntime extends Node2DRuntime {

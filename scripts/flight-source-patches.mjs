@@ -11,7 +11,7 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
   ['packages/scene2d-gl/src/glNode2D.ts', 'scripts/flight-render-pass-cleanup-web.patch'],
   [['packages/scene2d-gl/src/glRichText.ts', 'packages/text/src/types.ts'], 'scripts/flight-text-sampling-web.patch'],
-  ['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'scripts/flight-atlas-quad-raster-web.patch'],
+  [['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'packages/shape/src/types/Shape.ts'], 'scripts/flight-atlas-quad-raster-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];
 
