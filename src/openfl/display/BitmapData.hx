@@ -693,6 +693,17 @@ class BitmapData implements IBitmapDrawable
 		var sourceBitmap = __toStraightBitmap(sourceBitmapData, sourceX, sourceY, regionWidth, regionHeight);
 		if (useMask)
 		{
+			#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+			// Read both regions at once. Masking an atlas should not cross the bitmap ABI for every pixel.
+			final pixels = BitmapStorage.readRegion(sourceBitmap, 0, 0, regionWidth, regionHeight);
+			final mask = BitmapStorage.readRegion(alphaBitmapData.__bitmap, alphaX, alphaY, regionWidth, regionHeight);
+			for (index in 0...regionWidth * regionHeight)
+			{
+				final alphaOffset = index * 4 + 3;
+				pixels.set(alphaOffset, Math.round(pixels.get(alphaOffset) * mask.get(alphaOffset) / 255));
+			}
+			BitmapStorage.writeRegion(sourceBitmap, new Rectangle(0, 0, regionWidth, regionHeight), pixels);
+			#else
 			for (y in 0...regionHeight)
 			{
 				for (x in 0...regionWidth)
@@ -703,13 +714,22 @@ class BitmapData implements IBitmapDrawable
 					BitmapStorage.write(sourceBitmap, x, y, (sourcePixel & 0xFFFFFF00) | combinedAlpha);
 				}
 			}
+			#end
+		}
+
+		final destinationRect = new Rectangle(destinationX, destinationY, regionWidth, regionHeight);
+		if (!composite)
+		{
+			__writeStraightRegion(sourceBitmap, destinationRect, new Point());
+			BitmapStorage.dispose(sourceBitmap);
+			return;
 		}
 
 		var destinationBitmap = __toStraightBitmap(this, destinationX, destinationY, regionWidth, regionHeight);
 		var source = FlightBitmap.createBitmapRegion(sourceBitmap);
 		var destination = FlightBitmap.createBitmapRegion(destinationBitmap);
-		FlightBitmap.copyBitmapPixels(destination, source, composite);
-		__writeStraightRegion(destinationBitmap, new Rectangle(destinationX, destinationY, regionWidth, regionHeight), new Point());
+		FlightBitmap.copyBitmapPixels(destination, source, true);
+		__writeStraightRegion(destinationBitmap, destinationRect, new Point());
 		BitmapStorage.dispose(sourceBitmap);
 		BitmapStorage.dispose(destinationBitmap);
 	}
