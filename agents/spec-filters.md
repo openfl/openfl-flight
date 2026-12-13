@@ -23,12 +23,12 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   changes without dirtying the parent. Assigning the child's filter array invalidates the
   parent. `FilterPixelCapture` changes an attached glow color and then removes its filter.
   Displacement maps and ShaderFilter bitmap inputs retain their live refresh behavior.
-- [x] Chromium matches all 72 guarded `FilterPixelCapture` crops within one RGB
-  level when both captures sample the first presentation and the same subsequent
-  frames. The first composite of the plain cache uses the additive masked draw's
-  equation. Removing an odd-pass filter while retaining an explicit cache keeps
-  the previously presented texture at the new origin, where the mask clips it.
-- [ ] Verify the same masked cache transition on native SDL and Winit.
+- [x] All 72 guarded `FilterPixelCapture` crops match within one RGB level on
+  Chromium and on SDL GLX, SDL EGL and Winit with HashLink and hxcpp. Both
+  captures sample the first presentation and the same subsequent frames. The
+  first composite of the plain cache uses the additive masked draw's equation.
+  Removing an odd-pass filter while retaining an explicit cache keeps the
+  previously presented texture at the new origin, where the mask clips it.
 
 ### Common `BitmapData.applyFilter` pipeline
 
@@ -202,10 +202,11 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   reused. WebGL uses the normal path for darken and lighten. Native hardware applies
   its minimum and maximum equations in the cleared filter target.
 - [x] The first presentation of a normal ShaderFilter cache uses the final Add or
-  Screen equation on Chromium. A redraw presents the cache with its authored
-  blend. The guarded probe matches all 48 sampled RGB records on frames 1, 4 and 8.
-- [ ] Verify native first presentation with Add, Screen, Darken and Lighten on
-  SDL and Winit.
+  Screen equation on Chromium, and also applies the Darken and Lighten equations
+  on SDL and Winit. Darken includes the transparent cache texels in the minimum
+  equation. A redraw presents the cache with its authored blend. All 48 sampled
+  RGB records on frames 1, 4 and 8 match guarded captures within one RGB level
+  on Chromium and on SDL GLX, SDL EGL and Winit with HashLink and hxcpp.
 
 ## Supporting constants
 

@@ -447,13 +447,13 @@ In order of priority after the Starling and HaxeFlixel gates:
 - `BlurFilter` · `spec-filters.md` · [54](spec-filters.md?plain=1#L54)
 - `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
 - `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
-- Guarded `ShaderFilter` first-bake compositing and two masked cache crops have recorded pixel differences. All 15 steady shader blends pass within one channel level. [ShaderFilter and cache behavior](spec-filters.md#shaderfilter)
 
-Bevel, DropShadow, and Glow have guarded pixel coverage on Chromium and SDL
-GLX, SDL EGL, and Winit with both desktop runtimes. Sound from AudioBuffer,
-seekable Vorbis streaming and repeat, and browser and desktop Accelerometer
-behavior are verified in their respective specs. Native mobile motion still
-requires a host that supplies it.
+Bevel, DropShadow, Glow, ShaderFilter first presentation and masked caches
+have guarded pixel coverage on Chromium and on SDL GLX, SDL EGL and Winit
+with both desktop runtimes. Sound from AudioBuffer, seekable Vorbis streaming
+and repeat, and browser and desktop Accelerometer behavior are verified in
+their respective specs. Native mobile motion still requires a host that
+supplies it.
 
 
 ## Follow-up after the Flight re-pin
