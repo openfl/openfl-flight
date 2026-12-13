@@ -1177,6 +1177,7 @@ class NetStream extends EventDispatcher
 	private var __desktopVideoDuration = 0.0;
 	private var __desktopVideoSeeking = false;
 	private var __desktopVideoEnded = false;
+	private var __desktopVideoRetainFrame = false;
 	#end
 
 	#if openfljs
@@ -1487,6 +1488,7 @@ class NetStream extends EventDispatcher
 		#if openfl_flight_desktop_video_info
 		__cancelDesktopVideoPoll();
 		__desktopVideoPrimary = null;
+		if (__desktopVideoWidth > 0) __desktopVideoRetainFrame = true;
 		__desktopVideoWidth = 0;
 		__desktopVideoHeight = 0;
 		__desktopVideoDuration = 0;
@@ -1514,6 +1516,9 @@ class NetStream extends EventDispatcher
 	public function dispose():Void
 	{
 		close();
+		#if openfl_flight_desktop_video_info
+		__desktopVideoRetainFrame = false;
+		#end
 		#if (js && html5)
 		__video = null;
 		#end
@@ -1707,6 +1712,7 @@ class NetStream extends EventDispatcher
 		__desktopVideoPosition = Math.isFinite(start) ? Math.max(0, start) : 0;
 		time = __desktopVideoPosition;
 		#if openfl_flight_desktop_video_info
+		__desktopVideoRetainFrame = false;
 		final host = @:privateAccess Application.current?.window?.__desktopHost;
 		__desktopVideoPrimary = __desktopPlayback(host?.backend == FlightDesktopBackend.WINIT);
 		__scheduleDesktopVideoPoll();
@@ -1991,6 +1997,9 @@ class NetStream extends EventDispatcher
 		if (transport == null || !transport.connected)
 			throw new IllegalOperationError("Connect to an RTMP server before opening a named stream");
 		close();
+		#if openfl_flight_desktop_video_info
+		__desktopVideoRetainFrame = false;
+		#end
 		__rtmpStream = transport.openStream(operation, arguments, __rtmpStatus, __notifyClient, __rtmpMedia, __stopRtmpMedia);
 	}
 

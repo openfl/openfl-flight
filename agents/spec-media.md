@@ -180,8 +180,10 @@ are not part of the portable API.
   while paused, and resumed on SDL GLX, SDL EGL, and Winit with HashLink and
   hxcpp. Detaching the first view preserved the second view's texture and
   playback controls. Detaching the remaining view restored the Stage background.
-- `[ ]` The desktop providers keep `deblocking` as public state. Their Y4M
-  decoder has no codec deblocking stage.
+- `[x]` The Y4M providers retain `deblocking` as public state without
+  modifying the raw frames. AIR's filters act on artifacts from Sorenson
+  and On2 VP6 compression. Those filters require their respective decoders.
+  [AIR Video.deblocking](https://airsdk.dev/reference/actionscript/3.0/flash/media/Video.html#deblocking)
 - `[x]` `attachNetStream(stream)` replaces the association; passing null
   detaches it. HTML5 starts an attached open stream. Flight borrows the
   video element, so detaching leaves the stream and its playback intact.
@@ -192,6 +194,22 @@ are not part of the portable API.
   probe also checks intrinsic dimensions, clear, and detach on both native renderers.
 - `[x]` Video.clear matches 9.5.2 by preserving the attached stream and dimensions. Evidence —
   OpenFL 9.5.2 npm runtime `lib/_gen/openfl/media/Video.js`.
+- `[x]` `NetStream.play` owns the native Y4M session and reports dimensions
+  and duration through `onMetaData` even before a Video is attached.
+  `NetStream.Play.Start` follows metadata. The desktop provider emits one
+  stop and an `onPlayStatus` completion at end of stream. A decoder failure
+  reports `NetStream.Play.Failed` and clears the metadata and playhead.
+  Closing or replacing the stream cancels its pending load and polling.
+  Closing resets the playhead while retaining the displayed Y4M texture.
+  Disposal or detachment releases that texture. [AIR NetStream.dispose](https://airsdk.dev/reference/actionscript/3.0/flash/net/NetStream.html#dispose())
+  [Native lifecycle probe](../test/display-smoke/src/NativeVideoLifecycleProbe.hx)
+- `[x]` Native seeks preserve the portable `SeekStart.Notify` and
+  `Seek.Complete` event sequence. An out-of-range seek with known duration
+  emits `Seek.InvalidTime` with the last valid time in `details`. A paused
+  seek updates `NetStream.time` while the same stream remains attached.
+  Browser `play()` reopens a closed stream so a subsequent attachment can
+  start its playback again.
+  [AIR NetStatusEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/NetStatusEvent.html#info)
 - `[x]` Bounds and hit tests use the logical rectangular surface, transformations,
   and visibility. Because Video is not an `InteractiveObject`, it is not itself
   an interactive event target.

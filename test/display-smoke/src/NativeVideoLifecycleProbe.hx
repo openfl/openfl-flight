@@ -1,6 +1,7 @@
 import haxe.crypto.Base64;
 import haxe.io.BytesBuffer;
 import openfl.display.Application;
+import openfl.events.Event;
 import openfl.events.NetStatusEvent;
 import openfl.media.Video;
 import openfl.net.NetStream;
@@ -58,8 +59,18 @@ class NativeVideoLifecycleProbe
 					note("start");
 					if (observed.length == expected.length)
 					{
-						stream.close();
-						window.close();
+						var frames = 0;
+						var verifyClose:Event->Void = null;
+						verifyClose = _ -> {
+							if (++frames < 2) return;
+							window.stage.removeEventListener(Event.ENTER_FRAME, verifyClose);
+							stream.close();
+							if (second.videoWidth != 2 || stream.time != 0) throw "Closing Y4M discarded the displayed frame or kept its playhead";
+							stream.dispose();
+							if (second.videoWidth != 0) throw "Disposing Y4M retained the frame";
+							window.close();
+						};
+						window.stage.addEventListener(Event.ENTER_FRAME, verifyClose);
 					}
 					else
 					{
@@ -85,6 +96,10 @@ class NativeVideoLifecycleProbe
 					throw "Unexpected NetStream status " + event.info.code;
 			}
 		});
+		final cancelled = new NetStream(null);
+		cancelled.addEventListener(NetStatusEvent.NET_STATUS, event -> throw "A closed load emitted " + event.info.code);
+		cancelled.play(videoUrl());
+		cancelled.close();
 		stream.play(address);
 		stream.pause();
 		app.exec();

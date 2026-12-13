@@ -166,6 +166,9 @@ class Video extends DisplayObject
 			BitmapSpriteTexture.setSmoothing(__desktopSurface.texture, smoothing);
 			__invalidateDesktopVideo();
 		}
+		#if openfl_flight_desktop_video_info
+		if (__stream?.__desktopVideoRetainFrame == true) return;
+		#end
 		final host = @:privateAccess stage?.window?.__desktopHost;
 		final playback = host == null ? null : __stream?.__desktopPlayback(host.backend == FlightDesktopBackend.WINIT);
 		if (__desktopSurface.update(playback)) __invalidateDesktopVideo();
@@ -213,7 +216,7 @@ class Video extends DisplayObject
 	public function clear():Void
 	{
 		// Portable OpenFL 9.5.2 leaves the current frame and stream association
-		// intact. NetStream.close()/attachNetStream(null) own detachment.
+		// intact. Disposing the stream or detaching it releases the frame.
 	}
 
 	@:noCompletion private function get_videoHeight():Int
@@ -221,11 +224,10 @@ class Video extends DisplayObject
 		#if openfl_flight_desktop_video
 		if (__remoteFrame != null) return __remoteFrame.height;
 		#if openfl_flight_desktop_video_info
-		return __stream?.__desktopVideoHeight ?? 0;
-		#else
+		if (__stream?.__desktopVideoRetainFrame != true) return __stream?.__desktopVideoHeight ?? 0;
+		#end
 		final height = flight.Texture.getTextureHeightTexture(__desktopSurface.texture);
 		return height < 0 ? 0 : height;
-		#end
 		#elseif openfl_flight_native_host
 		return 0;
 		#else
@@ -238,11 +240,10 @@ class Video extends DisplayObject
 		#if openfl_flight_desktop_video
 		if (__remoteFrame != null) return __remoteFrame.width;
 		#if openfl_flight_desktop_video_info
-		return __stream?.__desktopVideoWidth ?? 0;
-		#else
+		if (__stream?.__desktopVideoRetainFrame != true) return __stream?.__desktopVideoWidth ?? 0;
+		#end
 		final width = flight.Texture.getTextureWidthTexture(__desktopSurface.texture);
 		return width < 0 ? 0 : width;
-		#end
 		#elseif openfl_flight_native_host
 		return 0;
 		#else

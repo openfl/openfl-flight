@@ -442,7 +442,8 @@ In order of priority after the Starling and HaxeFlixel gates:
    publication, and HTTP or HTTPS tunnels remain open.
    [NetStream compatibility notes](flight-gaps.md#flash-remoting-and-streaming-transports)
 
-- `Video` · `spec-media.md` · [175](spec-media.md?plain=1#L175)
+- Native Y4M playback covers [Video and NetStream lifecycle](spec-media.md#video).
+  Sorenson and On2 VP6 deblocking requires the corresponding codecs.
 - Windows known folders and macOS application directories still need native runtime verification. Linux file paths and FileStream are verified. [Filesystem](spec-remaining.md#file-identity-paths-and-metadata)
 - Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
 - `BlurFilter` · `spec-filters.md` · [54](spec-filters.md?plain=1#L54)
