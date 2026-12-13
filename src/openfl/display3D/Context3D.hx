@@ -81,6 +81,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	@:noCompletion private var __enableErrorChecking:Bool;
 	@:noCompletion private var __stage:Stage;
 	@:noCompletion private var __stage3D:Stage3D;
+	private var __profileTextureLimit = 0;
 	@SuppressWarnings("checkstyle:Dynamic") @:noCompletion private var gl:#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host) GLContext #else Dynamic #end;
 
 	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
@@ -222,6 +223,28 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		__enableErrorChecking = false;
 		maxBackBufferHeight = 0;
 		maxBackBufferWidth = 0;
+	}
+
+	private function __chooseProfile(candidates:Array<Context3DProfile>, textureLimit:Int = 0):Bool
+	{
+		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		if (gl != null) textureLimit = __activeGL().getParameter(gl.MAX_TEXTURE_SIZE);
+		#end
+		final supported:Array<Context3DProfile> = [BASELINE_EXTENDED, BASELINE, BASELINE_CONSTRAINED];
+		for (candidate in supported)
+		{
+			final limit = candidate == Context3DProfile.BASELINE_EXTENDED ? 4096 : 2048;
+			if (textureLimit < limit || !candidates.contains(candidate)) continue;
+			profile = candidate;
+			__profileTextureLimit = limit;
+			if (gl != null)
+			{
+				maxBackBufferWidth = Std.int(Math.min(maxBackBufferWidth, textureLimit));
+				maxBackBufferHeight = Std.int(Math.min(maxBackBufferHeight, textureLimit));
+			}
+			return true;
+		}
+		return false;
 	}
 
 	public function clear(red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1, depth:Float = 1, stencil:UInt = 0,
@@ -414,6 +437,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 
 	public function createCubeTexture(size:Int, format:Context3DTextureFormat, optimizeForRenderToTexture:Bool, streamingLevels:Int = 0):CubeTexture
 	{
+		if (__profileTextureLimit != 0) __checkTextureSize(size, size, 1024);
 		return new CubeTexture(this, size, format, optimizeForRenderToTexture, streamingLevels);
 	}
 
@@ -429,12 +453,24 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 
 	public function createRectangleTexture(width:Int, height:Int, format:Context3DTextureFormat, optimizeForRenderToTexture:Bool):RectangleTexture
 	{
+		if (__profileTextureLimit != 0)
+		{
+			if (profile == Context3DProfile.BASELINE_CONSTRAINED) throw new Error("Rectangular textures require the baseline profile or above.");
+			__checkTextureSize(width, height, __profileTextureLimit);
+		}
 		return new RectangleTexture(this, width, height, format, optimizeForRenderToTexture);
 	}
 
 	public function createTexture(width:Int, height:Int, format:Context3DTextureFormat, optimizeForRenderToTexture:Bool, streamingLevels:Int = 0):Texture
 	{
+		if (__profileTextureLimit != 0) __checkTextureSize(width, height, __profileTextureLimit);
 		return new Texture(this, width, height, format, optimizeForRenderToTexture, streamingLevels);
+	}
+
+	private static function __checkTextureSize(width:Int, height:Int, limit:Int):Void
+	{
+		if (width <= 0 || height <= 0) throw new openfl.errors.ArgumentError("Texture Size Is Zero");
+		if (width > limit || height > limit) throw new openfl.errors.ArgumentError("Texture Too Big");
 	}
 
 	public function createVertexBuffer(numVertices:Int, data32PerVertex:Int, bufferUsage:Context3DBufferUsage = STATIC_DRAW):VertexBuffer3D
@@ -455,7 +491,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	{
 		final layer = __stage3D;
 		__dispose(false);
-		if (recreate && layer != null && layer.hasEventListener(Event.CONTEXT3D_CREATE)) layer.requestContext3D();
+		if (recreate && layer != null && layer.hasEventListener(Event.CONTEXT3D_CREATE)) layer.requestContext3D(AUTO, profile);
 	}
 
 	@:noCompletion private function __dispose(contextLost:Bool):Void
