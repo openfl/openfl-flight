@@ -113,6 +113,13 @@ fn straight_channel(value: u8, alpha: u8) -> f32 {
     }
 }
 
+fn straight_channels() -> &'static [[u8; 256]; 256] {
+    static CHANNELS: OnceLock<[[u8; 256]; 256]> = OnceLock::new();
+    CHANNELS.get_or_init(|| {
+        std::array::from_fn(|alpha| std::array::from_fn(|value| straight_channel(value as u8, alpha as u8) as u8))
+    })
+}
+
 // This is Flight's straight-alpha source-over calculation, with the conversions
 // used by BitmapData.getPixel32 and setPixel32 at the boundaries of that operation.
 #[inline]
@@ -124,6 +131,17 @@ fn composite_pixel(dest: &mut [u8; 4], source: &[u8; 4], opaque: bool) {
         return;
     }
     if source_alpha == 0 && dest_alpha == 255 {
+        return;
+    }
+    if dest_alpha == 255 {
+        // The straight-alpha result stays opaque. A denominator of 255 has no
+        // half-integer ties, so this is the same rounding as the float blend.
+        let channels = &straight_channels()[usize::from(source_alpha)];
+        let weight = u32::from(source_alpha);
+        for (dest, source) in dest[..3].iter_mut().zip(&source[..3]) {
+            let sum = u32::from(channels[usize::from(*source)]) * weight + u32::from(*dest) * (255 - weight);
+            *dest = ((sum + 127) / 255) as u8;
+        }
         return;
     }
     let sa = f32::from(source_alpha) / 255.0;
