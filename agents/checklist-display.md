@@ -679,13 +679,13 @@ Legend:
 
 ## Renderer-owned side effects noted, not adopted
 
-The OpenFL renderer-specific files were not treated as an implementation path,
-because Flight is the sole rendering substrate. Their mutations still define
-observable internal boundaries worth preserving:
+OpenFL's renderer state changes define when display mutations become visible
+to callbacks and when a raster or texture needs to be refreshed.
 
-- [x] The adapter deliberately has no live Canvas/Cairo/DOM/Context3D display
-  walk; display properties, shapes, textures, labels, and child order are sent
-  directly to Flight nodes.
+- [x] GPU submission uses Flight scene nodes for display properties, shapes,
+  textures, labels, and child order. Native Cairo walks the OpenFL display
+  list to rasterize a software frame and presents it through Flight.
+  [Cairo stage frame](../src/openfl/display/_internal/FlightCairoStageFrame.hx)
 - [x] Stage separates render dirtiness from `Event.RENDER` requests. It clears
   the display-list dirty flags before updating the tree. Graphics acknowledges
   the corresponding software or hardware flag after consuming the revision.
