@@ -2368,8 +2368,10 @@ adapter does not add a new method for it.
   and leaves it playing on detach. Desktop packages opt into Flight's native
   GL and WGPU video providers. A `NetStream` owns a bounded Y4M session for
   each active renderer, and each attached `Video` owns its texture and sampler.
-  The providers support Y4M data URLs and HTTP(S) `.y4m` URLs. Codec deblocking,
-  audio tracks, and other formats remain outside these providers.
+  The providers support Y4M data URLs and HTTP(S) `.y4m` URLs. The native
+  adapter exposes the load result, dimensions, and duration to OpenFL before
+  any texture is attached and aborts the load if the NetStream closes.
+  Codec deblocking, audio tracks, and other formats remain outside these providers.
 
 - **Sensor cadence and mobile location policy**: Flight Sensors cannot receive
   update-frequency options, always-versus-when-in-use permission choice, or

@@ -170,10 +170,11 @@ inspection confirms that the alias resolves to the shared typed event and
 exposes the same generated public fields as Lime. The paired async probe
 verifies typed dispatch, cancellation, progress and completion.
 
-On base `79a9d7d9`, the audit reproduced nine hxcpp and seven JavaScript
-differences. The binary and text HTTPRequest specializations now explicitly
-declare `load` and share the same transport implementation. Seven hxcpp and
-five JavaScript differences remain.
+The binary and text HTTPRequest specializations explicitly declare `load`
+and share the same transport implementation. On `52aa34cb`, the declaration
+audit matched 1,252 of 1,259 builder3 hxcpp declarations and 1,179 of 1,184
+JavaScript declarations. Eval and Node probes passed `Future.ofEvents`
+with generated `Int` and `String` completion events.
 
 | Declaration | Profiles | Why Flight differs |
 | --- | --- | --- |
@@ -445,17 +446,15 @@ In order of priority after the Starling and HaxeFlixel gates:
 - Native Y4M playback covers [Video and NetStream lifecycle](spec-media.md#video).
   Sorenson and On2 VP6 deblocking requires the corresponding codecs.
 - Windows known folders and macOS application directories still need native runtime verification. Linux file paths and FileStream are verified. [Filesystem](spec-remaining.md#file-identity-paths-and-metadata)
-- Display filters and cacheAsBitmap · `checklist-text-and-xpkg.md` · [263](checklist-text-and-xpkg.md?plain=1#L263)
-- `BlurFilter` · `spec-filters.md` · [54](spec-filters.md?plain=1#L54)
-- `ConvolutionFilter` · `spec-filters.md` · [98](spec-filters.md?plain=1#L98), [100](spec-filters.md?plain=1#L100)
-- `DisplacementMapFilter` · `spec-filters.md` · [112](spec-filters.md?plain=1#L112), [115](spec-filters.md?plain=1#L115)
 
-Bevel, DropShadow, Glow, ShaderFilter first presentation and masked caches
-have guarded pixel coverage on Chromium and on SDL GLX, SDL EGL and Winit
-with both desktop runtimes. Sound from AudioBuffer, seekable Vorbis streaming
-and repeat, and browser and desktop Accelerometer behavior are verified in
-their respective specs. Native mobile motion still requires a host that
-supplies it.
+Blur, Convolution and DisplacementMap have guarded pixel coverage on Chromium
+and on SDL GLX, SDL EGL and Winit with both desktop runtimes. The same profiles
+cover Bevel, DropShadow, Glow, ShaderFilter first presentation and masked caches.
+[Filter behavior audit](spec-filters.md) · [Display filter and cache checklist](checklist-text-and-xpkg.md#display-filters-and-cacheasbitmap)
+
+Sound from AudioBuffer, seekable Vorbis streaming and repeat, and browser
+and desktop Accelerometer behavior are verified in their respective specs.
+Native mobile motion still requires a host that supplies it.
 
 
 ## Follow-up after the Flight re-pin

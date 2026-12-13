@@ -51,17 +51,24 @@ class NativeVideoSamplingProbe
 					linear.smoothing = false;
 					Sys.println("OPENFL_NATIVE_VIDEO_SWAPPED");
 					step++;
-				case 2 if (FileSystem.exists(storage + "/finish")):
+				case 2 if (FileSystem.exists(storage + "/close")):
 					nearest.attachNetStream(null);
 					if (nearest.videoWidth != 0 || linear.videoWidth != 2) throw "Detaching changed another surface's source.";
 					stream.close();
+					Sys.println("OPENFL_NATIVE_VIDEO_CLOSED");
+					step++;
+				case 3 if (FileSystem.exists(storage + "/dispose")):
+					stream.dispose();
+					Sys.println("OPENFL_NATIVE_VIDEO_DISPOSED");
+					step++;
+				case 4 if (FileSystem.exists(storage + "/finish")):
 					step++;
 					window.close();
 				default:
 			}
 		});
 		app.exec();
-		if (step != 3) throw "The native Video sampler probe did not finish.";
+		if (step != 5) throw "The native Video sampler probe did not finish.";
 		Sys.println("PASS native Video source ownership and sampling");
 	}
 

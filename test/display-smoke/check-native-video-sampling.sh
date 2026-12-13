@@ -61,10 +61,31 @@ PY
   exit 1
 }
 
+check_closed_pixels() {
+  for _ in $(seq 1 100); do
+    if timeout 3s import -window "$window" "$work/frame.png" 2>/dev/null; then
+      colors=$(convert "$work/frame.png" -format '%[hex:p{31,15}]:%[hex:p{103,15}]:%[hex:p{120,15}]' info:)
+      if [ "$(printf '%s' "$colors" | tr '[:lower:]' '[:upper:]')" = "$1" ]; then
+        return
+      fi
+    fi
+    sleep 0.04
+  done
+  cat "$work/probe.log" >&2
+  printf 'Expected video lifecycle pixels %s, saw %s\n' "$1" "${colors:-unavailable}" >&2
+  exit 1
+}
+
 check_pixels 31 103
 touch "$work/swap"
 wait_for_marker OPENFL_NATIVE_VIDEO_SWAPPED
 check_pixels 103 31
+touch "$work/close"
+wait_for_marker OPENFL_NATIVE_VIDEO_CLOSED
+check_closed_pixels 302040:000000:FFFFFF
+touch "$work/dispose"
+wait_for_marker OPENFL_NATIVE_VIDEO_DISPOSED
+check_closed_pixels 302040:302040:302040
 touch "$work/finish"
 if ! wait "$probe"; then
   cat "$work/probe.log" >&2

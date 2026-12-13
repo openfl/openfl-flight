@@ -438,6 +438,14 @@ Run `check-native-video-sampling.sh` under Xvfb with
 The two surfaces share a paused Y4M clip and swap nearest and linear
 sampling. The driver measures the displayed pixels before and after the swap.
 
+Build `NativeVideoLifecycleProbe` with the current video-enabled desktop
+package for both runtimes. Pass a writable storage directory and, optionally,
+an HTTP URL ending in `.y4m` for a one-second 2×2 clip with four frames at 4 FPS.
+Without a URL the probe generates the clip as a data URL. It checks metadata
+before attachment, paused seeking, completion, failed playback and retry,
+and frame retention on close followed by disposal. Run it with `sdl`, with
+`sdl` and `SDL_VIDEO_FORCE_EGL=1`, and with `winit`.
+
 ## Native Stage3D context loss
 
 Build `NativeStage3DLossSmoke` with the desktop package and add
