@@ -303,21 +303,23 @@ fn transfer_row(dest: &mut [u8], source: &[u8], transfer: BitmapTransfer) {
     }
 }
 
+fn snapshot_packed_region(source: &BitmapRegion, columns: usize, rows: usize) -> Option<Vec<u8>> {
+    let bitmap = source.bitmap.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (start, stride, length) = pixel_rows(&bitmap, source, columns, rows)?;
+    let mut snapshot = Vec::with_capacity(length.checked_mul(rows)?);
+    for row in 0..rows {
+        let offset = start + row * stride;
+        snapshot.extend_from_slice(&bitmap.data[offset..offset + length]);
+    }
+    Some(snapshot)
+}
+
 fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, transfer: BitmapTransfer) -> Option<()> {
     let columns = source.width.min(dest.width).max(0) as usize;
     let rows = source.height.min(dest.height).max(0) as usize;
     if columns == 0 || rows == 0 { return Some(()); }
     // Snapshot only the source rectangle so overlapping copies use the original pixels.
-    let mut snapshot = Vec::new();
-    {
-        let bitmap = source.bitmap.read().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let (start, stride, length) = pixel_rows(&bitmap, source, columns, rows)?;
-        snapshot.reserve_exact(length.checked_mul(rows)?);
-        for row in 0..rows {
-            let offset = start + row * stride;
-            snapshot.extend_from_slice(&bitmap.data[offset..offset + length]);
-        }
-    }
+    let snapshot = snapshot_packed_region(source, columns, rows)?;
     let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
     let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
     let composite = match transfer {
@@ -335,6 +337,68 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, transfer: Bitm
             }
         } else {
             transfer_row(dest, source, transfer);
+        }
+    }
+    invalidate_bitmap(&mut bitmap);
+    Some(())
+}
+
+fn sample_alpha_scaled_bitmap(dest: &BitmapRegion, source: &BitmapRegion, x: f64, y: f64, scale: f32) -> Option<()> {
+    let columns = usize::try_from(dest.width).ok()?;
+    let rows = usize::try_from(dest.height).ok()?;
+    let source_columns = usize::try_from(source.width).ok()?;
+    let source_rows = usize::try_from(source.height).ok()?;
+    if columns == 0 || rows == 0 { return Some(()); }
+    if source_columns == 0 || source_rows == 0 { return None; }
+    let source = snapshot_packed_region(source, source_columns, source_rows)?;
+    let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
+    let sample = |index: usize, offset: f64, limit: usize| {
+        let pixel = (index as f64 + offset).round() as i32;
+        usize::try_from(pixel).ok().filter(|pixel| *pixel < limit)
+    };
+    let x_samples: Vec<_> = (0..columns).map(|column| sample(column, x, source_columns)).collect();
+    let alphas: [u8; 256] = std::array::from_fn(|alpha| (alpha as f32 * scale).round().clamp(0.0, 255.0) as u8);
+    let premultiply = |color: u8, alpha: u8| {
+        ((u32::from(color) * (u32::from(alpha) * 65536).div_ceil(255)) >> 16) as u8
+    };
+    let straight = straight_channels();
+    let opaque = alphas[255];
+    let opaque_colors: [u8; 256] = std::array::from_fn(|color| {
+        straight[usize::from(opaque)][usize::from(premultiply(color as u8, opaque))]
+    });
+    for row in 0..rows {
+        let offset = start + row * stride;
+        let output = &mut bitmap.data[offset..offset + length];
+        let Some(source_row) = sample(row, y, source_rows) else {
+            output.fill(0);
+            continue;
+        };
+        let input_offset = source_row * source_columns * 4;
+        for (pixel, column) in output.as_chunks_mut::<4>().0.iter_mut().zip(&x_samples) {
+            let Some(column) = *column else {
+                *pixel = [0; 4];
+                continue;
+            };
+            let offset = input_offset + column * 4;
+            let alpha = source[offset + 3];
+            let scaled = alphas[usize::from(alpha)];
+            if scaled == 0 {
+                *pixel = [0; 4];
+                continue;
+            }
+            for (out, &component) in pixel[..3].iter_mut().zip(&source[offset..offset + 3]) {
+                *out = if alpha == 255 {
+                    opaque_colors[usize::from(component)]
+                } else {
+                    // Preserve both straight-to-premultiplied round trips from BitmapData.draw.
+                    let values = &straight[usize::from(alpha)];
+                    let first = values[usize::from(component)];
+                    let quantized = values[usize::from(premultiply(first, alpha))];
+                    straight[usize::from(scaled)][usize::from(premultiply(quantized, scaled))]
+                };
+            }
+            pixel[3] = scaled;
         }
     }
     invalidate_bitmap(&mut bitmap);
@@ -396,6 +460,9 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
                 _ => return -1,
             };
             if copy_packed_region(&dest, &source, transfer).is_none() { return -1; }
+        }
+        Some("sampleAlpha") => {
+            if sample_alpha_scaled_bitmap(&dest, &source, real(0), real(1), real(2) as f32).is_none() { return -1; }
         }
         Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
         Some("transform") => {

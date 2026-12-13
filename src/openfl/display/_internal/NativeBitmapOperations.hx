@@ -65,6 +65,9 @@ class NativeBitmapOperations
 	public static function tryTransferBitmapPixels(dest:BitmapRegion, source:BitmapRegion, alpha:String):Bool
 		return run("transfer", source, dest, [alpha], null, null, true) >= 0;
 
+	public static function trySampleAlphaScaledBitmap(dest:BitmapRegion, source:BitmapRegion, x:Float, y:Float, alpha:Float):Bool
+		return run("sampleAlpha", source, dest, [x, y, alpha], null, null, true) >= 0;
+
 	public static function copyBitmapChannel(dest:BitmapRegion, destChannel:Int, source:BitmapRegion, sourceChannel:Int):Void
 		run("channel", source, dest, [destChannel, sourceChannel]);
 

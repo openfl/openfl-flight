@@ -840,19 +840,32 @@ class BitmapData implements IBitmapDrawable
 		final rasterWidth = Std.int(raster.width);
 		final rasterHeight = Std.int(raster.height);
 		var transformed = BitmapStorage.create(rasterWidth, rasterHeight, 0);
-		var sourceBitmap = __toStraightBitmap(sourceBitmapData);
-		if (ownsSourceBitmap) sourceBitmapData.dispose();
-		FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(sourceBitmap),
-			[inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty], "transparent", smoothing ? "bilinear" : "nearest");
-		BitmapStorage.dispose(sourceBitmap);
-		if (colorTransform != null)
+		#if (flight >= "0.6.0" && openfl_flight_native_host && (hl || cpp))
+		final sampled = !ownsSourceBitmap && translated && !smoothing && colorTransform != null
+			&& colorTransform.redMultiplier == 1 && colorTransform.greenMultiplier == 1 && colorTransform.blueMultiplier == 1
+			&& colorTransform.redOffset == 0 && colorTransform.greenOffset == 0 && colorTransform.blueOffset == 0 && colorTransform.alphaOffset == 0
+			&& Math.isFinite(inverse.tx) && Math.isFinite(inverse.ty) && Math.isFinite(colorTransform.alphaMultiplier)
+			&& FlightBitmap.trySampleAlphaScaledBitmap(FlightBitmap.createBitmapRegion(transformed),
+				FlightBitmap.createBitmapRegion(sourceBitmapData.__bitmap), inverse.tx, inverse.ty, colorTransform.alphaMultiplier);
+		#else
+		final sampled = false;
+		#end
+		if (!sampled)
 		{
-			var transformedBitmapData = new BitmapData(rasterWidth, rasterHeight, true, 0);
-			transformedBitmapData.__writeStraightRegion(transformed, transformedBitmapData.rect);
-			transformedBitmapData.colorTransform(transformedBitmapData.rect, colorTransform);
-			BitmapStorage.dispose(transformed);
-			transformed = __toStraightBitmap(transformedBitmapData);
-			transformedBitmapData.dispose();
+			var sourceBitmap = __toStraightBitmap(sourceBitmapData);
+			if (ownsSourceBitmap) sourceBitmapData.dispose();
+			FlightBitmap.transformBitmap(FlightBitmap.createBitmapRegion(transformed), FlightBitmap.createBitmapRegion(sourceBitmap),
+				[inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty], "transparent", smoothing ? "bilinear" : "nearest");
+			BitmapStorage.dispose(sourceBitmap);
+			if (colorTransform != null)
+			{
+				var transformedBitmapData = new BitmapData(rasterWidth, rasterHeight, true, 0);
+				transformedBitmapData.__writeStraightRegion(transformed, transformedBitmapData.rect);
+				transformedBitmapData.colorTransform(transformedBitmapData.rect, colorTransform);
+				BitmapStorage.dispose(transformed);
+				transformed = __toStraightBitmap(transformedBitmapData);
+				transformedBitmapData.dispose();
+			}
 		}
 
 		var destinationBitmap = __toStraightBitmap(this, Std.int(clipped.x), Std.int(clipped.y), Std.int(clipped.width), Std.int(clipped.height));
