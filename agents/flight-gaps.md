@@ -423,6 +423,7 @@ during suspension and filter, echo and send ownership live with the
 remaining sample-stream patch.
 The class B migration rows remain as historical records. Expanded SDL
 controller observation uses the existing event-pump entry.
+[Class A preparation for the 57-patch baseline](flight-upstream.md#class-a-patches-at-flight-156f4dca)
 
 Class A covers upstream host capabilities and Flight defects. Class B covers
 adapter behavior expressible through the pinned public Flight API. Class C
@@ -468,6 +469,8 @@ it would take to remove the whole patch.
 | `native/desktop-window/text-input-rect.patch` | A | Supplies a native IME candidate rectangle in logical window coordinates on both hosts. |
 | `native/desktop-input/host-pointer-leave.patch` | A | Exposes native cursor enter and leave subscriptions for a particular window. |
 | `native/desktop-filters/wgpu-glsl.patch` | A | Enables WGPU's existing GLSL frontend in the FFI Cargo feature graph. |
+| `native/desktop-stage3d-wgpu/indexed-draw.patch` | C | Provides a private WGPU FFI helper for one indexed draw in an adapter-owned pass. |
+| `native/desktop-stage3d-wgpu/pass-borrow.patch` | C | Lends the active WGPU pass to a native adapter while validating its ownership claim and lifetime. |
 | `native/desktop-filters/wgpu-convolution-alpha.patch` | B | Restores only the center alpha while retaining Flash's convolved RGB. Route the adapter's convolution descriptor through a registered WGPU effect, using the existing custom shader path for its pass. Verify the convolution capture on Winit HashLink and hxcpp and the stage graphics catalog. |
 | `native/compression/flight-zlib-stream.patch` | C | Exposes the checked member and bounded prefix inspection on native. The Haxe and C adapters apply the OpenFL and Lime error contracts. Patch length 11 → 59 → 379 lines. |
 | `shared/native/process/flight-shell-process.patch` | C | Exposes synchronous OS launch failure through the native shell C API. OpenFL maps the refusal to error 3219. |
