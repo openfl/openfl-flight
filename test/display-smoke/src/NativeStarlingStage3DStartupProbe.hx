@@ -1,10 +1,12 @@
 /*
  * Starling 2.8, da49e0d9a31d6820c3e60479efd8a0b46029ac61.
- * Source paths are relative to starling/src/starling in test/harness/starling-2.8-source.json.
+ * Source paths are relative to starling/src/starling in the archive pinned by
+ * test/harness/starling-2.8-source.json.
  * core/Starling.as:266-293, 317-335 and 499-505 set startup defaults, request the context,
  * and configure the viewport. utils/RenderUtil.as:213-279 supplies the ordered profile retries.
  * rendering/Painter.as:217-244 forwards configureBackBuffer, 720-756 prepares draw state,
- * clears and presents, and 782-800 selects the back buffer and stencil reference.
+ * clears and presents, 758-778 sets culling and depth, and 782-800 selects the back
+ * buffer and stencil reference.
  * utils/RenderUtil.as:39-47 supplies the clear arguments and 109-133 the sampler state.
  * rendering/MeshEffect.as:32-35, 69-93 and 109-125 give the tinted mesh shaders and inputs.
  * rendering/FilterEffect.as:32-42, 66-77, 91-114 and 123-127 give the filter shaders and inputs.
