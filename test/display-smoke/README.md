@@ -333,10 +333,25 @@ SDKs in each pair.
 | Integration | HashLink | 15.84 ms | 99.74 ms | 84.01 ms | 5.30× | 1.16× |
 | Integration | hxcpp | 14.45 ms | 74.49 ms | 55.02 ms | 3.81× | 1.29× |
 
-Both runtimes exceeded the first-attachment budget in both series. The
-optimized HashLink trace recorded 56 native glyph rasters in about 6 ms.
-Most of the remaining text rebuild time was spent applying formats and
-drawing the outlined labels into bitmaps.
+Both runtimes exceeded the first-attachment budget in both series.
+
+In a separate trace, the controller assigned 31 button labels and queried
+their dimensions during the connection callback. Those dimension reads
+took 34.51 ms on optimized Winit HashLink and 34.14 ms on optimized Winit
+hxcpp, compared with 8.50 and 6.98 ms on guarded Cairo. Including the
+controller list, the attachment rebuilt 37 text bitmaps. Native text metric
+queries took 2.88 and 4.64 ms on optimized Winit HashLink and hxcpp,
+including shaping on layout cache misses. The 56 native glyph raster calls
+took 5.04 and 5.53 ms. Formatting and painting the text bitmaps outside
+those raster calls took 29.85 and 21.18 ms. These timings overlap the
+dimension-read times.
+
+Across 12 Winit traces with the previous and optimized SDKs, the first
+connected Flixel `postDraw` was followed by a single 720×540 Vulkan
+buffer-to-image copy and the presentation of that frame. The copy was
+recorded about 0.9 ms after `postDraw` with the optimized SDK. The
+first-attachment interval ends at that marker. Vulkan timestamps measure
+CPU command recording and presentation calls.
 
 ## Stage telemetry smoke
 
