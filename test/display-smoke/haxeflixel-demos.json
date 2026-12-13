@@ -317,6 +317,41 @@
     }
   },
   {
+    "demo": "Effects/FlxClothSprite",
+    "targets": ["linux"],
+    "size": [640, 480],
+    "coverage": "Textured cloth and ropes with real pointer movement and wind",
+    "libraries": ["flixel-addons"],
+    "actions": [{"click": [0.56, 0.53], "holdMs": 290}],
+    "crop": [0.05, 0.015, 0.9, 0.73],
+    "comparisonCrop": [0.3, 0.95, 0.4, 0.044],
+    "inputCrop": [0.38, 0.3, 0.49, 0.4],
+    "motionCrop": [0.04, 0.008, 0.92, 0.77],
+    "requiredColors": [["00CD0D", 0.002, 16], ["FF3068", 0.002, 16], ["FFCD0D", 0.002, 16]],
+    "minInputChange": 0.01,
+    "maxMotion": 0.12,
+    "stableSamples": 2,
+    "captureTiming": true
+  },
+  {
+    "demo": "Effects/Transitions",
+    "size": [640, 480],
+    "coverage": "Authored transition control switches the scene from State A to State B",
+    "libraries": ["flixel-addons", "flixel-ui"],
+    "actions": [{"click": [0.50, 0.844], "holdMs": 185}],
+    "crop": [0.025, 0.02, 0.95, 0.87],
+    "comparisonCrop": [0.025, 0.03, 0.95, 0.74],
+    "inputCrop": [0.35, 0.30, 0.30, 0.39],
+    "beforeRequiredColors": [["AA0000", 0.35, 4]],
+    "requiredColors": [["0000AA", 0.35, 4]],
+    "minInputChange": 0.25,
+    "captureTiming": true,
+    "native": {
+      "beforeTimeoutMs": 15000,
+      "timeoutMs": 25000
+    }
+  },
+  {
     "demo": "Effects/FlxFloodFill",
     "size": [640, 480],
     "coverage": "Two animated bitmap fills and the restart key",

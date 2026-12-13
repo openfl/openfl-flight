@@ -234,12 +234,24 @@ unrelated window keeps accepting input until the final application exit.
 ## Expanded HaxeFlixel demo pairing
 
 `scripts/check-haxeflixel.mjs --expanded` checks the pinned Flixel 6.2.1
-framework and eleven demo projects from flixel-demos 3.3.1. Supply the
+framework and selected demo projects from flixel-demos 3.3.1. Supply the
 original archives and guarded reference trees as described in the
 [Lime inventory](../../agents/lime-inventory.md#expanded-demo-gate). Use
 `HAXEFLIXEL_DEMO` for a comma-separated case list, and optionally restrict
 Linux to a runtime with `HAXEFLIXEL_LINUX_RUNTIME=hl` or `cpp` and a window
 host with `HAXEFLIXEL_LINUX_HOST=sdl` or `winit`.
+
+FlxClothSprite checks the textured cloth before and after a wind click on
+Linux. The Chromium Flight capture loses the cloth colors after that click.
+Guarded Chromium keeps the colors, so the stronger artwork profile runs only
+on Linux while the browser discrepancy remains open.
+
+Transitions requires State A's red scene before the click and State B's blue
+scene after both fades. On software-rendered SDL, HashLink can advance the
+demo's fixed-step fades more slowly than wall time. Reusing native shader
+sources removed most of the delay, but a paired replay still first matched
+State B at 15.155 seconds. The Linux profile allows 25 seconds after the click
+and records the first scene match in the runtime log.
 
 Winit reports a custom context, so Flixel selects its software bitmap
 renderer. The Winit rows for MosaicEffect, BlendModes, ProjectJumper, and
