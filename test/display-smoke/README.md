@@ -458,6 +458,30 @@ checks resource invalidation and `create,lost,create,restored`. The Winit
 case destroys the actual WGPU device and verifies loss delivery and renderer
 retirement.
 
+Build `NativeStage3DWgpuLossProbe` with `-D openfl_flight_test_context_loss`
+and `-D openfl_flight_stage3d_wgpu_preview` to exercise a live Stage3D
+context. The probe destroys Winit's device during a window update with draws
+and an ATF upload pending. It checks the loss notification, resource disposal,
+and continued application frames. Replacement remains pending at the host.
+
+## Paired native Stage3D timing
+
+Build `NativeStage3DPerformanceProbe` for HashLink and hxcpp with the Stage3D
+preview flag. Set `OPENFL_STAGE3D_TIMING_SCENE` to `starling` for the pinned
+mesh and filter replay or `quads` for one indexed draw of 500 quads. Pass a
+writable storage directory and choose SDL or Winit with
+`OPENFL_FLIGHT_TEST_BACKEND`. Use four alternating SDL and Winit pairs per
+scene and runtime with the CPU, Xvfb, Mesa, and FIFO settings from the paired
+GamepadTest protocol above.
+
+Each phase discards 30 warmup frames and records 96 samples. The draw phase
+records Stage3D command time and elapsed time through native presentation.
+The readback phase times `drawToBitmapData` immediately after drawing with a
+reused bitmap. Compare the resulting frame hashes before pooling timings.
+Winit reports pipeline hits and misses, separate Stage3D queue submissions,
+and Stage3D batches carried by the outer Winit frame. SDL's GL driver owns
+command submission and the fixture measures its public drawing and swap time.
+
 ## Native Stage3D Winit indexed draw proof
 
 Build `NativeStage3DWgpuIndexedProbe` with the desktop package for HashLink
