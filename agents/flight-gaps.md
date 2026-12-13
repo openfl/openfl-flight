@@ -3025,6 +3025,18 @@ render the resulting RichText through Flight. `NativeDesktopTextLayoutSmoke`
 checks native layout and edits. `NativeDesktopTextFrameSmoke` checks presented
 glyphs and UTF-8 clipboard data on SDL and Winit.
 
+Desktop embedded TextFields keep the 9.5.2 regular-face fallback when the
+requested style is unavailable. A guarded OpenFL 9.5.2 and Lime 8.3.2
+HashLink run measured 40 px for `iiiii` at 24 px in Noto Serif Regular with
+regular, bold and italic requests. A registered bold alias backed by Noto
+Mono measured 70 px. [PublicDesktopTextProbe](../test/flight-app/PublicDesktopTextProbe.hx)
+pins the regular width and the live field's switch to the registered variant.
+This is a documented Flash divergence. The ActionScript reference requires
+the matching embedded style and describes undisplayed text when the embedded
+face is unavailable.
+[TextFormat](https://airsdk.dev/reference/actionscript/3.0/flash/text/TextFormat.html)
+· [TextField.embedFonts](https://airsdk.dev/reference/actionscript/3.0/flash/text/TextField.html#embedFonts)
+
 **Precise ask:** expose layout construction/measurement and all line/character/
 paragraph queries used by TextField; expose text input manager, enable/options,
 restriction/password, anchor/caret selection, focus, caret scroll and host input
