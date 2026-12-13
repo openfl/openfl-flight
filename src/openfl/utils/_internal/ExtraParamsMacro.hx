@@ -184,7 +184,8 @@ class ExtraParamsMacro
 			{name: "program", symbol: "program_create"},
 			{name: "buffers", symbol: "buffer_create"},
 			{name: "draw", symbol: "draw_submit"},
-			{name: "texture_levels", symbol: "texture_upload_level"}
+			{name: "texture_levels", symbol: "texture_upload_level"},
+			{name: "state", symbol: "layer_create_configured"}
 		])
 		{
 			if (api.indexOf('openfl_desktop_stage3d_wgpu_${feature.symbol}(') != -1)

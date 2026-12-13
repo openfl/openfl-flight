@@ -28,7 +28,11 @@ private typedef PixelPointer = cpp.RawConstPointer<cpp.UInt8>;
 @:access(openfl.display._internal.FlightDesktopFrame)
 class Stage3DWgpuTexture
 {
-	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var handle:TextureHandle;
+	@:allow(openfl.display3D._internal.Stage3DWgpuDraw)
+	private var handle:TextureHandle;
+	#if openfl_flight_desktop_stage3d_wgpu_state
+	private var renderLayers:Array<Stage3DWgpuLayer> = [];
+	#end
 	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	private final frame:FlightDesktopFrame;
 	private final width:Int;
@@ -119,6 +123,9 @@ class Stage3DWgpuTexture
 		final bytes = payload.getBytes();
 		if (!Stage3DWgpuTextureAbi.uploadBc(frame.state, handle, pointer(bytes, 0), bytes.length, levels, alpha))
 			throw new IllegalOperationError("Unable to upload the Winit Stage3D compressed texture.");
+		#if openfl_flight_desktop_stage3d_wgpu_state
+		closeRenderLayers();
+		#end
 		baseFaces = cube ? 0x3F : 1;
 		explicitMips = compressed = true;
 		generatedMips = false;
@@ -133,6 +140,9 @@ class Stage3DWgpuTexture
 
 	private function replaceStorage(texture:TextureHandle):Void
 	{
+		#if openfl_flight_desktop_stage3d_wgpu_state
+		closeRenderLayers();
+		#end
 		Stage3DWgpuTextureAbi.destroy(handle);
 		handle = texture;
 	}
@@ -163,6 +173,32 @@ class Stage3DWgpuTexture
 	}
 	#end
 
+	#if openfl_flight_desktop_stage3d_wgpu_state
+	public function renderable():Bool return handle != null && !compressed;
+
+	public function renderLayer(side:Int, depthStencil:Bool):Stage3DWgpuLayer
+	{
+		if (!renderable()) throw new Error("The render texture has no renderable storage.");
+		final index = side * 2 + (depthStencil ? 1 : 0);
+		var layer = renderLayers[index];
+		if (layer == null) renderLayers[index] = layer = new Stage3DWgpuLayer(frame, width, height, 0, depthStencil, handle, side);
+		return layer;
+	}
+
+	public function markRendered():Void
+	{
+		// Cube storage already reserves all faces before the first render.
+		baseFaces = cube ? 0x3F : 1;
+		generatedMips = false;
+	}
+
+	private function closeRenderLayers():Void
+	{
+		for (layer in renderLayers) layer?.close();
+		renderLayers.resize(0);
+	}
+	#end
+
 	private static function pointer(bytes:Bytes, offset:Int):PixelPointer
 	{
 		final data = bytes.getData();
@@ -172,6 +208,9 @@ class Stage3DWgpuTexture
 	public function close():Void
 	{
 		if (handle == null) return;
+		#if openfl_flight_desktop_stage3d_wgpu_state
+		closeRenderLayers();
+		#end
 		Stage3DWgpuTextureAbi.destroy(handle);
 		handle = null;
 	}

@@ -7,6 +7,10 @@ import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.SamplerState;
 import openfl.display3D.Context3DBlendFactor;
 import openfl.display3D.Context3DVertexBufferFormat;
+#if openfl_flight_desktop_stage3d_wgpu_state
+import openfl.display3D.Context3D;
+import openfl.display3D.Context3DStencilAction;
+#end
 import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 import openfl.errors.IllegalOperationError;
 
@@ -20,6 +24,7 @@ private typedef RegisterBytes = cpp.RawConstPointer<cpp.UInt8>;
 
 @:noCompletion
 @:access(openfl.display._internal.FlightDesktopFrame)
+@:access(openfl.display3D.Context3D)
 class Stage3DWgpuDraw
 {
 	private var handle:DrawHandle;
@@ -68,6 +73,36 @@ class Stage3DWgpuDraw
 			throw new IllegalOperationError("Invalid Winit Stage3D texture binding.");
 	}
 
+	#if openfl_flight_desktop_stage3d_wgpu_state
+	public function setState(context:Context3D):Void
+	{
+		var colorMask = 0;
+		for (channel in 0...4)
+			if (context.__colorMask[channel]) colorMask |= 1 << channel;
+		final rect = context.__scissor;
+		final scale = #if openfl_dpi_aware 1 #else context.__backBufferWantsBestResolution ? context.__stage.window.scale : 1 #end;
+		if (!Stage3DWgpuDrawAbi.raster(handle, colorMask, cast context.__cull, rect != null,
+			Std.int((rect?.x ?? 0) * scale), Std.int((rect?.y ?? 0) * scale),
+			Std.int((rect?.width ?? 0) * scale), Std.int((rect?.height ?? 0) * scale)))
+			throw new IllegalOperationError("Invalid Winit Stage3D raster state.");
+		if (!Stage3DWgpuDrawAbi.depthStencil(handle, context.__depthMask, cast context.__depthMode, cast context.__stencilMode,
+			context.__stencilReference, context.__stencilReadMask, context.__stencilWriteMask,
+			stencilActions(context.__stencilFront), stencilActions(context.__stencilBack)))
+			throw new IllegalOperationError("Invalid Winit Stage3D depth state.");
+	}
+
+	private static function stencilActions(state:{stencilFail:Context3DStencilAction, depthFail:Context3DStencilAction, pass:Context3DStencilAction}):Int
+	{
+		final keep:Int = cast Context3DStencilAction.KEEP;
+		final fail:Int = state == null ? keep : cast state.stencilFail;
+		final depthFail:Int = state == null ? keep : cast state.depthFail;
+		final pass:Int = state == null ? keep : cast state.pass;
+		return stencilAction(fail) | (stencilAction(depthFail) << 3) | (stencilAction(pass) << 6);
+	}
+
+	private static function stencilAction(action:Int):Int return action >= 0 && action <= 7 ? action : cast Context3DStencilAction.KEEP;
+	#end
+
 	public function submit(frame:FlightDesktopFrame, target:Stage3DWgpuLayer, program:Stage3DWgpuLinkedProgram,
 		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, source:Context3DBlendFactor, destination:Context3DBlendFactor):Void
 	{
@@ -109,6 +144,15 @@ private extern class Stage3DWgpuDrawAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_create") #else @:native("openfl_desktop_stage3d_wgpu_draw_create") #end
 	static function create(index:DrawHandle, first:Int, count:Int):DrawHandle;
+
+	#if openfl_flight_desktop_stage3d_wgpu_state
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_raster") #else @:native("openfl_desktop_stage3d_wgpu_draw_raster") #end
+	static function raster(draw:DrawHandle, colorMask:Int, cull:Int, scissor:Bool, x:Int, y:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_depth_stencil") #else @:native("openfl_desktop_stage3d_wgpu_draw_depth_stencil") #end
+	static function depthStencil(draw:DrawHandle, depthWrite:Bool, depthCompare:Int, stencilCompare:Int, reference:Int, readMask:Int, writeMask:Int,
+		frontActions:Int, backActions:Int):Bool;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_vertex") #else @:native("openfl_desktop_stage3d_wgpu_draw_vertex") #end
 	static function vertex(draw:DrawHandle, buffer:DrawHandle, location:Int, offset:Int, stride:Int, format:Int):Bool;

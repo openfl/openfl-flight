@@ -6,6 +6,7 @@ import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPassHandle;
+import openfl.display3D.Context3DClearMask;
 
 #if hl
 private typedef LayerHandle = hl.Bytes;
@@ -23,18 +24,31 @@ class Stage3DWgpuLayer
 	private final frame:FlightDesktopFrame;
 	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var layer:LayerHandle;
 
-	public function new(frame:FlightDesktopFrame, width:Int, height:Int)
+	public function new(frame:FlightDesktopFrame, width:Int, height:Int, samples:Int = 0, depthStencil:Bool = false
+			#if openfl_flight_desktop_stage3d_wgpu_state , ?texture:LayerHandle, side:Int = 0 #end)
 	{
 		this.frame = frame;
 		this.width = width;
 		this.height = height;
+		#if openfl_flight_desktop_stage3d_wgpu_state
+		if (texture == null) layer = Stage3DWgpuLayerAbi.createConfigured(frame.state, width, height, samples, depthStencil);
+		else layer = Stage3DWgpuLayerAbi.createTexture(frame.state, texture, side, depthStencil);
+		#else
 		layer = Stage3DWgpuLayerAbi.create(frame.state, width, height);
+		#end
 		if (layer == null) throw new openfl.errors.Error("Unable to allocate a Stage3D color target.");
 	}
 
-	public function clear(red:Float, green:Float, blue:Float, alpha:Float):Void
+	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float = 1, stencil:UInt = 0,
+			mask:UInt = Context3DClearMask.COLOR):Void
 	{
-		if (layer != null && !Stage3DWgpuLayerAbi.clear(frame.state, layer, red, green, blue, alpha))
+		if (layer == null || mask == 0) return;
+		final cleared = #if openfl_flight_desktop_stage3d_wgpu_state
+			Stage3DWgpuLayerAbi.clearMasked(frame.state, layer, red, green, blue, alpha, depth, stencil, mask);
+		#else
+			(mask & Context3DClearMask.COLOR) == 0 || Stage3DWgpuLayerAbi.clear(frame.state, layer, red, green, blue, alpha);
+		#end
+		if (!cleared)
 			throw new openfl.errors.Error("Unable to clear the Stage3D color target.");
 	}
 
@@ -90,6 +104,18 @@ private extern class Stage3DWgpuLayerAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_create") #else @:native("openfl_desktop_stage3d_wgpu_layer_create") #end
 	static function create(state:WgpuRenderState, width:Int, height:Int):LayerHandle;
+
+	#if openfl_flight_desktop_stage3d_wgpu_state
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_create_configured") #else @:native("openfl_desktop_stage3d_wgpu_layer_create_configured") #end
+	static function createConfigured(state:WgpuRenderState, width:Int, height:Int, samples:Int, depthStencil:Bool):LayerHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_create_texture") #else @:native("openfl_desktop_stage3d_wgpu_layer_create_texture") #end
+	static function createTexture(state:WgpuRenderState, texture:LayerHandle, side:Int, depthStencil:Bool):LayerHandle;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_clear_masked") #else @:native("openfl_desktop_stage3d_wgpu_layer_clear_masked") #end
+	static function clearMasked(state:WgpuRenderState, layer:LayerHandle, red:Float, green:Float, blue:Float, alpha:Float,
+		depth:Float, stencil:Int, mask:Int):Bool;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_destroy") #else @:native("openfl_desktop_stage3d_wgpu_layer_destroy") #end
 	static function destroy(layer:LayerHandle):Void;

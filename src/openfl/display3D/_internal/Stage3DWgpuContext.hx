@@ -33,9 +33,9 @@ class Stage3DWgpuContext
 		maxSize = Stage3DWgpuLayer.maxSize(frame);
 	}
 
-	public function configure(width:Int, height:Int, scale:Float):Void
+	public function configure(width:Int, height:Int, scale:Float, samples:Int = 0, depthStencil:Bool = false):Void
 	{
-		final next = width > 0 && height > 0 ? new Stage3DWgpuBuffers(frame, width, height) : null;
+		final next = width > 0 && height > 0 ? new Stage3DWgpuBuffers(frame, width, height, samples, depthStencil) : null;
 		if (drawing?.front != null && next != null)
 		{
 			retained = drawing;
@@ -53,9 +53,11 @@ class Stage3DWgpuContext
 
 	public function setScale(scale:Float):Void drawingScale = scale;
 
-	public function clear(red:Float, green:Float, blue:Float, alpha:Float):Void
+	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, stencil:UInt, mask:UInt,
+			?target:Stage3DWgpuLayer):Void
 	{
-		drawing?.clear(red, green, blue, alpha);
+		if (target == null) drawing?.clear(red, green, blue, alpha, depth, stencil, mask);
+		else target.clear(red, green, blue, alpha, depth, stencil, mask);
 	}
 
 	public function present():Void
@@ -73,10 +75,11 @@ class Stage3DWgpuContext
 	#if openfl_flight_desktop_stage3d_wgpu_draw
 	@:allow(openfl.display3D.Context3D)
 	private function submit(draw:Stage3DWgpuDraw, program:Stage3DWgpuProgram.Stage3DWgpuLinkedProgram,
-		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, blend:{source:openfl.display3D.Context3DBlendFactor, destination:openfl.display3D.Context3DBlendFactor}):Void
+		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, blend:{source:openfl.display3D.Context3DBlendFactor, destination:openfl.display3D.Context3DBlendFactor},
+		?target:Stage3DWgpuLayer):Void
 	{
-		final target = drawing?.back;
-		if (target != null) draw.submit(frame, target, program, vertex, fragment, blend?.source ?? ONE, blend?.destination ?? ZERO);
+		final layer = target ?? drawing?.back;
+		if (layer != null) draw.submit(frame, layer, program, vertex, fragment, blend?.source ?? ONE, blend?.destination ?? ZERO);
 	}
 	#end
 

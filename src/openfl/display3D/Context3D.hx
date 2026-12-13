@@ -47,6 +47,9 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 #if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuDraw;
 #end
+#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+import openfl.display3D._internal.Stage3DWgpuTexture;
+#end
 
 /** Provides the Stage3D drawing context and its GPU resources. **/
 #if !openfl_debug
@@ -227,7 +230,13 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
-			if ((mask & Context3DClearMask.COLOR) != 0) __wgpu.clear(red, green, blue, alpha);
+			#if openfl_flight_desktop_stage3d_wgpu_state
+			final texture = __wgpuRenderTexture();
+			__wgpu.clear(red, green, blue, alpha, depth, stencil, mask, texture?.renderLayer(__renderTextureSide, __renderTextureDepthStencil));
+			if ((mask & Context3DClearMask.COLOR) != 0) texture?.markRendered();
+			#else
+			__wgpu.clear(red, green, blue, alpha, depth, stencil, mask & Context3DClearMask.COLOR);
+			#end
 			return;
 		}
 		#end
@@ -283,7 +292,9 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
+			#if !openfl_flight_desktop_stage3d_wgpu_state
 			if (antiAlias != 0) throw new IllegalOperationError("The Winit Stage3D back buffer requires antiAlias to be zero.");
+			#end
 			#if !openfl_dpi_aware
 			final scale = __stage.window.scale;
 			if (wantsBestResolution)
@@ -294,8 +305,11 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 			#end
 			if (width > maxBackBufferWidth || height > maxBackBufferHeight) throw new Error("Bad Input Size");
 			final presentationScale = #if openfl_dpi_aware 1.0 #else wantsBestResolution ? 1.0 : scale #end;
-			if (width != backBufferWidth || height != backBufferHeight) __wgpu.configure(width, height, presentationScale);
+			if (width != backBufferWidth || height != backBufferHeight
+				#if openfl_flight_desktop_stage3d_wgpu_state || antiAlias != __stageSamples || enableDepthAndStencil != __depthStencil #end)
+				__wgpu.configure(width, height, presentationScale, antiAlias, enableDepthAndStencil);
 			else __wgpu.setScale(presentationScale);
+			__stageSamples = antiAlias;
 			#if !openfl_dpi_aware
 			__backBufferWantsBestResolution = wantsBestResolution;
 			#end
@@ -593,7 +607,15 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 				draw.setTexture(texture.__wgpuTexture, __samplerStates[index] ?? __defaultSamplerState);
 				#end
 			}
+			#if openfl_flight_desktop_stage3d_wgpu_state
+			draw.setState(this);
+			final texture = __wgpuRenderTexture();
+			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors,
+				texture?.renderLayer(__renderTextureSide, __renderTextureDepthStencil));
+			texture?.markRendered();
+			#else
 			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors);
+			#end
 		}
 		catch (error:Dynamic)
 		{
@@ -803,6 +825,23 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 	public function setRenderToTexture(texture:TextureBase, enableDepthAndStencil:Bool = false, antiAlias:Int = 0, surfaceSelector:Int = 0):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpu != null)
+		{
+			if (texture == null)
+			{
+				setRenderToBackBuffer();
+				return;
+			}
+			final resource = texture.__wgpuTexture;
+			if (texture.__context != this || resource == null || !resource.renderable()) throw new openfl.errors.ArgumentError("Invalid render texture");
+			if (surfaceSelector < 0 || surfaceSelector > (resource.cube ? 5 : 0)) throw new openfl.errors.ArgumentError("Invalid texture surface");
+			__renderTexture = texture;
+			__renderTextureDepthStencil = enableDepthAndStencil;
+			__renderTextureSide = surfaceSelector;
+			return;
+		}
+		#end
 		if (gl == null) return;
 		if (texture == null)
 		{
@@ -818,6 +857,16 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 		__renderTextureSide = surfaceSelector;
 		#end
 	}
+
+	#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+	private function __wgpuRenderTexture():Stage3DWgpuTexture
+	{
+		if (__renderTexture == null) return null;
+		final texture = __renderTexture.__wgpuTexture;
+		if (texture == null || !texture.renderable()) throw new Error("The render texture has no renderable storage.");
+		return texture;
+	}
+	#end
 
 	public function setSamplerStateAt(sampler:Int, wrap:Context3DWrapMode, filter:Context3DTextureFilter, mipfilter:Context3DMipFilter):Void
 	{
