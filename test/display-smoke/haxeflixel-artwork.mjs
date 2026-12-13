@@ -68,6 +68,37 @@ function containsArtwork(pixels, profile) {
   });
 }
 
+export async function captureFlixelArtworkStep(readFrame, step, profile) {
+  const marker = { crop: [548 / 640, 4 / 480, 72 / 640, 8 / 480], sampleSize: [72, 8] };
+  const deadline = performance.now() + (profile.settleMs ?? 4200) + (profile.timeoutMs ?? 15000);
+  while (performance.now() < deadline) {
+    const frame = await readFrame();
+    if (frame) {
+      const pixels = cropPixels(frame, marker);
+      const cell = x => pixels.readUIntBE((3 * 72 + x) * 3, 3);
+      if (matchesColor(cell(2), 0xff00ff, 30) && matchesColor(cell(70), 0x00ff00, 30)) {
+        let counters = 0;
+        let complete = true;
+        for (let bit = 0; bit < 16; bit++) {
+          const color = cell(6 + 4 * bit);
+          if (matchesColor(color, 0xffffff, 30)) counters |= 1 << bit;
+          else if (!matchesColor(color, 0, 30)) {
+            complete = false;
+            break;
+          }
+        }
+        if (complete && counters === ((step << 8) | step)) {
+          if (!containsArtwork(cropPixels(frame, profile), profile))
+            throw new Error(`FlxEffectSprite artwork did not match the scene at step ${step}`);
+          return frame;
+        }
+      }
+    }
+    await delay(70);
+  }
+  throw new Error(`Timed out waiting for the presented FlxEffectSprite update and draw ${step}`);
+}
+
 export async function captureArtwork(readFrame, filename, profile) {
   // The pinned FlxSplash draws its fifth piece at 0.636 s, then fades for 3 s.
   const started = performance.now();

@@ -235,6 +235,14 @@ async function check(profile, testcase, target, runtime, host) {
   const project = path.join(root, route, name);
   mkdirSync(path.dirname(project), { recursive: true });
   cpSync(path.join(demos, demo), project, { recursive: true });
+  if (target === 'linux' && testcase.flixelArtworkSteps) {
+    const projectFile = path.join(project, 'Project.xml');
+    const xml = readFileSync(projectFile, 'utf8');
+    const entry = /(<app\b[^>]*\bmain=")Main(")/g;
+    assert.equal([...xml.matchAll(entry)].length, 1, `Expected the pinned ${name} entry point`);
+    writeFileSync(projectFile, xml.replace(entry, '$1FlxEffectSpriteArtwork$2'));
+    cpSync(path.join(repo, 'test/display-smoke/flixel-artwork/FlxEffectSpriteArtwork.hx'), path.join(project, 'source/FlxEffectSpriteArtwork.hx'));
+  }
   if (host === 'cairo') {
     const projectFile = path.join(project, 'Project.xml');
     const xml = readFileSync(projectFile, 'utf8');

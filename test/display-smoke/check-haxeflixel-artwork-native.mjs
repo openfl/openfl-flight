@@ -1,13 +1,21 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterInput, artworkChange, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
+import { afterInput, artworkChange, beforeInput, captureArtwork, captureFlixelArtworkStep, connectedGamepad } from './haxeflixel-artwork.mjs';
 
 const [profileFile, frameFile, command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('Supply a demo profile, a frame PNG path, and the native app command.');
 const profile = JSON.parse(readFileSync(profileFile, 'utf8'));
 const env = { ...process.env };
+const steps = profile.flixelArtworkSteps;
+const stepFile = `${frameFile}.step`;
+if (steps) {
+  if (profile.actions?.length !== 1 || !profile.actions[0].click)
+    throw new Error('The FlxEffectSprite artwork steps require one pointer click');
+  rmSync(stepFile, { force: true });
+  env.OPENFL_FLIXEL_ARTWORK_STEP = stepFile;
+}
 if (env.HAXEFLIXEL_APP_PRELOAD) env.LD_PRELOAD = [env.HAXEFLIXEL_APP_PRELOAD, env.LD_PRELOAD].filter(Boolean).join(' ');
 const child = spawn(command, args, { stdio: 'inherit', env });
 let failure;
@@ -38,6 +46,16 @@ try {
     const result = tool('import', ['-window', window, 'png:-']);
     return result.status === 0 ? result.stdout : null;
   }
+  async function atStep(step, artworkProfile) {
+    const pending = `${stepFile}.pending`;
+    writeFileSync(pending, `${step}\n`);
+    renameSync(pending, stepFile);
+    return captureFlixelArtworkStep(readFrame, step, artworkProfile);
+  }
+  function requireMotion(previous, next, artworkProfile) {
+    if (artworkChange(previous, next, { crop: artworkProfile.motionCrop, channelTolerance: 8 }) < 0.0001)
+      throw new Error('The FlxEffectSprite did not move between the presented artwork steps');
+  }
   async function waitForInputChange(initial, crop, minimum, message) {
     const deadline = performance.now() + 5000;
     let pressed;
@@ -51,7 +69,15 @@ try {
   }
   const gamepadTrigger = profile.gamepad && env.OPENFL_GAMEPAD_ARTWORK_TRIGGER;
   const hasInput = gamepadTrigger || profile.actions?.length;
-  if (hasInput) {
+  let beforeFrame;
+  let hoverFrame;
+  if (steps) {
+    const artworkProfile = beforeInput(profile);
+    const moving = await atStep(steps.motion, artworkProfile);
+    beforeFrame = await atStep(steps.before, artworkProfile);
+    requireMotion(moving, beforeFrame, artworkProfile);
+    writeFileSync(frameFile.replace(/\.png$/, '-before.png'), beforeFrame);
+  } else if (hasInput) {
     await captureArtwork(readFrame, frameFile.replace(/\.png$/, '-before.png'), beforeInput(profile));
   }
   if (gamepadTrigger) {
@@ -88,6 +114,7 @@ try {
         await delay(action.afterMs ?? 100);
         continue;
       }
+      if (steps) hoverFrame = await atStep(steps.hover, beforeInput(profile));
       const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];
       const expectChange = action.pressedCrop || action.holdUntilChange || action.captureAfterRelease;
@@ -95,7 +122,9 @@ try {
       if (expectChange && !initial) throw new Error('Could not capture the native demo before input');
       if (tool('xdotool', args).status !== 0) throw new Error('Could not send native demo input');
       try {
-        if (action.pressedCrop) {
+        if (steps) {
+          await atStep(steps.pressed, beforeInput(profile));
+        } else if (action.pressedCrop) {
           await waitForInputChange(initial, action.pressedCrop, 0.03, 'The demo button did not show a pressed state');
         } else if (action.holdUntilChange) {
           const responding = await waitForInputChange(initial, profile.inputCrop, profile.minInputChange,
@@ -114,10 +143,23 @@ try {
       await delay(action.afterMs ?? 100);
     }
   }
-  if (inputFrame) writeFileSync(frameFile, inputFrame);
+  if (steps) {
+    const artworkProfile = afterInput(profile);
+    const following = await atStep(steps.after, artworkProfile);
+    requireMotion(beforeFrame, following, artworkProfile);
+    const inputChange = artworkChange(hoverFrame, following, { ...profile, crop: profile.inputCrop });
+    if (inputChange < profile.minInputChange)
+      throw new Error(`The Outline click changed only ${(100 * inputChange).toFixed(2)}% of the button after hover`);
+    writeFileSync(frameFile, following);
+    console.log(`Captured presented FlxEffectSprite updates ${steps.before} and ${steps.after}. Outline changed ${(100 * inputChange).toFixed(2)}% after hover.`);
+  } else if (inputFrame) writeFileSync(frameFile, inputFrame);
   else await captureArtwork(readFrame, frameFile, hasInput ? afterInput(profile) : profile.gamepad ? beforeInput(profile) : profile);
   console.log('PASS native HaxeFlixel artwork');
 } finally {
   child.kill('SIGKILL');
   await exited;
+  if (steps) {
+    rmSync(stepFile, { force: true });
+    rmSync(`${stepFile}.pending`, { force: true });
+  }
 }

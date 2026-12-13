@@ -305,7 +305,8 @@
     "captureTiming": true,
     "native": {
       "crop": [0.04, 0.83, 0.92, 0.145],
-      "afterCrop": [0.046875, 0.833333, 0.125, 0.041667],
+      "afterCrop": [0.04, 0.83, 0.92, 0.145],
+      "flixelArtworkSteps": {"motion": 16, "before": 32, "hover": 33, "pressed": 34, "after": 35},
       "requiredColors": [["D8D8D8", 0.13, 30]],
       "motionCrop": [0.12, 0.14, 0.74, 0.67],
       "maxMotion": 0.005,
