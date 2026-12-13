@@ -87,6 +87,50 @@ All 281 declarations in `lime.math` and the Image, ImageBuffer, ImageChannel,
 ImageFileFormat, ImageType and PixelFormat group match on HashLink, hxcpp and
 JavaScript. The pinned Lime and Flight HashLink math and image probes pass.
 
+### Lime behavior fixture audit
+
+The declaration snapshot covers all packages below. At `482b685d`, Lime
+had no standalone set of committed expected behavior values. Existing
+probes still establish behavior on the specific calls they exercise. A
+guarded probe invokes the release-source hash check and runs assertions
+against stock Lime. A paired probe indicates an earlier reference run
+without that check in the probe. Representative probes are listed below.
+
+| Lime package | Behavior evidence at `482b685d` | Coverage still needed |
+| --- | --- | --- |
+| `lime.app` | Guarded `LimeApplicationLifecycleProbe`; paired `LimeAsyncProbe`. | Captured Future and Promise results, late subscribers, error and progress. |
+| `lime.graphics` | Paired `LimeImageSmoke`; guarded GL and Cairo probes consume Image values. | Captured Image pixel and buffer operations without a renderer. |
+| `lime.graphics.cairo` | Guarded `LimeCairoSmoke` and `LimeCairoFontSmoke`. | Remaining Cairo APIs lack reference behavior fixtures. |
+| `lime.graphics.opengl` | Guarded `LimeNativeGLSmoke` and `LimeWebGLHandlesSmoke`. | Remaining GL methods need reference coverage by context. |
+| `lime.graphics.opengl.ext` | Guarded `LimeNativeGLSmoke` queries absent extensions and exercises available KHR debug. | Other extension declarations and driver-dependent capabilities. |
+| `lime.math` | Paired `LimeMathSmoke`; guarded Cairo and audio probes exercise a subset of math values. | Standalone guarded math fixtures. |
+| `lime.media` | Guarded `LimeAudioWaveProbe`, `LimeAudioVorbisProbe`, `LimeAudioSourceProbe` and context probes. | Captured AudioBuffer and AudioSource public state on matching targets. |
+| `lime.media.howlerjs` | Guarded `LimeHowlerWebProbe`. | Browser engine-specific paths beyond the probe. |
+| `lime.media.openal` | Guarded `LimeOpenAL*Probe` cases include PCM, timing, listener state, filters, sends and buffer queues. | Remaining effects and unsupported hardware paths. |
+| `lime.media.vorbis` | Guarded `LimeVorbisFileProbe` and `LimeAudioSourceListenerProbe`. | Stream error and callback behavior beyond covered cases. |
+| `lime.net` | Guarded `LimeHTTPCompatibilityProbe` and `LimeHTTPFailureProbe`; paired URI and request probes. | Captured HTTP request results, exported headers and error callbacks. |
+| `lime.net.curl` | Guarded `LimeCurlProbe` and `LimeCURLValuesProbe`. | Remaining options and multi request edge cases. |
+| `lime.net.oauth` | Guarded `LimeOAuthProbe`. | Transport and signing cases beyond the current probe. |
+| `lime.system` | Guarded `LimeScreenTimeoutProbe`, `LimeSystemDirectoryProbe`, `LimeFileWatcherProbe`, `LimeSensorProbe`, CFFI and JNI probes. | Captured System values and clipboard event behavior. |
+| `lime.text` | Guarded `LimeCairoFontSmoke` and `LimeHarfBuzzFontProbe`; paired font metrics and glyph probes. | Remaining font operations without a renderer. |
+| `lime.text.harfbuzz` | Guarded `LimeHarfBuzz*Probe` cases cover values, buffers, faces, blobs, sets and shaping. | Remaining text scripts and OpenType options. |
+| `lime.tools` | CLI launch and build smokes. The vendored tool inventory has declaration coverage only against stock Lime. | Guarded comparative execution and outputs. |
+| `lime.ui` | Guarded `LimeApplicationLifecycleProbe`, `LimeMouseLockProbe`, `LimeFileDialogProbe`, X11 and shared input probes. | Captured Window attributes and event dispatch. |
+| `lime.utils` | Guarded `LimeDataViewProbe`, `LimeDataPointerProbe` and `LimeRawDataPointerProbe`; paired asset and utility probes. | Captured library and manifest behavior, shared Bytes and views, and pointer conversions. |
+
+[Lime declaration snapshot](../test/fixtures/lime-8.3.2-public-api.json) · [Harness probes](../test/harness/probes) · [Graphics and input probes](../test/flight-app)
+
+The standalone [behavior fixtures](../test/fixtures/lime-behavior) now cover
+the framework-facing async, asset, byte-view, image, audio, system and
+clipboard paths. Both desktop runtimes and Chromium also capture Window and
+loopback HTTP behavior. The four target-specific captures match lime-flight.
+Eval uses the disabled-renderer declarations that the shared APIs reference.
+On a native HTTP error, the callback receives Lime's empty error string and
+the response retains the actual body. Chromium keeps the numerical status.
+[Capture and compare commands](../test/harness/lime/README.md)
+
+### Declaration and probe notes
+
 Lime `Application` forwards primary-window activation, deactivation, mouse
 entry and exit, exposure, minimization, restore, file drops, and text
 composition from the shared window. The device orientation reads the browser

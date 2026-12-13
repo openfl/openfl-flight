@@ -1,0 +1,4 @@
+-cp test/harness/src
+-cp lime-flight/src
+-D lime_flight
+-D tools

@@ -21,7 +21,7 @@ abstract CairoFTFontFace(CairoFontFace) from CairoFontFace to CairoFontFace from
 		return cast NativeCairoFontFace.fromFreeType(cast face.src, loadFlags);
 	}
 }
-#elseif (js && html5)
+#elseif ((js && html5) || eval)
 import lime.system.CFFIPointer;
 import lime.text.Font;
 

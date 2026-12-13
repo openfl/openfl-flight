@@ -18,6 +18,13 @@ To regenerate the Lime API snapshot from the pinned release, run
 Use `--lime-api /path/to/lime-flight build/lime-api.txt` to compare a
 candidate against the snapshot.
 
+### Lime behavior fixtures
+
+Run the [Lime behavior suite](lime/README.md) to capture observations against
+the pinned Lime 8.3.2 release and compare lime-flight on eval, HashLink, hxcpp
+and Chromium. Its capture guard requires the original Lime source digest
+and does not require an OpenFL installation.
+
 Capture mode pins Lime 8.3.2, the release paired with OpenFL 9.5.2. Both
 haxelibs must be installed before running the command.
 Capture logs print the resolved OpenFL source path. Capture rejects the

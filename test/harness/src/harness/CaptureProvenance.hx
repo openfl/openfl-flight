@@ -15,19 +15,32 @@ using Lambda;
 class CaptureProvenance {
 	public static macro function requireReference():ExprOf<String> {
 		final position = Context.currentPos();
+		final repo = repositoryRoot();
+		requireLime(repo, position);
+		final resolved = requireLibrary(repo, "openfl", "9.5.2", "openfl/Lib.hx", position);
+		return macro $v{resolved};
+	}
+
+	public static macro function requireLimeReference():ExprOf<String> {
+		final resolved = requireLime(repositoryRoot(), Context.currentPos());
+		return macro $v{resolved};
+	}
+
+	#if macro
+	private static function repositoryRoot():String {
+		final harness = Path.directory(canonical(Context.resolvePath("harness/CaptureProvenance.hx")));
+		return canonical(Path.join([harness, "../../../.."]));
+	}
+
+	private static function requireLime(repo:String, position:Position):String {
 		final hasLimeFlight = Context.defined("lime_flight") || Context.getClassPath().exists(directory ->
 			FileSystem.exists(Path.join([directory, "lime", "_internal", "macros", "FlightDefines.hx"])));
 		if (hasLimeFlight) {
 			Context.fatalError("Reference fixture capture requires the original Lime 8.3.2 release.", position);
 		}
-		final harness = Path.directory(canonical(Context.resolvePath("harness/CaptureProvenance.hx")));
-		final repo = canonical(Path.join([harness, "../../../.."]));
-		requireLibrary(repo, "lime", "8.3.2", "lime/system/System.hx", position);
-		final resolved = requireLibrary(repo, "openfl", "9.5.2", "openfl/Lib.hx", position);
-		return macro $v{resolved};
+		return requireLibrary(repo, "lime", "8.3.2", "lime/system/System.hx", position);
 	}
 
-	#if macro
 	private static function requireLibrary(repo:String, library:String, version:String, entry:String, position:Position):String {
 		final resolved = canonical(Context.resolvePath(entry));
 		Sys.println('${library} capture source: ${resolved}');

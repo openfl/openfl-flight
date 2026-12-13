@@ -55,7 +55,7 @@ abstract CairoPattern(CFFIPointer) from CFFIPointer to CFFIPointer
 		return value;
 	}
 }
-#elseif (js && html5)
+#elseif ((js && html5) || eval)
 import lime.math.Matrix3;
 import lime.system.CFFIPointer;
 

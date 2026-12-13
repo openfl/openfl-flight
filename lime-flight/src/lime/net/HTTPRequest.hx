@@ -142,7 +142,8 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			if (enableResponseHeaders)
 				responseHeaders = [for (header in response.headers) new HTTPRequestHeader(header.name, header.value)];
 			final bytes:Bytes = response.body;
-			settle(promise, bytes, response.ok, response.status > 0 && bytes != null ? bytes.toString() : response.statusText);
+			// Stock Lime reads the error from its empty staging bytes before collecting the HTTP body.
+			settle(promise, bytes, response.ok, response.status > 0 ? "" : response.statusText);
 		});
 		#else
 		final transport = new haxe.Http(request.url);

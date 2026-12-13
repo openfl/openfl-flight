@@ -1,0 +1,121 @@
+{
+  "assets": {
+    "afterUnload": false,
+    "values": {
+      "id": "greeting",
+      "list": [
+        "greeting"
+      ],
+      "loaded": "hello",
+      "missing": false,
+      "registered": true,
+      "root": "outer/payload",
+      "text": "hello",
+      "version": 2,
+      "wrongType": false
+    }
+  },
+  "async": {
+    "completed": [
+      42,
+      42
+    ],
+    "errors": [
+      "rejected"
+    ],
+    "failed": true,
+    "pending": [
+      null,
+      null
+    ],
+    "progress": [
+      [
+        3,
+        8
+      ]
+    ],
+    "value": 42
+  },
+  "audio": {
+    "disposed": "00007f007fff80ff",
+    "format": [
+      16,
+      1,
+      8000
+    ],
+    "pcm": "00007f007fff80ff",
+    "source": {
+      "complete": [
+        "complete"
+      ],
+      "gain": 1,
+      "length": 120,
+      "loops": 2,
+      "offset": 4,
+      "sameBuffer": true
+    }
+  },
+  "bytes": {
+    "buffer": "0000234589670000",
+    "bytes": "010203aa05060708",
+    "offset": true,
+    "sub": "010203aa05060708",
+    "view": [
+      2,
+      4,
+      9029,
+      26505
+    ]
+  },
+  "http": {
+    "missing": {
+      "body": "6d697373696e67",
+      "error": "404",
+      "status": 404
+    },
+    "text": {
+      "data": "lime ✓",
+      "header": "local",
+      "status": 202,
+      "value": "lime ✓"
+    }
+  },
+  "image": {
+    "colors": [
+      388578303,
+      -1430532899,
+      -1922620608
+    ],
+    "copy": [
+      -1922620608,
+      -1922620608
+    ],
+    "size": [
+      4,
+      3
+    ]
+  },
+  "system": {
+    "clipboard": "fixture β",
+    "clipboardEvents": [
+      "fixture α",
+      "fixture β"
+    ],
+    "endianness": "LITTLE_ENDIAN",
+    "timerForward": true
+  },
+  "window": {
+    "events": [
+      [
+        80,
+        40
+      ]
+    ],
+    "resizable": true,
+    "size": [
+      96,
+      64
+    ],
+    "title": "Updated fixture"
+  }
+}
