@@ -40,3 +40,20 @@ decode time across five runs was 14,839 ms with default optimization and
 9,590 ms with the retained nanomp3 settings. These measurements cover shaping
 and decoding, respectively. App startup and presentation also use code
 outside these measurements.
+
+### Staged verification
+
+The strict source check passed all 47 OpenFL patches on the combined
+re-pin. The Linux64 desktop SDK staged 17 native producer patch entries
+and verified all three native artifact hashes.
+
+HashLink and hxcpp passed 62 packaged probe runs across SDL GLX, SDL EGL and
+Winit, including public TextField interaction, native glyph pixels, the
+Flixel welcome crop, decoded and queued audio suspension, OpenAL filtering
+and echo, and zlib failure and rollback behavior. The native text catalog
+passed five scenarios on each route. All runs used the existing fixtures.
+
+Chromium passed the public TextField, wrapping and zlib probes and the
+11 browser text catalog cases. The npm ByteArray consumer measured 169,732
+bytes minified and 45,474 bytes gzipped, within the 170,000 and 46,000 limits.
+The interpreter passed all 125 scenarios.
