@@ -116,6 +116,7 @@ class ExtraParamsMacro
 			if (sys.io.File.getContent(videoHeader).indexOf("openfl_desktop_video_playback_info(") != -1)
 				Compiler.define("openfl_flight_desktop_video_info");
 		}
+		configureFlightDesktopStage3D(root);
 		final compressionHeader = Path.join([root, "native/include/openfl_compression.h"]);
 		if (sys.FileSystem.exists(compressionHeader))
 		{
@@ -168,6 +169,25 @@ class ExtraParamsMacro
 				if (abi.indexOf("openfl_desktop_render_event_draw_cached(") != -1) Compiler.define("openfl_flight_desktop_cached_render_events");
 				if (abi.indexOf("openfl_desktop_render_shader_program(") != -1) Compiler.define("openfl_flight_desktop_render_shaders");
 			}
+		}
+	}
+
+	public static function configureFlightDesktopStage3D(root:String):Void
+	{
+		final header = Path.join([root, "native/include/openfl_desktop_stage3d_wgpu.h"]);
+		if (!sys.FileSystem.exists(header)) return;
+		final api = sys.io.File.getContent(header);
+		Compiler.define("openfl_flight_desktop_stage3d_wgpu");
+		for (feature in [
+			{name: "composition", symbol: "layer_composite"},
+			{name: "target", symbol: "layer_read_region"},
+			{name: "program", symbol: "program_create"},
+			{name: "buffers", symbol: "buffer_create"},
+			{name: "draw", symbol: "draw_submit"}
+		])
+		{
+			if (api.indexOf('openfl_desktop_stage3d_wgpu_${feature.symbol}(') != -1)
+				Compiler.define('openfl_flight_desktop_stage3d_wgpu_${feature.name}');
 		}
 	}
 

@@ -88,21 +88,7 @@ try {
       if (readFileSync(videoHeader, 'utf8').includes('openfl_desktop_video_playback_info('))
         args.push('-D', 'openfl_flight_desktop_video_info');
     }
-    const stage3dWgpuHeader = path.join(flight, 'native/include/openfl_desktop_stage3d_wgpu.h');
-    if (existsSync(stage3dWgpuHeader)) {
-      args.push('-D', 'openfl_flight_desktop_stage3d_wgpu');
-      const stage3dWgpuApi = readFileSync(stage3dWgpuHeader, 'utf8');
-      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_layer_composite('))
-        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_composition');
-      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_layer_read_region('))
-        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_target');
-      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_program_create('))
-        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_program');
-      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_buffer_create('))
-        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_buffers');
-      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_draw_submit('))
-        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_draw');
-    }
+    args.push('--macro', `openfl.utils._internal.ExtraParamsMacro.configureFlightDesktopStage3D(${JSON.stringify(flight)})`);
     const gamepadHeader = path.join(flight, 'native/include/openfl_desktop_gamepad.h');
     if (existsSync(gamepadHeader)) {
       args.push('-D', 'openfl_flight_desktop_gamepad');

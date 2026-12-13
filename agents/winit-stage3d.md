@@ -47,4 +47,9 @@ would require a pinned Haxe Starling port or another supported native build of
 the framework. The native Haxe Stage3D replay takes its calls and shaders from
 the [pinned AS3 source](../test/harness/starling-2.8-source.json).
 
+The slice 2 backend is available to native Winit builds that define
+`openfl_flight_stage3d_wgpu_preview` and use the packaged Stage3D WGPU SDK.
+This keeps the preview opt-in while texture formats, render state and device
+replacement are in development.
+
 The rough estimate is 13–21 developer days with the existing test setup. Host device replacement is a separate dependency. The main uncertainties are AGAL shader coverage, compressed formats and exact multisampling behavior.
