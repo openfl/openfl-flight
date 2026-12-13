@@ -1,5 +1,8 @@
 # Flight 27d25647 re-pin
 
+The [text, audio and compression disposition](flight-repin-27d2-text-audio.md)
+records the upstream changes, remaining patches and probes for that slice.
+
 ## Builder2 · Window, input, display, host and process
 
 The clean-source apply check used the Flight 27d25647 tree. The combined
