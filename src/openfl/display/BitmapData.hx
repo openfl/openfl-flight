@@ -1748,6 +1748,11 @@ class BitmapData implements IBitmapDrawable
 		var result = BitmapStorage.create(width, height, 0);
 		#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 		if (!value.readable || value.__bitmap == null || width <= 0 || height <= 0) return result;
+		#if (openfl_flight_native_host && (hl || cpp))
+		final source = FlightBitmap.createBitmapRegion(value.__bitmap, left, top, width, height);
+		final destination = FlightBitmap.createBitmapRegion(result, 0, 0, width, height);
+		if (FlightBitmap.tryTransferBitmapPixels(destination, source, "straight")) return result;
+		#end
 		final pixels = BitmapStorage.readRegion(value.__bitmap, left, top, width, height);
 		if (BitmapStorage.isPremultiplied(value.__bitmap))
 		{
@@ -1787,6 +1792,11 @@ class BitmapData implements IBitmapDrawable
 		final sourceLeft = source == null ? left : Std.int(source.x) + left - x;
 		final sourceTop = source == null ? top : Std.int(source.y) + top - y;
 		#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+		#if (openfl_flight_native_host && (hl || cpp))
+		final sourceRegion = FlightBitmap.createBitmapRegion(bitmap, sourceLeft, sourceTop, columns, rows);
+		final destinationRegion = FlightBitmap.createBitmapRegion(__bitmap, left, top, columns, rows);
+		if (FlightBitmap.tryTransferBitmapPixels(destinationRegion, sourceRegion, transparent ? "premultiplied" : "opaque")) return;
+		#end
 		final pixels = BitmapStorage.readRegion(bitmap, sourceLeft, sourceTop, columns, rows);
 		final premultiply = BitmapStorage.isPremultiplied(__bitmap);
 		if (!transparent || premultiply)

@@ -264,7 +264,46 @@ fn composite_row(dest: &mut [u8], source: &[u8], opaque: bool, black: &[[u8; 256
     composite_pixels(dest_tail, source_tail, opaque, black);
 }
 
-fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option<bool>) -> Option<()> {
+#[derive(Clone, Copy)]
+enum BitmapTransfer {
+    Raw,
+    Composite(bool),
+    Straight,
+    Premultiplied,
+    Opaque,
+}
+
+fn transfer_row(dest: &mut [u8], source: &[u8], transfer: BitmapTransfer) {
+    dest.copy_from_slice(source);
+    match transfer {
+        BitmapTransfer::Straight => {
+            let channels = straight_channels();
+            for [red, green, blue, alpha] in dest.as_chunks_mut::<4>().0 {
+                let straight = &channels[usize::from(*alpha)];
+                *red = straight[usize::from(*red)];
+                *green = straight[usize::from(*green)];
+                *blue = straight[usize::from(*blue)];
+            }
+        }
+        BitmapTransfer::Premultiplied => {
+            for [red, green, blue, alpha] in dest.as_chunks_mut::<4>().0 {
+                if *alpha == 255 { continue; }
+                let scale = (u32::from(*alpha) * 65536).div_ceil(255);
+                *red = ((u32::from(*red) * scale) >> 16) as u8;
+                *green = ((u32::from(*green) * scale) >> 16) as u8;
+                *blue = ((u32::from(*blue) * scale) >> 16) as u8;
+            }
+        }
+        BitmapTransfer::Opaque => {
+            for pixel in dest.as_chunks_mut::<4>().0 {
+                pixel[3] = 255;
+            }
+        }
+        _ => {}
+    }
+}
+
+fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, transfer: BitmapTransfer) -> Option<()> {
     let columns = source.width.min(dest.width).max(0) as usize;
     let rows = source.height.min(dest.height).max(0) as usize;
     if columns == 0 || rows == 0 { return Some(()); }
@@ -281,19 +320,21 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, opaque: Option
     }
     let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
     let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
-    let black_over_opaque = opaque.map(|_| black_over_opaque());
-    let solid = opaque.and_then(|_| solid_black_alpha(&snapshot));
+    let composite = match transfer {
+        BitmapTransfer::Composite(opaque) => Some((opaque, black_over_opaque(), solid_black_alpha(&snapshot))),
+        _ => None,
+    };
     for (row, source) in snapshot.chunks_exact(length).enumerate() {
         let offset = start + row * stride;
         let dest = &mut bitmap.data[offset..offset + length];
-        if let (Some(opaque), Some(black)) = (opaque, black_over_opaque) {
+        if let Some((opaque, black, solid)) = composite {
             if let Some(alpha) = solid {
                 dim_pixels(dest, &[0, 0, 0, alpha], opaque);
             } else {
                 composite_row(dest, source, opaque, black);
             }
         } else {
-            dest.copy_from_slice(source);
+            transfer_row(dest, source, transfer);
         }
     }
     invalidate_bitmap(&mut bitmap);
@@ -339,12 +380,22 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
     match operation {
         Some("copy") => {
             let composite = args[0].as_bool().unwrap_or(false);
-            if composite || copy_packed_region(&dest, &source, None).is_none() {
+            if composite || copy_packed_region(&dest, &source, BitmapTransfer::Raw).is_none() {
                 copy_bitmap_pixels(&mut dest, &source, composite);
             }
         }
         Some("compositePremultiplied") => {
-            if copy_packed_region(&dest, &source, Some(args[0].as_bool().unwrap_or(false))).is_none() { return -1; }
+            let transfer = BitmapTransfer::Composite(args[0].as_bool().unwrap_or(false));
+            if copy_packed_region(&dest, &source, transfer).is_none() { return -1; }
+        }
+        Some("transfer") => {
+            let transfer = match args[0].as_str() {
+                Some("straight") => BitmapTransfer::Straight,
+                Some("premultiplied") => BitmapTransfer::Premultiplied,
+                Some("opaque") => BitmapTransfer::Opaque,
+                _ => return -1,
+            };
+            if copy_packed_region(&dest, &source, transfer).is_none() { return -1; }
         }
         Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
         Some("transform") => {

@@ -62,6 +62,9 @@ class NativeBitmapOperations
 	public static function tryCompositePremultipliedBitmapPixels(dest:BitmapRegion, source:BitmapRegion, opaqueDestination:Bool):Bool
 		return run("compositePremultiplied", source, dest, [opaqueDestination], null, null, true) >= 0;
 
+	public static function tryTransferBitmapPixels(dest:BitmapRegion, source:BitmapRegion, alpha:String):Bool
+		return run("transfer", source, dest, [alpha], null, null, true) >= 0;
+
 	public static function copyBitmapChannel(dest:BitmapRegion, destChannel:Int, source:BitmapRegion, sourceChannel:Int):Void
 		run("channel", source, dest, [destChannel, sourceChannel]);
 
