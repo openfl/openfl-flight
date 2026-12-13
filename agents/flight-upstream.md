@@ -728,3 +728,21 @@ review accepts the maps/order. This sequence is agreed with builder:
 
 Every step is gated by the dated upstream asks in flight-gaps.md. A missing Flight
 binding is not permission to recreate its implementation inside openfl-flight.
+
+## Flight 27d25647 text and audio patch removals
+
+- `50634bde5` supplies single-count text tracking and retires
+  `letter-spacing.patch`. The OpenFL terminal-space correction moved to
+  `flight-wrap.patch`.
+- `90789b69f` supplies native renderer tracking and retires
+  `render-letter-spacing.patch`.
+- `805b7b049` and `3bdb53067` supply font metrics to layout and retire
+  `font-vertical-metrics.patch`.
+- `4ec002356` supplies pausable device clocks and retires
+  `flight-device-suspend.patch`. The adapter calls the device capability.
+- The bounded PCM queue still needs the native mixer capabilities for direct
+  filters, auxiliary echo and filtered sends. Their three separate FFI
+  exclusions moved to `flight-sample-streams.patch` alongside their Rust owners.
+
+See the [text, audio and compression disposition](flight-repin-27d2-text-audio.md)
+for the remaining patches and their probe coverage.
