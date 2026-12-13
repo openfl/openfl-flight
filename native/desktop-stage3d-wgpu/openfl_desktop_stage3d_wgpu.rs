@@ -67,7 +67,7 @@ struct StageCachedDraw {
     vertices: Vec<wgpu::Buffer>,
     indices: wgpu::Buffer,
     range: std::ops::Range<u32>,
-    bundle: wgpu::RenderBundle,
+    encoding: StageDrawEncoding,
 }
 
 struct StageBatch {
@@ -725,9 +725,21 @@ impl Default for StageLoads {
 
 struct StagePreparedDraw {
     attachments: StageAttachments,
-    bundle: wgpu::RenderBundle,
+    encoding: StageDrawEncoding,
     scissor: [u32; 4],
     stencil_reference: u32,
+}
+
+#[derive(Clone)]
+enum StageDrawEncoding {
+    Bundle(wgpu::RenderBundle),
+    Direct {
+        pipeline: wgpu::RenderPipeline,
+        group: wgpu::BindGroup,
+        vertices: Vec<wgpu::Buffer>,
+        indices: wgpu::Buffer,
+        range: std::ops::Range<u32>,
+    },
 }
 
 impl StagePreparedDraw {
@@ -737,7 +749,18 @@ impl StagePreparedDraw {
         if self.attachments.depth_stencil.is_some() {
             pass.set_stencil_reference(self.stencil_reference);
         }
-        pass.execute_bundles([&self.bundle]);
+        match &self.encoding {
+            StageDrawEncoding::Bundle(bundle) => pass.execute_bundles([bundle]),
+            StageDrawEncoding::Direct { pipeline, group, vertices, indices, range } => {
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(0, group, &[]);
+                for (index, buffer) in vertices.iter().enumerate() {
+                    pass.set_vertex_buffer(index as u32, buffer.slice(..));
+                }
+                pass.set_index_buffer(indices.slice(..), wgpu::IndexFormat::Uint16);
+                pass.draw_indexed(range.clone(), 0, 0..1);
+            }
+        }
     }
 }
 
@@ -1019,14 +1042,17 @@ fn submit_stage_draw(
         depth_stencil: target.attachments.depth_stencil.as_ref().map(|_| (state.depth_write, state.depth_compare, state.stencil.clone())),
         samples: target.samples,
     };
+    // Draws that use a dynamic stencil reference or scissor keep their state in the render pass.
+    let direct = state.scissor.is_some() || key.depth_stencil.as_ref().is_some_and(|(_, _, stencil)| stencil.needs_ref_value());
     let existing = program.pipelines.iter().position(|(cached, _)| cached == &key);
     let cached = existing.and_then(|index| program.pipelines[index].1.draw.as_ref()).filter(|cached| {
         cached.vertex == vertex_values && cached.fragment == fragment_values && cached.textures == draw.textures &&
             cached.indices == draw.indices && cached.range == draw.range &&
-            cached.vertices.iter().eq(draw.vertices.iter().map(|(_, buffer)| buffer))
+            cached.vertices.iter().eq(draw.vertices.iter().map(|(_, buffer)| buffer)) &&
+            matches!(cached.encoding, StageDrawEncoding::Direct { .. }) == direct
     });
-    let bundle = if let Some(cached) = cached {
-        cached.bundle.clone()
+    let encoding = if let Some(cached) = cached {
+        cached.encoding.clone()
     } else {
         let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let mut fresh = existing.is_none().then(|| StagePipeline::new(device, program, &key));
@@ -1054,16 +1080,24 @@ fn submit_stage_draw(
             eprintln!("WGPU Stage3D draw failed validation: {error}");
             return false;
         }
+        let vertices: Vec<_> = draw.vertices.iter().map(|(_, buffer)| buffer.clone()).collect();
+        let encoding = if direct {
+            StageDrawEncoding::Direct {
+                pipeline: pipeline.pipeline.clone(), group, vertices: vertices.clone(),
+                indices: draw.indices.clone(), range: draw.range.clone(),
+            }
+        } else {
+            StageDrawEncoding::Bundle(bundle)
+        };
         pipeline.draw = Some(StageCachedDraw {
             vertex: vertex_values.to_vec(), fragment: fragment_values.to_vec(), textures: draw.textures.clone(),
-            vertices: draw.vertices.iter().map(|(_, buffer)| buffer.clone()).collect(),
-            indices: draw.indices.clone(), range: draw.range.clone(), bundle: bundle.clone(),
+            vertices, indices: draw.indices.clone(), range: draw.range.clone(), encoding: encoding.clone(),
         });
         if let Some(pipeline) = fresh { program.pipelines.push((key, pipeline)); }
-        bundle
+        encoding
     };
     let command = StageCommand::Draw(StagePreparedDraw {
-        attachments: target.attachments.clone(), bundle, scissor, stencil_reference: state.stencil_reference,
+        attachments: target.attachments.clone(), encoding, scissor, stencil_reference: state.stencil_reference,
     });
     if let Some(batch) = batch {
         if existing.is_some() { batch.hits += 1; } else { batch.misses += 1; }
