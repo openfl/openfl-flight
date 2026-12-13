@@ -112,9 +112,21 @@ class NativeStage3DWgpuResourcesProbe
 		for (level in 0...4)
 		{
 			final size = 8 >> level;
-			final bitmap = new BitmapData(size, size, false, [0xFF400000, 0xFF008000, 0xFF0000C0, 0xFFFFFFFF][level]);
-			texture.uploadFromBitmapData(bitmap, level);
-			bitmap.dispose();
+			final color = [0xFF400000, 0xFF008000, 0xFF0000C0, 0xFFFFFFFF][level];
+			if (level == 2)
+			{
+				final useBGRA = winit || (@:privateAccess texture.__glFormat) != (@:privateAccess context.gl).RGBA;
+				final data = new ByteArray();
+				for (index in 0...3) data.writeByte(42);
+				for (index in 0...size * size) writePixel(data, color, useBGRA);
+				texture.uploadFromByteArray(data, 3, level);
+			}
+			else
+			{
+				final bitmap = new BitmapData(size, size, false, color);
+				texture.uploadFromBitmapData(bitmap, level);
+				bitmap.dispose();
+			}
 		}
 		final generated = context.createTexture(8, 8, BGRA, false);
 		final source = new BitmapData(8, 8, false, 0xFFC08040);
@@ -177,12 +189,12 @@ class NativeStage3DWgpuResourcesProbe
 		if (!winit) repeat.uploadFromBitmapData(bitmap);
 		bitmap.dispose();
 		final dual = makeProgram(CONSTANT_UV, "tex ft0, v0, fs0 <2d,nearest,mipnone,clamp>\n"
-			+ "tex ft1, v0, fs1 <2d,nearest,mipnone,repeat>\nadd oc, ft0, ft1");
+			+ "tex ft1, v0, fs1 <2d,linear,mipnone,repeat>\nadd oc, ft0, ft1");
 		context.setProgram(dual);
-		context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray([1.25, 0.5, 0., 1.]));
+		context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray([1.125, 0.5, 0., 1.]));
 		context.setTextureAt(0, texture);
 		context.setTextureAt(1, repeat);
-		sample("independent clamp and repeat samplers", "ffff00ff");
+		sample("independent wrap and filter samplers", "bfff00ff");
 		context.setTextureAt(1, null);
 		sample("unbind keeps the other sampler", "00ff00ff");
 		if (!winit) repeat.dispose();
@@ -195,21 +207,32 @@ class NativeStage3DWgpuResourcesProbe
 		final cube = context.createCubeTexture(4, COMPRESSED, false);
 		final discarded = context.createCubeTexture(4, COMPRESSED, false);
 		final payload = cubeAtf();
+		final program = makeProgram(CONSTANT_UV, "tex oc, v0, fs0 <cube,nearest,mipnone,dxt1>");
+		final bitmap = new BitmapData(4, 4, false, 0xFF804020);
+		for (side in 0...6) cube.uploadFromBitmapData(bitmap, side);
+		bitmap.dispose();
+		context.setProgram(program);
+		context.setTextureAt(0, cube);
+		context.setSamplerStateAt(0, CLAMP, NEAREST, MIPNEAREST);
+		context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray(directions[0]));
+		sample("generate raw cube mipmaps", "804020ff");
 		discarded.addEventListener(Event.TEXTURE_READY, _ -> throw "A disposed ATF texture dispatched TEXTURE_READY.");
 		discarded.uploadCompressedTextureFromByteArray(payload, 1, true);
 		discarded.dispose();
 		var requested = false;
 		cube.addEventListener(Event.TEXTURE_READY, event -> {
 			if (!requested || event.target != cube) throw "Cube ATF readiness was not delivered asynchronously to the texture.";
-			final program = makeProgram(CONSTANT_UV, "tex oc, v0, fs0 <cube,nearest,mipnone,dxt1>");
-			context.setProgram(program);
-			context.setTextureAt(0, cube);
+			context.setSamplerStateAt(0, CLAMP, NEAREST, MIPNONE);
 			final colors = ["ff0000ff", "00ff00ff", "0000ffff", "00ffffff", "ff00ffff", "ffff00ff"];
 			for (index in 0...directions.length)
 			{
 				context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray(directions[index]));
 				sample('BC1 cube face $index', colors[index]);
 			}
+			var rejected = false;
+			try cube.uploadCompressedTextureFromByteArray(new ByteArray(), 1) catch (_:openfl.errors.IllegalOperationError) rejected = true;
+			if (!rejected) throw "A malformed ATF upload was accepted.";
+			sample("rejected ATF retains the compressed cube", "ffff00ff");
 			cube.dispose();
 			sample("disposed BC1 cube binds the default sample", "000000ff");
 			program.dispose();
