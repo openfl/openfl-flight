@@ -3,6 +3,7 @@ import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display._internal.FlightDesktopFrame;
+import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 import openfl.display3D._internal.Stage3DWgpuBuffers;
 
 class NativeStage3DWgpuCompositionProbe
@@ -37,8 +38,13 @@ class NativeStage3DWgpuCompositionProbe
 			final root = @:privateAccess stage.__flightNode;
 			function render():Bytes
 			{
-				if (!frame.render(host.renderTarget, root, null, 0xFF132435, stage, pass -> buffers.front.composite(pass, -3, 7, 26, 16)))
+				var usedPass:FlightDesktopRenderPass = null;
+				if (!frame.render(host.renderTarget, root, null, 0xFF132435, stage, pass -> {
+					usedPass = pass;
+					return buffers.front.composite(pass, -3, 7, 26, 16);
+				}))
 					throw "The combined WGPU pass failed.";
+				if (buffers.front.composite(usedPass, -3, 7, 26, 16)) throw "The composition pass escaped its frame callback.";
 				final pixels = Bytes.alloc(WIDTH * HEIGHT * 4);
 				if (!capture.read(0, 0, WIDTH, HEIGHT, pixels)) throw "The combined WGPU frame was not readable.";
 				return pixels;

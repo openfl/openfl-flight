@@ -55,7 +55,7 @@ class Stage3DWgpuLayer
 
 	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int, width:Int, height:Int):Bool
 	{
-		return layer == null || (pass.handle != null && Stage3DWgpuLayerAbi.composite(pass.handle, layer, x, y, width, height));
+		return layer == null || (pass.owner == frame && pass.handle != null && Stage3DWgpuLayerAbi.composite(pass.handle, layer, x, y, width, height));
 	}
 
 	public function close():Void

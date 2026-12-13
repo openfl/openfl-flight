@@ -25,9 +25,13 @@ typedef FlightDesktopRenderPassHandle = cpp.Star<RenderPassHandle>;
 @:allow(openfl.display3D._internal.Stage3DWgpuLayer)
 class FlightDesktopRenderPass
 {
+	private final owner:FlightDesktopFrame;
 	private var handle:FlightDesktopRenderPassHandle;
 
-	private function new() {}
+	private function new(owner:FlightDesktopFrame)
+	{
+		this.owner = owner;
+	}
 }
 
 /** Owns the renderer and per-scene proxies for a live Winit host. */
@@ -85,7 +89,7 @@ class FlightDesktopFrame
 		FlightDesktopScene.freeClear(clear);
 		#end
 		if (pass == null) return false;
-		final borrowed = beforeScene == null ? null : new FlightDesktopRenderPass();
+		final borrowed = beforeScene == null ? null : new FlightDesktopRenderPass(this);
 		var drawn:Bool;
 		try
 		{
